@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     BridgeLibraryBrowseSection, BridgeSortCriterion,
 };
 use bae_gpui_bae_kit_services::{
-    AlbumBrowseReads, AlbumCard, AlbumGrouping, AlbumSelectionQuery, BrowseQueries,
+    AlbumCard, AlbumGrouping, AlbumSelectionQuery, BridgeListQueries, BrowseQueries,
     LibraryListCount, ListViewDelivery, ListViewQuery,
 };
 use bae_gpui_bae_kit_store::PulledValues;
@@ -42,7 +42,19 @@ impl FakeAlbumBrowse {
         }
     }
 
-    fn list_reads<Row: Clone + Send + Sync + 'static>(
+    /// The same rows and answers, over `line`.
+    pub(super) fn for_session(&self, line: OwedAnswers) -> Arc<Self> {
+        Arc::new(Self {
+            line,
+            rows: self.rows.clone(),
+            sections: self.sections.clone(),
+            selection: self.selection.clone(),
+            release_order: self.release_order.clone(),
+            range: self.range.clone(),
+        })
+    }
+
+    fn grid_reads<Row: Clone + Send + Sync + 'static>(
         &self,
         list: BridgeAlbumsList,
         rows: Result<Vec<Row>, BridgeError>,
@@ -50,12 +62,6 @@ impl FakeAlbumBrowse {
         extra: BridgeAlbumsListCountExtra,
         grouped: bool,
     ) -> BrowseQueries<Row> {
-        let rows = rows.map(Arc::<[Row]>::from);
-        let count_rows = rows.clone();
-        let count_line = self.line.clone();
-        let view_line = self.line.clone();
-        let key = format!("{list:?}");
-        let count_key = key.clone();
         let sections = grouped.then(|| {
             let line = self.line.clone();
             let sections = self.sections.clone();
@@ -63,49 +69,10 @@ impl FakeAlbumBrowse {
                 Ok(fixed(&line, "subscribe_album_sections", "", Ok((*sections).clone())))
             }) as Box<dyn Fn() -> _>
         });
-        BrowseQueries {
-            view: Box::new(move |first, last| {
-                let read = PullQueue::with_arguments(
-                    &view_line,
-                    "subscribe_list_view",
-                    &format!("{key}, {first}, {last}"),
-                );
-                let rows = rows.clone();
-                let window = read.clone();
-                let line = view_line.clone();
-                let deliver = move |first: u64, last: u64| {
-                    window.owe(rows.as_ref().map_err(Clone::clone).map(|rows| {
-                        let start = (first as usize).min(rows.len());
-                        let end = (last as usize).saturating_add(1).min(rows.len());
-                        ListViewDelivery { start, rows: rows[start..end].to_vec() }
-                    }));
-                };
-                deliver(first, last);
-                Ok(ListViewQuery {
-                    set_visible: Box::new(move |first, last| {
-                        line.record_infallible_with(
-                            "albums_list_view.set_visible",
-                            &format!("{first}, {last}"),
-                        );
-                        deliver(first, last);
-                    }),
-                    values: PulledValues::map(read, std::convert::identity),
-                })
-            }),
-            count: Box::new(move || {
-                let value = count_rows
-                    .as_ref()
-                    .map_err(Clone::clone)
-                    .map(|rows| LibraryListCount { rows: rows.len(), items, extra: extra.clone() });
-                Ok(fixed(&count_line, "subscribe_list_count", &count_key, value))
-            }),
-            sections,
-        }
+        list_reads(&self.line, format!("{list:?}"), rows, items, extra, sections)
     }
-}
 
-impl AlbumBrowseReads for FakeAlbumBrowse {
-    fn album_grid(
+    pub fn album_list(
         &self,
         sort: Vec<BridgeSortCriterion>,
         grouping: AlbumGrouping,
@@ -120,20 +87,23 @@ impl AlbumBrowseReads for FakeAlbumBrowse {
             grouped: grouping.by_artist,
             every_card_shows_artist_line: !grouping.by_artist,
         };
-        self.list_reads(list, rows, items, extra, grouping.by_artist)
+        self.grid_reads(list, rows, items, extra, grouping.by_artist)
     }
 
-    fn artists(&self, sort: Vec<BridgeArtistSortCriterion>) -> BrowseQueries<BridgeArtistSummary> {
+    pub fn artist_list(
+        &self,
+        sort: Vec<BridgeArtistSortCriterion>,
+    ) -> BrowseQueries<BridgeArtistSummary> {
         let list = BridgeAlbumsList::Artists { sort };
         let rows = match (self.rows)(list.clone()) {
             BridgeAlbumsListRows::Artists { rows } => Ok(rows),
             _ => Err(wrong_rows()),
         };
         let items = rows.as_ref().map_or(0, Vec::len);
-        self.list_reads(list, rows, items, BridgeAlbumsListCountExtra::None, false)
+        self.grid_reads(list, rows, items, BridgeAlbumsListCountExtra::None, false)
     }
 
-    fn composers(
+    pub fn composer_list(
         &self,
         sort: Vec<BridgeComposerSortCriterion>,
     ) -> BrowseQueries<BridgeComposerSummary> {
@@ -143,10 +113,10 @@ impl AlbumBrowseReads for FakeAlbumBrowse {
             _ => Err(wrong_rows()),
         };
         let items = rows.as_ref().map_or(0, Vec::len);
-        self.list_reads(list, rows, items, BridgeAlbumsListCountExtra::None, false)
+        self.grid_reads(list, rows, items, BridgeAlbumsListCountExtra::None, false)
     }
 
-    fn album_place(
+    pub fn album_place_reads(
         &self,
         sort: Vec<BridgeSortCriterion>,
         grouping: AlbumGrouping,
@@ -185,7 +155,7 @@ impl AlbumBrowseReads for FakeAlbumBrowse {
         fixed(&self.line, "subscribe_album_place", &format!("{list:?}, {card:?}"), answer)
     }
 
-    fn album_selection(&self) -> AlbumSelectionQuery {
+    pub fn album_selection(&self) -> AlbumSelectionQuery {
         let read = PullQueue::new(&self.line, "subscribe_album_selection");
         let changed = read.clone();
         read.owe(Ok(BridgeAlbumSelectionSnapshot { requested: Vec::new(), gone: Vec::new() }));
@@ -206,7 +176,7 @@ impl AlbumBrowseReads for FakeAlbumBrowse {
         }
     }
 
-    fn album_ids_between(
+    pub fn album_ids_between(
         &self,
         sort: Vec<BridgeSortCriterion>,
         grouping: AlbumGrouping,
@@ -225,7 +195,7 @@ impl AlbumBrowseReads for FakeAlbumBrowse {
         }
     }
 
-    fn release_ids_in_browse_order(
+    pub fn release_ids_in_browse_order(
         &self,
         sort: Vec<BridgeSortCriterion>,
         grouping: AlbumGrouping,
@@ -241,6 +211,68 @@ impl AlbumBrowseReads for FakeAlbumBrowse {
             )
             .await
         }
+    }
+}
+
+type OpenSections<V> = Box<dyn Fn() -> Result<Arc<PulledValues<V>>, BridgeError>>;
+
+/// A list's window and count over `rows`, recorded under `key`.
+pub(super) fn list_reads<Row, Extra, Sections>(
+    line: &OwedAnswers,
+    key: String,
+    rows: Result<Vec<Row>, BridgeError>,
+    items: usize,
+    extra: Extra,
+    sections: Option<OpenSections<Sections>>,
+) -> BridgeListQueries<Row, Extra, Sections>
+where
+    Row: Clone + Send + Sync + 'static,
+    Extra: Clone + Send + Sync + 'static,
+    Sections: Send + 'static,
+{
+    let rows = rows.map(Arc::<[Row]>::from);
+    let count_rows = rows.clone();
+    let count_line = line.clone();
+    let view_line = line.clone();
+    let count_key = key.clone();
+    BridgeListQueries {
+        view: Box::new(move |first, last| {
+            let read = PullQueue::with_arguments(
+                &view_line,
+                "subscribe_list_view",
+                &format!("{key}, {first}, {last}"),
+            );
+            let rows = rows.clone();
+            let window = read.clone();
+            let line = view_line.clone();
+            let deliver = move |first: u64, last: u64| {
+                window.owe(rows.as_ref().map_err(Clone::clone).map(|rows| {
+                    let start = (first as usize).min(rows.len());
+                    let end = (last as usize).saturating_add(1).min(rows.len());
+                    ListViewDelivery { start, rows: rows[start..end].to_vec() }
+                }));
+            };
+            deliver(first, last);
+            Ok(ListViewQuery {
+                set_visible: Box::new(move |first, last| {
+                    line.record_infallible_with(
+                        "albums_list_view.set_visible",
+                        &format!("{first}, {last}"),
+                    );
+                    deliver(first, last);
+                }),
+                values: PulledValues::map(read, std::convert::identity),
+            })
+        }),
+        count: Box::new(move || {
+            let value = count_rows.as_ref().map_err(Clone::clone).map(|rows| LibraryListCount {
+                rows: rows.len(),
+                items,
+                extra: extra.clone(),
+            });
+            Ok(fixed(&count_line, "subscribe_list_count", &count_key, value))
+        }),
+        sections,
     }
 }
 

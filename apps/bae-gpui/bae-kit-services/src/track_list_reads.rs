@@ -1,57 +1,37 @@
-use std::future::Future;
+use std::{future::Future, sync::Arc};
 
-use bae_gpui_bae_kit::{
-    AppHandle, BridgeError, BridgeSortCriterion, BridgeTrackChoice, BridgeTrackList,
-};
-
-use super::Library;
+use bae_gpui_bae_kit::{AppHandle, BridgeError, BridgeTrackList};
 
 pub trait TrackListReads {
-    fn track_ids_between(
-        &self,
+    fn ids_between(
+        self: &Arc<Self>,
         list: BridgeTrackList,
         anchor: String,
         target: String,
     ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static + use<Self>;
 
-    fn picked_tracks_in_order(
-        &self,
+    fn picked_in_order(
+        self: &Arc<Self>,
         list: BridgeTrackList,
         tracks: Vec<String>,
-    ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static + use<Self>;
-
-    fn track_ids_of_choices(
-        &self,
-        choices: Vec<BridgeTrackChoice>,
-        sort: Vec<BridgeSortCriterion>,
-        grouped: bool,
     ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static + use<Self>;
 }
 
-impl TrackListReads for Library<AppHandle> {
-    fn track_ids_between(
-        &self,
+impl TrackListReads for AppHandle {
+    fn ids_between(
+        self: &Arc<Self>,
         list: BridgeTrackList,
         anchor: String,
         target: String,
     ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static + use<> {
-        self.handle.clone().track_ids_between(list, anchor, target)
+        self.clone().track_ids_between(list, anchor, target)
     }
 
-    fn picked_tracks_in_order(
-        &self,
+    fn picked_in_order(
+        self: &Arc<Self>,
         list: BridgeTrackList,
         tracks: Vec<String>,
     ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static + use<> {
-        Library::picked_tracks_in_order(self, list, tracks)
-    }
-
-    fn track_ids_of_choices(
-        &self,
-        choices: Vec<BridgeTrackChoice>,
-        sort: Vec<BridgeSortCriterion>,
-        grouped: bool,
-    ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static + use<> {
-        Library::track_ids_of_choices(self, choices, sort, grouped)
+        self.clone().picked_tracks_in_order(list, tracks)
     }
 }

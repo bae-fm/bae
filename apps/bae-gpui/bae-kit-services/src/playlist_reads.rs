@@ -9,8 +9,6 @@ use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::{bridge_list_queries::values, KeyedDetailDelivery, KeyedDetailQuery};
 
-use super::Library;
-
 pub trait PlaylistReads {
     fn playlist_rows(&self) -> Arc<PulledValues<Vec<BridgePlaylistListRow>>>;
     fn playlist_add_targets(&self) -> Arc<PulledValues<Vec<BridgePlaylistCard>>>;
@@ -26,28 +24,28 @@ pub trait PlaylistReads {
     ) -> Result<KeyedDetailQuery<String, Vec<BridgePlaylistEntryRow>>, BridgeError>;
 }
 
-impl PlaylistReads for Library<AppHandle> {
+impl PlaylistReads for AppHandle {
     fn playlist_rows(&self) -> Arc<PulledValues<Vec<BridgePlaylistListRow>>> {
-        values!(self.handle.playlists().subscribe_playlists(), std::convert::identity)
+        values!(self.playlists().subscribe_playlists(), std::convert::identity)
     }
 
     fn playlist_add_targets(&self) -> Arc<PulledValues<Vec<BridgePlaylistCard>>> {
-        values!(self.handle.playlists().subscribe_playlist_add_targets(), std::convert::identity)
+        values!(self.playlists().subscribe_playlist_add_targets(), std::convert::identity)
     }
 
     fn playlist_count(&self, own: bool) -> Arc<PulledValues<u64>> {
-        values!(self.handle.playlists().subscribe_playlist_count(own), std::convert::identity)
+        values!(self.playlists().subscribe_playlist_count(own), std::convert::identity)
     }
 
     fn can_create_playlist(&self) -> Arc<PulledValues<BridgeCanCreatePlaylist>> {
-        values!(self.handle.playlists().subscribe_can_create_playlist(), std::convert::identity)
+        values!(self.playlists().subscribe_can_create_playlist(), std::convert::identity)
     }
 
     fn playlist_head(
         &self,
         id: String,
     ) -> Result<KeyedDetailQuery<String, BridgePlaylistHead>, BridgeError> {
-        let source = self.handle.playlists().subscribe_playlist_head();
+        let source = self.playlists().subscribe_playlist_head();
         source.set_id(id)?;
         let retarget = source.clone();
         Ok(KeyedDetailQuery {
@@ -63,7 +61,7 @@ impl PlaylistReads for Library<AppHandle> {
         &self,
         id: String,
     ) -> Result<KeyedDetailQuery<String, Vec<BridgePlaylistEntryRow>>, BridgeError> {
-        let source = self.handle.playlists().subscribe_playlist_entries();
+        let source = self.playlists().subscribe_playlist_entries();
         source.set_id(id)?;
         let retarget = source.clone();
         Ok(KeyedDetailQuery {

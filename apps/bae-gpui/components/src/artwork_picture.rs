@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{theme::GpuiThemeIcon, ImageTurn};
-use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageRequest, ImageStore, LibraryImages};
+use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageRequest, ImageStore};
 use bae_gpui_bae_kit_views::{
     control::{help_tip, symbol, Control},
     shot_elements::{shot_button, Role as ShotRole, Semantics},
@@ -41,7 +41,7 @@ enum PictureState<H> {
 }
 
 struct Binding<H> {
-    images: LibraryImages<H>,
+    images: ImageStore<H>,
     picture: PictureRequest,
     turn: ImageTurn,
     state: PictureState<H>,
@@ -49,7 +49,7 @@ struct Binding<H> {
 
 impl<H: ImageCore> Binding<H> {
     fn ask(
-        images: LibraryImages<H>,
+        images: ImageStore<H>,
         picture: PictureRequest,
         turn: ImageTurn,
         cx: &Context<ArtworkPicture<H>>,
@@ -57,7 +57,7 @@ impl<H: ImageCore> Binding<H> {
         let state = if let Some(image) = images.cached_image(&picture.source, picture.pixels) {
             PictureState::Ready(image)
         } else {
-            let demand = images.request_image(picture.source.clone(), picture.pixels, turn);
+            let demand = images.request(picture.source.clone(), picture.pixels, turn);
             let task = demand.present(cx, |leaf, answer, cx| {
                 let binding = leaf.binding.as_mut().expect("the mounted picture has a binding");
                 binding.state = match answer {
@@ -89,7 +89,7 @@ impl<H: ImageCore> ArtworkPicture<H> {
         &mut self,
         style: Artwork,
         slot: PictureSlot,
-        images: &LibraryImages<H>,
+        images: &ImageStore<H>,
         source: ImageContent,
         scale: f32,
         turn: ImageTurn,
@@ -105,7 +105,7 @@ impl<H: ImageCore> ArtworkPicture<H> {
         if let Some(binding) = self
             .binding
             .as_mut()
-            .filter(|binding| binding.picture == picture && binding.images.same_library(images))
+            .filter(|binding| binding.picture == picture && binding.images.same_store(images))
         {
             if turn != binding.turn {
                 binding.turn = turn;

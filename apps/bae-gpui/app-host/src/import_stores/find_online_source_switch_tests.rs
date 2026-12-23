@@ -5,8 +5,8 @@ use std::{future::Future, sync::Arc};
 use bae_gpui_bae_kit::{
     strings::shipped_locales, text, BridgeError, BridgeErrorCategory, BridgeLookupCatalog,
 };
-use bae_gpui_bae_kit_services::{ConfigEdit, Library, LibrarySessionOpener, PreparedLibrary};
-use bae_gpui_fake_core::{FakeAppHandle, FakeBridgeHost, FakeLibrary, OwedAnswers};
+use bae_gpui_bae_kit_services::{LibrarySessionHandle, LibrarySettings, PreparedLibrary};
+use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, FakeSettings, OwedAnswers};
 use gpui::TestAppContext;
 
 /// The result of `future` once the fake has answered each call it makes.
@@ -23,51 +23,31 @@ async fn answered<T: 'static>(
     task.await
 }
 
-async fn open(
-    library: FakeLibrary,
-    cx: &mut TestAppContext,
-) -> (OwedAnswers, Library<FakeAppHandle>) {
+fn open(library: FakeLibrary) -> (OwedAnswers, Arc<FakeSettings>) {
     let host = FakeBridgeHost::empty_device();
-    let prepared = host.prepared(Arc::new(library));
-    let opener = LibrarySessionOpener::new(cx.executor(), "en".into());
-    let library =
-        answered(
-            &host.line,
-            async move {
-                opener.open_with(move || PreparedLibrary::open(&prepared, false), || true).await
-            },
-            cx,
-        )
-        .await
-        .expect("the fake library opens");
-    (host.line.clone(), library)
-}
-
-fn switch(source: BridgeLookupCatalog, enabled: bool) -> ConfigEdit {
-    ConfigEdit::MetadataSourceEnabled { source, enabled }
+    let handle = host.prepared(Arc::new(library)).open(false).expect("the fake library opens");
+    (host.line.clone(), handle.settings())
 }
 
 /// A switch writes the value it is set to, never a flip, so two windows that disagree cannot
 /// leave the setting inverted.
 #[gpui::test]
 async fn the_write_carries_the_value_it_is_set_to(cx: &mut TestAppContext) {
-    let (line, library) = open(FakeLibrary::new("source-switches"), cx).await;
-    let edits = [
-        switch(BridgeLookupCatalog::Discogs, false),
-        switch(BridgeLookupCatalog::MusicBrainz, true),
-    ];
+    let (line, settings) = open(FakeLibrary::new("source-switches"));
+    let edits = [(BridgeLookupCatalog::Discogs, false), (BridgeLookupCatalog::MusicBrainz, true)];
 
-    for edit in &edits {
-        answered(&line, library.edit_config(edit.clone()), cx).await.unwrap();
+    for (source, enabled) in edits {
+        let write = settings.clone().set_metadata_source_enabled(source, enabled);
+        answered(&line, write, cx).await.unwrap();
     }
 
     let written = line
         .calls()
         .into_iter()
-        .filter(|call| call.name == "edit_config")
+        .filter(|call| call.name == "set_metadata_source_enabled")
         .map(|call| call.arguments)
         .collect::<Vec<_>>();
-    assert_eq!(written, edits.map(|edit| format!("{edit:?}")));
+    assert_eq!(written, edits.map(|(source, enabled)| format!("{source:?}, {enabled}")));
 }
 
 #[gpui::test]
@@ -76,10 +56,10 @@ async fn a_refused_write_is_thrown(cx: &mut TestAppContext) {
         BridgeError::diagnostic(BridgeErrorCategory::Internal, "The fixture refused the write");
     let mut fixture = FakeLibrary::new("refused-switch");
     fixture.config_edit = Err(refusal.clone());
-    let (line, library) = open(fixture, cx).await;
+    let (line, settings) = open(fixture);
 
-    let written =
-        answered(&line, library.edit_config(switch(BridgeLookupCatalog::Discogs, false)), cx).await;
+    let write = settings.set_metadata_source_enabled(BridgeLookupCatalog::Discogs, false);
+    let written = answered(&line, write, cx).await;
 
     assert_eq!(written, Err(refusal));
 }

@@ -26,23 +26,27 @@ fn rejects_empty_picks() {
 
 #[test]
 fn rejects_a_payload_from_a_closed_session() {
+    use std::sync::Arc;
+
     use bae_gpui_bae_kit::BridgeError;
-    use bae_gpui_fake_core::{FakeTrackLists, OwedAnswers};
+    use bae_gpui_bae_kit_services::{Library, PreparedLibrary};
+    use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 
     let session = DragSession::default();
     let payload =
         TrackDragPayload::new(&session, vec!["track-a".into()], BridgeTrackList::Release).unwrap();
-    let line = OwedAnswers::default();
-    let reads = FakeTrackLists {
-        line: line.clone(),
-        range: Err(BridgeError::internal("The test did not request a range")),
-        ordered: Err(BridgeError::internal("The test did not request order")),
-        resolved: Ok(vec!["track-a".into()]),
-    };
-    let pending = payload.resolve(&session, &reads);
+    let host = FakeBridgeHost::empty_device();
+    let mut library = FakeLibrary::new("library-1");
+    library.tracks_of_choices = Ok(vec!["track-a".into()]);
+    let library = Library::new(host.prepared(Arc::new(library)).open(false).unwrap());
+    let calls = host.line.calls().len();
+    let pending = payload.resolve(&session, &library);
     drop(session);
     assert_eq!(gpui::block_on(pending), Err(BridgeError::Cancelled));
     let replacement = DragSession::default();
-    assert_eq!(gpui::block_on(payload.resolve(&replacement, &reads)), Err(BridgeError::Cancelled));
-    assert!(line.calls().is_empty());
+    assert_eq!(
+        gpui::block_on(payload.resolve(&replacement, &library)),
+        Err(BridgeError::Cancelled)
+    );
+    assert_eq!(host.line.calls().len(), calls);
 }

@@ -3,7 +3,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, ThemeRadius},
     BridgeCoverImageSource, BridgeImageRef, BridgePlaylistCover, ImageTurn,
 };
-use bae_gpui_bae_kit_services::{ImageCore, LibraryImages};
+use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use gpui::{
     div, px, AnyElement, App, ElementId, IntoElement, ParentElement, Pixels, Styled, Window,
 };
@@ -21,7 +21,7 @@ impl PlaylistPicture {
         id: ElementId,
         cover: &BridgePlaylistCover,
         turn: ImageTurn,
-        images: &LibraryImages<H>,
+        images: &ImageStore<H>,
         strings: &Strings,
         window: &mut Window,
         cx: &mut App,

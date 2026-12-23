@@ -5,7 +5,7 @@ use bae_gpui_bae_kit_services::{
     media_session::{
         MediaError, MediaEvent, MediaOccurrences, MediaPlayback, MediaPublication, MediaSession,
     },
-    Library, PlaybackMirrors,
+    ImageStore, Library, PlaybackMirrors,
 };
 use gpui::{AnyWindowHandle, App, Entity, Global, RenderImage, Task};
 
@@ -35,6 +35,7 @@ impl DesktopMedia {
 
 pub(super) type OpenMediaSession<H> = fn(
     &Library<H>,
+    ImageStore<H>,
     &PlaybackMirrors,
     Entity<Strings>,
     AnyWindowHandle,
@@ -49,6 +50,7 @@ pub(super) struct PlayerMediaSession {
 impl PlayerMediaSession {
     pub(super) fn open(
         library: &Library<AppHandle>,
+        images: ImageStore<AppHandle>,
         mirrors: &PlaybackMirrors,
         strings: Entity<Strings>,
         window: AnyWindowHandle,
@@ -62,8 +64,11 @@ impl PlayerMediaSession {
         let publish = desktop.publisher();
         let report_strings = strings.clone();
         let reported = Cell::new(false);
-        let service = library.follow_media_controls(
+        let service = MediaSession::follow(
             mirrors,
+            images,
+            library.playback(),
+            library.preview_audio(),
             occurrences,
             events,
             move |next, cx| publish(DesktopPublication::new(next, strings.read(cx)), cx),

@@ -1,41 +1,26 @@
 use std::{future::Future, sync::Arc};
 
 use bae_bridge::{BridgeList, BridgeListRows, BridgeTrackChoice};
-use bae_bridge_people::{
-    BridgeArtistSearchResult, BridgeCatalogPeopleState, BridgeCatalogSearchState, BridgeKeptName,
-    BridgeMergeCandidate, BridgeMergePreview, BridgePersonEditText, BridgePersonEditTextRequest,
-    BridgePersonHead, BridgePersonMember, BridgePersonPicture, BridgePersonPictures,
-    BridgePersonSectionKind, BridgePersonSections, BridgePersonShownText, BridgePersonSourceMenus,
-    BridgePersonSourcePictures, BridgePersonWork, BridgeWorkReleaseSummary, BridgeWorkSections,
+use bae_bridge_albums::{
+    BridgeAlbumPlace, BridgeAlbumSelectionSnapshot, BridgeAlbumsList, BridgeAlbumsListCountExtra,
+    BridgeAlbumsListRows, BridgeArtistSortCriterion, BridgeComposerSortCriterion,
+    BridgeLibraryBrowseSection, BridgeReleaseGallery, BridgeReleaseGalleryRequest,
+    BridgeReleaseGallerySnapshot,
 };
+use bae_bridge_people::BridgeArtistSearchResult;
 use bae_bridge_shared::{
-    BridgeAlbumAppearance, BridgeLookupCatalog, BridgeSortCriterion, BridgeTrackList,
-    BridgeTrackRow, BridgeWorkSummary,
+    BridgeAlbumAppearance, BridgeArtistSummary, BridgeComposerSummary, BridgeSortCriterion,
 };
-use bae_gpui_bae_kit::strings::{DesktopTimeZone, PlaybackTimeZone};
 use bae_gpui_bae_kit::{
-    AppHandle, ArtworkAnalyzerCallback, BridgeError, BridgeImportFastValueChange, BugReporter,
+    AppHandle, BridgeAlbumHeadDetail, BridgeError, BridgeImportFastValueChange, BugReporter,
 };
-use bae_gpui_bae_kit::{BridgeCoverImageSource, ImageTurn};
 use bae_gpui_bae_kit_store::PulledValues;
-use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
-use gpui::BackgroundExecutor;
-use gpui::RenderImage;
-use gpui::Task;
-use gpui::{App, Entity};
 
 use crate::{
-    media_session::{MediaError, MediaEvent, MediaOccurrences, MediaPublication, MediaSession},
-    ImageContent, ImageCore, ImageRequest, ImageStore, PictureTileSource, PlaybackMirrors,
-};
-use crate::{
-    BridgeListQueries, HistoryQueries, KeyedDetailQuery, LibrarySessionHandle, LibrarySessionSeed,
-    LibrarySettings, PersonEditDraft, PersonEditorReads, PersonReads, PersonSources, PersonWrites,
-    WorkPageReads,
+    bridge_list_queries::values, AlbumCard, BridgeListQueries, HistoryQueries, KeyedDetailDelivery,
+    KeyedDetailQuery, LibrarySearch, LibrarySessionHandle, PersonReads,
 };
 
-#[path = "album_browse.rs"]
-mod album_browse;
 #[path = "album_writes.rs"]
 mod album_writes;
 #[path = "playlist_reads.rs"]
@@ -43,178 +28,283 @@ mod playlist_reads;
 #[path = "track_list_reads.rs"]
 mod track_list_reads;
 
-pub use album_browse::{AlbumBrowseReads, AlbumGrouping, AlbumSelectionQuery, BrowseQueries};
-pub use album_writes::{AlbumDisplayWrites, AlbumWrites, PendingHeart};
+pub use album_writes::{AlbumWrites, PendingHeart};
 pub use playlist_reads::PlaylistReads;
 pub use track_list_reads::TrackListReads;
 
+pub type BrowseQueries<Row> =
+    BridgeListQueries<Row, BridgeAlbumsListCountExtra, Vec<BridgeLibraryBrowseSection>>;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AlbumGrouping {
+    pub by_artist: bool,
+}
+
+/// One live read for the album IDs the grid has picked.
+pub struct AlbumSelectionQuery {
+    pub set_albums: Box<dyn Fn(Vec<String>) -> Result<(), BridgeError>>,
+    pub values: Arc<PulledValues<BridgeAlbumSelectionSnapshot>>,
+}
+
+/// The calls that the Mac's `Library` has as closures. The open library's handle answers them.
+pub trait LibraryCalls {
+    fn album_list(
+        &self,
+        sort: Vec<BridgeSortCriterion>,
+        grouping: AlbumGrouping,
+    ) -> BrowseQueries<BridgeAlbumAppearance>;
+
+    fn album_place_reads(
+        &self,
+        sort: Vec<BridgeSortCriterion>,
+        grouping: AlbumGrouping,
+        card: AlbumCard,
+    ) -> Arc<PulledValues<Option<BridgeAlbumPlace>>>;
+
+    fn album_ids_between(
+        &self,
+        sort: Vec<BridgeSortCriterion>,
+        grouping: AlbumGrouping,
+        from: AlbumCard,
+        to: AlbumCard,
+    ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static + use<Self>;
+
+    fn release_ids_in_browse_order(
+        &self,
+        sort: Vec<BridgeSortCriterion>,
+        grouping: AlbumGrouping,
+        albums: Vec<String>,
+    ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static + use<Self>;
+
+    fn composer_list(
+        &self,
+        sort: Vec<BridgeComposerSortCriterion>,
+    ) -> BrowseQueries<BridgeComposerSummary>;
+
+    fn artist_list(
+        &self,
+        sort: Vec<BridgeArtistSortCriterion>,
+    ) -> BrowseQueries<BridgeArtistSummary>;
+
+    fn library_search(&self) -> LibrarySearch;
+
+    fn release_gallery(
+        &self,
+        request: BridgeReleaseGalleryRequest,
+    ) -> Result<KeyedDetailQuery<BridgeReleaseGalleryRequest, BridgeReleaseGallery>, BridgeError>;
+
+    fn album_selection(&self) -> AlbumSelectionQuery;
+
+    fn history_list(self: &Arc<Self>, member: Option<String>) -> HistoryQueries;
+
+    fn track_ids_of_choices(
+        self: &Arc<Self>,
+        choices: Vec<BridgeTrackChoice>,
+        sort: Vec<BridgeSortCriterion>,
+        grouped: bool,
+    ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static + use<Self>;
+
+    fn set_library_full_width(
+        &self,
+        enabled: bool,
+    ) -> impl Future<Output = Result<(), BridgeError>> + 'static + use<Self>;
+
+    fn set_album_head_detail(
+        &self,
+        detail: BridgeAlbumHeadDetail,
+    ) -> impl Future<Output = Result<(), BridgeError>> + 'static + use<Self>;
+}
+
+impl LibraryCalls for AppHandle {
+    fn album_list(
+        &self,
+        sort: Vec<BridgeSortCriterion>,
+        grouping: AlbumGrouping,
+    ) -> BrowseQueries<BridgeAlbumAppearance> {
+        BridgeListQueries::albums(
+            self.albums(),
+            BridgeAlbumsList::AlbumGrid { sort, group_by_artist: grouping.by_artist },
+            |value| match value {
+                BridgeAlbumsListRows::Albums { rows } => rows,
+                _ => unreachable!("The album grid subscription delivers album cards"),
+            },
+        )
+    }
+
+    fn album_place_reads(
+        &self,
+        sort: Vec<BridgeSortCriterion>,
+        grouping: AlbumGrouping,
+        card: AlbumCard,
+    ) -> Arc<PulledValues<Option<BridgeAlbumPlace>>> {
+        values!(
+            self.albums().subscribe_album_place(
+                sort,
+                card.album_id,
+                grouping.by_artist,
+                card.section_id,
+            ),
+            std::convert::identity
+        )
+    }
+
+    fn album_ids_between(
+        &self,
+        sort: Vec<BridgeSortCriterion>,
+        grouping: AlbumGrouping,
+        from: AlbumCard,
+        to: AlbumCard,
+    ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static + use<> {
+        self.albums().album_ids_between(
+            sort,
+            grouping.by_artist,
+            from.album_id,
+            from.section_id,
+            to.album_id,
+            to.section_id,
+        )
+    }
+
+    fn release_ids_in_browse_order(
+        &self,
+        sort: Vec<BridgeSortCriterion>,
+        grouping: AlbumGrouping,
+        albums: Vec<String>,
+    ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static + use<> {
+        self.albums().release_ids_in_browse_order(sort, albums, grouping.by_artist)
+    }
+
+    fn composer_list(
+        &self,
+        sort: Vec<BridgeComposerSortCriterion>,
+    ) -> BrowseQueries<BridgeComposerSummary> {
+        BridgeListQueries::albums(self.albums(), BridgeAlbumsList::Composers { sort }, |value| {
+            match value {
+                BridgeAlbumsListRows::Composers { rows } => rows,
+                _ => unreachable!("The composers subscription delivers composer rows"),
+            }
+        })
+    }
+
+    fn artist_list(
+        &self,
+        sort: Vec<BridgeArtistSortCriterion>,
+    ) -> BrowseQueries<BridgeArtistSummary> {
+        BridgeListQueries::albums(self.albums(), BridgeAlbumsList::Artists { sort }, |value| {
+            match value {
+                BridgeAlbumsListRows::Artists { rows } => rows,
+                _ => unreachable!("The artists subscription delivers artist rows"),
+            }
+        })
+    }
+
+    fn library_search(&self) -> LibrarySearch {
+        let source = self.search().subscribe_library_search();
+        let control = source.clone();
+        LibrarySearch {
+            set_query: Box::new(move |query| control.set_query(query)),
+            values: values!(source, std::convert::identity),
+        }
+    }
+
+    fn release_gallery(
+        &self,
+        request: BridgeReleaseGalleryRequest,
+    ) -> Result<KeyedDetailQuery<BridgeReleaseGalleryRequest, BridgeReleaseGallery>, BridgeError>
+    {
+        let source = self.albums().subscribe_release_gallery();
+        source.set_release(Some(request.release_id), request.focus)?;
+        let target = source.clone();
+        Ok(KeyedDetailQuery {
+            set_id: Box::new(move |request| {
+                target.set_release(Some(request.release_id), request.focus)
+            }),
+            values: values!(source, |value: BridgeReleaseGallerySnapshot| KeyedDetailDelivery {
+                id: Some(value.request),
+                value: value.gallery
+            }),
+        })
+    }
+
+    fn album_selection(&self) -> AlbumSelectionQuery {
+        let source = self.albums().subscribe_album_selection();
+        let target = source.clone();
+        AlbumSelectionQuery {
+            set_albums: Box::new(move |ids| target.set_albums(ids)),
+            values: values!(source, std::convert::identity),
+        }
+    }
+
+    fn history_list(self: &Arc<Self>, member: Option<String>) -> HistoryQueries {
+        BridgeListQueries::history(
+            self.clone(),
+            BridgeList::History { member },
+            |rows| match rows {
+                BridgeListRows::History { rows } => rows,
+                BridgeListRows::SearchAlbums { .. } => {
+                    unreachable!("the history subscription returns history rows")
+                }
+            },
+        )
+    }
+
+    fn track_ids_of_choices(
+        self: &Arc<Self>,
+        choices: Vec<BridgeTrackChoice>,
+        sort: Vec<BridgeSortCriterion>,
+        grouped: bool,
+    ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static + use<> {
+        // The bridge's inherent method, which takes the handle by value.
+        self.clone().track_ids_of_choices(choices, sort, grouped)
+    }
+
+    fn set_library_full_width(
+        &self,
+        enabled: bool,
+    ) -> impl Future<Output = Result<(), BridgeError>> + 'static + use<> {
+        self.settings().set_library_full_width(enabled)
+    }
+
+    fn set_album_head_detail(
+        &self,
+        detail: BridgeAlbumHeadDetail,
+    ) -> impl Future<Output = Result<(), BridgeError>> + 'static + use<> {
+        self.settings().set_album_head_detail(detail)
+    }
+}
+
+/// The open library's reads and writes.
 pub struct Library<H: LibrarySessionHandle> {
     handle: Arc<H>,
     people: Arc<H::People>,
-    settings: Arc<H::Settings>,
     playback: Arc<H::Playback>,
     preview_audio: Arc<H::PreviewAudio>,
     queue: Arc<H::Queue>,
     playlist_writes: Arc<H::PlaylistWrites>,
     cast: Arc<H::Cast>,
-    seed: LibrarySessionSeed,
-    config: bae_gpui_bae_kit::BridgeConfig,
-    images: ImageStore<H>,
-    playback_zone: PlaybackTimeZone,
-    zone_error: Option<BridgeError>,
-    initial_sort_language: String,
+    album_writes: Arc<H::AlbumWrites>,
+    album_page_reads: Arc<H::AlbumPageReads>,
+    playlist_reads: Arc<H::PlaylistReads>,
+    track_list_reads: Arc<H::TrackListReads>,
     album_head_writes: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl<H: LibrarySessionHandle> Library<H> {
-    pub(crate) async fn read(
-        handle: &Arc<H>,
-        background: &BackgroundExecutor,
-        sort_language: String,
-    ) -> Result<Self, BridgeError> {
-        let uploads_paused = handle.get_uploads_paused().await?;
-        let settings = handle.settings();
-        let seed = LibrarySessionSeed::read(uploads_paused, settings.clone()).await?;
-        let config = settings.clone().get_config().await?;
-        settings.clone().set_sort_language(sort_language.clone()).await?;
-        let playback_zone = PlaybackTimeZone::default();
-        let zone_error = match read_device_zone(background).await {
-            Ok(zone) => {
-                playback_zone.set(Some(zone));
-                None
-            }
-            Err(error) => Some(error),
-        };
-        handle.install_playback_time_zone(playback_zone.clone())?;
-        Ok(Self {
-            handle: handle.clone(),
+    pub fn new(handle: Arc<H>) -> Self {
+        Self {
             people: handle.people(),
             playback: handle.playback(),
             preview_audio: handle.preview_audio(),
             queue: handle.queue(),
             playlist_writes: handle.playlist_writes(),
             cast: handle.cast(),
-            settings,
-            seed,
-            config,
-            images: ImageStore::new(handle.clone(), background.clone()),
-            playback_zone,
-            zone_error,
-            initial_sort_language: sort_language,
+            album_writes: handle.album_writes(),
+            album_page_reads: handle.album_page_reads(),
+            playlist_reads: handle.playlist_reads(),
+            track_list_reads: handle.track_list_reads(),
             album_head_writes: Arc::default(),
-        })
-    }
-
-    pub fn initial_sort_language(&self) -> &str {
-        &self.initial_sort_language
-    }
-
-    pub fn set_sort_language(
-        &self,
-        tag: String,
-    ) -> impl Future<Output = Result<(), BridgeError>> + use<H> {
-        self.settings.clone().set_sort_language(tag)
-    }
-
-    pub fn register_artwork_analyzer(&self, analyzer: Box<dyn ArtworkAnalyzerCallback>) {
-        self.handle.register_artwork_analyzer(analyzer);
-    }
-
-    pub fn edit_config(
-        &self,
-        edit: crate::ConfigEdit,
-    ) -> impl Future<Output = Result<(), BridgeError>> + use<H> {
-        self.settings.clone().edit_config(edit)
-    }
-
-    pub fn discogs_token(
-        &self,
-    ) -> impl Future<Output = Result<Option<String>, BridgeError>> + use<H> {
-        self.settings.clone().get_discogs_token()
-    }
-
-    pub fn save_discogs_token(
-        &self,
-        token: String,
-    ) -> impl Future<Output = Result<bae_gpui_bae_kit::BridgeDiscogsSaveOutcome, BridgeError>> + use<H>
-    {
-        self.settings.clone().save_discogs_token(token)
-    }
-
-    pub fn revalidate_discogs_token(
-        &self,
-    ) -> impl Future<Output = Result<(), BridgeError>> + use<H> {
-        self.settings.clone().revalidate_discogs_token()
-    }
-
-    pub fn start_config(
-        &self,
-        unanswered: &UnansweredCount,
-        on_error: impl Fn(BridgeError) + 'static,
-        cx: &mut App,
-    ) -> crate::ConfigStore {
-        crate::ConfigStore::new(
-            self.settings.as_ref(),
-            self.config.clone(),
-            &self.seed,
-            unanswered,
-            on_error,
-            cx,
-        )
-    }
-
-    pub fn start_sync(
-        &self,
-        unanswered: &UnansweredCount,
-        reporter: Arc<dyn BugReporter>,
-        on_error: impl Fn(BridgeError) + 'static,
-        cx: &mut App,
-    ) -> (crate::SyncStatusStore, crate::SyncActivityStore) {
-        self.handle.sync_subscriptions().start(unanswered, reporter, on_error, cx)
-    }
-
-    pub fn start_subsonic(
-        &self,
-        unanswered: &UnansweredCount,
-        on_error: impl Fn(BridgeError) + 'static,
-        cx: &mut App,
-    ) -> crate::SubsonicStore {
-        crate::SubsonicStore::new(self.settings.as_ref(), unanswered, on_error, cx)
-    }
-
-    pub fn start_membership(
-        &self,
-        unanswered: &UnansweredCount,
-        on_error: impl Fn(BridgeError) + 'static,
-        cx: &mut App,
-    ) -> crate::MembershipStore {
-        crate::MembershipStore::new(self.settings.as_ref(), unanswered, on_error, cx)
-    }
-
-    /// The command that takes a chosen folder into the library.
-    pub fn watched_folder_adder(&self) -> impl Fn(Vec<u8>) -> crate::ImportAnswer<()> + use<H> {
-        let handle = self.handle.clone();
-        move |path| {
-            let handle = handle.clone();
-            Box::pin(async move { handle.add_watched_folder(path).await })
+            handle,
         }
-    }
-
-    pub fn save_playback(&self) -> impl Future<Output = Result<(), BridgeError>> + use<H> {
-        let handle = self.handle.clone();
-        async move { handle.save_playback().await }
-    }
-
-    pub fn take_playback_zone_error(&mut self) -> Option<BridgeError> {
-        self.zone_error.take()
-    }
-
-    pub fn playback_zone(&self) -> PlaybackTimeZone {
-        self.playback_zone.clone()
-    }
-
-    pub fn playback_sources(&self) -> crate::PlaybackSources {
-        self.handle.playback_sources()
     }
 
     pub fn playback(&self) -> Arc<impl crate::Playback> {
@@ -237,138 +327,155 @@ impl<H: LibrarySessionHandle> Library<H> {
         self.cast.clone()
     }
 
-    pub fn feed_track_buffered(&self) -> Arc<H::TrackBuffered> {
-        self.handle.feed_track_buffered()
+    pub fn album_writes(&self) -> Arc<impl AlbumWrites> {
+        self.album_writes.clone()
     }
 
-    pub async fn close(
-        self,
-        background: &BackgroundExecutor,
-        closing: Option<Arc<H::Closing>>,
-    ) -> Result<(), BridgeError> {
-        Self::close_handle(self.handle, background, closing).await
+    pub fn album_page_reads(&self) -> Arc<impl crate::AlbumPageReads + crate::AlbumDetailsReads> {
+        self.album_page_reads.clone()
     }
 
-    pub(crate) async fn close_handle(
-        handle: Arc<H>,
-        background: &BackgroundExecutor,
-        closing: Option<Arc<H::Closing>>,
-    ) -> Result<(), BridgeError> {
-        background.spawn(async move { handle.close_library(closing) }).await
-    }
-}
-
-impl<H: LibrarySessionHandle + ImageCore> Library<H> {
-    pub fn images(&self) -> LibraryImages<H> {
-        LibraryImages(self.images.clone())
+    pub fn playlist_reads(&self) -> Arc<impl PlaylistReads> {
+        self.playlist_reads.clone()
     }
 
-    pub fn unanswered_images(&self) -> usize {
-        self.images.unanswered_images()
+    pub fn track_list_reads(&self) -> Arc<impl TrackListReads> {
+        self.track_list_reads.clone()
+    }
+
+    pub fn person_reads(&self) -> Arc<impl PersonReads> {
+        self.people.clone()
+    }
+
+    pub fn work_page_reads(&self) -> Arc<impl crate::WorkPageReads> {
+        self.people.clone()
+    }
+
+    pub fn artist_search(&self, text: String) -> BridgeListQueries<BridgeArtistSearchResult> {
+        self.people.clone().artist_search(text)
     }
 }
 
-/// The open library's picture reads, over its shared image store.
-pub struct LibraryImages<H>(ImageStore<H>);
-
-impl<H> Clone for LibraryImages<H> {
-    fn clone(&self) -> Self {
-        Self(self.0.clone())
-    }
-}
-
-impl<H: ImageCore> LibraryImages<H> {
-    #[cfg(feature = "test-utils")]
-    pub fn from_test_store(store: ImageStore<H>) -> Self {
-        Self(store)
-    }
-
-    pub fn same_library(&self, other: &Self) -> bool {
-        self.0.same_store(&other.0)
-    }
-
-    pub fn cached_image(&self, content: &ImageContent, pixels: u32) -> Option<Arc<RenderImage>> {
-        self.0.cached_image(content, pixels)
-    }
-
-    pub fn request_image(
+impl<H: LibrarySessionHandle + LibraryCalls> Library<H> {
+    pub fn album_list(
         &self,
-        content: ImageContent,
-        pixels: u32,
-        turn: ImageTurn,
-    ) -> ImageRequest<H> {
-        self.0.request(content, pixels, turn)
+        sort: Vec<BridgeSortCriterion>,
+        grouping: AlbumGrouping,
+    ) -> BrowseQueries<BridgeAlbumAppearance> {
+        self.handle.album_list(sort, grouping)
     }
 
-    pub fn picture_tile_source(&self, picture: BridgeCoverImageSource) -> PictureTileSource<H> {
-        PictureTileSource::new(picture, self.0.clone())
+    pub fn album_place_reads(
+        &self,
+        sort: Vec<BridgeSortCriterion>,
+        grouping: AlbumGrouping,
+        card: AlbumCard,
+    ) -> Arc<PulledValues<Option<BridgeAlbumPlace>>> {
+        self.handle.album_place_reads(sort, grouping, card)
     }
-}
 
-pub fn read_device_zone(
-    background: &BackgroundExecutor,
-) -> Task<Result<DesktopTimeZone, BridgeError>> {
-    background.spawn(async { DesktopTimeZone::try_system().map_err(BridgeError::config) })
-}
+    pub fn album_ids_between(
+        &self,
+        sort: Vec<BridgeSortCriterion>,
+        grouping: AlbumGrouping,
+        from: AlbumCard,
+        to: AlbumCard,
+    ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static + use<H> {
+        self.handle.album_ids_between(sort, grouping, from, to)
+    }
 
-impl crate::LibrarySearchReads for Library<AppHandle> {
-    fn library_search(&self) -> crate::LibrarySearch {
-        let source = self.handle.search().subscribe_library_search();
-        let control = source.clone();
-        crate::LibrarySearch {
-            set_query: Box::new(move |query| control.set_query(query)),
-            values: crate::bridge_list_queries::values!(source, std::convert::identity),
+    pub fn release_ids_in_browse_order(
+        &self,
+        sort: Vec<BridgeSortCriterion>,
+        grouping: AlbumGrouping,
+        albums: Vec<String>,
+    ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static + use<H> {
+        self.handle.release_ids_in_browse_order(sort, grouping, albums)
+    }
+
+    pub fn composer_list(
+        &self,
+        sort: Vec<BridgeComposerSortCriterion>,
+    ) -> BrowseQueries<BridgeComposerSummary> {
+        self.handle.composer_list(sort)
+    }
+
+    pub fn artist_list(
+        &self,
+        sort: Vec<BridgeArtistSortCriterion>,
+    ) -> BrowseQueries<BridgeArtistSummary> {
+        self.handle.artist_list(sort)
+    }
+
+    pub fn library_search(&self) -> LibrarySearch {
+        self.handle.library_search()
+    }
+
+    pub fn release_gallery(
+        &self,
+        request: BridgeReleaseGalleryRequest,
+    ) -> Result<KeyedDetailQuery<BridgeReleaseGalleryRequest, BridgeReleaseGallery>, BridgeError>
+    {
+        self.handle.release_gallery(request)
+    }
+
+    pub fn album_selection(&self) -> AlbumSelectionQuery {
+        self.handle.album_selection()
+    }
+
+    pub fn history_list(&self, member: Option<String>) -> HistoryQueries {
+        self.handle.history_list(member)
+    }
+
+    pub fn track_ids_of_choices(
+        &self,
+        choices: Vec<BridgeTrackChoice>,
+        sort: Vec<BridgeSortCriterion>,
+        grouped: bool,
+    ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static + use<H> {
+        self.handle.track_ids_of_choices(choices, sort, grouped)
+    }
+
+    pub fn set_library_full_width(
+        &self,
+        enabled: bool,
+    ) -> impl Future<Output = Result<(), BridgeError>> + 'static + use<H> {
+        self.handle.set_library_full_width(enabled)
+    }
+
+    /// Detail writes run in the order they were asked for.
+    pub fn set_album_head_detail(
+        &self,
+        detail: BridgeAlbumHeadDetail,
+    ) -> impl Future<Output = Result<(), BridgeError>> + 'static + use<H> {
+        let line = self.album_head_writes.clone();
+        let handle = self.handle.clone();
+        async move {
+            let _turn = line.lock().await;
+            handle.set_album_head_detail(detail).await
         }
     }
 }
 
 impl Library<AppHandle> {
-    pub fn follow_media_controls(
-        &self,
-        mirrors: &PlaybackMirrors,
-        occurrences: MediaOccurrences,
-        events: async_channel::Receiver<MediaEvent>,
-        publish: impl FnMut(MediaPublication, &mut App) + 'static,
-        raise: impl Fn(&mut App) + 'static,
-        report: impl Fn(MediaError, &mut App) + 'static,
-        cx: &mut App,
-    ) -> Entity<MediaSession> {
-        MediaSession::follow(
-            mirrors,
-            self.images.clone(),
-            self.playback(),
-            self.preview_audio(),
-            occurrences,
-            events,
-            publish,
-            raise,
-            report,
-            cx,
-        )
-    }
-
-    pub fn album_page_reads(&self) -> Arc<impl crate::AlbumPageReads + crate::AlbumDetailsReads> {
-        self.handle.albums()
-    }
-
     pub fn membership(&self) -> crate::Membership {
-        crate::Membership::bridge(self.settings.clone())
+        crate::Membership::bridge(self.handle.settings())
     }
 
     pub fn library_name(&self) -> crate::LibraryNameStore {
-        crate::LibraryNameStore::new(self.settings.clone())
+        crate::LibraryNameStore::new(self.handle.settings())
     }
 
     pub fn automation(&self) -> crate::Automation {
-        crate::Automation::new(self.settings.clone())
+        crate::Automation::new(self.handle.settings())
     }
 
     pub fn subsonic(&self) -> crate::SubsonicServer {
-        crate::SubsonicServer::new(self.settings.clone())
+        crate::SubsonicServer::new(self.handle.settings())
     }
 
     pub fn rating_systems_calls(&self) -> Arc<impl crate::RatingSystemsCalls> {
-        self.settings.clone()
+        self.handle.settings()
     }
 
     pub fn cloud_sync_setup(&self) -> crate::CloudSyncSetup {
@@ -376,7 +483,7 @@ impl Library<AppHandle> {
     }
 
     pub fn sync(&self) -> crate::Sync {
-        crate::Sync::new(self.handle.sync(), self.settings.clone())
+        crate::Sync::new(self.handle.sync(), self.handle.settings())
     }
 
     pub fn import_list(&self, reporter: Arc<dyn BugReporter>) -> crate::ImportListHandle {
@@ -426,168 +533,21 @@ impl Library<AppHandle> {
     }
 
     pub fn downloads(&self) -> crate::Downloads {
-        crate::Downloads::bridge(self.handle.transfers(), self.settings.clone())
+        crate::Downloads::bridge(self.handle.transfers(), self.handle.settings())
     }
 
     pub fn device_storage(&self) -> crate::DeviceStorage {
-        crate::DeviceStorage::bridge(self.settings.clone())
+        crate::DeviceStorage::bridge(self.handle.settings())
     }
 
     pub fn outputs(&self, host: Arc<bae_gpui_bae_kit::BridgeHost>) -> crate::Outputs {
-        crate::Outputs::bridge(self.handle.transfers(), self.settings.clone(), host)
-    }
-
-    pub fn start_transfer_stores(
-        &self,
-        unanswered: &UnansweredCount,
-        reporter: Arc<dyn BugReporter>,
-        on_error: impl Fn(BridgeError) + 'static,
-        cx: &mut App,
-    ) -> (Entity<DownloadStore>, Entity<OutboxStore>, crate::OutputStore) {
-        crate::transfer_stores::start(
-            &self.handle,
-            self.seed.uploads_paused,
-            unanswered,
-            reporter,
-            on_error,
-            cx,
-        )
-    }
-
-    pub fn picked_tracks_in_order(
-        &self,
-        list: BridgeTrackList,
-        tracks: Vec<String>,
-    ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + use<> {
-        self.handle.clone().picked_tracks_in_order(list, tracks)
-    }
-
-    pub fn track_ids_of_choices(
-        &self,
-        choices: Vec<BridgeTrackChoice>,
-        sort: Vec<BridgeSortCriterion>,
-        group_by_artist: bool,
-    ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + use<> {
-        self.handle.clone().track_ids_of_choices(choices, sort, group_by_artist)
-    }
-
-    pub fn history_queries(&self) -> impl Fn(Option<String>) -> HistoryQueries + use<> {
-        let handle = self.handle.clone();
-        move |member| {
-            BridgeListQueries::history(handle.clone(), BridgeList::History { member }, |rows| {
-                match rows {
-                    BridgeListRows::History { rows } => rows,
-                    BridgeListRows::SearchAlbums { .. } => {
-                        unreachable!("the history subscription returns history rows")
-                    }
-                }
-            })
-        }
+        crate::Outputs::bridge(self.handle.transfers(), self.handle.settings(), host)
     }
 
     pub fn rename_profile(
         &self,
         name: String,
     ) -> impl Future<Output = Result<(), BridgeError>> + use<> {
-        self.settings.clone().rename_profile(name)
-    }
-}
-
-#[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
-impl Library<AppHandle> {
-    pub fn work_counts(&self) -> (u64, u64) {
-        (
-            bae_gpui_bae_kit::core_work_count(self.handle.clone()),
-            bae_gpui_bae_kit::undelivered_live_query_changes(self.handle.clone()),
-        )
-    }
-}
-
-macro_rules! work_reads {
-    ($($method:ident => $value:ty),+ $(,)?) => {
-        impl<H: LibrarySessionHandle> WorkPageReads for Library<H> {
-            $(
-                fn $method(&self, id: String) -> Result<KeyedDetailQuery<String, $value>, BridgeError> {
-                    self.people.$method(id)
-                }
-            )+
-        }
-    };
-}
-
-work_reads! {
-    subscribe_work_head => BridgeWorkSummary,
-    subscribe_work_parts => Vec<BridgeWorkSummary>,
-    subscribe_work_releases => Vec<BridgeWorkReleaseSummary>,
-    subscribe_work_tracks => Vec<BridgeTrackRow>,
-    subscribe_work_sections => BridgeWorkSections,
-}
-
-macro_rules! people_calls {
-    (
-        reads { $(fn $read:ident($($arg:ident: $ty:ty),*) -> $value:ty;)+ }
-        lists { $(fn $list:ident($($list_arg:ident: $list_ty:ty),*) -> $row:ty;)+ }
-        calls { $(fn $call:ident($($call_arg:ident: $call_ty:ty),*) -> $result:ty;)+ }
-    ) => {
-        impl<H: LibrarySessionHandle> Library<H> {
-            $(
-                pub fn $read(&self, $($arg: $ty),*) -> Result<$value, BridgeError> {
-                    self.people.$read($($arg),*)
-                }
-            )+
-            $(
-                pub fn $list(&self, $($list_arg: $list_ty),*) -> BridgeListQueries<$row> {
-                    self.people.clone().$list($($list_arg),*)
-                }
-            )+
-            $(
-                pub fn $call(&self, $($call_arg: $call_ty),*) -> impl Future<Output = Result<$result, BridgeError>> + Send + use<H> {
-                    let people = self.people.clone();
-                    async move { people.$call($($call_arg),*).await }
-                }
-            )+
-
-            pub fn save_person(
-                &self,
-                id: String,
-                draft: &PersonEditDraft,
-                pending_name: Option<String>,
-            ) -> impl Future<Output = Result<(), BridgeError>> + Send + use<H> {
-                self.people.clone().save(id, draft, pending_name)
-            }
-        }
-    };
-}
-
-people_calls! {
-    reads {
-        fn person_head(id: String) -> KeyedDetailQuery<String, BridgePersonHead>;
-        fn person_sections(id: String, tiles_per_row: u64) -> Arc<PulledValues<BridgePersonSections>>;
-        fn person_shown_text(id: String, language: String) -> Arc<PulledValues<BridgePersonShownText>>;
-        fn person_edit_text(request: BridgePersonEditTextRequest) -> KeyedDetailQuery<BridgePersonEditTextRequest, BridgePersonEditText>;
-        fn person_pictures(id: String) -> Arc<PulledValues<BridgePersonPictures>>;
-        fn person_picture(id: String, picture_id: String) -> Arc<PulledValues<Option<BridgePersonPicture>>>;
-        fn source_picture_kept(id: String, url: String) -> Arc<PulledValues<bool>>;
-        fn merge_preview(id: String, other_id: String) -> Arc<PulledValues<Option<BridgeMergePreview>>>;
-    }
-    lists {
-        fn artist_search(text: String) -> BridgeArtistSearchResult;
-        fn person_albums(id: String, section: BridgePersonSectionKind) -> BridgeAlbumAppearance;
-        fn person_members(id: String, section: BridgePersonSectionKind) -> BridgePersonMember;
-        fn person_works(id: String) -> BridgePersonWork;
-        fn merge_finder(id: String, text: String) -> BridgeMergeCandidate;
-    }
-    calls {
-        fn source_menus(id: String, language: Option<String>) -> Arc<PulledValues<BridgePersonSourceMenus>>;
-        fn source_pictures(id: String) -> Arc<PulledValues<BridgePersonSourcePictures>>;
-        fn catalog_artist_search(catalog: BridgeLookupCatalog, name: String) -> Arc<PulledValues<BridgeCatalogSearchState>>;
-        fn catalog_people(name: String) -> Arc<PulledValues<BridgeCatalogPeopleState>>;
-        fn picture_bytes(url: String) -> Vec<u8>;
-        fn keep_person_picture(id: String, bytes: Vec<u8>) -> String;
-        fn set_main_person_picture(id: String, picture: String) -> ();
-        fn remove_person_picture(id: String, picture: String) -> ();
-        fn link_person_catalog_record(id: String, catalog: BridgeLookupCatalog, record: String) -> ();
-        fn keep_person_source_picture(id: String, url: String) -> String;
-        fn merge_people(id: String, other: String, kept: BridgeKeptName) -> ();
+        self.handle.settings().rename_profile(name)
     }
 }

@@ -11,17 +11,13 @@ use bae_gpui_bae_kit_store::{
 use gpui::{App, AppContext, Context, Entity, Task};
 
 use crate::{
-    DetailReader, KeyedDetailQuery, LibraryProjectionState, PlaylistReads, WorkPageReader,
-    WorkPageReads, WorkPageValue,
+    DetailReader, KeyedDetailQuery, Library, LibraryCalls, LibraryProjectionState,
+    LibrarySessionHandle, PlaylistReads, WorkPageReader, WorkPageReads, WorkPageValue,
 };
 
 pub struct LibrarySearch {
     pub set_query: Box<dyn Fn(Option<String>) -> Result<u64, BridgeError>>,
     pub values: Arc<PulledValues<BridgeLibrarySearchSnapshot>>,
-}
-
-pub trait LibrarySearchReads {
-    fn library_search(&self) -> LibrarySearch;
 }
 
 struct Search {
@@ -140,10 +136,10 @@ impl LibraryProjectionStore {
         self.search.visible.then_some(&self.search.state)
     }
 
-    pub fn activate_search(
+    pub fn activate_search<H: LibrarySessionHandle + LibraryCalls>(
         &mut self,
         raw_query: &str,
-        reads: &impl LibrarySearchReads,
+        library: &Library<H>,
         cx: &mut Context<Self>,
     ) {
         let query = raw_query.trim();
@@ -165,7 +161,7 @@ impl LibraryProjectionStore {
         }
 
         if self.search.live.is_none() || !self.search.read.is_running() {
-            let live = reads.library_search();
+            let live = library.library_search();
             let on_error = self.on_cancel_error.clone();
             self.search.read.start_filtered(
                 live.values.clone(),

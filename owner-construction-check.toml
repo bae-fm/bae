@@ -1345,8 +1345,6 @@ task_types = [
 # only what that owner keeps.
 [facets]
 
-# A picture view asks the open library's existing image store for its bytes.
-"bae_gpui_bae_kit_services::library::LibraryImages" = "bae_gpui_bae_kit_services::library::Library"
 # Playback's calls on the open library, over the facets of its handle that have them.
 "bae_gpui_bae_kit_services::playback::AppHandlePlayback" = "bae_bridge::handle::AppHandle"
 # The open library's calls, one object for each area of the apps.
@@ -1464,6 +1462,7 @@ task_types = [
     "LibrarySessionOpener::open_by_id",
     "LibrarySessionOpener::open_with",
     "LibrarySessionOpener::finish_open",
+    "LibrarySessionOpener::read",
 ]
 # GPUI starts its process host and builds the settings facet as it opens each session.
 "apps/bae-gpui/bae-kit-services/src/host_wiring.rs" = ["BaeHost::new", "BaeHost::start"]
@@ -1478,14 +1477,9 @@ task_types = [
 # The welcome creates the removal owner over the process host.
 "apps/bae-gpui/bae-kit-services/src/library_removals.rs" = ["LibraryRemovals::new"]
 "apps/bae-gpui/bae-kit-services/src/library.rs" = [
-    "Library::read",
-    "Library::start_transfer_stores",
-    "Library::start_config",
-    "Library::start_membership",
-    "Library::start_sync",
+    "Library::new",
     "Library::sync",
     "Library::cloud_sync_setup",
-    "Library::start_subsonic",
     "Library::library_name",
     "Library::automation",
     "Library::membership",
@@ -1507,7 +1501,7 @@ task_types = [
 # The open desktop session assembles its storage commands and transfer feeds.
 "apps/bae-gpui/bae-kit-services/src/downloads.rs" = ["Downloads::bridge"]
 "apps/bae-gpui/bae-kit-services/src/device_storage.rs" = ["DeviceStorage::bridge"]
-"apps/bae-gpui/bae-kit-services/src/transfer_stores.rs" = ["start"]
+"apps/bae-gpui/bae-kit-services/src/transfer_stores.rs" = ["start_transfer_stores"]
 "apps/bae-gpui/bae-kit-store/src/download_store.rs" = ["DownloadStore::new"]
 "apps/bae-gpui/bae-kit-store/src/outbox_store.rs" = ["OutboxStore::new"]
 "apps/bae-gpui/bae-kit-services/src/outputs.rs" = ["OutputStore::new", "Outputs::bridge"]

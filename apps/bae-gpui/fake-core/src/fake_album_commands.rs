@@ -1,15 +1,9 @@
 use std::{future::Future, path::Path, sync::Arc};
 
-use bae_gpui_bae_kit::{
-    path_bytes, BridgeAlbumHeadDetail, BridgeError, BridgeRatingTarget, BridgeReleaseDetails,
-    BridgeReleaseGallery, BridgeReleaseGalleryRequest, BridgeStars, BridgeTrackCredits,
-};
-use bae_gpui_bae_kit_services::{
-    AlbumDetailsReads, AlbumDisplayWrites, AlbumWrites, KeyedDetailDelivery, KeyedDetailQuery,
-    TrackSave,
-};
+use bae_gpui_bae_kit::{path_bytes, BridgeError, BridgeRatingTarget, BridgeStars};
+use bae_gpui_bae_kit_services::{AlbumWrites, TrackSave};
 
-use crate::{FakeAnswers, OwedAnswers, PullQueue, RecordedCall};
+use crate::OwedAnswers;
 
 pub struct FakeAlbumCommands {
     pub line: OwedAnswers,
@@ -18,6 +12,11 @@ pub struct FakeAlbumCommands {
 }
 
 impl FakeAlbumCommands {
+    /// The same answers, over `line`.
+    pub(super) fn for_session(&self, line: OwedAnswers) -> Arc<Self> {
+        Arc::new(Self { line, write: self.write.clone(), name: self.name.clone() })
+    }
+
     fn write(
         &self,
         operation: &'static str,
@@ -59,22 +58,6 @@ impl AlbumWrites for FakeAlbumCommands {
     }
 }
 
-impl AlbumDisplayWrites for FakeAlbumCommands {
-    fn set_library_full_width(
-        &self,
-        enabled: bool,
-    ) -> impl Future<Output = Result<(), BridgeError>> + 'static {
-        self.write("set_library_full_width", enabled.to_string())
-    }
-
-    fn set_album_head_detail(
-        &self,
-        detail: BridgeAlbumHeadDetail,
-    ) -> impl Future<Output = Result<(), BridgeError>> + 'static {
-        self.write("set_album_head_detail", format!("{detail:?}"))
-    }
-}
-
 impl TrackSave for FakeAlbumCommands {
     fn save_track_suggested_name(
         &self,
@@ -93,64 +76,4 @@ impl TrackSave for FakeAlbumCommands {
     ) -> impl Future<Output = Result<(), BridgeError>> + 'static + use<> {
         self.write("save_track", format!("{track}, {:?}, {preset}", path_bytes(destination)))
     }
-}
-
-pub struct FakeAlbumDetails {
-    pub line: OwedAnswers,
-    pub details: Arc<FakeAnswers<String, Option<BridgeReleaseDetails>>>,
-    pub credits: Arc<FakeAnswers<String, Option<BridgeTrackCredits>>>,
-    pub galleries: Arc<FakeAnswers<BridgeReleaseGalleryRequest, Option<BridgeReleaseGallery>>>,
-}
-
-impl AlbumDetailsReads for FakeAlbumDetails {
-    fn release_details(
-        &self,
-        release: String,
-    ) -> Result<KeyedDetailQuery<String, BridgeReleaseDetails>, BridgeError> {
-        detail(&self.line, "subscribe_release_details", release, self.details.clone())
-    }
-
-    fn track_credits(
-        &self,
-        track: String,
-    ) -> Result<KeyedDetailQuery<String, BridgeTrackCredits>, BridgeError> {
-        detail(&self.line, "subscribe_track_credits", track, self.credits.clone())
-    }
-
-    fn release_gallery(
-        &self,
-        request: BridgeReleaseGalleryRequest,
-    ) -> Result<KeyedDetailQuery<BridgeReleaseGalleryRequest, BridgeReleaseGallery>, BridgeError>
-    {
-        detail(&self.line, "subscribe_release_gallery", request, self.galleries.clone())
-    }
-}
-
-fn detail<K, V>(
-    line: &OwedAnswers,
-    name: &'static str,
-    id: K,
-    fixtures: Arc<FakeAnswers<K, Option<V>>>,
-) -> Result<KeyedDetailQuery<K, V>, BridgeError>
-where
-    K: Clone + PartialEq + std::fmt::Debug + Send + 'static,
-    V: Clone + Send + 'static,
-{
-    let source = PullQueue::new(line, name);
-    let target = source.clone();
-    let line = line.clone();
-    let awaiting = Arc::new(std::sync::Mutex::new(None));
-    let current = awaiting.clone();
-    let set_id = Box::new(move |id: K| {
-        line.record(&RecordedCall::new(&format!("{name}.set_id"), &format!("{id:?}")))?;
-        let answers = fixtures.get(name, &id)?;
-        current.lock().unwrap().replace(id.clone());
-        target.expect_answer();
-        for answer in answers {
-            target.owe(answer.map(|value| KeyedDetailDelivery { id: Some(id.clone()), value }));
-        }
-        Ok(())
-    });
-    set_id(id)?;
-    Ok(KeyedDetailQuery { set_id, values: crate::pull_queue::detail_values(source, awaiting) })
 }

@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex, Weak};
 
 use bae_gpui_bae_kit::{BridgeLibrarySearchSnapshot, BridgeSearchResults};
-use bae_gpui_bae_kit_services::{LibrarySearch, LibrarySearchReads};
+use bae_gpui_bae_kit_services::LibrarySearch;
 use bae_gpui_bae_kit_store::{PulledSubscription, PulledValues};
 
 use crate::{OwedAnswers, PullQueue, RecordedCall};
@@ -28,10 +28,8 @@ impl FakeSearch {
             true
         });
     }
-}
 
-impl LibrarySearchReads for FakeSearch {
-    fn library_search(&self) -> LibrarySearch {
+    pub fn library_search(&self) -> LibrarySearch {
         let read: Arc<PullQueue<BridgeLibrarySearchSnapshot>> =
             PullQueue::new(&self.line, "subscribe_library_search");
         let target = Arc::new(Mutex::new((None, 0)));

@@ -81,7 +81,8 @@ impl<H> ImageStore<H> {
         }))
     }
 
-    pub(super) fn same_store(&self, other: &Self) -> bool {
+    /// Whether both stores read the pictures of one open library.
+    pub fn same_store(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.0, &other.0)
     }
 

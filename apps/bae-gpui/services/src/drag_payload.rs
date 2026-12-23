@@ -4,7 +4,7 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{BridgeError, BridgeSortCriterion, BridgeTrackChoice, BridgeTrackList};
-use bae_gpui_bae_kit_services::TrackListReads;
+use bae_gpui_bae_kit_services::{Library, LibraryCalls, LibrarySessionHandle};
 
 /// The open library keeps this token. Closing it invalidates the drags it started.
 #[derive(Default)]
@@ -39,13 +39,13 @@ impl AlbumDragPayload {
         &self.choice
     }
 
-    pub fn resolve<R: TrackListReads>(
+    pub fn resolve<H: LibrarySessionHandle + LibraryCalls>(
         &self,
         destination: &DragSession,
-        reads: &R,
-    ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static + use<R> {
+        library: &Library<H>,
+    ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static + use<H> {
         let query = self.session.ptr_eq(&Rc::downgrade(&destination.0)).then(|| {
-            reads.track_ids_of_choices(vec![self.choice.clone()], self.sort.clone(), self.grouped)
+            library.track_ids_of_choices(vec![self.choice.clone()], self.sort.clone(), self.grouped)
         });
         resolve(self.session.clone(), query)
     }
@@ -70,16 +70,16 @@ impl TrackDragPayload {
         &self.choice
     }
 
-    pub fn resolve<R: TrackListReads>(
+    pub fn resolve<H: LibrarySessionHandle + LibraryCalls>(
         &self,
         destination: &DragSession,
-        reads: &R,
-    ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static + use<R> {
+        library: &Library<H>,
+    ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static + use<H> {
         // A track choice carries its own source order. Grid sort applies to album choices.
         let query = self
             .session
             .ptr_eq(&Rc::downgrade(&destination.0))
-            .then(|| reads.track_ids_of_choices(vec![self.choice.clone()], Vec::new(), false));
+            .then(|| library.track_ids_of_choices(vec![self.choice.clone()], Vec::new(), false));
         resolve(self.session.clone(), query)
     }
 }

@@ -1,16 +1,19 @@
 use std::{cell::RefCell, future::Future, rc::Rc, sync::Arc};
 
+#[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
+use bae_gpui_bae_kit::AppHandle;
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure,
-    strings::Strings,
+    strings::{PlaybackTimeZone, Strings},
     text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
     BridgeError, BridgeMembersView, BridgeTrackBuffered,
 };
 use bae_gpui_bae_kit_services::{
-    read_device_zone, CastStore, ConfigStore, Library, LibraryHost, LibraryProjectionStore,
-    LibrarySessionHandle, MembershipStore, PlaybackMirrors, SettingsRead, SubsonicStore,
-    SyncActivityStore, SyncStatusStore,
+    close_library, read_device_zone, CastStore, ConfigStore, ImageStore, ImportAnswer, Library,
+    LibraryHost, LibraryProjectionStore, LibrarySession, LibrarySessionHandle, LibrarySettings,
+    MembershipStore, PlaybackMirrors, SettingsRead, SubsonicStore, SyncActivityStore,
+    SyncStatusStore,
 };
 use bae_gpui_bae_kit_store::{LatestFeed, LatestStream, ScreenSubscription, UnansweredCount};
 use bae_gpui_services::{
@@ -26,7 +29,11 @@ use gpui::{
 
 pub(super) struct AppService<H: LibrarySessionHandle> {
     library_id: String,
+    handle: Arc<H>,
+    settings: Arc<H::Settings>,
     library: Library<H>,
+    images: ImageStore<H>,
+    playback_zone: PlaybackTimeZone,
     profile: Entity<CurrentProfile>,
     _playback: PlaybackMirrors,
     playback_reads: [ScreenSubscription; 8],
@@ -55,42 +62,56 @@ pub(super) struct AppService<H: LibrarySessionHandle> {
 impl<H: LibrarySessionHandle> AppService<H> {
     pub(super) fn new(
         library_id: String,
-        mut library: Library<H>,
+        session: LibrarySession<H>,
         root: &super::RootView<impl LibraryHost<Handle = H>>,
         cx: &mut App,
     ) -> Self {
-        library.register_artwork_analyzer(Box::new(root.artwork_analyzer.clone()));
+        let LibrarySession {
+            handle,
+            seed,
+            config,
+            sort_language,
+            playback_zone,
+            playback_zone_error,
+        } = session;
+        handle.register_artwork_analyzer(Box::new(root.artwork_analyzer.clone()));
         let unanswered = UnansweredCount::default();
-        if let Some(error) = library.take_playback_zone_error() {
+        if let Some(error) = playback_zone_error {
             super::diagnostics::log_failure("Read the playback time zone", &error);
         }
         let (track_buffered, buffered_read) = LatestStream::track_buffered(
-            library.feed_track_buffered(),
+            handle.feed_track_buffered(),
             |error, _| super::diagnostics::log_failure("Read buffered playback ranges", &error),
             cx,
         );
-        let (playback, playback_reads) = library.playback_sources().follow(
+        let (playback, playback_reads) = handle.playback_sources().follow(
             &unanswered,
             |operation, error| super::diagnostics::log_failure(operation, error),
             cx,
         );
-        let membership = library.start_membership(
+        let settings = handle.settings();
+        let membership = MembershipStore::new(
+            settings.as_ref(),
             &unanswered,
             |error| super::diagnostics::log_failure("Follow library membership", &error),
             cx,
         );
-        let config = library.start_config(
+        let config = ConfigStore::new(
+            settings.as_ref(),
+            config,
+            &seed,
             &unanswered,
             |error| super::diagnostics::log_failure("Follow library settings", &error),
             cx,
         );
-        let (sync_status, sync_activity) = library.start_sync(
+        let (sync_status, sync_activity) = handle.sync_subscriptions().start(
             &unanswered,
             Arc::new(root.reporter.clone()),
             |error| super::diagnostics::log_failure("Follow sync activity", &error),
             cx,
         );
-        let subsonic = library.start_subsonic(
+        let subsonic = SubsonicStore::new(
+            settings.as_ref(),
             &unanswered,
             |error| super::diagnostics::log_failure("Follow Subsonic status", &error),
             cx,
@@ -105,6 +126,8 @@ impl<H: LibrarySessionHandle> AppService<H> {
                 members: membership.people().clone(),
             }
         });
+        let images = ImageStore::new(handle.clone(), cx.background_executor().clone());
+        let library = Library::new(handle.clone());
         let projection = cx.new(|cx| {
             let bugs = root.reporter.message_bugs();
             let initial =
@@ -124,16 +147,20 @@ impl<H: LibrarySessionHandle> AppService<H> {
                 cx,
             )
         });
-        let sort_language = Rc::new(RefCell::new(Some(library.initial_sort_language().into())));
+        let sort_language = Rc::new(RefCell::new(Some(sort_language)));
         let ui = cx.new(UiStore::new);
         let folders = ImportFolderEntry::new(
-            library.watched_folder_adder(),
+            watched_folder_adder(handle.clone()),
             ui.clone(),
             root.strings.clone(),
         );
         let mut service = Self {
             library_id,
+            handle,
+            settings,
             library,
+            images,
+            playback_zone,
             #[cfg(any(target_os = "linux", target_os = "windows"))]
             media: None,
             profile,
@@ -175,7 +202,14 @@ impl<H: LibrarySessionHandle> AppService<H> {
         #[cfg(any(target_os = "linux", target_os = "windows"))]
         {
             self.media = root.media.and_then(|open| {
-                open(&self.library, &self._playback, root.strings.clone(), root.window, cx)
+                open(
+                    &self.library,
+                    self.images.clone(),
+                    &self._playback,
+                    root.strings.clone(),
+                    root.window,
+                    cx,
+                )
             });
         }
         #[cfg(not(any(target_os = "linux", target_os = "windows")))]
@@ -206,7 +240,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
         }
     }
 
-    #[cfg(any(test, all(debug_assertions, feature = "test-utils", target_os = "linux")))]
+    #[cfg(test)]
     pub(super) fn library(&self) -> &Library<H> {
         &self.library
     }
@@ -226,7 +260,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
     }
 
     pub(super) fn refresh_playback_zone(&mut self, cx: &App) {
-        let zone = self.library.playback_zone();
+        let zone = self.playback_zone.clone();
         let refresh = read_device_zone(cx.background_executor());
         self.zone_refresh = Some(cx.foreground_executor().spawn(async move {
             match refresh.await {
@@ -253,7 +287,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
         let current = Rc::downgrade(&self.sort_language);
         let previous = self.sort_refresh.take();
         let ui = self.ui.downgrade();
-        let write = self.library.set_sort_language(tag.clone());
+        let write = self.settings.clone().set_sort_language(tag.clone());
         self.sort_refresh = Some(cx.spawn(async move |cx| {
             if let Some(previous) = previous {
                 previous.await;
@@ -297,7 +331,8 @@ impl<H: LibrarySessionHandle> AppService<H> {
 
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     pub(super) fn save_playback(&self) -> impl Future<Output = Result<(), BridgeError>> + use<H> {
-        self.library.save_playback()
+        let handle = self.handle.clone();
+        async move { handle.save_playback().await }
     }
 
     pub(super) fn close(
@@ -310,6 +345,9 @@ impl<H: LibrarySessionHandle> AppService<H> {
         drop(self.file_panel_session);
         drop(self.drag_session);
         drop(self.folders);
+        drop(self.images);
+        drop(self.library);
+        drop(self.settings);
         drop(self.sort_language);
         drop(self.ui);
         let projection_ends = self.projection.update(cx, LibraryProjectionStore::close);
@@ -337,8 +375,28 @@ impl<H: LibrarySessionHandle> AppService<H> {
             for read in projection_ends.into_iter().chain(playback_ends) {
                 read.wait().await;
             }
-            self.library.close(&background, progress).await
+            close_library(self.handle, &background, progress).await
         }
+    }
+}
+
+/// The command that takes a chosen folder into the library.
+fn watched_folder_adder<H: LibrarySessionHandle>(
+    handle: Arc<H>,
+) -> impl Fn(Vec<u8>) -> ImportAnswer<()> {
+    move |path| {
+        let handle = handle.clone();
+        Box::pin(async move { handle.add_watched_folder(path).await })
+    }
+}
+
+#[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
+impl AppService<AppHandle> {
+    pub(super) fn work_counts(&self) -> (u64, u64) {
+        (
+            bae_gpui_bae_kit::core_work_count(self.handle.clone()),
+            bae_gpui_bae_kit::undelivered_live_query_changes(self.handle.clone()),
+        )
     }
 }
 

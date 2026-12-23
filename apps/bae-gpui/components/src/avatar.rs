@@ -2,7 +2,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeTextStyle},
     BridgeProfile, ImageTurn,
 };
-use bae_gpui_bae_kit_services::{ImageContent, ImageCore, LibraryImages};
+use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::shot_elements::labelled_image;
 use gpui::{
     div, AnyElement, App, ElementId, IntoElement, ParentElement, Pixels, SharedString, Styled,
@@ -20,7 +20,7 @@ impl Avatar {
         side: Pixels,
         theme: GpuiTheme,
         turn: ImageTurn,
-        images: &LibraryImages<H>,
+        images: &ImageStore<H>,
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {

@@ -1,4 +1,4 @@
-use std::{cell::RefCell, future, rc::Rc};
+use std::{cell::RefCell, future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{BridgeError, BridgeTrackList};
 use bae_gpui_bae_kit_services::{PickedTracks, TrackListReads};
@@ -25,17 +25,16 @@ fn extends_over_the_range(cx: &mut TestAppContext) {
     let settling = cx.update(|cx| Settling::install(cx, line.clone()));
     let count = UnansweredCount::default();
     let picked = cx.new(|_| PickedTracks::default());
-    let reads = FakeTrackLists {
+    let reads = Arc::new(FakeTrackLists {
         line: line.clone(),
         range: Ok(vec!["b".into(), "c".into(), "d".into()]),
         ordered: Err(BridgeError::internal("The test did not request ordering")),
-        resolved: Err(BridgeError::internal("The test did not resolve a drag")),
-    };
+    });
     picked.update(cx, |picked, cx| {
         picked.set("b".into(), true, cx);
         picked.extend(
             "d".into(),
-            |from, to| reads.track_ids_between(BridgeTrackList::Release, from, to),
+            |from, to| reads.ids_between(BridgeTrackList::Release, from, to),
             &count,
             |error, _| panic!("{error}"),
             cx,
@@ -43,7 +42,7 @@ fn extends_over_the_range(cx: &mut TestAppContext) {
     });
     settling.wait(cx, |_| 0).unwrap();
     assert_eq!(count.value(), 0);
-    assert_eq!(line.calls(), [RecordedCall::new("track_ids_between", "Release, b, d")]);
+    assert_eq!(line.calls(), [RecordedCall::new("ids_between", "Release, b, d")]);
     picked.read_with(cx, |picked, _| {
         assert_eq!(picked.targets("b"), ["b", "c", "d"]);
         assert_eq!(picked.anchor().map(String::as_str), Some("b"));

@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     theme::GpuiTheme,
     BridgeCatalog, BridgeCoverImageSource, BridgeError, BridgeLinkSite, ImageTurn, SiteMarkKind,
 };
-use bae_gpui_bae_kit_services::{ImageContent, ImageStore, LibraryImages};
+use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_bae_kit_views::{
     control::Control, view_work_counter::ViewWorkCounter, Logo, LogoPose,
 };
@@ -31,7 +31,7 @@ use crate::{
 const CALL: &str = "fetch_library_image_bytes";
 
 struct CoverFixture {
-    images: LibraryImages<FakeImages>,
+    images: ImageStore<FakeImages>,
     source: Option<ImageContent>,
     focus: FocusHandle,
     clicks: usize,
@@ -92,7 +92,7 @@ impl CoverTest {
             let store = store.clone();
             let opening = cx.open_window(Default::default(), move |_, cx| {
                 cx.new(|cx| CoverFixture {
-                    images: LibraryImages::from_test_store(store),
+                    images: store,
                     source,
                     focus: cx.focus_handle(),
                     clicks: 0,

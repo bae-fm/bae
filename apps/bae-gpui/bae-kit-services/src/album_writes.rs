@@ -1,12 +1,8 @@
 use std::future::Future;
 
-use bae_gpui_bae_kit::{
-    AppHandle, BridgeAlbumHeadDetail, BridgeError, BridgeRatingTarget, BridgeStars,
-};
+use bae_gpui_bae_kit::{AppHandle, BridgeError, BridgeRatingTarget, BridgeStars};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::Context;
-
-use super::Library;
 
 pub trait AlbumWrites {
     fn set_rating(
@@ -30,13 +26,13 @@ pub trait AlbumWrites {
     ) -> impl Future<Output = Result<(), BridgeError>> + 'static;
 }
 
-impl AlbumWrites for Library<AppHandle> {
+impl AlbumWrites for AppHandle {
     fn set_rating(
         &self,
         target: BridgeRatingTarget,
         stars: Option<BridgeStars>,
     ) -> impl Future<Output = Result<(), BridgeError>> + 'static {
-        self.settings.clone().set_rating(target, stars)
+        self.settings().set_rating(target, stars)
     }
 
     fn set_hearted(
@@ -44,11 +40,11 @@ impl AlbumWrites for Library<AppHandle> {
         target: BridgeRatingTarget,
         hearted: bool,
     ) -> impl Future<Output = Result<(), BridgeError>> + 'static {
-        self.settings.clone().set_hearted(target, hearted)
+        self.settings().set_hearted(target, hearted)
     }
 
     fn delete_album(&self, id: String) -> impl Future<Output = Result<(), BridgeError>> + 'static {
-        self.handle.albums().delete_album(id)
+        self.albums().delete_album(id)
     }
 
     fn set_primary_release(
@@ -56,40 +52,7 @@ impl AlbumWrites for Library<AppHandle> {
         album: String,
         release: String,
     ) -> impl Future<Output = Result<(), BridgeError>> + 'static {
-        self.handle.albums().set_primary_release(album, release)
-    }
-}
-
-pub trait AlbumDisplayWrites {
-    fn set_library_full_width(
-        &self,
-        enabled: bool,
-    ) -> impl Future<Output = Result<(), BridgeError>> + 'static;
-
-    fn set_album_head_detail(
-        &self,
-        detail: BridgeAlbumHeadDetail,
-    ) -> impl Future<Output = Result<(), BridgeError>> + 'static;
-}
-
-impl AlbumDisplayWrites for Library<AppHandle> {
-    fn set_library_full_width(
-        &self,
-        enabled: bool,
-    ) -> impl Future<Output = Result<(), BridgeError>> + 'static {
-        self.settings.clone().set_library_full_width(enabled)
-    }
-
-    fn set_album_head_detail(
-        &self,
-        detail: BridgeAlbumHeadDetail,
-    ) -> impl Future<Output = Result<(), BridgeError>> + 'static {
-        let line = self.album_head_writes.clone();
-        let settings = self.settings.clone();
-        async move {
-            let _turn = line.lock().await;
-            settings.set_album_head_detail(detail).await
-        }
+        self.albums().set_primary_release(album, release)
     }
 }
 

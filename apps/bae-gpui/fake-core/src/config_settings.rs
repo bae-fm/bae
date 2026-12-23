@@ -1,7 +1,6 @@
 use std::sync::{Arc, Mutex};
 
 use bae_gpui_bae_kit::*;
-use bae_gpui_bae_kit_services::ConfigEdit;
 use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::session_read::SessionRead;
@@ -70,27 +69,62 @@ impl FakeConfigSettings {
             .await
     }
 
-    pub async fn edit_config(&self, edit: ConfigEdit) -> Result<(), BridgeError> {
-        self.write("edit_config", format!("{edit:?}"), |config| {
-            match edit {
-                ConfigEdit::AlbumHeadDetail(detail) => config.album_head_detail = detail,
-                ConfigEdit::LibraryFullWidth(enabled) => config.library_full_width = enabled,
-                ConfigEdit::IdentifyAutomatically(enabled) => {
-                    config.identify_automatically = enabled
-                }
-                ConfigEdit::ImportWhenIdentified(enabled) => {
-                    config.import_when_identified = enabled
-                }
-                ConfigEdit::ImportDestination(destination) => {
-                    config.import_destination = destination
-                }
-                ConfigEdit::MetadataSourceEnabled { source, enabled } => {
-                    set_source(config, source, enabled)?;
-                    if source == BridgeLookupCatalog::Discogs && !enabled {
-                        self.discogs.lock().unwrap().token = None;
-                    }
-                }
+    pub async fn set_library_full_width(&self, enabled: bool) -> Result<(), BridgeError> {
+        self.write("set_library_full_width", enabled.to_string(), |config| {
+            config.library_full_width = enabled;
+            Ok(())
+        })
+        .await
+    }
+
+    pub async fn set_album_head_detail(
+        &self,
+        detail: BridgeAlbumHeadDetail,
+    ) -> Result<(), BridgeError> {
+        self.write("set_album_head_detail", format!("{detail:?}"), |config| {
+            config.album_head_detail = detail;
+            Ok(())
+        })
+        .await
+    }
+
+    pub async fn set_identify_automatically(&self, enabled: bool) -> Result<(), BridgeError> {
+        self.write("set_identify_automatically", enabled.to_string(), |config| {
+            config.identify_automatically = enabled;
+            Ok(())
+        })
+        .await
+    }
+
+    pub async fn set_metadata_source_enabled(
+        &self,
+        source: BridgeLookupCatalog,
+        enabled: bool,
+    ) -> Result<(), BridgeError> {
+        self.write("set_metadata_source_enabled", format!("{source:?}, {enabled}"), |config| {
+            set_source(config, source, enabled)?;
+            if source == BridgeLookupCatalog::Discogs && !enabled {
+                self.discogs.lock().unwrap().token = None;
             }
+            Ok(())
+        })
+        .await
+    }
+
+    pub async fn set_import_when_identified(&self, enabled: bool) -> Result<(), BridgeError> {
+        self.write("set_import_when_identified", enabled.to_string(), |config| {
+            config.import_when_identified = enabled;
+            Ok(())
+        })
+        .await
+    }
+
+    pub async fn set_import_destination(
+        &self,
+        destination: BridgeImportDestination,
+    ) -> Result<(), BridgeError> {
+        self.write("set_import_destination", format!("{destination:?}"), |config| {
+            config.import_destination = destination;
             Ok(())
         })
         .await

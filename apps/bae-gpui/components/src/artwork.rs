@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, ThemeOpacity, ThemeRadius},
     ImageTurn,
 };
-use bae_gpui_bae_kit_services::{ImageContent, ImageCore, LibraryImages};
+use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::shot_elements::labelled_image;
 use gpui::{
     div, fill, img, point, prelude::FluentBuilder, px, svg, AnyElement, App, Bounds, BoxShadow,
@@ -71,7 +71,7 @@ impl Artwork {
         id: impl Into<ElementId>,
         source: Option<ImageContent>,
         turn: ImageTurn,
-        images: &LibraryImages<H>,
+        images: &ImageStore<H>,
         strings: &Strings,
         window: &mut Window,
         cx: &mut App,
@@ -109,7 +109,7 @@ impl Artwork {
         id: ElementId,
         source: ImageContent,
         turn: ImageTurn,
-        images: &LibraryImages<H>,
+        images: &ImageStore<H>,
         slot: PictureSlot,
         window: &mut Window,
         cx: &mut App,

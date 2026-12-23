@@ -1,12 +1,14 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeAlbumAppearance, BridgeAlbumsList, BridgeAlbumsListRows, BridgeLibraryBrowseSection,
-    BridgeSortCriterion, BridgeSortDirection, BridgeSortField,
+    BridgeAlbumAppearance, BridgeAlbumHeadDetail, BridgeAlbumsList, BridgeAlbumsListRows,
+    BridgeLibraryBrowseSection, BridgeSortCriterion, BridgeSortDirection, BridgeSortField,
 };
-use bae_gpui_bae_kit_services::{AlbumBrowseReads, AlbumCard, AlbumGrouping};
+use bae_gpui_bae_kit_services::{AlbumCard, AlbumGrouping, Library, PreparedLibrary};
 use bae_gpui_bae_kit_store::{PulledValues, ScreenSubscription, UnansweredCount};
-use bae_gpui_fake_core::{fake_album_page, FakeAlbumBrowse, OwedAnswers};
+use bae_gpui_fake_core::{
+    fake_album_page, FakeAlbumBrowse, FakeBridgeHost, FakeLibrary, OwedAnswers,
+};
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, TestAppContext};
 
@@ -54,7 +56,7 @@ fn the_albums_area_answers_its_rows(cx: &mut TestAppContext) {
         |_| BridgeAlbumsListRows::Albums { rows: Vec::new() },
         Vec::new(),
     );
-    let grid = fake.album_grid(Vec::new(), AlbumGrouping { by_artist: false });
+    let grid = fake.album_list(Vec::new(), AlbumGrouping { by_artist: false });
     let answer = pull((grid.view)(0, 0).unwrap().values, line, cx).unwrap();
     assert_eq!(answer.start, 0);
     assert!(answer.rows.is_empty());
@@ -69,7 +71,7 @@ fn album_place_rejects_the_wrong_grid_rows(cx: &mut TestAppContext) {
         Vec::new(),
     );
     let card = AlbumCard { album_id: "album-1".into(), section_id: None };
-    let read = fake.album_place(Vec::new(), AlbumGrouping { by_artist: false }, card);
+    let read = fake.album_place_reads(Vec::new(), AlbumGrouping { by_artist: false }, card);
     assert!(pull(read, line, cx).unwrap_err().to_string().contains("wrong row type"));
 }
 
@@ -111,8 +113,35 @@ fn album_place_follows_the_requested_artist_section(cx: &mut TestAppContext) {
             .collect(),
     );
     let card = AlbumCard { album_id: "album-1".into(), section_id: Some("second".into()) };
-    let read = fake.album_place(sort, AlbumGrouping { by_artist: true }, card);
+    let read = fake.album_place_reads(sort, AlbumGrouping { by_artist: true }, card);
     let place = pull(read, line, cx).unwrap().unwrap();
     assert_eq!(place.position, 1);
     assert_eq!(place.section_id.as_deref(), Some("second"));
+}
+
+#[gpui::test]
+fn album_head_writes_arrive_in_order(cx: &mut TestAppContext) {
+    let host = FakeBridgeHost::empty_device();
+    let line = host.line.clone();
+    let settling = cx.update(|cx| Settling::install(cx, line.clone()));
+    let handle = host.prepared(Arc::new(FakeLibrary::new("library-1"))).open(false).unwrap();
+    let library = Library::new(handle);
+    let writes = || {
+        line.calls()
+            .into_iter()
+            .filter(|call| call.name == "set_album_head_detail")
+            .map(|call| call.arguments)
+            .collect::<Vec<_>>()
+    };
+
+    let executor = cx.foreground_executor().clone();
+    let first = executor.spawn(library.set_album_head_detail(BridgeAlbumHeadDetail::Less));
+    let second = executor.spawn(library.set_album_head_detail(BridgeAlbumHeadDetail::More));
+    cx.run_until_parked();
+    assert_eq!(writes(), ["Less"]);
+
+    settling.wait(cx, |_| 0).unwrap();
+    assert_eq!(writes(), ["Less", "More"]);
+    executor.block_test(first).unwrap();
+    executor.block_test(second).unwrap();
 }

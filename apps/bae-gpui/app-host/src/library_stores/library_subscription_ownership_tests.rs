@@ -4,17 +4,20 @@ use bae_gpui_bae_kit::{
     strings::{LocalePreferences, MessageBugs, Strings},
     BridgeCanCreatePlaylist, BridgeSearchResults,
 };
-use bae_gpui_bae_kit_services::LibraryProjectionStore;
+use bae_gpui_bae_kit_services::{Library, LibraryProjectionStore, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use bae_gpui_fake_core::{FakePlaylists, FakeSearch, OwedAnswers, RecordedCall};
+use bae_gpui_fake_core::{
+    FakeAppHandle, FakeBridgeHost, FakeLibrary, FakePlaylists, OwedAnswers, RecordedCall,
+};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Entity, TestAppContext};
 
 struct Projection {
     line: OwedAnswers,
-    search: FakeSearch,
+    handle: Arc<FakeAppHandle>,
+    library: Library<FakeAppHandle>,
     store: Entity<LibraryProjectionStore>,
     settling: Settling,
     work: ViewWorkCounter,
@@ -23,8 +26,10 @@ struct Projection {
 
 impl Projection {
     fn new(cx: &mut TestAppContext) -> Self {
-        let line = OwedAnswers::default();
-        let search = FakeSearch::new(line.clone());
+        let host = FakeBridgeHost::empty_device();
+        let line = host.line.clone();
+        let handle = host.prepared(Arc::new(FakeLibrary::new("library-1"))).open(false).unwrap();
+        let library = Library::new(handle.clone());
         let count = UnansweredCount::default();
         let (settling, work) =
             cx.update(|cx| (Settling::install(cx, line.clone()), ViewWorkCounter::install(cx)));
@@ -35,11 +40,11 @@ impl Projection {
             ));
             LibraryProjectionStore::new(count.clone(), strings, |error| panic!("{error}"), cx)
         });
-        Self { line, search, store, settling, work, count }
+        Self { line, handle, library, store, settling, work, count }
     }
 
     fn type_query(&self, text: &str, cx: &mut TestAppContext) {
-        self.store.update(cx, |store, cx| store.activate_search(text, &self.search, cx));
+        self.store.update(cx, |store, cx| store.activate_search(text, &self.library, cx));
         cx.run_until_parked();
     }
 
@@ -73,7 +78,11 @@ impl Projection {
     }
 
     fn answer(&self, query: &str, revision: u64, found: bool) {
-        self.search.answer(query, revision, BridgeSearchResults { found, ..Default::default() });
+        self.handle.search().answer(
+            query,
+            revision,
+            BridgeSearchResults { found, ..Default::default() },
+        );
     }
 }
 

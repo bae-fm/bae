@@ -37,6 +37,8 @@ mod import_list;
 #[cfg(any(test, feature = "test-utils"))]
 mod library_bootstrap;
 #[cfg(any(test, feature = "test-utils"))]
+mod library_calls;
+#[cfg(any(test, feature = "test-utils"))]
 mod library_setup;
 #[cfg(any(test, feature = "test-utils"))]
 mod membership;
@@ -63,7 +65,7 @@ mod works;
 pub use {
     album_browse::FakeAlbumBrowse,
     albums::{FakeAlbums, FakeDetailAnswers},
-    fake_album_commands::{FakeAlbumCommands, FakeAlbumDetails},
+    fake_album_commands::FakeAlbumCommands,
     fake_bug_reporter::FakeBugReporter,
     fake_cast::FakeCast,
     fake_playback::FakePlayback,

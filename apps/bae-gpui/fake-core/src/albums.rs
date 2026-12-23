@@ -2,12 +2,14 @@ use std::sync::{Arc, Mutex, Weak};
 
 use bae_gpui_bae_kit::{
     BridgeAlbumDetailRequest, BridgeAlbumHead, BridgeAlbumReleaseChoices, BridgeAlbumTrackList,
-    BridgeError,
+    BridgeError, BridgeReleaseDetails, BridgeTrackCredits,
 };
-use bae_gpui_bae_kit_services::{AlbumPageReads, KeyedDetailDelivery, KeyedDetailQuery};
+use bae_gpui_bae_kit_services::{
+    AlbumDetailsReads, AlbumPageReads, KeyedDetailDelivery, KeyedDetailQuery,
+};
 use bae_gpui_bae_kit_store::{AlbumDetail, ReleaseDetail};
 
-use crate::{pull_queue::detail_values, OwedAnswers, PullQueue, RecordedCall};
+use crate::{pull_queue::detail_values, FakeAnswers, OwedAnswers, PullQueue, RecordedCall};
 
 type AlbumRead<K, V> = PullQueue<KeyedDetailDelivery<K, V>>;
 
@@ -62,6 +64,8 @@ where
 #[derive(Default)]
 pub struct FakeAlbums {
     line: OwedAnswers,
+    pub details: Arc<FakeAnswers<String, Option<BridgeReleaseDetails>>>,
+    pub credits: Arc<FakeAnswers<String, Option<BridgeTrackCredits>>>,
     head: FakeDetailAnswers<String, BridgeAlbumHead>,
     choices: FakeDetailAnswers<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices>,
     release: FakeDetailAnswers<BridgeAlbumDetailRequest, ReleaseDetail>,
@@ -71,6 +75,16 @@ pub struct FakeAlbums {
 impl FakeAlbums {
     pub fn new(line: OwedAnswers) -> Self {
         Self { line, ..Self::default() }
+    }
+
+    /// The same Details and Credits answers, over `line`.
+    pub(super) fn for_session(&self, line: OwedAnswers) -> Arc<Self> {
+        Arc::new(Self {
+            line,
+            details: self.details.clone(),
+            credits: self.credits.clone(),
+            ..Self::default()
+        })
     }
 
     pub fn answer_head(&self, id: String, head: Option<BridgeAlbumHead>) {
@@ -128,4 +142,50 @@ impl AlbumPageReads for FakeAlbums {
     ) -> Result<KeyedDetailQuery<BridgeAlbumDetailRequest, BridgeAlbumTrackList>, BridgeError> {
         self.tracks.open(&self.line, "subscribe_album_track_list", request)
     }
+}
+
+impl AlbumDetailsReads for FakeAlbums {
+    fn release_details(
+        &self,
+        release: String,
+    ) -> Result<KeyedDetailQuery<String, BridgeReleaseDetails>, BridgeError> {
+        keyed_detail(&self.line, "subscribe_release_details", release, self.details.clone())
+    }
+
+    fn track_credits(
+        &self,
+        track: String,
+    ) -> Result<KeyedDetailQuery<String, BridgeTrackCredits>, BridgeError> {
+        keyed_detail(&self.line, "subscribe_track_credits", track, self.credits.clone())
+    }
+}
+
+/// A keyed read that owes the fixture's answers for each id it is pointed at.
+pub(super) fn keyed_detail<K, V>(
+    line: &OwedAnswers,
+    name: &'static str,
+    id: K,
+    fixtures: Arc<FakeAnswers<K, Option<V>>>,
+) -> Result<KeyedDetailQuery<K, V>, BridgeError>
+where
+    K: Clone + PartialEq + std::fmt::Debug + Send + 'static,
+    V: Clone + Send + 'static,
+{
+    let source = PullQueue::new(line, name);
+    let target = source.clone();
+    let line = line.clone();
+    let awaiting = Arc::new(Mutex::new(None));
+    let current = awaiting.clone();
+    let set_id = Box::new(move |id: K| {
+        line.record(&RecordedCall::new(&format!("{name}.set_id"), &format!("{id:?}")))?;
+        let answers = fixtures.get(name, &id)?;
+        current.lock().unwrap().replace(id.clone());
+        target.expect_answer();
+        for answer in answers {
+            target.owe(answer.map(|value| KeyedDetailDelivery { id: Some(id.clone()), value }));
+        }
+        Ok(())
+    });
+    set_id(id)?;
+    Ok(KeyedDetailQuery { set_id, values: detail_values(source, awaiting) })
 }

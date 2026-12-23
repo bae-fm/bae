@@ -11,9 +11,10 @@ use bae_gpui_bae_kit_services::{
 
 use crate::FakeImages;
 use crate::{
-    fake_alone, fake_config, fake_library, fake_seed, FakeCast, FakePeople, FakePeopleFixtures,
-    FakePlayback, FakePlaylistWrites, FakePreviewAudio, FakeQueue, OwedAnswers, PullQueue,
-    RecordedCall,
+    fake_alone, fake_config, fake_library, fake_seed, FakeAlbumBrowse, FakeAlbumCommands,
+    FakeAlbums, FakeAnswers, FakeCast, FakePeople, FakePeopleFixtures, FakePlayback,
+    FakePlaylistWrites, FakePlaylists, FakePreviewAudio, FakeQueue, FakeSearch, FakeTrackLists,
+    OwedAnswers, PullQueue, RecordedCall,
 };
 
 use bae_gpui_bae_kit_store::PulledValues;
@@ -200,6 +201,14 @@ pub struct FakeLibrary {
     pub people: Arc<FakePeopleFixtures>,
     pub images: FakeImages,
     pub membership: Result<BridgeMembership, BridgeError>,
+    pub browse: FakeAlbumBrowse,
+    pub albums: FakeAlbums,
+    pub galleries: Arc<FakeAnswers<BridgeReleaseGalleryRequest, Option<BridgeReleaseGallery>>>,
+    pub history: Result<Vec<BridgeHistoryPlay>, BridgeError>,
+    pub album_writes: FakeAlbumCommands,
+    pub playlists: FakePlaylists,
+    pub track_lists: FakeTrackLists,
+    pub tracks_of_choices: Result<Vec<String>, BridgeError>,
 }
 
 impl FakeLibrary {
@@ -224,6 +233,28 @@ impl FakeLibrary {
             artwork_analyzers: Mutex::default(),
             people: Arc::default(),
             images: FakeImages::default(),
+            browse: FakeAlbumBrowse::new(OwedAnswers::default(), no_rows, Vec::new()),
+            albums: FakeAlbums::default(),
+            galleries: Arc::default(),
+            history: unsupplied("history"),
+            album_writes: FakeAlbumCommands {
+                line: OwedAnswers::default(),
+                write: unsupplied("album writes"),
+                name: unsupplied("a suggested filename"),
+            },
+            playlists: FakePlaylists {
+                line: OwedAnswers::default(),
+                rows: Vec::new(),
+                add_targets: Vec::new(),
+                can_create: BridgeCanCreatePlaylist { can_create: false },
+                pages: Arc::default(),
+            },
+            track_lists: FakeTrackLists {
+                line: OwedAnswers::default(),
+                range: unsupplied("a track range"),
+                ordered: unsupplied("the order of picked tracks"),
+            },
+            tracks_of_choices: unsupplied("the tracks of an add"),
             membership: Ok(BridgeMembership {
                 members: vec![people
                     .own
@@ -262,6 +293,12 @@ impl FakeLibrary {
             return Err(error.clone());
         }
         Ok(Arc::new(FakeAppHandle {
+            browse: self.browse.for_session(session.clone()),
+            search: Arc::new(FakeSearch::new(session.clone())),
+            albums: self.albums.for_session(session.clone()),
+            album_writes: self.album_writes.for_session(session.clone()),
+            playlists: self.playlists.for_session(session.clone()),
+            track_lists: self.track_lists.for_session(session.clone()),
             people: Arc::new(FakePeople::new(session.clone(), self.people.clone())),
             images: self.images.for_session(session.clone()),
             settings: Arc::new(FakeSettings::new(session, self.clone())),
@@ -271,8 +308,14 @@ impl FakeLibrary {
 }
 
 pub struct FakeAppHandle {
-    people: Arc<FakePeople>,
-    settings: Arc<FakeSettings>,
+    pub(super) browse: Arc<FakeAlbumBrowse>,
+    pub(super) search: Arc<FakeSearch>,
+    albums: Arc<FakeAlbums>,
+    album_writes: Arc<FakeAlbumCommands>,
+    playlists: Arc<FakePlaylists>,
+    track_lists: Arc<FakeTrackLists>,
+    pub(super) people: Arc<FakePeople>,
+    pub(super) settings: Arc<FakeSettings>,
     images: Arc<FakeImages>,
     sync: OnceLock<Arc<crate::FakeSync>>,
 }
@@ -281,6 +324,11 @@ impl FakeAppHandle {
     #[cfg(test)]
     pub(super) fn answers(&self) -> &OwedAnswers {
         &self.settings.line
+    }
+
+    /// The search that `library_search` opens, for the test to answer.
+    pub fn search(&self) -> &FakeSearch {
+        &self.search
     }
 
     pub fn sync(&self) -> Arc<crate::FakeSync> {
@@ -365,6 +413,27 @@ impl LibrarySessionHandle for FakeAppHandle {
 
     fn cast(&self) -> Arc<FakeCast> {
         Arc::new(FakeCast { line: self.settings.line.clone(), ..Default::default() })
+    }
+
+    type AlbumWrites = FakeAlbumCommands;
+    type AlbumPageReads = FakeAlbums;
+    type PlaylistReads = FakePlaylists;
+    type TrackListReads = FakeTrackLists;
+
+    fn album_writes(self: &Arc<Self>) -> Arc<FakeAlbumCommands> {
+        self.album_writes.clone()
+    }
+
+    fn album_page_reads(&self) -> Arc<FakeAlbums> {
+        self.albums.clone()
+    }
+
+    fn playlist_reads(self: &Arc<Self>) -> Arc<FakePlaylists> {
+        self.playlists.clone()
+    }
+
+    fn track_list_reads(self: &Arc<Self>) -> Arc<FakeTrackLists> {
+        self.track_lists.clone()
     }
 
     fn settings(&self) -> Arc<FakeSettings> {
@@ -488,8 +557,8 @@ impl ImageCore for FakeAppHandle {
 }
 
 pub struct FakeSettings {
-    line: OwedAnswers,
-    library: Arc<FakeLibrary>,
+    pub(super) line: OwedAnswers,
+    pub(super) library: Arc<FakeLibrary>,
     recorded_storage: Arc<Mutex<SessionRead<BridgeRecordedStorage>>>,
     pub config: crate::FakeConfigSettings,
     pub stored: crate::FakeStoredSettings,
@@ -582,11 +651,27 @@ impl LibrarySettings for FakeSettings {
     async fn revalidate_discogs_token(self: Arc<Self>) -> Result<(), BridgeError> {
         self.config.revalidate_discogs_token().await
     }
-    async fn edit_config(
+    async fn set_identify_automatically(self: Arc<Self>, enabled: bool) -> Result<(), BridgeError> {
+        self.config.set_identify_automatically(enabled).await
+    }
+
+    async fn set_metadata_source_enabled(
         self: Arc<Self>,
-        edit: bae_gpui_bae_kit_services::ConfigEdit,
+        source: BridgeLookupCatalog,
+        enabled: bool,
     ) -> Result<(), BridgeError> {
-        self.config.edit_config(edit).await
+        self.config.set_metadata_source_enabled(source, enabled).await
+    }
+
+    async fn set_import_when_identified(self: Arc<Self>, enabled: bool) -> Result<(), BridgeError> {
+        self.config.set_import_when_identified(enabled).await
+    }
+
+    async fn set_import_destination(
+        self: Arc<Self>,
+        destination: BridgeImportDestination,
+    ) -> Result<(), BridgeError> {
+        self.config.set_import_destination(destination).await
     }
 }
 
@@ -640,4 +725,16 @@ impl Progress {
             stream.owe(Ok(vec![BridgeFastValueChange { key: Vec::new(), value: None }]));
         }
     }
+}
+
+fn no_rows(list: BridgeAlbumsList) -> BridgeAlbumsListRows {
+    match list {
+        BridgeAlbumsList::AlbumGrid { .. } => BridgeAlbumsListRows::Albums { rows: Vec::new() },
+        BridgeAlbumsList::Artists { .. } => BridgeAlbumsListRows::Artists { rows: Vec::new() },
+        BridgeAlbumsList::Composers { .. } => BridgeAlbumsListRows::Composers { rows: Vec::new() },
+    }
+}
+
+fn unsupplied<T>(what: &str) -> Result<T, BridgeError> {
+    Err(BridgeError::internal(format!("The test supplied no answer for {what}")))
 }

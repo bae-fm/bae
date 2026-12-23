@@ -25,6 +25,19 @@ pub struct FakePlaylists {
     pub pages: Arc<HashMap<String, FakePlaylistPage>>,
 }
 
+impl FakePlaylists {
+    /// The same playlists and answers, over `line`.
+    pub(super) fn for_session(&self, line: OwedAnswers) -> Arc<Self> {
+        Arc::new(Self {
+            line,
+            rows: self.rows.clone(),
+            add_targets: self.add_targets.clone(),
+            can_create: self.can_create.clone(),
+            pages: self.pages.clone(),
+        })
+    }
+}
+
 impl PlaylistReads for FakePlaylists {
     fn playlist_rows(&self) -> Arc<PulledValues<Vec<BridgePlaylistListRow>>> {
         self.read("subscribe_playlists", self.rows.clone())

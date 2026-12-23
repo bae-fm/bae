@@ -76,7 +76,7 @@ impl SubsonicServer {
 pub struct SubsonicStore(FollowedSettings<BridgeSubsonicView>);
 
 impl SubsonicStore {
-    pub(crate) fn new(
+    pub fn new(
         settings: &impl LibrarySettings,
         unanswered: &UnansweredCount,
         on_error: impl Fn(BridgeError) + 'static,

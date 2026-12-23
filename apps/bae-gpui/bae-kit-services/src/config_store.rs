@@ -13,7 +13,7 @@ pub struct ConfigStore {
 }
 
 impl ConfigStore {
-    pub(crate) fn new(
+    pub fn new(
         settings: &impl LibrarySettings,
         config: BridgeConfig,
         seed: &LibrarySessionSeed,
@@ -61,14 +61,4 @@ impl ConfigStore {
     pub fn stop(&mut self) -> [SubscriptionEnd; 3] {
         [self.config.stop(), self.saving.stop(), self.recorded_storage.stop()]
     }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub enum ConfigEdit {
-    AlbumHeadDetail(bae_gpui_bae_kit::BridgeAlbumHeadDetail),
-    LibraryFullWidth(bool),
-    IdentifyAutomatically(bool),
-    ImportWhenIdentified(bool),
-    ImportDestination(bae_gpui_bae_kit::BridgeImportDestination),
-    MetadataSourceEnabled { source: bae_gpui_bae_kit::BridgeLookupCatalog, enabled: bool },
 }

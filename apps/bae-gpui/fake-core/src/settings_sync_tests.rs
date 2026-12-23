@@ -2,8 +2,8 @@ use std::{future::Future, sync::Arc, task::Poll};
 
 use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::{
-    AddDeviceCalls, ConfigEdit, LibrarySessionHandle, LibrarySettings, MembershipReads,
-    RatingSystemsCalls, RestoreCodeCalls,
+    AddDeviceCalls, LibrarySessionHandle, LibrarySettings, MembershipReads, RatingSystemsCalls,
+    RestoreCodeCalls,
 };
 use bae_gpui_bae_kit_store::PulledSubscription;
 
@@ -107,16 +107,16 @@ config_test!(set_subsonic_username, String::from("listener"), subsonic.username)
 config_test!(set_subsonic_network, BridgeSubsonicNetwork::Every, subsonic.network);
 
 #[test]
-fn edit_config() {
+fn import_settings() {
     let host = host();
     let handle = open(&host, "library-1");
     let settings = handle.settings();
     change(
         handle.answers(),
-        "edit_config",
+        "set_identify_automatically",
         settings.subscribe_config(),
-        || settings.clone().edit_config(ConfigEdit::LibraryFullWidth(true)),
-        |row, ()| assert!(row.library_full_width),
+        || settings.clone().set_identify_automatically(false),
+        |row, ()| assert!(!row.identify_automatically),
     );
 }
 

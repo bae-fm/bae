@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
     strings::{LocalePreferences, MessageBugs, Strings},
     BridgeCoverImageSource,
 };
-use bae_gpui_bae_kit_services::{ImageContent, ImageStore, LibraryImages};
+use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_bae_kit_views::view_work_counter::{ElementWork, ViewWorkCounter};
 use bae_gpui_fake_core::{FakeImages, OwedAnswers};
 use bae_gpui_test_support::Settling;
@@ -142,7 +142,7 @@ fn recycled_and_moving_pictures_reuse_atlas_entries() {
     let cover_window = cx
         .open_window(size(px(160.), px(160.)), |_, cx| {
             cx.new(|cx| CoverFixture {
-                images: LibraryImages::from_test_store(store.clone()),
+                images: store.clone(),
                 source: Some(old.clone()),
                 focus: cx.focus_handle(),
                 clicks: 0,

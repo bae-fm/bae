@@ -6,8 +6,9 @@ use bae_gpui_bae_kit::{
     BridgeUnfinishedRemoval, CauseChain,
 };
 use bae_gpui_bae_kit_services::{
-    BaeHost, HostStartError, HostWiring, Library, LibraryClosing, LibraryDiscovery, LibraryHost,
-    LibraryOpenFailure, LibraryOpening, LibrarySessionOpener, LibrarySetupSteps, PreparedLibrary,
+    close_library, BaeHost, HostStartError, HostWiring, LibraryClosing, LibraryDiscovery,
+    LibraryHost, LibraryOpenFailure, LibraryOpening, LibrarySession, LibrarySessionOpener,
+    LibrarySetupSteps, PreparedLibrary,
 };
 #[cfg(debug_assertions)]
 use bae_gpui_bae_kit_views::test_work::{TestWork, Work};
@@ -165,7 +166,7 @@ impl RootView {
 
     #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
     pub fn smoke_work_counts(&self) -> Option<(u64, u64)> {
-        self.lifecycle.service.as_ref().map(|service| service.library().work_counts())
+        self.lifecycle.service.as_ref().map(|service| service.work_counts())
     }
 
     #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
@@ -528,8 +529,8 @@ impl<H: LibraryHost> RootView<H> {
                 }
             };
             match outcome {
-                Ok(library) => {
-                    Self::publish(weak, id, library, warning, background, cx).await;
+                Ok(session) => {
+                    Self::publish(weak, id, session, warning, background, cx).await;
                 }
                 Err(failure) => {
                     let notice = Self::notice_for_open_failure(failure, id.clone());
@@ -548,15 +549,15 @@ impl<H: LibraryHost> RootView<H> {
     async fn publish(
         weak: WeakEntity<Self>,
         id: String,
-        library: Library<H::Handle>,
+        session: LibrarySession<H::Handle>,
         warning: Option<BridgeError>,
         background: BackgroundExecutor,
         cx: &mut AsyncApp,
     ) {
-        let mut open = Some(library);
+        let mut open = Some(session);
         let replaced = weak.update(cx, |root, cx| {
-            let library = open.take().expect("one open result");
-            let mut service = AppService::new(id, library, root, cx);
+            let session = open.take().expect("one open result");
+            let mut service = AppService::new(id, session, root, cx);
             if let Some(warning) = &warning {
                 let window = root.window.window_id();
                 service.show_error(window, warning, None, &root.strings, cx);
@@ -571,8 +572,8 @@ impl<H: LibraryHost> RootView<H> {
             root.set_screen(AppScreen::Home, cx);
             (released, closing)
         });
-        if let Some(library) = open {
-            if let Err(error) = library.close(&background, None).await {
+        if let Some(session) = open {
+            if let Err(error) = close_library(session.handle, &background, None).await {
                 log_failure("Close the library whose window ended", &error);
             }
         }

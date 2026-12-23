@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     BridgeError, BridgeHost, BridgeLibrarySetup, BugReporter,
 };
 use bae_gpui_bae_kit_services::{
-    HostWiring, LibraryOpenFailure, LibrarySessionOpener, PreparedLibrary,
+    close_library, HostWiring, LibraryOpenFailure, LibrarySessionOpener, PreparedLibrary,
 };
 use gpui::{TestAppContext, VisualTestContext};
 
@@ -110,11 +110,11 @@ async fn fixture(host: &Arc<BridgeHost>, name: &str, cx: &TestAppContext) -> Str
     let id = prepared.library_id();
     let background = cx.executor();
     let opener = LibrarySessionOpener::new(background.clone(), "en".into());
-    let library = opener
+    let session = opener
         .open_with(move || PreparedLibrary::open(prepared.as_ref(), false), || true)
         .await
         .unwrap();
-    library.close(&background, None).await.unwrap();
+    close_library(session.handle, &background, None).await.unwrap();
     id
 }
 
@@ -280,6 +280,27 @@ mod interrupted_open {
 
         fn cast(&self) -> Arc<Self::Cast> {
             panic!("a rejected session casts nothing");
+        }
+
+        type AlbumWrites = <bae_gpui_bae_kit::AppHandle as LibrarySessionHandle>::AlbumWrites;
+        type AlbumPageReads = <bae_gpui_bae_kit::AppHandle as LibrarySessionHandle>::AlbumPageReads;
+        type PlaylistReads = <bae_gpui_bae_kit::AppHandle as LibrarySessionHandle>::PlaylistReads;
+        type TrackListReads = <bae_gpui_bae_kit::AppHandle as LibrarySessionHandle>::TrackListReads;
+
+        fn album_writes(self: &Arc<Self>) -> Arc<Self::AlbumWrites> {
+            panic!("a rejected session writes no album");
+        }
+
+        fn album_page_reads(&self) -> Arc<Self::AlbumPageReads> {
+            panic!("a rejected session opens no album page");
+        }
+
+        fn playlist_reads(self: &Arc<Self>) -> Arc<Self::PlaylistReads> {
+            panic!("a rejected session opens no playlist reads");
+        }
+
+        fn track_list_reads(self: &Arc<Self>) -> Arc<Self::TrackListReads> {
+            panic!("a rejected session opens no track list");
         }
 
         fn settings(&self) -> Arc<Self::Settings> {

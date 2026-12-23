@@ -76,7 +76,7 @@ pub use browse_list_slot::BrowseListSlot;
 pub use cast::Cast;
 pub use cast_store::{CastAttempt, CastCodeSheet, CastConnection, CastFailure, CastStore};
 pub use command_answer::{answer_command, CancellableTaskSlot, CommandAnswer, SectionLoad};
-pub use config_store::{ConfigEdit, ConfigStore};
+pub use config_store::ConfigStore;
 pub use detail_reader::{
     DetailReader, KeyedDetailDelivery, KeyedDetailQuery, KeyedDetailReader, LibraryProjectionState,
 };
@@ -103,10 +103,10 @@ pub use import_reads::{
     InvalidCandidateReads,
 };
 pub use keyed_read::{KeyedRead, Shown};
-pub use library::TrackListReads;
-pub use library::{read_device_zone, Library, LibraryImages, PlaylistReads};
-pub use library::{AlbumBrowseReads, AlbumGrouping, AlbumSelectionQuery, BrowseQueries};
-pub use library::{AlbumDisplayWrites, AlbumWrites, PendingHeart};
+pub use library::{
+    AlbumGrouping, AlbumSelectionQuery, AlbumWrites, BrowseQueries, Library, LibraryCalls,
+    PendingHeart, PlaylistReads, TrackListReads,
+};
 pub use library_bootstrap::{BootstrapFinished, LibraryBootstrap};
 pub use library_bootstrap_host::{
     BootstrapFollowing, BootstrapOutcome, BootstrapRun, JoinControl, JoinLibrary,
@@ -114,12 +114,14 @@ pub use library_bootstrap_host::{
 };
 pub use library_create::{CreateLibraryForm, LibrarySetup};
 pub use library_listing::{LibraryListing, LibraryStandingRead, WelcomeListings};
-pub use library_projection_store::{LibraryProjectionStore, LibrarySearch, LibrarySearchReads};
+pub use library_projection_store::{LibraryProjectionStore, LibrarySearch};
 pub use library_removals::{
     FailedRemoval, LibraryRemovalFinished, LibraryRemovalHost, LibraryRemovalProgress,
     LibraryRemovals, LibrarySetupSteps, PendingRemoval, RemovalLoss,
 };
-pub use library_session_opener::{LibraryOpenFailure, LibrarySessionOpener};
+pub use library_session_opener::{
+    close_library, read_device_zone, LibraryOpenFailure, LibrarySession, LibrarySessionOpener,
+};
 pub use lightbox_failure::LightboxFailure;
 pub use live_search_results::{ArtistSearchResults, LiveSearchResults};
 pub use outputs::{AddedSavePreset, OutputStore, Outputs, SaveChoiceRead, TrackSave};
@@ -152,6 +154,7 @@ pub use storage_manager::{
 };
 pub use storage_reads::{ReleaseFilesReader, StorageInspector, StorageReads};
 pub use storage_setup::{StorageReconnection, StorageSetupFollowing, StorageSetupRun};
+pub use transfer_stores::start_transfer_stores;
 pub use unpin_ask::{UnpinAnswer, UnpinAsk, UnpinStep};
 pub use upcoming_queue::{UpcomingList, UpcomingQueries, UpcomingQueue};
 pub use work_page_reader::{WorkPageReader, WorkPageReads, WorkPageValue};
@@ -167,9 +170,9 @@ use bae_bridge::{
 use bae_bridge_playback::BridgePlayback;
 use bae_bridge_shared::{BridgeError, BridgeLibraryStanding, BridgeOpenError};
 use bae_gpui_bae_kit::{
-    strings::PlaybackTimeZone, BridgeConfig, BridgeFastValueChange, BridgeMembersView,
-    BridgePlaylists, BridgeRecordedStorage, BridgeSaving, BridgeSettings,
-    BridgeTrackBufferedChange, MembersViewSubscription, TrackBufferedStream,
+    strings::PlaybackTimeZone, BridgeConfig, BridgeFastValueChange, BridgeImportDestination,
+    BridgeLookupCatalog, BridgeMembersView, BridgePlaylists, BridgeRecordedStorage, BridgeSaving,
+    BridgeSettings, BridgeTrackBufferedChange, MembersViewSubscription, TrackBufferedStream,
 };
 use bae_gpui_bae_kit_store::{FastStream, PulledSubscription, PulledValues};
 
@@ -239,13 +242,20 @@ pub trait LibrarySessionHandle: Send + std::marker::Sync + 'static {
     type Queue: Queue;
     type PlaylistWrites: PlaylistWrites;
     type Cast: Cast;
+    type AlbumWrites: AlbumWrites;
+    type AlbumPageReads: AlbumPageReads + AlbumDetailsReads;
+    type PlaylistReads: PlaylistReads;
+    type TrackListReads: TrackListReads;
 
     fn playback(&self) -> Arc<Self::Playback>;
     fn preview_audio(&self) -> Arc<Self::PreviewAudio>;
     fn queue(&self) -> Arc<Self::Queue>;
     fn playlist_writes(&self) -> Arc<Self::PlaylistWrites>;
     fn cast(&self) -> Arc<Self::Cast>;
-
+    fn album_writes(self: &Arc<Self>) -> Arc<Self::AlbumWrites>;
+    fn album_page_reads(&self) -> Arc<Self::AlbumPageReads>;
+    fn playlist_reads(self: &Arc<Self>) -> Arc<Self::PlaylistReads>;
+    fn track_list_reads(self: &Arc<Self>) -> Arc<Self::TrackListReads>;
     fn settings(&self) -> Arc<Self::Settings>;
     fn register_artwork_analyzer(&self, analyzer: Box<dyn ArtworkAnalyzerCallback>);
     fn people(&self) -> Arc<Self::People>;
@@ -299,9 +309,22 @@ pub trait LibrarySettings: Send + std::marker::Sync + 'static {
     fn revalidate_discogs_token(
         self: Arc<Self>,
     ) -> impl Future<Output = Result<(), BridgeError>> + Send;
-    fn edit_config(
+    fn set_identify_automatically(
         self: Arc<Self>,
-        edit: ConfigEdit,
+        enabled: bool,
+    ) -> impl Future<Output = Result<(), BridgeError>> + Send;
+    fn set_metadata_source_enabled(
+        self: Arc<Self>,
+        source: BridgeLookupCatalog,
+        enabled: bool,
+    ) -> impl Future<Output = Result<(), BridgeError>> + Send;
+    fn set_import_when_identified(
+        self: Arc<Self>,
+        enabled: bool,
+    ) -> impl Future<Output = Result<(), BridgeError>> + Send;
+    fn set_import_destination(
+        self: Arc<Self>,
+        destination: BridgeImportDestination,
     ) -> impl Future<Output = Result<(), BridgeError>> + Send;
 }
 
@@ -426,6 +449,10 @@ impl LibrarySessionHandle for AppHandle {
     type Queue = BridgePlayback;
     type PlaylistWrites = BridgePlaylists;
     type Cast = BridgePlayback;
+    type AlbumWrites = AppHandle;
+    type AlbumPageReads = bae_bridge_albums::BridgeAlbums;
+    type PlaylistReads = AppHandle;
+    type TrackListReads = AppHandle;
 
     fn playback(&self) -> Arc<Self::Playback> {
         Arc::new(AppHandlePlayback::new(
@@ -449,6 +476,22 @@ impl LibrarySessionHandle for AppHandle {
 
     fn cast(&self) -> Arc<Self::Cast> {
         self.playback()
+    }
+
+    fn album_writes(self: &Arc<Self>) -> Arc<Self> {
+        self.clone()
+    }
+
+    fn album_page_reads(&self) -> Arc<Self::AlbumPageReads> {
+        self.albums()
+    }
+
+    fn playlist_reads(self: &Arc<Self>) -> Arc<Self> {
+        self.clone()
+    }
+
+    fn track_list_reads(self: &Arc<Self>) -> Arc<Self> {
+        self.clone()
     }
 
     fn settings(&self) -> Arc<Self::Settings> {
@@ -568,25 +611,33 @@ impl LibrarySettings for BridgeSettings {
         BridgeSettings::revalidate_discogs_token(self)
     }
 
-    async fn edit_config(self: Arc<Self>, edit: ConfigEdit) -> Result<(), BridgeError> {
-        match edit {
-            ConfigEdit::AlbumHeadDetail(detail) => self.set_album_head_detail(detail).await,
-            ConfigEdit::LibraryFullWidth(full_width) => {
-                self.set_library_full_width(full_width).await
-            }
-            ConfigEdit::IdentifyAutomatically(enabled) => {
-                self.set_identify_automatically(enabled).await
-            }
-            ConfigEdit::ImportWhenIdentified(enabled) => {
-                self.set_import_when_identified(enabled).await
-            }
-            ConfigEdit::ImportDestination(destination) => {
-                self.set_import_destination(destination).await
-            }
-            ConfigEdit::MetadataSourceEnabled { source, enabled } => {
-                self.set_metadata_source_enabled(source, enabled).await
-            }
-        }
+    fn set_identify_automatically(
+        self: Arc<Self>,
+        enabled: bool,
+    ) -> impl Future<Output = Result<(), BridgeError>> + Send {
+        BridgeSettings::set_identify_automatically(self, enabled)
+    }
+
+    fn set_metadata_source_enabled(
+        self: Arc<Self>,
+        source: BridgeLookupCatalog,
+        enabled: bool,
+    ) -> impl Future<Output = Result<(), BridgeError>> + Send {
+        BridgeSettings::set_metadata_source_enabled(self, source, enabled)
+    }
+
+    fn set_import_when_identified(
+        self: Arc<Self>,
+        enabled: bool,
+    ) -> impl Future<Output = Result<(), BridgeError>> + Send {
+        BridgeSettings::set_import_when_identified(self, enabled)
+    }
+
+    fn set_import_destination(
+        self: Arc<Self>,
+        destination: BridgeImportDestination,
+    ) -> impl Future<Output = Result<(), BridgeError>> + Send {
+        BridgeSettings::set_import_destination(self, destination)
     }
 }
 

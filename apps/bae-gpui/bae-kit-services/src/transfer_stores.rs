@@ -10,7 +10,7 @@ use gpui::{App, AppContext, Entity};
 
 use crate::OutputStore;
 
-pub(crate) fn start(
+pub fn start_transfer_stores(
     handle: &AppHandle,
     uploads_paused: bool,
     count: &UnansweredCount,
