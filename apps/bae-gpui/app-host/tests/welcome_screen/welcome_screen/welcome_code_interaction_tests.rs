@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
     BridgeBootstrapState, BridgeBootstrapStatus, BridgeCloudProvider, BridgeCodeInfo,
-    BridgeCodeMetadata, BridgeInviteInfo, BridgeStorageLocation,
+    BridgeCodeMetadata, BridgeError, BridgeErrorCategory, BridgeInviteInfo, BridgeStorageLocation,
 };
 use bae_gpui_bae_kit_services::BootstrapOutcome;
 use bae_gpui_fake_core::{code_picture, FakeBridgeHost, FakeLibrary};
@@ -350,5 +350,38 @@ async fn discarding_a_damaged_installation_lists_what_is_under_way_again(_cx: &m
     press(&mut app, "alert-answer-0");
     assert_eq!(calls(&app, "discard_unfinished_installation").len(), 1);
     assert_eq!(calls(&app, "resume_join").len(), 1);
+    app.finish();
+}
+
+#[gpui::test]
+async fn ok_on_an_ended_resumed_join_returns_to_the_first_screen(_cx: &mut TestAppContext) {
+    let host = codes();
+    host.bootstrap.unfinished_join(invite());
+    host.bootstrap.answer(Ok(BootstrapOutcome::Declined));
+    let mut app = welcome(host).await;
+    assert!(shows(&mut app, "This invite has ended"));
+    app.interaction(
+        WorkBudget::discrete("Leave the ended join")
+            .allow_draws(3, "The home draws its logo again when it comes back"),
+        |window| window.click("welcome-ended-ok"),
+    );
+    assert!(has(&mut app, "welcome-create"));
+    assert!(!has(&mut app, "welcome-code-continue"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn ok_on_an_invite_typed_after_a_resumed_restore_shows_enter_code(_cx: &mut TestAppContext) {
+    let host = codes();
+    host.bootstrap.unfinished_restore("library-2".into());
+    host.bootstrap.answer(Err(BridgeError::diagnostic(BridgeErrorCategory::Network, "offline")));
+    host.bootstrap.answer(Ok(BootstrapOutcome::Declined));
+    let mut app = welcome(host).await;
+    type_code(&mut app, INVITE);
+    press(&mut app, "welcome-code-continue");
+    type_code(&mut app, "Ines");
+    press(&mut app, "welcome-join-confirm");
+    press(&mut app, "welcome-ended-ok");
+    assert!(has(&mut app, "welcome-code-continue"));
     app.finish();
 }

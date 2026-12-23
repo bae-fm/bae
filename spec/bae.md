@@ -6198,11 +6198,13 @@ request that arrives after the invite ended is turned away rather than left
 waiting. A code he enters after it expired, with no join of that library under
 way on his phone, says the invite ended before asking him to sign in to his
 provider. When the invite ends without letting him in, Dan's phone shows one
-screen, "This invite has ended" with "Ask Ana for a new one.", and **OK**,
-which returns to the first screen: it was declined or cancelled, it expired,
-or the device that made it is no longer in the library. Each ends his request
-the same way, so his phone can't tell which, and a join that was under way at
-launch ends on the same screen.
+screen, "This invite has ended" with "Ask Ana for a new one.", and **OK**: it
+was declined or cancelled, it expired, or the device that made it is no longer
+in the library. Each ends his request the same way, so his phone can't tell
+which, and a join that was under way at launch ends on the same screen. **OK**
+returns to Enter code on a Mac, Windows, Linux and Android, and to the first
+screen on iOS. On a Mac, Windows and Linux it returns to the first screen after
+a join that was under way at launch, which has no code to return to.
 
 Removing a person deletes their circle and its rows, their private history and
 private playlists, on every other device. Their own devices keep the circle
@@ -6345,8 +6347,9 @@ to check now, and no Cancel because the app may have sent the request. Leaving
 the screen ends the pairing and removes the new device's copy. When the
 pairing ends without adding the device, whether Carol declined, the 30 minutes
 passed or her sheet closed, a step says "This code has ended" and to open Add
-device on her other device for a new one, with **OK** back to the first screen;
-a code already ended when it is entered ends the same way, before any sign-in.
+device on her other device for a new one, with **OK** back to Enter code on a
+Mac, Windows, Linux and Android, and to the first screen on iOS; a code already
+ended when it is entered ends the same way, before any sign-in.
 
 While her sheet shows the code it follows the pairing. A request replaces the
 code with a prompt. The prompt says "<name> wants to join" and "Add it if

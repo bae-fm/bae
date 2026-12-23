@@ -83,9 +83,9 @@ pub(crate) struct GpuiWelcomeAddCode<H: LibraryBootstrapHost> {
     step_view: StepView,
     status: Entity<GpuiWelcomeBootstrapStatus<H>>,
     sheet: Option<PresentationId>,
-    /// Whether the flow started by looking for what this computer had under way, so an ended join
-    /// has no code to return to.
-    resumed_at_launch: bool,
+    /// Whether the look at launch resumed a join, whose ending has no code to return to while
+    /// none is typed.
+    join_resumed_at_launch: bool,
     /// Whether the flow finishes a restore of a library's copy that stopped partway.
     finishing_restore: bool,
     /// Whether the scanner shows in place of Enter code.
@@ -172,8 +172,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
             }),
         ];
         let scanning = matches!(start, AddCodeStart::Scan);
-        let resumed_at_launch = matches!(start, AddCodeStart::Resume);
-        let looking = resumed_at_launch.then(UnfinishedSetupShown::default);
+        let looking = matches!(start, AddCodeStart::Resume).then(UnfinishedSetupShown::default);
         let mut view = Self {
             wiring,
             context,
@@ -183,7 +182,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
             step_view: StepView::None,
             status,
             sheet: None,
-            resumed_at_launch,
+            join_resumed_at_launch: false,
             finishing_restore,
             scanning,
             looking,
@@ -244,6 +243,8 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
                 return;
             }
             self.looking = None;
+            self.join_resumed_at_launch =
+                matches!(self.form.read(cx).step(), CodeStep::Running(RunningCode::Invite(_)));
         }
         match self.form.read(cx).step() {
             CodeStep::Running(_) => {
@@ -454,10 +455,14 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
         cx.emit(AddCodeEvent::Closed);
     }
 
-    /// OK on an ended request: Enter code again, or the first screen after a resumed join, which
-    /// has no code to return to.
+    /// OK on an ended request: Enter code again, or the first screen after the join resumed at
+    /// launch, which has no code to return to. A pairing was asked for with a code.
     fn acknowledge_end(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.resumed_at_launch {
+        let form = self.form.read(cx);
+        let resumed = self.join_resumed_at_launch
+            && matches!(form.step(), CodeStep::InviteEnded(_))
+            && form.code().is_empty();
+        if resumed {
             self.close(window, cx);
         } else {
             self.form.update(cx, |form, cx| form.acknowledge_end(cx));
