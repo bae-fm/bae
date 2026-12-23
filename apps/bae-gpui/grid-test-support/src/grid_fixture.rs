@@ -441,37 +441,36 @@ impl GridFixture {
     /// The names of the cards the window shows as picked, which a screen
     /// reader reads.
     pub(crate) fn cards_shown_picked(&mut self) -> Vec<String> {
-        self.window.activate_accessibility();
-        self.settle();
-        let tree = self.window.tree();
-        let mut names: Vec<_> = tree["nodes"]
-            .as_object()
-            .expect("GPUI reports nodes")
-            .values()
-            .filter(|node| node["aria"]["selected"] == true)
-            .map(|node| node["aria"]["label"].as_str().expect("a card has a name").to_owned())
-            .collect();
-        names.sort();
-        names
+        self.cards_shown("selected", "/aria/label")
     }
 
     /// Check that the window shows the cards `ids` as open and no other,
     /// which a screen reader reads.
     pub(crate) fn assert_shows_open(&mut self, ids: &[&'static str]) {
-        self.window.activate_accessibility();
-        self.settle();
-        let tree = self.window.tree();
-        let mut open: Vec<_> = tree["nodes"]
-            .as_object()
-            .expect("GPUI reports nodes")
-            .values()
-            .filter(|node| node["aria"]["expanded"] == true)
-            .map(|node| node["element_id"].as_str().expect("a card has an ID").to_owned())
-            .collect();
-        open.sort();
+        let open = self.cards_shown("expanded", "/element_id");
         let wanted: Vec<_> =
             ids.iter().map(|id| format!("{:?}", gpui::ElementId::from(*id))).collect();
         assert_eq!(open, wanted);
+    }
+
+    /// The text at the JSON pointer `text` of each node the accessibility
+    /// tree marks `flag`, sorted.
+    fn cards_shown(&mut self, flag: &str, text: &str) -> Vec<String> {
+        self.window.activate_accessibility();
+        self.settle();
+        let tree = self.window.tree();
+        let mut texts: Vec<_> = tree["nodes"]
+            .as_object()
+            .expect("GPUI reports nodes")
+            .values()
+            .filter(|node| node["aria"][flag] == true)
+            .map(|node| {
+                let shown = node.pointer(text).and_then(|shown| shown.as_str());
+                shown.expect("a card has a name and an ID").to_owned()
+            })
+            .collect();
+        texts.sort();
+        texts
     }
 
     pub(crate) fn read<T>(&self, read: impl FnOnce(&gpui::App) -> T) -> T {
