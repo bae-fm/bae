@@ -2735,7 +2735,9 @@ save that fails after they left shows in an alert; leaving the pane ends a check
 of the stored key. When a
 check cannot reach Discogs, bae keeps the key and marks it unvalidated. On
 macOS, Windows and Linux, Import settings shows *Key not checked*, says
-“Your key is saved.” and offers *Check now* to ask Discogs again.
+“Your key is saved.” and offers *Check now* to ask Discogs again. On these
+platforms bae also asks again each time it opens the library, and shows no
+alert when that check fails.
 When Discogs rejects a key, Import settings shows *Invalid key* beside the key
 field. If Discogs answers with no verdict on the key (an error status or an
 unreadable reply), bae stores no verdict and reports the error. A call

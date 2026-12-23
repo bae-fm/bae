@@ -174,6 +174,30 @@ fn switch(app: &mut FakeApp, id: &str) {
 }
 
 #[gpui::test]
+async fn library_session_rechecks_the_discogs_key_of_each_library_it_opens(
+    _cx: &mut TestAppContext,
+) {
+    let mut refused = FakeLibrary::new("library-2");
+    refused.config_edit =
+        Err(BridgeError::diagnostic(BridgeErrorCategory::Network, "Fixture failure"));
+    let mut host = FakeBridgeHost::device_with_a_library();
+    host.libraries.push(Arc::new(refused));
+    let mut app = FakeApp::open(host).await;
+    app.settle().unwrap();
+    let checks = |app: &FakeApp| {
+        let calls = app.host.line.calls();
+        calls.iter().filter(|call| call.name == "revalidate_discogs_token").count()
+    };
+    assert_eq!(checks(&app), 1);
+
+    // The second library's check fails, and no alert shows the failure.
+    switch(&mut app, "library-2");
+    assert_eq!(checks(&app), 2);
+    assert!(app.window.visual.debug_bounds("alert").is_none());
+    app.finish();
+}
+
+#[gpui::test]
 async fn library_session_keeps_the_open_library_through_a_failed_switch(_cx: &mut TestAppContext) {
     let mut broken = FakeLibrary::new("library-2");
     broken.open = Err(BridgeOpenError::Failed {

@@ -36,6 +36,7 @@ pub(super) struct AppService<H: DesktopServices> {
     sort_language: SortLanguage,
     _subsonic_store: Entity<SubsonicStore>,
     subsonic_read: ScreenSubscription,
+    discogs_check: Task<()>,
     file_panel_session: FilePanelSession,
     ui_store: Entity<UiStore>,
     import_folder_entry: ImportFolderEntry,
@@ -107,6 +108,15 @@ impl<H: DesktopServices> AppService<H> {
                 people_error,
             }
         });
+        // Core asks Discogs only about a key it couldn't check yet. The person didn't ask for this
+        // check, so a failure of it is logged and no alert shows it.
+        let mut command = unanswered.command();
+        let check = settings.clone().revalidate_discogs_token();
+        let discogs_check = cx.spawn(async move |_| {
+            if let Err(error) = command.run(check).await {
+                super::diagnostics::log_failure("Check the Discogs key again", &error);
+            }
+        });
         let mut sort_language = SortLanguage::new(
             move |tag| settings.clone().set_sort_language(tag),
             root.strings.clone(),
@@ -123,6 +133,7 @@ impl<H: DesktopServices> AppService<H> {
             sort_language,
             _subsonic_store: subsonic_store,
             subsonic_read,
+            discogs_check,
             file_panel_session: FilePanelSession::default(),
             ui_store,
             import_folder_entry,
@@ -227,6 +238,7 @@ impl<H: DesktopServices> AppService<H> {
         cx: &mut App,
     ) -> impl Future<Output = Result<(), BridgeError>> + use<H> {
         let media = self.release_media(cx);
+        drop(self.discogs_check);
         drop(self.file_panel_session);
         drop(self.drag_session);
         drop(self.import_folder_entry);
