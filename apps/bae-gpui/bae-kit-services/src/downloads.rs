@@ -19,7 +19,8 @@ pub trait Downloads: Send + Sync + 'static {
         release_ids: Vec<String>,
     ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static;
     /// Pause or resume the download queue. Pausing stops the running download at once and leaves
-    /// it queued; resuming starts it again from the beginning.
+    /// it queued; resuming continues a pin from the bytes it kept, and starts a move to this
+    /// device again from its start.
     fn set_downloads_paused(
         self: Arc<Self>,
         paused: bool,

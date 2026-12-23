@@ -18,8 +18,8 @@ public final class Downloads: Sendable, Observable {
     public let unpinReleases:
         @Sendable (_ releaseIds: [String]) async throws -> Void
     /// Pause or resume the download queue. Pausing stops the running download
-    /// at once and leaves it queued; resuming starts it again from the
-    /// beginning.
+    /// at once and leaves it queued; resuming continues a pin from the bytes
+    /// it kept, and starts a move to this device again from its start.
     public let setDownloadsPaused:
         @Sendable (_ paused: Bool) async throws -> Void
     /// Cancel a release's download — drops a queued/failed entry or aborts the

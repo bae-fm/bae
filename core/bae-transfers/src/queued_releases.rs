@@ -239,7 +239,8 @@ where
     /// Pause or resume. Pausing stops the running task at once, as a cancel
     /// does, but leaves its entry queued; while paused the worker parks
     /// instead of starting the next release. Resuming wakes the worker, which
-    /// starts the stopped entry again from the beginning.
+    /// runs the stopped entry again: a pin continues from the bytes it kept,
+    /// and a move to this device, an export or a save starts from its start.
     pub async fn set_paused(&self, paused: bool) -> Result<(), DbError> {
         let was_paused = self
             .store

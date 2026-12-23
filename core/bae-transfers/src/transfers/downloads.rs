@@ -73,8 +73,9 @@ impl Transfers {
 
     /// Pause or resume the download queue. Pausing stops the running download at
     /// once and leaves its entry queued; while paused the worker parks instead of
-    /// starting the next release. Resuming wakes the worker, which starts the
-    /// stopped download again from the beginning.
+    /// starting the next release. Resuming wakes the worker, which continues a
+    /// stopped pin from the bytes it kept and starts a stopped move to this
+    /// device again from its start.
     pub async fn set_downloads_paused(&self, paused: bool) -> Result<(), TransferError> {
         Ok(self.downloads.set_paused(paused).await?)
     }
