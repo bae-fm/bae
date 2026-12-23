@@ -2,7 +2,9 @@
 
 use std::{borrow::Cow, io::ErrorKind, path::PathBuf};
 
-use bae_gpui_bae_kit::{path_from_bytes, strings::Strings, text};
+use bae_gpui_bae_kit::{
+    diagnostics::report_bug, path_from_bytes, strings::Strings, text, BugReporter,
+};
 use gpui::{App, Task, Window};
 
 #[cfg(target_os = "linux")]
@@ -41,20 +43,22 @@ impl FileManagerError {
 }
 
 /// Open the file manager with `folder`, coven's bytes for a path, selected in the folder that
-/// contains it. The caller shows a failure in its own window.
+/// contains it. The caller shows a failure in its own window. Bytes that are no path are a bug,
+/// which `bugs` hears.
 #[expect(
     clippy::disallowed_methods,
     reason = "a folder the person watches, outside the library store"
 )]
 pub fn show_in_file_manager(
     folder: Vec<u8>,
+    bugs: &dyn BugReporter,
     window: &mut Window,
     cx: &mut App,
 ) -> Task<Result<(), FileManagerError>> {
     let folder: PathBuf = match path_from_bytes(folder) {
         Ok(folder) => folder,
         Err(error) => {
-            tracing::error!("A folder to show has no path: {error}");
+            report_bug(bugs, "Show a folder", error, "a folder's bytes are no path");
             return Task::ready(Err(FileManagerError::Failed));
         }
     };

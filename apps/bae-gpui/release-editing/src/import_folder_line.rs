@@ -26,7 +26,8 @@ use gpui::{
 
 use crate::focus_of;
 
-/// What shows a folder in the file manager: `show_in_file_manager`, outside tests.
+/// What shows a folder in the file manager: `show_in_file_manager` with the app's bug reporter,
+/// outside tests.
 pub type ShowFolder =
     Rc<dyn Fn(Vec<u8>, &mut Window, &mut App) -> Task<Result<(), FileManagerError>>>;
 
