@@ -110,6 +110,8 @@ jobs:
 
     - uses: ./.github/actions/setup-bazel
 
+    - uses: ./.github/actions/add-swap
+
     - uses: actions/setup-python@v7
       with:
         python-version: '3.x'

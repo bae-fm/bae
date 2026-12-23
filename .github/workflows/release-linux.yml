@@ -96,6 +96,8 @@ jobs:
 
     - uses: ./.github/actions/setup-bazel
 
+    - uses: ./.github/actions/add-swap
+
     - name: Set the release's stamps
       run: |
         {

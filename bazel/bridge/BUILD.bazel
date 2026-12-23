@@ -36,7 +36,7 @@ COMPONENTS = [
 # bitcode, which neither the link nor the generators read.
 config_setting(
     name = "lto",
-    flag_values = {"@rules_rust//rust/settings:lto": "thin"},
+    flag_values = {"@rules_rust//rust/settings:lto": "fat"},
 )
 
 APPLE_LIBRARY = select({

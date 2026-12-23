@@ -1,0 +1,82 @@
+name: Add swap
+description: Give a Linux or Windows runner the memory that a release's link-time optimization needs
+
+runs:
+  using: composite
+  steps:
+    # Fat LTO optimizes the whole Rust graph in one process (bazel/release.bzl),
+    # which needs more than the runner's 16 GB. macOS adds swap files itself.
+    - name: Add 32 GB of swap
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo fallocate -l 32G /release.swap
+        sudo chmod 600 /release.swap
+        sudo mkswap /release.swap
+        sudo swapon /release.swap
+        free -h
+
+    # The page file that Windows' settings name appears at the next start, so
+    # this calls the function that Windows itself makes page files with.
+    - name: Add a page file of 32 GB
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        Get-CimInstance Win32_PageFileUsage | Format-Table Name, AllocatedBaseSize
+        Get-PSDrive -PSProvider FileSystem | Format-Table Name, Used, Free
+        $drive = Get-CimInstance Win32_LogicalDisk -Filter 'DriveType = 3' |
+          Sort-Object FreeSpace -Descending | Select-Object -First 1
+        Add-Type @'
+        using System;
+        using System.ComponentModel;
+        using System.Runtime.InteropServices;
+        using System.Text;
+
+        public static class PageFile {
+          [StructLayout(LayoutKind.Sequential)]
+          struct UnicodeString { public ushort Length, MaximumLength; public IntPtr Buffer; }
+
+          [StructLayout(LayoutKind.Sequential, Pack = 4)]
+          struct Privilege { public uint Count; public long Luid; public uint Attributes; }
+
+          [DllImport("ntdll.dll")]
+          static extern int NtCreatePagingFile(ref UnicodeString name, ref long minimum, ref long maximum, uint priority);
+          [DllImport("ntdll.dll")]
+          static extern int RtlNtStatusToDosError(int status);
+          [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+          static extern uint QueryDosDevice(string drive, StringBuilder device, uint length);
+          [DllImport("kernel32.dll")]
+          static extern IntPtr GetCurrentProcess();
+          [DllImport("advapi32.dll", SetLastError = true)]
+          static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
+          [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+          static extern bool LookupPrivilegeValue(string system, string name, out long luid);
+          [DllImport("advapi32.dll", SetLastError = true)]
+          static extern bool AdjustTokenPrivileges(IntPtr token, bool disableAll, ref Privilege state, uint length, IntPtr previous, IntPtr needed);
+
+          public static void Create(string drive, string file, long size) {
+            IntPtr token;
+            // 0x28 is TOKEN_ADJUST_PRIVILEGES and TOKEN_QUERY, and 2 is SE_PRIVILEGE_ENABLED.
+            if (!OpenProcessToken(GetCurrentProcess(), 0x28, out token)) throw new Win32Exception();
+            var privilege = new Privilege { Count = 1, Attributes = 2 };
+            if (!LookupPrivilegeValue(null, "SeCreatePagefilePrivilege", out privilege.Luid)) throw new Win32Exception();
+            // The call also succeeds when the process lacks the privilege, and the error says so.
+            if (!AdjustTokenPrivileges(token, false, ref privilege, 0, IntPtr.Zero, IntPtr.Zero)
+                || Marshal.GetLastWin32Error() != 0) throw new Win32Exception();
+            var device = new StringBuilder(260);
+            if (QueryDosDevice(drive, device, 260) == 0) throw new Win32Exception();
+            var path = device + "\\" + file;
+            var name = new UnicodeString {
+              Length = (ushort)(path.Length * 2),
+              MaximumLength = (ushort)(path.Length * 2 + 2),
+              Buffer = Marshal.StringToHGlobalUni(path),
+            };
+            int status = NtCreatePagingFile(ref name, ref size, ref size, 0);
+            if (status != 0) throw new Win32Exception(RtlNtStatusToDosError(status));
+          }
+        }
+        '@
+        [PageFile]::Create($drive.DeviceID, 'release-pagefile.sys', 32GB)
+        $os = Get-CimInstance Win32_OperatingSystem
+        "Windows can give programs $([math]::Round($os.TotalVirtualMemorySize / 1MB)) GB, of which $([math]::Round($os.TotalVisibleMemorySize / 1MB)) GB is memory."
