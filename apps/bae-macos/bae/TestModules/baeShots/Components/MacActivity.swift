@@ -33,7 +33,7 @@ extension ShotScene {
                     paused: false
                 )
             ),
-            bars: ["0": 0.43, "1": 0.3, "2": 0.2]
+            bars: [.uploads: 0.43, .pins: 0.3, .movingToThisDevice: 0.2]
         ),
         activityPanel(
             "mac.component.activity.queues-held",
@@ -58,7 +58,7 @@ extension ShotScene {
                     paused: true
                 )
             ),
-            bars: ["0": 0.4, "1": 0.3, "2": 0.2]
+            bars: [.uploads: 0.4, .pins: 0.3, .movingToThisDevice: 0.2]
         ),
         activityPanel(
             "mac.component.activity.status-unknown",
@@ -86,7 +86,7 @@ extension ShotScene {
         _ id: String,
         height: CGFloat,
         activity: ActivityShot? = nil,
-        bars: [String: Double] = [:],
+        bars: [BridgeActivityLine: Double] = [:],
         readError: (any Error)? = nil,
         app: [AppProblem] = []
     ) -> ShotScene {

@@ -8,12 +8,15 @@ load("//bazel/android:unit_test.bzl", "android_unit_tests")
 android_unit_tests(
     name = "unit_tests",
     srcs = glob(["src/test/java/**/*.kt"]),
+    # It asks the bridge for the Activity lines' keys.
+    class_attrs = {"LatestFeedTest": {"native_libs": ["//bazel/android:host_bridge"]}},
     custom_package = "fm.bae.fastvalues",
     test_classes = ANDROID_TEST_CLASSES["fastvalues"],
     module = "//apps/bae-android/fastvalues/src/main/java/fm/bae/fastvalues",
     deps = [
         "//apps/bae-android/screensubscription/src/main/java/fm/bae/screensubscription",
         "@maven//:junit_junit",
+        "@maven//:net_java_dev_jna_jna",
         "@maven//:org_jetbrains_kotlinx_kotlinx_coroutines_test",
         "@maven//:org_robolectric_robolectric",
     ],

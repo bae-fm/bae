@@ -29,8 +29,8 @@ fn failed(why: &str) -> Option<BridgeFastValue> {
 }
 
 /// A line's bar is written under the line's number as decimal text, the key
-/// each app builds from `BridgeActivityLine`, and a line's failed read puts
-/// its failure under that line's key alone.
+/// `BridgeActivityLine::stream_key` gives the apps, and a line's failed read
+/// puts its failure under that line's key alone.
 #[test]
 #[expect(
     clippy::disallowed_methods,

@@ -52,7 +52,7 @@ extension ShotScene {
     /// A transfer's bar that holds `share` of its batch done, or moves with
     /// none.
     static func transferBar(_ share: Double?) -> LatestSource<Double> {
-        LatestStream.activityBars(holding: share.map { ["": $0] } ?? [:])
-            .source(for: "")
+        LatestStream.activityBars(holding: share.map { [.pins: $0] } ?? [:])
+            .source(for: BridgeActivityLine.pins.streamKey())
     }
 }

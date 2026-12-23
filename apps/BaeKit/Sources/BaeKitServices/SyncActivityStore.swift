@@ -67,7 +67,7 @@ public final class SyncActivityStore {
     public nonisolated func bar(_ line: BridgeActivityLine)
         -> LatestSource<Double>
     {
-        bars.source(for: line.streamKey)
+        bars.source(for: line.streamKey())
     }
 
     public func apply(indicator: BridgeSyncIndicator) {

@@ -288,7 +288,7 @@ struct LatestFeedTests {
     ) {
         handle.bars.deliver([
             BridgeFastValueChange(
-                key: Data(String(line.rawValue).utf8),
+                key: line.streamKey(),
                 value: .activityBar(bar: bar)
             )
         ])

@@ -441,20 +441,6 @@ extension LatestStream where Value == BridgeUploadTransfer {
     }
 }
 
-extension BridgeActivityLine {
-    /// The key the stream of the Activity bars holds this line's bar under:
-    /// the line's number as decimal text.
-    public var streamKey: Data { Data(String(rawValue).utf8) }
-
-    /// The line whose bar the stream holds under `streamKey`.
-    init?(streamKey: Data) {
-        guard let text = String(bytes: streamKey, encoding: .utf8),
-            let number = UInt8(text)
-        else { return nil }
-        self.init(rawValue: number)
-    }
-}
-
 extension LatestStream where Value == Double {
     /// The share of each file in flight its object has moved, by file id; a
     /// preview's holds `values` and nothing feeds it.
@@ -472,14 +458,18 @@ extension LatestStream where Value == Double {
         }
     }
 
-    /// The share of each Activity line's batch bytes done, by the line's
-    /// `streamKey`, none for a line whose latest read failed; a preview's
+    /// The share of each Activity line's batch bytes done, under the line's
+    /// `streamKey()`, none for a line whose latest read failed; a preview's
     /// holds `values` and nothing feeds it.
-    public static func activityBars(holding values: [String: Value] = [:])
-        -> LatestStream
-    {
+    public static func activityBars(
+        holding values: [BridgeActivityLine: Value] = [:]
+    ) -> LatestStream {
         LatestStream(
-            holding: keyed(values),
+            holding: Dictionary(
+                uniqueKeysWithValues: values.map {
+                    ($0.key.streamKey(), $0.value)
+                }
+            ),
             failure: { (value: BridgeFastValue) in
                 if case .activityBar(.failed(let error)) = value {
                     error
@@ -509,10 +499,17 @@ extension LatestStream where Value == Double {
                 BridgeActivityLine, (any Error)?
             ) -> Void
     ) -> LatestFeed {
-        fed(
+        // The lines' keys cross the bridge once here: the feed reports a key
+        // with each value.
+        let lines = Dictionary(
+            uniqueKeysWithValues: BridgeActivityLine.allCases.map {
+                ($0.streamKey(), $0)
+            }
+        )
+        return fed(
             bugReporter: bugReporter,
             onKeyRead: { key, failure in
-                guard let line = BridgeActivityLine(streamKey: key) else {
+                guard let line = lines[key] else {
                     logger.reportBug(
                         operation: "FastValueStream.next",
                         detail: "no Activity line has the key \(Array(key))",

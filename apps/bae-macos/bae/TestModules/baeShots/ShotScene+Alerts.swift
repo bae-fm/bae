@@ -370,7 +370,7 @@ extension ShotScene {
                         paused: false
                     )
                 ),
-                bars: ["0": 0.43, "1": 0.3, "2": 0.2]
+                bars: [.uploads: 0.43, .pins: 0.3, .movingToThisDevice: 0.2]
             )
         },
         ShotScene(
@@ -391,7 +391,7 @@ extension ShotScene {
                     pins: nil,
                     movingToThisDevice: nil
                 ),
-                bars: ["0": 0]
+                bars: [.uploads: 0]
             )
         },
         ShotScene(
@@ -416,7 +416,7 @@ extension ShotScene {
                     ),
                     movingToThisDevice: nil
                 ),
-                bars: ["0": 0.3, "1": 0]
+                bars: [.uploads: 0.3, .pins: 0]
             )
         },
         ShotScene(
@@ -437,7 +437,7 @@ extension ShotScene {
                     pins: nil,
                     movingToThisDevice: nil
                 ),
-                bars: ["0": 0],
+                bars: [.uploads: 0],
                 signInUnavailable: true,
                 loadError: LoadError(
                     .libraryOpen(
@@ -471,7 +471,7 @@ extension ShotScene {
     /// arguments give.
     private static func activityPanelStage(
         _ activity: ActivityShot? = nil,
-        bars: [String: Double] = [:],
+        bars: [BridgeActivityLine: Double] = [:],
         readError: (any Error)? = nil,
         signInUnavailable: Bool = false,
         loadError: LoadError? = nil,

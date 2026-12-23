@@ -59,20 +59,19 @@ pub enum BridgeFastValue {
 }
 
 /// A transfer line of the Activity panel, as the stream of the Activity bars
-/// keys its bar: under the line's number as decimal text, `"0"` for
-/// Uploading. The GPUI app calls `stream_key`. The Swift and Kotlin apps,
-/// whose generated enum has no such method, build the key from the line's
-/// number. So no app spells a key of its own.
+/// keys its bar. Each app asks `stream_key` for a line's key, and finds the
+/// line a reported key names among the lines' keys.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-#[repr(u8)]
 pub enum BridgeActivityLine {
-    Uploads = 0,
-    Pins = 1,
-    MovingToThisDevice = 2,
+    Uploads,
+    Pins,
+    MovingToThisDevice,
 }
 
+#[uniffi::export]
 impl BridgeActivityLine {
-    /// The key the stream of the Activity bars holds this line's bar under.
+    /// The key the stream of the Activity bars keeps this line's bar under:
+    /// the line's number as decimal text, `"0"` for Uploading.
     pub fn stream_key(self) -> Vec<u8> {
         (self as u8).to_string().into_bytes()
     }

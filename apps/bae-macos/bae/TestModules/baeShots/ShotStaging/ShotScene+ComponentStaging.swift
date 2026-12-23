@@ -227,7 +227,7 @@ extension ShotScene {
     @MainActor
     static func activityStore(
         _ activity: ActivityShot?,
-        bars: [String: Double] = [:],
+        bars: [BridgeActivityLine: Double] = [:],
         readError: (any Error)? = nil
     ) -> SyncActivityStore {
         let store = SyncActivityStore(

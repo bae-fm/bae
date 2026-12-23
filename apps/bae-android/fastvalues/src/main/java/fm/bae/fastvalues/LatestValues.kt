@@ -204,8 +204,8 @@ class LatestStream<V : Any> private constructor(
 /** The key a stream that holds one value holds it under. */
 private const val ONLY_KEY = ""
 
-/** The key core's stream of the Activity bars holds this line's bar under: the line's number as decimal text. */
-val BridgeActivityLine.streamKey: String get() = value.toString()
+/** The key core's stream of the Activity bars keeps this line's bar under, as the text a [LatestStream] keys by. */
+val BridgeActivityLine.streamKey: String get() = streamKey().decodeToString()
 
 /** The value of a stream that holds one, for the View that draws it. */
 val <V : Any> LatestStream<V>.only: LatestSource<V> get() = source(ONLY_KEY)
@@ -232,9 +232,9 @@ fun LatestStream<Double>.feed(
     reportBug: (BridgeException) -> Unit,
     onLineRead: (BridgeActivityLine, BridgeException?) -> Unit,
 ): LatestFeed {
-    val onKey = { key: String, failure: BridgeException? ->
-        onLineRead(BridgeActivityLine.entries.single { it.streamKey == key }, failure)
-    }
+    // The lines' keys cross the bridge once for the feed, which reports a key with each value.
+    val lines by lazy { BridgeActivityLine.entries.associateBy { it.streamKey } }
+    val onKey = { key: String, failure: BridgeException? -> onLineRead(lines.getValue(key), failure) }
     return fed(scope, reportBug, onKey) { appHandle.feedActivityBars().pulls() }
 }
 

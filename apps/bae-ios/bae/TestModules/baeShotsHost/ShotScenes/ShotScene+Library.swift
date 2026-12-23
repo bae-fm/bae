@@ -283,11 +283,7 @@ extension ShotScene {
             uploads: activity?.uploads,
             pins: activity?.pins,
             movingToThisDevice: activity?.movingToThisDevice,
-            bars: .activityBars(
-                holding: Dictionary(
-                    uniqueKeysWithValues: bars.map { (String($0.key.rawValue), $0.value) }
-                )
-            )
+            bars: .activityBars(holding: bars)
         )
         if let statusFailure { shot.syncActivity.fail(statusFailure, in: .indicator) }
         shot.launchProblems = launchProblems
