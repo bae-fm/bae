@@ -4708,14 +4708,15 @@ with Retry, and a picture file the device cannot decode shows it with no Retry; 
 and goes to the bug report.
 A double-tap (a double-click on a computer) zooms the picture to 100%, one
 picture pixel for each screen pixel, about the point tapped; when 100% is less
-than twice the fitted size, it zooms to twice the fitted size. Before core
-gives the picture's size, a double-tap zooms to twice the fitted size, and on
-Windows and Linux the picture then grows to 100% once core gives it. A
-double-tap while zoomed returns the picture to the fitted size. Pinching zooms
-in and out, and on Windows and Linux so does turning the wheel with Ctrl held,
-about the pointer. Both zoom as far as twice 100%, or twice the fitted size when
-that is more, and before core gives the picture's size as far as 8 times the
-fitted size. The picture stays zoomed until the person zooms out or moves to another
+than twice the fitted size, it zooms to twice the fitted size. When core has not
+yet given the picture's size, iOS, Windows and Linux zoom to twice the fitted
+size at once and grow the picture to 100% once core gives it, and Android zooms
+once core gives it. A double-tap while zoomed returns the picture to the fitted
+size. Pinching zooms in and out, and on Windows and Linux so does turning the
+wheel with Ctrl held, about the pointer. On the Mac, iOS, Windows and Linux the
+zoom stops at twice 100%, or at twice the fitted size when that is more, and
+before core gives the picture's size at 8 times the fitted size. Android's pinch
+has no upper limit. The picture stays zoomed until the person zooms out or moves to another
 picture: it never snaps back. While it is zoomed, the person drags or scrolls
 across it. On the Mac, Live Text reads what is on screen at the
 current zoom, and the person selects the text it finds by dragging across it;
