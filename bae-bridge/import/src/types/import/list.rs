@@ -288,6 +288,8 @@ pub struct BridgeCandidateDraftSummary {
     pub picked_library_status: Option<BridgeLibraryStatus>,
     /// The candidate's one editable metadata draft.
     pub metadata_draft: BridgeRawReleaseEdit,
+    /// The draft's title and the line its album credits print.
+    pub album_line: bae_bridge_shared::BridgeAlbumLine,
     /// The media and Discogs details the draft's pressing Add menus offer.
     pub pressing_offers: bae_bridge_shared::BridgePressingOffers,
     /// What the pane's summary states of the draft's release; `None` for a

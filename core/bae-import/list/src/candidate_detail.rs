@@ -224,6 +224,8 @@ pub enum CandidateStage {
 pub struct CandidateDraftSummary {
     pub picked_library_status: Option<LibraryStatus>,
     pub metadata_draft: RawReleaseEdit,
+    /// The draft's title and the line its album credits print.
+    pub album_line: bae_import_base::AlbumLine,
     /// The media and Discogs details the draft's pressing Add menus offer.
     pub pressing_offers: bae_import_base::PressingOffers,
     /// What the pane's summary states of the draft's release; `None` for a

@@ -619,6 +619,7 @@ impl crate::types::BridgeCandidateDraftSummary {
         let bae_import::CandidateDraftSummary {
             picked_library_status,
             metadata_draft,
+            album_line,
             pressing_offers,
             release_lines,
             metadata_draft_is_blank,
@@ -635,6 +636,7 @@ impl crate::types::BridgeCandidateDraftSummary {
             picked_library_status: picked_library_status
                 .map(crate::types::BridgeLibraryStatus::from_core),
             metadata_draft: bae_bridge_shared::BridgeRawReleaseEdit::from_core(metadata_draft),
+            album_line: bae_bridge_shared::BridgeAlbumLine::from_core(album_line),
             pressing_offers: bae_bridge_shared::BridgePressingOffers::from_core(pressing_offers),
             release_lines: release_lines.map(crate::types::BridgeDraftReleaseLines::from_core),
             metadata_draft_is_blank,

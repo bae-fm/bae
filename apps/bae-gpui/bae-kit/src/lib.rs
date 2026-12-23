@@ -164,8 +164,8 @@ pub use bae_bridge_import::{
     BridgeTermsStatement, BridgeTextSignal, BridgeTextStatement, BridgeYearStatement,
 };
 pub use bae_bridge_shared::{
-    bridge_credit_line, BridgeAlbumLine, BridgeSourceAudioDescriptor,
-    BridgeSourceAudioDifference, BridgeSourceAudioLayout, BridgeSourceAudioSummary,
+    BridgeAlbumLine, BridgeSourceAudioDescriptor, BridgeSourceAudioDifference,
+    BridgeSourceAudioLayout, BridgeSourceAudioSummary,
 };
 pub use bae_bridge_shared::{
     BridgeAlbumPick, BridgeCandidateEditField, BridgeCatalogApply, BridgeCoverImageType,

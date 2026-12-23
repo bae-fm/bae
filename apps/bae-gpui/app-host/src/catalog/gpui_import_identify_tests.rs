@@ -118,6 +118,7 @@ fn summary_with_cover() -> BridgeCandidateDraftSummary {
                 discogs_details_are_empty: true,
             },
         },
+        album_line: BridgeAlbumLine::TitleAlone { title: "Album Title".into() },
         pressing_offers: BridgePressingOffers { media: Vec::new(), discogs_details: Vec::new() },
         release_lines: None,
         metadata_draft_is_blank: false,

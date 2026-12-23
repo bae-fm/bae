@@ -9,8 +9,8 @@ public struct ImportReleaseSummary {
     let titleIsPlaceholder: Bool
     let artist: String?
     /// The edition and copy lines, when the summary states pressing details.
-    let pressing: PressingLines?
-    let sourceAudio: BridgeSourceAudioSummary?
+    private(set) var pressing: PressingLines?
+    private(set) var sourceAudio: BridgeSourceAudioSummary?
 
     struct PressingLines {
         let edition: String
@@ -28,15 +28,7 @@ public struct ImportReleaseSummary {
 
     /// The candidate's draft, from its `summary`, with the folder's audio.
     public init(summary: BridgeCandidateDraftSummary) {
-        let values = summary.metadataDraft
-        titleIsPlaceholder = values.albumTitle.isEmpty
-        title =
-            values.albumTitle.isEmpty
-            ? Self.placeholderTitle : values.albumTitle
-        artist =
-            values.albumPersonAssignments.isEmpty
-            ? nil
-            : bridgeCreditLine(credits: values.albumPersonAssignments).text
+        self.init(album: summary.albumLine)
         pressing = summary.releaseLines.map(PressingLines.init)
         sourceAudio = summary.sourceAudio
     }

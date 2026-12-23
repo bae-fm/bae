@@ -72,6 +72,7 @@ extension CandidateDraft {
             summary: BridgeCandidateDraftSummary(
                 pickedLibraryStatus: pickedLibraryStatus,
                 metadataDraft: metadataDraft,
+                albumLine: albumLine(of: metadataDraft),
                 pressingOffers: pressingOffers,
                 releaseLines: releaseLines,
                 metadataDraftIsBlank: metadataDraftIsBlank,
@@ -91,6 +92,22 @@ extension CandidateDraft {
             filedAlbum: album,
             leftOut: leftOutAudio
         )
+    }
+
+    /// `draft`'s album line, as core's summary read states it.
+    private static func albumLine(of draft: BridgeRawReleaseEdit)
+        -> BridgeAlbumLine
+    {
+        let credits = draft.albumPersonAssignments
+        let artistLine =
+            credits.isEmpty ? nil : bridgeCreditLine(credits: credits)
+        if draft.albumTitle.isEmpty {
+            return .untitled(artistLine: artistLine)
+        }
+        guard let artistLine else {
+            return .titleAlone(title: draft.albumTitle)
+        }
+        return .titleAndPeople(title: draft.albumTitle, artistLine: artistLine)
     }
 }
 // swiftlint:enable function_parameter_count

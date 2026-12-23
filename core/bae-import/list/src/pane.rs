@@ -158,6 +158,10 @@ pub fn summary_of(
             Some(bae_import_base::MetadataProvenance::FileMetadata)
         ))
         .then(|| metadata_draft.pressing.release_lines(track_length_ms)),
+        album_line: bae_import_base::AlbumLine::of(
+            metadata_draft.album_title.clone(),
+            bae_import_base::credited_line(&metadata_draft.album_person_assignments),
+        ),
         metadata_draft,
         metadata_draft_is_blank: flags.draft_blank(),
         metadata_provenance,

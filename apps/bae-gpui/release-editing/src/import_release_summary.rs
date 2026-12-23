@@ -1,7 +1,6 @@
 //! The release a folder holds, as import shows it in a list row and on a card.
 
 use bae_gpui_bae_kit::{
-    bridge_credit_line,
     bridge_words::{BridgeText, PressingText, SpokenAudioText},
     strings::Strings,
     text,
@@ -35,12 +34,7 @@ pub struct PressingLines {
 impl ImportReleaseSummary {
     /// A candidate's draft, from its summary, with the folder's audio.
     pub fn from_summary(summary: &BridgeCandidateDraftSummary, strings: &Strings) -> Self {
-        let draft = &summary.metadata_draft;
-        let credits = &draft.album_person_assignments;
         Self {
-            title: (!draft.album_title.is_empty()).then(|| draft.album_title.clone()),
-            artist: (!credits.is_empty())
-                .then(|| bridge_credit_line(credits.clone()).text(strings)),
             pressing: summary.release_lines.as_ref().map(|lines| PressingLines {
                 edition: PressingText::line(&lines.edition_terms, strings),
                 copy: PressingText::copy_line(
@@ -51,6 +45,7 @@ impl ImportReleaseSummary {
                 ),
             }),
             source_audio: summary.source_audio.clone(),
+            ..Self::from_album(&summary.album_line, strings)
         }
     }
 
