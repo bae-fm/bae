@@ -82,7 +82,14 @@ async fn grouping_in_the_middle_with_a_detail_open(_cx: &mut TestAppContext) {
     fixture.click(TOP);
     let under = fixture.top_of("test-detail-album-7") - fixture.top_of(TOP);
     let grouped = "album-card-album-7-artist-2";
-    regroup(&mut fixture, true, TOP, grouped, regrouping_down_the_list(8));
+    let budget = grouping_budget().allow_draws(
+        10,
+        "a regroup's six draws, then core's place of the first card of the row that the card on \
+         top lands in, which the grid follows next, the open detail's row at its new place, and \
+         the list's rows twice for the open album's card: as sent when the new view opens, and \
+         with the artist core places it under",
+    );
+    regroup(&mut fixture, true, TOP, grouped, budget);
     assert_eq!(fixture.top_of("test-detail-album-7") - fixture.top_of(grouped), under);
     fixture.finish();
 }
@@ -120,7 +127,12 @@ async fn sorting_in_the_middle_with_a_detail_open(_cx: &mut TestAppContext) {
     let before = fixture.top_of(TOP);
     let under = fixture.top_of("test-detail-album-7") - before;
     assert!(leads(&mut fixture, TOP, NEXT));
-    fixture.within(resort_budget(), |fixture| fixture.reverse_sort());
+    let budget = resort_budget().allow_draws(
+        8,
+        "a resort's seven draws, and the list's rows again for the open album's card, which the \
+         new view is sent when it opens",
+    );
+    fixture.within(budget, |fixture| fixture.reverse_sort());
     assert!(leads(&mut fixture, NEXT, TOP));
     assert_eq!(fixture.top_of(TOP), before);
     assert_eq!(fixture.top_of("test-detail-album-7") - before, under);

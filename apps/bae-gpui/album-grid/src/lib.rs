@@ -4,6 +4,7 @@ mod layout;
 
 mod anchor;
 mod artist_group_heading;
+mod detail_place;
 mod grid;
 mod library_heading;
 mod motion;
@@ -14,6 +15,7 @@ pub use anchor::{
     AlbumGridSlot,
 };
 pub use artist_group_heading::GpuiArtistGroupHeading;
+pub use detail_place::{AlbumGridDetailCard, AlbumGridDetailPlace};
 pub use grid::{
     AlbumCardCommand, AlbumDrag, AlbumGridHost, AlbumGridList, AlbumGridListSlot, AlbumGridLook,
     AlbumGridScrolled, AlbumGridStores, AlbumTargets, GpuiAlbumGrid,

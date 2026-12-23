@@ -229,12 +229,17 @@ pub(crate) fn people_list<Row: 'static>(
                         Ok(ListViewDelivery {
                             start: value.start as usize,
                             rows: own_answer(rows(value.rows), operation, reporter.as_ref())?,
+                            marked: Vec::new(),
                         })
                     }
                 },
                 move || cancel.clone().cancel(),
             );
-            Ok(ListViewQuery { set_visible: window.set_visible, values })
+            Ok(ListViewQuery {
+                set_visible: window.set_visible,
+                set_marks: Box::new(|_| {}),
+                values,
+            })
         }),
         count: Box::new(move || {
             Ok(PulledValues::map(count_people.people_count(count_list.clone())?, |count| {

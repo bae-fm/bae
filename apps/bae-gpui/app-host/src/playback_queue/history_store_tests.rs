@@ -61,6 +61,7 @@ impl Fixture {
                                 .expect("the list opens its count first");
                             opened.borrow_mut().push(Reads { rows: rows.clone(), count });
                             Ok(ListViewQuery {
+                                set_marks: Box::new(|_| {}),
                                 set_visible: Box::new(|_, _| {}),
                                 values: PulledValues::map(rows, std::convert::identity),
                             })
@@ -81,9 +82,11 @@ impl Fixture {
     }
 
     fn owe_rows(&self, index: usize, id: &str, member: &str) {
-        self.reads.borrow()[index]
-            .rows
-            .owe(Ok(ListViewDelivery { start: 0, rows: vec![fake_history_play(id, member)] }));
+        self.reads.borrow()[index].rows.owe(Ok(ListViewDelivery {
+            start: 0,
+            rows: vec![fake_history_play(id, member)],
+            marked: Vec::new(),
+        }));
     }
 
     fn owe_count(&self, index: usize, shown: BridgeHistoryShown) {

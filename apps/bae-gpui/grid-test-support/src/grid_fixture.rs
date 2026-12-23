@@ -276,8 +276,11 @@ pub(crate) fn press_budget(interaction: &'static str) -> WorkBudget {
 
 /// The work limit of a press on a card that opens an album.
 pub(crate) fn opening_budget(interaction: &'static str) -> WorkBudget {
-    press_budget(interaction)
-        .allow_draws(5, "a press's four draws and core's place of the open album's card")
+    press_budget(interaction).allow_draws(
+        6,
+        "a press's four draws, core's place of the open album's card and the list's rows, which \
+         say which of them is that card",
+    )
 }
 
 /// The work limit of a press that opens a detail, or switches to another, on
@@ -472,12 +475,30 @@ impl GridFixture {
     }
 
     /// List `albums` from now on, handing the grid one read's answer at a time
-    /// and running `check` on what it draws after each.
-    pub(crate) fn change_by_steps(&mut self, albums: Albums, mut check: impl FnMut(&mut Self)) {
+    /// and running `check` on what it draws after each. The answers come in
+    /// the order their reads opened.
+    pub(crate) fn change_by_steps(&mut self, albums: Albums, check: impl FnMut(&mut Self)) {
+        self.change_handing_on(albums, |line| line.hand_on_next(), check);
+    }
+
+    /// [`GridFixture::change_by_steps`], with core's places of cards answered
+    /// before the other reads.
+    pub(crate) fn change_place_first(&mut self, albums: Albums, check: impl FnMut(&mut Self)) {
+        let next =
+            |line: &OwedAnswers| line.hand_on("subscribe_album_place") || line.hand_on_next();
+        self.change_handing_on(albums, next, check);
+    }
+
+    fn change_handing_on(
+        &mut self,
+        albums: Albums,
+        hand_on: impl Fn(&OwedAnswers) -> bool,
+        mut check: impl FnMut(&mut Self),
+    ) {
         let (rows, sections) = albums.listed();
         self.listing.change(rows, sections);
         self.app.cx.run_until_parked();
-        while self.line.hand_on_next() {
+        while hand_on(&self.line) {
             self.app.cx.run_until_parked();
             check(self);
         }

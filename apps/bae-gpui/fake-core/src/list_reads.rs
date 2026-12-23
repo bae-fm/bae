@@ -10,6 +10,10 @@ use crate::{OwedAnswers, PullQueue};
 
 type OpenSections<V> = Box<dyn Fn() -> Result<Arc<PulledValues<V>>, BridgeError>>;
 
+/// The rows a window says for the marks its view was given, from the window's
+/// start and rows.
+type Marked<Mark> = Vec<(Mark, Option<usize>)>;
+
 /// Owes one open read its answer.
 type Owe = Arc<dyn Fn() + Send + Sync>;
 
@@ -55,28 +59,33 @@ where
         list_view,
         key,
         move || rows.clone(),
+        |_, _, _: &[()]| Vec::new(),
         move || count.clone(),
         sections,
     )
 }
 
 /// The reads of [`list_reads`], whose open window and count answer from `rows` and `count` again
-/// each time `changes` changes.
-pub(super) fn live_list_reads<Row, Extra, Sections>(
+/// each time `changes` changes. The window's answer says what `marked` says of
+/// its marks.
+#[expect(clippy::too_many_arguments, reason = "the parts of one list's reads")]
+pub(super) fn live_list_reads<Row, Extra, Sections, Mark>(
     line: &OwedAnswers,
     changes: &Changes,
     list_view: &'static str,
     key: String,
     rows: impl Fn() -> Result<Arc<[Row]>, BridgeError> + Send + Sync + 'static,
+    marked: impl Fn(usize, &[Row], &[Mark]) -> Marked<Mark> + Send + Sync + 'static,
     count: impl Fn() -> Result<LibraryListCount<Extra>, BridgeError> + Send + Sync + 'static,
     sections: Option<OpenSections<Sections>>,
-) -> BridgeListQueries<Row, Extra, Sections>
+) -> BridgeListQueries<Row, Extra, Sections, Mark>
 where
     Row: Clone + Send + Sync + 'static,
     Extra: Send + 'static,
     Sections: Send + 'static,
+    Mark: std::fmt::Debug + Send + 'static,
 {
-    let (rows, count) = (Arc::new(rows), Arc::new(count));
+    let (rows, marked, count) = (Arc::new(rows), Arc::new(marked), Arc::new(count));
     let (view_changes, count_changes) = (changes.clone(), changes.clone());
     let count_line = line.clone();
     let view_line = line.clone();
@@ -92,18 +101,24 @@ where
             let window = Arc::downgrade(&read);
             let rows = rows.clone();
             let answered = shown.clone();
+            let marked = marked.clone();
+            let marks = Arc::new(Mutex::new(Vec::new()));
+            let asked = marks.clone();
             let deliver: Owe = Arc::new(move || {
                 let Some(window) = window.upgrade() else { return };
                 let (first, last) = *answered.lock().unwrap();
                 window.owe(rows().map(|rows| {
                     let start = (first as usize).min(rows.len());
                     let end = (last as usize).saturating_add(1).min(rows.len());
-                    ListViewDelivery { start, rows: rows[start..end].to_vec() }
+                    let rows = rows[start..end].to_vec();
+                    let marked = marked(start, &rows, &asked.lock().unwrap());
+                    ListViewDelivery { start, rows, marked }
                 }));
             });
             let changed = deliver.clone();
             view_changes.follow(move || changed());
-            let line = view_line.clone();
+            let (line, marks_line) = (view_line.clone(), view_line.clone());
+            let marked_again = deliver.clone();
             Ok(ListViewQuery {
                 set_visible: Box::new(move |first, last| {
                     line.record_infallible_with(
@@ -112,6 +127,14 @@ where
                     );
                     *shown.lock().unwrap() = (first, last);
                     deliver();
+                }),
+                set_marks: Box::new(move |asked| {
+                    marks_line.record_infallible_with(
+                        &format!("{list_view}.set_detail_cards"),
+                        &format!("{asked:?}"),
+                    );
+                    *marks.lock().unwrap() = asked;
+                    marked_again();
                 }),
                 values: PulledValues::map(read, std::convert::identity),
             })

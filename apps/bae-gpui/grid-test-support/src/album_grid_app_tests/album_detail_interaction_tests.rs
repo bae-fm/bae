@@ -112,23 +112,130 @@ async fn a_detail_on_top_stays_there_as_the_columns_change(_cx: &mut TestAppCont
     fixture.finish();
 }
 
-/// An album added before the open one moves its card to the next row. The grid
-/// keeps the detail under that card, whichever of the list and core's place of
-/// the card answers the write first.
+/// The grid over `albums` in a view tall enough to show a detail under the
+/// third row, and shorter than the albums.
+async fn open_tall(albums: Albums, height: f32) -> GridFixture {
+    let mut fixture = GridFixture::open(albums).await;
+    fixture.window.resize(size(px(WIDTH), px(height)));
+    fixture.settle();
+    fixture
+}
+
+/// Scroll so that the first album is the one the grid keeps on top, which then
+/// stays there.
+fn keep_the_first_album_on_top(fixture: &mut GridFixture) {
+    fixture.scroll(10.);
+    assert_eq!(fixture.offsets.borrow().last(), Some(&px(10.)));
+}
+
+/// The grid with `card`'s album open and the first album on top.
+async fn open_under_the_first_album(albums: Albums, card: &'static str) -> GridFixture {
+    let mut fixture = open_tall(albums, 1050.).await;
+    fixture.click(card);
+    keep_the_first_album_on_top(&mut fixture);
+    fixture
+}
+
+/// `count` albums with one added after the first.
+fn with_an_album_added(count: usize) -> Albums {
+    let mut added = Albums::flat(count);
+    added.flat.insert(1, album(count + 1, "Mara Quill"));
+    added
+}
+
+/// An album added before the open one moves its card. The grid keeps the
+/// detail under that card as the list and core's place of the card answer the
+/// write, in either order.
 #[gpui::test]
 async fn a_detail_stays_under_its_card_as_an_album_comes_before(_cx: &mut TestAppContext) {
-    let mut fixture = GridFixture::open(Albums::flat(8)).await;
-    // Tall enough to show the detail under the second row.
-    fixture.window.resize(size(px(WIDTH), px(900.)));
-    fixture.settle();
-    fixture.click("album-card-album-3-");
-    // The first album is then the one the grid keeps on top, and it stays.
-    fixture.scroll(10.);
-    let mut added = Albums::flat(8);
-    added.flat.insert(1, album(9, "Mara Quill"));
-    fixture.change_by_steps(added, |fixture| {
-        assert_detail_under(fixture, "album-card-album-3-");
+    const CARD: &str = "album-card-album-3-";
+    let mut fixture = open_under_the_first_album(Albums::flat(8), CARD).await;
+    fixture.change_by_steps(with_an_album_added(8), |fixture| assert_detail_under(fixture, CARD));
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn a_detail_stays_under_its_card_as_the_place_answers_first(_cx: &mut TestAppContext) {
+    const CARD: &str = "album-card-album-3-";
+    let mut fixture = open_under_the_first_album(Albums::flat(8), CARD).await;
+    fixture.change_place_first(with_an_album_added(8), |fixture| {
+        assert_detail_under(fixture, CARD);
     });
+    fixture.finish();
+}
+
+/// Check that the detail never moves through a write that keeps `card` in its
+/// row, and stands under it once the list has answered. The card's slot is
+/// empty while the list has yet to read the row at the card's new position.
+fn assert_detail_stays(
+    fixture: &mut GridFixture,
+    card: &'static str,
+    write: impl FnOnce(&mut GridFixture, Box<dyn FnMut(&mut GridFixture)>),
+) {
+    let before = fixture.bounds("album-detail").expect("a detail shows");
+    let check = move |fixture: &mut GridFixture| {
+        assert_eq!(fixture.bounds("album-detail"), Some(before));
+    };
+    write(fixture, Box::new(check));
+    assert_detail_under(fixture, card);
+}
+
+/// The added album puts the last card at a position the drawn rows don't have.
+#[gpui::test]
+async fn the_last_albums_detail_stays_as_its_place_answers_first(_cx: &mut TestAppContext) {
+    const CARD: &str = "album-card-album-7-";
+    let mut fixture = open_under_the_first_album(Albums::flat(7), CARD).await;
+    assert_detail_stays(&mut fixture, CARD, |fixture, check| {
+        fixture.change_place_first(with_an_album_added(7), check);
+    });
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn the_last_albums_detail_stays_as_the_rows_answer_first(_cx: &mut TestAppContext) {
+    const CARD: &str = "album-card-album-7-";
+    let mut fixture = open_under_the_first_album(Albums::flat(7), CARD).await;
+    assert_detail_stays(&mut fixture, CARD, |fixture, check| {
+        fixture.change_by_steps(with_an_album_added(7), check);
+    });
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn a_grouped_detail_stays_as_its_place_answers_first(_cx: &mut TestAppContext) {
+    const CARD: &str = "album-card-album-7-artist-2";
+    let mut fixture = open_tall(Albums::grouped(&[3, 4]), 1150.).await;
+    fixture.group_by_artist(true);
+    fixture.click(CARD);
+    keep_the_first_album_on_top(&mut fixture);
+    let mut added = Albums::grouped(&[3, 4]);
+    added.groups[1].1.insert(1, album(8, "artist-2"));
+    added.flat.insert(4, album(8, "artist-2"));
+    assert_detail_stays(&mut fixture, CARD, |fixture, check| {
+        fixture.change_place_first(added, check);
+    });
+    fixture.finish();
+}
+
+/// While the card of an album that moves far down the list is in view, its
+/// detail stays under it, and once the card has left, no detail shows.
+#[gpui::test]
+async fn a_detail_stays_under_its_card_as_the_album_leaves_the_loaded_rows(
+    _cx: &mut TestAppContext,
+) {
+    const CARD: &str = "album-card-album-3-";
+    let mut fixture = open_under_the_first_album(Albums::flat(60), CARD).await;
+    let mut moved = Albums::flat(60);
+    let third = moved.flat.remove(2);
+    moved.flat.insert(45, third);
+    fixture.change_place_first(moved, |fixture| {
+        if fixture.bounds(CARD).is_some() {
+            assert_detail_under(fixture, CARD);
+        } else {
+            assert_eq!(fixture.bounds("album-detail"), None);
+        }
+    });
+    assert_eq!(fixture.bounds(CARD), None);
     fixture.finish();
 }
 
@@ -136,6 +243,15 @@ async fn a_detail_stays_under_its_card_as_an_album_comes_before(_cx: &mut TestAp
 /// around it until the rows at the album's new place have loaded.
 #[gpui::test]
 async fn a_detail_moves_with_its_rows(_cx: &mut TestAppContext) {
+    detail_on_top_moves_with_its_rows(false).await;
+}
+
+#[gpui::test]
+async fn a_detail_on_top_moves_with_its_rows_as_the_place_answers_first(_cx: &mut TestAppContext) {
+    detail_on_top_moves_with_its_rows(true).await;
+}
+
+async fn detail_on_top_moves_with_its_rows(place_first: bool) {
     let mut fixture = GridFixture::open(Albums::flat(60)).await;
     fixture.click("album-card-album-1-");
     let top = fixture.bounds("album-detail").expect("a detail shows").origin.y;
@@ -147,13 +263,18 @@ async fn a_detail_moves_with_its_rows(_cx: &mut TestAppContext) {
     let first = moved.flat.remove(0);
     moved.flat.insert(45, first);
     // Album 1 is then first in its row, above the one album 49 starts.
-    fixture.change_by_steps(moved, |fixture| {
+    let check = |fixture: &mut GridFixture| {
         assert_eq!(fixture.bounds("album-detail"), Some(detail));
         let kept = fixture.bounds("album-card-album-4-") == Some(below)
             && fixture.offsets.borrow().len() == scrolls;
         let followed = fixture.bounds("album-card-album-49-") == Some(below);
         assert!(kept || followed, "the detail has neither its old rows nor its new ones");
-    });
+    };
+    if place_first {
+        fixture.change_place_first(moved, check);
+    } else {
+        fixture.change_by_steps(moved, check);
+    }
     assert_eq!(fixture.bounds("album-card-album-49-"), Some(below));
     fixture.finish();
 }

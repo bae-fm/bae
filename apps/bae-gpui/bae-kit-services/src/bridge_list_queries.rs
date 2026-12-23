@@ -4,12 +4,15 @@ use bae_gpui_bae_kit::{BridgeError, BugReporter};
 use bae_gpui_bae_kit_store::PulledValues;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ListViewDelivery<Row> {
+pub struct ListViewDelivery<Row, Mark = ()> {
     pub start: usize,
     pub rows: Vec<Row>,
+    /// Each mark the read of these rows answers for, with the index in `rows`
+    /// of the marked row, none when the rows don't contain it.
+    pub marked: Vec<(Mark, Option<usize>)>,
 }
 
-impl<Row> ListViewDelivery<Row> {
+impl<Row, Mark> ListViewDelivery<Row, Mark> {
     pub fn row(&self, position: usize) -> Option<&Row> {
         self.rows.get(position.checked_sub(self.start)?)
     }
@@ -22,29 +25,32 @@ pub struct LibraryListCount<Extra> {
     pub extra: Extra,
 }
 
-pub struct ListViewQuery<Row> {
+pub struct ListViewQuery<Row, Mark = ()> {
     pub set_visible: Box<dyn Fn(u64, u64)>,
-    pub values: Arc<PulledValues<ListViewDelivery<Row>>>,
+    /// Say which rows each window's read marks from now on.
+    pub set_marks: Box<dyn Fn(Vec<Mark>)>,
+    pub values: Arc<PulledValues<ListViewDelivery<Row, Mark>>>,
 }
 
-impl<Row> ListViewQuery<Row> {
+impl<Row, Mark> ListViewQuery<Row, Mark> {
     pub(crate) fn report(&self, range: &Range<usize>) {
         (self.set_visible)(range.start as u64, (range.end - 1) as u64);
     }
 }
 
 type Open<V> = Box<dyn Fn() -> Result<Arc<PulledValues<V>>, BridgeError>>;
-type OpenView<Row> = Box<dyn Fn(u64, u64) -> Result<ListViewQuery<Row>, BridgeError>>;
+type OpenView<Row, Mark> = Box<dyn Fn(u64, u64) -> Result<ListViewQuery<Row, Mark>, BridgeError>>;
 
-pub struct BridgeListQueries<Row, Extra = (), Sections = ()> {
-    pub view: OpenView<Row>,
+pub struct BridgeListQueries<Row, Extra = (), Sections = (), Mark = ()> {
+    pub view: OpenView<Row, Mark>,
     pub count: Open<LibraryListCount<Extra>>,
     pub sections: Option<Open<Sections>>,
 }
 
 use bae_bridge::{AppHandle, BridgeList, BridgeListCountExtra, BridgeListRows};
 use bae_bridge_albums::{
-    BridgeAlbums, BridgeAlbumsList, BridgeAlbumsListCountExtra, BridgeAlbumsListRows,
+    AlbumsListViewSubscription, BridgeAlbumCard, BridgeAlbumDetailRow, BridgeAlbums,
+    BridgeAlbumsList, BridgeAlbumsListCountExtra, BridgeAlbumsListRows, BridgeAlbumsListView,
     BridgeLibraryBrowseSection,
 };
 use bae_bridge_playback::{BridgePlayback, BridgeQueueEntry};
@@ -56,6 +62,7 @@ use bae_gpui_bae_kit::{
 };
 
 use crate::list_answers::{counts_history, counts_transfers, own_answer};
+use crate::AlbumCard;
 
 macro_rules! values {
     ($source:expr, $map:expr) => {{
@@ -83,21 +90,59 @@ macro_rules! checked_values {
 }
 pub(crate) use checked_values;
 
-/// `rows` answers the rows of a window, or why the read fails.
+/// `rows` answers the rows of a window, or why the read fails. A list whose
+/// reads mark rows also takes `marked`, a function that answers a window's
+/// marked rows, and `set_marks`, one that tells the read what to mark.
 macro_rules! window {
-    ($source:expr, $view:ty, $rows:expr) => {{
+    ($source:expr, $view:ty, $rows:expr) => {
+        window!(
+            $source,
+            $view,
+            $rows,
+            crate::bridge_list_queries::unmarked,
+            crate::bridge_list_queries::mark_nothing
+        )
+    };
+    ($source:expr, $view:ty, $rows:expr, $marked:expr, $set_marks:expr) => {{
         let source = $source;
         let visible = source.clone();
+        let marks = source.clone();
         let rows = $rows;
-        let values = checked_values!(source, move |value: $view| Ok(ListViewDelivery {
+        let values = checked_values!(source, move |mut value: $view| Ok(ListViewDelivery {
             start: value.start as usize,
+            marked: $marked(&mut value),
             rows: rows(value.rows)?,
         }));
         ListViewQuery {
             set_visible: Box::new(move |first, last| visible.set_visible(first, last)),
+            set_marks: Box::new(move |asked| $set_marks(&marks, asked)),
             values,
         }
     }};
+}
+
+fn unmarked<View>(_: &mut View) -> Vec<((), Option<usize>)> {
+    Vec::new()
+}
+
+fn mark_nothing<View>(_: &View, _: Vec<()>) {}
+
+/// The rows an album list's window says for the cards it was asked about.
+fn detail_rows(view: &mut BridgeAlbumsListView) -> Vec<(AlbumCard, Option<usize>)> {
+    std::mem::take(&mut view.detail_rows)
+        .into_iter()
+        .map(|BridgeAlbumDetailRow { card: BridgeAlbumCard { album_id, section_id }, row }| {
+            (AlbumCard { album_id, section_id }, row.map(|row| row as usize))
+        })
+        .collect()
+}
+
+/// Have the album list's window say which of its rows are `cards`.
+fn set_detail_cards(view: &Arc<AlbumsListViewSubscription>, cards: Vec<AlbumCard>) {
+    let cards = cards
+        .into_iter()
+        .map(|AlbumCard { album_id, section_id }| BridgeAlbumCard { album_id, section_id });
+    view.set_detail_cards(cards.collect());
 }
 
 impl<Row: 'static> BridgeListQueries<Row, BridgeListCountExtra> {
@@ -139,7 +184,9 @@ impl<Row: 'static> BridgeListQueries<Row, BridgeListCountExtra> {
     }
 }
 
-impl<Row: 'static, Extra: 'static> BridgeListQueries<Row, Extra, Vec<BridgeLibraryBrowseSection>> {
+impl<Row: 'static, Extra: 'static>
+    BridgeListQueries<Row, Extra, Vec<BridgeLibraryBrowseSection>, AlbumCard>
+{
     /// `facts` takes the list's own facts out of its count's.
     pub fn albums(
         albums: Arc<BridgeAlbums>,
@@ -174,8 +221,10 @@ impl<Row: 'static, Extra: 'static> BridgeListQueries<Row, Extra, Vec<BridgeLibra
                 let reporter = reporter.clone();
                 Ok(window!(
                     albums.subscribe_list_view(list.clone(), first, last),
-                    bae_bridge_albums::BridgeAlbumsListView,
-                    move |value| own_answer(rows(value), operation, reporter.as_ref())
+                    BridgeAlbumsListView,
+                    move |value| own_answer(rows(value), operation, reporter.as_ref()),
+                    detail_rows,
+                    set_detail_cards
                 ))
             }),
             count: Box::new(move || {

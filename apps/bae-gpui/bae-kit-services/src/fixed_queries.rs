@@ -123,13 +123,13 @@ where
                     let screen = (range.end() - range.start() + 1) as usize;
                     let start = (*range.start() as usize).saturating_sub(screen).min(rows.len());
                     let end = start.saturating_add(screen.saturating_mul(3)).min(rows.len());
-                    ListViewDelivery { start, rows: rows[start..end].to_vec() }
+                    ListViewDelivery { start, rows: rows[start..end].to_vec(), marked: Vec::new() }
                 });
                 let set_visible = Box::new(move |first, last| {
                     // A report can race the fixed query's cancellation.
                     drop(requests.request(first..=last));
                 });
-                Ok(ListViewQuery { set_visible, values })
+                Ok(ListViewQuery { set_visible, set_marks: Box::new(|_| {}), values })
             }),
             count: Box::new(move || Ok(fixed_value(count.clone()))),
             sections,

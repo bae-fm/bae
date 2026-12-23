@@ -13,8 +13,9 @@ use super::{
     AlbumGridScrolled, GpuiAlbumGrid,
 };
 use crate::{
-    layout::ROW_GAP, AlbumGridAnchor, AlbumGridCarry, AlbumGridChange, AlbumGridLoaded,
-    AlbumGridMetrics, AlbumGridPlaced, AlbumGridRows, AlbumOrder, AlbumPlaceRequest,
+    layout::ROW_GAP, AlbumGridAnchor, AlbumGridCarry, AlbumGridChange, AlbumGridDetailCard,
+    AlbumGridDetailPlace, AlbumGridLoaded, AlbumGridMetrics, AlbumGridPlaced, AlbumGridRows,
+    AlbumOrder, AlbumPlaceReads, AlbumPlaceRequest,
 };
 
 /// The space below the last row.
@@ -194,47 +195,60 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         Some(Self::place_request(order, self.shown.as_ref()?.card().clone()))
     }
 
-    /// Where the rows about to be drawn, in `order`, are to have the detail of
-    /// `card`: where core places the card. While the grid keeps the rows of
-    /// the list before, it takes core's place only when it last drew that
-    /// album there, and otherwise leaves the drawn detail of the card where it
-    /// is, so that the detail moves with its rows.
-    pub(super) fn detail_position(
+    /// The cards whose details the grid shows: the open album's, and the one
+    /// under the drawn detail when that is another.
+    fn detail_cards(&self) -> Vec<AlbumCard> {
+        let open = self.open_card();
+        let drawn = self
+            .shown
+            .as_ref()
+            .map(ShownDetail::card)
+            .filter(|drawn| Some(*drawn) != open.as_ref())
+            .cloned();
+        open.into_iter().chain(drawn).collect()
+    }
+
+    /// The card the list's window is to mark for the detail of `card` in
+    /// `order`. A card of the flat grid has no section. Grouped by artist, the
+    /// section is the one of core's place of the card, or before core answers,
+    /// the card's own, and there is no card to mark while neither says.
+    fn marked_card(
         &self,
         order: &AlbumOrder,
         card: &AlbumCard,
         cx: &gpui::App,
-    ) -> Option<usize> {
-        let request = Self::place_request(order, card.clone());
-        let place = self.places.read(cx).answer(&request)?.as_ref().ok()?.as_ref()?;
-        let position = place.position as usize;
-        if !self.waiting {
-            return Some(position);
-        }
-        let drawn = self.frame.as_ref()?.cards.get(&position);
-        if drawn.is_some_and(|drawn| drawn.album.id == card.album_id) {
-            return Some(position);
-        }
-        self.shown.as_ref().filter(|shown| shown.card() == card).map(ShownDetail::position)
+    ) -> Option<AlbumCard> {
+        let section_id = if order.grouping.by_artist {
+            let of_place = match placed(self.places.read(cx), order, card) {
+                AlbumGridPlaced::At(place) => place.section_id,
+                AlbumGridPlaced::Unanswered | AlbumGridPlaced::Unread | AlbumGridPlaced::Gone => {
+                    None
+                }
+            };
+            Some(of_place.or_else(|| card.section_id.clone())?)
+        } else {
+            None
+        };
+        Some(AlbumCard { album_id: card.album_id.clone(), section_id })
     }
 
-    /// Whether the grid can't yet put the details in the rows of `listed`: in
-    /// another order, core has not placed the open album's card or the card
-    /// under the drawn detail, or a loaded row has another album where core
-    /// places one of them, as when the list and the place have not both
-    /// answered a write.
-    fn details_unplaced(&self, listed: &Listed, change: AlbumGridChange, cx: &gpui::App) -> bool {
+    /// Where `rows`, in `order`, which differ from the drawn ones by `change`,
+    /// are to have the detail of `card`.
+    pub(super) fn detail_place(
+        &self,
+        order: &AlbumOrder,
+        rows: &AlbumGridRows,
+        change: AlbumGridChange,
+        card: &AlbumCard,
+        cx: &gpui::App,
+    ) -> AlbumGridDetailPlace {
         let list = self.stores.list.read(cx);
-        [self.open_request(&listed.order), self.detail_request(&listed.order)]
-            .into_iter()
-            .flatten()
-            .any(|request| match self.places.read(cx).answer(&request) {
-                None => change == AlbumGridChange::Order,
-                Some(Ok(Some(place))) => list
-                    .row(place.position as usize)
-                    .is_some_and(|row| row.album.id != request.card.album_id),
-                Some(Ok(None) | Err(_)) => false,
-            })
+        let known = AlbumGridDetailCard {
+            place: placed(self.places.read(cx), order, card),
+            window: self.marked_card(order, card, cx).and_then(|marked| list.window_mark(&marked)),
+            has_drawn_detail: self.shown.as_ref().is_some_and(|shown| shown.card() == card),
+        };
+        AlbumGridDetailPlace::of(known, change, rows, list.read_error().is_some())
     }
 
     /// Whether core's latest places change what the grid draws.
@@ -243,27 +257,29 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             return true;
         }
         let Some(frame) = &self.frame else { return false };
-        let place = self.open_place(&frame.listed.order, cx);
+        let order = &frame.listed.order;
+        let place = self.open_place(order, cx);
         if frame.open_section.as_ref() != place.and_then(|place| place.section_id.as_ref()) {
             return true;
         }
         // Another detail may show, or the drawn one moves.
-        let open = self.open_request(&frame.listed.order);
+        let open = self.open_request(order);
         if open.as_ref().is_some_and(|open| {
             Some(&open.card) != self.shown.as_ref().map(ShownDetail::card)
                 && self.places.read(cx).answer(open).is_some()
         }) {
             return true;
         }
-        let order = &frame.listed.order;
         if self.shown.as_ref().is_some_and(|shown| {
-            self.detail_position(order, shown.card(), cx) != Some(shown.position())
+            let place =
+                self.detail_place(order, &frame.rows, AlbumGridChange::Same, shown.card(), cx);
+            place != AlbumGridDetailPlace::At(shown.position())
         }) {
             return true;
         }
         let Some(anchor) = &self.anchor else { return false };
         let Some(card) = anchor.card() else { return false };
-        let request = Self::place_request(&frame.listed.order, card.clone());
+        let request = Self::place_request(order, card.clone());
         matches!(
             self.places.read(cx).answer(&request),
             Some(Ok(Some(place))) if place.position as usize != anchor.position()
@@ -272,7 +288,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
 
     /// Follow core's places in the order about to be drawn, of the card on top,
     /// of the open album's card and of the card under the drawn detail, and in
-    /// the order drawn now of those two.
+    /// the order drawn now of the open album's card, and mark the detail cards
+    /// in the list's window.
     fn follow_places(&mut self, order: &AlbumOrder, cx: &mut Context<Self>) {
         let anchored = self
             .anchor
@@ -285,32 +302,57 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             self.open_request(order),
             self.detail_request(order),
             drawn.and_then(|drawn| self.open_request(drawn)),
-            drawn.and_then(|drawn| self.detail_request(drawn)),
         ]
         .into_iter()
         .flatten()
         .collect();
         self.places.update(cx, |places, cx| places.follow(&wanted, cx));
+        self.mark_detail_cards(order, cx);
     }
 
-    /// Carry the anchor into the rows of `listed`.
+    /// Have the list's window say which of its rows are the detail cards'.
+    /// Grouped by artist, a card with no section of its own is marked once
+    /// core has placed it, and until then the window keeps the cards it has, so
+    /// that it reads again once.
+    fn mark_detail_cards(&mut self, order: &AlbumOrder, cx: &mut Context<Self>) {
+        let cards = self.detail_cards();
+        let places = self.places.read(cx);
+        let awaits_section = |card: &AlbumCard| {
+            order.grouping.by_artist
+                && card.section_id.is_none()
+                && places.answer(&Self::place_request(order, card.clone())).is_none()
+        };
+        if cards.iter().any(awaits_section) {
+            return;
+        }
+        let marks = cards.iter().filter_map(|card| self.marked_card(order, card, cx)).collect();
+        self.stores.list.update(cx, |list, _| list.set_marks(marks));
+    }
+
+    /// Carry the anchor into the rows of `listed`, which have the detail cards
+    /// at `details`.
     fn carry_anchor(
         &mut self,
         listed: &Listed,
         rows: &AlbumGridRows,
         change: AlbumGridChange,
+        details: &[(AlbumCard, AlbumGridDetailPlace)],
         cx: &Context<Self>,
     ) -> AlbumGridCarry {
         let list = self.stores.list.read(cx);
         let places = self.places.read(cx);
         let card_at = |position: usize| Some(listed.card(position, list.row(position)?));
-        let place_of = |card: &AlbumCard| match places
-            .answer(&Self::place_request(&listed.order, card.clone()))
-        {
-            None => AlbumGridPlaced::Unanswered,
-            Some(Err(_)) => AlbumGridPlaced::Unread,
-            Some(Ok(None)) => AlbumGridPlaced::Gone,
-            Some(Ok(Some(place))) => AlbumGridPlaced::At(place.clone()),
+        // An anchor on a detail card moves with its detail.
+        let place_of = |card: &AlbumCard| match details.iter().find(|(detail, _)| detail == card) {
+            Some((_, AlbumGridDetailPlace::At(position))) => {
+                AlbumGridPlaced::At(BridgeAlbumPlace {
+                    position: *position as u64,
+                    section_id: card.section_id.clone(),
+                })
+            }
+            Some((_, AlbumGridDetailPlace::Wait | AlbumGridDetailPlace::Unplaced)) | None => {
+                placed(places, &listed.order, card)
+            }
         };
         AlbumGridAnchor::carry(
             &mut self.anchor,
@@ -356,10 +398,18 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             // detail's have their places in them, so that no frame lacks
             // either or has a detail under another album. The anchor stays in
             // the drawn rows' positions until then.
-            let carried = if self.details_unplaced(&listed, change, cx) {
+            let details: Vec<_> = self
+                .detail_cards()
+                .into_iter()
+                .map(|card| {
+                    let place = self.detail_place(&listed.order, &rows, change, &card, cx);
+                    (card, place)
+                })
+                .collect();
+            let carried = if details.iter().any(|(_, place)| *place == AlbumGridDetailPlace::Wait) {
                 AlbumGridCarry::Wait { position: None }
             } else {
-                self.carry_anchor(&listed, &rows, change, cx)
+                self.carry_anchor(&listed, &rows, change, &details, cx)
             };
             match carried {
                 AlbumGridCarry::Ready => {
@@ -450,6 +500,17 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 drop(grid.update(cx, |_, cx| cx.emit(AlbumGridScrolled(px(offset as f32)))));
             });
         }
+    }
+}
+
+/// What core's latest answer says of where `card` is in `order`.
+fn placed(places: &AlbumPlaceReads, order: &AlbumOrder, card: &AlbumCard) -> AlbumGridPlaced {
+    let request = AlbumPlaceRequest { order: order.clone(), card: card.clone() };
+    match places.answer(&request) {
+        None => AlbumGridPlaced::Unanswered,
+        Some(Err(_)) => AlbumGridPlaced::Unread,
+        Some(Ok(None)) => AlbumGridPlaced::Gone,
+        Some(Ok(Some(place))) => AlbumGridPlaced::At(place.clone()),
     }
 }
 

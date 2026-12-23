@@ -73,7 +73,7 @@ async fn an_album_opened_elsewhere_ends_the_picks(_cx: &mut TestAppContext) {
     assert_eq!(fixture.open_album(), None);
     fixture.click_holding(ALBUM_2, control());
     let opened = WorkBudget::discrete("Open an album from elsewhere")
-        .allow_draws(1, "the card that the open album unpicks");
+        .allow_draws(2, "the card that the open album unpicks and the list's rows for its card");
     fixture.within(opened, |fixture| fixture.open_elsewhere("album-1"));
     assert_eq!(fixture.cards_shown_picked(), Vec::<String>::new());
     fixture.finish();
@@ -95,7 +95,11 @@ async fn the_open_card_closes_after_grouping(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::grouped(&[2, 2])).await;
     fixture.within(opening_budget("Press a card"), |fixture| fixture.click(ALBUM_1));
     fixture.assert_shows_open(&[ALBUM_1]);
-    fixture.within(grouping_budget(), |fixture| fixture.group_by_artist(true));
+    let regroup = grouping_budget().allow_draws(
+        7,
+        "grouping's six draws and the list's rows for the open album's card under its artist",
+    );
+    fixture.within(regroup, |fixture| fixture.group_by_artist(true));
     fixture.assert_shows_open(&[ALBUM_1_BY_ARTIST_1]);
     fixture.within(opening_budget("Press the open card"), |fixture| {
         fixture.click(ALBUM_1_BY_ARTIST_1);
@@ -128,9 +132,10 @@ async fn regrouping_with_an_album_open_scrolls_once(_cx: &mut TestAppContext) {
     let top = fixture.bounds("album-card-album-7-").expect("album 7 is in view").origin.y;
     fixture.offsets.borrow_mut().clear();
     let regroup = grouping_budget().allow_draws(
-        8,
-        "grouping's six draws, core's place of the open album's card and the list's rows at the \
-         positions the card on top moves to",
+        10,
+        "grouping's six draws, core's place of the open album's card, the list's rows at the \
+         positions the card on top moves to, and the list's rows twice for the open album's \
+         card: as sent when the new view opens, and with the artist core places it under",
     );
     fixture.within(regroup, |fixture| fixture.group_by_artist(true));
     assert_eq!(fixture.offsets.borrow().len(), 1);
@@ -172,7 +177,12 @@ async fn an_album_of_two_artists_shows_open_on_one_card(_cx: &mut TestAppContext
     let mut fixture = grouped_by_artist(shared_by_two_artists()).await;
     fixture.open_elsewhere("album-1");
     fixture.assert_shows_open(&[ALBUM_1_BY_ARTIST_1]);
-    fixture.within(opening_budget("Press the album's other card"), |fixture| {
+    let other = opening_budget("Press the album's other card").allow_draws(
+        7,
+        "a press's four draws, core's place of the pressed card, and the list's rows twice: with \
+         the card under the drawn detail beside the pressed one, then for the pressed one alone",
+    );
+    fixture.within(other, |fixture| {
         fixture.click(ALBUM_1_BY_ARTIST_2);
     });
     assert_eq!(fixture.open_album(), Some("album-1".into()));

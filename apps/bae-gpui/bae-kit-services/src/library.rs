@@ -31,8 +31,10 @@ pub use album_writes::{AlbumWrites, PendingHeart};
 pub use playlist_reads::PlaylistReads;
 pub use track_list_reads::TrackListReads;
 
+/// The reads of one of the album area's lists, whose window marks the cards of
+/// the albums whose details the screen shows.
 pub type BrowseQueries<Row, Extra = ()> =
-    BridgeListQueries<Row, Extra, Vec<BridgeLibraryBrowseSection>>;
+    BridgeListQueries<Row, Extra, Vec<BridgeLibraryBrowseSection>, AlbumCard>;
 
 /// What the album grid's count says of its rows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

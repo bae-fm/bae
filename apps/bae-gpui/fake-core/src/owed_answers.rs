@@ -143,16 +143,25 @@ impl State {
         snapshot
     }
 
+    fn answer_in_flight(&self) -> bool {
+        self.reads.values().any(Read::in_flight) || self.calls.values().any(|c| c.waiting.is_none())
+    }
+
+    /// Offer its answer to the owed read that opened first among those `of`
+    /// picks.
+    fn offer_read(&mut self, of: impl Fn(&Read) -> bool) -> Option<Waker> {
+        let read = self.reads.values_mut().find(|read| read.owed() && of(read))?;
+        let Pull::Waiting(waker) = std::mem::replace(&mut read.pull, Pull::Offered) else {
+            unreachable!()
+        };
+        Some(waker)
+    }
+
     fn take_next(&mut self) -> Option<Waker> {
-        if self.reads.values().any(Read::in_flight)
-            || self.calls.values().any(|c| c.waiting.is_none())
-        {
+        if self.answer_in_flight() {
             return None;
         }
-        if let Some(read) = self.reads.values_mut().find(|r| r.owed()) {
-            let Pull::Waiting(waker) = std::mem::replace(&mut read.pull, Pull::Offered) else {
-                unreachable!()
-            };
+        if let Some(waker) = self.offer_read(|_| true) {
             return Some(waker);
         }
         // BTreeMap visits equal requests in arrival order.
@@ -202,6 +211,25 @@ impl OwedAnswers {
 
     pub fn hand_on_next(&self) -> bool {
         let next = self.state.lock().unwrap().take_next();
+        if let Some(waker) = next {
+            waker.wake();
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Hand on an answer that a read of `operation` owes, ahead of the reads
+    /// that opened before it.
+    pub fn hand_on(&self, operation: &str) -> bool {
+        let next = {
+            let mut state = self.state.lock().unwrap();
+            if state.answer_in_flight() {
+                None
+            } else {
+                state.offer_read(|read| read.subscription.name == operation)
+            }
+        };
         if let Some(waker) = next {
             waker.wake();
             true

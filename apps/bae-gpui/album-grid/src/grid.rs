@@ -44,8 +44,13 @@ use frame::Frame;
 use menu::CommandHandler;
 
 /// The album list the grid draws.
-pub type AlbumGridList =
-    PaginatedList<BridgeAlbumAppearance, String, AlbumGridFacts, Vec<BridgeLibraryBrowseSection>>;
+pub type AlbumGridList = PaginatedList<
+    BridgeAlbumAppearance,
+    String,
+    AlbumGridFacts,
+    Vec<BridgeLibraryBrowseSection>,
+    AlbumCard,
+>;
 
 /// The slot that keeps the album list and its sort.
 pub type AlbumGridListSlot = BrowseListSlot<

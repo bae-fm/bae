@@ -13,7 +13,7 @@ use gpui::{
 };
 
 use super::{cards::Placed, GpuiAlbumGrid};
-use crate::{AlbumGridRows, AlbumOrder};
+use crate::{AlbumGridChange, AlbumGridDetailPlace, AlbumGridRows, AlbumOrder};
 
 /// How far below the panel its shadow starts, and how far it blurs.
 const SHADOW_OFFSET: f64 = 18.;
@@ -224,8 +224,19 @@ fn measure(
     let id = ElementId::Name(format!("album-detail-content-{}", view.album_id).into());
     let mut element = DetailContent { id, closing, child }.into_any_element();
     let available = size(AvailableSpace::Definite(px(width as f32)), AvailableSpace::MinContent);
-    let height = element.layout_as_root(available, window, cx).height;
-    (element, f64::from(f32::from(height)))
+    let height = f64::from(f32::from(element.layout_as_root(available, window, cx).height));
+    (element, height)
+}
+
+/// The view measured for the row an open detail takes, none for a view that
+/// lays out at no height, which takes no row.
+fn measure_row(
+    view: &DetailView,
+    width: f64,
+    window: &mut Window,
+    cx: &mut App,
+) -> Option<(AnyElement, f64)> {
+    Some(measure(view, width, false, window, cx)).filter(|(_, height)| *height > 0.)
 }
 
 impl<H: ImageCore> GpuiAlbumGrid<H> {
@@ -247,19 +258,17 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let width = rows.metrics().row_width;
         // Rendering the open album's view starts its reads, placed or not.
         let open = self.detail.clone().map(|detail| {
-            let measured = measure(&detail, width, false, window, cx);
+            let measured = measure_row(&detail, width, window, cx);
             (detail, measured)
         });
-        let shown = self.choose_detail(order, open.as_ref().map(|(_, (_, height))| *height), cx);
+        let open_shows = open.as_ref().is_some_and(|(_, measured)| measured.is_some());
+        let shown = self.choose_detail(order, rows, open_shows, cx);
         self.shown = None;
         let shown = shown?;
         let (content, height) = match open {
             Some((detail, measured)) if detail.album_id == shown.detail.album_id => measured,
-            _ => measure(&shown.detail, width, false, window, cx),
-        };
-        if height <= 0. {
-            return None;
-        }
+            _ => measure_row(&shown.detail, width, window, cx),
+        }?;
         let position = shown.position;
         self.shown = Some(shown);
         Some(MeasuredDetail { position, height, content })
@@ -267,34 +276,46 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
 
     /// Say which album's detail the rows are to have, under which card and at
     /// which position. The open album's detail shows once it has something to
-    /// show and the rows have its card where core places it. Until then the
-    /// detail of the album open before stays, under its own card.
+    /// show and the rows have its card. Until then the detail of the album open
+    /// before stays, under its own card. While the grid keeps the rows drawn
+    /// before, the drawn detail keeps its position and no other detail opens.
     fn choose_detail(
         &mut self,
         order: &AlbumOrder,
-        open_height: Option<f64>,
+        rows: &AlbumGridRows,
+        open_shows: bool,
         cx: &Context<Self>,
     ) -> Option<ShownDetail> {
-        // Where the rows are to have the card under the drawn detail.
-        let drawn =
-            self.shown.as_ref().and_then(|shown| self.detail_position(order, &shown.card, cx));
-        let (detail, card, height) = (self.detail.clone()?, self.open_card()?, open_height?);
+        let (detail, card) = (self.detail.clone()?, self.open_card()?);
         let request = Self::place_request(order, card.clone());
         // The grid can't say where the open album is.
         if matches!(self.places.read(cx).answer(&request), Some(Err(_))) {
             return None;
         }
-        match self.detail_position(order, &card, cx) {
-            Some(position) if height > 0. => Some(ShownDetail { detail, card, position }),
-            _ => {
-                let shown = self.shown.take()?;
-                // The open album's own detail leaves once it has nothing to
-                // show.
-                if shown.detail.album_id == detail.album_id && height <= 0. {
-                    return None;
-                }
-                Some(ShownDetail { position: drawn?, ..shown })
+        // Where the rows about to be drawn have a card.
+        let position_of = |card: &AlbumCard| match self.detail_place(
+            order,
+            rows,
+            AlbumGridChange::Same,
+            card,
+            cx,
+        ) {
+            AlbumGridDetailPlace::At(position) => Some(position),
+            AlbumGridDetailPlace::Wait | AlbumGridDetailPlace::Unplaced => None,
+        };
+        if !self.waiting && open_shows {
+            if let Some(position) = position_of(&card) {
+                return Some(ShownDetail { detail, card, position });
             }
         }
+        let position = self.shown.as_ref().and_then(|shown| {
+            if self.waiting {
+                Some(shown.position)
+            } else {
+                position_of(&shown.card)
+            }
+        });
+        let shown = self.shown.take()?;
+        Some(ShownDetail { position: position?, ..shown })
     }
 }

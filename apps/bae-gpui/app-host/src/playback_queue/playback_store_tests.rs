@@ -240,8 +240,13 @@ fn queries(shuffled: bool, line: OwedAnswers, counts: Counts, windows: Windows) 
             let read =
                 PullQueue::new(&line, if shuffled { "shuffled rows" } else { "ordered rows" });
             let first = if shuffled { "shuffled-entry" } else { "ordered-entry" };
-            read.owe(Ok(ListViewDelivery { start: 0, rows: vec![fake_queue_entry(first)] }));
+            read.owe(Ok(ListViewDelivery {
+                start: 0,
+                rows: vec![fake_queue_entry(first)],
+                marked: Vec::new(),
+            }));
             Ok(ListViewQuery {
+                set_marks: Box::new(|_| {}),
                 set_visible: Box::new(move |first, last| {
                     windows.lock().unwrap().push((first, last));
                 }),

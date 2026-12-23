@@ -25,26 +25,37 @@ enum ListWait {
     Reveal(usize),
 }
 
-enum Replacement<Row, Extra> {
+enum Replacement<Row, Extra, Mark> {
     Waiting,
-    Rows(ListViewDelivery<Row>),
+    Rows(ListViewDelivery<Row, Mark>),
     Count(LibraryListCount<Extra>),
 }
 
+/// Where a list's latest window has a mark it answers for.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum WindowMark {
+    /// The window has the marked row at this position.
+    At(usize),
+    /// The window, which covers these positions, doesn't contain the row.
+    Outside(Range<usize>),
+}
+
 /// One live window and independent count and section reads.
-pub struct PaginatedList<Row, Id, Extra = (), Sections = ()> {
-    queries: BridgeListQueries<Row, Extra, Sections>,
-    view: Option<ListViewQuery<Row>>,
+pub struct PaginatedList<Row, Id, Extra = (), Sections = (), Mark = ()> {
+    queries: BridgeListQueries<Row, Extra, Sections, Mark>,
+    view: Option<ListViewQuery<Row, Mark>>,
+    /// The rows the window's read is to mark.
+    marks: Vec<Mark>,
     rows_read: ScreenSubscription,
     count_read: ScreenSubscription,
     sections_read: ScreenSubscription,
     unanswered: UnansweredCount,
     on_cancel_error: Rc<dyn Fn(BridgeError)>,
     id: RowId<Row, Id>,
-    window: Option<ListViewDelivery<Row>>,
+    window: Option<ListViewDelivery<Row, Mark>>,
     fresh_window: bool,
     count: Option<LibraryListCount<Extra>>,
-    replacement: Option<Replacement<Row, Extra>>,
+    replacement: Option<Replacement<Row, Extra, Mark>>,
     displayed_count: Option<usize>,
     sections: Option<Sections>,
     first_read_answered: bool,
@@ -60,11 +71,16 @@ pub struct PaginatedList<Row, Id, Extra = (), Sections = ()> {
     sections_revision: u64,
 }
 
-impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
-    PaginatedList<Row, Id, Extra, Sections>
+impl<Row, Id, Extra, Sections, Mark> PaginatedList<Row, Id, Extra, Sections, Mark>
+where
+    Row: 'static,
+    Id: PartialEq + 'static,
+    Extra: 'static,
+    Sections: 'static,
+    Mark: Clone + PartialEq + 'static,
 {
     pub fn new(
-        queries: BridgeListQueries<Row, Extra, Sections>,
+        queries: BridgeListQueries<Row, Extra, Sections, Mark>,
         unanswered: UnansweredCount,
         id: impl Fn(&Row) -> Id + 'static,
         on_cancel_error: impl Fn(BridgeError) + 'static,
@@ -72,6 +88,7 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
         Self {
             queries,
             view: None,
+            marks: Vec::new(),
             rows_read: ScreenSubscription::default(),
             count_read: ScreenSubscription::default(),
             sections_read: ScreenSubscription::default(),
@@ -113,7 +130,7 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
     /// Replace the request while retaining the window and viewport it replaces.
     pub fn replace(
         &mut self,
-        queries: BridgeListQueries<Row, Extra, Sections>,
+        queries: BridgeListQueries<Row, Extra, Sections, Mark>,
         cx: &mut Context<Self>,
     ) {
         self.replace_at(queries, 0, None, cx);
@@ -123,7 +140,7 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
     /// retaining the window it replaces.
     pub fn replace_at(
         &mut self,
-        queries: BridgeListQueries<Row, Extra, Sections>,
+        queries: BridgeListQueries<Row, Extra, Sections, Mark>,
         start: usize,
         anchor: Option<ListAnchor<Id>>,
         cx: &mut Context<Self>,
@@ -217,6 +234,9 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
                     move |error| on_cancel_error(error),
                 );
                 self.reported = Some(range);
+                if !self.marks.is_empty() {
+                    (view.set_marks)(self.marks.clone());
+                }
                 self.view = Some(view);
             }
             Err(error) => self.failed(error),
@@ -275,7 +295,7 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
         }
     }
 
-    fn take_rows(&mut self, answer: Result<ListViewDelivery<Row>, BridgeError>) -> Delivery {
+    fn take_rows(&mut self, answer: Result<ListViewDelivery<Row, Mark>, BridgeError>) -> Delivery {
         match answer {
             Ok(next) => {
                 match self.replacement.take() {
@@ -296,7 +316,7 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
         }
     }
 
-    fn publish_rows(&mut self, next: ListViewDelivery<Row>) -> Delivery {
+    fn publish_rows(&mut self, next: ListViewDelivery<Row, Mark>) -> Delivery {
         self.restore = self.anchor.as_ref().and_then(|anchor| {
             let position = next.rows.iter().position(|row| (self.id)(row) == anchor.id)?;
             let position = next.start.saturating_add(position);
@@ -319,26 +339,31 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
         }
     }
 
-    pub fn wait_for_rows(&self) -> impl Future<Output = ()> + use<Row, Id, Extra, Sections> {
+    pub fn wait_for_rows(&self) -> impl Future<Output = ()> + use<Row, Id, Extra, Sections, Mark> {
         self.wait_for(ListWait::Rows)
     }
 
-    pub fn wait_for_count(&self) -> impl Future<Output = ()> + use<Row, Id, Extra, Sections> {
+    pub fn wait_for_count(&self) -> impl Future<Output = ()> + use<Row, Id, Extra, Sections, Mark> {
         self.wait_for(ListWait::Count)
     }
 
-    pub fn wait_for_answers(&self) -> impl Future<Output = ()> + use<Row, Id, Extra, Sections> {
+    pub fn wait_for_answers(
+        &self,
+    ) -> impl Future<Output = ()> + use<Row, Id, Extra, Sections, Mark> {
         self.wait_for(ListWait::Answers)
     }
 
     pub fn wait_for_reveal(
         &self,
         position: usize,
-    ) -> impl Future<Output = ()> + use<Row, Id, Extra, Sections> {
+    ) -> impl Future<Output = ()> + use<Row, Id, Extra, Sections, Mark> {
         self.wait_for(ListWait::Reveal(position))
     }
 
-    fn wait_for(&self, key: ListWait) -> impl Future<Output = ()> + use<Row, Id, Extra, Sections> {
+    fn wait_for(
+        &self,
+        key: ListWait,
+    ) -> impl Future<Output = ()> + use<Row, Id, Extra, Sections, Mark> {
         let ready = self.is_settled(&key);
         let answered = self.waiting.wait(key, ready);
         // The list's reads count themselves, so a command that waits for their
@@ -396,6 +421,29 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
 
     pub fn row(&self, position: usize) -> Option<&Row> {
         self.window.as_ref()?.row(position)
+    }
+
+    /// Have the window's read mark the rows of `marks`, in this view of the
+    /// list and in the ones that replace it.
+    pub fn set_marks(&mut self, marks: Vec<Mark>) {
+        if self.marks == marks {
+            return;
+        }
+        if let Some(view) = &self.view {
+            (view.set_marks)(marks.clone());
+        }
+        self.marks = marks;
+    }
+
+    /// Where the latest window has `mark`, none when its read didn't answer
+    /// for it.
+    pub fn window_mark(&self, mark: &Mark) -> Option<WindowMark> {
+        let window = self.window.as_ref()?;
+        let (_, row) = window.marked.iter().find(|(marked, _)| marked == mark)?;
+        Some(match row {
+            Some(row) => WindowMark::At(window.start + row),
+            None => WindowMark::Outside(window.start..window.start + window.rows.len()),
+        })
     }
 
     pub fn count(&self) -> Option<&LibraryListCount<Extra>> {
