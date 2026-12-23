@@ -44,11 +44,16 @@ use gpui::{
 };
 use tempfile::TempDir;
 
+/// The credit line that names `artists`.
+pub(crate) fn credits(artists: &[&str]) -> BridgeCreditLine {
+    let name =
+        |artist: &&str| BridgeCreditedName { name: (*artist).into(), join: None, link: None };
+    BridgeCreditLine { names: artists.iter().map(name).collect() }
+}
+
 /// An album of the test library, credited to `artists`.
 pub(crate) fn album(number: usize, artist: &str) -> BridgeAlbumAppearance {
-    let line = BridgeCreditLine {
-        names: vec![BridgeCreditedName { name: artist.into(), join: None, link: None }],
-    };
+    let line = credits(&[artist]);
     BridgeAlbumAppearance {
         album: BridgeAlbum {
             id: format!("album-{number}"),
@@ -520,6 +525,11 @@ impl GridFixture {
         self.window.visual.debug_bounds(id)
     }
 
+    /// The top edge of the control `id`, which the window draws.
+    pub(crate) fn top_of(&mut self, id: &'static str) -> Pixels {
+        self.bounds(id).unwrap_or_else(|| panic!("no control {id}")).origin.y
+    }
+
     /// Click the control `id` with `modifiers` held.
     pub(crate) fn click_holding(&mut self, id: &'static str, modifiers: gpui::Modifiers) {
         let center = self.bounds(id).unwrap_or_else(|| panic!("no control {id}")).center();
@@ -585,7 +595,11 @@ impl GridFixture {
             .iter()
             .map(|child| {
                 let aria = &nodes[child.as_str().expect("a child is a node's ID")]["aria"];
-                let text = |name: &str| aria[name].as_str().unwrap_or_default().to_owned();
+                let text = |name: &str| {
+                    let text = aria[name].as_str();
+                    text.unwrap_or_else(|| panic!("a node of {id} has no {name}: {tree}"))
+                        .to_owned()
+                };
                 (text("role"), text("label"))
             })
             .collect()

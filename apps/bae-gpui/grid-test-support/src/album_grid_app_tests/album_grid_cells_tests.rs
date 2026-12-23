@@ -1,14 +1,6 @@
-use bae_gpui_bae_kit::{BridgeCreditLine, BridgeCreditedName};
 use gpui::TestAppContext;
 
-use crate::grid_fixture::{album, grouping_budget, Albums, GridFixture};
-
-/// The credit line that names `artists`.
-fn credits(artists: &[&str]) -> BridgeCreditLine {
-    let name =
-        |artist: &&str| BridgeCreditedName { name: (*artist).into(), join: None, link: None };
-    BridgeCreditLine { names: artists.iter().map(name).collect() }
-}
+use crate::grid_fixture::{album, credits, grouping_budget, Albums, GridFixture};
 
 /// Each card of an artist's group reads its title, the album's other artists
 /// and its year, and the group's heading alone names the group's artist.
