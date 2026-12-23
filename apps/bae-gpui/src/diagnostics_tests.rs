@@ -214,6 +214,14 @@ fn every_value_present_makes_the_crash_build() {
 }
 
 #[test]
+fn a_missing_value_warns_which() {
+    let Err(error) = super::CrashBuild::stamped(None, Some("1.2.3"), None) else {
+        panic!("a release with no DSN and no commit left crash reporting on");
+    };
+    assert_eq!(error.to_string(), "The release did not set BAE_SENTRY_DSN, BAE_GIT_COMMIT");
+}
+
+#[test]
 fn bug_reports_preserve_operation_and_privacy() {
     use std::{sync::mpsc, thread};
 

@@ -29,23 +29,27 @@ pub struct CrashBuild<'a> {
 }
 
 impl<'a> CrashBuild<'a> {
-    /// The stamped values. A value the release did not set is absent, blank or still its
-    /// `{…}` placeholder.
+    /// The stamped values, or an error that names each value the release did not set: one that
+    /// is absent, blank or still its `{…}` placeholder.
     pub fn stamped(
         dsn: Option<&'a str>,
         version: Option<&'a str>,
         commit: Option<&'a str>,
     ) -> io::Result<Self> {
-        let set = |value: Option<&'a str>, key: &str| {
-            value
-                .filter(|value| !value.trim().is_empty() && !value.starts_with('{'))
-                .ok_or_else(|| io::Error::other(format!("The release did not set {key}")))
-        };
-        Ok(Self {
-            dsn: set(dsn, "BAE_SENTRY_DSN")?,
-            version: set(version, "BAE_VERSION")?,
-            commit: set(commit, "BAE_GIT_COMMIT")?,
-        })
+        let values =
+            [("BAE_SENTRY_DSN", dsn), ("BAE_VERSION", version), ("BAE_GIT_COMMIT", commit)].map(
+                |(key, value)| {
+                    let set =
+                        value.filter(|value| !value.trim().is_empty() && !value.starts_with('{'));
+                    (key, set)
+                },
+            );
+        if let [(_, Some(dsn)), (_, Some(version)), (_, Some(commit))] = values {
+            return Ok(Self { dsn, version, commit });
+        }
+        let missing: Vec<_> =
+            values.iter().filter(|(_, value)| value.is_none()).map(|(key, _)| *key).collect();
+        Err(io::Error::other(format!("The release did not set {}", missing.join(", "))))
     }
 }
 
