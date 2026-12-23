@@ -10110,7 +10110,8 @@ exports or Subsonic server status fails, the window that opened the library also
 shows the error in its alert. The window does the same when the album list fails
 to read after its first answer. The album grid shows a failed first read in its
 own place, with no alert. On macOS, Windows and Linux the window also shows in
-its alert a failed read of the name Back shows, and Back then says only *Back*.
+its alert a failed read of the name Back shows. Back keeps the name it has, and
+says only *Back* when the read failed before its first answer.
 
 The host reports opening and closing progress through separate streams.
 The view receives changes for its key on the UI thread without notifying
