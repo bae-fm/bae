@@ -95,11 +95,12 @@ class LatestStream<V : Any> private constructor(
 
     /**
      * Take the changes a pull answers: keep each key's latest value and hand it to the Views following the key.
-     * A key whose value tells a failed read holds nothing, and [onError] hears the failure.
+     * A key whose value tells a failed read holds nothing. [onKey] hears each changed key, with the failed read
+     * its value tells, or null.
      */
     private fun take(
         changes: List<Pair<ByteArray, Any?>>,
-        onError: (BridgeException) -> Unit,
+        onKey: (String, BridgeException?) -> Unit,
     ) {
         for ((bytes, pulled) in changes) {
             val key = bytes.decodeToString()
@@ -108,7 +109,7 @@ class LatestStream<V : Any> private constructor(
                 if (failed == null) pulled?.let { checkNotNull(read(it)) { "a stream was fed $it" } } else null
             if (value == null) values.remove(key) else values[key] = value
             routes.hand(key, value)
-            failed?.let(onError)
+            onKey(key, failed)
         }
     }
 
@@ -121,12 +122,13 @@ class LatestStream<V : Any> private constructor(
     /**
      * Hold what [open] starts feeding, pulling its values in [scope] until the
      * returned feed is cancelled, and handing each to the Views following its
-     * key on the main thread. [onError] hears each failed read, pulled or told
-     * by a key's value, on the main thread, and the pulls go on.
+     * key on the main thread. [onError] hears each failed pull, and the pulls go
+     * on; [onKey] hears each changed key as [take] says. Both run on the main thread.
      */
     internal fun fed(
         scope: CoroutineScope,
         onError: (BridgeException) -> Unit,
+        onKey: (String, BridgeException?) -> Unit = { _, _ -> },
         open: () -> FastPulls,
     ): LatestFeed {
         check(!fixed && !fed) { "a stream is fed twice" }
@@ -134,7 +136,7 @@ class LatestStream<V : Any> private constructor(
         fed = true
         // A stream answers only once a value is due, so it owes the app no value while nothing moves.
         val pulls =
-            ScreenSubscription.ofChanges(pulled(stream.next, stream.cancel), scope, { take(it, onError) }, onError)
+            ScreenSubscription.ofChanges(pulled(stream.next, stream.cancel), scope, { take(it, onKey) }, onError)
         // The feed's end reaches the Views on the main thread, as each pulled value does, even once its scope ends.
         return LatestFeed(pulls) { scope.launch(NonCancellable + Dispatchers.Main.immediate) { empty() } }
     }
@@ -209,7 +211,7 @@ val BridgeActivityLine.streamKey: String get() = value.toString()
 val <V : Any> LatestStream<V>.only: LatestSource<V> get() = source(ONLY_KEY)
 
 // Each feed is pulled in the scope it is handed, the one it lives in. A
-// stream's failed read is a bug, which its caller reports through `reportBug`.
+// stream's failed pull is a bug, which its caller reports through `reportBug`.
 
 /** Fill from core. */
 @JvmName("feedDownloadTransfers")
@@ -219,13 +221,22 @@ fun LatestStream<BridgeDownloadTransferProgress>.feed(
     reportBug: (BridgeException) -> Unit,
 ): LatestFeed = fed(scope, reportBug) { appHandle.transfers().feedDownloadTransfers().pulls() }
 
-/** Fill from core. */
+/**
+ * Fill from core. [onLineRead] hears each line core read, on the main thread, with why the read failed, or null
+ * where the line has a share.
+ */
 @JvmName("feedActivityBars")
 fun LatestStream<Double>.feed(
     appHandle: AppHandleInterface,
     scope: CoroutineScope,
     reportBug: (BridgeException) -> Unit,
-): LatestFeed = fed(scope, reportBug) { appHandle.feedActivityBars().pulls() }
+    onLineRead: (BridgeActivityLine, BridgeException?) -> Unit,
+): LatestFeed {
+    val onKey = { key: String, failure: BridgeException? ->
+        onLineRead(BridgeActivityLine.entries.single { it.streamKey == key }, failure)
+    }
+    return fed(scope, reportBug, onKey) { appHandle.feedActivityBars().pulls() }
+}
 
 /** Fill from core. */
 @JvmName("feedTrackBuffered")

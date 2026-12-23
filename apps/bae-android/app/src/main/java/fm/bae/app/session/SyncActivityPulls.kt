@@ -9,6 +9,7 @@ import fm.bae.fastvalues.feed
 import fm.bae.screensubscription.ScreenSubscription
 import fm.bae.screensubscription.pulled
 import kotlinx.coroutines.CoroutineScope
+import uniffi.bae_bridge.BridgeActivityLine
 import uniffi.bae_bridge_shared.BridgeException
 
 /**
@@ -53,7 +54,43 @@ internal class SyncActivityPulls(
 
     /** Fill the lines' bars from core's stream. */
     fun feedBars(scope: CoroutineScope): LatestFeed =
-        activity.bars.feed(appHandle, scope) { bugs.report("read the Activity transfer bars", it) }
+        activity.bars.feed(
+            appHandle,
+            scope,
+            reportBug = { bugs.report("read the Activity transfer bars", it) },
+            onLineRead = ::barRead,
+        )
+
+    /**
+     * Core read [line]'s bar, or [failure] says why it couldn't: the Activity sheet lists that until core reads
+     * the line's bar again.
+     */
+    private fun barRead(
+        line: BridgeActivityLine,
+        failure: BridgeException?,
+    ) {
+        val (name, read) =
+            when (line) {
+                BridgeActivityLine.UPLOADS -> {
+                    "Uploading bar" to SyncActivityStore.Read.UPLOADS_BAR
+                }
+
+                BridgeActivityLine.PINS -> {
+                    "Pinning bar" to SyncActivityStore.Read.PINS_BAR
+                }
+
+                // A phone has no Moving to this device line, so the sheet lists nothing of it.
+                BridgeActivityLine.MOVING_TO_THIS_DEVICE -> {
+                    failure?.let { subscriptionFailed("Moving to this device bar", it) }
+                    return
+                }
+            }
+        if (failure == null) {
+            activity.read(read)
+        } else {
+            failedRead(name, read, failure)
+        }
+    }
 
     /** The read [read] failed: the Activity sheet lists it unless it is a cancellation. */
     private fun failedRead(

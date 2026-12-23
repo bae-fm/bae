@@ -1,6 +1,8 @@
 package fm.bae.app.fakecore
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.channels.Channel
+import uniffi.bae_bridge.BridgeFastValue
 import uniffi.bae_bridge.BridgeFastValueChange
 import uniffi.bae_bridge.FastValueStream
 import uniffi.bae_bridge.NoHandle
@@ -51,17 +53,21 @@ import uniffi.bae_bridge_settings.NoHandle as SettingsNoHandle
 import uniffi.bae_bridge_sync.NoHandle as SyncNoHandle
 import uniffi.bae_bridge_transfers.NoHandle as TransfersNoHandle
 
-/** A stream nothing feeds, which holds nothing: each pull waits until it is cancelled. */
+/** A stream that holds what a test [deliver]s: each pull waits for the next change, or until it is cancelled. */
 internal class FakeFastValueStream : FastValueStream(NoHandle) {
-    private val cancelled = CompletableDeferred<Unit>()
+    private val changes = Channel<BridgeFastValueChange>(Channel.UNLIMITED)
 
-    override suspend fun next(): List<BridgeFastValueChange> {
-        cancelled.await()
-        throw BridgeException.Cancelled()
+    fun deliver(
+        key: String,
+        value: BridgeFastValue?,
+    ) {
+        changes.trySend(BridgeFastValueChange(key.encodeToByteArray(), value))
     }
 
+    override suspend fun next(): List<BridgeFastValueChange> = listOf(changes.receive())
+
     override fun cancel() {
-        cancelled.complete(Unit)
+        changes.close(BridgeException.Cancelled())
     }
 }
 

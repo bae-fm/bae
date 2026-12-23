@@ -16,6 +16,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import uniffi.bae_bridge.AppHandle
 import uniffi.bae_bridge.BridgeActivityBar
 import uniffi.bae_bridge.BridgeActivityLine
 import uniffi.bae_bridge.BridgeFastValue
@@ -101,22 +102,35 @@ class LatestFeedTest {
         }
 
     @Test
-    fun aFailedBarLeavesItsKeyEmptyAndReachesOnError() =
+    fun aFailedBarNamesItsLineAndLeavesItsKeyEmptyUntilItsNextShare() =
         runTest(main) {
             val stream = LatestStream.activityBars()
             val pulls = PulledChanges()
-            val errors = mutableListOf<BridgeException>()
-            stream.fed(feedScope(), errors::add) { pulls.pulls() }
-            val key = BridgeActivityLine.UPLOADS.streamKey
+            val appHandle =
+                object : AppHandle(NoHandle) {
+                    override fun feedActivityBars(): FastValueStream = pulls
+                }
+            val reads = mutableListOf<Pair<BridgeActivityLine, BridgeException?>>()
+            stream.feed(appHandle, feedScope(), { error -> throw AssertionError("no pull failed", error) }) { line, failure ->
+                reads += line to failure
+            }
+            val line = BridgeActivityLine.PINS
             val failure = BridgeException.Diagnostic(BridgeErrorCategory.Database, "read failed")
-            pulls.change(key to share(0.43))
+            pulls.change(line.streamKey to share(0.43))
+            runCurrent()
+            reads.clear()
+
+            pulls.change(line.streamKey to BridgeFastValue.ActivityBar(BridgeActivityBar.Failed(failure)))
             runCurrent()
 
-            pulls.change(key to BridgeFastValue.ActivityBar(BridgeActivityBar.Failed(failure)))
+            assertNull(stream.latest(line.streamKey))
+            assertEquals(listOf<Pair<BridgeActivityLine, BridgeException?>>(line to failure), reads)
+
+            reads.clear()
+            pulls.change(line.streamKey to share(0.57))
             runCurrent()
 
-            assertNull(stream.latest(key))
-            assertEquals(listOf<BridgeException>(failure), errors)
+            assertEquals(listOf<Pair<BridgeActivityLine, BridgeException?>>(line to null), reads)
         }
 
     private fun feedScope() = CoroutineScope(SupervisorJob() + main)

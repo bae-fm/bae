@@ -6449,8 +6449,9 @@ settings*, which closes the panel and opens the Sync page, on iOS through
 Settings and its Library page. A failure to read the sync state stays listed
 until that read answers again. On the Mac, iPhone, Windows and Linux apps a
 failed read of a transfer line's bar stays listed until bae reads that line's
-bar again, whatever the other lines' bars do. Android reports it as a bug and
-does not list it.
+bar again, whatever the other lines' bars do. Android does the same for the
+Uploading and Pinning lines, and lists no failed read for Moving to This Mac, a
+line a phone does not have.
 bae draws no bar for a line whose last read failed, even while the line's
 transfers progress, until it reads that line again (§9.2). A file that can't
 move shows where the person can retry or cancel it, on its release in Storage

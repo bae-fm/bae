@@ -23,7 +23,7 @@ class SyncActivityStore(
     val bars: LatestStream<Double> = LatestStream.activityBars(),
 ) {
     /** The reads that can fail, each until it is read again. */
-    enum class Read { INDICATOR, SYNCING, UPLOADS, PINS }
+    enum class Read { INDICATOR, SYNCING, UPLOADS, PINS, UPLOADS_BAR, PINS_BAR }
 
     private val mutableIndicator = MutableStateFlow<BridgeSyncIndicator?>(null)
 
@@ -79,7 +79,8 @@ class SyncActivityStore(
         mutableError.value = firstFailure()
     }
 
-    private fun read(read: Read) =
+    /** [read] was read again, so [error] no longer says why it couldn't be. */
+    fun read(read: Read) =
         synchronized(failures) {
             failures.remove(read)
             mutableError.value = firstFailure()
