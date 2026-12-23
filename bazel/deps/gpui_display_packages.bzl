@@ -19,6 +19,7 @@ GPUI_DISPLAY_PACKAGES = {
     # Runtime libraries and data. The launcher also uses the pinned Vulkan runtime.
     DEBIAN_GPUI_SNAPSHOT + "pool/main/f/fonts-dejavu/fonts-dejavu-core_2.37-8_all.deb": "86635b3d25b3655fc11cb3ecc3af59f0bf19643b02b94f2de48bd10253cdba12",
     DEBIAN_GPUI_SNAPSHOT + "pool/main/g/gcc-14/libatomic1_14.2.0-19_amd64.deb": "212b399aae2f7299203d261a57e49372e09565a9a5ea971905f94a3960366c05",
+    DEBIAN_GPUI_SNAPSHOT + "pool/main/u/util-linux/libblkid1_2.41.5-0+deb13u1_amd64.deb": "81535f3c2c0efc732965907c8749103a0a26377c761622c9ce39b4c92dcde52f",
     DEBIAN_GPUI_SNAPSHOT + "pool/main/c/cairo/libcairo-gobject2_1.18.4-1+b1_amd64.deb": "4fcd432ebe8f93599bd05426f304e2f70409aad271fc6b4b3a2c6243c99c377c",
     DEBIAN_GPUI_SNAPSHOT + "pool/main/c/cairo/libcairo2_1.18.4-1+b1_amd64.deb": "01390b049661e4cc8bd39cef78b41c2587d4035619d3b00d6c7846f43d80bbba",
     DEBIAN_GPUI_SNAPSHOT + "pool/main/libd/libdatrie/libdatrie1_0.2.13-3+b1_amd64.deb": "339eb88f23d72b8f0b7b1aebcefbab6de600d97b88bc6222dd8aad11d2ca9051",
@@ -46,6 +47,7 @@ GPUI_DISPLAY_PACKAGES = {
     DEBIAN_GPUI_SNAPSHOT + "pool/main/j/json-c/libjson-c5_0.18+ds-1_amd64.deb": "4fbd5fb4d54c626f05d68abf38a31533fbf1bf4a87068696abe041ee9c974fe0",
     DEBIAN_GPUI_SNAPSHOT + "pool/main/l/lcms2/liblcms2-2_2.16-2+deb13u2_amd64.deb": "32e53c2002ccea8c60c02779bea0ba49ac132fef702988a30d64af79b6617806",
     DEBIAN_GPUI_SNAPSHOT + "pool/main/libl/libliftoff/libliftoff0_0.5.0-1.1_amd64.deb": "e8c3eb02b3e521c2d44f8cc75ebce534f5f12cef424952b11d587df826a311d4",
+    DEBIAN_GPUI_SNAPSHOT + "pool/main/u/util-linux/libmount1_2.41.5-0+deb13u1_amd64.deb": "6d00f45f2e80e078e906e3eedecd3ba6913e39fef49bff361ee583f17f00ec05",
     DEBIAN_GPUI_SNAPSHOT + "pool/main/m/mtdev/libmtdev1t64_1.1.7-1_amd64.deb": "736089af4684b6fe2fc824cb118c82a9722d6a31ad45f845998debe37714cbe5",
     DEBIAN_GPUI_SNAPSHOT + "pool/main/o/openbox/libobrender32v5_3.6.1-12+b2_amd64.deb": "f84c607b744f672429f310a95e3c85bad58a6002781283af62ea2a74e36c70b1",
     DEBIAN_GPUI_SNAPSHOT + "pool/main/o/openbox/libobt2v5_3.6.1-12+b2_amd64.deb": "f590a93c50bf7587ba8e6d9999df430566d04dc7447b2135bc7f2eb5ffc34c5a",
