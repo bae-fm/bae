@@ -177,9 +177,9 @@ async fn drive_fixture(
     folder: PathBuf,
     ocr_map: HashMap<String, Vec<String>>,
 ) -> (Vec<String>, Vec<String>) {
-    let candidates = bae_import::CandidateRuntime::for_test().await;
-    let tx = ImportEventBus::new(candidates.clone());
     let (db, _lib_tmp) = bae_store::test_fixtures::temp_db(bae_app_base::SCHEMA).await;
+    let candidates = bae_import::CandidateRuntime::for_test_over(db.clone());
+    let tx = ImportEventBus::new(candidates.clone());
     let handle: ExtractionService = ExtractionService::new(
         tokio::runtime::Handle::current(),
         tx,

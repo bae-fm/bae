@@ -120,10 +120,10 @@ pub(super) async fn make_database() -> (bae_store::Store, TestFolder) {
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 pub(super) async fn make_service(
 ) -> (ExtractionService, ImportEventBus, crate::ImportEvents, TestFolder) {
-    let candidates = CandidateRuntime::for_test().await;
+    let (db, lib_tmp) = make_database().await;
+    let candidates = CandidateRuntime::for_test_over(db.clone());
     let tx = ImportEventBus::new(candidates.clone());
     let rx = tx.every_event();
-    let (db, lib_tmp) = make_database().await;
     let handle = ExtractionService::new(
         tokio::runtime::Handle::current(),
         tx.clone(),
@@ -543,10 +543,10 @@ async fn a_fast_pass_that_panics_says_why_there_is_no_pass() {
 #[tokio::test(flavor = "multi_thread")]
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 async fn an_aborted_extraction_fails_every_signal_in_one_snapshot() {
-    let candidates = CandidateRuntime::for_test().await;
+    let (db, _lib_tmp) = make_database().await;
+    let candidates = CandidateRuntime::for_test_over(db.clone());
     let tx = ImportEventBus::new(candidates.clone());
     let mut rx = tx.every_event();
-    let (db, _lib_tmp) = make_database().await;
     let inner = ExtractionServiceInner {
         runtime_handle: tokio::runtime::Handle::current(),
         event_tx: tx,

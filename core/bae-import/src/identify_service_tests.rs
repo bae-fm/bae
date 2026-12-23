@@ -42,7 +42,7 @@ pub(super) async fn setup_inner_reporting_to(
         bae_diagnostics::Diagnostics::noop(),
         tokio::runtime::Handle::current(),
     );
-    let candidates = CandidateRuntime::for_test().await;
+    let candidates = CandidateRuntime::for_test_over(db.clone());
     let event_tx = ImportEventBus::new(candidates.clone());
     let handle = IdentifyService::new(
         db.clone(),

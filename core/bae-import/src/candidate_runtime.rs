@@ -225,8 +225,7 @@ impl CandidateRuntime {
     }
 
     /// A runtime over a library database of its own, in a directory it
-    /// keeps, for a test of what the runtime holds and the standings it
-    /// writes.
+    /// keeps, for a test that opens no library of its own.
     #[cfg(any(test, feature = "test-utils"))]
     pub async fn for_test() -> Self {
         let directory = bae_util::test_files::TestFolder::new();
@@ -236,13 +235,15 @@ impl CandidateRuntime {
             Arc::new(coven::SystemClock),
         )
         .await;
-        Self {
-            _test_directory: Some(Arc::new(directory)),
-            ..Self::new(
-                crate::tables::ImportTables::new(database),
-                bae_diagnostics::Diagnostics::noop(),
-            )
-        }
+        Self { _test_directory: Some(Arc::new(directory)), ..Self::for_test_over(database) }
+    }
+
+    /// A runtime over `database`, the library the test's services read and
+    /// write, as the app runs the runtime and those services on one library.
+    /// The test keeps the library's directory.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn for_test_over(database: bae_store::Store) -> Self {
+        Self::new(crate::tables::ImportTables::new(database), bae_diagnostics::Diagnostics::noop())
     }
 
     /// `key`'s row as the standings table reads it, for a test.
