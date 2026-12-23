@@ -173,6 +173,32 @@ pub(crate) fn assert_moves_its_height(frames: &[GridMotionFrame], full: Pixels) 
     assert!(between.len() > 1, "the detail of height {full} passes {between:?}");
 }
 
+/// Each card whose middle is in view paints in every frame, as opaque as it
+/// does at `rest` when `rest` draws it.
+pub(crate) fn assert_cards_paint(frames: &[GridMotionFrame], rest: &GridMotionFrame) {
+    for (index, frame) in frames.iter().enumerate() {
+        let shown = |id: &str| frame.view.contains(&frame.cards[id].center());
+        for (id, opacity) in frame.opacities.iter().filter(|(id, _)| shown(id)) {
+            let at_rest = rest.opacities.get(id).copied().unwrap_or(*opacity);
+            assert!(*opacity > 0. && *opacity == at_rest, "frame {index}: {id} paints {opacity}");
+        }
+    }
+}
+
+/// No frame paints a detail over a card that stands below its top.
+pub(crate) fn assert_panel_above_the_row_below(frames: &[GridMotionFrame]) {
+    for (index, frame) in frames.iter().enumerate() {
+        let Some(detail) = frame.detail.or(frame.closing) else { continue };
+        for (id, card) in frame.cards.iter().filter(|(_, card)| card.top() > detail.top()) {
+            let foot = detail.bottom();
+            assert!(
+                foot <= card.top() + px(1.),
+                "frame {index}: the detail reaches {foot} past {id}"
+            );
+        }
+    }
+}
+
 /// Every frame shows the detail where `before` does.
 pub(crate) fn assert_keeps_detail(frames: &[GridMotionFrame], before: &GridMotionFrame) {
     let start = before.detail.expect("a detail is open").top();
