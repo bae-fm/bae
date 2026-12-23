@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
+    diagnostics::warn_gone_row,
     strings::Strings,
     text,
     text_direction::TextDirection,
@@ -56,6 +57,8 @@ struct LabelFields {
 
 /// One list of the pressing, which a change to it sends whole.
 struct PressingList<Entry> {
+    /// What a log calls the list.
+    name: &'static str,
     entries: fn(&BridgeRawPressingEdit) -> Vec<Entry>,
     change: fn(Vec<Entry>) -> ReleaseFormChange,
     blank: fn() -> Entry,
@@ -73,6 +76,7 @@ impl<Entry> Clone for PressingList<Entry> {
 impl<Entry> Copy for PressingList<Entry> {}
 
 const LABELS: PressingList<BridgeRawLabelEdit> = PressingList {
+    name: "labels",
     entries: labels,
     change: ReleaseFormChange::Labels,
     blank: || BridgeRawLabelEdit { name: String::new(), catalog_number: String::new() },
@@ -81,6 +85,7 @@ const LABELS: PressingList<BridgeRawLabelEdit> = PressingList {
 };
 
 const BARCODES: PressingList<String> = PressingList {
+    name: "barcodes",
     entries: barcodes,
     change: ReleaseFormChange::Barcodes,
     blank: String::new,
@@ -112,15 +117,34 @@ impl<Fields> ListRows<Fields> {
         self.rows.iter().position(|row| row.key == key)
     }
 
-    /// Drops the rows that a list of `count` entries no longer has: the removed entry's, or
-    /// else the last ones.
-    fn keep(&mut self, count: usize) {
+    /// Drops the rows that a list of `count` entries no longer has, the removed entry's or
+    /// else the last ones, and returns them.
+    fn keep(&mut self, count: usize) -> Vec<ListRow<Fields>> {
+        let mut dropped = Vec::new();
         if count + 1 == self.rows.len() {
             if let Some(position) = self.leaving.take().and_then(|key| self.position(key)) {
-                self.rows.remove(position);
+                dropped.push(self.rows.remove(position));
             }
         }
-        self.rows.truncate(count);
+        dropped.extend(self.rows.drain(count.min(self.rows.len())..));
+        dropped
+    }
+}
+
+/// The text fields of one entry's row.
+trait EntryFields {
+    fn all(&self) -> impl Iterator<Item = &Entity<GpuiInlineField>>;
+}
+
+impl EntryFields for LabelFields {
+    fn all(&self) -> impl Iterator<Item = &Entity<GpuiInlineField>> {
+        [&self.name, &self.catalog_number].into_iter()
+    }
+}
+
+impl EntryFields for Entity<GpuiInlineField> {
+    fn all(&self) -> impl Iterator<Item = &Entity<GpuiInlineField>> {
+        std::iter::once(self)
     }
 }
 
@@ -203,8 +227,8 @@ impl GpuiReleaseFields {
         let labels = self.labels.read(cx).rows.iter();
         let barcodes = self.barcodes.read(cx).rows.iter();
         let fields: Vec<_> = std::iter::once(&self.year)
-            .chain(labels.flat_map(|row| [&row.fields.name, &row.fields.catalog_number]))
-            .chain(barcodes.map(|row| &row.fields))
+            .chain(labels.flat_map(|row| row.fields.all()))
+            .chain(barcodes.flat_map(|row| row.fields.all()))
             .cloned()
             .collect();
         for field in fields {
@@ -226,7 +250,7 @@ impl GpuiReleaseFields {
                 .update(cx, |field, cx| field.set_value(label.catalog_number, window, cx));
         };
         let rows = self.labels.clone();
-        self.show_list(&rows, labels, show_label, Self::label_fields, window, cx);
+        self.show_list((&rows, LABELS.name), labels, show_label, Self::label_fields, window, cx);
         let show_barcode = |field: &Entity<GpuiInlineField>,
                             barcode: String,
                             window: &mut Window,
@@ -234,20 +258,33 @@ impl GpuiReleaseFields {
             field.update(cx, |field, cx| field.set_value(barcode, window, cx));
         };
         let rows = self.barcodes.clone();
-        self.show_list(&rows, barcodes, show_barcode, Self::barcode_field, window, cx);
+        self.show_list(
+            (&rows, BARCODES.name),
+            barcodes,
+            show_barcode,
+            Self::barcode_field,
+            window,
+            cx,
+        );
     }
 
     /// Shows one list's `entries` in its rows, and makes the fields of each entry past them.
-    fn show_list<Entry, Fields: Clone + 'static>(
+    fn show_list<Entry, Fields: EntryFields + Clone + 'static>(
         &self,
-        rows: &Entity<ListRows<Fields>>,
+        (rows, list): (&Entity<ListRows<Fields>>, &'static str),
         entries: Vec<Entry>,
         show: impl Fn(&Fields, Entry, &mut Window, &mut Context<Self>),
         make: fn(&Self, usize, Entry, &mut Window, &mut Context<Self>) -> Fields,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        rows.update(cx, |rows, _| rows.keep(entries.len()));
+        for row in rows.update(cx, |rows, _| rows.keep(entries.len())) {
+            // A field that leaves with its row takes the text it has not sent with it.
+            let mut fields = row.fields.all();
+            if fields.any(|field| field.read(cx).field().read(cx).has_unsent_text(cx)) {
+                warn_gone_row(list, row.key);
+            }
+        }
         for (position, entry) in entries.into_iter().enumerate() {
             match rows.read(cx).rows.get(position).map(|row| row.fields.clone()) {
                 Some(fields) => show(&fields, entry, window, cx),
@@ -327,10 +364,11 @@ impl GpuiReleaseFields {
             let (shown, rows) = (shown.clone(), rows.clone());
             let change = move |cx: &mut App| {
                 let mut entries = (list.entries)(shown.read(cx));
-                // A person who removed the entry before this text's turn came removed the text
-                // with it.
-                if let Some(position) = rows.read(cx).position(key) {
-                    set(&mut entries[position], value);
+                // The entry can go before this text's turn comes: a person removes it and goes
+                // on typing in its field, or the form loses it.
+                match rows.read(cx).position(key) {
+                    Some(position) => set(&mut entries[position], value),
+                    None => warn_gone_row(list.name, key),
                 }
                 (list.change)(entries)
             };
@@ -410,9 +448,12 @@ impl GpuiReleaseFields {
                 move |cx| {
                     let mut entries = (list.entries)(shown.read(cx));
                     // A second press on one Remove finds its entry already gone.
-                    if let Some(position) = rows.read(cx).position(key) {
-                        entries.remove(position);
-                        rows.update(cx, |rows, _| rows.leaving = Some(key));
+                    match rows.read(cx).position(key) {
+                        Some(position) => {
+                            entries.remove(position);
+                            rows.update(cx, |rows, _| rows.leaving = Some(key));
+                        }
+                        None => warn_gone_row(list.name, key),
                     }
                     (list.change)(entries)
                 },

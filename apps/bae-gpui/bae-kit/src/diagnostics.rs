@@ -41,6 +41,12 @@ pub fn debug_answered_field_gone(error: &dyn Display) {
     tracing::debug!(%error, "A write was answered after its field had gone");
 }
 
+/// An edit or a removal that named a row whose list no longer has its entry, or a row that
+/// left the list with text it had not sent.
+pub fn warn_gone_row(list: &str, row: usize) {
+    tracing::warn!(list, row, "An edit named a row that is gone");
+}
+
 pub fn warn_file_picker(detail: &str) {
     tracing::warn!(detail, "Desktop file picker");
 }

@@ -184,13 +184,19 @@ impl CommittedTextField {
         }));
     }
 
+    /// Whether the person typed text that no write has sent.
+    pub fn has_unsent_text(&self, cx: &App) -> bool {
+        self.edited && self.editor.read(cx).text() != self.sent
+    }
+
     fn commit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.timer = None;
-        let draft = self.editor.read(cx).text();
-        if !std::mem::take(&mut self.edited) || draft == self.sent {
+        let unsent = self.has_unsent_text(cx);
+        self.edited = false;
+        if !unsent {
             return;
         }
-        let next = draft.to_owned();
+        let next = self.editor.read(cx).text().to_owned();
         self.sent.clone_from(&next);
         // What this write sends replaces a value stored before it.
         self.stored_unshown = false;
