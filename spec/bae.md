@@ -6313,8 +6313,8 @@ Clicking the button opens the Activity panel, a popover on desktops and a sheet
 on phones. The panel follows the Sync page's status and shows what the
 upload and download queues hold. *Needs attention*
 comes first, with one entry per problem. The app lists sign-in settings it
-can't read and, on macOS, a library that failed to open while another stays
-open. Each entry gives the title of the problem. The panel also lists a failure
+can't read and, on desktops, a library that failed to open while
+another stays open. Each entry gives the title of the problem. The panel also lists a failure
 to read the sync state and any sync failure. A sync failure offers *Open sync
 settings*, which closes the panel and opens the Sync page, on iOS through
 Settings and its Library page. A file that can't move shows where the person can retry or cancel it, on
