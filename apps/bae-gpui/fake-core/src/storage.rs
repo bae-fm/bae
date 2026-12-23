@@ -274,7 +274,7 @@ impl FakeStorageSetupRun {
         line.record_infallible("new_storage_setup_run");
         Arc::new(Self {
             steps: crate::FakeStream::new(line, "feed_setup_steps"),
-            finishing: PullQueue::stream(line, "subscribe_storage_finishing"),
+            finishing: PullQueue::new(line, "subscribe_storage_finishing"),
             phase: Mutex::new(SetupPhase::Checking),
         })
     }
