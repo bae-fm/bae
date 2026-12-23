@@ -1,6 +1,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::BridgeStorageFilter;
+use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_components::{GpuiWindow, WindowFrame};
 use bae_gpui_shots_harness::Scene;
 use bae_gpui_storage_manager::{GpuiStorageToolbar, StorageToolbarHandlers, StorageToolbarState};
@@ -41,6 +42,7 @@ struct ToolbarWindow {
 
 impl Render for ToolbarWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
         let toolbar = self.toolbar.update(cx, |toolbar, cx| toolbar.toolbar(window, cx));
         self.frame.titled_frame(
             WindowFrame::Client {

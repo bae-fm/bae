@@ -27,13 +27,15 @@ pub enum QueuePausePlacement {
 }
 
 type PauseCall = Pin<Box<dyn Future<Output = Result<(), BridgeError>>>>;
+type StartPause = Rc<dyn Fn(StorageQueueKind, bool, &App) -> PauseCall>;
+type ReportRefusal = Rc<dyn Fn(BridgeError, &mut App)>;
 
 /// The calls that pause or resume each transfer queue, and where a refusal goes.
 #[derive(Clone)]
 pub struct QueuePauses {
-    call: Rc<dyn Fn(StorageQueueKind, bool, &App) -> PauseCall>,
+    call: StartPause,
     unanswered: UnansweredCount,
-    on_error: Rc<dyn Fn(BridgeError, &mut App)>,
+    on_error: ReportRefusal,
 }
 
 impl QueuePauses {

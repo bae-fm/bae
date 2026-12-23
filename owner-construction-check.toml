@@ -968,6 +968,12 @@ task_types = [
     # writes for as long as the window is open.
     "bae_gpui_settings_window::settings_appearance::GpuiSettingsAppearance",
     "bae_gpui_settings_window::settings_window::GpuiSettingsWindow",
+    # The Storage Manager's footer, its queue rows and their pause buttons are built over the
+    # open library's stores and writes for as long as they show.
+    "bae_gpui_storage_manager::queue_pause_button::QueuePauses",
+    "bae_gpui_storage_manager::queue_pause_button::QueuePauseButton",
+    "bae_gpui_storage_manager::storage_footer::GpuiStorageFooter",
+    "bae_gpui_storage_manager::transfer_queue_rate::GpuiTransferQueueRate",
     "bae_gpui_album_grid::place_reads::AlbumPlaceReads",
     "bae_gpui_album_grid::place_reads::PlaceRead",
     # A library view reads the open library's browse session and stores while it shows.
@@ -1467,6 +1473,9 @@ task_types = [
 # The picture gallery's screenshot scenes open their own picture store over a fake library, and
 # count their own reads' answers.
 "apps/bae-gpui/component-shots/src/gpui_picture_sections.rs" = ["services"]
+# The transfer queue rate's screenshot scenes open their own fake library for its pause calls,
+# and count the calls no shot makes.
+"apps/bae-gpui/component-shots/src/gpui_transfer_queue_rate.rs" = ["pauses"]
 # Opens the library manager and the transfers over the store, and starts the
 # services that run while a library is open: its tables, views and cast
 # picker, playback, and on desktop the import service and the release editor.

@@ -34,13 +34,18 @@ pub enum StorageToolbarState {
     Active { filter: BridgeStorageFilter, search: String, inspector: bool },
 }
 
+type ChooseFilter = Box<dyn Fn(BridgeStorageFilter, &mut Window, &mut App)>;
+type Search = Box<dyn Fn(String, &mut Window, &mut App)>;
+type ShowInspector = Box<dyn Fn(bool, &mut Window, &mut App)>;
+type UnknownSegment = Box<dyn Fn(&str, &mut Window, &mut App)>;
+
 /// What the person asks of the view that shows the toolbar.
 pub struct StorageToolbarHandlers {
-    pub choose_filter: Box<dyn Fn(BridgeStorageFilter, &mut Window, &mut App)>,
-    pub search: Box<dyn Fn(String, &mut Window, &mut App)>,
-    pub show_inspector: Box<dyn Fn(bool, &mut Window, &mut App)>,
+    pub choose_filter: ChooseFilter,
+    pub search: Search,
+    pub show_inspector: ShowInspector,
     /// Takes a segment of the control that names no filter, which is a bug.
-    pub unknown_segment: Box<dyn Fn(&str, &mut Window, &mut App)>,
+    pub unknown_segment: UnknownSegment,
 }
 
 /// The segments of the filter control, each with the filter it chooses.

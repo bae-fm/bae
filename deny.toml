@@ -309,6 +309,7 @@ deny = [
     { crate = "bae-gpui-form-fields", wrappers = [
         "bae-gpui-components",
         "bae-gpui-release-editing",
+        "bae-gpui-storage-manager",
         "bae-gpui-library-browse",
         "bae-gpui-playlists",
         "bae-gpui-now-playing",
@@ -442,6 +443,7 @@ deny = [
     { crate = "bae-gpui-storage-manager", wrappers = [
         "bae-gpui-album-page",
         "bae-gpui",
+        "bae-gpui-app-host", # Hosted footer and toolbar tests.
         "bae-gpui-test-support",
         "bae-gpui-component-shots",
         "bae-gpui-shots",
