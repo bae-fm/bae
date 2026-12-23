@@ -7,6 +7,7 @@ bae_swift_test_library(
         "CandidateIdentifyFollowerTests.swift",
         "CoverLightboxTests.swift",
         "CoverLightboxTests+Keyboard.swift",
+        "CoverPickOrderTests.swift",
         "CoverPickerTests.swift",
         "FindOnlinePaneTests.swift",
         "FindOnlineSearchingTests.swift",

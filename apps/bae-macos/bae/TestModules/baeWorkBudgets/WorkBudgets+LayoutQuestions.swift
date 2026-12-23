@@ -18,6 +18,8 @@ extension WorkBudgets {
         .releaseEditor(.editReleaseAlbumTitle): 0,
         .releaseEditor(.closeReleaseEditorWhileSaving): 0,
         .releaseEditor(.closeCoverPickerWhileSaving): 18,
+        // The preview's spinner, which shows that the pick saves.
+        .releaseEditor(.pickCoverWhileAnEarlierPickSaves): 28,
         // Over the fake core, whose search answers in the order the test
         // gives; the release groups' views answer most.
         .releaseEditor(.searchCatalog): 1176,

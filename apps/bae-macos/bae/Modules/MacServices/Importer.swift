@@ -338,6 +338,8 @@ extension ImportOperations {
 /// candidate search, signal dismissal, file-tag shot, and commit.
 public final class Importer: Sendable, Observable {
     private let operations: ImportOperations
+    /// The cover saves, one candidate's one at a time.
+    private let coverWrites = KeyedSerialCommands<Data>()
     /// The fake library's counter for the reads this importer opens.
     public let unanswered: UnansweredCount?
 
@@ -759,12 +761,19 @@ extension Importer {
         try await operations.identifyAutomatically(candidateKey)
     }
 
-    /// Record the cover this candidate commits with.
+    /// Record the cover this candidate commits with. A save can download the
+    /// picture from its catalog while another is asked for, so one candidate's
+    /// saves reach core one at a time, in the order the person made them.
+    @MainActor
     public func setCandidateCover(
         _ candidateKey: Data,
         _ cover: BridgeCoverSelection
     ) async throws {
-        try await operations.setCandidateCover(candidateKey, cover)
+        let write = operations.setCandidateCover
+        try await coverWrites[candidateKey]
+            .perform(counting: unanswered) {
+                try await write(candidateKey, cover)
+            }
     }
 
     /// Record one album-level metadata field as the user left it.

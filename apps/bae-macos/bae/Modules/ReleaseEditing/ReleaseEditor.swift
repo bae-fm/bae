@@ -21,10 +21,14 @@ public typealias AlbumSearchOpener =
 /// catalogs offer a release's or a candidate's picker.
 @MainActor
 public final class ReleaseEditor: Observable {
-    let changeCover:
+    private let writeCover:
         @Sendable (
             _ releaseId: String, _ selection: BridgeCoverSelection
         ) async throws -> Void
+    /// The cover saves, one release's one at a time.
+    private let coverWrites = KeyedSerialCommands<String>()
+    /// The fake library's counter for the cover saves that wait their turn.
+    private let unanswered: UnansweredCount?
     private let moveReleasesToCloudAction:
         @Sendable (_ releaseIds: [String]) async throws ->
             BridgeUploadReleasesOutcome
@@ -103,9 +107,11 @@ public final class ReleaseEditor: Observable {
         },
         albumSearch: @escaping AlbumSearchOpener = { _ in
             fatalError("the release editor's album search is not installed")
-        }
+        },
+        unanswered: UnansweredCount? = nil
     ) {
-        self.changeCover = changeCover
+        writeCover = changeCover
+        self.unanswered = unanswered
         moveReleasesToCloudAction = moveReleasesToCloud
         self.moveReleasesToThisDevice = moveReleasesToThisDevice
         self.deleteRelease = deleteRelease
@@ -178,7 +184,8 @@ public final class ReleaseEditor: Observable {
                     editing.subscribeCatalogApplyStep(apply: $0)
                 }
             },
-            albumSearch: Self.albumSearch(handle, unanswered: unanswered)
+            albumSearch: Self.albumSearch(handle, unanswered: unanswered),
+            unanswered: unanswered
         )
     }
 
@@ -232,6 +239,20 @@ public final class ReleaseEditor: Observable {
             form: ReleaseEditFormCommands(sendingTo: form),
             unanswered: unanswered
         )
+    }
+
+    /// Save `selection` as the release's cover. A save can download the
+    /// picture from its catalog while another is asked for, so one release's
+    /// saves reach core one at a time, in the order the person made them.
+    public func changeCover(
+        _ releaseId: String,
+        _ selection: BridgeCoverSelection
+    ) async throws {
+        let writeCover = writeCover
+        try await coverWrites[releaseId]
+            .perform(counting: unanswered) {
+                try await writeCover(releaseId, selection)
+            }
     }
 
     /// The commands a release editor sends core beyond its form.

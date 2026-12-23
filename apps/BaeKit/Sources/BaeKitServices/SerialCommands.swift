@@ -1,6 +1,24 @@
 import BaeKitConcurrency
 import BaeKitStore
 
+/// A `SerialCommands` for each thing that commands write, so that those for one
+/// thing are sent one at a time, in the order the person asked for them, while
+/// those for other things go on meanwhile.
+@MainActor
+public final class KeyedSerialCommands<Key: Hashable> {
+    private var commands: [Key: SerialCommands] = [:]
+
+    public nonisolated init() {}
+
+    /// The commands that write `key`.
+    public subscript(key: Key) -> SerialCommands {
+        if let existing = commands[key] { return existing }
+        let new = SerialCommands()
+        commands[key] = new
+        return new
+    }
+}
+
 /// Commands sent one at a time, in the order the person asked for them. A
 /// command that waits its turn is part of the one before it: the two count
 /// once, from the first press until the last command ends, and not while a call

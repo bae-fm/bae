@@ -28,6 +28,9 @@ enum ReleaseEditorInteraction: Hashable, Sendable {
     case closeReleaseEditorWhileSaving
     /// Use as cover, then the sheets close, then core refuses the cover.
     case closeCoverPickerWhileSaving
+    /// Change cover opens again while an earlier pick still saves, and **Use
+    /// as cover** waits for that save.
+    case pickCoverWhileAnEarlierPickSaves
     /// Save shows the stale-release error and keeps the edited form open.
     case refuseStaleReleaseSave
     /// The album pop-up files the release under a new album after Save.

@@ -3448,7 +3448,10 @@ their section or group names the source: no service, no number and no separator 
 release's, can download it from its catalog or read it from the release's
 storage, so the picker says it is saving the cover while it does. On the Mac,
 closing the picker leaves that save running, and one that fails after the picker
-closed shows why in an alert. On the Mac,
+closed shows why in an alert. On the Mac, the app saves one release's covers,
+and one candidate's, one at a time in the order the person picked them, so a
+later pick is the cover even when an earlier one takes longer to download. On
+the Mac,
 the release editor's cover opens the *Change cover*
 sheet. While the sheet waits for the gallery, it shows *Fetching pictures…*.
 The sheet shows the preview or opens the requested lightbox once the gallery
