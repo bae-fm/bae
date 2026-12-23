@@ -238,6 +238,11 @@ impl Strings {
         &self.list
     }
 
+    /// The names joined as all of them, "A, B and C".
+    pub fn names_together(&self, names: &[String]) -> String {
+        self.list.format_to_string(names.iter().map(String::as_str))
+    }
+
     pub(crate) fn list_or(&self) -> &ListFormatter {
         &self.list_or
     }

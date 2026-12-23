@@ -237,10 +237,12 @@ pub use bae_bridge_people::{
     BridgeLanguageTextEdit, BridgeLinksEdit, BridgeLinksMenu, BridgeLinksRowState,
     BridgeMergePerson, BridgeMergePreview, BridgeMergedPage, BridgeNameChange, BridgeNameEdit,
     BridgePeopleList, BridgePeopleListCount, BridgePeopleListRows, BridgePeopleListView,
-    BridgePersonEdit, BridgePersonEditText, BridgePersonEditTextRequest, BridgePersonHead,
-    BridgePersonPicture, BridgePersonPictures, BridgePersonSectionKind, BridgePersonSections,
+    BridgePersonBio, BridgePersonEdit, BridgePersonEditText, BridgePersonEditTextRequest,
+    BridgePersonHead, BridgePersonMember, BridgePersonPicture, BridgePersonPictures,
+    BridgePersonRoleKey, BridgePersonSection, BridgePersonSectionKind, BridgePersonSections,
     BridgePersonShownText, BridgePersonSource, BridgePersonSourceMenus, BridgePersonSourcePictures,
-    BridgeTextMenu, BridgeTextRowState, BridgeWorkReleaseSummary, BridgeWorkSections,
+    BridgePersonWork, BridgeTextMenu, BridgeTextRowState, BridgeWebLink, BridgeWorkReleaseSummary,
+    BridgeWorkSections,
 };
 pub use bae_bridge_people::{
     BridgeFetchedSource, BridgePictureSection, BridgePictureSectionState, BridgeSourcePicture,

@@ -22,6 +22,7 @@ bae-gpui-page-heading = { workspace = true }
 bae-gpui-picture-gallery = { workspace = true }
 bae-gpui-services = { workspace = true }
 gpui = { workspace = true }
+url = { workspace = true }
 
 [lints]
 workspace = true
@@ -30,7 +31,6 @@ workspace = true
 [package.metadata.cargo-machete]
 ignored = [
     "bae-gpui-album-grid",
-    "bae-gpui-bae-kit-store",
     "bae-gpui-form-fields",
     "bae-gpui-picture-gallery",
 ]

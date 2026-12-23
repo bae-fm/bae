@@ -53,19 +53,59 @@ pub struct LinkControl {
 
 impl LinkControl {
     pub fn element(self, window: &mut Window, cx: &mut App) -> AnyElement {
-        let Self { id, name, help, view, theme, open } = self;
-        let focus = kept_focus(id.clone(), window, cx);
-        let control = Control::new(id, name, &focus);
-        let view = control.element(view, Role::Link, theme).when_some(help, |view, help| {
-            view.aria_description(help.clone()).tooltip(help_tip(help, theme))
-        });
-        let mut semantics = Semantics::new(ShotRole::Link, "Link");
-        semantics.label = Some(control.label.to_string());
-        shot_button(
-            control.action(view, false, move |window, cx| open(window, cx)),
-            semantics,
-            &control.focus,
-            cx,
-        )
+        let roles = (Role::Link, ShotRole::Link, "Link");
+        words_control(self, roles, window, cx)
     }
+}
+
+/// Words that act on the page they are on, drawn in the accent as a link is: a
+/// reader hears them as a button.
+#[derive(IntoElement)]
+pub struct GpuiActionText {
+    pub id: ElementId,
+    pub text: SharedString,
+    pub theme: GpuiTheme,
+    pub act: WindowAction,
+}
+
+impl RenderOnce for GpuiActionText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let words = div()
+            .text_color(self.theme.accent())
+            .hover(|style| style.underline())
+            .child(shot_text(self.text.clone(), cx));
+        let words = LinkControl {
+            id: self.id,
+            name: self.text,
+            help: None,
+            view: words,
+            theme: self.theme,
+            open: self.act,
+        };
+        let roles = (Role::Button, ShotRole::Button, "Button");
+        words_control(words, roles, window, cx)
+    }
+}
+
+/// The control of some words, which a reader and the shots hear as `roles` say.
+fn words_control(
+    words: LinkControl,
+    (role, shot_role, element): (Role, ShotRole, &'static str),
+    window: &mut Window,
+    cx: &mut App,
+) -> AnyElement {
+    let LinkControl { id, name, help, view, theme, open } = words;
+    let focus = kept_focus(id.clone(), window, cx);
+    let control = Control::new(id, name, &focus);
+    let view = control.element(view, role, theme).when_some(help, |view, help| {
+        view.aria_description(help.clone()).tooltip(help_tip(help, theme))
+    });
+    let mut semantics = Semantics::new(shot_role, element);
+    semantics.label = Some(control.label.to_string());
+    shot_button(
+        control.action(view, false, move |window, cx| open(window, cx)),
+        semantics,
+        &control.focus,
+        cx,
+    )
 }

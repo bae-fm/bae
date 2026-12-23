@@ -87,6 +87,8 @@ pub struct FakePeopleFixtures {
     pub shown_text: FakeAnswers<(String, String), BridgePersonShownText>,
     pub windows: FakeAnswers<(String, u64, u64), BridgePeopleListView>,
     pub counts: FakeAnswers<String, BridgePeopleListCount>,
+    /// A section's whole rows, which answer its count and each window asked of it.
+    pub lists: FakeAnswers<String, BridgePeopleListRows>,
     pub works: Option<Arc<[WorkPageValue]>>,
     pub editor: FakePersonEditor,
 }
@@ -243,6 +245,69 @@ fn owe_details<K: Clone, V>(
     }
 }
 
+impl FakePeople {
+    /// The library stops holding `person_id`, which each read of the head hears.
+    pub fn remove_person(&self, person_id: &str) {
+        let person_id = person_id.to_owned();
+        let delivery = KeyedDetailDelivery { id: Some(person_id.clone()), value: None };
+        let mut heads = self.heads.lock().unwrap();
+        heads.changed.remove(&person_id);
+        heads.reads.owe(&person_id, delivery);
+    }
+
+    /// The window of a list whose whole rows the test gave.
+    fn whole_window(
+        &self,
+        request: RecordedCall,
+        whole: Vec<Result<BridgePeopleListRows, BridgeError>>,
+        first: u64,
+        last: u64,
+    ) -> Result<PeopleWindow, BridgeError> {
+        let read = PullQueue::subscribe(&self.line, request, true);
+        for answer in &whole {
+            read.owe(answer.clone().map(|rows| slice(&rows, first, last)));
+        }
+        let (line, visible) = (self.line.clone(), read.clone());
+        let set_visible = Box::new(move |first, last| {
+            let range = format!("{:?}", (first, last));
+            if line.record(&RecordedCall::new("people_list_view.set_visible", &range)).is_ok() {
+                for answer in &whole {
+                    visible.owe(answer.clone().map(|rows| slice(&rows, first, last)));
+                }
+            }
+        });
+        Ok(PeopleWindow { set_visible, values: PulledValues::map(read, std::convert::identity) })
+    }
+}
+
+/// The positions `first` through `last` of a section's rows.
+fn slice(rows: &BridgePeopleListRows, first: u64, last: u64) -> BridgePeopleListView {
+    macro_rules! part {
+        ($rows:ident, $variant:ident) => {{
+            let start = usize::try_from(first).map_or($rows.len(), |first| first.min($rows.len()));
+            let end = usize::try_from(last)
+                .map_or($rows.len(), |last| last.saturating_add(1).min($rows.len()));
+            (start, BridgePeopleListRows::$variant { rows: $rows[start..end].to_vec() })
+        }};
+    }
+    let (start, rows) = match rows {
+        BridgePeopleListRows::Albums { rows } => part!(rows, Albums),
+        BridgePeopleListRows::PersonWorks { rows } => part!(rows, PersonWorks),
+        BridgePeopleListRows::PersonMembers { rows } => part!(rows, PersonMembers),
+        _ => panic!("a test gives whole rows only for a person's sections"),
+    };
+    BridgePeopleListView { start: start as u64, rows }
+}
+
+fn length(rows: &BridgePeopleListRows) -> u64 {
+    match rows {
+        BridgePeopleListRows::Albums { rows } => rows.len() as u64,
+        BridgePeopleListRows::PersonWorks { rows } => rows.len() as u64,
+        BridgePeopleListRows::PersonMembers { rows } => rows.len() as u64,
+        _ => panic!("a test gives whole rows only for a person's sections"),
+    }
+}
+
 impl PeopleLists for FakePeople {
     fn people_window(
         &self,
@@ -253,6 +318,9 @@ impl PeopleLists for FakePeople {
         let name = "subscribe_people_list_view";
         let key = format!("{list:?}");
         let request = RecordedCall::new(name, &format!("{key}, {first}, {last}"));
+        if let Ok(whole) = self.fixtures.lists.get(name, &key) {
+            return self.whole_window(request, whole, first, last);
+        }
         let answers = match self.fixtures.windows.get(name, &(key.clone(), first, last)) {
             Ok(answers) => answers,
             Err(error) => {
@@ -289,7 +357,18 @@ impl PeopleLists for FakePeople {
         &self,
         list: BridgePeopleList,
     ) -> Result<Arc<PulledValues<BridgePeopleListCount>>, BridgeError> {
-        self.read("subscribe_people_list_count", format!("{list:?}"), &self.fixtures.counts)
+        let (name, key) = ("subscribe_people_list_count", format!("{list:?}"));
+        let Ok(whole) = self.fixtures.lists.get(name, &key) else {
+            return self.read(name, key, &self.fixtures.counts);
+        };
+        let read = PullQueue::subscribe(&self.line, RecordedCall::new(name, &key), true);
+        for answer in whole {
+            read.owe(answer.map(|rows| {
+                let rows = length(&rows);
+                BridgePeopleListCount { rows, items: rows }
+            }));
+        }
+        Ok(PulledValues::map(read, std::convert::identity))
     }
 }
 

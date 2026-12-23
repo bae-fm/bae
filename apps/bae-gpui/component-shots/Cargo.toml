@@ -25,6 +25,7 @@ bae-gpui-import-window = { workspace = true }
 bae-gpui-library-browse = { workspace = true }
 bae-gpui-library-kit = { workspace = true }
 bae-gpui-now-playing = { workspace = true }
+bae-gpui-page-heading = { workspace = true }
 bae-gpui-picture-gallery = { workspace = true }
 bae-gpui-playback-panes = { workspace = true }
 bae-gpui-playlists = { workspace = true }
@@ -56,10 +57,8 @@ ignored = [
     "bae-gpui-album-grid",
     "bae-gpui-app-test-support",
     "bae-gpui-bae-kit-services",
-    "bae-gpui-bae-kit-store",
     "bae-gpui-bae-kit-views",
     "bae-gpui-import-window",
-    "bae-gpui-library-kit",
     "bae-gpui-sort-pills",
     "bae-gpui-test-support",
     "bae-gpui-welcome-screen",

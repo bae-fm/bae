@@ -170,6 +170,23 @@ pub fn resize_person_list(draws: usize) -> WorkBudget {
         .allow_draws(draws, "GPUI draws each size and each change of the rows in view")
 }
 
+/// A press on See all, or on the Back over the whole list: the card fills with the other view,
+/// the Back button's title and the list's rows arrive, and a list opened again answers its count
+/// too.
+#[cfg(debug_assertions)]
+pub fn person_see_all(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(5, "GPUI draws the press, the release and each of up to three answers")
+}
+
+/// A press on a person's page that opens what it names, or shows the rest of the bio: no read
+/// answers it.
+#[cfg(debug_assertions)]
+pub fn person_press(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(3, "GPUI draws the press, the release and what the press changed")
+}
+
 /// A press on a tile of the pictures sheet: the viewer's picture and flag arrive in one answer,
 /// and a source's picture in one more.
 #[cfg(debug_assertions)]

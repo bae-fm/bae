@@ -1,6 +1,6 @@
 //! Opening a web page in the person's browser.
 
-use std::borrow::Cow;
+use std::{borrow::Cow, rc::Rc};
 
 use bae_gpui_bae_kit::{strings::Strings, text};
 use gpui::{App, Task, Window};
@@ -23,6 +23,9 @@ impl WebLinkError {
         text!(strings, Core, "ui.gpui.web_link.failed")
     }
 }
+
+/// What opens a web page: [`open_website`], outside tests.
+pub type OpenPage = Rc<dyn Fn(Url, &mut Window, &mut App) -> Task<Result<(), WebLinkError>>>;
 
 /// Open the web page at `url`. The caller shows a failure in its own window.
 pub fn open_website(url: Url, window: &mut Window, cx: &mut App) -> Task<Result<(), WebLinkError>> {

@@ -14,8 +14,8 @@ use bae_gpui_bae_kit_services::S3KeyLine;
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, GpuiRow, RowText, RowValue};
 use bae_gpui_components::{BoxRow, GpuiBox};
 use bae_gpui_fake_core::FakeBridgeHost;
-use bae_gpui_services::web_links::WebLinkError;
-use bae_gpui_settings_window::{CloudHomeKey, GpuiCloudHome, OpenPage};
+use bae_gpui_services::web_links::{OpenPage, WebLinkError};
+use bae_gpui_settings_window::{CloudHomeKey, GpuiCloudHome};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{div, px, IntoElement, ParentElement, Styled, Task, TestAppContext};
 

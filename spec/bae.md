@@ -1362,11 +1362,11 @@ the merge preview (below). A section shows two rows of tiles; *Works* shows its
 first five works with the parts beneath them, and *Members* and *Member of*
 their first five rows. On Windows and Linux, resizing the page changes how
 many tiles fill its two rows. Changing the device language refreshes the bio
-and links independently of the tiles. On a Mac, a click on a tile of an *Albums* or role
+and links independently of the tiles. On a computer, a click on a tile of an *Albums* or role
 section opens that album in the Library's album grid, with its detail open.
 When a section lists more, **See all** in its heading
 opens the whole list: on a phone a screen
-pushed over the page, on a Mac the card, in the page's place, titled with the section's name and
+pushed over the page, on a computer the card, in the page's place, titled with the section's name and
 the person's name and listing the section's rows. Its Back returns to the person's page, and on
 macOS, Windows and Linux it is named *Back to* and the person's name. On Android and
 macOS, the back button of a person's page opened from the artists or composers
@@ -1379,9 +1379,9 @@ or band in *Members* or *Member of* is a row with the picture, the name and what
 the person plays there, listed by name; a person bae has no picture of gets an
 empty picture. Each section counts and lists the people at the other end of the
 page's person's memberships. A
-section heading stays pinned under the bar while its rows scroll, on a Mac at
+section heading stays pinned under the bar while its rows scroll, on a computer at
 the top of the card. On Android, TalkBack reads the pinned heading before the
-rows under it. On a Mac the links run down a sidebar at the top right of
+rows under it. On a computer the links run down a sidebar at the top right of
 the page, with the sections beside it, and on a phone they come last, as rows.
 Each link shows its site's mark and no web address. Each link is a row with the
 mark, then the site's name in the accent, and on a Mac the links have no label
@@ -1400,7 +1400,7 @@ Wikipedia, Wikidata, Discogs and MusicBrainz links open at once; a link to any o
 link?" and says "The link goes to" the address, with **Open**, the default, and **Cancel**. On
 Android, when no app on the device opens a link, a notice under the link's row
 says so, and so does one on Windows or Linux that the browser does not open. The
-page's menu (⋯ on a Mac and on iOS, ⋮ on Android) offers **Edit…** and
+page's menu (⋯ on a computer and on iOS, ⋮ on Android) offers **Edit…** and
 **Merge…**. On Android and iOS the bar shows the person's small round picture and
 name as the header scrolls under it (§2.1, *Browsing*).
 

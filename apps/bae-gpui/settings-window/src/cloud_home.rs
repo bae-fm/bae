@@ -17,12 +17,9 @@ use bae_gpui_bae_kit_views::{
     WindowAction,
 };
 use bae_gpui_components::{BoxRow, GpuiBox};
-use bae_gpui_services::web_links::WebLinkError;
+use bae_gpui_services::web_links::{OpenPage, WebLinkError};
 use gpui::{App, Context, Div, ElementId, FocusHandle, IntoElement, SharedString, Task, Window};
 use url::Url;
-
-/// What opens a web page: `open_website`, outside tests.
-pub type OpenPage = Rc<dyn Fn(Url, &mut Window, &mut App) -> Task<Result<(), WebLinkError>>>;
 
 /// Opens the causes of a failure that a notice shows under the given title.
 pub type OpenCauses = Rc<dyn Fn(SharedString, &DisplayError, &mut Window, &mut App)>;

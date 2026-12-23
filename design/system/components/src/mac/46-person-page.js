@@ -28,9 +28,10 @@
         props.children);
       var page = h('div', { className: 'bae-m-person' }, side, main);
       if (!props.scrolled) return page;
-      return h('div', { className: 'bae-m-person-scroll' },
-        pin ? h('div', { className: 'bae-m-person-pin' }, h(P.ListHeading, { title: pin[0], count: pin[1] })) : null,
-        h('div', { style: { marginTop: -Number(props.scrolled) } }, page));
+      var held = pin ? h('div', { key: 'pin', className: 'bae-m-person-pin' }, h(P.ListHeading, { title: pin[0], count: pin[1] })) : null;
+      var scrolled = h('div', { key: 'page', style: { marginTop: -Number(props.scrolled) } }, page);
+      // Windows and Linux lay the held heading over the page, so its words come after the page's.
+      return h('div', { className: 'bae-m-person-scroll' }, P === GPUI ? [scrolled, held] : [held, scrolled]);
     }
     return { SiteLinks: SiteLinks, PersonPage: PersonPage };
   }

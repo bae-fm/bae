@@ -22,6 +22,11 @@ impl GpuiArtistAlbumGrid {
         Self { columns: columns.max(1.) as usize }
     }
 
+    /// The grid of a row that holds `columns` tiles.
+    pub(crate) fn with_columns(columns: usize) -> Self {
+        Self { columns }
+    }
+
     pub fn columns(self) -> usize {
         self.columns
     }

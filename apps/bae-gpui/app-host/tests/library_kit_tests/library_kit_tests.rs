@@ -56,17 +56,17 @@ fn rows(ids: &[&str]) -> impl Fn(BridgeAlbumsList) -> BridgeAlbumsListRows + Sen
 }
 
 /// An open library's browse session over a fake library that holds `albums`.
-struct Browse {
-    line: OwedAnswers,
+pub(crate) struct Browse {
+    pub(crate) line: OwedAnswers,
     listing: FakeAlbumListing,
-    ui: Entity<UiStore>,
+    pub(crate) ui: Entity<UiStore>,
     session: Option<Entity<LibraryBrowseSession>>,
     handle: Arc<FakeAppHandle>,
-    library: Rc<Library<FakeAppHandle>>,
-    settling: Settling,
-    count: UnansweredCount,
+    pub(crate) library: Rc<Library<FakeAppHandle>>,
+    pub(crate) settling: Settling,
+    pub(crate) count: UnansweredCount,
     /// The operations whose failures the session showed and no test has taken.
-    reports: Rc<RefCell<Vec<&'static str>>>,
+    pub(crate) reports: Rc<RefCell<Vec<&'static str>>>,
     /// The operations whose failures the session only logged and no test has taken.
     logged: Rc<RefCell<Vec<&'static str>>>,
     _settings: tempfile::TempDir,
@@ -77,7 +77,7 @@ impl Browse {
         Self::configured(albums, |_| {}, cx)
     }
 
-    fn configured(
+    pub(crate) fn configured(
         albums: &[&str],
         configure: impl FnOnce(&mut FakeLibrary),
         cx: &mut TestAppContext,
@@ -138,11 +138,11 @@ impl Browse {
         }
     }
 
-    fn session(&self) -> &Entity<LibraryBrowseSession> {
+    pub(crate) fn session(&self) -> &Entity<LibraryBrowseSession> {
         self.session.as_ref().expect("the session is open")
     }
 
-    fn settle(&self, cx: &TestAppContext) {
+    pub(crate) fn settle(&self, cx: &TestAppContext) {
         self.settling.wait(cx, |_| self.count.value()).unwrap();
     }
 

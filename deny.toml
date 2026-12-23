@@ -433,6 +433,7 @@ deny = [
         "bae-gpui-library-browse",
         "bae-gpui-library-screen",
         "bae-gpui-app-host",
+        "bae-gpui-component-shots",
     ] },
     { crate = "bae-gpui-release-editing", wrappers = [
         "bae-gpui-storage-manager",

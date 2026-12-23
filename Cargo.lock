@@ -1695,6 +1695,7 @@ dependencies = [
  "bae-gpui-library-browse",
  "bae-gpui-library-kit",
  "bae-gpui-now-playing",
+ "bae-gpui-page-heading",
  "bae-gpui-picture-gallery",
  "bae-gpui-playback-panes",
  "bae-gpui-playlists",
@@ -1867,6 +1868,7 @@ dependencies = [
  "bae-gpui-picture-gallery",
  "bae-gpui-services",
  "gpui",
+ "url",
 ]
 
 [[package]]

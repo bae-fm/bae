@@ -1,0 +1,285 @@
+use bae_gpui_bae_kit::{
+    BridgeLinkSite, BridgePeopleListRows, BridgePersonBio, BridgePersonMember,
+    BridgePersonSectionKind, BridgePersonShownText, BridgePersonSource, BridgeWebLink,
+};
+use bae_gpui_bae_kit_views::shot_elements::Role;
+use bae_gpui_services::ui_store::LibraryPage;
+use bae_gpui_work_budgets::{person_press, person_see_all};
+use gpui::{point, px, TestAppContext};
+
+use super::person_stage::{
+    add_person, albums, fixtures, list_key, section, works, Asked, PersonStage, PERSON,
+};
+
+const OTHER: &str = "person-2";
+
+/// The page of a person with ten albums, four of them shown.
+fn albums_stage(cx: &mut TestAppContext) -> PersonStage {
+    let kind = BridgePersonSectionKind::Albums;
+    let mut fixtures = fixtures(vec![section(kind.clone(), 10, 4)], Vec::new());
+    fixtures.lists.set(list_key(kind), vec![Ok(albums(10))]);
+    PersonStage::open(fixtures, cx)
+}
+
+#[gpui::test]
+fn see_all_shows_the_whole_list(cx: &mut TestAppContext) {
+    let mut stage = albums_stage(cx);
+    let lists = stage.calls("subscribe_people_list_view").len();
+    let see_all = stage.control(Role::Link, "See all");
+    stage.work.take();
+    stage.click_at(see_all, cx);
+    let budget = person_see_all("person-see-all");
+    budget.check(&stage.work.take()).unwrap();
+    let words = stage.words();
+    for word in ["Albums", "Person Name", "Album Title 4"] {
+        assert!(words.iter().any(|painted| painted == word), "{word} is not in {words:?}");
+    }
+    assert!(!words.iter().any(|painted| painted == "See all"), "{words:?}");
+    // The preview's list moves to the whole view.
+    assert_eq!(stage.calls("subscribe_people_list_view").len(), lists);
+    stage.close();
+}
+
+#[gpui::test]
+fn back_from_see_all_shows_the_page(cx: &mut TestAppContext) {
+    let mut stage = albums_stage(cx);
+    stage.press(Role::Link, "See all", cx);
+    stage.work.take();
+    stage.window.click("library-back");
+    stage.settle(cx);
+    let budget = person_see_all("person-see-all-back");
+    budget.check(&stage.work.take()).unwrap();
+    assert!(stage.words().iter().any(|word| word == "See all"));
+    stage.close();
+}
+
+fn named(stage: &mut PersonStage, name: &str) -> bool {
+    stage.words().iter().any(|word| word == name)
+}
+
+/// The answers of a person the page has left change nothing.
+#[gpui::test]
+fn a_late_head_of_the_person_before_shows_nothing(cx: &mut TestAppContext) {
+    let mut fixtures = fixtures(Vec::new(), Vec::new());
+    add_person(&mut fixtures, OTHER, "Second Name", Vec::new(), Vec::new());
+    add_person(&mut fixtures, "person-3", "Third Name", Vec::new(), Vec::new());
+    let mut stage = PersonStage::open(fixtures, cx);
+    stage.page.update(cx, |page, cx| page.show(OTHER.into(), cx));
+    stage.page.update(cx, |page, cx| page.show("person-3".into(), cx));
+    stage.settle(cx);
+    assert!(named(&mut stage, "Third Name"));
+    assert!(!named(&mut stage, "Second Name"));
+    stage.close();
+}
+
+/// Opens the page's menu and chooses `item`.
+fn choose(stage: &mut PersonStage, item: &str, cx: &mut TestAppContext) {
+    stage.press(Role::Text, item, cx);
+}
+
+#[gpui::test]
+fn the_menu_hands_its_host_the_person(cx: &mut TestAppContext) {
+    let mut stage = PersonStage::open(fixtures(Vec::new(), Vec::new()), cx);
+    stage.press(Role::Popup, "More", cx);
+    choose(&mut stage, "Merge…", cx);
+    let asked: Vec<_> = stage.asked.borrow_mut().drain(..).collect();
+    assert!(matches!(
+        asked.as_slice(),
+        [Asked::Merge { person_id, name }] if person_id == PERSON && name == "Person Name"
+    ));
+    stage.close();
+}
+
+/// The editor holds the head of the person it opened on after the page moves on.
+#[gpui::test]
+fn an_editor_keeps_the_head_it_was_given(cx: &mut TestAppContext) {
+    let mut fixtures = fixtures(Vec::new(), Vec::new());
+    add_person(&mut fixtures, OTHER, "Second Name", Vec::new(), Vec::new());
+    let mut stage = PersonStage::open(fixtures, cx);
+    stage.press(Role::Popup, "More", cx);
+    choose(&mut stage, "Edit…", cx);
+    let head = match stage.asked.borrow_mut().pop() {
+        Some(Asked::Edit(head)) => head,
+        _ => panic!("Edit… hands its host the head"),
+    };
+    stage.page.update(cx, |page, cx| page.show(OTHER.into(), cx));
+    stage.settle(cx);
+    let name = head.read_with(cx, |head, _| head.value().map(|head| head.name.clone()));
+    assert_eq!(name.as_deref(), Some("Person Name"));
+    let released = head.downgrade();
+    drop(head);
+    cx.run_until_parked();
+    assert!(released.upgrade().is_none(), "the page keeps the head it left");
+    stage.close();
+}
+
+/// The page's menu leaves with the person, so a choice made on it asks for nothing.
+#[gpui::test]
+fn a_menu_over_a_person_who_disappeared_asks_nothing(cx: &mut TestAppContext) {
+    let mut stage = PersonStage::open(fixtures(Vec::new(), Vec::new()), cx);
+    stage.press(Role::Popup, "More", cx);
+    stage.people.remove_person(PERSON);
+    stage.settle(cx);
+    assert!(!named(&mut stage, "Person Name"));
+    let calls = stage.browse.line.calls().len();
+    choose(&mut stage, "Edit…", cx);
+    assert!(stage.asked.borrow().is_empty());
+    assert_eq!(stage.browse.line.calls().len(), calls);
+    stage.close();
+}
+
+fn link(url: &str, site: BridgeLinkSite, opens_at_once: bool) -> BridgeWebLink {
+    BridgeWebLink { url: url.into(), site, opens_at_once }
+}
+
+#[gpui::test]
+fn a_link_to_another_site_asks_first(cx: &mut TestAppContext) {
+    let url = "https://example.invalid/band";
+    let links = vec![link(url, BridgeLinkSite::Bandcamp, false)];
+    let mut stage = PersonStage::open(fixtures(Vec::new(), links), cx);
+    stage.press(Role::Link, "Bandcamp", cx);
+    stage.window.activate_accessibility();
+    stage.settle(cx);
+    assert_eq!(
+        stage.window.alert_message().as_deref(),
+        Some("The link goes to https://example.invalid/band")
+    );
+    stage.press(Role::Button, "Cancel", cx);
+    assert!(stage.opened.borrow().is_empty());
+    stage.press(Role::Link, "Bandcamp", cx);
+    stage.press(Role::Button, "Open", cx);
+    assert_eq!(*stage.opened.borrow(), [url]);
+    stage.close();
+}
+
+#[gpui::test]
+fn a_link_the_browser_does_not_open_says_so(cx: &mut TestAppContext) {
+    let url = "https://example.invalid/article";
+    let links = vec![link(url, BridgeLinkSite::Wikipedia, true)];
+    let mut stage = PersonStage::open(fixtures(Vec::new(), links), cx);
+    stage.refuses.set(true);
+    stage.press(Role::Link, "Wikipedia", cx);
+    assert_eq!(*stage.opened.borrow(), [url]);
+    assert!(named(&mut stage, "Could not open the link."));
+    stage.refuses.set(false);
+    stage.press(Role::Link, "Wikipedia", cx);
+    assert!(!named(&mut stage, "Could not open the link."));
+    stage.close();
+}
+
+/// The heading of the section under the card's top stays there, and the keyboard comes to it
+/// before the rows that scroll under it.
+#[gpui::test]
+fn a_heading_held_after_a_jump_comes_before_its_rows(cx: &mut TestAppContext) {
+    let kind = BridgePersonSectionKind::Works;
+    let mut fixtures = fixtures(vec![section(kind.clone(), 30, 20)], Vec::new());
+    fixtures.lists.set(list_key(kind), vec![Ok(works(30, false))]);
+    let mut stage = PersonStage::open(fixtures, cx);
+    let natural = stage.control(Role::Text, "Works");
+    stage.window.wheel(point(px(400.), px(400.)), point(0., -20.));
+    stage.settle(cx);
+    let held = stage.control(Role::Text, "Works");
+    let see_all = stage.control(Role::Link, "See all");
+    assert!(held.y < natural.y, "{held:?} {natural:?}");
+    assert!(see_all.y > held.y - px(8.), "{see_all:?} {held:?}");
+    stage.window.activate_accessibility();
+    stage.settle(cx);
+    stage.window.shortcut("tab tab tab");
+    stage.settle(cx);
+    let tree = stage.window.tree();
+    let focused = tree["gpui_focus"].as_str().expect("a control has the focus");
+    assert_eq!(tree["nodes"][focused]["aria"]["label"], "See all", "{tree}");
+    stage.close();
+}
+
+/// Presses the control of `role` that paints `name` within its budget, and answers the names of
+/// the calls the press made.
+fn press_within_budget(
+    stage: &mut PersonStage,
+    (role, name): (Role, &str),
+    interaction: &'static str,
+    cx: &mut TestAppContext,
+) -> Vec<String> {
+    let at = stage.control(role, name);
+    let calls = stage.browse.line.calls().len();
+    stage.work.take();
+    stage.click_at(at, cx);
+    person_press(interaction).check(&stage.work.take()).unwrap();
+    let made = stage.browse.line.calls().split_off(calls);
+    made.into_iter().map(|call| call.name.to_string()).collect()
+}
+
+/// Whether `calls` are those Back makes over a page opened from the person's: it reads the name of
+/// the person it returns to.
+fn read_backs_name_alone(calls: &[String]) -> bool {
+    !calls.is_empty() && calls.iter().all(|call| call.starts_with("subscribe_person_head"))
+}
+
+#[gpui::test]
+fn more_shows_the_whole_bio(cx: &mut TestAppContext) {
+    let mut fixtures = fixtures(Vec::new(), Vec::new());
+    let text = "A sentence about this person. ".repeat(40);
+    let bio = BridgePersonBio { text, source: BridgePersonSource::Wikipedia };
+    let text = BridgePersonShownText { bio: Some(bio), links: Some(Vec::new()) };
+    fixtures.shown_text.set((PERSON.into(), "en-US".into()), vec![Ok(text)]);
+    let mut stage = PersonStage::open(fixtures, cx);
+    let under = stage.control(Role::Text, "From Wikipedia");
+    let calls = press_within_budget(&mut stage, (Role::Button, "More"), "person-bio-more", cx);
+    assert!(calls.is_empty(), "{calls:?}");
+    let painted = stage.window.painted_elements();
+    assert!(!painted.iter().any(|(role, name, _)| *role == Role::Button && name == "More"));
+    assert!(stage.control(Role::Text, "From Wikipedia").y > under.y);
+    stage.close();
+}
+
+#[gpui::test]
+fn a_tile_opens_its_album(cx: &mut TestAppContext) {
+    let mut stage = albums_stage(cx);
+    let tile = (Role::Button, "Album Title 1");
+    let calls = press_within_budget(&mut stage, tile, "person-tile", cx);
+    assert!(calls.is_empty(), "{calls:?}");
+    let request = stage.browse.ui.read_with(cx, |ui, _| ui.album_request());
+    assert_eq!(request.map(|request| request.album_id).as_deref(), Some("album-1"));
+    stage.close();
+}
+
+#[gpui::test]
+fn a_member_opens_their_page(cx: &mut TestAppContext) {
+    let kind = BridgePersonSectionKind::MemberOf;
+    let mut fixtures = fixtures(vec![section(kind.clone(), 1, 1)], Vec::new());
+    let member = BridgePersonMember {
+        person_id: OTHER.into(),
+        name: "Second Name".into(),
+        picture: None,
+        instruments: Vec::new(),
+    };
+    let rows = BridgePeopleListRows::PersonMembers { rows: vec![member] };
+    fixtures.lists.set(list_key(kind), vec![Ok(rows)]);
+    let mut stage = PersonStage::open(fixtures, cx);
+    let row = (Role::Button, "Second Name");
+    let calls = press_within_budget(&mut stage, row, "person-member", cx);
+    assert!(read_backs_name_alone(&calls), "{calls:?}");
+    let page = stage.browse.ui.read_with(cx, |ui, _| ui.library_pages().last().cloned());
+    assert_eq!(page, Some(LibraryPage::Person(OTHER.into())));
+    stage.close();
+}
+
+/// A part's row opens the page of the work the list names for it.
+#[gpui::test]
+fn a_part_opens_the_page_the_list_names(cx: &mut TestAppContext) {
+    let kind = BridgePersonSectionKind::Works;
+    let mut fixtures = fixtures(vec![section(kind.clone(), 1, 1)], Vec::new());
+    let mut rows = works(1, false);
+    if let BridgePeopleListRows::PersonWorks { rows } = &mut rows {
+        rows[0].part = true;
+        rows[0].page_work_id = "work-whole".into();
+    }
+    fixtures.lists.set(list_key(kind), vec![Ok(rows)]);
+    let mut stage = PersonStage::open(fixtures, cx);
+    let row = (Role::Button, "Work Title 0, Person Name");
+    let calls = press_within_budget(&mut stage, row, "person-part", cx);
+    assert!(read_backs_name_alone(&calls), "{calls:?}");
+    let page = stage.browse.ui.read_with(cx, |ui, _| ui.library_pages().last().cloned());
+    assert_eq!(page, Some(LibraryPage::Work("work-whole".into())));
+    stage.close();
+}

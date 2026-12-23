@@ -77,6 +77,11 @@ struct Staged {
 
 impl Global for Staged {}
 
+/// Have [`settle`] answer the reads `line` owes and wait for the pictures `images` decodes.
+pub(super) fn stage(line: OwedAnswers, images: ImageStore<FakeImages>, cx: &mut App) {
+    cx.set_global(Staged { line, images });
+}
+
 /// Answer each read of the gallery and decode its pictures, then settle as any component.
 pub(super) fn settle(cx: &mut HeadlessAppContext, window: AnyWindowHandle) -> gpui::Result<()> {
     cx.run_until_parked();
@@ -166,7 +171,7 @@ pub(super) fn services(
     editor.source_pictures.set(PERSON.into(), vec![Ok(sources)]);
 
     let images = ImageStore::new(images, cx.background_executor().clone());
-    cx.set_global(Staged { line: line.clone(), images: images.clone() });
+    stage(line.clone(), images.clone(), cx);
     let alert = cx.new(AppErrorAlert::new);
     PictureServices::new(
         Arc::new(FakePeople::new(line, Arc::new(fixtures))),

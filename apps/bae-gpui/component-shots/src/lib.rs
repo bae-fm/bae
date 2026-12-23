@@ -110,6 +110,8 @@ mod gpui_lightbox;
 #[cfg(target_os = "linux")]
 mod gpui_lightbox_caption;
 #[cfg(target_os = "linux")]
+mod gpui_list_heading;
+#[cfg(target_os = "linux")]
 mod gpui_logo;
 #[cfg(target_os = "linux")]
 mod gpui_match_code;
@@ -131,6 +133,8 @@ mod gpui_notice;
 mod gpui_page_heading;
 #[cfg(target_os = "linux")]
 mod gpui_people_picker;
+#[cfg(target_os = "linux")]
+mod gpui_person_page;
 #[cfg(target_os = "linux")]
 mod gpui_person_tag;
 mod gpui_pick_list;
@@ -338,6 +342,8 @@ mod scenes {
             &super::gpui_library_heading::SCENES,
             &super::gpui_library_page::SCENES,
             &super::gpui_library_row::SCENES,
+            &super::gpui_list_heading::SCENES,
+            &super::gpui_person_page::SCENES,
             &super::gpui_artist_album_grid::SCENES,
             &super::gpui_artist_album_tile::SCENES,
             &super::gpui_button::SCENES,
@@ -598,6 +604,8 @@ mod scenes {
             super::gpui_people_picker::settle
         } else if scene.name.starts_with("gpui.component.album-picker.open-") {
             super::gpui_album_picker::settle_open
+        } else if scene.name.starts_with("gpui.component.person-page.") {
+            super::gpui_person_page::settle
         } else {
             super::storage_preview::settle_with_transfers
         };

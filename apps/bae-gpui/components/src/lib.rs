@@ -98,7 +98,7 @@ pub use lightbox::GpuiLightbox;
 pub use lightbox_caption::GpuiLightboxCaption;
 pub use line_cut::{cut_words, LineCut};
 pub use line_width::line_width;
-pub use link_text::{GpuiLinkText, LinkControl};
+pub use link_text::{GpuiActionText, GpuiLinkText, LinkControl};
 pub use match_code::GpuiMatchCode;
 pub use menu_pop_up::GpuiMenuPopUp;
 pub use modal_header::GpuiModalHeader;

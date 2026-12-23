@@ -22,7 +22,7 @@ mod settings_sidebar_view;
 mod settings_window;
 
 pub use admin_changes_section::AdminChangesSection;
-pub use cloud_home::{CloudHomeKey, GpuiCloudHome, OpenCauses, OpenPage};
+pub use cloud_home::{CloudHomeKey, GpuiCloudHome, OpenCauses};
 pub use failed_read_notice::FailedReadNotice;
 pub use gpui_folder_picker::GpuiFolderPicker;
 pub use gpui_qr_scanner::{GpuiQrScanner, QrScannerState};

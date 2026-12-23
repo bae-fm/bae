@@ -76,6 +76,11 @@ pub fn warn_slider_value(slider: &str, data: impl Debug) {
 }
 
 /// A request to open something over a window that the window cannot show.
+/// A person's menu chose an action for a person the library no longer holds.
+pub fn warn_person_gone() {
+    tracing::warn!("The person disappeared while the menu was open");
+}
+
 pub fn warn_presentation(detail: &str) {
     tracing::warn!(detail, "Presentation");
 }

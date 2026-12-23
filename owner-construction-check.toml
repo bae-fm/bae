@@ -1574,7 +1574,8 @@ task_types = [
 "apps/bae-gpui/component-shots/src/gpui_volume_slider.rs" = ["slider", "store"]
 # The picture gallery's screenshot scenes open their own picture store over a fake library, and
 # count their own reads' answers.
-"apps/bae-gpui/component-shots/src/gpui_picture_sections.rs" = ["services"]
+"apps/bae-gpui/component-shots/src/gpui_picture_sections.rs" = ["services", "stage"]
+"apps/bae-gpui/component-shots/src/gpui_person_page.rs" = ["draw", "sheet"]
 # The people picker's and the album picker's screenshot scenes open what the pickers read with
 # over a fake library, and count their own reads' answers.
 "apps/bae-gpui/component-shots/src/gpui_people_picker.rs" = ["services"]
@@ -1754,6 +1755,11 @@ task_types = [
     "LibraryBrowseSession::artists",
     "LibraryBrowseSession::composers",
 ]
+# A person's page opens the reads of the person it shows and the list of each section it shows.
+"apps/bae-gpui/library-browse/src/lib.rs" = ["LibraryPageServices::new"]
+"apps/bae-gpui/library-browse/src/person_page.rs" = ["GpuiPersonPage::new", "GpuiPersonPage::show", "GpuiPersonPage::follow_see_all", "GpuiPersonPage::section_visible"]
+"apps/bae-gpui/library-browse/src/person_page_reader.rs" = ["PersonHeadReader::open", "PersonPageReader::open"]
+"apps/bae-gpui/library-browse/src/person_section_list.rs" = ["PersonSectionList::open", "PersonSectionList::follow"]
 # A Credits popover's open read closes with the popover.
 "apps/bae-gpui/album-tracks/src/track_credits.rs" = ["GpuiTrackCredits::open"]
 # A Details sheet's open read closes with the sheet.
