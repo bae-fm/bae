@@ -35,6 +35,9 @@ mod painted_scene;
 mod theme_text;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod wrapped_text;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod buttons_choices;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]

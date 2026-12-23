@@ -1,0 +1,163 @@
+Hang the space where a line wraps past the line, as Chrome does, so lines break and center where the boards' do.
+
+diff --git a/src/text_system/line.rs b/src/text_system/line.rs
+--- a/src/text_system/line.rs
++++ b/src/text_system/line.rs
+@@ -144,6 +144,7 @@
+         paint_line(
+             origin,
+             &self.layout,
++            &self.text,
+             line_height,
+             align,
+             align_width,
+@@ -170,6 +171,7 @@
+         paint_line_background(
+             origin,
+             &self.layout,
++            &self.text,
+             line_height,
+             align,
+             align_width,
+@@ -398,6 +400,7 @@
+         paint_line(
+             origin,
+             self,
++            "",
+             line_height,
+             align,
+             align_width,
+@@ -429,6 +432,7 @@
+         paint_line_background(
+             origin,
+             self,
++            "",
+             line_height,
+             align,
+             align_width,
+@@ -474,6 +478,7 @@
+         paint_line(
+             origin,
+             &self.layout.unwrapped_layout,
++            &self.text,
+             line_height,
+             align,
+             align_width,
+@@ -507,6 +512,7 @@
+         paint_line_background(
+             origin,
+             &self.layout.unwrapped_layout,
++            &self.text,
+             line_height,
+             align,
+             align_width,
+@@ -522,6 +528,7 @@
+ fn paint_line(
+     origin: Point<Pixels>,
+     layout: &LineLayout,
++    text: &str,
+     line_height: Pixels,
+     align: TextAlign,
+     align_width: Option<Pixels>,
+@@ -561,6 +568,7 @@
+                 px(0.0),
+                 &align,
+                 layout,
++                text,
+                 wraps.peek(),
+             ),
+             origin.y,
+@@ -627,6 +635,7 @@
+                         glyph.position.x,
+                         &align,
+                         layout,
++                        text,
+                         wraps.peek(),
+                     );
+                     glyph_origin.y += line_height;
+@@ -802,6 +811,7 @@
+ fn paint_line_background(
+     origin: Point<Pixels>,
+     layout: &LineLayout,
++    text: &str,
+     line_height: Pixels,
+     align: TextAlign,
+     align_width: Option<Pixels>,
+@@ -822,6 +832,7 @@
+                 px(0.0),
+                 &align,
+                 layout,
++                text,
+                 wraps.peek(),
+             ),
+             origin.y,
+@@ -865,6 +876,7 @@
+                         glyph.position.x,
+                         &align,
+                         layout,
++                        text,
+                         wraps.peek(),
+                     );
+                     glyph_origin.y += line_height;
+@@ -950,12 +962,12 @@
+     last_glyph_x: Pixels,
+     align: &TextAlign,
+     layout: &LineLayout,
++    text: &str,
+     wrap_boundary: Option<&&WrapBoundary>,
+ ) -> Pixels {
+-    let end_of_line = if let Some(WrapBoundary { run_ix, glyph_ix }) = wrap_boundary {
+-        layout.runs[*run_ix].glyphs[*glyph_ix].position.x
+-    } else {
+-        layout.width
++    let end_of_line = match wrap_boundary {
++        Some(boundary) => words_end_x(layout, text, boundary),
++        None => layout.width,
+     };
+ 
+     let line_width = end_of_line - last_glyph_x;
+@@ -965,6 +977,22 @@
+         TextAlign::Center => (origin.x * 2.0 + align_width - line_width) / 2.0,
+         TextAlign::Right => origin.x + align_width - line_width,
+     }
++}
++
++/// Where the words of the line that wraps at `boundary` end: the spaces before the boundary hang
++/// past the line.
++fn words_end_x(layout: &LineLayout, text: &str, boundary: &WrapBoundary) -> Pixels {
++    let run = &layout.runs[boundary.run_ix];
++    layout.runs[..boundary.run_ix]
++        .iter()
++        .flat_map(|run| &run.glyphs)
++        .chain(&run.glyphs[..boundary.glyph_ix])
++        .rev()
++        .take_while(|glyph| text.as_bytes()[glyph.index] == b' ')
++        .last()
++        .unwrap_or(&run.glyphs[boundary.glyph_ix])
++        .position
++        .x
+ }
+ 
+ #[cfg(test)]
+@@ -1291,6 +1319,7 @@
+                 paint_line(
+                     origin,
+                     &wrapped.unwrapped_layout,
++                    &wrapped.text,
+                     line_height,
+                     TextAlign::Left,
+                     Some(px(16.)),
+diff --git a/src/text_system/line_layout.rs b/src/text_system/line_layout.rs
+--- a/src/text_system/line_layout.rs
++++ b/src/text_system/line_layout.rs
+@@ -448,7 +448,9 @@
+             let next_x = glyphs.peek().map_or(self.width, |(_, _, x)| *x);
+             let width = next_x - last_boundary_x;
+ 
+-            if width > wrap_width && boundary > last_boundary {
++            // A space where the line wraps hangs past the line, as in CSS, so no space wraps
++            // the word before it.
++            if byte != b' ' && width > wrap_width && boundary > last_boundary {
+                 // When used line_clamp, we should limit the number of lines.
+                 if let Some(max_lines) = max_lines
+                     && boundaries.len() >= max_lines.saturating_sub(1)

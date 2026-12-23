@@ -1,5 +1,5 @@
 {
-  "checksum": "d0a4c0f8752dc8ca5824eaf37350e4b1976c6d1de23fb9fdc99599a9e87180b4",
+  "checksum": "9645484f12015642dc3da084c1e08864c4caf8cffe699420d9e1a86a296b77f2",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -31935,7 +31935,8 @@
             "-p1"
           ],
           "patches": [
-            "@@//bazel/patches:gpui-text-baseline.patch"
+            "@@//bazel/patches:gpui-text-baseline.patch",
+            "@@//bazel/patches:gpui-text-wrap.patch"
           ],
           "sha256": "92c8921628e3982138048a3f759d156040a440ca299c99977a8472e4c311035c",
           "url": "https://static.crates.io/crates/gpui/0.3.0/download"

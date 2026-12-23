@@ -943,6 +943,7 @@ crate.annotation(
         ("gpui", [
             "//bazel/patches:gpui-motion.patch",
             "//bazel/patches:gpui-text-baseline.patch",
+            "//bazel/patches:gpui-text-wrap.patch",
         ]),
         ("gpui_platform_linux", ["//bazel/patches:gpui-motion-linux.patch"]),
         ("gpui_platform_windows", ["//bazel/patches:gpui-motion-windows.patch"]),
@@ -981,6 +982,7 @@ filegroup(name = "rust_sources", srcs = glob(["src/**/*.rs"]), visibility = ["//
     patches = [
         "//bazel/patches:gpui-headless-decorations.patch",
         "//bazel/patches:gpui-text-baseline.patch",
+        "//bazel/patches:gpui-text-wrap.patch",
     ],
     repositories = ["crates"],
 )
@@ -989,7 +991,10 @@ filegroup(name = "rust_sources", srcs = glob(["src/**/*.rs"]), visibility = ["//
 crate.annotation(
     crate = "gpui",
     patch_args = ["-p1"],
-    patches = ["//bazel/patches:gpui-text-baseline.patch"],
+    patches = [
+        "//bazel/patches:gpui-text-baseline.patch",
+        "//bazel/patches:gpui-text-wrap.patch",
+    ],
     repositories = ["crates_bridge"],
 )
 
