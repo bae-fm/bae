@@ -162,7 +162,9 @@ mod scenes {
     use bae_gpui_shots_harness::{
         component_settle, BaeShotLook, BoardSize, CapturedShot, Scene, ShotRenderer,
     };
-    use gpui::{div, AnyElement, App, IntoElement, ParentElement, Styled, Window};
+    use gpui::{
+        div, AnyElement, App, FocusHandle, IntoElement, Keystroke, ParentElement, Styled, Window,
+    };
 
     pub type ComponentDraw = fn(&mut Window, &mut App) -> AnyElement;
 
@@ -281,6 +283,24 @@ mod scenes {
             ImageLoader::decode(&bytes, pixels).expect("the board picture decodes")
         });
         picture.read(cx).clone()
+    }
+
+    /// A focus handle the keyboard has moved to, so that the control it
+    /// belongs to draws its focus ring. A capture moves the pointer off the
+    /// window before it takes the picture, which ends the ring, so each draw
+    /// that finds no key pressed last presses one again.
+    pub(super) fn keyboard_focus(window: &mut Window, cx: &mut App) -> FocusHandle {
+        let focus = window.use_keyed_state("keyboard-focus", cx, |_, cx| cx.focus_handle());
+        let focus = focus.read(cx).clone();
+        if !window.last_input_was_keyboard() {
+            let focus = focus.clone();
+            window.defer(cx, move |window, cx| {
+                focus.focus(window, cx);
+                let key = Keystroke::parse("f19").expect("a key the keymap leaves alone");
+                window.dispatch_keystroke(key, cx);
+            });
+        }
+        focus
     }
 
     pub(super) fn preview_slot(label: &'static str, cx: &App) -> AnyElement {

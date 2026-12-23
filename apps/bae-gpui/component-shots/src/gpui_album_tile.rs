@@ -4,11 +4,11 @@ use bae_gpui_album_grid::{AlbumGridMetrics, GpuiAlbumTile};
 use bae_gpui_bae_kit::{text, theme::ThemeSpace};
 use bae_gpui_bae_kit_views::control::Control;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{div, px, AnyElement, App, FocusHandle, Keystroke, ParentElement, Styled, Window};
+use gpui::{div, px, AnyElement, App, ParentElement, Styled, Window};
 
 use crate::{
     gpui_presentations::stack,
-    scenes::{board_picture, component, preview, ComponentDraw},
+    scenes::{board_picture, component, keyboard_focus, preview, ComponentDraw},
 };
 
 #[derive(Clone, Copy)]
@@ -72,22 +72,4 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
         strings.locales().translation().into(),
         Some(options),
     )))
-}
-
-/// A focus handle the keyboard has moved to, so that the control it belongs
-/// to draws its focus ring. A capture moves the pointer off the window before
-/// it takes the picture, which ends the ring, so each draw that finds no key
-/// pressed last presses one again.
-fn keyboard_focus(window: &mut Window, cx: &mut App) -> FocusHandle {
-    let focus = window.use_keyed_state("keyboard-focus", cx, |_, cx| cx.focus_handle());
-    let focus = focus.read(cx).clone();
-    if !window.last_input_was_keyboard() {
-        let focus = focus.clone();
-        window.defer(cx, move |window, cx| {
-            focus.focus(window, cx);
-            let key = Keystroke::parse("f19").expect("a key the keymap leaves alone");
-            window.dispatch_keystroke(key, cx);
-        });
-    }
-    focus
 }

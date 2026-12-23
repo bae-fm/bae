@@ -3,21 +3,25 @@ use std::rc::Rc;
 use bae_gpui_bae_kit_views::{control::Control, MenuKind, Presentations};
 use bae_gpui_components::{GpuiMoreMenu, MoreMenuLook};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{div, px, AnyElement, App, IntoElement, ParentElement, Styled, Window};
+use gpui::{div, px, AnyElement, App, FocusHandle, IntoElement, ParentElement, Styled, Window};
 
 use crate::{
     gpui_menu::{face, item},
     gpui_presentations::stack,
-    scenes::{component, preview, ComponentDraw},
+    scenes::{component, keyboard_focus, preview, ComponentDraw},
 };
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 6] = [
     component("gpui.component.more-menu.closed", |window, cx| {
-        closed(MoreMenuLook::Plain, true, window, cx)
+        closed(MoreMenuLook::Plain, true, cx.focus_handle(), window, cx)
+    }),
+    component("gpui.component.more-menu.focused", |window, cx| {
+        let focus = keyboard_focus(window, cx);
+        closed(MoreMenuLook::Plain, true, focus, window, cx)
     }),
     component("gpui.component.more-menu.open", |window, cx| {
         let stack = stack(window, cx);
-        let button = more(MoreMenuLook::Plain, true, stack, cx);
+        let button = more(MoreMenuLook::Plain, true, &cx.focus_handle(), stack);
         let entries = vec![
             item("Details…"),
             item("Rename…"),
@@ -36,24 +40,24 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
         .into_any_element()
     }),
     component("gpui.component.more-menu.off", |window, cx| {
-        closed(MoreMenuLook::Plain, false, window, cx)
+        closed(MoreMenuLook::Plain, false, cx.focus_handle(), window, cx)
     }),
     component("gpui.component.more-menu.boxed", |window, cx| {
-        closed(MoreMenuLook::Boxed, true, window, cx)
+        closed(MoreMenuLook::Boxed, true, cx.focus_handle(), window, cx)
     }),
     component("gpui.component.more-menu.overlay", |window, cx| {
-        closed(MoreMenuLook::Overlay, true, window, cx)
+        closed(MoreMenuLook::Overlay, true, cx.focus_handle(), window, cx)
     }),
 ];
 
 fn more(
     look: MoreMenuLook,
     enabled: bool,
+    focus: &FocusHandle,
     stack: gpui::Entity<Presentations>,
-    cx: &App,
 ) -> GpuiMoreMenu {
     GpuiMoreMenu {
-        control: Control::new("more", "More", &cx.focus_handle()).enabled(enabled),
+        control: Control::new("more", "More", focus).enabled(enabled),
         look,
         concealed: false,
         entries: Rc::new(|_| Vec::new()),
@@ -62,8 +66,14 @@ fn more(
     }
 }
 
-fn closed(look: MoreMenuLook, enabled: bool, window: &mut Window, cx: &mut App) -> AnyElement {
+fn closed(
+    look: MoreMenuLook,
+    enabled: bool,
+    focus: FocusHandle,
+    window: &mut Window,
+    cx: &mut App,
+) -> AnyElement {
     let stack = stack(window, cx);
-    preview(div().w_full().flex().justify_end().child(more(look, enabled, stack, cx)))
+    preview(div().w_full().flex().justify_end().child(more(look, enabled, &focus, stack)))
         .into_any_element()
 }

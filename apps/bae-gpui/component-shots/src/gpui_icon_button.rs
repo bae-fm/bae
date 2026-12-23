@@ -2,18 +2,22 @@ use bae_gpui_bae_kit::theme::{GpuiThemeIcon, ThemeSize};
 use bae_gpui_bae_kit_views::{control::Control, ButtonAction};
 use bae_gpui_components::{GpuiIconButton, IconButtonLook};
 use bae_gpui_shots_harness::{component_settle, BaeShotLook, Scene};
-use gpui::{point, AnyElement, AnyWindowHandle, App, HeadlessAppContext};
+use gpui::{point, AnyElement, AnyWindowHandle, App, FocusHandle, HeadlessAppContext};
 
-use crate::scenes::{component, preview, ComponentDraw};
+use crate::scenes::{component, keyboard_focus, preview, ComponentDraw};
 
 const RESTING: IconButtonLook = IconButtonLook::Hover { active: false, faint: false };
 
 pub(super) const BOXED_HOVER: Scene<ComponentDraw> =
     component("gpui.component.icon-button.boxed-hover", |_, cx| boxed(cx));
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 8] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 9] = [
     component("gpui.component.icon-button.resting", |_, cx| {
         draw(RESTING, GpuiThemeIcon::LARGE, true, ButtonAction::Press, cx)
+    }),
+    component("gpui.component.icon-button.focused", |window, cx| {
+        let focus = keyboard_focus(window, cx);
+        button(&focus, RESTING, GpuiThemeIcon::LARGE, true, ButtonAction::Press, cx)
     }),
     component("gpui.component.icon-button.active", |_, cx| {
         draw(
@@ -75,9 +79,20 @@ fn draw(
     action: ButtonAction,
     cx: &App,
 ) -> AnyElement {
+    button(&cx.focus_handle(), look, size, enabled, action, cx)
+}
+
+fn button(
+    focus: &FocusHandle,
+    look: IconButtonLook,
+    size: GpuiThemeIcon,
+    enabled: bool,
+    action: ButtonAction,
+    cx: &App,
+) -> AnyElement {
     preview(
         GpuiIconButton {
-            control: Control::new("shuffle", "Shuffle", &cx.focus_handle()).enabled(enabled),
+            control: Control::new("shuffle", "Shuffle", focus).enabled(enabled),
             icon: "shuffle.svg",
             icon_size: size,
             help: None,

@@ -16,7 +16,7 @@
         disabled: props.off ? true : null,
         className: cx('bae-m-iconbtn', props.active && 'bae-m-iconbtn-on', props.faint && 'bae-m-iconbtn-faint', props.destructive && 'bae-m-iconbtn-destructive', props.small && 'bae-m-iconbtn-small',
           props.overlay && 'bae-m-iconbtn-overlay', boxed && 'bae-m-iconbtn-boxed',
-          boxed && props.hover && !props.off && 'bae-m-iconbtn-boxed-hover', props.off && 'bae-off', props.focused && 'bae-m-iconbtn-focused'),
+          boxed && props.hover && !props.off && 'bae-m-iconbtn-boxed-hover', props.off && 'bae-off', P.face && props.focused && 'bae-m-iconbtn-focused'),
         'aria-label': props.label || props.icon,
         'aria-haspopup': props.menu ? 'menu' : null,
         'aria-expanded': props.menu ? !!(props.expanded ?? props.active) : null,
@@ -24,7 +24,7 @@
       },
         h(Glyph, { set: P.glyphs, name: props.icon, size: props.size || 'large' }));
     }
-    // A row's ⋯ button with the row's actions in its menu: a row offers its actions here, not as a button of each. `open` draws the menu under it, the button as it is while closed, as AppKit leaves a menu's button, `items` its entries ("-" for a line between groups), `highlighted` the one under the pointer; `off` dims it while none of its actions can run. `boxed` fills it as a push button, for a page's header; `overlay` makes it a round button on a dark fill, for a place on a cover. `focused` draws the accent's focus ring while the button has keyboard focus.
+    // A row's ⋯ button with the row's actions in its menu: a row offers its actions here, not as a button of each. `open` draws the menu under it, the button as it is while closed, as AppKit leaves a menu's button, `items` its entries ("-" for a line between groups), `highlighted` the one under the pointer; `off` dims it while none of its actions can run. `boxed` fills it as a push button, for a page's header; `overlay` makes it a round button on a dark fill, for a place on a cover. `focused`, on Windows and Linux, draws the accent's focus ring while the button has keyboard focus.
     function MoreMenu(props) {
       var btn = h(P.IconButton, { icon: 'ellipsis', size: 'medium', label: props.label || 'More', menu: true,
         expanded: !!props.open, off: props.off, boxed: props.boxed, overlay: props.overlay, focused: props.focused });

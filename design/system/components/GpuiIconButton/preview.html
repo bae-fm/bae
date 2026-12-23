@@ -11,6 +11,7 @@
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     N('Resting', h(B.GpuiIconButton, { icon: 'shuffle', label: 'Shuffle' })),
+    N('Focused', h(B.GpuiIconButton, { icon: 'shuffle', label: 'Shuffle', focused: true })),
     N('Active', h(B.GpuiIconButton, { icon: 'shuffle', label: 'Shuffle', active: true })),
     N('Faint', h(B.GpuiIconButton, { icon: 'shuffle', label: 'Shuffle', faint: true })),
     N('Small', h(B.GpuiIconButton, { icon: 'shuffle', label: 'Shuffle', small: true, size: 'medium' })),
