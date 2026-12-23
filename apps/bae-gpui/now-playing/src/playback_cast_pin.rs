@@ -143,7 +143,7 @@ impl CodeSheet {
         // Enter in the field answers as Pair does.
         editor.update(cx, |editor, _| editor.set_submit_handler());
         cx.subscribe(&editor, |sheet, editor, event: &EditorEvent, cx| match event {
-            EditorEvent::Edited => {
+            EditorEvent::Edited { .. } => {
                 sheet.edited = true;
                 editor.update(cx, |editor, cx| editor.set_invalid(false, cx));
                 cx.notify();

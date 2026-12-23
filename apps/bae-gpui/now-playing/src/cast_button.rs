@@ -18,10 +18,10 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_views::{
     control::Control, error_details_alert, shot_elements::shot_text,
-    view_work_counter::ViewWorkCounter, AnchorBounds, ButtonAction, GpuiDivider, GpuiErrorLine,
-    GpuiEyebrow, GpuiNotice, NoticeButtons, NoticeDetails, NoticeHeading, NoticeLook,
-    NoticeOpening, NoticeRow, PopoverPlacement, PopoverRequest, PresentationId, Presentations,
-    WindowAction,
+    view_work_counter::ViewWorkCounter, AnchorBounds, ButtonAction, GpuiDivider,
+    GpuiErrorDetailsText, GpuiErrorLine, GpuiEyebrow, GpuiNotice, NoticeButtons, NoticeDetails,
+    NoticeHeading, NoticeLook, NoticeOpening, NoticeRow, PopoverPlacement, PopoverRequest,
+    PresentationId, Presentations, WindowAction,
 };
 use bae_gpui_components::{GpuiIconButton, IconButtonLook};
 use gpui::{
@@ -262,17 +262,17 @@ fn ended_notice(
         StatusTone::Warning,
         NoticeLook::Filled(NoticeRow { buttons: NoticeButtons::Inline, dismiss: None }),
     );
-    if failure.detail.is_some() {
-        let (failure, words) = (failure.clone(), strings.clone());
+    // A failure with no causes says all it has in its line.
+    if let Some(causes) = GpuiErrorDetailsText::from_failure(failure, &title) {
+        let words = strings.clone();
         notice.details = Some(NoticeDetails {
             opening: NoticeOpening::Button,
             focus: details.clone(),
             tab_stop: true,
             open: Rc::new(move |window, cx| {
-                let alert = error_details_alert(&failure, title.clone(), None, words.read(cx));
-                if let Some(alert) = alert {
-                    stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx));
-                }
+                let alert =
+                    error_details_alert(causes.clone(), title.clone(), None, words.read(cx));
+                stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx));
             }),
         });
     }
