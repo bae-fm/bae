@@ -11248,6 +11248,7 @@ library that isn't there, and every other category offer none.
 | Reason | §3.5 |
 |---|---|
 | several | several pressings could be the folder's |
+| unread document | the one release found couldn't be read in full, so the row says *Lookup error* |
 | tracks unknown | the one release found lists no tracks to count |
 | nothing found | no catalog has the folder, or the folder's files rule out every release found |
 | nothing to look up | the folder has nothing to look it up by |
