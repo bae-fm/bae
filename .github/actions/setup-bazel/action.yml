@@ -70,9 +70,17 @@ runs:
       run: |
         folder="$RUNNER_TEMP/bae-bazel"
         touch "$folder/started"
+        # save-bazel-cache drops large outputs and keeps the results that name
+        # them. Without rewinding, Bazel treats a result whose output is missing
+        # as one it never saved. With rewinding, it uses the result and makes the
+        # output again when a step reads it. exr and wgpu get another hash then,
+        # and the crates saved with the first one cannot load them.
         {
           echo "common --color=yes --curses=no --show_progress_rate_limit=60"
-          if [ -n "$CACHE" ]; then echo "common --disk_cache=$RUNNER_TEMP/bazel-disk"; fi
+          if [ -n "$CACHE" ]; then
+            echo "common --disk_cache=$RUNNER_TEMP/bazel-disk"
+            echo "build --norewind_lost_inputs"
+          fi
         } > "$folder/ci.bazelrc"
         {
           echo '#!/bin/sh'
