@@ -165,13 +165,16 @@ fn row(
 
 fn loading_row() -> AnyElement {
     let theme = BaeShotLook::COMPONENT.theme();
-    let line = |width: f32, height: f32| {
-        GpuiPlaceholderLine { size: size(px(width), px(height)), radius: ThemeRadius::ARTWORK }
-            .element(theme)
+    let line = |width: f32, height: f32, radius| {
+        GpuiPlaceholderLine { size: size(px(width), px(height)), radius }.element(theme)
     };
-    let title = div().flex().items_center().min_h(ThemeSize::HIT_TARGET).child(line(140., 11.));
+    let title = div().flex().items_center().min_h(ThemeSize::HIT_TARGET).child(line(
+        140.,
+        11.,
+        ThemeRadius::BAR,
+    ));
     let item = GpuiItem {
-        lead: Some(line(16., 16.).into_any_element()),
+        lead: Some(line(16., 16., ThemeRadius::ARTWORK).into_any_element()),
         center_lead: true,
         ..GpuiItem::new(title.into_any_element())
     };
