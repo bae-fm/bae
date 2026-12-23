@@ -19,9 +19,7 @@ struct FormerDevicesDisclosure: View {
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
-        MacDisclosure(
-            isExpanded: Binding(get: { isExpanded }, set: { isExpanded = $0 })
-        ) {
+        MacDisclosure(isExpanded: $isExpanded) {
             ForEach(devices, id: \.id) { device in
                 HStack(spacing: ThemeSpace.related) {
                     Text(device.name)

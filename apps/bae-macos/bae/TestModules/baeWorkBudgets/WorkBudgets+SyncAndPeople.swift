@@ -123,7 +123,6 @@ extension WorkBudgets {
                     [
                         "MacSettingsAddDevice": [.body: 3],
                         "MacSettingsAddDeviceContent": [.body: 3],
-                        "MacDisclosure": [.body: 2],
                         "MacSheet": [.body: 2],
                     ]
                 )
@@ -178,17 +177,6 @@ extension WorkBudgets {
             ]
         ),
         exceptions(
-            of: .peoplePage(.askToRemoveDevice),
-            [
-                (
-                    "the page's disclosure draws again as the device's menu closes and the question attaches",
-                    [
-                        "MacDisclosure": [.body: 2]
-                    ]
-                )
-            ]
-        ),
-        exceptions(
             of: .peoplePage(.removeDevice),
             [
                 (
@@ -197,7 +185,6 @@ extension WorkBudgets {
                         "MacBackButton": [.body: 4],
                         "MacBoxRows": [.body: 11],
                         "MacButton": [.body: 7],
-                        "MacDisclosure": [.body: 3],
                         "MacIconButton": [.body: 2],
                         "MacMenuOpener": [.body: 2],
                         "MacMoreMenu": [.body: 2],
@@ -228,17 +215,6 @@ extension WorkBudgets {
                         "MacSection": [.body: 10],
                         "MacSettingsPeople": [.body: 4],
                         "SettingsFormSection": [.body: 15],
-                    ]
-                )
-            ]
-        ),
-        exceptions(
-            of: .peoplePage(.askToRemovePerson),
-            [
-                (
-                    "the page's disclosure draws again as the question attaches over the person's page",
-                    [
-                        "MacDisclosure": [.body: 2]
                     ]
                 )
             ]
