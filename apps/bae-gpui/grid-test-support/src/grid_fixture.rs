@@ -17,8 +17,8 @@ use bae_gpui_bae_kit::{
     strings::{LocalePreferences, MessageBugs, Strings},
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeAlbum, BridgeAlbumAppearance, BridgeAlbumsList, BridgeAlbumsListRows, BridgeCreditLine,
-    BridgeCreditedName, BridgeLibraryBrowseSection, BridgeSortCriterion, BridgeSortField,
-    RecordingBugReporter,
+    BridgeCreditedName, BridgeLibraryBrowseSection, BridgeSortCriterion, BridgeSortDirection,
+    BridgeSortField, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{AlbumGrouping, ImageStore, Library, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -111,10 +111,14 @@ impl Albums {
         let flat = self.flat.clone();
         let grouped: Vec<_> = self.groups.iter().flat_map(|(_, albums)| albums.clone()).collect();
         let rows = move |list| {
-            let BridgeAlbumsList::AlbumGrid { group_by_artist, .. } = list else {
+            let BridgeAlbumsList::AlbumGrid { group_by_artist, sort } = list else {
                 panic!("the grid reads only its own list")
             };
-            let rows = if group_by_artist { grouped.clone() } else { flat.clone() };
+            let mut rows = if group_by_artist { grouped.clone() } else { flat.clone() };
+            // `flat` is in the order the grid opens in, which is descending.
+            if sort.iter().any(|term| term.direction == BridgeSortDirection::Ascending) {
+                rows.reverse();
+            }
             BridgeAlbumsListRows::Albums { rows }
         };
         (rows, self.sections())
@@ -448,6 +452,20 @@ impl GridFixture {
         self.settle();
     }
 
+    /// Sort the albums the other way up, as the library's heading does.
+    pub(crate) fn reverse_sort(&mut self) {
+        let slot = self.slot.clone();
+        self.app.cx.update(|cx| {
+            slot.update(cx, |slot, cx| {
+                let mut sort = slot.sort().clone();
+                sort.set_direction(BridgeSortField::DateAdded, BridgeSortDirection::Ascending)
+                    .expect("the grid sorts by date added");
+                slot.set_sort(sort, |error, _| panic!("{error}"), cx);
+            })
+        });
+        self.settle();
+    }
+
     /// Turn grouping by artist on or off, as the library's heading does.
     pub(crate) fn group_by_artist(&mut self, grouped: bool) {
         self.grouped.set(grouped);
@@ -547,6 +565,30 @@ impl GridFixture {
         let wanted: Vec<_> =
             ids.iter().map(|id| format!("{:?}", gpui::ElementId::from(*id))).collect();
         assert_eq!(open, wanted);
+    }
+
+    /// The role and name of each node a screen reader reads inside the card
+    /// `id`, in the order it reads them.
+    pub(crate) fn card_reads(&mut self, id: &'static str) -> Vec<(String, String)> {
+        self.window.activate_accessibility();
+        self.settle();
+        let tree = self.window.tree();
+        let nodes = tree["nodes"].as_object().expect("GPUI reports nodes");
+        let element = format!("{:?}", gpui::ElementId::from(id));
+        let card = nodes
+            .values()
+            .find(|node| node["element_id"] == element.as_str())
+            .unwrap_or_else(|| panic!("no card {id}: {tree}"));
+        card["children"]
+            .as_array()
+            .expect("a card has children")
+            .iter()
+            .map(|child| {
+                let aria = &nodes[child.as_str().expect("a child is a node's ID")]["aria"];
+                let text = |name: &str| aria[name].as_str().unwrap_or_default().to_owned();
+                (text("role"), text("label"))
+            })
+            .collect()
     }
 
     /// The text at the JSON pointer `text` of each node the accessibility
