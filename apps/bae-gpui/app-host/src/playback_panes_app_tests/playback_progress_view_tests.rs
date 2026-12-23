@@ -10,7 +10,7 @@ use bae_gpui_now_playing::GpuiPlaybackProgress;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{px, TestAppContext};
 
-use super::view_stage::{ViewStage, TRACK};
+use crate::view_stage::{ViewStage, TRACK};
 
 type Bar = ViewStage<GpuiPlaybackProgress>;
 

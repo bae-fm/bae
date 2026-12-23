@@ -41,23 +41,21 @@ use crate::{
 };
 
 /// The window's size, at a scale of one.
-pub(crate) const WIDTH: f32 = 800.;
-pub(crate) const HEIGHT: f32 = 600.;
+pub const WIDTH: f32 = 800.;
+pub const HEIGHT: f32 = 600.;
 /// The room above the view, which Back takes while there is somewhere to go back to.
 const HEADING: f32 = 40.;
 
 /// The artists and composers the fake library lists, and its albums.
 #[derive(Clone, Default)]
-pub(crate) struct Listed {
+pub struct Listed {
     pub artists: Vec<BridgeArtistSummary>,
     pub composers: Vec<BridgeComposerSummary>,
     pub albums: Vec<BridgeAlbumAppearance>,
 }
 
 impl Listed {
-    pub(crate) fn rows(
-        self,
-    ) -> impl Fn(BridgeAlbumsList) -> BridgeAlbumsListRows + Send + Sync + 'static {
+    pub fn rows(self) -> impl Fn(BridgeAlbumsList) -> BridgeAlbumsListRows + Send + Sync + 'static {
         move |list| match list {
             BridgeAlbumsList::AlbumGrid { .. } => {
                 BridgeAlbumsListRows::Albums { rows: self.albums.clone() }
@@ -80,7 +78,7 @@ impl Listed {
 }
 
 /// `count` artists, *Artist 000* and on, each with no picture.
-pub(crate) fn artists(count: usize) -> Vec<BridgeArtistSummary> {
+pub fn artists(count: usize) -> Vec<BridgeArtistSummary> {
     (0..count)
         .map(|number| BridgeArtistSummary {
             person_id: format!("artist-{number}"),
@@ -92,7 +90,7 @@ pub(crate) fn artists(count: usize) -> Vec<BridgeArtistSummary> {
 }
 
 /// `count` composers, *Composer 000* and on, each with no picture.
-pub(crate) fn composers(count: usize) -> Vec<BridgeComposerSummary> {
+pub fn composers(count: usize) -> Vec<BridgeComposerSummary> {
     (0..count)
         .map(|number| BridgeComposerSummary {
             person_id: format!("composer-{number}"),
@@ -103,7 +101,7 @@ pub(crate) fn composers(count: usize) -> Vec<BridgeComposerSummary> {
         .collect()
 }
 
-pub(crate) fn picture(person_id: &str) -> BridgeImageRef {
+pub fn picture(person_id: &str) -> BridgeImageRef {
     BridgeImageRef {
         id: person_id.into(),
         version: "1".into(),
@@ -143,7 +141,7 @@ impl Render for Host {
 }
 
 /// The window, its fake library and the library's session.
-pub(crate) struct PeopleWindow {
+pub struct PeopleWindow {
     pub line: OwedAnswers,
     pub listing: FakeAlbumListing,
     pub session: Entity<LibraryBrowseSession>,
@@ -166,7 +164,7 @@ pub(crate) struct PeopleWindow {
 
 impl PeopleWindow {
     /// An empty window over a library that lists `listed`. [`Self::show`] mounts a view.
-    pub(crate) async fn open(listed: Listed, cx: &mut TestAppContext) -> Self {
+    pub async fn open(listed: Listed, cx: &mut TestAppContext) -> Self {
         let host = FakeBridgeHost::empty_device();
         let line = host.line.clone();
         let fake = FakeLibrary::new("library-1");
@@ -268,7 +266,7 @@ impl PeopleWindow {
         test
     }
 
-    pub(crate) fn settle(&self) {
+    pub fn settle(&self) {
         self.settling
             .wait(&self.cx, |_| self.count.value() + self.images.unanswered_images())
             .unwrap();
@@ -276,13 +274,13 @@ impl PeopleWindow {
 
     /// Mount a new view of `Row`'s people in place of the one before it, as the Library does
     /// when its mode changes.
-    pub(crate) fn show<Row: BrowseSummaryDisplay>(&mut self) {
+    pub fn show<Row: BrowseSummaryDisplay>(&mut self) {
         self.mount::<Row>();
         self.settle();
     }
 
     /// [`Self::show`] without waiting for the view's reads.
-    pub(crate) fn mount<Row: BrowseSummaryDisplay>(&mut self) {
+    pub fn mount<Row: BrowseSummaryDisplay>(&mut self) {
         let (session, ui, scrolls) = (self.session.clone(), self.ui.clone(), self.scrolls.clone());
         let images = self.images.clone();
         let built = self.built.clone();
@@ -322,7 +320,7 @@ impl PeopleWindow {
     }
 
     /// Take the view out of the window, as the Library does when it shows something else.
-    pub(crate) fn hide(&mut self) {
+    pub fn hide(&mut self) {
         let window = self.window;
         self.cx
             .update(|cx| {
@@ -336,44 +334,44 @@ impl PeopleWindow {
     }
 
     /// Change the session's state without waiting for what follows.
-    pub(crate) fn begin(&mut self, change: impl FnOnce(&mut gpui::App)) {
+    pub fn begin(&mut self, change: impl FnOnce(&mut gpui::App)) {
         self.cx.update(change);
         self.cx.run_until_parked();
     }
 
     /// Change what the test holds or the session's state, then settle.
-    pub(crate) fn update<R>(&mut self, change: impl FnOnce(&mut gpui::App) -> R) -> R {
+    pub fn update<R>(&mut self, change: impl FnOnce(&mut gpui::App) -> R) -> R {
         let result = self.cx.update(change);
         self.settle();
         result
     }
 
-    pub(crate) fn read<R>(&self, read: impl FnOnce(&gpui::App) -> R) -> R {
+    pub fn read<R>(&self, read: impl FnOnce(&gpui::App) -> R) -> R {
         self.cx.update(|cx| read(cx))
     }
 
-    pub(crate) fn wait_for_read(&self) {
+    pub fn wait_for_read(&self) {
         self.cx.run_until_parked();
     }
 
     /// The middle of the list's column, over its rows.
-    pub(crate) fn over_the_list() -> Point<Pixels> {
+    pub fn over_the_list() -> Point<Pixels> {
         point(px(100.), px(HEADING + 200.))
     }
 
     /// Turn the wheel over the list by `lines`, negative to scroll down.
-    pub(crate) fn wheel(&mut self, lines: f32) {
+    pub fn wheel(&mut self, lines: f32) {
         self.input.wheel(Self::over_the_list(), point(0., lines));
         self.settle();
     }
 
     /// The names the window paints that start with `prefix`, in the order it paints them.
-    pub(crate) fn painted(&mut self, prefix: &str) -> Vec<String> {
+    pub fn painted(&mut self, prefix: &str) -> Vec<String> {
         self.input.painted_words().into_iter().filter(|words| words.starts_with(prefix)).collect()
     }
 
     /// The middle of the button named `name`.
-    pub(crate) fn middle(&mut self, name: &str) -> Point<Pixels> {
+    pub fn middle(&mut self, name: &str) -> Point<Pixels> {
         self.input
             .painted_elements()
             .into_iter()
@@ -385,20 +383,20 @@ impl PeopleWindow {
             .center()
     }
 
-    pub(crate) fn click(&mut self, at: Point<Pixels>) {
+    pub fn click(&mut self, at: Point<Pixels>) {
         self.input.visual.simulate_click(at, Modifiers::none());
         self.settle();
     }
 
     /// The nodes of the accessibility tree, in the order a screen reader reads them.
-    pub(crate) fn tree(&mut self) -> Vec<Value> {
+    pub fn tree(&mut self) -> Vec<Value> {
         self.input.activate_accessibility();
         self.settle();
         self.input.read_in_order()
     }
 
     /// The arguments of each call of `name` so far.
-    pub(crate) fn calls(&self, name: &str) -> Vec<String> {
+    pub fn calls(&self, name: &str) -> Vec<String> {
         self.line
             .calls()
             .into_iter()
@@ -408,7 +406,7 @@ impl PeopleWindow {
     }
 
     /// The first and last positions of each report of the rows in view.
-    pub(crate) fn reports(&self) -> Vec<(usize, usize)> {
+    pub fn reports(&self) -> Vec<(usize, usize)> {
         self.calls("albums_list_view.set_visible")
             .iter()
             .map(|arguments| {
@@ -419,7 +417,7 @@ impl PeopleWindow {
     }
 
     /// Answer the picture of each of `people`, at the size a row decodes it.
-    pub(crate) fn answer_pictures(&self, people: &[BridgeArtistSummary]) {
+    pub fn answer_pictures(&self, people: &[BridgeArtistSummary]) {
         let pixels = ImageStore::<FakeImages>::pixel_width(ThemeSize::ROW_ARTWORK.into(), 1.);
         for person in people {
             let content: ImageContent = cover(&person.person_id, "1");
@@ -427,7 +425,7 @@ impl PeopleWindow {
         }
     }
 
-    pub(crate) fn row_height() -> f32 {
+    pub fn row_height() -> f32 {
         GpuiLibraryRow::height().into()
     }
 }

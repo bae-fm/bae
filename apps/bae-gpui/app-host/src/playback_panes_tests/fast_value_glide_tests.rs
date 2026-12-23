@@ -8,7 +8,7 @@ use bae_gpui_work_budgets::{
 };
 use gpui::{px, TestAppContext};
 
-use crate::playback_panes_app_tests::view_stage::{ViewStage, TRACK};
+use crate::view_stage::{ViewStage, TRACK};
 
 async fn check_growth(frame: Duration, draws: usize) {
     let mut stage: ViewStage<GpuiSlimTrack> =

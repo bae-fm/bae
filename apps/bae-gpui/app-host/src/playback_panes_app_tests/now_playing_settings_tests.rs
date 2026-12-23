@@ -11,7 +11,8 @@ use bae_gpui_now_playing::GpuiVolumeSlider;
 use bae_gpui_work_budgets::{transport_press, WorkBudget};
 use gpui::{px, TestAppContext};
 
-use super::{nodes, open, paused, playing, status, values, view_stage::ViewStage, Stage};
+use super::{nodes, open, paused, playing, status, values, Stage};
+use crate::view_stage::ViewStage;
 
 /// What core answers a press with.
 enum Answer {

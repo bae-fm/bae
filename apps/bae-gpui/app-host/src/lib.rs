@@ -28,6 +28,9 @@ pub mod layer_window;
 pub mod painted_scene;
 
 #[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]
+pub mod people_window;
+
+#[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]
 pub mod pictures;
 
 #[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]
@@ -47,6 +50,9 @@ pub mod storage_fixtures;
 
 #[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]
 pub mod test_strings;
+
+#[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]
+pub mod view_stage;
 
 /// An empty folder in place of the device's settings, which its app saves sort orders in.
 #[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]

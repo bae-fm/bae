@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{BridgeArtistSummary, BridgeComposerSummary};
 use bae_gpui_work_budgets::{clear_person_pick, pick_person_in_list, WorkBudget};
 use gpui::{Modifiers, TestAppContext};
 
-use super::people_window::{artists, composers, Listed, PeopleWindow};
+use crate::people_window::{artists, composers, Listed, PeopleWindow};
 
 fn listed() -> Listed {
     Listed { artists: artists(5), composers: composers(5), ..Default::default() }

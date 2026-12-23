@@ -9,7 +9,7 @@ use bae_gpui_services::sort_criterion_representable::SortCriteria;
 use bae_gpui_work_budgets::{retry_person_list, scroll_person_list};
 use gpui::{px, Pixels, TestAppContext};
 
-use super::people_window::{artists, composers, picture, Listed, PeopleWindow, HEIGHT};
+use crate::people_window::{artists, composers, picture, Listed, PeopleWindow, HEIGHT};
 
 const PICTURE: &str = "fetch_library_image_bytes";
 

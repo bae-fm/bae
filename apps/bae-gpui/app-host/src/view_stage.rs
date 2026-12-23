@@ -42,7 +42,7 @@ const FRAME: Duration = Duration::from_nanos(16_666_667);
 const START: i64 = 1_800_000_000_000;
 
 /// The track that the stage's lines and held parts belong to.
-pub(crate) const TRACK: &str = "track";
+pub const TRACK: &str = "track";
 
 struct Root<View> {
     view: Entity<View>,
@@ -57,19 +57,19 @@ impl<View: Render> Render for Root<View> {
 }
 
 /// What the views draw from, and what they ask of core.
-pub(crate) struct Sources {
-    pub(crate) store: Entity<PlaybackStore>,
-    pub(crate) config: Entity<BridgeConfig>,
-    pub(crate) cast: CastStore,
-    pub(crate) playback: Arc<FakePlayback>,
-    pub(crate) buffered: Arc<FakeStream<BridgeTrackBufferedChange>>,
-    pub(crate) now: LineNow,
+pub struct Sources {
+    pub store: Entity<PlaybackStore>,
+    pub config: Entity<BridgeConfig>,
+    pub cast: CastStore,
+    pub playback: Arc<FakePlayback>,
+    pub buffered: Arc<FakeStream<BridgeTrackBufferedChange>>,
+    pub now: LineNow,
     /// Each share the seek bar asked to seek to.
-    pub(crate) seeks: Rc<RefCell<Vec<f64>>>,
+    pub seeks: Rc<RefCell<Vec<f64>>>,
     /// Each choice a click on the first clock sent.
-    pub(crate) countdown_choices: Rc<RefCell<Vec<bool>>>,
+    pub countdown_choices: Rc<RefCell<Vec<bool>>>,
     /// Each failure of a volume write that the slider handed on.
-    pub(crate) volume_failures: Rc<RefCell<Vec<BridgeError>>>,
+    pub volume_failures: Rc<RefCell<Vec<BridgeError>>>,
     _feed: LatestFeed<BridgeTrackBuffered>,
 }
 
@@ -111,7 +111,7 @@ impl Sources {
         }
     }
 
-    pub(crate) fn progress(&self, cx: &mut Context<GpuiPlaybackProgress>) -> GpuiPlaybackProgress {
+    pub fn progress(&self, cx: &mut Context<GpuiPlaybackProgress>) -> GpuiPlaybackProgress {
         let (strings, theme) = look(cx);
         let seeks = self.seeks.clone();
         let choices = self.countdown_choices.clone();
@@ -128,7 +128,7 @@ impl Sources {
         )
     }
 
-    pub(crate) fn preview(&self, cx: &mut Context<GpuiSeekBar>) -> GpuiSeekBar {
+    pub fn preview(&self, cx: &mut Context<GpuiSeekBar>) -> GpuiSeekBar {
         let (strings, theme) = look(cx);
         let seeks = self.seeks.clone();
         GpuiSeekBar::new(
@@ -143,7 +143,7 @@ impl Sources {
     }
 
     /// A bare track that follows the held parts of the stage's track.
-    pub(crate) fn held_track(&self, cx: &mut Context<GpuiSlimTrack>) -> GpuiSlimTrack {
+    pub fn held_track(&self, cx: &mut Context<GpuiSlimTrack>) -> GpuiSlimTrack {
         let (_, theme) = look(cx);
         let mut track = GpuiSlimTrack::new("seek-bar-track", "Position".into(), theme, cx);
         let source = self.store.read(cx).track_buffered(Some(TRACK));
@@ -151,7 +151,7 @@ impl Sources {
         track
     }
 
-    pub(crate) fn volume(
+    pub fn volume(
         &self,
         cx: &mut Context<GpuiVolumeSlider<FakePlayback>>,
     ) -> GpuiVolumeSlider<FakePlayback> {
@@ -177,15 +177,15 @@ fn look<View>(cx: &mut Context<View>) -> (Entity<Strings>, Entity<GpuiWindowThem
 
 /// What the window shows.
 #[derive(Debug, Default)]
-pub(crate) struct Shown {
+pub struct Shown {
     /// The words it paints, in paint order.
-    pub(crate) words: Vec<String>,
+    pub words: Vec<String>,
     /// Each slider's and button's name, and a slider's percent.
-    pub(crate) controls: Vec<(String, Option<String>)>,
+    pub controls: Vec<(String, Option<String>)>,
 }
 
 impl Shown {
-    pub(crate) fn percent(&self, name: &str) -> &str {
+    pub fn percent(&self, name: &str) -> &str {
         self.controls
             .iter()
             .find(|(label, _)| label == name)
@@ -193,25 +193,25 @@ impl Shown {
             .unwrap_or_else(|| panic!("no slider is named {name}: {self:?}"))
     }
 
-    pub(crate) fn has(&self, name: &str) -> bool {
+    pub fn has(&self, name: &str) -> bool {
         self.controls.iter().any(|(label, _)| label == name)
     }
 }
 
 /// An 800 by 600 window of one view, settled.
-pub(crate) struct ViewStage<View: Render> {
-    pub(crate) cx: TestAppContext,
-    pub(crate) window: HarnessWindow,
-    pub(crate) view: Entity<View>,
-    pub(crate) sources: Sources,
-    pub(crate) line: OwedAnswers,
+pub struct ViewStage<View: Render> {
+    pub cx: TestAppContext,
+    pub window: HarnessWindow,
+    pub view: Entity<View>,
+    pub sources: Sources,
+    pub line: OwedAnswers,
     settling: Settling,
     work: ViewWorkCounter,
 }
 
 impl<View: Render> ViewStage<View> {
     /// Open the view that `build` makes, `width` wide, once `set_up` filled its sources.
-    pub(crate) async fn open(
+    pub async fn open(
         width: Pixels,
         set_up: impl FnOnce(&mut Sources, &mut gpui::App),
         build: impl FnOnce(&Sources, &mut Context<View>) -> View,
@@ -242,35 +242,35 @@ impl<View: Render> ViewStage<View> {
         stage
     }
 
-    pub(crate) fn settle(&self) {
+    pub fn settle(&self) {
         self.settling.wait(&self.cx, |_| 0).unwrap();
     }
 
-    pub(crate) fn settle_at(&self, frame: Duration) {
+    pub fn settle_at(&self, frame: Duration) {
         self.settling.wait_with_frame_interval(&self.cx, frame, |_| 0).unwrap();
     }
 
     /// Hold the work done since the last check to `budget`.
-    pub(crate) fn check(&self, budget: WorkBudget) {
+    pub fn check(&self, budget: WorkBudget) {
         self.settle();
         budget.check(&self.work.take()).unwrap();
     }
 
     /// The draws since the last check, once the window settles at `frame`.
-    pub(crate) fn draws_at(&self, frame: Duration) -> usize {
+    pub fn draws_at(&self, frame: Duration) -> usize {
         self.settle_at(frame);
         self.work.take().values().map(|window| window.draws).sum()
     }
 
     /// Let `time` pass, as the line's clock and the clocks' timer both read it.
-    pub(crate) fn advance(&self, time: Duration) {
+    pub fn advance(&self, time: Duration) {
         self.cx.executor().advance_clock(time);
         self.cx.run_until_parked();
     }
 
     /// Run the window's frames for `time`, as a 60 Hz display does. A line that moves never lets
     /// the window settle, so a test of one steps its frames.
-    pub(crate) fn run(&mut self, time: Duration) {
+    pub fn run(&mut self, time: Duration) {
         let mut left = time;
         while !left.is_zero() {
             let step = left.min(FRAME);
@@ -284,16 +284,16 @@ impl<View: Render> ViewStage<View> {
     }
 
     /// The draws since the last check, without waiting for the window to settle.
-    pub(crate) fn drawn(&self) -> usize {
+    pub fn drawn(&self) -> usize {
         self.work.take().values().map(|window| window.draws).sum()
     }
 
-    pub(crate) fn now(&self) -> i64 {
+    pub fn now(&self) -> i64 {
         (self.sources.now)()
     }
 
     /// A line of the track, which was at `position_ms` as the stage's clock reads now.
-    pub(crate) fn point(
+    pub fn point(
         &self,
         position_ms: i64,
         duration_ms: Option<u64>,
@@ -310,7 +310,7 @@ impl<View: Render> ViewStage<View> {
         }
     }
 
-    pub(crate) fn apply(&self, library: Option<BridgeTimelinePoint>) {
+    pub fn apply(&self, library: Option<BridgeTimelinePoint>) {
         self.cx.update(|cx| {
             self.sources.store.update(cx, |store, cx| {
                 store.apply_timeline(BridgePlaybackTimeline { library, preview: None }, cx)
@@ -319,7 +319,7 @@ impl<View: Render> ViewStage<View> {
     }
 
     /// Core's next buffered value of `track`, or that it has none.
-    pub(crate) fn hold_parts(&self, track: &str, spans: Option<&[(f64, f64)]>) {
+    pub fn hold_parts(&self, track: &str, spans: Option<&[(f64, f64)]>) {
         let value = spans.map(|spans| BridgeTrackBuffered {
             ranges: spans.iter().map(|&(start, end)| BridgeTrackSpan { start, end }).collect(),
         });
@@ -327,7 +327,7 @@ impl<View: Render> ViewStage<View> {
     }
 
     /// Core's volume, mute and queue status.
-    pub(crate) fn set_volume(sources: &Sources, volume: f32, muted: bool, cx: &mut gpui::App) {
+    pub fn set_volume(sources: &Sources, volume: f32, muted: bool, cx: &mut gpui::App) {
         sources.store.update(cx, |store, cx| {
             store.apply_level(volume, muted, cx);
             store.apply_queue_status(
@@ -346,14 +346,14 @@ impl<View: Render> ViewStage<View> {
     }
 
     /// Core's playback value says the track plays.
-    pub(crate) fn play_track(sources: &Sources, cx: &mut gpui::App) {
+    pub fn play_track(sources: &Sources, cx: &mut gpui::App) {
         sources.store.update(cx, |store, cx| {
             store.apply(BridgePlaybackValueState::Playing { track: fake_current_track(TRACK) }, cx)
         });
     }
 
     /// What the window shows. Reading it draws once, which no later check counts.
-    pub(crate) fn shown(&mut self) -> Shown {
+    pub fn shown(&mut self) -> Shown {
         self.cx.run_until_parked();
         let mut shown = Shown::default();
         for (semantics, _) in self.window.painted_semantics() {
@@ -367,7 +367,7 @@ impl<View: Render> ViewStage<View> {
     }
 
     /// The point `share` of the way along the control named by `selector`.
-    pub(crate) fn along(&mut self, selector: &'static str, share: f32) -> Point<Pixels> {
+    pub fn along(&mut self, selector: &'static str, share: f32) -> Point<Pixels> {
         let bounds = self
             .window
             .visual
@@ -376,26 +376,26 @@ impl<View: Render> ViewStage<View> {
         point(bounds.origin.x + bounds.size.width * share, bounds.center().y)
     }
 
-    pub(crate) fn press(&mut self, at: Point<Pixels>) {
+    pub fn press(&mut self, at: Point<Pixels>) {
         self.window.visual.simulate_mouse_down(at, MouseButton::Left, Modifiers::none());
     }
 
     /// Move the pointer with no button held.
-    pub(crate) fn hover(&mut self, at: Point<Pixels>) {
+    pub fn hover(&mut self, at: Point<Pixels>) {
         self.window.visual.simulate_mouse_move(at, None, Modifiers::none());
     }
 
-    pub(crate) fn drag_to(&mut self, at: Point<Pixels>) {
+    pub fn drag_to(&mut self, at: Point<Pixels>) {
         self.window.visual.simulate_mouse_move(at, Some(MouseButton::Left), Modifiers::none());
     }
 
-    pub(crate) fn release(&mut self, at: Point<Pixels>) {
+    pub fn release(&mut self, at: Point<Pixels>) {
         self.window.visual.simulate_mouse_up(at, MouseButton::Left, Modifiers::none());
     }
 
     /// The stretches the window paints in the held parts' tint, as shares of the `width` from
     /// `left`: where each starts and how long it is.
-    pub(crate) fn painted_parts(&mut self, left: Pixels, width: Pixels) -> Vec<(f32, f32)> {
+    pub fn painted_parts(&mut self, left: Pixels, width: Pixels) -> Vec<(f32, f32)> {
         let tint: gpui::Background =
             dark_theme(AccentChoice::Mint).accent().opacity(ThemeOpacity::TINT_STRONG).into();
         let (left, width) = (f32::from(left), f32::from(width));
@@ -416,14 +416,14 @@ impl<View: Render> ViewStage<View> {
     }
 
     /// The writes the views sent to playback, in order.
-    pub(crate) fn writes(&self) -> Vec<RecordedCall> {
+    pub fn writes(&self) -> Vec<RecordedCall> {
         let calls = self.line.calls();
         calls.into_iter().filter(|call| call.name.starts_with("set_")).collect()
     }
 
     /// The role and name of each named node of the accessibility tree, in the order a screen
     /// reader reads them.
-    pub(crate) fn read_order(&mut self) -> Vec<(String, String)> {
+    pub fn read_order(&mut self) -> Vec<(String, String)> {
         let named = |node: Value| {
             let label = node["aria"]["label"].as_str()?;
             let role = node["aria"]["role"].as_str().expect("a node has a role");
@@ -433,7 +433,7 @@ impl<View: Render> ViewStage<View> {
     }
 
     /// Move the keyboard to the next tab stop, and give the name of what takes it.
-    pub(crate) fn tab(&mut self) -> String {
+    pub fn tab(&mut self) -> String {
         self.window.visual.update(|window, cx| window.focus_next(cx));
         self.settle();
         let tree = self.window.tree();
@@ -442,7 +442,7 @@ impl<View: Render> ViewStage<View> {
         label.unwrap_or_else(|| panic!("the focused node has no name: {tree}")).into()
     }
 
-    pub(crate) fn finish(mut self) {
+    pub fn finish(mut self) {
         self.window.visual.update(|window, _| window.remove_window());
     }
 }

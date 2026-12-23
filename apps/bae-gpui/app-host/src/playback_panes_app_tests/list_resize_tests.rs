@@ -6,9 +6,7 @@ use bae_gpui_bae_kit::BridgeArtistSummary;
 use bae_gpui_work_budgets::resize_person_list;
 use gpui::{px, size, TestAppContext};
 
-use crate::library_browse_app_tests::people_window::{
-    artists, Listed, PeopleWindow, HEIGHT, WIDTH,
-};
+use crate::people_window::{artists, Listed, PeopleWindow, HEIGHT, WIDTH};
 
 #[gpui::test]
 async fn browse_list_body(cx: &mut TestAppContext) {

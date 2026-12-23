@@ -6,7 +6,6 @@ mod now_playing_output_tests;
 mod now_playing_settings_tests;
 mod now_playing_storage_wait_tests;
 mod playback_progress_view_tests;
-pub(crate) mod view_stage;
 
 use std::{rc::Rc, sync::Arc};
 

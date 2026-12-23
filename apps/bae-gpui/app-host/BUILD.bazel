@@ -92,6 +92,7 @@ rust_library(
             "//apps/bae-gpui/work-budgets:bae-gpui-work-budgets",
             "//apps/bae-gpui:bae-gpui",
             "@crates//:gpui-0.3.0",
+            "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
         ],
         "//bazel/config:dev_baeium": [
@@ -121,6 +122,7 @@ rust_library(
             "//apps/bae-gpui/work-budgets:bae-gpui-work-budgets",
             "//apps/bae-gpui:bae-gpui",
             "@crates//:gpui-0.3.0",
+            "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
         ],
         "//bazel/config:dev_linux": [
@@ -152,6 +154,7 @@ rust_library(
             "@crates//:gpui-0.3.0",
             "@crates//:gpui_renderer_wgpu-0.3.0",
             "@crates//:image-0.25.10",
+            "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
         ],
         "//bazel/config:dev_windows": [
@@ -181,6 +184,7 @@ rust_library(
             "//apps/bae-gpui/work-budgets:bae-gpui-work-budgets",
             "//apps/bae-gpui:bae-gpui",
             "@crates//:gpui-0.3.0",
+            "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
         ],
         "//bazel/config:dev_windows_baeium": [
@@ -210,6 +214,7 @@ rust_library(
             "//apps/bae-gpui/work-budgets:bae-gpui-work-budgets",
             "//apps/bae-gpui:bae-gpui",
             "@crates//:gpui-0.3.0",
+            "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
         ],
         "//bazel/config:app_lint": [
@@ -239,6 +244,7 @@ rust_library(
             "//apps/bae-gpui/work-budgets:bae-gpui-work-budgets",
             "//apps/bae-gpui:bae-gpui",
             "@crates//:gpui-0.3.0",
+            "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
         ],
         "//conditions:default": [],
@@ -305,7 +311,6 @@ rust_test(
             "//apps/bae-gpui/import-window:bae-gpui-import-window",
             "@crates//:async-channel-2.5.0",
             "@crates//:qrcode-0.14.1",
-            "@crates//:serde_json-1.0.157",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/fixtures:bae-gpui-fixtures",
@@ -313,7 +318,6 @@ rust_test(
             "//apps/bae-gpui/import-window:bae-gpui-import-window",
             "@crates//:async-channel-2.5.0",
             "@crates//:qrcode-0.14.1",
-            "@crates//:serde_json-1.0.157",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/fixtures:bae-gpui-fixtures",
@@ -321,7 +325,6 @@ rust_test(
             "//apps/bae-gpui/import-window:bae-gpui-import-window",
             "@crates//:async-channel-2.5.0",
             "@crates//:qrcode-0.14.1",
-            "@crates//:serde_json-1.0.157",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/fixtures:bae-gpui-fixtures",
@@ -329,7 +332,6 @@ rust_test(
             "//apps/bae-gpui/import-window:bae-gpui-import-window",
             "@crates//:async-channel-2.5.0",
             "@crates//:qrcode-0.14.1",
-            "@crates//:serde_json-1.0.157",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/fixtures:bae-gpui-fixtures",
@@ -337,7 +339,6 @@ rust_test(
             "//apps/bae-gpui/import-window:bae-gpui-import-window",
             "@crates//:async-channel-2.5.0",
             "@crates//:qrcode-0.14.1",
-            "@crates//:serde_json-1.0.157",
         ],
         "//conditions:default": [],
     }),
