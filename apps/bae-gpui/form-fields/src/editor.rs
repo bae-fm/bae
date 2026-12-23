@@ -613,7 +613,8 @@ impl Render for TextEditor {
         } else {
             self.text().to_owned()
         };
-        let mut semantics = shot_elements::Semantics::new(shot_elements::Role::Field, "TextInput");
+        let native = if self.kind() == InputKind::Secret { "PasswordInput" } else { "TextInput" };
+        let mut semantics = shot_elements::Semantics::new(shot_elements::Role::Field, native);
         semantics.label = Some(self.options.label.to_string());
         semantics.value = Some(value.clone());
         semantics.placeholder = Some(self.placeholder(window).to_owned());
