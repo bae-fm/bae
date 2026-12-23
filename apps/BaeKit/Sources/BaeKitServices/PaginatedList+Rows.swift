@@ -30,17 +30,13 @@ extension PaginatedList where Row == BridgeStorageRow {
         storageCount?.searching
     }
 
-    /// What the list's count carries beside its rows, which for the Storage
-    /// Manager's list is always the total size and whether a search narrows
-    /// it.
+    /// What the list's count carries beside its rows, which the Storage
+    /// Manager's count read answers only as the total size and whether a
+    /// search narrows the list.
     private var storageCount: (totalSize: UInt64, searching: Bool)? {
-        guard let count else { return nil }
-        guard case .storage(let totalSize, let searching)? = count.transferExtra
-        else {
-            preconditionFailure(
-                "the Storage Manager's list count carried \(count)"
-            )
-        }
+        guard
+            case .storage(let totalSize, let searching)? = count?.transferExtra
+        else { return nil }
         return (totalSize, searching)
     }
 }

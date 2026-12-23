@@ -48,7 +48,11 @@ public final class SettingsCalls: Sendable, Observable {
         self.phoneReleaseList = phoneReleaseList
     }
 
-    convenience init(handle: AppHandle, unanswered: UnansweredCount?) {
+    convenience init(
+        handle: AppHandle,
+        unanswered: UnansweredCount?,
+        bugReporter: any BridgeBugReporter
+    ) {
         self.init(
             libraryName: {
                 PulledValues(handle.settings().subscribeLibraryName(), unanswered: unanswered)
@@ -68,11 +72,10 @@ public final class SettingsCalls: Sendable, Observable {
                 BridgeListQueries(
                     transfers: handle.transfers(),
                     unanswered: unanswered,
+                    bugReporter: bugReporter,
                     list: .downloads,
                     rows: { rows in
-                        guard case .downloads(let ops) = rows else {
-                            preconditionFailure("the download list delivered rows of another list")
-                        }
+                        guard case .downloads(let ops) = rows else { return nil }
                         return ops
                     }
                 )
@@ -82,11 +85,10 @@ public final class SettingsCalls: Sendable, Observable {
                 BridgeListQueries(
                     transfers: handle.transfers(),
                     unanswered: unanswered,
+                    bugReporter: bugReporter,
                     list: .phoneReleases(filter: filter),
                     rows: { rows in
-                        guard case .phoneReleases(let releases) = rows else {
-                            preconditionFailure("the release list delivered rows of another list")
-                        }
+                        guard case .phoneReleases(let releases) = rows else { return nil }
                         return releases
                     }
                 )

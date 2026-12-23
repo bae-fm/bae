@@ -576,6 +576,15 @@ extension PaginatedList {
 }
 
 extension PaginatedList {
+    /// Whether the album grid is grouped by artist, which the count says;
+    /// false until the count answers, and for a list that is not the grid.
+    public var groupsByArtist: Bool {
+        guard case .albumGrid(_, let grouped, _)? = count?.albumExtra else {
+            return false
+        }
+        return grouped
+    }
+
     /// Whether every card of the album grid shows an artist line, as the
     /// flat grid's do, which the count says; false until the count answers,
     /// and for the grid grouped by artist, whose sections say which cards do.

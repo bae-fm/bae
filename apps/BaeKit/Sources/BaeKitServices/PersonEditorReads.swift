@@ -79,7 +79,8 @@ public final class PersonEditorReads: Sendable, Observable {
     /// The reads of `handle`.
     public convenience init(
         handle: any AppHandleProtocol,
-        unanswered: UnansweredCount?
+        unanswered: UnansweredCount?,
+        bugReporter: any BridgeBugReporter
     ) {
         self.init(
             editText: {
@@ -108,7 +109,11 @@ public final class PersonEditorReads: Sendable, Observable {
                     unanswered: unanswered
                 )
             },
-            mergeFinder: Self.mergeFinder(handle, unanswered: unanswered),
+            mergeFinder: Self.mergeFinder(
+                handle,
+                unanswered: unanswered,
+                bugReporter: bugReporter
+            ),
             mergePreview: Self.mergePreview(handle, unanswered: unanswered)
         )
     }
@@ -116,7 +121,8 @@ public final class PersonEditorReads: Sendable, Observable {
     /// The merge finder's reads through `handle`.
     private static func mergeFinder(
         _ handle: any AppHandleProtocol,
-        unanswered: UnansweredCount?
+        unanswered: UnansweredCount?,
+        bugReporter: any BridgeBugReporter
     )
         -> @Sendable (String, String) -> BridgeListQueries<BridgeMergeCandidate>
     {
@@ -124,13 +130,10 @@ public final class PersonEditorReads: Sendable, Observable {
             BridgeListQueries<BridgeMergeCandidate>(
                 people: handle.people(),
                 unanswered: unanswered,
+                bugReporter: bugReporter,
                 list: .personMerge(personId: personId, text: text)
             ) { rows in
-                guard case .personMerge(let rows) = rows else {
-                    preconditionFailure(
-                        "the merge finder delivered rows of another list"
-                    )
-                }
+                guard case .personMerge(let rows) = rows else { return nil }
                 return rows
             }
         }

@@ -184,7 +184,7 @@ public final class ReleaseEditor: Observable {
                     editing.subscribeCatalogApplyStep(apply: $0)
                 }
             },
-            albumSearch: Self.albumSearch(handle, unanswered: unanswered),
+            albumSearch: Self.albumSearch(handle, unanswered, bugReporter),
             unanswered: unanswered
         )
     }
@@ -194,7 +194,8 @@ public final class ReleaseEditor: Observable {
     /// lists for it, as many as core's result limit allows.
     private static func albumSearch(
         _ handle: any AppHandleProtocol,
-        unanswered: UnansweredCount?
+        _ unanswered: UnansweredCount?,
+        _ bugReporter: any BridgeBugReporter
     ) -> AlbumSearchOpener {
         { text in
             PulledValues(
@@ -205,12 +206,12 @@ public final class ReleaseEditor: Observable {
                 ),
                 unanswered: unanswered
             ) { rows in
-                guard case .searchAlbums(let rows) = rows else {
-                    preconditionFailure(
-                        "the album search delivered rows of another list"
-                    )
-                }
-                return rows
+                var found: [BridgeAlbumSearchResult]?
+                if case .searchAlbums(let albums) = rows { found = albums }
+                return try bugReporter.ownListAnswer(
+                    found,
+                    operation: "Read the album search"
+                )
             }
         }
     }

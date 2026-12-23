@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{AlbumCard, AlbumGrouping, Library, PreparedLibrary};
 use bae_gpui_bae_kit_store::{PulledValues, ScreenSubscription, UnansweredCount};
 use bae_gpui_fake_core::{
-    fake_album_page, FakeAlbumBrowse, FakeBridgeHost, FakeLibrary, OwedAnswers,
+    fake_album_page, FakeAlbumBrowse, FakeBridgeHost, FakeBugReporter, FakeLibrary, OwedAnswers,
 };
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, TestAppContext};
@@ -129,7 +129,7 @@ fn refused_album_head_writes_arrive_in_order_and_reach_their_callers(cx: &mut Te
     let mut fixture = FakeLibrary::new("library-1");
     fixture.config_edit = Err(refusal.clone());
     let handle = host.prepared(Arc::new(fixture)).open(false).unwrap();
-    let library = Library::new(handle);
+    let library = Library::new(handle, Arc::new(FakeBugReporter::default()));
     let writes = || {
         line.calls()
             .into_iter()

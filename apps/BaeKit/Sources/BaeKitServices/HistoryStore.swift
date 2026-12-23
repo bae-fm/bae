@@ -36,11 +36,10 @@ public final class HistoryStore {
     }
 
     public var filter: Filter? {
-        guard let active, let count = active.list.count else { return nil }
-        return Filter(
-            person: active.person,
-            words: HistoryWords.Menu(extra: count.extra)
-        )
+        guard let active, let count = active.list.count,
+            let words = HistoryWords.Menu(extra: count.extra)
+        else { return nil }
+        return Filter(person: active.person, words: words)
     }
 
     @ObservationIgnored

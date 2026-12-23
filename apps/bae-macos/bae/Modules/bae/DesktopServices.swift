@@ -50,7 +50,8 @@ final class DesktopServices {
         )
         personEditorReads = PersonEditorReads(
             handle: appHandle,
-            unanswered: unanswered
+            unanswered: unanswered,
+            bugReporter: bugReports
         )
         personWrites = PersonWrites(handle: appHandle)
         personSources = PersonSources(

@@ -1,6 +1,27 @@
 import BaeKit
 import BaeKitStore
 import Foundation
+import os
+
+private let logger = Logger.bae("ListReads")
+
+extension BridgeBugReporter {
+    /// A list read's own rows or count, taken out of the enum its bridge
+    /// component answers all of its lists in: nil when the read answered
+    /// another list's. That is a bug in the bridge, which goes to this
+    /// reporter, and the read fails with it.
+    public func ownListAnswer<Answer>(
+        _ answer: Answer?,
+        operation: String
+    ) throws -> Answer {
+        if let answer { return answer }
+        throw logger.reportBug(
+            operation: operation,
+            detail: "the read answered another list's rows or count",
+            to: self
+        )
+    }
+}
 
 /// One delivery of a list's view: the rows of the window core keeps around
 /// the rows on screen, the first at position `start`.
@@ -166,17 +187,23 @@ public struct BridgeListQueries<Row: Sendable>: Sendable {
 
 extension BridgeListQueries {
     /// The reads of `list` through `handle`, taking its rows out of the
-    /// variant of `BridgeListRows` they come in.
+    /// variant of `BridgeListRows` they come in; `rows` answers nil for
+    /// another list's.
     public init(
         handle: any AppHandleProtocol,
         unanswered: UnansweredCount?,
+        bugReporter: any BridgeBugReporter,
         list: BridgeList,
         sections: (
             @Sendable () -> PulledValues<[BridgeLibraryBrowseSection]>
         )? =
             nil,
-        rows: @escaping @Sendable (BridgeListRows) -> [Row]
+        rows: @escaping @Sendable (BridgeListRows) -> [Row]?
     ) {
+        let operation =
+            switch list {
+            case .history: "Read History"
+            }
         self.init(
             unanswered: unanswered,
             subscribeView: {
@@ -184,13 +211,26 @@ extension BridgeListQueries {
             },
             setVisible: { $0.setVisible(first: $1, last: $2) },
             start: { $0.start },
-            rows: { rows($0.rows) },
+            rows: {
+                try bugReporter.ownListAnswer(
+                    rows($0.rows),
+                    operation: operation
+                )
+            },
             count: {
                 PulledValues(
                     try handle.subscribeListCount(list: list),
                     unanswered: unanswered
-                ) {
-                    LibraryListCount.library($0)
+                ) { count in
+                    let own =
+                        switch (list, count.extra) {
+                        case (.history, .history): true
+                        case (.history, .none): false
+                        }
+                    return try bugReporter.ownListAnswer(
+                        own ? LibraryListCount.library(count) : nil,
+                        operation: operation
+                    )
                 }
             },
             sections: sections
@@ -202,7 +242,7 @@ extension BridgeListQueries {
         subscribeView: @escaping @Sendable (UInt64, UInt64) throws -> View,
         setVisible: @escaping @Sendable (View, UInt64, UInt64) -> Void,
         start: @escaping @Sendable (View.Value) -> UInt64,
-        rows: @escaping @Sendable (View.Value) -> [Row],
+        rows: @escaping @Sendable (View.Value) throws -> [Row],
         count: @escaping @Sendable () throws -> PulledValues<LibraryListCount>,
         sections: (
             @Sendable () -> PulledValues<[BridgeLibraryBrowseSection]>
@@ -219,7 +259,7 @@ extension BridgeListQueries {
                         value in
                         ListViewDelivery(
                             start: Int(start(value)),
-                            rows: rows(value)
+                            rows: try rows(value)
                         )
                     }
                 )
@@ -266,13 +306,22 @@ extension BridgeListQueries {
 extension ListViewDelivery: Equatable where Row: Equatable {}
 
 extension BridgeListQueries {
-    /// The reads of a people list as its view and count deliver them.
+    /// The reads of a people list as its view and count deliver them;
+    /// `rows` answers nil for another list's.
     public init(
         people: BridgePeople,
         unanswered: UnansweredCount?,
+        bugReporter: any BridgeBugReporter,
         list: BridgePeopleList,
-        rows: @escaping @Sendable (BridgePeopleListRows) -> [Row]
+        rows: @escaping @Sendable (BridgePeopleListRows) -> [Row]?
     ) {
+        let operation =
+            switch list {
+            case .composerPage: "Read the composer page"
+            case .personSection: "Read a person's section"
+            case .artistSearch: "Read the artist search"
+            case .personMerge: "Read the merge finder"
+            }
         self.init(
             unanswered: unanswered,
             subscribeView: {
@@ -280,7 +329,12 @@ extension BridgeListQueries {
             },
             setVisible: { $0.setVisible(first: $1, last: $2) },
             start: { $0.start },
-            rows: { rows($0.rows) },
+            rows: {
+                try bugReporter.ownListAnswer(
+                    rows($0.rows),
+                    operation: operation
+                )
+            },
             count: {
                 PulledValues(
                     try people.subscribeListCount(list: list),
@@ -298,16 +352,24 @@ extension BridgeListQueries {
 }
 
 extension BridgeListQueries {
-    /// The window and count of an album or browse list.
+    /// The window and count of an album or browse list; `rows` answers nil
+    /// for another list's.
     public init(
         albums: BridgeAlbums,
         unanswered: UnansweredCount?,
+        bugReporter: any BridgeBugReporter,
         list: BridgeAlbumsList,
         sections: (
             @Sendable () -> PulledValues<[BridgeLibraryBrowseSection]>
         )? = nil,
-        rows: @escaping @Sendable (BridgeAlbumsListRows) -> [Row]
+        rows: @escaping @Sendable (BridgeAlbumsListRows) -> [Row]?
     ) {
+        let operation =
+            switch list {
+            case .albumGrid: "Read the album grid"
+            case .artists: "Read the artist list"
+            case .composers: "Read the composer list"
+            }
         self.init(
             unanswered: unanswered,
             subscribeView: {
@@ -315,13 +377,30 @@ extension BridgeListQueries {
             },
             setVisible: { $0.setVisible(first: $1, last: $2) },
             start: { $0.start },
-            rows: { rows($0.rows) },
+            rows: {
+                try bugReporter.ownListAnswer(
+                    rows($0.rows),
+                    operation: operation
+                )
+            },
             count: {
                 PulledValues(
                     albums.subscribeListCount(list: list),
                     unanswered: unanswered
-                ) {
-                    LibraryListCount.albums($0)
+                ) { count in
+                    let own =
+                        switch (list, count.extra) {
+                        case (.albumGrid, .albumGrid), (.artists, .none),
+                            (.composers, .none):
+                            true
+                        case (.albumGrid, .none), (.artists, .albumGrid),
+                            (.composers, .albumGrid):
+                            false
+                        }
+                    return try bugReporter.ownListAnswer(
+                        own ? LibraryListCount.albums(count) : nil,
+                        operation: operation
+                    )
                 }
             },
             sections: sections
@@ -330,13 +409,21 @@ extension BridgeListQueries {
 }
 
 extension BridgeListQueries {
-    /// The window and count of a transfers list.
+    /// The window and count of a transfers list; `rows` answers nil for
+    /// another list's.
     public init(
         transfers: BridgeTransfers,
         unanswered: UnansweredCount?,
+        bugReporter: any BridgeBugReporter,
         list: BridgeTransfersList,
-        rows: @escaping @Sendable (BridgeTransfersListRows) -> [Row]
+        rows: @escaping @Sendable (BridgeTransfersListRows) -> [Row]?
     ) {
+        let operation =
+            switch list {
+            case .downloads: "Read the download list"
+            case .storage: "Read the storage list"
+            case .phoneReleases: "Read the release list"
+            }
         self.init(
             unanswered: unanswered,
             subscribeView: {
@@ -344,13 +431,30 @@ extension BridgeListQueries {
             },
             setVisible: { $0.setVisible(first: $1, last: $2) },
             start: { $0.start },
-            rows: { rows($0.rows) },
+            rows: {
+                try bugReporter.ownListAnswer(
+                    rows($0.rows),
+                    operation: operation
+                )
+            },
             count: {
                 PulledValues(
                     transfers.subscribeListCount(list: list),
                     unanswered: unanswered
-                ) {
-                    LibraryListCount.transfers($0)
+                ) { count in
+                    let own =
+                        switch (list, count.extra) {
+                        case (.downloads, .none), (.storage, .storage),
+                            (.phoneReleases, .storage):
+                            true
+                        case (.downloads, .storage), (.storage, .none),
+                            (.phoneReleases, .none):
+                            false
+                        }
+                    return try bugReporter.ownListAnswer(
+                        own ? LibraryListCount.transfers(count) : nil,
+                        operation: operation
+                    )
                 }
             }
         )

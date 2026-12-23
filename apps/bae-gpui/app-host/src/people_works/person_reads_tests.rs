@@ -9,7 +9,7 @@ use bae_gpui_bae_kit_services::{
     PersonSources,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_fake_core::{FakePeople, FakePeopleFixtures, OwedAnswers};
+use bae_gpui_fake_core::{FakeBugReporter, FakePeople, FakePeopleFixtures, OwedAnswers};
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, Context, TestAppContext};
 
@@ -294,7 +294,8 @@ fn artist_search_rejects_unrelated_rows(cx: &mut TestAppContext) {
         })],
     );
     let people = Arc::new(FakePeople::new(line, Arc::new(fixtures)));
-    let query = people.artist_search(text);
+    let reporter = Arc::new(FakeBugReporter::default());
+    let query = people.artist_search(text, reporter.clone());
     let window = (query.view)(0, 4).unwrap();
     let count = UnansweredCount::default();
     let search = cx.new(|_| Search::default());
@@ -314,6 +315,13 @@ fn artist_search_rejects_unrelated_rows(cx: &mut TestAppContext) {
             .as_ref()
             .unwrap()
             .to_string()
-            .contains("An artist search returned a different kind of row"));
+            .contains("The read answered another list's rows or count"));
     });
+    assert_eq!(
+        reporter.reports(),
+        [(
+            "Read the artist search".to_owned(),
+            "The read answered another list's rows or count".to_owned()
+        )]
+    );
 }

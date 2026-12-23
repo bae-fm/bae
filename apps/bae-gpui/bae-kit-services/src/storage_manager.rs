@@ -2,8 +2,7 @@ use std::{collections::BTreeSet, future::Future, ops::Range, pin::Pin, rc::Rc, s
 
 use bae_bridge_transfers::{
     BridgeHeldStorageSelection, BridgeReleaseQueueRun, BridgeStorageRow, BridgeStorageSelection,
-    BridgeTransfers, BridgeTransfersList, BridgeTransfersListCountExtra, BridgeTransfersListRows,
-    BridgeUploadQueueRun,
+    BridgeTransfers, BridgeTransfersList, BridgeTransfersListCountExtra, BridgeUploadQueueRun,
 };
 use bae_gpui_bae_kit::{
     BridgeError, BridgeReleaseStorageAction, BridgeStorageFilter, BridgeStorageSort, BugReporter,
@@ -12,8 +11,8 @@ use bae_gpui_bae_kit_store::{Delivery, PulledValues, ScreenSubscription, Unanswe
 use gpui::{App, AppContext, Context, Entity, Pixels, Subscription};
 
 use crate::{
-    answer_command, BridgeListQueries, CancellableTaskSlot, CommandAnswer, LibraryListCount,
-    ListAnchor, PaginatedList,
+    answer_command, list_answers, BridgeListQueries, CancellableTaskSlot, CommandAnswer,
+    LibraryListCount, ListAnchor, PaginatedList,
 };
 
 type StorageList = PaginatedList<BridgeStorageRow, String, BridgeTransfersListCountExtra>;
@@ -51,24 +50,6 @@ pub struct StorageManagerReads {
     pub output_queue: OpenQueue<BridgeReleaseQueueRun>,
 }
 
-/// The rows of a window of the storage list. Rows of another list are a bug in the bridge: it goes
-/// to `reporter`, and the read fails with it.
-fn storage_rows(
-    reporter: &dyn BugReporter,
-    rows: BridgeTransfersListRows,
-) -> Result<Vec<BridgeStorageRow>, BridgeError> {
-    match rows {
-        BridgeTransfersListRows::Storage { rows } => Ok(rows),
-        _ => {
-            let operation = "Read the storage list";
-            let detail = "The storage list delivered rows of another list";
-            tracing::error!(operation, detail, "The GPUI app reported a bug");
-            reporter.report(operation, detail);
-            Err(BridgeError::internal(detail))
-        }
-    }
-}
-
 impl StorageManagerReads {
     pub(crate) fn bridge(transfers: Arc<BridgeTransfers>, reporter: Arc<dyn BugReporter>) -> Self {
         let list = transfers.clone();
@@ -79,10 +60,12 @@ impl StorageManagerReads {
         let downloads = transfers.clone();
         Self {
             list: Box::new(move |request| {
-                let reporter = reporter.clone();
-                BridgeListQueries::transfers(list.clone(), request.into(), move |rows| {
-                    storage_rows(reporter.as_ref(), rows)
-                })
+                BridgeListQueries::transfers(
+                    list.clone(),
+                    request.into(),
+                    reporter.clone(),
+                    list_answers::storage,
+                )
             }),
             selection: Box::new(move |filter, search| {
                 let source = selection.subscribe_storage_selection(filter, search);
@@ -470,7 +453,3 @@ fn open_queue<V: PartialEq + 'static>(
         move |error| on_cancel(error),
     );
 }
-
-#[cfg(test)]
-#[path = "storage_manager_tests.rs"]
-mod tests;

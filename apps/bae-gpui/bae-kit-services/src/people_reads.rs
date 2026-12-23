@@ -42,9 +42,11 @@ use bae_bridge_people::{
     BridgePersonWork,
 };
 use bae_bridge_shared::{BridgeAlbumAppearance, BridgeError};
+use bae_gpui_bae_kit::BugReporter;
 use bae_gpui_bae_kit_store::{PulledSubscription, PulledValues};
 
 use crate::{
+    list_answers::{self, own_answer},
     BridgeListQueries, KeyedDetailQuery, LibraryListCount, ListViewDelivery, ListViewQuery,
 };
 
@@ -64,53 +66,57 @@ pub trait PersonReads: PeopleLists {
         language: String,
     ) -> Result<Arc<PulledValues<BridgePersonShownText>>, BridgeError>;
 
-    fn artist_search(self: Arc<Self>, text: String) -> BridgeListQueries<BridgeArtistSearchResult> {
-        people_list(self, BridgePeopleList::ArtistSearch { text }, |value| match value {
-            BridgePeopleListRows::ArtistSearch { rows } => Ok(rows),
-            _ => Err(BridgeError::internal("An artist search returned a different kind of row")),
-        })
+    fn artist_search(
+        self: Arc<Self>,
+        text: String,
+        reporter: Arc<dyn BugReporter>,
+    ) -> BridgeListQueries<BridgeArtistSearchResult> {
+        people_list(
+            self,
+            BridgePeopleList::ArtistSearch { text },
+            reporter,
+            list_answers::artist_search,
+        )
     }
 
     fn person_albums(
         self: Arc<Self>,
         person_id: String,
         section: BridgePersonSectionKind,
+        reporter: Arc<dyn BugReporter>,
     ) -> BridgeListQueries<BridgeAlbumAppearance> {
-        people_list(self, BridgePeopleList::PersonSection { person_id, section }, |value| {
-            match value {
-                BridgePeopleListRows::Albums { rows } => Ok(rows),
-                _ => Err(BridgeError::internal(
-                    "A person albums read returned a different kind of row",
-                )),
-            }
-        })
+        people_list(
+            self,
+            BridgePeopleList::PersonSection { person_id, section },
+            reporter,
+            list_answers::person_albums,
+        )
     }
 
     fn person_members(
         self: Arc<Self>,
         person_id: String,
         section: BridgePersonSectionKind,
+        reporter: Arc<dyn BugReporter>,
     ) -> BridgeListQueries<BridgePersonMember> {
-        people_list(self, BridgePeopleList::PersonSection { person_id, section }, |value| {
-            match value {
-                BridgePeopleListRows::PersonMembers { rows } => Ok(rows),
-                _ => Err(BridgeError::internal(
-                    "A person members read returned a different kind of row",
-                )),
-            }
-        })
+        people_list(
+            self,
+            BridgePeopleList::PersonSection { person_id, section },
+            reporter,
+            list_answers::person_members,
+        )
     }
 
-    fn person_works(self: Arc<Self>, person_id: String) -> BridgeListQueries<BridgePersonWork> {
+    fn person_works(
+        self: Arc<Self>,
+        person_id: String,
+        reporter: Arc<dyn BugReporter>,
+    ) -> BridgeListQueries<BridgePersonWork> {
         people_list(
             self,
             BridgePeopleList::PersonSection { person_id, section: BridgePersonSectionKind::Works },
-            |value| match value {
-                BridgePeopleListRows::PersonWorks { rows } => Ok(rows),
-                _ => Err(BridgeError::internal(
-                    "A person works read returned a different kind of row",
-                )),
-            },
+            reporter,
+            list_answers::person_works,
         )
     }
 }
@@ -185,35 +191,44 @@ pub(crate) fn merge_candidates(
     people: Arc<impl PeopleLists>,
     person_id: String,
     text: String,
+    reporter: Arc<dyn BugReporter>,
 ) -> BridgeListQueries<BridgeMergeCandidate> {
-    people_list(people, BridgePeopleList::PersonMerge { person_id, text }, |value| match value {
-        BridgePeopleListRows::PersonMerge { rows } => Ok(rows),
-        _ => Err(BridgeError::internal("A merge finder read returned a different kind of row")),
-    })
+    people_list(
+        people,
+        BridgePeopleList::PersonMerge { person_id, text },
+        reporter,
+        list_answers::merge_candidates,
+    )
 }
 
 pub(crate) fn people_list<Row: 'static>(
     people: Arc<impl PeopleLists>,
     list: BridgePeopleList,
-    rows: impl Fn(BridgePeopleListRows) -> Result<Vec<Row>, BridgeError> + Send + Sync + 'static,
+    reporter: Arc<dyn BugReporter>,
+    rows: fn(BridgePeopleListRows) -> Option<Vec<Row>>,
 ) -> BridgeListQueries<Row> {
-    let rows = Arc::new(rows);
+    let operation = match &list {
+        BridgePeopleList::ComposerPage { .. } => "Read the composer page",
+        BridgePeopleList::PersonSection { .. } => "Read a person's section",
+        BridgePeopleList::ArtistSearch { .. } => "Read the artist search",
+        BridgePeopleList::PersonMerge { .. } => "Read the merge finder",
+    };
     let count_people = people.clone();
     let count_list = list.clone();
     BridgeListQueries {
         view: Box::new(move |first, last| {
             let window = people.people_window(list.clone(), first, last)?;
             let cancel = window.values.clone();
-            let rows = rows.clone();
+            let reporter = reporter.clone();
             let values = PulledValues::new(
                 move || {
                     let read = window.values.clone();
-                    let rows = rows.clone();
+                    let reporter = reporter.clone();
                     async move {
                         let value = read.next().await?;
                         Ok(ListViewDelivery {
                             start: value.start as usize,
-                            rows: rows(value.rows)?,
+                            rows: own_answer(rows(value.rows), operation, reporter.as_ref())?,
                         })
                     }
                 },

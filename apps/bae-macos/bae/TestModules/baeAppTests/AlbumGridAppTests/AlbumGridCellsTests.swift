@@ -32,7 +32,8 @@ struct AlbumGridCellsTests {
         )
         let library = Library(
             handle: handle,
-            unanswered: nil
+            unanswered: nil,
+            bugReporter: RecordingBugReporter()
         )
         let read = try library.albumList([], true).view(0, 1).values
         let pulled = Task { try await read.next() }

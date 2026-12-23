@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{
     BridgeAlbumAppearance, BridgeAlbumHeadDetail, BridgeAlbumPlace, BridgeArtistSortCriterion,
     BridgeArtistSummary, BridgeComposerSortCriterion, BridgeComposerSummary, BridgeError,
     BridgeListCountExtra, BridgeReleaseGallery, BridgeReleaseGalleryRequest, BridgeSortCriterion,
-    BridgeTrackChoice,
+    BridgeTrackChoice, BugReporter,
 };
 use bae_gpui_bae_kit_services::{
     AlbumCard, AlbumGrouping, AlbumSelectionQuery, BrowseQueries, HistoryQueries, KeyedDetailQuery,
@@ -19,6 +19,7 @@ impl LibraryCalls for FakeAppHandle {
         &self,
         sort: Vec<BridgeSortCriterion>,
         grouping: AlbumGrouping,
+        _: Arc<dyn BugReporter>,
     ) -> BrowseQueries<BridgeAlbumAppearance> {
         self.browse.album_list(sort, grouping)
     }
@@ -54,6 +55,7 @@ impl LibraryCalls for FakeAppHandle {
     fn composer_list(
         &self,
         sort: Vec<BridgeComposerSortCriterion>,
+        _: Arc<dyn BugReporter>,
     ) -> BrowseQueries<BridgeComposerSummary> {
         self.browse.composer_list(sort)
     }
@@ -61,6 +63,7 @@ impl LibraryCalls for FakeAppHandle {
     fn artist_list(
         &self,
         sort: Vec<BridgeArtistSortCriterion>,
+        _: Arc<dyn BugReporter>,
     ) -> BrowseQueries<BridgeArtistSummary> {
         self.browse.artist_list(sort)
     }
@@ -86,7 +89,11 @@ impl LibraryCalls for FakeAppHandle {
         self.browse.album_selection()
     }
 
-    fn history_list(self: &Arc<Self>, member: Option<String>) -> HistoryQueries {
+    fn history_list(
+        self: &Arc<Self>,
+        member: Option<String>,
+        _: Arc<dyn BugReporter>,
+    ) -> HistoryQueries {
         let plays = self.settings.library.history.clone().unwrap_or_else(|| {
             self.settings.line.unexpected(RecordedCall::new("history_list", &format!("{member:?}")))
         });

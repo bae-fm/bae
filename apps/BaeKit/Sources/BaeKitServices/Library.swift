@@ -222,18 +222,20 @@ extension Library {
     // `StorageReads`.
     public convenience init(
         handle: any AppHandleProtocol,
-        unanswered: UnansweredCount?
+        unanswered: UnansweredCount?,
+        bugReporter: any BridgeBugReporter
     ) {
+        let lists = LibraryListReads(handle, unanswered, bugReporter)
         self.init(
-            albumList: Self.albumList(handle, unanswered: unanswered),
+            albumList: lists.albumList(),
             albumPlaceReads: Self.albumPlaceReads(
                 handle,
                 unanswered: unanswered
             ),
             albumIdsBetween: Self.albumIdsBetween(handle),
             releaseIdsInBrowseOrder: Self.releaseIdsInBrowseOrder(handle),
-            composerList: Self.composerList(handle, unanswered: unanswered),
-            artistList: Self.artistList(handle, unanswered: unanswered),
+            composerList: lists.composerList(),
+            artistList: lists.artistList(),
             librarySearch: {
                 LibrarySearch(
                     handle.search().subscribeLibrarySearch(),
@@ -256,8 +258,8 @@ extension Library {
                     unanswered: unanswered
                 )
             },
-            artistSearch: Self.artistSearch(handle, unanswered: unanswered),
-            historyList: Self.historyList(handle, unanswered: unanswered),
+            artistSearch: lists.artistSearch(),
+            historyList: lists.historyList(),
             trackIdsOfChoices: Self.trackIdsOfChoices(handle),
             setLibraryFullWidth: {
                 try await handle.settings().setLibraryFullWidth(enabled: $0)
@@ -274,11 +276,8 @@ extension Library {
                 handle: handle,
                 unanswered: unanswered
             ),
-            storageManagerReads: StorageManagerReads(
-                handle: handle,
-                unanswered: unanswered
-            ),
-            personReads: PersonReads(handle: handle, unanswered: unanswered),
+            storageManagerReads: lists.storageManagerReads(),
+            personReads: lists.personReads(),
             trackListReads: TrackListReads(handle: handle),
             albumWrites: .live(handle),
             unanswered: unanswered
@@ -362,178 +361,6 @@ extension Library {
                     groupByArtist: $2
                 )
         }
-    }
-
-    /// The album list read through `handle`, under each sort and grouping
-    /// asked for.
-    private static func albumList(
-        _ handle: any AppHandleProtocol,
-        unanswered: UnansweredCount?
-    )
-        -> @Sendable ([BridgeSortCriterion], Bool) -> BridgeListQueries<
-            BridgeAlbumAppearance
-        >
-    {
-        let list:
-            @Sendable ([BridgeSortCriterion], Bool) -> BridgeListQueries<
-                BridgeAlbumAppearance
-            > = {
-                sort,
-                groupByArtist in
-                var sections:
-                    (
-                        @Sendable () -> PulledValues<
-                            [BridgeLibraryBrowseSection]
-                        >
-                    )?
-                if groupByArtist {
-                    sections = {
-                        let read = handle.albums()
-                            .subscribeAlbumSections(
-                                sortCriteria: sort
-                            )
-                        return PulledValues<[BridgeLibraryBrowseSection]>(
-                            read,
-                            unanswered: unanswered
-                        )
-                    }
-                }
-                return BridgeListQueries<BridgeAlbumAppearance>(
-                    albums: handle.albums(),
-                    unanswered: unanswered,
-                    list: .albumGrid(
-                        sort: sort,
-                        groupByArtist: groupByArtist
-                    ),
-                    sections: sections,
-                    rows: Self.albumRows
-                )
-            }
-        return list
-    }
-
-    /// The album grid's rows, including the other credits of grouped albums.
-    private static func albumRows(
-        _ rows: BridgeAlbumsListRows
-    ) -> [BridgeAlbumAppearance] {
-        guard case .albums(let appearances) = rows else {
-            preconditionFailure(
-                "the album grid delivered rows of another list"
-            )
-        }
-        return appearances
-    }
-
-    /// The composer list under each sort asked for, read through `handle`.
-    private static func composerList(
-        _ handle: any AppHandleProtocol,
-        unanswered: UnansweredCount?
-    )
-        -> @Sendable ([BridgeComposerSortCriterion]) -> BridgeListQueries<
-            BridgeComposerSummary
-        >
-    {
-        { sort in
-            BridgeListQueries(
-                albums: handle.albums(),
-                unanswered: unanswered,
-                list: .composers(sort: sort),
-                rows: Self.composerRows
-            )
-        }
-    }
-
-    /// The artist list under each sort asked for, read through `handle`.
-    private static func artistList(
-        _ handle: any AppHandleProtocol,
-        unanswered: UnansweredCount?
-    )
-        -> @Sendable ([BridgeArtistSortCriterion]) -> BridgeListQueries<
-            BridgeArtistSummary
-        >
-    {
-        { sort in
-            BridgeListQueries(
-                albums: handle.albums(),
-                unanswered: unanswered,
-                list: .artists(sort: sort),
-                rows: Self.artistRows
-            )
-        }
-    }
-
-    /// Opens, through `handle`, the list of artists that match each text
-    /// the person types into an artist picker.
-    private static func artistSearch(
-        _ handle: any AppHandleProtocol,
-        unanswered: UnansweredCount?
-    ) -> ArtistSearchOpener {
-        { text in
-            BridgeListQueries(
-                people: handle.people(),
-                unanswered: unanswered,
-                list: .artistSearch(text: text),
-                rows: Self.artistSearchRows
-            )
-        }
-    }
-
-    /// History's plays, everyone's or one person's, read through
-    /// `handle`.
-    private static func historyList(
-        _ handle: any AppHandleProtocol,
-        unanswered: UnansweredCount?
-    ) -> @Sendable (String?) -> BridgeListQueries<BridgeHistoryPlay> {
-        { person in
-            BridgeListQueries(
-                handle: handle,
-                unanswered: unanswered,
-                list: .history(member: person),
-                rows: Self.historyRows
-            )
-        }
-    }
-
-    private static func historyRows(
-        _ rows: BridgeListRows
-    ) -> [BridgeHistoryPlay] {
-        guard case .history(let rows) = rows else {
-            preconditionFailure("History delivered rows of another list")
-        }
-        return rows
-    }
-
-    private static func composerRows(
-        _ rows: BridgeAlbumsListRows
-    ) -> [BridgeComposerSummary] {
-        guard case .composers(let rows) = rows else {
-            preconditionFailure(
-                "the composer list delivered rows of another list"
-            )
-        }
-        return rows
-    }
-
-    private static func artistRows(
-        _ rows: BridgeAlbumsListRows
-    ) -> [BridgeArtistSummary] {
-        guard case .artists(let rows) = rows else {
-            preconditionFailure(
-                "the artist list delivered rows of another list"
-            )
-        }
-        return rows
-    }
-
-    private static func artistSearchRows(
-        _ rows: BridgePeopleListRows
-    ) -> [BridgeArtistSearchResult] {
-        guard case .artistSearch(let rows) = rows else {
-            preconditionFailure(
-                "the artist search delivered rows of another list"
-            )
-        }
-        return rows
     }
 }
 

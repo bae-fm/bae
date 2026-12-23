@@ -8,7 +8,8 @@ use bae_gpui_bae_kit_services::{Library, LibraryProjectionStore, PreparedLibrary
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{
-    FakeAppHandle, FakeBridgeHost, FakeLibrary, FakePlaylists, OwedAnswers, RecordedCall,
+    FakeAppHandle, FakeBridgeHost, FakeBugReporter, FakeLibrary, FakePlaylists, OwedAnswers,
+    RecordedCall,
 };
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
@@ -29,7 +30,7 @@ impl Projection {
         let host = FakeBridgeHost::empty_device();
         let line = host.line.clone();
         let handle = host.prepared(Arc::new(FakeLibrary::new("library-1"))).open(false).unwrap();
-        let library = Library::new(handle.clone());
+        let library = Library::new(handle.clone(), Arc::new(FakeBugReporter::default()));
         let count = UnansweredCount::default();
         let (settling, work) =
             cx.update(|cx| (Settling::install(cx, line.clone()), ViewWorkCounter::install(cx)));

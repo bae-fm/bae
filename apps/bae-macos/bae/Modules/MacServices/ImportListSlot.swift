@@ -649,17 +649,11 @@ extension PaginatedList<BridgeImportListItem> {
     /// What core sends with the import list's count beside its rows: how
     /// many rows the filters keep, and how many rows each tab holds. The
     /// value is `nil` until core delivers the count. An import list's reads
-    /// deliver the import list's count only, so any other count stops the
-    /// app.
+    /// deliver the import list's count only.
     fileprivate var importCount:
         (narrowed: BridgeNarrowedCount?, tabs: BridgeTriageTabCounts)?
     {
-        guard let count else { return nil }
-        guard case .importing(let importCount) = count else {
-            preconditionFailure(
-                "the import list's count was \(count)"
-            )
-        }
+        guard case .importing(let importCount)? = count else { return nil }
         return (importCount.narrowed, importCount.tabs)
     }
 }

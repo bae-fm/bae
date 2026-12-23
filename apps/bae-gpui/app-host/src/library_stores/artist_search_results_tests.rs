@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ArtistSearchResults, PersonReads};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use bae_gpui_fake_core::{FakePeople, FakePeopleFixtures, OwedAnswers};
+use bae_gpui_fake_core::{FakeBugReporter, FakePeople, FakePeopleFixtures, OwedAnswers};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Entity, TestAppContext};
@@ -53,7 +53,9 @@ impl Search {
         let people = Arc::new(FakePeople::new(line.clone(), Arc::new(fixtures)));
         let reader = cx.new(|_| {
             ArtistSearchResults::new(
-                move |text| people.clone().artist_search(text),
+                move |text| {
+                    people.clone().artist_search(text, Arc::new(FakeBugReporter::default()))
+                },
                 |row| row.artist.person_id.clone(),
                 count.clone(),
                 |error| panic!("{error}"),

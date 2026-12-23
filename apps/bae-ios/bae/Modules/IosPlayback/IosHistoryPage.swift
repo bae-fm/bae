@@ -120,7 +120,7 @@ private struct HistoryContents: View {
                     retry: { await store.retry(shown.epoch) },
                     failed: Text("Could not read your library"),
                     emptyMessage: { count in
-                        Text(verbatim: HistoryWords.Menu(extra: count.extra).emptyTitle)
+                        Text(verbatim: HistoryWords.Menu(extra: count.extra)?.emptyTitle ?? "")
                     }
                 ) {
                     TrackMenuOpenerHost { opener in

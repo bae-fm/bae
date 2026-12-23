@@ -96,7 +96,8 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         let outboxStore = OutboxStore(uploadsPaused: seed.uploadsPaused)
         let library = Library(
             handle: appHandle,
-            unanswered: unanswered
+            unanswered: unanswered,
+            bugReporter: bugReports
         )
         let playback = Playback(
             handle: appHandle,

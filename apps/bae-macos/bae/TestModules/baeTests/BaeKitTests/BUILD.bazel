@@ -36,6 +36,7 @@ bae_swift_test_library(
         "LatestFeedTests.swift",
         "LibrarySessionOpenerTests.swift",
         "LibraryValueTests.swift",
+        "ListReadBugTests.swift",
         "LocaleNumberFormatTests.swift",
         "MacMenuTests.swift",
         "MacNoticeHeightTests.swift",

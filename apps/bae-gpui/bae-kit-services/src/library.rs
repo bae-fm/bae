@@ -1,11 +1,10 @@
 use std::{future::Future, sync::Arc};
 
-use bae_bridge::{BridgeList, BridgeListRows, BridgeTrackChoice};
+use bae_bridge::{BridgeList, BridgeTrackChoice};
 use bae_bridge_albums::{
     BridgeAlbumPlace, BridgeAlbumSelectionSnapshot, BridgeAlbumsList, BridgeAlbumsListCountExtra,
-    BridgeAlbumsListRows, BridgeArtistSortCriterion, BridgeComposerSortCriterion,
-    BridgeLibraryBrowseSection, BridgeReleaseGallery, BridgeReleaseGalleryRequest,
-    BridgeReleaseGallerySnapshot,
+    BridgeArtistSortCriterion, BridgeComposerSortCriterion, BridgeLibraryBrowseSection,
+    BridgeReleaseGallery, BridgeReleaseGalleryRequest, BridgeReleaseGallerySnapshot,
 };
 use bae_bridge_people::BridgeArtistSearchResult;
 use bae_bridge_shared::{
@@ -17,8 +16,8 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::{
-    bridge_list_queries::values, AlbumCard, BridgeListQueries, HistoryQueries, KeyedDetailDelivery,
-    KeyedDetailQuery, LibrarySearch, LibrarySessionHandle, PersonReads,
+    bridge_list_queries::values, list_answers, AlbumCard, BridgeListQueries, HistoryQueries,
+    KeyedDetailDelivery, KeyedDetailQuery, LibrarySearch, LibrarySessionHandle, PersonReads,
 };
 
 #[path = "album_writes.rs"]
@@ -52,6 +51,7 @@ pub trait LibraryCalls {
         &self,
         sort: Vec<BridgeSortCriterion>,
         grouping: AlbumGrouping,
+        reporter: Arc<dyn BugReporter>,
     ) -> BrowseQueries<BridgeAlbumAppearance>;
 
     fn album_place_reads(
@@ -79,11 +79,13 @@ pub trait LibraryCalls {
     fn composer_list(
         &self,
         sort: Vec<BridgeComposerSortCriterion>,
+        reporter: Arc<dyn BugReporter>,
     ) -> BrowseQueries<BridgeComposerSummary>;
 
     fn artist_list(
         &self,
         sort: Vec<BridgeArtistSortCriterion>,
+        reporter: Arc<dyn BugReporter>,
     ) -> BrowseQueries<BridgeArtistSummary>;
 
     fn library_search(&self) -> LibrarySearch;
@@ -95,7 +97,11 @@ pub trait LibraryCalls {
 
     fn album_selection(&self) -> AlbumSelectionQuery;
 
-    fn history_list(self: &Arc<Self>, member: Option<String>) -> HistoryQueries;
+    fn history_list(
+        self: &Arc<Self>,
+        member: Option<String>,
+        reporter: Arc<dyn BugReporter>,
+    ) -> HistoryQueries;
 
     fn track_ids_of_choices(
         self: &Arc<Self>,
@@ -120,14 +126,13 @@ impl LibraryCalls for AppHandle {
         &self,
         sort: Vec<BridgeSortCriterion>,
         grouping: AlbumGrouping,
+        reporter: Arc<dyn BugReporter>,
     ) -> BrowseQueries<BridgeAlbumAppearance> {
         BridgeListQueries::albums(
             self.albums(),
             BridgeAlbumsList::AlbumGrid { sort, group_by_artist: grouping.by_artist },
-            |value| match value {
-                BridgeAlbumsListRows::Albums { rows } => rows,
-                _ => unreachable!("The album grid subscription delivers album cards"),
-            },
+            reporter,
+            list_answers::albums,
         )
     }
 
@@ -177,25 +182,27 @@ impl LibraryCalls for AppHandle {
     fn composer_list(
         &self,
         sort: Vec<BridgeComposerSortCriterion>,
+        reporter: Arc<dyn BugReporter>,
     ) -> BrowseQueries<BridgeComposerSummary> {
-        BridgeListQueries::albums(self.albums(), BridgeAlbumsList::Composers { sort }, |value| {
-            match value {
-                BridgeAlbumsListRows::Composers { rows } => rows,
-                _ => unreachable!("The composers subscription delivers composer rows"),
-            }
-        })
+        BridgeListQueries::albums(
+            self.albums(),
+            BridgeAlbumsList::Composers { sort },
+            reporter,
+            list_answers::composers,
+        )
     }
 
     fn artist_list(
         &self,
         sort: Vec<BridgeArtistSortCriterion>,
+        reporter: Arc<dyn BugReporter>,
     ) -> BrowseQueries<BridgeArtistSummary> {
-        BridgeListQueries::albums(self.albums(), BridgeAlbumsList::Artists { sort }, |value| {
-            match value {
-                BridgeAlbumsListRows::Artists { rows } => rows,
-                _ => unreachable!("The artists subscription delivers artist rows"),
-            }
-        })
+        BridgeListQueries::albums(
+            self.albums(),
+            BridgeAlbumsList::Artists { sort },
+            reporter,
+            list_answers::artists,
+        )
     }
 
     fn library_search(&self) -> LibrarySearch {
@@ -235,16 +242,16 @@ impl LibraryCalls for AppHandle {
         }
     }
 
-    fn history_list(self: &Arc<Self>, member: Option<String>) -> HistoryQueries {
+    fn history_list(
+        self: &Arc<Self>,
+        member: Option<String>,
+        reporter: Arc<dyn BugReporter>,
+    ) -> HistoryQueries {
         BridgeListQueries::history(
             self.clone(),
             BridgeList::History { member },
-            |rows| match rows {
-                BridgeListRows::History { rows } => rows,
-                BridgeListRows::SearchAlbums { .. } => {
-                    unreachable!("the history subscription returns history rows")
-                }
-            },
+            reporter,
+            list_answers::history,
         )
     }
 
@@ -276,6 +283,8 @@ impl LibraryCalls for AppHandle {
 /// The open library's reads and writes.
 pub struct Library<H: LibrarySessionHandle> {
     handle: Arc<H>,
+    /// Takes the bugs that the library's list reads find.
+    reporter: Arc<dyn BugReporter>,
     people: Arc<H::People>,
     playback: Arc<H::Playback>,
     preview_audio: Arc<H::PreviewAudio>,
@@ -292,8 +301,9 @@ pub struct Library<H: LibrarySessionHandle> {
 }
 
 impl<H: LibrarySessionHandle> Library<H> {
-    pub fn new(handle: Arc<H>) -> Self {
+    pub fn new(handle: Arc<H>, reporter: Arc<dyn BugReporter>) -> Self {
         Self {
+            reporter,
             people: handle.people(),
             playback: handle.playback(),
             preview_audio: handle.preview_audio(),
@@ -364,7 +374,7 @@ impl<H: LibrarySessionHandle> Library<H> {
     }
 
     pub fn artist_search(&self, text: String) -> BridgeListQueries<BridgeArtistSearchResult> {
-        self.people.clone().artist_search(text)
+        self.people.clone().artist_search(text, self.reporter.clone())
     }
 }
 
@@ -374,7 +384,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> Library<H> {
         sort: Vec<BridgeSortCriterion>,
         grouping: AlbumGrouping,
     ) -> BrowseQueries<BridgeAlbumAppearance> {
-        self.handle.album_list(sort, grouping)
+        self.handle.album_list(sort, grouping, self.reporter.clone())
     }
 
     pub fn album_place_reads(
@@ -409,14 +419,14 @@ impl<H: LibrarySessionHandle + LibraryCalls> Library<H> {
         &self,
         sort: Vec<BridgeComposerSortCriterion>,
     ) -> BrowseQueries<BridgeComposerSummary> {
-        self.handle.composer_list(sort)
+        self.handle.composer_list(sort, self.reporter.clone())
     }
 
     pub fn artist_list(
         &self,
         sort: Vec<BridgeArtistSortCriterion>,
     ) -> BrowseQueries<BridgeArtistSummary> {
-        self.handle.artist_list(sort)
+        self.handle.artist_list(sort, self.reporter.clone())
     }
 
     pub fn library_search(&self) -> LibrarySearch {
@@ -436,7 +446,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> Library<H> {
     }
 
     pub fn history_list(&self, member: Option<String>) -> HistoryQueries {
-        self.handle.history_list(member)
+        self.handle.history_list(member, self.reporter.clone())
     }
 
     pub fn track_ids_of_choices(
@@ -534,11 +544,8 @@ impl Library<AppHandle> {
         self.handle.editing()
     }
 
-    pub fn storage_manager_reads(
-        &self,
-        reporter: Arc<dyn BugReporter>,
-    ) -> crate::StorageManagerReads {
-        crate::StorageManagerReads::bridge(self.handle.transfers(), reporter)
+    pub fn storage_manager_reads(&self) -> crate::StorageManagerReads {
+        crate::StorageManagerReads::bridge(self.handle.transfers(), self.reporter.clone())
     }
 
     pub fn storage_reads(&self) -> crate::StorageReads {

@@ -56,7 +56,11 @@ public final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         #else
         signInAgain = nil
         #endif
-        settingsCalls = SettingsCalls(handle: appHandle, unanswered: unanswered)
+        settingsCalls = SettingsCalls(
+            handle: appHandle,
+            unanswered: unanswered,
+            bugReporter: bugReports
+        )
         deviceStorage = DeviceStorageStore(
             handle: appHandle,
             unanswered: unanswered,
@@ -64,7 +68,11 @@ public final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         )
         albumDetailsReads = AlbumDetailsReads(handle: appHandle, unanswered: unanswered)
         storageReads = StorageReads(handle: appHandle, unanswered: unanswered)
-        personEditorReads = PersonEditorReads(handle: appHandle, unanswered: unanswered)
+        personEditorReads = PersonEditorReads(
+            handle: appHandle,
+            unanswered: unanswered,
+            bugReporter: bugReports
+        )
         personWrites = PersonWrites(handle: appHandle)
         personSources = PersonSources(handle: appHandle, unanswered: unanswered)
         super
@@ -107,7 +115,11 @@ public final class AppService: BaeKitServices.AppService, @unchecked Sendable {
             downloadStore: DownloadStore(),
             castStore: CastStore(),
             outboxStore: OutboxStore(uploadsPaused: seed.uploadsPaused),
-            library: Library(handle: appHandle, unanswered: unanswered),
+            library: Library(
+                handle: appHandle,
+                unanswered: unanswered,
+                bugReporter: bugReports
+            ),
             playback: Playback(
                 handle: appHandle,
                 unanswered: unanswered,

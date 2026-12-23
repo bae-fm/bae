@@ -75,7 +75,11 @@ struct ListResizeTests {
             history: FakeHistory(plays: plays, people: [member])
         )
         let history = HistoryStore(
-            library: Library(handle: handle, unanswered: nil),
+            library: Library(
+                handle: handle,
+                unanswered: nil,
+                bugReporter: RecordingBugReporter()
+            ),
             onError: { Issue.record("History failed: \($0)") }
         )
         defer {

@@ -87,12 +87,17 @@ public struct StorageManagerReads: Sendable {
     }
 
     /// The reads of the Storage Manager through `handle`.
-    public init(handle: any AppHandleProtocol, unanswered: UnansweredCount?) {
+    public init(
+        handle: any AppHandleProtocol,
+        unanswered: UnansweredCount?,
+        bugReporter: any BridgeBugReporter
+    ) {
         self.init(
             storageList: { sort, filter, search in
                 BridgeListQueries(
                     transfers: handle.transfers(),
                     unanswered: unanswered,
+                    bugReporter: bugReporter,
                     list: .storage(sort: sort, filter: filter, search: search),
                     rows: Self.storageRows
                 )
@@ -143,12 +148,8 @@ public struct StorageManagerReads: Sendable {
 
     private static func storageRows(
         _ rows: BridgeTransfersListRows
-    ) -> [BridgeStorageRow] {
-        guard case .storage(let rows) = rows else {
-            preconditionFailure(
-                "the Storage Manager delivered rows of another list"
-            )
-        }
+    ) -> [BridgeStorageRow]? {
+        guard case .storage(let rows) = rows else { return nil }
         return rows
     }
 }

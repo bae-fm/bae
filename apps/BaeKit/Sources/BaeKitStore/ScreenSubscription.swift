@@ -217,15 +217,16 @@ public struct PulledValues<Value: Sendable>: PulledSubscription {
         self.end = end
     }
 
-    /// Each value of `source`, a bridge object, turned by `transform`.
+    /// Each value of `source`, a bridge object, turned by `transform`, whose
+    /// error is the read's failure.
     public init<Source: PulledSubscription>(
         _ source: Source,
         unanswered: UnansweredCount?,
-        _ transform: @escaping @Sendable (Source.Value) -> Value
+        _ transform: @escaping @Sendable (Source.Value) throws -> Value
     ) {
         self.init(
             unanswered: unanswered,
-            pull: { transform(try await source.next()) },
+            pull: { try transform(try await source.next()) },
             end: { try await source.cancel() }
         )
     }

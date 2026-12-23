@@ -127,7 +127,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
             }
         });
         let images = ImageStore::new(handle.clone(), cx.background_executor().clone());
-        let library = Library::new(handle.clone());
+        let library = Library::new(handle.clone(), Arc::new(root.reporter.clone()));
         let projection = cx.new(|cx| {
             let bugs = root.reporter.message_bugs();
             let initial =

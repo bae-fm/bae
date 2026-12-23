@@ -94,7 +94,11 @@ public struct PersonReads: Sendable {
     }
 
     /// The reads of a person's page through `handle`.
-    public init(handle: any AppHandleProtocol, unanswered: UnansweredCount?) {
+    public init(
+        handle: any AppHandleProtocol,
+        unanswered: UnansweredCount?,
+        bugReporter: any BridgeBugReporter
+    ) {
         self.init(
             head: {
                 DetailQuery(
@@ -122,14 +126,27 @@ public struct PersonReads: Sendable {
                     unanswered: unanswered
                 )
             },
-            albums: Self.albums(handle: handle, unanswered: unanswered),
-            members: Self.members(handle: handle, unanswered: unanswered),
-            works: Self.works(handle: handle, unanswered: unanswered)
+            albums: Self.albums(
+                handle: handle,
+                unanswered: unanswered,
+                bugReporter: bugReporter
+            ),
+            members: Self.members(
+                handle: handle,
+                unanswered: unanswered,
+                bugReporter: bugReporter
+            ),
+            works: Self.works(
+                handle: handle,
+                unanswered: unanswered,
+                bugReporter: bugReporter
+            )
         )
     }
     private static func albums(
         handle: any AppHandleProtocol,
-        unanswered: UnansweredCount?
+        unanswered: UnansweredCount?,
+        bugReporter: any BridgeBugReporter
     )
         -> @Sendable (String, BridgePersonSectionKind)
         -> BridgeListQueries<BridgeAlbumAppearance>
@@ -138,13 +155,10 @@ public struct PersonReads: Sendable {
             BridgeListQueries(
                 people: handle.people(),
                 unanswered: unanswered,
+                bugReporter: bugReporter,
                 list: .personSection(personId: personId, section: kind)
             ) { rows in
-                guard case .albums(let albums) = rows else {
-                    preconditionFailure(
-                        "a person's albums section delivered other rows"
-                    )
-                }
+                guard case .albums(let albums) = rows else { return nil }
                 return albums
             }
         }
@@ -152,7 +166,8 @@ public struct PersonReads: Sendable {
 
     private static func members(
         handle: any AppHandleProtocol,
-        unanswered: UnansweredCount?
+        unanswered: UnansweredCount?,
+        bugReporter: any BridgeBugReporter
     )
         -> @Sendable (String, BridgePersonSectionKind)
         -> BridgeListQueries<BridgePersonMember>
@@ -161,12 +176,11 @@ public struct PersonReads: Sendable {
             BridgeListQueries(
                 people: handle.people(),
                 unanswered: unanswered,
+                bugReporter: bugReporter,
                 list: .personSection(personId: personId, section: kind)
             ) { rows in
                 guard case .personMembers(let members) = rows else {
-                    preconditionFailure(
-                        "a person's members section delivered other rows"
-                    )
+                    return nil
                 }
                 return members
             }
@@ -175,19 +189,17 @@ public struct PersonReads: Sendable {
 
     private static func works(
         handle: any AppHandleProtocol,
-        unanswered: UnansweredCount?
+        unanswered: UnansweredCount?,
+        bugReporter: any BridgeBugReporter
     ) -> @Sendable (String) -> BridgeListQueries<BridgePersonWork> {
         { personId in
             BridgeListQueries(
                 people: handle.people(),
                 unanswered: unanswered,
+                bugReporter: bugReporter,
                 list: .personSection(personId: personId, section: .works)
             ) { rows in
-                guard case .personWorks(let works) = rows else {
-                    preconditionFailure(
-                        "a person's works section delivered other rows"
-                    )
-                }
+                guard case .personWorks(let works) = rows else { return nil }
                 return works
             }
         }

@@ -1,6 +1,6 @@
 use std::{ops::Range, sync::Arc};
 
-use bae_gpui_bae_kit::BridgeError;
+use bae_gpui_bae_kit::{BridgeError, BugReporter};
 use bae_gpui_bae_kit_store::PulledValues;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -47,7 +47,6 @@ use bae_bridge_albums::{
     BridgeAlbums, BridgeAlbumsList, BridgeAlbumsListCountExtra, BridgeAlbumsListRows,
     BridgeLibraryBrowseSection,
 };
-use bae_bridge_people::{BridgePeople, BridgePeopleList, BridgePeopleListRows};
 use bae_bridge_playback::{BridgePlayback, BridgeQueueEntry};
 use bae_bridge_transfers::{
     BridgeTransfers, BridgeTransfersList, BridgeTransfersListCountExtra, BridgeTransfersListRows,
@@ -55,6 +54,8 @@ use bae_bridge_transfers::{
 use bae_gpui_bae_kit::{
     BridgeImportListCount, BridgeImportListItem, BridgeImportListRequest, ImportList,
 };
+
+use crate::list_answers::{counts_albums, counts_history, counts_transfers, own_answer};
 
 macro_rules! values {
     ($source:expr, $map:expr) => {{
@@ -73,15 +74,33 @@ macro_rules! values {
 }
 pub(crate) use values;
 
+/// `values!` with a `map` that can fail the read.
+macro_rules! checked_values {
+    ($source:expr, $map:expr) => {{
+        let source = $source;
+        let cancel = source.clone();
+        let map = Arc::new($map);
+        PulledValues::new(
+            move || {
+                let read = source.clone();
+                let map = map.clone();
+                async move { read.next().await.and_then(|value| map(value)) }
+            },
+            move || cancel.clone().cancel(),
+        )
+    }};
+}
+
+/// `rows` answers the rows of a window, or why the read fails.
 macro_rules! window {
     ($source:expr, $view:ty, $rows:expr) => {{
         let source = $source;
         let visible = source.clone();
         let rows = $rows;
-        let values = values!(source, move |value: $view| ListViewDelivery {
+        let values = checked_values!(source, move |value: $view| Ok(ListViewDelivery {
             start: value.start as usize,
-            rows: rows(value.rows),
-        });
+            rows: rows(value.rows)?,
+        }));
         ListViewQuery {
             set_visible: Box::new(move |first, last| visible.set_visible(first, last)),
             values,
@@ -93,28 +112,33 @@ impl<Row: 'static> BridgeListQueries<Row, BridgeListCountExtra> {
     pub fn history(
         handle: Arc<AppHandle>,
         list: BridgeList,
-        rows: impl Fn(BridgeListRows) -> Vec<Row> + Send + Sync + 'static,
+        reporter: Arc<dyn BugReporter>,
+        rows: fn(BridgeListRows) -> Option<Vec<Row>>,
     ) -> Self {
         let count_handle = handle.clone();
+        let count_reporter = reporter.clone();
         let count_list = list.clone();
-        let rows = Arc::new(rows);
         Self {
             view: Box::new(move |first, last| {
+                let reporter = reporter.clone();
                 Ok(window!(
                     handle.subscribe_list_view(list.clone(), first, last)?,
                     bae_bridge::BridgeListView,
-                    rows.clone()
+                    move |value| own_answer(rows(value), "Read History", reporter.as_ref())
                 ))
             }),
             count: Box::new(move || {
-                Ok(values!(
+                let reporter = count_reporter.clone();
+                let list = count_list.clone();
+                Ok(checked_values!(
                     count_handle.subscribe_list_count(count_list.clone())?,
-                    |count: bae_bridge::BridgeListCount| {
-                        LibraryListCount {
+                    move |count: bae_bridge::BridgeListCount| {
+                        let own = counts_history(&list, &count.extra).then_some(LibraryListCount {
                             rows: count.rows as usize,
                             items: count.items as usize,
                             extra: count.extra,
-                        }
+                        });
+                        own_answer(own, "Read History", reporter.as_ref())
                     }
                 ))
             }),
@@ -129,8 +153,14 @@ impl<Row: 'static>
     pub fn albums(
         albums: Arc<BridgeAlbums>,
         list: BridgeAlbumsList,
-        rows: impl Fn(BridgeAlbumsListRows) -> Vec<Row> + Send + Sync + 'static,
+        reporter: Arc<dyn BugReporter>,
+        rows: fn(BridgeAlbumsListRows) -> Option<Vec<Row>>,
     ) -> Self {
+        let operation = match &list {
+            BridgeAlbumsList::AlbumGrid { .. } => "Read the album grid",
+            BridgeAlbumsList::Artists { .. } => "Read the artist list",
+            BridgeAlbumsList::Composers { .. } => "Read the composer list",
+        };
         let sections: Option<Open<Vec<BridgeLibraryBrowseSection>>> = match &list {
             BridgeAlbumsList::AlbumGrid { sort, group_by_artist: true } => {
                 let albums = albums.clone();
@@ -145,25 +175,29 @@ impl<Row: 'static>
             _ => None,
         };
         let count_albums = albums.clone();
+        let count_reporter = reporter.clone();
         let count_list = list.clone();
-        let rows = Arc::new(rows);
         Self {
             view: Box::new(move |first, last| {
+                let reporter = reporter.clone();
                 Ok(window!(
                     albums.subscribe_list_view(list.clone(), first, last),
                     bae_bridge_albums::BridgeAlbumsListView,
-                    rows.clone()
+                    move |value| own_answer(rows(value), operation, reporter.as_ref())
                 ))
             }),
             count: Box::new(move || {
-                Ok(values!(
+                let reporter = count_reporter.clone();
+                let list = count_list.clone();
+                Ok(checked_values!(
                     count_albums.subscribe_list_count(count_list.clone()),
-                    |count: bae_bridge_albums::BridgeAlbumsListCount| {
-                        LibraryListCount {
+                    move |count: bae_bridge_albums::BridgeAlbumsListCount| {
+                        let own = counts_albums(&list, &count.extra).then_some(LibraryListCount {
                             rows: count.rows as usize,
                             items: count.items as usize,
                             extra: count.extra,
-                        }
+                        });
+                        own_answer(own, operation, reporter.as_ref())
                     }
                 ))
             }),
@@ -172,59 +206,43 @@ impl<Row: 'static>
     }
 }
 
-impl<Row: 'static> BridgeListQueries<Row> {
-    pub fn people(
-        people: Arc<BridgePeople>,
-        list: BridgePeopleList,
-        rows: impl Fn(BridgePeopleListRows) -> Vec<Row> + Send + Sync + 'static,
-    ) -> Self {
-        crate::people_reads::people_list(people, list, move |value| Ok(rows(value)))
-    }
-}
-
 impl<Row: 'static> BridgeListQueries<Row, BridgeTransfersListCountExtra> {
     pub fn transfers(
         transfers: Arc<BridgeTransfers>,
         list: BridgeTransfersList,
-        rows: impl Fn(BridgeTransfersListRows) -> Result<Vec<Row>, BridgeError> + Send + Sync + 'static,
+        reporter: Arc<dyn BugReporter>,
+        rows: fn(BridgeTransfersListRows) -> Option<Vec<Row>>,
     ) -> Self {
+        let operation = match &list {
+            BridgeTransfersList::Downloads => "Read the download list",
+            BridgeTransfersList::Storage { .. } => "Read the storage list",
+            BridgeTransfersList::PhoneReleases { .. } => "Read the release list",
+        };
         let count_transfers = transfers.clone();
+        let count_reporter = reporter.clone();
         let count_list = list.clone();
-        let rows = Arc::new(rows);
         Self {
             view: Box::new(move |first, last| {
-                let source = transfers.subscribe_list_view(list.clone(), first, last);
-                let visible = source.clone();
-                let cancel = source.clone();
-                let rows = rows.clone();
-                let values = PulledValues::new(
-                    move || {
-                        let read = source.clone();
-                        let rows = rows.clone();
-                        async move {
-                            let value = read.next().await?;
-                            Ok(ListViewDelivery {
-                                start: value.start as usize,
-                                rows: rows(value.rows)?,
-                            })
-                        }
-                    },
-                    move || cancel.clone().cancel(),
-                );
-                Ok(ListViewQuery {
-                    set_visible: Box::new(move |first, last| visible.set_visible(first, last)),
-                    values,
-                })
+                let reporter = reporter.clone();
+                Ok(window!(
+                    transfers.subscribe_list_view(list.clone(), first, last),
+                    bae_bridge_transfers::BridgeTransfersListView,
+                    move |value| own_answer(rows(value), operation, reporter.as_ref())
+                ))
             }),
             count: Box::new(move || {
-                Ok(values!(
+                let reporter = count_reporter.clone();
+                let list = count_list.clone();
+                Ok(checked_values!(
                     count_transfers.subscribe_list_count(count_list.clone()),
-                    |count: bae_bridge_transfers::BridgeTransfersListCount| {
-                        LibraryListCount {
-                            rows: count.rows as usize,
-                            items: count.items as usize,
-                            extra: count.extra,
-                        }
+                    move |count: bae_bridge_transfers::BridgeTransfersListCount| {
+                        let own =
+                            counts_transfers(&list, &count.extra).then_some(LibraryListCount {
+                                rows: count.rows as usize,
+                                items: count.items as usize,
+                                extra: count.extra,
+                            });
+                        own_answer(own, operation, reporter.as_ref())
                     }
                 ))
             }),
@@ -242,7 +260,7 @@ impl BridgeListQueries<BridgeImportListItem, BridgeImportListCount> {
                 Ok(window!(
                     list.subscribe_list_view(request.clone(), first, last)?,
                     bae_gpui_bae_kit::BridgeImportListWindow,
-                    std::convert::identity
+                    Ok::<_, BridgeError>
                 ))
             }),
             count: Box::new(move || {
@@ -270,7 +288,7 @@ impl BridgeListQueries<BridgeQueueEntry> {
                 Ok(window!(
                     playback.subscribe_upcoming_view(shuffled, first, last),
                     bae_bridge_playback::BridgeUpcomingView,
-                    std::convert::identity
+                    Ok::<_, BridgeError>
                 ))
             }),
             count: Box::new(move || {
