@@ -12,6 +12,11 @@ common --experimental_convenience_symlinks=ignore
 # rules_android's debug key, which comes with the rules.
 build --//bazel/android:debug_keystore=@rules_android//tools/android:debug_keystore
 
+# Maven's servers refuse a runner that asks for too much (429). Each attempt
+# waits twice as long as the one before it: Bazel's 8 attempts end within
+# 13 seconds, and 12 last for more than three minutes.
+common --http_connector_attempts=12
+
 # build:linux applies on a Linux machine only: the Rust and Android compilers
 # that run on x86-64 Linux, which the defaults take from a Mac.
 common --enable_platform_specific_config
