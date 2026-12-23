@@ -178,11 +178,18 @@ pub(crate) fn menu_line(
                         .child(under.text_color(detail_color))
                 }
             };
+            let keys = item.shortcut.as_ref().map(|keys| {
+                // Keys are quieter than the words, and share the words' colour
+                // on the highlight and on a line that is off.
+                let color = if on || !item.enabled { color } else { secondary };
+                trail(look.direction).text_color(color).child(shot_text(keys.clone(), cx))
+            });
             let view = row(index, on, look)
                 .text_color(color)
                 .when(detail.is_some(), |view| view.items_start().py(ThemeSpace::COMPACT))
                 .child(mark(item.checked, color))
                 .child(words)
+                .children(keys)
                 .role(Role::MenuItemRadio)
                 .aria_label(item.title.clone())
                 .aria_toggled(if item.checked { Toggled::True } else { Toggled::False })
@@ -221,14 +228,7 @@ pub(crate) fn menu_line(
                 None => (None, None),
             };
             let chevron = look.direction.forward_symbol();
-            let trail = div()
-                .map(|view| {
-                    if look.direction.is_rtl() {
-                        view.mr_auto().pr(ThemeSpace::EDGE)
-                    } else {
-                        view.ml_auto().pl(ThemeSpace::EDGE)
-                    }
-                })
+            let trail = trail(look.direction)
                 .flex()
                 .items_center()
                 .gap(ThemeSpace::COMPACT)
@@ -269,6 +269,17 @@ fn row(index: usize, on: bool, look: &LineLook<'_>) -> Stateful<gpui::Div> {
         .py(ThemeSpace::LINE + ThemeSpace::HAIRLINE)
         .rounded(ThemeRadius::ARTWORK)
         .when(on, |view| view.bg(look.theme.accent_colors().selection))
+}
+
+/// What ends a line, clear of its words.
+fn trail(direction: TextDirection) -> gpui::Div {
+    div().map(|view| {
+        if direction.is_rtl() {
+            view.mr_auto().pr(ThemeSpace::EDGE)
+        } else {
+            view.ml_auto().pl(ThemeSpace::EDGE)
+        }
+    })
 }
 
 fn mark(checked: bool, color: gpui::Rgba) -> gpui::Div {

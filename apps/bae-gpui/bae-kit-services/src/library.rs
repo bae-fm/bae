@@ -41,6 +41,8 @@ pub struct AlbumGridFacts {
     pub grouped: bool,
     /// Whether every card of the flat grid shows an artist line.
     pub every_card_shows_artist_line: bool,
+    /// Whether the library has a track to shuffle.
+    pub can_shuffle: bool,
 }
 
 /// The reads of the album grid's list.

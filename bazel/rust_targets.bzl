@@ -133,6 +133,7 @@ RUST_TARGETS = {
         "apps/bae-gpui/app-host/tests/lightbox_pick_list/main.rs": True,
         "apps/bae-gpui/app-host/tests/mac_components_tests/main.rs": True,
         "apps/bae-gpui/app-host/tests/media_session/main.rs": True,
+        "apps/bae-gpui/app-host/tests/menu_bar/main.rs": True,
         "apps/bae-gpui/app-host/tests/menus_sheets_alerts/main.rs": True,
         "apps/bae-gpui/app-host/tests/notices_rows_steps/main.rs": True,
         "apps/bae-gpui/app-host/tests/panes/main.rs": True,

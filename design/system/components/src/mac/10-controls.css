@@ -294,6 +294,9 @@
 .bae-m-formfield-note { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); }
 .bae-m-menu-heading { display: flex; align-items: center; height: 22px; padding-left: var(--space-related); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); }
 .bae-m-menu-trail { margin-left: auto; padding-left: var(--space-edge); display: inline-flex; align-items: center; gap: var(--space-compact); }
+.bae-m-menu-keys { color: var(--text-secondary); }
+.bae-m-menu-item-on .bae-m-menu-keys { color: var(--on-fill); }
+.bae-m-menu-item-off .bae-m-menu-keys { color: inherit; }
 .bae-m-menu-accessory { display: inline-flex; color: var(--text-secondary); }
 .bae-m-menu-accessory-problem { color: var(--danger); }
 .bae-m-menu-item-on .bae-m-menu-accessory { color: var(--on-fill); }

@@ -37,6 +37,8 @@ use gpui::{
     ParentElement, Render, Styled, Task, Window, WindowId,
 };
 
+use crate::library_commands::LibraryCommands;
+
 /// The open library's services and stores: the shared ones, and what the desktop app adds to them.
 pub(super) struct AppService<H: DesktopServices> {
     shared: bae_gpui_bae_kit_services::AppService<H>,
@@ -329,7 +331,7 @@ impl AppService<AppHandle> {
 }
 
 /// Logs a failure of `operation` and shows it in `window`.
-fn failure_report(
+pub(super) fn failure_report(
     ui: &Entity<UiStore>,
     strings: &Entity<Strings>,
     window: WindowId,
@@ -351,6 +353,19 @@ fn scan_alert(ui: &Entity<UiStore>, window: WindowId) -> impl Fn(DisplayError, &
 }
 
 impl<H: DesktopServices + LibraryCalls> AppService<H> {
+    /// The open library's commands, over its stores.
+    pub(super) fn library_commands(&self, cx: &App) -> LibraryCommands<H> {
+        LibraryCommands::new(
+            self.library.clone(),
+            self.shared.playback_readings(),
+            self.shared.config_store().config().clone(),
+            self.browse.clone(),
+            self.ui_store.clone(),
+            self.shared.membership_store().read(cx).self_is_admin().clone(),
+            self.unanswered.clone(),
+        )
+    }
+
     /// The content of this library's Settings window in `window`, whose theme
     /// `theme` is.
     pub(super) fn settings_window(

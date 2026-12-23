@@ -243,6 +243,11 @@ impl LibraryBrowseSession {
         self.lists.album_list.read(cx).count().map(|count| count.items)
     }
 
+    /// Whether the library has a track to shuffle, none until the albums' count says.
+    pub fn can_shuffle(&self, cx: &App) -> Option<bool> {
+        self.lists.album_list.read(cx).count().map(|count| count.extra.can_shuffle)
+    }
+
     /// Renders `cx`'s view again after each change of the album list, which `album_total` reads.
     pub fn observe_album_total<V: 'static>(
         session: &Entity<Self>,

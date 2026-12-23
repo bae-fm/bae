@@ -23,6 +23,7 @@
   [desktopControls, desktopCodes, desktopLibrary, desktopPersonPages, desktopPersonEdit, desktopPersonPictures, desktopSearchQueue, desktopStorageSync, desktopStorageManager, desktopRestoreCode, desktopWelcomeSync, desktopImport, desktopAlbumActions, desktopRatingsLists].forEach(function (make) { desktopParts(GPUI, make(GPUI)); });
   desktopParts(GPUI, desktopLibrarySetup(GPUI));
   desktopParts(GPUI, desktopReleaseEditing(GPUI));
+  GPUI.MenuBar = GpuiMenuBar;
   var GpuiAlert = GPUI.Alert, GpuiSheet = GPUI.Sheet, GpuiSheetFooter = GPUI.SheetFooter, GpuiModalHeader = GPUI.ModalHeader;
   var GpuiPopover = GPUI.Popover, GpuiPopUpButton = GPUI.PopUpButton, GpuiSavePanelFormat = GPUI.SavePanelFormat;
   var GpuiSection = GPUI.Section, GpuiBox = GPUI.Box, GpuiNote = GPUI.Note, GpuiDivider = GPUI.Divider;
@@ -82,7 +83,7 @@
     GpuiBackButton: GpuiBackButton, GpuiItem: GpuiItem, GpuiButton: GpuiButton, GpuiSegmentedControl: GpuiSegmentedControl, GpuiSpinner: GpuiSpinner, GpuiMenu: GpuiMenu,
     GpuiSidePane: GPUI.SidePane, GpuiSidePaneHeader: GPUI.SidePaneHeader, GpuiQueueSection: GPUI.QueueSection, GpuiQueuePlaceholderRow: GPUI.QueuePlaceholderRow,
     GpuiPlaylistHeader: GPUI.PlaylistHeader, GpuiPlaylistPage: GPUI.PlaylistPage, GpuiCastRow: GPUI.CastRow, GpuiCastPopover: GPUI.CastPopover,
-    GpuiMenuItem: GpuiMenuItem, GpuiSeekBar: GpuiSeekBar, GpuiIconButton: GpuiIconButton, GpuiMoreMenu: GpuiMoreMenu, GpuiPlayPause: GpuiPlayPause, GpuiTransport: GpuiTransport,
+    GpuiMenuBar: GpuiMenuBar, GpuiMenuItem: GpuiMenuItem, GpuiSeekBar: GpuiSeekBar, GpuiIconButton: GpuiIconButton, GpuiMoreMenu: GpuiMoreMenu, GpuiPlayPause: GpuiPlayPause, GpuiTransport: GpuiTransport,
     GpuiVolumeSlider: GpuiVolumeSlider, GpuiNowPlayingBar: GpuiNowPlayingBar, GpuiSectionTabs: GpuiSectionTabs, GpuiActivityButton: GpuiActivityButton, GpuiAvatarButton: GpuiAvatarButton, GpuiTitleBar: GpuiTitleBar,
     GpuiMainWindow: GpuiMainWindow, GpuiLibraryHeading: GpuiLibraryHeading, GpuiAlbumGrid: GpuiAlbumGrid, GpuiAlbumTile: GpuiAlbumTile, GpuiTrackLead: GpuiTrackLead, GpuiTrackRow: GpuiTrackRow,
     GpuiEyebrow: GpuiEyebrow, GpuiCloseButton: GpuiCloseButton, GpuiReleasePicker: GpuiReleasePicker, GpuiAlbumHeader: GpuiAlbumHeader, GpuiHelpTag: GpuiHelpTag, GpuiAlbumPanel: GpuiAlbumPanel,

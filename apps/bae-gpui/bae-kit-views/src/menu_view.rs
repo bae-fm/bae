@@ -70,6 +70,9 @@ pub enum MenuEvent {
     Dismissed,
     /// The person picked a line, whose action runs once the menu has closed.
     Chosen(WindowAction),
+    /// A menu bar's menu asks for its neighbour: the next one when true, in the
+    /// reading direction, or the one before.
+    Beside(bool),
 }
 
 struct Level {
@@ -200,6 +203,8 @@ pub struct GpuiMenu {
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
     focus: FocusHandle,
+    /// The menu is one of a menu bar's, whose other menus its arrows reach.
+    in_bar: bool,
     typed: String,
     typed_at: Option<Instant>,
     /// The wait before a submenu under the pointer opens.
@@ -230,11 +235,18 @@ impl GpuiMenu {
             theme,
             strings,
             focus: cx.focus_handle(),
+            in_bar: false,
             typed: String::new(),
             typed_at: None,
             hover: None,
             _theme_changes: changes,
         }
+    }
+
+    /// Make this one of a menu bar's menus.
+    pub(crate) fn in_bar(mut self) -> Self {
+        self.in_bar = true;
+        self
     }
 
     /// Show new lines in the open menu, as the values it lists change. A submenu stays open
@@ -373,14 +385,19 @@ impl GpuiMenu {
             "escape" => {
                 self.levels.pop();
             }
-            key if key == deeper => {
-                if let Some(row) = level.highlighted {
+            "f10" if self.in_bar => cx.emit(MenuEvent::Dismissed),
+            key if key == deeper => match level.highlighted {
+                Some(row) if matches!(level.entries[row], MenuEntry::Submenu(_)) => {
                     self.open_submenu(depth, row, cx);
                 }
-            }
+                _ if self.in_bar => cx.emit(MenuEvent::Beside(true)),
+                _ => {}
+            },
             key if key == back => {
                 if depth > 0 {
                     self.levels.pop();
+                } else if self.in_bar {
+                    cx.emit(MenuEvent::Beside(false));
                 }
             }
             "space" if self.typed.is_empty() => self.activate(cx),

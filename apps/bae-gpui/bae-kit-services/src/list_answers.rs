@@ -41,9 +41,11 @@ pub(crate) fn counts_history(list: &BridgeList, extra: &BridgeListCountExtra) ->
 /// The album grid's facts out of its count's, or none when the count carries another list's.
 pub(crate) fn album_grid_facts(extra: BridgeAlbumsListCountExtra) -> Option<AlbumGridFacts> {
     match extra {
-        BridgeAlbumsListCountExtra::AlbumGrid { grouped, every_card_shows_artist_line, .. } => {
-            Some(AlbumGridFacts { grouped, every_card_shows_artist_line })
-        }
+        BridgeAlbumsListCountExtra::AlbumGrid {
+            grouped,
+            every_card_shows_artist_line,
+            can_shuffle,
+        } => Some(AlbumGridFacts { grouped, every_card_shows_artist_line, can_shuffle }),
         BridgeAlbumsListCountExtra::None => None,
     }
 }

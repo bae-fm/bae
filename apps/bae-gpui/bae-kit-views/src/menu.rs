@@ -42,6 +42,8 @@ pub struct GpuiMenuItem {
     pub stars: Option<BridgeStars>,
     /// The second line of a two-line item.
     pub detail: Option<MenuDetail>,
+    /// The keys that do the same as picking the line, shown at its end.
+    pub shortcut: Option<SharedString>,
     pub choose: WindowAction,
 }
 
@@ -58,6 +60,7 @@ impl GpuiMenuItem {
             enabled: true,
             stars: None,
             detail: None,
+            shortcut: None,
             choose: Rc::new(choose),
         }
     }
@@ -80,6 +83,11 @@ impl GpuiMenuItem {
 
     pub fn stars(mut self, stars: BridgeStars) -> Self {
         self.stars = Some(stars);
+        self
+    }
+
+    pub fn shortcut(mut self, shortcut: Option<SharedString>) -> Self {
+        self.shortcut = shortcut;
         self
     }
 }
@@ -174,6 +182,7 @@ pub fn pop_up_entries<V: Clone + PartialEq + 'static>(
                     enabled: !reading,
                     stars: None,
                     detail: option.detail,
+                    shortcut: None,
                     choose: Rc::new(move |window, cx| choose(&value, window, cx)),
                 })
             }

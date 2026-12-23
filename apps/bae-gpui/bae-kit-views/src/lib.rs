@@ -98,7 +98,7 @@ pub use pop_up_button::{GpuiPopUpButton, POP_UP_HEIGHT};
 pub use popover::{GpuiPopover, PopoverArrow, PopoverPlacement};
 pub use presentations::{
     AlertAnswer, AlertRequest, AlertSuppression, EntitySheet, PopoverRequest, PresentationId,
-    Presentations, SheetFace, SheetRequest, WindowAction,
+    Presentations, SheetFace, SheetRequest, WindowAction, PRESENTED_CONTEXT,
 };
 pub use progress_indicator::progress_indicator;
 pub use qr_code::GpuiQrCode;

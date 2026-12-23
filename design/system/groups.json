@@ -1538,6 +1538,7 @@
         "about": "A menu and its items, and the ⋯ button that holds a row's actions.",
         "components": [
           "GpuiMenu",
+          "GpuiMenuBar",
           "GpuiMenuItem",
           "GpuiMoreMenu"
         ]

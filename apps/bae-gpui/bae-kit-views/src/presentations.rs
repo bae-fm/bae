@@ -6,9 +6,9 @@ use bae_gpui_bae_kit::{
     diagnostics, strings::Strings, text, text_direction::TextDirection, theme::GpuiWindowTheme,
 };
 use gpui::{
-    div, AnyElement, AnyView, App, AppContext, Bounds, Context, Entity, FocusHandle, Focusable,
-    InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Pixels, Render, SharedString,
-    Styled, Subscription, WeakEntity, Window,
+    div, prelude::FluentBuilder, AnyElement, AnyView, App, AppContext, Bounds, Context, Entity,
+    FocusHandle, Focusable, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Pixels,
+    Render, SharedString, Styled, Subscription, WeakEntity, Window,
 };
 
 use crate::{
@@ -203,6 +203,13 @@ impl Presented {
     }
 }
 
+/// Opens the menu of the bar after the one the arrows left (true) or before it (false).
+type BesideMenu = Rc<dyn Fn(bool, &mut Window, &mut App)>;
+
+/// The key context of a menu, a sheet or an alert, which a window's shortcut
+/// names to leave their keys to them.
+pub const PRESENTED_CONTEXT: &str = "BaePresented";
+
 /// A window's stack of presentations, drawn as the last child of its root.
 /// Menus and popovers are always above the sheets and alerts.
 pub struct Presentations {
@@ -286,15 +293,49 @@ impl Presentations {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<PresentationId> {
+        self.open_menu_in(request, None, window, cx)
+    }
+
+    /// Open one of a menu bar's menus. When the arrows leave it, the menu closes
+    /// and `beside` opens the next one (true) or the one before (false).
+    pub fn open_bar_menu(
+        &mut self,
+        request: MenuRequest,
+        beside: BesideMenu,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<PresentationId> {
+        self.open_menu_in(request, Some(beside), window, cx)
+    }
+
+    fn open_menu_in(
+        &mut self,
+        request: MenuRequest,
+        beside: Option<BesideMenu>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<PresentationId> {
         if request.entries.is_empty() {
             diagnostics::warn_presentation("a menu with no lines");
             return None;
         }
         let (theme, strings) = (self.theme.clone(), self.strings.clone());
-        let menu = cx.new(|cx| GpuiMenu::new(request, theme, strings, cx));
+        let in_bar = beside.is_some();
+        let menu = cx.new(|cx| {
+            let menu = GpuiMenu::new(request, theme, strings, cx);
+            if in_bar {
+                menu.in_bar()
+            } else {
+                menu
+            }
+        });
         let id = self.next_id();
         let events = cx.subscribe_in(&menu, window, move |stack, _, event, window, cx| {
-            stack.menu_event(id, event, window, cx)
+            stack.menu_event(id, event, window, cx);
+            if let (MenuEvent::Beside(forward), Some(beside)) = (event, &beside) {
+                let (forward, beside) = (*forward, beside.clone());
+                window.defer(cx, move |window, cx| beside(forward, window, cx));
+            }
         });
         let focus = menu.focus_handle(cx);
         self.push(id, Face::Menu { menu, _events: events }, &focus, window, cx);
@@ -594,6 +635,10 @@ impl Presentations {
             .absolute()
             .inset_0()
             .track_focus(&scope)
+            // A menu, a sheet and an alert keep their keys from the window's shortcuts.
+            .when(!matches!(presented.face, Face::Popover(_)), |layer| {
+                layer.key_context(PRESENTED_CONTEXT)
+            })
             .on_action(move |_: &FocusNext, window, cx| cycle(&next, true, window, cx))
             .on_action(move |_: &FocusPrevious, window, cx| cycle(&previous, false, window, cx))
             .on_key_down(move |event: &KeyDownEvent, window, cx| {

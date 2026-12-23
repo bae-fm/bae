@@ -52,6 +52,11 @@ impl FakeLibraryRemovals {
         self.0.lock().unwrap().finishes.pop_front()
     }
 
+    /// Another program removed the library `id`: the next listing leaves it out.
+    pub fn remove_elsewhere(&self, id: &str) {
+        self.0.lock().unwrap().removed.insert(id.to_owned());
+    }
+
     pub(super) fn is_removed(&self, id: &str) -> bool {
         self.0.lock().unwrap().removed.contains(id)
     }

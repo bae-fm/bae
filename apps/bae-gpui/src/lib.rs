@@ -7,9 +7,14 @@ pub mod diagnostics;
 pub mod instance;
 mod launch_notice;
 mod launch_window;
+mod library_commands;
 mod library_lifecycle;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 mod media_session;
+mod menu_bar;
+mod menu_command;
+mod menu_handlers;
+mod open_library_menu;
 #[cfg(unix)]
 pub mod private_directory;
 mod startup_failure;
@@ -23,6 +28,9 @@ pub use launch_notice::show_launch_error;
 pub use launch_notice::{launch_notice_for_shot, ShotLaunchFailure};
 pub use launch_window::run;
 pub use library_lifecycle::SwitchLibraryError;
+pub use menu_bar::{CommandState, GpuiMenuBar, GpuiMenuBarContainer};
+pub use menu_command::{EditCommand, MenuCommand};
+pub use menu_handlers::MenuHandlers;
 pub use window_frame::{
     CompanionPlacement, CompanionWindow, WindowFrameAutosave, WindowPlacementError,
 };

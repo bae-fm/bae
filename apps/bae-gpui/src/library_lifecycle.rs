@@ -47,6 +47,8 @@ use crate::{
     RootView,
 };
 
+mod window_menu_bar;
+
 #[derive(Debug, thiserror::Error)]
 #[error("The library host has not started")]
 pub struct SwitchLibraryError;

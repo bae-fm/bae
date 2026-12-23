@@ -49,6 +49,10 @@ actions!(
     ]
 );
 
+/// The key context of a field's editor, which a window's shortcut names to
+/// leave the keys of a focused field to it.
+pub const EDITOR_CONTEXT: &str = "BaeTextEditor";
+
 struct BoundEditorKeys;
 impl Global for BoundEditorKeys {}
 
@@ -57,7 +61,7 @@ fn bind_keys(cx: &mut App) {
         return;
     }
     cx.set_global(BoundEditorKeys);
-    let context = Some("BaeTextEditor");
+    let context = Some(EDITOR_CONTEXT);
     cx.bind_keys([
         KeyBinding::new("up", Up, context),
         KeyBinding::new("down", Down, context),
@@ -89,6 +93,9 @@ fn bind_keys(cx: &mut App) {
         KeyBinding::new(undo, Undo, context),
         KeyBinding::new(redo, Redo, context),
     ]);
+    // Windows and Linux redo with Ctrl+Y as well.
+    #[cfg(not(target_os = "macos"))]
+    cx.bind_keys([KeyBinding::new("ctrl-y", Redo, context)]);
 }
 
 /// Accepted changes and focus actions from a field.
@@ -767,7 +774,7 @@ impl Render for TextEditor {
                 .child(content)
                 .when(self.enabled, |view| {
                     view.track_focus(&self.focus)
-                        .key_context("BaeTextEditor")
+                        .key_context(EDITOR_CONTEXT)
                         .cursor(CursorStyle::IBeam)
                         .on_mouse_down(MouseButton::Left, cx.listener(Self::mouse_down))
                         .on_mouse_move(cx.listener(Self::mouse_move))

@@ -185,6 +185,7 @@ impl FakeAlbumBrowse {
             let extra = AlbumGridFacts {
                 grouped: grouping.by_artist,
                 every_card_shows_artist_line: !grouping.by_artist,
+                can_shuffle: items > 0,
             };
             Ok(Listed { rows, items, extra })
         };

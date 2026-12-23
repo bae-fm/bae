@@ -4,7 +4,7 @@ use std::{future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     strings::{MessageBugs, Strings},
-    BridgeError, BugReporter,
+    BridgeError, BridgePlaybackValueState, BugReporter,
 };
 use bae_gpui_bae_kit_store::{
     DownloadStore, LatestStream, OutboxStore, SubscriptionEnd, UnansweredCount,
@@ -16,7 +16,8 @@ use crate::{
     media_session::{MediaError, MediaEvent, MediaOccurrences, MediaPublication, MediaSession},
     read_device_zone, CastStart, CastStore, CommonSources, CommonSubscriptions, ConfigStore,
     DeviceTimeZone, ImageCore, ImageStore, Library, LibraryProjectionStore, LibrarySession,
-    LibrarySessionHandle, MembershipStore, PlaybackStore, SyncActivityStore, SyncStatusStore,
+    LibrarySessionHandle, MembershipStore, PlaybackSettings, PlaybackStore, SyncActivityStore,
+    SyncStatusStore,
 };
 
 type Log = dyn Fn(&'static str, &BridgeError);
@@ -43,6 +44,24 @@ pub struct AppService<H: LibrarySessionHandle> {
     /// The system's media controls while this library has them.
     media_control_service: Option<Entity<MediaSession>>,
     log: Rc<Log>,
+}
+
+/// What plays in the open library and how playback is set, as its playback store has them now.
+#[derive(Clone)]
+pub struct PlaybackReadings {
+    store: Entity<PlaybackStore>,
+}
+
+impl PlaybackReadings {
+    /// What plays now.
+    pub fn now_playing<'a>(&self, cx: &'a App) -> &'a BridgePlaybackValueState {
+        self.store.read(cx).now_playing().read(cx)
+    }
+
+    /// The volume, mute and repeat mode; `None` until core has said them.
+    pub fn settings(&self, cx: &App) -> Option<PlaybackSettings> {
+        self.store.read(cx).settings(cx)
+    }
 }
 
 impl<H: LibrarySessionHandle> AppService<H> {
@@ -182,6 +201,10 @@ impl<H: LibrarySessionHandle> AppService<H> {
     #[cfg(feature = "test-utils")]
     pub fn library(&self) -> &Library<H> {
         &self.library
+    }
+
+    pub fn playback_readings(&self) -> PlaybackReadings {
+        PlaybackReadings { store: self.playback_store.clone() }
     }
 
     pub fn config_store(&self) -> &ConfigStore {

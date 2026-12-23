@@ -340,6 +340,51 @@ keyboard. An outside click dismisses a menu and stops there. An outside click
 dismisses the search results and reaches the clicked control. Desktop
 shortcuts preserve text selection, AltGr input and system window shortcuts.
 
+The Windows and Linux app shows a menu bar in the window under the caption:
+*bae*, *File*, *Edit*, *View*, *Playback*, *Window* and *Help*. F10 opens the
+*bae* menu, Left and Right move across the menus and wrap at the ends, and
+Escape closes the menu and gives the keys back to the control that had them.
+The menus offer the macOS app's commands with these differences. *Settings…*
+and *Quit bae* are under *bae*, and *About bae* is under *Help*. No menu offers
+Services or Hide commands, a help book, or the *Edit* menu's Find, spelling,
+substitution, transformation and speech submenus. *File* offers *Open library
+folder* where the Mac reveals the library in Finder. *Window* offers
+*Minimize*, *Maximize* or *Restore*, and each open window of the app.
+
+Each line shows its keys, with the names the keyboard prints in the app's
+language:
+
+| Command | Keys |
+|---|---|
+| *Settings…*, *Quit bae* | Ctrl+, and Ctrl+Q |
+| *New library…* | Ctrl+Shift+N |
+| The first nine libraries of *Open library* | Ctrl+Shift+1 to Ctrl+Shift+9 |
+| *Previous library*, *Next library* | Ctrl+Shift+[ and Ctrl+Shift+] |
+| *Import folder…* | Ctrl+I |
+| *Close library*, *Close* | Ctrl+Shift+W and Ctrl+W |
+| *Undo*, *Redo* | Ctrl+Z, and Ctrl+Shift+Z or Ctrl+Y |
+| *Cut*, *Copy*, *Paste*, *Paste and match style* | Ctrl+X, Ctrl+C, Ctrl+V, Ctrl+Shift+V |
+| *Delete*, *Select all* | Delete and Ctrl+A |
+| *Library*, *Import*, *Storage manager* | Ctrl+1, Ctrl+2, Ctrl+0 |
+| *Search* | / |
+| *Go to Now Playing*, *Toggle queue* | Ctrl+L and Ctrl+Shift+S |
+| *Enter full screen* | F11 |
+| *Play / pause* | Space |
+| *Next track*, *Previous track* | Ctrl+Shift+Right and Ctrl+Shift+Left |
+| *Mute*, *Cycle repeat mode* | Ctrl+Shift+M and Ctrl+R |
+
+A focused text field takes slash, Space and Ctrl+Shift with Left or Right, a
+focused control takes Space, and an open menu, sheet or alert keeps every key.
+*Open library* lists the computer's libraries as the menu opens, with the open
+one checked, and keeps that order while the menu is open. A choice of a library
+that has gone since does nothing. bae reads the list again when the window
+comes to the front. In place of the libraries, *Open library* shows that bae
+is reading the list, or why the read failed. A command is off while it cannot be used: each command for
+the library with no library open, *Rename library…* for a member, *Go to Now
+Playing* with nothing playing, *Shuffle library* with no track, *Previous
+library* and *Next library* with no other library to open, and an *Edit*
+command while no text field has the keys.
+
 The Android app is the full phone app. On iOS, bae-ios contains the phone
 app's start-up and release machinery, the welcome and opening screens and
 the library screens. Each phone screen that bae-ios adds matches its iOS

@@ -7,8 +7,13 @@ mod pin_cells;
 mod text_buffer;
 
 pub use autocomplete_text_field::AutocompleteTextField;
-pub use editor::{EditorEvent, EditorOptions, TextEditor};
+pub use editor::{EditorEvent, EditorOptions, TextEditor, EDITOR_CONTEXT};
 pub use text_buffer::InputKind;
+
+/// The editor's actions that an *Edit* menu sends to the field that has the keys.
+pub mod edit_actions {
+    pub use crate::editor::{Copy, Cut, Delete, Paste, PastePlainText, Redo, SelectAll, Undo};
+}
 
 mod add_entry_label;
 mod boxed_field;

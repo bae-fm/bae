@@ -19,6 +19,10 @@ use crate::{
     shot_elements::{self, Semantics},
 };
 
+/// The key context of a control, which a window's shortcut names to leave the
+/// keys of a focused control to it.
+pub const CONTEXT: &str = "BaeControl";
+
 /// The identity and availability of a control supplied by its view.
 pub struct Control {
     pub id: ElementId,
@@ -55,6 +59,8 @@ impl Control {
         let debug_id = self.id.to_string();
         let view = view
             .id(self.id.clone())
+            // A focused control takes its keys before the window's shortcuts.
+            .key_context(CONTEXT)
             .debug_selector(|| debug_id)
             .role(role)
             .aria_label(self.label.clone())

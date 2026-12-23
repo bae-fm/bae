@@ -91,8 +91,10 @@ export declare function MacMenu(props: MacMenuProps): React.ReactElement;
 export declare function MacStepper(props: { label: string; value?: number | string; off?: boolean }): React.ReactElement;
 
 /** One choice in a MacMenu: checked marks the current choice, highlighted the one under the pointer. */
-export interface MacMenuItemProps { checked?: boolean; highlighted?: boolean; divider?: boolean; children?: React.ReactNode; /** Can't be chosen now: greyed, as NSMenu disables an item. */ off?: boolean; /** Heads the group below. */ heading?: boolean; /** A › opens more items. */ submenu?: boolean; /** On a submenu, the glyph before the ›. */ accessory?: 'problem' | 'scanning' | 'network'; /** The accessory's hover text. */ help?: string }
+export interface MacMenuItemProps { checked?: boolean; highlighted?: boolean; divider?: boolean; children?: React.ReactNode; /** Can't be chosen now: greyed, as NSMenu disables an item. */ off?: boolean; /** Heads the group below. */ heading?: boolean; /** A › opens more items. */ submenu?: boolean; /** On a submenu, the glyph before the ›. */ accessory?: 'problem' | 'scanning' | 'network'; /** The accessory's hover text. */ help?: string; /** The keys that do the same as picking the item, at the line's end. */ shortcut?: string }
 export declare function MacMenuItem(props: MacMenuItemProps): React.ReactElement;
+/** The Windows and Linux app's menu bar; `open` names the title whose menu is open. */
+export declare function GpuiMenuBar(props: { open?: string }): React.ReactElement;
 
 /** A ▸ label that shows its children when opened. open sets how it starts. */
 export interface MacDisclosureProps { label?: string; open?: boolean; children?: React.ReactNode }

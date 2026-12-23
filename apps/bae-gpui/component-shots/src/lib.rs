@@ -126,6 +126,8 @@ mod gpui_match_code;
 #[cfg(target_os = "linux")]
 mod gpui_menu;
 #[cfg(target_os = "linux")]
+mod gpui_menu_bar;
+#[cfg(target_os = "linux")]
 mod gpui_modal_header;
 #[cfg(target_os = "linux")]
 mod gpui_more_menu;
@@ -415,6 +417,7 @@ mod scenes {
             &super::gpui_alert::SCENES,
             &super::gpui_modal_header::SCENES,
             &super::gpui_menu::SCENES,
+            &super::gpui_menu_bar::SCENES,
             &super::gpui_popover::SCENES,
             &super::gpui_help_tag::SCENES,
             &super::gpui_more_menu::SCENES,

@@ -8,12 +8,16 @@ use gpui::{div, AnyElement, App, AppContext, IntoElement, ParentElement, Styled}
 
 use crate::scenes::{component, preview, ComponentDraw};
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 12] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 13] = [
     component("gpui.component.menu.open", |_, cx| {
         let entries = vec![item("Off"), checked("Only me"), item("Everyone")];
         menu(entries, Some(1), cx)
     }),
     component("gpui.component.menu-item.plain", |_, cx| menu(vec![item("Only me")], None, cx)),
+    component("gpui.component.menu-item.with-keys", |_, cx| {
+        let keyed = GpuiMenuItem::new("Import folder…", |_, _| {}).shortcut(Some("Ctrl+I".into()));
+        menu(vec![MenuEntry::Item(keyed)], None, cx)
+    }),
     component("gpui.component.menu-item.checked", |_, cx| menu(vec![checked("Only me")], None, cx)),
     component("gpui.component.menu-item.highlighted", |_, cx| {
         menu(vec![item("Only me")], Some(0), cx)

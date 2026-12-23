@@ -7,7 +7,8 @@ actions!(
     [FocusNext, FocusPrevious, CloseWindow, ToggleWindowMaximized, ConfirmControl, Leaving]
 );
 
-const WINDOW: &str = "BaeWindow";
+/// The key context of a window's root, which a window's shortcuts name.
+pub const WINDOW: &str = "BaeWindow";
 
 /// Install the app's keyboard bindings.
 pub fn bind_keys(cx: &mut App) {

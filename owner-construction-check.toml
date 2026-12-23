@@ -1006,6 +1006,11 @@ task_types = [
     # The folder picker is built over the browser of one provider's folder
     # choice for as long as its caller shows the folders.
     "bae_gpui_settings_window::gpui_folder_picker::GpuiFolderPicker",
+    # A window's menu bar and the commands it runs are built over the open library's stores for
+    # as long as the window shows the bar.
+    "bae_gpui::library_commands::LibraryCommands",
+    "bae_gpui::menu_bar::MenuBarParts",
+    "bae_gpui::menu_bar::GpuiMenuBarContainer",
     # The Storage Manager's footer, its queue rows and their pause buttons are built over the
     # open library's stores and writes for as long as they show.
     "bae_gpui_storage_manager::queue_pause_button::QueuePauses",
@@ -1541,6 +1546,8 @@ task_types = [
 # that have them.
 "bae_gpui_bae_kit_services::sync::AppHandleSync" = "bae_bridge::handle::AppHandle"
 "bae_gpui_bae_kit_services::downloads::AppHandleDownloads" = "bae_bridge::handle::AppHandle"
+# What the GPUI app's commands read of the open library's playback.
+"bae_gpui_bae_kit_services::app_service::PlaybackReadings" = "bae_gpui_bae_kit_services::app_service::AppService"
 # The open library's calls, one object for each area of the apps.
 "bae_bridge_albums::BridgeAlbums" = "bae_bridge::handle::AppHandle"
 "bae_bridge_editing::BridgeEditing" = "bae_bridge::handle::AppHandle"
@@ -1757,6 +1764,8 @@ task_types = [
 # The root starts the process host and composes each app session.
 "apps/bae-gpui/src/application_services.rs" = ["ApplicationServices::new", "ApplicationServices::start_host", "ApplicationServices::over_host"]
 "apps/bae-gpui/src/library_lifecycle.rs" = ["HostServices::new", "LibraryLifecycle::new", "RootView::start", "RootView::open_prepared_library", "RootView::perform", "RootView::make_service", "RootView::publish", "RootView::set_screen", "RootView::make_welcome"]
+# A window's menu bar is composed over the library that is open and the app's handlers.
+"apps/bae-gpui/src/library_lifecycle/window_menu_bar.rs" = ["RootView::menu_bar"]
 "apps/bae-gpui/src/app_service.rs" = [
     "AppService::new",
     "AppService::open_media",

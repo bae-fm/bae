@@ -59,3 +59,6 @@
 .bae-g.bae-m-menu-item { box-sizing: border-box; min-height: var(--size-control); }
 .bae-g.bae-m-modalhead, .bae-g.bae-m-popover { text-align: start; }
 .bae-g.bae-m-popover { font-family: var(--font-sans); }
+.bae-g-menubar { display: flex; flex: none; align-items: center; height: calc(var(--size-control) + 2 * var(--space-inline)); padding: 0 var(--space-inline); color: var(--text-primary); font-family: var(--font-sans); }
+.bae-g-menubar-title { padding: var(--space-inline) var(--space-related); border-radius: var(--radius-artwork); }
+.bae-g-menubar-title[aria-expanded="true"] { background: var(--hover); }

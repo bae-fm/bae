@@ -168,7 +168,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         if !list.answers_the_request() {
             return None;
         }
-        let AlbumGridFacts { grouped, every_card_shows_artist_line } = list.count()?.extra;
+        let AlbumGridFacts { grouped, every_card_shows_artist_line, .. } = list.count()?.extra;
         let sort = self.stores.slot.read(cx).shown_sort()?.bridge();
         let sections = if grouped {
             let revision = list.sections_revision();

@@ -1,0 +1,63 @@
+//! F10 opens the bar, the arrows move across its menus and Escape gives the keys back.
+
+use bae_gpui_fake_core::FakeBridgeHost;
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::TestAppContext;
+
+use super::{handlers, open_menu_bar, Handled, MenuWindow};
+use crate::FakeApp;
+
+fn shows(menu: &mut MenuWindow, words: &str) -> bool {
+    menu.input.painted_words().iter().any(|painted| painted == words)
+}
+
+#[gpui::test]
+async fn menu_bar_keys_move_across_the_menus(_cx: &mut TestAppContext) {
+    let handled = Handled::default();
+    let mut app = FakeApp::open(FakeBridgeHost::device_with_a_library()).await;
+    app.settle().unwrap();
+    let mut menu = open_menu_bar(&mut app, handlers(&handled)).await;
+    menu.focus_field(&mut app);
+    app.settle().unwrap();
+
+    app.counted(WorkBudget::discrete("Open the menu bar"), |_| menu.input.shortcut("f10"));
+    assert!(shows(&mut menu, "Quit bae"));
+    app.counted(WorkBudget::discrete("Move to the next menu"), |_| menu.input.shortcut("right"));
+    assert!(shows(&mut menu, "New library…"));
+    assert!(!shows(&mut menu, "Quit bae"));
+    app.counted(WorkBudget::discrete("Move to the previous menu"), |_| menu.input.shortcut("left"));
+    app.counted(WorkBudget::discrete("Move to the previous menu"), |_| menu.input.shortcut("left"));
+    assert!(shows(&mut menu, "About bae"), "the arrows wrap at the ends");
+    app.counted(WorkBudget::discrete("Close a menu of the bar"), |_| menu.input.shortcut("escape"));
+    assert!(!shows(&mut menu, "About bae"));
+    // The keys are back in the field.
+    menu.input.type_text("Low Tide");
+    app.settle().unwrap();
+    assert_eq!(menu.field_text(&mut app), "Low Tide");
+
+    menu.input.activate_accessibility();
+    menu.input.shortcut("f10");
+    app.settle().unwrap();
+    let tree = menu.input.tree();
+    let nodes = tree["nodes"].as_object().expect("GPUI reports nodes");
+    let bar = nodes
+        .values()
+        .find(|node| node["aria"]["role"] == "MenuBar")
+        .unwrap_or_else(|| panic!("the window has a menu bar: {tree}"));
+    let titles: Vec<_> = bar["children"]
+        .as_array()
+        .expect("the bar has titles")
+        .iter()
+        .map(|child| &nodes[child.as_str().expect("a node's id")]["aria"])
+        .map(|aria| (aria["role"].as_str(), aria["label"].as_str(), aria["expanded"].as_bool()))
+        .collect();
+    let expected = ["bae", "File", "Edit", "View", "Playback", "Window", "Help"]
+        .map(|title| (Some("MenuItem"), Some(title), Some(title == "bae")));
+    assert_eq!(titles, expected);
+    // F10 highlights the menu's first line.
+    let settings = menu.input.accessible_node("MenuItemRadio", "Settings…");
+    assert_eq!(settings["aria"]["selected"].as_bool(), Some(true), "{settings}");
+    menu.input.shortcut("escape");
+    app.settle().unwrap();
+    app.finish();
+}

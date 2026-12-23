@@ -332,6 +332,11 @@ impl UiStore {
         (self.side_pane.visible, self.side_pane.tab)
     }
 
+    /// Show the side pane, or hide it when it shows.
+    pub fn toggle_side_pane(&mut self, cx: &mut Context<Self>) {
+        self.set_side_pane_presented(!self.side_pane.visible, cx);
+    }
+
     pub fn set_side_pane_presented(&mut self, visible: bool, cx: &mut Context<Self>) {
         set(&mut self.side_pane.visible, visible, cx);
     }

@@ -14,6 +14,7 @@ use crate::{OwedAnswers, PullQueue};
 pub(super) fn stopped_sources(
     line: &OwedAnswers,
     up_next: Result<Vec<BridgeQueueEntry>, BridgeError>,
+    repeat_mode: BridgeRepeatMode,
 ) -> PlaybackSources {
     PlaybackSources {
         values: initial_read(
@@ -33,7 +34,7 @@ pub(super) fn stopped_sources(
             BridgeQueueStatus {
                 context: None,
                 shuffled: false,
-                repeat_mode: BridgeRepeatMode::Off,
+                repeat_mode,
                 has_next: false,
                 has_previous: false,
                 up_next_count: 0,

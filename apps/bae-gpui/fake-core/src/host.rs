@@ -231,6 +231,8 @@ pub struct FakeLibrary {
     pub playlist_write: Option<Result<(), BridgeError>>,
     /// What the Up Next read answers first.
     pub up_next: Result<Vec<BridgeQueueEntry>, BridgeError>,
+    /// The repeat mode the queue is in as the library opens.
+    pub repeat_mode: BridgeRepeatMode,
     /// What the import list's reads and calls answer.
     pub import_list: crate::import_list::FakeImportListFixtures,
     /// What the rating systems read answers first.
@@ -290,6 +292,7 @@ impl FakeLibrary {
             playlist_create: None,
             playlist_write: None,
             up_next: Ok(Vec::new()),
+            repeat_mode: BridgeRepeatMode::Off,
             import_list: crate::import_list::FakeImportListFixtures::empty_library(),
             ratings: Ok(BridgeRatingSystems {
                 albums: BridgeRatingSystem::Stars,
@@ -539,6 +542,7 @@ impl LibrarySessionHandle for FakeAppHandle {
         crate::fake_playback::stopped_sources(
             &self.settings.line,
             self.settings.library.up_next.clone(),
+            self.settings.library.repeat_mode.clone(),
         )
     }
 

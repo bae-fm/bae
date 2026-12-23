@@ -192,7 +192,7 @@
       return h('div', { className: 'bae-m-menu', role: 'menu' }, props.children);
     }
     // `divider`: a line between groups of items, as NSMenu's separator item. `off`: an item that can't be chosen now, greyed, as NSMenu disables one.
-    // One line of a MacMenu: an item (checked, highlighted, off), a `heading` over a group of items, a `divider`, or a `submenu`, whose › opens more items and which may carry an `accessory` before the ›: `problem` (a red ! in a circle, for a folder whose scan failed or that bae is not watching), `scanning` (a spinner) or `network` (SF Symbols' network), with `help` as its hover text.
+    // One line of a MacMenu: an item (checked, highlighted, off), a `heading` over a group of items, a `divider`, or a `submenu`, whose › opens more items and which may carry an `accessory` before the ›: `problem` (a red ! in a circle, for a folder whose scan failed or that bae is not watching), `scanning` (a spinner) or `network` (SF Symbols' network), with `help` as its hover text. `shortcut`: the keys that do the same as picking the item, at the line's end, as a menu bar's menu shows them.
     function MenuItem(props) {
       if (props.divider) return h('div', { className: 'bae-m-menu-sep', role: 'separator' });
       if (props.heading) return h('div', { className: 'bae-m-menu-heading', role: 'presentation' }, props.children);
@@ -204,6 +204,7 @@
       return h('div', { className: cx('bae-m-menu-item', on && 'bae-m-menu-item-on', props.off && 'bae-m-menu-item-off'), role: props.submenu ? 'menuitem' : 'menuitemradio', 'aria-checked': props.submenu ? null : !!props.checked, 'aria-haspopup': props.submenu ? 'menu' : null, 'aria-disabled': props.off ? true : null, title: props.help || null },
         h('span', { className: 'bae-m-menu-check', 'aria-hidden': true }, props.checked ? h(Glyph, { set: P.glyphs, name: 'checkmark', size: 'chip' }) : null),
         props.children,
+        props.shortcut ? h('span', { className: 'bae-m-menu-trail bae-m-menu-keys' }, props.shortcut) : null,
         props.submenu ? h('span', { className: 'bae-m-menu-trail' }, accessory,
           h(Glyph, { set: P.glyphs, name: 'down', point: 'forward', size: 'badge', weight: 'bold' })) : null);
     }
