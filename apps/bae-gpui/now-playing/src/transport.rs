@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{control::Control, ButtonAction, WindowAction};
 use bae_gpui_components::{GpuiIconButton, IconButtonLook};
-use bae_gpui_playback_panes::GpuiShuffleButton;
+use bae_gpui_playback_panes::{GpuiShuffleButton, SetShuffle};
 use gpui::{
     div, App, Entity, FocusHandle, IntoElement, ParentElement, RenderOnce, SharedString, Styled,
     Window,
@@ -21,9 +21,6 @@ use crate::play_pause::GpuiPlayPause;
 
 /// Plays or pauses: whether the press asks to play.
 pub type SetPlaying = Rc<dyn Fn(bool, &mut Window, &mut App)>;
-
-/// Sets shuffle on or off.
-pub type SetShuffle = Rc<dyn Fn(bool, &mut Window, &mut App)>;
 
 /// Sets the repeat mode.
 pub type SetRepeatMode = Rc<dyn Fn(BridgeRepeatMode, &mut Window, &mut App)>;

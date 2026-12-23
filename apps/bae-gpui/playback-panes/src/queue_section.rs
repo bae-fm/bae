@@ -2,8 +2,6 @@
 //! its Clear and shuffle toggle; or a day of History, starting at the rows'
 //! covers, the first ending in whose plays History shows.
 
-use std::rc::Rc;
-
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
@@ -13,16 +11,15 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::{help_tip, Control},
-    shot_elements::{shot_button, Role as ShotRole, Semantics},
     GpuiEyebrow, WindowAction,
 };
 use bae_gpui_components::GpuiInlineMenu;
 use gpui::{
-    div, px, AnyElement, App, Div, FocusHandle, IntoElement, ParentElement, Role, SharedString,
-    StatefulInteractiveElement, Styled, Window,
+    div, prelude::FluentBuilder, px, AnyElement, App, Div, FocusHandle, ParentElement, Role,
+    SharedString, StatefulInteractiveElement, Styled,
 };
 
-use crate::GpuiShuffleButton;
+use crate::{GpuiShuffleButton, SetShuffle};
 
 /// What the heading heads, and what it offers at its end.
 pub enum QueueSectionKind<'a> {
@@ -45,9 +42,6 @@ pub struct QueueClear<'a> {
     pub clear: WindowAction,
 }
 
-/// Sets whether a lane is shuffled.
-pub type SetShuffle = Rc<dyn Fn(bool, &mut Window, &mut App)>;
-
 /// The lane's shuffle: whether it is on, and the mode a press asks for.
 pub struct QueueShuffle<'a> {
     pub on: bool,
@@ -56,8 +50,7 @@ pub struct QueueShuffle<'a> {
 }
 
 pub struct GpuiQueueSection<'a> {
-    /// `None` hides the label, for when only one list is visible.
-    pub title: Option<SharedString>,
+    pub title: SharedString,
     pub kind: QueueSectionKind<'a>,
     pub theme: GpuiTheme,
 }
@@ -78,7 +71,8 @@ impl GpuiQueueSection<'_> {
         let label = div()
             .flex_1()
             .min_w_0()
-            .children(title.map(|title| GpuiEyebrow(title).element(theme, cx).truncate()));
+            .when(direction.is_rtl(), Styled::text_right)
+            .child(GpuiEyebrow(title).element(theme, cx).truncate());
         match kind {
             QueueSectionKind::Lane { clear, shuffle } => row
                 // The rows' own inset puts Clear and shuffle over the remove
@@ -126,8 +120,5 @@ fn clear_button(
     let view = GpuiEyebrow(word.into()).element(theme, cx);
     let view =
         control.element(view, Role::Button, theme).tooltip(help_tip(control.label.clone(), theme));
-    let mut semantics = Semantics::new(ShotRole::Button, "Button");
-    semantics.label = Some(control.label.to_string());
-    let press = control.action(view, false, move |window, cx| clear(window, cx));
-    shot_button(press, semantics, &control.focus, cx).into_any_element()
+    control.pressed_button(view, false, move |window, cx| clear(window, cx), cx)
 }

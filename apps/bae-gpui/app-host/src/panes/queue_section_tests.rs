@@ -5,11 +5,15 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::BridgeQueueLane;
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_playback_panes::{GpuiQueueSection, QueueClear, QueueSectionKind, QueueShuffle};
-use gpui::{div, App, Div, IntoElement, ParentElement, SharedString, Styled, TestAppContext};
+use gpui::{
+    div, px, size, App, AppContext, Context, Div, IntoElement, ParentElement, Render, SharedString,
+    Styled, TestAppContext, Window,
+};
 
 use crate::{
+    painted_scene::{Painter, SCALE},
     stage::{close, stage, theme},
-    test_strings::english,
+    test_strings::{english, strings_in},
     FakeApp,
 };
 
@@ -40,6 +44,27 @@ async fn lane_headings_offer_clear_and_shuffle(_cx: &mut TestAppContext) {
     app.finish();
 }
 
+/// A heading with nothing at its end, in Arabic.
+struct ArabicHeading;
+
+impl Render for ArabicHeading {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let kind = QueueSectionKind::Lane { clear: None, shuffle: None };
+        let title = SharedString::from("Today");
+        GpuiQueueSection { title, kind, theme: theme() }.element(&strings_in("ar"), cx)
+    }
+}
+
+#[gpui::test]
+fn a_right_to_left_title_ends_the_heading_at_the_right(_cx: &mut TestAppContext) {
+    let width = px(400.);
+    let painted =
+        Painter::new().paint_sized(size(width, px(80.)), |_, cx| cx.new(|_| ArabicHeading));
+    assert!(!painted.sprites.is_empty(), "the heading paints its title");
+    let middle = width.as_f32() * SCALE / 2.;
+    assert!(painted.sprites.iter().all(|glyph| glyph.bounds.origin.x.as_f32() > middle));
+}
+
 /// A lane's heading over rows it can clear.
 fn lane(title: &str, lane: BridgeQueueLane, shuffles: bool, cx: &App) -> Div {
     let (clear_focus, shuffle_focus) = (cx.focus_handle(), cx.focus_handle());
@@ -55,6 +80,6 @@ fn lane(title: &str, lane: BridgeQueueLane, shuffles: bool, cx: &App) -> Div {
 }
 
 fn section(title: &str, kind: QueueSectionKind<'_>, cx: &App) -> Div {
-    let title = Some(SharedString::from(title.to_owned()));
+    let title = SharedString::from(title.to_owned());
     GpuiQueueSection { title, kind, theme: theme() }.element(&english(), cx)
 }

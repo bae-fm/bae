@@ -1,5 +1,7 @@
 //! The shuffle control of the transport and the queue's heading.
 
+use std::rc::Rc;
+
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
@@ -8,6 +10,9 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{control::Control, ButtonAction};
 use bae_gpui_components::{GpuiIconButton, IconButtonLook};
 use gpui::{AnyElement, App, FocusHandle, SharedString, Window};
+
+/// Sets shuffle on or off.
+pub type SetShuffle = Rc<dyn Fn(bool, &mut Window, &mut App)>;
 
 pub struct GpuiShuffleButton<'a> {
     pub focus: &'a FocusHandle,
