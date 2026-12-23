@@ -13,12 +13,12 @@ use std::{collections::HashMap, future::Future, pin::Pin, rc::Rc};
 
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, strings::Strings, theme::GpuiWindowTheme,
-    BridgeAlbumAppearance, BridgeAlbumsListCountExtra, BridgeError, BridgeLibraryBrowseSection,
-    BridgeSortCriterion, BridgeSortField,
+    BridgeAlbumAppearance, BridgeError, BridgeLibraryBrowseSection, BridgeSortCriterion,
+    BridgeSortField,
 };
 use bae_gpui_bae_kit_services::{
-    AlbumCard, AlbumGridSelection, AlbumGrouping, BrowseListSlot, ImageCore, ImageStore, Library,
-    LibraryCalls, LibrarySessionHandle, PaginatedList,
+    AlbumCard, AlbumGridFacts, AlbumGridSelection, AlbumGrouping, BrowseListSlot, ImageCore,
+    ImageStore, Library, LibraryCalls, LibrarySessionHandle, PaginatedList,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::Presentations;
@@ -34,18 +34,14 @@ use frame::Frame;
 use menu::CommandHandler;
 
 /// The album list the grid draws.
-pub type AlbumGridList = PaginatedList<
-    BridgeAlbumAppearance,
-    String,
-    BridgeAlbumsListCountExtra,
-    Vec<BridgeLibraryBrowseSection>,
->;
+pub type AlbumGridList =
+    PaginatedList<BridgeAlbumAppearance, String, AlbumGridFacts, Vec<BridgeLibraryBrowseSection>>;
 
 /// The slot that keeps the album list and its sort.
 pub type AlbumGridListSlot = BrowseListSlot<
     BridgeSortField,
     BridgeAlbumAppearance,
-    BridgeAlbumsListCountExtra,
+    AlbumGridFacts,
     Vec<BridgeLibraryBrowseSection>,
 >;
 
@@ -76,24 +72,17 @@ impl AlbumGridStores {
 /// What the grid asks of the view that hosts it.
 pub struct AlbumGridHost {
     command: CommandHandler,
-    report_bug: Rc<dyn Fn(&str)>,
     on_cancel_error: Box<dyn Fn(BridgeError)>,
 }
 
 impl AlbumGridHost {
-    /// `command` runs what a person picks from a card's menu, `report_bug`
-    /// reports a bug of the app, and `on_cancel_error` takes the failure to
-    /// end a read.
+    /// `command` runs what a person picks from a card's menu, and
+    /// `on_cancel_error` takes the failure to end a read.
     pub fn new(
         command: impl Fn(AlbumCardCommand, &mut Window, &mut App) + 'static,
-        report_bug: impl Fn(&str) + 'static,
         on_cancel_error: impl Fn(BridgeError) + 'static,
     ) -> Self {
-        Self {
-            command: Rc::new(command),
-            report_bug: Rc::new(report_bug),
-            on_cancel_error: Box::new(on_cancel_error),
-        }
+        Self { command: Rc::new(command), on_cancel_error: Box::new(on_cancel_error) }
     }
 }
 
@@ -169,7 +158,6 @@ pub struct GpuiAlbumGrid<H: ImageCore> {
     /// Whether the last draw kept the rows of the list before it.
     waiting: bool,
     command: CommandHandler,
-    report_bug: Rc<dyn Fn(&str)>,
     /// While the open album is the one the person opened from a card: that
     /// card.
     opened: Option<AlbumCard>,
@@ -249,7 +237,6 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             thumb_grab: px(0.),
             waiting: false,
             command: host.command,
-            report_bug: host.report_bug,
             opened: None,
             album,
         }

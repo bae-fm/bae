@@ -1,14 +1,13 @@
 use std::{future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeAlbumAppearance, BridgeAlbumHeadDetail, BridgeAlbumPlace, BridgeArtistSortCriterion,
-    BridgeArtistSummary, BridgeComposerSortCriterion, BridgeComposerSummary, BridgeError,
-    BridgeReleaseGallery, BridgeReleaseGalleryRequest, BridgeSortCriterion, BridgeTrackChoice,
-    BugReporter,
+    BridgeAlbumHeadDetail, BridgeAlbumPlace, BridgeArtistSortCriterion, BridgeArtistSummary,
+    BridgeComposerSortCriterion, BridgeComposerSummary, BridgeError, BridgeReleaseGallery,
+    BridgeReleaseGalleryRequest, BridgeSortCriterion, BridgeTrackChoice, BugReporter,
 };
 use bae_gpui_bae_kit_services::{
-    AlbumCard, AlbumGrouping, AlbumSelectionQuery, BrowseQueries, HistoryQueries, KeyedDetailQuery,
-    LibraryCalls, LibrarySearch,
+    AlbumCard, AlbumGridQueries, AlbumGrouping, AlbumSelectionQuery, BrowseQueries, HistoryQueries,
+    KeyedDetailQuery, LibraryCalls, LibrarySearch,
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
@@ -20,7 +19,7 @@ impl LibraryCalls for FakeAppHandle {
         sort: Vec<BridgeSortCriterion>,
         grouping: AlbumGrouping,
         _: Arc<dyn BugReporter>,
-    ) -> BrowseQueries<BridgeAlbumAppearance> {
+    ) -> AlbumGridQueries {
         self.browse.album_list(sort, grouping)
     }
 

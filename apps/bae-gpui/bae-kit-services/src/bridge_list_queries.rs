@@ -55,7 +55,7 @@ use bae_gpui_bae_kit::{
     BridgeImportListCount, BridgeImportListItem, BridgeImportListRequest, ImportList,
 };
 
-use crate::list_answers::{counts_albums, counts_history, counts_transfers, own_answer};
+use crate::list_answers::{counts_history, counts_transfers, own_answer};
 
 macro_rules! values {
     ($source:expr, $map:expr) => {{
@@ -139,14 +139,14 @@ impl<Row: 'static> BridgeListQueries<Row, BridgeListCountExtra> {
     }
 }
 
-impl<Row: 'static>
-    BridgeListQueries<Row, BridgeAlbumsListCountExtra, Vec<BridgeLibraryBrowseSection>>
-{
+impl<Row: 'static, Extra: 'static> BridgeListQueries<Row, Extra, Vec<BridgeLibraryBrowseSection>> {
+    /// `facts` takes the list's own facts out of its count's.
     pub fn albums(
         albums: Arc<BridgeAlbums>,
         list: BridgeAlbumsList,
         reporter: Arc<dyn BugReporter>,
         rows: fn(BridgeAlbumsListRows) -> Option<Vec<Row>>,
+        facts: fn(BridgeAlbumsListCountExtra) -> Option<Extra>,
     ) -> Self {
         let operation = match &list {
             BridgeAlbumsList::AlbumGrid { .. } => "Read the album grid",
@@ -180,14 +180,13 @@ impl<Row: 'static>
             }),
             count: Box::new(move || {
                 let reporter = count_reporter.clone();
-                let list = count_list.clone();
                 Ok(checked_values!(
                     count_albums.subscribe_list_count(count_list.clone()),
                     move |count: bae_bridge_albums::BridgeAlbumsListCount| {
-                        let own = counts_albums(&list, &count.extra).then_some(LibraryListCount {
+                        let own = facts(count.extra).map(|extra| LibraryListCount {
                             rows: count.rows as usize,
                             items: count.items as usize,
-                            extra: count.extra,
+                            extra,
                         });
                         own_answer(own, operation, reporter.as_ref())
                     }

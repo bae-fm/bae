@@ -2,9 +2,9 @@ use std::{future::Future, sync::Arc};
 
 use bae_bridge::{BridgeList, BridgeTrackChoice};
 use bae_bridge_albums::{
-    BridgeAlbumPlace, BridgeAlbumSelectionSnapshot, BridgeAlbumsList, BridgeAlbumsListCountExtra,
-    BridgeArtistSortCriterion, BridgeComposerSortCriterion, BridgeLibraryBrowseSection,
-    BridgeReleaseGallery, BridgeReleaseGalleryRequest, BridgeReleaseGallerySnapshot,
+    BridgeAlbumPlace, BridgeAlbumSelectionSnapshot, BridgeAlbumsList, BridgeArtistSortCriterion,
+    BridgeComposerSortCriterion, BridgeLibraryBrowseSection, BridgeReleaseGallery,
+    BridgeReleaseGalleryRequest, BridgeReleaseGallerySnapshot,
 };
 use bae_bridge_people::BridgeArtistSearchResult;
 use bae_bridge_shared::{
@@ -31,8 +31,20 @@ pub use album_writes::{AlbumWrites, PendingHeart};
 pub use playlist_reads::PlaylistReads;
 pub use track_list_reads::TrackListReads;
 
-pub type BrowseQueries<Row> =
-    BridgeListQueries<Row, BridgeAlbumsListCountExtra, Vec<BridgeLibraryBrowseSection>>;
+pub type BrowseQueries<Row, Extra = ()> =
+    BridgeListQueries<Row, Extra, Vec<BridgeLibraryBrowseSection>>;
+
+/// What the album grid's count says of its rows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AlbumGridFacts {
+    /// Whether the grid groups its rows by artist.
+    pub grouped: bool,
+    /// Whether every card of the flat grid shows an artist line.
+    pub every_card_shows_artist_line: bool,
+}
+
+/// The reads of the album grid's list.
+pub type AlbumGridQueries = BrowseQueries<BridgeAlbumAppearance, AlbumGridFacts>;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct AlbumGrouping {
@@ -52,7 +64,7 @@ pub trait LibraryCalls {
         sort: Vec<BridgeSortCriterion>,
         grouping: AlbumGrouping,
         reporter: Arc<dyn BugReporter>,
-    ) -> BrowseQueries<BridgeAlbumAppearance>;
+    ) -> AlbumGridQueries;
 
     fn album_place_reads(
         &self,
@@ -127,12 +139,13 @@ impl LibraryCalls for AppHandle {
         sort: Vec<BridgeSortCriterion>,
         grouping: AlbumGrouping,
         reporter: Arc<dyn BugReporter>,
-    ) -> BrowseQueries<BridgeAlbumAppearance> {
+    ) -> AlbumGridQueries {
         BridgeListQueries::albums(
             self.albums(),
             BridgeAlbumsList::AlbumGrid { sort, group_by_artist: grouping.by_artist },
             reporter,
             list_answers::albums,
+            list_answers::album_grid_facts,
         )
     }
 
@@ -189,6 +202,7 @@ impl LibraryCalls for AppHandle {
             BridgeAlbumsList::Composers { sort },
             reporter,
             list_answers::composers,
+            list_answers::no_facts,
         )
     }
 
@@ -202,6 +216,7 @@ impl LibraryCalls for AppHandle {
             BridgeAlbumsList::Artists { sort },
             reporter,
             list_answers::artists,
+            list_answers::no_facts,
         )
     }
 
@@ -383,7 +398,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> Library<H> {
         &self,
         sort: Vec<BridgeSortCriterion>,
         grouping: AlbumGrouping,
-    ) -> BrowseQueries<BridgeAlbumAppearance> {
+    ) -> AlbumGridQueries {
         self.handle.album_list(sort, grouping, self.reporter.clone())
     }
 

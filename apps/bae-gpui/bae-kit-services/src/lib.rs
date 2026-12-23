@@ -115,8 +115,8 @@ pub use import_reads::{
 pub use keyed_read::{KeyedRead, Shown};
 pub use launch_problems::LaunchProblems;
 pub use library::{
-    AlbumGrouping, AlbumSelectionQuery, AlbumWrites, BrowseQueries, Library, LibraryCalls,
-    PendingHeart, PlaylistReads, TrackListReads,
+    AlbumGridFacts, AlbumGridQueries, AlbumGrouping, AlbumSelectionQuery, AlbumWrites,
+    BrowseQueries, Library, LibraryCalls, PendingHeart, PlaylistReads, TrackListReads,
 };
 pub use library_bootstrap::{BootstrapFinished, LibraryBootstrap};
 pub use library_bootstrap_host::{

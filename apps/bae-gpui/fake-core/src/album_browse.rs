@@ -6,12 +6,13 @@ use std::{
 
 use bae_gpui_bae_kit::{
     BridgeAlbumAppearance, BridgeAlbumPlace, BridgeAlbumSelectionSnapshot, BridgeAlbumsList,
-    BridgeAlbumsListCountExtra, BridgeAlbumsListRows, BridgeArtistSortCriterion,
-    BridgeArtistSummary, BridgeComposerSortCriterion, BridgeComposerSummary, BridgeError,
-    BridgeLibraryBrowseSection, BridgeSortCriterion,
+    BridgeAlbumsListRows, BridgeArtistSortCriterion, BridgeArtistSummary,
+    BridgeComposerSortCriterion, BridgeComposerSummary, BridgeError, BridgeLibraryBrowseSection,
+    BridgeSortCriterion,
 };
 use bae_gpui_bae_kit_services::{
-    AlbumCard, AlbumGrouping, AlbumSelectionQuery, BrowseQueries, LibraryListCount,
+    AlbumCard, AlbumGridFacts, AlbumGridQueries, AlbumGrouping, AlbumSelectionQuery, BrowseQueries,
+    LibraryListCount,
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
@@ -105,15 +106,12 @@ impl FakeAlbumBrowse {
 
     /// The grid's window and count over what `listed` answers, with its
     /// sections while it is grouped.
-    fn grid_reads<Row: Clone + Send + Sync + 'static>(
+    fn grid_reads<Row: Clone + Send + Sync + 'static, Extra: Send + 'static>(
         &self,
         list: BridgeAlbumsList,
-        listed: impl Fn() -> Result<Listed<Row, BridgeAlbumsListCountExtra>, BridgeError>
-            + Send
-            + Sync
-            + 'static,
+        listed: impl Fn() -> Result<Listed<Row, Extra>, BridgeError> + Send + Sync + 'static,
         grouped: bool,
-    ) -> BrowseQueries<Row> {
+    ) -> BrowseQueries<Row, Extra> {
         let sections = grouped.then(|| {
             let line = self.line.clone();
             let listing = self.listing.clone();
@@ -147,14 +145,13 @@ impl FakeAlbumBrowse {
         &self,
         sort: Vec<BridgeSortCriterion>,
         grouping: AlbumGrouping,
-    ) -> BrowseQueries<BridgeAlbumAppearance> {
+    ) -> AlbumGridQueries {
         let list = BridgeAlbumsList::AlbumGrid { sort, group_by_artist: grouping.by_artist };
         let (listing, read) = (self.listing.clone(), list.clone());
         let listed = move || -> Result<_, BridgeError> {
             let rows = albums(listing.rows(read.clone()))?;
             let items = rows.iter().map(|row| &row.album.id).collect::<BTreeSet<_>>().len();
-            let extra = BridgeAlbumsListCountExtra::AlbumGrid {
-                can_shuffle: items > 0,
+            let extra = AlbumGridFacts {
                 grouped: grouping.by_artist,
                 every_card_shows_artist_line: !grouping.by_artist,
             };
@@ -304,8 +301,8 @@ fn albums(rows: BridgeAlbumsListRows) -> Result<Vec<BridgeAlbumAppearance>, Brid
 }
 
 /// The listed rows of a list whose count carries no facts.
-fn uncounted<Row>(rows: Vec<Row>) -> Listed<Row, BridgeAlbumsListCountExtra> {
-    Listed { items: rows.len(), rows, extra: BridgeAlbumsListCountExtra::None }
+fn uncounted<Row>(rows: Vec<Row>) -> Listed<Row, ()> {
+    Listed { items: rows.len(), rows, extra: () }
 }
 
 fn wrong_rows() -> BridgeError {

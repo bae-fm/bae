@@ -2,7 +2,7 @@
 //! record whose extra is another. Each read takes its own list's answer out of them.
 
 use bae_bridge::{BridgeHistoryPlay, BridgeList, BridgeListCountExtra, BridgeListRows};
-use bae_bridge_albums::{BridgeAlbumsList, BridgeAlbumsListCountExtra, BridgeAlbumsListRows};
+use bae_bridge_albums::{BridgeAlbumsListCountExtra, BridgeAlbumsListRows};
 use bae_bridge_people::{
     BridgeArtistSearchResult, BridgeMergeCandidate, BridgePeopleListRows, BridgePersonMember,
     BridgePersonWork,
@@ -12,6 +12,8 @@ use bae_bridge_transfers::{
     BridgeStorageRow, BridgeTransfersList, BridgeTransfersListCountExtra, BridgeTransfersListRows,
 };
 use bae_gpui_bae_kit::{diagnostics::report_bug, BridgeError, BugReporter};
+
+use crate::AlbumGridFacts;
 
 /// A list read's own rows or count, or none when it answered another list's. That is a bug in the
 /// bridge: it goes to `reporter`, and the read fails with it.
@@ -34,16 +36,20 @@ pub(crate) fn counts_history(list: &BridgeList, extra: &BridgeListCountExtra) ->
     }
 }
 
-/// Whether a count's extra is the kind that `list`'s count carries.
-pub(crate) fn counts_albums(list: &BridgeAlbumsList, extra: &BridgeAlbumsListCountExtra) -> bool {
-    match list {
-        BridgeAlbumsList::AlbumGrid { .. } => {
-            matches!(extra, BridgeAlbumsListCountExtra::AlbumGrid { .. })
+/// The album grid's facts out of its count's, or none when the count carries another list's.
+pub(crate) fn album_grid_facts(extra: BridgeAlbumsListCountExtra) -> Option<AlbumGridFacts> {
+    match extra {
+        BridgeAlbumsListCountExtra::AlbumGrid { grouped, every_card_shows_artist_line, .. } => {
+            Some(AlbumGridFacts { grouped, every_card_shows_artist_line })
         }
-        BridgeAlbumsList::Artists { .. } | BridgeAlbumsList::Composers { .. } => {
-            matches!(extra, BridgeAlbumsListCountExtra::None)
-        }
+        BridgeAlbumsListCountExtra::None => None,
     }
+}
+
+/// The count of the artists' and composers' lists carries no facts, and this answers none when it
+/// carries another list's.
+pub(crate) fn no_facts(extra: BridgeAlbumsListCountExtra) -> Option<()> {
+    matches!(extra, BridgeAlbumsListCountExtra::None).then_some(())
 }
 
 /// Whether a count's extra is the kind that `list`'s count carries.

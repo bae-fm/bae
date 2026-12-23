@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex};
 
 use bae_bridge::{BridgeList, BridgeListCountExtra, BridgeListRows};
-use bae_bridge_albums::{BridgeAlbumsList, BridgeAlbumsListCountExtra, BridgeAlbumsListRows};
+use bae_bridge_albums::{BridgeAlbumsListCountExtra, BridgeAlbumsListRows};
 use bae_bridge_people::{
     BridgePeopleList, BridgePeopleListCount, BridgePeopleListRows, BridgePeopleListView,
 };
@@ -84,10 +84,14 @@ fn the_people_lists_refuse_another_lists_rows() {
 fn another_lists_count_is_not_a_lists_own() {
     let history = BridgeList::History { member: None };
     assert!(!counts_history(&history, &BridgeListCountExtra::None));
-    let artists = BridgeAlbumsList::Artists { sort: Vec::new() };
-    assert!(counts_albums(&artists, &BridgeAlbumsListCountExtra::None));
-    let grid = BridgeAlbumsList::AlbumGrid { sort: Vec::new(), group_by_artist: false };
-    assert!(!counts_albums(&grid, &BridgeAlbumsListCountExtra::None));
+    assert_eq!(no_facts(BridgeAlbumsListCountExtra::None), Some(()));
+    assert_eq!(album_grid_facts(BridgeAlbumsListCountExtra::None), None);
+    let grid = BridgeAlbumsListCountExtra::AlbumGrid {
+        can_shuffle: true,
+        grouped: false,
+        every_card_shows_artist_line: true,
+    };
+    assert_eq!(no_facts(grid), None);
     let downloads = BridgeTransfersList::Downloads;
     assert!(counts_transfers(&downloads, &BridgeTransfersListCountExtra::None));
     let storage = BridgeTransfersListCountExtra::Storage { total_size: 0, searching: false };

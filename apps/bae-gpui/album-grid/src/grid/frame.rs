@@ -3,10 +3,8 @@
 
 use std::{collections::BTreeMap, ops::Range, rc::Rc};
 
-use bae_gpui_bae_kit::{
-    BridgeAlbumAppearance, BridgeAlbumsListCountExtra, BridgeLibraryBrowseSection,
-};
-use bae_gpui_bae_kit_services::{AlbumCard, AlbumGrouping, ImageCore};
+use bae_gpui_bae_kit::{BridgeAlbumAppearance, BridgeLibraryBrowseSection};
+use bae_gpui_bae_kit_services::{AlbumCard, AlbumGridFacts, AlbumGrouping, ImageCore};
 use gpui::{px, Context, Pixels, Size};
 
 use super::{cards, AlbumGridScrolled, GpuiAlbumGrid};
@@ -133,12 +131,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         if !list.answers_the_request() {
             return None;
         }
-        let BridgeAlbumsListCountExtra::AlbumGrid { grouped, every_card_shows_artist_line, .. } =
-            list.count()?.extra
-        else {
-            (self.report_bug)("The album grid's list counted without the grid's facts");
-            return None;
-        };
+        let AlbumGridFacts { grouped, every_card_shows_artist_line } = list.count()?.extra;
         let sort = self.stores.slot.read(cx).shown_sort()?.bridge();
         let sections = if grouped {
             let revision = list.sections_revision();

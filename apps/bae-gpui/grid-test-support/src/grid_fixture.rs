@@ -270,7 +270,6 @@ impl GridFixture {
                     let grid = cx.new(|cx| {
                         let host = AlbumGridHost::new(
                             move |command, _, _| picked.borrow_mut().push(command),
-                            |detail| panic!("{detail}"),
                             |error| panic!("{error}"),
                         );
                         GpuiAlbumGrid::new(stores, look, library, unanswered, host, window, cx)
