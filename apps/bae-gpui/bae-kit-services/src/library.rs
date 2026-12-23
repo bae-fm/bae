@@ -561,7 +561,7 @@ impl Library<AppHandle> {
         self.handle.transfers()
     }
 
-    pub fn device_storage(&self) -> crate::DeviceStorage {
-        crate::DeviceStorage::bridge(self.handle.settings())
+    pub fn device_storage_calls(&self) -> Arc<impl crate::DeviceStorageCalls> {
+        self.handle.settings()
     }
 }

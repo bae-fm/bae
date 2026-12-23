@@ -1,6 +1,6 @@
 use std::future::Future;
 
-use bae_gpui_bae_kit::{bridge_words::DisplayError, BridgeError};
+use bae_gpui_bae_kit::BridgeError;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{Context, Task};
 
@@ -30,5 +30,5 @@ pub fn answer_command<T: 'static, V: 'static>(
 pub enum SectionLoad<V> {
     Loading,
     Loaded(V),
-    Failed(DisplayError),
+    Failed(BridgeError),
 }

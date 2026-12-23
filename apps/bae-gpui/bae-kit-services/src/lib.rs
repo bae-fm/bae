@@ -89,7 +89,7 @@ pub use config_store::ConfigStore;
 pub use detail_reader::{
     DetailReader, KeyedDetailDelivery, KeyedDetailQuery, KeyedDetailReader, LibraryProjectionState,
 };
-pub use device_storage::{DeviceStorage, DeviceStorageStore};
+pub use device_storage::{DeviceStorageCalls, DeviceStorageStore};
 pub use device_time_zone::{read_device_zone, DeviceTimeZone};
 pub use downloads::{AppHandleDownloads, Downloads};
 pub use elapsed_anchor::ElapsedAnchor;
@@ -696,7 +696,7 @@ mod membership_store;
 mod settings_read;
 
 pub use membership_store::MembershipStore;
-pub use settings_read::SettingsRead;
+pub use settings_read::{SettingsAnswer, SettingsRead};
 
 mod activity_problems;
 

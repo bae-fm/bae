@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex};
 
 use crate::session_read::SessionRead;
 use bae_gpui_bae_kit::*;
-use bae_gpui_bae_kit_services::{AddDeviceCalls, RestoreCodeCalls, S3KeyCalls};
+use bae_gpui_bae_kit_services::{AddDeviceCalls, DeviceStorageCalls, RestoreCodeCalls, S3KeyCalls};
 use bae_gpui_bae_kit_store::PulledValues;
 use bae_gpui_services::{
     automation::Automation, library_name_store::LibraryNameCalls,
@@ -295,6 +295,28 @@ impl FakePersonalSettings {
                 })
             })
             .await
+    }
+}
+
+#[async_trait::async_trait]
+impl DeviceStorageCalls for FakeSettings {
+    fn subscribe_device_storage(&self) -> Arc<PulledValues<BridgeDeviceStorage>> {
+        self.personal.subscribe_device_storage()
+    }
+
+    async fn clear_cache(self: Arc<Self>) -> Result<(), BridgeError> {
+        self.personal.clear_cache().await
+    }
+
+    async fn set_cache_limit(
+        self: Arc<Self>,
+        choice: BridgeCacheLimitChoice,
+    ) -> Result<(), BridgeError> {
+        self.personal.set_cache_limit(choice).await
+    }
+
+    async fn delete_data_from_before_reset(self: Arc<Self>) -> Result<(), BridgeError> {
+        self.personal.delete_data_from_before_reset().await
     }
 }
 

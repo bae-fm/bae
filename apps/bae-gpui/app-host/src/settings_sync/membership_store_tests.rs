@@ -1,6 +1,8 @@
 use std::{cell::RefCell, rc::Rc};
 
-use bae_gpui_bae_kit_services::{LibrarySessionHandle, MembershipStore, PreparedLibrary};
+use bae_gpui_bae_kit_services::{
+    LibrarySessionHandle, MembershipStore, PreparedLibrary, SectionLoad,
+};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::FakeBridgeHost;
@@ -19,11 +21,13 @@ fn two_consumers_share_the_people_read(cx: &mut TestAppContext) {
         let settling = Settling::install(cx, host.line.clone());
         let work = ViewWorkCounter::install(cx);
         let membership =
-            MembershipStore::new(settings.as_ref(), &count, |error| panic!("{error}"), cx);
+            MembershipStore::new(settings.clone(), &count, |error| panic!("{error}"), cx);
         for consumer in ["profile", "settings"] {
             let received = received.clone();
             cx.observe(membership.people(), move |people, cx| {
-                let row = people.read(cx).answer().unwrap().unwrap();
+                let SectionLoad::Loaded(row) = people.read(cx).state() else {
+                    panic!("The people read answered with a failure or not at all");
+                };
                 let name = &row.own.as_ref().unwrap().profile.as_ref().unwrap().name;
                 received.borrow_mut().push((consumer, name.clone()));
             })
@@ -39,7 +43,7 @@ fn two_consumers_share_the_people_read(cx: &mut TestAppContext) {
         host.line.calls().iter().filter(|call| call.name == "subscribe_members_view").count(),
         1
     );
-    drop(membership.stop());
+    cx.update(|cx| drop(membership.stop(cx)));
     settling.wait(cx, |_| count.value()).unwrap();
     assert!(host.line.snapshot().open_reads.is_empty());
     handle.close_library(None).unwrap();

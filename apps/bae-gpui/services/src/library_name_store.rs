@@ -1,7 +1,7 @@
 use std::{future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::{BridgeError, BridgeSettings};
-use bae_gpui_bae_kit_services::SettingsRead;
+use bae_gpui_bae_kit_services::SettingsAnswer;
 use bae_gpui_bae_kit_store::{PulledValues, ScreenSubscription, SubscriptionEnd, UnansweredCount};
 use gpui::Context;
 
@@ -33,7 +33,7 @@ pub struct LibraryNameFollower(());
 /// [`Self::current`], the name as it stands.
 pub struct LibraryNameStore<C: LibraryNameCalls> {
     calls: Arc<C>,
-    name: SettingsRead<String>,
+    name: SettingsAnswer<String>,
     /// How many screens follow the name now.
     followers: usize,
     read: ScreenSubscription,
@@ -43,7 +43,7 @@ impl<C: LibraryNameCalls> LibraryNameStore<C> {
     pub fn new(calls: Arc<C>) -> Self {
         Self {
             calls,
-            name: SettingsRead::default(),
+            name: SettingsAnswer::default(),
             followers: 0,
             read: ScreenSubscription::default(),
         }
@@ -94,7 +94,7 @@ impl<C: LibraryNameCalls> LibraryNameStore<C> {
         if self.followers > 0 {
             return None;
         }
-        self.name = SettingsRead::default();
+        self.name = SettingsAnswer::default();
         cx.notify();
         Some(self.read.stop())
     }

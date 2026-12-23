@@ -951,7 +951,7 @@ task_types = [
     "bae_gpui_bae_kit_services::storage_folder_browser::StorageFolderBrowser",
     "bae_gpui_bae_kit_services::storage_setup::StorageReconnection",
     # One session read, one device pairing, and the Sync page's key replacement.
-    "bae_gpui_bae_kit_services::settings_read::FollowedSettings",
+    "bae_gpui_bae_kit_services::settings_read::SettingsRead",
     "bae_gpui_bae_kit_services::add_device_pairing::AddDevicePairing",
     "bae_gpui_bae_kit_services::s3_key_replacement::S3KeyReplacement",
     "bae_gpui_bae_kit_services::s3_key_replacement::Sheet",
@@ -1506,7 +1506,6 @@ task_types = [
 "apps/bae-gpui/bae-kit-services/src/library_removals.rs" = ["LibraryRemovals::new", "LibraryRemovals::remove"]
 "apps/bae-gpui/bae-kit-services/src/library.rs" = [
     "Library::new",
-    "Library::device_storage",
 ]
 # The GPUI session's cast store starts each cast and counts it.
 "apps/bae-gpui/bae-kit-services/src/cast_store.rs" = ["CastStore::new"]
@@ -1519,8 +1518,8 @@ task_types = [
 "apps/bae-gpui/bae-kit-services/src/common_subscriptions.rs" = ["CommonSubscriptions::start"]
 "apps/bae-gpui/bae-kit-services/src/playback_value_handler.rs" = ["PlaybackValueHandler::new"]
 "apps/bae-gpui/bae-kit-services/src/cast_start.rs" = ["CastStart::new", "CastStart::cast"]
-# The open desktop session assembles its storage commands and transfer feeds.
-"apps/bae-gpui/bae-kit-services/src/device_storage.rs" = ["DeviceStorage::bridge"]
+# The storage settings' store, and the transfer stores of the open desktop session.
+"apps/bae-gpui/bae-kit-services/src/device_storage.rs" = ["DeviceStorageStore::new"]
 "apps/bae-gpui/bae-kit-store/src/download_store.rs" = ["DownloadStore::new"]
 "apps/bae-gpui/bae-kit-store/src/outbox_store.rs" = ["OutboxStore::new"]
 # The library's image store starts its workers and tracks the requests they serve.

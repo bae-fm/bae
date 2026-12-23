@@ -1,6 +1,7 @@
 mod storage_folder_browser_tests;
 mod storage_manager_store_tests;
 
+mod device_storage_store_tests;
 mod download_store_tests;
 mod outbox_store_tests;
 mod storage_reconnection_tests;

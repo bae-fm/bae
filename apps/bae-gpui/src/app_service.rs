@@ -13,7 +13,7 @@ use bae_gpui_bae_kit_services::{
     close_library, read_device_zone, CastStart, CastStore, CommonSources, CommonSubscriptions,
     ConfigStore, DeviceTimeZone, ImageStore, ImportAnswer, Library, LibraryProjectionStore,
     LibraryRemovalHost, LibrarySession, LibrarySessionHandle, LibrarySettings, MembershipStore,
-    PlaybackStore, SettingsRead, SyncActivityStore, SyncStatusStore,
+    PlaybackStore, SectionLoad, SettingsRead, SyncActivityStore, SyncStatusStore,
 };
 use bae_gpui_bae_kit_store::{
     Delivery, DownloadStore, LatestStream, OutboxStore, ScreenSubscription, UnansweredCount,
@@ -120,7 +120,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
             )
         });
         let membership = MembershipStore::new(
-            settings.as_ref(),
+            settings.clone(),
             &unanswered,
             |error| super::diagnostics::log_failure("Follow library membership", &error),
             cx,
@@ -445,20 +445,17 @@ pub(super) struct CurrentProfile {
 impl CurrentProfile {
     pub(super) fn line(&self, cx: &App) -> String {
         let strings = self.strings.read(cx);
-        if let Some(answer) = self.members.read(cx).answer() {
-            match answer {
-                Ok(members) => {
-                    if let Some(profile) =
-                        members.own.as_ref().and_then(|member| member.profile.as_ref())
-                    {
-                        return profile.name.clone();
-                    }
+        match self.members.read(cx).state() {
+            SectionLoad::Loading => {}
+            SectionLoad::Loaded(members) => {
+                if let Some(profile) =
+                    members.own.as_ref().and_then(|member| member.profile.as_ref())
+                {
+                    return profile.name.clone();
                 }
-                Err(error) => {
-                    return error
-                        .localized_line(strings)
-                        .expect("a members read reports a diagnostic");
-                }
+            }
+            SectionLoad::Failed(error) => {
+                return error.localized_line(strings).expect("a members read reports a diagnostic");
             }
         }
         text!(strings, Person, "No name").into_owned()

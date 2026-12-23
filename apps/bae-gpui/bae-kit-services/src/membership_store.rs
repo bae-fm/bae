@@ -1,50 +1,61 @@
-use std::rc::Rc;
+use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{BridgeError, BridgeMembersView, BridgeMembership};
-use bae_gpui_bae_kit_store::{SubscriptionEnd, UnansweredCount};
-use gpui::{App, Entity};
+use bae_gpui_bae_kit_store::{PulledSubscription, PulledValues, SubscriptionEnd, UnansweredCount};
+use gpui::{App, AppContext, Entity};
 
-use crate::{settings_read::FollowedSettings, LibrarySettings, SettingsRead};
+use crate::{LibrarySettings, SettingsRead};
 
 pub struct MembershipStore {
-    members: FollowedSettings<BridgeMembership>,
-    people: FollowedSettings<BridgeMembersView>,
+    members: Entity<SettingsRead<BridgeMembership>>,
+    people: Entity<SettingsRead<BridgeMembersView>>,
 }
 
 impl MembershipStore {
     pub fn new(
-        settings: &impl LibrarySettings,
+        settings: Arc<impl LibrarySettings>,
         unanswered: &UnansweredCount,
         on_error: impl Fn(BridgeError) + 'static,
         cx: &mut App,
     ) -> Self {
         let on_error: Rc<dyn Fn(BridgeError)> = Rc::new(on_error);
-        let members = FollowedSettings::start(
-            None,
-            settings.subscribe_members(),
-            unanswered,
-            on_error.clone(),
-            cx,
-        );
-        let people = FollowedSettings::start(
-            None,
-            settings.subscribe_members_view(),
-            unanswered,
-            on_error,
-            cx,
-        );
+        let members = cx.new(|cx| {
+            let on_error = on_error.clone();
+            let mut read = SettingsRead::new(unanswered, move |error| on_error(error));
+            let settings = settings.clone();
+            read.start(move || settings.subscribe_members(), cx);
+            read
+        });
+        let people = cx.new(|cx| {
+            let mut read = SettingsRead::new(unanswered, move |error| on_error(error));
+            read.start(
+                move || {
+                    let source = settings.subscribe_members_view();
+                    let cancel = source.clone();
+                    PulledValues::new(
+                        move || source.clone().next(),
+                        move || cancel.clone().cancel(),
+                    )
+                },
+                cx,
+            );
+            read
+        });
         Self { members, people }
     }
 
     pub fn members(&self) -> &Entity<SettingsRead<BridgeMembership>> {
-        self.members.value()
+        &self.members
     }
 
     pub fn people(&self) -> &Entity<SettingsRead<BridgeMembersView>> {
-        self.people.value()
+        &self.people
     }
 
-    pub fn stop(&mut self) -> [SubscriptionEnd; 2] {
-        [self.members.stop(), self.people.stop()]
+    pub fn stop(&mut self, cx: &mut App) -> [SubscriptionEnd; 2] {
+        [
+            self.members.update(cx, |read, _| read.stop()),
+            self.people.update(cx, |read, _| read.stop()),
+        ]
     }
 }

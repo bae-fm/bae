@@ -1,0 +1,120 @@
+use std::{cell::RefCell, rc::Rc, sync::Arc};
+
+use bae_gpui_bae_kit::{
+    BridgeCacheLimit, BridgeCacheLimitChoice, BridgeDeviceStorage, BridgeError,
+};
+use bae_gpui_bae_kit_services::{
+    DeviceStorageStore, LibrarySessionHandle, PreparedLibrary, SectionLoad,
+};
+use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_fake_core::{FakeBridgeHost, FakeSettings};
+use bae_gpui_test_support::Settling;
+use gpui::{AppContext, Entity, TestAppContext};
+
+const SMALL: BridgeCacheLimit =
+    BridgeCacheLimit { choice: BridgeCacheLimitChoice::Gb1, bytes: 1_000_000_000 };
+const LARGE: BridgeCacheLimit =
+    BridgeCacheLimit { choice: BridgeCacheLimitChoice::Gb5, bytes: 5_000_000_000 };
+
+fn measured() -> BridgeDeviceStorage {
+    BridgeDeviceStorage {
+        total: 30,
+        parts: Vec::new(),
+        cache: 20,
+        can_clear_cache: true,
+        cache_limit: SMALL,
+        cache_limits: vec![SMALL, LARGE],
+        before_reset: Some(10),
+    }
+}
+
+/// A store that follows the fake's storage, with the failed commands it showed.
+struct Followed {
+    store: Entity<DeviceStorageStore>,
+    settings: Arc<FakeSettings>,
+    shown: Rc<RefCell<Vec<BridgeError>>>,
+    count: UnansweredCount,
+    settling: Settling,
+}
+
+impl Followed {
+    fn start(cx: &mut TestAppContext) -> Self {
+        let host = FakeBridgeHost::device_with_a_library();
+        let settings = host.prepared(host.libraries[0].clone()).open(false).unwrap().settings();
+        settings.personal.publish_device_storage(Ok(measured()));
+        let count = UnansweredCount::default();
+        let shown = Rc::new(RefCell::new(Vec::new()));
+        let (store, settling) = cx.update(|cx| {
+            let settling = Settling::install(cx, host.line.clone());
+            let shown = shown.clone();
+            let store = cx.new(|cx| {
+                let store = DeviceStorageStore::new(
+                    settings.clone(),
+                    &count,
+                    |_| {},
+                    move |error, _| shown.borrow_mut().push(error),
+                    cx,
+                );
+                store.follow(cx);
+                store
+            });
+            (store, settling)
+        });
+        let followed = Self { store, settings, shown, count, settling };
+        followed.settle(cx);
+        followed
+    }
+
+    fn settle(&self, cx: &mut TestAppContext) {
+        self.settling.wait(cx, |_| self.count.value()).unwrap();
+    }
+
+    fn storage(&self, cx: &mut TestAppContext) -> Option<BridgeDeviceStorage> {
+        self.store.read_with(cx, |store, cx| store.storage(cx).cloned())
+    }
+}
+
+#[gpui::test]
+fn clearing_the_cache_shows_the_storage_without_it(cx: &mut TestAppContext) {
+    let followed = Followed::start(cx);
+    followed.store.update(cx, |store, cx| store.clear_cache(cx));
+    followed.settle(cx);
+    assert_eq!(followed.storage(cx).unwrap().cache, 0);
+    assert!(followed.shown.borrow().is_empty());
+}
+
+#[gpui::test]
+fn a_chosen_cache_limit_shows_and_a_refused_one_is_reported(cx: &mut TestAppContext) {
+    let followed = Followed::start(cx);
+    followed.store.update(cx, |store, cx| store.set_cache_limit(LARGE.choice, cx));
+    followed.settle(cx);
+    assert_eq!(followed.storage(cx).unwrap().cache_limit, LARGE);
+    followed.store.update(cx, |store, cx| store.set_cache_limit(BridgeCacheLimitChoice::Gb50, cx));
+    followed.settle(cx);
+    assert_eq!(followed.storage(cx).unwrap().cache_limit, LARGE);
+    assert_eq!(followed.shown.borrow().len(), 1);
+}
+
+#[gpui::test]
+fn deleting_the_data_from_before_a_reset_shows_none_left(cx: &mut TestAppContext) {
+    let followed = Followed::start(cx);
+    followed.store.update(cx, |store, cx| store.delete_data_from_before_reset(cx));
+    followed.settle(cx);
+    assert_eq!(followed.storage(cx).unwrap().before_reset, None);
+}
+
+#[gpui::test]
+fn a_retry_reads_the_storage_again_after_a_failure(cx: &mut TestAppContext) {
+    let followed = Followed::start(cx);
+    let failure = BridgeError::internal("The disk could not be measured");
+    followed.settings.personal.publish_device_storage(Err(failure.clone()));
+    followed.settle(cx);
+    followed.store.read_with(cx, |store, cx| {
+        assert!(matches!(store.measurement(cx), SectionLoad::Failed(error) if error == failure));
+    });
+    assert_eq!(followed.storage(cx), None);
+    followed.settings.personal.publish_device_storage(Ok(measured()));
+    followed.store.update(cx, |store, cx| store.retry(cx));
+    followed.settle(cx);
+    assert_eq!(followed.storage(cx), Some(measured()));
+}
