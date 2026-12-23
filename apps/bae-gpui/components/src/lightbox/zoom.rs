@@ -96,6 +96,15 @@ impl Zoom {
         (times, Bounds::new(origin, drawn))
     }
 
+    /// How many times the fitted size the picture is, and where it stands, at `zoom` or at rest.
+    pub(super) fn place(
+        zoom: Option<Self>,
+        frame: Frame,
+        levels: Option<&BridgePictureTiles>,
+    ) -> (f32, Bounds<Pixels>) {
+        zoom.map_or_else(|| (1., frame.rest()), |zoom| zoom.placed(frame, levels))
+    }
+
     /// `zoom` scaled by `factor` about `pointer`, or none once that fits the picture again.
     pub(super) fn scaled(
         zoom: Option<Self>,
@@ -104,9 +113,9 @@ impl Zoom {
         factor: f32,
         pointer: Point<Pixels>,
     ) -> Option<Self> {
-        let (times, picture) =
-            zoom.map_or_else(|| (1., frame.rest()), |zoom| zoom.placed(frame, levels));
-        let times = (times * factor).min(frame.limit(levels));
+        let (times, picture) = Self::place(zoom, frame, levels);
+        // The levels can lower the limit under a zoom made before them, which stays as it is.
+        let times = (times * factor).min(frame.limit(levels).max(times));
         (times > 1.).then(|| Self {
             times: Some(times),
             anchor: fraction(picture, pointer),
@@ -121,10 +130,12 @@ impl Zoom {
         levels: Option<&BridgePictureTiles>,
         by: Point<Pixels>,
     ) -> Self {
-        let (times, picture) = self.placed(frame, levels);
-        let moved = Self { times: Some(times), anchor: Point::default(), at: picture.origin + by };
+        let (_, picture) = self.placed(frame, levels);
+        let moved = Self { anchor: Point::default(), at: picture.origin + by, ..*self };
         let (_, picture) = moved.placed(frame, levels);
-        Self { at: picture.origin, ..moved }
+        // What is in the area's middle stays there when the levels grow a double-click's zoom.
+        let middle = frame.area.center();
+        Self { anchor: fraction(picture, middle), at: middle, ..moved }
     }
 }
 

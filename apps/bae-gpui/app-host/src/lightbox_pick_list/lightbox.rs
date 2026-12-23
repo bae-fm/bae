@@ -19,8 +19,8 @@ use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, point, px, Bounds, Context, Entity, FocusHandle, IntoElement, Modifiers, MouseButton,
-    MouseDownEvent, MouseUpEvent, ParentElement, Pixels, Point, Render, ScrollDelta, ScrollEvent,
-    Styled, TestAppContext, Window, WindowId,
+    MouseDownEvent, MouseUpEvent, ParentElement, PinchEvent, Pixels, Point, Render, ScrollDelta,
+    ScrollEvent, Styled, TestAppContext, TouchPhase, Window, WindowId,
 };
 
 use crate::{
@@ -495,17 +495,22 @@ async fn retry_loads_the_picture_again(_cx: &mut TestAppContext) {
     stage.finish();
 }
 
-/// One tile holds each level of a picture 3,000 pixels square.
-fn levels() -> BridgePictureTiles {
+/// The pixels of each side of the picture whose levels the zoom tests answer with.
+const PIXELS: u32 = 3000;
+
+/// One tile holds each level of a picture `pixels` square.
+fn levels(pixels: u32) -> BridgePictureTiles {
     let level = |side| BridgeTileLevel { width: side, height: side, columns: 1, rows: 1 };
-    BridgePictureTiles { tile_edge: 4096, levels: [3000, 1500, 750, 375].map(level).to_vec() }
+    let halved = [pixels, pixels / 2, pixels / 4, pixels / 8];
+    BridgePictureTiles { tile_edge: 4096, levels: halved.map(level).to_vec() }
 }
 
 impl Stage {
-    /// Answer the front picture's levels, and its one tile at each level with `tile`.
-    fn answer_tiles(&self, tile: impl Fn() -> Result<Vec<u8>, BridgeError>) {
+    /// Answer the front picture's levels, those of a picture `pixels` square, and its one tile at
+    /// each level with `tile`.
+    fn answer_tiles(&self, pixels: u32, tile: impl Fn() -> Result<Vec<u8>, BridgeError>) {
         let ImageContent::Picture(front) = cover("front", "1") else { panic!("a cover") };
-        self.fake.answer_levels(&front, Ok(levels()));
+        self.fake.answer_levels(&front, Ok(levels(pixels)));
         for level in 0..4 {
             self.fake.answer_tile(&front, PictureTileKey { level, x: 0, y: 0 }, tile());
         }
@@ -518,23 +523,36 @@ impl Stage {
 
     fn double_click(&mut self, at: Point<Pixels>) {
         let why = "two presses, two releases, the levels and the tile";
-        self.input("Double-click the picture", 6, why, |window| {
-            for click_count in [1, 2] {
-                window.visual.simulate_event(MouseDownEvent {
-                    position: at,
-                    button: MouseButton::Left,
-                    modifiers: Modifiers::none(),
-                    click_count,
-                    first_mouse: false,
-                });
-                window.visual.simulate_event(MouseUpEvent {
-                    position: at,
-                    button: MouseButton::Left,
-                    modifiers: Modifiers::none(),
-                    click_count,
-                });
-            }
+        self.input("Double-click the picture", 6, why, |window| presses(window, at));
+    }
+
+    /// The reads of levels and tiles that the library was asked for.
+    fn tile_reads(&self) -> Vec<String> {
+        let calls = self.layer.component.app.host.line.calls().into_iter();
+        let reads = calls.filter(|call| call.name.starts_with("picture_tile"));
+        reads.map(|call| format!("{} {}", call.name, call.arguments)).collect()
+    }
+
+    /// Zoom by `delta` with two fingers about `at`.
+    fn pinch(&mut self, at: Point<Pixels>, delta: f32, draws: usize) {
+        self.input("Pinch the picture", draws, "the zoom and its reads", |window| {
+            window.visual.simulate_event(PinchEvent {
+                position: at,
+                delta,
+                modifiers: Modifiers::none(),
+                phase: TouchPhase::Moved,
+            });
         });
+    }
+
+    /// Have the library keep its answers to the levels, send `input`, then let them go.
+    fn before_levels(&mut self, input: impl FnOnce(&mut bae_gpui_app_test_support::HarnessWindow)) {
+        let line = self.layer.component.app.host.line.clone();
+        line.hold("picture_tiles");
+        input(&mut self.layer.component.input);
+        self.layer.component.input.visual.run_until_parked();
+        line.release("picture_tiles");
+        self.settle();
     }
 
     fn drag(&mut self, from: Point<Pixels>, to: Point<Pixels>) {
@@ -559,6 +577,25 @@ impl Stage {
     }
 }
 
+/// Press the left button twice at `at`, as a double-click does.
+fn presses(window: &mut bae_gpui_app_test_support::HarnessWindow, at: Point<Pixels>) {
+    for click_count in [1, 2] {
+        window.visual.simulate_event(MouseDownEvent {
+            position: at,
+            button: MouseButton::Left,
+            modifiers: Modifiers::none(),
+            click_count,
+            first_mouse: false,
+        });
+        window.visual.simulate_event(MouseUpEvent {
+            position: at,
+            button: MouseButton::Left,
+            modifiers: Modifiers::none(),
+            click_count,
+        });
+    }
+}
+
 /// How far apart two places are, at most, along either axis.
 fn apart(a: Point<Pixels>, b: Point<Pixels>) -> f32 {
     f32::from((a.x - b.x).abs()).max(f32::from((a.y - b.y).abs()))
@@ -567,11 +604,16 @@ fn apart(a: Point<Pixels>, b: Point<Pixels>) -> f32 {
 #[gpui::test]
 async fn a_double_click_zooms_to_the_pictures_own_pixels_and_back(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(&["front"]).await;
-    stage.answer_tiles(|| Ok(picture(64, 64)));
+    stage.answer_tiles(PIXELS, || Ok(picture(64, 64)));
     let fitted = stage.bounds("lightbox-picture");
     assert_eq!(stage.bounds("lightbox-drawn"), fitted);
+    assert_eq!(stage.tile_reads(), Vec::<String>::new(), "opening reads no tiles");
 
     stage.double_click(fitted.center());
+    let ImageContent::Picture(front) = cover("front", "1") else { panic!("a cover") };
+    let tile = PictureTileKey { level: 0, x: 0, y: 0 };
+    let reads = [format!("picture_tiles {front:?}"), format!("picture_tile {front:?}, {tile:?}")];
+    assert_eq!(stage.tile_reads(), reads, "the levels, and the tile of the picture's own pixels");
     let zoomed = stage.bounds("lightbox-drawn");
     assert_eq!(zoomed.size.width, px(3000.), "a picture pixel for each of the screen's");
     assert!(apart(zoomed.center(), fitted.center()) < 1., "about the pointer: {zoomed:?}");
@@ -585,7 +627,7 @@ async fn a_double_click_zooms_to_the_pictures_own_pixels_and_back(_cx: &mut Test
 #[gpui::test]
 async fn a_zoomed_picture_pans_by_a_drag_and_a_wheel(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(&["front"]).await;
-    stage.answer_tiles(|| Ok(picture(64, 64)));
+    stage.answer_tiles(PIXELS, || Ok(picture(64, 64)));
     let middle = stage.bounds("lightbox-picture").center();
     stage.double_click(middle);
     let zoomed = stage.bounds("lightbox-drawn");
@@ -603,7 +645,7 @@ async fn a_zoomed_picture_pans_by_a_drag_and_a_wheel(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn a_ctrl_wheel_zooms_about_the_pointer(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(&["front"]).await;
-    stage.answer_tiles(|| Ok(picture(64, 64)));
+    stage.answer_tiles(PIXELS, || Ok(picture(64, 64)));
     let fitted = stage.bounds("lightbox-picture");
     let pointer = fitted.center();
     let control = Modifiers { control: true, ..Modifiers::none() };
@@ -621,9 +663,87 @@ async fn a_ctrl_wheel_zooms_about_the_pointer(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn a_pinch_zooms_about_the_pointer(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(&["front"]).await;
+    stage.answer_tiles(PIXELS, || Ok(picture(64, 64)));
+    let fitted = stage.bounds("lightbox-picture");
+    let pointer = fitted.center();
+
+    stage.pinch(pointer, 1., 3);
+    let zoomed = stage.bounds("lightbox-drawn");
+    assert_eq!(zoomed.size.width, fitted.size.width * 2.);
+    assert!(apart(zoomed.center(), pointer) < 1., "about the pointer: {zoomed:?}");
+
+    stage.pinch(pointer, -0.5, 1);
+    assert_eq!(stage.bounds("lightbox-drawn"), fitted);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_drag_from_beside_the_picture_leaves_a_zoomed_picture_where_it_is(
+    _cx: &mut TestAppContext,
+) {
+    let mut stage = Stage::open(&["front"]).await;
+    stage.answer_tiles(PIXELS, || Ok(picture(64, 64)));
+    let middle = stage.bounds("lightbox-picture").center();
+    // Zoom no further than the stage stays beside it.
+    stage.pinch(middle, 0.1, 3);
+    let zoomed = stage.bounds("lightbox-drawn");
+
+    // The button is still down after the moves, so that the press is not yet a click beside.
+    stage.input("Drag from beside", 3, "the press and the moves", |window| {
+        let beside = beside_the_picture();
+        window.visual.simulate_mouse_down(beside, MouseButton::Left, Modifiers::none());
+        for to in [middle, middle + point(px(30.), px(20.))] {
+            window.visual.simulate_mouse_move(to, MouseButton::Left, Modifiers::none());
+        }
+    });
+    assert_eq!(stage.bounds("lightbox-drawn"), zoomed);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_pan_before_the_levels_leaves_the_double_clicks_zoom_to_grow(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(&["front"]).await;
+    stage.answer_tiles(PIXELS, || Ok(picture(64, 64)));
+    let middle = stage.bounds("lightbox-picture").center();
+    stage.before_levels(|window| {
+        presses(window, middle);
+        let to = middle + point(px(30.), px(20.));
+        window.visual.simulate_mouse_down(middle, MouseButton::Left, Modifiers::none());
+        window.visual.simulate_mouse_move(to, MouseButton::Left, Modifiers::none());
+        window.visual.simulate_mouse_up(to, MouseButton::Left, Modifiers::none());
+    });
+    assert_eq!(stage.bounds("lightbox-drawn").size.width, px(3000.));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn the_levels_leave_a_zoom_past_their_limit(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(&["front"]).await;
+    // A picture with few more pixels than the stage shows of it.
+    stage.answer_tiles(600, || Ok(picture(64, 64)));
+    let fitted = stage.bounds("lightbox-picture");
+    let pointer = fitted.center();
+    stage.before_levels(|window| {
+        window.visual.simulate_event(PinchEvent {
+            position: pointer,
+            delta: 7.,
+            modifiers: Modifiers::none(),
+            phase: TouchPhase::Moved,
+        });
+    });
+    assert_eq!(stage.bounds("lightbox-drawn").size.width, fitted.size.width * 8.);
+
+    stage.pinch(pointer, 0.5, 1);
+    assert_eq!(stage.bounds("lightbox-drawn").size.width, fitted.size.width * 8.);
+    stage.finish();
+}
+
+#[gpui::test]
 async fn another_picture_is_fitted(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(&["front", "back"]).await;
-    stage.answer_tiles(|| Ok(picture(64, 64)));
+    stage.answer_tiles(PIXELS, || Ok(picture(64, 64)));
     let fitted = stage.bounds("lightbox-picture");
     stage.double_click(fitted.center());
 
@@ -637,7 +757,7 @@ async fn another_picture_is_fitted(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn a_failed_tile_shows_why_and_retry_fits_the_picture(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(&["front"]).await;
-    stage.answer_tiles(|| Err(busy()));
+    stage.answer_tiles(PIXELS, || Err(busy()));
     let fitted = stage.bounds("lightbox-picture");
     stage.double_click(fitted.center());
     assert!(stage.has("lightbox-retry"));

@@ -172,9 +172,9 @@ impl<H: ImageCore> ShownPicture<H> {
         images: &ImageStore<H>,
         cx: &mut Context<Self>,
     ) {
-        if let Some(from) = self.drag.replace(to) {
-            self.pan(frame, to - from, images, cx);
-        }
+        let Some(from) = self.drag else { return };
+        self.drag = Some(to);
+        self.pan(frame, to - from, images, cx);
     }
 
     fn pan(
@@ -227,10 +227,7 @@ impl<H: ImageCore> ShownPicture<H> {
         cx: &mut App,
     ) -> (Bounds<Pixels>, Vec<Placed>) {
         let levels = self.levels(cx);
-        let (times, picture) = match self.zoom {
-            Some(zoom) => zoom.placed(frame, levels),
-            None => (1., frame.rest()),
-        };
+        let (times, picture) = Zoom::place(self.zoom, frame, levels);
         let Some(source) = self.tiles.clone() else { return (picture, Vec::new()) };
         // The tiles of the area, and one tile of the picture's own size beyond it. A fitted
         // picture is its copy alone, so it asks for no area and the reads stop.
@@ -257,17 +254,14 @@ impl<H: ImageCore> ShownPicture<H> {
         source.update(cx, |source, cx| {
             source.show(frame.fitted, longest, frame.density * times, area, cx);
         });
-        let tiles = match self.zoom {
-            None => Vec::new(),
-            Some(_) => source
-                .read(cx)
-                .tiles()
-                .map(|(tile, image)| {
-                    let origin = picture.origin + tile.origin.map(|at| at * times);
-                    (Bounds::new(origin, tile.size.map(|side| side * times)), image.clone())
-                })
-                .collect(),
-        };
+        let tiles = source
+            .read(cx)
+            .tiles()
+            .map(|(tile, image)| {
+                let origin = picture.origin + tile.origin.map(|at| at * times);
+                (Bounds::new(origin, tile.size.map(|side| side * times)), image.clone())
+            })
+            .collect();
         (picture, tiles)
     }
 }
