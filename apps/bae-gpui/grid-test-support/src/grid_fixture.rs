@@ -152,9 +152,7 @@ struct TestDetail {
 
 impl Render for TestDetail {
     fn render(&mut self, window: &mut gpui::Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
-        let _ = (window, cx);
         let album = self.album.clone();
         div()
             .debug_selector(move || format!("test-detail-{album}"))
