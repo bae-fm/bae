@@ -3,6 +3,7 @@ import BaeKitServices
 
 /// The details the grid shows, each under its card: the open album's, and the
 /// drawn one while it is another album's, which closes as the new one opens.
+/// With no album open the grid shows none.
 @MainActor
 struct AlbumGridDetails {
     let held: AlbumGridState
@@ -38,10 +39,12 @@ struct AlbumGridDetails {
 
     var shown: Shown {
         var shown = Shown()
+        // The first input after the selection clears already draws no detail.
+        // A layout pass can run before the grid's next input, and the close's
+        // spring starts from that pass's rows.
+        guard let openCard else { return shown }
         let drawn = held.placedDetail
-        if let openCard, held.readyPage != nil,
-            let page = held.page(for: openCard.albumId)
-        {
+        if held.readyPage != nil, let page = held.page(for: openCard.albumId) {
             switch place(of: openCard) {
             case .at(let position):
                 // The detail that stands for this album keeps its slot's

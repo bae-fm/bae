@@ -17,8 +17,9 @@ import Testing
 ///   at more than one height on its way;
 /// - as another album opens in its place, every frame shows the detail
 ///   where it stood;
-/// - the open album's card stays between where it stood before the change
-///   and where it stands after, on every frame.
+/// - as the detail closes, the open album's card stays between where it stood
+///   before and where it stands after, on every frame, and the slot of a
+///   detail in view shows at more than one height on its way.
 ///
 /// Spec, §2.1, *How the album grid moves*: "When the person opens or closes
 /// an album's detail, the grid keeps that album's card where it stands on
@@ -148,7 +149,7 @@ struct LibraryDetailMotionTests {
                 card: opened,
                 then: .open
             )
-            var after = try #require(change.passes.last)
+            let after = try #require(change.passes.last)
             found += Self.common("open", change)
             found += GridMotionChecks.steady(
                 key,
@@ -171,7 +172,6 @@ struct LibraryDetailMotionTests {
                 card: beside,
                 then: .open
             )
-            after = try #require(change.passes.last)
             found += Self.common("switch", change)
             found += GridMotionChecks.keepsDetail(
                 change.samples,
@@ -179,24 +179,38 @@ struct LibraryDetailMotionTests {
             )
 
             // Close it.
-            before = try #require(recording.passes().last)
-            change = try await run.click(
-                card: beside,
-                then: .closed
-            )
-            after = try #require(change.passes.last)
-            found += Self.common("close", change)
-            found += GridMotionChecks.steady(
-                besideKey,
-                change.samples,
-                before: before,
-                after: after
-            )
+            found += try await Self.close(beside, key: besideKey, in: run)
             #expect(
                 found.isEmpty,
                 "\(place) \(row): \(found.count) problems: \(found.prefix(8).joined(separator: " / "))"
             )
         }
+    }
+
+    /// Clicks the open card, and returns what its detail's close did wrong.
+    private static func close(
+        _ card: String,
+        key: String,
+        in run: GridWindow
+    ) async throws -> [String] {
+        let before = try #require(run.recording.passes().last)
+        let change = try await run.click(card: card, then: .closed)
+        let after = try #require(change.passes.last)
+        var found =
+            common("close", change)
+            + GridMotionChecks.steady(
+                key,
+                change.samples,
+                before: before,
+                after: after
+            )
+        // In the last row at the end of the list the detail stands below the
+        // view, and closes unseen.
+        if try #require(before.detail).intersects(before.visible) {
+            found += GridMotionChecks.shrinks(change.samples, before: before)
+                .map { "close \($0)" }
+        }
+        return found
     }
 
     private static func common(
