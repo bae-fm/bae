@@ -36,13 +36,9 @@ struct CloseLibraryTests {
                     let before = app.line.calls.all.count
                     let over = try await run.overBudget(.closeLibrary) {
                         try run.choose("Close Library", in: "File")
-                        try await Wait.untilSettled(
-                            "the welcome window to resize",
-                            window: run.window,
-                            fake: app.line,
-                            { abs(run.window.frame.width - 690) <= 2 },
-                            libraryChange: { delegate.libraryChange }
-                        )
+                        try await run.settled("the welcome window to resize") {
+                            abs(run.window.frame.width - 690) <= 2
+                        }
                     }
                     #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
 

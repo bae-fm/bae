@@ -244,6 +244,11 @@ class HarnessWindow {
         if let sheet = window.attachedSheet { window.endSheet(sheet) }
     }
 
+    /// The open, close or reset of a library that the window's app runs, in
+    /// words a test's failure shows, or nil while it runs none. A window whose
+    /// content changes no library runs none.
+    var libraryChange: String? { nil }
+
     /// Returns once the app has settled after the test's last interaction
     /// and `condition` holds (`Wait.untilSettled`). Throws `Wait.Unsettled`
     /// naming `what` after `seconds`.
@@ -289,7 +294,8 @@ class HarnessWindow {
             condition,
             waitForWindow: {
                 try await self.waitForKeys(of: self.window, before: $0)
-            }
+            },
+            libraryChange: { self.libraryChange }
         )
     }
 

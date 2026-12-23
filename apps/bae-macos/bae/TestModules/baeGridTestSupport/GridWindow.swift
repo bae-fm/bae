@@ -63,6 +63,16 @@ private enum GridWindowSession {
         }
     }
 
+    /// The delegate whose primary window the test hosts; nil for a window
+    /// that shows one library throughout.
+    var delegate: AppDelegate? {
+        switch self {
+        case .fake(_, .primaryWindow(let delegate)), .smoke(let delegate):
+            delegate
+        case .fake(_, .mainWindow), .fake(_, .library): nil
+        }
+    }
+
     func controller(
         size: GridWindowSize,
         recorder: MotionRecorder,
@@ -127,6 +137,9 @@ final class GridWindow: HarnessWindow {
     let recorder: MotionRecorder
     let recording: MotionRecording
     private let temporary: TemporaryRecorder
+    private let delegate: AppDelegate?
+
+    override var libraryChange: String? { delegate?.libraryChange }
 
     /// Shows a window of `size` that hosts `content` on the virtual display,
     /// whose pictures the recorder records when `pictures` asks for them.
@@ -185,6 +198,7 @@ final class GridWindow: HarnessWindow {
         }
         if pictures { recorder.record(window) }
         self.temporary = temporary
+        self.delegate = windowSession.delegate
         self.recorder = recorder
         self.recording = MotionRecording(recorder: recorder)
         super
