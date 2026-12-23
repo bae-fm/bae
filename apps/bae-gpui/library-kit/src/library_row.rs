@@ -190,7 +190,7 @@ impl GpuiLibraryRow {
                         div()
                             .flex()
                             .flex_col()
-                            .gap(ThemeSpace::INLINE)
+                            .gap(ThemeSpace::LINE)
                             .child(placeholder(px(140.), px(11.), px(3.), theme))
                             .child(placeholder(px(80.), px(10.), px(3.), theme)),
                     )
@@ -351,7 +351,7 @@ impl LibraryRowShown {
                     move |window, cx| perform(window, cx),
                     cx,
                 );
-                let row = row.child(div().w(ThemeSpace::RELATED)).child(button);
+                let row = row.child(button);
                 return row.id(id).role(Role::Group).aria_label(name).into_any_element();
             }
         };
@@ -361,7 +361,7 @@ impl LibraryRowShown {
                 GpuiThemeIcon::SMALL.symbol_size(),
                 theme.color(GpuiThemeColor::TEXT_TERTIARY),
             );
-            row.child(div().w(ThemeSpace::RELATED)).child(div().flex_none().child(chevron))
+            row.child(div().flex_none().child(chevron))
         });
         // A selected row and a drop's target keep their tint under the pointer.
         let hovers = !selected && !dropping;
