@@ -154,6 +154,30 @@ async fn followers_hear_each_state_the_server_settles_in_and_not_a_restart_betwe
     assert_eq!(followed.current(), ServerStatus::Disabled);
 }
 
+/// A follower's next status is the one now, then each one it has not been
+/// given, and none once the controller is gone.
+#[tokio::test]
+async fn a_follower_is_given_the_status_now_then_each_other_one() {
+    let controller = binding_controller();
+    let mut followed = controller.follow();
+    assert_eq!(followed.next().await, Some(ServerStatus::Disabled));
+
+    controller.bring_in_line(on(1)).await;
+    assert_eq!(followed.next().await, Some(ServerStatus::Running { url: "port 1".to_string() }));
+
+    // The server stops and starts again before the follower asks: it settles
+    // back in the status the follower was given, which it is not given again.
+    controller.shutdown().await;
+    controller.bring_in_line(on(1)).await;
+    let (status, _) = tokio::join!(followed.next(), controller.bring_in_line(on(2)));
+    assert_eq!(status, Some(ServerStatus::Running { url: "port 2".to_string() }));
+
+    controller.shutdown().await;
+    assert_eq!(followed.next().await, Some(ServerStatus::Disabled));
+    drop(controller);
+    assert_eq!(followed.next().await, None);
+}
+
 /// A taken port is tried again until the server binds it. Followers hear that
 /// it is taken once, and the status says so through each try.
 #[tokio::test(start_paused = true)]

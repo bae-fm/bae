@@ -1092,10 +1092,8 @@ task_types = [
     "bae_bridge_playback::screens::TrackBufferedStream",
     "bae_bridge_import::screens::streams::ImportFastValueStream",
     "bae_bridge_sync::screens::BridgeStorageSetupStream",
-    # One subscriber's watch on the Subsonic server, on the MCP server's status,
-    # and on any embedded server's status.
+    # One subscriber's watch on the Subsonic server, and on a server's status.
     "bae_subsonic::status::SubsonicWatch",
-    "bae_mcp::McpStatusWatch",
     "bae_util::server::ServerWatch",
     # One subscriber's watch on the outbox's transfers.
     "bae_transfers::outbox_watch::OutboxTransfersWatch",
@@ -1298,10 +1296,9 @@ task_types = [
 "bae_playback::track_buffered::TrackBufferedFollow" = "bae_playback::service::api::PlaybackHandle"
 # A watch on one discovery's device list.
 "bae_cast::renderer::published_devices::DeviceListWatch" = "bae_cast::renderer::published_devices::PublishedDevices"
-# A watch on a server's status, on the MCP server's, and on the Subsonic server
-# with the networks and password it adds.
+# A watch on a server's status, and on the Subsonic server with the networks
+# and password it adds.
 "bae_util::server::ServerWatch" = "bae_util::server::ServerController"
-"bae_mcp::McpStatusWatch" = "bae_mcp::McpServerController"
 "bae_subsonic::status::SubsonicWatch" = "bae_subsonic::controller::SubsonicServerController"
 # Import events off the bus, the percents of the running imports, and the
 # snapshots of the extraction feeding one identify run.

@@ -81,53 +81,14 @@ impl McpServerController {
             .await
     }
 
-    /// The server's status now, then each time it settles in another: a start,
-    /// a stop, and the server failing on its own.
-    pub fn follow(&self) -> McpStatusWatch {
-        McpStatusWatch { server: self.server.follow(), told: None }
+    /// A watch on the server's status: now, then each time it settles in
+    /// another, which is a start, a stop, and the server failing on its own.
+    pub fn follow(&self) -> ServerWatch {
+        self.server.follow()
     }
 
     pub async fn shutdown(&self) {
         self.server.shutdown().await;
-    }
-}
-
-/// The MCP server's status, now and then as it changes.
-pub struct McpStatusWatch {
-    server: ServerWatch,
-    told: Option<ServerStatus>,
-}
-
-impl McpStatusWatch {
-    /// The next status, or none once the controller is gone.
-    pub async fn next(&mut self) -> Option<ServerStatus> {
-        loop {
-            let status = self.server.current();
-            if self.told.as_ref() != Some(&status) {
-                self.told = Some(status.clone());
-                return Some(status);
-            }
-            self.server.changed().await.ok()?;
-        }
-    }
-}
-
-impl bae_store::live_query::LiveSource<ServerStatus> for McpStatusWatch {
-    fn next(&mut self) -> bae_store::live_query::NextValue<'_, ServerStatus> {
-        Box::pin(async move { McpStatusWatch::next(self).await.map(Ok) })
-    }
-}
-
-impl bae_store::live_query::IntoLiveSource<ServerStatus> for McpStatusWatch {
-    fn into_live_source(
-        self,
-        _bugs: bae_store::live_query::BugSinkRef,
-        _unreturned: bae_store::live_query::UndeliveredChanges,
-    ) -> (
-        Box<dyn bae_store::live_query::LiveSource<ServerStatus>>,
-        Option<bae_store::live_query::ReadCount>,
-    ) {
-        (Box::new(self), None)
     }
 }
 

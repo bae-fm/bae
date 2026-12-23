@@ -3,6 +3,7 @@
 
 use super::{LiveQueryError, ReadCount};
 use crate::live_results::{LiveResults, UndeliveredChanges};
+use bae_util::server::{ServerStatus, ServerWatch};
 use tokio_util::sync::CancellationToken;
 
 /// The future of a source's next value: a value, a failed read, or `None`
@@ -11,7 +12,7 @@ pub type NextValue<'a, T> = std::pin::Pin<
     Box<dyn std::future::Future<Output = Option<Result<T, crate::DbError>>> + Send + 'a>,
 >;
 
-/// What a surface pulls values from: a coven live query.
+/// What a surface pulls values from.
 pub trait LiveSource<T>: Send {
     /// The next value, a failed read, or `None` once the source has ended
     /// with its store.
@@ -29,8 +30,15 @@ where
     }
 }
 
+/// An embedded server's status, now and then as it changes.
+impl LiveSource<ServerStatus> for ServerWatch {
+    fn next(&mut self) -> NextValue<'_, ServerStatus> {
+        Box::pin(async move { ServerWatch::next(self).await.map(Ok) })
+    }
+}
+
 /// What [`LiveValues`] pulls values from: a coven live query, whose results
-/// it takes through [`LiveResults`].
+/// it takes through [`LiveResults`], or an embedded server's status.
 pub trait IntoLiveSource<T> {
     /// The source, reporting a panic around a coven run to `bugs`, and
     /// counting each run's result in `undelivered`, the count of the store
@@ -74,6 +82,16 @@ where
     ) -> (Box<dyn LiveSource<T>>, Option<ReadCount>) {
         let count = self.read_count().clone();
         (Box::new(self), Some(count))
+    }
+}
+
+impl IntoLiveSource<ServerStatus> for ServerWatch {
+    fn into_live_source(
+        self,
+        _bugs: coven::task::BugSinkRef,
+        _unreturned: UndeliveredChanges,
+    ) -> (Box<dyn LiveSource<ServerStatus>>, Option<ReadCount>) {
+        (Box::new(self), None)
     }
 }
 

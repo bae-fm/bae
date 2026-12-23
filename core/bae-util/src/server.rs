@@ -81,18 +81,35 @@ pub enum ServerStatus {
 }
 
 /// One follower's watch on a server's status.
-pub struct ServerWatch(watch::Receiver<ServerStatus>);
+pub struct ServerWatch {
+    status: watch::Receiver<ServerStatus>,
+    /// The status [`Self::next`] gave last.
+    told: Option<ServerStatus>,
+}
 
 impl ServerWatch {
     /// The status now, which a later [`Self::changed`] waits past.
     pub fn current(&mut self) -> ServerStatus {
-        self.0.borrow_and_update().clone()
+        self.status.borrow_and_update().clone()
     }
 
     /// Wait until the server settles in another status; fails once the
     /// server is gone.
     pub async fn changed(&mut self) -> Result<(), watch::error::RecvError> {
-        self.0.changed().await
+        self.status.changed().await
+    }
+
+    /// The status now on the first call, then each time it is another than
+    /// the one the last call gave; none once the server is gone.
+    pub async fn next(&mut self) -> Option<ServerStatus> {
+        loop {
+            let status = self.current();
+            if self.told.as_ref() != Some(&status) {
+                self.told = Some(status.clone());
+                return Some(status);
+            }
+            self.changed().await.ok()?;
+        }
     }
 }
 
@@ -217,7 +234,7 @@ where
     /// A watch on the server's status: now, then each time it settles in
     /// another, which is a start, a stop, and a serve future failing on its own.
     pub fn follow(&self) -> ServerWatch {
-        ServerWatch(self.published.subscribe())
+        ServerWatch { status: self.published.subscribe(), told: None }
     }
 
     /// Bring the server in line with what `wanted` answers, and answer with the
