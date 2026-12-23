@@ -155,7 +155,7 @@ pub use bae_bridge_sync::{
 pub use bae_bridge_albums::{
     BridgeAlbumDetailRequest, BridgeAlbumHead, BridgeAlbumPlace, BridgeAlbumRating,
     BridgeAlbumReleaseChoices, BridgeAlbumSelectionSnapshot, BridgeAlbumTrackList,
-    BridgeAlbumsList, BridgeAlbumsListCountExtra, BridgeAlbumsListRows, BridgeArtistSortCriterion,
+    BridgeAlbumsList, BridgeAlbumsListRows, BridgeArtistSortCriterion,
     BridgeComposerSortCriterion, BridgeLibraryBrowseSection, BridgeRater, BridgeRelease,
     BridgeReleaseChoice, BridgeReleaseDetails, BridgeReleaseFilesRequest, BridgeReleaseGallery,
     BridgeReleaseGalleryRequest, BridgeReleasePlayability, BridgeReleaseStorageBand, BridgeTrack,
