@@ -5,6 +5,7 @@ use std::{
 
 use bae_gpui_bae_kit::{
     strings::Strings,
+    text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
     ImageTurn,
 };
@@ -80,8 +81,9 @@ where
         cx: &mut App,
     ) -> AnyElement {
         let words = LoadWords::new(strings);
+        let waiting = SharedString::from(text!(strings, Controls, "Loading"));
         let leaf = window.use_keyed_state(id.into(), cx, |_, _| Strip::<Item, H>::new());
-        leaf.update(cx, |leaf, cx| leaf.bind(self, words, window, cx));
+        leaf.update(cx, |leaf, cx| leaf.bind(self, words, waiting, window, cx));
         leaf.into_any_element()
     }
 }
@@ -98,6 +100,8 @@ struct Strip<Item: LightboxImage, H> {
 struct Bound<Item: LightboxImage, H> {
     strip: GpuiThumbnailStrip<Item, H>,
     words: LoadWords,
+    /// What the spinner of a source still waiting is named.
+    waiting: SharedString,
     /// Each group's title as wide as it is written.
     titles: Vec<Pixels>,
     row: Row,
@@ -238,6 +242,7 @@ where
         &mut self,
         strip: GpuiThumbnailStrip<Item, H>,
         words: LoadWords,
+        waiting: SharedString,
         window: &Window,
         cx: &mut Context<Self>,
     ) {
@@ -304,7 +309,7 @@ where
                 .collect(),
         };
         let row = Row::measure(&strip, &titles, &self.thumbnails);
-        self.bound = Some(Bound { strip, words, titles, row });
+        self.bound = Some(Bound { strip, words, waiting, titles, row });
         cx.notify();
     }
 
@@ -440,8 +445,7 @@ where
                 at += width + ThemeSpace::COMPACT;
             }
             if group.waiting {
-                let spinner =
-                    GpuiSpinner::named_only(bound.words.loading.clone(), theme.on_stage());
+                let spinner = GpuiSpinner::named_only(bound.waiting.clone(), theme.on_stage());
                 pictures = pictures.child(
                     div().size(THUMBNAIL).flex().items_center().justify_center().child(spinner),
                 );
