@@ -273,7 +273,12 @@ macro_rules! playlist_states {
                         ($read)(reads),
                         &self.count,
                         cx,
-                        |store, value| apply(&mut store.playlists.$field, value.map(Some), &store.strings),
+                        |store, value| {
+                            if let Err(error) = &value {
+                                tracing::error!(?error, "a playlists read failed");
+                            }
+                            apply(&mut store.playlists.$field, value.map(Some), &store.strings)
+                        },
                         move |error| cancel_error(error),
                     );
                 )+
