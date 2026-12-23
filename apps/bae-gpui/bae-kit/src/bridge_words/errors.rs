@@ -104,18 +104,10 @@ pub trait LocalizedFailure {
 }
 
 pub trait BridgeErrorDetails {
-    fn cast_refusal(&self, strings: &Strings) -> Option<(String, String)>;
     fn unreadable_installation_library_id(&self) -> Option<&str>;
 }
 
 impl BridgeErrorDetails for BridgeError {
-    fn cast_refusal(&self, strings: &Strings) -> Option<(String, String)> {
-        let Self::Diagnostic { category, .. } = self else { return None };
-        let refusal = bridge_error_category_airplay_refusal(category.clone())?;
-        let line = refusal_line(&refusal, strings);
-        Some((refusal.receiver, line))
-    }
-
     fn unreadable_installation_library_id(&self) -> Option<&str> {
         match self {
             Self::Diagnostic {
