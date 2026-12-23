@@ -59,7 +59,6 @@ ignored = [
     "bae-gpui-now-playing",
     "bae-gpui-playback-panes",
     "bae-gpui-services",
-    "bae-gpui-settings-window",
     "bae-gpui-shots-harness",
     "bae-gpui-test-support",
     "bae-gpui-work-budgets",

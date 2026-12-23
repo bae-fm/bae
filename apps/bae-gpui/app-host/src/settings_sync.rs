@@ -1,5 +1,6 @@
 mod activity_problems_tests;
 mod add_device_pairing_tests;
+mod cloud_home_tests;
 mod countdown_tests;
 mod invitation_reads_tests;
 mod membership_store_tests;

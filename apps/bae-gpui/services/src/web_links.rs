@@ -17,7 +17,7 @@ use linux as platform;
 use windows as platform;
 
 /// Why a web page did not open.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WebLinkError {
     /// Only web addresses open: another scheme can start a program.
     Refused,

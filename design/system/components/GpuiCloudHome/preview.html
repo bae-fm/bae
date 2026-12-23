@@ -1,4 +1,4 @@
-<!-- @dsCard section="Windows and Linux" group="Sync and sharing" height=1409 -->
+<!-- @dsCard section="Windows and Linux" group="Sync and sharing" height=1321 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>GpuiCloudHome</title></head>
@@ -13,7 +13,6 @@
     W('Dropbox', h(B.GpuiCloudHome, { provider: 'dropbox', account: 'mara.quill@example.com', folder: 'Music' })),
     W('OneDrive', h(B.GpuiCloudHome, { provider: 'onedrive', account: 'mara.quill@example.com', folder: 'Music' })),
     W('Dropbox, folder unknown', h(B.GpuiCloudHome, { provider: 'dropbox', account: 'mara.quill@example.com' })),
-    W('iCloud', h(B.GpuiCloudHome, { provider: 'icloud' })),
     W('Bare, in a box', h(B.GpuiBox, null, h(B.GpuiRow, { label: 'Status', value: 'Synced', tone: 'success' }), h(B.GpuiCloudHome, { provider: 'dropbox', account: 'mara.quill@example.com', folder: 'Music', bare: true })))));
 </script>
 </body>

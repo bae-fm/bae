@@ -29,6 +29,8 @@ mod gpui_checkbox;
 #[cfg(target_os = "linux")]
 mod gpui_close_button;
 #[cfg(target_os = "linux")]
+mod gpui_cloud_home;
+#[cfg(target_os = "linux")]
 mod gpui_content_unavailable;
 #[cfg(target_os = "linux")]
 mod gpui_copy_text;
@@ -259,6 +261,7 @@ mod scenes {
             &super::gpui_search_section::SCENES,
             &super::gpui_side_pause::SCENES,
             &super::gpui_site_links::SCENES,
+            &super::gpui_cloud_home::SCENES,
         ];
         COMPONENTS.iter().copied().flatten().copied()
     }

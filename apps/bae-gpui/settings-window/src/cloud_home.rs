@@ -1,0 +1,332 @@
+//! A library's cloud home, as the Sync settings show it.
+
+use std::{rc::Rc, sync::Arc};
+
+use bae_gpui_bae_kit::{
+    bridge_words::{DisplayError, DisplayName, LocalizedFailure, StatusTone, StorageAccountWords},
+    diagnostics::report_bug,
+    strings::Strings,
+    text,
+    theme::GpuiTheme,
+    BridgeStorageLocation, BugReporter,
+};
+use bae_gpui_bae_kit_services::S3KeyLine;
+use bae_gpui_bae_kit_views::{
+    control::Control, ButtonAction, GpuiButton, GpuiNotice, GpuiRow, GpuiSection, NoticeDetails,
+    NoticeDismiss, NoticeHeading, NoticeLook, NoticeOpening, NoticeRow, SectionFooter,
+    WindowAction,
+};
+use bae_gpui_components::{BoxRow, GpuiBox};
+use bae_gpui_services::web_links::WebLinkError;
+use gpui::{App, Div, ElementId, Entity, FocusHandle, IntoElement, SharedString, Task, Window};
+use url::Url;
+
+/// What opens a web page: `open_website`, outside tests.
+pub type OpenPage = Rc<dyn Fn(Url, &mut Window, &mut App) -> Task<Result<(), WebLinkError>>>;
+
+/// Opens the causes of a failure that a notice shows under the given title.
+pub type OpenCauses = Rc<dyn Fn(SharedString, &DisplayError, &mut Window, &mut App)>;
+
+/// What the section adds to the provider's rows on S3.
+pub struct CloudHomeKey {
+    /// The access key ID this computer uses.
+    pub id: SharedString,
+    /// The line after the last key call, until the person dismisses it.
+    pub line: Option<S3KeyLine>,
+    pub replace: WindowAction,
+    pub dismiss_line: WindowAction,
+    pub open_causes: OpenCauses,
+}
+
+/// The Cloud home section: the rows that say where the library syncs, the key
+/// this computer uses on S3, Open in browser for a folder at the provider, and
+/// under the box the line after the last key call.
+pub struct GpuiCloudHome {
+    pub id: ElementId,
+    pub location: BridgeStorageLocation,
+    pub key: Option<CloudHomeKey>,
+    pub bugs: Arc<dyn BugReporter>,
+    pub open_page: OpenPage,
+}
+
+/// The open of the folder's page that a press started.
+#[derive(Default)]
+struct FolderPage {
+    opening: Option<Task<()>>,
+    /// Why the page didn't open, until the next press.
+    failure: Option<PageFailure>,
+}
+
+#[derive(Clone, Copy)]
+enum PageFailure {
+    Browser(WebLinkError),
+    /// The folder's address is not a web address.
+    Address,
+}
+
+impl GpuiCloudHome {
+    /// The provider's rows alone, for a box that holds other rows too.
+    pub fn provider_rows(
+        location: &BridgeStorageLocation,
+        theme: GpuiTheme,
+        strings: &Strings,
+        cx: &App,
+    ) -> Vec<BoxRow> {
+        let row = |label: std::borrow::Cow<'static, str>, value: SharedString| {
+            let mut row = GpuiRow::new(label.into_owned());
+            row.value = Some(value.into());
+            BoxRow::Control(row.element(theme, strings, cx))
+        };
+        let provider = location.display_name(strings).into_owned().into();
+        let mut rows = vec![row(text!(strings, Localizable, "Provider"), provider)];
+        match location {
+            BridgeStorageLocation::S3 { bucket, region, endpoint, .. } => {
+                if let Some(endpoint) = endpoint {
+                    let label = text!(strings, Localizable, "Endpoint");
+                    rows.push(row(label, endpoint.clone().into()));
+                }
+                rows.push(row(text!(strings, Localizable, "Region"), region.clone().into()));
+                rows.push(row(text!(strings, Localizable, "Bucket"), bucket.clone().into()));
+            }
+            BridgeStorageLocation::Dropbox { .. } | BridgeStorageLocation::OneDrive { .. } => {
+                if let Some(account) = location.account_label() {
+                    let label = text!(strings, Localizable, "Account");
+                    rows.push(row(label, account.to_owned().into()));
+                }
+                if let Some(folder) = location.folder_label() {
+                    let label = text!(strings, Localizable, "Folder");
+                    rows.push(row(label, folder.name.clone().into()));
+                }
+            }
+            BridgeStorageLocation::CloudKit { .. } => {}
+        }
+        rows
+    }
+
+    pub fn element(
+        mut self,
+        theme: GpuiTheme,
+        strings: &Strings,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Div {
+        let mut rows = Self::provider_rows(&self.location, theme, strings, cx);
+        let key = self.key.take();
+        if let Some(key) = &key {
+            rows.push(self.key_row(key, theme, strings, window, cx));
+        }
+        if let Some(folder) = self.location.folder_label() {
+            let address = folder.web_url.clone();
+            rows.extend(self.open_in_browser(address, theme, strings, window, cx));
+        }
+        let footer = key
+            .and_then(|key| self.key_line(key, theme, strings, window, cx))
+            .map(SectionFooter::Block);
+        GpuiSection {
+            eyebrow: None,
+            title: Some(text!(strings, Localizable, "Cloud home").into_owned().into()),
+            content: GpuiBox { rows, empty: None }.element(theme, window, cx).into_any_element(),
+            footer,
+        }
+        .element(theme, cx)
+    }
+
+    fn key_row(
+        &self,
+        key: &CloudHomeKey,
+        theme: GpuiTheme,
+        strings: &Strings,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> BoxRow {
+        let replace = key.replace.clone();
+        let button = self.button(
+            "replace-key",
+            text!(strings, Localizable, "Replace key…").into_owned(),
+            theme,
+            move |window, cx| replace(window, cx),
+            window,
+            cx,
+        );
+        let mut row = GpuiRow::new(text!(strings, Localizable, "Access key ID").into_owned());
+        row.value = Some(key.id.clone().into());
+        row.controls.push(button);
+        BoxRow::Control(row.element(theme, strings, cx))
+    }
+
+    /// The row with Open in browser, and under it why the last press opened
+    /// nothing.
+    fn open_in_browser(
+        &self,
+        address: String,
+        theme: GpuiTheme,
+        strings: &Strings,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Vec<BoxRow> {
+        let page =
+            window.use_keyed_state((self.id.clone(), format!("open {address}")), cx, |_, _| {
+                FolderPage::default()
+            });
+        let failure = page.read(cx).failure;
+        let (bugs, open_page) = (self.bugs.clone(), self.open_page.clone());
+        let button = self.button(
+            "open-browser",
+            text!(strings, Localizable, "Open in browser").into_owned(),
+            theme,
+            move |window, cx| open_folder(&page, &address, &bugs, &open_page, window, cx),
+            window,
+            cx,
+        );
+        let mut row = GpuiRow::new("");
+        row.controls.push(button);
+        let mut rows = vec![BoxRow::Control(row.element(theme, strings, cx))];
+        rows.extend(failure.map(|failure| {
+            let line = match failure {
+                PageFailure::Browser(error) => error.message(strings),
+                PageFailure::Address => text!(strings, Core, "core.error.category.internal"),
+            };
+            let notice = GpuiNotice::new(
+                (self.id.clone(), "open-failure"),
+                NoticeHeading::Line(line.into_owned().into()),
+                StatusTone::Danger,
+                NoticeLook::Filled(NoticeRow::default()),
+            );
+            BoxRow::Notice(notice.element(theme, strings, cx))
+        }));
+        rows
+    }
+
+    /// The notice for the line after the last key call, when there is one.
+    fn key_line(
+        &self,
+        key: CloudHomeKey,
+        theme: GpuiTheme,
+        strings: &Strings,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Option<gpui::AnyElement> {
+        let line = key.line?;
+        let id = ElementId::from((self.id.clone(), "line"));
+        let dismiss = NoticeDismiss {
+            focus: self.focus("dismiss-line", window, cx),
+            press: key.dismiss_line,
+        };
+        let look = NoticeLook::Filled(NoticeRow { dismiss: Some(dismiss), ..NoticeRow::default() });
+        let notice = match line {
+            S3KeyLine::Saved { old_key } => {
+                let heading = NoticeHeading::Titled {
+                    title: text!(strings, Localizable, "Saved the new S3 key.").into_owned().into(),
+                    advice: old_key.map(|old_key| {
+                        text!(
+                            strings,
+                            Localizable,
+                            "Delete the old key, %@, in your S3 provider’s console.",
+                            old_key
+                        )
+                        .into_owned()
+                        .into()
+                    }),
+                    listed: Vec::new(),
+                };
+                GpuiNotice::new(id, heading, StatusTone::Info, look)
+            }
+            S3KeyLine::Failed(error) => {
+                let Some(error) = error.display_error(strings) else {
+                    unreachable!("core reports a cancelled key call as cancelled");
+                };
+                let title: SharedString =
+                    text!(strings, Localizable, "Could not use this key").into_owned().into();
+                let heading = NoticeHeading::Titled {
+                    title: title.clone(),
+                    advice: Some(error.line.clone().into()),
+                    listed: Vec::new(),
+                };
+                let open_causes = key.open_causes;
+                let mut notice = GpuiNotice::new(id, heading, StatusTone::Danger, look);
+                notice.details = Some(NoticeDetails {
+                    opening: NoticeOpening::Button,
+                    focus: self.focus("line-details", window, cx),
+                    tab_stop: true,
+                    open: Rc::new(move |window, cx| open_causes(title.clone(), &error, window, cx)),
+                });
+                notice
+            }
+        };
+        Some(notice.element(theme, strings, cx))
+    }
+
+    fn button(
+        &self,
+        name: &'static str,
+        label: String,
+        theme: GpuiTheme,
+        press: impl Fn(&mut Window, &mut App) + 'static,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> gpui::AnyElement {
+        let focus = self.focus(name, window, cx);
+        GpuiButton::default().element(
+            Control::new((self.id.clone(), name), label, &focus),
+            theme,
+            ButtonAction::Press,
+            press,
+            cx,
+        )
+    }
+
+    /// The focus of one of the section's controls, kept while the window draws
+    /// it.
+    fn focus(&self, name: &'static str, window: &mut Window, cx: &mut App) -> FocusHandle {
+        window
+            .use_keyed_state((self.id.clone(), format!("{name}-focus")), cx, |_, cx| {
+                cx.focus_handle()
+            })
+            .read(cx)
+            .clone()
+    }
+}
+
+/// Open the folder's page at its provider, one open at a time. coven records
+/// only an https address, so one that does not parse is a bug.
+fn open_folder(
+    page: &Entity<FolderPage>,
+    address: &str,
+    bugs: &Arc<dyn BugReporter>,
+    open_page: &OpenPage,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    if page.read(cx).opening.is_some() {
+        return;
+    }
+    let url = match Url::parse(address) {
+        Ok(url) => url,
+        Err(error) => {
+            report_bug(
+                bugs.as_ref(),
+                "open the folder in the browser",
+                format_args!("the folder's web address isn't a URL: {address}: {error}"),
+                "the folder's web address isn't a URL",
+            );
+            page.update(cx, |page, cx| {
+                page.failure = Some(PageFailure::Address);
+                cx.notify();
+            });
+            return;
+        }
+    };
+    let opened = open_page(url, window, cx);
+    page.update(cx, |page, cx| {
+        page.failure = None;
+        page.opening = Some(cx.spawn(async move |page, cx| {
+            let failure = opened.await.err().map(PageFailure::Browser);
+            drop(page.update(cx, |page, cx| {
+                page.opening = None;
+                page.failure = failure;
+                cx.notify();
+            }));
+        }));
+        cx.notify();
+    });
+}

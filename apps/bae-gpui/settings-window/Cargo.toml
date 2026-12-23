@@ -20,6 +20,7 @@ bae-gpui-now-playing = { workspace = true }
 bae-gpui-release-editing = { workspace = true }
 bae-gpui-services = { workspace = true }
 gpui = { workspace = true }
+url = { workspace = true }
 
 [lints]
 workspace = true
@@ -27,14 +28,8 @@ workspace = true
 # The crate layout declares the Mac module imports before the Rust port uses them.
 [package.metadata.cargo-machete]
 ignored = [
-    "bae-gpui-bae-kit",
-    "bae-gpui-bae-kit-services",
     "bae-gpui-bae-kit-store",
-    "bae-gpui-bae-kit-views",
-    "bae-gpui-components",
     "bae-gpui-form-fields",
     "bae-gpui-now-playing",
     "bae-gpui-release-editing",
-    "bae-gpui-services",
-    "gpui",
 ]

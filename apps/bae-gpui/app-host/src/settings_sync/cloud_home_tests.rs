@@ -1,0 +1,370 @@
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+    sync::Arc,
+};
+
+use bae_gpui_app_test_support::HarnessWindow;
+use bae_gpui_bae_kit::{
+    bridge_words::{BridgeText, LocalizedFailure, StatusTone},
+    BridgeDropboxLocation, BridgeError, BridgeErrorCategory, BridgeFolderLabel,
+    BridgeStorageLocation, RecordingBugReporter,
+};
+use bae_gpui_bae_kit_services::S3KeyLine;
+use bae_gpui_bae_kit_views::{
+    shot_elements::{Paint, Role, ShotPaint},
+    view_work_counter::ViewWorkCounter,
+    GpuiRow, RowText,
+};
+use bae_gpui_components::{BoxRow, GpuiBox};
+use bae_gpui_fake_core::FakeBridgeHost;
+use bae_gpui_services::web_links::WebLinkError;
+use bae_gpui_settings_window::{CloudHomeKey, GpuiCloudHome, OpenPage};
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::{div, px, IntoElement, ParentElement, Styled, Task, TestAppContext};
+
+use crate::{
+    notices_rows_steps::{close, stage, theme, Asked},
+    test_strings::english,
+    FakeApp,
+};
+
+const FOLDER_PAGE: &str = "https://www.dropbox.com/home/Music";
+const ACCOUNT: &str = "mara.quill@example.com";
+
+/// A folder's page opens with a press and a release, and its answer draws once
+/// more.
+fn open_budget() -> WorkBudget {
+    WorkBudget::discrete("Open the folder in the browser")
+        .allow_draws(3, "the opener's answer draws once more")
+}
+
+fn folder(web_url: &str) -> Option<BridgeFolderLabel> {
+    Some(BridgeFolderLabel { name: "Music".into(), web_url: web_url.into() })
+}
+
+fn dropbox(folder_label: Option<BridgeFolderLabel>) -> BridgeStorageLocation {
+    BridgeStorageLocation::Dropbox {
+        location: BridgeDropboxLocation::SharedFolder { namespace_id: "fixture-space".into() },
+        account_label: Some(ACCOUNT.into()),
+        folder_label,
+    }
+}
+
+fn s3(endpoint: Option<&str>) -> BridgeStorageLocation {
+    BridgeStorageLocation::S3 {
+        bucket: "my-bucket".into(),
+        region: "us-east-1".into(),
+        endpoint: endpoint.map(str::to_owned),
+        profile: None,
+    }
+}
+
+/// The addresses the section asked its opener for.
+type Opened = Rc<RefCell<Vec<String>>>;
+
+/// An opener that records each address and answers at once: that the browser
+/// did not start while `refuses` holds.
+fn opener(opened: &Opened, refuses: &Rc<Cell<bool>>) -> OpenPage {
+    let (opened, refuses) = (opened.clone(), refuses.clone());
+    Rc::new(move |url, _, _| {
+        opened.borrow_mut().push(url.to_string());
+        Task::ready(if refuses.get() { Err(WebLinkError::Failed) } else { Ok(()) })
+    })
+}
+
+/// Makes the line a caller has, afresh for each draw.
+type Line = fn() -> S3KeyLine;
+
+/// What a caller passes to its cloud home, and what the section asked of it.
+#[derive(Clone)]
+struct Caller {
+    location: BridgeStorageLocation,
+    /// The line after the last key call, until the person dismisses it.
+    line: Rc<Cell<Option<Line>>>,
+    asked: Asked,
+    /// The title and line of the failure whose causes the person opened.
+    causes: Rc<RefCell<Vec<(String, String)>>>,
+    bugs: Arc<RecordingBugReporter>,
+    open_page: OpenPage,
+}
+
+impl Caller {
+    fn new(location: BridgeStorageLocation) -> Self {
+        Self {
+            location,
+            line: Rc::default(),
+            asked: Asked::default(),
+            causes: Rc::default(),
+            bugs: Arc::default(),
+            open_page: opener(&Opened::default(), &Rc::default()),
+        }
+    }
+
+    /// A window of this caller's cloud home, with the access key on S3.
+    async fn show(&self, app: &FakeApp) -> HarnessWindow {
+        let caller = self.clone();
+        let strings = english();
+        stage(app, move |window, cx| {
+            let key = matches!(caller.location, BridgeStorageLocation::S3 { .. }).then(|| {
+                let (line, causes) = (caller.line.clone(), caller.causes.clone());
+                let dismiss = caller.asked.press("dismiss");
+                CloudHomeKey {
+                    id: "AKIA4EXAMPLEOLD".into(),
+                    line: line.get().map(|line| line()),
+                    replace: Rc::new(caller.asked.press("replace")),
+                    dismiss_line: Rc::new(move |window, cx| {
+                        dismiss(window, cx);
+                        line.set(None);
+                        window.refresh();
+                    }),
+                    open_causes: Rc::new(move |title, error, _, _| {
+                        causes.borrow_mut().push((title.to_string(), error.line.clone()));
+                    }),
+                }
+            });
+            let section = GpuiCloudHome {
+                id: "cloud-home".into(),
+                location: caller.location.clone(),
+                key,
+                bugs: caller.bugs.clone(),
+                open_page: caller.open_page.clone(),
+            };
+            div()
+                .w(px(600.))
+                .child(section.element(theme(), &strings, window, cx))
+                .into_any_element()
+        })
+        .await
+    }
+}
+
+/// The words the window paints, in the order it paints them.
+fn words(window: &mut HarnessWindow) -> Vec<String> {
+    let painted = Rc::new(RefCell::new(Vec::new()));
+    let found = painted.clone();
+    window.visual.update(|window, cx| {
+        cx.set_global(ShotPaint::new(move |paint| {
+            if let Paint::Element(element) = paint {
+                if element.semantics.role == Role::Text {
+                    found.borrow_mut().extend(element.semantics.label);
+                }
+            }
+            None
+        }));
+        window.refresh();
+        window.draw(cx).clear(cx);
+        cx.remove_global::<ShotPaint>();
+    });
+    painted.take()
+}
+
+#[gpui::test]
+async fn a_failed_open_shows_under_the_button_until_the_next_try(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let counter = app.cx.update(ViewWorkCounter::install);
+    let (opened, refuses) = (Opened::default(), Rc::new(Cell::new(true)));
+    let mut caller = Caller::new(dropbox(folder(FOLDER_PAGE)));
+    caller.open_page = opener(&opened, &refuses);
+    let mut window = caller.show(&app).await;
+    let failure = WebLinkError::Failed.message(&english()).into_owned();
+
+    counter.take();
+    window.click("cloud-home-open-browser");
+    app.cx.run_until_parked();
+    open_budget().check(&counter.take()).unwrap();
+    let shown = words(&mut window);
+    assert_eq!(shown[shown.len() - 2..], ["Open in browser".to_owned(), failure.clone()]);
+
+    refuses.set(false);
+    counter.take();
+    window.click("cloud-home-open-browser");
+    app.cx.run_until_parked();
+    open_budget().check(&counter.take()).unwrap();
+    assert!(!words(&mut window).contains(&failure));
+    assert_eq!(*opened.borrow(), [FOLDER_PAGE, FOLDER_PAGE]);
+    close(window);
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_press_during_an_open_starts_no_second_one(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let counter = app.cx.update(ViewWorkCounter::install);
+    let opened = Opened::default();
+    let asked = opened.clone();
+    let (answer, answered) = async_channel::bounded(1);
+    let mut caller = Caller::new(dropbox(folder(FOLDER_PAGE)));
+    caller.open_page = Rc::new(move |url, _, cx| {
+        asked.borrow_mut().push(url.to_string());
+        let answered = answered.clone();
+        cx.spawn(async move |_| answered.recv().await.expect("the test answers the open"))
+    });
+    let mut window = caller.show(&app).await;
+
+    for _ in 0..2 {
+        counter.take();
+        window.click("cloud-home-open-browser");
+        app.cx.run_until_parked();
+        open_budget().check(&counter.take()).unwrap();
+    }
+    assert_eq!(*opened.borrow(), [FOLDER_PAGE]);
+    answer.send_blocking(Ok(())).unwrap();
+    app.cx.run_until_parked();
+    window.click("cloud-home-open-browser");
+    app.cx.run_until_parked();
+    assert_eq!(*opened.borrow(), [FOLDER_PAGE, FOLDER_PAGE]);
+    answer.send_blocking(Ok(())).unwrap();
+    app.cx.run_until_parked();
+    close(window);
+    app.finish();
+}
+
+#[gpui::test]
+async fn each_provider_shows_its_rows(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let key = ["Access key ID", "AKIA4EXAMPLEOLD", "Replace key…"];
+    let in_bucket = ["Region", "us-east-1", "Bucket", "my-bucket"];
+    let endpoint = ["Endpoint", "https://s3.home.lan"];
+    let account = ["Account", ACCOUNT];
+    let in_folder = ["Folder", "Music", "Open in browser"];
+    let one_drive = BridgeStorageLocation::OneDrive {
+        drive_id: "fixture-drive".into(),
+        folder_id: "fixture-folder".into(),
+        account_label: Some(ACCOUNT.into()),
+        folder_label: folder("https://onedrive.live.com/Music"),
+    };
+    let icloud = BridgeStorageLocation::CloudKit {
+        container: "fixture-container".into(),
+        owner: "fixture-owner".into(),
+        zone: "fixture-zone".into(),
+    };
+    let cases: [(BridgeStorageLocation, &str, Vec<&str>); 6] = [
+        (s3(Some(endpoint[1])), "S3-compatible", [&endpoint[..], &in_bucket, &key].concat()),
+        (s3(None), "S3-compatible", [&in_bucket[..], &key].concat()),
+        (dropbox(folder(FOLDER_PAGE)), "Dropbox", [&account[..], &in_folder].concat()),
+        (dropbox(None), "Dropbox", account.to_vec()),
+        (one_drive, "OneDrive", [&account[..], &in_folder].concat()),
+        (icloud, "iCloud", Vec::new()),
+    ];
+    for (location, provider, rows) in cases {
+        let mut window = Caller::new(location).show(&app).await;
+        let wanted = [&["Cloud home", "Provider", provider][..], &rows].concat();
+        assert_eq!(words(&mut window), wanted);
+        close(window);
+    }
+    app.finish();
+}
+
+#[gpui::test]
+async fn replace_key_runs_its_action_once(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let counter = app.cx.update(ViewWorkCounter::install);
+    let caller = Caller::new(s3(None));
+    let mut window = caller.show(&app).await;
+
+    counter.take();
+    window.click("cloud-home-replace-key");
+    app.cx.run_until_parked();
+    WorkBudget::discrete("Replace the key").check(&counter.take()).unwrap();
+    assert_eq!(caller.asked.take(), ["replace"]);
+    close(window);
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_saved_key_names_the_old_key_until_dismissed(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let counter = app.cx.update(ViewWorkCounter::install);
+    let title = "Saved the new S3 key.";
+    let advice = "Delete the old key, AKIA4EXAMPLEOLD, in your S3 provider’s console.";
+    let lines: [(Line, &[&str]); 2] = [
+        (|| S3KeyLine::Saved { old_key: Some("AKIA4EXAMPLEOLD".into()) }, &[title, advice]),
+        (|| S3KeyLine::Saved { old_key: None }, &[title]),
+    ];
+    for (line, notice) in lines {
+        let caller = Caller::new(s3(None));
+        caller.line.set(Some(line));
+        let mut window = caller.show(&app).await;
+        let shown = words(&mut window);
+        let replace = shown.iter().position(|word| word == "Replace key…").unwrap();
+        assert_eq!(shown[replace + 1..], *notice);
+
+        counter.take();
+        window.click("cloud-home-line-dismiss");
+        app.cx.run_until_parked();
+        WorkBudget::discrete("Dismiss the key's line").check(&counter.take()).unwrap();
+        assert_eq!(caller.asked.take(), ["dismiss"]);
+        assert_eq!(words(&mut window).last().unwrap(), "Replace key…");
+        close(window);
+    }
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_refused_key_shows_its_line_and_opens_its_causes(_cx: &mut TestAppContext) {
+    fn failure() -> BridgeError {
+        BridgeError::diagnostic(BridgeErrorCategory::Network, "Fixture failure")
+    }
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let counter = app.cx.update(ViewWorkCounter::install);
+    let line = failure().display_error(&english()).unwrap().line;
+    let title = "Could not use this key";
+    let caller = Caller::new(s3(None));
+    caller.line.set(Some(|| S3KeyLine::Failed(failure())));
+    let mut window = caller.show(&app).await;
+    let shown = words(&mut window);
+    assert!(shown.contains(&title.to_owned()) && shown.contains(&line), "{shown:?}");
+
+    counter.take();
+    window.click("cloud-home-line-details");
+    app.cx.run_until_parked();
+    WorkBudget::discrete("Open the key failure's causes").check(&counter.take()).unwrap();
+    assert_eq!(*caller.causes.borrow(), [(title.to_owned(), line)]);
+    assert!(caller.asked.take().is_empty());
+    close(window);
+    app.finish();
+}
+
+#[gpui::test]
+async fn an_address_that_does_not_parse_reports_a_bug(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let counter = app.cx.update(ViewWorkCounter::install);
+    let opened = Opened::default();
+    let mut caller = Caller::new(dropbox(folder("mara.quill's folder")));
+    caller.open_page = opener(&opened, &Rc::default());
+    let mut window = caller.show(&app).await;
+
+    counter.take();
+    window.click("cloud-home-open-browser");
+    app.cx.run_until_parked();
+    WorkBudget::discrete("Open a broken address").check(&counter.take()).unwrap();
+    assert!(opened.borrow().is_empty());
+    let reports = caller.bugs.reports();
+    assert_eq!(reports.len(), 1, "{reports:?}");
+    assert!(!reports[0].1.contains("mara.quill"), "{reports:?}");
+    let internal = BridgeErrorCategory::Internal.text(&english());
+    assert_eq!(words(&mut window).last(), Some(&internal));
+    close(window);
+    app.finish();
+}
+
+#[gpui::test]
+async fn the_provider_rows_fit_a_box_with_other_rows(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let strings = english();
+    let location = dropbox(folder(FOLDER_PAGE));
+    let mut window = stage(&app, move |window, cx| {
+        let mut status = GpuiRow::new("Status");
+        status.value = Some(RowText { text: "Synced".into(), tone: Some(StatusTone::Success) });
+        let mut rows = vec![BoxRow::Control(status.element(theme(), &strings, cx))];
+        rows.extend(GpuiCloudHome::provider_rows(&location, theme(), &strings, cx));
+        GpuiBox { rows, empty: None }.element(theme(), window, cx).into_any_element()
+    })
+    .await;
+
+    let wanted = ["Status", "Synced", "Provider", "Dropbox", "Account", ACCOUNT, "Folder", "Music"];
+    assert_eq!(words(&mut window), wanted);
+    close(window);
+    app.finish();
+}

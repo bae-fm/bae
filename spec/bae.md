@@ -6274,11 +6274,12 @@ OneDrive folder reads the folder's name and web address as the signed-in
 account names them, and coven records them with the location
 ([coven §20.2](https://github.com/bae-fm/coven/blob/main/spec/coven.md#202-the-providers-and-signing-in)).
 Settings' Sync page shows that name as *Folder*, under the account, with
-*Open in browser*, which opens the folder's page at the provider; when no app
-on the device opens it, the section says so. S3 and iCloud show neither, and
-nor does Dropbox's App folder, which has no label. A folder renamed at the
-provider shows its new name in Settings as soon as a connection has recorded
-it, on a Mac and on Android.
+*Open in browser*, which opens the folder's page at the provider, on Windows
+and Linux in the default browser; when no app on the device opens it, the
+section says so, and the line stays until the person tries again. S3 and
+iCloud show neither, and nor does Dropbox's App folder, which has no label. A
+folder renamed at the provider shows its new name in Settings as soon as a
+connection has recorded it, on a Mac and on Android.
 
 **iCloud setup.** On a Mac, bae uses the Apple Account on the device and
 keeps the library in its iCloud container, `iCloud.fm.bae.desktop`.

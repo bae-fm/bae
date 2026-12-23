@@ -36,7 +36,7 @@ impl<F: Fn(&mut Window, &mut App) -> AnyElement + 'static> Render for Stage<F> {
     }
 }
 
-async fn stage(
+pub(crate) async fn stage(
     app: &FakeApp,
     draw: impl Fn(&mut Window, &mut App) -> AnyElement + 'static,
 ) -> HarnessWindow {
@@ -96,11 +96,11 @@ async fn stacked(
     (window, stack)
 }
 
-fn close(mut window: HarnessWindow) {
+pub(crate) fn close(mut window: HarnessWindow) {
     window.visual.update(|window, _| window.remove_window());
 }
 
-fn theme() -> GpuiTheme {
+pub(crate) fn theme() -> GpuiTheme {
     GpuiTheme::resolve(Default::default(), WindowAppearance::Light)
 }
 
@@ -111,15 +111,15 @@ fn focus(key: &'static str, window: &mut Window, cx: &mut App) -> FocusHandle {
 
 /// What the person's presses asked for, in order.
 #[derive(Clone, Default)]
-struct Asked(Rc<RefCell<Vec<&'static str>>>);
+pub(crate) struct Asked(Rc<RefCell<Vec<&'static str>>>);
 
 impl Asked {
-    fn press(&self, what: &'static str) -> impl Fn(&mut Window, &mut App) + 'static {
+    pub(crate) fn press(&self, what: &'static str) -> impl Fn(&mut Window, &mut App) + 'static {
         let asked = self.clone();
         move |_, _| asked.0.borrow_mut().push(what)
     }
 
-    fn take(&self) -> Vec<&'static str> {
+    pub(crate) fn take(&self) -> Vec<&'static str> {
         std::mem::take(&mut self.0.borrow_mut())
     }
 }

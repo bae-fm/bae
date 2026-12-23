@@ -2020,6 +2020,7 @@ dependencies = [
  "bae-gpui-release-editing",
  "bae-gpui-services",
  "gpui",
+ "url",
 ]
 
 [[package]]
