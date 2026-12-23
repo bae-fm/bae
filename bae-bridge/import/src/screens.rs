@@ -34,8 +34,8 @@ impl PulledRead for crate::live_reads::LiveImportCandidate {
         Ok(())
     }
 
-    fn read_count(&self) -> Option<&bae_store::live_query::ReadCount> {
-        Some(crate::live_reads::LiveImportCandidate::read_count(self))
+    fn delivery(&self) -> Option<&bae_store::live_query::ReadDelivery> {
+        Some(crate::live_reads::LiveImportCandidate::delivery(self))
     }
 }
 

@@ -25,63 +25,75 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
     pull_until(&handle, || Box::pin(paused.clone().next()), |_| true);
     let unmetered_only = handle.sync().subscribe_unmetered_only();
     assert!(!pull_until(&handle, || Box::pin(unmetered_only.clone().next()), |_| true));
-    handle.runtime.block_on(handle.sync().set_unmetered_only(true)).unwrap();
-    assert!(pull_until(&handle, || Box::pin(unmetered_only.clone().next()), |on| *on));
-    let counts = handle.transfers().subscribe_download_counts();
-    pull_until(&handle, || Box::pin(counts.clone().next()), |_| true);
-    let indicator = handle.sync().subscribe_sync_indicator();
-    let quiet = pull_until(&handle, || Box::pin(indicator.clone().next()), |_| true);
-    assert!(!quiet.moving && !quiet.held, "{quiet:?}");
-    let uploading = handle.sync().subscribe_uploading_line();
-    assert!(pull_until(&handle, || Box::pin(uploading.clone().next()), |_| true).is_none());
-    let pinning = handle.sync().subscribe_pinning_line();
-    assert!(pull_until(&handle, || Box::pin(pinning.clone().next()), |_| true).is_none());
-    let moving = handle.sync().subscribe_moving_to_this_device_line();
-    assert!(pull_until(&handle, || Box::pin(moving.clone().next()), |_| true).is_none());
-    let syncing = handle.sync().subscribe_syncing();
-    pull_until(&handle, || Box::pin(syncing.clone().next()), |_| true);
-    let people = handle.settings().subscribe_members_view();
-    let alone = pull_until(&handle, || Box::pin(people.clone().next()), |_| true);
-    // The creator is this device's person, with the profile the library's
-    // creation gave them, and alone.
-    let creator = alone.own.clone().unwrap();
-    assert_eq!(
-        creator.profile.as_ref().map(|profile| profile.name.as_str()),
-        Some(bae_store::test_devices::TEST_CREATOR)
-    );
-    assert!(alone.others.is_empty() && alone.members == 1, "{alone:?}");
-    assert!(matches!(
-        handle.settings().subscribe_member("not a member id".to_string()),
-        Err(bae_bridge_shared::BridgeError::Diagnostic {
-            category: bae_bridge_shared::BridgeErrorCategory::Config,
-            ..
-        })
+    // A save returns once the pulls took what it wrote, and this write marks
+    // both of them.
+    let undelivered = handle.library.store().undelivered_changes();
+    let ((saved, shown), _) = handle.runtime.block_on(undelivered.save_while_pulling(
+        undelivered.save_while_pulling(handle.sync().set_unmetered_only(true), || {
+            unmetered_only.clone().next()
+        }),
+        || paused.clone().next(),
     ));
-    let invites = handle.settings().subscribe_invites();
-    assert!(pull_until(&handle, || Box::pin(invites.clone().next()), |_| true).is_empty());
-    let unknown = handle
-        .settings()
-        .subscribe_invite("2f1d6a3e-0000-4000-8000-000000000001".to_string())
-        .unwrap();
-    assert!(pull_until(&handle, || Box::pin(unknown.clone().next()), |_| true).is_none());
-    assert!(matches!(
-        handle.settings().subscribe_invite("not an invite id".to_string()),
-        Err(bae_bridge_shared::BridgeError::Diagnostic {
-            category: bae_bridge_shared::BridgeErrorCategory::Config,
-            ..
-        })
-    ));
-    let waiting = handle.settings().subscribe_waiting_join_request(Vec::new()).unwrap();
-    assert!(pull_until(&handle, || Box::pin(waiting.clone().next()), |_| true).is_none());
-    let changes = handle
-        .settings()
-        .subscribe_admin_changes(bae_bridge_settings::BridgeAdminChangePlace::Members)
-        .unwrap();
-    let none = pull_until(&handle, || Box::pin(changes.clone().next()), |_| true);
-    assert!(!none.any && none.changes.is_empty(), "{none:?}");
+    saved.unwrap();
+    assert_eq!(shown.last(), Some(&true));
+    // These reads end with the block: a save below would wait for each that
+    // its write changes until the app pulled it again.
+    let creator = {
+        let counts = handle.transfers().subscribe_download_counts();
+        pull_until(&handle, || Box::pin(counts.clone().next()), |_| true);
+        let indicator = handle.sync().subscribe_sync_indicator();
+        let quiet = pull_until(&handle, || Box::pin(indicator.clone().next()), |_| true);
+        assert!(!quiet.moving && !quiet.held, "{quiet:?}");
+        let uploading = handle.sync().subscribe_uploading_line();
+        assert!(pull_until(&handle, || Box::pin(uploading.clone().next()), |_| true).is_none());
+        let pinning = handle.sync().subscribe_pinning_line();
+        assert!(pull_until(&handle, || Box::pin(pinning.clone().next()), |_| true).is_none());
+        let moving = handle.sync().subscribe_moving_to_this_device_line();
+        assert!(pull_until(&handle, || Box::pin(moving.clone().next()), |_| true).is_none());
+        let syncing = handle.sync().subscribe_syncing();
+        pull_until(&handle, || Box::pin(syncing.clone().next()), |_| true);
+        let people = handle.settings().subscribe_members_view();
+        let alone = pull_until(&handle, || Box::pin(people.clone().next()), |_| true);
+        // The creator is this device's person, with the profile the library's
+        // creation gave them, and alone.
+        let creator = alone.own.clone().unwrap();
+        assert_eq!(
+            creator.profile.as_ref().map(|profile| profile.name.as_str()),
+            Some(bae_store::test_devices::TEST_CREATOR)
+        );
+        assert!(alone.others.is_empty() && alone.members == 1, "{alone:?}");
+        assert!(matches!(
+            handle.settings().subscribe_member("not a member id".to_string()),
+            Err(bae_bridge_shared::BridgeError::Diagnostic {
+                category: bae_bridge_shared::BridgeErrorCategory::Config,
+                ..
+            })
+        ));
+        let invites = handle.settings().subscribe_invites();
+        assert!(pull_until(&handle, || Box::pin(invites.clone().next()), |_| true).is_empty());
+        let unknown = handle
+            .settings()
+            .subscribe_invite("2f1d6a3e-0000-4000-8000-000000000001".to_string())
+            .unwrap();
+        assert!(pull_until(&handle, || Box::pin(unknown.clone().next()), |_| true).is_none());
+        assert!(matches!(
+            handle.settings().subscribe_invite("not an invite id".to_string()),
+            Err(bae_bridge_shared::BridgeError::Diagnostic {
+                category: bae_bridge_shared::BridgeErrorCategory::Config,
+                ..
+            })
+        ));
+        let waiting = handle.settings().subscribe_waiting_join_request(Vec::new()).unwrap();
+        assert!(pull_until(&handle, || Box::pin(waiting.clone().next()), |_| true).is_none());
+        let changes = handle
+            .settings()
+            .subscribe_admin_changes(bae_bridge_settings::BridgeAdminChangePlace::Members)
+            .unwrap();
+        let none = pull_until(&handle, || Box::pin(changes.clone().next()), |_| true);
+        assert!(!none.any && none.changes.is_empty(), "{none:?}");
 
-    let name = handle.settings().subscribe_library_name();
-    pull_until(&handle, || Box::pin(name.clone().next()), |_| true);
+        creator
+    };
     // The library starts with stars, and its creator, an admin, changes
     // how it shows the ratings of its tracks.
     use bae_bridge_settings::{BridgeRatedItems, BridgeRatingSystem, BridgeRatingSystems};
@@ -92,26 +104,30 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
         can_change: true,
     };
     assert_eq!(pull_until(&handle, || Box::pin(systems.clone().next()), |_| true), stars);
-    handle
-        .runtime
-        .block_on(
-            handle
-                .settings()
-                .set_rating_system(BridgeRatedItems::Tracks, BridgeRatingSystem::Heart),
-        )
-        .unwrap();
-    pull_until(
-        &handle,
-        || Box::pin(systems.clone().next()),
-        |shown| {
-            shown.tracks == BridgeRatingSystem::Heart && shown.albums == BridgeRatingSystem::Stars
-        },
+    let (saved, shown) = handle.runtime.block_on(undelivered.save_while_pulling(
+        handle.settings().set_rating_system(BridgeRatedItems::Tracks, BridgeRatingSystem::Heart),
+        || systems.clone().next(),
+    ));
+    saved.unwrap();
+    assert!(
+        matches!(
+            shown.last(),
+            Some(BridgeRatingSystems {
+                albums: BridgeRatingSystem::Stars,
+                tracks: BridgeRatingSystem::Heart,
+                ..
+            })
+        ),
+        "{shown:?}"
     );
     // Its creator, an admin, sets the library's languages.
-    handle
-        .runtime
-        .block_on(handle.settings().set_library_languages(vec!["ru".into(), "en".into()]))
-        .unwrap();
+    let (saved, _) = handle.runtime.block_on(undelivered.save_while_pulling(
+        handle.settings().set_library_languages(vec!["ru".into(), "en".into()]),
+        || systems.clone().next(),
+    ));
+    saved.unwrap();
+    let name = handle.settings().subscribe_library_name();
+    pull_until(&handle, || Box::pin(name.clone().next()), |_| true);
     // A person's page shows the bio and links of the device's language, and
     // nothing for a person who keeps none; a tag that is no language fails.
     let shown_text = handle

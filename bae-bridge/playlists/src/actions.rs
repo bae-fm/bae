@@ -48,7 +48,7 @@ impl BridgePlaylists {
     }
 }
 
-forward! { BridgePlaylists: async this => {
+forward! { BridgePlaylists: save this => {
     fn create_playlist(name: String, sharing: BridgeSharing, track_ids: Vec<String>) -> String {
         Ok(this.create(&name, sharing, track_ids.into()).await?)
     }

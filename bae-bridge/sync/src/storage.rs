@@ -82,7 +82,7 @@ impl BridgeSync {
     }
 }
 
-forward! { BridgeSync: async this => {
+forward! { BridgeSync: save this => {
     /// Set S3 up as the library's storage, each step coven runs written into
     /// `setup`'s stream when the app shows the setup.
     fn save_sync_config(config_data: BridgeSaveSyncConfig, setup: Option<Arc<BridgeStorageSetupRun>>) -> BridgeStorageSetup {
@@ -93,7 +93,7 @@ forward! { BridgeSync: async this => {
 
 forward! {
     #[cfg(feature = "cloudkit")]
-    BridgeSync: async this => {
+    BridgeSync: save this => {
         fn use_cloudkit(setup: Option<Arc<BridgeStorageSetupRun>>) -> crate::BridgeStorageSetup {
             let steps = StorageSetupFeed::new(setup).steps();
             Ok(crate::BridgeStorageSetup::from_core(this.use_cloudkit_storage(&|progress| steps.storage(progress)).await?))
@@ -102,7 +102,7 @@ forward! {
 }
 forward! {
     #[cfg(feature = "oauth-providers")]
-    BridgeSync: async this => {
+    BridgeSync: save this => {
         fn sign_in(provider: bae_bridge_shared::BridgeCloudProvider) -> () {
             Ok(this.library.sync_status().sign_in(provider.into_core()).await.map_err(bae_app_base::LibraryError::from)?)
         }
@@ -114,6 +114,12 @@ forward! {
             let steps = StorageSetupFeed::new(setup).steps();
             Ok(crate::BridgeStorageSetup::from_core(this.set_up_oauth(location.into_core()?, &|progress| steps.storage(progress)).await?))
         }
+    }
+}
+
+forward! {
+    #[cfg(feature = "oauth-providers")]
+    BridgeSync: read this => {
         fn onedrive_root() -> crate::BridgeStorageFolder {
             Ok(crate::BridgeStorageFolder::from_core(this.library.store().onedrive_root().await.map_err(bae_app_base::LibraryError::from)?))
         }

@@ -297,7 +297,7 @@ impl AppHandle {
         let changes = library.store().undelivered_changes();
         let operations =
             bae_bridge_shared::OperationRuntime::new(runtime.handle().clone(), diagnostics.clone())
-                .counting_calls(changes);
+                .with_changes(changes);
         Self {
             services: AppServices::new(library.clone()),
             albums: std::sync::Arc::new(AlbumsServices::new(library.clone())),

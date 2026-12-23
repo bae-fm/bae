@@ -6,7 +6,7 @@ use bae_bridge_shared::{BridgeCoverSelection, BridgeError};
 use crate::BridgeImport;
 
 forward! {
-    BridgeImport: async this => {
+    BridgeImport: save this => {
         /// Start re-identifying an existing library release. Extraction resolves
         /// the release's disc ID and artwork from the library. Events stream
         /// through the same identify channel — the UI consumes them by candidate
@@ -235,35 +235,6 @@ forward! {
                 .await?)
         }
 
-        /// The bytes of one of an import candidate's pictures: a copy at the
-        /// smallest step (192, 384, 768 or 1536 px on the longer side) that
-        /// holds `pixels`. Core reads the file once, in chunks, off the app's
-        /// threads, keeps the copy with its candidate, and stops reading when
-        /// every call for the picture is dropped. `turn` says how soon the
-        /// call wants the picture, and the app may change it while the call
-        /// runs.
-        fn picture(
-            source: bae_bridge_shared::BridgeCoverImageSource,
-            pixels: u32,
-            turn: std::sync::Arc<bae_bridge_shared::BridgePictureTurnSignal>,
-        ) -> Vec<u8> {
-            this.library
-                .import()
-                .read_picture(source.into_picture()?, pixels, turn.watched())
-                .await
-                .map_err(BridgeError::from)
-        }
-
-        /// The text of a candidate's document (a log, a text file, a track
-        /// sheet) named by its file id, decoded from the encoding it was
-        /// written in.
-        fn read_candidate_document(candidate_key: Vec<u8>, file_id: String) -> String {
-            Ok(this.library
-                .import()
-                .read_candidate_document(&candidate_key.into(), &file_id)
-                .await?)
-        }
-
         /// Record what the person picked for the album a candidate files
         /// under: a library album, a new one, or the album its records name.
         fn set_candidate_album(candidate_key: Vec<u8>, pick: bae_bridge_shared::BridgeAlbumPick) -> () {
@@ -438,6 +409,61 @@ forward! {
                 .map_err(BridgeError::from)
         }
 
+    /// Read every release below the folder `key` names as one — a group
+    /// header's "Combine as one release" — and answer with its key.
+    fn combine_folder(key: crate::types::BridgeFolderReleaseDecisionKey) -> Vec<u8> {
+        Ok(this.library
+            .import()
+            .combine_folder(key.into_core()?)
+            .await
+            .map_err(BridgeError::from)?
+            .into())
+    }
+
+    /// Read the release at `key` as the folders it is made of — a broken
+    /// combined row's "Keep as separate releases", which selects nothing.
+    fn separate_candidate(key: Vec<u8>) -> () {
+        this.library
+            .import()
+            .separate_candidate(&key.into())
+            .await
+            .map(|_| ())
+            .map_err(BridgeError::from)
+    }
+    }
+}
+
+forward! {
+    BridgeImport: read this => {
+        /// The bytes of one of an import candidate's pictures: a copy at the
+        /// smallest step (192, 384, 768 or 1536 px on the longer side) that
+        /// holds `pixels`. Core reads the file once, in chunks, off the app's
+        /// threads, keeps the copy with its candidate, and stops reading when
+        /// every call for the picture is dropped. `turn` says how soon the
+        /// call wants the picture, and the app may change it while the call
+        /// runs.
+        fn picture(
+            source: bae_bridge_shared::BridgeCoverImageSource,
+            pixels: u32,
+            turn: std::sync::Arc<bae_bridge_shared::BridgePictureTurnSignal>,
+        ) -> Vec<u8> {
+            this.library
+                .import()
+                .read_picture(source.into_picture()?, pixels, turn.watched())
+                .await
+                .map_err(BridgeError::from)
+        }
+
+        /// The text of a candidate's document (a log, a text file, a track
+        /// sheet) named by its file id, decoded from the encoding it was
+        /// written in.
+        fn read_candidate_document(candidate_key: Vec<u8>, file_id: String) -> String {
+            Ok(this.library
+                .import()
+                .read_candidate_document(&candidate_key.into(), &file_id)
+                .await?)
+        }
+
         /// Bytes of provider art — art from Cover Art Archive or Discogs that
         /// isn't in the library yet, so there is no image ref to read it by — for
         /// a slot `pixels` wide on its longer side, or at the original's size
@@ -471,28 +497,6 @@ forward! {
             .iter()
             .map(|folder| coven::path_bytes(folder))
             .collect())
-    }
-
-    /// Read every release below the folder `key` names as one — a group
-    /// header's "Combine as one release" — and answer with its key.
-    fn combine_folder(key: crate::types::BridgeFolderReleaseDecisionKey) -> Vec<u8> {
-        Ok(this.library
-            .import()
-            .combine_folder(key.into_core()?)
-            .await
-            .map_err(BridgeError::from)?
-            .into())
-    }
-
-    /// Read the release at `key` as the folders it is made of — a broken
-    /// combined row's "Keep as separate releases", which selects nothing.
-    fn separate_candidate(key: Vec<u8>) -> () {
-        this.library
-            .import()
-            .separate_candidate(&key.into())
-            .await
-            .map(|_| ())
-            .map_err(BridgeError::from)
     }
     }
 }

@@ -51,7 +51,7 @@ impl BridgeSearch {
     }
 }
 
-forward! { BridgeSearch: async this => {
+forward! { BridgeSearch: read this => {
     /// The track a spoken "play" of the search plays, read once, or `None`
     /// when the search finds no track to play.
     fn read_search_top_playable(query: String) -> Option<BridgeTopPlayable> {

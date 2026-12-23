@@ -4,7 +4,7 @@
 //! change of the answer or of the read.
 
 use bae_bridge_shared::BridgeError;
-use bae_store::live_query::{CancellableLiveQuery, LiveQueryError, LiveValues, ReadCount};
+use bae_store::live_query::{CancellableLiveQuery, LiveQueryError, LiveValues, ReadDelivery};
 use bae_util::task_failure::Bug;
 
 /// Why a watch ended: it was cancelled or its library read failed, or the
@@ -39,7 +39,7 @@ pub(super) trait LibraryRead<S, L>: Send {
 
     /// The read's share of its store's count, `None` for a read of no live
     /// query.
-    fn read_count(&self) -> Option<&ReadCount>;
+    fn delivery(&self) -> Option<&ReadDelivery>;
 
     /// Point the read at what `answer` says. Returns whether the read now
     /// answers a different question, so that its value so far is stale.
@@ -56,8 +56,8 @@ impl<S, L: Clone + PartialEq + Send + 'static> LibraryRead<S, L> for LiveValues<
         Box::pin(LiveValues::next(self))
     }
 
-    fn read_count(&self) -> Option<&ReadCount> {
-        LiveValues::read_count(self)
+    fn delivery(&self) -> Option<&ReadDelivery> {
+        LiveValues::delivery(self)
     }
 }
 
@@ -92,17 +92,14 @@ where
     ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<V, LiveQueryError>> + Send + '_>>
     {
         Box::pin(async move {
-            loop {
-                let event = self.query.next().await?;
-                if event.request == self.asked {
-                    return event.result.map_err(LiveQueryError::Query);
-                }
-            }
+            let asked = &self.asked;
+            let event = self.query.next_answering(|request| request == asked).await?;
+            event.result.map_err(LiveQueryError::Query)
         })
     }
 
-    fn read_count(&self) -> Option<&ReadCount> {
-        Some(self.query.read_count())
+    fn delivery(&self) -> Option<&ReadDelivery> {
+        Some(self.query.delivery())
     }
 
     fn retarget(&mut self, answer: &S) -> Result<bool, LiveQueryError> {
@@ -128,7 +125,7 @@ pub struct AnswerWatch<S, L, V> {
     shown: Shown<S, L, V>,
     /// The library read's share of its store's count, kept here because a
     /// waiting pull holds the read itself.
-    count: Option<ReadCount>,
+    count: Option<ReadDelivery>,
 }
 
 /// What a watch has heard of its asks' panic.
@@ -167,7 +164,7 @@ impl<S: Clone + Send + Sync + 'static, L: Clone + Send + 'static, V> AnswerWatch
         shown: impl Fn(&S, &L) -> Option<V> + Send + Sync + 'static,
     ) -> Self {
         snapshots.mark_changed();
-        let count = library.read_count().cloned();
+        let count = library.delivery().cloned();
         Self {
             count,
             pulls: tokio::sync::Mutex::new(Pull {
@@ -239,13 +236,17 @@ impl<S: Clone + Send + Sync + 'static, L: Clone + Send + 'static, V> AnswerWatch
     }
 
     /// The library read's share of its store's count.
-    pub fn read_count(&self) -> Option<&ReadCount> {
+    pub fn delivery(&self) -> Option<&ReadDelivery> {
         self.count.as_ref()
     }
 
     /// End the pulls and the asks.
     pub fn cancel(&self) {
         self.stop.cancel();
+        // The read stays until the watch drops, and delivers nothing more.
+        if let Some(read) = &self.count {
+            read.end();
+        }
     }
 }
 
@@ -276,7 +277,7 @@ mod tests {
     struct AnsweredOnce(Option<u32>);
 
     impl LibraryRead<u32, u32> for AnsweredOnce {
-        fn read_count(&self) -> Option<&ReadCount> {
+        fn delivery(&self) -> Option<&ReadDelivery> {
             None
         }
 

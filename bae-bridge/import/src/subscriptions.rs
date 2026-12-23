@@ -50,7 +50,7 @@ impl BridgeImport {
     ) -> std::sync::Arc<bae_bridge_shared::CatalogApplyStepSubscription> {
         bae_bridge_shared::CatalogApplyStepSubscription::new(
             self.library.import().subscribe_catalog_apply_step(apply.id()),
-            self.runtime.clone(),
+            self.runtime.pulls(),
         )
     }
 

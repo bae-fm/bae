@@ -4,29 +4,7 @@ use crate::types::{BridgeStorageFilter, BridgeStorageSort, BridgeUploadReleasesO
 use crate::BridgeTransfers;
 use bae_bridge_shared::BridgeError;
 
-forward! { BridgeTransfers: async this => {
-    /// The releases the Storage Manager list under `sort`, `filter` and the
-    /// `search` text shows from the release `from` to the release `to`, both
-    /// included: what a Shift-click selects.
-    fn storage_ids_between(
-        sort: BridgeStorageSort,
-        filter: BridgeStorageFilter,
-        search: String,
-        from: String,
-        to: String,
-    ) -> Vec<String> {
-        this.services
-            .storage_ids_between(&sort, filter, &search, &from, &to)
-            .await
-            .map_err(BridgeError::from)
-    }
-
-    /// Every release the Storage Manager list under `filter` and the `search`
-    /// text shows: what Select All selects.
-    fn storage_ids(filter: BridgeStorageFilter, search: String) -> Vec<String> {
-        this.services.storage_ids(filter, &search).await.map_err(BridgeError::from)
-    }
-
+forward! { BridgeTransfers: save this => {
     /// Unpin the releases, every one in one write.
     fn unpin_releases(release_ids: Vec<String>) -> () {
         Ok(this.library.transfers().unpin_releases(&release_ids).await?)
@@ -77,8 +55,32 @@ forward! { BridgeTransfers: async this => {
     }
 } }
 
+forward! { BridgeTransfers: read this => {
+    /// The releases the Storage Manager list under `sort`, `filter` and the
+    /// `search` text shows from the release `from` to the release `to`, both
+    /// included: what a Shift-click selects.
+    fn storage_ids_between(
+        sort: BridgeStorageSort,
+        filter: BridgeStorageFilter,
+        search: String,
+        from: String,
+        to: String,
+    ) -> Vec<String> {
+        this.services
+            .storage_ids_between(&sort, filter, &search, &from, &to)
+            .await
+            .map_err(BridgeError::from)
+    }
+
+    /// Every release the Storage Manager list under `filter` and the `search`
+    /// text shows: what Select All selects.
+    fn storage_ids(filter: BridgeStorageFilter, search: String) -> Vec<String> {
+        this.services.storage_ids(filter, &search).await.map_err(BridgeError::from)
+    }
+} }
+
 #[cfg(desktop)]
-forward! { BridgeTransfers: async this => {
+forward! { BridgeTransfers: save this => {
     /// Queue the uploaded releases of a selection to be moved to this device into
     /// the folder at `folder`, each in a folder of its own below it named
     /// for the release: coven downloads each release's files there, one
@@ -143,7 +145,9 @@ forward! { BridgeTransfers: async this => {
             .await
             .map_err(BridgeError::from)
     }
+} }
 
+forward! { BridgeTransfers: read this => {
     /// The default filename stem (no extension) a single-track "Save as…"
     /// suggests for `track_id`, rendered from the library's one filename
     /// pattern, the same in every format. Reads only the database — no audio

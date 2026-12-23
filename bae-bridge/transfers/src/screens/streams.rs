@@ -10,7 +10,7 @@ use crate::types::{BridgeMoveToThisDeviceFeeds, BridgeOutboxFeeds, BridgeTransfe
 use bae_bridge_shared::fast_value_stream::{feed, feed_pair, StreamWriter, Writes};
 use bae_bridge_shared::BridgeError;
 use bae_bridge_shared::OperationRuntime;
-use bae_store::live_results::{Counted, Undelivered};
+use bae_store::live_results::Undelivered;
 
 bae_bridge_shared::fast_value_stream! {
     TransfersFastValueStream => BridgeTransfersFastValue,
@@ -108,7 +108,8 @@ pub(crate) fn outbox_transfer_feeds(
     let (releases, total) = feed_pair(runtime, run, move |library, releases, total| {
         let mut transfers = library.transfers().watch_outbox_transfers();
         async move {
-            while let Some(Counted { value: next, count }) = transfers.next_counted().await {
+            while let Some(counted) = transfers.next_counted().await {
+                let (next, count) = counted.into_parts();
                 let next = match next {
                     Ok(next) => next,
                     Err(error) => {

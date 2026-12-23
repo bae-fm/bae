@@ -101,10 +101,10 @@ impl UploadBarWatch {
             let mut count = None;
             tokio::select! {
                 read = self.rows.next_counted() => {
-                    let read = read?;
-                    count = read.count;
-                    if let Err(error) = read.value {
-                        return Some(Counted { value: Err(error), count });
+                    let (read, part) = read?.into_parts();
+                    count = part;
+                    if let Err(error) = read {
+                        return Some(Counted::new(Err(error), count));
                     }
                 }
                 changes = self.uploads.next() => {
@@ -112,7 +112,7 @@ impl UploadBarWatch {
                 }
             }
             if let Some(rows) = self.rows.rows() {
-                return Some(Counted { value: Ok(upload_bar(rows, &self.sent)), count });
+                return Some(Counted::new(Ok(upload_bar(rows, &self.sent)), count));
             }
         }
     }
@@ -150,10 +150,10 @@ impl DownloadBarWatch {
             let mut count = None;
             tokio::select! {
                 read = self.rows.next_counted() => {
-                    let read = read?;
-                    count = read.count;
-                    if let Err(error) = read.value {
-                        return Some(Counted { value: Err(error), count });
+                    let (read, part) = read?.into_parts();
+                    count = part;
+                    if let Err(error) = read {
+                        return Some(Counted::new(Err(error), count));
                     }
                 }
                 downloading = self.downloads.next() => {
@@ -171,7 +171,7 @@ impl DownloadBarWatch {
                 }
             }
             if let Some(rows) = self.rows.rows() {
-                return Some(Counted { value: Ok(download_bar(rows, &self.downloaded)), count });
+                return Some(Counted::new(Ok(download_bar(rows, &self.downloaded)), count));
             }
         }
     }
@@ -239,7 +239,7 @@ impl ActivityBarsWatch {
                 }
                 continue;
             };
-            return Counted { value: ActivityBarChange { line, bar: bar.value }, count: bar.count };
+            return bar.map(|bar| ActivityBarChange { line, bar });
         }
     }
 }

@@ -24,8 +24,8 @@ where
         Ok(())
     }
 
-    fn read_count(&self) -> Option<&bae_store::live_query::ReadCount> {
-        Some(view::ListViewHandle::read_count(self))
+    fn delivery(&self) -> Option<&bae_store::live_query::ReadDelivery> {
+        Some(view::ListViewHandle::delivery(self))
     }
 }
 

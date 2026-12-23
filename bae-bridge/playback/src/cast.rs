@@ -35,7 +35,7 @@ impl BridgePlayback {
     }
 }
 
-forward! { BridgePlayback: async this => {
+forward! { BridgePlayback: save this => {
     /// Whether casting is available at all. Turning it off stops discovery and
     /// disconnects any session in flight; the config subscription then hides the
     /// Cast control — no app keeps its own copy.

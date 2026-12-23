@@ -65,17 +65,20 @@ fn delete_album_takes_the_album_out_of_the_grid() {
     let count = handle.handle().runtime.block_on(counts.clone().next()).expect("album count");
     assert_eq!(count.rows, 2);
 
-    handle
-        .handle()
-        .runtime
-        .block_on(handle.handle().albums().delete_album(deleted.clone()))
-        .expect("delete the album");
-
-    let after =
-        handle.handle().runtime.block_on(subscription.clone().next()).expect("album window value");
-    assert_eq!(titles(&after), ["Kept Album"]);
-    let count = handle.handle().runtime.block_on(counts.clone().next()).expect("album count");
-    assert_eq!(count.rows, 1);
+    // The delete returns once the grid's two pulls took what it changed.
+    let changes = handle.handle().library.store().undelivered_changes();
+    let ((delete, windows), counted) = handle.handle().runtime.block_on(
+        changes.save_while_pulling(
+            changes
+                .save_while_pulling(handle.handle().albums().delete_album(deleted.clone()), || {
+                    subscription.clone().next()
+                }),
+            || counts.clone().next(),
+        ),
+    );
+    delete.expect("delete the album");
+    assert_eq!(titles(windows.last().expect("the window changed")), ["Kept Album"]);
+    assert_eq!(counted.last().expect("the count changed").rows, 1);
     let again = handle.handle().runtime.block_on(handle.handle().albums().delete_album(deleted));
     assert!(matches!(again, Err(bae_bridge_shared::BridgeError::Diagnostic { .. })), "{again:?}");
 }

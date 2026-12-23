@@ -39,7 +39,8 @@ pub(crate) fn playback(library: &OpenLibrary) -> Arc<BridgePlayback> {
     let diagnostics = bae_diagnostics::Diagnostics::noop();
     BridgePlayback::new(
         library.clone(),
-        OperationRuntime::new(tokio::runtime::Handle::current(), diagnostics.clone()),
+        OperationRuntime::new(tokio::runtime::Handle::current(), diagnostics.clone())
+            .with_changes(library.store().undelivered_changes()),
         diagnostics,
     )
 }

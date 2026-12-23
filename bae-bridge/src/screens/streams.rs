@@ -39,7 +39,7 @@ fn write_activity_bar(
     change: Counted<bae_app_base::ActivityBarChange>,
 ) {
     use crate::types::{BridgeActivityBar, BridgeActivityLine};
-    let Counted { value: change, count } = change;
+    let (change, count) = change.into_parts();
     let line = match change.line {
         bae_app_base::ActivityLine::Uploads => BridgeActivityLine::Uploads,
         bae_app_base::ActivityLine::Pins => BridgeActivityLine::Pins,

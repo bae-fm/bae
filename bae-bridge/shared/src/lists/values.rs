@@ -4,7 +4,7 @@
 
 use bae_store::list_windows::OrderKey;
 use bae_store::live_query::{LiveQueryError, LiveRead, LiveRequest};
-use bae_store::live_results::Counted;
+use bae_store::live_results::{Counted, ReadDelivery};
 use bae_store::{ListWindow, WindowRead};
 
 /// One delivery of a list's window: the request it answers, its rows, and
@@ -65,6 +65,14 @@ impl<R: Send + 'static, M: Clone + PartialEq + Send + Sync + 'static> ViewedWind
             Self::Marking(read) => read.set(MarkedWindow { window, marks: marks.clone() })?,
         };
         Ok(())
+    }
+
+    /// The read's share of its store's changes.
+    pub fn delivery(&self) -> &ReadDelivery {
+        match self {
+            Self::Unmarked(read) => read.delivery(),
+            Self::Marking(read) => read.delivery(),
+        }
     }
 
     /// The next value of the window last set, with its part of the store's

@@ -49,8 +49,8 @@ impl LiveImportCandidate {
     }
 
     /// The read's share of its store's count.
-    pub fn read_count(&self) -> &bae_store::live_query::ReadCount {
-        self.read.read_count()
+    pub fn delivery(&self) -> &bae_store::live_query::ReadDelivery {
+        self.read.delivery()
     }
 
     /// Tell the queue the pane shows nothing, then stop reading as

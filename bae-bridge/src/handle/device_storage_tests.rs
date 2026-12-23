@@ -29,18 +29,28 @@ fn the_storage_follows_keep_up_to_and_its_commands_answer() {
     );
 
     let runtime = &handle.handle().runtime;
-    runtime
-        .block_on(handle.handle().settings().set_cache_limit(BridgeCacheLimitChoice::Gb5))
-        .unwrap();
-    let changed = pull_until(
-        handle.handle(),
-        || values.clone().next(),
-        |value| value.cache_limit.choice == BridgeCacheLimitChoice::Gb5,
-    );
+    let changes = handle.handle().library.store().undelivered_changes();
+    let settings = handle.handle().settings();
+    // Each save returns once the pulls took what it wrote.
+    let (saved, pulled) =
+        runtime.block_on(changes.save_while_pulling(
+            settings.clone().set_cache_limit(BridgeCacheLimitChoice::Gb5),
+            || values.clone().next(),
+        ));
+    saved.unwrap();
+    let changed = pulled.last().expect("the pulls took the new limit");
+    assert_eq!(changed.cache_limit.choice, BridgeCacheLimitChoice::Gb5);
     assert_eq!(changed.cache_limit.bytes, 5_000_000_000);
 
-    runtime.block_on(handle.handle().settings().clear_cache()).unwrap();
-    runtime.block_on(handle.handle().settings().delete_data_from_before_reset()).unwrap();
+    let (cleared, _) = runtime.block_on(
+        changes.save_while_pulling(settings.clone().clear_cache(), || values.clone().next()),
+    );
+    cleared.unwrap();
+    let (deleted, _) = runtime
+        .block_on(changes.save_while_pulling(settings.delete_data_from_before_reset(), || {
+            values.clone().next()
+        }));
+    deleted.unwrap();
 
     runtime.block_on(values.clone().cancel()).unwrap();
     assert!(matches!(

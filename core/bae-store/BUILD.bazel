@@ -488,6 +488,7 @@ rust_library(
             "@crates_bridge//:time-0.3.55",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:tokio-util-0.7.18",
+            "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:gpui_linux_baeium_release": [
             "//core/bae-util:bae-util",
@@ -500,6 +501,7 @@ rust_library(
             "@crates_bridge//:time-0.3.55",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:tokio-util-0.7.18",
+            "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:gpui_motion_linux": [
             "//core/bae-util:bae-util",
@@ -656,6 +658,7 @@ rust_library(
             "@crates_bridge//:time-0.3.55",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:tokio-util-0.7.18",
+            "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:phone_host": [
             "//core/bae-util:bae-util",

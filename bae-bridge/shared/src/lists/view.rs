@@ -30,7 +30,7 @@ use super::values::{ListPosition, ListWindowValue, LiveListPosition, ViewedWindo
 use bae_app_base::CancellationToken;
 use bae_store::list_windows::OrderKey;
 use bae_store::live_query::LiveQueryError;
-use bae_store::live_results::{Counted, Handed, ReadCount, Undelivered, UndeliveredChanges};
+use bae_store::live_results::{Counted, Handed, ReadDelivery, Undelivered, UndeliveredChanges};
 use bae_store::ListWindow;
 use std::future::Future;
 use std::pin::Pin;
@@ -72,17 +72,23 @@ type Sent<R> = Counted<Result<ListViewValue<R>, LiveQueryError>>;
 type Reported = (Visible, Undelivered);
 
 /// `value` takes the place of the value waiting to be sent, if one is,
-/// keeping its part of the count when `value` has none of its own. The part of
-/// `value` moves to the screen's share, `screen`.
+/// keeping its part when `value` has none of its own. The part of `value`
+/// moves to the screen's share, `screen`. The part that stays stands for the
+/// results of both values, so a save that waited for either one waits until
+/// the screen took `value`.
 fn give_way<R>(
     unsent: &mut Option<Sent<R>>,
     value: Result<ListViewValue<R>, LiveQueryError>,
     count: Option<Undelivered>,
-    screen: &ReadCount,
+    screen: &ReadDelivery,
 ) {
-    let count = count.map(|_on_its_way| screen.part());
-    let waiting = unsent.take().and_then(|waiting| waiting.count);
-    *unsent = Some(Counted { value, count: count.or(waiting) });
+    let count = count.map(|of_reads| {
+        let mut part = screen.part();
+        part.take_over(of_reads);
+        part
+    });
+    let waiting = unsent.take().and_then(|waiting| waiting.into_parts().1);
+    *unsent = Some(Counted::new(value, Undelivered::joined(count, waiting)));
 }
 
 /// The key of the row at a position, read once by offset: `None` for a list
@@ -179,7 +185,7 @@ pub struct ListView<R, M = ()> {
         clippy::read_kept_state,
         reason = "counts changes on their way in debug builds and holds no row of a read"
     )]
-    screen: ReadCount,
+    screen: ReadDelivery,
 }
 
 /// The view's reads and the latest answer of each, for the window last
@@ -251,7 +257,7 @@ where
     }
 
     /// Ask for `window`: the window's read moves to it, and the position's
-    /// read to its key. A read answers a request equal to the one before it
+    /// read to its key. Both reads feed the screen read `screen`. A read answers a request equal to the one before it
     /// no second time, so the view keeps the answer of each read it asks
     /// nothing new of: both for the window it last asked for, and the
     /// position for a window that starts at the same key.
@@ -259,6 +265,7 @@ where
         &mut self,
         reads: &ListReads<R, M>,
         window: ListWindow,
+        screen: &ReadDelivery,
     ) -> Result<(), LiveQueryError> {
         if self.request.as_ref() == Some(&window) {
             return Ok(());
@@ -283,14 +290,22 @@ where
                     Some(position) => {
                         position.set(key.clone())?;
                     }
-                    None => self.position = Some((reads.position)(key.clone())),
+                    None => {
+                        let position = (reads.position)(key.clone());
+                        position.delivery().feeds(screen, "position");
+                        self.position = Some(position);
+                    }
                 }
                 self.start = None;
             }
         }
         match &self.window {
             Some(read) => read.set(window.clone(), &self.marks)?,
-            None => self.window = Some((reads.window)(window.clone(), &self.marks)),
+            None => {
+                let read = (reads.window)(window.clone(), &self.marks);
+                read.delivery().feeds(screen, "window");
+                self.window = Some(read);
+            }
         }
         #[expect(
             clippy::read_kept_state,
@@ -362,12 +377,8 @@ where
             }
         };
         tokio::select! {
-            answer = window => {
-                Counted { value: Answer::Window(answer.value), count: answer.count }
-            }
-            position = position => {
-                Counted { value: Answer::Position(position.value), count: position.count }
-            }
+            answer = window => answer.map(Answer::Window),
+            position = position => position.map(Answer::Position),
         }
     }
 
@@ -432,7 +443,7 @@ where
                 ListWindow { from, limit }
             }
         };
-        self.state.request(&self.reads, window)
+        self.state.request(&self.reads, window, &self.screen)
     }
 
     /// Keep the window around the rows on screen, `shown` at first and then as
@@ -500,8 +511,9 @@ where
                     }
                 }
                 answer = self.state.answer() => {
-                    self.state.count = answer.count.or(self.state.count.take());
-                    match self.state.take(answer.value) {
+                    let (answer, count) = answer.into_parts();
+                    self.state.count = Undelivered::joined(count, self.state.count.take());
+                    match self.state.take(answer) {
                         Ok(()) => {}
                         Err(LiveQueryError::Cancelled) => break,
                         Err(error) => {
@@ -527,7 +539,7 @@ pub struct ListViewHandle<R, M = ()> {
     /// returned, until the screen asks again or cancels.
     handed: std::sync::Mutex<Handed>,
     /// The screen's share of the store's count, which its pulls pull.
-    screen: ReadCount,
+    screen: ReadDelivery,
     /// The store's count, which each report of the rows on screen or of the
     /// marks counts in.
     changes: UndeliveredChanges,
@@ -558,7 +570,7 @@ impl<R, M> ListViewHandle<R, M> {
     }
 
     /// The screen's share of the store's count.
-    pub fn read_count(&self) -> &ReadCount {
+    pub fn delivery(&self) -> &ReadDelivery {
         &self.screen
     }
 

@@ -12,7 +12,7 @@ use bae_playback::QueueEntryId;
 
 use crate::{BridgePlayback, BridgeQueueLane, BridgeRepeatMode};
 
-forward! { BridgePlayback: async this => {
+forward! { BridgePlayback: save this => {
     /// Play a release from `start_track_id`, or from its first track, or
     /// shuffled.
     fn play_release(
@@ -137,8 +137,8 @@ impl BridgePlayback {
     /// track), or to the lane's end when `position` is past the last row, and
     /// answer whether it moved: `false` when the entry is no longer queued in
     /// `lane`, so nothing moved. Core finds the row the entry then sits
-    /// before. The lane's list shows the new order when its live query runs
-    /// again after the write.
+    /// before. The call returns once the app has taken the lane's list with
+    /// the new order.
     ///
     /// The move is sent before the call first waits, so moves sent one after
     /// another, as a drag sends its steps, reach the queue in that order.
@@ -152,7 +152,7 @@ impl BridgePlayback {
         let answer = self.library.playback().reorder_entry(entry_id, lane.into_core(), position);
         self.runtime
             .clone()
-            .run("BridgePlayback.reorder_entry", move || async move { Ok(answer.await?) })
+            .save("BridgePlayback.reorder_entry", move || async move { Ok(answer.await?) })
             .await
     }
 
@@ -164,7 +164,7 @@ impl BridgePlayback {
         let answer = self.library.playback().add_to_queue(track_ids);
         self.runtime
             .clone()
-            .run("BridgePlayback.add_to_queue", move || async move { Ok(answer.await? as u32) })
+            .save("BridgePlayback.add_to_queue", move || async move { Ok(answer.await? as u32) })
             .await
     }
 
@@ -177,7 +177,7 @@ impl BridgePlayback {
     ) -> Result<u32, BridgeError> {
         self.runtime
             .clone()
-            .run("BridgePlayback.add_picked_to_queue", move || async move {
+            .save("BridgePlayback.add_picked_to_queue", move || async move {
                 let tracks = picked_tracks(&self.library, PickList::from_bridge(list)?, track_ids)
                     .await
                     .map_err(PickedTracksError::<bae_playback::QueueEditError>::Order)?;
@@ -192,7 +192,7 @@ impl BridgePlayback {
         let answer = self.library.playback().add_next(track_ids);
         self.runtime
             .clone()
-            .run("BridgePlayback.add_next", move || async move { Ok(answer.await? as u32) })
+            .save("BridgePlayback.add_next", move || async move { Ok(answer.await? as u32) })
             .await
     }
 
@@ -205,7 +205,7 @@ impl BridgePlayback {
     ) -> Result<u32, BridgeError> {
         self.runtime
             .clone()
-            .run("BridgePlayback.add_picked_next", move || async move {
+            .save("BridgePlayback.add_picked_next", move || async move {
                 let tracks = picked_tracks(&self.library, PickList::from_bridge(list)?, track_ids)
                     .await
                     .map_err(PickedTracksError::<bae_playback::QueueEditError>::Order)?;
@@ -223,7 +223,7 @@ impl BridgePlayback {
         let answer = self.library.playback().add_release_to_queue(release_id);
         self.runtime
             .clone()
-            .run(
+            .save(
                 "BridgePlayback.add_release_to_queue",
                 move || async move { Ok(answer.await? as u32) },
             )
@@ -236,7 +236,10 @@ impl BridgePlayback {
         let answer = self.library.playback().add_release_next(release_id);
         self.runtime
             .clone()
-            .run("BridgePlayback.add_release_next", move || async move { Ok(answer.await? as u32) })
+            .save(
+                "BridgePlayback.add_release_next",
+                move || async move { Ok(answer.await? as u32) },
+            )
             .await
     }
 
@@ -250,17 +253,18 @@ impl BridgePlayback {
         let answer = self.library.playback().insert_in_queue(track_ids, index as usize);
         self.runtime
             .clone()
-            .run("BridgePlayback.insert_in_queue", move || async move { Ok(answer.await? as u32) })
+            .save("BridgePlayback.insert_in_queue", move || async move { Ok(answer.await? as u32) })
             .await
     }
 
     /// Set the volume a slider's drag ends on, answering once playback has
-    /// stored it, so the slider can hold the dragged level until then.
+    /// stored it and the app has taken the reads that show it, so the slider
+    /// can hold the dragged level until then.
     pub async fn set_volume(self: Arc<Self>, volume: f32) -> Result<(), BridgeError> {
         let answer = self.library.playback().set_volume(volume);
         self.runtime
             .clone()
-            .run("BridgePlayback.set_volume", move || async move { Ok(answer.await?) })
+            .save("BridgePlayback.set_volume", move || async move { Ok(answer.await?) })
             .await
     }
 
@@ -272,7 +276,7 @@ impl BridgePlayback {
         let answer = self.library.playback().set_repeat_mode(mode.into_core());
         self.runtime
             .clone()
-            .run("BridgePlayback.set_repeat_mode", move || async move { Ok(answer.await?) })
+            .save("BridgePlayback.set_repeat_mode", move || async move { Ok(answer.await?) })
             .await
     }
 
@@ -282,7 +286,7 @@ impl BridgePlayback {
         let answer = self.library.playback().set_shuffle(on);
         self.runtime
             .clone()
-            .run("BridgePlayback.set_shuffle", move || async move { Ok(answer.await?) })
+            .save("BridgePlayback.set_shuffle", move || async move { Ok(answer.await?) })
             .await
     }
 
@@ -296,7 +300,7 @@ impl BridgePlayback {
         let answer = self.library.playback().remove_entry(entry_id);
         self.runtime
             .clone()
-            .run("BridgePlayback.remove_entry", move || async move { Ok(answer.await?) })
+            .save("BridgePlayback.remove_entry", move || async move { Ok(answer.await?) })
             .await
     }
 
@@ -308,7 +312,7 @@ impl BridgePlayback {
         let answer = self.library.playback().skip_to_entry(entry_id);
         self.runtime
             .clone()
-            .run("BridgePlayback.skip_to_entry", move || async move { Ok(answer.await?) })
+            .save("BridgePlayback.skip_to_entry", move || async move { Ok(answer.await?) })
             .await
     }
 
@@ -317,7 +321,7 @@ impl BridgePlayback {
         let answer = self.library.playback().clear_up_next();
         self.runtime
             .clone()
-            .run("BridgePlayback.clear_up_next", move || async move { Ok(answer.await?) })
+            .save("BridgePlayback.clear_up_next", move || async move { Ok(answer.await?) })
             .await
     }
 
@@ -326,7 +330,7 @@ impl BridgePlayback {
         let answer = self.library.playback().clear_playing_from();
         self.runtime
             .clone()
-            .run("BridgePlayback.clear_playing_from", move || async move { Ok(answer.await?) })
+            .save("BridgePlayback.clear_playing_from", move || async move { Ok(answer.await?) })
             .await
     }
 }
@@ -340,7 +344,8 @@ impl BridgePlayback {
     /// Persist the current playback state without stopping playback. Mobile
     /// calls this when the app is backgrounded so the queue, current track, and
     /// position survive a later cold launch — closing the library would stop
-    /// the background audio.
+    /// the background audio. No control waits for this call, and the system
+    /// may stop the process first, so it waits for no screen read.
     pub async fn save_playback_state(self: Arc<Self>) -> Result<(), BridgeError> {
         self.runtime
             .clone()

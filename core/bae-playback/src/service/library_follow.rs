@@ -55,11 +55,12 @@ where
             &tokio::runtime::Handle::current(),
             "follow a library read for playback",
             async move {
-                while let Some(Counted { value: event, count }) = query.next_counted().await {
+                while let Some(counted) = query.next_counted().await {
+                    let (event, count) = counted.into_parts();
                     let request = event.request.clone();
                     match event.result {
                         Ok(value) => {
-                            if tx.send((request, Counted { value, count })).is_err() {
+                            if tx.send((request, Counted::new(value, count))).is_err() {
                                 return;
                             }
                         }

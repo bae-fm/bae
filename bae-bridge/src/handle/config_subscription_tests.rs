@@ -20,30 +20,34 @@ fn the_preferences_follow_each_write_until_cancelled() {
     );
     assert_eq!(first.library_id.len(), 36, "{}", first.library_id);
 
-    handle
-        .handle()
-        .runtime
-        .block_on(handle.handle().settings().set_show_remaining_time(true))
-        .unwrap();
-    pull_until(handle.handle(), || values.clone().next(), |value| value.show_remaining_time);
-    handle
-        .handle()
-        .runtime
-        .block_on(handle.handle().settings().set_max_concurrent_uploads(5))
-        .unwrap();
-    let changed = pull_until(
-        handle.handle(),
-        || values.clone().next(),
-        |value| value.max_concurrent_uploads == 5,
-    );
+    let app = handle.handle();
+    let changes = app.library.store().undelivered_changes();
+    let settings = app.settings();
+    // Each save returns once the pulls took what it wrote.
+    let pulled = |(saved, pulled): (Result<(), bae_bridge_shared::BridgeError>, Vec<_>)| {
+        saved.unwrap();
+        pulled.into_iter().next_back().expect("the pulls took the written preferences")
+    };
+    let shown: bae_bridge_settings::BridgeConfig = pulled(app.runtime.block_on(
+        changes.save_while_pulling(settings.clone().set_show_remaining_time(true), || {
+            values.clone().next()
+        }),
+    ));
+    assert!(shown.show_remaining_time);
+    let changed = pulled(app.runtime.block_on(
+        changes.save_while_pulling(settings.clone().set_max_concurrent_uploads(5), || {
+            values.clone().next()
+        }),
+    ));
+    assert_eq!(changed.max_concurrent_uploads, 5);
     assert!(changed.show_remaining_time, "the earlier write stands");
-    handle
-        .handle()
-        .runtime
-        .block_on(handle.handle().settings().set_ask_before_unpinning(false))
-        .unwrap();
     let unasked =
-        pull_until(handle.handle(), || values.clone().next(), |value| !value.ask_before_unpinning);
+        pulled(app.runtime.block_on(
+            changes.save_while_pulling(settings.set_ask_before_unpinning(false), || {
+                values.clone().next()
+            }),
+        ));
+    assert!(!unasked.ask_before_unpinning);
     assert!(unasked.show_remaining_time, "the earlier writes stand");
 
     handle.handle().runtime.block_on(values.clone().cancel()).unwrap();

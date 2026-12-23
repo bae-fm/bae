@@ -25,6 +25,8 @@ mod operation_runtime;
 pub mod reads;
 mod screens;
 mod setup_state;
+#[cfg(test)]
+mod test_queries;
 pub mod track_lists;
 mod types;
 mod watched_values;
@@ -34,7 +36,7 @@ pub use cancellation::{BridgeCancellation, CancelOnDrop};
 pub use catalog_apply::{catalog_apply_steps, BridgeCatalogApply, CatalogApplyStepSubscription};
 pub use detail::DetailValue;
 pub use oauth::{BridgeDropboxAccess, BridgeOAuthAccess};
-pub use operation_runtime::OperationRuntime;
+pub use operation_runtime::{OperationRuntime, PullRuntime};
 pub use screens::PulledRead;
 pub use setup_state::{SetupStateWatch, SetupStateWriter, SetupStates};
 pub use types::*;

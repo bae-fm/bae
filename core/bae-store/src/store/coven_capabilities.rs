@@ -104,6 +104,8 @@ impl Store {
     }
 
     pub async fn close(&self) -> Result<(), coven::SyncError> {
+        // No screen read delivers after the close, so no save waits for one.
+        self.inner.undelivered.close();
         self.reported(self.inner.handle.close().await)
     }
 

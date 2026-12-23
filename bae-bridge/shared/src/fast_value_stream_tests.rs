@@ -1,4 +1,5 @@
 use super::*;
+use crate::test_queries::AnswersOnce;
 use std::future::Future;
 use std::pin::{pin, Pin};
 use std::task::{Context, Poll, Waker};
@@ -302,31 +303,6 @@ fn a_cancelled_stream_holds_nothing_and_takes_no_write() {
     assert_eq!(pulled_now(&runtime, &values), Some(Err(BridgeError::Cancelled)));
 }
 
-/// A live query that answers once.
-struct AnswersOnce(Option<u8>);
-
-impl bae_store::live_results::LiveQueryEvent for AnswersOnce {
-    type Event = u8;
-}
-
-impl bae_store::live_results::CovenLiveQuery for AnswersOnce {
-    fn changed(&self) -> impl Future<Output = ()> + Send + 'static {
-        std::future::ready(())
-    }
-
-    fn run_changed(&mut self) -> Option<u8> {
-        self.0.take()
-    }
-
-    fn has_ended(&self) -> bool {
-        self.0.is_none()
-    }
-
-    fn waits(&self) -> Option<coven::ReaderWaits> {
-        None
-    }
-}
-
 /// What a stream holds of a read's waits for the app, and counts as core's
 /// work while a pull of the stream is under way.
 #[test]
@@ -364,7 +340,7 @@ fn what_a_read_wrote_counts_until_the_host_pulls_again() {
                 coven::task::HeardBugs::shared(),
                 undelivered.clone(),
             );
-            query.next_counted().await.expect("the query answers once").count
+            query.next_counted().await.expect("the query answers once").into_parts().1
         };
         let values = StreamValues::new();
         let writer = StreamWriter::new(values.clone());

@@ -117,7 +117,7 @@ impl BridgeSync {
     }
 }
 
-forward! { BridgeSync: async this => {
+forward! { BridgeSync: save this => {
     /// The person asked to retry everything now: pulling to refresh, or
     /// Retry now on the Sync page and the status line.
     /// Ends every ordinary backoff, answered or not, and runs a pass;
@@ -170,11 +170,6 @@ forward! { BridgeSync: async this => {
             .map_err(|error| BridgeError::from(bae_app_base::LibraryError::from(error)))
     }
 
-    /// Whether the person paused uploads, as it stands now.
-    fn get_uploads_paused() -> bool {
-        Ok(this.library.store().uploads_paused().await.map_err(bae_app_base::LibraryError::from)?)
-    }
-
     /// Retry failed uploads now: drain coven's upload queue immediately instead
     /// of waiting for the next sync cycle.
     fn retry_outbox() -> () {
@@ -209,5 +204,12 @@ forward! { BridgeSync: async this => {
     fn set_unmetered_only(unmetered_only: bool) -> () {
         this.library.store().set_unmetered_only(unmetered_only).await.map_err(bae_app_base::LibraryError::from)?;
         Ok(())
+    }
+} }
+
+forward! { BridgeSync: read this => {
+    /// Whether the person paused uploads, as it stands now.
+    fn get_uploads_paused() -> bool {
+        Ok(this.library.store().uploads_paused().await.map_err(bae_app_base::LibraryError::from)?)
     }
 } }

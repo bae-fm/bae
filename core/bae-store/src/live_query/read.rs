@@ -4,7 +4,7 @@
 //! call reads the query until it gets a value for the request the caller set
 //! last.
 
-use super::{CancellableLiveQuery, LiveQueryError, ReadCount};
+use super::{CancellableLiveQuery, LiveQueryError, ReadDelivery};
 use crate::live_results::Counted;
 use std::collections::BTreeSet;
 use std::future::Future;
@@ -122,8 +122,8 @@ impl<Request, Value, E> LiveRead<Request, Value, E> {
     }
 
     /// The read's share of its store's count.
-    pub fn read_count(&self) -> &ReadCount {
-        self.read.read_count()
+    pub fn delivery(&self) -> &ReadDelivery {
+        self.read.delivery()
     }
 
     /// Stop reading, settle a waiting [`next`](Self::next), and drop the
@@ -149,7 +149,7 @@ trait Resolved<Request, Value, E>: Send + Sync {
 
     fn cancel(&self) -> Pending<'_, ()>;
 
-    fn read_count(&self) -> &ReadCount;
+    fn delivery(&self) -> &ReadDelivery;
 }
 
 type Resolve<Request, Projection, Value> =
@@ -182,25 +182,21 @@ where
 
     fn next_counted(&self) -> Pending<'_, Counted<Result<Value, LiveQueryError<E>>>> {
         Box::pin(async move {
-            loop {
-                let Counted { value: event, count } = match self.query.next_counted().await {
-                    Ok(event) => event,
-                    Err(cancelled) => return Counted::uncounted(Err(cancelled.into())),
-                };
-                let answers = self
-                    .current
+            let answers = |request: &Request| {
+                self.current
                     .lock()
                     .expect("live read request mutex poisoned")
                     .as_ref()
-                    .is_none_or(|current| event.request.still_answers(current));
-                if !answers {
-                    continue;
-                }
+                    .is_none_or(|current| request.still_answers(current))
+            };
+            loop {
+                let (event, count) = match self.query.next_counted_answering(answers).await {
+                    Ok(event) => event.into_parts(),
+                    Err(cancelled) => return Counted::uncounted(Err(cancelled.into())),
+                };
                 let projection = match event.result {
                     Ok(projection) => projection,
-                    Err(error) => {
-                        return Counted { value: Err(LiveQueryError::Query(error)), count }
-                    }
+                    Err(error) => return Counted::new(Err(LiveQueryError::Query(error)), count),
                 };
                 let read = ReadFor { request: &event.request, revision: event.revision.0 };
                 let value = {
@@ -209,7 +205,7 @@ where
                     resolve(read, projection)
                 };
                 if let Some(value) = value {
-                    return Counted { value: Ok(value), count };
+                    return Counted::new(Ok(value), count);
                 }
             }
         })
@@ -226,8 +222,8 @@ where
         Box::pin(self.query.close())
     }
 
-    fn read_count(&self) -> &ReadCount {
-        self.query.read_count()
+    fn delivery(&self) -> &ReadDelivery {
+        self.query.delivery()
     }
 }
 

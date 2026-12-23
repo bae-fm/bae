@@ -5,7 +5,7 @@
 
 use std::future::Future;
 
-use bae_store::live_query::{LiveValues, ReadCount, ScreenPull};
+use bae_store::live_query::{LiveValues, ReadDelivery, ScreenPull};
 
 use crate::BridgeError;
 
@@ -22,12 +22,14 @@ pub trait PulledRead: Send + Sync + 'static {
 
     /// The read's share of its store's count of changes on their way, `None`
     /// for values that no live query reads.
-    fn read_count(&self) -> Option<&ReadCount>;
+    fn delivery(&self) -> Option<&ReadDelivery>;
 
-    /// The app pulls this read from now on, which makes it a screen read.
-    fn hand_to_app(&self) {
-        if let Some(read) = self.read_count() {
+    /// The app pulls this read from now on, as the screen read `screen`: a
+    /// save waits for it, and a save that waits long names it.
+    fn hand_to_app(&self, screen: &'static str) {
+        if let Some(read) = self.delivery() {
             read.hand_to_app();
+            read.name(screen);
         }
     }
 
@@ -35,7 +37,7 @@ pub trait PulledRead: Send + Sync + 'static {
     /// Each exported `next` calls this before it hands its work to the
     /// runtime, so the pull has begun once the app's call first returns.
     fn begin_pull(&self) -> Option<ScreenPull> {
-        self.read_count().map(ReadCount::pull)
+        self.delivery().map(ReadDelivery::pull)
     }
 }
 
@@ -53,8 +55,8 @@ impl<T: Clone + PartialEq + Send + Sync + 'static> PulledRead for LiveValues<T> 
         Ok(())
     }
 
-    fn read_count(&self) -> Option<&ReadCount> {
-        LiveValues::read_count(self)
+    fn delivery(&self) -> Option<&ReadDelivery> {
+        LiveValues::delivery(self)
     }
 }
 
@@ -75,7 +77,7 @@ where
     }
 
     /// A watch channel's values, which no live query reads.
-    fn read_count(&self) -> Option<&ReadCount> {
+    fn delivery(&self) -> Option<&ReadDelivery> {
         None
     }
 }
@@ -98,8 +100,8 @@ where
         Ok(())
     }
 
-    fn read_count(&self) -> Option<&ReadCount> {
-        Some(bae_store::live_query::LiveRead::read_count(self))
+    fn delivery(&self) -> Option<&ReadDelivery> {
+        Some(bae_store::live_query::LiveRead::delivery(self))
     }
 }
 
@@ -127,7 +129,7 @@ macro_rules! pulled_read {
         #[derive(uniffi::Object)]
         pub struct $object {
             inner: $inner,
-            runtime: $crate::OperationRuntime,
+            runtime: $crate::PullRuntime,
         }
 
         $(#[cfg($cfg)])?
@@ -135,8 +137,8 @@ macro_rules! pulled_read {
             inner: $inner,
             runtime: $crate::OperationRuntime,
         ) -> std::sync::Arc<$object> {
-            $crate::PulledRead::hand_to_app(&inner);
-            std::sync::Arc::new($object { inner, runtime })
+            $crate::PulledRead::hand_to_app(&inner, stringify!($object));
+            std::sync::Arc::new($object { inner, runtime: runtime.pulls() })
         }
 
         $(#[cfg($cfg)])?

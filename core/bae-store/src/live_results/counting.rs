@@ -2,7 +2,7 @@
 //! coven's handle does not count, in the kinds of spec §11.5.
 //!
 //! A part is core's own, or one live read's. A live read is core's until
-//! [`ReadCount::hand_to_app`] makes it a screen read. All of a read's parts
+//! [`ReadTally::hand_to_app`] makes it a screen read. All of a read's parts
 //! change kind together, when the read is handed to the app and as each of
 //! the app's pulls begins and ends: they are core's work while the read is
 //! core's or the app pulls it, and wait for the app's turn otherwise.
@@ -42,7 +42,7 @@ fn of_column(tally: usize, column: Column) -> usize {
 }
 
 #[derive(Default)]
-struct Counts {
+pub(super) struct Counts {
     tally: AtomicUsize,
     /// Wakes a test's wait when no part is left.
     #[cfg(any(test, feature = "test-utils"))]
@@ -114,28 +114,12 @@ impl Holding {
     }
 }
 
-struct Holder {
+pub(super) struct Holder {
     counts: Arc<Counts>,
     holding: Mutex<Holding>,
 }
 
 impl Holder {
-    fn new(counts: Arc<Counts>, waits: Option<coven::ReaderWaits>) -> Arc<Self> {
-        let holder = Arc::new(Self {
-            counts,
-            holding: Mutex::new(Holding {
-                screen_read: false,
-                parts: 0,
-                pulls: 0,
-                waits,
-                waiting: None,
-            }),
-        });
-        // A core read's reader waits from the start.
-        holder.change(|_| {});
-        holder
-    }
-
     /// Make `edit` to what this holds, then count its parts in the column
     /// their kind now is in, and have its reader wait while they are core's
     /// work.
@@ -157,47 +141,39 @@ impl Holder {
     }
 }
 
-/// A store's count of the changes on their way to a screen that coven's handle
-/// does not count, and of the marked queries whose reader waits. It counts
-/// each run of the store's live queries and its result, each first value and
-/// each new request of a live query until the reader has handled its answer,
-/// and, from [`Self::start`], each change that bae has yet to write and each
-/// call of the app's until it returns. A release build counts nothing.
+/// A store's count of the parts on their way to a screen, and of the marked
+/// queries whose reader waits. It counts each run of the store's live queries
+/// and its result, each first value and each new request of a live query until
+/// the reader has handled its answer, and each change that bae has yet to
+/// write and each call of the app's until it returns. A release build counts
+/// nothing.
 #[derive(Clone)]
-pub struct UndeliveredChanges {
-    counts: Arc<Counts>,
-}
+pub(super) struct Tally(Arc<Counts>);
 
-impl UndeliveredChanges {
-    /// A count of nothing, for a store to own and hand to each
-    /// [`LiveResults`](super::LiveResults) over its queries.
-    #[expect(clippy::new_without_default, reason = "a store makes its count on purpose")]
-    pub fn new() -> Self {
-        Self { counts: Arc::default() }
+impl Tally {
+    pub(super) fn new() -> Self {
+        Self(Arc::default())
     }
 
-    /// How many parts there are, of every kind. coven's handle counts the
-    /// marked queries itself, so they are not among these.
-    pub fn count(&self) -> usize {
-        self.counts.parts()
+    /// How many parts there are, of every kind.
+    pub(super) fn count(&self) -> usize {
+        self.0.parts()
     }
 
-    /// How much core still works on that will change what the app sees
-    /// without the app doing anything: core's own parts, those of the screen
-    /// reads the app pulls, and the marked queries whose reader waits.
-    pub fn core_works(&self) -> usize {
-        let tally = self.counts.tally.load(Ordering::SeqCst);
+    /// Core's own parts, those of the screen reads the app pulls, and the
+    /// marked queries whose reader waits.
+    pub(super) fn core_works(&self) -> usize {
+        let tally = self.0.tally.load(Ordering::SeqCst);
         of_column(tally, Column::Working) + of_column(tally, Column::Marked)
     }
 
-    /// Resolves once nothing that this count holds is on its way. A test with
-    /// no live query of its own waits for this before it reads a row.
+    /// Resolves once no part is left.
     #[cfg(any(test, feature = "test-utils"))]
-    pub async fn none_left(&self) {
+    pub(super) async fn none_left(&self) {
         loop {
             // Enabled before the read, so a part that drops between the read
             // and the wait still wakes it.
-            let mut emptied = std::pin::pin!(self.counts.emptied.notified());
+            let mut emptied = std::pin::pin!(self.0.emptied.notified());
             emptied.as_mut().enable();
             if self.count() == 0 {
                 return;
@@ -206,44 +182,52 @@ impl UndeliveredChanges {
         }
     }
 
-    /// One change's part of the count as core's own, from now until the part
-    /// drops.
-    pub fn start(&self) -> Undelivered {
-        Undelivered::cores(&self.counts)
+    /// One change of core's own.
+    pub(super) fn core_part(&self) -> TallyPart {
+        TallyPart::cores(&self.0)
     }
 
-    /// The share of one live read, whose query coven counts as `waits` says;
-    /// `None` for a read with no live query. The read is core's until
-    /// [`ReadCount::hand_to_app`].
-    pub fn read(&self, waits: Option<coven::ReaderWaits>) -> ReadCount {
-        ReadCount(Holder::new(Arc::clone(&self.counts), waits))
+    /// The count of one live read, whose query coven counts as `waits` says.
+    pub(super) fn read(&self, waits: Option<coven::ReaderWaits>) -> ReadTally {
+        let holder = Arc::new(Holder {
+            counts: Arc::clone(&self.0),
+            holding: Mutex::new(Holding {
+                screen_read: false,
+                parts: 0,
+                pulls: 0,
+                waits,
+                waiting: None,
+            }),
+        });
+        // A core read's reader waits from the start.
+        holder.change(|_| {});
+        ReadTally(holder)
     }
 }
 
-/// One live read's share of its store's [`UndeliveredChanges`].
-#[derive(Clone)]
-pub struct ReadCount(Arc<Holder>);
+/// One live read's part of its store's [`Tally`].
+pub(super) struct ReadTally(Arc<Holder>);
 
-impl ReadCount {
-    /// One change's part of the read's share, from now until the part drops.
-    pub fn part(&self) -> Undelivered {
-        Undelivered::of(&self.0)
+impl ReadTally {
+    /// One change's part of the read's count.
+    pub(super) fn part(&self) -> TallyPart {
+        TallyPart::of(&self.0)
     }
 
-    /// The app pulls this read: from now on it is a screen read, whose parts
-    /// and marked query wait for the app's turn while no pull is under way.
-    pub fn hand_to_app(&self) {
+    /// From now on the read is a screen read.
+    pub(super) fn hand_to_app(&self) {
         self.0.change(|holding| holding.screen_read = true);
     }
 
-    /// A pull of the app's begins, and lasts until the returned guard drops.
-    pub fn pull(&self) -> ScreenPull {
+    /// A pull of the app's begins.
+    pub(super) fn pull(&self) -> ScreenPull {
         self.0.change(|holding| holding.pulls += 1);
         ScreenPull(Arc::clone(&self.0))
     }
 }
 
-/// One pull of a screen read by the app, from [`ReadCount::pull`].
+/// One pull of a screen read by the app, from
+/// [`ReadDelivery::pull`](super::ReadDelivery::pull).
 #[must_use = "the pull ends when the guard drops"]
 pub struct ScreenPull(Arc<Holder>);
 
@@ -253,50 +237,40 @@ impl Drop for ScreenPull {
     }
 }
 
-/// One change's part of its store's [`UndeliveredChanges`], from its making
-/// until it is dropped. A result that two readers each pass on has one part
-/// for each, so the clone of a part counts too.
-pub struct Undelivered(Part);
-
-enum Part {
+/// One part as the tally counts it, from its making until it is dropped.
+pub(super) enum TallyPart {
     /// Core's own, which never waits for the app.
     Cores(Arc<Counts>),
     /// One live read's.
     Read(Arc<Holder>),
 }
 
-impl Undelivered {
+impl TallyPart {
     fn cores(counts: &Arc<Counts>) -> Self {
         counts.move_parts((Column::Working, 0), (Column::Working, 1));
-        Self(Part::Cores(Arc::clone(counts)))
+        Self::Cores(Arc::clone(counts))
     }
 
     fn of(holder: &Arc<Holder>) -> Self {
         holder.change(|holding| holding.parts += 1);
-        Self(Part::Read(Arc::clone(holder)))
+        Self::Read(Arc::clone(holder))
     }
 }
 
-impl std::fmt::Debug for Undelivered {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("Undelivered")
-    }
-}
-
-impl Clone for Undelivered {
+impl Clone for TallyPart {
     fn clone(&self) -> Self {
-        match &self.0 {
-            Part::Cores(counts) => Self::cores(counts),
-            Part::Read(holder) => Self::of(holder),
+        match self {
+            Self::Cores(counts) => Self::cores(counts),
+            Self::Read(holder) => Self::of(holder),
         }
     }
 }
 
-impl Drop for Undelivered {
+impl Drop for TallyPart {
     fn drop(&mut self) {
-        match &self.0 {
-            Part::Cores(counts) => counts.move_parts((Column::Working, 1), (Column::Working, 0)),
-            Part::Read(holder) => holder.change(|holding| holding.parts -= 1),
+        match self {
+            Self::Cores(counts) => counts.move_parts((Column::Working, 1), (Column::Working, 0)),
+            Self::Read(holder) => holder.change(|holding| holding.parts -= 1),
         }
     }
 }

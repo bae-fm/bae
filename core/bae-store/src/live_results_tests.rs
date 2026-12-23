@@ -48,6 +48,10 @@ impl CovenLiveQuery for Answers {
     fn waits(&self) -> Option<coven::ReaderWaits> {
         None
     }
+
+    fn marked(&self) -> Marked {
+        Box::new(|| false)
+    }
 }
 
 #[tokio::test]
@@ -134,6 +138,10 @@ impl CovenLiveQuery for Panics {
     fn waits(&self) -> Option<coven::ReaderWaits> {
         None
     }
+
+    fn marked(&self) -> Marked {
+        Box::new(|| false)
+    }
 }
 
 /// A run that panics goes to the bug sink and ends the query: the panic
@@ -211,7 +219,7 @@ async fn what_a_core_reader_has_yet_to_handle_is_core_s_work() {
 async fn a_screen_read_is_core_s_work_only_while_the_app_pulls_it() {
     let (store, _tmp) = notes_store().await;
     let mut results = store.results(store.subscribe_row(Count::from(&topic("a"))));
-    let read = results.read_count().clone();
+    let read = results.delivery().clone();
     read.hand_to_app();
     assert_eq!(counts(&store), (0, 1), "the first value waits for a pull");
 
@@ -249,7 +257,7 @@ async fn a_screen_read_s_new_request_is_core_s_work_only_while_the_app_pulls_it(
         coven::task::HeardBugs::shared(),
         store.undelivered_changes(),
     );
-    let count = read.read_count().clone();
+    let count = read.delivery().clone();
     count.hand_to_app();
     let pull = count.pull();
     assert_eq!(read.next().await.unwrap().result.unwrap(), [0]);

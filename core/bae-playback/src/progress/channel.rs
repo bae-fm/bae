@@ -30,7 +30,7 @@ impl ProgressSender {
     ) -> Result<(), Box<tokio_mpsc::error::SendError<PlaybackProgress>>> {
         let count = Some(self.undelivered.start());
         self.channel
-            .send(Counted { value: event, count })
+            .send(Counted::new(event, count))
             .map_err(|unsent| Box::new(tokio_mpsc::error::SendError(unsent.0.value)))
     }
 }

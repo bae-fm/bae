@@ -1,44 +1,41 @@
 //! A release build's counts, which count nothing (spec §11.5): the same names
 //! as the debug build's, over types that hold nothing.
 
-/// A store's count of the changes on their way to a screen.
+/// A store's count of parts.
 #[derive(Clone)]
-pub struct UndeliveredChanges;
+pub(super) struct Tally;
 
-impl UndeliveredChanges {
-    /// A count of nothing.
-    #[expect(clippy::new_without_default, reason = "a store makes its count on purpose")]
-    pub fn new() -> Self {
+impl Tally {
+    pub(super) fn new() -> Self {
         Self
     }
 
-    /// One change's part of the count.
-    pub fn start(&self) -> Undelivered {
-        Undelivered
+    /// One change of core's own.
+    pub(super) fn core_part(&self) -> TallyPart {
+        TallyPart
     }
 
-    /// The share of one live read.
-    pub fn read(&self, waits: Option<coven::ReaderWaits>) -> ReadCount {
+    /// The count of one live read.
+    pub(super) fn read(&self, waits: Option<coven::ReaderWaits>) -> ReadTally {
         drop(waits);
-        ReadCount
+        ReadTally
     }
 }
 
-/// One live read's share of the count.
-#[derive(Clone)]
-pub struct ReadCount;
+/// One live read's part of the count.
+pub(super) struct ReadTally;
 
-impl ReadCount {
-    /// One change's part of the read's share.
-    pub fn part(&self) -> Undelivered {
-        Undelivered
+impl ReadTally {
+    /// One change's part of the read's count.
+    pub(super) fn part(&self) -> TallyPart {
+        TallyPart
     }
 
-    /// The app pulls this read.
-    pub fn hand_to_app(&self) {}
+    /// From now on the read is a screen read.
+    pub(super) fn hand_to_app(&self) {}
 
     /// A pull of the app's begins.
-    pub fn pull(&self) -> ScreenPull {
+    pub(super) fn pull(&self) -> ScreenPull {
         ScreenPull
     }
 }
@@ -47,6 +44,6 @@ impl ReadCount {
 #[must_use = "the pull ends when the guard drops"]
 pub struct ScreenPull;
 
-/// One change's part of the count.
-#[derive(Debug, Clone)]
-pub struct Undelivered;
+/// One part as the count counts it.
+#[derive(Clone)]
+pub(super) struct TallyPart;

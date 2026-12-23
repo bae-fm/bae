@@ -153,10 +153,10 @@ impl OutboxTransfersWatch {
             let mut count = None;
             tokio::select! {
                 read = self.sending.next_counted() => {
-                    let read = read?;
-                    count = read.count;
-                    if let Err(error) = read.value {
-                        return Some(Counted { value: Err(error), count });
+                    let (read, part) = read?.into_parts();
+                    count = part;
+                    if let Err(error) = read {
+                        return Some(Counted::new(Err(error), count));
                     }
                 }
                 changes = self.watch.next() => {
@@ -180,7 +180,7 @@ impl OutboxTransfersWatch {
                     &self.progress,
                     &self.diagnostics,
                 );
-                return Some(Counted { value: Ok(transfers), count });
+                return Some(Counted::new(Ok(transfers), count));
             }
         }
     }

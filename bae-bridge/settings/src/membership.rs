@@ -240,12 +240,7 @@ impl BridgeSettings {
         ))
     }
 }
-forward! { BridgeSettings: async this => {
-    /// This person's restore code to type, and for the QR the code that also
-    /// holds the S3 key this device holds.
-    fn generate_restore_code() -> crate::types::BridgeRestoreCodeShare {
-        Ok(crate::types::BridgeRestoreCodeShare::from_core(this.library.membership().generate_restore_code().await.map_err(bae_app_base::LibraryError::from)?))
-    }
+forward! { BridgeSettings: save this => {
     fn add_device()->BridgeAddDevice {Ok(BridgeAddDevice::from_core(this.library.membership().add_device().await.map_err(bae_app_base::LibraryError::from)?))}
     fn remove_member(member:String)->() {Ok(this.library.membership().remove_member(&bae_bridge_shared::from_app::member(&member)?).await.map_err(bae_app_base::LibraryError::from)?)}
     fn remove_device(device:u64)->BridgeDeviceRemoval {Ok(BridgeDeviceRemoval::from_core(this.library.membership().remove_device_offering_cut_off(coven::DeviceId(device)).await.map_err(bae_app_base::LibraryError::from)?))}
@@ -260,4 +255,12 @@ forward! { BridgeSettings: async this => {
     fn decline_add_device(request:Arc<BridgeAddDeviceRequest>)->() {Ok(this.library.membership().decline_add_device(&request.request).await.map_err(bae_app_base::LibraryError::from)?)}
     fn end_add_device(pairing:String)->() {Ok(this.library.membership().end_add_device(coven::AddDeviceId(pairing.parse().map_err(BridgeError::config)?)).await.map_err(bae_app_base::LibraryError::from)?)}
     fn cancel_invite(invite:String)->() {Ok(this.services.cancel_invite(&bae_bridge_shared::from_app::invite(&invite)?).await?)}
+} }
+
+forward! { BridgeSettings: read this => {
+    /// This person's restore code to type, and for the QR the code that also
+    /// holds the S3 key this device holds.
+    fn generate_restore_code() -> crate::types::BridgeRestoreCodeShare {
+        Ok(crate::types::BridgeRestoreCodeShare::from_core(this.library.membership().generate_restore_code().await.map_err(bae_app_base::LibraryError::from)?))
+    }
 } }

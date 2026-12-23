@@ -15,7 +15,7 @@ impl BridgeSettings {
     }
 }
 
-forward! { BridgeSettings: async this => {
+forward! { BridgeSettings: read this => {
     /// The MCP bearer token, created the first time it is asked for. A
     /// keychain call, so it runs off the caller's thread.
     fn get_mcp_token() -> String {
@@ -49,13 +49,7 @@ impl BridgeSettings {
     }
 }
 
-forward! { BridgeSettings: async this => {
-    /// The stored Discogs key, read from the keychain off the caller's
-    /// thread.
-    fn get_discogs_token() -> Option<String> {
-        Ok(this.library.import().discogs_token().await?)
-    }
-
+forward! { BridgeSettings: save this => {
     fn set_mcp_server_config(enabled: bool, port: u16) -> () {
         this.servers
             .set_mcp_config(bae_preferences::McpConfig { enabled, port })
@@ -77,10 +71,6 @@ forward! { BridgeSettings: async this => {
 
     fn set_subsonic_network(network: crate::types::BridgeSubsonicNetwork) -> () {
         Ok(this.servers.set_subsonic_network(network.into_core()).await?)
-    }
-
-    fn set_subsonic_password(password: String) -> () {
-        Ok(this.servers.set_subsonic_password(&password).await?)
     }
 
     /// Validate then persist a Discogs API token, returning what happened so the
@@ -106,5 +96,17 @@ forward! { BridgeSettings: async this => {
             .revalidate_discogs_token()
             .await
             .map_err(BridgeError::from)
+    }
+} }
+
+forward! { BridgeSettings: read this => {
+    /// The stored Discogs key, read from the keychain off the caller's
+    /// thread.
+    fn get_discogs_token() -> Option<String> {
+        Ok(this.library.import().discogs_token().await?)
+    }
+
+    fn set_subsonic_password(password: String) -> () {
+        Ok(this.servers.set_subsonic_password(&password).await?)
     }
 } }

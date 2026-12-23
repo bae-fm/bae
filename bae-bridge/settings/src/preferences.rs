@@ -68,23 +68,7 @@ impl BridgeSettings {
 
 // Every setter writes the preferences row, so each is an async call the host
 // awaits off its own thread.
-forward! { BridgeSettings: async this => {
-    /// This device's preferences for the library as stored now, as the
-    /// settings screens show them.
-    fn get_config() -> crate::types::BridgeConfig {
-        Ok(this.services.config().await?)
-    }
-
-    /// How this device saves as stored now.
-    fn get_saving() -> crate::types::BridgeSaving {
-        Ok(this.services.saving().await?)
-    }
-
-    /// The storage the library records, as stored now.
-    fn get_recorded_storage() -> crate::types::BridgeRecordedStorage {
-        Ok(this.services.recorded_storage().await?)
-    }
-
+forward! { BridgeSettings: save this => {
     /// Order this device's names (album titles, artists, composers, search
     /// results) as readers of the language `tag` expect, a language tag such
     /// as the app's first preferred language ("sv", "en-US"). Every stored
@@ -263,13 +247,31 @@ forward! { BridgeSettings: async this => {
     }
 } }
 
+forward! { BridgeSettings: read this => {
+    /// This device's preferences for the library as stored now, as the
+    /// settings screens show them.
+    fn get_config() -> crate::types::BridgeConfig {
+        Ok(this.services.config().await?)
+    }
+
+    /// How this device saves as stored now.
+    fn get_saving() -> crate::types::BridgeSaving {
+        Ok(this.services.saving().await?)
+    }
+
+    /// The storage the library records, as stored now.
+    fn get_recorded_storage() -> crate::types::BridgeRecordedStorage {
+        Ok(this.services.recorded_storage().await?)
+    }
+} }
+
 forward! { BridgeSettings: sync this => {
     fn store_key_state() -> Result<BridgeStoreKeyState, BridgeError> {
         Ok(this.library.store().store_key_state().map_err(bae_app_base::LibraryError::from)?.into())
     }
 } }
 
-forward! { BridgeSettings: async this => {
+forward! { BridgeSettings: save this => {
     fn unlock_store_key() -> () {
         this.library
             .store()

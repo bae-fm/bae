@@ -1,12 +1,18 @@
 use std::future::Future;
+use std::time::Duration;
 
 use bae_diagnostics::Diagnostics;
-use bae_store::live_query::{ReadCount, UndeliveredChanges};
+use bae_store::live_query::{ReadDelivery, UndeliveredChanges};
 use bae_util::task_failure::{caught, joined, Bug, TaskFailed};
 use tokio::runtime::Handle;
 use tokio::task::JoinHandle;
+use tokio::time::Instant;
 
 use crate::BridgeError;
+
+/// How long a save waits for its screen reads before it logs which of them it
+/// waits for. The log changes nothing about the wait.
+const SAVE_WAIT_LOGGED_AFTER: Duration = Duration::from_secs(5);
 
 /// Schedule an operation builder, named `operation`, on its owning runtime.
 /// The outer async block is constructed on the caller, but `build` is not
@@ -38,26 +44,28 @@ where
 pub struct OperationRuntime {
     runtime: Handle,
     diagnostics: Diagnostics,
-    /// The open library's count of changes on their way, which its
-    /// [`Self::call`]s are part of; `None` while no library is open.
-    calls: Option<UndeliveredChanges>,
+    /// The open library's changes on their way to its screens, which a
+    /// [`Self::save`] waits for and each [`Self::call`] counts in; `None`
+    /// while no library is open.
+    changes: Option<UndeliveredChanges>,
 }
 
 impl OperationRuntime {
     pub fn new(runtime: Handle, diagnostics: Diagnostics) -> Self {
-        Self { runtime, diagnostics, calls: None }
+        Self { runtime, diagnostics, changes: None }
     }
 
-    /// This runtime with each [`Self::call`] counted in `changes`.
-    pub fn counting_calls(mut self, changes: UndeliveredChanges) -> Self {
-        self.calls = Some(changes);
+    /// This runtime over an open library, whose `changes` each [`Self::call`]
+    /// counts in and each [`Self::save`] waits for.
+    pub fn with_changes(mut self, changes: UndeliveredChanges) -> Self {
+        self.changes = Some(changes);
         self
     }
 
     /// The share of the open library's count of a stream whose values the
     /// app pulls; `None` while no library is open.
-    pub(crate) fn screen_read(&self) -> Option<ReadCount> {
-        self.calls.as_ref().map(|changes| {
+    pub(crate) fn screen_read(&self) -> Option<ReadDelivery> {
+        self.changes.as_ref().map(|changes| {
             let read = changes.read(None);
             read.hand_to_app();
             read
@@ -65,10 +73,10 @@ impl OperationRuntime {
     }
 
     /// [`Self::run`] for one call of the app's that returns once its work is
-    /// done, as a save or a single read does, and not one that waits for
-    /// something to happen, such as a read's next value. In debug builds it
-    /// counts as a change on its way from now until it returns: a write's
-    /// rows reach no live query before it commits.
+    /// done, as a single read does, and not one that waits for something to
+    /// happen, such as a read's next value. In debug builds it counts as a
+    /// change on its way from now until it returns: a write's rows reach no
+    /// live query before it commits.
     pub async fn call<T, Build, Fut>(
         self,
         operation: &'static str,
@@ -79,13 +87,41 @@ impl OperationRuntime {
         Build: FnOnce() -> Fut + Send + 'static,
         Fut: Future<Output = Result<T, BridgeError>> + Send + 'static,
     {
-        let _counted = self.calls.as_ref().map(UndeliveredChanges::start);
+        let _counted = self.changes.as_ref().map(UndeliveredChanges::start);
         self.run(operation, build).await
     }
 
-    /// Run a fallible operation on its owning runtime. Dropping the returned
-    /// future aborts the runtime task, which makes UniFFI cancellation own the
-    /// work it started instead of detaching it.
+    /// [`Self::call`] for a call that writes the library's rows. It returns
+    /// once its work is done and each screen read that has a change marked by
+    /// then has given the app its new result and the app has asked for the
+    /// next one (spec §11.1). A failed call waits the same way, since part of
+    /// its work may have committed.
+    ///
+    /// Code that awaits a save pulls its live reads in another task: a save
+    /// awaited between two pulls of one task waits for itself.
+    pub async fn save<T, Build, Fut>(
+        self,
+        operation: &'static str,
+        build: Build,
+    ) -> Result<T, BridgeError>
+    where
+        T: Send + 'static,
+        Build: FnOnce() -> Fut + Send + 'static,
+        Fut: Future<Output = Result<T, BridgeError>> + Send + 'static,
+    {
+        let changes = self.changes.clone();
+        self.call(operation, move || async move {
+            let result = build().await;
+            if let Some(changes) = changes {
+                delivered(&changes, operation).await;
+            }
+            result
+        })
+        .await
+    }
+
+    /// [`PullRuntime::run`] for an operation of an object that keeps this
+    /// whole runtime.
     pub async fn run<T, Build, Fut>(
         self,
         operation: &'static str,
@@ -96,9 +132,12 @@ impl OperationRuntime {
         Build: FnOnce() -> Fut + Send + 'static,
         Fut: Future<Output = Result<T, BridgeError>> + Send + 'static,
     {
-        let task = spawn(&self.runtime, operation, build);
-        let _abort = AbortOnDrop(task.abort_handle());
-        joined(operation, task).await.map_err(|failed| self.failed(failed))?
+        self.pulls().run(operation, build).await
+    }
+
+    /// The part of this runtime that an object which only pulls keeps.
+    pub fn pulls(&self) -> PullRuntime {
+        PullRuntime { runtime: self.runtime.clone(), diagnostics: self.diagnostics.clone() }
     }
 
     /// Run an operation whose explicit domain cancellation must finish even if
@@ -149,12 +188,63 @@ impl OperationRuntime {
     pub fn block_on<F: Future>(&self, future: F) -> F::Output {
         self.runtime.block_on(future)
     }
+}
+
+/// What runs the pulls of a read: the library's runtime, and where a panic in
+/// a pull is reported. An object that only pulls keeps this facet of
+/// [`OperationRuntime`], and nothing that a call or a save needs.
+#[derive(Clone)]
+pub struct PullRuntime {
+    runtime: Handle,
+    diagnostics: Diagnostics,
+}
+
+impl PullRuntime {
+    /// Run a fallible operation on its owning runtime. Dropping the returned
+    /// future aborts the runtime task, which makes UniFFI cancellation own the
+    /// work it started instead of detaching it.
+    pub async fn run<T, Build, Fut>(
+        self,
+        operation: &'static str,
+        build: Build,
+    ) -> Result<T, BridgeError>
+    where
+        T: Send + 'static,
+        Build: FnOnce() -> Fut + Send + 'static,
+        Fut: Future<Output = Result<T, BridgeError>> + Send + 'static,
+    {
+        let task = spawn(&self.runtime, operation, build);
+        let _abort = AbortOnDrop(task.abort_handle());
+        joined(operation, task).await.map_err(|failed| self.failed(failed))?
+    }
 
     /// The error an operation that did not finish fails with: a panic is
     /// reported as the bug it is; a runtime shutting down under it is not.
     fn failed(&self, failed: TaskFailed) -> BridgeError {
         BridgeError::unfinished(self.diagnostics.bug(failed))
     }
+}
+
+/// Wait until each screen read has delivered the changes marked until now, for
+/// the save `operation`. A wait that lasts logs the reads it waits for, so
+/// that one with no end can be seen.
+async fn delivered(changes: &UndeliveredChanges, operation: &'static str) {
+    let mut delivered = changes.delivered(operation);
+    let asked = Instant::now();
+    if tokio::time::timeout(SAVE_WAIT_LOGGED_AFTER, delivered.wait()).await.is_ok() {
+        return;
+    }
+    tracing::warn!(
+        call = operation,
+        reads = ?delivered.waiting_for(),
+        "a save waits for screen reads to deliver"
+    );
+    delivered.wait().await;
+    tracing::warn!(
+        call = operation,
+        waited = ?asked.elapsed(),
+        "the save that waited for screen reads returned"
+    );
 }
 
 /// Aborts its task when dropped: a finished task ignores it.

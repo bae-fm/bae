@@ -5600,8 +5600,9 @@ for their picture or their listening history, *Save failed*.
 Removing a person or a device, changing a role, renaming the library and
 approving a request are admin changes. Each is one write on the device that asks: coven checks it
 against the library as that device has it, except an approval, which only sync
-checks, and records it, with or without a connection, and the call returns
-once it is recorded. A person, device or circle that device hasn't read yet
+checks, and records it, with or without a connection. The call returns once the
+change is recorded and the app has the rows of each screen read that shows it
+(§11.1). A person, device or circle that device hasn't read yet
 isn't refused there, since it may have joined elsewhere: the change is
 recorded, and sync refuses it as gone if it finds none once it has read on. Sync then catches up,
 checks it again and publishes it; until then the library is unchanged, on that
@@ -7175,7 +7176,8 @@ A remove, a skip to an entry and either clear answer too: a remove or skip
 whose entry is no longer in its part changes nothing and answers that it is
 done, and a failed write answers its error. So does every other queue command:
 play next, add to queue, adding a release, insert, repeat and shuffle answer
-once they are done or why they are not. When a queue command requires positions
+once they are done or why they are not. Each of these answers arrives after the
+app has the queue's new rows (§11.1). When a queue command requires positions
 and finds none, bae returns an error and leaves the queue unchanged. The app
 shows a failed write's error. When the queue can't say what plays next or can't
 record the move to
@@ -7538,7 +7540,8 @@ where it is set, so this device, the receiver, the stored row and every screen
 hold the same level. A volume slider moves this device and the receiver as it
 is dragged; the stored row and the other screens take the level the drag ends
 on, in one write. The slider shows the level the drag ended on until that write
-returns, and then shows the stored level. A UPnP renderer that describes no volume control can't take
+returns, which it does once the app has the stored level (§11.1), and then shows
+the stored level. A UPnP renderer that describes no volume control can't take
 a level: the set fails and is told to the person as a command the receiver
 refused, not taken as done. Each receiver says whether it takes a volume: a
 Chromecast and an AirPlay receiver do, a UPnP renderer does when its description
@@ -8937,7 +8940,7 @@ composition root work.
 | bae-audio-http | shared | a track's audio and a library image served over HTTP: a stored file's bytes with byte ranges, a track's stream converted to MP3, Opus or WAV on the way, and an image in its format, each from values its caller passes in (bae-types' resolved track audio and library image) and with no dependency on bae-records, which Subsonic's `stream` and `getCoverArt` and the cast session's server each call under their own URLs and credentials |
 | bae-preferences | domain | this device's preferences for a library: the `preferences` row and its save presets, the values they hold, the fragments other crates read the row and the presets through, which catalogs a lookup asks, the setters that write each preference, with the transfer concurrency they accept, and the MCP and Subsonic servers' secrets in this device's keychain |
 | bae-transfers | domain | the library's transfers: `Transfers`, which moves a selection's releases to the cloud, pins and unpins them, moves them to this device, exports and saves them, and runs the transfer queues: the download queue that keeps releases on this device or makes them local and the export and save queue, each worked through one release at a time, paused, cancelled and retried, their entries as this device's tables hold them, each ended in the write that does its work; the save encoder that writes each track in a preset's format with its tags; and the rule that says which storage actions a release offers, and the fast values of the transfers' progress: how far each file being sent or downloaded has got, and how far and how fast each release being sent goes |
-| bae-store | shared | the library's store over coven, with no table: the `Store` every read, write and live query runs through, the coven calls bae makes on a library (storage setup, sync, keys, files, pins, uploads, invites, restore codes), the contexts every read, write, bulk write and schema hook runs in, which run only the statements bae's build generated (`read!`, `write!`, `fragment!`) and coven's write steps by name and take no SQL text, so that no other crate runs SQL text on the library (owner-construction-check.toml's SQL text capability refuses a SQL text call, a coven SQL context or a hand-written statement type in every crate but bae-store, tests included; the playback queue benchmark runs SQL text on its own SQLite file, which is no library), the schema's shape (each crate's parts, run in crate order as one migration, each part with the fingerprint bae's build made of it, which coven checks at open; bae-store's own part is the view of its fragment, and it creates no table) and the SQL functions and collation the parts declare, the generated `read!` statements it runs by their type in a one-shot read, a write or a live query, each with the footprint bae's build compiled for it so that no read builds one as it runs, checking that a read returns the number of rows its caller expects, live queries of two such statements, which a request becomes and which read one snapshot, the generated `write!` statements it runs by their type in a write, a bulk write or a before-commit function coven runs at the end of a write, each returning how many rows it changed, or the rows its RETURNING gives, checking that there is exactly one, or at most one, where its caller expects that, the types of list windows (each the rows from one key of a list's order on, at most a limit of them, which each list reads with a generated statement that starts at that key, in its sort's index where the list keeps an index for the sort, or, for a window from the list's top, which has no key, with a generated statement of its own that reads from the order's first row, beside generated statements that count the rows before a key and read the key at a position) and of list pages (each at most a limit of rows from a position in the order on), what a reader of a release file asks of the library that owns it, the file's stream and the other device that alone holds one that this device can't read (`ReleaseFileSource`, which bae-records implements), the cancellable live queries a surface pulls values from and the live reads over them, whose request the caller changes on the same query, each request saying whether a read that finished after it was replaced still answers (a window's rows do; another id's detail does not), what a failed database call met (busy, damaged or refused), and the names a person enters |
+| bae-store | shared | the library's store over coven, with no table: the `Store` every read, write and live query runs through, the coven calls bae makes on a library (storage setup, sync, keys, files, pins, uploads, invites, restore codes), the contexts every read, write, bulk write and schema hook runs in, which run only the statements bae's build generated (`read!`, `write!`, `fragment!`) and coven's write steps by name and take no SQL text, so that no other crate runs SQL text on the library (owner-construction-check.toml's SQL text capability refuses a SQL text call, a coven SQL context or a hand-written statement type in every crate but bae-store, tests included; the playback queue benchmark runs SQL text on its own SQLite file, which is no library), the schema's shape (each crate's parts, run in crate order as one migration, each part with the fingerprint bae's build made of it, which coven checks at open; bae-store's own part is the view of its fragment, and it creates no table) and the SQL functions and collation the parts declare, the generated `read!` statements it runs by their type in a one-shot read, a write or a live query, each with the footprint bae's build compiled for it so that no read builds one as it runs, checking that a read returns the number of rows its caller expects, live queries of two such statements, which a request becomes and which read one snapshot, the generated `write!` statements it runs by their type in a write, a bulk write or a before-commit function coven runs at the end of a write, each returning how many rows it changed, or the rows its RETURNING gives, checking that there is exactly one, or at most one, where its caller expects that, the types of list windows (each the rows from one key of a list's order on, at most a limit of them, which each list reads with a generated statement that starts at that key, in its sort's index where the list keeps an index for the sort, or, for a window from the list's top, which has no key, with a generated statement of its own that reads from the order's first row, beside generated statements that count the rows before a key and read the key at a position) and of list pages (each at most a limit of rows from a position in the order on), what a reader of a release file asks of the library that owns it, the file's stream and the other device that alone holds one that this device can't read (`ReleaseFileSource`, which bae-records implements), the cancellable live queries a surface pulls values from and the live reads over them, whose request the caller changes on the same query, each request saying whether a read that finished after it was replaced still answers the request now set (a read of another window or of another id does not), what each live read has yet to deliver to a screen, which a save waits for (below), what a failed database call met (busy, damaged or refused), and the names a person enters |
 | bae-records | domain | the library's records and where each release's files are: artists, albums, releases, tracks, works and labels with their files, an artist's kept pictures resized to the stored picture, the requested deletion of an album or release, the rules that resolve credits and labels and merge identities, the row writers an import and an edit call inside their own writes, the album a change of a release's records files it under, release storage, the reads of a library image's bytes, and the language this device orders names in, with the `Records` owner over them |
 | bae-members | domain | the library's members and each person's own data: who is in the library and on which devices, pairing a new device with its restore code, removing a device and confirming it cut off, cancelling an invite and where an open invite stands, the admin changes this device asked for, profiles with their avatars resized to the stored picture, plays, ratings and playlists with the position ids of their entries, with the `Membership` and `Profiles` owners |
 | bae-sync-status | domain | the sync status as the Sync page and the Activity panel show it: coven's sync state, the release file its failure is about, what a retry would do, why this device's last start failed and where its storage setup stands, the calls that set storage up on S3, an account provider or iCloud, and the check of a new S3 key, with the `SyncStatus` owner |
@@ -9031,6 +9034,30 @@ defines. The bridge uses those commands to start and stop discovery and to
 move playback onto or off a receiver. The controller starts the session
 server with the first cast. When the library closes, bae-app-base stops the
 controller and its server. Nothing in bae-playback depends on a server crate.
+
+A save is a call of the apps' interface that writes the library's rows, a play
+included. A save's call returns to the app once each screen read that has yet to
+deliver a change committed before the save's work ended has delivered it: the
+app has taken the new result and has asked the read for the next one. A screen
+read is a live read that the app pulls, or the window or position read of a long
+list's view. So a control that holds the person's choice until the call returns
+draws the new value as it lets go. A save does not wait for a screen read whose
+first run has not begun: that run reads what is committed, and the screen shows
+no row of the read yet. A save that fails waits the same way, since part of its
+work may have committed, and then answers its error. While another writer keeps
+committing, a save waits for two runs of one read at most. A read
+stops keeping a save waiting when the app asks it for the next value, when it is
+cancelled, ends or drops, and when a run of it gives a result equal to one that
+the app has already asked past. Closing the library and cancelling the call end
+the wait too, and no timer does. A save that has waited five seconds logs one
+warning that names the call and each screen read it still waits for, and logs
+how long it waited when it returns. A call that writes no row, such as one that
+reads an image's bytes or a set of ids, does not wait. No save waits for a fast
+value or a server's status, which no live query reads for a screen.
+`save_playback_state` does not wait either: the apps call it as they go to the
+background, where no control waits for it and the system may stop the process.
+Code that awaits a save pulls its live reads in another task, since a save
+awaited between two pulls of one task waits for itself.
 
 ### 11.2 Languages, telemetry and failures
 
@@ -9661,7 +9688,10 @@ and the screen. A result that core passes on before a screen has it, such as a
 long list's window, an Activity bar or the outbox's transfers in a
 stream of fast values, counts until the app pulls again from the object that
 gave it the value. A result that playback reads for itself counts until
-playback has acted on it. Each read that a view schedules counts from the body
+playback has acted on it. Each result on its way lasts as a part until then in
+every build, since a save waits for the parts of screen reads (§11.1), and debug
+builds alone count the parts. A call counts until it returns, a save's wait
+included. Each read that a view schedules counts from the body
 that schedules it, or opens in the model instead of in `.task`: a view
 schedules a read through `readTask`, `readOnAppear` or `readOnChange`, which
 count it in the view's window from the body until its task or action starts.

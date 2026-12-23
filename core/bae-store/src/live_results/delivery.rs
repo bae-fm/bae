@@ -1,0 +1,514 @@
+//! What a store's live reads have yet to deliver to the screens, which a save
+//! waits for, in every build. In debug builds the same parts also make the
+//! store's counts (`counting`, spec §11.5).
+//!
+//! A read delivers one result at a time. Its part ([`Undelivered`]) goes with
+//! the value until the reader that applies it asks for the next one, through
+//! each reader that passes it on. A save's wait ([`Delivered`]) gives each
+//! screen read one sender of a channel, which the read keeps until a run of
+//! its query takes it into that run's part. The wait ends once each sender has
+//! dropped: with its part, or with its read.
+
+use super::counting::{self, ScreenPull};
+use std::convert::Infallible;
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
+use tokio::sync::mpsc;
+
+/// Whether a commit has marked one live query to run again, asked from any
+/// thread.
+pub type Marked = Box<dyn Fn() -> bool + Send + Sync>;
+
+/// What a save waits on of one read: it waits until the value drops.
+type Waiter = Arc<mpsc::Sender<Infallible>>;
+
+/// Locks `mutex`. Each change under these locks moves senders and sets flags,
+/// so a poisoned one says nothing about them, and the drops that take a lock
+/// must not panic.
+fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// The changes of one store on their way to its screens: the screen reads a
+/// save waits for, and in debug builds the counts of the parts.
+#[derive(Clone)]
+pub struct UndeliveredChanges {
+    tally: counting::Tally,
+    screens: Arc<Mutex<Screens>>,
+}
+
+#[derive(Default)]
+struct Screens {
+    /// The reads that feed a screen.
+    reads: Vec<Weak<Read>>,
+    /// Whether the library closed, so that no read keeps a save waiting.
+    closed: bool,
+    /// The waits of the saves under way, for a test to name what one hangs on.
+    #[cfg(any(test, feature = "test-utils"))]
+    saves: Vec<(&'static str, Weak<Vec<WaitedRead>>)>,
+}
+
+impl UndeliveredChanges {
+    /// No changes, for a store to own and hand to each
+    /// [`LiveResults`](super::LiveResults) over its queries.
+    #[expect(clippy::new_without_default, reason = "a store makes its own on purpose")]
+    pub fn new() -> Self {
+        Self { tally: counting::Tally::new(), screens: Arc::default() }
+    }
+
+    /// One change of core's own, on its way from now until the part drops.
+    pub fn start(&self) -> Undelivered {
+        Undelivered { _tally: self.tally.core_part(), deliveries: Vec::new() }
+    }
+
+    /// The share of one live read, whose query coven counts as `waits` says;
+    /// `None` for a read with no live query. The read is core's until
+    /// [`ReadDelivery::hand_to_app`].
+    pub fn read(&self, waits: Option<coven::ReaderWaits>) -> ReadDelivery {
+        ReadDelivery(Arc::new(Read {
+            tally: self.tally.read(waits),
+            screens: Arc::clone(&self.screens),
+            screen: Arc::default(),
+            delivering: Mutex::default(),
+        }))
+    }
+
+    /// The wait of the save `call` for the changes marked until now: it
+    /// resolves once each screen read that has one of them to deliver has
+    /// given the app its new result and the app has asked for the next one.
+    /// A read that runs again after this call for a later commit is waited
+    /// for no longer than the run that began after the call.
+    pub fn delivered(&self, call: &'static str) -> Delivered {
+        let reads: Vec<Arc<Read>> =
+            locked(&self.screens).reads.iter().filter_map(Weak::upgrade).collect();
+        let (sender, receiver) = mpsc::channel(1);
+        let waited: Arc<Vec<WaitedRead>> =
+            Arc::new(reads.iter().filter_map(|read| read.wait_on(&sender)).collect());
+        #[cfg(any(test, feature = "test-utils"))]
+        {
+            let mut screens = locked(&self.screens);
+            screens.saves.retain(|(_, waited)| waited.strong_count() > 0);
+            screens.saves.push((call, Arc::downgrade(&waited)));
+        }
+        #[cfg(not(any(test, feature = "test-utils")))]
+        let _ = call;
+        Delivered { receiver, waited }
+    }
+
+    /// The library closes: no read keeps a save waiting from now on.
+    pub fn close(&self) {
+        let reads = {
+            let mut screens = locked(&self.screens);
+            screens.closed = true;
+            std::mem::take(&mut screens.reads)
+        };
+        for read in reads.iter().filter_map(Weak::upgrade) {
+            read.end();
+        }
+    }
+
+    /// Each save that waits, with the reads it still waits for.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn saves_waiting(&self) -> Vec<(&'static str, Vec<String>)> {
+        locked(&self.screens)
+            .saves
+            .iter()
+            .filter_map(|(call, waited)| Some((*call, waiting_for(&waited.upgrade()?))))
+            .filter(|(_, reads)| !reads.is_empty())
+            .collect()
+    }
+
+    /// Run `save` while `next` pulls a live read as an app's pull loop does,
+    /// which a save that changes the read waits for. Answers what `save`
+    /// answered and the values pulled meanwhile. A save that does not return
+    /// panics with the reads each waiting save waits for.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub async fn save_while_pulling<R, T, E, Pull>(
+        &self,
+        save: impl std::future::Future<Output = R>,
+        next: impl Fn() -> Pull,
+    ) -> (R, Vec<T>)
+    where
+        E: std::fmt::Debug,
+        Pull: std::future::Future<Output = Result<T, E>>,
+    {
+        let mut save = std::pin::pin!(save);
+        let mut pulled = Vec::new();
+        let answer = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
+            loop {
+                tokio::select! {
+                    biased;
+                    answer = &mut save => return answer,
+                    value = next() => pulled.push(value.expect("the pull reads")),
+                }
+            }
+        })
+        .await
+        .unwrap_or_else(|_| panic!("the save did not return: {:?}", self.saves_waiting()));
+        (answer, pulled)
+    }
+
+    /// [`Self::save_while_pulling`] for a test that checks that `save` returns
+    /// only once the app took what `save` changed of the read and asked past
+    /// it. Answers what `save` answered and what the app took.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub async fn save_after_the_app_takes<R, T, E, Pull>(
+        &self,
+        save: impl std::future::Future<Output = R>,
+        next: impl Fn() -> Pull,
+    ) -> (R, T)
+    where
+        E: std::fmt::Debug,
+        Pull: std::future::Future<Output = Result<T, E>>,
+    {
+        let mut save = std::pin::pin!(save);
+        let taken = tokio::select! {
+            biased;
+            _ = &mut save => panic!("the save returned before the app took what it changed"),
+            value = next() => value.expect("the pull reads"),
+        };
+        tokio::select! {
+            biased;
+            _ = &mut save => panic!("the save returned before the app asked past what it took"),
+            () = std::future::ready(()) => {}
+        }
+        let (answer, _) = self.save_while_pulling(save, next).await;
+        (answer, taken)
+    }
+
+    /// How many parts there are, of every kind. coven's handle counts the
+    /// marked queries itself, so they are not among these.
+    #[cfg(debug_assertions)]
+    pub fn count(&self) -> usize {
+        self.tally.count()
+    }
+
+    /// How much core still works on that will change what the app sees
+    /// without the app doing anything: core's own parts, those of the screen
+    /// reads the app pulls, and the marked queries whose reader waits.
+    #[cfg(debug_assertions)]
+    pub fn core_works(&self) -> usize {
+        self.tally.core_works()
+    }
+
+    /// Resolves once no part is left. A test with no live query of its own
+    /// waits for this before it reads a row.
+    #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
+    pub async fn none_left(&self) {
+        self.tally.none_left().await;
+    }
+}
+
+/// One live read, as its results are delivered.
+struct Read {
+    tally: counting::ReadTally,
+    screens: Arc<Mutex<Screens>>,
+    /// The name of the screen read this is, which the reads that feed it share.
+    screen: Arc<OnceLock<&'static str>>,
+    delivering: Mutex<Delivering>,
+}
+
+/// Where a read's delivery stands, and the saves that wait for it.
+#[derive(Default)]
+struct Delivering {
+    /// Whether a commit has marked the read's query to run again; `None` for a
+    /// read of no live query.
+    marked: Option<Marked>,
+    /// Whether the read feeds a screen, so that a save waits for it.
+    feeds_screen: bool,
+    /// The screen read this one feeds, and which of its reads this is.
+    feeds: Option<(Arc<OnceLock<&'static str>>, &'static str)>,
+    /// Whether a run of the query has begun.
+    begun: bool,
+    /// Whether a run is under way.
+    running: bool,
+    /// Whether the reader dropped a result because its request was replaced,
+    /// so that the next run owes it.
+    owed: bool,
+    /// Whether the read ended, and keeps no save waiting.
+    ended: bool,
+    /// The saves that wait for the next run.
+    next: Vec<Waiter>,
+    /// The saves that waited when the run under way began.
+    this_run: Vec<Waiter>,
+    /// The saves that asked while the run was under way.
+    during_run: Vec<Waiter>,
+    /// The parts of the read's results that still exist, the latest last.
+    parts: Vec<Weak<Delivery>>,
+}
+
+impl Read {
+    /// Has a save that sends on `sender` wait for this read, when it has a
+    /// change to deliver: `None` when the save does not wait for it.
+    fn wait_on(&self, sender: &mpsc::Sender<Infallible>) -> Option<WaitedRead> {
+        let mut delivering = locked(&self.delivering);
+        let delivering = &mut *delivering;
+        if delivering.ended || !delivering.feeds_screen {
+            return None;
+        }
+        let waiter: Waiter = Arc::new(sender.clone());
+        let waits = Arc::downgrade(&waiter);
+        if delivering.running {
+            delivering.during_run.push(waiter);
+        } else if !delivering.begun {
+            // Its first run reads what is committed, and the screen shows no
+            // row of it yet.
+            return None;
+        } else if delivering.owed || delivering.marked.as_ref().is_some_and(|marked| marked()) {
+            delivering.next.push(waiter);
+        } else {
+            let part = delivering.parts.last()?.upgrade()?;
+            locked(&part.0).push(waiter);
+        }
+        Some(WaitedRead { name: self.name(delivering), waiter: waits })
+    }
+
+    fn name(&self, delivering: &Delivering) -> String {
+        let unnamed = "a screen read";
+        match &delivering.feeds {
+            Some((screen, read)) => format!("{} {read}", screen.get().unwrap_or(&unnamed)),
+            None => self.screen.get().unwrap_or(&unnamed).to_string(),
+        }
+    }
+
+    fn end(&self) {
+        let parts = {
+            let mut delivering = locked(&self.delivering);
+            delivering.ended = true;
+            delivering.next.clear();
+            delivering.this_run.clear();
+            delivering.during_run.clear();
+            std::mem::take(&mut delivering.parts)
+        };
+        for part in parts.iter().filter_map(Weak::upgrade) {
+            locked(&part.0).clear();
+        }
+    }
+}
+
+/// One live read's share of its store's [`UndeliveredChanges`].
+#[derive(Clone)]
+pub struct ReadDelivery(Arc<Read>);
+
+impl ReadDelivery {
+    /// One change's part of the read's share, from now until the part drops.
+    pub fn part(&self) -> Undelivered {
+        Undelivered { _tally: self.0.tally.part(), deliveries: Vec::new() }
+    }
+
+    /// The app pulls this read: from now on it is a screen read, which a save
+    /// waits for, and whose parts and marked query wait for the app's turn
+    /// while no pull is under way.
+    pub fn hand_to_app(&self) {
+        self.0.tally.hand_to_app();
+        self.feed_screen(None);
+    }
+
+    /// Name the screen read, for the log of a save that waits long for it.
+    pub fn name(&self, screen: &'static str) {
+        // The one object the app pulls a read through names it.
+        let _named_already = self.0.screen.set(screen);
+    }
+
+    /// This read, core's in the counts, reads rows that the screen read
+    /// `screen` shows, as its `read`, so that a save waits for it.
+    pub fn feeds(&self, screen: &ReadDelivery, read: &'static str) {
+        self.feed_screen(Some((Arc::clone(&screen.0.screen), read)));
+    }
+
+    fn feed_screen(&self, feeds: Option<(Arc<OnceLock<&'static str>>, &'static str)>) {
+        {
+            let mut delivering = locked(&self.0.delivering);
+            if delivering.feeds_screen {
+                return;
+            }
+            delivering.feeds_screen = true;
+            delivering.feeds = feeds;
+        }
+        let closed = {
+            let mut screens = locked(&self.0.screens);
+            screens.reads.retain(|read| read.strong_count() > 0);
+            if !screens.closed {
+                screens.reads.push(Arc::downgrade(&self.0));
+            }
+            screens.closed
+        };
+        if closed {
+            self.0.end();
+        }
+    }
+
+    /// A pull of the app's begins, and lasts until the returned guard drops.
+    pub fn pull(&self) -> ScreenPull {
+        self.0.tally.pull()
+    }
+
+    /// The read's query answers whether a commit has marked it with `marked`.
+    pub(super) fn follows(&self, marked: Marked) {
+        locked(&self.0.delivering).marked = Some(marked);
+    }
+
+    /// A run of the read's query begins, and takes the saves that waited for
+    /// it.
+    pub(super) fn begin_run(&self) -> RunUnderWay<'_> {
+        let mut delivering = locked(&self.0.delivering);
+        delivering.running = true;
+        delivering.begun = true;
+        delivering.owed = false;
+        delivering.this_run = std::mem::take(&mut delivering.next);
+        RunUnderWay { read: self, finished: false }
+    }
+
+    /// The reader dropped the result of `part` because its request was
+    /// replaced: the screen still shows older rows, so the saves that waited
+    /// for the result wait for the next run.
+    pub(crate) fn refused(&self, part: Option<Undelivered>) {
+        let Some(part) = part else { return };
+        let mut waiters = Vec::new();
+        for delivery in &part.deliveries {
+            waiters.append(&mut locked(&delivery.0));
+        }
+        let mut delivering = locked(&self.0.delivering);
+        if delivering.ended {
+            return;
+        }
+        if delivering.running {
+            delivering.during_run.append(&mut waiters);
+        } else {
+            delivering.owed = true;
+            delivering.next.append(&mut waiters);
+        }
+    }
+
+    /// The read is cancelled, its query ended or it dropped: it delivers
+    /// nothing more, and keeps no save waiting.
+    pub fn end(&self) {
+        self.0.end();
+    }
+}
+
+/// One run of a read's query. A run that drops unfinished panicked, which
+/// ends the read.
+pub(super) struct RunUnderWay<'a> {
+    read: &'a ReadDelivery,
+    finished: bool,
+}
+
+impl RunUnderWay<'_> {
+    /// The run returned, with a result or with none, and gives the part of the
+    /// result's saves. A save that asked while the run was under way takes the
+    /// next run instead when a commit marked the query during it. A run with no
+    /// result, which equals the last, leaves its saves with the last result's
+    /// part while that exists, since the screen may not show it yet.
+    pub(super) fn finish(mut self, has_result: bool) -> Option<Undelivered> {
+        self.finished = true;
+        let read = &self.read.0;
+        let mut delivering = locked(&read.delivering);
+        let delivering = &mut *delivering;
+        delivering.running = false;
+        let mut waiters = std::mem::take(&mut delivering.this_run);
+        let mut during_run = std::mem::take(&mut delivering.during_run);
+        if delivering.ended {
+            return has_result.then(|| self.read.part());
+        }
+        if delivering.marked.as_ref().is_some_and(|marked| marked()) {
+            delivering.next.append(&mut during_run);
+        } else {
+            waiters.append(&mut during_run);
+        }
+        delivering.parts.retain(|part| part.strong_count() > 0);
+        if !has_result {
+            if let Some(last) = delivering.parts.last().and_then(Weak::upgrade) {
+                locked(&last.0).append(&mut waiters);
+            }
+            return None;
+        }
+        let delivery = Arc::new(Delivery(Mutex::new(waiters)));
+        delivering.parts.push(Arc::downgrade(&delivery));
+        Some(Undelivered { _tally: read.tally.part(), deliveries: vec![delivery] })
+    }
+}
+
+impl Drop for RunUnderWay<'_> {
+    fn drop(&mut self) {
+        if !self.finished {
+            self.read.end();
+        }
+    }
+}
+
+/// The saves that wait for one result to reach the app.
+struct Delivery(Mutex<Vec<Waiter>>);
+
+/// One change's part of its store's [`UndeliveredChanges`], from its making
+/// until it is dropped. A result that two readers each pass on has one part
+/// for each, so the clone of a part counts too.
+#[derive(Clone)]
+pub struct Undelivered {
+    _tally: counting::TallyPart,
+    /// The results the part stands for, whose saves wait until it drops.
+    deliveries: Vec<Arc<Delivery>>,
+}
+
+impl Undelivered {
+    /// This part stands for `other`'s results too, as the part of a value that
+    /// takes another's place does, or of a value made from several results.
+    pub fn take_over(&mut self, other: Undelivered) {
+        self.deliveries.extend(other.deliveries);
+    }
+
+    /// The one part of `newer` and `older`, standing for the results of both.
+    pub fn joined(newer: Option<Self>, older: Option<Self>) -> Option<Self> {
+        match (newer, older) {
+            (Some(mut newer), Some(older)) => {
+                newer.take_over(older);
+                Some(newer)
+            }
+            (newer, older) => newer.or(older),
+        }
+    }
+}
+
+impl std::fmt::Debug for Undelivered {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Undelivered")
+    }
+}
+
+/// One screen read a save waits for.
+struct WaitedRead {
+    name: String,
+    /// Gone once the save no longer waits for the read.
+    waiter: Weak<mpsc::Sender<Infallible>>,
+}
+
+fn waiting_for(waited: &[WaitedRead]) -> Vec<String> {
+    waited
+        .iter()
+        .filter(|read| read.waiter.strong_count() > 0)
+        .map(|read| read.name.clone())
+        .collect()
+}
+
+/// One save's wait for the screen reads, from [`UndeliveredChanges::delivered`].
+pub struct Delivered {
+    receiver: mpsc::Receiver<Infallible>,
+    waited: Arc<Vec<WaitedRead>>,
+}
+
+impl Delivered {
+    /// Resolves once each read the save waits for has delivered or ended. A
+    /// call that is dropped loses nothing.
+    pub async fn wait(&mut self) {
+        // Nothing can be sent: the channel ends with its last sender.
+        let None = self.receiver.recv().await;
+    }
+
+    /// The names of the screen reads the save still waits for.
+    pub fn waiting_for(&self) -> Vec<String> {
+        waiting_for(&self.waited)
+    }
+}
+
+#[cfg(test)]
+#[path = "delivery_tests.rs"]
+mod tests;

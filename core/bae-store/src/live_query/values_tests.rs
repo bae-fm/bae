@@ -15,7 +15,7 @@ impl IntoLiveSource<u8> for Answers {
         self,
         _bugs: coven::task::BugSinkRef,
         _unreturned: UndeliveredChanges,
-    ) -> (Box<dyn LiveSource<u8>>, Option<ReadCount>) {
+    ) -> (Box<dyn LiveSource<u8>>, Option<ReadDelivery>) {
         (Box::new(self), None)
     }
 }

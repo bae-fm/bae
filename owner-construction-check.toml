@@ -809,10 +809,22 @@ non_owner_types = [
     "bae_import::watching::active_roots::Queued",
     # A server controller's state, plain data behind its lock.
     "bae_util::server::ServerState",
-    # One live read's share of its store's count of the changes on their way:
-    # numbers behind its lock, which each part of the share adds to and takes
-    # from as it starts and drops.
+    # A store's changes on their way to its screens: its reads, weakly, behind
+    # their lock. The store, each live read's results and each bridge call
+    # share it, and no share ends it.
+    "bae_store::live_results::delivery::UndeliveredChanges",
+    # One live read's share of those changes: what its lock guards, and in
+    # debug builds numbers that each part of the share adds to and takes from
+    # as it starts and drops.
+    "bae_store::live_results::delivery::Read",
+    "bae_store::live_results::delivery::Delivering",
     "bae_store::live_results::counting::Holder",
+    # One change's part, which goes with the value it stands for and drops
+    # with it, what it carries for the saves that wait for that value, and
+    # what a waiting save keeps to name the reads it waits for.
+    "bae_store::live_results::delivery::Undelivered",
+    "bae_store::live_results::delivery::Delivery",
+    "bae_store::live_results::delivery::WaitedRead",
     # A recorded UI value and the tasks waiting for it, behind its lock.
     "bae_gpui_bae_kit_store::recorded::Record",
     # The image decode queue shares its state and wakeup with its workers.
@@ -1024,6 +1036,8 @@ task_types = [
     "bae_store::live_results::LiveResults",
     # The rows of one live query's latest result, for as long as its reader reads.
     "bae_store::live_results::LatestRows",
+    # One save's wait for the screen reads.
+    "bae_store::live_results::delivery::Delivered",
     "bae_bridge_settings::screens::AddDeviceStatusSubscription",
     "bae_bridge_settings::screens::AdminChangesSubscription",
     "bae_bridge_albums::screens::detail::AlbumHeadSubscription",
@@ -1423,6 +1437,8 @@ task_types = [
 "bae_bridge_settings::BridgeSettings" = "bae_bridge::handle::AppHandle"
 "bae_bridge_sync::BridgeSync" = "bae_bridge::handle::AppHandle"
 "bae_bridge_transfers::BridgeTransfers" = "bae_bridge::handle::AppHandle"
+# What an object that only pulls a read keeps of the runtime its owner runs on.
+"bae_bridge_shared::operation_runtime::PullRuntime" = "bae_bridge_shared::operation_runtime::OperationRuntime"
 # The import tab's list and its bulk actions, a facet of the import calls.
 "bae_bridge_import::screens::import_list::ImportList" = "bae_bridge_import::BridgeImport"
 
@@ -2326,6 +2342,8 @@ reason = "sends an HTTP request through the client's `execute`"
 runs = [
     "bae_bridge_shared::operation_runtime::OperationRuntime::call",
     "bae_bridge_shared::operation_runtime::OperationRuntime::run",
+    "bae_bridge_shared::operation_runtime::OperationRuntime::save",
+    "bae_bridge_shared::operation_runtime::PullRuntime::run",
     "bae_bridge_shared::operation_runtime::OperationRuntime::run_to_completion",
     "bae_bridge_shared::fast_value_stream::StreamPulls::pull",
 ]

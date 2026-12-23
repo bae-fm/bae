@@ -70,8 +70,13 @@ fn profiles_ratings_playlists_and_history_use_the_same_store() {
             BridgeAddDeviceStatus::Waiting { request: None }
         ));
         // Ending the pairing forgets it, which the status says.
-        app.settings().end_add_device(added.id).await.unwrap();
-        assert!(matches!(status.next().await.unwrap(), BridgeAddDeviceStatus::Forgotten));
+        let (ended, said) = store
+            .undelivered_changes()
+            .save_while_pulling(app.settings().end_add_device(added.id), || status.clone().next())
+            .await;
+        ended.unwrap();
+        assert!(matches!(said.last(), Some(BridgeAddDeviceStatus::Forgotten)));
+        status.cancel().await.unwrap();
 
         app.settings().set_history_sharing(BridgeHistorySharing::Household).await.unwrap();
         assert_eq!(

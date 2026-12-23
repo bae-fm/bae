@@ -238,7 +238,7 @@ impl bae_store::live_query::IntoLiveSource<SubsonicView> for SubsonicWatch {
         _unreturned: bae_store::live_query::UndeliveredChanges,
     ) -> (
         Box<dyn bae_store::live_query::LiveSource<SubsonicView>>,
-        Option<bae_store::live_query::ReadCount>,
+        Option<bae_store::live_query::ReadDelivery>,
     ) {
         (Box::new(self), None)
     }

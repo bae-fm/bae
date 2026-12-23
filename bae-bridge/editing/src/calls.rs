@@ -4,7 +4,38 @@
 use crate::{BridgeEditing, BridgeReleaseEditForm};
 
 forward! {
-    BridgeEditing: async this => {
+    BridgeEditing: save this => {
+        /// Save `form` into the album it files the release under: every
+        /// value, in one write. Returns the album the release is on after
+        /// the save and the form opened on what the save wrote. Core refuses
+        /// the save and writes nothing when the form holds a value core
+        /// can't save, when the release changed after the form opened on it
+        /// (`BridgeErrorCategory::ReleaseChangedSinceOpened`), or, unless
+        /// `accepts_track_data_loss`, when the save deletes a track that has
+        /// a rating, a play or a playlist entry
+        /// (`BridgeErrorCategory::TrackDataWouldBeLost`).
+        fn save_release_edit(
+            form: std::sync::Arc<BridgeReleaseEditForm>,
+            accepts_track_data_loss: bool,
+        ) -> crate::BridgeReleaseEditSaved {
+            let lost = if accepts_track_data_loss {
+                bae_import::LostTrackData::Accept
+            } else {
+                bae_import::LostTrackData::Refuse
+            };
+            let saved = this
+                .library
+                .release_editor()
+                .save_release_edit(form.inner.clone(), bae_import::GonePick::Unpick, lost)
+                .await?;
+            let album_id = saved.opened.album_id.clone();
+            Ok(crate::BridgeReleaseEditSaved { album_id, form: BridgeReleaseEditForm::of(saved) })
+        }
+    }
+}
+
+forward! {
+    BridgeEditing: read this => {
         /// The form an editor opens with on a library release: its values
         /// as the library holds them now, with nothing edited, applied or
         /// picked. Cancel opens the form again.
@@ -54,33 +85,6 @@ forward! {
                 this.library.release_editor().clear_release_edit(form.inner.clone()).await?,
             ))
         }
-
-        /// Save `form` into the album it files the release under: every
-        /// value, in one write. Returns the album the release is on after
-        /// the save and the form opened on what the save wrote. Core refuses
-        /// the save and writes nothing when the form holds a value core
-        /// can't save, when the release changed after the form opened on it
-        /// (`BridgeErrorCategory::ReleaseChangedSinceOpened`), or, unless
-        /// `accepts_track_data_loss`, when the save deletes a track that has
-        /// a rating, a play or a playlist entry
-        /// (`BridgeErrorCategory::TrackDataWouldBeLost`).
-        fn save_release_edit(
-            form: std::sync::Arc<BridgeReleaseEditForm>,
-            accepts_track_data_loss: bool,
-        ) -> crate::BridgeReleaseEditSaved {
-            let lost = if accepts_track_data_loss {
-                bae_import::LostTrackData::Accept
-            } else {
-                bae_import::LostTrackData::Refuse
-            };
-            let saved = this
-                .library
-                .release_editor()
-                .save_release_edit(form.inner.clone(), bae_import::GonePick::Unpick, lost)
-                .await?;
-            let album_id = saved.opened.album_id.clone();
-            Ok(crate::BridgeReleaseEditSaved { album_id, form: BridgeReleaseEditForm::of(saved) })
-        }
     }
 }
 
@@ -101,7 +105,7 @@ impl BridgeEditing {
     ) -> std::sync::Arc<bae_bridge_shared::CatalogApplyStepSubscription> {
         bae_bridge_shared::CatalogApplyStepSubscription::new(
             self.library.import().subscribe_catalog_apply_step(apply.id()),
-            self.runtime.clone(),
+            self.runtime.pulls(),
         )
     }
 }

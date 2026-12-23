@@ -1,7 +1,7 @@
 //! What playback is doing, as the app pulls it.
 
 use crate::test_support::{playback, pull_until, seeded_library};
-use crate::BridgePlaybackValueState;
+use crate::{BridgePlaybackValueState, BridgeQueueLane};
 
 /// The values start stopped at full volume with no failure and follow each
 /// change playback makes; cancelling ends the pulls.
@@ -16,11 +16,39 @@ async fn playback_values_follow_playback_until_cancelled() {
     assert_eq!((first.volume, first.is_muted), (1.0, false));
     assert!(first.failure.is_none());
 
-    playback.clone().set_volume(0.4).await.unwrap();
-    pull_until(|| values.clone().next(), |value| value.volume == 0.4).await;
+    // The volume's save returns once the pulls took the new level.
+    let changes = seeded.library.store().undelivered_changes();
+    let (saved, taken) = changes
+        .save_after_the_app_takes(playback.clone().set_volume(0.4), || values.clone().next())
+        .await;
+    saved.unwrap();
+    assert_eq!(taken.volume, 0.4);
     playback.set_muted(true);
     pull_until(|| values.clone().next(), |value| value.is_muted).await;
 
     values.clone().cancel().await.unwrap();
     assert!(matches!(values.clone().next().await, Err(bae_bridge_shared::BridgeError::Cancelled)));
+}
+
+/// A queue reorder returns once the app has taken Up Next in its new order and
+/// asked past it, so a drag's row stays where the person dropped it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_queue_reorder_returns_after_the_app_took_the_new_order() {
+    let seeded = seeded_library(2).await;
+    let playback = playback(&seeded.library);
+    let changes = seeded.library.store().undelivered_changes();
+    let up_next = playback.subscribe_up_next();
+    pull_until(|| up_next.clone().next(), |_| true).await;
+    let (added, rows) = changes
+        .save_while_pulling(playback.clone().add_to_queue(seeded.track_ids.clone()), || {
+            up_next.clone().next()
+        })
+        .await;
+    assert_eq!(added.unwrap(), 2);
+    let first = rows.last().expect("Up Next took the tracks")[0].entry_id.clone();
+
+    let reorder = playback.clone().reorder_entry(first.clone(), BridgeQueueLane::Manual, 2);
+    let (moved, taken) = changes.save_after_the_app_takes(reorder, || up_next.clone().next()).await;
+    assert!(moved.unwrap());
+    assert_eq!(taken[1].entry_id, first);
 }

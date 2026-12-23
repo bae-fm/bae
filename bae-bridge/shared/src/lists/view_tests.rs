@@ -1,5 +1,7 @@
 use super::*;
+use crate::test_queries::AnswersOnce;
 use bae_store::list_windows::SortValue;
+use bae_store::live_results::{Delivered, LiveResults};
 
 /// The key of the row at `position` of a list whose rows sort by their
 /// position.
@@ -71,4 +73,45 @@ fn a_larger_screen_grows_the_window() {
     let held = keys(0, 30);
     let placed = Some(Placed { window: &window, start: 0, keys: &held });
     assert_eq!(wanted(Visible::new(0, 19), placed), Move::To(ListWindow::top(60)));
+}
+
+/// A value that gives way to a later one the screen has not taken leaves the
+/// saves that waited for it waiting for the later one.
+#[tokio::test]
+async fn a_value_that_gives_way_keeps_its_saves_waiting_for_the_newer_one() {
+    async fn delivered(save: &mut Delivered) -> bool {
+        tokio::select! {
+            biased;
+            () = save.wait() => true,
+            () = std::future::ready(()) => false,
+        }
+    }
+    let changes = UndeliveredChanges::new();
+    let screen = changes.read(None);
+    screen.hand_to_app();
+    // Two answers of the view's reads, each on its way to the screen.
+    let read = async |answer| {
+        let mut results = LiveResults::new(
+            AnswersOnce(Some(answer)),
+            coven::task::HeardBugs::shared(),
+            changes.clone(),
+        );
+        results.delivery().hand_to_app();
+        let (_, part) = results.next_counted().await.expect("the query answers once").into_parts();
+        (results, part)
+    };
+    let value = |start| Ok(ListViewValue { start, rows: () });
+    let mut unsent = None;
+
+    let (_older_read, older) = read(1).await;
+    let mut save = changes.delivered("save");
+    give_way(&mut unsent, value(1), older, &screen);
+    let (_newer_read, newer) = read(2).await;
+    give_way(&mut unsent, value(2), newer, &screen);
+    assert!(!delivered(&mut save).await, "the screen has not taken the newer value");
+
+    let (taken, part) = unsent.take().expect("the newer value waits to be sent").into_parts();
+    assert_eq!(taken.map(|value| value.start).ok(), Some(2));
+    drop(part);
+    assert!(delivered(&mut save).await);
 }

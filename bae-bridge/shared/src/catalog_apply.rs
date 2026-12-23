@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use bae_store::live_query::LiveValues;
 
-use crate::{BridgeCatalogApplyStep, OperationRuntime};
+use crate::{BridgeCatalogApplyStep, PullRuntime};
 
 /// The app asks for one for each apply it shows, subscribes to its step, then
 /// hands it to the apply.
@@ -42,16 +42,16 @@ pub fn catalog_apply_steps(apply: Option<&BridgeCatalogApply>) -> bae_import::Ca
 #[derive(uniffi::Object)]
 pub struct CatalogApplyStepSubscription {
     inner: LiveValues<Option<bae_import::CatalogApplyStep>>,
-    runtime: OperationRuntime,
+    runtime: PullRuntime,
 }
 
 impl CatalogApplyStepSubscription {
     /// The app's pulls of `inner`, which run on `runtime`.
     pub fn new(
         inner: LiveValues<Option<bae_import::CatalogApplyStep>>,
-        runtime: OperationRuntime,
+        runtime: PullRuntime,
     ) -> Arc<Self> {
-        crate::PulledRead::hand_to_app(&inner);
+        crate::PulledRead::hand_to_app(&inner, "CatalogApplyStepSubscription");
         Arc::new(Self { inner, runtime })
     }
 }

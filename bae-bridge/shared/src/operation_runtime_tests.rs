@@ -3,9 +3,11 @@ use std::sync::{mpsc, Arc};
 
 use bae_diagnostics::RecordingBugReporter;
 use bae_store::live_query::UndeliveredChanges;
+use bae_store::live_results::LiveResults;
 use tokio::sync::oneshot;
 
 use super::*;
+use crate::test_queries::AnswersOnce;
 use bae_util::test_channels::HANG_GUARD;
 
 struct DropSignal(Option<oneshot::Sender<()>>);
@@ -80,7 +82,7 @@ fn a_call_counts_until_it_returns() {
     owned.block_on(async {
         let changes = UndeliveredChanges::new();
         let operations = OperationRuntime::new(owned.handle().clone(), Diagnostics::noop())
-            .counting_calls(changes.clone());
+            .with_changes(changes.clone());
         let (finish, finished) = oneshot::channel::<()>();
         let (started, starting) = oneshot::channel::<()>();
         let mut call = std::pin::pin!(operations.clone().call("test call", move || async move {
@@ -248,4 +250,46 @@ async fn a_persistent_operation_panicking_after_its_caller_left_is_reported() {
     assert!(!hooked.holds_about(message), "the panic is reported once");
     assert_eq!(reports.reports(), Vec::new());
     owned.shutdown_background();
+}
+
+/// A save that has waited long for a read logs the call and the screen read it
+/// waits for, keeps waiting, and logs how long it waited once it returns.
+#[test]
+fn a_save_that_waits_long_logs_the_read_it_waits_for() {
+    // The clock is paused, so a sleep passes as soon as each task is idle.
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_time()
+        .start_paused(true)
+        .build()
+        .expect("build a paused runtime");
+    let logs = bae_util::test_logs::capture_warn_logs(|| {
+        runtime.block_on(async {
+            let changes = UndeliveredChanges::new();
+            let mut results = LiveResults::new(
+                AnswersOnce(Some(1)),
+                coven::task::HeardBugs::shared(),
+                changes.clone(),
+            );
+            results.delivery().hand_to_app();
+            results.delivery().name("StuckSubscription");
+            // The reader takes the value and never asks past it.
+            let taken = results.next_counted().await.expect("the query answers once");
+            let operations = OperationRuntime::new(runtime.handle().clone(), Diagnostics::noop())
+                .with_changes(changes.clone());
+            let save =
+                bae_util::test_spawn::task(operations.save("test save", || async { Ok(()) }));
+
+            tokio::time::sleep(SAVE_WAIT_LOGGED_AFTER * 2).await;
+            assert_eq!(
+                changes.saves_waiting(),
+                [("test save", vec!["StuckSubscription".to_string()])]
+            );
+            assert!(!save.is_finished());
+            drop(taken);
+            save.await.expect("the save's task ends").expect("the save succeeds");
+        });
+    });
+    assert!(logs.contains("a save waits for screen reads to deliver"), "{logs}");
+    assert!(logs.contains("test save") && logs.contains("StuckSubscription"), "{logs}");
+    assert!(logs.contains("the save that waited for screen reads returned"), "{logs}");
 }

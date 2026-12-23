@@ -68,14 +68,20 @@ fn desktop_work_counts_settle_after_a_fixture_library_write() {
             // Keep one counted task pending while the write runs so the count
             // can be checked independently of when the core finishes the write.
             let work = changes.start();
-            settings.set_side_pause_countdown(BridgeSidePauseCountdown::Seconds5).await.unwrap();
-            assert!(crate::core_work_count(app.clone()) > 0);
+            // The save waits for the subscription to take the change, so the
+            // two run together.
+            let (saved, ()) = tokio::join!(
+                settings.set_side_pause_countdown(BridgeSidePauseCountdown::Seconds5),
+                async {
+                    let updated = config.clone().next().await.unwrap();
+                    assert_eq!(updated.side_pause_countdown, BridgeSidePauseCountdown::Seconds5);
+                    assert!(crate::core_work_count(app.clone()) > 0);
+                    assert!(crate::undelivered_live_query_changes(app.clone()) > 0);
+                    config.clone().cancel().await.unwrap();
+                }
+            );
+            saved.unwrap();
             drop(work);
-
-            let updated = config.clone().next().await.unwrap();
-            assert_eq!(updated.side_pause_countdown, BridgeSidePauseCountdown::Seconds5);
-            assert!(crate::undelivered_live_query_changes(app.clone()) > 0);
-            config.cancel().await.unwrap();
         })
         .await
         .expect("the preference change reaches the subscription");
@@ -97,6 +103,131 @@ fn desktop_work_counts_settle_after_a_fixture_library_write() {
         });
     });
 
+    app.close_library(None).unwrap();
+}
+
+/// A save returns once the app has taken the rows it changed and asked past
+/// them, so a control that lets go at the save's return draws the new value.
+#[test]
+fn a_save_returns_after_the_app_took_its_rows() {
+    let root = bae_util::test_files::TestFolder::new();
+    let app = open_library(&root);
+    let changes = app.library.store().undelivered_changes();
+    let config = app.settings().subscribe_config();
+    // A loopback port that was free a moment ago, for the server to listen on.
+    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+
+    app.runtime.block_on(async {
+        config.clone().next().await.unwrap();
+        let (saved, taken) = changes
+            .save_after_the_app_takes(app.settings().set_mcp_server_config(true, port), || {
+                config.clone().next()
+            })
+            .await;
+        saved.unwrap();
+        assert!(taken.mcp.enabled);
+    });
+    app.close_library(None).unwrap();
+}
+
+/// The album, its release and its two tracks that [`saved_tracks`] writes.
+async fn saved_tracks(app: &AppHandle) -> (String, [String; 2]) {
+    let id = bae_util::test_ids::test_uuid;
+    let (album, first, second) = (id("saved-album"), id("first-track"), id("second-track"));
+    bae_records::test_fixtures::album_with_tracks(
+        app.library.records(),
+        (&album, "Album Title"),
+        &id("saved-release"),
+        &[(&first, "First Track"), (&second, "Second Track")],
+    )
+    .await;
+    (album, [first, second])
+}
+
+#[test]
+fn a_heart_returns_after_the_album_page_took_it() {
+    use bae_bridge_albums::BridgeAlbumRating;
+    use bae_bridge_settings::{BridgeRatedItems, BridgeRatingSystem, BridgeRatingTarget};
+
+    let root = bae_util::test_files::TestFolder::new();
+    let app = open_library(&root);
+    let changes = app.library.store().undelivered_changes();
+
+    app.runtime.block_on(async {
+        app.settings()
+            .set_rating_system(BridgeRatedItems::Albums, BridgeRatingSystem::Heart)
+            .await
+            .unwrap();
+        let (album, _) = saved_tracks(&app).await;
+        let head = app.albums().subscribe_album_head();
+        head.set_id(album.clone()).unwrap();
+        head.clone().next().await.unwrap();
+
+        let heart = app.settings().set_hearted(BridgeRatingTarget::Album { id: album }, true);
+        let (saved, taken) = changes.save_after_the_app_takes(heart, || head.clone().next()).await;
+        saved.unwrap();
+        let rating = taken.value.expect("the album stands").rating;
+        assert!(matches!(rating, BridgeAlbumRating::Heart { hearted: true, .. }), "{rating:?}");
+    });
+    app.close_library(None).unwrap();
+}
+
+#[test]
+fn a_moved_playlist_entry_returns_after_the_entries_took_it() {
+    use bae_bridge_playlists::{BridgeEntryPlace, BridgeSharing};
+
+    let root = bae_util::test_files::TestFolder::new();
+    let app = open_library(&root);
+    let changes = app.library.store().undelivered_changes();
+
+    app.runtime.block_on(async {
+        let (_, tracks) = saved_tracks(&app).await;
+        let playlist = app
+            .playlists()
+            .create_playlist("Evening".into(), BridgeSharing::Private, tracks.to_vec())
+            .await
+            .unwrap();
+        let entries = app.playlists().subscribe_playlist_entries();
+        entries.set_id(playlist.clone()).unwrap();
+        let shown = entries.clone().next().await.unwrap().value.expect("the playlist stands");
+        let first = shown[0].position_id.clone();
+
+        let moved =
+            app.playlists().move_playlist_entry(playlist, first.clone(), BridgeEntryPlace::Down);
+        let (saved, taken) =
+            changes.save_after_the_app_takes(moved, || entries.clone().next()).await;
+        saved.unwrap();
+        assert_eq!(taken.value.expect("the playlist stands")[1].position_id, first);
+    });
+    app.close_library(None).unwrap();
+}
+
+/// A call that writes no row returns while a save waits for the app.
+#[test]
+fn a_read_call_does_not_wait() {
+    let root = bae_util::test_files::TestFolder::new();
+    let app = open_library(&root);
+    let changes = app.library.store().undelivered_changes();
+    let config = app.settings().subscribe_config();
+
+    app.runtime.block_on(async {
+        config.clone().next().await.unwrap();
+        let mut save = std::pin::pin!(app.settings().set_show_remaining_time(true));
+        // The app takes the new preferences and does not ask past them.
+        tokio::select! {
+            biased;
+            _ = &mut save => panic!("the save waits for the app"),
+            taken = config.clone().next() => assert!(taken.unwrap().show_remaining_time),
+        }
+        tokio::select! {
+            biased;
+            _ = &mut save => panic!("the save waits for the app to ask again"),
+            read = tokio::time::timeout(HANG_GUARD, app.settings().get_config()) => {
+                assert!(read.expect("the read returns").unwrap().show_remaining_time);
+            }
+        }
+        changes.save_while_pulling(save, || config.clone().next()).await.0.unwrap();
+    });
     app.close_library(None).unwrap();
 }
 

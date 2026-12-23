@@ -1,14 +1,7 @@
 use crate::BridgePeople;
 use bae_bridge_shared::BridgeError;
 
-forward! { BridgePeople: async this => {
-    /// One work as a browse item shows it, read once; `None` when the work
-    /// doesn't exist.
-    fn read_work_item(work_id: String) -> Option<crate::types::BridgeWorkSummary> {
-        this.services.find_work_item(&work_id).await.map_err(BridgeError::from)
-    }
-
-
+forward! { BridgePeople: save this => {
     /// Change the person `person_id` as `edit` says, in one write: their name, other names and the bio and links of each language it changes.
     fn edit_person(person_id: String, edit: crate::types::BridgePersonEdit) -> () {
         Ok(this.library.records().edit_person(&person_id, edit.into_core()?).await.map_err(bae_app_base::LibraryError::from)?)
@@ -42,6 +35,36 @@ forward! { BridgePeople: async this => {
     /// id.
     fn keep_person_source_picture(person_id: String, url: String) -> String {
         Ok(this.services.keep_person_picture_from_url(&person_id, &url).await?)
+    }
+
+    /// Make the kept picture `picture_id` the main picture of the person
+    /// `person_id`.
+    fn set_main_person_picture(person_id: String, picture_id: String) -> () {
+        Ok(this.library.records().set_main_person_picture(&person_id, &picture_id).await.map_err(bae_app_base::LibraryError::from)?)
+    }
+
+    /// Remove the kept picture `picture_id` of the person `person_id`.
+    fn remove_person_picture(person_id: String, picture_id: String) -> () {
+        Ok(this.library.records().remove_person_picture(&person_id, &picture_id).await.map_err(bae_app_base::LibraryError::from)?)
+    }
+
+    /// Merge the artists `person_id` and `other_person_id`, which the person
+    /// says are one, under the name `kept` names. The page of either shows
+    /// the artist both show as.
+    fn merge_people(
+        person_id: String,
+        other_person_id: String,
+        kept: crate::types::BridgeKeptName,
+    ) -> () {
+        Ok(this.library.records().merge_people(&person_id, &other_person_id, kept.into_core()).await.map_err(bae_app_base::LibraryError::from)?)
+    }
+}}
+
+forward! { BridgePeople: read this => {
+    /// One work as a browse item shows it, read once; `None` when the work
+    /// doesn't exist.
+    fn read_work_item(work_id: String) -> Option<crate::types::BridgeWorkSummary> {
+        this.services.find_work_item(&work_id).await.map_err(BridgeError::from)
     }
 
     /// The source menus of the editor of the person `person_id` for the
@@ -91,27 +114,5 @@ forward! { BridgePeople: async this => {
     fn subscribe_catalog_people(name: String) -> std::sync::Arc<crate::CatalogPeopleSubscription> {
         let watch = this.services.subscribe_catalog_people(&name).await?;
         Ok(crate::screens::catalog_people(watch, this.runtime.clone()))
-    }
-
-    /// Make the kept picture `picture_id` the main picture of the person
-    /// `person_id`.
-    fn set_main_person_picture(person_id: String, picture_id: String) -> () {
-        Ok(this.library.records().set_main_person_picture(&person_id, &picture_id).await.map_err(bae_app_base::LibraryError::from)?)
-    }
-
-    /// Remove the kept picture `picture_id` of the person `person_id`.
-    fn remove_person_picture(person_id: String, picture_id: String) -> () {
-        Ok(this.library.records().remove_person_picture(&person_id, &picture_id).await.map_err(bae_app_base::LibraryError::from)?)
-    }
-
-    /// Merge the artists `person_id` and `other_person_id`, which the person
-    /// says are one, under the name `kept` names. The page of either shows
-    /// the artist both show as.
-    fn merge_people(
-        person_id: String,
-        other_person_id: String,
-        kept: crate::types::BridgeKeptName,
-    ) -> () {
-        Ok(this.library.records().merge_people(&person_id, &other_person_id, kept.into_core()).await.map_err(bae_app_base::LibraryError::from)?)
     }
 }}

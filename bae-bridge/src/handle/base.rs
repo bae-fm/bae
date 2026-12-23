@@ -4,7 +4,7 @@ use bae_bridge_shared::track_lists::PickList;
 #[uniffi::export]
 impl AppHandle {}
 
-forward! { AppHandle: async this => {
+forward! { AppHandle: read this => {
     /// The tracks from `anchor_id` to `target_id`, both included, in the
     /// order `list` shows them: what a shift-click on `target_id` picks after
     /// a pick of `anchor_id`. A track that two rows show comes at its first

@@ -1,6 +1,5 @@
 use super::timeline::TimelineFold;
 use super::{PlaybackPositions, PlaybackProgress, PlaybackValues, ProgressReceiver};
-use bae_store::live_results::Counted;
 use bae_util::task_failure::caught_sync;
 use std::sync::{Arc, Mutex, PoisonError};
 use tokio::sync::mpsc as tokio_mpsc;
@@ -108,7 +107,8 @@ impl PlaybackProgressHandle {
                 match progress_rx.recv_counted().await {
                     // The event's part of the count drops at the end of this
                     // arm, once the rows it changes are written.
-                    Some(Counted { value: progress, count: _on_its_way }) => {
+                    Some(counted) => {
+                        let (progress, _on_its_way) = counted.into_parts();
                         let mut write_failure = None;
                         let folded = caught_sync("fold a playback event", || {
                             let change = values.change_for(&progress);

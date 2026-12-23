@@ -18,11 +18,11 @@ use std::pin::Pin;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use bae_app_base::CancellationToken;
-use bae_store::live_results::{Handed, ReadCount, Undelivered};
+use bae_store::live_results::{Handed, ReadDelivery, Undelivered};
 use tokio::sync::Notify;
 use tokio::time::{Duration, Instant};
 
-use crate::operation_runtime::OperationRuntime;
+use crate::operation_runtime::{OperationRuntime, PullRuntime};
 use crate::BridgeError;
 
 /// The key of a stream that holds one value.
@@ -49,7 +49,7 @@ pub struct StreamValues<V> {
     /// The stream's share of its store's count, which each of the host's
     /// pulls is a pull of; `None` for a stream that no library's store
     /// counts.
-    count: Option<ReadCount>,
+    count: Option<ReadDelivery>,
 }
 
 struct Held<V> {
@@ -292,7 +292,7 @@ impl<V: Clone + PartialEq> StreamValues<V> {
 
     /// An empty stream whose values count in `count`, a screen read's share of
     /// its store's count.
-    fn counted_in(count: Option<ReadCount>) -> Arc<Self> {
+    fn counted_in(count: Option<ReadDelivery>) -> Arc<Self> {
         Arc::new(Self {
             count,
             held: Mutex::new(Held {
@@ -410,7 +410,7 @@ pub struct StreamPulls<V: Clone + PartialEq> {
     values: Arc<StreamValues<V>>,
     stop: CancellationToken,
     /// Where a pull runs.
-    runtime: OperationRuntime,
+    runtime: PullRuntime,
 }
 
 impl<V: Clone + PartialEq + Send + 'static> StreamPulls<V> {
@@ -419,7 +419,7 @@ impl<V: Clone + PartialEq + Send + 'static> StreamPulls<V> {
         stop: CancellationToken,
         runtime: OperationRuntime,
     ) -> Self {
-        Self { values, stop, runtime }
+        Self { values, stop, runtime: runtime.pulls() }
     }
 
     /// What the host has not pulled, once some of it is due, run on the
@@ -427,7 +427,7 @@ impl<V: Clone + PartialEq + Send + 'static> StreamPulls<V> {
     pub async fn pull(&self, operation: &'static str) -> Result<Vec<Change<V>>, BridgeError> {
         // The pull begins before the runtime has the work, in the call's
         // first poll.
-        let _pull = self.values.count.as_ref().map(ReadCount::pull);
+        let _pull = self.values.count.as_ref().map(ReadDelivery::pull);
         let values = self.values.clone();
         self.runtime.clone().run(operation, move || async move { values.next().await }).await
     }

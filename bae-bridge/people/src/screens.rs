@@ -24,8 +24,8 @@ where
         Ok(())
     }
 
-    fn read_count(&self) -> Option<&bae_store::live_query::ReadCount> {
-        crate::AnswerWatch::read_count(self)
+    fn delivery(&self) -> Option<&bae_store::live_query::ReadDelivery> {
+        crate::AnswerWatch::delivery(self)
     }
 }
 

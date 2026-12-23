@@ -5,7 +5,27 @@ use crate::{BridgeAlbums, BridgeSortCriterion};
 use bae_bridge_shared::BridgeCoverSelection;
 use bae_bridge_shared::{BridgeAlbum, BridgeError};
 
-forward! { BridgeAlbums: async this => {
+forward! { BridgeAlbums: save this => {
+    fn set_primary_release(album_id: String, release_id: String) -> () {
+        this.library
+            .records()
+            .set_album_primary_release(&album_id, &release_id)
+            .await
+            .map_err(bae_app_base::LibraryError::from)
+            .map_err(BridgeError::from)
+    }
+
+    fn delete_album(album_id: String) -> () {
+        Ok(this.library.records().delete_requested_album(&album_id).await.map_err(bae_app_base::LibraryError::from)?)
+    }
+
+    fn delete_release(release_id: String) -> () {
+        Ok(this.library.records().delete_requested_release(&release_id).await.map_err(bae_app_base::LibraryError::from)?)
+    }
+
+} }
+
+forward! { BridgeAlbums: read this => {
     /// One track of a release as a browse item shows it, read once; `None`
     /// when the release has no such track.
     fn read_release_track(
@@ -73,28 +93,11 @@ forward! { BridgeAlbums: async this => {
             .map_err(BridgeError::from)
     }
 
-    fn set_primary_release(album_id: String, release_id: String) -> () {
-        this.library
-            .records()
-            .set_album_primary_release(&album_id, &release_id)
-            .await
-            .map_err(bae_app_base::LibraryError::from)
-            .map_err(BridgeError::from)
-    }
-
-    fn delete_album(album_id: String) -> () {
-        Ok(this.library.records().delete_requested_album(&album_id).await.map_err(bae_app_base::LibraryError::from)?)
-    }
-
-    fn delete_release(release_id: String) -> () {
-        Ok(this.library.records().delete_requested_release(&release_id).await.map_err(bae_app_base::LibraryError::from)?)
-    }
-
 } }
 
 forward! {
     #[cfg(desktop)]
-    BridgeAlbums: async this => {
+    BridgeAlbums: save this => {
         /// Change the cover art for an album's release: a library image, one of
         /// the release's embedded pictures, or a remote cover fetched and stored.
         fn change_cover(release_id: String, selection: BridgeCoverSelection) -> () {
@@ -118,6 +121,13 @@ forward! {
                 .await
                 .map_err(BridgeError::from)
         }
+
+    }
+}
+
+forward! {
+    #[cfg(desktop)]
+    BridgeAlbums: read this => {
         /// The text of a library release's document (a log, a text file, a
         /// track sheet) named by its release file id, decoded from the
         /// encoding it was written in.

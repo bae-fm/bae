@@ -1,6 +1,6 @@
 use super::*;
 
-forward! { AppHandle: async this => {
+forward! { AppHandle: read this => {
     /// A library image's bytes, or `None` when no image is stored. A cover
     /// has a browse copy and a large copy: `pixels`, the longer edge of the
     /// slot that draws it, picks one, and with none the call returns the
