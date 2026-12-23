@@ -6,6 +6,7 @@ mod detail;
 mod element;
 mod frame;
 mod menu;
+mod moving;
 mod reveal;
 
 pub use cards::AlbumDrag;
@@ -173,7 +174,7 @@ pub struct GpuiAlbumGrid<H: ImageCore> {
     slots: HashMap<cards::SlotKey, cards::Slot<H>>,
     /// Where the last draw put each slot.
     posed: HashMap<MotionKey, Posed>,
-    motion: Option<cards::Moving>,
+    motion: Option<moving::Moving>,
     /// Whether the side pane is open beside the grid.
     side_pane_open: bool,
     hovered: Option<AlbumCard>,
