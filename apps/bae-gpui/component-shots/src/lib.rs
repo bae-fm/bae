@@ -64,6 +64,7 @@ mod gpui_note;
 mod gpui_notice;
 #[cfg(target_os = "linux")]
 mod gpui_person_tag;
+mod gpui_pick_list;
 #[cfg(target_os = "linux")]
 mod gpui_picture_choice;
 #[cfg(target_os = "linux")]
@@ -239,6 +240,7 @@ mod scenes {
             &super::gpui_match_code::SCENES,
             &super::gpui_notice::SCENES,
             &super::gpui_person_tag::SCENES,
+            &super::gpui_pick_list::SCENES,
             &super::gpui_queue_insert_line::SCENES,
             &super::gpui_record_links::SCENES,
             &super::gpui_restore_code::SCENES,
