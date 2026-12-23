@@ -39,30 +39,6 @@ private final class OtherHistoryCount: ListCountSubscription,
     }
 }
 
-private final class OtherHistoryHandle: AppHandle, @unchecked Sendable {
-    init() {
-        super.init(noHandle: AppHandle.NoHandle())
-    }
-
-    required init(unsafeFromHandle handle: UInt64) {
-        preconditionFailure("made by init()")
-    }
-
-    override func subscribeListView(
-        list: BridgeList,
-        first: UInt64,
-        last: UInt64
-    ) throws -> ListViewSubscription {
-        OtherHistoryView()
-    }
-
-    override func subscribeListCount(list: BridgeList) throws
-        -> ListCountSubscription
-    {
-        OtherHistoryCount()
-    }
-}
-
 private final class OtherAlbumsView: AlbumsListViewSubscription,
     @unchecked Sendable
 {
@@ -209,6 +185,43 @@ private final class OtherTransfers: BridgeTransfers, @unchecked Sendable {
     }
 }
 
+/// A handle-less `AppHandle` each of whose list reads answers another list's.
+private final class OtherListsHandle: AppHandle, @unchecked Sendable {
+    init() {
+        super.init(noHandle: AppHandle.NoHandle())
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        preconditionFailure("made by init()")
+    }
+
+    override func subscribeListView(
+        list: BridgeList,
+        first: UInt64,
+        last: UInt64
+    ) throws -> ListViewSubscription {
+        OtherHistoryView()
+    }
+
+    override func subscribeListCount(list: BridgeList) throws
+        -> ListCountSubscription
+    {
+        OtherHistoryCount()
+    }
+
+    override func albums() -> BridgeAlbums {
+        OtherAlbums()
+    }
+
+    override func people() -> BridgePeople {
+        OtherPeople()
+    }
+
+    override func transfers() -> BridgeTransfers {
+        OtherTransfers()
+    }
+}
+
 /// Whether the next pull of `read` fails as a bug of bae's own.
 private func failsAsABug<Value>(_ read: PulledValues<Value>) async -> Bool {
     do {
@@ -223,11 +236,22 @@ private func failsAsABug<Value>(_ read: PulledValues<Value>) async -> Bool {
 @MainActor
 @Suite("A list read of another list's answer")
 struct ListReadBugTests {
+    private let bugs = RecordingBugReporter()
+
+    /// The reads of a library over the handle whose lists answer other
+    /// lists'.
+    private var library: Library {
+        Library(
+            handle: OtherListsHandle(),
+            unanswered: nil,
+            bugReporter: bugs
+        )
+    }
+
     /// The list's view and its count both fail, each reported under
     /// `operation`.
     private func expectBothReadsRefused<Row>(
         of queries: BridgeListQueries<Row>,
-        reportedTo bugs: RecordingBugReporter,
         as operation: String
     ) async throws {
         let view = try queries.view(0, 1).values
@@ -239,81 +263,35 @@ struct ListReadBugTests {
 
     @Test("History's rows and count are refused")
     func history() async throws {
-        let bugs = RecordingBugReporter()
-        let queries = BridgeListQueries<BridgeHistoryPlay>(
-            handle: OtherHistoryHandle(),
-            unanswered: nil,
-            bugReporter: bugs,
-            list: .history(member: nil)
-        ) { rows in
-            guard case .history(let plays) = rows else { return nil }
-            return plays
-        }
         try await expectBothReadsRefused(
-            of: queries,
-            reportedTo: bugs,
+            of: library.historyList(nil),
             as: "Read History"
         )
     }
 
     @Test("An albums list's rows and count are refused")
     func albums() async throws {
-        let bugs = RecordingBugReporter()
-        let queries = BridgeListQueries<BridgeAlbumAppearance>(
-            albums: OtherAlbums(),
-            unanswered: nil,
-            bugReporter: bugs,
-            list: .albumGrid(sort: [], groupByArtist: false)
-        ) { rows in
-            guard case .albums(let albums) = rows else { return nil }
-            return albums
-        }
         try await expectBothReadsRefused(
-            of: queries,
-            reportedTo: bugs,
+            of: library.albumList([], false),
             as: "Read the album grid"
         )
     }
 
     @Test("A transfers list's rows and count are refused")
     func transfers() async throws {
-        let bugs = RecordingBugReporter()
-        let queries = BridgeListQueries<BridgeStorageRow>(
-            transfers: OtherTransfers(),
-            unanswered: nil,
-            bugReporter: bugs,
-            list: .storage(
-                sort: BridgeStorageSort(
-                    field: .albumTitle,
-                    direction: .ascending
-                ),
-                filter: .all,
-                search: ""
-            )
-        ) { rows in
-            guard case .storage(let releases) = rows else { return nil }
-            return releases
-        }
         try await expectBothReadsRefused(
-            of: queries,
-            reportedTo: bugs,
+            of: library.storageManagerReads.storageList(
+                BridgeStorageSort(field: .albumTitle, direction: .ascending),
+                .all,
+                ""
+            ),
             as: "Read the storage list"
         )
     }
 
     @Test("A people list's rows are refused")
     func people() async throws {
-        let bugs = RecordingBugReporter()
-        let queries = BridgeListQueries<BridgeArtistSearchResult>(
-            people: OtherPeople(),
-            unanswered: nil,
-            bugReporter: bugs,
-            list: .artistSearch(text: "")
-        ) { rows in
-            guard case .artistSearch(let artists) = rows else { return nil }
-            return artists
-        }
-        let view = try queries.view(0, 1).values
+        let view = try library.artistSearch("").view(0, 1).values
         #expect(await failsAsABug(view))
         #expect(bugs.operations == ["Read the artist search"])
     }
