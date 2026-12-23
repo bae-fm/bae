@@ -134,10 +134,9 @@
             personId: String,
             language: String?
         ) async throws -> PersonSourceMenusSubscription {
-            try await line.callOnMainActor(
+            try await line.readOnMainActor(
                 "subscribePersonSourceMenus",
-                "\(personId), \(language ?? "")",
-                isCommand: false
+                "\(personId), \(language ?? "")"
             ) {
                 try sourceMenusRead(personId, language: language)
             }
@@ -490,10 +489,9 @@
             _ catalog: BridgeLookupCatalog,
             name: String
         ) async throws -> CatalogArtistSearchSubscription {
-            try await line.callOnMainActor(
+            try await line.readOnMainActor(
                 "subscribeCatalogArtistSearch",
-                "\(catalog), \(name)",
-                isCommand: false
+                "\(catalog), \(name)"
             ) {
                 FakeCatalogArtistSearchRead(
                     line: line,
@@ -506,10 +504,9 @@
         private func catalogPeople(named name: String) async throws
             -> CatalogPeopleSubscription
         {
-            try await line.callOnMainActor(
+            try await line.readOnMainActor(
                 "subscribeCatalogPeople",
-                name,
-                isCommand: false
+                name
             ) {
                 let fixture = try fixture(
                     for: "subscribeCatalogPeople(\(name))"

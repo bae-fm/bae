@@ -378,22 +378,40 @@
             _ arguments: String = "",
             change: @Sendable () throws -> Value
         ) async throws -> Value {
-            let arrival = try await waitForCall(name, arguments)
-            let result = Result { try change() }
-            try await waitForReads(name, arguments, arrival: arrival)
-            defer { locking { onTheirWayNow -= 1 } }
-            return try result.get()
+            try await write(name, arguments, cancel: nil, change: change)
         }
 
-        /// The call can make and register a read on the main actor before returning.
-        @MainActor
-        func callOnMainActor<Value: Sendable>(
+        /// The sequence of `write` and `cancellableWrite`, whose `cancel` can
+        /// end either wait.
+        private func write<Value: Sendable>(
             _ name: String,
             _ arguments: String,
-            isCommand: Bool = true,
+            cancel: CallCancel?,
+            change: @Sendable () throws -> Value
+        ) async throws -> Value {
+            let arrival = try await waitForCall(
+                name,
+                arguments,
+                cancel: cancel
+            )
+            return try await answerAfterReads(
+                Result { try change() },
+                name,
+                arguments,
+                arrival: arrival,
+                cancel: cancel
+            )
+        }
+
+        /// `read` for an answer that makes and registers a read on the main
+        /// actor before it returns.
+        @MainActor
+        func readOnMainActor<Value: Sendable>(
+            _ name: String,
+            _ arguments: String,
             answer: @MainActor () throws -> Value
         ) async throws -> Value {
-            try await waitForCall(name, arguments, isCommand: isCommand)
+            try await waitForCall(name, arguments, isCommand: false)
             defer { locking { onTheirWayNow -= 1 } }
             return try answer()
         }
@@ -406,10 +424,12 @@
             change: @MainActor () throws -> Value
         ) async throws -> Value {
             let arrival = try await waitForCall(name, arguments)
-            let result = Result { try change() }
-            try await waitForReads(name, arguments, arrival: arrival)
-            defer { locking { onTheirWayNow -= 1 } }
-            return try result.get()
+            return try await answerAfterReads(
+                Result { try change() },
+                name,
+                arguments,
+                arrival: arrival
+            )
         }
 
         /// Records the call and waits in the line for its turn. Returns its
@@ -463,16 +483,18 @@
         }
 
         /// A write that made its change goes back in the line until the app
-        /// has taken the values the reads have for their readers now. While it
-        /// waits there, the line does not count it as on its way. Returns at
-        /// once when the reads have none, and throws `CancellationError` when
-        /// the line closes or `cancel` ends the wait.
-        private func waitForReads(
+        /// has taken the values the reads have for their readers now, and then
+        /// answers `result`, what the change returned or threw. While it waits
+        /// there, the line does not count it as on its way. Answers at once
+        /// when the reads have none, and throws `CancellationError` when the
+        /// line closes or `cancel` ends the wait.
+        private func answerAfterReads<Value: Sendable>(
+            _ result: Result<Value, any Error>,
             _ name: String,
             _ arguments: String,
             arrival: Int,
             cancel: CallCancel? = nil
-        ) async throws {
+        ) async throws -> Value {
             let command = UnansweredCommand.current
             try await withCheckedThrowingContinuation {
                 (continuation: Resume) in
@@ -502,6 +524,8 @@
                 }
                 next()
             }
+            defer { locking { onTheirWayNow -= 1 } }
+            return try result.get()
         }
 
         /// A blocking call reached the fake: records it. It owes nothing.
@@ -691,25 +715,16 @@
             change: @Sendable () throws -> Value
         ) async throws -> Value {
             let cancel = CallCancel()
-            let result = try await withTaskCancellationHandler {
-                let arrival = try await waitForCall(
+            return try await withTaskCancellationHandler {
+                try await write(
                     name,
                     arguments,
-                    cancel: cancel
+                    cancel: cancel,
+                    change: change
                 )
-                let result = Result { try change() }
-                try await waitForReads(
-                    name,
-                    arguments,
-                    arrival: arrival,
-                    cancel: cancel
-                )
-                return result
             } onCancel: {
                 end(cancel)
             }
-            defer { locking { onTheirWayNow -= 1 } }
-            return try result.get()
         }
 
         /// Ends the call `cancel` belongs to with `CancellationError`, if it

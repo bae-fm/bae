@@ -208,10 +208,9 @@
         func subscribePersonSourcePictures(personId: String)
             async throws -> PersonSourcePicturesSubscription
         {
-            return try await line.callOnMainActor(
+            return try await line.readOnMainActor(
                 "subscribePersonSourcePictures",
-                personId,
-                isCommand: false
+                personId
             ) {
                 let person = try person(personId, read: "personSourcePictures")
                 return FakePersonSourcePicturesRead(

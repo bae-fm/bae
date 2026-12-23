@@ -651,7 +651,9 @@ extension OwedAnswersTests {
         }
         try await Wait.until { line.calls.all.count == 1 }
         #expect(line.handOnNext())
-        try await Wait.until { line.owed == 1 }
+        // The line owes the value from the moment the change queues it, so
+        // this also waits for the write to leave its turn.
+        try await Wait.until { line.owed == 1 && line.onTheirWay == 0 }
         return write
     }
 
@@ -729,7 +731,7 @@ extension OwedAnswersTests {
         #expect(!line.handOnNext())
 
         #expect(line.handOnHeld(call: "rename"))
-        try await Wait.until { line.owed == 1 }
+        try await Wait.until { line.owed == 1 && line.onTheirWay == 0 }
         #expect(!line.handOnHeld(call: "rename"))
         #expect(line.handOnNext())
         try await Wait.until { received.all == ["new"] }
