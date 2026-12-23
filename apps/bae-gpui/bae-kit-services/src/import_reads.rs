@@ -29,7 +29,7 @@ macro_rules! candidate_reads {
 }
 
 candidate_reads! {
-    ImportCandidateReads {
+    ImportCandidateQueries {
         subscribe_import_candidate_head: BridgeImportCandidateHead,
         subscribe_import_candidate_summary: BridgeCandidateDraftSummary,
         subscribe_import_candidate_album_artists: BridgeArtistField,
@@ -42,7 +42,7 @@ candidate_reads! {
 }
 
 candidate_reads! {
-    InvalidCandidateReads {
+    InvalidCandidateQueries {
         subscribe_invalid_candidate_head: BridgeInvalidCandidate,
         subscribe_invalid_candidate_files: BridgeInvalidCandidateFiles,
         subscribe_invalid_candidate_images: BridgeCandidateImages,

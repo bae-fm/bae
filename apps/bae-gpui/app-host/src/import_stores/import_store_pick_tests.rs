@@ -9,11 +9,11 @@ use bae_gpui_bae_kit::{
     BridgeMetadataPresentation,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_fake_core::{FakeCandidateReads, FakeImportCommands, OwedAnswers};
+use bae_gpui_fake_core::{FakeImportCandidateQueries, FakeImportCommands, OwedAnswers};
 use bae_gpui_services::{
     candidate_pane_state::{FindOnlineSection, PaneMove},
     candidate_picks::CandidatePicks,
-    import_panes::{follow_picks, ImportCandidatePane},
+    import_panes::{follow_picks, ImportSelectionObservation},
 };
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, Entity, Subscription, TestAppContext};
@@ -53,9 +53,9 @@ struct Test {
     line: OwedAnswers,
     count: UnansweredCount,
     settling: Settling,
-    reads: Arc<FakeCandidateReads>,
+    reads: Arc<FakeImportCandidateQueries>,
     commands: Rc<FakeImportCommands>,
-    pane: Entity<ImportCandidatePane>,
+    pane: Entity<ImportSelectionObservation>,
     picks: Entity<CandidatePicks>,
     _following: [Subscription; 2],
 }
@@ -66,11 +66,11 @@ impl Test {
         let line = OwedAnswers::default();
         let count = UnansweredCount::default();
         let settling = cx.update(|cx| Settling::install(cx, line.clone()));
-        let reads = Arc::new(FakeCandidateReads::new(line.clone()));
+        let reads = Arc::new(FakeImportCandidateQueries::new(line.clone()));
         let commands = FakeImportCommands::new(line.clone());
         let strings = cx.new(|_| english());
         let pane = cx.new(|_| {
-            ImportCandidatePane::new(
+            ImportSelectionObservation::new(
                 count.clone(),
                 |error, _| panic!("{error}"),
                 |error| panic!("{error}"),
@@ -96,7 +96,9 @@ impl Test {
     }
 
     fn select(&self, key: Option<&[u8]>, cx: &mut TestAppContext) {
-        self.pane.update(cx, |pane, cx| pane.select(&*self.reads, key.map(<[u8]>::to_vec), cx));
+        self.pane.update(cx, |pane, cx| {
+            pane.selection_changed(&*self.reads, key.map(<[u8]>::to_vec), cx)
+        });
         cx.run_until_parked();
     }
 

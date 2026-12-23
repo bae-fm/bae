@@ -12,8 +12,8 @@ use bae_gpui_bae_kit::{
     BridgeSearchSources,
 };
 use bae_gpui_bae_kit_services::{
-    CandidateIdentifyReads, FolderImagesQuery, ImportCandidateReads, ImportPictureReads,
-    InvalidCandidateReads, KeyedDetailQuery,
+    CandidateIdentifyReads, FolderImagesQuery, ImportCandidateQueries, ImportPictureReads,
+    InvalidCandidateQueries, KeyedDetailQuery,
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
@@ -44,7 +44,7 @@ macro_rules! candidate_reads {
 }
 
 candidate_reads! {
-    FakeCandidateReads, ImportCandidateReads {
+    FakeImportCandidateQueries, ImportCandidateQueries {
         head, subscribe_import_candidate_head => BridgeImportCandidateHead,
         summary, subscribe_import_candidate_summary => BridgeCandidateDraftSummary,
         album_artists, subscribe_import_candidate_album_artists => BridgeArtistField,
@@ -57,7 +57,7 @@ candidate_reads! {
 }
 
 candidate_reads! {
-    FakeInvalidCandidateReads, InvalidCandidateReads {
+    FakeInvalidCandidateQueries, InvalidCandidateQueries {
         head, subscribe_invalid_candidate_head => BridgeInvalidCandidate,
         files, subscribe_invalid_candidate_files => BridgeInvalidCandidateFiles,
         images, subscribe_invalid_candidate_images => BridgeCandidateImages,

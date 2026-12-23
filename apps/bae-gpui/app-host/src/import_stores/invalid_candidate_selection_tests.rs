@@ -3,8 +3,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use bae_gpui_fake_core::{FakeInvalidCandidateReads, OwedAnswers};
-use bae_gpui_services::import_panes::InvalidCandidatePane;
+use bae_gpui_fake_core::{FakeInvalidCandidateQueries, OwedAnswers};
+use bae_gpui_services::import_panes::InvalidCandidateSelectionObservation;
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, Entity, TestAppContext};
 
@@ -34,8 +34,8 @@ struct Test {
     count: UnansweredCount,
     settling: Settling,
     work: ViewWorkCounter,
-    reads: FakeInvalidCandidateReads,
-    pane: Entity<InvalidCandidatePane>,
+    reads: FakeInvalidCandidateQueries,
+    pane: Entity<InvalidCandidateSelectionObservation>,
 }
 
 impl Test {
@@ -44,9 +44,9 @@ impl Test {
         let count = UnansweredCount::default();
         let (settling, work) =
             cx.update(|cx| (Settling::install(cx, line.clone()), ViewWorkCounter::install(cx)));
-        let reads = FakeInvalidCandidateReads::new(line.clone());
+        let reads = FakeInvalidCandidateQueries::new(line.clone());
         let pane = cx.new(|_| {
-            InvalidCandidatePane::new(
+            InvalidCandidateSelectionObservation::new(
                 count.clone(),
                 |error, _| panic!("{error}"),
                 |error| panic!("{error}"),
@@ -56,7 +56,9 @@ impl Test {
     }
 
     fn select(&self, key: Option<&[u8]>, cx: &mut TestAppContext) {
-        self.pane.update(cx, |pane, cx| pane.select(&self.reads, key.map(<[u8]>::to_vec), cx));
+        self.pane.update(cx, |pane, cx| {
+            pane.selection_changed(&self.reads, key.map(<[u8]>::to_vec), cx)
+        });
     }
 
     fn answer_folder(&self, key: &[u8], cx: &TestAppContext) {

@@ -5,7 +5,9 @@ use bae_gpui_bae_kit::{
     BridgeCandidateUnplayedFiles, BridgeDraftAlbum, BridgeError, BridgeImportCandidateHead,
     BridgeInvalidCandidate, BridgeInvalidCandidateFiles, BridgeLeftOutAudio, BridgeSingleSelection,
 };
-use bae_gpui_bae_kit_services::{ImportCandidateReads, InvalidCandidateReads, KeyedDetailReader};
+use bae_gpui_bae_kit_services::{
+    ImportCandidateQueries, InvalidCandidateQueries, KeyedDetailReader,
+};
 use bae_gpui_bae_kit_store::{Delivery, UnansweredCount};
 use gpui::{App, AppContext, Context, Entity, EventEmitter, Subscription};
 
@@ -20,10 +22,10 @@ type ReportError = dyn Fn(BridgeError, &mut App);
 /// Keep the panes on the one row the selection's read says is selected.
 pub fn follow_selected_row(
     selection: &Entity<ImportSelection>,
-    candidate_reads: Arc<impl ImportCandidateReads + 'static>,
-    invalid_reads: Arc<impl InvalidCandidateReads + 'static>,
-    candidate: Entity<ImportCandidatePane>,
-    invalid: Entity<InvalidCandidatePane>,
+    candidate_reads: Arc<impl ImportCandidateQueries + 'static>,
+    invalid_reads: Arc<impl InvalidCandidateQueries + 'static>,
+    candidate: Entity<ImportSelectionObservation>,
+    invalid: Entity<InvalidCandidateSelectionObservation>,
     cx: &mut App,
 ) -> Subscription {
     cx.observe(selection, move |selection, cx| {
@@ -33,8 +35,8 @@ pub fn follow_selected_row(
             Some(BridgeSingleSelection::InvalidCandidate { key }) => (None, Some(key)),
             None => (None, None),
         };
-        candidate.update(cx, |pane, cx| pane.select(&*candidate_reads, folder, cx));
-        invalid.update(cx, |pane, cx| pane.select(&*invalid_reads, failed, cx));
+        candidate.update(cx, |pane, cx| pane.selection_changed(&*candidate_reads, folder, cx));
+        invalid.update(cx, |pane, cx| pane.selection_changed(&*invalid_reads, failed, cx));
     })
 }
 
@@ -45,13 +47,13 @@ pub struct CandidateHeadArrived {
     pub audio: Option<String>,
 }
 
-impl EventEmitter<CandidateHeadArrived> for ImportCandidatePane {}
+impl EventEmitter<CandidateHeadArrived> for ImportSelectionObservation {}
 
 /// End the picks the candidate pane's reads say are over, and move the pane back to the draft
 /// when the pick of the candidate it shows lands.
 pub fn follow_picks(
     picks: &Entity<CandidatePicks>,
-    pane: &Entity<ImportCandidatePane>,
+    pane: &Entity<ImportSelectionObservation>,
     cx: &mut App,
 ) -> [Subscription; 2] {
     let heard = picks.clone();
@@ -125,7 +127,7 @@ macro_rules! candidate_pane {
                 self.shown.as_ref().filter(|shown| shown.head.read(cx).is_some())
             }
 
-            pub fn select(
+            pub fn selection_changed(
                 &mut self,
                 reads: &impl $reads,
                 key: Option<Vec<u8>>,
@@ -230,7 +232,7 @@ macro_rules! candidate_pane {
 }
 
 candidate_pane! {
-    ImportCandidatePane, Candidate, FirstCandidate, ImportCandidateReads;
+    ImportSelectionObservation, Candidate, FirstCandidate, ImportCandidateQueries;
     keeps { state: Option<(Vec<u8>, Entity<CandidatePaneState>)> };
     head: subscribe_import_candidate_head => BridgeImportCandidateHead;
     summary: subscribe_import_candidate_summary => BridgeCandidateDraftSummary,
@@ -243,14 +245,14 @@ candidate_pane! {
 }
 
 candidate_pane! {
-    InvalidCandidatePane, InvalidCandidate, FirstInvalidCandidate, InvalidCandidateReads;
+    InvalidCandidateSelectionObservation, InvalidFolder, FirstInvalidFolder, InvalidCandidateQueries;
     keeps {};
     head: subscribe_invalid_candidate_head => BridgeInvalidCandidate;
     files: subscribe_invalid_candidate_files => BridgeInvalidCandidateFiles,
     images: subscribe_invalid_candidate_images => BridgeCandidateImages,
 }
 
-impl ImportCandidatePane {
+impl ImportSelectionObservation {
     /// What the pane holds of the candidate it shows: where the person moved it and what they
     /// typed. None while it shows none.
     pub fn state(&self) -> Option<&Entity<CandidatePaneState>> {
@@ -285,7 +287,7 @@ impl ImportCandidatePane {
     }
 }
 
-impl InvalidCandidatePane {
+impl InvalidCandidateSelectionObservation {
     fn head_arrived(
         &mut self,
         _key: &[u8],

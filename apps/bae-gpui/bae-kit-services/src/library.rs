@@ -533,8 +533,8 @@ impl Library<AppHandle> {
     pub fn import_candidate_reads(
         &self,
     ) -> Arc<
-        impl crate::ImportCandidateReads
-            + crate::InvalidCandidateReads
+        impl crate::ImportCandidateQueries
+            + crate::InvalidCandidateQueries
             + crate::CandidateIdentifyReads
             + crate::ImportPictureReads,
     > {

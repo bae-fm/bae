@@ -111,8 +111,8 @@ pub use import_list_handle::{
     ImportSelectionQuery,
 };
 pub use import_reads::{
-    CandidateIdentifyReads, FolderImagesQuery, ImportCandidateReads, ImportPictureReads,
-    InvalidCandidateReads,
+    CandidateIdentifyReads, FolderImagesQuery, ImportCandidateQueries, ImportPictureReads,
+    InvalidCandidateQueries,
 };
 pub use keyed_read::{KeyedRead, Shown};
 pub use launch_problems::LaunchProblems;

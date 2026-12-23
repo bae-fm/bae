@@ -79,7 +79,8 @@ pub use {
     host::*,
     images::FakeImages,
     import_candidates::{
-        FakeCandidateReads, FakeCandidateSearch, FakeImportPictures, FakeInvalidCandidateReads,
+        FakeCandidateSearch, FakeImportCandidateQueries, FakeImportPictures,
+        FakeInvalidCandidateQueries,
     },
     import_commands::FakeImportCommands,
     import_folders::FakeImportFolders,

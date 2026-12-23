@@ -8,12 +8,15 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{
-    FakeCandidateReads, FakeImportCommands, FakeImportList, FakeImportListFixtures,
-    FakeInvalidCandidateReads, OwedAnswers,
+    FakeImportCandidateQueries, FakeImportCommands, FakeImportList, FakeImportListFixtures,
+    FakeInvalidCandidateQueries, OwedAnswers,
 };
 use bae_gpui_services::{
     candidate_picks::CandidatePicks,
-    import_panes::{follow_picks, follow_selected_row, ImportCandidatePane, InvalidCandidatePane},
+    import_panes::{
+        follow_picks, follow_selected_row, ImportSelectionObservation,
+        InvalidCandidateSelectionObservation,
+    },
     import_selection::ImportSelection,
 };
 use bae_gpui_test_support::Settling;
@@ -69,8 +72,8 @@ struct Test {
     count: UnansweredCount,
     settling: Settling,
     work: ViewWorkCounter,
-    reads: Arc<FakeCandidateReads>,
-    pane: Entity<ImportCandidatePane>,
+    reads: Arc<FakeImportCandidateQueries>,
+    pane: Entity<ImportSelectionObservation>,
 }
 
 impl Test {
@@ -79,9 +82,9 @@ impl Test {
         let count = UnansweredCount::default();
         let (settling, work) =
             cx.update(|cx| (Settling::install(cx, line.clone()), ViewWorkCounter::install(cx)));
-        let reads = Arc::new(FakeCandidateReads::new(line.clone()));
+        let reads = Arc::new(FakeImportCandidateQueries::new(line.clone()));
         let pane = cx.new(|_| {
-            ImportCandidatePane::new(
+            ImportSelectionObservation::new(
                 count.clone(),
                 |error, _| panic!("{error}"),
                 |error| panic!("{error}"),
@@ -91,7 +94,9 @@ impl Test {
     }
 
     fn select(&self, key: Option<&[u8]>, cx: &mut TestAppContext) {
-        self.pane.update(cx, |pane, cx| pane.select(&*self.reads, key.map(<[u8]>::to_vec), cx));
+        self.pane.update(cx, |pane, cx| {
+            pane.selection_changed(&*self.reads, key.map(<[u8]>::to_vec), cx)
+        });
     }
 
     fn answer_before_left_out(&self, key: &[u8]) {
@@ -215,7 +220,7 @@ fn the_reads_follow_the_single_selection(cx: &mut TestAppContext) {
         )
     });
     let invalid = cx.new(|_| {
-        InvalidCandidatePane::new(
+        InvalidCandidateSelectionObservation::new(
             test.count.clone(),
             |error, _| panic!("{error}"),
             |error| panic!("{error}"),
@@ -225,7 +230,7 @@ fn the_reads_follow_the_single_selection(cx: &mut TestAppContext) {
         follow_selected_row(
             &selection,
             test.reads.clone(),
-            Arc::new(FakeInvalidCandidateReads::new(test.line.clone())),
+            Arc::new(FakeInvalidCandidateQueries::new(test.line.clone())),
             test.pane.clone(),
             invalid,
             cx,
