@@ -17,6 +17,8 @@ pub enum MoreMenuLook {
     Plain,
     /// Filled as a push button, for a page's header.
     Boxed,
+    /// A push button among push buttons, with their height.
+    Push,
     /// A round button on a dark fill, for a place on a cover.
     Overlay,
 }
@@ -41,6 +43,7 @@ impl RenderOnce for GpuiMoreMenu {
         let look = match self.look {
             MoreMenuLook::Plain => IconButtonLook::Hover { active: false, faint: false },
             MoreMenuLook::Boxed => IconButtonLook::Boxed { small: false },
+            MoreMenuLook::Push => IconButtonLook::Push,
             MoreMenuLook::Overlay => IconButtonLook::Overlay,
         };
         let (entries, record) = (self.entries, opener.anchor().record());

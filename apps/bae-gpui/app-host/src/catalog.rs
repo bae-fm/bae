@@ -6,6 +6,8 @@ mod autocomplete_text_field_tests;
 mod candidate_identify_follower_tests;
 mod find_online_pane_tests;
 mod gpui_identifier_chip_values_tests;
+mod gpui_identify_bar_tests;
+mod gpui_identify_bar_wrap_tests;
 mod gpui_import_folder_line_tests;
 mod gpui_import_identify_tests;
 mod identifier_band_tests;

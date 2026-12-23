@@ -24,6 +24,9 @@ pub enum IconButtonLook {
     Boxed {
         small: bool,
     },
+    /// A push button with a glyph for its label, beside push buttons: their height, fill and
+    /// corner, as wide as the glyph and its padding.
+    Push,
     Overlay,
     /// A circle that wide over a picture on the lightbox's stage.
     Stage(Pixels),
@@ -98,6 +101,9 @@ impl GpuiIconButton {
                 theme.surfaces().control,
                 primary,
             ),
+            IconButtonLook::Push => {
+                (ButtonSize::Regular.height(), theme.surfaces().control, primary)
+            }
             IconButtonLook::Overlay => (
                 ThemeSize::HIT_TARGET,
                 theme.color(GpuiThemeColor::SCRIM),
@@ -118,7 +124,7 @@ impl GpuiIconButton {
             }
             _ => (ThemeSize::HIT_TARGET, transparent.into(), secondary),
         };
-        let hover = if matches!(look, IconButtonLook::Boxed { .. }) {
+        let hover = if matches!(look, IconButtonLook::Boxed { .. } | IconButtonLook::Push) {
             primary.opacity(0.15)
         } else {
             hover
@@ -144,6 +150,9 @@ impl GpuiIconButton {
             .justify_center()
             .when(targeted, |view| view.size(side + ThemeSpace::COMPACT))
             .rounded(if rounded { px(999.) } else { ThemeRadius::CONTROL })
+            .when(matches!(look, IconButtonLook::Push), |view| {
+                view.w_auto().px(ThemeSpace::GROUP - px(1.)).rounded(ThemeRadius::CHIP)
+            })
             .border_1()
             .border_color(transparent)
             // A row's Remove is as large as its glyph, with space on either side.

@@ -71,6 +71,8 @@ mod gpui_identifier_band;
 #[cfg(target_os = "linux")]
 mod gpui_identifier_chip;
 #[cfg(target_os = "linux")]
+mod gpui_identify_bar;
+#[cfg(target_os = "linux")]
 mod gpui_import_destination;
 #[cfg(target_os = "linux")]
 mod gpui_import_queued_line;
@@ -333,6 +335,7 @@ mod scenes {
             &super::gpui_disclosure::SCENES,
             &super::gpui_icon_button::SCENES,
             &super::gpui_item::SCENES,
+            &super::gpui_identify_bar::SCENES,
             &super::gpui_import_destination::SCENES,
             &super::gpui_inline_field::SCENES,
             &super::gpui_form_heading::SCENES,

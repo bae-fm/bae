@@ -65,12 +65,13 @@
     }
     // A ruled heading over a part of a form: Release, Images, Files, Credits.
     function FormHeading(props) { return h('div', { className: 'bae-m-formhead' }, props.children); }
-    // The release editor's top row: Identify with Automatic, Search and the Metadata menu, whose label is the ellipsis symbol in the button's body text, regular, framed to the button's height, then the action row: for `actions` `import`, where the import goes (`cloud`, `to`) and Import, or Retry import (`retry`), or neither (`blank`); for `save`, Cancel (disabled until `changed`) and Save.
+    // The release editor's top row: Identify with Automatic, Search and the Metadata menu, whose label is the ellipsis symbol in the button's body text, regular, framed to the button's height, then the action row: for `actions` `import`, how many rows nobody has named (`untitled`, in the warning colour, left out at none), where the import goes (`cloud`, `to`) and Import, or Retry import (`retry`), or neither (`blank`); for `save`, Cancel (disabled until `changed`) and Save.
     function IdentifyBar(props) {
       var save = props.actions === 'save';
       return h('div', { className: 'bae-m-idraft-actions' },
         h('span', { className: 'bae-strong bae-muted' }, 'Identify'), h(P.Button, { off: !!props.reading }, 'Automatic'), h(P.Button, { off: !!props.reading }, 'Search'), h(P.Button, { menu: true, label: 'Metadata', off: !!props.reading }, h(Glyph, { set: P.glyphs, name: 'ellipsis', weight: 'regular', size: tokenPoints('type-body-size'), frame: [null, tokenPoints('size-control')] })),
         h('span', { className: 'bae-m-idraft-trail' },
+        props.untitled && !save ? h('span', { className: 'bae-m-idraft-untitled' }, props.untitled === 1 ? '1 row still has no name' : props.untitled + ' rows still have no name') : null,
         props.cloud && !save ? h(P.ImportDestination, { to: props.to, off: !!props.reading }) : null,
         // `reading`: the line a save or an import shows while it reads a file on this device before it writes (the audio file a CUE sheet is newly bound to), before the buttons, which are off until the read ends, as the Metadata menu is.
         props.reading ? h('span', { key: 'r', className: 'bae-m-idraft-reading bae-muted' }, h(P.Spinner, { size: 14, label: props.reading })) : null,

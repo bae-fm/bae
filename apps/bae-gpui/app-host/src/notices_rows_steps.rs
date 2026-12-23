@@ -47,7 +47,7 @@ impl<F: Fn(&Entity<Presentations>, &mut Window, &mut App) -> AnyElement + 'stati
     }
 }
 
-async fn stacked(
+pub(crate) async fn stacked(
     app: &FakeApp,
     draw: impl Fn(&Entity<Presentations>, &mut Window, &mut App) -> AnyElement + 'static,
 ) -> (HarnessWindow, Entity<Presentations>) {

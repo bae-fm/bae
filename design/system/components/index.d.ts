@@ -494,7 +494,7 @@ export declare function MacInlineField(props: { label: string; value?: string; p
 /** A ruled heading over a part of a form: Release, Images, Files, Credits. */
 export declare function MacFormHeading(props: { children?: React.ReactNode }): React.ReactElement;
 /** The release editor's top row: Identify with Automatic, Search and the Metadata menu, then the action row: where the import goes and Import or Retry import, or Cancel once something changed and Save. */
-export declare function MacIdentifyBar(props: ({ actions?: 'import'; blank?: boolean; retry?: boolean; cloud?: boolean; to?: 'This Mac' | 'Cloud' } | { actions: 'save'; changed?: boolean; reading?: string })): React.ReactElement;
+export declare function MacIdentifyBar(props: ({ actions?: 'import'; untitled?: number; blank?: boolean; retry?: boolean; cloud?: boolean; to?: 'This Mac' | 'Cloud' } | { actions: 'save'; changed?: boolean; reading?: string })): React.ReactElement;
 /** An artist field: a button showing the artists and their Library or New chip, drawn as its value until the pointer is over it. */
 export declare function MacAlbumArtistField(props: { artist?: string; chip?: 'Library' | 'New'; placeholder?: string; inherited?: boolean; secondary?: boolean; column?: boolean }): React.ReactElement;
 /** The Album pop-up showing the album as it stands; open draws its menu: that album, New album, Use the release's album, Choose another album. */

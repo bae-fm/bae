@@ -14,6 +14,7 @@ mod gpui_search_source_line;
 mod identifier_band;
 mod identifier_chip;
 mod identifier_column;
+mod identify_bar;
 mod import_destination;
 mod import_folder_line;
 mod import_mapping_actions;
@@ -64,6 +65,10 @@ pub use identifier_chip::{
     IDENTIFIER_VALUES_WIDTH,
 };
 pub use identifier_column::IdentifierColumn;
+pub use identify_bar::{
+    GpuiIdentifyBar, IdentifyBarEnd, ImportAction, ImportCommit, ReleaseMetadataCommand,
+    ReleaseSave,
+};
 pub use import_destination::GpuiImportDestination;
 pub use import_folder_line::{GpuiImportFolderLine, ReportFileManagerError, ShowFolder};
 pub use import_queued_line::GpuiImportQueuedLine;

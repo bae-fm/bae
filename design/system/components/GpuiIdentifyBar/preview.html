@@ -1,4 +1,4 @@
-<!-- @dsCard section="Windows and Linux" group="Import" height=380 -->
+<!-- @dsCard section="Windows and Linux" group="Import" height=430 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>GpuiIdentifyBar</title></head>
@@ -12,6 +12,7 @@
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Import', box(640, h(B.GpuiIdentifyBar, { actions: 'import' }))),
     W('Import to the cloud', box(640, h(B.GpuiIdentifyBar, { actions: 'import', cloud: true, to: 'Cloud' }))),
+    W('Import, unnamed rows', box(640, h(B.GpuiIdentifyBar, { actions: 'import', untitled: 2 }))),
     W('Retry', box(640, h(B.GpuiIdentifyBar, { actions: 'import', retry: true }))),
     W('Nothing to import', box(640, h(B.GpuiIdentifyBar, { actions: 'import', blank: true }))),
     W('Save', box(640, h(B.GpuiIdentifyBar, { actions: 'save' }))),
