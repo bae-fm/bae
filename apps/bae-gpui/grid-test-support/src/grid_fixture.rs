@@ -245,7 +245,12 @@ impl GridFixture {
     /// More frames than the slowest spring takes.
     const MOTION_FRAMES: u32 = 40;
 
-    /// How far down its content the grid has scrolled.
+    /// How often the grid has told the heading where to be.
+    pub(crate) fn offsets_reported(&self) -> usize {
+        self.offsets.borrow().len()
+    }
+
+    /// Where the grid last told the heading over it to be.
     pub(crate) fn offset(&self) -> Pixels {
         self.offsets.borrow().last().copied().unwrap_or(Pixels::ZERO)
     }

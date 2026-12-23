@@ -131,7 +131,9 @@ impl<H> AlbumGridLook<H> {
     }
 }
 
-/// The offset the grid's scroll stands at, emitted each time it changes.
+/// How far down the heading over the grid takes it to be scrolled, emitted
+/// each time that changes: the offset the grid's scroll stands at, or during a
+/// motion that changes the heading's collapse, a place on the way to it.
 pub struct AlbumGridScrolled(pub Pixels);
 
 type Between = Pin<Box<dyn Future<Output = Result<Vec<String>, BridgeError>>>>;
@@ -162,6 +164,8 @@ pub struct GpuiAlbumGrid<H: ImageCore> {
     places: Entity<AlbumPlaceReads>,
     window: WindowId,
     offset: f64,
+    /// Where the heading over the grid was last told it is scrolled to.
+    heading: f64,
     anchor: Option<AlbumGridAnchor>,
     /// What the last draw drew, which stays until the next list can be drawn
     /// with the anchor where it was.
@@ -274,6 +278,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             places,
             window: window.window_handle().window_id(),
             offset: 0.,
+            heading: 0.,
             anchor: None,
             frame: None,
             slots: HashMap::new(),
@@ -411,6 +416,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             motion.scroll(offset - self.offset);
         }
         self.offset = offset;
+        self.heading = offset;
         self.anchor = self.top_slot();
         cx.emit(AlbumGridScrolled(px(offset as f32)));
         cx.notify();

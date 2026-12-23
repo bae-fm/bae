@@ -128,18 +128,23 @@ pub(crate) struct GridMotion {
     /// How far the person has scrolled since the change. The offset also
     /// moves to hold a card in place, which scrolls nothing.
     scrolled: f64,
-    /// Whether a slot of this draw has yet to arrive.
+    /// What the heading over the grid has yet to go to its new collapse, in
+    /// points of scroll: as the change began, and at this draw.
+    heading_start: SpringState,
+    heading: SpringState,
+    /// Whether a slot of this draw, or the heading, has yet to arrive.
     moving: bool,
 }
 
 impl GridMotion {
     /// A motion from `rows` at `offset`, where the draw before the change put
-    /// the slots `from`.
+    /// the slots `from`, and the heading stood `heading` short of its collapse.
     pub(crate) fn new(
         spring: AlbumGridSpring,
         rows: AlbumGridRows,
         offset: f64,
         from: HashMap<MotionKey, Posed>,
+        heading: SpringState,
     ) -> Self {
         Self {
             spring: spring.config(),
@@ -150,6 +155,8 @@ impl GridMotion {
             starts: HashMap::new(),
             elapsed: 0.,
             scrolled: 0.,
+            heading_start: heading,
+            heading,
             moving: false,
         }
     }
@@ -160,9 +167,28 @@ impl GridMotion {
         self.moving = false;
     }
 
-    /// The person scrolls the grid `by` points.
+    /// The person scrolls the grid `by` points. The heading follows the
+    /// scroll from here on.
     pub(crate) fn scroll(&mut self, by: f64) {
         self.scrolled += by;
+        self.heading_start = SpringState::default();
+        self.heading = SpringState::default();
+    }
+
+    /// What the heading has yet to go at this draw, and how fast it goes.
+    pub(crate) fn pose_heading(&mut self) -> SpringState {
+        self.heading = self.spring.step(self.heading_start, 0., self.elapsed);
+        if rests(self.heading, REST[1]) {
+            self.heading = SpringState::default();
+        } else {
+            self.moving = true;
+        }
+        self.heading
+    }
+
+    /// What the heading had yet to go at the last draw.
+    pub(crate) fn heading(&self) -> SpringState {
+        self.heading
     }
 
     /// The draw has built the views it moves: the springs begin at `now`,
@@ -211,10 +237,7 @@ impl GridMotion {
             })
         });
         let left = start.map(|start| self.spring.step(start, 0., self.elapsed));
-        let rests = left.iter().zip(REST).all(|(left, (distance, speed))| {
-            left.position.abs() < distance && left.velocity.abs() < speed
-        });
-        if rests {
+        if left.iter().zip(REST).all(|(left, rest)| rests(*left, rest)) {
             return Posed { place, at: to, velocity: [0.; 5] };
         }
         self.moving = true;
@@ -224,4 +247,10 @@ impl GridMotion {
             velocity: left.map(|left| left.velocity),
         }
     }
+}
+
+/// Whether a spring with `left` to go is within `distance` of its end and
+/// slower than `speed`.
+fn rests(left: SpringState, (distance, speed): (f32, f32)) -> bool {
+    left.position.abs() < distance && left.velocity.abs() < speed
 }

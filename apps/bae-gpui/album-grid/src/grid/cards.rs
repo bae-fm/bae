@@ -18,18 +18,18 @@ use bae_gpui_bae_kit_views::{
     AnchorBounds, ContextMenu, MenuLines,
 };
 use bae_gpui_components::{Artwork, ArtworkShadow, GpuiPlaceholderLine, PictureLoad};
-use bae_gpui_services::drag_payload::AlbumDragPayload;
+use bae_gpui_services::{drag_payload::AlbumDragPayload, header_collapse::HeaderCollapse};
 use gpui::{
     div, point, prelude::FluentBuilder, px, size, AnyElement, AppContext, Bounds, Context,
     ElementId, FocusHandle, InteractiveElement, IntoElement, ParentElement, Pixels, Render,
-    SharedString, StatefulInteractiveElement, Styled, Window,
+    SharedString, SpringState, StatefulInteractiveElement, Styled, Window,
 };
 
 use super::{
     detail::{measure_shown, MeasuredDetail, ShownDetail, SHADOW_REACH as DETAIL_SHADOW_REACH},
     frame::Listed,
     menu::card_menu,
-    AlbumTargets, DrawnAt, GpuiAlbumGrid, ThumbDrag,
+    AlbumGridScrolled, AlbumTargets, DrawnAt, GpuiAlbumGrid, ThumbDrag,
 };
 use crate::{
     motion::{Axes, GridMotion, MotionKey, Posed, SlotPlace, OPACITY},
@@ -387,6 +387,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         if let Some(thumb) = self.thumb(view, draw.theme, cx) {
             drawn.elements.push(thumb);
         }
+        self.pose_heading(cx);
         if self.motion.as_ref().is_some_and(|moving| moving.springs.is_moving()) {
             let grid = cx.entity_id();
             on_next_frame(window, cx, "Move the album grid", move |_, cx| cx.notify(grid));
@@ -436,6 +437,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             }
             return;
         };
+        let velocity = self.motion.as_ref().map_or(0., |moving| moving.springs.heading().velocity);
         let mut closing = self.motion.take().map(|moving| moving.closing).unwrap_or_default();
         let mut from = mem::take(&mut self.posed);
         if cx.reduce_motion() {
@@ -465,8 +467,32 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         if let Some(is) = is {
             closing.retain(|closing| closing.album_id() != is.album_id());
         }
-        let springs = GridMotion::new(spring, before.rows, before.offset, from);
+        let track = f64::from(HeaderCollapse::TRACK);
+        let position = (self.heading.min(track) - self.offset.min(track)) as f32;
+        let heading = SpringState { position, velocity };
+        let springs = GridMotion::new(spring, before.rows, before.offset, from, heading);
         self.motion = Some(Moving { springs, closing });
+    }
+
+    /// Tell the heading over the grid where this draw has it: at the grid's
+    /// offset, or on the way to the collapse of a motion's offset.
+    fn pose_heading(&mut self, cx: &mut Context<Self>) {
+        let left = self.motion.as_mut().map(|moving| moving.springs.pose_heading().position);
+        let heading = match left {
+            None | Some(0.) => self.offset,
+            Some(left) => {
+                let track = f64::from(HeaderCollapse::TRACK);
+                (self.offset.min(track) + f64::from(left)).max(0.)
+            }
+        };
+        if heading != self.heading {
+            self.heading = heading;
+            let grid = cx.weak_entity();
+            // The heading above the grid draws again after this draw.
+            cx.defer(move |cx| {
+                drop(grid.update(cx, |_, cx| cx.emit(AlbumGridScrolled(px(heading as f32)))));
+            });
+        }
     }
 
     /// The detail the rows have. A chosen detail has no row while the list

@@ -5,12 +5,12 @@ use std::{collections::BTreeMap, ops::Range, rc::Rc};
 
 use bae_gpui_bae_kit::{BridgeAlbumAppearance, BridgeAlbumPlace, BridgeLibraryBrowseSection};
 use bae_gpui_bae_kit_services::{AlbumCard, AlbumGridFacts, AlbumGrouping, ImageCore};
-use gpui::{px, Context, Pixels, Size, Window};
+use gpui::{Context, Pixels, Size, Window};
 
 use super::{
     cards,
     detail::{MeasuredDetail, ShownDetail},
-    AlbumGridScrolled, GpuiAlbumGrid,
+    GpuiAlbumGrid,
 };
 use crate::{
     layout::ROW_GAP, AlbumGridAnchor, AlbumGridCarry, AlbumGridChange, AlbumGridDetailCard,
@@ -412,7 +412,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         }
         let open_section = self.open_place(&order, cx).and_then(|place| place.section_id.clone());
         let detail = self.lay_detail(&order, &rows, &details, window, cx);
-        self.settle(height, detail.as_ref(), cx);
+        self.settle(height, detail.as_ref());
         let frame = self.frame.as_mut().expect("the grid has a frame");
         frame.open_section = open_section;
         frame.side_pane_open = self.side_pane_open;
@@ -443,7 +443,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
 
     /// Size the frame to the view's height, put the open detail under its card and put
     /// the anchor where it was on screen, as far as the content allows.
-    fn settle(&mut self, height: f64, detail: Option<&MeasuredDetail>, cx: &mut Context<Self>) {
+    fn settle(&mut self, height: f64, detail: Option<&MeasuredDetail>) {
         let frame = self.frame.as_mut().expect("the grid has a frame");
         frame.rows = frame.rows.with_detail(detail.map(MeasuredDetail::row));
         frame.height = height;
@@ -460,14 +460,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             .and_then(|anchor| anchor.offset(&frame.rows))
             .unwrap_or(self.offset)
             .clamp(0., frame.max_offset());
-        if offset != self.offset {
-            self.offset = offset;
-            let grid = cx.weak_entity();
-            // The heading above the grid draws again after this draw.
-            cx.defer(move |cx| {
-                drop(grid.update(cx, |_, cx| cx.emit(AlbumGridScrolled(px(offset as f32)))));
-            });
-        }
+        self.offset = offset;
     }
 }
 
