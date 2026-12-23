@@ -23,8 +23,8 @@ pub(super) struct Screen {
     /// Where the whole picture stands, and the box that shows it.
     pub(super) drawn: Bounds<Pixels>,
     pub(super) visible: Bounds<Pixels>,
-    /// The fitted copy and the tiles over it, each with where it is painted.
-    pub(super) layers: Vec<(Bounds<Pixels>, Arc<RenderImage>)>,
+    /// The fitted copy and the tiles over it.
+    pub(super) layers: Vec<super::Placed>,
     pub(super) density: f32,
     pub(super) zoomed: bool,
     /// Whether the library still owes tiles for what is on screen.

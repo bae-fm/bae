@@ -6,12 +6,17 @@ use bae_gpui_bae_kit_views::{
     Pasteboard,
 };
 use gpui::{
-    div, prelude::FluentBuilder, App, ElementId, FocusHandle, HighlightStyle, InteractiveElement,
-    IntoElement, MouseButton, ParentElement, RenderOnce, Role, SharedString,
+    div, prelude::FluentBuilder, App, ElementId, FocusHandle, HighlightStyle, Hsla,
+    InteractiveElement, IntoElement, MouseButton, ParentElement, RenderOnce, Role, SharedString,
     StatefulInteractiveElement, Styled, StyledText, TextLayout, Window,
 };
 
 use crate::LineCut;
+
+/// The mark over selected text, which shows what is under it.
+pub(crate) fn selection_mark(theme: GpuiTheme) -> Hsla {
+    theme.accent().opacity(0.25).into()
+}
 
 /// Read-only text with pointer selection and the desktop copy shortcut.
 #[derive(IntoElement)]
@@ -60,7 +65,7 @@ impl RenderOnce for SelectableText {
         let highlights = (!range.is_empty() && focus.is_focused(window)).then_some((
             range,
             HighlightStyle {
-                background_color: Some(self.theme.accent().opacity(0.25).into()),
+                background_color: Some(selection_mark(self.theme)),
                 ..Default::default()
             },
         ));

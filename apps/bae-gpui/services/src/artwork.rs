@@ -124,6 +124,11 @@ fn load_models(
     .map_err(|error| unreadable("Could not start artwork text recognition", error))
 }
 
+/// The luma of a BGRA pixel, the order of a `RenderImage`'s pixels.
+pub(crate) fn luma(&[blue, green, red, _]: &[u8; 4]) -> u8 {
+    ((299 * u32::from(red) + 587 * u32::from(green) + 114 * u32::from(blue)) / 1000) as u8
+}
+
 /// What the screen shows of a picture as a gray raster of `raster` pixels: each layer's decoded
 /// image scaled into its place there, the later over the earlier.
 pub fn compose(
@@ -138,8 +143,7 @@ pub fn compose(
             continue;
         }
         let source = image.size(0);
-        // A RenderImage's pixels are BGRA.
-        let pixels = image.as_bytes(0).expect("a decoded picture has a frame");
+        let pixels = image.as_bytes(0).expect("a decoded picture has a frame").as_chunks::<4>().0;
         // The image's pixels that land on `length` pixels from `from` of a place `placed` long.
         let span = |from: i32, length: i32, placed: i32, source: i32| {
             let scale = f64::from(source) / f64::from(placed);
@@ -160,9 +164,8 @@ pub fn compose(
             source.height.0,
         );
         let part = GrayImage::from_fn(width, height, |x, y| {
-            let at = ((top + y) * source.width.0 as u32 + left + x) as usize * 4;
-            let [blue, green, red] = [0, 1, 2].map(|channel| u32::from(pixels[at + channel]));
-            Luma([((299 * red + 587 * green + 114 * blue) / 1000) as u8])
+            let at = ((top + y) * source.width.0 as u32 + left + x) as usize;
+            Luma([luma(&pixels[at])])
         });
         let part = imageops::resize(
             &part,

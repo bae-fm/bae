@@ -21,15 +21,13 @@ use gpui::{
 };
 
 use super::zoom::{Frame, Zoom};
-use crate::PictureLoad;
+use crate::{selectable_text::selection_mark, PictureLoad};
 use picture_text::{PictureText, Screen};
 
 mod picture_text;
 
 /// How far a Ctrl-wheel turns to zoom the picture by a factor of e.
 const WHEEL_ZOOM: f32 = 200.;
-/// How opaque the accent is over selected text.
-const SELECTION: f32 = 0.25;
 
 /// An image and where in the window it is painted.
 type Placed = (Bounds<Pixels>, Arc<RenderImage>);
@@ -408,7 +406,7 @@ impl<H: ImageCore> PictureView<H> {
         let (images, report_bug) = (self.images.clone(), self.report_bug.clone());
         let unpainted = self.picture.clone();
         let (lined, marked) = (self.picture.clone(), self.picture.clone());
-        let mark = self.theme.accent().opacity(SELECTION);
+        let mark = selection_mark(self.theme);
         let pixels = canvas(
             // A place for each line of text, where the pointer is a text cursor.
             move |whole, window, cx| {
