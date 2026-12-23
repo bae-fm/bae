@@ -22,15 +22,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @ObservationIgnored
     let restoresPlaybackOnLaunch: @Sendable () -> Bool
     private(set) var applicationServices: ApplicationServices?
-    var appService: AppService?
-    /// The open library once its close has started, until its session ends.
-    private var closingService: AppService?
+    var librarySession: LibrarySession?
+    /// The session's library, its close included.
+    var appService: AppService? { librarySession?.service }
     /// The library whose pages the Settings and Storage Manager windows show:
-    /// the open one until its close starts. A write that fails during the
-    /// close then shows in the app's alert, and not on a page that goes with
-    /// the library.
+    /// none once its close starts. A write that fails during the close then
+    /// shows in the app's alert, and not on a page that goes with the library.
     var sideWindowsService: AppService? {
-        appService === closingService ? nil : appService
+        guard case .open(let service) = librarySession else { return nil }
+        return service
     }
     var requiredApplicationServices: ApplicationServices {
         guard let applicationServices else {
@@ -595,7 +595,7 @@ extension AppDelegate {
             closeRenameLibrary()
             closeReplaced(replaced)
         }
-        appService = service
+        librarySession = .open(service)
         screen = .home
         waitForCopyReset(service)
         service.reportScreen(.library)
@@ -716,7 +716,7 @@ extension AppDelegate {
     func prepareForLibraryShutdown() {
         // An open still in flight must not replace this session.
         opener.cancel()
-        closingService = appService
+        if let appService { librarySession = .closing(appService) }
         // Rename Library closes with its library, so a rename that fails from
         // here on shows in the app's alert.
         closeRenameLibrary()
@@ -787,8 +787,7 @@ extension AppDelegate {
     private func releaseLibrarySession(_ service: AppService) -> Bool {
         guard appService === service else { return false }
         service.deactivateMediaControls()
-        appService = nil
-        closingService = nil
+        librarySession = nil
         uiStore = UiStore(after: uiStore)
         welcomeInitialMode = nil
         renameLibrarySheet = nil
