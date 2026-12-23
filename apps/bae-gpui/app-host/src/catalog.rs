@@ -10,6 +10,7 @@ mod gpui_identify_bar_tests;
 mod gpui_identify_bar_wrap_tests;
 mod gpui_import_folder_line_tests;
 mod gpui_import_identify_tests;
+mod gpui_import_progress_tests;
 mod identifier_band_tests;
 mod import_search_form_view_tests;
 mod needs_you_reason_tests;

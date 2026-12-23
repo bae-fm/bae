@@ -7,6 +7,7 @@ use bae_bridge_import::{
     bridge_prepare_step_key, BridgeBadgeTone, BridgeImportStep, BridgeInvalidReason,
     BridgeNeedsYouReason, BridgePendingBadge,
 };
+use bae_bridge_shared::BridgeMessage;
 
 use super::{BridgeText, StatusTone};
 use crate::strings::{Argument, Strings};
@@ -84,12 +85,17 @@ impl From<BridgeBadgeTone> for StatusTone {
 /// The step a running import is at.
 impl BridgeText for BridgeImportStep {
     fn text(&self, strings: &Strings) -> String {
-        let key = match self {
-            Self::Preparing { step } => bridge_prepare_step_key(*step),
-            Self::Running { phase } => bridge_import_phase_key(*phase),
-        };
-        strings.core(&key, &[]).into_owned()
+        strings.message(&bridge_import_step_line(self)).into_owned()
     }
+}
+
+/// The line that names the step a running import is at.
+pub fn bridge_import_step_line(step: &BridgeImportStep) -> BridgeMessage {
+    let key = match step {
+        BridgeImportStep::Preparing { step } => bridge_prepare_step_key(*step),
+        BridgeImportStep::Running { phase } => bridge_import_phase_key(*phase),
+    };
+    BridgeMessage { key, args: Vec::new() }
 }
 
 /// The line that says why bae can't import a folder.

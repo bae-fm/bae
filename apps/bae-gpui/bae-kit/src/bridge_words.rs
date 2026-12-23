@@ -23,7 +23,7 @@ pub use errors::{
     BridgeErrorDetails, DisplayError, LocalizedFailure, OpenFailure, PaneFailureLine,
     PlayOutcomeLine, SyncRetryFailure,
 };
-pub use import::{InvalidReasonNotice, NeedsYouWords};
+pub use import::{bridge_import_step_line, InvalidReasonNotice, NeedsYouWords};
 pub use lookup::{CatalogFailureWords, LookupFailureWords};
 pub use measurements::{
     percent_points, transfer_throughput, ShownBytesProgress, ShownFileSize, ShownText,

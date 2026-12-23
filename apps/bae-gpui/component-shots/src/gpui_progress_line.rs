@@ -39,11 +39,7 @@ fn line(
 ) -> AnyElement {
     let theme = BaeShotLook::COMPONENT.theme();
     let bar = GpuiProgress::bar("progress-line-track", phase.into(), fill, theme, |_, _, _| (), cx);
-    preview(GpuiProgressLine { phase: phase.into(), count: count.map(Into::into) }.element(
-        px(320.),
-        bar,
-        theme,
-        window,
-        cx,
-    ))
+    let line =
+        GpuiProgressLine { phase: phase.into(), count: count.map(Into::into), inline: false };
+    preview(line.element(px(320.), bar, theme, window, cx))
 }

@@ -13,6 +13,8 @@ const TRACK_MINIMUM: Pixels = px(48.);
 pub struct GpuiProgressLine {
     pub phase: SharedString,
     pub count: Option<SharedString>,
+    /// Whether the line is one of a list row's, whose text is the detail size.
+    pub inline: bool,
 }
 
 impl GpuiProgressLine {
@@ -24,7 +26,7 @@ impl GpuiProgressLine {
         window: &Window,
         cx: &App,
     ) -> impl IntoElement {
-        let style = GpuiThemeTextStyle::BODY;
+        let style = if self.inline { GpuiThemeTextStyle::DETAIL } else { GpuiThemeTextStyle::BODY };
         let phase_font = style.font();
         let mut count_font = phase_font.clone();
         count_font.features = FontFeatures(Arc::new(vec![("tnum".into(), 1)]));

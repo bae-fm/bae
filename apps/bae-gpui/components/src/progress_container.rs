@@ -11,14 +11,16 @@ use bae_gpui_bae_kit_store::{FastValueArrival, LatestSource};
 use bae_gpui_bae_kit_views::{shot_elements::shot_text, GpuiSpinner};
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, AppContext, Context, Entity, IntoElement,
-    ParentElement, Render, SharedString, StyleRefinement, Styled, Window,
+    ParentElement, Pixels, Render, SharedString, StyleRefinement, Styled, Window,
 };
 
-use crate::{GpuiProgress, GpuiProgressTrack, ProgressFill};
+use crate::{GpuiProgress, GpuiProgressLine, GpuiProgressTrack, ProgressFill};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ProgressLook {
     Line,
+    /// One line as wide as it says, the step beside its bar, as a list row shows it.
+    Inline(Pixels),
     Stage,
     Note,
 }
@@ -138,17 +140,43 @@ impl GpuiProgressContainer {
         step: impl Fn(&V) -> ProgressStep + Copy + 'static,
         cx: &mut App,
     ) {
+        Self::follow_values(view, steps, move |value| value.map(step), cx);
+    }
+
+    /// Show `message` over a bar at the share `percents` has reached, which is empty until it has
+    /// one, and follow that share.
+    pub fn follow_percent(
+        view: &Entity<Self>,
+        percents: &LatestSource<u32>,
+        message: BridgeMessage,
+        cx: &mut App,
+    ) {
+        let step = move |percent: Option<&u32>| {
+            let fill = percent.map_or(ProgressFill::Empty, |&percent| {
+                ProgressFill::Counted(percent as f32 / 100.)
+            });
+            Some(ProgressStep { message: message.clone(), fill })
+        };
+        Self::follow_values(view, percents, step, cx);
+    }
+
+    /// Read the step of the source's current value before layout and subscribe to its changes.
+    fn follow_values<V: Clone + PartialEq + 'static>(
+        view: &Entity<Self>,
+        values: &LatestSource<V>,
+        step: impl Fn(Option<&V>) -> Option<ProgressStep> + Clone + 'static,
+        cx: &mut App,
+    ) {
         let weak = view.downgrade();
-        let (current, following) = steps.follow(move |value, cx| {
+        let pushed = step.clone();
+        let (current, following) = values.follow(move |value, cx| {
             if let Some(view) = weak.upgrade() {
-                view.update(cx, |view, cx| {
-                    view.show(value.map(step), FastValueArrival::Pushed, cx)
-                });
+                view.update(cx, |view, cx| view.show(pushed(value), FastValueArrival::Pushed, cx));
             }
         });
         view.update(cx, |view, cx| {
             view.following = Some(Box::new(following));
-            view.show(current.as_ref().map(step), FastValueArrival::Current, cx);
+            view.show(step(current.as_ref()), FastValueArrival::Current, cx);
         });
     }
 
@@ -190,6 +218,17 @@ impl Render for GpuiProgressContainer {
                 .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
                 .child(shot_text(self.label(step, cx), cx))
                 .into_any_element(),
+            (Some(step), ProgressLook::Inline(width)) => {
+                GpuiProgressLine { phase: self.label(step, cx), count: None, inline: true }
+                    .element(
+                        width,
+                        self.track.clone().cached(StyleRefinement::default().w_full().h(px(4.))),
+                        theme,
+                        window,
+                        cx,
+                    )
+                    .into_any_element()
+            }
             (Some(step), _) => GpuiProgress::labelled(
                 self.label(step, cx),
                 self.track.clone().cached(StyleRefinement::default().w_full().h(px(4.))),

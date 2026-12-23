@@ -19,6 +19,7 @@ mod import_destination;
 mod import_folder_line;
 mod import_mapping_actions;
 mod import_mapping_flow;
+mod import_progress;
 mod import_queued_line;
 mod import_release_summary;
 mod import_search_form_view;
@@ -71,6 +72,7 @@ pub use identify_bar::{
 };
 pub use import_destination::GpuiImportDestination;
 pub use import_folder_line::{GpuiImportFolderLine, ReportFileManagerError, ShowFolder};
+pub use import_progress::{follow_import, import_progress, import_progress_line};
 pub use import_queued_line::GpuiImportQueuedLine;
 pub use import_release_summary::{
     GpuiImportReleaseSummary, ImportReleaseSummary, ImportReleaseSummaryStyle, PressingLines,
