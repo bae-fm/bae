@@ -1,6 +1,6 @@
 //! A run's identifiers as one wrapping band of chips.
 
-use std::rc::Rc;
+use std::{collections::HashMap, rc::Rc};
 
 use bae_gpui_bae_kit::{
     bridge_words::{sample_rate_text, StatusTone},
@@ -18,16 +18,17 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_search_signals::Signal;
 use gpui::{
-    div, App, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement, Render,
-    Role, SharedString, StatefulInteractiveElement, Styled, Window,
+    div, AnyElement, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
+    IntoElement, ParentElement, Render, Role, SharedString, StatefulInteractiveElement, Styled,
+    Subscription, Window,
 };
 
 use crate::{
     identifier_chip::{
-        keyed_focus, ChipContent, ChipTrailing, ChipWait, GpuiIdentifierChip, IdentifierChipStyle,
-        IdentifierChipValues,
+        leaf, ChipContent, ChipTrailing, ChipWait, GpuiIdentifierChip, GpuiIdentifierChipView,
+        IdentifierChipStyle, IdentifierChipValues,
     },
-    title_search_chip::{CommitTitleSearch, TitleSearch, TitleSearchChip},
+    title_search_chip::{TitleSearch, TitleSearchChip},
 };
 
 /// What a press or a committed field in the band does.
@@ -100,7 +101,13 @@ pub struct GpuiIdentifierBand {
     lists_catalog_candidates: bool,
     actions: IdentifierBandActions,
     window: IdentifierBandWindow,
+    /// The chips of what the folder states, in the band's order.
+    chips: Vec<Entity<GpuiIdentifierChipView>>,
+    /// The chips of the catalog numbers listed from behind their count.
+    candidates: Vec<Entity<GpuiIdentifierChipView>>,
+    candidates_focus: FocusHandle,
     title: Option<Entity<TitleSearchChip>>,
+    _words: Subscription,
 }
 
 impl GpuiIdentifierBand {
@@ -111,21 +118,32 @@ impl GpuiIdentifierBand {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let search = title_search(&run.search, &actions.retry_failed);
-        let title = search.map(|search| title_chip(search, &actions, &band_window, window, cx));
-        Self {
+        let title = title_search(&run.search)
+            .map(|search| title_chip(search, &actions, &band_window, window, cx));
+        // The chips carry translated words.
+        let words = cx.observe(&band_window.strings, |band, _, cx| {
+            band.follow_chips(cx);
+            cx.notify();
+        });
+        let mut band = Self {
             run,
             enabled: true,
             lists_catalog_candidates: false,
             actions,
             window: band_window,
+            chips: Vec::new(),
+            candidates: Vec::new(),
+            candidates_focus: cx.focus_handle(),
             title,
-        }
+            _words: words,
+        };
+        band.follow_chips(cx);
+        band
     }
 
     /// Draw `run`.
     pub fn show(&mut self, run: BridgeIdentifyRun, window: &mut Window, cx: &mut Context<Self>) {
-        match (title_search(&run.search, &self.actions.retry_failed), &self.title) {
+        match (title_search(&run.search), &self.title) {
             (Some(search), Some(title)) => {
                 title.update(cx, |title, cx| title.show(search, window, cx));
             }
@@ -137,6 +155,7 @@ impl GpuiIdentifierBand {
             (None, _) => self.title = None,
         }
         self.run = run;
+        self.follow_chips(cx);
         cx.notify();
     }
 
@@ -146,19 +165,58 @@ impl GpuiIdentifierBand {
         if let Some(title) = &self.title {
             title.update(cx, |title, cx| title.set_enabled(enabled, window, cx));
         }
+        self.follow_chips(cx);
         cx.notify();
     }
 
     /// List the catalog numbers that nothing confirmed, or fold them again.
     pub fn set_lists_catalog_candidates(&mut self, lists: bool, cx: &mut Context<Self>) {
         self.lists_catalog_candidates = lists;
+        self.follow_chips(cx);
         cx.notify();
     }
 
-    /// A press that sends `edit`.
-    fn sends(&self, edit: BridgeLookupChoiceEdit) -> WindowAction {
-        let send = self.actions.edit.clone();
-        Rc::new(move |window, cx| send(edit.clone(), window, cx))
+    /// Give each chip of the run a view, keeping the view a chip already has.
+    fn follow_chips(&mut self, cx: &mut Context<Self>) {
+        let strings = self.window.strings.read(cx);
+        let mut stated = self.disc_id_chips(strings);
+        stated.extend(self.barcode_chips(strings));
+        stated.extend(self.catalog_chips(strings));
+        stated.push(self.isrc_chip(strings));
+        let offered: Vec<_> = CatalogCandidateFold::of(&self.run)
+            .shown(self.lists_catalog_candidates)
+            .iter()
+            .map(|number| candidate_chip(number, strings))
+            .collect();
+        let mut views: HashMap<_, _> = self
+            .chips
+            .drain(..)
+            .chain(self.candidates.drain(..))
+            .map(|view| (view.read(cx).id().clone(), view))
+            .collect();
+        self.chips = stated.into_iter().map(|chip| self.view_of(chip, &mut views, cx)).collect();
+        self.candidates =
+            offered.into_iter().map(|chip| self.view_of(chip, &mut views, cx)).collect();
+    }
+
+    /// The view that shows `chip`: the one `views` holds for it, else a new one.
+    fn view_of(
+        &self,
+        mut chip: GpuiIdentifierChip,
+        views: &mut HashMap<SharedString, Entity<GpuiIdentifierChipView>>,
+        cx: &mut Context<Self>,
+    ) -> Entity<GpuiIdentifierChipView> {
+        chip.enabled = self.enabled;
+        match views.remove(&chip.id) {
+            Some(view) => {
+                view.update(cx, |view, cx| view.show(chip, cx));
+                view
+            }
+            None => {
+                let (actions, band_window) = (self.actions.clone(), self.window.clone());
+                cx.new(|cx| GpuiIdentifierChipView::new(chip, actions, band_window, cx))
+            }
+        }
     }
 
     fn disc_id_chips(&self, strings: &Strings) -> Vec<GpuiIdentifierChip> {
@@ -239,9 +297,9 @@ impl GpuiIdentifierBand {
             label,
             content,
             style: chip.look.into(),
-            trailing: ChipTrailing::of_lookups(&chip.trailing, &self.actions.retry_failed),
+            trailing: ChipTrailing::of_lookups(&chip.trailing),
             help: Some(help),
-            press: Some(self.sends(edit)),
+            press: Some(edit),
             enabled: true,
         }
     }
@@ -349,7 +407,7 @@ impl GpuiIdentifierBand {
                     label,
                     content,
                     style: chip.look.into(),
-                    trailing: ChipTrailing::of_lookups(&chip.trailing, &self.actions.retry_failed),
+                    trailing: ChipTrailing::of_lookups(&chip.trailing),
                     help: None,
                     press: None,
                     enabled: true,
@@ -358,40 +416,17 @@ impl GpuiIdentifierBand {
         }
     }
 
-    /// A catalog number the folder offers that is not in effect: an off chip that puts the
-    /// number into the run.
-    fn candidate_chip(&self, number: &str, strings: &Strings) -> GpuiIdentifierChip {
-        GpuiIdentifierChip {
-            id: format!("identifier-candidate-{number}").into(),
-            label: words(text!(strings, Localizable, "Catalog #")),
-            content: ChipContent::Value(number.to_owned().into()),
-            style: IdentifierChipStyle::Off,
-            trailing: ChipTrailing::Nothing,
-            help: Some(words(text!(strings, Localizable, "Look this catalog number up"))),
-            press: Some(
-                self.sends(BridgeLookupChoiceEdit::ChooseCatalog { number: number.to_owned() }),
-            ),
-            enabled: true,
-        }
-    }
-
     /// The button that lists the catalog numbers nothing confirmed, or folds them again.
-    fn candidates_button(
-        &self,
-        title: String,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement {
+    fn candidates_button(&self, title: String, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = self.window.theme.read(cx).theme();
-        let focus = keyed_focus("identifier-candidates".into(), window, cx);
         let strings = self.window.strings.read(cx);
         let help = words(text!(
             strings,
             Localizable,
             "Catalog numbers found in the folder that no release confirms"
         ));
-        let control =
-            Control::new("identifier-candidates", title.clone(), &focus).enabled(self.enabled);
+        let control = Control::new("identifier-candidates", title.clone(), &self.candidates_focus)
+            .enabled(self.enabled);
         let chip = StatusChip { label: title.into(), tone: StatusTone::Neutral, icon: None };
         let button = control
             .element(div(), Role::Button, theme)
@@ -419,28 +454,15 @@ impl Render for GpuiIdentifierBand {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let theme = self.window.theme.read(cx).theme();
-        let stack = self.window.stack.clone();
-        let words_of = self.window.strings.clone();
-        let strings = words_of.read(cx);
-        let fold = CatalogCandidateFold::of(&self.run);
-        let mut chips = self.disc_id_chips(strings);
-        chips.extend(self.barcode_chips(strings));
-        chips.extend(self.catalog_chips(strings));
-        chips.push(self.isrc_chip(strings));
-        let candidates: Vec<_> = fold
-            .shown(self.lists_catalog_candidates)
-            .iter()
-            .map(|number| self.candidate_chip(number, strings))
-            .collect();
-        let title = fold.button_title(self.lists_catalog_candidates, strings);
-        let enabled = self.enabled;
-        let mut draw = |mut chip: GpuiIdentifierChip| {
-            chip.enabled = enabled;
-            chip.element(theme, &words_of, &stack, window, cx)
-        };
-        let chips: Vec<_> = chips.into_iter().map(&mut draw).collect();
-        let candidates: Vec<_> = candidates.into_iter().map(&mut draw).collect();
-        let button = title.map(|title| self.candidates_button(title, window, cx));
+        let title = CatalogCandidateFold::of(&self.run)
+            .button_title(self.lists_catalog_candidates, self.window.strings.read(cx));
+        let chips = leaves(&self.chips, window, cx);
+        let candidates = leaves(&self.candidates, window, cx);
+        let search = self.title.as_ref().map(|chip| {
+            let size = chip.update(cx, |chip, cx| chip.laid_out_size(window, cx));
+            leaf(chip.clone(), size, window)
+        });
+        let button = title.map(|title| self.candidates_button(title, cx));
         let scanning = self.run.reading_artwork.then(|| {
             div()
                 .flex_none()
@@ -448,7 +470,7 @@ impl Render for GpuiIdentifierBand {
                 .py(ThemeSpace::LINE)
                 .rounded(ThemeRadius::CHIP)
                 .bg(theme.color(GpuiThemeColor::HOVER))
-                .child(ChipWait::ReadingArtwork.element(theme, words_of.read(cx), cx))
+                .child(ChipWait::ReadingArtwork.element(theme, self.window.strings.read(cx), cx))
         });
         div()
             .id("identifier-band")
@@ -459,10 +481,40 @@ impl Render for GpuiIdentifierBand {
             .w_full()
             .gap(ThemeSpace::COMPACT)
             .children(chips)
-            .children(self.title.clone())
+            .children(search)
             .children(candidates)
             .children(button)
             .children(scanning)
+    }
+}
+
+/// Each chip's view as a leaf of the size it takes.
+fn leaves(
+    views: &[Entity<GpuiIdentifierChipView>],
+    window: &mut Window,
+    cx: &mut App,
+) -> Vec<AnyElement> {
+    views
+        .iter()
+        .map(|view| {
+            let size = view.update(cx, |view, cx| view.laid_out_size(window, cx));
+            leaf(view.clone(), size, window)
+        })
+        .collect()
+}
+
+/// A catalog number the folder offers that is not in effect: an off chip that puts the number
+/// into the run.
+fn candidate_chip(number: &str, strings: &Strings) -> GpuiIdentifierChip {
+    GpuiIdentifierChip {
+        id: format!("identifier-candidate-{number}").into(),
+        label: words(text!(strings, Localizable, "Catalog #")),
+        content: ChipContent::Value(number.to_owned().into()),
+        style: IdentifierChipStyle::Off,
+        trailing: ChipTrailing::Nothing,
+        help: Some(words(text!(strings, Localizable, "Look this catalog number up"))),
+        press: Some(BridgeLookupChoiceEdit::ChooseCatalog { number: number.to_owned() }),
+        enabled: true,
     }
 }
 
@@ -486,7 +538,7 @@ fn reading_chip(id: SharedString, label: SharedString) -> GpuiIdentifierChip {
 
 /// What the title search chip shows of a run's search. A run whose identifiers answered, or
 /// that has no title to search by, searched by no title, so the band draws no title search.
-fn title_search(step: &BridgeSearchStep, retry: &WindowAction) -> Option<TitleSearch> {
+fn title_search(step: &BridgeSearchStep) -> Option<TitleSearch> {
     match step {
         BridgeSearchStep::NotNeeded => None,
         BridgeSearchStep::Waiting { album, artist } => Some(TitleSearch {
@@ -501,7 +553,7 @@ fn title_search(step: &BridgeSearchStep, retry: &WindowAction) -> Option<TitleSe
             artist: artist.clone(),
             style: chip.look.into(),
             waiting: false,
-            trailing: ChipTrailing::of_lookups(&chip.trailing, retry),
+            trailing: ChipTrailing::of_lookups(&chip.trailing),
         }),
     }
 }
@@ -513,10 +565,7 @@ fn title_chip(
     window: &mut Window,
     cx: &mut Context<GpuiIdentifierBand>,
 ) -> Entity<TitleSearchChip> {
-    let edit = actions.edit.clone();
-    let commit: CommitTitleSearch = Rc::new(move |album, artist, window, cx| {
-        edit(BridgeLookupChoiceEdit::SearchBy { album, artist }, window, cx)
-    });
+    let actions = actions.clone();
     let (theme, strings) = (band_window.theme.clone(), band_window.strings.clone());
-    cx.new(|cx| TitleSearchChip::new(search, commit, theme, strings, window, cx))
+    cx.new(|cx| TitleSearchChip::new(search, actions, theme, strings, window, cx))
 }

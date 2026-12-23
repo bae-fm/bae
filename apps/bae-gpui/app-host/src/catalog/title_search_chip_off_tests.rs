@@ -4,7 +4,9 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::theme::{AccentChoice, GpuiWindowTheme};
-use bae_gpui_release_editing::{ChipTrailing, IdentifierChipStyle, TitleSearch, TitleSearchChip};
+use bae_gpui_release_editing::{
+    ChipTrailing, IdentifierBandActions, IdentifierChipStyle, TitleSearch, TitleSearchChip,
+};
 use gpui::AppContext;
 
 use crate::{
@@ -25,8 +27,11 @@ fn picture(painter: &mut Painter, waiting: bool, enabled: bool) -> Painted {
             trailing: ChipTrailing::Nothing,
         };
         cx.new(|cx| {
-            let commit = Rc::new(|_, _, _: &mut _, _: &mut _| {});
-            let mut chip = TitleSearchChip::new(search, commit, theme, strings, window, cx);
+            let actions = IdentifierBandActions {
+                edit: Rc::new(|_, _, _| {}),
+                retry_failed: Rc::new(|_, _| {}),
+            };
+            let mut chip = TitleSearchChip::new(search, actions, theme, strings, window, cx);
             chip.set_enabled(enabled, window, cx);
             chip
         })

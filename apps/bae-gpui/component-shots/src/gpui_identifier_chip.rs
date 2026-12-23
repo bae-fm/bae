@@ -1,16 +1,13 @@
-use std::rc::Rc;
-
-use bae_gpui_bae_kit::{theme::GpuiWindowTheme, BridgeLookupFailure};
+use bae_gpui_bae_kit::{BridgeLookupChoiceEdit, BridgeLookupFailure};
 use bae_gpui_release_editing::{
-    ChipContent, ChipTrailing, ChipWait, GpuiIdentifierChip, IdentifierChipStyle,
-    IdentifierChipValues, TitleSearch, TitleSearchChip,
+    ChipContent, ChipTrailing, ChipWait, GpuiIdentifierChip, GpuiIdentifierChipView,
+    IdentifierChipStyle, IdentifierChipValues, TitleSearch, TitleSearchChip,
 };
-use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{div, AnyElement, App, AppContext, ParentElement, Styled, Window};
+use bae_gpui_shots_harness::Scene;
+use gpui::{div, AnyElement, App, IntoElement, ParentElement, Styled, Window};
 
 use crate::{
-    gpui_identifier_band::popover_under,
-    gpui_presentations::stack,
+    gpui_identifier_band::{actions, band_window, popover_under},
     scenes::{component, preview, ComponentDraw},
 };
 
@@ -39,10 +36,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 11] = [
     }),
     component("gpui.component.identifier-chip.waiting", |window, cx| title(true, window, cx)),
     component("gpui.component.identifier-chip.failed", |window, cx| {
-        let trailing = ChipTrailing::Failed {
-            failure: BridgeLookupFailure::Timeout,
-            retry: Rc::new(|_, _| {}),
-        };
+        let trailing = ChipTrailing::Failed { failure: BridgeLookupFailure::Timeout };
         show(toggle(IdentifierChipStyle::On, trailing), window, cx)
     }),
     component("gpui.component.identifier-chip.dash", |window, cx| {
@@ -68,7 +62,7 @@ fn toggle(style: IdentifierChipStyle, trailing: ChipTrailing) -> GpuiIdentifierC
         style,
         trailing,
         help: None,
-        press: Some(Rc::new(|_, _| {})),
+        press: Some(BridgeLookupChoiceEdit::ToggleBarcode { code: BARCODE.into() }),
         enabled: true,
     }
 }
@@ -92,13 +86,11 @@ fn several() -> GpuiIdentifierChip {
 }
 
 fn element(chip: GpuiIdentifierChip, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let stack = stack(window, cx);
-    let strings = window
-        .use_keyed_state("identifier-strings", cx, |_, cx| cx.new(|_| look.strings()))
-        .read(cx)
-        .clone();
-    chip.element(look.theme(), &strings, &stack, window, cx)
+    let parts = band_window(window, cx);
+    let view = window.use_keyed_state("identifier-chip", cx, |_, cx| {
+        GpuiIdentifierChipView::new(chip, actions(), parts, cx)
+    });
+    view.into_any_element()
 }
 
 fn show(chip: GpuiIdentifierChip, window: &mut Window, cx: &mut App) -> AnyElement {
@@ -107,10 +99,8 @@ fn show(chip: GpuiIdentifierChip, window: &mut Window, cx: &mut App) -> AnyEleme
 }
 
 fn title(waiting: bool, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
+    let parts = band_window(window, cx);
     let chip = window.use_keyed_state("identifier-title", cx, |window, cx| {
-        let theme = GpuiWindowTheme::fixed(look.theme(), cx);
-        let strings = cx.new(|_| look.strings());
         let search = TitleSearch {
             album: "Low Tide Hours".into(),
             artist: "Mara Quill".into(),
@@ -121,7 +111,7 @@ fn title(waiting: bool, window: &mut Window, cx: &mut App) -> AnyElement {
                 false => ChipTrailing::Nothing,
             },
         };
-        TitleSearchChip::new(search, Rc::new(|_, _, _, _| {}), theme, strings, window, cx)
+        TitleSearchChip::new(search, actions(), parts.theme, parts.strings, window, cx)
     });
     preview(div().flex().child(chip))
 }

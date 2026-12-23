@@ -1,27 +1,30 @@
-//! The pieces the identifier band is built from: one identifier's chip, its look and what
-//! trails its value.
+//! The pieces the identifier band is built from: one identifier's chip, the view that draws
+//! it, its look and what trails its value.
 
 use bae_gpui_bae_kit::{
     bridge_words::{LookupFailureWords, StatusTone},
     strings::Strings,
     text,
     theme::{
-        GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeOpacity, ThemeRadius,
-        ThemeSpace,
+        GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, GpuiWindowTheme,
+        ThemeOpacity, ThemeRadius, ThemeSpace,
     },
-    BridgeChipLook, BridgeChipTrailing, BridgeLookupFailure,
+    BridgeChipLook, BridgeChipTrailing, BridgeLookupChoiceEdit, BridgeLookupFailure,
 };
 use bae_gpui_bae_kit_views::{
     control::{help_tip, symbol, Control},
     shot_elements::shot_text,
     view_work_counter::ViewWorkCounter,
-    AnchorBounds, GpuiPopover, PopoverPlacement, PopoverRequest, Presentations, StatusGlyph, WindowAction,
+    AnchorBounds, GpuiPopover, PopoverPlacement, PopoverRequest, StatusGlyph, WindowAction,
 };
 use gpui::{
-    div, point, prelude::FluentBuilder, px, AnyElement, App, BoxShadow, Context, Div, Entity,
-    FocusHandle, InteractiveElement, IntoElement, ParentElement, Pixels, Render, Rgba, Role,
-    SharedString, StatefulInteractiveElement, Styled, Window,
+    div, point, prelude::FluentBuilder, px, AnyElement, AnyView, App, AppContext, AvailableSpace,
+    BoxShadow, Context, Div, Entity, FocusHandle, InteractiveElement, IntoElement, ParentElement,
+    Pixels, Render, Rgba, Role, SharedString, Size, StatefulInteractiveElement, StyleRefinement,
+    Styled, Subscription, Window,
 };
+
+use crate::identifier_band::{IdentifierBandActions, IdentifierBandWindow};
 
 /// The width of the values in the popover that lists them, their own room included.
 pub const IDENTIFIER_VALUES_WIDTH: Pixels = px(150.);
@@ -127,6 +130,7 @@ impl IdentifierChipValues {
 }
 
 /// What a chip holds after its name.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ChipContent {
     Empty,
     Value(SharedString),
@@ -168,7 +172,7 @@ impl ChipWait {
 }
 
 /// What trails a chip's value.
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ChipTrailing {
     /// Every lookup answered, and the chip's look shows what they found.
     Nothing,
@@ -178,27 +182,25 @@ pub enum ChipTrailing {
     /// A lookup failed: a warning, and Retry, which asks again the lookups that failed.
     Failed {
         failure: BridgeLookupFailure,
-        retry: WindowAction,
     },
 }
 
 impl ChipTrailing {
     /// What core says trails a chip's value while its lookups are out or failed.
-    pub fn of_lookups(trailing: &BridgeChipTrailing, retry: &WindowAction) -> Self {
+    pub fn of_lookups(trailing: &BridgeChipTrailing) -> Self {
         match trailing {
             BridgeChipTrailing::Nothing => Self::Nothing,
             BridgeChipTrailing::Searching => Self::Wait(ChipWait::Searching),
-            BridgeChipTrailing::Failed { failure } => {
-                Self::Failed { failure: failure.clone(), retry: retry.clone() }
-            }
+            BridgeChipTrailing::Failed { failure } => Self::Failed { failure: failure.clone() },
         }
     }
 
-    /// The trailing part of the chip `id`, whose Retry takes `focus`.
+    /// The trailing part of the chip `id`, whose Retry takes `focus` and calls `retry`.
     pub(crate) fn element(
         &self,
         id: &SharedString,
         focus: &FocusHandle,
+        retry: &WindowAction,
         enabled: bool,
         theme: GpuiTheme,
         strings: &Strings,
@@ -214,7 +216,7 @@ impl ChipTrailing {
                 .bg(theme.color(GpuiThemeColor::HAIRLINE_STRONG))
                 .into_any_element(),
             Self::Wait(wait) => wait.element(theme, strings, cx).into_any_element(),
-            Self::Failed { failure, retry } => {
+            Self::Failed { failure } => {
                 let warning = StatusGlyph {
                     tone: StatusTone::Warning,
                     icon: GpuiThemeIcon::SMALL,
@@ -259,6 +261,7 @@ impl ChipTrailing {
 }
 
 /// One identifier in the band: its kind and its value.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GpuiIdentifierChip {
     /// Names the chip among its band's chips.
     pub id: SharedString,
@@ -268,8 +271,8 @@ pub struct GpuiIdentifierChip {
     pub trailing: ChipTrailing,
     /// What the pointer resting on the chip shows.
     pub help: Option<SharedString>,
-    /// What pressing the chip does, where it does something.
-    pub press: Option<WindowAction>,
+    /// The edit that pressing the chip sends, where a press does something.
+    pub press: Option<BridgeLookupChoiceEdit>,
     /// Off, the chip's buttons take no press.
     pub enabled: bool,
 }
@@ -307,42 +310,128 @@ impl GpuiIdentifierChip {
         }
         parts.join(", ").into()
     }
+}
 
-    pub fn element(
-        self,
-        theme: GpuiTheme,
-        strings: &Entity<Strings>,
-        stack: &Entity<Presentations>,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> AnyElement {
-        let id = self.id.clone();
-        let toggle = keyed_focus(format!("{id}-toggle"), window, cx);
-        let retry = keyed_focus(format!("{id}-retry"), window, cx);
-        let values = match &self.content {
-            ChipContent::Values(values) => {
-                Some(ValuesHandles::keyed(&id, values, theme, stack, window, cx))
-            }
-            ChipContent::Empty | ChipContent::Value(_) => None,
+/// One chip as a view of its own, so that a change to one identifier redraws its chip alone.
+pub struct GpuiIdentifierChipView {
+    chip: GpuiIdentifierChip,
+    actions: IdentifierBandActions,
+    window: IdentifierBandWindow,
+    toggle: FocusHandle,
+    retry: FocusHandle,
+    /// Held while the chip holds several values.
+    values: Option<ValuesHandles>,
+    /// The room the chip takes, until what it shows changes.
+    size: Option<Size<Pixels>>,
+    _words: Subscription,
+}
+
+impl GpuiIdentifierChipView {
+    pub fn new(
+        chip: GpuiIdentifierChip,
+        actions: IdentifierBandActions,
+        band_window: IdentifierBandWindow,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        // The words set the chip's width.
+        let words = cx.observe(&band_window.strings, |view, _, cx| {
+            view.size = None;
+            cx.notify();
+        });
+        let mut view = Self {
+            chip,
+            actions,
+            window: band_window,
+            toggle: cx.focus_handle(),
+            retry: cx.focus_handle(),
+            values: None,
+            size: None,
+            _words: words,
         };
-        let cx: &App = cx;
-        let strings = strings.read(cx);
-        let trailing = self.trailing.element(&id, &retry, self.enabled, theme, strings, cx);
+        view.follow_values(cx);
+        view
+    }
+
+    pub(crate) fn id(&self) -> &SharedString {
+        &self.chip.id
+    }
+
+    /// Draw `chip`, where it differs from what the view shows.
+    pub(crate) fn show(&mut self, chip: GpuiIdentifierChip, cx: &mut Context<Self>) {
+        if chip == self.chip {
+            return;
+        }
+        self.chip = chip;
+        self.size = None;
+        self.follow_values(cx);
+        cx.notify();
+    }
+
+    /// The room the chip takes with all the width it asks for.
+    pub(crate) fn laid_out_size(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Size<Pixels> {
+        match self.size {
+            Some(size) => size,
+            None => {
+                let size = laid_out_size(self.content(cx), window, cx);
+                self.size = Some(size);
+                size
+            }
+        }
+    }
+
+    /// Keep the +N button's handles and its popover's list in step with the chip's values.
+    fn follow_values(&mut self, cx: &mut Context<Self>) {
+        let ChipContent::Values(values) = &self.chip.content else {
+            self.values = None;
+            return;
+        };
+        let lines = values.all.clone();
+        match &self.values {
+            Some(handles) => handles.popover.update(cx, |popover, cx| popover.show(lines, cx)),
+            None => {
+                let theme = self.window.theme.clone();
+                self.values = Some(ValuesHandles {
+                    focus: cx.focus_handle(),
+                    anchor: AnchorBounds::default(),
+                    popover: cx.new(|cx| GpuiIdentifierValuesPopover::new(lines, theme, cx)),
+                });
+            }
+        }
+    }
+
+    fn content(&self, cx: &App) -> AnyElement {
+        let theme = self.window.theme.read(cx).theme();
+        let strings = self.window.strings.read(cx);
+        let chip = &self.chip;
+        let id = chip.id.clone();
+        let trailing = chip.trailing.element(
+            &id,
+            &self.retry,
+            &self.actions.retry_failed,
+            chip.enabled,
+            theme,
+            strings,
+            cx,
+        );
         // A button cannot hold another, so a failed chip that toggles is a box of two
         // controls: the toggle, which holds the name and value, and the trailing part.
-        let separate = matches!(self.trailing, ChipTrailing::Failed { .. });
-        let style = self.style;
-        let help = self.help.clone();
-        let Some(press) = self.press.clone() else {
-            let parts = self.parts(true, values, theme, strings, cx);
+        let separate = matches!(chip.trailing, ChipTrailing::Failed { .. });
+        let style = chip.style;
+        let help = chip.help.clone();
+        let Some(edit) = chip.press.clone() else {
+            let parts = self.parts(true, theme, strings, cx);
             // A dash chip is its name alone, which is the whole chip's element.
             let dash = style == IdentifierChipStyle::Dash;
             return style
                 .frame(theme)
                 .id(id)
                 .map(|frame| match dash {
-                    true => frame.role(Role::Label).aria_label(self.label.clone()),
-                    false => frame.role(Role::Group).aria_label(self.label.clone()),
+                    true => frame.role(Role::Label).aria_label(chip.label.clone()),
+                    false => frame.role(Role::Group).aria_label(chip.label.clone()),
                 })
                 .when_some(help, |frame, help| {
                     frame.aria_description(help.clone()).tooltip(help_tip(help, theme))
@@ -351,8 +440,8 @@ impl GpuiIdentifierChip {
                 .children(trailing)
                 .into_any_element();
         };
-        let control = Control::new(id, self.spoken(strings), &toggle).enabled(self.enabled);
-        let parts = self.parts(false, values, theme, strings, cx);
+        let control = Control::new(id, chip.spoken(strings), &self.toggle).enabled(chip.enabled);
+        let parts = self.parts(false, theme, strings, cx);
         let view = match separate {
             true => div().flex().min_w_0().items_center().gap(ThemeSpace::COMPACT),
             false => style.frame(theme),
@@ -362,7 +451,8 @@ impl GpuiIdentifierChip {
             button = button.aria_description(help.clone()).tooltip(help_tip(help, theme));
         }
         let button = button.children(parts);
-        let press = move |window: &mut Window, cx: &mut App| press(window, cx);
+        let send = self.actions.edit.clone();
+        let press = move |window: &mut Window, cx: &mut App| send(edit.clone(), window, cx);
         match separate {
             // The toggle beside a failure is drawn as the name and value alone, not as a
             // button's face.
@@ -377,15 +467,9 @@ impl GpuiIdentifierChip {
 
     /// The name and what the chip holds. `read` gives each part an element of its own, which
     /// a button's parts do not have.
-    fn parts(
-        &self,
-        read: bool,
-        handles: Option<ValuesHandles>,
-        theme: GpuiTheme,
-        strings: &Strings,
-        cx: &App,
-    ) -> Vec<AnyElement> {
-        let id = &self.id;
+    fn parts(&self, read: bool, theme: GpuiTheme, strings: &Strings, cx: &App) -> Vec<AnyElement> {
+        let chip = &self.chip;
+        let id = &chip.id;
         let part = |view: Div, name: &str, words: SharedString| -> AnyElement {
             let view = view.child(shot_text(words.clone(), cx));
             match read {
@@ -404,11 +488,11 @@ impl GpuiIdentifierChip {
                 .whitespace_nowrap()
                 .text_ellipsis()
                 .mr(ThemeSpace::LINE - ThemeSpace::COMPACT)
-                .text_color(self.style.value_color(theme))
+                .text_color(chip.style.value_color(theme))
         };
-        let name = chip_name(self.style, theme, strings);
-        let mut parts = vec![part(name, "name", self.label.clone())];
-        match &self.content {
+        let name = chip_name(chip.style, theme, strings);
+        let mut parts = vec![part(name, "name", chip.label.clone())];
+        match &chip.content {
             ChipContent::Empty => {}
             ChipContent::Value(words) => {
                 parts.push(part(value(), "value", words.clone()));
@@ -416,7 +500,7 @@ impl GpuiIdentifierChip {
             ChipContent::Values(values) => {
                 let shown = SharedString::from(values.shown.clone());
                 parts.push(part(value(), "value", shown));
-                if let (Some(more), Some(handles)) = (values.more_title(strings), handles) {
+                if let (Some(more), Some(handles)) = (values.more_title(strings), &self.values) {
                     parts.push(self.more_button(values, more, handles, theme, strings, cx));
                 }
             }
@@ -430,18 +514,19 @@ impl GpuiIdentifierChip {
         &self,
         values: &IdentifierChipValues,
         more: String,
-        handles: ValuesHandles,
+        handles: &ValuesHandles,
         theme: GpuiTheme,
         strings: &Strings,
         cx: &App,
     ) -> AnyElement {
-        let ValuesHandles { focus, anchor, popover, stack } = handles;
-        let id = SharedString::from(format!("{}-more", self.id));
-        let control = Control::new(id, more.clone(), &focus).enabled(self.enabled);
+        let ValuesHandles { focus, anchor, popover } = handles.clone();
+        let stack = self.window.stack.clone();
+        let id = SharedString::from(format!("{}-more", self.chip.id));
+        let control = Control::new(id, more.clone(), &focus).enabled(self.chip.enabled);
         let button = control
             .element(caption(strings).relative(), Role::Button, theme)
             .aria_description(values.spoken(strings))
-            .text_color(self.style.name_color(theme))
+            .text_color(self.chip.style.name_color(theme))
             .child(anchor.record())
             .child(shot_text(more, cx));
         control.pressed_button(
@@ -463,55 +548,37 @@ impl GpuiIdentifierChip {
     }
 }
 
+impl Render for GpuiIdentifierChipView {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        self.content(cx)
+    }
+}
+
 /// What a chip that holds several values keeps from one draw to the next.
+#[derive(Clone)]
 struct ValuesHandles {
     focus: FocusHandle,
     anchor: AnchorBounds,
     popover: Entity<GpuiIdentifierValuesPopover>,
-    /// The window's stack, which opens the popover.
-    stack: Entity<Presentations>,
-}
-
-impl ValuesHandles {
-    fn keyed(
-        id: &SharedString,
-        values: &IdentifierChipValues,
-        theme: GpuiTheme,
-        stack: &Entity<Presentations>,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> Self {
-        let focus = keyed_focus(format!("{id}-more-focus"), window, cx);
-        let anchor = window
-            .use_keyed_state(SharedString::from(format!("{id}-anchor")), cx, |_, _| {
-                AnchorBounds::default()
-            })
-            .read(cx)
-            .clone();
-        let popover =
-            window.use_keyed_state(SharedString::from(format!("{id}-values")), cx, |_, cx| {
-                GpuiIdentifierValuesPopover::new(Vec::new(), theme, cx)
-            });
-        // The popovers draw after the chips, so an open one lists what the chip holds now.
-        popover.update(cx, |popover, _| {
-            popover.lines.clone_from(&values.all);
-            popover.theme = theme;
-        });
-        Self { focus, anchor, popover, stack: stack.clone() }
-    }
 }
 
 /// Every value of a chip, one a line, as the chip's popover shows them. No value is a button.
 pub struct GpuiIdentifierValuesPopover {
     lines: Vec<String>,
-    theme: GpuiTheme,
+    theme: Entity<GpuiWindowTheme>,
     /// The values have no control, so the list takes the keys.
     focus: FocusHandle,
 }
 
 impl GpuiIdentifierValuesPopover {
-    pub fn new(lines: Vec<String>, theme: GpuiTheme, cx: &mut Context<Self>) -> Self {
+    pub fn new(lines: Vec<String>, theme: Entity<GpuiWindowTheme>, cx: &mut Context<Self>) -> Self {
         Self { lines, theme, focus: cx.focus_handle() }
+    }
+
+    fn show(&mut self, lines: Vec<String>, cx: &mut Context<Self>) {
+        self.lines = lines;
+        cx.notify();
     }
 }
 
@@ -536,13 +603,35 @@ impl Render for GpuiIdentifierValuesPopover {
             .max_h(GpuiPopover::BODY_HEIGHT)
             .overflow_y_scroll()
             .p(ThemeSpace::GROUP)
-            .text_color(self.theme.color(GpuiThemeColor::TEXT_PRIMARY))
+            .text_color(self.theme.read(cx).theme().color(GpuiThemeColor::TEXT_PRIMARY))
             .children(lines)
     }
 }
 
-pub(crate) fn keyed_focus(key: String, window: &mut Window, cx: &mut App) -> FocusHandle {
-    window.use_keyed_state(SharedString::from(key), cx, |_, cx| cx.focus_handle()).read(cx).clone()
+/// The room `element` takes with all the width and height it asks for.
+pub(crate) fn laid_out_size(
+    mut element: AnyElement,
+    window: &mut Window,
+    cx: &mut App,
+) -> Size<Pixels> {
+    let room = Size { width: AvailableSpace::MaxContent, height: AvailableSpace::MaxContent };
+    element.layout_as_root(room, window, cx)
+}
+
+/// `view` as a leaf of `size`, which GPUI draws again only when the view changes.
+pub(crate) fn leaf<View: Render>(
+    view: Entity<View>,
+    size: Size<Pixels>,
+    window: &Window,
+) -> AnyElement {
+    let view = AnyView::from(view);
+    // GPUI builds a screen reader's tree from the views it draws in a frame, so a view it
+    // reused would leave the tree.
+    if window.is_a11y_active() {
+        return view.into_any_element();
+    }
+    let room = StyleRefinement::default().flex_none().max_w_full().w(size.width).h(size.height);
+    view.cached(room).into_any_element()
 }
 
 /// The chip type, in the face of the reader's language.

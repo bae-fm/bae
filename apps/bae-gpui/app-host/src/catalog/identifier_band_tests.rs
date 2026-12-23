@@ -1,19 +1,30 @@
 //! The identifier band's presses, fields and answers, and what a screen reader reads of it.
 
-use std::{cell::RefCell, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    collections::HashMap,
+    rc::Rc,
+};
 
 use bae_gpui_bae_kit::{
     theme::{AccentChoice, GpuiWindowTheme},
     BridgeBarcodeStep, BridgeCatalogCandidate, BridgeCatalogStep, BridgeChipLook, BridgeChipState,
     BridgeChipTrailing, BridgeDiscIdRow, BridgeDiscIdStep, BridgeIdentifyRun, BridgeIsrcStep,
-    BridgeLookupChoiceEdit, BridgeLookupState, BridgeSearchStep, BridgeSignalValueRow,
+    BridgeLookupChoiceEdit, BridgeLookupFailure, BridgeLookupState, BridgeSearchStep,
+    BridgeSignalValueRow,
 };
-use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, Presentations};
-use bae_gpui_release_editing::{GpuiIdentifierBand, IdentifierBandActions, IdentifierBandWindow};
+use bae_gpui_bae_kit_views::{
+    view_work_counter::{ViewWorkCounter, WindowWork},
+    Presentations,
+};
+use bae_gpui_release_editing::{
+    GpuiIdentifierBand, GpuiIdentifierChipView, GpuiIdentifierValuesPopover, IdentifierBandActions,
+    IdentifierBandWindow,
+};
 use bae_gpui_work_budgets::run_answer;
 use gpui::{
     div, px, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
-    ParentElement, Render, Styled, TestAppContext, Window,
+    ParentElement, Render, Styled, TestAppContext, Window, WindowId,
 };
 
 use super::bare_run;
@@ -45,9 +56,13 @@ impl Render for BandFixture {
     }
 }
 
-async fn open(run: BridgeIdentifyRun) -> (ComponentWindow<BandFixture>, Edits) {
+type Retries = Rc<Cell<usize>>;
+
+async fn open(run: BridgeIdentifyRun) -> (ComponentWindow<BandFixture>, Edits, Retries) {
     let edits = Edits::default();
     let sent = edits.clone();
+    let retries = Retries::default();
+    let asked = retries.clone();
     let window = ComponentWindow::open(move |window, cx| {
         let theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::STANDARD), cx);
         let strings = cx.new(|_| english());
@@ -57,14 +72,14 @@ async fn open(run: BridgeIdentifyRun) -> (ComponentWindow<BandFixture>, Edits) {
         });
         let actions = IdentifierBandActions {
             edit: Rc::new(move |edit, _, _| sent.borrow_mut().push(edit)),
-            retry_failed: Rc::new(|_, _| {}),
+            retry_failed: Rc::new(move |_, _| asked.set(asked.get() + 1)),
         };
         let parts = IdentifierBandWindow { theme, strings, stack: stack.clone() };
         let band = cx.new(|cx| GpuiIdentifierBand::new(run, actions, parts, window, cx));
         BandFixture { band, stack, root }
     })
     .await;
-    (window, edits)
+    (window, edits, retries)
 }
 
 fn chip(look: BridgeChipLook, trailing: BridgeChipTrailing) -> BridgeChipState {
@@ -115,7 +130,7 @@ fn stated_run() -> BridgeIdentifyRun {
 
 #[gpui::test]
 async fn a_press_on_a_chip_sends_one_edit_with_that_identifier(_cx: &mut TestAppContext) {
-    let (mut window, edits) = open(stated_run()).await;
+    let (mut window, edits, _) = open(stated_run()).await;
 
     window.input("Press a barcode chip", |input| input.click("identifier-barcode-0412345678902"));
 
@@ -131,6 +146,31 @@ async fn a_press_on_a_chip_sends_one_edit_with_that_identifier(_cx: &mut TestApp
 }
 
 #[gpui::test]
+async fn a_press_on_the_isrc_count_lists_the_codes(_cx: &mut TestAppContext) {
+    let (mut window, edits, _) = open(stated_run()).await;
+
+    window.input("List the ISRCs", |input| input.click("identifier-isrc-more"));
+
+    let painted = window.input.painted_texts();
+    assert!(painted.iter().any(|(words, _)| words == "XX0000000011"), "{painted:#?}");
+    assert_eq!(edits.take(), []);
+    window.finish();
+}
+
+#[gpui::test]
+async fn a_press_on_retry_asks_the_failed_lookups_again(_cx: &mut TestAppContext) {
+    let failed = BridgeChipTrailing::Failed { failure: BridgeLookupFailure::Network };
+    let run = BridgeIdentifyRun { isrc: isrcs(chip(BridgeChipLook::On, failed)), ..bare_run() };
+    let (mut window, edits, retries) = open(run).await;
+
+    window.input("Press Retry", |input| input.click("identifier-isrc-retry"));
+
+    assert_eq!(retries.get(), 1);
+    assert_eq!(edits.take(), []);
+    window.finish();
+}
+
+#[gpui::test]
 async fn leaving_a_changed_title_field_searches_by_the_new_words(_cx: &mut TestAppContext) {
     let run = BridgeIdentifyRun {
         search: BridgeSearchStep::Searched {
@@ -140,7 +180,7 @@ async fn leaving_a_changed_title_field_searches_by_the_new_words(_cx: &mut TestA
         },
         ..bare_run()
     };
-    let (mut window, edits) = open(run).await;
+    let (mut window, edits, _) = open(run).await;
     window.input("Focus the artist", |input| input.click("identifier-title-artist"));
     window.input("Leave the artist unchanged", |input| input.click("identifier-title-album"));
     assert_eq!(edits.take(), []);
@@ -156,57 +196,102 @@ async fn leaving_a_changed_title_field_searches_by_the_new_words(_cx: &mut TestA
     window.finish();
 }
 
-#[gpui::test]
-async fn an_answer_for_one_chip_draws_the_band_once_and_changes_that_chip(
-    _cx: &mut TestAppContext,
-) {
-    // The ISRC chip ends the band, so no chip moves as its width changes.
+/// Show `run` in the band, and return the work it causes.
+fn answer(
+    window: &mut ComponentWindow<BandFixture>,
+    run: BridgeIdentifyRun,
+) -> HashMap<WindowId, WindowWork> {
+    let handle = window.window;
+    window.app.counted(run_answer("Answer the ISRCs"), |app| {
+        app.cx
+            .update(|cx| {
+                handle.update(cx, |fixture, window, cx| {
+                    fixture.band.update(cx, |band, cx| band.show(run, window, cx));
+                })
+            })
+            .unwrap();
+    })
+}
+
+/// How often each view of `View` rendered in `work`.
+fn renders_of<View>(work: &HashMap<WindowId, WindowWork>) -> Vec<usize> {
+    let view = std::any::type_name::<View>();
+    let instances = work.values().filter_map(|window| window.renders.get(view));
+    instances.flat_map(|renders| renders.values().copied()).collect()
+}
+
+/// The run whose ISRC chip ends the band, so no chip moves as its width changes, and the run
+/// that answers its ISRCs.
+fn isrc_answer() -> (BridgeIdentifyRun, BridgeIdentifyRun) {
     let last = || BridgeIdentifyRun { catalog: BridgeCatalogStep::NoneFound, ..stated_run() };
-    let (mut window, _) = open(last()).await;
-    let before = window.input.painted_texts();
     let answered = BridgeIdentifyRun {
         isrc: isrcs(chip(BridgeChipLook::Found, BridgeChipTrailing::Nothing)),
         ..last()
     };
+    (last(), answered)
+}
 
-    let handle = window.window;
-    let work = window.app.counted(run_answer("Answer the ISRCs"), |app| {
-        app.cx
-            .update(|cx| {
-                handle.update(cx, |fixture, window, cx| {
-                    fixture.band.update(cx, |band, cx| band.show(answered, window, cx));
-                })
-            })
-            .unwrap();
-    });
+#[gpui::test]
+async fn an_answer_for_one_chip_renders_that_chip_and_no_other(_cx: &mut TestAppContext) {
+    let (run, answered) = isrc_answer();
+    let (mut window, _, _) = open(run).await;
+    let before = window.input.painted_texts();
 
-    let band = std::any::type_name::<GpuiIdentifierBand>();
-    let renders: usize =
-        work.values().filter_map(|window| window.renders.get(band)).flat_map(|r| r.values()).sum();
-    assert_eq!(renders, 1);
+    let work = answer(&mut window, answered);
+
+    assert_eq!(renders_of::<GpuiIdentifierChipView>(&work), [1]);
+    assert_eq!(renders_of::<GpuiIdentifierValuesPopover>(&work), [0; 0]);
     let mut expected = before;
     expected.retain(|(words, _)| words != "Searching…");
     assert_eq!(window.input.painted_texts(), expected);
     window.finish();
 }
 
+/// The role and label of each node a screen reader reads, in order.
+fn read(window: &mut ComponentWindow<BandFixture>) -> Vec<(String, String)> {
+    window
+        .input
+        .read_in_order()
+        .into_iter()
+        .filter_map(|node| {
+            let role = node["aria"]["role"].as_str()?.to_owned();
+            let label = node["aria"]["label"].as_str()?.to_owned();
+            Some((role, label))
+        })
+        .collect()
+}
+
 #[gpui::test]
-async fn a_screen_reader_reads_each_chip_and_each_code(_cx: &mut TestAppContext) {
-    let (mut window, _) = open(stated_run()).await;
+async fn a_screen_reader_still_reads_each_chip_after_an_answer(_cx: &mut TestAppContext) {
+    let (run, answered) = isrc_answer();
+    let (mut window, _, _) = open(run).await;
     window.input.activate_accessibility();
     window.app.settle().unwrap();
-    let read = |window: &mut ComponentWindow<BandFixture>| {
-        window
-            .input
-            .read_in_order()
-            .into_iter()
-            .filter_map(|node| {
-                let role = node["aria"]["role"].as_str()?.to_owned();
-                let label = node["aria"]["label"].as_str()?.to_owned();
-                Some((role, label))
+    let before = read(&mut window);
+    let handle = window.window;
+
+    window
+        .app
+        .cx
+        .update(|cx| {
+            handle.update(cx, |fixture, window, cx| {
+                fixture.band.update(cx, |band, cx| band.show(answered, window, cx));
             })
-            .collect::<Vec<_>>()
-    };
+        })
+        .unwrap();
+    window.app.settle().unwrap();
+
+    let searching = ("Label".to_owned(), "Searching…".to_owned());
+    let expected: Vec<_> = before.into_iter().filter(|node| *node != searching).collect();
+    assert_eq!(read(&mut window), expected);
+    window.finish();
+}
+
+#[gpui::test]
+async fn a_screen_reader_reads_each_chip_and_each_code(_cx: &mut TestAppContext) {
+    let (mut window, _, _) = open(stated_run()).await;
+    window.input.activate_accessibility();
+    window.app.settle().unwrap();
     let named = |role: &str, label: &str| (role.to_owned(), label.to_owned());
 
     let chips = read(&mut window);

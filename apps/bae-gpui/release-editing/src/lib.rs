@@ -44,8 +44,9 @@ pub use identifier_band::{
     CatalogCandidateFold, GpuiIdentifierBand, IdentifierBandActions, IdentifierBandWindow,
 };
 pub use identifier_chip::{
-    ChipContent, ChipTrailing, ChipWait, GpuiIdentifierChip, GpuiIdentifierValuesPopover,
-    IdentifierChipStyle, IdentifierChipValues, IDENTIFIER_VALUES_WIDTH,
+    ChipContent, ChipTrailing, ChipWait, GpuiIdentifierChip, GpuiIdentifierChipView,
+    GpuiIdentifierValuesPopover, IdentifierChipStyle, IdentifierChipValues,
+    IDENTIFIER_VALUES_WIDTH,
 };
 pub use identifier_column::IdentifierColumn;
 pub use import_destination::GpuiImportDestination;
@@ -62,4 +63,4 @@ pub use release_card::GpuiReleaseCard;
 pub use release_group::GpuiReleaseGroup;
 pub use search_manually_button::SearchManuallyButton;
 pub use sourced_value::GpuiSourcedValue;
-pub use title_search_chip::{CommitTitleSearch, TitleSearch, TitleSearchChip};
+pub use title_search_chip::{TitleSearch, TitleSearchChip};

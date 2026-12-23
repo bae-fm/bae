@@ -1,31 +1,30 @@
 //! The words a run searches by, drawn as one chip that reads Artist, the artist's field,
 //! Title and the title's field.
 
-use std::rc::Rc;
-
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
+    BridgeLookupChoiceEdit,
 };
 use bae_gpui_bae_kit_views::{shot_elements::shot_text, view_work_counter::ViewWorkCounter};
 use bae_gpui_form_fields::{EditorEvent, EditorOptions, FieldChrome, InputKind, TextEditor};
 use gpui::{
-    div, px, App, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement,
-    Pixels, Render, Role, SharedString, StatefulInteractiveElement, Styled, Subscription, Window,
+    div, px, AnyElement, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
+    IntoElement, ParentElement, Pixels, Render, Role, SharedString, Size,
+    StatefulInteractiveElement, Styled, Subscription, Window,
 };
 
-use crate::identifier_chip::{
-    chip_name, keyed_focus, value_inset, ChipTrailing, IdentifierChipStyle,
+use crate::{
+    identifier_band::IdentifierBandActions,
+    identifier_chip::{chip_name, laid_out_size, value_inset, ChipTrailing, IdentifierChipStyle},
 };
 
 /// The least width of a field with no words in it.
 const FIELD_LEAST_WIDTH: Pixels = px(14.);
 
-/// Sends the artist's and the title's words that the person typed.
-pub type CommitTitleSearch = Rc<dyn Fn(String, String, &mut Window, &mut App)>;
-
 /// What the title search chip shows.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TitleSearch {
     pub album: String,
     pub artist: String,
@@ -43,16 +42,20 @@ pub struct TitleSearchChip {
     enabled: bool,
     artist: Entity<TextEditor>,
     album: Entity<TextEditor>,
-    commit: CommitTitleSearch,
+    actions: IdentifierBandActions,
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
+    retry: FocusHandle,
+    /// The room the chip takes, until what it shows changes.
+    size: Option<Size<Pixels>>,
     _edits: [Subscription; 2],
+    _words: Subscription,
 }
 
 impl TitleSearchChip {
     pub fn new(
         search: TitleSearch,
-        commit: CommitTitleSearch,
+        actions: IdentifierBandActions,
         theme: Entity<GpuiWindowTheme>,
         strings: Entity<Strings>,
         window: &mut Window,
@@ -80,21 +83,43 @@ impl TitleSearchChip {
         let edits = [&artist, &album].map(|field| {
             cx.subscribe_in(field, window, |chip, _, event, window, cx| match event {
                 // The field is as wide as its words.
-                EditorEvent::Edited { .. } => cx.notify(),
+                EditorEvent::Edited { .. } => {
+                    chip.size = None;
+                    cx.notify();
+                }
                 // Enter leaves the field, which commits.
                 EditorEvent::Submitted => window.blur(cx),
                 EditorEvent::Blurred => chip.commit_changes(window, cx),
                 EditorEvent::Escaped => {}
             })
         });
-        let mut chip =
-            Self { search, enabled: true, artist, album, commit, theme, strings, _edits: edits };
+        // The words set the chip's width.
+        let words = cx.observe(&strings, |chip, _, cx| {
+            chip.size = None;
+            cx.notify();
+        });
+        let mut chip = Self {
+            search,
+            enabled: true,
+            artist,
+            album,
+            actions,
+            theme,
+            strings,
+            retry: cx.focus_handle(),
+            size: None,
+            _edits: edits,
+            _words: words,
+        };
         chip.follow_typing(window, cx);
         chip
     }
 
     /// Show a new run's search. Its words replace what was typed.
     pub fn show(&mut self, search: TitleSearch, window: &mut Window, cx: &mut Context<Self>) {
+        if search == self.search {
+            return;
+        }
         if search.artist != self.search.artist {
             let words = search.artist.clone();
             self.artist.update(cx, |field, cx| field.set_text(words, window, cx));
@@ -104,11 +129,15 @@ impl TitleSearchChip {
             self.album.update(cx, |field, cx| field.set_text(words, window, cx));
         }
         self.search = search;
+        self.size = None;
         self.follow_typing(window, cx);
         cx.notify();
     }
 
     pub fn set_enabled(&mut self, enabled: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if enabled == self.enabled {
+            return;
+        }
         self.enabled = enabled;
         self.follow_typing(window, cx);
         cx.notify();
@@ -129,37 +158,44 @@ impl TitleSearchChip {
             return;
         }
         let (album, artist) = (album.to_owned(), artist.to_owned());
-        (self.commit)(album, artist, window, cx);
+        let edit = BridgeLookupChoiceEdit::SearchBy { album, artist };
+        (self.actions.edit)(edit, window, cx);
     }
-}
 
-impl Render for TitleSearchChip {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        ViewWorkCounter::render(window, cx);
-        let theme = self.theme.read(cx).theme();
-        let retry = keyed_focus("identifier-title-retry".into(), window, cx);
-        let artist_name: SharedString =
-            text!(self.strings.read(cx), Localizable, "Artist").into_owned().into();
-        let title_name: SharedString =
-            text!(self.strings.read(cx), Localizable, "Title").into_owned().into();
-        let style = self.search.style;
-        let ink = style.value_color(theme);
-        // The words are secondary while the fields take no typing.
-        let off_ink = theme.color(GpuiThemeColor::TEXT_SECONDARY);
-        // The fields draw after the chip.
-        for (field, name) in [(&self.artist, &artist_name), (&self.album, &title_name)] {
-            field.update(cx, |field, _| field.follow_look(name.clone(), ink, off_ink));
+    /// The room the chip takes with all the width it asks for.
+    pub(crate) fn laid_out_size(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Size<Pixels> {
+        match self.size {
+            Some(size) => size,
+            None => {
+                // The fields lie over hidden copies of their words, which alone set the size.
+                let size = laid_out_size(self.content(false, cx), window, cx);
+                self.size = Some(size);
+                size
+            }
         }
+    }
+
+    /// The chip, with its fields where `fields` says so.
+    fn content(&self, fields: bool, cx: &App) -> AnyElement {
+        let theme = self.theme.read(cx).theme();
+        let strings = self.strings.read(cx);
+        let (artist_name, title_name) = self.names(cx);
+        let style = self.search.style;
         let trailing = self.search.trailing.element(
             &"identifier-title".into(),
-            &retry,
+            &self.retry,
+            &self.actions.retry_failed,
             self.enabled,
             theme,
-            self.strings.read(cx),
+            strings,
             cx,
         );
-        let name = |id: &'static str, words: &SharedString, cx: &App| {
-            chip_name(style, theme, self.strings.read(cx))
+        let name = |id: &'static str, words: &SharedString| {
+            chip_name(style, theme, strings)
                 .id(id)
                 .role(Role::Label)
                 .aria_label(words.clone())
@@ -167,7 +203,7 @@ impl Render for TitleSearchChip {
         };
         // Each field is as wide as its words, which a hidden copy of them sets, so the typed
         // text never leaves a gap after it.
-        let field = |editor: &Entity<TextEditor>, overlaps_next: bool, cx: &App| {
+        let field = |editor: &Entity<TextEditor>, overlaps_next: bool| {
             let words = SharedString::from(editor.read(cx).text().to_owned());
             let mut field = value_inset(theme)
                 .p_0()
@@ -180,23 +216,49 @@ impl Render for TitleSearchChip {
                         .px(ThemeSpace::COMPACT - ThemeSpace::HAIRLINE)
                         .py(ThemeSpace::HAIRLINE)
                         .child(words),
-                )
-                .child(div().absolute().inset_0().child(editor.clone()));
+                );
+            if fields {
+                field = field.child(div().absolute().inset_0().child(editor.clone()));
+            }
             if overlaps_next {
                 field = field.mr(ThemeSpace::LINE - ThemeSpace::COMPACT);
             }
             field
         };
-        let artist = name("identifier-title-artist-name", &artist_name, cx);
-        let title = name("identifier-title-album-name", &title_name, cx);
         style
             .frame(theme)
             .id("identifier-title")
             .role(Role::Group)
-            .child(artist)
-            .child(field(&self.artist, false, cx))
-            .child(title)
-            .child(field(&self.album, trailing.is_none(), cx))
+            .child(name("identifier-title-artist-name", &artist_name))
+            .child(field(&self.artist, false))
+            .child(name("identifier-title-album-name", &title_name))
+            .child(field(&self.album, trailing.is_none()))
             .children(trailing)
+            .into_any_element()
+    }
+
+    /// The words that name the artist's field and the title's.
+    fn names(&self, cx: &App) -> (SharedString, SharedString) {
+        let strings = self.strings.read(cx);
+        (
+            text!(strings, Localizable, "Artist").into_owned().into(),
+            text!(strings, Localizable, "Title").into_owned().into(),
+        )
+    }
+}
+
+impl Render for TitleSearchChip {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let theme = self.theme.read(cx).theme();
+        let (artist_name, title_name) = self.names(cx);
+        let ink = self.search.style.value_color(theme);
+        // The words are secondary while the fields take no typing.
+        let off_ink = theme.color(GpuiThemeColor::TEXT_SECONDARY);
+        // The fields draw after the chip.
+        for (field, name) in [(&self.artist, artist_name), (&self.album, title_name)] {
+            field.update(cx, |field, _| field.follow_look(name, ink, off_ink));
+        }
+        self.content(true, cx)
     }
 }

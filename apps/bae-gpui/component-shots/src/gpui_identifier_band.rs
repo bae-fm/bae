@@ -101,8 +101,9 @@ pub(super) fn popover_under(
     cx: &mut App,
 ) -> AnyElement {
     let theme = BaeShotLook::COMPONENT.theme();
+    let window_theme = band_window(window, cx).theme;
     let content = window.use_keyed_state("identifier-values", cx, |_, cx| {
-        GpuiIdentifierValuesPopover::new(values, theme, cx)
+        GpuiIdentifierValuesPopover::new(values, window_theme, cx)
     });
     let popover = GpuiPopover {
         theme,
@@ -132,18 +133,27 @@ fn band(
     window: &mut Window,
     cx: &mut App,
 ) -> gpui::Entity<GpuiIdentifierBand> {
+    let parts = band_window(window, cx);
+    window.use_keyed_state("identifier-band", cx, |window, cx| {
+        GpuiIdentifierBand::new(run, actions(), parts, window, cx)
+    })
+}
+
+/// Actions that go nowhere, as a shot takes no press.
+pub(super) fn actions() -> IdentifierBandActions {
+    IdentifierBandActions { edit: Rc::new(|_, _, _| {}), retry_failed: Rc::new(|_, _| {}) }
+}
+
+/// What the identifier components draw with in a shot.
+pub(super) fn band_window(window: &mut Window, cx: &mut App) -> IdentifierBandWindow {
     let look = BaeShotLook::COMPONENT;
     let stack = stack(window, cx);
-    window.use_keyed_state("identifier-band", cx, |window, cx| {
-        let parts = IdentifierBandWindow {
-            theme: GpuiWindowTheme::fixed(look.theme(), cx),
-            strings: cx.new(|_| look.strings()),
-            stack,
-        };
-        let actions =
-            IdentifierBandActions { edit: Rc::new(|_, _, _| {}), retry_failed: Rc::new(|_, _| {}) };
-        GpuiIdentifierBand::new(run, actions, parts, window, cx)
-    })
+    let kept = window.use_keyed_state("identifier-window", cx, |_, cx| {
+        let theme = GpuiWindowTheme::fixed(look.theme(), cx);
+        (theme, cx.new(|_| look.strings()))
+    });
+    let (theme, strings) = kept.read(cx).clone();
+    IdentifierBandWindow { theme, strings, stack }
 }
 
 fn show(
