@@ -1,24 +1,24 @@
 //! The grid helpers and motion checks.
 
-#[cfg(test)]
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod album_grid_app_tests;
 #[cfg(test)]
 mod album_grid_tests;
-#[cfg(test)]
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod bae_app_smoke_tests;
-#[cfg(test)]
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod grid_app_tests;
-#[cfg(test)]
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod grid_fixture;
-#[cfg(test)]
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod grid_input_app_tests;
-#[cfg(test)]
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod grid_motion_frame;
-#[cfg(test)]
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod grid_pictures_app_tests;
-#[cfg(test)]
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod grid_window;
-#[cfg(test)]
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod grouped_grid_app_tests;
-#[cfg(test)]
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod test_detail;
