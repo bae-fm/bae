@@ -109,8 +109,18 @@ impl StorageInspector {
         inspector
     }
 
+    /// The release the selection names; `None` with no release selected or several.
+    pub fn release_id(&self) -> Option<&str> {
+        self.release_id.as_deref()
+    }
+
     pub fn release(&self) -> Option<&BridgeStorageInspector> {
         self.release.as_ref()
+    }
+
+    /// The file selected among the release's files, whose details may not have answered yet.
+    pub fn file_id(&self) -> Option<&str> {
+        self.file_id.as_deref()
     }
 
     pub fn file(&self) -> Option<&BridgeFile> {

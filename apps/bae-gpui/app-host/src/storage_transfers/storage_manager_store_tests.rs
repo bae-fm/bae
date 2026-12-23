@@ -82,7 +82,7 @@ fn filter_change_invalidates_pending_action_and_inspector(cx: &mut TestAppContex
         .unwrap();
 }
 
-pub(super) fn request(filter: BridgeStorageFilter) -> StorageListRequest {
+pub(crate) fn request(filter: BridgeStorageFilter) -> StorageListRequest {
     StorageListRequest {
         filter,
         sort: BridgeStorageSort {
@@ -93,7 +93,7 @@ pub(super) fn request(filter: BridgeStorageFilter) -> StorageListRequest {
     }
 }
 
-pub(super) fn selection(asked: &[&str], held: &[&str]) -> BridgeStorageSelection {
+pub(crate) fn selection(asked: &[&str], held: &[&str]) -> BridgeStorageSelection {
     let held = (!held.is_empty()).then(|| BridgeHeldStorageSelection {
         release_ids: held.iter().map(|id| (*id).into()).collect(),
         release_count: held.len().try_into().unwrap(),
@@ -107,7 +107,7 @@ pub(super) fn selection(asked: &[&str], held: &[&str]) -> BridgeStorageSelection
     BridgeStorageSelection { asked: asked.iter().map(|id| (*id).into()).collect(), held }
 }
 
-fn storage_row(id: &str) -> BridgeStorageRow {
+pub(crate) fn storage_row(id: &str) -> BridgeStorageRow {
     let mut row = fake_storage_row(id, "Album", "Artist", BridgeStorageRowStatus::OnOneDevice);
     row.release.storage_actions = vec![BridgeReleaseStorageAction::Upload];
     row

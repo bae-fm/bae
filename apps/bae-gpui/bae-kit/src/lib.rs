@@ -230,6 +230,16 @@ pub use bae_bridge_settings::{
     BridgeSaveFilenamePiece, BridgeSaveFolderPiece, BridgeSaveFormat, BridgeSavePresetWrite,
     BridgeStorageKind, BridgeStoragePart,
 };
+pub use bae_bridge_shared::{
+    BridgeAudioFormat, BridgeFileKind, BridgePendingReason, BridgePendingWait, BridgeTransferCount,
+    BridgeTransferStage,
+};
+pub use bae_bridge_transfers::{
+    BridgeDownloadOp, BridgeDownloadState, BridgeFileDownload, BridgeFileProblem, BridgeFileUpload,
+    BridgeInspectedRelease, BridgeOutputKind, BridgeOutputOp, BridgeOutputState,
+    BridgeQueuedRelease, BridgeStorageInspectorFile, BridgeStorageInspectorTransfer,
+    BridgeUploadFileState,
+};
 pub use bae_bridge_transfers::{
     BridgeUploadBatchFailure, BridgeUploadReceipt, BridgeUploadReleasesOutcome,
 };

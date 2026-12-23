@@ -1,0 +1,269 @@
+//! The window that shows the storage inspector over the fake core, with the selection of one
+//! release.
+
+use std::{collections::BTreeSet, rc::Rc, sync::Arc, time::SystemTime};
+
+use bae_gpui_bae_kit::{
+    theme::{AccentChoice, GpuiWindowTheme},
+    BridgeFile, BridgeFileKind, BridgeFileUpload, BridgeInspectedRelease, BridgeReleaseUpload,
+    BridgeStorageFilter, BridgeStorageInspector, BridgeStorageInspectorFile,
+    BridgeStorageInspectorTransfer, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
+    BridgeUploadActivity, BridgeUploadFileState, BridgeUploadProgress, RecordingBugReporter,
+};
+use bae_gpui_bae_kit_services::{
+    KeyedDetailDelivery, LibrarySessionHandle, PreparedLibrary, StorageInspector,
+    StorageManagerStore,
+};
+use bae_gpui_bae_kit_store::{DownloadStore, LatestFeed, OutboxStore, UnansweredCount};
+use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
+use bae_gpui_components::ErrorAlert;
+use bae_gpui_fake_core::{FakeAppHandle, FakeLibrary, FakeOutbox, FakeStorage, FakeStream};
+use bae_gpui_services::{
+    app_error_alert::AppErrorAlert, desktop_services::DesktopServices, output_store::OutputStore,
+    ui_store::UiStore,
+};
+use bae_gpui_storage_manager::{
+    GpuiStorageInspector, StorageInspectorCommands, StorageInspectorServices,
+};
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::{
+    div, px, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render, Styled,
+    Window,
+};
+
+use crate::{
+    component_window::{dark_theme, ComponentWindow},
+    storage_transfers::storage_manager_store_tests::{request, selection, storage_row},
+    test_strings::english,
+    FakeApp,
+};
+
+/// The release the window's selection holds.
+pub(super) const RELEASE: &str = "rel-1";
+
+pub(super) struct InspectorWindow {
+    root: FocusHandle,
+    stack: Entity<Presentations>,
+    _error_alert: Entity<ErrorAlert>,
+    pub(super) pane: Entity<GpuiStorageInspector>,
+}
+
+impl Render for InspectorWindow {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        ViewWorkCounter::root(
+            focus::window_root(
+                div()
+                    .size_full()
+                    .relative()
+                    .child(div().w(px(440.)).h_full().child(self.pane.clone()))
+                    .child(self.stack.clone()),
+                &self.root,
+            ),
+            cx,
+        )
+    }
+}
+
+pub(super) struct InspectorTest {
+    pub(super) view: ComponentWindow<InspectorWindow>,
+    pub(super) handle: Arc<FakeAppHandle>,
+    pub(super) storage: FakeStorage,
+    pub(super) inspector: Entity<StorageInspector>,
+    /// The shares of the files being sent.
+    pub(super) shares: Arc<FakeStream<BridgeTransfersFastValueChange>>,
+    _share_feed: LatestFeed<f64>,
+}
+
+impl InspectorTest {
+    /// The window with [`RELEASE`] selected, whose read `value` answered.
+    pub(super) async fn open(value: BridgeStorageInspector) -> Self {
+        let mut app = FakeApp::open(bae_gpui_fake_core::FakeBridgeHost::empty_device()).await;
+        let line = app.host.line.clone();
+        let library = Arc::new(FakeLibrary::new("storage"));
+        let handle = app.host.prepared(library).open(false).expect("the fake library opens");
+        let mut storage = FakeStorage::new(line.clone());
+        storage.rows = vec![storage_row(RELEASE)];
+        let count = UnansweredCount::default();
+        let counted = count.clone();
+        app.also_await(move |_| counted.value());
+        let manager = app.cx.new(|_| {
+            StorageManagerStore::new(storage.manager_reads(), count.clone(), |error| {
+                panic!("{error}")
+            })
+        });
+        let inspector = app.cx.new(|cx| {
+            StorageInspector::new(
+                &manager,
+                storage.reads(),
+                count.clone(),
+                |error| panic!("{error}"),
+                cx,
+            )
+        });
+        let outbox = app.cx.new(|_| OutboxStore::new(false));
+        // The outbox's other streams feed nothing the inspector reads here.
+        let FakeOutbox { files, .. } = FakeOutbox::new(&line);
+        let shares = files.clone();
+        let share_feed = outbox.read_with(&app.cx, |store, cx| {
+            store.file_shares().fed(
+                files,
+                Arc::new(RecordingBugReporter::default()),
+                |error, _| panic!("{error}"),
+                cx,
+            )
+        });
+        let downloads = app.cx.new(|_| DownloadStore::default());
+        let outputs = app.cx.new(|_| OutputStore::default());
+        let commands = StorageInspectorCommands::new(
+            LibrarySessionHandle::sync(handle.as_ref()),
+            LibrarySessionHandle::downloads(handle.as_ref()),
+            DesktopServices::outputs(handle.as_ref(), app.host.clone()),
+        );
+        let shown = inspector.clone();
+        let view = ComponentWindow::open_in(app, move |window, cx| {
+            let theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::Mint), cx);
+            let strings = cx.new(|_| english());
+            let root = cx.focus_handle();
+            let stack = cx.new(|cx| {
+                Presentations::new(root.clone(), theme.clone(), strings.clone(), true, window, cx)
+            });
+            let alert = cx.new(AppErrorAlert::new);
+            let ui = cx.new(|cx| UiStore::new(alert.clone(), cx));
+            let error_alert =
+                cx.new(|cx| ErrorAlert::new(alert, stack.clone(), strings.clone(), window, cx));
+            let services = StorageInspectorServices::new(
+                theme,
+                strings,
+                stack.clone(),
+                ui,
+                count,
+                commands,
+                outbox,
+                downloads,
+                outputs,
+                Rc::new(|| SystemTime::UNIX_EPOCH),
+                Rc::new(|bug| panic!("{bug}")),
+            );
+            let pane = cx.new(|cx| GpuiStorageInspector::new(shown, services, window, cx));
+            InspectorWindow { root, stack, _error_alert: error_alert, pane }
+        })
+        .await;
+        let mut test = Self { view, handle, storage, inspector, shares, _share_feed: share_feed };
+        test.view.app.counted(
+            WorkBudget::discrete("Select a release")
+                .allow_draws(4, "The pane draws as the selection and then the release answer"),
+            |app| {
+                manager.update(&mut app.cx, |store, cx| {
+                    store.select(BTreeSet::from([RELEASE.into()]), cx);
+                    store.update(request(BridgeStorageFilter::All), cx);
+                });
+                test.storage.selection_read().owe(Ok(selection(&[RELEASE], &[RELEASE])));
+                // The inspector's read opens, and awaits the answer below.
+                app.cx.run_until_parked();
+                while line.hand_on_next() {
+                    app.cx.run_until_parked();
+                }
+                test.storage
+                    .inspector_read()
+                    .owe(Ok(KeyedDetailDelivery { id: Some(RELEASE.into()), value: Some(value) }));
+            },
+        );
+        test
+    }
+
+    /// A newer value of the release's read.
+    pub(super) fn deliver(&mut self, value: BridgeStorageInspector) {
+        self.storage
+            .inspector_read()
+            .owe(Ok(KeyedDetailDelivery { id: Some(RELEASE.into()), value: Some(value) }));
+        self.view.app.settle().unwrap();
+    }
+
+    pub(super) fn finish(self) {
+        // Each holds reads open: the inspector's, the library's sync and the share feed.
+        let Self { view, handle, inspector, _share_feed, .. } = self;
+        drop((handle, inspector, _share_feed));
+        view.finish();
+    }
+}
+
+/// Push the share of the file `file` being sent.
+pub(super) fn push_share(
+    shares: &FakeStream<BridgeTransfersFastValueChange>,
+    file: &str,
+    fraction: f64,
+) {
+    shares.owe(Ok(vec![BridgeTransfersFastValueChange {
+        key: file.as_bytes().to_vec(),
+        value: Some(BridgeTransfersFastValue::FileShare { fraction }),
+    }]));
+}
+
+/// The inspector of the release whose files are `files` and whose transfers are `transfers`.
+pub(super) fn inspector(
+    transfers: Vec<BridgeStorageInspectorTransfer>,
+    files: Vec<BridgeStorageInspectorFile>,
+) -> BridgeStorageInspector {
+    BridgeStorageInspector { transfers, has_files: true, files }
+}
+
+/// The release's upload, which waits for the file `missing` while there is one.
+pub(super) fn upload(missing: Option<&str>) -> BridgeStorageInspectorTransfer {
+    BridgeStorageInspectorTransfer::Upload {
+        release: BridgeInspectedRelease {
+            id: RELEASE.into(),
+            title: "Album".into(),
+            file_count: 1,
+            total_size: 2,
+        },
+        upload: BridgeReleaseUpload {
+            progress: BridgeUploadProgress {
+                queued: 1,
+                uploading: 0,
+                activity: BridgeUploadActivity::Queued,
+            },
+            summary: Vec::new(),
+            missing: missing.map(Into::into),
+        },
+    }
+}
+
+/// A file at rest.
+pub(super) fn file(id: &str) -> BridgeStorageInspectorFile {
+    BridgeStorageInspectorFile {
+        id: id.into(),
+        original_filename: format!("{id}.flac"),
+        file_size: 34_100_000,
+        upload: None,
+        download: None,
+        problem: None,
+    }
+}
+
+/// A file being sent.
+pub(super) fn sending(id: &str) -> BridgeStorageInspectorFile {
+    BridgeStorageInspectorFile {
+        upload: Some(BridgeFileUpload {
+            file_id: id.into(),
+            state: BridgeUploadFileState::Uploading,
+            pending: None,
+        }),
+        ..file(id)
+    }
+}
+
+/// The details the file read answers for the file `id`.
+pub(super) fn details(id: &str) -> BridgeFile {
+    BridgeFile {
+        id: id.into(),
+        original_filename: format!("{id}.flac"),
+        name: format!("{id}.flac"),
+        folder: None,
+        kind: BridgeFileKind::RipLog,
+        file_size: 6_000,
+        content_type: "text/plain".into(),
+        is_image: false,
+        audio_format: None,
+    }
+}

@@ -53,7 +53,13 @@ mod gpui_eyebrow;
 #[cfg(target_os = "linux")]
 mod gpui_facts_grid;
 #[cfg(target_os = "linux")]
+mod gpui_failed_transfer_row;
+#[cfg(target_os = "linux")]
 mod gpui_field_row;
+#[cfg(target_os = "linux")]
+mod gpui_file_details;
+#[cfg(target_os = "linux")]
+mod gpui_file_row;
 #[cfg(target_os = "linux")]
 mod gpui_heart;
 #[cfg(target_os = "linux")]
@@ -131,6 +137,8 @@ mod gpui_pressing_table;
 mod gpui_progress;
 #[cfg(target_os = "linux")]
 mod gpui_progress_line;
+#[cfg(target_os = "linux")]
+mod gpui_progress_ring;
 #[cfg(target_os = "linux")]
 mod gpui_qr_scanner;
 #[cfg(target_os = "linux")]
@@ -213,6 +221,10 @@ mod gpui_track_lead;
 mod gpui_track_row;
 #[cfg(target_os = "linux")]
 mod gpui_transfer_queue_rate;
+#[cfg(target_os = "linux")]
+mod gpui_transfer_readout;
+#[cfg(target_os = "linux")]
+mod gpui_transfer_summary;
 #[cfg(target_os = "linux")]
 mod gpui_transport;
 #[cfg(target_os = "linux")]
@@ -392,6 +404,12 @@ mod scenes {
             &super::gpui_sourced_value::SCENES,
             &super::gpui_answer_action::SCENES,
             &super::gpui_search_source_line::SCENES,
+            &super::gpui_file_row::SCENES,
+            &super::gpui_file_details::SCENES,
+            &super::gpui_failed_transfer_row::SCENES,
+            &super::gpui_progress_ring::SCENES,
+            &super::gpui_transfer_readout::SCENES,
+            &super::gpui_transfer_summary::SCENES,
         ];
         COMPONENTS.iter().copied().flatten().copied()
     }

@@ -9,7 +9,7 @@ use bae_bridge_shared::{
 use bae_bridge_sync::BridgeTransferBatch;
 use bae_bridge_transfers::{
     BridgeDownloadKind, BridgeDownloadOp, BridgeDownloadTransferProgress,
-    BridgeMoveToThisDeviceProgress, BridgeQueuedRelease, BridgeUploadBar,
+    BridgeMoveToThisDeviceProgress, BridgeOutputOp, BridgeQueuedRelease, BridgeUploadBar,
 };
 
 use super::{BridgeText, FactList, ShownBytesProgress, ShownFileSize};
@@ -173,9 +173,43 @@ impl DownloadWords for BridgeDownloadOp {
     }
 
     fn detail_text(&self, strings: &Strings) -> String {
-        let files = text!(strings, Localizable, "%llu files", self.file_count);
-        let size = ShownFileSize::new(self.total_size).text(strings);
-        FactList::joined([Some(files.as_ref()), Some(size.as_str())], strings)
+        queued_files_text(self.file_count, self.total_size, None, strings)
+    }
+}
+
+/// A queued release's file count and total size, with what else its row says of it.
+pub fn queued_files_text(
+    file_count: u64,
+    total_size: u64,
+    more: Option<&str>,
+    strings: &Strings,
+) -> String {
+    let files = text!(strings, Localizable, "%llu files", file_count);
+    let size = ShownFileSize::new(total_size).text(strings);
+    FactList::joined([Some(files.as_ref()), Some(size.as_str()), more], strings)
+}
+
+pub trait OutputWords {
+    fn title_text(&self, strings: &Strings) -> Cow<'_, str>;
+}
+
+impl OutputWords for BridgeOutputOp {
+    fn title_text(&self, strings: &Strings) -> Cow<'_, str> {
+        queued_release_title(self.release.as_ref(), strings)
+    }
+}
+
+/// How a screen words a download that waits its turn.
+pub trait DownloadKindWords {
+    fn queued_label(&self, strings: &Strings) -> Cow<'static, str>;
+}
+
+impl DownloadKindWords for BridgeDownloadKind {
+    fn queued_label(&self, strings: &Strings) -> Cow<'static, str> {
+        match self {
+            Self::Pin => text!(strings, Localizable, "Queued to pin"),
+            Self::MoveToThisDevice => StorageWords::queued(strings),
+        }
     }
 }
 

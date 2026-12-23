@@ -84,6 +84,11 @@ impl EntitySheet {
         Self { stack: stack.downgrade(), id }
     }
 
+    /// Whether the sheet is still in its window's stack.
+    pub fn is_open(&self, cx: &App) -> bool {
+        self.stack.upgrade().is_some_and(|stack| stack.read(cx).is_open(self.id))
+    }
+
     pub fn withdraw(&self, window: &mut Window, cx: &mut App) {
         if let Some(stack) = self.stack.upgrade() {
             stack.update(cx, |stack, cx| stack.withdraw(self.id, window, cx));

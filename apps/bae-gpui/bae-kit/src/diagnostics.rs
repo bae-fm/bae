@@ -18,6 +18,11 @@ pub fn report_bug(
     reporter.report(operation, detail);
 }
 
+/// A retry of the upload queue that core refused.
+pub fn error_upload_retry(error: &crate::BridgeError) {
+    tracing::error!(target: "bae_gpui", ?error, "upload retry failed");
+}
+
 /// A read of the save formats that could not be ended.
 pub fn warn_save_formats(detail: &str) {
     tracing::warn!(detail, "Save formats");

@@ -1,0 +1,46 @@
+use bae_gpui_bae_kit::{bridge_words::LocalizedFailure, BridgeError, BridgeErrorCategory};
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::TestAppContext;
+
+use super::inspector_window::{file, inspector, upload, InspectorTest};
+use crate::test_strings::english;
+
+/// Closing a sheet does not stop a write the person started there, and a failure that arrives
+/// afterwards shows in an alert. The restore sheet closes by itself once its release no longer
+/// waits for the file.
+#[gpui::test]
+async fn retrying_goes_on_after_the_sheet_closes(_cx: &mut TestAppContext) {
+    let refusal = BridgeError::Diagnostic {
+        category: BridgeErrorCategory::Config,
+        detail: "Test refusal".into(),
+    };
+    let waiting = inspector(vec![upload(Some("Track.flac"))], vec![file("track")]);
+    let mut test = InspectorTest::open(waiting).await;
+    test.handle.sync().replies.lock().unwrap().outbox = Err(refusal.clone());
+
+    test.view
+        .input("Open the restore sheet", |window| window.click("storage-waiting-upload-action"));
+    assert!(test.view.input.visual.debug_bounds("sheet").is_some());
+
+    let line = test.view.app.host.line.clone();
+    line.hold("retry_outbox");
+    test.view.input("Retry the upload", |window| window.click("restore-file-retry"));
+    assert_eq!(line.calls().iter().filter(|call| call.name == "retry_outbox").count(), 1);
+
+    // The sheet waits for the retry's answer.
+    test.view.input("Press Escape during a retry", |window| window.shortcut("escape"));
+    assert!(test.view.input.visual.debug_bounds("sheet").is_some());
+
+    test.view.counted(WorkBudget::discrete("The file no longer waits"), |_| ());
+    test.deliver(inspector(Vec::new(), vec![file("track")]));
+    assert!(test.view.input.visual.debug_bounds("sheet").is_none());
+
+    test.view
+        .counted(WorkBudget::discrete("Show the failed retry"), |_| line.release("retry_outbox"));
+
+    test.view.input.activate_accessibility();
+    let expected = refusal.display_error(&english()).expect("a refusal has a line").line;
+    let message = test.view.input.alert_message().expect("the failed retry shows an alert");
+    assert_eq!(message, format!("Could not retry the upload: {expected}"));
+    test.finish();
+}

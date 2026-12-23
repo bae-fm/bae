@@ -1019,6 +1019,11 @@ task_types = [
     "bae_gpui_picture_gallery::picture_viewer::GpuiPictureViewer",
     "bae_gpui_picture_gallery::picture_writer::PictureWriter",
     "bae_gpui_picture_gallery::remote_picture::RemotePicture",
+    # The Storage Manager's inspector is built over the open library's services for as long
+    # as its window shows it, and its restore sheet until a person closes the sheet.
+    "bae_gpui_storage_manager::inspector::StorageInspectorServices",
+    "bae_gpui_storage_manager::inspector::GpuiStorageInspector",
+    "bae_gpui_storage_manager::inspector::restore_file_sheet::RestoreFileSheet",
     # A cover picker and a folder's lightbox keep their reads while they show.
     "bae_gpui_services::cover_gallery_state::CoverGalleryState",
     "bae_gpui_services::cover_gallery_state::Reading",

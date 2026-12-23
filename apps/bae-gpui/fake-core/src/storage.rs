@@ -13,6 +13,7 @@ use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::{
     list_reads::{fixed, list_reads},
+    pull_queue::detail_values,
     OwedAnswers, PullQueue, RecordedCall,
 };
 
@@ -185,7 +186,7 @@ impl FakeStorage {
     }
 }
 
-fn detail<I: Send + std::fmt::Debug + 'static, V: Send + 'static>(
+fn detail<I: Clone + PartialEq + Send + std::fmt::Debug + 'static, V: Send + 'static>(
     line: &OwedAnswers,
     name: &str,
     opened: &mut Option<DetailSource<I, V>>,
@@ -194,9 +195,17 @@ fn detail<I: Send + std::fmt::Debug + 'static, V: Send + 'static>(
     *opened = Some(source.clone());
     let name = format!("{name}.set_request");
     let line = line.clone();
+    let awaiting = Arc::new(Mutex::new(None));
+    let (read, requested) = (source.clone(), awaiting.clone());
     KeyedDetailQuery {
-        set_id: Box::new(move |id| line.record(&RecordedCall::new(&name, &format!("{id:?}")))),
-        values: PulledValues::map(source, std::convert::identity),
+        set_id: Box::new(move |id: I| {
+            line.record(&RecordedCall::new(&name, &format!("{id:?}")))?;
+            // The read owes an answer to this request, whatever it answered before.
+            *requested.lock().unwrap() = Some(id);
+            read.expect_answer();
+            Ok(())
+        }),
+        values: detail_values(source, awaiting),
     }
 }
 

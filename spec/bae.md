@@ -4558,17 +4558,17 @@ original changed after import for a move to the cloud, and the help tag of
 The inspector says the rest for the selected
 release: how many files are queued, moving or done, with Cancel; for a failed
 pin, *Could not pin*, and for a failed move to This Mac, *Could not move to
-This Mac*, each with *Details* (§9.6) and *Retry*; for a failed move to the
-cloud, *Could not move to the cloud*, naming the file whose original changed
-since import, with *Details* and *Cancel upload*; and it marks, in the release's
-file list, the file whose original is missing or changed, or whose download
-failed. No rate shows beside a row, nor how many entries wait ahead of it or
-what holds the queue back: a row's storage is its state and at most the one
-change on its way. A move fails when a file's original changed before its upload
-(coven keeps the move failed, naming that original, until the person cancels
-the move); the release stays on this
-device only, its row sorts first beside a failed download, and its Cancel ends
-the move.
+This Mac* (*Could not move to This computer* on Windows and Linux), each with
+*Details* (§9.6) and *Retry*; for a failed move to the cloud, *Could not move
+to the cloud*, naming the file whose original changed since import, with
+*Details* and *Cancel upload*; and it marks, in the release's file list, the
+file whose original is missing or changed, or whose download failed. No rate
+shows beside a row, nor how many entries wait ahead of it or what holds the
+queue back: a row's storage is its state and at most the one change on its
+way. A move fails when a file's original changed before its upload (coven
+keeps the move failed, naming that original, until the person cancels the
+move); the release stays on this device only, its row sorts first beside a
+failed download, and its Cancel ends the move.
 
 The Storage Manager shows each transfer queue while it holds files waiting
 or on the move: uploads, pins
@@ -8499,23 +8499,25 @@ the bytes stored or sent and their rate. Each file shows its name and
 size, and whether it is waiting or moving. A moving file shows its byte
 progress. When a file waits on a reason, pointing at it shows why. While a
 pin runs, the inspector counts files pinning, queued to pin and pinned, omits
-zero counts and offers cancellation. During the download, the inspector
-shows how many bytes the release holds and how fast they arrive. Each
-waiting file indicates it is queued, and each downloading file shows
-its progress. During a move to This Mac, the inspector counts files moving,
-queued and done, omits zero counts and offers cancellation; before a file
-moves, the count of waiting files names the move. While the move runs, it shows
-the bytes downloaded of the release's size and of the current file. Each file
-indicates when it is waiting or downloading and shows its download progress.
-The status clears once coven places the copy. On the Mac, VoiceOver reads each file's
-status as Queued to upload, Queued to pin, Queued to move to This Mac,
-Uploading, Pinning, Moving to This Mac…, Waiting for a file or Could not
-move to the cloud. For a failed pin, the inspector says the pin failed
+zero counts and offers cancellation. During the download, the inspector shows
+how many bytes the release holds and how fast they arrive. Each waiting file
+indicates it is queued, and each downloading file shows its progress. During a
+move to This Mac, or to This computer on Windows and Linux, the inspector
+counts files moving, queued and done, omits zero counts and offers
+cancellation; before a file moves, the count of waiting files names the move.
+While the move runs, it shows the bytes downloaded of the release's size and
+of the current file. Each file indicates when it is waiting or downloading and
+shows its download progress. The status clears once coven places the copy. A
+screen reader reads each file's status as Queued to upload, Queued to pin,
+Queued to move to This Mac, Uploading, Pinning, Moving to This Mac…, Waiting
+for a file or Could not move to the cloud, with This computer in place of This
+Mac on Windows and Linux. For a failed pin, the inspector says the pin failed
 and offers *Details* (§9.6), retry (§4.3) and cancellation.
 
-Selecting a file shows its details. A button closes the details, as does
-clearing the selection. The inspector shows the file's name and folder within the release's
-folder, what kind of file it is, its audio format, and its size. A file's kind
+A click or an up or down arrow key selects a file, and selecting it shows its
+details. A button closes the details, as does clearing the selection. The
+inspector shows the file's name and folder within the release's folder, what
+kind of file it is, its audio format, and its size. A file's kind
 comes from the role and document kind its import stored (§2.2): a CUE sheet,
 parsed or not, a rip log, an AccurateRip report, a playlist, text, or a
 damaged image; and from its content type, an audio file's or an image's

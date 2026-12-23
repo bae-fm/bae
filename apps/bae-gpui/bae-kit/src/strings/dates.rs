@@ -63,7 +63,8 @@ impl DateFormats {
 }
 
 impl Strings {
-    pub(crate) fn relative_time(&self, instant: SystemTime, now: SystemTime) -> String {
+    /// How long before `now` or after it `instant` is, in the locale's words.
+    pub fn relative_time(&self, instant: SystemTime, now: SystemTime) -> String {
         let (elapsed, seconds) = match now.duration_since(instant) {
             Ok(span) => (true, span.as_secs()),
             Err(error) => (false, error.duration().as_secs()),

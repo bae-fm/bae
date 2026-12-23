@@ -1,14 +1,18 @@
 use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiThemeIcon, ThemeSpace},
+    BridgeDownloadKind, BridgeStorageInspectorFile,
 };
 use bae_gpui_bae_kit_views::{control::symbol, shot_elements::shot_text, GpuiItem};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, AnyElement, App, IntoElement, ParentElement, Rgba, Styled};
 
-use crate::scenes::{component, preview, ComponentDraw};
+use crate::{
+    gpui_failed_transfer_row as failed_transfer_row, gpui_file_row as file_row,
+    scenes::{component, preview, ComponentDraw},
+};
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 7] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 8] = [
     component("gpui.component.item.icon-text-trailing", |_, cx| {
         preview(
             failed(cx).element(BaeShotLook::COMPONENT.theme(), TextDirection::LeftToRight).w_full(),
@@ -41,6 +45,16 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 7] = [
         item.lead = Some(glyph("info.svg", theme.accent()));
         preview(item.element(theme, TextDirection::LeftToRight).w_full())
     }),
+    component("gpui.component.item.among-rows-with-a-notice", |window, cx| {
+        let first = file_row::row(named("01 Harbor Lights.flac", 34_100_000), window, cx);
+        let failed = failed_transfer_row::row(
+            failed_transfer_row::download(BridgeDownloadKind::Pin),
+            window,
+            cx,
+        );
+        let second = file_row::row(named("02 The Long Way Home.flac", 38_900_000), window, cx);
+        preview(div().w_full().child(first).child(failed).child(second))
+    }),
     component("gpui.component.item.center-lead", |_, cx| {
         variant(cx, |item| item.center_lead = true)
     }),
@@ -50,6 +64,15 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 7] = [
     component("gpui.component.item.start-lead", |_, cx| variant(cx, |item| item.start_lead = true)),
     component("gpui.component.item.wide", |_, cx| variant(cx, |item| item.wide = true)),
 ];
+
+/// A file at rest, as the file row's shots show it.
+fn named(name: &str, size: u64) -> BridgeStorageInspectorFile {
+    BridgeStorageInspectorFile {
+        original_filename: name.into(),
+        file_size: size,
+        ..file_row::file(None, None, None)
+    }
+}
 
 fn failed(cx: &App) -> GpuiItem {
     let mut item = GpuiItem::new(shot_text("Download failed", cx));

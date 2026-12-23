@@ -39,8 +39,8 @@ pub use status::{
 };
 pub use subsonic::SubsonicNotRunningWords;
 pub use transfers::{
-    DownloadWords, MoveFileBytes, StorageActionWords, StorageWords, TransferBytes,
-    UploadQueueWaitText,
+    queued_files_text, DownloadKindWords, DownloadWords, MoveFileBytes, OutputWords,
+    StorageActionWords, StorageWords, TransferBytes, UploadQueueWaitText,
 };
 
 use crate::strings::Strings;
