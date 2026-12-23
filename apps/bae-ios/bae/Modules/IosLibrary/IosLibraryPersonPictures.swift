@@ -32,6 +32,8 @@ struct IosLibraryPersonPictures: View {
     private var sources
     @Environment(SessionMessages.self)
     private var messages
+    @Environment(\.commandCount)
+    private var commandCount
 
     @State
     private var answers = AsyncSubscriptionReader<BridgePersonSourcePictures>()
@@ -79,6 +81,7 @@ struct IosLibraryPersonPictures: View {
         .readTask(id: personId) {
             let (sources, personId) = (sources, personId)
             answers.open(
+                counting: commandCount,
                 { try await sources.pictures(personId) },
                 onError: { [messages] in messages.show($0) }
             )

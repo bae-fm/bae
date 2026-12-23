@@ -100,6 +100,7 @@ public struct MacPictureSections: View {
         .readTask {
             let (sources, personId) = (sources, personId)
             reader.open(
+                counting: commandCount,
                 { try await sources.pictures(personId) },
                 onError: { [uiStore] in uiStore.showError($0) }
             )

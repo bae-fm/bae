@@ -9446,14 +9446,15 @@ leave it or open another, the finishing of a reset or a removal or an iPhone
 screen's command, counts from the press until it ends, in the count that the
 library's host gives the screens. A read that a press asks for with a call,
 such as a shift-click's range or a list's Retry, counts as a command does, and
-so does the call that ends a screen's read. A command that first asks the
-person a question counts from their answer, one that waits for the person to
-come back to bae, as signing in to iCloud again does, counts from their
-return, and one that waits for the person to stop typing counts from the end
-of that wait. A write that waits for an earlier one to save, such as a Detail
-choice in Settings or a change of the release editor's form, is part of that
-one's command: the two count once, and not while a call of either waits in the
-fake. The end of an Add device pairing counts from the press that closes the
+so do the call that opens a person's source menus, source pictures, catalog
+search or catalog people and the call that ends a screen's read. A command that
+first asks the person a question counts from their answer, one that waits for
+the person to come back to bae, as signing in to iCloud again does, counts from
+their return, and one that waits for the person to stop typing counts from the
+end of that wait. A write that waits for an earlier one to save, such as a
+Detail choice in Settings or a change of the release editor's form, is part of
+that one's command: the two count once, and not while a call of either waits in
+the fake. The end of an Add device pairing counts from the press that closes the
 sheet. A read that a command opens and a screen keeps reading is no part of
 the command, and neither is the open of a library, which the loading screen
 covers. A command keeps the app from settling while it runs. When it waits for

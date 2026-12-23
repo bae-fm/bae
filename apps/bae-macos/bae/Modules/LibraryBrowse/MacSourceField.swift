@@ -103,6 +103,8 @@ private struct SourceFieldMenuReader: View {
     private var sources
     @Environment(UiStore.self)
     private var uiStore
+    @Environment(\.commandCount)
+    private var commandCount
     @State
     private var isOpen = false
     @State
@@ -121,6 +123,7 @@ private struct SourceFieldMenuReader: View {
             if isOpen {
                 let (sources, request) = (sources, request)
                 reader.open(
+                    counting: commandCount,
                     {
                         try await sources.menus(
                             request.personId,

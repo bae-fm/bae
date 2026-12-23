@@ -29,6 +29,8 @@ struct IosLibraryPersonEdit: View {
     private var messages
     @Environment(BugReports.self)
     private var bugReports
+    @Environment(\.commandCount)
+    private var commandCount
     @Environment(\.openURL)
     private var openURL
     @Environment(\.dismiss)
@@ -88,12 +90,16 @@ struct IosLibraryPersonEdit: View {
                         }
                     }
                 }
-                .task(id: MenuAsk(isOpen: openField != nil, language: text.value?.language)) {
+                .readTask(
+                    id: MenuAsk(isOpen: openField != nil, language: text.value?.language),
+                    reads: openField != nil && text.value != nil
+                ) {
                     askSources(language: text.value?.language)
                 }
             }
         }
         .onDisappear { menus.close() }
+        .onCovered { menus.suspend() }
         .environmentSheet(item: $presented) { sheet in
             switch sheet {
             case .pictures:
@@ -220,9 +226,11 @@ struct IosLibraryPersonEdit: View {
             return
         }
         let (sources, personId) = (sources, head.personId)
-        menus.open({ try await sources.menus(personId, language) }) { [messages] in
-            messages.show($0)
-        }
+        menus.open(
+            counting: commandCount,
+            { try await sources.menus(personId, language) },
+            onError: { [messages] in messages.show($0) }
+        )
     }
 
     // MARK: - Other names
@@ -296,9 +304,9 @@ extension IosLibraryPersonEdit {
 /// What asks the sources for the editor's menus: a menu is open, for the
 /// library language the fields show.
 private struct MenuAsk: Hashable {
-    // periphery:ignore - a `.task(id:)` identity: compared, never read.
+    // periphery:ignore - a `.readTask(id:)` identity: compared, never read.
     let isOpen: Bool
-    // periphery:ignore - a `.task(id:)` identity: compared, never read.
+    // periphery:ignore - a `.readTask(id:)` identity: compared, never read.
     let language: String?
 }
 

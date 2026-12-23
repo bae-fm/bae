@@ -92,7 +92,11 @@ extension ShotScene {
         let sources = library.personSources
         let answers = AsyncSubscriptionReader<BridgePersonSourcePictures>()
         let personId = BoardPerson.juno.head.personId
-        answers.open({ try await sources.pictures(personId) }, onError: { _ in })
+        answers.open(
+            counting: library.answers,
+            { try await sources.pictures(personId) },
+            onError: { _ in }
+        )
         let kept = keptPictures(keptCount)
         let images = library.images
         let unanswered = library.answers

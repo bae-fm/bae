@@ -9,6 +9,7 @@ bae_swift_test_library(
         "AddDevicePairingTests.swift",
         "AlbumRatingTextTests.swift",
         "ArtistSearchResultsTests.swift",
+        "AsyncSubscriptionReaderTests.swift",
         "BaeCrashReportingTests.swift",
         "BootstrapCodeFormTests.swift",
         "BootstrapFollowingTests.swift",

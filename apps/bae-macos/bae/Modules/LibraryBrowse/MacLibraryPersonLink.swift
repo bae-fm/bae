@@ -123,6 +123,7 @@ struct MacLibraryPersonLink: View {
         pickedId = nil
         let (sources, catalog, name) = (sources, catalog, name)
         search.open(
+            counting: commandCount,
             { try await sources.searchCatalog(catalog, name) },
             onError: { [uiStore] in uiStore.showError($0) }
         )

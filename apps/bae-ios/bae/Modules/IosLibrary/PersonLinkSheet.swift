@@ -25,6 +25,8 @@ struct PersonLinkSheet: View {
     private var messages
     @Environment(\.debounceClock)
     private var clock
+    @Environment(\.commandCount)
+    private var commandCount
     @Environment(\.dismiss)
     private var dismiss
 
@@ -61,7 +63,7 @@ struct PersonLinkSheet: View {
             }
             results
         }
-        .task(id: name) { await startSearch() }
+        .readTask(id: name) { await startSearch() }
         .onDisappear { search.close() }
         .countsLayout(countsBody)
     }
@@ -116,6 +118,7 @@ struct PersonLinkSheet: View {
         hasSearched = true
         let (sources, catalog, name) = (sources, catalog, name)
         search.open(
+            counting: commandCount,
             { try await sources.searchCatalog(catalog, name) },
             onError: { [messages] in messages.show($0) }
         )

@@ -34,6 +34,8 @@ struct MacPeoplePicker: View {
     private var catalogs = AsyncSubscriptionReader<BridgeCatalogPeopleState>()
     @Environment(\.debounceClock)
     private var debounceClock
+    @Environment(\.commandCount)
+    private var commandCount
     @Environment(PersonSources.self)
     private var sources
     @Environment(UiStore.self)
@@ -204,6 +206,7 @@ struct MacPeoplePicker: View {
         }
         let sources = sources
         catalogs.open(
+            counting: commandCount,
             { try await sources.catalogPeople(name) },
             onError: { [uiStore] in uiStore.showError($0) }
         )

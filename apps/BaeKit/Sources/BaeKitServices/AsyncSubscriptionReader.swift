@@ -24,12 +24,18 @@ public final class AsyncSubscriptionReader<Value: Sendable & Equatable> {
     /// Read what `subscribe` opens, ending the read before. The value stays
     /// until the new read delivers its first, so a screen keeps drawing the
     /// last answer.
+    ///
+    /// The opening counts in `unanswered` from now until its subscription
+    /// counts its own first value, except while the call waits in a fake
+    /// core, so a test that waits for the app to settle also waits while the
+    /// call is on its way to core.
     public func open(
+        counting unanswered: UnansweredCount?,
         _ subscribe: @escaping @Sendable () async throws -> PulledValues<Value>,
         onError: @escaping @MainActor (any Error) -> Void
     ) {
         endRead()
-        opening.replace { [weak self] in
+        opening.replace(counting: unanswered) { [weak self] in
             do {
                 let values = try await subscribe()
                 let subscription = ScreenSubscription(
