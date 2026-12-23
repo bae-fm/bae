@@ -812,4 +812,43 @@ extension SystemAlertTests {
             )
         }
     }
+
+    @Test(
+        "a failure's alert on a layer's sheet ends with the window under the layer",
+        AppHost.foreground
+    )
+    func aFailureAlertEndsWithTheWindowUnderItsLayer() async throws {
+        let failed = Failed()
+        let layer = Layered()
+        try await SnapshotTestSupport.withHostedWindow(
+            FailedUnderASheetOnALayer(failed: failed, layer: layer)
+                .modalWindows(modals),
+            size: NSSize(width: 600, height: 400)
+        ) { window, _ in
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    modals.panels.last?.attachedSheet != nil
+                },
+                "the layer is up, with its sheet"
+            )
+            let panel = try #require(modals.panels.last)
+            let under = try #require(autoreleasepool { panel.attachedSheet })
+            failed.error = DisplayError(line: "Could not reach the cloud.")
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    under.attachedSheet != nil
+                },
+                "the alert is raised on the layer's sheet"
+            )
+            autoreleasepool { window.close() }
+            // With no button pressed, the alert answers as its one button.
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    modals.panels.isEmpty && modals.alertsUp.isEmpty
+                        && failed.error == nil
+                },
+                "the alert ends with the window"
+            )
+        }
+    }
 }

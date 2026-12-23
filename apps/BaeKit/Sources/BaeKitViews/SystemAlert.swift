@@ -138,6 +138,9 @@ import BaeKit
         private var state = State.offWindow
         /// Whether a sheet or layer has closed under the alert.
         private var movedDown = false
+        /// Whether the window under the layer the alert is on is closing,
+        /// which leaves the alert nowhere to show again.
+        private var closesWithWindow = false
         /// Shows again the alert that was on this one, once this one shows
         /// again or ends.
         private var showAbove: (@MainActor () -> Void)?
@@ -264,7 +267,7 @@ import BaeKit
         /// answers as its cancel button would, or its one button, so a caller
         /// that waits for the answer hears one; an alert that states a
         /// failure leaves a closing sheet unanswered instead, and shows again
-        /// below it. An `alert` that is no longer the one up, such as one
+        /// below it, unless it closes with its window. An `alert` that is no longer the one up, such as one
         /// taken off a closing layer, answers nothing.
         private func answer(
             _ response: NSApplication.ModalResponse,
@@ -275,7 +278,7 @@ import BaeKit
             let first = NSApplication.ModalResponse.alertFirstButtonReturn
             let index = response.rawValue - first.rawValue
             if !buttons.indices.contains(index), words.statesFailure,
-                parent.sheetParent != nil
+                !closesWithWindow, parent.sheetParent != nil
             {
                 leave(alert, parent)
                 return
@@ -317,14 +320,18 @@ import BaeKit
 
         /// Takes an alert that states a failure off the window it is on, as
         /// the stack takes down the layer under it, unless the window under
-        /// the layer is `closing` too. Returns what shows the alert again on
+        /// the layer is `closing` too: the alert then stays on its sheet and
+        /// is answered as the sheet ends. Returns what shows the alert again on
         /// what is then topmost over that window, for the stack to run once
         /// its change has run.
         func leaveLayer(closing: NSWindow?) -> (@MainActor () -> Void)? {
             guard words.statesFailure,
-                case .showing(let alert, let parent, let root) = state,
-                root !== closing
+                case .showing(let alert, let parent, let root) = state
             else { return nil }
+            guard root !== closing else {
+                closesWithWindow = true
+                return nil
+            }
             let below = modals.alert(upAs: parent)
             movedDown = true
             // Off the window before the sheet ends, so its end answers
