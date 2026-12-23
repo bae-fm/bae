@@ -302,6 +302,64 @@ struct InvitesSubscriptionTests {
     }
 
     @Test(
+        "retry reads the open person, the waiting request, the invite and the admin changes again"
+    )
+    func retryReadsWhatThePagesShow() throws {
+        let handle = FakeAppHandle()
+        let store = MembershipStore(
+            handle: handle,
+            unanswered: nil,
+            bugReporter: RecordingBugReporter()
+        )
+        store.start()
+        store.show()
+        store.showPerson("member-1")
+        store.showWaitingRequest(closed: ["12"])
+        store.showInvite("11")
+        store.showAdminChanges(at: .library)
+        store.showAdminChanges(at: .member(member: "member-1"))
+
+        store.retry()
+
+        let settings = handle.fakeSettings
+        #expect(settings.memberReads.map(\.id) == ["member-1", "member-1"])
+        #expect(
+            settings.waitingRequestReads.map(\.closed) == [["12"], ["12"]]
+        )
+        #expect(settings.inviteReads.map(\.inviteId) == ["11", "11"])
+        #expect(
+            settings.subscribed.filter { $0.hasPrefix("adminChanges") }.count
+                == 4
+        )
+    }
+
+    @Test("a failed read shows until that read answers again")
+    func failedReadShowsUntilItAnswers() async throws {
+        let handle = FakeAppHandle()
+        let store = MembershipStore(
+            handle: handle,
+            unanswered: nil,
+            bugReporter: RecordingBugReporter()
+        )
+        store.start()
+        store.show()
+        store.showInvite("11")
+        let read = try #require(handle.fakeSettings.inviteReads.last?.read)
+        read.values.fail(
+            BridgeError.Diagnostic(category: .internal, detail: "no invite")
+        )
+        try await Wait.until { store.error != nil }
+
+        // Another read's answer leaves the invite's failure.
+        handle.fakeSettings.deliverInvites([invite(id: "11")])
+        try await Wait.until { !store.inviteEntries.isEmpty }
+        #expect(store.error != nil)
+
+        read.values.deliver(invite(id: "11"))
+        try await Wait.until { store.error == nil }
+    }
+
+    @Test(
         "the waiting join request leaves out the closed invites and stays until the next read answers"
     )
     func waitingRequestFollowsTheClosedInvites() async throws {

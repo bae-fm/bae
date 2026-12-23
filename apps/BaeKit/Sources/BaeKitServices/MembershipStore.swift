@@ -48,8 +48,21 @@ public final class MembershipStore {
     /// open: People, or one person's page.
     private let pageAdminChanges =
         KeyedRead<BridgeAdminChangePlace, BridgeAdminChanges>()
-    /// The last failed read; cleared by the next successful one.
-    public private(set) var error: DisplayError?
+    /// Why a read failed, until that read answers again.
+    public var error: DisplayError? {
+        Read.allCases.lazy.compactMap { self.failures[$0] }.first
+            ?? person.failure ?? waitingRequest.failure ?? invite.failure
+            ?? libraryAdminChanges.failure ?? pageAdminChanges.failure
+    }
+    /// The reads with no key that can fail; each read by key keeps its own
+    /// failure.
+    private enum Read: CaseIterable {
+        case members
+        case people
+        case invites
+        case addDevice
+    }
+    private var failures: [Read: DisplayError] = [:]
     /// Where the pairing `followAddDevice` follows is, nil until it reports.
     /// A view reads `addDeviceFace`, so it runs again only when what it
     /// shows changes.
@@ -95,70 +108,6 @@ public final class MembershipStore {
     @ObservationIgnored
     private var isShown = false
 
-    public convenience init(
-        handle: AppHandle,
-        unanswered: UnansweredCount?,
-        bugReporter: any BridgeBugReporter
-    ) {
-        self.init(
-            bugReporter: bugReporter,
-            subscribeMembers: { store in
-                Self.followMembers(handle, unanswered: unanswered, store: store)
-            },
-            subscribeShown: { store in
-                Self.followShown(handle, unanswered: unanswered, store: store)
-            },
-            subscribeMember: { store, memberId, apply in
-                Self.follow(
-                    try handle.settings().subscribeMember(member: memberId),
-                    unanswered: unanswered,
-                    store: store,
-                    apply: apply
-                )
-            },
-            subscribeWaitingRequest: { store, closed, apply in
-                Self.follow(
-                    try handle.settings()
-                        .subscribeWaitingJoinRequest(
-                            closed: Array(closed)
-                        ),
-                    unanswered: unanswered,
-                    store: store,
-                    apply: apply
-                )
-            },
-            subscribeAdminChanges: { store, place, apply in
-                Self.follow(
-                    try handle.settings().subscribeAdminChanges(place: place),
-                    unanswered: unanswered,
-                    store: store,
-                    apply: apply
-                )
-            },
-            subscribeInvite: { store, inviteId, apply in
-                Self.follow(
-                    try handle.settings().subscribeInvite(invite: inviteId),
-                    unanswered: unanswered,
-                    store: store,
-                    apply: apply
-                )
-            },
-            followAddDeviceStatus: { pairing, apply, fail in
-                let subscription = ScreenSubscription(
-                    try handle.settings().followAddDevice(pairing: pairing),
-                    unanswered: unanswered,
-                    onValue: apply,
-                    onError: fail
-                )
-                return { subscription.stop() }
-            },
-            holdFrequentSync: {
-                let hold = handle.settings().holdInviteScreenSync()
-                return { hold.release() }
-            }
-        )
-    }
-
     private let bugReporter: any BridgeBugReporter
 
     private init(
@@ -199,14 +148,18 @@ public final class MembershipStore {
     }
 
     /// Read the people and the rest again after a read failed: each running
-    /// subscription is replaced by a new one, and the failure is cleared
-    /// until a read fails again.
+    /// subscription is replaced by a new one. A failure shows until its new
+    /// read answers.
     public func retry() {
-        error = nil
         membersSubscriptions = subscribeMembers(self)
         if shownSubscriptions != nil {
             shownSubscriptions = subscribeShown(self)
         }
+        readAgain(person, subscribeMember)
+        readAgain(waitingRequest, subscribeWaitingRequest)
+        readAgain(invite, subscribeInvite)
+        readAgain(libraryAdminChanges, subscribeAdminChanges)
+        readAgain(pageAdminChanges, subscribeAdminChanges)
     }
 
     /// Read the invites and admin changes while a screen shows them.
@@ -258,7 +211,7 @@ public final class MembershipStore {
         inviteEntries = []
         libraryAdminChanges.hide()
         pageAdminChanges.hide()
-        error = nil
+        answered(.invites)
     }
 
     private func addDeviceChanged(_ status: BridgeAddDeviceStatus?) {
@@ -269,6 +222,17 @@ public final class MembershipStore {
 
     private func membersChanged(_ membership: BridgeMembership) {
         selfIsAdmin = membership.selfIsAdmin
+        answered(.members)
+    }
+
+    private func peopleChanged(_ people: BridgeMembersView) {
+        self.people = people
+        answered(.people)
+    }
+
+    private func invitesChanged(_ entries: [BridgeInviteEntry]) {
+        inviteEntries = entries
+        answered(.invites)
     }
 
     /// Follow the pairing `pairing` until the calling task is cancelled, then
@@ -283,21 +247,27 @@ public final class MembershipStore {
         counting commandCount: UnansweredCount?
     ) async {
         addDeviceChanged(nil)
+        answered(.addDevice)
         var stop: (@MainActor () -> Void)?
         do {
             stop = try followAddDeviceStatus(
                 pairing,
-                { [weak self] status in self?.addDeviceChanged(status) },
-                { [weak self] error in self?.fail(error) }
+                { [weak self] status in
+                    self?.addDeviceChanged(status)
+                    self?.answered(.addDevice)
+                },
+                { [weak self] error in self?.fail(error, in: .addDevice) }
             )
         }
         catch {
-            fail(error)
+            fail(error, in: .addDevice)
         }
         let ending = await UnansweredCommand.atCancellation(
             counting: commandCount
         )
         stop?()
+        // The read ended with the pairing, and so did its failure.
+        answered(.addDevice)
         let bugReporter = bugReporter
         Task {
             await ending.run {
@@ -331,28 +301,120 @@ public final class MembershipStore {
         holding.finish()
     }
 
-    /// Start `read` of `key` through `subscribe`, showing a read that could
-    /// not start as the store's error.
+    /// Start `read` of `key` through `subscribe`. A read that fails, or could
+    /// not start, keeps its failure.
     private func show<Key, Value>(
         _ read: KeyedRead<Key, Value>,
         _ key: Key,
         _ subscribe: Subscribe<Key, Value>
     ) {
         do {
-            try read.show(key) { apply in try subscribe(self, key, apply) }
+            try read.show(key) { apply, fail in
+                try subscribe(key, apply) { [weak self] error in
+                    self?.log(error)
+                    fail(error)
+                }
+            }
         }
         catch {
-            fail(error)
+            log(error)
+            read.fail(error, reading: key)
         }
     }
 
-    private func fail(_ error: any Error) {
+    /// Replace the subscription of `read` with a new one, while a screen asks
+    /// for a key of it.
+    private func readAgain<Key, Value>(
+        _ read: KeyedRead<Key, Value>,
+        _ subscribe: Subscribe<Key, Value>
+    ) {
+        guard let key = read.key else { return }
+        read.stop()
+        show(read, key, subscribe)
+    }
+
+    private func log(_ error: any Error) {
         logger.error("membership read failed: \(String(reflecting: error))")
-        self.error = DisplayError(error)
+    }
+
+    /// `read` has no failure any more. It writes only a failure it clears:
+    /// a write that changes nothing would still run each view that reads
+    /// `error`.
+    private func answered(_ read: Read) {
+        if failures[read] != nil { failures[read] = nil }
+    }
+
+    private func fail(_ error: any Error, in read: Read) {
+        log(error)
+        failures[read] = DisplayError(error)
     }
 }
 
 extension MembershipStore {
+    public convenience init(
+        handle: AppHandle,
+        unanswered: UnansweredCount?,
+        bugReporter: any BridgeBugReporter
+    ) {
+        self.init(
+            bugReporter: bugReporter,
+            subscribeMembers: { store in
+                Self.followMembers(handle, unanswered: unanswered, store: store)
+            },
+            subscribeShown: { store in
+                Self.followShown(handle, unanswered: unanswered, store: store)
+            },
+            subscribeMember: { memberId, apply, fail in
+                ScreenSubscription(
+                    try handle.settings().subscribeMember(member: memberId),
+                    unanswered: unanswered,
+                    onValue: apply,
+                    onError: fail
+                )
+            },
+            subscribeWaitingRequest: { closed, apply, fail in
+                ScreenSubscription(
+                    try handle.settings()
+                        .subscribeWaitingJoinRequest(
+                            closed: Array(closed)
+                        ),
+                    unanswered: unanswered,
+                    onValue: apply,
+                    onError: fail
+                )
+            },
+            subscribeAdminChanges: { place, apply, fail in
+                ScreenSubscription(
+                    try handle.settings().subscribeAdminChanges(place: place),
+                    unanswered: unanswered,
+                    onValue: apply,
+                    onError: fail
+                )
+            },
+            subscribeInvite: { inviteId, apply, fail in
+                ScreenSubscription(
+                    try handle.settings().subscribeInvite(invite: inviteId),
+                    unanswered: unanswered,
+                    onValue: apply,
+                    onError: fail
+                )
+            },
+            followAddDeviceStatus: { pairing, apply, fail in
+                let subscription = ScreenSubscription(
+                    try handle.settings().followAddDevice(pairing: pairing),
+                    unanswered: unanswered,
+                    onValue: apply,
+                    onError: fail
+                )
+                return { subscription.stop() }
+            },
+            holdFrequentSync: {
+                let hold = handle.settings().holdInviteScreenSync()
+                return { hold.release() }
+            }
+        )
+    }
+
     /// The subscriptions to what a screen showing the people reads, which
     /// hand each value to `store`.
     private static func followMembers(
@@ -367,13 +429,19 @@ extension MembershipStore {
                 onValue: { [weak store] membership in
                     store?.membersChanged(membership)
                 },
-                onError: { [weak store] error in store?.fail(error) }
+                onError: { [weak store] error in
+                    store?.fail(error, in: .members)
+                }
             ),
             ScreenSubscription(
                 handle.settings().subscribeMembersView(),
                 unanswered: unanswered,
-                onValue: { [weak store] people in store?.people = people },
-                onError: { [weak store] error in store?.fail(error) }
+                onValue: { [weak store] people in
+                    store?.peopleChanged(people)
+                },
+                onError: { [weak store] error in
+                    store?.fail(error, in: .people)
+                }
             ),
         ]
     }
@@ -388,27 +456,13 @@ extension MembershipStore {
                 handle.settings().subscribeInvites(),
                 unanswered: unanswered,
                 onValue: { [weak store] entries in
-                    store?.inviteEntries = entries
+                    store?.invitesChanged(entries)
                 },
-                onError: { [weak store] error in store?.fail(error) }
+                onError: { [weak store] error in
+                    store?.fail(error, in: .invites)
+                }
             )
         ]
-    }
-
-    /// The subscription that hands each value `subscription` pulls to
-    /// `apply` and each failed read to `store`.
-    private static func follow<Subscription: PulledSubscription>(
-        _ subscription: Subscription,
-        unanswered: UnansweredCount?,
-        store: MembershipStore,
-        apply: @escaping @MainActor @Sendable (Subscription.Value) -> Void
-    ) -> AnyObject {
-        ScreenSubscription(
-            subscription,
-            unanswered: unanswered,
-            onValue: apply,
-            onError: { [weak store] error in store?.fail(error) }
-        )
     }
 
     /// The read of the admin changes that show in `place`: the library's own
@@ -467,7 +521,7 @@ extension MembershipStore {
                 bugReporter: CoreBugReporter(),
                 subscribeMembers: { _ in [] },
                 subscribeShown: { _ in [] },
-                subscribeMember: { _, memberId, apply in
+                subscribeMember: { memberId, apply, _ in
                     apply(
                         ([people.own].compactMap { $0 } + people.others)
                             .first { $0.membership.id == memberId }
@@ -475,7 +529,7 @@ extension MembershipStore {
                     return NSObject()
                 },
                 subscribeWaitingRequest: { _, _, _ in NSObject() },
-                subscribeAdminChanges: { _, place, apply in
+                subscribeAdminChanges: { place, apply, _ in
                     // Core answers whether there is a change; the stub
                     // states it for its fixture.
                     let changes = adminChanges[place] ?? []
@@ -487,7 +541,7 @@ extension MembershipStore {
                     )
                     return NSObject()
                 },
-                subscribeInvite: { _, inviteId, apply in
+                subscribeInvite: { inviteId, apply, _ in
                     apply(invites.first { $0.id == inviteId })
                     return NSObject()
                 },
@@ -508,11 +562,13 @@ extension MembershipStore {
 }
 
 /// Starts the subscription of a read by key: it hands each value it pulls
-/// to the closure and each failed read to the store, and returns what keeps
-/// it running.
+/// to the first closure and each failed read to the second, and returns what
+/// keeps it running.
 typealias Subscribe<Key, Value> =
     @MainActor (
-        MembershipStore, Key, @escaping @MainActor @Sendable (Value) -> Void
+        Key,
+        _ apply: @escaping @MainActor @Sendable (Value) -> Void,
+        _ fail: @escaping @MainActor @Sendable (any Error) -> Void
     ) throws -> AnyObject
 
 extension BridgeInviteEntry {

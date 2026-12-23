@@ -313,6 +313,12 @@
             waitingReads.all
         }
 
+        /// The reads of one person opened so far, each with its member id, in
+        /// order.
+        public var memberReads: [(id: String, read: FakeMember)] {
+            memberReadList.all
+        }
+
         /// The reads of one invite opened so far, each with its invite id, in
         /// order.
         public var inviteReads: [(inviteId: String, read: FakeOpenInvite)] {

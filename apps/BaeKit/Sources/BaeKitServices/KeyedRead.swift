@@ -11,37 +11,60 @@ public struct Shown<Key, Value> {
 /// place, while the screen shows it. Asking for another key replaces the
 /// read, and `shown` keeps the last value until the new read returns its
 /// first, so the screen compares `shown.key` when it must not draw another
-/// key's value.
+/// key's value. A failed read shows as `failure` until the read of the same
+/// key answers.
 @MainActor
 @Observable
 public final class KeyedRead<Key: Equatable & Sendable, Value> {
     /// The value the read returned last, with the key it asked for; nil
     /// before the first read returns and after `hide`.
     public private(set) var shown: Shown<Key, Value>?
-    /// The key the running read asks for, while one runs.
+    /// Why the read of its key failed, until that read answers again.
+    public private(set) var failure: DisplayError?
+    /// The key the screen asks to read, until `stop` or `hide`.
     @ObservationIgnored
-    private var key: Key?
+    private(set) var key: Key?
+    /// The key of the read that `failure` is of.
+    @ObservationIgnored
+    private var failedKey: Key?
     @ObservationIgnored
     private var subscription: AnyObject?
 
     public init() {}
 
     /// Read `key` through `subscribe`, which starts the read, hands each
-    /// value it returns to the closure it is given, and returns what keeps
-    /// the read running. Asking again for the key that runs changes nothing.
+    /// value it returns to the first closure it is given and each failed read
+    /// to the second, and returns what keeps the read running. Asking again
+    /// for the key that runs changes nothing. The failure of another key's
+    /// read goes.
     func show(
         _ key: Key,
-        subscribe: (@escaping @MainActor @Sendable (Value) -> Void) throws ->
-            AnyObject
+        subscribe: (
+            _ answer: @escaping @MainActor @Sendable (Value) -> Void,
+            _ fail: @escaping @MainActor @Sendable (any Error) -> Void
+        ) throws -> AnyObject
     ) throws {
         guard self.key != key || subscription == nil else { return }
         subscription = nil
         self.key = key
-        subscription = try subscribe { [weak self] value in
-            // A value of a read that another key replaced is dropped.
-            guard let self, self.key == key else { return }
-            shown = Shown(key: key, value: value)
-        }
+        if failedKey != key { failure = nil }
+        subscription = try subscribe(
+            { [weak self] value in
+                // A value of a read that another key replaced is dropped.
+                guard let self, self.key == key else { return }
+                shown = Shown(key: key, value: value)
+                failure = nil
+            },
+            { [weak self] error in self?.fail(error, reading: key) }
+        )
+    }
+
+    /// Keep why the read of `key` failed, or could not start.
+    func fail(_ error: any Error, reading key: Key) {
+        // A failure of a read that another key replaced is dropped.
+        guard self.key == key else { return }
+        failedKey = key
+        failure = DisplayError(error)
     }
 
     /// End the read and keep what it returned, while another screen covers
@@ -55,5 +78,6 @@ public final class KeyedRead<Key: Equatable & Sendable, Value> {
     func hide() {
         stop()
         shown = nil
+        failure = nil
     }
 }
