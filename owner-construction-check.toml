@@ -940,6 +940,7 @@ task_types = [
     # leaves the window. A stage's one element is built for each draw.
     "bae_gpui_components::lightbox::GpuiLightbox",
     "bae_gpui_components::lightbox::Lightbox",
+    "bae_gpui_components::lightbox::Bound",
     "bae_gpui_components::lightbox::stage::ShownPicture",
     "bae_gpui_components::lightbox::stage::Stage",
     "bae_gpui_components::lightbox::stage::StageElement",

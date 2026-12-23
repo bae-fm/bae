@@ -90,12 +90,18 @@ where
 }
 
 struct Lightbox<Item: LightboxImage, H> {
-    bound: Option<GpuiLightbox<Item, H>>,
+    /// What each bind leaves, so none before the first.
+    bound: Option<Bound<Item, H>>,
     controls: stage::Controls,
+}
+
+struct Bound<Item: LightboxImage, H> {
+    /// What the caller last gave the lightbox.
+    asked: GpuiLightbox<Item, H>,
     /// The shown picture, which outlasts a stage whose arrows or theme it does not follow.
-    picture: Option<Entity<stage::ShownPicture<H>>>,
+    picture: Entity<stage::ShownPicture<H>>,
     /// The view of what the lightbox shows over its foot, which each bind makes or keeps.
-    stage: Option<Entity<stage::Stage<Item, H>>>,
+    stage: Entity<stage::Stage<Item, H>>,
 }
 
 impl<Item: LightboxImage + 'static, H: ImageCore> Lightbox<Item, H>
@@ -103,7 +109,7 @@ where
     Item::Id: 'static,
 {
     fn new(cx: &mut Context<Self>) -> Self {
-        Self { bound: None, controls: stage::Controls::new(cx), picture: None, stage: None }
+        Self { bound: None, controls: stage::Controls::new(cx) }
     }
 
     fn bind(
@@ -113,24 +119,28 @@ where
         cx: &mut Context<Self>,
     ) {
         let source = lightbox.place.current.image();
-        let picture = match self.picture.take() {
-            Some(picture) if picture.read(cx).shows(source) => picture,
+        let (picture, stage) = match self.bound.take() {
+            Some(bound) if bound.picture.read(cx).shows(source) => {
+                (bound.picture, Some(bound.stage))
+            }
             replaced => {
                 // A failed picture's controls leave with it, so the lightbox takes back their
                 // keys.
                 if replaced.is_some() && self.controls.failure_focused(window) {
                     window.focus(&lightbox.focus, cx);
                 }
-                cx.new(|_| stage::ShownPicture::new(source.clone()))
+                (cx.new(|_| stage::ShownPicture::new(source.clone())), None)
             }
         };
-        self.picture = Some(picture.clone());
-        if !self.stage.as_ref().is_some_and(|stage| stage.read(cx).draws(&lightbox, &picture)) {
-            let (controls, owner) = (self.controls.clone(), cx.weak_entity());
-            self.stage =
-                Some(cx.new(|cx| stage::Stage::new(&lightbox, picture, controls, owner, cx)));
-        }
-        self.bound = Some(lightbox);
+        let stage = match stage {
+            Some(stage) if stage.read(cx).draws(&lightbox, &picture) => stage,
+            _ => {
+                let (picture, controls) = (picture.clone(), self.controls.clone());
+                let owner = cx.weak_entity();
+                cx.new(|cx| stage::Stage::new(&lightbox, picture, controls, owner, cx))
+            }
+        };
+        self.bound = Some(Bound { asked: lightbox, picture, stage });
         cx.notify();
     }
 
@@ -141,14 +151,15 @@ where
         read: impl FnOnce(&GpuiLightbox<Item, H>) -> T,
     ) -> T {
         let lightbox = lightbox.upgrade().expect("a lightbox lasts while its stage is drawn");
-        read(lightbox.read(cx).bound.as_ref().expect("a lightbox binds before its stage draws"))
+        let bound = lightbox.read(cx).bound.as_ref();
+        read(&bound.expect("a lightbox binds before its stage draws").asked)
     }
 
     fn key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         if event.keystroke.modifiers.modified() {
             return;
         }
-        let lightbox = self.bound.as_ref().expect("a lightbox binds before its keys");
+        let lightbox = &self.bound.as_ref().expect("a lightbox binds before its keys").asked;
         let neighbors = lightbox.place.neighbors.as_ref();
         let (select, dismiss) = (lightbox.on_select.clone(), lightbox.on_dismiss.clone());
         let neighbor = match event.keystroke.key.as_str() {
@@ -173,7 +184,8 @@ where
 {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let lightbox = self.bound.as_ref().expect("a lightbox binds before it renders");
+        let bound = self.bound.as_ref().expect("a lightbox binds before it renders");
+        let lightbox = &bound.asked;
         let theme = lightbox.theme;
         let label = SharedString::from(lightbox.place.current.label().to_owned());
         let focus = lightbox.focus.clone();
@@ -196,8 +208,8 @@ where
         });
         let strip =
             strip.map(|strip| strings.update(cx, |s, cx| strip.element("strip", s, window, cx)));
-        let stage = self.stage.clone().expect("a lightbox binds before it renders");
-        let stage = AnyView::from(stage).cached(StyleRefinement::default().size_full());
+        let stage =
+            AnyView::from(bound.stage.clone()).cached(StyleRefinement::default().size_full());
         let view = div()
             .id("lightbox")
             .role(Role::Dialog)
