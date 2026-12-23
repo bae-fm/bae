@@ -32,12 +32,11 @@ class LogoTest {
     fun theVisibleLogoStartsFloatingWhenAndroidEnablesAnimations() {
         setTestAnimatorScale(0f)
         showLogo()
-        assertEquals("the sheep and the word", 2, pieces().size)
-        assertTrue("the logo rests", pieces().none { it.isLooping })
+        assertEquals("the logo holds still, as the still logo does", 0, pieces().size)
 
         setTestAnimatorScale(1f)
         hearTheChange()
-        assertTrue("the sheep and the word float", pieces().all { it.isLooping })
+        assertFloating("the sheep and the word float")
         assertNoFrameAsked()
     }
 
@@ -49,15 +48,15 @@ class LogoTest {
         setTestAnimatorScale(1f)
         setTestBatterySaver(context, true)
         showLogo()
-        assertTrue("the logo rests", pieces().none { it.isLooping })
+        assertEquals("the logo holds still", 0, pieces().size)
 
         setTestBatterySaver(context, false)
         hearTheChange()
-        assertTrue("the logo floats", pieces().all { it.isLooping })
+        assertFloating("the logo floats")
 
         setTestBatterySaver(context, true)
         hearTheChange()
-        assertTrue("the logo rests again", pieces().none { it.isLooping })
+        assertEquals("the logo holds still again", 0, pieces().size)
     }
 
     @Test
@@ -81,6 +80,14 @@ class LogoTest {
     private fun hearTheChange() {
         shadowOf(Looper.getMainLooper()).idle()
         Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeByFrame()
+    }
+
+    /** Fails unless the sheep and the word each have a floating piece that loops. */
+    private fun assertFloating(message: String) {
+        val pieces = pieces()
+        assertEquals("the sheep and the word", 2, pieces.size)
+        assertTrue(message, pieces.all { it.isLooping })
     }
 
     /** The logo's floating pieces, the views that draw the sheep and the word while the logo floats. */

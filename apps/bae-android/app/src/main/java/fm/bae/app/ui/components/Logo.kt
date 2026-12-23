@@ -38,6 +38,7 @@ import fm.bae.app.LocalBugReports
 import fm.bae.app.R
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.SemanticColors
+import fm.bae.app.ui.appearance.androidAnimationsAreOn
 import fm.bae.app.ui.work.countsLayout
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -72,11 +73,12 @@ private fun wholeDp(length: Dp): Dp = length.value.roundToInt().dp
 
 /**
  * The sheep over the word "bae". [size] is the sheep's width; the word and the
- * glow scale with it. With [bob] the sheep and the word each float and tilt,
- * unless the system's animations are off: each is an animated vector that
- * Android's render thread plays (`logo_sheep_float` and `logo_word_float`, which
- * the build writes with the float's timing). With [glow] a soft disc of light
- * sits behind the sheep and a pool of light under it, both still.
+ * glow scale with it. With [bob] the sheep and the word each float and tilt
+ * while Android's animations are on: each is an animated vector that Android's
+ * render thread plays (`logo_sheep_float` and `logo_word_float`, which the
+ * build writes with the float's timing). While they are off, the logo draws the
+ * still logo's images. With [glow] a soft disc of light sits behind the sheep
+ * and a pool of light under it, both still.
  */
 @Composable
 fun Logo(
@@ -91,6 +93,7 @@ fun Logo(
     val wordWidth = wholeDp(size * Proportion.WORD_WIDTH)
     val wordHeight = wholeDp(wordWidth / Proportion.WORD_ASPECT)
     val wordColour = if (glow) colors.logoWord else MaterialTheme.colorScheme.onSurface
+    val floats = bob && androidAnimationsAreOn()
     Column(
         modifier = modifier.countsLayout("Logo"),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -105,7 +108,7 @@ fun Logo(
                     }
                 },
         ) {
-            if (bob) {
+            if (floats) {
                 FloatingPiece(
                     R.drawable.logo_sheep,
                     R.drawable.logo_sheep_float,
@@ -122,7 +125,7 @@ fun Logo(
             }
         }
         // The word is the logo's one element for a screen reader, as on the board: the sheep is decoration.
-        if (bob) {
+        if (floats) {
             FloatingWord(wordWidth, wordHeight, glow, wordColour)
         } else {
             StillWord(wordWidth, wordHeight, glow, wordColour)

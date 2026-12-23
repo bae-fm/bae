@@ -13,6 +13,25 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.annotation.MainThread
 import androidx.annotation.RequiresApi
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+
+/** Whether Android's animations are on, as [observeAndroidAnimatorScale] reports it. */
+@Composable
+fun androidAnimationsAreOn(): Boolean {
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(false) }
+    DisposableEffect(context) {
+        val stop = observeAndroidAnimatorScale(context) { on = it > 0f }
+        onDispose { stop() }
+    }
+    return on
+}
 
 /** Reports the current platform setting and its changes on the UI thread until the caller unsubscribes. */
 @MainThread
