@@ -248,6 +248,16 @@ import BaeKit
                     "A layer is presented in a window whose host gave no modal stack (modalWindows(_:))"
                 )
             }
+            modals.change { show(latest, over: view, on: modals) }
+        }
+
+        /// Takes down the layers that `latest` no longer lists and shows or
+        /// refreshes the ones it lists.
+        private func show(
+            _ latest: Wanted,
+            over view: NSView,
+            on modals: ModalWindows
+        ) {
             let wanted = Set(latest.layers.map(\.id))
             for key in order.reversed() where !wanted.contains(key) {
                 if let layer = live.removeValue(forKey: key) {
@@ -289,11 +299,14 @@ import BaeKit
 
         /// Withdraws the layers showing now, the last first.
         func withdrawShown() {
-            for key in order.reversed() {
-                if let layer = live[key] {
-                    modals?.withdraw(id: layer.id)
+            modals?
+                .change {
+                    for key in order.reversed() {
+                        if let layer = live[key] {
+                            modals?.withdraw(id: layer.id)
+                        }
+                    }
                 }
-            }
             live = [:]
             order = []
         }

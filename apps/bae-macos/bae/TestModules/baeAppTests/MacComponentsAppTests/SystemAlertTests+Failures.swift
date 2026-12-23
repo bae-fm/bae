@@ -515,4 +515,301 @@ extension SystemAlertTests {
             )
         }
     }
+
+    /// A window with two failures that its own view raises, over a layer or
+    /// a sheet. The second alert opens on the first alert's window.
+    private struct FailedTwice: View {
+        @Bindable
+        var first: Failed
+        @Bindable
+        var second: Failed
+        @Bindable
+        var layer: Layered
+        @Bindable
+        var sheet: Sheet
+
+        var body: some View {
+            Color.clear
+                .errorAlert("Error", error: $first.error)
+                .errorAlert("Error", error: $second.error)
+                .macLayers(
+                    layer.isPresented
+                        ? [MacLayer(id: "preview") { Color.clear }] : []
+                )
+                .sheet(isPresented: $sheet.isPresented) {
+                    Color.clear.frame(width: 300, height: 200)
+                }
+        }
+    }
+
+    /// Answers the two alerts stacked on `window`, the second on top of the
+    /// first, and expects each answer to dismiss its own failure.
+    private func answerStacked(
+        on window: NSWindow,
+        first: Failed,
+        second: Failed
+    ) async throws {
+        let below = try #require(autoreleasepool { window.attachedSheet })
+        let top = try #require(autoreleasepool { below.attachedSheet })
+        HostedInput.press(try #require(buttons(in: top)["OK"]))
+        #expect(
+            await SnapshotTestSupport.windowsHold {
+                below.attachedSheet == nil && second.error == nil
+            },
+            "the top alert's answer dismisses the second failure"
+        )
+        #expect(first.error != nil, "the first failure is still up")
+        HostedInput.press(try #require(buttons(in: below)["OK"]))
+        #expect(
+            await SnapshotTestSupport.windowsHold {
+                window.attachedSheet == nil && first.error == nil
+            },
+            "the other answer dismisses the first failure"
+        )
+    }
+
+    @Test(
+        "two failures' alerts both show again on the window when the layer under them closes",
+        AppHost.foreground
+    )
+    func stackedFailureAlertsOutliveTheirLayer() async throws {
+        let first = Failed()
+        let second = Failed()
+        let layer = Layered()
+        let sheet = Sheet()
+        sheet.isPresented = false
+        try await SnapshotTestSupport.withHostedWindow(
+            FailedTwice(
+                first: first,
+                second: second,
+                layer: layer,
+                sheet: sheet
+            )
+            .modalWindows(modals),
+            size: NSSize(width: 600, height: 400)
+        ) { window, _ in
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    !modals.panels.isEmpty
+                },
+                "the layer is up"
+            )
+            let panel = try #require(modals.panels.last)
+            first.error = DisplayError(line: "Could not reach the cloud.")
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    panel.attachedSheet != nil
+                },
+                "the first alert is raised on the layer"
+            )
+            second.error = DisplayError(line: "Could not play the file.")
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    panel.attachedSheet?.attachedSheet != nil
+                },
+                "the second alert is raised on the first"
+            )
+            layer.isPresented = false
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    modals.panels.isEmpty
+                        && window.attachedSheet?.attachedSheet != nil
+                },
+                "both alerts show again on the window"
+            )
+            #expect(first.error != nil && second.error != nil)
+            try await answerStacked(on: window, first: first, second: second)
+        }
+    }
+
+    @Test(
+        "two failures' alerts both show again on the window when the sheet under them closes",
+        AppHost.foreground
+    )
+    func stackedFailureAlertsOutliveTheirSheet() async throws {
+        let first = Failed()
+        let second = Failed()
+        let layer = Layered()
+        layer.isPresented = false
+        let sheet = Sheet()
+        try await SnapshotTestSupport.withHostedWindow(
+            FailedTwice(
+                first: first,
+                second: second,
+                layer: layer,
+                sheet: sheet
+            )
+            .modalWindows(modals),
+            size: NSSize(width: 600, height: 400)
+        ) { window, _ in
+            try await SnapshotTestSupport.untilSheet(on: window, attached: true)
+            let under = try #require(autoreleasepool { window.attachedSheet })
+            first.error = DisplayError(line: "Could not reach the cloud.")
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    under.attachedSheet != nil
+                },
+                "the first alert is raised on the sheet"
+            )
+            second.error = DisplayError(line: "Could not play the file.")
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    under.attachedSheet?.attachedSheet != nil
+                },
+                "the second alert is raised on the first"
+            )
+            sheet.isPresented = false
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    window.attachedSheet.map { $0 !== under } == true
+                        && window.attachedSheet?.attachedSheet != nil
+                },
+                "both alerts show again on the window"
+            )
+            #expect(first.error != nil && second.error != nil)
+            try await answerStacked(on: window, first: first, second: second)
+        }
+    }
+
+    /// A window with a layer over a layer, as the document viewer is over the
+    /// audio preview, whose failure alert is raised by the window's view.
+    private struct FailedUnderTwoLayers: View {
+        @Bindable
+        var failed: Failed
+        @Bindable
+        var lower: Layered
+
+        var body: some View {
+            Color.clear
+                .errorAlert("Error", error: $failed.error)
+                .macLayers(layers)
+        }
+
+        private var layers: [MacLayer] {
+            let upper = MacLayer(id: "viewer") { Color.clear }
+            return lower.isPresented
+                ? [MacLayer(id: "preview") { Color.clear }, upper] : [upper]
+        }
+    }
+
+    @Test(
+        "a failure's alert stays over a layer that shows again after the layer under it closes",
+        AppHost.foreground
+    )
+    func aFailureAlertStaysOverALayerShownAgain() async throws {
+        let failed = Failed()
+        let lower = Layered()
+        try await SnapshotTestSupport.withHostedWindow(
+            FailedUnderTwoLayers(failed: failed, lower: lower)
+                .modalWindows(modals),
+            size: NSSize(width: 600, height: 400)
+        ) { window, _ in
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    modals.panels.count == 2
+                },
+                "both layers are up"
+            )
+            let upper = try #require(modals.panels.last)
+            failed.error = DisplayError(line: "Could not reach the cloud.")
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    upper.attachedSheet != nil
+                },
+                "the alert is raised on the upper layer"
+            )
+            lower.isPresented = false
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    modals.panels.count == 1 && modals.panels.last !== upper
+                        && modals.panels.last?.attachedSheet != nil
+                },
+                "the alert shows again over the upper layer"
+            )
+            let shownAgain = try #require(modals.panels.last)
+            #expect(modals.parent(of: shownAgain) === window)
+            let alert = try #require(
+                autoreleasepool { shownAgain.attachedSheet }
+            )
+            HostedInput.press(try #require(buttons(in: alert)["OK"]))
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    shownAgain.attachedSheet == nil && failed.error == nil
+                },
+                "the answer dismisses the failure"
+            )
+        }
+    }
+
+    /// A window with a layer whose content has a sheet, and a failure alert
+    /// that the window's view raises.
+    private struct FailedUnderASheetOnALayer: View {
+        @Bindable
+        var failed: Failed
+        @Bindable
+        var layer: Layered
+
+        var body: some View {
+            Color.clear
+                .errorAlert("Error", error: $failed.error)
+                .macLayers(
+                    layer.isPresented
+                        ? [
+                            MacLayer(id: "layer") {
+                                Color.clear
+                                    .sheet(isPresented: .constant(true)) {
+                                        Color.clear
+                                            .frame(width: 300, height: 200)
+                                    }
+                            }
+                        ] : []
+                )
+        }
+    }
+
+    @Test(
+        "a failure's alert on a layer's sheet shows again on the window when the layer closes",
+        AppHost.foreground
+    )
+    func aFailureAlertOutlivesTheLayerUnderItsSheet() async throws {
+        let failed = Failed()
+        let layer = Layered()
+        try await SnapshotTestSupport.withHostedWindow(
+            FailedUnderASheetOnALayer(failed: failed, layer: layer)
+                .modalWindows(modals),
+            size: NSSize(width: 600, height: 400)
+        ) { window, _ in
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    modals.panels.last?.attachedSheet != nil
+                },
+                "the layer is up, with its sheet"
+            )
+            let panel = try #require(modals.panels.last)
+            let under = try #require(autoreleasepool { panel.attachedSheet })
+            failed.error = DisplayError(line: "Could not reach the cloud.")
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    under.attachedSheet != nil
+                },
+                "the alert is raised on the layer's sheet"
+            )
+            layer.isPresented = false
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    modals.panels.isEmpty && window.attachedSheet != nil
+                },
+                "the alert shows again on the window"
+            )
+            #expect(failed.error != nil, "the failure is not dismissed")
+            let alert = try #require(autoreleasepool { window.attachedSheet })
+            HostedInput.press(try #require(buttons(in: alert)["OK"]))
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    window.attachedSheet == nil && failed.error == nil
+                },
+                "the answer dismisses the failure"
+            )
+        }
+    }
 }

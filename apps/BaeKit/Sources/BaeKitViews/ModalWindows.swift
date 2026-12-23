@@ -227,6 +227,12 @@ import BaeKitServices
         /// id of its own.
         var alertsUp: [UUID: SystemAlert] = [:]
 
+        /// How many calls of `change` are running, one inside another.
+        private var changes = 0
+        /// What shows again each alert that left a layer during the change
+        /// under way.
+        private var alertsToShow: [@MainActor () -> Void] = []
+
         /// The window a layer or alert raised now sits over: `window`, or
         /// when the view that raised it is in none yet the key or main one,
         /// under whatever sheets and layers are open on it.
@@ -295,6 +301,24 @@ import BaeKitServices
         /// Shows a layer over `window`: a panel over the frame `placement`
         /// names, drawing `model`.
         func presentLayer(
+            id: UUID,
+            over window: NSWindow?,
+            placement: LayerPlacement,
+            model: LayerModel
+        ) {
+            change {
+                replaceLayer(
+                    id: id,
+                    over: window,
+                    placement: placement,
+                    model: model
+                )
+            }
+        }
+
+        /// Takes down the layer `id` when it is up, and shows it over
+        /// `window`.
+        private func replaceLayer(
             id: UUID,
             over window: NSWindow?,
             placement: LayerPlacement,
@@ -417,6 +441,27 @@ import BaeKitServices
         func isShowing(id: UUID) -> Bool {
             shown.contains { $0.id == id }
         }
+    }
+
+    // MARK: - Changes to the stack
+
+    extension ModalWindows {
+        /// Runs `body`, which takes layers down, shows layers or both. An
+        /// alert that leaves a layer it takes down shows again once the
+        /// outermost change has run, so it goes over the layers that the
+        /// change showed.
+        func change<Result>(_ body: () -> Result) -> Result {
+            changes += 1
+            defer {
+                changes -= 1
+                if changes == 0 {
+                    let due = alertsToShow
+                    alertsToShow = []
+                    for showAgain in due { showAgain() }
+                }
+            }
+            return body()
+        }
 
         /// Withdraws the layer `id` after the layers above it. In an
         /// interactive stack, `returningKey` allows the next window to take
@@ -428,6 +473,20 @@ import BaeKitServices
             id: UUID,
             returningKey: Bool = true,
             closing: NSWindow? = nil
+        ) -> Bool {
+            change {
+                takeDown(
+                    id: id,
+                    returningKey: returningKey,
+                    closing: closing
+                )
+            }
+        }
+
+        private func takeDown(
+            id: UUID,
+            returningKey: Bool,
+            closing: NSWindow?
         ) -> Bool {
             guard let index = shown.firstIndex(where: { $0.id == id }) else {
                 return false
@@ -448,19 +507,7 @@ import BaeKitServices
             }
             let entry = shown.remove(at: index)
             entry.observers.forEach(NotificationCenter.default.removeObserver)
-            // An alert on the panel goes with it, unanswered, but one that
-            // states a failure leaves the panel first, and shows again once
-            // the layer is down.
-            let leaving = alertsUp.values.compactMap {
-                $0.leave(layer: panel, closing: closing)
-            }
-            defer {
-                for showAgain in leaving { showAgain() }
-            }
-            while let sheet = entry.panel.attachedSheet {
-                entry.panel.endSheet(sheet, returnCode: .abort)
-                sheet.orderOut(nil)
-            }
+            endSheets(on: entry.panel, closing: closing)
             hadKey = hadKey || entry.panel.isKeyWindow
             if entry.model.fades, animates, entry.model.shown {
                 // Fade out, then take the panel away: it takes no click or key
@@ -488,6 +535,31 @@ import BaeKitServices
                 return true
             }
             return hadKey
+        }
+
+        /// Ends the sheets on `panel`, the panel of a layer that the stack is
+        /// taking down, the topmost first, since a sheet can have a sheet of
+        /// its own. Each sheet and alert goes with the panel, but an alert
+        /// that states a failure shows again, unless the window under the
+        /// layer is `closing` too.
+        private func endSheets(on panel: NSPanel, closing: NSWindow?) {
+            while var sheet = panel.attachedSheet {
+                while let above = sheet.attachedSheet { sheet = above }
+                if let showAgain = alert(upAs: sheet)?
+                    .leaveLayer(closing: closing)
+                {
+                    alertsToShow.append(showAgain)
+                }
+                else {
+                    sheet.sheetParent?.endSheet(sheet, returnCode: .abort)
+                    sheet.orderOut(nil)
+                }
+            }
+        }
+
+        /// The alert that is up as the sheet `window`, when one is.
+        func alert(upAs window: NSWindow) -> SystemAlert? {
+            alertsUp.values.first { $0.isUp(as: window) }
         }
     }
 
