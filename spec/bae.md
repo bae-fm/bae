@@ -7964,7 +7964,8 @@ follows the same rules for each, which this section states.
 
 On the Mac and iOS, closing a screen does not stop a write that the person
 started there, and a write that fails after its screen closed shows why in an
-alert. Where this spec says that closing a screen ends an operation, as
+alert. On the Mac, the alert also shows when the library closed before the write
+failed. Where this spec says that closing a screen ends an operation, as
 for a storage setup or for adding a device, that rule holds instead.
 
 ### 9.1 Opening a library

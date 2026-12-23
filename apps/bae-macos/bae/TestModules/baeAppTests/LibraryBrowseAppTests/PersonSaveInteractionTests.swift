@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import FakeCore
 import Testing
 
 @testable import LibraryKit
@@ -78,32 +79,11 @@ struct PersonSaveInteractionTests {
             try await run.pickPerson("Artist", showing: "Albums")
             try await run.withKeyFocus {
                 let editor = try await run.openPersonEditor()
-                try await run.type(
-                    "Edited Alias",
-                    intoFieldOf: editor,
-                    named: "Another name"
-                )
-                try run.press(
-                    try await run.layerControl(
-                        named: "+ Add",
-                        "the editor's + Add"
-                    )
-                )
-                try await run.settled("the name to join the other names")
-                let save = try await run.layerControl(
-                    named: "Save",
-                    "the editor's Save"
-                )
+                try await run.saveAnAliasHeld(in: editor)
                 let cancel = try await run.layerControl(
                     named: "Cancel",
                     "the editor's Cancel"
                 )
-
-                run.app.line.hold(call: "editPerson")
-                try run.press(save)
-                try await run.settled("the save to be asked for") {
-                    !run.calls("editPerson").isEmpty
-                }
                 try run.press(cancel)
                 try await run.settled("the editor to close") {
                     run.window.attachedSheet == nil
@@ -122,6 +102,54 @@ struct PersonSaveInteractionTests {
                         .contains { $0.contains(line) }
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("A save that fails after its library closed still shows why")
+    func savingFailsAfterTheLibraryCloses() async throws {
+        let refusal = BridgeError.Diagnostic(
+            category: .config,
+            detail: "Test refusal"
+        )
+        let handle = PeopleWindow.handle()
+        handle.fakePeople.editPersonError.change { $0 = refusal }
+        try await FakeApp.with(handle: handle) { app in
+            let delegate = app.appDelegate()
+            delegate.uiStore.setLibraryBrowserMode(.artists)
+            try await GridWindow.open(
+                .landscape,
+                hosting: .primaryWindow(delegate),
+                on: app,
+                minimumCardRows: 0
+            ) { run in
+                try await run.settled("the artists list to show") {
+                    try run.element(named: "Artist", as: .button) != nil
+                }
+                try await run.pickPerson("Artist", showing: "Albums")
+                try await run.withKeyFocus {
+                    let editor = try await run.openPersonEditor()
+                    try await run.saveAnAliasHeld(in: editor)
+                    delegate.closeLibrary()
+                    try await run.settled("the library to close") {
+                        delegate.appService == nil
+                            && run.window.attachedSheet == nil
+                    }
+                    #expect(run.app.line.handOnHeld(call: "editPerson"))
+                    try await run.settled("the failed save to show") {
+                        run.window.attachedSheet != nil
+                    }
+                    let alert = try #require(run.window.attachedSheet)
+                    let line = try #require(DisplayError(refusal)).line
+                    #expect(
+                        try run.alertWords(in: alert)
+                            .contains { $0.contains(line) }
+                    )
+                    HostedInput.press(try run.button("OK", of: alert))
+                    try await run.settled("the alert to close") {
+                        run.window.attachedSheet == nil
+                    }
+                }
             }
         }
     }
@@ -176,6 +204,28 @@ struct PersonSaveInteractionTests {
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
+        }
+    }
+}
+
+extension HarnessWindow {
+    /// Adds an other name in the person's `editor`, presses **Save**, and
+    /// returns once core holds the save.
+    fileprivate func saveAnAliasHeld(in editor: NSWindow) async throws {
+        try await type(
+            "Edited Alias",
+            intoFieldOf: editor,
+            named: "Another name"
+        )
+        try press(
+            try await layerControl(named: "+ Add", "the editor's + Add")
+        )
+        try await settled("the name to join the other names")
+        let save = try await layerControl(named: "Save", "the editor's Save")
+        app.line.hold(call: "editPerson")
+        try press(save)
+        try await settled("the save to be asked for") {
+            !calls("editPerson").isEmpty
         }
     }
 }

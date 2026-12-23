@@ -58,7 +58,8 @@ enum PeopleWindow {
         )
     }
 
-    private static func handle() -> FakeAppHandle {
+    /// The fake core that lists the run library's albums and people.
+    static func handle() -> FakeAppHandle {
         let albums = FakeAlbumPage.runLibrary()
         return FakeAppHandle(
             albumRows: albums.map(\.appearance),

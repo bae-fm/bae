@@ -20,6 +20,9 @@ extension FakeApp {
             scannerCamera: { _ in .unavailable },
             openLocalHandle: wiring.openHandle
         )
+        // The app opens a library with its own store, whose errors the
+        // windows' alerts show.
+        delegate.uiStore = service.mainAppMenuTarget.uiStore
         delegate.appService = service
         delegate.screen = .home
         return delegate

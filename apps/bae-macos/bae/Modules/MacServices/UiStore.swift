@@ -107,6 +107,18 @@ public struct WindowError: Identifiable {
     var window: ErrorAlertWindow?
 }
 
+/// The app's error alert: the error it shows, or that waits for a window. It
+/// lasts as long as the app, and each library's `UiStore` writes the same one,
+/// so a failure that arrives after its library closed still shows.
+@Observable
+private final class AppErrorAlert: @unchecked Sendable {
+    let group = UUID()
+    @MainActor
+    var error: WindowError?
+
+    nonisolated init() {}
+}
+
 // MARK: - UiStore
 
 /// Shared UI-originated state. Views read properties, call methods to mutate.
@@ -209,13 +221,12 @@ public class UiStore: @unchecked Sendable {
 
     // ── Errors ──────────────────────────────────────────────────────────
 
-    public let errorAlertGroup = UUID()
-    @MainActor
-    private var windowError: WindowError?
+    private let alert: AppErrorAlert
+    public var errorAlertGroup: UUID { alert.group }
     #if DEBUG
         @MainActor
         // periphery:ignore - read by baeTests
-        public var lastError: DisplayError? { windowError?.error }
+        public var lastError: DisplayError? { alert.error?.error }
     #endif
 
     // ── Search ─────────────────────────────────────────────────────────
@@ -228,7 +239,16 @@ public class UiStore: @unchecked Sendable {
     /// popover and the result lives only as long as that popover does.
     public var searchResults: SearchResults?
 
-    public nonisolated init() {}
+    public nonisolated init() {
+        alert = AppErrorAlert()
+    }
+
+    /// The store of what follows the library `closed` showed. Both write the
+    /// app's one error alert, so a write that still holds `closed` shows its
+    /// failure where the person looks.
+    public nonisolated init(after closed: UiStore) {
+        alert = closed.alert
+    }
 
     // MARK: - Navigation methods
 
@@ -374,7 +394,7 @@ public class UiStore: @unchecked Sendable {
     /// that window doesn't show it.
     @MainActor
     public func showError(_ error: DisplayError, title: String? = nil) {
-        windowError = WindowError(
+        alert.error = WindowError(
             error: error,
             title: title,
             window: ErrorAlertWindow.frontmost()
@@ -383,7 +403,7 @@ public class UiStore: @unchecked Sendable {
 
     @MainActor
     public func showError(_ error: DisplayError, in window: ErrorAlertWindow) {
-        windowError = WindowError(error: error, window: window)
+        alert.error = WindowError(error: error, window: window)
     }
 
     /// Surface a caught error. An error core says has no line — a cancellation —
@@ -415,29 +435,31 @@ public class UiStore: @unchecked Sendable {
 
     @MainActor
     public func error(in window: ErrorAlertWindow) -> WindowError? {
-        guard let windowError, windowError.window == window else { return nil }
-        return windowError
+        guard let shown = alert.error, shown.window == window else {
+            return nil
+        }
+        return shown
     }
 
     /// An error that arrived with every window closed waits for a window.
     @MainActor
     public func placePendingError() {
-        guard var error = windowError, error.window == nil,
+        guard var error = alert.error, error.window == nil,
             let window = ErrorAlertWindow.frontmost()
         else { return }
         error.window = window
-        windowError = error
+        alert.error = error
     }
 
     @MainActor
     public func dismissError(_ id: UUID) {
-        guard windowError?.id == id else { return }
+        guard alert.error?.id == id else { return }
         clearError()
     }
 
     @MainActor
     func clearError() {
-        windowError = nil
+        alert.error = nil
     }
 
     // MARK: - Overlay methods

@@ -773,7 +773,7 @@ extension AppDelegate {
         guard appService === service else { return false }
         service.deactivateMediaControls()
         appService = nil
-        uiStore = UiStore()
+        uiStore = UiStore(after: uiStore)
         welcomeInitialMode = nil
         renameLibrarySheet = nil
         loadError = nil
