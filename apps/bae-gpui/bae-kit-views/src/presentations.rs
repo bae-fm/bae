@@ -574,7 +574,6 @@ fn cycle(scope: &FocusHandle, forward: bool, window: &mut Window, cx: &mut App) 
 
 impl Render for Presentations {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         crate::view_work_counter::ViewWorkCounter::render(window, cx);
         if self.open.iter().any(Presented::transient) {
             cx.on_next_frame(window, Self::check_anchors);

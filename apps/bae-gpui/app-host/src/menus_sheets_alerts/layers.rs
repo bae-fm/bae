@@ -105,7 +105,6 @@ struct SheetContent {
 
 impl Render for SheetContent {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         let theme = GpuiTheme::resolve(Default::default(), window.appearance());
         let button = |control: Control| {
@@ -376,7 +375,6 @@ struct WaitingContent {
 
 impl Render for WaitingContent {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         let theme = GpuiTheme::resolve(Default::default(), window.appearance());
         div()
@@ -475,7 +473,6 @@ struct EnvironmentProbe {
 
 impl Render for EnvironmentProbe {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         let words = format!("{} {:?}", self.store.read(cx), window.appearance());
         div().id("probe").track_focus(&self.focus).role(Role::Label).aria_label(words)

@@ -30,7 +30,6 @@ struct Stage<F: 'static>(F);
 
 impl<F: Fn(&mut Window, &mut App) -> AnyElement + 'static> Render for Stage<F> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         let drawing = (self.0)(window, cx);
         ViewWorkCounter::root(div().size_full().child(drawing), cx)
@@ -62,7 +61,6 @@ impl<F: Fn(&Entity<Presentations>, &mut Window, &mut App) -> AnyElement + 'stati
     for Stacked<F>
 {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         let drawing = (self.draw)(&self.stack, window, cx);
         let content = div().size_full().relative().child(drawing).child(self.stack.clone());

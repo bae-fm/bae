@@ -17,7 +17,6 @@ struct Lines {
 
 impl Render for Lines {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         div()
             .flex()

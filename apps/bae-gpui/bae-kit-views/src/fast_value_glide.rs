@@ -170,13 +170,31 @@ impl GlideFrames {
                 frames.schedule(view, model_sample, window, cx);
             }
         };
-        #[cfg(debug_assertions)]
-        if cx.has_global::<crate::test_work::TestWork>() {
-            crate::test_work::TestWork::next_frame(window, cx, "Sample the progress edge", sample);
-            return;
-        }
-        window.on_next_frame(sample);
+        on_next_frame(window, cx, "Sample the progress edge", sample);
     }
+}
+
+/// Run `callback` on the window's next frame. An interaction test waits for the
+/// frame.
+#[cfg(debug_assertions)]
+fn on_next_frame(
+    window: &Window,
+    cx: &App,
+    key: &'static str,
+    callback: impl FnOnce(&mut Window, &mut App) + 'static,
+) {
+    crate::test_work::TestWork::next_frame(window, cx, key, callback);
+}
+
+/// Run `callback` on the window's next frame.
+#[cfg(not(debug_assertions))]
+fn on_next_frame(
+    window: &Window,
+    _: &App,
+    _: &'static str,
+    callback: impl FnOnce(&mut Window, &mut App) + 'static,
+) {
+    window.on_next_frame(callback);
 }
 
 fn physical_edge(fraction: Option<f32>, width: f32) -> Option<f32> {

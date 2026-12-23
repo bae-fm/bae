@@ -78,7 +78,6 @@ struct CausesFixture {
 
 impl Render for CausesFixture {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         let details = GpuiErrorDetails::new(
             self.original.clone().into(),

@@ -52,7 +52,6 @@ impl Progress {
 
 impl Render for Progress {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         let now = cx.background_executor().now();
         let reduced = cx.reduce_motion();
@@ -98,7 +97,6 @@ struct Grid {
 
 impl Render for Grid {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         let positions = self.positions.clone();
         let list = uniform_list("flipped grid", 3, move |grid_rows, _, _| {

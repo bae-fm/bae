@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Require stateful GPUI app views to count their renders in debug builds."""
+"""Require stateful GPUI app views to count their renders."""
 
 from __future__ import annotations
 
@@ -11,7 +11,6 @@ from source_tokens import add_package_arguments, bracket_pairs, listed_files, pa
 APP = "apps/bae-gpui/"
 # The motion recorder and shot staging own their measurements.
 MEASUREMENT_CRATES = ("motion/", "shot-staging/", "shots-harness/")
-DEBUG = ["#", "[", "cfg", "(", "debug_assertions", ")", "]"]
 COUNTER = ["ViewWorkCounter", "::", "render", "("]
 
 
@@ -50,9 +49,9 @@ def problems(source: str) -> list[tuple[int, str]]:
             statement = markers[0]
             while words[statement - 1] == "::" and words[statement - 2].isidentifier():
                 statement -= 2
-            if words[body + 1 : statement] != DEBUG:
+            if statement != body + 1:
                 violations.append(
-                    (tokens[method].line, "Start render with a counter guarded by debug_assertions")
+                    (tokens[method].line, "Start render with ViewWorkCounter::render, with no cfg")
                 )
             break
     return violations

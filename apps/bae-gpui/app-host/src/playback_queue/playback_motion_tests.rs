@@ -31,7 +31,6 @@ impl Fill {
 
 impl Render for Fill {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         let frames = self.frames.clone();
         let painted = self.painted.clone();
@@ -63,7 +62,6 @@ struct QueueRow;
 
 impl Render for QueueRow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         div().child("Queued track")
     }
@@ -71,7 +69,6 @@ impl Render for QueueRow {
 
 impl Render for Strip {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         ViewWorkCounter::root(
             div()

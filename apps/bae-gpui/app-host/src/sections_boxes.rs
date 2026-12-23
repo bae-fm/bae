@@ -25,7 +25,6 @@ struct CopyControl {
 
 impl Render for CopyControl {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
         let control = Control::new("copy", "Copy", &self.focus);
@@ -84,7 +83,6 @@ struct DividerPair;
 
 impl Render for DividerPair {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
         div()

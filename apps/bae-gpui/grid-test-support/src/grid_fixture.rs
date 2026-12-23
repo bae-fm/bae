@@ -149,9 +149,7 @@ struct GridHost {
 
 impl Render for GridHost {
     fn render(&mut self, window: &mut gpui::Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
-        let _ = window;
         let content =
             div().size_full().relative().child(self.grid.clone()).child(self.stack.clone());
         ViewWorkCounter::root(focus::window_root(content, &self.root), cx)

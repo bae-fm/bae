@@ -30,7 +30,6 @@ struct AlertWindow {
 
 impl Render for AlertWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         ViewWorkCounter::root(
             focus::window_root(div().size_full().relative().child(self.stack.clone()), &self.root),

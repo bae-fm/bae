@@ -32,7 +32,6 @@ struct FieldWindow {
 
 impl Render for FieldWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         let field = if let Some(note) = &self.note {
             GpuiTextField {
@@ -458,7 +457,6 @@ impl DimmedField {
 
 impl Render for DimmedField {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         div()
             .p_4()

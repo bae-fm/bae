@@ -39,7 +39,6 @@ struct BoxedButtonFixture {
 
 impl Render for BoxedButtonFixture {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         let button = GpuiIconButton {
             control: Control::new("shuffle", "Shuffle", &self.focus),
@@ -99,7 +98,6 @@ struct OverlayButtonFixture {
 
 impl Render for OverlayButtonFixture {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         let button = GpuiIconButton {
             control: Control::new("options", "Options", &self.focus),
@@ -172,7 +170,6 @@ struct CheckboxFixture {
 
 impl Render for CheckboxFixture {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         let theme = self.theme;
         let checkbox = GpuiCheckbox {
@@ -301,7 +298,6 @@ impl DimmedPopUp {
 
 impl Render for DimmedPopUp {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         let pop_up = GpuiPopUpButton {
             control: Control::new("share", "Share with", &self.focus).enabled(self.enabled),
@@ -401,7 +397,6 @@ struct ChoicesFixture {
 
 impl Render for ChoicesFixture {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
         let mut segments = vec![
@@ -601,7 +596,6 @@ struct NamedGroupsFixture;
 
 impl Render for NamedGroupsFixture {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         let strings = strings_in("en");
         let direction = TextDirection::translated(&strings);

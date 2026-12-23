@@ -29,7 +29,6 @@ struct AlertFixture {
 
 impl Render for AlertFixture {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         let answer = cx.listener(|fixture, _: &(), _, _| fixture.answers.push("answer"));
         let cancel = cx.listener(|fixture, _: &(), _, _| fixture.answers.push("cancel"));

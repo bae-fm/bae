@@ -131,12 +131,7 @@ impl GpuiProgressContainer {
 }
 
 impl Render for GpuiProgressContainer {
-    fn render(
-        &mut self,
-        #[cfg_attr(not(debug_assertions), allow(unused_variables))] window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement {
-        #[cfg(debug_assertions)]
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
         let theme = self.theme.read(cx).theme();
         let content = match (&self.step, self.look) {

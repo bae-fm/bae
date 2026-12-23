@@ -183,9 +183,7 @@ struct DragPreview {
 
 impl Render for DragPreview {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
-        let _ = (window, cx);
         self.tile.clone().element(self.width, self.theme, self.translation.clone(), None)
     }
 }

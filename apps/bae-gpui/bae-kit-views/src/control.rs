@@ -353,12 +353,7 @@ struct HelpTagView {
 }
 
 impl gpui::Render for HelpTagView {
-    fn render(
-        &mut self,
-        #[cfg_attr(not(debug_assertions), allow(unused_variables))] window: &mut Window,
-        #[cfg_attr(not(debug_assertions), allow(unused_variables))] cx: &mut gpui::Context<Self>,
-    ) -> impl IntoElement {
-        #[cfg(debug_assertions)]
+    fn render(&mut self, window: &mut Window, cx: &mut gpui::Context<Self>) -> impl IntoElement {
         crate::view_work_counter::ViewWorkCounter::render(window, cx);
         crate::GpuiHelpTag { text: self.label.clone(), theme: self.theme }
     }

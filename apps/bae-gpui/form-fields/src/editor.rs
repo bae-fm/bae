@@ -578,7 +578,6 @@ impl EventEmitter<EditorEvent> for TextEditor {}
 
 impl Render for TextEditor {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
         let role = match self.kind() {
             InputKind::Secret => Role::PasswordInput,

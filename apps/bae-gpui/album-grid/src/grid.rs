@@ -346,9 +346,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
 
 impl<H: ImageCore> Render for GpuiAlbumGrid<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
-        let _ = window;
         div()
             .id("album-grid")
             .size_full()

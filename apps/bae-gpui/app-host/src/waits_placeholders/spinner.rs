@@ -20,7 +20,6 @@ struct SpinnerFixture {
 
 impl Render for SpinnerFixture {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         let root = div().when(self.shown, |root| {
             let spinner = match &self.label {

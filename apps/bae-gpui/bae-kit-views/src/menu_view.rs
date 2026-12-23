@@ -479,7 +479,6 @@ impl GpuiMenu {
 
 impl Render for GpuiMenu {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         crate::view_work_counter::ViewWorkCounter::render(window, cx);
         let rtl = self.rtl(cx);
         let faces: Vec<AnyElement> = (0..self.levels.len())

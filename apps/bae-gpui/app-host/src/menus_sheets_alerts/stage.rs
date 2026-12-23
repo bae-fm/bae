@@ -55,7 +55,6 @@ pub(super) struct Stage {
 
 impl Render for Stage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         let theme = GpuiTheme::resolve(Default::default(), window.appearance());
         let button = |id: &'static str, label: &'static str, focus: &FocusHandle| {

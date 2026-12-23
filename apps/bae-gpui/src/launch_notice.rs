@@ -361,7 +361,6 @@ impl LaunchNotice {
 
 impl Render for LaunchNotice {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
         let theme = GpuiTheme::resolve(self.appearance, window.appearance());
         let details = self.copy.cause.clone().filter(|_| self.details_visible).map(|causes| {
@@ -400,7 +399,6 @@ impl Render for LaunchNotice {
             &self.root_focus,
         )
         .on_action(cx.listener(|view, _: &CloseWindow, window, _| view.close(window)));
-        #[cfg(debug_assertions)]
         let root = bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::root(root, cx);
         shot_root(root, cx)
     }

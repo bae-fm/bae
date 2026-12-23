@@ -232,12 +232,7 @@ impl GpuiSidePause {
 }
 
 impl Render for GpuiSidePause {
-    fn render(
-        &mut self,
-        #[cfg_attr(not(debug_assertions), allow(unused_variables))] window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement {
-        #[cfg(debug_assertions)]
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         crate::view_work_counter::ViewWorkCounter::render(window, cx);
         let theme = self.theme.read(cx).theme();
         let scrim = cx.listener(|card, _: &gpui::ClickEvent, window, cx| {
@@ -342,12 +337,7 @@ impl CountdownLine {
 }
 
 impl Render for CountdownLine {
-    fn render(
-        &mut self,
-        #[cfg_attr(not(debug_assertions), allow(unused_variables))] window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement {
-        #[cfg(debug_assertions)]
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         crate::view_work_counter::ViewWorkCounter::render(window, cx);
         let direction = TextDirection::translated(self.strings.read(cx));
         GpuiThemeTextStyle::STRONG

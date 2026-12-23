@@ -150,7 +150,6 @@ impl GpuiProgressTrack {
 
 impl Render for GpuiProgressTrack {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
         let fixed = MotionSettings::for_window(window, cx).is_fixed();
         let (fill, moving) = self.sample(cx.background_executor().now(), fixed, cx.reduce_motion());
@@ -162,11 +161,10 @@ impl Render for GpuiProgressTrack {
             self.label.clone(),
             fill,
             self.theme,
-            move |bounds, window, _cx| {
-                #[cfg(debug_assertions)]
+            move |bounds, window, cx| {
                 bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::element(
                     window,
-                    _cx,
+                    cx,
                     "Progress track",
                     bae_gpui_bae_kit_views::view_work_counter::ElementWork::Paint,
                 );

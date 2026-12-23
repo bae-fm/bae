@@ -412,7 +412,6 @@ struct CaptionFixture {
 
 impl Render for CaptionFixture {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
         let frame = self.frame.frame(

@@ -32,7 +32,6 @@ struct KeyWindow {
 
 impl Render for KeyWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         let refusal = self.refused.then(|| {
             GpuiNotice::new(

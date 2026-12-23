@@ -108,12 +108,7 @@ impl<H: LibraryRemovalHost> RootView<H> {
 }
 
 impl<H: LibraryRemovalHost> Render for RootView<H> {
-    fn render(
-        &mut self,
-        #[cfg_attr(not(debug_assertions), allow(unused_variables))] window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement {
-        #[cfg(debug_assertions)]
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
         let theme = self.theme.read(cx).theme();
         let content = match &self.screen {
@@ -168,7 +163,6 @@ impl<H: LibraryRemovalHost> Render for RootView<H> {
                     window.remove_window();
                 }
             }));
-        #[cfg(debug_assertions)]
         let root = bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::root(root, cx);
         bae_gpui_bae_kit_views::shot_elements::shot_root(root, cx)
     }

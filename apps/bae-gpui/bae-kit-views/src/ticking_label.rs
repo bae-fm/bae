@@ -100,13 +100,7 @@ impl TickingLabel {
 }
 
 impl Render for TickingLabel {
-    fn render(
-        &mut self,
-        window: &mut Window,
-        #[cfg_attr(not(debug_assertions), expect(unused_variables, reason = "counts debug work"))]
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement {
-        #[cfg(debug_assertions)]
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         crate::view_work_counter::ViewWorkCounter::render(window, cx);
         let text_system = window.text_system();
         let width = match self.width {

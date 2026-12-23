@@ -68,7 +68,6 @@ impl gpui::EventEmitter<SearchEvent> for GpuiSearchField {}
 
 impl Render for GpuiSearchField {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
         let theme = self.theme;
         let editor = self.editor.read(cx);

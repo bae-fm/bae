@@ -309,7 +309,6 @@ struct ChooserStage {
 
 impl Render for ChooserStage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         let entries: MenuLines = Rc::new(|_| {
             let choices = vec![option("Off", 0, None), option("Only me", 1, None)];

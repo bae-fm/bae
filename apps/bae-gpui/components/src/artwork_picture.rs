@@ -120,9 +120,7 @@ impl Artwork {
 
 impl<H: ImageCore> Render for ArtworkPicture<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
-        let _ = window;
         let load = self.load.as_ref().expect("a picture binds before it renders");
         if let Some(image) = load.image() {
             return self.style.face(Some(image.clone()), None, cx);

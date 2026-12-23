@@ -98,5 +98,4 @@ pub use visible_positions::{VisibleData, VisiblePositions};
 
 #[cfg(debug_assertions)]
 pub mod test_work;
-#[cfg(debug_assertions)]
 pub mod view_work_counter;

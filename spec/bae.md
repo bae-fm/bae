@@ -9339,8 +9339,9 @@ test that allows more work names its limit and the visible change that needs
 the work. Budget failures name the interaction, the limit and the views and
 windows that contributed. Custom element work, such as grid layout requests,
 shaping and uploads, has separate counts from view renders.
-The source check requires one debug counter at the start of each app view's
-render method.
+The GPUI app compiles these counts into debug builds alone: in a release build
+each counting call does nothing. The source check requires each app view's
+render method to start with the call that counts the render.
 
 An ordinary input test locates controls by their identities and measured
 bounds. It finishes counting before it activates accessibility and draws the

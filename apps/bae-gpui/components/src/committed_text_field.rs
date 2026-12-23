@@ -159,10 +159,7 @@ impl CommittedTextField {
 
 impl Render for CommittedTextField {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
-        #[cfg(not(debug_assertions))]
-        let _ = (window, cx);
         self.editor.clone()
     }
 }

@@ -31,7 +31,6 @@ struct StepFixture {
 
 impl Render for StepFixture {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         ViewWorkCounter::root(
             div()
@@ -191,7 +190,6 @@ struct ListRow;
 
 impl Render for ListRow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         div().child("A file waiting to transfer")
     }
@@ -199,7 +197,6 @@ impl Render for ListRow {
 
 impl Render for TrackFixture {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         ViewWorkCounter::root(
             div()

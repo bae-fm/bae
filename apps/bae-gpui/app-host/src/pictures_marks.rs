@@ -42,7 +42,6 @@ struct CoverFixture {
 
 impl Render for CoverFixture {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
         let artwork = Artwork { pulses_while_loading: true, ..Artwork::square(px(120.), theme) };
@@ -380,7 +379,6 @@ struct LogoFixture {
 
 impl Render for LogoFixture {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         let logo = self.show.then(|| {
             Logo {

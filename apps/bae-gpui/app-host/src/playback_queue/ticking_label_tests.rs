@@ -21,7 +21,6 @@ struct Row {
 
 impl Render for Row {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         ViewWorkCounter::root(
             div()
