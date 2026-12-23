@@ -23,7 +23,7 @@ async fn playing_glyph(_cx: &mut TestAppContext) {
 
     window.activate_accessibility();
     app.cx.run_until_parked();
-    let images = read_in_order(&window.tree())
+    let images = read_in_order(&mut window)
         .into_iter()
         .filter(|node| node["role"] == "Image")
         .map(|node| node["label"].clone())

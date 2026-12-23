@@ -5,6 +5,7 @@ mod track_lead_box_tests;
 use std::rc::Rc;
 
 use bae_gpui_album_tracks::{GpuiTrackRow, TrackLeadActions};
+use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{BridgeCurrentTrackState, BridgeDurationClock, BridgeTrackRating};
 use bae_gpui_bae_kit_store::Track;
 use gpui::{px, AnyElement, App, Window};
@@ -57,18 +58,7 @@ fn album_row(
     )
 }
 
-/// The `aria` of each node of `tree` below its root, in the order a screen
-/// reader reads them.
-fn read_in_order(tree: &Value) -> Vec<Value> {
-    fn walk(tree: &Value, node: &Value, read: &mut Vec<Value>) {
-        for child in node["children"].as_array().into_iter().flatten() {
-            let child = &tree["nodes"][child.as_str().expect("a child has an id")];
-            read.push(child["aria"].clone());
-            walk(tree, child, read);
-        }
-    }
-    let mut read = Vec::new();
-    let root = tree["root"].as_str().expect("the tree has a root");
-    walk(tree, &tree["nodes"][root], &mut read);
-    read
+/// The `aria` of each node a screen reader reads, in order.
+fn read_in_order(window: &mut HarnessWindow) -> Vec<Value> {
+    window.read_in_order().into_iter().map(|mut node| node["aria"].take()).collect()
 }

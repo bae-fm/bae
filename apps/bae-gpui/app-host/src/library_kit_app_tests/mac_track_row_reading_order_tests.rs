@@ -24,7 +24,7 @@ async fn compilation_row(_cx: &mut TestAppContext) {
 
     window.activate_accessibility();
     app.cx.run_until_parked();
-    let read = read_in_order(&window.tree());
+    let read = read_in_order(&mut window);
     let group = read.iter().position(|node| node["role"] == "Group").expect("the row is a group");
     let words = read[group + 1..]
         .iter()

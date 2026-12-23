@@ -877,20 +877,14 @@ impl GridFixture {
     pub(crate) fn read_order(&mut self, ids: &[&'static str]) -> Vec<&'static str> {
         self.window.activate_accessibility();
         self.settle();
-        let tree = self.window.tree();
         let elements: Vec<_> =
             ids.iter().map(|id| (format!("{:?}", gpui::ElementId::from(*id)), *id)).collect();
-        let mut read = Vec::new();
-        let mut next = vec![&tree["root"]];
-        while let Some(id) = next.pop() {
-            let node = &tree["nodes"][id.as_str().expect("a node's ID")];
-            let found = elements.iter().find(|(element, _)| node["element_id"] == element.as_str());
-            read.extend(found.map(|(_, id)| *id));
-            if let Some(children) = node["children"].as_array() {
-                next.extend(children.iter().rev());
-            }
-        }
-        read
+        let read = self.window.read_in_order().into_iter();
+        read.filter_map(|node| {
+            elements.iter().find(|(element, _)| node["element_id"] == element.as_str())
+        })
+        .map(|(_, id)| *id)
+        .collect()
     }
 
     /// The text at the JSON pointer `text` of each node the accessibility

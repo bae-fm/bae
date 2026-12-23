@@ -70,6 +70,23 @@ impl HarnessWindow {
         serde_json::from_str(&json).expect("GPUI reports valid accessibility JSON")
     }
 
+    /// Each node of the accessibility tree below its root, in the order a
+    /// screen reader reads them.
+    pub fn read_in_order(&mut self) -> Vec<Value> {
+        fn walk(tree: &Value, node: &Value, read: &mut Vec<Value>) {
+            for child in node["children"].as_array().into_iter().flatten() {
+                let child = &tree["nodes"][child.as_str().expect("a child has an id")];
+                read.push(child.clone());
+                walk(tree, child, read);
+            }
+        }
+        let tree = self.tree();
+        let root = tree["root"].as_str().expect("the tree has a root");
+        let mut read = Vec::new();
+        walk(&tree, &tree["nodes"][root], &mut read);
+        read
+    }
+
     /// What the window's alert says, while one is open. The window's accessibility tree is
     /// active.
     pub fn alert_message(&mut self) -> Option<String> {

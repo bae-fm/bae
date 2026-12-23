@@ -225,27 +225,12 @@ impl Gallery {
 
     /// The names of the window's buttons, in the order a screen reader walks them.
     fn buttons(&mut self) -> Vec<String> {
-        let tree = self.window.tree();
-        let nodes = tree["nodes"].as_object().expect("GPUI reports nodes");
-        let children: Vec<&str> = nodes
-            .values()
-            .filter_map(|node| node["children"].as_array())
-            .flatten()
-            .map(|child| child.as_str().expect("a child is named by its id"))
-            .collect();
-        let mut walk: Vec<&str> =
-            nodes.keys().map(String::as_str).filter(|id| !children.contains(id)).collect();
-        let mut names = Vec::new();
-        while let Some(id) = walk.pop() {
-            let node = &nodes[id];
-            if node["aria"]["role"] == "Button" {
-                names.push(node["aria"]["label"].as_str().expect("a button is named").to_owned());
-            }
-            if let Some(children) = node["children"].as_array() {
-                walk.extend(children.iter().rev().filter_map(Value::as_str));
-            }
-        }
-        names
+        self.window
+            .read_in_order()
+            .iter()
+            .filter(|node| node["aria"]["role"] == "Button")
+            .map(|node| node["aria"]["label"].as_str().expect("a button is named").to_owned())
+            .collect()
     }
 
     fn finish(self) {
