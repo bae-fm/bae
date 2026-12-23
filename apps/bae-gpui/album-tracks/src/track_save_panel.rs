@@ -141,7 +141,7 @@ impl<E: TrackSave> TrackSavePanel<E> {
         self.dialog_open = false;
         let path = match result {
             Ok(Some(path)) => path,
-            // The person cancelled the dialog.
+            // The person cancelled the dialog, or its library session ended.
             Ok(None) => return,
             Err(error) => return (self.failed)(SaveFailure::Dialog(error), cx),
         };

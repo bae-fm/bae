@@ -1,4 +1,4 @@
-use std::{future::Future, sync::Arc};
+use std::{cell::RefCell, future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeOpenError, RecordingBugReporter};
 use bae_gpui_bae_kit_services::{CreateLibraryForm, HostWiring, LibrarySessionOpener, Outcome};
@@ -128,19 +128,19 @@ async fn library_session_retries_a_locked_open_by_id(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn library_session_drops_a_picker_request_when_switching(_cx: &mut TestAppContext) {
+async fn library_session_cancels_a_picker_request_when_switching(_cx: &mut TestAppContext) {
     let mut host = FakeBridgeHost::device_with_a_library();
     host.libraries.push(Arc::new(FakeLibrary::new("library-2")));
     let mut app = FakeApp::open(host).await;
     app.settle().unwrap();
+    let answers = Rc::new(RefCell::new(Vec::new()));
+    let answered = answers.clone();
     app.cx.update(|cx| {
         app.root
             .update(cx, |root, _, cx| {
                 root.open_library_file_panel(
                     FilePanel::directory(None),
-                    |_, _, _| {
-                        panic!("A picker completed for the previous library");
-                    },
+                    move |result, _, _| answered.borrow_mut().push(result),
                     cx,
                 )
                 .expect("the first library has a picker session")
@@ -150,6 +150,7 @@ async fn library_session_drops_a_picker_request_when_switching(_cx: &mut TestApp
             .unwrap();
     });
     app.settle().unwrap();
+    assert_eq!(*answers.borrow(), [Ok(None)]);
     app.window.shortcut("ctrl-w");
     app.settle().unwrap();
     assert!(app.cx.windows().is_empty());

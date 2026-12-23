@@ -8272,7 +8272,9 @@ the previous library*, and the Android snackbar has no title.
 
 On Windows and Linux, a switch keeps the current library open until the
 requested one has opened, and the window shows how far that open has come.
-Asking to switch dismisses the file pickers that still wait for an answer.
+Asking to switch makes bae ignore the answer of each file picker that still
+waits for one. The system dialog stays on screen until the person closes it,
+and the sheet that opened it can then open another.
 Once the new library opens, bae closes the previous one, which stops its reads
 and clears its profile. A switch whose open fails leaves the current library
 open and shows the failure over it, in Activity. A locked keychain instead

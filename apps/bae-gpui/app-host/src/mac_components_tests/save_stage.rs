@@ -84,6 +84,9 @@ pub(crate) struct Saving {
     pub(crate) edited: Rc<RefCell<usize>>,
     /// The dialogs a sheet has opened and nothing has answered.
     pub(crate) dialogs: Rc<RefCell<Vec<Asked>>>,
+    /// The system's save dialog of each sheet started from now on: the stage's
+    /// own, which waits for the test's answer, unless a test sets another.
+    pub(crate) choose_file: ChooseSaveFile,
     /// The lines of the failures a Save as reported.
     pub(crate) failures: Rc<RefCell<Vec<String>>>,
 }
@@ -124,13 +127,24 @@ impl Saving {
         let outputs = stage.app.cx.new(|_| Outputs::new(calls));
         let last_used = stage.app.cx.new(|_| last);
         stage.app.settle().unwrap();
+        let dialogs = Rc::<RefCell<Vec<Asked>>>::default();
+        let asked = dialogs.clone();
+        let choose_file: ChooseSaveFile = Rc::new(move |folder, name, answer, _, _| {
+            // A window shows one dialog at a time.
+            if !asked.borrow().is_empty() {
+                return Some(Err(FilePanelError::AlreadyOpen));
+            }
+            asked.borrow_mut().push(Asked { folder, name, answer });
+            Some(Ok(()))
+        });
         Self {
             stage,
             handle,
             outputs,
             last_used,
             edited: Rc::default(),
-            dialogs: Rc::default(),
+            dialogs,
+            choose_file,
             failures: Rc::default(),
         }
     }
@@ -170,21 +184,12 @@ impl Saving {
 
     fn save_as(&self, stage: &SaveStage) -> TrackSaveAs<FakeOutputs, FakeAlbumCommands> {
         let edited = self.edited.clone();
-        let dialogs = self.dialogs.clone();
-        let choose_file: ChooseSaveFile = Rc::new(move |folder, name, answer, _, _| {
-            // A window shows one dialog at a time.
-            if !dialogs.borrow().is_empty() {
-                return Some(Err(FilePanelError::AlreadyOpen));
-            }
-            dialogs.borrow_mut().push(Asked { folder, name, answer });
-            Some(Ok(()))
-        });
         TrackSaveAs {
             export: self.handle.export(),
             outputs: self.outputs.clone(),
             last_save_preset: self.last_used.clone(),
             open_formats: Rc::new(move |_, _| *edited.borrow_mut() += 1),
-            choose_file,
+            choose_file: self.choose_file.clone(),
             stack: stage.stack.clone(),
             theme: stage.theme.clone(),
             strings: stage.strings.clone(),

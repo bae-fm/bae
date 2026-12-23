@@ -1,6 +1,12 @@
 //! Window-owned file dialogs for the desktop apps.
 
-use std::{borrow::Cow, cell::Cell, io::ErrorKind, path::PathBuf, rc::Rc};
+use std::{
+    borrow::Cow,
+    cell::Cell,
+    io::ErrorKind,
+    path::PathBuf,
+    rc::{Rc, Weak},
+};
 
 use bae_gpui_bae_kit::{
     diagnostics::{debug_file_picker, warn_file_picker},
@@ -79,7 +85,8 @@ impl FilePanelError {
 pub type FilePanelResult<T> = Result<Option<T>, FilePanelError>;
 type NativeResult = FilePanelResult<PathBuf>;
 
-/// The picker discards results after the caller drops this token.
+/// After the caller drops this token, a picker asked for under it answers as a
+/// cancelled one does.
 #[derive(Default)]
 pub struct FilePanelSession(Rc<()>);
 
@@ -127,42 +134,8 @@ impl FilePanels {
         };
         let images = text!(strings, Localizable, "Images");
         self.task = Some(self.window.spawn(async move |cx| {
-            if session.strong_count() == 0 {
-                open.set(false);
-                debug_file_picker("Skip opening the picker because the library session ended");
-                return;
-            }
-
-            let result =
-                native_picker(&panel.mode, panel.initial_directory.as_deref(), &title, &images, cx)
-                    .await;
-            if let Err(error) = &result {
-                warn_file_picker(&format!("Native file picker failed: {error:?}"));
-            }
-            if session.strong_count() == 0 {
-                open.set(false);
-                debug_file_picker("Discard the picker result because the library session ended");
-                return;
-            }
-
-            let result = match result {
-                selected @ Ok(Some(_)) => {
-                    let result =
-                        cx.background_spawn(async move { panel.read_selection(selected) }).await;
-                    if let Err(error) = &result {
-                        warn_file_picker(&format!("File selection failed: {error:?}"));
-                    }
-                    result
-                }
-                Ok(None) => Ok(None),
-                Err(error) => Err(error),
-            };
+            let result = answer(panel, session, &title, &images, cx).await;
             open.set(false);
-
-            if session.strong_count() == 0 {
-                debug_file_picker("Discard the file selection because the library session ended");
-                return;
-            }
             if let Err(error) = cx.update(|window, cx| complete(result, window, cx)) {
                 debug_file_picker(&format!(
                     "Discard the picker result because its window is unavailable: {error}"
@@ -171,6 +144,49 @@ impl FilePanels {
         }));
         Ok(())
     }
+}
+
+/// Show the picker and read what the person chose. A picker whose session has
+/// ended answers as a cancelled one does: what the person chose belongs to a
+/// library that is going, and the caller still learns that no dialog is open.
+async fn answer<T: Send + 'static>(
+    panel: FilePanel<T>,
+    session: Weak<()>,
+    title: &str,
+    images: &str,
+    cx: &mut AsyncWindowContext,
+) -> FilePanelResult<T> {
+    if session.strong_count() == 0 {
+        debug_file_picker("Skip opening the picker because the library session ended");
+        return Ok(None);
+    }
+
+    let result =
+        native_picker(&panel.mode, panel.initial_directory.as_deref(), title, images, cx).await;
+    if let Err(error) = &result {
+        warn_file_picker(&format!("Native file picker failed: {error:?}"));
+    }
+    if session.strong_count() == 0 {
+        debug_file_picker("Discard the picker result because the library session ended");
+        return Ok(None);
+    }
+
+    let result = match result {
+        selected @ Ok(Some(_)) => {
+            let result = cx.background_spawn(async move { panel.read_selection(selected) }).await;
+            if let Err(error) = &result {
+                warn_file_picker(&format!("File selection failed: {error:?}"));
+            }
+            result
+        }
+        Ok(None) => Ok(None),
+        Err(error) => Err(error),
+    };
+    if session.strong_count() == 0 {
+        debug_file_picker("Discard the file selection because the library session ended");
+        return Ok(None);
+    }
+    result
 }
 
 impl<T> FilePanel<T> {

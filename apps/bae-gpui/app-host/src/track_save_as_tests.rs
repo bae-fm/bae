@@ -1,12 +1,17 @@
 //! A track's Save as: the sheet with the format, then the system's save dialog.
 
-use std::path::PathBuf;
+use std::{
+    cell::{Cell, RefCell},
+    path::PathBuf,
+    rc::Rc,
+};
 
+use bae_gpui_album_tracks::ChooseSaveFile;
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, BridgeError, BridgeErrorCategory, BridgeSaveBitDepth,
     BridgeSaveCodec,
 };
-use bae_gpui_services::file_panels::FilePanelError;
+use bae_gpui_services::file_panels::{FilePanel, FilePanelError, FilePanelSession, FilePanels};
 use gpui::TestAppContext;
 
 use crate::{
@@ -161,5 +166,32 @@ async fn a_failed_dialog_leaves_the_sheet(_cx: &mut TestAppContext) {
     saving.answer(Err(FilePanelError::Portal("Connection closed".into())));
     assert_eq!(*saving.failures.borrow(), [error.message(&english()).into_owned()]);
     assert!(saving.stage.input.visual.debug_bounds("sheet").is_some());
+    saving.finish();
+}
+
+/// The app's own file panels for a save dialog whose library session ends as
+/// soon as it is asked for, as a switch to another library ends it.
+fn ends_its_session(asked: Rc<Cell<usize>>) -> ChooseSaveFile {
+    let panels = RefCell::new(None::<FilePanels>);
+    let strings = english();
+    Rc::new(move |folder, name, answer, window, cx| {
+        asked.set(asked.get() + 1);
+        let mut panels = panels.borrow_mut();
+        let panels = panels.get_or_insert_with(|| FilePanels::new(window, cx));
+        let session = FilePanelSession::default();
+        Some(panels.open(&session, FilePanel::save(folder, name), &strings, answer))
+    })
+}
+
+#[gpui::test]
+async fn continue_asks_again_after_its_library_session_ended(_cx: &mut TestAppContext) {
+    let mut saving = Saving::open(vec![flac("a", "FLAC")], "a", |_| {}).await;
+    let asked = Rc::new(Cell::new(0));
+    saving.choose_file = ends_its_session(asked.clone());
+    saving.start("track-4");
+    saving.click("save-continue");
+    saving.click("save-continue");
+    assert_eq!(asked.get(), 2);
+    assert!(saving.failures.borrow().is_empty());
     saving.finish();
 }

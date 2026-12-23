@@ -255,7 +255,7 @@ impl<H: DesktopServices> AppService<H> {
         panels.open(&self.file_panel_session, panel, strings, complete)
     }
 
-    /// Ends the pickers asked for so far, whose answers then reach nothing.
+    /// Ends the pickers asked for so far, which then answer as cancelled ones do.
     pub(super) fn end_file_panels(&mut self) {
         self.file_panel_session = FilePanelSession::default();
     }
