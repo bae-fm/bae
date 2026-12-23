@@ -2,7 +2,7 @@
 
 use std::ops::Range;
 
-use bae_gpui_bae_kit::{strings::Strings, theme::GpuiTheme};
+use bae_gpui_bae_kit::{strings::Strings, theme::GpuiWindowTheme};
 use gpui::{Context, Entity, EventEmitter, Subscription, Window};
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -27,7 +27,7 @@ impl AutocompleteTextField {
         options: EditorOptions,
         value: String,
         strings: Entity<Strings>,
-        theme: GpuiTheme,
+        theme: Entity<GpuiWindowTheme>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {

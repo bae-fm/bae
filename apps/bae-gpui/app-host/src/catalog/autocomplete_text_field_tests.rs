@@ -1,6 +1,6 @@
 use std::{cell::Cell, rc::Rc};
 
-use bae_gpui_bae_kit::theme::{AccentChoice, GpuiTheme, ThemeOpacity};
+use bae_gpui_bae_kit::theme::{AccentChoice, GpuiTheme, GpuiWindowTheme, ThemeOpacity};
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter};
 use bae_gpui_form_fields::{
     AutocompleteTextField, EditorEvent, EditorOptions, InputKind, TextEditor,
@@ -19,7 +19,7 @@ use crate::{
 fn album_field(
     value: &str,
     suggestions: &[&str],
-    theme: GpuiTheme,
+    theme: Entity<GpuiWindowTheme>,
     window: &mut Window,
     cx: &mut App,
 ) -> Entity<AutocompleteTextField> {
@@ -61,7 +61,7 @@ impl ComponentWindow<FieldWindow> {
         Self::open(move |window, cx| {
             let root = cx.focus_handle();
             root.focus(window, cx);
-            let theme = dark_theme(AccentChoice::Mint);
+            let theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::Mint), cx);
             let field = album_field(value, suggestions, theme, window, cx);
             let endings = Rc::new(Cell::new(0));
             let counted = endings.clone();
@@ -174,6 +174,7 @@ fn off_dims_as_a_whole() {
     let mut paint = |off: bool| {
         painter.paint(move |window, cx| {
             let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
+            let theme = GpuiWindowTheme::fixed(theme, cx);
             let field = album_field("Low Tide Hours", &[], theme, window, cx);
             let editor = field.read(cx).editor().clone();
             editor.update(cx, |editor, cx| editor.set_enabled(!off, window, cx));

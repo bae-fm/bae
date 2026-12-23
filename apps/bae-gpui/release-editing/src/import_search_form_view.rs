@@ -69,7 +69,6 @@ impl ImportSearchFormView {
         cx: &mut Context<Self>,
     ) -> Self {
         let kept = pane.read(cx).search().clone();
-        let drawn = theme.read(cx).theme();
         let words = strings.read(cx);
         let artist = text!(words, Localizable, "Artist").into_owned();
         let album = text!(words, Localizable, "Album").into_owned();
@@ -86,7 +85,8 @@ impl ImportSearchFormView {
                 input: InputKind::Text,
             };
             let strings = strings.clone();
-            cx.new(|cx| AutocompleteTextField::new(options, value, strings, drawn, window, cx))
+            let theme = theme.clone();
+            cx.new(|cx| AutocompleteTextField::new(options, value, strings, theme, window, cx))
         };
         let artist = field("search-artist", artist.clone(), artist, kept.artist);
         let album = field("search-album", album.clone(), album, kept.album);
@@ -100,7 +100,7 @@ impl ImportSearchFormView {
                 input: InputKind::Text,
             },
             kept.barcode,
-            drawn,
+            theme.clone(),
             window,
             cx,
         );
