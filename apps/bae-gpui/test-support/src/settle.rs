@@ -5,7 +5,7 @@ use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter,
 };
 use bae_gpui_fake_core::{OwedAnswers, SettleStep};
-use gpui::{App, BackgroundExecutor, HeadlessAppContext, TestAppContext};
+use gpui::{App, AppContext, BackgroundExecutor, HeadlessAppContext, TestAppContext};
 
 const FRAME: Duration = Duration::from_nanos(16_666_667);
 const TIMEOUT: Duration = Duration::from_secs(5);
@@ -54,7 +54,10 @@ impl Settling {
     ) -> Result<(), String> {
         let executor = cx.background_executor().clone();
         self.pump(&executor, FRAME, held, |frame| {
-            cx.update(|cx| self.app_step(cx, &unanswered, frame))
+            cx.update(|cx| {
+                flush_effects(cx);
+                self.app_step(cx, &unanswered, frame)
+            })
         })
     }
 
@@ -149,6 +152,14 @@ impl Settling {
             && self.line.is_held(held.call)
             && matches!(self.line.snapshot().pending_calls.as_slice(), [call] if call.name == held.call)
     }
+}
+
+/// Run the effects that wait for an `App` update to end, among them the release of the views a
+/// draw dropped, which ends their reads. `TestAppContext::update` runs them, and
+/// `HeadlessAppContext::update` runs none.
+fn flush_effects(cx: &mut App) {
+    // GPUI has no public flush, and making an entity is an update that does nothing else.
+    drop(cx.new(|_| ()));
 }
 
 fn deliver_frames(cx: &mut App, pending: &[(String, Work)]) {
