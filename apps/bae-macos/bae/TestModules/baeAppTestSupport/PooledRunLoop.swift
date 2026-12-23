@@ -51,13 +51,12 @@ enum PooledRunLoop {
     }
 
     /// Sends the app each event that waits, then runs the loop until it has
-    /// handled a source, as a turn of XCTest's waiter does.
+    /// handled a source. An event's arrival is one, and so is main actor work,
+    /// such as a test's call of `end`.
     private static func turn() {
         while autoreleasepool(invoking: sendNextEvent) {}
         autoreleasepool {
-            // Taking an event is what brings the next ones from the window
-            // server, so a turn with no source to handle ends too.
-            _ = CFRunLoopRunInMode(.defaultMode, 0.1, true)
+            _ = RunLoop.main.run(mode: .default, before: .distantFuture)
         }
     }
 
