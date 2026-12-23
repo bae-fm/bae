@@ -1,0 +1,264 @@
+//! A pane shows a key's five values together, and its search's calls are those of the candidate
+//! on screen.
+
+use std::rc::Rc;
+
+use bae_gpui_bae_kit::{
+    BridgeCandidateCards, BridgeCandidateRuntimeSnapshot, BridgeError, BridgeIdentifyState,
+    BridgeLookupCatalog, BridgeSearchCards, BridgeSearchHead, BridgeSearchQuery,
+    BridgeSearchSources, BridgeShownIdentifyState, BridgeSourceSearch, BridgeSourceSearchEntry,
+};
+use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_fake_core::{FakeCandidateSearch, FakeImporter, OwedAnswers, RecordedCall};
+use bae_gpui_release_editing::{
+    CandidateRuntimeReader, DrawnCandidate, HeldValue, IdentifySubject, SearchCall,
+};
+use gpui::TestAppContext;
+
+type Reader = CandidateRuntimeReader<&'static str>;
+
+const KEY_A: &[u8] = &[1];
+const KEY_B: &[u8] = &[2];
+const KEY_C: &[u8] = &[3];
+
+struct Pane {
+    line: OwedAnswers,
+    reads: Rc<FakeCandidateSearch>,
+    reader: Reader,
+}
+
+impl Pane {
+    fn new(cx: &mut TestAppContext) -> Self {
+        let line = OwedAnswers::default();
+        let reads = Rc::new(FakeCandidateSearch::new(line.clone()));
+        let reader = cx.update(|cx| {
+            Reader::new(
+                reads.clone(),
+                UnansweredCount::default(),
+                |error| panic!("a read's end failed: {error}"),
+                cx,
+            )
+        });
+        Self { line, reads, reader }
+    }
+
+    fn show(&mut self, key: &[u8], candidate: &'static str, cx: &mut TestAppContext) {
+        cx.update(|cx| self.reader.show(Some((key.to_vec(), candidate)), cx));
+    }
+
+    fn drawn(&mut self, cx: &mut TestAppContext) -> Option<DrawnCandidate<&'static str>> {
+        cx.update(|cx| self.reader.drawn(cx))
+    }
+
+    /// The candidate drawn and the track count of the values beside it.
+    fn drawn_count(&mut self, cx: &mut TestAppContext) -> (&'static str, Option<u32>) {
+        let drawn = self.drawn(cx).expect("a candidate is shown");
+        let read = drawn.shown.and_then(|shown| shown.read);
+        let count = read.and_then(|read| match read.runtime.identify_state {
+            BridgeShownIdentifyState::State {
+                state: BridgeIdentifyState::ManualOnly { track_count, .. },
+            } => Some(track_count),
+            _ => None,
+        });
+        (drawn.candidate, count)
+    }
+
+    fn hand_on(&self, cx: &mut TestAppContext) {
+        cx.run_until_parked();
+        assert!(self.line.hand_on_next());
+        cx.run_until_parked();
+    }
+
+    fn runtime(&self, state: BridgeIdentifyState, cx: &mut TestAppContext) {
+        self.reads.owe_runtime(BridgeCandidateRuntimeSnapshot {
+            identify_state: BridgeShownIdentifyState::State { state },
+            has_groups: false,
+        });
+        self.hand_on(cx);
+    }
+
+    fn manual(&self, track_count: u32, cx: &mut TestAppContext) {
+        self.runtime(BridgeIdentifyState::ManualOnly { track_count, run: None }, cx);
+    }
+
+    fn cards(&self, cx: &mut TestAppContext) {
+        self.reads.owe_cards(BridgeCandidateCards { groups: Vec::new() });
+        self.hand_on(cx);
+    }
+
+    fn search_head(&self, cx: &mut TestAppContext) {
+        self.reads.owe_search_head(BridgeSearchHead { typed: None, signals: None });
+        self.hand_on(cx);
+    }
+
+    fn search_sources(&self, sources: Vec<BridgeSourceSearchEntry>, cx: &mut TestAppContext) {
+        self.reads.owe_search_sources(BridgeSearchSources { sources });
+        self.hand_on(cx);
+    }
+
+    fn search_cards(&self, cx: &mut TestAppContext) {
+        self.reads.owe_search_cards(BridgeSearchCards { groups: Vec::new() });
+        self.hand_on(cx);
+    }
+
+    /// A key's three search reads answer: it holds no typed search.
+    fn no_search(&self, cx: &mut TestAppContext) {
+        self.search_head(cx);
+        self.search_sources(Vec::new(), cx);
+        self.search_cards(cx);
+    }
+
+    fn send(&self, key: &[u8], call: SearchCall, cx: &mut TestAppContext) {
+        let importer = FakeImporter::new(self.line.clone());
+        cx.update(|cx| {
+            self.reader.send(
+                key,
+                IdentifySubject::Folder,
+                call,
+                importer,
+                |error, _| panic!("the call failed: {error}"),
+                cx,
+            )
+        });
+        cx.run_until_parked();
+    }
+
+    fn calls(&self, name: &str) -> Vec<RecordedCall> {
+        self.line.calls().into_iter().filter(|call| call.name == name).collect()
+    }
+}
+
+/// A pane on a key whose reads have all answered.
+fn shown_pane(cx: &mut TestAppContext) -> Pane {
+    let mut pane = Pane::new(cx);
+    pane.show(KEY_A, "a", cx);
+    pane.runtime(BridgeIdentifyState::Idle, cx);
+    pane.cards(cx);
+    pane.no_search(cx);
+    pane
+}
+
+fn words() -> BridgeSearchQuery {
+    BridgeSearchQuery::General { artist: "Pale Meridian".into(), album: "Low Tide".into() }
+}
+
+#[gpui::test]
+fn a_key_shows_once_all_reads_answered(cx: &mut TestAppContext) {
+    let mut pane = Pane::new(cx);
+    pane.show(KEY_A, "a", cx);
+    pane.runtime(BridgeIdentifyState::Idle, cx);
+    pane.cards(cx);
+    pane.search_head(cx);
+    pane.search_sources(Vec::new(), cx);
+    assert!(pane.drawn(cx).unwrap().shown.is_none());
+    pane.search_cards(cx);
+    assert_eq!(pane.drawn(cx).unwrap().shown.unwrap().key, KEY_A);
+}
+
+#[gpui::test]
+fn a_new_key_shows_once_all_its_reads_answered(cx: &mut TestAppContext) {
+    let mut pane = shown_pane(cx);
+    assert_eq!(pane.drawn_count(cx), ("a", None));
+
+    pane.show(KEY_B, "b", cx);
+    pane.search_cards(cx);
+    pane.manual(5, cx);
+    pane.search_head(cx);
+    assert_eq!(pane.drawn_count(cx), ("a", None));
+
+    pane.show(KEY_C, "c", cx);
+    pane.search_sources(Vec::new(), cx);
+    pane.manual(7, cx);
+    pane.search_cards(cx);
+    pane.cards(cx);
+    assert_eq!(pane.drawn_count(cx), ("a", None));
+    pane.search_head(cx);
+    assert_eq!(pane.drawn_count(cx), ("c", Some(7)));
+    assert_eq!(pane.drawn(cx).unwrap().shown.unwrap().key, KEY_C);
+
+    pane.manual(8, cx);
+    assert_eq!(pane.drawn_count(cx), ("c", Some(8)));
+}
+
+#[test]
+fn a_candidate_whose_reads_are_out_is_drawn_as_the_previous_one() {
+    let mut held = HeldValue::default();
+
+    let first = held.drawn("a", KEY_A, None);
+    assert_eq!(first.1, "a", "nothing was shown before: draw the own");
+
+    let settled = held.drawn("a2", KEY_A, Some(KEY_A));
+    assert_eq!(settled.1, "a2");
+
+    let waiting = held.drawn("b", KEY_B, Some(KEY_A));
+    assert_eq!(waiting, (KEY_A.to_vec(), "a2"), "the previous candidate stays");
+
+    let answered = held.drawn("b", KEY_B, Some(KEY_B));
+    assert_eq!(answered, (KEY_B.to_vec(), "b"));
+}
+
+#[gpui::test]
+fn clearing_the_selection_clears_the_values(cx: &mut TestAppContext) {
+    let mut pane = shown_pane(cx);
+    cx.update(|cx| pane.reader.show(None, cx));
+    assert!(pane.drawn(cx).is_none());
+    assert!(cx.read(|cx| pane.reader.follower().read(cx).shown().is_none()));
+}
+
+#[gpui::test]
+fn a_failed_read_shows_in_the_place_of_the_new_keys_values(cx: &mut TestAppContext) {
+    let mut pane = shown_pane(cx);
+    pane.show(KEY_B, "b", cx);
+    cx.run_until_parked();
+    let failure = BridgeError::internal("the cards could not be read");
+    pane.reads.fail_cards(failure.clone());
+    pane.hand_on(cx);
+
+    let drawn = pane.drawn(cx).unwrap();
+    assert_eq!(drawn.candidate, "b");
+    let shown = drawn.shown.unwrap();
+    assert!(shown.read.is_none());
+    assert_eq!(shown.failure, Some(failure));
+}
+
+#[gpui::test]
+fn a_search_sends_one_call_with_the_typed_words(cx: &mut TestAppContext) {
+    let mut pane = shown_pane(cx);
+    pane.send(KEY_A, SearchCall::Search(words()), cx);
+    pane.show(KEY_A, "a", cx);
+    cx.run_until_parked();
+
+    assert_eq!(
+        pane.calls("start_candidate_search"),
+        vec![RecordedCall::new("start_candidate_search", &format!("{KEY_A:?}, {:?}", words()))]
+    );
+}
+
+#[gpui::test]
+fn a_previous_candidates_buttons_send_no_call(cx: &mut TestAppContext) {
+    let mut pane = shown_pane(cx);
+    pane.show(KEY_B, "b", cx);
+    pane.send(KEY_A, SearchCall::Search(words()), cx);
+
+    assert!(pane.calls("start_candidate_search").is_empty());
+}
+
+#[gpui::test]
+fn a_retry_keeps_what_the_other_catalog_returned(cx: &mut TestAppContext) {
+    let entry = |source, state| BridgeSourceSearchEntry { source, state };
+    let answered = entry(BridgeLookupCatalog::MusicBrainz, BridgeSourceSearch::Done { count: 2 });
+    let off = entry(BridgeLookupCatalog::Discogs, BridgeSourceSearch::Off);
+    let mut pane = Pane::new(cx);
+    pane.show(KEY_A, "a", cx);
+    pane.runtime(BridgeIdentifyState::Idle, cx);
+    pane.cards(cx);
+    pane.search_head(cx);
+    pane.search_sources(vec![answered.clone(), off], cx);
+    pane.search_cards(cx);
+
+    pane.send(KEY_A, SearchCall::RetryCatalogs, cx);
+
+    assert_eq!(pane.calls("retry_candidate_search").len(), 1);
+    let read = pane.drawn(cx).unwrap().shown.unwrap().read.unwrap();
+    assert_eq!(read.search.sources.sources[0], answered);
+}

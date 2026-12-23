@@ -1,5 +1,7 @@
 //! The release editor, identification search and track mapping.
 
+mod candidate_identify_follower;
+mod candidate_runtime_reader;
 mod field_writer;
 mod form_heading;
 mod identifier_column;
@@ -17,6 +19,12 @@ mod release_card;
 mod release_group;
 mod sourced_value;
 
+pub use candidate_identify_follower::{
+    CandidateIdentifyFollower, CandidateIdentifyRead, CandidateSearchRead, ShownCandidate,
+};
+pub use candidate_runtime_reader::{
+    CandidateRuntimeReader, DrawnCandidate, HeldValue, IdentifySubject, SearchCall,
+};
 pub use field_writer::ReleaseFieldWriter;
 pub use form_heading::GpuiFormHeading;
 pub use identifier_column::IdentifierColumn;

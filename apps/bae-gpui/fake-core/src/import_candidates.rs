@@ -106,6 +106,12 @@ identify_reads! {
     search_cards, owe_search_cards, candidate_search_cards => BridgeSearchCards,
 }
 
+impl FakeCandidateSearch {
+    pub fn fail_cards(&self, error: BridgeError) {
+        self.cards.borrow().upgrade().expect("the cards are read").owe(Err(error));
+    }
+}
+
 fn follow<V: Send + 'static>(
     newest: &Newest<V>,
     line: &OwedAnswers,

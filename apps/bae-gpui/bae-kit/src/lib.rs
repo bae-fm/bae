@@ -149,7 +149,8 @@ pub use bae_bridge_import::{
     BridgeFolderImagesRequest, BridgeFolderImagesSnapshot, BridgeGalleryCover, BridgeIdentifyRun,
     BridgeIdentifyState, BridgeLookupChoiceEdit, BridgeLookupStep, BridgePaneOutcome,
     BridgeSearchCards, BridgeSearchHead, BridgeSearchQuery, BridgeSearchSources,
-    BridgeTermsStatement, BridgeTextStatement, BridgeYearStatement,
+    BridgeShownIdentifyState, BridgeSourceSearch, BridgeSourceSearchEntry, BridgeTermsStatement,
+    BridgeTextStatement, BridgeYearStatement,
 };
 pub use bae_bridge_shared::{
     BridgeAlbumPick, BridgeCandidateEditField, BridgeCatalogApply, BridgeCoverImageType,

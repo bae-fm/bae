@@ -1,5 +1,6 @@
 //! The pressings a catalog found, as the pane that shows them draws and picks them.
 
+mod candidate_identify_follower_tests;
 mod find_online_pane_tests;
 mod release_selection_failure_tests;
 
