@@ -105,10 +105,9 @@ public final class SyncActivityStore {
     ]
 
     /// Clear the bars' failed read once every line has a bar, since core
-    /// takes a line's bar out of the stream when a read of the line fails. The
-    /// line may have its bar back before the app pulls the failure. Core also
-    /// writes that bar again, from the rows it read before, when the line's
-    /// transfer progresses, so this can clear before the line is read again.
+    /// takes a line's bar out of the stream when a read of the line fails, and
+    /// writes it again once it reads the line again. The line may have its bar
+    /// back before the app pulls the failure.
     private func clearBarsFailureOnceRead() {
         guard Self.barLines.allSatisfy({ bar($0).holdsValue }) else { return }
         failures.answered(.bars)

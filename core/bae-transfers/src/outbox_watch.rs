@@ -7,7 +7,7 @@
 use crate::upload_throughput::UploadThroughput;
 use crate::UploadBar;
 use bae_records::DbSendingUploads;
-use bae_store::live_results::{Counted, LiveResults};
+use bae_store::live_results::{Counted, LatestRows, LiveResults};
 use std::collections::{BTreeMap, HashMap};
 
 /// How far the files being sent have gone together and how fast they go.
@@ -115,10 +115,8 @@ impl OutboxTransfers {
 /// Every transfer, measured each time the query of the files being sent
 /// reads or their bytes move, for a reader that draws each one.
 pub struct OutboxTransfersWatch {
-    sending: LiveResults<coven::LiveQuery<DbSendingUploads, bae_store::DbError>>,
-    /// The files being sent as the query last read them; `None` until it
-    /// first does.
-    read: Option<DbSendingUploads>,
+    /// The files being sent.
+    sending: LatestRows<DbSendingUploads>,
     watch: coven::TransferWatch,
     /// How far each file being sent has got, as the watch last told it.
     progress: BTreeMap<coven::FileId, coven::TransferProgress>,
@@ -135,8 +133,7 @@ impl OutboxTransfersWatch {
         diagnostics: bae_diagnostics::Diagnostics,
     ) -> Self {
         Self {
-            sending,
-            read: None,
+            sending: LatestRows::new(sending),
             watch,
             progress: BTreeMap::new(),
             throughput: UploadThroughput::default(),
@@ -145,9 +142,10 @@ impl OutboxTransfersWatch {
         }
     }
 
-    /// Every release's transfer and the total, once the query next reads or
-    /// the watch next moves, or the failure that kept the query from
-    /// reading; `None` once either has ended with its store.
+    /// Every release's transfer and the total, once the query next reads, or
+    /// the watch next moves while the query's latest result has rows, or the
+    /// failure that kept the query from reading; `None` once either has ended
+    /// with its store.
     pub async fn next_counted(
         &mut self,
     ) -> Option<Counted<Result<OutboxTransfers, bae_store::DbError>>> {
@@ -157,20 +155,15 @@ impl OutboxTransfersWatch {
                 read = self.sending.next_counted() => {
                     let read = read?;
                     count = read.count;
-                    match read.value {
-                        #[expect(
-                            clippy::read_kept_state,
-                            reason = "kept finding: keeps the last read of the files coven is uploading between deliveries"
-                        )]
-                        Ok(sending) => self.read = Some(sending),
-                        Err(error) => return Some(Counted { value: Err(error), count }),
+                    if let Err(error) = read.value {
+                        return Some(Counted { value: Err(error), count });
                     }
                 }
                 changes = self.watch.next() => {
                     crate::file_progress::apply(&mut self.progress, changes?);
                 }
             }
-            if let Some(sending) = &self.read {
+            if let Some(sending) = self.sending.rows() {
                 let now = self.clock.elapsed();
                 #[expect(
                     clippy::read_kept_state,

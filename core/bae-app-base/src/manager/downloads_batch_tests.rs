@@ -4,8 +4,10 @@
 
 use super::*;
 use crate::manager::tests::*;
-use bae_transfers::DownloadKind;
+use bae_transfers::{DownloadKind, DownloadTransfer, DownloadTransferProgress};
 use bae_util::test_files::TestFolder;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
 fn batch(done: u32, total: u32) -> (u32, u32) {
     (done, total)
@@ -273,6 +275,55 @@ async fn the_pin_bar_rows_list_the_release_downloading() {
         .await
         .unwrap();
     assert_eq!(moves.moving, []);
+}
+
+/// A download line whose read failed answers no bar when its progress moves,
+/// and answers a bar from the new rows once it is read again.
+#[tokio::test]
+async fn a_bar_whose_read_failed_waits_for_the_line_to_be_read_again() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let releases = pinnable_releases(&test, 2).await;
+    let first = release_size(manager, &releases[0]).await as f64;
+    let total = first + release_size(manager, &releases[1]).await as f64;
+    let fails = Arc::new(AtomicBool::new(false));
+    let failing = Arc::clone(&fails);
+    let rows =
+        bae_views::subscribe_download_bar(&manager.store, DownloadKind::Pin).process(move |rows| {
+            if failing.load(Ordering::SeqCst) {
+                return Err(bae_store::DbError::Io(std::io::Error::other("the read failed")));
+            }
+            Ok(rows)
+        });
+    let transfers = bae_transfers::ReleaseTransfers::new();
+    let mut bars = crate::DownloadBarWatch::of(
+        DownloadKind::Pin,
+        manager.store.results(rows),
+        transfers.watch(),
+    );
+    pin_bar_until(&mut bars, 0.0).await;
+
+    fails.store(true, Ordering::SeqCst);
+    queue_pins(manager, &releases).await;
+    let failed = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, bars.next_counted())
+        .await
+        .expect("the failed read is told")
+        .expect("the watch stays open");
+    assert!(failed.value.is_err());
+
+    let half = DownloadTransferProgress::new(&releases[0], 1, 2).unwrap();
+    transfers.set(&releases[0], DownloadTransfer::Pin(half));
+    tokio::select! {
+        biased;
+        told = bars.next_counted() => {
+            panic!("a bar with no rows: {:?}", told.map(|told| told.value))
+        }
+        () = std::future::ready(()) => {}
+    }
+
+    fails.store(false, Ordering::SeqCst);
+    let _entry = test.library.transfers().started_pin_entry_for_test(&releases[0]).await;
+    pin_bar_until(&mut bars, first / total * 0.5).await;
 }
 
 /// Watch the Pinning line's bar until it is `want`.

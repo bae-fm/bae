@@ -281,6 +281,48 @@ impl<L: CovenLiveQuery> LiveResults<L> {
     }
 }
 
+/// The rows of a live query's latest result, for a reader that computes a
+/// value from them and from a source's latest value, such as how many bytes
+/// of a file have gone. A failed result leaves no rows: the reader computes
+/// nothing until the query reads again.
+pub struct LatestRows<T> {
+    results: LiveResults<coven::LiveQuery<T, crate::DbError>>,
+    rows: Option<T>,
+}
+
+impl<T: Clone + PartialEq + Send + 'static> LatestRows<T> {
+    /// The rows `results` reads, none until its first result.
+    pub fn new(results: LiveResults<coven::LiveQuery<T, crate::DbError>>) -> Self {
+        Self { results, rows: None }
+    }
+
+    /// Takes the query's next result: a good one replaces the rows, and a
+    /// failed one drops them and answers its error. The answer comes with the
+    /// result's part of the count, as [`LiveResults::next_counted`] gives it.
+    /// `None` once the query has ended. A reader that drops the call, as a
+    /// `select!` does, loses no result.
+    pub async fn next_counted(&mut self) -> Option<Counted<Result<(), crate::DbError>>> {
+        let Counted { value: result, count } = self.results.next_counted().await?;
+        let value = match result {
+            Ok(rows) => {
+                self.rows = Some(rows);
+                Ok(())
+            }
+            Err(error) => {
+                self.rows = None;
+                Err(error)
+            }
+        };
+        Some(Counted { value, count })
+    }
+
+    /// The rows of the query's latest result; `None` before the first result
+    /// and after a failed one.
+    pub fn rows(&self) -> Option<&T> {
+        self.rows.as_ref()
+    }
+}
+
 /// How a run on the blocking pool ended. A panic in coven's code around the
 /// query's own run, which coven catches, poisons the lock that holds the
 /// query. The query's state is then unknown, so [`LiveResults::next`] runs

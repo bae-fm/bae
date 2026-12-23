@@ -3,6 +3,7 @@ use crate::live_query::CancellableLiveQuery;
 use crate::test_notes::{add_note, notes_store, topic, Count, Topic};
 use crate::DbError;
 use std::collections::VecDeque;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// A query that answers each of `results` in turn, then ends. With a gate,
 /// its first run says it started and then waits for the gate to open.
@@ -145,6 +146,36 @@ async fn a_run_that_panics_ends_the_query() {
     assert_eq!(heard.take().len(), 1);
     assert_eq!(results.next().await, None);
     assert_eq!(heard.take().len(), 0);
+}
+
+/// A failed result drops the rows of the result before it, and the next good
+/// result brings rows back.
+#[tokio::test]
+async fn a_failed_result_leaves_no_rows_until_the_query_reads_again() {
+    let (store, _tmp) = notes_store().await;
+    let fails = Arc::new(AtomicBool::new(false));
+    let failing = Arc::clone(&fails);
+    let query = store.subscribe_row(Count::from(&topic("a"))).process(move |count| {
+        if failing.load(Ordering::SeqCst) {
+            return Err(DbError::Io(std::io::Error::other("the read failed")));
+        }
+        Ok(count)
+    });
+    let mut latest = LatestRows::new(store.results(query));
+    assert_eq!(latest.rows(), None);
+
+    latest.next_counted().await.expect("the query reads").value.unwrap();
+    assert_eq!(latest.rows(), Some(&0));
+
+    fails.store(true, Ordering::SeqCst);
+    add_note(&store, "a", "one").await;
+    assert!(latest.next_counted().await.expect("the query reads").value.is_err());
+    assert_eq!(latest.rows(), None);
+
+    fails.store(false, Ordering::SeqCst);
+    add_note(&store, "a", "two").await;
+    latest.next_counted().await.expect("the query reads").value.unwrap();
+    assert_eq!(latest.rows(), Some(&2));
 }
 
 /// How much core works on, and how many changes are on their way.

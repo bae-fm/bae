@@ -6,11 +6,13 @@
 //! download line's watch adds the progress of the releases downloading as its
 //! kind, from the download queue. A watch computes its bar again from its
 //! query's latest rows and its latest progress whenever either changes, and
-//! a change to another line's batch or progress does not wake it. Each
+//! a change to another line's batch or progress does not wake it. A failed
+//! read leaves a watch no rows, so it tells no bar until its query reads
+//! again. Each
 //! watch passes on with its bar the part of the store's count of the rows it
 //! computed the bar from, until the app has the bar (`Counted`).
 
-use bae_store::live_results::{Counted, LiveResults};
+use bae_store::live_results::{Counted, LatestRows, LiveResults};
 use bae_store::DbError;
 use bae_transfers::{DownloadKind, DownloadTransfer, ReleaseTransfersWatch};
 use bae_views::BatchBar;
@@ -75,10 +77,8 @@ fn bar<Key>(rows: &BatchBar<Key>, fraction: impl Fn(&Key) -> Option<f64>) -> f64
 /// The Uploading line's bar for a reader that draws it: once the query first
 /// reads, then each time the query or an upload changes.
 pub struct UploadBarWatch {
-    rows: LiveResults<coven::LiveQuery<BatchBar<coven::FileId>, DbError>>,
+    rows: LatestRows<BatchBar<coven::FileId>>,
     uploads: coven::TransferWatch,
-    /// The rows as the query last read them; `None` until it first does.
-    read: Option<BatchBar<coven::FileId>>,
     /// How far each file being sent has got, as the upload watch last told
     /// it.
     sent: BTreeMap<coven::FileId, coven::TransferProgress>,
@@ -89,11 +89,11 @@ impl UploadBarWatch {
         rows: LiveResults<coven::LiveQuery<BatchBar<coven::FileId>, DbError>>,
         uploads: coven::TransferWatch,
     ) -> Self {
-        Self { rows, uploads, read: None, sent: BTreeMap::new() }
+        Self { rows: LatestRows::new(rows), uploads, sent: BTreeMap::new() }
     }
 
-    /// Waits until the query reads or an upload moves, once the query has
-    /// read for the first time, and returns the bar, or the failure that kept
+    /// Waits until the query reads, or an upload moves while the query's
+    /// latest result has rows, and returns the bar, or the failure that kept
     /// the query from reading. Returns `None` once the query or the upload
     /// watch stops because its store closed.
     pub async fn next_counted(&mut self) -> Option<Counted<Result<f64, DbError>>> {
@@ -103,20 +103,15 @@ impl UploadBarWatch {
                 read = self.rows.next_counted() => {
                     let read = read?;
                     count = read.count;
-                    match read.value {
-                        #[expect(
-                            clippy::read_kept_state,
-                            reason = "keeps the bar rows' query's latest result, to add it to the upload watch's latest progress each time either changes; the latest value of each input, not a copy of what it sent"
-                        )]
-                        Ok(rows) => self.read = Some(rows),
-                        Err(error) => return Some(Counted { value: Err(error), count }),
+                    if let Err(error) = read.value {
+                        return Some(Counted { value: Err(error), count });
                     }
                 }
                 changes = self.uploads.next() => {
                     bae_transfers::file_progress::apply(&mut self.sent, changes?);
                 }
             }
-            if let Some(rows) = &self.read {
+            if let Some(rows) = self.rows.rows() {
                 return Some(Counted { value: Ok(upload_bar(rows, &self.sent)), count });
             }
         }
@@ -128,10 +123,8 @@ impl UploadBarWatch {
 /// or the progress of a release downloading as the line's kind changes.
 pub struct DownloadBarWatch {
     kind: DownloadKind,
-    rows: LiveResults<coven::LiveQuery<BatchBar<String>, DbError>>,
+    rows: LatestRows<BatchBar<String>>,
     downloads: ReleaseTransfersWatch<DownloadTransfer>,
-    /// The rows as the query last read them; `None` until it first does.
-    read: Option<BatchBar<String>>,
     /// How far each release downloading as the line's kind has got, as the
     /// download queue last told it.
     downloaded: BTreeMap<String, f64>,
@@ -143,15 +136,15 @@ impl DownloadBarWatch {
         rows: LiveResults<coven::LiveQuery<BatchBar<String>, DbError>>,
         downloads: ReleaseTransfersWatch<DownloadTransfer>,
     ) -> Self {
-        Self { kind, rows, downloads, read: None, downloaded: BTreeMap::new() }
+        Self { kind, rows: LatestRows::new(rows), downloads, downloaded: BTreeMap::new() }
     }
 
-    /// Waits until the query reads or a release downloading as the line's
-    /// kind moves, once the query has read for the first time, and returns
-    /// the bar, or the failure that kept the query from reading. Progress
-    /// of the other kind's releases changes nothing the bar uses, so it ends
-    /// no wait. Returns `None` once the query or the download queue stops because its
-    /// store closed.
+    /// Waits until the query reads, or a release downloading as the line's
+    /// kind moves while the query's latest result has rows, and returns the
+    /// bar, or the failure that kept the query from reading. Progress of the
+    /// other kind's releases changes nothing the bar uses, so it ends no
+    /// wait. Returns `None` once the query or the download queue stops
+    /// because its store closed.
     pub async fn next_counted(&mut self) -> Option<Counted<Result<f64, DbError>>> {
         loop {
             let mut count = None;
@@ -159,13 +152,8 @@ impl DownloadBarWatch {
                 read = self.rows.next_counted() => {
                     let read = read?;
                     count = read.count;
-                    match read.value {
-                        #[expect(
-                            clippy::read_kept_state,
-                            reason = "keeps the bar rows' query's latest result, to add it to the download queue's latest progress of its kind each time either changes; the latest value of each input, not a copy of what it sent"
-                        )]
-                        Ok(rows) => self.read = Some(rows),
-                        Err(error) => return Some(Counted { value: Err(error), count }),
+                    if let Err(error) = read.value {
+                        return Some(Counted { value: Err(error), count });
                     }
                 }
                 downloading = self.downloads.next() => {
@@ -182,7 +170,7 @@ impl DownloadBarWatch {
                     }
                 }
             }
-            if let Some(rows) = &self.read {
+            if let Some(rows) = self.rows.rows() {
                 return Some(Counted { value: Ok(download_bar(rows, &self.downloaded)), count });
             }
         }
