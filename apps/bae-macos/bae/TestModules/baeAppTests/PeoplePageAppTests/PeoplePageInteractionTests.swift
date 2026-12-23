@@ -109,6 +109,27 @@ struct PeoplePageInteractionTests {
         }
     }
 
+    @Test("Removed devices opens the list of them")
+    func removedDevicesOpensTheList() async throws {
+        try await PeoplePageWindow.openDevices { settings in
+            let label = try #require(
+                try settings.screen.element(
+                    startingWith: "Removed devices",
+                    as: .button
+                )
+            )
+            try await settings.interact(.peoplePage(.openRemovedDevices)) {
+                try settings.click(label)
+                try await settings.settled("the removed devices to show") {
+                    try settings.nodes()
+                        .contains { $0.textWords == "Old phone" }
+                }
+            } check: {
+                try settings.expectText("Old Mac")
+            }
+        }
+    }
+
     @Test("Add device… asks core for a pairing and shows its sheet")
     func addDeviceShowsThePairing() async throws {
         try await PeoplePageWindow.open { settings in

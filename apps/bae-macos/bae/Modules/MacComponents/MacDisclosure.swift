@@ -5,24 +5,23 @@ import SwiftUI
 /// A section of a grouped form that folds part of one group away: its own
 /// box, the chevron centred in the leading column so it has room to turn,
 /// pointing forward and turning down when open. The label and the rows it shows
-/// start on that column's edge, as `MacItem`'s text does.
+/// start on that column's edge, as `MacItem`'s text does. It starts closed,
+/// and the person's clicks on its label open and close it.
 public struct MacDisclosure<Label: View, Content: View>: View {
     @CountsBody(MacDisclosure.self)
     private var countsBody
 
-    @Binding
-    var isExpanded: Bool
+    @State
+    private var isExpanded = false
     @ViewBuilder
     let content: Content
     @ViewBuilder
     let label: Label
 
     public init(
-        isExpanded: Binding<Bool>,
         @ViewBuilder content: () -> Content,
         @ViewBuilder label: () -> Label
     ) {
-        _isExpanded = isExpanded
         self.content = content()
         self.label = label()
     }

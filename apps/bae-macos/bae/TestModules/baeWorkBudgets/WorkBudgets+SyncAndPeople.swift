@@ -26,6 +26,8 @@ enum PeoplePageInteraction: Hashable, Sendable {
     case openPerson
     /// The Devices row opens the person's devices.
     case openDevices
+    /// A click on Removed devices opens their list.
+    case openRemovedDevices
     /// Add device… asks for a pairing and opens its sheet.
     case openAddDevice
     /// Save in the rename sheet renames the person.

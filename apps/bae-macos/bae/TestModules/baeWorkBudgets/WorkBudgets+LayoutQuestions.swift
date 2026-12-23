@@ -105,6 +105,7 @@ extension WorkBudgets {
         .peoplePage(.openInviteSheet): 397,
         .peoplePage(.openPerson): 115,
         .peoplePage(.openDevices): 81,
+        .peoplePage(.openRemovedDevices): 16,
         .peoplePage(.openAddDevice): 199,
         .peoplePage(.saveProfileName): 7,
         .peoplePage(.changeHistorySharing): 36,

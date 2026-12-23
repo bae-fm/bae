@@ -13,13 +13,10 @@ struct FormerDevicesDisclosure: View {
     let devices: [BridgeFormerDevice]
     let count: UInt32
 
-    @State
-    private var isExpanded = false
-
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
-        MacDisclosure(isExpanded: $isExpanded) {
+        MacDisclosure {
             ForEach(devices, id: \.id) { device in
                 HStack(spacing: ThemeSpace.related) {
                     Text(device.name)
