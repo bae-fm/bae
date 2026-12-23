@@ -27,11 +27,11 @@ async fn pass(albums: Albums, by_artist: bool, first_card: &'static str) {
         fixture.group_by_artist(true);
     }
     assert!(fixture.bounds(first_card).is_some());
-    let counter = fixture.count_work();
+    fixture.work();
     fixture.scroll(3_000_000.);
     // Each card shapes its words once, when the grid first builds it.
-    let built: usize = counter
-        .take()
+    let built: usize = fixture
+        .work()
         .values()
         .filter_map(|work| work.element_work.get(&("album grid", ElementWork::Shaping)))
         .sum();

@@ -2,7 +2,8 @@ use std::{ops::Range, rc::Rc};
 
 use bae_gpui_bae_kit::BridgeLibraryBrowseSection;
 
-const ROW_GAP: f64 = 32.;
+/// The space between rows and between the cards of a row.
+pub(crate) const ROW_GAP: f64 = 32.;
 const SIDE_INSET: f64 = 16.;
 
 /// Horizontal destinations at the available width, in logical points.
@@ -25,6 +26,22 @@ impl AlbumGridMetrics {
             columns,
             card_width: (row_width - (columns - 1) as f64 * ROW_GAP) / columns as f64,
         }
+    }
+
+    /// The left edge of the card in `column`.
+    pub fn card_left(&self, column: usize) -> f64 {
+        self.row_left + column as f64 * (self.card_width + ROW_GAP)
+    }
+
+    /// The left edge of the grid's column in the view, which its padding
+    /// surrounds.
+    pub fn content_left(&self) -> f64 {
+        self.row_left - SIDE_INSET
+    }
+
+    /// The width of the grid's column, padding included.
+    pub fn content_width(&self) -> f64 {
+        self.row_width + 2. * SIDE_INSET
     }
 }
 
@@ -236,17 +253,20 @@ impl AlbumGridRows {
         }
     }
 
-    /// The same rows at another width of the same columns, with no pass over
-    /// the list and no detail.
-    pub fn resized(&self, metrics: AlbumGridMetrics) -> Self {
-        assert_eq!(metrics.columns, self.base.metrics.columns, "the rows keep their columns");
+    /// The same rows at another width, with no pass over the list and no
+    /// detail: none when that width has other columns, which place the cards
+    /// in other rows.
+    pub fn resized(&self, metrics: AlbumGridMetrics) -> Option<Self> {
+        if metrics.columns != self.base.metrics.columns {
+            return None;
+        }
         let order = match &self.base.order {
             GridOrder::Flat { positions, shows_artist_line } => {
                 GridOrder::Flat { positions: *positions, shows_artist_line: *shows_artist_line }
             }
             GridOrder::Grouped(sections) => GridOrder::Grouped(sections.clone()),
         };
-        Self {
+        Some(Self {
             base: Rc::new(BaseRows {
                 metrics,
                 heights: self.base.heights,
@@ -254,7 +274,7 @@ impl AlbumGridRows {
                 order,
             }),
             detail: None,
-        }
+        })
     }
 
     /// The heading row of the artist group `section`.
@@ -263,6 +283,14 @@ impl AlbumGridRows {
         let first = sections.get(section)?.first_row;
         let after_detail = self.detail.as_ref().is_some_and(|detail| detail.row <= first);
         self.row(first + usize::from(after_detail))
+    }
+
+    /// How many artist headings start above `offset`.
+    pub fn headings_above(&self, offset: f64) -> usize {
+        let GridOrder::Grouped(sections) = &self.base.order else { return 0 };
+        partition_point(sections.len(), |section| {
+            self.heading(section).is_some_and(|row| row.top < offset)
+        })
     }
 
     /// Insert the measured panel after its card row. A departing panel has
@@ -345,16 +373,22 @@ impl AlbumGridRows {
     }
 
     fn partition_rows(&self, before: impl Fn(PlacedAlbumGridRow) -> bool) -> usize {
-        let mut low = 0;
-        let mut high = self.len();
-        while low < high {
-            let middle = low + (high - low) / 2;
-            if before(self.placed_row(middle)) {
-                low = middle + 1;
-            } else {
-                high = middle;
-            }
-        }
-        low
+        partition_point(self.len(), |index| before(self.placed_row(index)))
     }
+}
+
+/// The first of `count` indexes for which `before` is false, where `before`
+/// holds for a prefix of them.
+fn partition_point(count: usize, before: impl Fn(usize) -> bool) -> usize {
+    let mut low = 0;
+    let mut high = count;
+    while low < high {
+        let middle = low + (high - low) / 2;
+        if before(middle) {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
+    }
+    low
 }

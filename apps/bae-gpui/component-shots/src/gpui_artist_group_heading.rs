@@ -1,10 +1,15 @@
+use std::rc::Rc;
+
 use bae_gpui_album_grid::{AlbumGridMetrics, GpuiAlbumTile, GpuiArtistGroupHeading};
 use bae_gpui_bae_kit::{text, theme::ThemeSpace};
 use bae_gpui_bae_kit_views::control::Control;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, px, AnyElement, App, IntoElement, ParentElement, Styled, Window};
 
-use crate::scenes::{board_picture, component, preview, ComponentDraw};
+use crate::{
+    gpui_presentations::stack,
+    scenes::{board_picture, component, preview, ComponentDraw},
+};
 
 #[derive(Clone, Copy)]
 enum Row {
@@ -55,11 +60,9 @@ fn tile(title: &'static str, year: &'static str, window: &mut Window, cx: &mut A
             &cx.focus_handle(),
         ),
         false,
-        width,
+        stack(window, cx),
+        Rc::new(|_| Vec::new()),
         theme,
-        |_, _| {},
-        window,
-        cx,
     );
     GpuiAlbumTile {
         title: title.into(),

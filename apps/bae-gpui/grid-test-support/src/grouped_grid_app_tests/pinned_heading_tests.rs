@@ -1,4 +1,4 @@
-use gpui::{Pixels, TestAppContext};
+use gpui::{px, size, Pixels, TestAppContext};
 
 use crate::grid_fixture::{Albums, GridFixture};
 
@@ -21,5 +21,16 @@ async fn stays_and_is_pushed(_cx: &mut TestAppContext) {
     fixture.scroll(20.);
     assert!(fixture.bounds(FIRST).is_none());
     assert_eq!(fixture.bounds(SECOND).expect("the next strip pins").origin.y, Pixels::ZERO);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn strip_keeps_to_the_grids_column(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::grouped(&[30, 30])).await;
+    fixture.window.resize(size(px(1600.), px(600.)));
+    fixture.group_by_artist(true);
+    fixture.scroll(100.);
+    let pinned = fixture.bounds(FIRST).expect("the strip stays");
+    assert_eq!((pinned.origin.x, pinned.size.width), (px(180.), px(1240.)));
     fixture.finish();
 }

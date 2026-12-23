@@ -4,8 +4,10 @@
 mod cards;
 mod element;
 mod frame;
+mod menu;
 
 pub use cards::AlbumDrag;
+pub use menu::{AlbumCardCommand, AlbumTargets};
 
 use std::{collections::HashMap, future::Future, pin::Pin, rc::Rc};
 
@@ -19,15 +21,17 @@ use bae_gpui_bae_kit_services::{
     ImageStore, PaginatedList,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_services::{drag_payload::DragSession, ui_store::UiStore};
 use gpui::{
-    div, px, AppContext, Context, Entity, EventEmitter, InteractiveElement, IntoElement,
+    div, px, App, AppContext, Context, Entity, EventEmitter, InteractiveElement, IntoElement,
     ParentElement, Pixels, Render, ScrollEvent, StatefulInteractiveElement, Styled, Window,
     WindowId,
 };
 
-use crate::{AlbumGridAnchor, AlbumPlaceReads};
+use crate::{place_reads::AlbumPlaceAnswered, AlbumGridAnchor, AlbumOrder, AlbumPlaceReads};
 use frame::Frame;
+use menu::CommandHandler;
 
 /// The album list the grid draws.
 pub type AlbumGridList = PaginatedList<
@@ -45,14 +49,15 @@ pub type AlbumGridListSlot = BrowseListSlot<
     Vec<BridgeLibraryBrowseSection>,
 >;
 
-/// The open library's album list, with what a press or a drag of a card
-/// changes.
+/// The open library's album list, with what a press, a drag or a menu of a
+/// card changes.
 pub struct AlbumGridStores {
     list: Entity<AlbumGridList>,
     slot: Entity<AlbumGridListSlot>,
     selection: Entity<AlbumGridSelection>,
     ui: Entity<UiStore>,
     drag: Rc<DragSession>,
+    stack: Entity<Presentations>,
 }
 
 impl AlbumGridStores {
@@ -62,8 +67,33 @@ impl AlbumGridStores {
         selection: Entity<AlbumGridSelection>,
         ui: Entity<UiStore>,
         drag: Rc<DragSession>,
+        stack: Entity<Presentations>,
     ) -> Self {
-        Self { list, slot, selection, ui, drag }
+        Self { list, slot, selection, ui, drag, stack }
+    }
+}
+
+/// What the grid asks of the view that hosts it.
+pub struct AlbumGridHost {
+    command: CommandHandler,
+    report_bug: Rc<dyn Fn(&str)>,
+    on_cancel_error: Box<dyn Fn(BridgeError)>,
+}
+
+impl AlbumGridHost {
+    /// `command` runs what a person picks from a card's menu, `report_bug`
+    /// reports a bug of the app, and `on_cancel_error` takes the failure to
+    /// end a read.
+    pub fn new(
+        command: impl Fn(AlbumCardCommand, &mut Window, &mut App) + 'static,
+        report_bug: impl Fn(&str) + 'static,
+        on_cancel_error: impl Fn(BridgeError) + 'static,
+    ) -> Self {
+        Self {
+            command: Rc::new(command),
+            report_bug: Rc::new(report_bug),
+            on_cancel_error: Box::new(on_cancel_error),
+        }
     }
 }
 
@@ -94,6 +124,27 @@ type RangeRead =
 /// A drag of the scroll bar's thumb.
 struct ThumbDrag;
 
+/// Where a drawn card stands: its list position, the top of its row and the
+/// order it was drawn in.
+#[derive(Clone)]
+struct DrawnAt {
+    position: usize,
+    row_top: f64,
+    order: AlbumOrder,
+}
+
+/// Show a failure of the grid's reads in its window.
+fn show_error(
+    ui: &Entity<UiStore>,
+    strings: &Entity<Strings>,
+    window: WindowId,
+    error: &BridgeError,
+    cx: &mut App,
+) {
+    let Some(display) = error.display_error(strings.read(cx)) else { return };
+    ui.update(cx, |ui, cx| ui.show_error(window, display, None, cx));
+}
+
 pub struct GpuiAlbumGrid<H: ImageCore> {
     stores: AlbumGridStores,
     look: AlbumGridLook<H>,
@@ -115,8 +166,11 @@ pub struct GpuiAlbumGrid<H: ImageCore> {
     thumb_grab: Pixels,
     /// Whether the last draw kept the rows of the list before it.
     waiting: bool,
-    /// The card the grid opened last, which names its artist's group.
-    opened: Option<AlbumCard>,
+    command: CommandHandler,
+    report_bug: Rc<dyn Fn(&str)>,
+    /// While the open album is the one the person opened from a card: that
+    /// card, and the grouping its artist's group belongs to.
+    opened: Option<(AlbumCard, AlbumGrouping)>,
     album: Option<String>,
 }
 
@@ -128,19 +182,20 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         look: AlbumGridLook<H>,
         reads: Rc<R>,
         unanswered: UnansweredCount,
-        on_cancel_error: impl Fn(BridgeError) + 'static,
+        host: AlbumGridHost,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
         let places = {
             let reads = reads.clone();
             let unanswered = unanswered.clone();
+            let on_cancel_error = host.on_cancel_error;
             cx.new(|_| {
                 AlbumPlaceReads::new(
                     move |request| {
                         reads.album_place(
-                            request.sort.clone(),
-                            request.grouping,
+                            request.order.sort.clone(),
+                            request.order.grouping,
                             request.card.clone(),
                         )
                     },
@@ -164,14 +219,14 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         .detach();
         // A place that leaves the anchor where the frame has it changes
         // nothing the grid draws.
-        cx.observe(&places, |grid: &mut Self, _, cx| {
+        cx.subscribe(&places, |grid: &mut Self, _, _: &AlbumPlaceAnswered, cx| {
             if grid.places_move_the_anchor(cx) {
                 cx.notify();
             }
         })
         .detach();
         cx.subscribe(&places, |grid: &mut Self, _, error: &BridgeError, cx| {
-            grid.show_error(error, cx);
+            show_error(&grid.stores.ui, &grid.look.strings, grid.window, error, cx);
         })
         .detach();
         let album = stores.ui.read(cx).album_request().map(|request| request.album_id);
@@ -191,6 +246,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             pointer_over: false,
             thumb_grab: px(0.),
             waiting: false,
+            command: host.command,
+            report_bug: host.report_bug,
             opened: None,
             album,
         }
@@ -217,38 +274,26 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             return;
         }
         self.album = album;
-        let from_its_card = self.opened.as_ref().map(|card| &card.album_id) == self.album.as_ref();
-        if self.album.is_some() && !from_its_card {
+        self.opened.take_if(|(card, _)| self.album.as_ref() != Some(&card.album_id));
+        if self.album.is_some() && self.opened.is_none() {
             self.stores.selection.update(cx, |selection, cx| selection.clear(cx));
         }
         cx.notify();
     }
 
-    fn show_error(&mut self, error: &BridgeError, cx: &mut Context<Self>) {
-        let Some(display) = error.display_error(self.look.strings.read(cx)) else { return };
-        let window = self.window;
-        self.stores.ui.update(cx, |ui, cx| ui.show_error(window, display, None, cx));
-    }
-
-    /// A press of the card at `position`. Ctrl picks or unpicks its album,
-    /// Shift picks from the last pick to it, and a plain press opens or closes
-    /// it.
+    /// A press of a drawn card. Ctrl picks or unpicks its album, Shift picks
+    /// from the last pick to it, and a plain press opens or closes it.
     fn press(
         &mut self,
         card: AlbumCard,
-        position: usize,
+        drawn: DrawnAt,
         modifiers: gpui::Modifiers,
         cx: &mut Context<Self>,
     ) {
         if modifiers.control {
-            self.stores.selection.update(cx, |selection, cx| {
-                let selected = !selection.ids().contains(&card.album_id);
-                selection.set(card, selected, cx);
-            });
+            self.stores.selection.update(cx, |selection, cx| selection.toggle(card, cx));
         } else if modifiers.shift {
-            let Some(order) = self.frame.as_ref().map(|frame| frame.listed.order.clone()) else {
-                return;
-            };
+            let order = drawn.order;
             let range = self.range.clone();
             let unanswered = self.unanswered.clone();
             let ui = self.stores.ui.clone();
@@ -259,46 +304,35 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                     card,
                     move |from, to| range(order.sort, order.grouping, from, to),
                     &unanswered,
-                    move |error, cx| {
-                        if let Some(display) = error.display_error(strings.read(cx)) {
-                            ui.update(cx, |ui, cx| ui.show_error(window, display, None, cx));
-                        }
-                    },
+                    move |error, cx| show_error(&ui, &strings, window, &error, cx),
                     cx,
                 );
             });
         } else {
             self.stores.selection.update(cx, |selection, cx| selection.clear(cx));
-            self.anchor_card(position);
-            let open = self.is_open(&card);
-            self.opened = Some(card.clone());
-            let album = (!open).then_some(card.album_id);
+            // The card stays where it is on screen.
+            self.anchor = Some(AlbumGridAnchor::on_card(
+                card.clone(),
+                drawn.position,
+                self.offset,
+                drawn.row_top,
+            ));
+            let grouping = drawn.order.grouping;
+            let open = !self.is_open(&card, grouping);
+            self.opened = open.then(|| (card.clone(), grouping));
+            let album = open.then_some(card.album_id);
             self.stores.ui.update(cx, |ui, cx| ui.select_album(album, cx));
             cx.notify();
         }
     }
 
-    /// Keep the card at `position` where it is on screen.
-    fn anchor_card(&mut self, position: usize) {
-        let Some(frame) = &self.frame else { return };
-        let Some(row) = frame.rows.row_for_position(position).and_then(|row| frame.rows.row(row))
-        else {
-            return;
-        };
-        self.anchor = Some(AlbumGridAnchor::at(position, self.offset - row.top, &|position| {
-            frame.card_at(position)
-        }));
-    }
-
-    /// Whether `card` is the one the open album's detail stands under: the
-    /// card the person opened, or the album's cards when they opened it
-    /// elsewhere.
-    fn is_open(&self, card: &AlbumCard) -> bool {
+    /// Whether `card`, in a grid grouped as `grouping`, is the one the open
+    /// album's detail stands under: the card the person opened, or each of
+    /// the album's cards when they opened it elsewhere or the grouping has
+    /// changed since.
+    fn is_open(&self, card: &AlbumCard, grouping: AlbumGrouping) -> bool {
         self.album.as_ref() == Some(&card.album_id)
-            && self
-                .opened
-                .as_ref()
-                .is_none_or(|opened| opened.album_id != card.album_id || opened == card)
+            && self.opened.as_ref().is_none_or(|(opened, at)| *at != grouping || opened == card)
     }
 
     /// The person scrolls to `offset`: the slot then on top is the one the

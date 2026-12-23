@@ -1,6 +1,6 @@
 use std::{cell::RefCell, rc::Rc};
 
-use bae_gpui_album_grid::{AlbumPlaceReads, AlbumPlaceRequest};
+use bae_gpui_album_grid::{AlbumOrder, AlbumPlaceReads, AlbumPlaceRequest};
 use bae_gpui_bae_kit::{BridgeAlbumPlace, BridgeError, BridgeErrorCategory};
 use bae_gpui_bae_kit_services::{AlbumCard, AlbumGrouping};
 use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
@@ -14,8 +14,7 @@ use std::sync::Arc;
 
 fn request(album: &str) -> AlbumPlaceRequest {
     AlbumPlaceRequest {
-        sort: Vec::new(),
-        grouping: AlbumGrouping::default(),
+        order: AlbumOrder { sort: Vec::new(), grouping: AlbumGrouping::default() },
         card: AlbumCard { album_id: album.into(), section_id: None },
     }
 }
@@ -67,11 +66,17 @@ impl Places {
         self.settling.wait(cx, |_| self.count.value()).unwrap();
     }
 
-    fn latest(&self, cx: &mut TestAppContext, album: &str) -> Option<Option<u64>> {
+    /// The position of the latest answer for `album`, or its failure.
+    fn latest(
+        &self,
+        cx: &mut TestAppContext,
+        album: &str,
+    ) -> Option<Result<Option<u64>, BridgeError>> {
         self.reads.read_with(cx, |reads, _| {
-            reads.answer(&request(album)).map(|answer| {
-                answer.as_ref().ok().and_then(|place| place.as_ref()).map(|place| place.position)
-            })
+            reads
+                .answer(&request(album))
+                .cloned()
+                .map(|answer| answer.map(|place| place.map(|place| place.position)))
         })
     }
 
@@ -87,7 +92,7 @@ fn two_follows_share_one_read(cx: &mut TestAppContext) {
     places.follow(cx, &["a", "a"]);
     assert_eq!(places.opened.borrow().len(), 1);
     places.answer(cx, Ok(place(3)));
-    assert_eq!(places.latest(cx, "a"), Some(Some(3)));
+    assert_eq!(places.latest(cx, "a"), Some(Ok(Some(3))));
     places.finish(cx);
 }
 
@@ -98,7 +103,7 @@ fn a_joining_follow_takes_the_last_answer(cx: &mut TestAppContext) {
     places.answer(cx, Ok(place(3)));
     places.follow(cx, &["a", "a"]);
     assert_eq!(places.opened.borrow().len(), 1);
-    assert_eq!(places.latest(cx, "a"), Some(Some(3)));
+    assert_eq!(places.latest(cx, "a"), Some(Ok(Some(3))));
     places.finish(cx);
 }
 
@@ -121,7 +126,7 @@ fn an_ended_follow_leaves_the_latest_answer(cx: &mut TestAppContext) {
     places.answer(cx, Ok(place(3)));
     places.follow(cx, &["a"]);
     assert_eq!(places.opened.borrow().len(), 1);
-    assert_eq!(places.latest(cx, "a"), Some(Some(3)));
+    assert_eq!(places.latest(cx, "a"), Some(Ok(Some(3))));
     places.finish(cx);
 }
 
@@ -140,7 +145,7 @@ fn a_joining_follow_takes_the_last_failure(cx: &mut TestAppContext) {
     let failure = BridgeError::diagnostic(BridgeErrorCategory::Database, "the read failed");
     places.answer(cx, Err(failure.clone()));
     places.follow(cx, &["a", "a"]);
-    assert_eq!(places.latest(cx, "a"), Some(None));
+    assert_eq!(places.latest(cx, "a"), Some(Err(failure.clone())));
     assert_eq!(*failures.borrow(), [failure]);
     places.finish(cx);
 }

@@ -7,7 +7,7 @@ use gpui::{Context, Pixels};
 use crate::{answer_command, CancellableTaskSlot, CommandAnswer, ListAnchor};
 
 /// The entry at one end of a range, including its artist when the grid groups by artist.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct AlbumCard {
     pub album_id: String,
     pub section_id: Option<String>,
@@ -55,6 +55,12 @@ impl<Anchor: AsRef<str> + Clone + 'static> RangeSelection<Anchor> {
         if changed {
             cx.notify();
         }
+    }
+
+    /// Pick the entry when it isn't picked, or unpick it.
+    pub fn toggle(&mut self, card: Anchor, cx: &mut Context<Self>) {
+        let selected = !self.ids.contains(card.as_ref());
+        self.set(card, selected, cx);
     }
 
     pub fn extend<F: Future<Output = Result<Vec<String>, BridgeError>> + 'static>(

@@ -4,4 +4,6 @@
 
 It has one state the Mac tile lacks. `focused`: while the options button has keyboard focus, the tile draws the button with the focus ring, without `hover`, so that the focused control is visible.
 
+Without `hover` or `focused` the options button draws nothing and keeps its place at the cover's corner, so that a press on the rest of the cover opens the album.
+
 **In the code:** Windows and Linux: `GpuiAlbumTile` (`apps/bae-gpui/album-grid/src/tile.rs`).

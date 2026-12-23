@@ -7,11 +7,17 @@ use bae_gpui_bae_kit_services::{AlbumCard, AlbumGrouping};
 use bae_gpui_bae_kit_store::{Delivery, PulledValues, ScreenSubscription, UnansweredCount};
 use gpui::{Context, EventEmitter};
 
+/// The order of the album list.
+#[derive(Clone, Debug, PartialEq)]
+pub struct AlbumOrder {
+    pub sort: Vec<BridgeSortCriterion>,
+    pub grouping: AlbumGrouping,
+}
+
 /// A card in one order of the album list.
 #[derive(Clone, Debug, PartialEq)]
 pub struct AlbumPlaceRequest {
-    pub sort: Vec<BridgeSortCriterion>,
-    pub grouping: AlbumGrouping,
+    pub order: AlbumOrder,
     pub card: AlbumCard,
 }
 
@@ -26,8 +32,13 @@ struct PlaceRead {
     answer: Option<AlbumPlaceAnswer>,
 }
 
+/// A read answered: a place, or a failure.
+pub struct AlbumPlaceAnswered;
+
 /// One live read for each card the grid follows, however many reasons it has
-/// to follow it. It emits each failure once.
+/// to follow it. It emits each failure once. It tells of an answer by an event
+/// and never by a notification: GPUI redraws a view that read an entity which
+/// notifies, and most answers move nothing the grid draws.
 pub struct AlbumPlaceReads {
     open: Open,
     unanswered: UnansweredCount,
@@ -36,6 +47,7 @@ pub struct AlbumPlaceReads {
 }
 
 impl EventEmitter<BridgeError> for AlbumPlaceReads {}
+impl EventEmitter<AlbumPlaceAnswered> for AlbumPlaceReads {}
 
 impl AlbumPlaceReads {
     pub fn new(
@@ -74,7 +86,8 @@ impl AlbumPlaceReads {
                         cx.emit(error.clone());
                     }
                     read.answer = Some(answer);
-                    Delivery::Changed
+                    cx.emit(AlbumPlaceAnswered);
+                    Delivery::Unchanged
                 },
                 |_| {},
                 move |error| on_cancel_error(error),

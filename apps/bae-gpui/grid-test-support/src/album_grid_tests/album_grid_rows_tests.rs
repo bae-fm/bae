@@ -1,6 +1,6 @@
 use bae_gpui_album_grid::{
-    AlbumGridAnchor, AlbumGridCarry, AlbumGridLoaded, AlbumGridMetrics, AlbumGridRow,
-    AlbumGridRowHeights, AlbumGridRows,
+    AlbumGridAnchor, AlbumGridCarry, AlbumGridLoaded, AlbumGridMetrics, AlbumGridPlaced,
+    AlbumGridRow, AlbumGridRowHeights, AlbumGridRows,
 };
 use bae_gpui_bae_kit::{BridgeAlbumPlace, BridgeLibraryBrowseSection};
 use bae_gpui_bae_kit_services::AlbumCard;
@@ -198,8 +198,8 @@ fn anchor_offset() {
 fn click_anchors_card() {
     let rows = flat(80);
     let offset = PITCH * 3. + 10.;
-    let top = rows.row(rows.row_for_position(20).unwrap()).unwrap().top;
-    let anchor = anchored(20, offset - top).unwrap();
+    let row = rows.row(rows.row_for_position(20).unwrap()).unwrap();
+    let anchor = AlbumGridAnchor::on_card(card(20), 20, offset, row.top);
     assert_eq!(anchor.delta, 10. - 2. * PITCH);
     assert_eq!(anchor.offset(&rows), Some(offset));
 }
@@ -212,16 +212,36 @@ fn carry(
     card_at: impl Fn(usize) -> Option<AlbumCard>,
     place: Option<Option<u64>>,
 ) -> AlbumGridCarry {
-    let position_of = |_: &AlbumCard| None;
-    let place_of = |_: &AlbumCard| {
-        place.map(|place| place.map(|position| BridgeAlbumPlace { position, section_id: None }))
+    let place_of = |_: &AlbumCard| match place {
+        None => AlbumGridPlaced::Unanswered,
+        Some(None) => AlbumGridPlaced::Gone,
+        Some(Some(position)) => {
+            AlbumGridPlaced::At(BridgeAlbumPlace { position, section_id: None })
+        }
     };
     AlbumGridAnchor::carry(
         anchor,
         reordered,
         &flat(80),
-        &AlbumGridLoaded { card_at: &card_at, position_of: &position_of, place_of: &place_of },
+        &AlbumGridLoaded { card_at: &card_at, place_of: &place_of },
     )
+}
+
+#[test]
+fn a_failed_place_read_keeps_the_list_position() {
+    let mut anchor = anchored(12, 10.);
+    let card_at = |position: usize| Some(card(100 + position));
+    let place_of = |_: &AlbumCard| AlbumGridPlaced::Unread;
+    let carried = AlbumGridAnchor::carry(
+        &mut anchor,
+        true,
+        &flat(80),
+        &AlbumGridLoaded { card_at: &card_at, place_of: &place_of },
+    );
+    assert_eq!(carried, AlbumGridCarry::Ready);
+    let anchor = anchor.unwrap();
+    assert_eq!((anchor.position(), anchor.delta), (12, 10.));
+    assert_eq!(anchor.card(), Some(&card(112)));
 }
 
 #[test]

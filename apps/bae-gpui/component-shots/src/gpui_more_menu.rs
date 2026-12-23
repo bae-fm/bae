@@ -55,6 +55,7 @@ fn more(
     GpuiMoreMenu {
         control: Control::new("more", "More", &cx.focus_handle()).enabled(enabled),
         look,
+        concealed: false,
         entries: Rc::new(|_| Vec::new()),
         stack,
         theme: BaeShotLook::COMPONENT.theme(),

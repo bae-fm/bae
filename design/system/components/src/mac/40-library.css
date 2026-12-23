@@ -16,6 +16,7 @@
 .bae-m-iconbtn-overlay, .bae-m-iconbtn-overlay:hover { border-radius: 999px; background: var(--scrim); color: var(--on-fill); }
 .bae-m-iconbtn-on { color: var(--accent); background: var(--accent-tint); }
 .bae-m-iconbtn-faint { color: var(--text-tertiary); }
+.bae-m-iconbtn-focused { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); }
 .bae-m-iconbtn-destructive, .bae-m-iconbtn-destructive:hover { color: var(--danger); }
 .bae-m-iconbtn:disabled { opacity: var(--opacity-off); }
 /* The accent's focus ring, as on MacButton, on the glyph buttons and the plain-text controls of the library heading, its sort and the queue heading. */
@@ -60,8 +61,7 @@
 .bae-m-tile-art { position: relative; margin-bottom: var(--space-compact); }
 /* 6px in from the cover's corner, which the tile's padding insets. */
 .bae-m-tile-menu { position: absolute; top: calc(var(--space-compact) + 6px); right: calc(var(--space-compact) + 6px); }
-/* The accent's focus ring around the button while it has keyboard focus. */
-.bae-m-tile-menu-focused button { border-radius: 50%; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); }
+.bae-m-tile-menu-concealed { opacity: 0; }
 /* The cover's square, inside the tile's padding. */
 .bae-m-tile-menu-off { position: absolute; top: var(--space-compact); left: var(--space-compact); width: calc(100% - 2 * var(--space-compact)); aspect-ratio: 1; opacity: 0; }
 .bae-m-tile-title { font: var(--type-row-title-weight) var(--type-row-title-size)/var(--type-row-title-line-height) var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

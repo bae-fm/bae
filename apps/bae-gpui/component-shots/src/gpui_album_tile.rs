@@ -1,10 +1,15 @@
+use std::rc::Rc;
+
 use bae_gpui_album_grid::{AlbumGridMetrics, GpuiAlbumTile};
 use bae_gpui_bae_kit::{text, theme::ThemeSpace};
 use bae_gpui_bae_kit_views::control::Control;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, px, AnyElement, App, FocusHandle, Keystroke, ParentElement, Styled, Window};
 
-use crate::scenes::{board_picture, component, preview, ComponentDraw};
+use crate::{
+    gpui_presentations::stack,
+    scenes::{board_picture, component, preview, ComponentDraw},
+};
 
 #[derive(Clone, Copy)]
 enum Row {
@@ -57,11 +62,9 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
     let options = GpuiAlbumTile::options_button(
         Control::new("album-options", text!(&strings, Localizable, "Album options"), &focus),
         matches!(row, Row::Hover),
-        width,
+        stack(window, cx),
+        Rc::new(|_| Vec::new()),
         theme,
-        |_, _| {},
-        window,
-        cx,
     );
     preview(div().pl(ThemeSpace::EDGE).pb(ThemeSpace::EDGE).child(tile.element(
         width,

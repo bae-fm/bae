@@ -39,9 +39,7 @@ impl<H: ImageCore> PictureLoad<H> {
         let state = if let Some(image) = images.cached_image(&source, pixels) {
             State::Ready(image)
         } else {
-            let demand = images.request(source.clone(), pixels, turn);
-            let task = demand.present(cx, receive);
-            State::Loading { demand, _task: task }
+            Self::request(images, &source, pixels, turn, cx, receive)
         };
         Self { images: images.clone(), source, pixels, scale, turn, state }
     }
@@ -85,10 +83,22 @@ impl<H: ImageCore> PictureLoad<H> {
         receive: impl FnOnce(&mut T, ImageResult, &mut Context<T>) + 'static,
     ) -> Self {
         let Self { images, source, pixels, scale, turn, .. } = self;
+        let state = Self::request(&images, &source, pixels, turn, cx, receive);
+        Self { images, source, pixels, scale, turn, state }
+    }
+
+    /// Ask the library for the picture, whose answer `receive` gets.
+    fn request<T: 'static>(
+        images: &ImageStore<H>,
+        source: &ImageContent,
+        pixels: u32,
+        turn: ImageTurn,
+        cx: &Context<T>,
+        receive: impl FnOnce(&mut T, ImageResult, &mut Context<T>) + 'static,
+    ) -> State<H> {
         let demand = images.request(source.clone(), pixels, turn);
         let task = demand.present(cx, receive);
-        let state = State::Loading { demand, _task: task };
-        Self { images, source, pixels, scale, turn, state }
+        State::Loading { demand, _task: task }
     }
 
     pub fn image(&self) -> Option<&Arc<RenderImage>> {

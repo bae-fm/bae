@@ -14,8 +14,9 @@ use bae_gpui_bae_kit_views::{
     control::{help_tip, Control},
     shot_elements::{Role as ShotRole, Semantics},
     view_work_counter::{ElementWork, ViewWorkCounter},
+    AnchorBounds, ContextMenu, MenuLines,
 };
-use bae_gpui_components::{Artwork, ArtworkShadow, PictureLoad};
+use bae_gpui_components::{Artwork, ArtworkShadow, GpuiPlaceholderLine, PictureLoad};
 use bae_gpui_services::drag_payload::AlbumDragPayload;
 use gpui::{
     div, point, prelude::FluentBuilder, px, size, AnyElement, AppContext, Bounds, Context,
@@ -23,10 +24,10 @@ use gpui::{
     SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
-use super::{GpuiAlbumGrid, ThumbDrag};
+use super::{menu::card_menu, AlbumTargets, DrawnAt, GpuiAlbumGrid, ThumbDrag};
 use crate::{
-    AlbumGridRow, AlbumGridRowHeights, AlbumGridRows, GpuiAlbumTile, GpuiArtistGroupHeading,
-    TileLines,
+    AlbumGridRow, AlbumGridRowHeights, AlbumGridRows, AlbumOrder, GpuiAlbumTile,
+    GpuiArtistGroupHeading, TileLines,
 };
 
 /// A card drag: the albums it carries, resolved in the grid's order where it
@@ -44,19 +45,15 @@ const THUMB_WIDTH: Pixels = px(6.);
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub(super) enum SlotKey {
-    Card { album_id: String, section_id: Option<String> },
+    Card(AlbumCard),
     Heading(String),
     Pinned(String),
 }
 
 impl SlotKey {
-    fn card(card: &AlbumCard) -> Self {
-        Self::Card { album_id: card.album_id.clone(), section_id: card.section_id.clone() }
-    }
-
     fn element_id(&self, part: &str) -> ElementId {
         ElementId::Name(match self {
-            Self::Card { album_id, section_id } => {
+            Self::Card(AlbumCard { album_id, section_id }) => {
                 format!("{part}-{album_id}-{}", section_id.as_deref().unwrap_or_default()).into()
             }
             Self::Heading(section) => format!("{part}-heading-{section}").into(),
@@ -88,13 +85,23 @@ struct Words {
 pub(super) struct Slot<H> {
     focus: FocusHandle,
     retry_focus: FocusHandle,
+    options_focus: FocusHandle,
+    /// Where the card stands in the window, for a menu the keyboard opens.
+    anchor: AnchorBounds,
     cover: Option<PictureLoad<H>>,
     words: Option<Words>,
 }
 
 impl<H> Slot<H> {
     fn new(cx: &mut gpui::App) -> Self {
-        Self { focus: cx.focus_handle(), retry_focus: cx.focus_handle(), cover: None, words: None }
+        Self {
+            focus: cx.focus_handle(),
+            retry_focus: cx.focus_handle(),
+            options_focus: cx.focus_handle(),
+            anchor: AnchorBounds::default(),
+            cover: None,
+            words: None,
+        }
     }
 
     pub(super) fn forget_words(&mut self) {
@@ -222,7 +229,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         };
         // The pinned strip comes first, so that a screen reader reads it
         // before the cards.
-        if let Some(pinned) = self.pinned(&rows, view, &mut draw, window, cx) {
+        if let Some(pinned) = self.pinned(&rows, &mut draw, window, cx) {
             drawn.pinned_foot = Some(pinned.bounds.bottom());
             drawn.elements.push(pinned);
         }
@@ -243,22 +250,28 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 }
                 AlbumGridRow::Cards { positions, .. } => {
                     for (column, position) in positions.enumerate() {
-                        let left = metrics.row_left + column as f64 * (metrics.card_width + 32.);
-                        let Some(appearance) = self
+                        let origin = point(px(metrics.card_left(column) as f32), top);
+                        let appearance = self
                             .frame
                             .as_ref()
                             .and_then(|frame| frame.cards.get(&position))
-                            .cloned()
-                        else {
-                            continue;
+                            .cloned();
+                        let placed = match appearance {
+                            Some(appearance) => self.card(
+                                position,
+                                row.top,
+                                &appearance,
+                                origin,
+                                &mut draw,
+                                window,
+                                cx,
+                            ),
+                            None => placeholder(position, origin, row.height, &draw),
                         };
-                        let origin = point(px(left as f32), top);
-                        let placed =
-                            self.card(position, &appearance, origin, &mut draw, window, cx);
                         drawn.elements.push(placed);
                     }
                 }
-                // The grid draws the detail once it has one to build.
+                // These rows have no detail put in them.
                 AlbumGridRow::Detail { .. } => {}
             }
         }
@@ -296,32 +309,26 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     fn pinned(
         &mut self,
         rows: &AlbumGridRows,
-        view: gpui::Size<Pixels>,
         draw: &mut Draw<H>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<Placed> {
-        let count = self.frame.as_ref()?.listed.sections.as_ref()?.1.len();
-        let top_of = |section: usize| rows.heading(section).map(|row| row.top);
-        let mut low = 0;
-        let mut high = count;
-        while low < high {
-            let middle = low + (high - low) / 2;
-            if top_of(middle).is_some_and(|top| top < self.offset - 0.5) {
-                low = middle + 1;
-            } else {
-                high = middle;
-            }
-        }
-        let section = self.section(low.checked_sub(1)?)?;
+        let metrics = rows.metrics();
+        // A heading half a point past the top is still where its row says.
+        let above = rows.headings_above(self.offset - 0.5);
+        let section = self.section(above.checked_sub(1)?)?;
         let height = GpuiArtistGroupHeading::pinned_height();
-        let pushed = top_of(low)
-            .map_or(Pixels::ZERO, |next| px((next - self.offset) as f32) - height)
+        let pushed = rows
+            .heading(above)
+            .map_or(Pixels::ZERO, |next| px((next.top - self.offset) as f32) - height)
             .min(Pixels::ZERO);
         let key = SlotKey::Pinned(section.id.clone());
         let element = self.heading(key, &section, true, draw, window, cx);
         Some(Placed {
-            bounds: Bounds::new(point(Pixels::ZERO, pushed), size(view.width, height)),
+            bounds: Bounds::new(
+                point(px(metrics.content_left() as f32), pushed),
+                size(px(metrics.content_width() as f32), height),
+            ),
             element,
             under_pinned: false,
         })
@@ -461,9 +468,11 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         draw.picked.clone()
     }
 
+    #[expect(clippy::too_many_arguments, reason = "one card of one draw")]
     fn card(
         &mut self,
         position: usize,
+        row_top: f64,
         appearance: &BridgeAlbumAppearance,
         origin: gpui::Point<Pixels>,
         draw: &mut Draw<H>,
@@ -473,14 +482,15 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let width = draw.card_width;
         let frame = self.frame.as_ref().expect("a card belongs to a frame");
         let card = frame.listed.card(position, appearance);
-        let key = SlotKey::card(&card);
+        let order = frame.listed.order.clone();
+        let key = SlotKey::Card(card.clone());
         let mut slot = draw.before.remove(&key).unwrap_or_else(|| Slot::new(cx));
         let (title, artist, year, lines) =
             self.words(&mut slot, appearance, width, draw, window, cx);
         let side = GpuiAlbumTile::cover_side(width);
         let cover = appearance.album.cover.as_ref();
         slot.follow_cover(&key, &self.look.images, cover, side, draw.scale, cx);
-        let open = self.is_open(&card);
+        let open = self.is_open(&card, order.grouping);
         let selected = self.stores.selection.read(cx).ids().contains(&card.album_id);
         let drag = self.drag(&card.album_id, draw, cx);
         let strings = self.look.strings.read(cx);
@@ -498,9 +508,12 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             selected,
             unplayable: appearance.primary_release_unplayable,
         };
+        let options: SharedString = text!(strings, Localizable, "Album options").into();
         let failed = slot.cover.as_ref().is_some_and(|load| load.failed());
         let focus = slot.focus.clone();
         let retry_focus = slot.retry_focus.clone();
+        let options_focus = slot.options_focus.clone();
+        let anchor = slot.anchor.clone();
         self.slots.insert(key.clone(), slot);
         let theme = draw.theme;
         let height = GpuiAlbumTile::height(width, artist.is_some());
@@ -525,6 +538,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 gpui::Role::Group,
                 theme,
             )
+            .aria_selected(selected)
+            .aria_expanded(open)
             .on_hover(cx.listener(move |grid, over: &bool, _, cx| {
                 if *over {
                     grid.hovered = Some(hovered.clone());
@@ -562,6 +577,21 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 ),
             );
         }
+        let button = Control::new(key.element_id("album-card-options"), options, &options_focus);
+        view = view.child(anchor.record()).child(GpuiAlbumTile::options_button(
+            button,
+            self.hovered.as_ref() == Some(&card),
+            self.stores.stack.clone(),
+            self.card_entries(&card.album_id, &order, true),
+            theme,
+        ));
+        let view_menu = ContextMenu {
+            stack: self.stores.stack.clone(),
+            focus: focus.clone(),
+            anchor,
+            entries: self.card_entries(&card.album_id, &order, false),
+        };
+        let mut view = view_menu.attach(view);
         if let Some(drag) = drag {
             let translation = translation.clone();
             view = view.on_drag(drag, move |_, _, _, cx| {
@@ -575,14 +605,28 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         }
         let mut semantics = Semantics::new(ShotRole::Button, "Button");
         semantics.label = Some(control.label.to_string());
+        let drawn = DrawnAt { position, row_top, order };
         let element = control
             .action(view, false, move |window, cx| {
                 let modifiers = window.modifiers();
-                let card = card.clone();
-                drop(grid.update(cx, |grid, cx| grid.press(card, position, modifiers, cx)));
+                let (card, drawn) = (card.clone(), drawn.clone());
+                drop(grid.update(cx, |grid, cx| grid.press(card, drawn, modifiers, cx)));
             })
             .observed(semantics, cx);
         Placed { bounds: Bounds::new(origin, size(width, height)), element, under_pinned: true }
+    }
+
+    /// The lines of a card's menu, on the albums it stands for when it opens.
+    fn card_entries(&self, album_id: &str, order: &AlbumOrder, set_apart_play: bool) -> MenuLines {
+        let selection = self.stores.selection.clone();
+        let strings = self.look.strings.clone();
+        let command = self.command.clone();
+        let (album_id, order) = (album_id.to_owned(), order.clone());
+        Rc::new(move |cx| {
+            let album_ids = selection.read(cx).targets(&album_id);
+            let targets = AlbumTargets { album_ids, order: order.clone() };
+            card_menu(targets, set_apart_play, &command, strings.read(cx))
+        })
     }
 
     /// The scroll bar's thumb, shown while the pointer is over the grid.
@@ -616,6 +660,29 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             element,
             under_pinned: false,
         })
+    }
+}
+
+/// The still square that stands where the cover goes, at a list position
+/// whose row the list hasn't read.
+fn placeholder<H>(
+    position: usize,
+    origin: gpui::Point<Pixels>,
+    height: f64,
+    draw: &Draw<H>,
+) -> Placed {
+    let side = GpuiAlbumTile::cover_side(draw.card_width);
+    let square = GpuiPlaceholderLine { size: size(side, side), radius: ThemeRadius::ARTWORK };
+    let element = div()
+        .id(("album-card-placeholder", position))
+        .debug_selector(move || format!("album-card-placeholder-{position}"))
+        .p(ThemeSpace::COMPACT)
+        .child(square.element(draw.theme))
+        .into_any_element();
+    Placed {
+        bounds: Bounds::new(origin, size(draw.card_width, px(height as f32))),
+        element,
+        under_pinned: true,
     }
 }
 

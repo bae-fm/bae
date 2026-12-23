@@ -1,17 +1,16 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::theme::{
-    GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeOpacity, ThemeRadius,
-    ThemeSpace,
+    GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeOpacity, ThemeRadius, ThemeSpace,
 };
 use bae_gpui_bae_kit_views::{
     control::Control,
     shot_elements::{paint_element, Role, Semantics, ShotPaint},
-    ButtonAction,
+    MenuLines, Presentations,
 };
-use bae_gpui_components::{Artwork, ArtworkShadow, GpuiIconButton, IconButtonLook};
+use bae_gpui_components::{Artwork, ArtworkShadow, GpuiMoreMenu, MoreMenuLook};
 use gpui::{
-    canvas, div, fill, point, size, AnyElement, App, Bounds, ContentMask, IntoElement,
+    canvas, div, fill, point, size, AnyElement, App, Bounds, ContentMask, Entity, IntoElement,
     ParentElement, Pixels, RenderImage, ShapedLine, SharedString, Styled, TextAlign, TextRun,
     TextStyle, TruncateFrom, Window,
 };
@@ -156,44 +155,28 @@ impl GpuiAlbumTile {
         (width - ThemeSpace::COMPACT * 2.).max(Pixels::ZERO)
     }
 
-    /// The card's options button, placed within the card's `width`. Shown, it
-    /// is a round button over the cover's top trailing corner. It shows when
-    /// `shown` is true and while it has keyboard focus. Concealed, it draws
-    /// nothing and covers the cover, where the keyboard and a screen reader
-    /// still reach it without a pointer.
+    /// The card's ⋯ button with its menu, round, over the cover's top
+    /// trailing corner. It draws when `shown` is true, while it has keyboard
+    /// focus and while its menu is open. Concealed, it keeps its place, where
+    /// the keyboard and a screen reader still reach it, so that a press on the
+    /// rest of the cover opens the album.
     pub fn options_button(
         control: Control,
         shown: bool,
-        width: Pixels,
+        stack: Entity<Presentations>,
+        entries: MenuLines,
         theme: GpuiTheme,
-        action: impl Fn(&mut Window, &mut App) + 'static,
-        window: &Window,
-        cx: &App,
     ) -> AnyElement {
-        if shown || control.focus.is_focused(window) {
-            let margin = ThemeSpace::COMPACT * 2.;
-            let button = GpuiIconButton {
-                control,
-                icon: "more_horiz.svg",
-                icon_size: GpuiThemeIcon::MEDIUM,
-                help: None,
-                look: IconButtonLook::Overlay,
-                theme,
-            }
-            .element(ButtonAction::Menu { expanded: false }, action, cx);
-            return div().absolute().top(margin).right(margin).child(button).into_any_element();
-        }
-        let view = div().size(Self::cover_side(width)).opacity(0.);
-        let view = control.element(view, gpui::Role::Button, theme);
-        let mut semantics = Semantics::new(Role::Button, "Button");
-        semantics.label = Some(control.label.to_string());
-        let button = control.action(view, false, action).observed(semantics, cx);
-        div()
-            .absolute()
-            .top(ThemeSpace::COMPACT)
-            .left(ThemeSpace::COMPACT)
-            .child(button)
-            .into_any_element()
+        let margin = ThemeSpace::COMPACT * 2.;
+        let menu = GpuiMoreMenu {
+            control,
+            look: MoreMenuLook::Overlay,
+            concealed: !shown,
+            entries,
+            stack,
+            theme,
+        };
+        div().absolute().top(margin).right(margin).child(menu).into_any_element()
     }
 
     /// The height of a card `width` wide, with or without an artist line.

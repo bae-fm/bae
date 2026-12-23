@@ -16,7 +16,7 @@
         disabled: props.off ? true : null,
         className: cx('bae-m-iconbtn', props.active && 'bae-m-iconbtn-on', props.faint && 'bae-m-iconbtn-faint', props.destructive && 'bae-m-iconbtn-destructive', props.small && 'bae-m-iconbtn-small',
           props.overlay && 'bae-m-iconbtn-overlay', boxed && 'bae-m-iconbtn-boxed',
-          boxed && props.hover && !props.off && 'bae-m-iconbtn-boxed-hover', props.off && 'bae-off'),
+          boxed && props.hover && !props.off && 'bae-m-iconbtn-boxed-hover', props.off && 'bae-off', props.focused && 'bae-m-iconbtn-focused'),
         'aria-label': props.label || props.icon,
         'aria-haspopup': props.menu ? 'menu' : null,
         'aria-expanded': props.menu ? !!(props.expanded ?? props.active) : null,
@@ -24,10 +24,10 @@
       },
         h(Glyph, { set: P.glyphs, name: props.icon, size: props.size || 'large' }));
     }
-    // A row's ⋯ button with the row's actions in its menu: a row offers its actions here, not as a button of each. `open` draws the menu under it, the button as it is while closed, as AppKit leaves a menu's button, `items` its entries ("-" for a line between groups), `highlighted` the one under the pointer; `off` dims it while none of its actions can run. `boxed` fills it as a push button, for a page's header; `overlay` makes it a round button on a dark fill, for a place on a cover.
+    // A row's ⋯ button with the row's actions in its menu: a row offers its actions here, not as a button of each. `open` draws the menu under it, the button as it is while closed, as AppKit leaves a menu's button, `items` its entries ("-" for a line between groups), `highlighted` the one under the pointer; `off` dims it while none of its actions can run. `boxed` fills it as a push button, for a page's header; `overlay` makes it a round button on a dark fill, for a place on a cover. `focused` draws the accent's focus ring while the button has keyboard focus.
     function MoreMenu(props) {
       var btn = h(P.IconButton, { icon: 'ellipsis', size: 'medium', label: props.label || 'More', menu: true,
-        expanded: !!props.open, off: props.off, boxed: props.boxed, overlay: props.overlay });
+        expanded: !!props.open, off: props.off, boxed: props.boxed, overlay: props.overlay, focused: props.focused });
       if (!props.open) return btn;
       return h('span', { className: 'bae-m-moremenu' }, btn, h('div', { className: 'bae-m-moremenu-pop' }, h(P.Menu, null, list(props.items).map(function (t, i) {
         return t === '-' ? h(P.MenuItem, { key: i, divider: true }) : h(P.MenuItem, { key: i, highlighted: t === props.highlighted }, t);
@@ -144,6 +144,7 @@
     }
     // `unplayable`: only another device holds the album's files, so its cover and words show dimmed; the tile still opens the album. With no `artist`, the tile has no credit line, as under an artist's group when that artist is the album's only credit.
     function AlbumTile(props) {
+      var shown = props.hover || props.focused;
       return h('div', { className: cx('bae-m-tile', props.selected && 'bae-m-tile-selected', props.unplayable && 'bae-tile-unplayable') },
         h('div', { className: 'bae-m-tile-art' },
           h(Artwork, { title: props.title, missing: props.noCover, radius: 'radius-cover', shadow: 'tile', ring: props.open, dimmed: props.unplayable })),
@@ -151,8 +152,8 @@
         props.artist ? h('div', { className: 'bae-m-tile-artist' }, props.artist) : null,
         h('div', { className: 'bae-m-tile-year' }, props.year || ' '),
         // The menu follows the words, so a screen reader reads what the album is before its menu, and draws over the cover's top trailing corner.
-        // Without the pointer or keyboard focus the button draws nothing, and a screen reader still reads it, over the whole cover.
-        props.hover || props.focused ? h('span', { className: cx('bae-m-tile-menu', props.focused && 'bae-m-tile-menu-focused') }, h(P.MoreMenu, { overlay: true, label: 'Album options' }))
+        // Without the pointer or keyboard focus the button draws nothing, and a screen reader still reads it: over the whole cover on macOS, and at its own corner on Windows and Linux, where a press on the rest of the cover opens the album.
+        shown || P.face ? h('span', { className: cx('bae-m-tile-menu', !shown && 'bae-m-tile-menu-concealed') }, h(P.MoreMenu, { overlay: true, label: 'Album options', focused: props.focused }))
           : h('button', { type: 'button', className: 'bae-plainbtn bae-m-tile-menu-off', 'aria-label': 'Album options' }));
     }
     // A track row's lead: the track's number; under the pointer (`hover`) a Play button, or Pause on the current track while it plays; on the current track otherwise the speaker, which a screen reader names Now playing.

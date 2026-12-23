@@ -6,7 +6,10 @@ use std::{
     sync::Arc,
 };
 
-use bae_gpui_album_grid::{AlbumGridLook, AlbumGridScrolled, AlbumGridStores, GpuiAlbumGrid};
+use bae_gpui_album_grid::{
+    AlbumCardCommand, AlbumGridHost, AlbumGridListSlot, AlbumGridLook, AlbumGridScrolled,
+    AlbumGridStores, GpuiAlbumGrid,
+};
 use bae_gpui_app_host::FakeApp;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
@@ -15,19 +18,24 @@ use bae_gpui_bae_kit::{
     strings::{LocalePreferences, MessageBugs, Strings},
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeAlbum, BridgeAlbumAppearance, BridgeAlbumsList, BridgeAlbumsListRows, BridgeCreditLine,
-    BridgeCreditedName, BridgeLibraryBrowseSection, BridgeSortField,
+    BridgeCreditedName, BridgeLibraryBrowseSection, BridgeSortCriterion, BridgeSortField,
 };
 use bae_gpui_bae_kit_services::{
     AlbumBrowseReads, AlbumGridSelection, AlbumGrouping, BrowseListSlot, ImageStore,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_bae_kit_views::{
+    focus,
+    view_work_counter::{ViewWorkCounter, WindowWork},
+    Presentations,
+};
 use bae_gpui_fake_core::{FakeAlbumBrowse, FakeBridgeHost, FakeImages, OwedAnswers};
 use bae_gpui_services::{drag_payload::DragSession, ui_store::UiStore};
 use bae_gpui_test_support::Settling;
+use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    px, size, AppContext, Context, Entity, IntoElement, ParentElement, Pixels, Render, Styled,
-    WindowAppearance, WindowHandle,
+    div, px, size, AppContext, Context, Entity, FocusHandle, IntoElement, MouseButton,
+    ParentElement, Pixels, Render, Styled, WindowAppearance,
 };
 use tempfile::TempDir;
 
@@ -108,38 +116,52 @@ impl Albums {
     }
 }
 
+/// A window with the grid and the stack that shows its menus.
 struct GridHost {
+    root: FocusHandle,
     grid: Entity<GpuiAlbumGrid<FakeImages>>,
+    stack: Entity<Presentations>,
 }
 
 impl Render for GridHost {
     fn render(&mut self, window: &mut gpui::Window, cx: &mut Context<Self>) -> impl IntoElement {
         #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
-        let _ = (window, cx);
-        gpui::div().size_full().child(self.grid.clone())
+        let _ = window;
+        let content =
+            div().size_full().relative().child(self.grid.clone()).child(self.stack.clone());
+        ViewWorkCounter::root(focus::window_root(content, &self.root), cx)
     }
 }
 
 pub(crate) struct GridFixture {
     app: FakeApp,
-    host: WindowHandle<GridHost>,
     pub(crate) window: HarnessWindow,
     pub(crate) line: OwedAnswers,
     settling: Settling,
     count: UnansweredCount,
     images: ImageStore<FakeImages>,
     pub(crate) ui: Entity<UiStore>,
-    pub(crate) selection: Entity<AlbumGridSelection>,
     grouped: Rc<Cell<bool>>,
-    reload: Box<dyn Fn(&mut gpui::App)>,
+    slot: Entity<AlbumGridListSlot>,
     pub(crate) offsets: Rc<RefCell<Vec<Pixels>>>,
+    commands: Rc<RefCell<Vec<AlbumCardCommand>>>,
+    counter: ViewWorkCounter,
     _preferences: TempDir,
 }
 
 /// The view the tests draw the grid in.
 pub(crate) const WIDTH: f32 = 800.;
 pub(crate) const HEIGHT: f32 = 600.;
+
+/// The work limit of one press on the grid or a menu of it.
+pub(crate) fn press_budget(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction).allow_draws(
+        4,
+        "GPUI draws the focus moving and the drag it arms on the press, then the release and \
+         what the press changes",
+    )
+}
 
 impl GridFixture {
     pub(crate) async fn open(albums: Albums) -> Self {
@@ -176,7 +198,10 @@ impl GridFixture {
         let count = UnansweredCount::default();
         let grouped = Rc::new(Cell::new(false));
         let offsets = Rc::new(RefCell::new(Vec::new()));
-        let (settling, ui, selection, reload, opening) = app.cx.update(|cx| {
+        let commands = Rc::new(RefCell::new(Vec::new()));
+        let (settling, ui, slot, counter, opening) = app.cx.update(|cx| {
+            focus::bind_keys(cx);
+            let counter = ViewWorkCounter::install(cx);
             let settling = Settling::install(cx, line.clone());
             let ui = cx.new(UiStore::new);
             let selection = cx.new(|_| AlbumGridSelection::default());
@@ -207,66 +232,64 @@ impl GridFixture {
                     MessageBugs::new(|detail| panic!("{detail}")),
                 )
             });
-            let stores = AlbumGridStores::new(
-                list,
-                slot.clone(),
-                selection.clone(),
-                ui.clone(),
-                Rc::new(DragSession::default()),
-            );
-            let look =
-                AlbumGridLook::new(images.clone(), strings, theme);
+            let drag = Rc::new(DragSession::default());
+            let look = AlbumGridLook::new(images.clone(), strings.clone(), theme.clone());
             let unanswered = count.clone();
             let scrolled = offsets.clone();
+            let picked = commands.clone();
             let opening = {
                 let reads = reads.clone();
+                let ui = ui.clone();
+                let slot = slot.clone();
                 cx.open_window(Default::default(), move |window, cx| {
+                    let root = cx.focus_handle();
+                    let stack = cx.new(|cx| {
+                        Presentations::new(root.clone(), theme, strings, true, window, cx)
+                    });
+                    let stores =
+                        AlbumGridStores::new(list, slot, selection, ui, drag, stack.clone());
                     let grid = cx.new(|cx| {
-                        let on_cancel_error = |error| panic!("{error}");
-                        GpuiAlbumGrid::new(
-                            stores,
-                            look,
-                            reads,
-                            unanswered,
-                            on_cancel_error,
-                            window,
-                            cx,
-                        )
+                        let host = AlbumGridHost::new(
+                            move |command, _, _| picked.borrow_mut().push(command),
+                            |detail| panic!("{detail}"),
+                            |error| panic!("{error}"),
+                        );
+                        GpuiAlbumGrid::new(stores, look, reads, unanswered, host, window, cx)
                     });
                     cx.new(|cx| {
                         cx.subscribe(&grid, move |_, _, event: &AlbumGridScrolled, _| {
                             scrolled.borrow_mut().push(event.0);
                         })
                         .detach();
-                        GridHost { grid }
+                        GridHost { root, grid, stack }
                     })
                 })
             };
-            let reload: Box<dyn Fn(&mut gpui::App)> =
-                Box::new(move |cx| slot.update(cx, |slot, cx| slot.reload(cx)));
-            (settling, ui, selection, reload, opening)
+            (settling, ui, slot, counter, opening)
         });
         app.cx.run_until_parked();
         let host = opening.await.unwrap();
         let mut window = HarnessWindow::new(host.into(), &app.cx);
         window.resize(size(px(WIDTH), px(HEIGHT)));
         window.scale(1.);
+        window.visual.update(|window, _| window.activate_window());
         let fixture = Self {
             app,
-            host,
             window,
             line,
             settling,
             count,
             images,
             ui,
-            selection,
             grouped,
-            reload,
+            slot,
             offsets,
+            commands,
+            counter,
             _preferences: preferences,
         };
         fixture.settle();
+        fixture.counter.take();
         fixture
     }
 
@@ -285,23 +308,51 @@ impl GridFixture {
     /// Turn grouping by artist on or off, as the library's heading does.
     pub(crate) fn group_by_artist(&mut self, grouped: bool) {
         self.grouped.set(grouped);
-        self.app.cx.update(|cx| (self.reload)(cx));
+        let slot = self.slot.clone();
+        self.app.cx.update(|cx| slot.update(cx, |slot, cx| slot.reload(cx)));
         self.settle();
     }
 
-    /// Start counting the work the test's windows do.
-    pub(crate) fn count_work(&self) -> ViewWorkCounter {
-        self.app.cx.update(ViewWorkCounter::install)
+    /// The work the test's window has done since it was last taken.
+    pub(crate) fn work(&self) -> std::collections::HashMap<gpui::WindowId, WindowWork> {
+        self.counter.take()
+    }
+
+    /// Run `input` and hold the work it took to `budget`.
+    pub(crate) fn within(&mut self, budget: WorkBudget, input: impl FnOnce(&mut Self)) {
+        self.counter.take();
+        input(self);
+        budget.check(&self.counter.take()).unwrap();
     }
 
     /// Scroll `points` down the grid with the wheel.
     pub(crate) fn scroll(&mut self, points: f32) {
+        self.scroll_before_answers(points);
+        self.settle();
+    }
+
+    /// Scroll as [`GridFixture::scroll`] does, and draw before the library
+    /// answers the reads the scroll starts.
+    pub(crate) fn scroll_before_answers(&mut self, points: f32) {
         self.window.visual.simulate_event(gpui::ScrollEvent {
             position: gpui::point(px(WIDTH / 2.), px(HEIGHT / 2.)),
             delta: gpui::ScrollDelta::Pixels(gpui::point(px(0.), px(-points))),
             ..Default::default()
         });
+        self.app.cx.run_until_parked();
+    }
+
+    /// Open `album` from elsewhere than its card, as a search result does.
+    pub(crate) fn open_elsewhere(&mut self, album: &str) {
+        let ui = self.ui.clone();
+        let album = album.to_owned();
+        self.app.cx.update(|cx| ui.update(cx, |ui, cx| ui.select_album(Some(album), cx)));
         self.settle();
+    }
+
+    /// The sort the grid's list is in.
+    pub(crate) fn sort(&self) -> Vec<BridgeSortCriterion> {
+        self.read(|cx| self.slot.read(cx).shown_sort().expect("the grid's list is shown").bridge())
     }
 
     pub(crate) fn bounds(&mut self, id: &'static str) -> Option<gpui::Bounds<Pixels>> {
@@ -319,8 +370,42 @@ impl GridFixture {
         self.click_holding(id, gpui::Modifiers::none());
     }
 
-    pub(crate) fn picked(&self) -> Vec<String> {
-        self.app.cx.read(|cx| self.selection.read(cx).ids().iter().cloned().collect())
+    /// Right-click the control `id`.
+    pub(crate) fn right_click(&mut self, id: &'static str) {
+        let center = self.bounds(id).unwrap_or_else(|| panic!("no control {id}")).center();
+        let none = gpui::Modifiers::none();
+        self.window.visual.simulate_mouse_down(center, MouseButton::Right, none);
+        self.window.visual.simulate_mouse_up(center, MouseButton::Right, none);
+        self.settle();
+    }
+
+    /// Move the pointer over the control `id`.
+    pub(crate) fn point_at(&mut self, id: &'static str) {
+        let center = self.bounds(id).unwrap_or_else(|| panic!("no control {id}")).center();
+        self.window.visual.simulate_mouse_move(center, None, gpui::Modifiers::none());
+        self.settle();
+    }
+
+    /// The commands picked from the cards' menus.
+    pub(crate) fn commands(&self) -> Vec<AlbumCardCommand> {
+        self.commands.borrow().clone()
+    }
+
+    /// The names of the cards the window shows as picked, which a screen
+    /// reader reads.
+    pub(crate) fn cards_shown_picked(&mut self) -> Vec<String> {
+        self.window.activate_accessibility();
+        self.settle();
+        let tree = self.window.tree();
+        let mut names: Vec<_> = tree["nodes"]
+            .as_object()
+            .expect("GPUI reports nodes")
+            .values()
+            .filter(|node| node["aria"]["selected"] == true)
+            .map(|node| node["aria"]["label"].as_str().expect("a card has a name").to_owned())
+            .collect();
+        names.sort();
+        names
     }
 
     pub(crate) fn read<T>(&self, read: impl FnOnce(&gpui::App) -> T) -> T {
@@ -328,10 +413,9 @@ impl GridFixture {
     }
 
     pub(crate) fn finish(mut self) {
-        let _ = self.host;
         self.window.visual.update(|window, _| window.remove_window());
         self.settle();
-        drop(self.reload);
+        drop(self.slot);
         self.app.finish();
     }
 }

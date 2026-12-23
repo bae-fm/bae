@@ -5,27 +5,20 @@ use std::{collections::BTreeMap, ops::Range, rc::Rc};
 
 use bae_gpui_bae_kit::{
     BridgeAlbumAppearance, BridgeAlbumsListCountExtra, BridgeLibraryBrowseSection,
-    BridgeSortCriterion,
 };
 use bae_gpui_bae_kit_services::{AlbumCard, AlbumGrouping, ImageCore};
 use gpui::{px, Context, Pixels, Size};
 
 use super::{cards, AlbumGridScrolled, GpuiAlbumGrid};
 use crate::{
-    AlbumGridAnchor, AlbumGridCarry, AlbumGridLoaded, AlbumGridMetrics, AlbumGridRows,
-    AlbumPlaceRequest,
+    layout::ROW_GAP, AlbumGridAnchor, AlbumGridCarry, AlbumGridLoaded, AlbumGridMetrics,
+    AlbumGridPlaced, AlbumGridRows, AlbumOrder, AlbumPlaceRequest,
 };
 
 /// The space below the last row.
 const BOTTOM_PADDING: f64 = 16.;
 /// The shortest the scroll bar's thumb gets.
 const THUMB_MINIMUM: f64 = 32.;
-
-#[derive(Clone, PartialEq)]
-pub(super) struct AlbumOrder {
-    pub sort: Vec<BridgeSortCriterion>,
-    pub grouping: AlbumGrouping,
-}
 
 /// What the list's answers say its rows are.
 #[derive(Clone)]
@@ -114,11 +107,11 @@ impl Frame {
 /// The rows of `listed` at `metrics`, from `drawn`'s rows where they are the
 /// same ones, which needs no pass over the list.
 fn rows(listed: &Listed, metrics: AlbumGridMetrics, drawn: Option<&Frame>) -> AlbumGridRows {
-    let drawn = drawn.filter(|frame| {
-        frame.listed.same_rows(listed) && frame.rows.metrics().columns == metrics.columns
-    });
-    if let Some(frame) = drawn {
-        return frame.rows.resized(metrics);
+    let kept = drawn
+        .filter(|frame| frame.listed.same_rows(listed))
+        .and_then(|frame| frame.rows.resized(metrics));
+    if let Some(rows) = kept {
+        return rows;
     }
     let heights = cards::row_heights();
     match &listed.sections {
@@ -140,6 +133,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let BridgeAlbumsListCountExtra::AlbumGrid { grouped, every_card_shows_artist_line, .. } =
             list.count()?.extra
         else {
+            (self.report_bug)("The album grid's list counted without the grid's facts");
             return None;
         };
         let sort = self.stores.slot.read(cx).shown_sort()?.bridge();
@@ -165,8 +159,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         })
     }
 
-    fn place_request(&self, order: &AlbumOrder, card: AlbumCard) -> AlbumPlaceRequest {
-        AlbumPlaceRequest { sort: order.sort.clone(), grouping: order.grouping, card }
+    fn place_request(order: &AlbumOrder, card: AlbumCard) -> AlbumPlaceRequest {
+        AlbumPlaceRequest { order: order.clone(), card }
     }
 
     /// Whether core's latest places change what the grid draws.
@@ -178,7 +172,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             return false;
         };
         let Some(card) = anchor.card() else { return false };
-        let request = self.place_request(&frame.listed.order, card.clone());
+        let request = Self::place_request(&frame.listed.order, card.clone());
         matches!(
             self.places.read(cx).answer(&request),
             Some(Ok(Some(place))) if place.position as usize != anchor.position()
@@ -191,7 +185,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             .anchor
             .as_ref()
             .and_then(AlbumGridAnchor::card)
-            .map(|card| self.place_request(order, card.clone()))
+            .map(|card| Self::place_request(order, card.clone()))
             .into_iter()
             .collect();
         self.places.update(cx, |places, cx| places.follow(&wanted, cx));
@@ -208,30 +202,19 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let list = self.stores.list.read(cx);
         let places = self.places.read(cx);
         let card_at = |position: usize| Some(listed.card(position, list.row(position)?));
-        // A write moves a card a few rows at most before core's place for it
-        // answers; a farther move waits for that answer.
-        let span = rows.metrics().columns * 4;
-        let near = self.anchor.as_ref().map_or(0, AlbumGridAnchor::position);
-        let position_of = |card: &AlbumCard| {
-            (near.saturating_sub(span)..near + span)
-                .find(|position| card_at(*position).as_ref() == Some(card))
-        };
-        let place_of = |card: &AlbumCard| {
-            let request = AlbumPlaceRequest {
-                sort: listed.order.sort.clone(),
-                grouping: listed.order.grouping,
-                card: card.clone(),
-            };
-            match places.answer(&request)? {
-                Ok(place) => Some(place.clone()),
-                Err(_) => Some(None),
-            }
+        let place_of = |card: &AlbumCard| match places
+            .answer(&Self::place_request(&listed.order, card.clone()))
+        {
+            None => AlbumGridPlaced::Unanswered,
+            Some(Err(_)) => AlbumGridPlaced::Unread,
+            Some(Ok(None)) => AlbumGridPlaced::Gone,
+            Some(Ok(Some(place))) => AlbumGridPlaced::At(place.clone()),
         };
         AlbumGridAnchor::carry(
             &mut self.anchor,
             reordered,
             rows,
-            &AlbumGridLoaded { card_at: &card_at, position_of: &position_of, place_of: &place_of },
+            &AlbumGridLoaded { card_at: &card_at, place_of: &place_of },
         )
     }
 
@@ -275,7 +258,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         }
         if self.frame.is_none() {
             // The list reads the rows that fit before it has answered at all.
-            let card = metrics.card_width + cards::row_heights().card_text + 32.;
+            let card = metrics.card_width + cards::row_heights().card_text + ROW_GAP;
             let fit = metrics.columns * ((height / card).ceil() as usize + 1);
             self.report(0..fit, cx);
             return;
@@ -298,8 +281,10 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     fn settle(&mut self, metrics: AlbumGridMetrics, height: f64, cx: &mut Context<Self>) {
         let frame = self.frame.as_mut().expect("the grid has a frame");
         // Rows kept from the list before stand at the view's width too.
-        if frame.rows.metrics() != metrics && frame.rows.metrics().columns == metrics.columns {
-            frame.rows = frame.rows.resized(metrics);
+        if frame.rows.metrics() != metrics {
+            if let Some(rows) = frame.rows.resized(metrics) {
+                frame.rows = rows;
+            }
         }
         frame.height = height;
         let offset = self

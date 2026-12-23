@@ -25,15 +25,23 @@ pub struct AlbumGridAnchor {
     pub delta: f64,
 }
 
+/// What core says of where a card stands in the order about to be drawn.
+pub enum AlbumGridPlaced {
+    /// Core has not answered.
+    Unanswered,
+    /// The read failed, and the grid has shown the failure.
+    Unread,
+    /// The order holds no such card.
+    Gone,
+    At(BridgeAlbumPlace),
+}
+
 /// What the grid knows of the rows it is about to draw.
 pub struct AlbumGridLoaded<'a> {
     /// The album at a position, none while its row has not loaded.
     pub card_at: &'a dyn Fn(usize) -> Option<AlbumCard>,
-    /// The position of a card among the loaded rows.
-    pub position_of: &'a dyn Fn(&AlbumCard) -> Option<usize>,
-    /// Core's place for a card in this order: the outer none while core has
-    /// not answered, the inner one when the order holds no such card.
-    pub place_of: &'a dyn Fn(&AlbumCard) -> Option<Option<BridgeAlbumPlace>>,
+    /// Core's place for a card in this order.
+    pub place_of: &'a dyn Fn(&AlbumCard) -> AlbumGridPlaced,
 }
 
 /// Whether the grid can draw the rows with the anchor where it was.
@@ -72,6 +80,12 @@ impl AlbumGridAnchor {
         }
     }
 
+    /// The anchor that keeps a drawn card where it is: `card`, at `position`,
+    /// in a row whose top is `row_top` in rows scrolled to `offset`.
+    pub fn on_card(card: AlbumCard, position: usize, offset: f64, row_top: f64) -> Self {
+        Self { slot: AlbumGridSlot::Card { card, position }, delta: offset - row_top }
+    }
+
     /// The anchor on the slot at `position`.
     pub fn at(position: usize, delta: f64, card_at: &dyn Fn(usize) -> Option<AlbumCard>) -> Self {
         let slot = match card_at(position) {
@@ -104,9 +118,11 @@ impl AlbumGridAnchor {
     }
 
     /// Move `anchor` to its card's position in the rows about to be drawn.
-    /// Rows in another order, a `reordered` list, need core's place for the
-    /// card: the anchor then takes the first slot of that row. An anchor whose
-    /// card the order no longer holds ends.
+    /// Rows in another order, a `reordered` list, or rows with another card at
+    /// its position need core's place for the card. In another order the
+    /// anchor takes the first slot of that place's row. An anchor whose card
+    /// the order no longer holds ends. When the place read fails, the anchor
+    /// stays on its list position.
     pub fn carry(
         anchor: &mut Option<Self>,
         reordered: bool,
@@ -117,26 +133,20 @@ impl AlbumGridAnchor {
         else {
             return AlbumGridCarry::Ready;
         };
-        if !reordered {
-            match (loaded.card_at)(position) {
-                None => return AlbumGridCarry::Ready,
-                Some(found) if found == card => return AlbumGridCarry::Ready,
-                Some(_) => {
-                    if let Some(position) = (loaded.position_of)(&card) {
-                        *anchor =
-                            Some(Self { slot: AlbumGridSlot::Card { card, position }, delta });
-                        return AlbumGridCarry::Ready;
-                    }
-                }
-            }
+        if !reordered && (loaded.card_at)(position).is_none_or(|found| found == card) {
+            return AlbumGridCarry::Ready;
         }
         let place = match (loaded.place_of)(&card) {
-            None => return AlbumGridCarry::Wait { position: None },
-            Some(None) => {
+            AlbumGridPlaced::Unanswered => return AlbumGridCarry::Wait { position: None },
+            AlbumGridPlaced::Unread => {
+                *anchor = Some(Self::at(position, delta, loaded.card_at));
+                return AlbumGridCarry::Ready;
+            }
+            AlbumGridPlaced::Gone => {
                 *anchor = None;
                 return AlbumGridCarry::Ready;
             }
-            Some(Some(place)) => place,
+            AlbumGridPlaced::At(place) => place,
         };
         let placed = place.position as usize;
         match (loaded.card_at)(placed) {
