@@ -5,8 +5,11 @@ import BaeKitStore
 import BaeKitViews
 import MacComponents
 import MacServices
+import OSLog
 import Observation
 import SwiftUI
+
+private let logger = Logger.bae("MacSettingsAppearance")
 
 struct MacSettingsAppearance: View {
     @CountsBody(MacSettingsAppearance.self)
@@ -96,7 +99,9 @@ final class AlbumDetailWrite {
                     try await submitted.value
                 }
                 catch is CancellationError {
-                    // The view stops drawing the pending value below.
+                    logger.warning(
+                        "The write of the Detail choice \(String(describing: detail)) was cancelled; Appearance shows the stored choice"
+                    )
                 }
                 catch {
                     report(error)
