@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::{strings::Strings, BridgeError, BridgeErrorCategory, ImageTurn};
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
+use bae_gpui_bae_kit_views::focus::kept_focus;
 use bae_gpui_components::GpuiLightbox;
 use bae_gpui_fake_core::{FakeImages, FakePictureText};
 use bae_gpui_services::lightbox_place::{LightboxItem, LightboxNeighbors, LightboxPlace};
@@ -199,7 +200,7 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
     }
     let capture = capture.read(cx).clone();
     let strings = window.use_keyed_state("strings", cx, |_, _| -> Strings { look.strings() });
-    let focus = window.use_keyed_state("focus", cx, |_, cx| cx.focus_handle()).read(cx).clone();
+    let focus = kept_focus("focus", window, cx);
     let lightbox = GpuiLightbox::new(
         capture.place(),
         capture.gallery.images(),

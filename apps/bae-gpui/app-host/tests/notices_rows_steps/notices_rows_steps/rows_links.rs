@@ -29,7 +29,7 @@ async fn disabled_pressed_row_dims_once(_cx: &mut TestAppContext) {
             row.press = Some(RowPress {
                 kind: RowPressKind::OpensPage,
                 id: id.into(),
-                focus: focus(id, window, cx),
+                focus: focus::kept_focus(id, window, cx),
                 perform: Rc::new(drawn.press(id)),
             });
             rows = rows.child(row.element(theme(), &strings, cx));

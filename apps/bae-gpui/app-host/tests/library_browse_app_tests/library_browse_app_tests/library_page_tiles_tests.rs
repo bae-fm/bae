@@ -44,10 +44,7 @@ impl Render for Tiles {
             rows.push(grid.row(row, self.albums.len(), |position| {
                 let entry = &self.albums[position];
                 let id = SharedString::from(entry.album.id.clone());
-                let focus = window
-                    .use_keyed_state(id.clone(), cx, |_, cx| cx.focus_handle())
-                    .read(cx)
-                    .clone();
+                let focus = focus::kept_focus(id.clone(), window, cx);
                 let tile = GpuiArtistAlbumTile {
                     control: Control::new(
                         id.clone(),

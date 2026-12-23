@@ -520,8 +520,7 @@ mod scenes {
     /// window before it takes the picture, which ends the ring, so each draw
     /// that finds no key pressed last presses one again.
     pub(super) fn keyboard_focus(window: &mut Window, cx: &mut App) -> FocusHandle {
-        let focus = window.use_keyed_state("keyboard-focus", cx, |_, cx| cx.focus_handle());
-        let focus = focus.read(cx).clone();
+        let focus = bae_gpui_bae_kit_views::focus::kept_focus("keyboard-focus", window, cx);
         if !window.last_input_was_keyboard() {
             let focus = focus.clone();
             window.defer(cx, move |window, cx| {

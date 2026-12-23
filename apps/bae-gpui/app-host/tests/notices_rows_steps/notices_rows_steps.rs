@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::bridge_words::{DisplayError, StatusTone};
 use bae_gpui_bae_kit_views::{
-    control::Control, error_details_alert, view_work_counter::ViewWorkCounter,
+    control::Control, error_details_alert, focus, view_work_counter::ViewWorkCounter,
     GpuiErrorDetailsText, GpuiMenuItem, GpuiNotice, NoticeAction, NoticeDetails, NoticeDismiss,
     NoticeHeading, NoticeLook, NoticeOpening, NoticeRow,
 };
@@ -14,8 +14,7 @@ use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_services::web_links::{open_website, WebLinkError};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, px, App, FocusHandle, InteractiveElement, IntoElement, ParentElement, SharedString,
-    Styled, TestAppContext, Window,
+    div, px, InteractiveElement, IntoElement, ParentElement, SharedString, Styled, TestAppContext,
 };
 
 use crate::{
@@ -23,11 +22,6 @@ use crate::{
     test_strings::english,
     FakeApp,
 };
-
-/// The focus of one control, kept while its window draws again.
-fn focus(key: &'static str, window: &mut Window, cx: &mut App) -> FocusHandle {
-    window.use_keyed_state(key, cx, |_, cx| cx.focus_handle()).read(cx).clone()
-}
 
 fn warning(id: &'static str) -> GpuiNotice {
     let heading = NoticeHeading::Titled {
@@ -59,8 +53,11 @@ async fn button_adds_no_height(_cx: &mut TestAppContext) {
     let mut window = stage(&app, move |window, cx| {
         let plain = warning("plain");
         let mut with_button = warning("with-button");
-        let control =
-            Control::new("pick", "Pick another release…", &focus("pick-focus", window, cx));
+        let control = Control::new(
+            "pick",
+            "Pick another release…",
+            &focus::kept_focus("pick-focus", window, cx),
+        );
         with_button.action = Some(NoticeAction::new(control, |_, _| ()));
         div()
             .w(px(600.))
@@ -97,24 +94,25 @@ async fn each_way_in_and_out_answers_alone(_cx: &mut TestAppContext) {
         let line = NoticeHeading::Line(SharedString::from("Could not reach the cloud."));
         let look = NoticeLook::Filled(Default::default());
         let mut buttons = GpuiNotice::new("sync", line, StatusTone::Danger, look);
-        let retry = Control::new("sync-retry", "Retry", &focus("retry-focus", window, cx));
+        let retry =
+            Control::new("sync-retry", "Retry", &focus::kept_focus("retry-focus", window, cx));
         buttons.action = Some(NoticeAction::new(retry, drawn.press("retry")));
         buttons.details = Some(NoticeDetails {
             opening: NoticeOpening::Button,
-            focus: focus("details-focus", window, cx),
+            focus: focus::kept_focus("details-focus", window, cx),
             tab_stop: true,
             open: Rc::new(drawn.press("details")),
         });
         let line = NoticeHeading::Line(SharedString::from("Could not close the library"));
         let dismiss = NoticeDismiss {
-            focus: focus("dismiss-focus", window, cx),
+            focus: focus::kept_focus("dismiss-focus", window, cx),
             press: Rc::new(drawn.press("dismiss")),
         };
         let look = NoticeLook::Quiet(NoticeRow { dismiss: Some(dismiss), ..Default::default() });
         let mut row = GpuiNotice::new("close", line, StatusTone::Danger, look);
         row.details = Some(NoticeDetails {
             opening: NoticeOpening::Row,
-            focus: focus("row-focus", window, cx),
+            focus: focus::kept_focus("row-focus", window, cx),
             tab_stop: true,
             open: Rc::new(drawn.press("row")),
         });
@@ -155,7 +153,8 @@ async fn a_notice_choice_opens_its_targets(_cx: &mut TestAppContext) {
         let line = NoticeHeading::Line(SharedString::from("Already in your library."));
         let look = NoticeLook::Filled(Default::default());
         let mut notice = GpuiNotice::new("filed", line, StatusTone::Warning, look);
-        let control = Control::new("view", "View in library", &focus("view-focus", window, cx));
+        let control =
+            Control::new("view", "View in library", &focus::kept_focus("view-focus", window, cx));
         let choices = vec![
             GpuiMenuItem::new("First album", drawn.press("first")),
             GpuiMenuItem::new("Second album", drawn.press("second")),

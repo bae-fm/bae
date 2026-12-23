@@ -8,6 +8,7 @@ use bae_gpui_album_tracks::{GpuiTrackRow, TrackLeadActions};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{BridgeCurrentTrackState, BridgeDurationClock, BridgeTrackRating};
 use bae_gpui_bae_kit_store::Track;
+use bae_gpui_bae_kit_views::focus;
 use gpui::{px, AnyElement, App, Window};
 use serde_json::Value;
 
@@ -38,7 +39,7 @@ fn album_row(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let focus = window.use_keyed_state(id, cx, |_, cx| cx.focus_handle()).read(cx).clone();
+    let focus = focus::kept_focus(id, window, cx);
     let actions = TrackLeadActions {
         focus,
         on_play: Rc::new(asked.press("play")),

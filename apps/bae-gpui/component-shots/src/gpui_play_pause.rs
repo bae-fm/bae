@@ -1,3 +1,4 @@
+use bae_gpui_bae_kit_views::focus::kept_focus;
 use bae_gpui_now_playing::GpuiPlayPause;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{AnyElement, App, Window};
@@ -23,8 +24,7 @@ fn play_pause(
     cx: &mut App,
 ) -> AnyElement {
     let look = BaeShotLook::COMPONENT;
-    let focus =
-        window.use_keyed_state("play-pause-focus", cx, |_, cx| cx.focus_handle()).read(cx).clone();
+    let focus = kept_focus("play-pause-focus", window, cx);
     preview(
         GpuiPlayPause { focus: &focus, is_playing, waits_on_storage, theme: look.theme() }.element(
             &look.strings(),
