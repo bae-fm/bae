@@ -91,11 +91,10 @@ impl Render for Tiles {
     }
 }
 
-fn tile_shot() -> CapturedShot {
+fn tile_shot(renderer: &ShotRenderer) -> CapturedShot {
     let scroll = ScrollHandle::new();
     let image = image::RgbaImage::from_pixel(2, 2, image::Rgba([10, 50, 230, 255]));
-    ShotRenderer::new()
-        .unwrap()
+    renderer
         .capture(
             "gpui.capture-test",
             BoardSize { width: 160., height: 100. },
@@ -117,8 +116,9 @@ fn tile_shot() -> CapturedShot {
 
 #[test]
 fn gpui_capture_matches_a_fresh_draw_at_two_x() {
-    let first = tile_shot();
-    let second = tile_shot();
+    let renderer = ShotRenderer::new().unwrap();
+    let first = tile_shot(&renderer);
+    let second = tile_shot(&renderer);
     assert_eq!(first.pixels, second.pixels);
     assert_eq!(first.json, second.json);
     assert_eq!(first.pixels.dimensions(), (320, 200));
@@ -174,7 +174,7 @@ fn gpui_capture_takes_the_scenes_after_failed_ones() {
                 |_, cx| cx.new(|_| PanicsInPaint),
                 component_settle,
             ),
-            _ => Ok(tile_shot()),
+            _ => Ok(tile_shot(&renderer)),
         })
         .unwrap_err()
         .to_string();
