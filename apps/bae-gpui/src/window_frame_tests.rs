@@ -128,6 +128,8 @@ fn desktop_restore_and_deferred_quit_writes_settled_normal_bounds(cx: &mut gpui:
 
     use super::{CompanionPlacement, SETTLE};
 
+    // No work budget: the window shows no view of the app's, and the test reads
+    // what the frame saver writes.
     let dir = tempfile::tempdir().unwrap();
     let role = CompanionWindow::StorageManager;
     let clock = cx.executor().clone();

@@ -1,5 +1,7 @@
 use bae_gpui_bae_kit::theme::GpuiTheme;
+use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_form_fields::{BoxedField, EditorOptions, InputKind, TextEditor};
+use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     actions, div, px, size, ClipboardItem, Context, Entity, EntityInputHandler, Focusable,
     InteractiveElement, IntoElement, KeyBinding, ParentElement, Render, Styled, TestAppContext,
@@ -15,15 +17,46 @@ struct InputWindow {
 
 impl Render for InputWindow {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        div()
+        let root = div()
             .p_4()
             .key_context("Player")
             .on_action(cx.listener(|view, _: &Playback, _, _| view.playback += 1))
-            .child(self.editor.clone())
+            .child(self.editor.clone());
+        ViewWorkCounter::root(root, cx)
     }
 }
 
-fn open(cx: &mut TestAppContext, kind: InputKind, text: &str) -> WindowHandle<InputWindow> {
+/// Runs `input` and holds the work it causes to `budget`.
+fn counted(
+    cx: &mut TestAppContext,
+    counter: &ViewWorkCounter,
+    budget: WorkBudget,
+    input: impl FnOnce(&mut TestAppContext),
+) {
+    cx.run_until_parked();
+    counter.take();
+    input(cx);
+    cx.run_until_parked();
+    budget.check(&counter.take()).unwrap_or_else(|error| panic!("{error}"));
+}
+
+fn keys(
+    cx: &mut TestAppContext,
+    counter: &ViewWorkCounter,
+    window: impl Into<gpui::AnyWindowHandle>,
+    keys: &str,
+) {
+    let window = window.into();
+    let budget = WorkBudget::discrete("Press a key in a field");
+    counted(cx, counter, budget, |cx| cx.simulate_keystrokes(window, keys));
+}
+
+fn open(
+    cx: &mut TestAppContext,
+    kind: InputKind,
+    text: &str,
+) -> (WindowHandle<InputWindow>, ViewWorkCounter) {
+    let counter = cx.update(ViewWorkCounter::install);
     cx.update(|cx| {
         cx.bind_keys([KeyBinding::new("space", Playback, Some("Player && !BaeTextEditor"))])
     });
@@ -48,7 +81,7 @@ fn open(cx: &mut TestAppContext, kind: InputKind, text: &str) -> WindowHandle<In
     });
     handle.update(cx, |_, window, _| window.activate_window()).unwrap();
     cx.run_until_parked();
-    handle
+    (handle, counter)
 }
 
 #[gpui::test]
@@ -65,7 +98,7 @@ fn composition_precedes_shortcuts(_cx: &mut TestAppContext) {
     let prefix = "abcdef ".repeat(24);
     let original = format!("{prefix}😀e\u{301}z");
     let start = prefix.len();
-    let window = open(cx, InputKind::Text, &original);
+    let (window, counter) = open(cx, InputKind::Text, &original);
     let mut input = VisualTestContext::from_window(window.into(), cx);
     input.simulate_scale_factor_change(1.25);
     window
@@ -99,7 +132,8 @@ fn composition_precedes_shortcuts(_cx: &mut TestAppContext) {
         })
         .unwrap();
 
-    input.simulate_keystrokes("enter escape");
+    keys(cx, &counter, window, "enter");
+    keys(cx, &counter, window, "escape");
     window
         .update(cx, |view, window, cx| {
             assert_eq!(view.playback, 0);
@@ -116,7 +150,7 @@ fn composition_precedes_shortcuts(_cx: &mut TestAppContext) {
         })
         .unwrap();
 
-    input.simulate_keystrokes("ctrl-z");
+    keys(cx, &counter, window, "ctrl-z");
     window
         .update(cx, |view, window, cx| {
             view.editor.update(cx, |editor, cx| {
@@ -140,32 +174,34 @@ fn composition_precedes_shortcuts(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn clipboard_preserves_one_token_as_plain_text_in_a_text_field(cx: &mut TestAppContext) {
-    let window = open(cx, InputKind::Text, "");
+    let (window, counter) = open(cx, InputKind::Text, "");
     cx.update(|cx| {
         cx.write_to_clipboard(ClipboardItem::new_string_with_json_metadata(
             "Catalog number".into(),
             ("file-name-token", 1),
         ))
     });
-    cx.simulate_keystrokes(window.into(), "ctrl-v");
+    keys(cx, &counter, window, "ctrl-v");
     cx.read(|cx| assert_eq!(window.read(cx).unwrap().editor.read(cx).text(), "Catalog number"));
 }
 
 #[gpui::test]
 fn clipboard_preserves_one_token_grouped_paste_and_undo(cx: &mut TestAppContext) {
-    let window = open(cx, InputKind::GroupedCode, "");
+    let (window, counter) = open(cx, InputKind::GroupedCode, "");
     cx.update(|cx| cx.write_to_clipboard(ClipboardItem::new_string("ABCD\r\n1234 xyz".into())));
-    cx.simulate_keystrokes(window.into(), "ctrl-v");
+    keys(cx, &counter, window, "ctrl-v");
     cx.read(|cx| assert_eq!(window.read(cx).unwrap().editor.read(cx).text(), "ABCD 1234 xyz"));
-    cx.simulate_keystrokes(window.into(), "ctrl-z");
+    keys(cx, &counter, window, "ctrl-z");
     cx.read(|cx| assert!(window.read(cx).unwrap().editor.read(cx).text().is_empty()));
 }
 
 #[gpui::test]
 fn clipboard_preserves_one_token_password_copy_and_cut_are_disabled(cx: &mut TestAppContext) {
-    let window = open(cx, InputKind::Secret, "sample password");
+    let (window, counter) = open(cx, InputKind::Secret, "sample password");
     cx.update(|cx| cx.write_to_clipboard(ClipboardItem::new_string("existing clipboard".into())));
-    cx.simulate_keystrokes(window.into(), "ctrl-a ctrl-c ctrl-x");
+    for chord in ["ctrl-a", "ctrl-c", "ctrl-x"] {
+        keys(cx, &counter, window, chord);
+    }
     window
         .update(cx, |view, _, cx| {
             assert_eq!(view.editor.read(cx).text(), "sample password");
@@ -179,13 +215,15 @@ fn clipboard_preserves_one_token_password_copy_and_cut_are_disabled(cx: &mut Tes
 
 #[gpui::test]
 fn pin_replace_and_disabled_focus(cx: &mut TestAppContext) {
-    let window = open(cx, InputKind::Digits(4), "4821");
+    let (window, counter) = open(cx, InputKind::Digits(4), "4821");
     window
         .update(cx, |view, window, cx| {
             view.editor.update(cx, |editor, cx| editor.focus_and_select(window, cx));
         })
         .unwrap();
-    cx.simulate_input(window.into(), "0035");
+    for digit in ["0", "0", "3", "5"] {
+        keys(cx, &counter, window, digit);
+    }
     cx.read(|cx| assert_eq!(window.read(cx).unwrap().editor.read(cx).text(), "0035"));
     window
         .update(cx, |view, window, cx| {
@@ -200,9 +238,9 @@ fn pin_replace_and_disabled_focus(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn port_filters_paste_to_five_ascii_digits(cx: &mut TestAppContext) {
-    let window = open(cx, InputKind::Digits(5), "");
+    let (window, counter) = open(cx, InputKind::Digits(5), "");
     cx.update(|cx| cx.write_to_clipboard(ClipboardItem::new_string("０0:12a-34567".into())));
-    cx.simulate_keystrokes(window.into(), "ctrl-v");
+    keys(cx, &counter, window, "ctrl-v");
     cx.read(|cx| assert_eq!(window.read(cx).unwrap().editor.read(cx).text(), "01234"));
 }
 
@@ -215,9 +253,10 @@ struct ModalSearch {
 }
 
 impl Render for ModalSearch {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        bae_gpui_bae_kit_views::focus::window_root(div(), &self.root)
-            .child(div().tab_group().key_context("Modal").child(self.field.clone()))
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let root = bae_gpui_bae_kit_views::focus::window_root(div(), &self.root)
+            .child(div().tab_group().key_context("Modal").child(self.field.clone()));
+        ViewWorkCounter::root(root, cx)
     }
 }
 
@@ -228,6 +267,7 @@ fn composition_precedes_shortcuts_in_modal_search(cx: &mut TestAppContext) {
     use gpui::AppContext;
 
     cx.update(bae_gpui_bae_kit_views::focus::bind_keys);
+    let counter = cx.update(ViewWorkCounter::install);
     let window = cx.open_window(size(px(320.), px(160.)), |window, cx| {
         let root = cx.focus_handle();
         root.focus(window, cx);
@@ -256,8 +296,8 @@ fn composition_precedes_shortcuts_in_modal_search(cx: &mut TestAppContext) {
         ModalSearch { field, root, edits: Vec::new(), escapes: 0, _events: events }
     });
     window.update(cx, |_, window, _| window.activate_window()).unwrap();
-    cx.simulate_keystrokes(window.into(), "tab");
-    cx.simulate_input(window.into(), "A");
+    keys(cx, &counter, window, "tab");
+    keys(cx, &counter, window, "shift-a");
     window
         .update(cx, |host, window, cx| {
             assert_eq!(host.edits, ["A"]);
@@ -268,13 +308,13 @@ fn composition_precedes_shortcuts_in_modal_search(cx: &mut TestAppContext) {
             });
         })
         .unwrap();
-    cx.simulate_keystrokes(window.into(), "escape");
+    keys(cx, &counter, window, "escape");
     window
         .update(cx, |host, _, _| {
             assert_eq!(host.edits, ["A"]);
             assert_eq!(host.escapes, 0);
         })
         .unwrap();
-    cx.simulate_keystrokes(window.into(), "escape");
+    keys(cx, &counter, window, "escape");
     window.update(cx, |host, _, _| assert_eq!(host.escapes, 1)).unwrap();
 }

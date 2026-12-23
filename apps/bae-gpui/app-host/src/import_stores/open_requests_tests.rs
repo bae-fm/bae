@@ -3,6 +3,7 @@ use std::{ffi::OsString, path::Path};
 use bae_gpui::{instance::OpenRequest, RootView};
 use bae_gpui_bae_kit::appearance_preferences::GpuiAppearancePreferences;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
+use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, TestAppContext};
 
 use crate::fake_app::FakeApp;
@@ -29,14 +30,18 @@ async fn incoming_folders_use_current_library(_cx: &mut TestAppContext) {
     host.libraries.push(std::sync::Arc::new(FakeLibrary::new("replacement")));
     let mut app = FakeApp::open(host).await;
 
-    // A launch that arrives while its library opens waits for the library.
+    // A launch that arrives while its library opens waits for the library. It
+    // has no work budget: the window's draws then are the library's opening.
     app.receive_open(launch(directory.path()));
     assert_eq!(added(&app), 0);
     app.settle().unwrap();
     assert_eq!(added(&app), 2);
 
-    app.switch_library("replacement");
-    app.settle().unwrap();
+    let budget = WorkBudget::discrete("Switch libraries").allow_draws(
+        4,
+        "The window draws as one library closes, as the other opens and as its profile arrives",
+    );
+    app.counted(budget, |app| app.switch_library("replacement"));
     assert_eq!(added(&app), 2);
     app.finish();
 }
@@ -49,8 +54,9 @@ async fn incoming_folders_need_an_open_library(_cx: &mut TestAppContext) {
     let preferences = GpuiAppearancePreferences::open(directory.path()).unwrap();
     app.cx.update(|cx| cx.set_global(preferences));
     app.settle().unwrap();
-    app.receive_open(launch(directory.path()));
-    app.settle().unwrap();
+    app.counted(WorkBudget::discrete("Say to open a library"), |app| {
+        app.receive_open(launch(directory.path()))
+    });
     assert_eq!(added(&app), 0);
     let notice = app
         .cx
@@ -58,6 +64,8 @@ async fn incoming_folders_need_an_open_library(_cx: &mut TestAppContext) {
         .into_iter()
         .find(|window| window.downcast::<RootView<FakeBridgeHost>>().is_none())
         .expect("a notice says to open a library");
-    app.cx.update_window(notice, |_, window, _| window.remove_window()).unwrap();
+    app.counted(WorkBudget::discrete("Close the notice"), |app| {
+        app.cx.update_window(notice, |_, window, _| window.remove_window()).unwrap();
+    });
     app.finish();
 }

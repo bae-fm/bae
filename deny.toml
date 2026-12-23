@@ -538,6 +538,7 @@ deny = [
         "bae-gpui-work-budgets",
     ] },
     { crate = "bae-gpui-work-budgets", wrappers = [
+        "bae-gpui", # The program's tests.
         "bae-gpui-app-host",
         "bae-gpui-grid-test-support",
     ] },

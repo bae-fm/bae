@@ -4,6 +4,8 @@ use bae_gpui_bae_kit::{
     appearance_preferences::{GpuiAppearance, GpuiAppearanceMode, GpuiAppearancePreferences},
     theme::{AccentChoice, SurfaceTone},
 };
+use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_work_budgets::WorkBudget;
 use gpui::{solid_background, TestAppContext, VisualTestContext, WindowAppearance};
 
 use super::*;
@@ -20,6 +22,20 @@ pub(super) fn install_test_appearance(cx: &mut TestAppContext) {
     });
 }
 
+/// Runs `input` and holds the work it causes to `budget`.
+pub(super) fn counted(
+    cx: &TestAppContext,
+    counter: &ViewWorkCounter,
+    budget: WorkBudget,
+    input: impl FnOnce(),
+) {
+    cx.run_until_parked();
+    counter.take();
+    input();
+    cx.run_until_parked();
+    budget.check(&counter.take()).unwrap_or_else(|error| panic!("{error}"));
+}
+
 fn painted_background(window: WindowHandle<RootView>, cx: &mut TestAppContext, theme: GpuiTheme) {
     let mut view = VisualTestContext::from_window(window.into(), cx);
     view.update(|window, cx| {
@@ -31,6 +47,7 @@ fn painted_background(window: WindowHandle<RootView>, cx: &mut TestAppContext, t
 
 #[gpui::test]
 async fn fixed_appearance_draws_the_themed_background(cx: &mut TestAppContext) {
+    // No work budget: the test makes no input, and draws the frame it reads.
     cx.update(|cx| cx.set_reduce_motion(true));
     let appearance = GpuiAppearance { mode: GpuiAppearanceMode::Dark, ..GpuiAppearance::default() };
     let theme = GpuiTheme::resolve(appearance, WindowAppearance::Light);
@@ -55,6 +72,7 @@ async fn fixed_appearance_draws_the_themed_background(cx: &mut TestAppContext) {
 )]
 async fn theme_across_windows_updates_once(cx: &mut TestAppContext) {
     let directory = tempfile::tempdir().unwrap();
+    let counter = cx.update(ViewWorkCounter::install);
     cx.update(|cx| {
         cx.set_reduce_motion(true);
         cx.set_global(GpuiAppearancePreferences::open(directory.path()).unwrap());
@@ -97,7 +115,8 @@ async fn theme_across_windows_updates_once(cx: &mut TestAppContext) {
         }
     );
     let theme = GpuiTheme::resolve(updated.appearance(), WindowAppearance::Light);
-    cx.update(|cx| cx.set_global(updated));
+    let budget = WorkBudget::discrete("Change the theme across two windows");
+    counted(cx, &counter, budget, || cx.update(|cx| cx.set_global(updated)));
     painted_background(first, cx, theme);
     painted_background(second, cx, theme);
     assert_eq!(first_updates.get(), 1);

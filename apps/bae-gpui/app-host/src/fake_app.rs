@@ -135,9 +135,19 @@ impl FakeApp {
         budget: WorkBudget,
         input: impl FnOnce(&mut HarnessWindow),
     ) -> HashMap<WindowId, WindowWork> {
+        self.counted(budget, |app| input(&mut app.window))
+    }
+
+    /// [`Self::interaction`] for what reaches the app from outside its window,
+    /// such as a launch's open request.
+    pub fn counted(
+        &mut self,
+        budget: WorkBudget,
+        action: impl FnOnce(&mut Self),
+    ) -> HashMap<WindowId, WindowWork> {
         self.settle().expect("the interaction starts settled");
         self.counter.take();
-        input(&mut self.window);
+        action(self);
         self.settle().expect("the interaction finishes settled");
         let counts = self.counter.take();
         budget.check(&counts).unwrap_or_else(|error| panic!("{error}"));

@@ -1,17 +1,24 @@
 use std::{cell::Cell, rc::Rc, sync::Arc, time::Duration};
 
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::{theme::GpuiTheme, BridgeError, BridgeErrorCategory};
+use bae_gpui_bae_kit::{
+    appearance_preferences::GpuiAppearance,
+    strings::{LocalePreferences, MessageBugs, Strings},
+    theme::GpuiTheme,
+    BridgeError, BridgeErrorCategory,
+};
 use bae_gpui_bae_kit_views::{
     control::Control,
     test_work::{TestWork, Work},
     view_work_counter::ViewWorkCounter,
     ButtonAction, ButtonKind, GpuiButton, GpuiSpinner,
 };
+use bae_gpui_components::{GpuiWindow, WindowFrame};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, AppContext, Context, FocusHandle, IntoElement, ParentElement, Render, Styled,
+    div, px, size, uniform_list, AnyView, AppContext, Context, Entity, FocusHandle,
+    InteractiveElement, IntoElement, ParentElement, Render, StatefulInteractiveElement, Styled,
     TestAppContext, Window, WindowAppearance,
 };
 
@@ -307,4 +314,114 @@ async fn interaction_harness_does_not_wait_for_an_indicator_to_stop(_cx: &mut Te
         window.update(cx, |_, window, _| window.remove_window()).unwrap();
     });
     app.finish();
+}
+
+/// A counted view with no work of its own.
+struct Empty;
+
+impl Render for Empty {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        div().size_full()
+    }
+}
+
+/// The sibling whose words change.
+struct Words(&'static str);
+
+impl Render for Words {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().child(self.0)
+    }
+}
+
+/// The containers the app's views stand in.
+#[derive(Clone, Copy, Debug)]
+enum Container {
+    Stacks,
+    ScrollView,
+    List,
+    MainWindow,
+}
+
+struct Baseline {
+    container: Container,
+    words: Entity<Words>,
+    empty: Entity<Empty>,
+}
+
+impl Render for Baseline {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let (words, empty) = (self.words.clone(), self.empty.clone());
+        let row = |view: AnyView| div().h(px(100.)).child(view).into_any_element();
+        let content = match self.container {
+            Container::Stacks => div()
+                .size_full()
+                .flex()
+                .flex_col()
+                .child(words)
+                .child(div().flex().child(empty).child(div().flex_1()))
+                .into_any_element(),
+            Container::ScrollView => div()
+                .id("baseline-scroll")
+                .size_full()
+                .overflow_y_scroll()
+                .child(words)
+                .child(row(empty.into()))
+                .into_any_element(),
+            Container::List => uniform_list("baseline-list", 2, move |range, _, _| {
+                let rows = [row(words.clone().into()), row(empty.clone().into())];
+                rows.into_iter().skip(range.start).take(range.len()).collect()
+            })
+            .size_full()
+            .into_any_element(),
+            Container::MainWindow => {
+                let theme = GpuiTheme::resolve(GpuiAppearance::default(), window.appearance());
+                let strings = Strings::new(
+                    LocalePreferences::default().resolve(),
+                    MessageBugs::new(|detail| panic!("{detail}")),
+                );
+                let body = div().flex_1().flex().flex_col().child(words).child(empty);
+                GpuiWindow::new(cx)
+                    .frame(WindowFrame::for_window(window), body, None, theme, &strings, cx)
+                    .into_any_element()
+            }
+        };
+        ViewWorkCounter::root(div().size_full().child(content), cx)
+    }
+}
+
+#[gpui::test]
+fn an_empty_view_stays_within_the_default_budget(cx: &mut TestAppContext) {
+    let counter = cx.update(ViewWorkCounter::install);
+    for container in
+        [Container::Stacks, Container::ScrollView, Container::List, Container::MainWindow]
+    {
+        let words = cx.new(|_| Words("a"));
+        let sibling = words.clone();
+        let window =
+            cx.add_window(|_, cx| Baseline { container, words: sibling, empty: cx.new(|_| Empty) });
+        let mut window = HarnessWindow::new(window.into(), cx);
+        let within_budget = |change: &'static str| {
+            let work = counter.take();
+            WorkBudget::discrete(change)
+                .check(&work)
+                .unwrap_or_else(|error| panic!("{container:?}: {error}"));
+        };
+        window.visual.run_until_parked();
+        within_budget("The window appears");
+
+        words.update(cx, |words, cx| {
+            words.0 = "a much longer line of words";
+            cx.notify();
+        });
+        window.visual.run_until_parked();
+        within_budget("A sibling's words change");
+
+        window.resize(size(px(1000.), px(700.)));
+        window.visual.run_until_parked();
+        within_budget("The window resizes");
+
+        window.visual.update(|window, _| window.remove_window());
+    }
 }

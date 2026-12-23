@@ -1754,6 +1754,7 @@ dependencies = [
  "bae-gpui-settings-window",
  "bae-gpui-storage-manager",
  "bae-gpui-welcome-screen",
+ "bae-gpui-work-budgets",
  "coven",
  "ed25519-dalek",
  "gpui",

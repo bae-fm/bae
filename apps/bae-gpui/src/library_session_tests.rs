@@ -12,6 +12,8 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{
     close_library, HostWiring, LibraryOpenFailure, LibrarySessionOpener, PreparedLibrary,
 };
+use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_work_budgets::WorkBudget;
 use gpui::{TestAppContext, VisualTestContext};
 
 use super::{app_service::CurrentProfile, *};
@@ -39,6 +41,7 @@ async fn preview_window(cx: &mut TestAppContext) -> WindowHandle<RootView> {
     reason = "the test supplies a temporary file in place of the home directory"
 )]
 async fn library_session_keeps_the_directory_failure_category_in_details(cx: &mut TestAppContext) {
+    // No work budget: the test starts the app and makes no input.
     let file = tempfile::NamedTempFile::new().unwrap();
     configure_local_logging();
     let diagnostics = configure_rust_diagnostics(
@@ -62,28 +65,37 @@ async fn library_session_keeps_the_directory_failure_category_in_details(cx: &mu
 
 #[gpui::test]
 async fn library_session_rejects_a_switch_before_the_host_is_ready(cx: &mut TestAppContext) {
+    let counter = cx.update(ViewWorkCounter::install);
     let window = preview_window(cx).await;
     let mut visual = VisualTestContext::from_window(window.into(), cx);
     let root = window.root(&mut visual).unwrap();
-    let result = root.update(cx, |root, cx| root.switch_library("library-2".into(), cx));
-    assert!(result.is_err());
+    let budget = WorkBudget::discrete("Refuse a library switch")
+        .allow_draws(0, "A refused switch changes nothing on screen");
+    tests::counted(cx, &counter, budget, || {
+        let result =
+            root.update(&mut visual, |root, cx| root.switch_library("library-2".into(), cx));
+        assert!(result.is_err());
+    });
 }
 
 #[gpui::test]
 async fn library_session_shows_details_for_a_broken_notice(cx: &mut TestAppContext) {
     use crate::app_screen::{LibraryFailure, LibraryNotice};
 
+    let counter = cx.update(ViewWorkCounter::install);
     let window = preview_window(cx).await;
     let mut visual = VisualTestContext::from_window(window.into(), cx);
     let root = window.root(&mut visual).unwrap();
-    root.update(cx, |root, cx| {
-        root.screen = AppScreen::Notice(LibraryNotice::new(
-            LibraryFailure::Discovery(BridgeError::Cancelled),
-            None,
-        ));
-        cx.notify();
+    let budget = WorkBudget::discrete("Show a broken library's notice");
+    tests::counted(cx, &counter, budget, || {
+        root.update(&mut visual, |root, cx| {
+            root.screen = AppScreen::Notice(LibraryNotice::new(
+                LibraryFailure::Discovery(BridgeError::Cancelled),
+                None,
+            ));
+            cx.notify();
+        });
     });
-    visual.run_until_parked();
     assert!(visual.debug_bounds("library-details").is_some());
 }
 
@@ -161,6 +173,8 @@ async fn expect_profile(
 async fn library_session_follows_a_profile_and_switches_in_the_same_window(
     cx: &mut TestAppContext,
 ) {
+    // No work budget: a real library answers from its own threads, so how often
+    // the window draws follows their timing.
     cx.executor().allow_parking();
     tests::install_test_appearance(cx);
     let bugs = BugReports::default();

@@ -91,6 +91,7 @@ windows-sys = { workspace = true, features = [
 ] }
 
 [dev-dependencies]
+bae-gpui-work-budgets = { workspace = true }
 # The headless app and windows the tests open (`gpui::TestAppContext`).
 gpui = { workspace = true, features = ["test-support"] }
 

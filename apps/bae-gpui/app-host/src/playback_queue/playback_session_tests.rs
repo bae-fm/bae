@@ -5,6 +5,7 @@ use crate::FakeApp;
 
 #[gpui::test]
 async fn each_playback_read_opens_once_and_ends_before_library_close(_cx: &mut TestAppContext) {
+    // No work budget: the test opens the app and closes it, and makes no input.
     let app = FakeApp::open(FakeBridgeHost::device_with_a_library()).await;
     app.settle().unwrap();
     let line = app.host.line.clone();

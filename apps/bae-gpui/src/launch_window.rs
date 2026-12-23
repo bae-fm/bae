@@ -153,6 +153,8 @@ async fn activate_main_window(
 #[cfg(test)]
 mod tests {
     use bae_gpui_bae_kit::strings::{LocalePreferences, MessageBugs};
+    use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+    use bae_gpui_work_budgets::WorkBudget;
     use gpui::{QuitMode, TestAppContext};
 
     use super::*;
@@ -163,6 +165,7 @@ mod tests {
         cx: &mut TestAppContext,
     ) {
         install_test_appearance(cx);
+        let counter = cx.update(ViewWorkCounter::install);
         cx.update(|cx| cx.set_quit_mode(QuitMode::Explicit));
         let open = |cx: &mut App| {
             open_window_with_locales(
@@ -173,13 +176,24 @@ mod tests {
         };
         let window = cx.update(open).await.unwrap();
         let mut app = cx.to_async();
+        cx.run_until_parked();
+        counter.take();
         activate_main_window(&mut app, Edition::Bae, |_| panic!("reuse the window")).await.unwrap();
+        cx.run_until_parked();
+        WorkBudget::discrete("Activate the open window").check(&counter.take()).unwrap();
         cx.update(|cx| {
             assert_eq!(cx.active_window(), Some(window.into()));
             window.update(cx, |_, window, _| window.remove_window()).unwrap();
         });
 
+        cx.run_until_parked();
+        counter.take();
         activate_main_window(&mut app, Edition::Bae, open).await.unwrap();
+        cx.run_until_parked();
+        WorkBudget::discrete("Open the window again")
+            .allow_draws(3, "A new window draws its first frame, and again as it activates")
+            .check(&counter.take())
+            .unwrap();
         cx.update(|cx| {
             assert_eq!(cx.windows().len(), 1);
             assert_ne!(cx.active_window(), Some(window.into()));
