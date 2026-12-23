@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{
     BridgeError,
 };
 
-use crate::{ImageFailure, ImageResult};
+use crate::ImageFailure;
 
 #[derive(Debug, Clone)]
 pub enum LightboxFailure {
@@ -14,17 +14,9 @@ pub enum LightboxFailure {
 }
 
 impl LightboxFailure {
-    /// Why `answer` gives a lightbox no picture to show. There is none for a picture, or for a
-    /// read that was cancelled or that ended as the library closes.
-    pub fn from_answer(answer: &ImageResult) -> Option<Self> {
-        match answer {
-            Ok(Some(_)) => None,
-            Ok(None) => Some(Self::NoBytes),
-            Err(error) => Self::from_image(error.clone()),
-        }
-    }
-
-    pub(crate) fn from_image(error: ImageFailure) -> Option<Self> {
+    /// Why `error` gives a lightbox no picture to show. There is no reason for a read that was
+    /// cancelled or that ended as the library closes.
+    pub fn from_image(error: ImageFailure) -> Option<Self> {
         match error {
             ImageFailure::Read(BridgeError::Cancelled | BridgeError::ShuttingDown) => None,
             ImageFailure::Read(error) => Some(Self::Read(error)),

@@ -5,9 +5,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     theme::{GpuiTheme, GpuiThemeColor, ThemeSpace},
 };
-use bae_gpui_bae_kit_services::{
-    ImageContent, ImageCore, ImageResult, ImageStore, LightboxFailure,
-};
+use bae_gpui_bae_kit_services::{ImageCore, ImageResult, ImageStore};
 use bae_gpui_bae_kit_views::{control::ControlElement, view_work_counter::ViewWorkCounter};
 use bae_gpui_services::lightbox_place::{LightboxImage, LightboxPlace};
 use gpui::{
@@ -92,18 +90,12 @@ where
 struct Lightbox<Item: LightboxImage, H> {
     bound: Option<GpuiLightbox<Item, H>>,
     /// The shown picture as the library answers for it, asked once the stage knows its size.
-    load: Option<Load<H>>,
+    load: Option<PictureLoad<H>>,
     close: FocusHandle,
     previous: FocusHandle,
     next: FocusHandle,
     retry: FocusHandle,
     details: FocusHandle,
-}
-
-struct Load<H> {
-    image: ImageContent,
-    picture: PictureLoad<H>,
-    failure: Option<LightboxFailure>,
 }
 
 impl<Item: LightboxImage + 'static, H: ImageCore> Lightbox<Item, H>
@@ -129,7 +121,7 @@ where
         cx: &mut Context<Self>,
     ) {
         let image = lightbox.place.current.image();
-        if self.load.as_ref().is_some_and(|load| load.image != *image) {
+        if self.load.as_ref().is_some_and(|load| load.source() != image) {
             self.load = None;
             // A failed picture's controls leave with it, so the lightbox takes back their keys.
             if self.retry.is_focused(window) || self.details.is_focused(window) {
@@ -142,12 +134,10 @@ where
 
     fn answered(&mut self, answer: ImageResult, cx: &mut Context<Self>) {
         let load = self.load.as_mut().expect("only the picture asked for answers");
-        load.failure = LightboxFailure::from_answer(&answer);
-        if let Some(failure) = &load.failure {
-            tracing::warn!(?failure, picture = ?load.image, "Lightbox picture failed");
+        load.answer(answer);
+        if let Some(failure) = load.lightbox_failure() {
+            tracing::warn!(?failure, picture = ?load.source(), "Lightbox picture failed");
         }
-        // Ends the request, whatever the library answered.
-        load.picture.answer(answer);
         cx.notify();
     }
 

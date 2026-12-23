@@ -1,14 +1,16 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::ImageTurn;
-use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageRequest, ImageResult, ImageStore};
+use bae_gpui_bae_kit_services::{
+    ImageContent, ImageCore, ImageFailure, ImageRequest, ImageResult, ImageStore, LightboxFailure,
+};
 use gpui::{Context, Pixels, RenderImage, Task};
 
 enum State<H> {
     Loading { demand: ImageRequest<H>, _task: Task<()> },
     Missing,
     Ready(Arc<RenderImage>),
-    Failed,
+    Failed(ImageFailure),
 }
 
 /// One picture asked of a library at one size, and what the library has
@@ -72,7 +74,7 @@ impl<H: ImageCore> PictureLoad<H> {
         self.state = match answer {
             Ok(Some(image)) => State::Ready(image),
             Ok(None) => State::Missing,
-            Err(_) => State::Failed,
+            Err(error) => State::Failed(error),
         };
     }
 
@@ -113,6 +115,21 @@ impl<H: ImageCore> PictureLoad<H> {
     }
 
     pub fn failed(&self) -> bool {
-        matches!(self.state, State::Failed)
+        matches!(self.state, State::Failed(_))
+    }
+
+    pub(crate) fn source(&self) -> &ImageContent {
+        &self.source
+    }
+
+    /// Why the load gives a lightbox no picture to show. There is no reason while the library
+    /// has yet to answer, for a picture, or for a read that was cancelled or that ended as the
+    /// library closes.
+    pub(crate) fn lightbox_failure(&self) -> Option<LightboxFailure> {
+        match &self.state {
+            State::Missing => Some(LightboxFailure::NoBytes),
+            State::Failed(error) => LightboxFailure::from_image(error.clone()),
+            State::Loading { .. } | State::Ready(_) => None,
+        }
     }
 }

@@ -24,7 +24,7 @@ use gpui::{
     SharedString, Size, StatefulInteractiveElement, Style, Styled, StyledImage, Window,
 };
 
-use super::{Lightbox, Load, ARROW, CLOSE};
+use super::{Lightbox, ARROW, CLOSE};
 use crate::{GpuiIconButton, IconButtonLook, PictureLoad};
 
 /// The height of the row Close is in.
@@ -58,17 +58,16 @@ where
     fn parts(&mut self, stage: Size<Pixels>, window: &mut Window, cx: &mut Context<Self>) -> Parts {
         if self.load.is_none() {
             let lightbox = self.bound.as_ref().expect("a lightbox binds before it draws");
-            let image = lightbox.place.current.image().clone();
             let picture = PictureLoad::ask(
                 &lightbox.images,
-                image.clone(),
+                lightbox.place.current.image().clone(),
                 stage.width.max(stage.height),
                 window.scale_factor(),
                 ImageTurn::Focused,
                 cx,
                 |leaf: &mut Self, answer, cx| leaf.answered(answer, cx),
             );
-            self.load = Some(Load { image, picture, failure: None });
+            self.load = Some(picture);
         }
         let lightbox = self.bound.as_ref().expect("a lightbox binds before it draws");
         let theme = lightbox.theme;
@@ -152,7 +151,7 @@ where
                 neighbors.previous.clone(),
             ));
         }
-        let shown = self.load.as_ref().is_some_and(|load| load.picture.image().is_some());
+        let shown = self.load.as_ref().is_some_and(|load| load.image().is_some());
         let picture = shown.then_some(parts.len());
         parts.push(self.picture(Bounds::new(point(px(0.), top), size(stage.width, below)), cx));
         if let Some(neighbors) = neighbors {
@@ -172,11 +171,11 @@ where
     /// place, with where it stands.
     fn picture(&self, below: Bounds<Pixels>, cx: &Context<Self>) -> (Bounds<Pixels>, AnyElement) {
         let load = self.load.as_ref().expect("the stage asks before it draws the picture");
-        if let Some(failure) = &load.failure {
-            return (below, self.failed(failure, cx));
+        if let Some(failure) = load.lightbox_failure() {
+            return (below, self.failed(&failure, cx));
         }
         let lightbox = self.bound.as_ref().expect("a lightbox binds before it draws");
-        let Some(image) = load.picture.image() else {
+        let Some(image) = load.image() else {
             let strings = lightbox.strings.read(cx);
             let spinner =
                 GpuiSpinner::new(text!(strings, Localizable, "Loading the image…"), lightbox.theme);
