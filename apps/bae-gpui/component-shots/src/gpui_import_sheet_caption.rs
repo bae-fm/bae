@@ -9,7 +9,7 @@ use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, px, AnyElement, App, IntoElement, ParentElement, Pixels, Styled, Window};
 
 use crate::{
-    gpui_presentations::stack,
+    gpui_presentations::{stack, strings},
     scenes::{component, preview, ComponentDraw},
 };
 
@@ -53,7 +53,7 @@ fn sized(
 fn caption(sheet: BridgeSheetGroup, window: &mut Window, cx: &mut App) -> GpuiImportSheetCaption {
     let look = BaeShotLook::COMPONENT;
     let stack = stack(window, cx);
-    let strings = window.use_keyed_state("caption-strings", cx, |_, _| look.strings()).clone();
+    let strings = strings(window, cx);
     GpuiImportSheetCaption {
         sheet,
         actions: SheetCaptionActions {

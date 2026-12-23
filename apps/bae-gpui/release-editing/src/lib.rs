@@ -2,6 +2,7 @@
 
 mod candidate_identify_follower;
 mod candidate_runtime_reader;
+mod clipped_rows;
 mod discogs_details_editor;
 mod fact_button;
 mod field_writer;
@@ -41,9 +42,12 @@ mod release_area_picker;
 mod release_card;
 mod release_cover_well;
 mod release_fields;
+mod release_file_row;
+mod release_files;
 mod release_group;
 mod remove_entry_button;
 mod search_manually_button;
+mod source_audition_button;
 mod sourced_value;
 mod title_search_chip;
 
@@ -98,7 +102,10 @@ pub use pressing_table::GpuiPressingTable;
 pub use release_card::GpuiReleaseCard;
 pub use release_cover_well::{ReleaseCoverWell, ReleaseMetadataLayout};
 pub use release_fields::{GpuiReleaseFields, ReleaseFieldsSetup};
+pub use release_file_row::{GpuiReleaseFileRow, ReleaseFileAction};
+pub use release_files::{GpuiReleaseFiles, ReleaseFileList};
 pub use release_group::GpuiReleaseGroup;
 pub use search_manually_button::SearchManuallyButton;
+pub use source_audition_button::{AuditionActions, SourceAudition, SourceAuditionButton};
 pub use sourced_value::GpuiSourcedValue;
 pub use title_search_chip::{TitleSearch, TitleSearchChip};

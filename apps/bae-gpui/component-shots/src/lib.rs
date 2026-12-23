@@ -168,6 +168,10 @@ mod gpui_release_card;
 #[cfg(target_os = "linux")]
 mod gpui_release_details;
 #[cfg(target_os = "linux")]
+mod gpui_release_file_row;
+#[cfg(target_os = "linux")]
+mod gpui_release_files;
+#[cfg(target_os = "linux")]
 mod gpui_release_group;
 #[cfg(target_os = "linux")]
 mod gpui_release_picker;
@@ -350,6 +354,8 @@ mod scenes {
             &super::gpui_identify_bar::SCENES,
             &super::gpui_import_destination::SCENES,
             &super::gpui_import_sheet_caption::SCENES,
+            &super::gpui_release_file_row::SCENES,
+            &super::gpui_release_files::SCENES,
             &super::gpui_inline_field::SCENES,
             &super::gpui_form_heading::SCENES,
             &super::gpui_identifier_band::SCENES,

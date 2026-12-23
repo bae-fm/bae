@@ -3,15 +3,13 @@
 
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{BridgePreviewTarget, BridgeSheetPlace};
+use bae_gpui_bae_kit::BridgeSheetPlace;
 use gpui::{App, Window};
 
-use crate::ReleaseFieldWriter;
+use crate::{AuditionActions, ReleaseFieldWriter};
 
 /// Opens a picture of the candidate, named by the file's id.
 pub type OpenFile = Rc<dyn Fn(String, &mut Window, &mut App)>;
-
-type Preview = Rc<dyn Fn(BridgePreviewTarget, &mut App)>;
 
 /// Opens a document: its name, then its file id.
 pub(crate) type OpenDocument = Rc<dyn Fn(String, String, &mut Window, &mut App)>;
@@ -28,10 +26,8 @@ pub struct ImportMappingActions {
     pub sheet_caption: SheetCaptionActions,
     /// Opens the folder's images in the lightbox at the image the person clicked.
     pub open_images: OpenFile,
-    /// Auditions the exact source window a mapping row carries.
-    pub preview: Preview,
-    /// Stops whatever is auditioning.
-    pub stop_preview: Rc<dyn Fn(&mut App)>,
+    /// Plays a mapping row's source on the second player, and stops it.
+    pub audition: AuditionActions,
 }
 
 /// What a track sheet caption's controls do.

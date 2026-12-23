@@ -21,7 +21,7 @@ use gpui::{App, Entity, Task, Window};
 
 use crate::{
     import_mapping_actions::{ImportMappingActions, SheetCaptionActions},
-    ReleaseFieldWriter,
+    AuditionActions, ReleaseFieldWriter,
 };
 
 /// Shows a candidate's document: the candidate's key, the file's name, then its file id.
@@ -182,15 +182,17 @@ impl ImportMappingFlow {
             open_images: Rc::new(move |file_id, window, cx| {
                 (images_services.open_images)(images_key.clone(), file_id, window, cx);
             }),
-            preview: Rc::new(move |target, cx| {
-                if let Err(error) = preview_services.preview_audio.preview_play(target) {
-                    let strings = preview_services.strings.read(cx);
-                    if let Some(failure) = error.display_error(strings) {
-                        (preview_services.on_error)(failure, cx);
+            audition: AuditionActions {
+                preview: Rc::new(move |target, cx| {
+                    if let Err(error) = preview_services.preview_audio.preview_play(target) {
+                        let strings = preview_services.strings.read(cx);
+                        if let Some(failure) = error.display_error(strings) {
+                            (preview_services.on_error)(failure, cx);
+                        }
                     }
-                }
-            }),
-            stop_preview: Rc::new(move |_| stop_services.preview_audio.preview_stop()),
+                }),
+                stop_preview: Rc::new(move |_| stop_services.preview_audio.preview_stop()),
+            },
         }
     }
 

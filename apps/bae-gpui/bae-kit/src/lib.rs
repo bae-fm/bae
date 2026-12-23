@@ -180,6 +180,9 @@ pub use bae_bridge_shared::{
 };
 pub use bae_bridge_shared::{BridgeArtistField, BridgeDraftAlbum};
 pub use bae_bridge_shared::{
+    BridgeAudioDamage, BridgeFileAudition, BridgeMappingFile, BridgeMappingRole,
+};
+pub use bae_bridge_shared::{
     BridgeBarcodeRow, BridgeLabelRow, BridgeListPlace, BridgeMediaCount, BridgePackaging,
     BridgePressingFacts, BridgeRawPressingEdit, BridgeReleaseStatus,
 };

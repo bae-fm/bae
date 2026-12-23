@@ -8,4 +8,5 @@ mod inline_field_writes_tests;
 mod release_editor_interaction_tests_cue;
 mod release_editor_interaction_tests_form;
 mod release_editor_interaction_tests_pressing;
+mod release_files_tests;
 mod sheet_caption_part;

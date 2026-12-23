@@ -3,6 +3,7 @@
 mod catalog_labels;
 mod credits;
 mod errors;
+mod files;
 mod import;
 mod lookup;
 mod measurements;
@@ -24,6 +25,7 @@ pub use errors::{
     BridgeErrorDetails, DisplayError, LocalizedFailure, OpenFailure, PaneFailureLine,
     PlayOutcomeLine, SyncRetryFailure,
 };
+pub use files::DamageWords;
 pub use import::{bridge_import_step_line, InvalidReasonNotice, NeedsYouWords};
 pub use lookup::{CatalogFailureWords, LookupFailureWords};
 pub use measurements::{
