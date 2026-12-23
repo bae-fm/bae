@@ -74,8 +74,6 @@ struct SettingsPaneSelectionTests {
                 calls = [RecordedCall("startCastDiscovery", "settingsPage")]
             case .openImportSettings:
                 calls = [RecordedCall("revalidateDiscogsToken")]
-            case .openAutomationSettings:
-                calls = [RecordedCall("getMcpServerStatus")]
             default:
                 calls = []
             }

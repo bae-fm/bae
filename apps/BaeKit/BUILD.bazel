@@ -327,6 +327,7 @@ parallel_swift_library(
         "UITestSupport/FakeCore/Reads/FakeInviteScreenHold.swift",
         "UITestSupport/FakeCore/Reads/FakeInvites.swift",
         "UITestSupport/FakeCore/Reads/FakeJoinRequest.swift",
+        "UITestSupport/FakeCore/Reads/FakeMcpServerStatus.swift",
         "UITestSupport/FakeCore/Reads/FakeMediaControl.swift",
         "UITestSupport/FakeCore/Reads/FakeMember.swift",
         "UITestSupport/FakeCore/Reads/FakeOpenInvite.swift",

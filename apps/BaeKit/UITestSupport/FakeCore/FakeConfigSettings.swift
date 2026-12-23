@@ -11,6 +11,10 @@
 
         #if os(macOS)
             public let mcpWriteError = Recorded<BridgeError?>(nil)
+            /// What the server does where that isn't what its settings
+            /// ask for.
+            private let mcpStatus = Recorded<BridgeServerStatus?>(nil)
+            private let mcpRead = Recorded<FakeMcpServerStatus?>(nil)
             public let discogsToken = Recorded<String?>(nil)
             public let discogsSaveOutcome = Recorded(
                 BridgeDiscogsSaveOutcome.valid
@@ -97,19 +101,23 @@
         }
 
         #if os(macOS)
-            public override func getMcpServerStatus() async throws
-                -> BridgeServerStatus
+            public override func subscribeMcpServerStatus()
+                -> McpServerStatusSubscription
             {
-                try await line.read("getMcpServerStatus") {
-                    guard let mcp = configState.value?.mcp else {
-                        throw BridgeError.Diagnostic(
-                            category: .internal,
-                            detail: "getMcpServerStatus has no settings fixture"
-                        )
-                    }
-                    guard mcp.enabled else { return .disabled }
-                    return .running(url: "http://127.0.0.1:\(mcp.port)/mcp")
+                let read = FakeMcpServerStatus(line: line)
+                mcpRead.change { $0 = read }
+                if let status = currentMcpStatus {
+                    read.values.owe(status)
                 }
+                else {
+                    read.values.owe(
+                        failure: BridgeError.Diagnostic(
+                            category: .internal,
+                            detail: "the MCP status has no settings fixture"
+                        )
+                    )
+                }
+                return read
             }
 
             public override func setMcpServerConfig(enabled: Bool, port: UInt16)
@@ -121,7 +129,11 @@
                 ) {
                     if let error = mcpWriteError.value { throw error }
                     let config = BridgeMcpConfig(enabled: enabled, port: port)
+                    let before = currentMcpStatus
                     updateConfig { $0.mcp = config }
+                    if let status = currentMcpStatus, status != before {
+                        mcpRead.value?.values.owe(status)
+                    }
                 }
             }
 
@@ -284,6 +296,23 @@
         public func changeConfig(_ change: (inout BridgeConfig) -> Void) {
             updateConfig(change)
         }
+
+        #if os(macOS)
+            /// The status the settings ask for, unless the test published
+            /// another.
+            private var currentMcpStatus: BridgeServerStatus? {
+                if let status = mcpStatus.value { return status }
+                guard let mcp = configState.value?.mcp else { return nil }
+                guard mcp.enabled else { return .disabled }
+                return .running(url: "http://127.0.0.1:\(mcp.port)/mcp")
+            }
+
+            /// The MCP server settles in `status`.
+            public func publishMcpStatus(_ status: BridgeServerStatus) {
+                mcpStatus.change { $0 = status }
+                mcpRead.value?.values.deliver(status)
+            }
+        #endif
 
         /// Gives the preferences the service starts with.
         public func startWith(_ config: BridgeConfig) {

@@ -365,6 +365,7 @@ extension StorageOutputQueueSubscription: PulledSubscription {}
     extension FolderScansSubscription: PulledSubscription {}
     extension ScanningFoldersSubscription: PulledSubscription {}
     extension SubsonicSubscription: PulledSubscription {}
+    extension McpServerStatusSubscription: PulledSubscription {}
     extension StorageInspectorSubscription: PulledSubscription {}
     extension StorageFileSubscription: PulledSubscription {}
     extension ImportCandidateHeadSubscription: PulledSubscription {}

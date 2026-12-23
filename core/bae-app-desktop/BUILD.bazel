@@ -392,31 +392,26 @@ rust_test(
     deps = select({
         "//bazel/config:dev": [
             "//core/bae-app-base:bae-app-base",
-            "//core/bae-mcp:bae-mcp",
             "//core/bae-util:bae-util",
             "@crates//:tokio-1.53.3",
         ],
         "//bazel/config:dev_baeium": [
             "//core/bae-app-base:bae-app-base",
-            "//core/bae-mcp:bae-mcp",
             "//core/bae-util:bae-util",
             "@crates//:tokio-1.53.3",
         ],
         "//bazel/config:dev_linux": [
             "//core/bae-app-base:bae-app-base",
-            "//core/bae-mcp:bae-mcp",
             "//core/bae-util:bae-util",
             "@crates//:tokio-1.53.3",
         ],
         "//bazel/config:dev_windows": [
             "//core/bae-app-base:bae-app-base",
-            "//core/bae-mcp:bae-mcp",
             "//core/bae-util:bae-util",
             "@crates//:tokio-1.53.3",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//core/bae-app-base:bae-app-base",
-            "//core/bae-mcp:bae-mcp",
             "//core/bae-util:bae-util",
             "@crates//:tokio-1.53.3",
         ],

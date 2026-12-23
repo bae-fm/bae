@@ -3,7 +3,7 @@
 
 use bae_bridge_shared::BridgeError;
 
-use crate::types::{BridgeDiscogsSaveOutcome, BridgeServerStatus};
+use crate::types::BridgeDiscogsSaveOutcome;
 use crate::BridgeSettings;
 
 #[uniffi::export]
@@ -30,6 +30,17 @@ forward! { BridgeSettings: async this => {
 
 #[uniffi::export]
 impl BridgeSettings {
+    /// What the MCP server is doing: the first value at once, then one each
+    /// time the server starts, stops or fails.
+    pub fn subscribe_mcp_server_status(
+        &self,
+    ) -> std::sync::Arc<crate::McpServerStatusSubscription> {
+        crate::screens::mcp_server_status(
+            self.servers.subscribe_mcp_server_status(),
+            self.runtime.clone(),
+        )
+    }
+
     /// The Subsonic server besides the settings: what it is doing, the
     /// networks to choose from and whether a password is saved. The first
     /// value at once, then one each time any of it changes.
@@ -50,12 +61,6 @@ forward! { BridgeSettings: async this => {
             .set_mcp_config(bae_preferences::McpConfig { enabled, port })
             .await
             .map_err(BridgeError::config)
-    }
-
-    fn get_mcp_server_status() -> BridgeServerStatus {
-        Ok(BridgeServerStatus::from_core(
-            this.servers.mcp_server_status().await,
-        ))
     }
 
     fn set_subsonic_enabled(enabled: bool) -> () {

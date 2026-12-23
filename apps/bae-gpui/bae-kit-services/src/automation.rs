@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{BridgeError, BridgeServerStatus, BridgeSettings};
+use bae_gpui_bae_kit_store::PulledValues;
 
 /// The calls [`Automation`] makes on the library's settings.
 #[async_trait::async_trait]
@@ -10,7 +11,7 @@ pub trait AutomationCalls: Send + Sync + 'static {
         enabled: bool,
         port: u16,
     ) -> Result<(), BridgeError>;
-    async fn get_mcp_server_status(self: Arc<Self>) -> Result<BridgeServerStatus, BridgeError>;
+    fn subscribe_mcp_server_status(&self) -> Arc<PulledValues<BridgeServerStatus>>;
     async fn get_mcp_token(self: Arc<Self>) -> Result<String, BridgeError>;
     fn generate_mcp_token(&self) -> String;
     async fn set_mcp_token(self: Arc<Self>, token: String) -> Result<(), BridgeError>;
@@ -26,8 +27,10 @@ impl AutomationCalls for BridgeSettings {
         BridgeSettings::set_mcp_server_config(self, enabled, port).await
     }
 
-    async fn get_mcp_server_status(self: Arc<Self>) -> Result<BridgeServerStatus, BridgeError> {
-        BridgeSettings::get_mcp_server_status(self).await
+    fn subscribe_mcp_server_status(&self) -> Arc<PulledValues<BridgeServerStatus>> {
+        let read = BridgeSettings::subscribe_mcp_server_status(self);
+        let cancel = read.clone();
+        PulledValues::new(move || read.clone().next(), move || cancel.clone().cancel())
     }
 
     async fn get_mcp_token(self: Arc<Self>) -> Result<String, BridgeError> {
@@ -54,8 +57,10 @@ impl Automation {
         self.0.clone().set_mcp_server_config(enabled, port).await
     }
 
-    pub async fn status(&self) -> Result<BridgeServerStatus, BridgeError> {
-        self.0.clone().get_mcp_server_status().await
+    /// What the server is doing: the first value at once, then one each time
+    /// the server starts, stops or fails.
+    pub fn subscribe_status(&self) -> Arc<PulledValues<BridgeServerStatus>> {
+        self.0.subscribe_mcp_server_status()
     }
 
     pub async fn token(&self) -> Result<String, BridgeError> {

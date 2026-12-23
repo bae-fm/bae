@@ -355,8 +355,8 @@ impl AutomationCalls for FakeSettings {
         self.config.set_mcp_server_config(enabled, port).await
     }
 
-    async fn get_mcp_server_status(self: Arc<Self>) -> Result<BridgeServerStatus, BridgeError> {
-        self.config.get_mcp_server_status().await
+    fn subscribe_mcp_server_status(&self) -> Arc<PulledValues<BridgeServerStatus>> {
+        self.config.subscribe_mcp_server_status()
     }
 
     async fn get_mcp_token(self: Arc<Self>) -> Result<String, BridgeError> {

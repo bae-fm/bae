@@ -15,6 +15,15 @@ pulled_read! {
 }
 
 pulled_read! {
+    #[cfg(desktop)]
+    /// What the MCP server is doing.
+    McpServerStatusSubscription:
+        LiveValues<bae_app_desktop::ServerStatus> => crate::types::BridgeServerStatus,
+    converted by crate::types::BridgeServerStatus::from_core,
+    built by mcp_server_status
+}
+
+pulled_read! {
     /// What this device keeps for the library: coven's byte measurements and
     /// the catalog image cache's, now and after each change.
     DeviceStorageSubscription:

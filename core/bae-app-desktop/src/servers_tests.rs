@@ -28,7 +28,10 @@ fn desktop_controller_calls_do_not_reenter_the_owned_runtime() {
     ));
 
     runtime.block_on(async {
-        assert!(matches!(desktop.mcp_server_status().await, ServerStatus::Disabled));
+        assert_eq!(
+            desktop.subscribe_mcp_server_status().next().await.unwrap(),
+            ServerStatus::Disabled
+        );
         assert_eq!(desktop.subscribe_subsonic().next().await.unwrap().status, SubsonicStatus::Off);
         desktop.shutdown().await;
     });

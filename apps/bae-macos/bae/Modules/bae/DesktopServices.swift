@@ -69,7 +69,7 @@ final class DesktopServices {
             host: host
         )
         discogs = Discogs(handle: appHandle)
-        automation = Automation(handle: appHandle)
+        automation = Automation(handle: appHandle, unanswered: unanswered)
         subsonic = SubsonicServer(handle: appHandle)
         subsonicStore = SubsonicStore()
         export = TrackSave(handle: appHandle)

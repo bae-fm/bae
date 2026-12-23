@@ -60,10 +60,12 @@ struct AutomationSettingsContent: View {
     private var saves = 0
     @State
     private var portText: String
-    /// The server's status, which only the Status row reads, so that a read
-    /// redraws that row alone.
+    /// The server's status, read while the pane shows. Only the Status row and
+    /// the notice under it read it, so a new status redraws those alone.
     @State
-    private var statusRead: McpStatusRead
+    private var statusRead = SettingsRead<BridgeServerStatus>(
+        "MCP server status"
+    )
     /// The save of the switch and the port, which the next save replaces.
     /// Closing the pane leaves it running.
     @State
@@ -98,7 +100,6 @@ struct AutomationSettingsContent: View {
         self.configStore = configStore
         self.copyToPasteboard = copyToPasteboard
         _portText = State(initialValue: String(configStore.config.mcp.port))
-        _statusRead = State(initialValue: McpStatusRead(automation: automation))
         _message = State(
             initialValue: initialFeedback.map(
                 AutomationSettingsMessage.feedback
@@ -116,8 +117,7 @@ struct AutomationSettingsContent: View {
         .onChange(of: configStore.config.mcp.port) { _, port in
             portText = String(port)
         }
-        .readOnAppear { readStatus() }
-        .onDisappear { statusRead.cancel() }
+        .readTask { await statusRead.follow(automation.mcpServerStatus) }
         .countsLayout(countsBody)
     }
 
@@ -137,22 +137,8 @@ struct AutomationSettingsContent: View {
                     MacButton("Save", action: applyPort)
                         .disabled(isWorking)
                 }
-                McpStatusRow(
-                    read: statusRead,
-                    isWorking: isWorking,
-                    refresh: refreshStatus
-                )
-                if let failure = statusRead.failure {
-                    MacNotice(
-                        title: failure.mcpSummary,
-                        advice: nil,
-                        error: DisplayError(
-                            line: failure.mcpSummary,
-                            detail: failure.detail
-                        )
-                    )
-                    .settingsNoticeRow()
-                }
+                McpStatusRow(read: statusRead)
+                McpStatusNotice(read: statusRead)
                 switch message {
                 case .feedback(let text):
                     Text(text)
@@ -188,7 +174,6 @@ struct AutomationSettingsContent: View {
     /// `targetEnabled` until this save returns, then the stored value, which
     /// is the old one when the save failed.
     private func save(enabled targetEnabled: Bool) {
-        let replacesTask = heldEnabled != nil
         message = nil
         saves += 1
         let save = saves
@@ -198,15 +183,11 @@ struct AutomationSettingsContent: View {
         let (presence, uiStore) = (presence, uiStore)
         configSave.replace(counting: commandCount) {
             do {
-                do {
-                    defer { releaseHeldEnabled(save: save) }
-                    try await automation.setMcpServerConfig(
-                        targetEnabled,
-                        portText
-                    )
-                }
-                try Task.checkCancellation()
-                readStatus()
+                defer { releaseHeldEnabled(save: save) }
+                try await automation.setMcpServerConfig(
+                    targetEnabled,
+                    portText
+                )
             }
             catch is CancellationError {
                 logger.debug("MCP settings update task cancelled")
@@ -216,9 +197,6 @@ struct AutomationSettingsContent: View {
                     "MCP settings update failed: \(String(reflecting: error))"
                 )
                 guard !Task.isCancelled else { return }
-                // A save that this one cancelled may have stored its
-                // settings and read no status.
-                if replacesTask { readStatus() }
                 guard
                     let failure = DisplayError(error)?
                         .rewording({
@@ -232,12 +210,6 @@ struct AutomationSettingsContent: View {
                     message = .error($0)
                 }
             }
-        }
-    }
-
-    private func clearErrorMessage() {
-        if case .error = message {
-            message = nil
         }
     }
 
@@ -315,14 +287,6 @@ private struct HeldToggle {
     let save: Int
 }
 
-/// What a failed status read shows.
-extension AutomationSettingsContent {
-    private func showError(_ error: any Error) {
-        guard let failure = DisplayError(error) else { return }
-        message = .error(failure)
-    }
-}
-
 /// What the MCP switch draws.
 extension AutomationSettingsContent {
     /// The value that a save that has not returned yet writes, else the stored
@@ -340,99 +304,12 @@ extension AutomationSettingsContent {
     }
 }
 
-/// The status reads.
-extension AutomationSettingsContent {
-    private func refreshStatus() {
-        clearErrorMessage()
-        readStatus()
-    }
-
-    private func readStatus() {
-        statusRead.read(counting: commandCount, showError: showError)
-    }
-}
-
-/// The MCP server's status as last read, and whether a read of it runs.
-/// Settings' Automation pane reads it when it opens, after each save and on
-/// Refresh. The Status row reads the status, and the pane reads only why a
-/// server failed, which adds a row under it, so that a read that changes
-/// neither redraws the Status row alone.
-@MainActor
-@Observable
-final class McpStatusRead {
-    private(set) var status: BridgeServerStatus = .disabled
-    /// Why the server stopped, while the status says it failed.
-    private(set) var failure: BridgeServerError?
-    /// The read that runs now, while Refresh is off.
-    private var running: Int?
-    @ObservationIgnored
-    private let automation: Automation
-    @ObservationIgnored
-    private let slot = CancellableTaskSlot()
-    /// How many reads have started, which names each read.
-    @ObservationIgnored
-    private var reads = 0
-
-    init(automation: Automation) {
-        self.automation = automation
-    }
-
-    var isReading: Bool { running != nil }
-
-    /// Reads the status in place of a read that runs, and counts the call in
-    /// `commandCount`; a failed read goes to `showError`, unless a newer read
-    /// replaced it.
-    func read(
-        counting commandCount: UnansweredCount?,
-        showError: @escaping @MainActor (any Error) -> Void
-    ) {
-        reads += 1
-        let read = reads
-        running = read
-        let automation = automation
-        slot.replace(
-            "MCP status read",
-            counting: commandCount,
-            work: { try await automation.getMcpServerStatus() },
-            onSuccess: { [weak self] in self?.show($0) },
-            onError: { error in
-                logger.error(
-                    "MCP status read failed: \(String(reflecting: error))"
-                )
-                guard !Task.isCancelled else { return }
-                showError(error)
-            },
-            onFinish: { [weak self] in
-                if self?.running == read { self?.running = nil }
-            }
-        )
-    }
-
-    func cancel() {
-        slot.cancel()
-    }
-
-    private func show(_ status: BridgeServerStatus) {
-        self.status = status
-        if case .error(let error) = status {
-            failure = error
-        }
-        else if failure != nil {
-            failure = nil
-        }
-    }
-}
-
-/// The Status row of Settings' Automation pane: what the MCP server does now,
-/// with Refresh.
+/// The Status row of Settings' Automation pane: what the MCP server does now.
 struct McpStatusRow: View {
     @CountsBody(McpStatusRow.self)
     private var countsBody
 
-    let read: McpStatusRead
-    /// Whether a save or a token action runs, which turns Refresh off too.
-    let isWorking: Bool
-    let refresh: @MainActor () -> Void
+    let read: SettingsRead<BridgeServerStatus>
 
     var body: some View {
         // The row counts its body runs alone, as `MacRow` does, so that the
@@ -440,23 +317,52 @@ struct McpStatusRow: View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
         MacRow("Status") {
-            HStack(spacing: ThemeSpace.group) {
-                switch read.status {
-                case .disabled:
-                    Text("Disabled")
-                        .foregroundStyle(Theme.textSecondary)
-                case .running(let url):
-                    Text(url)
-                        .textSelection(.enabled)
-                        // The address stays whole on its line.
-                        .fixedSize()
-                case .error:
-                    Text("Not running")
-                        .foregroundStyle(Theme.textSecondary)
-                }
-                MacButton("Refresh", action: refresh)
-                    .disabled(isWorking || read.isReading)
+            switch read.value {
+            case .disabled:
+                Text("Disabled")
+                    .foregroundStyle(Theme.textSecondary)
+            case .running(let url):
+                Text(url)
+                    .textSelection(.enabled)
+                    // The address stays whole on its line.
+                    .fixedSize()
+            case .error:
+                Text("Not running")
+                    .foregroundStyle(Theme.textSecondary)
+            case nil:
+                EmptyView()
             }
+        }
+    }
+}
+
+/// The notice under the Status row: why the server isn't running, or why its
+/// status couldn't be read. It is no row while there is neither.
+struct McpStatusNotice: View {
+    @CountsBody(McpStatusNotice.self)
+    private var countsBody
+
+    let read: SettingsRead<BridgeServerStatus>
+
+    var body: some View {
+        // The notice counts its body runs alone, as the row above it does.
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        switch read.state {
+        case .loaded(.error(let error)):
+            MacNotice(
+                title: error.mcpSummary,
+                advice: nil,
+                error: DisplayError(
+                    line: error.mcpSummary,
+                    detail: error.detail
+                )
+            )
+            .settingsNoticeRow()
+        case .failed(let failure):
+            MacNotice(error: failure)
+        case .loading, .loaded:
+            EmptyView()
         }
     }
 }

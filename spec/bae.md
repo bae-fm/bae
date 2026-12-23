@@ -6609,7 +6609,7 @@ detail pages, search, downloads, the Storage manager and its inspector, an
 import folder's draft and imported release, what is waiting, what sync is
 doing, and who is in the library. A local action that ends at once shows no
 spinner either, its control only disabled while it runs: deleting a saved
-restore code, saving or refreshing the MCP and Subsonic servers, and the
+restore code, saving the MCP and Subsonic servers' settings, and the
 invite form reading where the library is stored, whose access fields show once
 it has. While Android removes a release's download, its control says so.
 
@@ -7933,6 +7933,9 @@ starts the next library's server this way, once bae has closed the library it
 left.
 
 On desktop, Settings' Automation page turns the server on or off and sets its port.
+Its Status row shows what the server is doing now: the page reads the status
+live, so the row changes as the server starts, stops or fails, a start on a
+port that has just come free included, with nothing for the person to press.
 Its switch shows the new setting while bae saves it, and the stored setting once
 the save returns, so a save that fails puts the switch back. On the Mac, a save
 and a token rotation run to their end when the person leaves the page, turning

@@ -97,8 +97,7 @@ struct ServerSettingsInteractionTests {
             try settings.expectText("http://127.0.0.1:47777/mcp")
             try await settings.interactHolding(
                 .toggleSettingsMcp,
-                call: RecordedCall("setMcpServerConfig", "false, 47777"),
-                then: [RecordedCall("getMcpServerStatus")]
+                call: RecordedCall("setMcpServerConfig", "false, 47777")
             ) {
                 try settings.click(toggle)
             } whileHeld: { () throws in
@@ -225,8 +224,7 @@ struct ServerSettingsInteractionTests {
                 try await settings.interact(
                     .changeSettingsMcpPort,
                     calls: [
-                        RecordedCall("setMcpServerConfig", "true, 47778"),
-                        RecordedCall("getMcpServerStatus"),
+                        RecordedCall("setMcpServerConfig", "true, 47778")
                     ]
                 ) {
                     try HostedInput.keyDown(.return, in: settings.window)
@@ -239,6 +237,42 @@ struct ServerSettingsInteractionTests {
 }
 
 extension ServerSettingsInteractionTests {
+    @Test("The MCP status shows the server once its taken port frees")
+    func theStatusShowsTheServerOnceItStarts() async throws {
+        var config = BridgeConfig.fake()
+        config.mcp.enabled = true
+        try await SettingsInteractionWindow.open(
+            .automation,
+            config: config,
+            prepare: { app in
+                app.handle.fakeSettings.publishMcpStatus(
+                    .error(
+                        error: .portInUse(detail: "Test port held elsewhere")
+                    )
+                )
+            },
+            body: { settings in
+                try settings.expectText("Not running")
+                settings.app.handle.fakeSettings.publishMcpStatus(
+                    .running(url: "http://127.0.0.1:47777/mcp")
+                )
+                try await settings.settled("the server's address to show") {
+                    try settings.nodes()
+                        .contains {
+                            $0.textWords == "http://127.0.0.1:47777/mcp"
+                        }
+                }
+                #expect(
+                    try !settings.nodes()
+                        .contains {
+                            $0.textWords?.contains("MCP server could not start")
+                                == true
+                        }
+                )
+            }
+        )
+    }
+
     @Test("Copy beside the Subsonic address copies the address shown")
     func copyingTheAddressUsesTheVisibleUrl() async throws {
         var config = BridgeConfig.fake()
@@ -391,7 +425,6 @@ extension ServerSettingsInteractionTests {
                         RecordedCall("generateMcpToken"),
                         RecordedCall("setMcpToken", "fixture-token"),
                         RecordedCall("setMcpServerConfig", "true, 47777"),
-                        RecordedCall("getMcpServerStatus"),
                     ]
                 ) {
                     try settings.click(rotate)

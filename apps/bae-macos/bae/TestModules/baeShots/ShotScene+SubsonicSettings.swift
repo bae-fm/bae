@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import BaeKitViews
 import SwiftUI
 
@@ -177,7 +178,7 @@ extension ShotScene {
                 page: AutomationSettingsContent(
                     automation: Automation(
                         setMcpServerConfig: { _, _ in },
-                        getMcpServerStatus: { status },
+                        mcpServerStatus: { .fixed(status) },
                         getMcpToken: { "" },
                         generateMcpToken: { "" },
                         setMcpToken: { _ in }

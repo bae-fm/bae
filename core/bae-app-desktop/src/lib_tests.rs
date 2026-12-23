@@ -22,7 +22,7 @@ fn a_server_that_cannot_start_leaves_the_library_open() {
 
     runtime.block_on(async {
         assert!(matches!(
-            desktop.servers().mcp_server_status().await,
+            desktop.servers().subscribe_mcp_server_status().next().await.unwrap(),
             ServerStatus::Error { error: ServerError::PortInUse { .. } }
         ));
         desktop.library().manager().preferences().await.expect("the library still reads");
@@ -48,9 +48,9 @@ fn the_mcp_server_of_the_library_switched_to_starts_once_the_port_is_free() {
         .expect("the current library opens");
     let next = DesktopLibrary::start(next, &next_runtime, Diagnostics::noop())
         .expect("the next library opens");
-    let mut status = next_runtime.block_on(async { next.servers().follow_mcp_server_status() });
+    let status = next.servers().subscribe_mcp_server_status();
     assert!(matches!(
-        status.current(),
+        next_runtime.block_on(status.next()).unwrap(),
         ServerStatus::Error { error: ServerError::PortInUse { .. } }
     ));
 
@@ -58,9 +58,10 @@ fn the_mcp_server_of_the_library_switched_to_starts_once_the_port_is_free() {
 
     next_runtime.block_on(async {
         tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-            while !matches!(status.current(), ServerStatus::Running { .. }) {
-                status.changed().await.expect("the server's controller is still there");
-            }
+            while !matches!(
+                status.next().await.expect("the server's status is still followed"),
+                ServerStatus::Running { .. }
+            ) {}
         })
         .await
         .expect("the next library's server starts once its port is free");

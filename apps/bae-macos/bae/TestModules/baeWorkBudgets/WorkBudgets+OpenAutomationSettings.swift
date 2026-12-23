@@ -5,11 +5,12 @@ extension WorkBudgets {
         of: .openAutomationSettings,
         [
             (
-                "The Status row turns Refresh off while the status read runs and on again with the status it read, and the form's sections place their rows again each time.",
+                "The Status row and the notice under it run as the pane opens and again with the status its read answers, and the form's sections place their rows again.",
                 [
                     "MacBoxRows": [.body: 6],
                     "MacRow": [.body: 4],
-                    "McpStatusRow": [.body: 3],
+                    "McpStatusNotice": [.body: 2],
+                    "McpStatusRow": [.body: 2],
                     "SettingsFormSection": [.body: 6],
                 ]
             )

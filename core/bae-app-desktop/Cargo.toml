@@ -29,8 +29,6 @@ thiserror = { workspace = true }
 [dev-dependencies]
 # Test libraries open through the composition root.
 bae-app-base = { workspace = true, features = ["test-utils"] }
-# A watch on the MCP server's status.
-bae-mcp = { workspace = true, features = ["test-utils"] }
 # The hang guard bounding the wait for a server's status.
 bae-util = { workspace = true, features = ["test-utils"] }
 tokio = { workspace = true, features = ["rt", "sync", "time"] }

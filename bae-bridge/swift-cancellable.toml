@@ -377,7 +377,6 @@ every_build = [
 [crates.bae_bridge_settings.cfg]
 'desktop' = [
     "BridgeSettings.get_discogs_token",
-    "BridgeSettings.get_mcp_server_status",
     "BridgeSettings.get_mcp_token",
     "BridgeSettings.revalidate_discogs_token",
     "BridgeSettings.save_discogs_token",
@@ -388,6 +387,8 @@ every_build = [
     "BridgeSettings.set_subsonic_password",
     "BridgeSettings.set_subsonic_port",
     "BridgeSettings.set_subsonic_username",
+    "McpServerStatusSubscription.cancel",
+    "McpServerStatusSubscription.next",
     "SubsonicSubscription.cancel",
     "SubsonicSubscription.next",
 ]

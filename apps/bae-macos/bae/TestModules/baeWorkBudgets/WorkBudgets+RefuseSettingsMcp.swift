@@ -14,7 +14,6 @@ extension WorkBudgets {
                     "MacRow": [.body: 4],
                     "MacSection": [.body: 4],
                     "MacSwitch": [.body: 2],
-                    "McpStatusRow": [.body: 2],
                     "SettingsFormSection": [.body: 4],
                     "SettingsPane": [.body: 2],
                 ]

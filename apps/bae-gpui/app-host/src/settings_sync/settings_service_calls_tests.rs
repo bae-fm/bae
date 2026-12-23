@@ -194,16 +194,15 @@ fn subsonic_password_reaches_the_status_read(cx: &mut TestAppContext) {
 #[gpui::test]
 fn automation_config_reaches_the_status(cx: &mut TestAppContext) {
     let test = ServiceTest::new(cx);
-    let automation = Rc::new(Automation::new(test.handle.settings()));
-    let configured = automation.clone();
-    test.held("set_mcp_server_config", async move { configured.set_config(true, 4000).await }, cx)
+    let automation = Automation::new(test.handle.settings());
+    let status = test.follow(automation.subscribe_status(), cx);
+    test.held("set_mcp_server_config", async move { automation.set_config(true, 4000).await }, cx)
         .unwrap();
-    let status = test.answered(async move { automation.status().await }, cx).unwrap();
     assert!(matches!(
-        status,
+        status.borrow().as_ref().expect("The status was read"),
         BridgeServerStatus::Running { url } if url == "http://127.0.0.1:4000/mcp"
     ));
-    test.finish("Turn the automation server on and read its status");
+    test.finish("Turn the automation server on and follow its status");
 }
 
 #[gpui::test]
