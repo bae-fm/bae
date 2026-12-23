@@ -28,8 +28,8 @@ use bae_gpui_library_kit::{
 };
 use bae_gpui_picture_gallery::{PictureServices, RemotePicture};
 use gpui::{
-    AnyElement, App, AppContext, Context, ElementId, Entity, IntoElement, Render, SharedString,
-    Subscription, Task, WeakEntity, Window,
+    AnyElement, App, AppContext, Context, ElementId, Entity, Focusable, IntoElement, Render,
+    SharedString, Subscription, Task, WeakEntity, Window,
 };
 
 use crate::{credits_edit::printed_name, CreditsEdit};
@@ -335,6 +335,7 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
                 };
                 let remove = self.on_edit.clone();
                 let edit = CreditsEdit::Remove(credit.credited.clone());
+                let search = self.list.query.read(cx).focus_handle(cx);
                 self.person_row(
                     format!("people-credit-{index}").into(),
                     LibraryRowPicture::Cover(image),
@@ -343,7 +344,11 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
                     chip,
                     (
                         LibraryRowAction::Removes,
-                        Rc::new(move |window, cx| remove(edit.clone(), window, cx)),
+                        Rc::new(move |window: &mut Window, cx: &mut App| {
+                            // The row goes with its ✕, so the keys go back to the search field.
+                            window.focus(&search, cx);
+                            remove(edit.clone(), window, cx)
+                        }),
                     ),
                     window,
                     cx,

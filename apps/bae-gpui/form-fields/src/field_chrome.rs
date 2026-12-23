@@ -19,13 +19,9 @@ impl FieldChrome {
     /// out by to keep the words on its own edge.
     pub const INLINE_PULL: gpui::Pixels = ThemeSpace::COMPACT;
 
-    pub(super) fn element(
-        self,
-        theme: GpuiTheme,
-        enabled: bool,
-        focused: bool,
-        invalid: bool,
-    ) -> Div {
+    /// The box around a field's words. A control drawn as a field, which opens what edits it,
+    /// takes this box too.
+    pub fn element(self, theme: GpuiTheme, enabled: bool, focused: bool, invalid: bool) -> Div {
         let field = gpui::div().flex().items_center();
         match self {
             Self::Bare => field,

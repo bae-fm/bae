@@ -1,5 +1,6 @@
 //! The release editor, identification search and track mapping.
 
+mod album_artist_field;
 mod candidate_identify_follower;
 mod candidate_runtime_reader;
 mod clipped_rows;
@@ -53,6 +54,10 @@ mod source_audition_button;
 mod sourced_value;
 mod title_search_chip;
 
+pub use album_artist_field::{
+    AlbumArtistFieldLook, AlbumArtistFieldWidth, AlbumArtistPlaceholder, ArtistAssignmentsSummary,
+    GpuiAlbumArtistField,
+};
 pub use candidate_identify_follower::{CandidateIdentifyRead, CandidateSearchRead, ShownCandidate};
 pub use candidate_runtime_reader::{
     CandidateRuntimeReader, DrawnCandidate, HeldValue, IdentifySubject, SearchCall,

@@ -1,14 +1,14 @@
 use std::{cell::Cell, rc::Rc, time::Duration};
 
 use bae_gpui_bae_kit::{BridgeCredited, BridgeLookupCatalog};
-use bae_gpui_bae_kit_services::{ReleaseEditForm, ReleaseFormChange};
-use bae_gpui_fake_core::{FakeImages, FakePeople, FakePeopleFixtures, FakeReleaseEditSnapshot};
-use bae_gpui_release_editing::{CreditsEditAction, GpuiPeoplePicker};
+use bae_gpui_bae_kit_services::ReleaseEditForm;
+use bae_gpui_fake_core::{FakeImages, FakePeople, FakePeopleFixtures};
+use bae_gpui_release_editing::GpuiPeoplePicker;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{Focusable, TestAppContext};
 
 use super::{
-    host::{opening, EditorHost},
+    host::{change_album_people, opening, EditorHost},
     people_fixtures::{catalogs_find, field_of, library_finds, picked},
 };
 use crate::component_window::ComponentWindow;
@@ -21,15 +21,6 @@ struct Fixture {
     closes: Rc<Cell<usize>>,
 }
 
-fn change(form: &mut FakeReleaseEditSnapshot, change: &ReleaseFormChange) {
-    match change {
-        ReleaseFormChange::AlbumPeople(people) => {
-            form.values.album_person_assignments.clone_from(people)
-        }
-        other => panic!("the picker sends the album's people, not {other:?}"),
-    }
-}
-
 /// The picker open on the album's `credits`, with the search field focused.
 async fn open(credits: Vec<BridgeCredited>, fixtures: FakePeopleFixtures) -> Fixture {
     let mut form = opening();
@@ -38,20 +29,11 @@ async fn open(credits: Vec<BridgeCredited>, fixtures: FakePeopleFixtures) -> Fix
     let closed = closes.clone();
     let window = EditorHost::open(
         form,
-        change,
+        change_album_people,
         move |setup, window, cx| {
             let field = field_of(&setup.values.album_person_assignments);
             let services = setup.people_services(fixtures, cx);
-            let (writer, latest) = (setup.writer.clone(), setup.credits.clone());
-            let on_edit: CreditsEditAction = Rc::new(move |edit, window, cx| {
-                let latest = latest.clone();
-                let change = move |cx: &mut gpui::App| {
-                    let mut people = latest(cx);
-                    edit.apply(&mut people);
-                    ReleaseFormChange::AlbumPeople(people)
-                };
-                drop(writer.send(change, window, cx));
-            });
+            let on_edit = setup.album_credits_edit();
             let on_close = Rc::new(move |_: &mut gpui::Window, _: &mut gpui::App| {
                 closed.set(closed.get() + 1)
             });

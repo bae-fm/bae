@@ -166,6 +166,7 @@ pub use bae_bridge_import::{
     BridgeShownIdentifyState, BridgeSignals, BridgeSourceSearch, BridgeSourceSearchEntry,
     BridgeTermsStatement, BridgeTextSignal, BridgeTextStatement, BridgeYearStatement,
 };
+pub use bae_bridge_shared::{bridge_credit_line, BridgeTrackArtistDisplay};
 pub use bae_bridge_shared::{
     BridgeAlbumLine, BridgeSourceAudioDescriptor, BridgeSourceAudioDifference,
     BridgeSourceAudioLayout, BridgeSourceAudioSummary,

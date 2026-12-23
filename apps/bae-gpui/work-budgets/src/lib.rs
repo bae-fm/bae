@@ -224,3 +224,10 @@ pub fn release_details_open(interaction: &'static str) -> WorkBudget {
     WorkBudget::discrete(interaction)
         .allow_draws(3, "GPUI draws the press, the release and the release's answer")
 }
+
+/// A press in an artist field's dropdown, whose edit the form answers once.
+#[cfg(debug_assertions)]
+pub fn credits_edit(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(3, "GPUI draws the press, the release and the form's answer")
+}

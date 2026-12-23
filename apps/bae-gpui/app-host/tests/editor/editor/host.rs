@@ -21,7 +21,7 @@ use bae_gpui_fake_core::{
     FakeReleaseEditForm, FakeReleaseEditSnapshot, FakeReleaseEditing, OwedAnswers,
 };
 use bae_gpui_picture_gallery::PictureServices;
-use bae_gpui_release_editing::{PeoplePickerServices, ReleaseFieldWriter};
+use bae_gpui_release_editing::{CreditsEditAction, PeoplePickerServices, ReleaseFieldWriter};
 use bae_gpui_services::{app_error_alert::AppErrorAlert, ui_store::UiStore};
 use gpui::{
     div, px, App, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
@@ -57,7 +57,31 @@ pub(super) struct PartSetup {
     unanswered: UnansweredCount,
 }
 
+/// The change that the album's people pickers send, which the form takes.
+pub(super) fn change_album_people(form: &mut FakeReleaseEditSnapshot, change: &ReleaseFormChange) {
+    match change {
+        ReleaseFormChange::AlbumPeople(people) => {
+            form.values.album_person_assignments.clone_from(people)
+        }
+        other => panic!("the picker sends the album's people, not {other:?}"),
+    }
+}
+
 impl PartSetup {
+    /// Sends each edit of the album's credits to the form, made of the credits it has then.
+    pub(super) fn album_credits_edit(&self) -> CreditsEditAction {
+        let (writer, latest) = (self.writer.clone(), self.credits.clone());
+        Rc::new(move |edit, window, cx| {
+            let latest = latest.clone();
+            let change = move |cx: &mut App| {
+                let mut people = latest(cx);
+                edit.apply(&mut people);
+                ReleaseFormChange::AlbumPeople(people)
+            };
+            drop(writer.send(change, window, cx));
+        })
+    }
+
     /// What a people picker reads with, over `fixtures`.
     pub(super) fn people_services(
         &self,

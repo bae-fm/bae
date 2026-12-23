@@ -25,6 +25,12 @@ pub(super) fn picked(name: &str) -> BridgeCredited {
     BridgeCredited { artist, join: None }
 }
 
+/// A name credited as a new person.
+pub(super) fn typed(name: &str) -> BridgeCredited {
+    let artist = BridgePersonAssignment::Credit { credit: credit_of(name) };
+    BridgeCredited { artist, join: None }
+}
+
 fn credit_of(name: &str) -> BridgeArtistCredit {
     BridgeArtistCredit {
         name: name.into(),
