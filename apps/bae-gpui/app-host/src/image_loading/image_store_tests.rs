@@ -515,3 +515,23 @@ fn decodes_upright_bgra() {
     assert_eq!(image.size(0).height.0, 2);
     assert_eq!(image.as_bytes(0).unwrap(), &[0, 0, 255, 255, 255, 0, 0, 255]);
 }
+
+#[test]
+fn scales_a_picture_down_in_place() {
+    // Red rises by 2 from each column to the next, and green from each row.
+    let ramp = image::RgbImage::from_fn(100, 100, |x, y| image::Rgb([x as u8 * 2, y as u8 * 2, 0]));
+    let mut png = std::io::Cursor::new(Vec::new());
+    ramp.write_to(&mut png, image::ImageFormat::Png).unwrap();
+
+    let image = ImageLoader::decode(&png.into_inner(), 90).unwrap();
+
+    // A pixel away from the edges has the source's colour at its own centre.
+    let bgra = image.as_bytes(0).unwrap();
+    for at in 2..88 {
+        let expected = 2. * ((at as f32 + 0.5) * 100. / 90. - 0.5);
+        let red = f32::from(bgra[(45 * 90 + at) * 4 + 2]);
+        let green = f32::from(bgra[(at * 90 + 45) * 4 + 1]);
+        assert!((red - expected).abs() <= 1., "column {at}: {red}, expected {expected}");
+        assert!((green - expected).abs() <= 1., "row {at}: {green}, expected {expected}");
+    }
+}

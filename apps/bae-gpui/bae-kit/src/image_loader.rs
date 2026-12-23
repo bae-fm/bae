@@ -1,7 +1,7 @@
 use std::{io::Cursor, sync::Arc};
 
 use gpui::RenderImage;
-use image::{DynamicImage, Frame, ImageDecoder, ImageError, ImageReader};
+use image::{imageops::FilterType, DynamicImage, Frame, ImageDecoder, ImageError, ImageReader};
 
 pub struct ImageLoader;
 
@@ -14,7 +14,9 @@ impl ImageLoader {
         let mut image = DynamicImage::from_decoder(decoder)?;
         image.apply_orientation(orientation);
         if image.width().max(image.height()) > max_edge {
-            image = image.thumbnail(max_edge, max_edge);
+            // `thumbnail` averages from the source pixel after each output
+            // pixel's edge, which moves the picture up and left.
+            image = image.resize(max_edge, max_edge, FilterType::Triangle);
         }
         let mut pixels = image.into_rgba8();
         for pixel in pixels.as_chunks_mut::<4>().0 {
