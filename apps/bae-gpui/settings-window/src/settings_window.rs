@@ -160,15 +160,15 @@ impl GpuiSettingsWindow {
                 cx,
             )
         });
-        let parts = SettingsPaneParts {
-            strings: strings.clone(),
-            theme: theme.clone(),
-            presentations: presentations.clone(),
-            config: stores.config_store().config().clone(),
+        let parts = SettingsPaneParts::new(
+            strings.clone(),
+            theme.clone(),
+            presentations.clone(),
+            stores.config_store().config().clone(),
             unanswered,
             ui,
             report,
-        };
+        );
         let make_pane = pane_maker(parts, library);
         let page = navigation.read(cx).selected_page();
         let pane = make_pane(page, cx);

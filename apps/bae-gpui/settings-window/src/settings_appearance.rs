@@ -89,7 +89,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsAppearance<H> {
     fn choose_detail(&mut self, detail: BridgeAlbumHeadDetail, cx: &mut Context<Self>) {
         HeldWhileWriting::start(&mut self.chosen_detail, detail);
         let write = self.library.set_album_head_detail(detail);
-        let mut sent = self.parts.unanswered.command();
+        let mut sent = self.parts.command();
         let report = self.parts.report.clone();
         cx.spawn(async move |pane, cx| {
             if let Err(error) = sent.run(write).await {

@@ -873,6 +873,10 @@ non_owner_types = [
     # host, the bug reporter and the count of answers that a test waits for.
     # Each clone shares them, and none ends one.
     "bae_gpui_bae_kit_services::host_wiring::HostWiring",
+    # What each Settings pane is started with: the window's entities, the
+    # count of unanswered commands and the failure report. Each clone shares
+    # them, and none ends one.
+    "bae_gpui_settings_window::settings_pane_parts::SettingsPaneParts",
 ]
 
 # Values an owner makes for its caller's one operation, view or read and

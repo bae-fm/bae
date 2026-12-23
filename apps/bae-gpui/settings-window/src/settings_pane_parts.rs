@@ -1,5 +1,5 @@
 use bae_gpui_bae_kit::{strings::Strings, theme::GpuiWindowTheme, BridgeConfig};
-use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_bae_kit_store::{UnansweredCommand, UnansweredCount};
 use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_services::ui_store::UiStore;
 use gpui::Entity;
@@ -14,7 +14,26 @@ pub(crate) struct SettingsPaneParts {
     /// The window's menus, sheets and alerts.
     pub(crate) presentations: Entity<Presentations>,
     pub(crate) config: Entity<BridgeConfig>,
-    pub(crate) unanswered: UnansweredCount,
+    unanswered: UnansweredCount,
     pub(crate) ui: Entity<UiStore>,
     pub(crate) report: ReportFailure,
+}
+
+impl SettingsPaneParts {
+    pub(crate) fn new(
+        strings: Entity<Strings>,
+        theme: Entity<GpuiWindowTheme>,
+        presentations: Entity<Presentations>,
+        config: Entity<BridgeConfig>,
+        unanswered: UnansweredCount,
+        ui: Entity<UiStore>,
+        report: ReportFailure,
+    ) -> Self {
+        Self { strings, theme, presentations, config, unanswered, ui, report }
+    }
+
+    /// Counts a command that a pane sends core, until the command ends.
+    pub(crate) fn command(&self) -> UnansweredCommand {
+        self.unanswered.command()
+    }
 }
