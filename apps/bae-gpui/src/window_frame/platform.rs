@@ -73,7 +73,8 @@ pub(super) fn normal_bounds(
     #[cfg(target_os = "windows")]
     {
         // GetWindowPlacement returns a workspace-relative position on Windows.
-        Ok((!windows::is_minimized(window)?).then(|| window.bounds()))
+        // GPUI reports a minimized window as hidden, which returned above.
+        Ok(Some(window.bounds()))
     }
     #[cfg(target_os = "linux")]
     if cx.compositor_name() == "X11" {
