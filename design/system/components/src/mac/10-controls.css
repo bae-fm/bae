@@ -181,11 +181,10 @@
 .bae-m-field-auto { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-group); row-gap: var(--space-inline); align-items: center; }
 .bae-m-field-auto .bae-m-field-line { display: contents; }
 .bae-m-field-auto .bae-m-field-note { grid-column: 2; }
-.bae-m-input { flex: 1; min-width: 0; box-sizing: border-box; height: var(--size-field); padding: 0 var(--space-field-inset); border: 0; outline: none; border-radius: var(--radius-field); background: var(--field); box-shadow: inset 0 0 0 1px var(--field-edge); color: var(--text-primary); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
+/* The block padding sets the field's height, because in a fixed height Chrome centres Inter a device pixel low. */
+.bae-m-input { flex: 1; min-width: 0; box-sizing: border-box; padding: calc((var(--size-field) - var(--type-body-line-height)) / 2) var(--space-field-inset); border: 0; outline: none; border-radius: var(--radius-field); background: var(--field); box-shadow: inset 0 0 0 1px var(--field-edge); color: var(--text-primary); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
 .bae-m-input.bae-m-input-tabular { font-variant-numeric: tabular-nums; }
 .bae-m-input:hover:not(:disabled) { background: var(--field-hover); }
-/* AppKit draws the value a point above the browser's centred baseline. */
-.bae-m-field-auto input.bae-m-input:not([type="password"], :placeholder-shown) { padding-block-end: var(--space-line); }
 /* AppKit gives boxed placeholders explicit tracking, which disables the font's kerning. */
 .bae-m-input::placeholder { color: var(--text-tertiary); font-kerning: none; }
 /* A typed secret's dots, as AppKit's secure field draws them: 6 points across and 8.11 apart, the advance of AppKit's secure dot at the body size, the first a point past the field's inset, centred in the field, over the box, whose own dots are hidden. */
@@ -201,7 +200,7 @@
 .bae-m-selection { display: inline-block; white-space: pre; background: var(--bae-m-text-selection); }
 .bae-m-input-error, .bae-m-input-error:focus { box-shadow: inset 0 0 0 1px var(--danger), 0 0 0 3px color-mix(in srgb, var(--danger) 35%, transparent); }
 /* The code field sets the code in the mono role, its groups a plain space apart, as AppKit draws the field's text. */
-.bae-m-codetext { position: relative; height: auto; min-height: calc(3 * 20px + 16px); padding-top: var(--space-related); padding-bottom: var(--space-related); font: var(--type-mono-weight) var(--type-mono-size)/var(--type-mono-line-height) var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.bae-m-codetext { position: relative; min-height: calc(3 * 20px + 16px); padding-top: var(--space-related); padding-bottom: var(--space-related); font: var(--type-mono-weight) var(--type-mono-size)/var(--type-mono-line-height) var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 /* The placeholder takes the field's own font, the mono role, in the placeholder colour, as AppKit draws the field's prompt. */
 .bae-m-codetext-placeholder { color: var(--text-tertiary); }
 /* AppKit's insertion point, at the start of the first line: 2pt wide with round ends, a mono line tall, in the accent, centred on the text's left edge and starting half a point above the line. */
