@@ -231,7 +231,7 @@ extension MacTable {
         private var rootEpoch: LoadEpoch?
         private(set) var rootCount = 0
         /// Each row in view's hold on its page, by row.
-        private var rowHolds: [Int: Task<Void, Never>] = [:]
+        private let rowHolds = PageHolds()
 
         /// True while the coordinator sets the table's highlight, which is
         /// no person's change to the selection.
@@ -348,15 +348,7 @@ extension MacTable {
             )
             let range = table.rows(in: table.visibleRect)
             let inView = Set(range.location..<(range.location + range.length))
-            for (row, hold) in rowHolds where !inView.contains(row) {
-                hold.cancel()
-                rowHolds.removeValue(forKey: row)
-            }
-            // In position order, so that no report the list makes as a hold
-            // starts begins further down than the first of them.
-            for row in inView.sorted() where rowHolds[row] == nil {
-                rowHolds[row] = holdPage(of: row)
-            }
+            rowHolds.hold(inView) { holdPage(of: $0) }
         }
 
         /// Hold `row`'s page until the task is cancelled. A row whose page had
@@ -379,10 +371,7 @@ extension MacTable {
         /// Let go of every page the table holds: its list was swapped, or it
         /// is going away.
         func releasePages() {
-            for hold in rowHolds.values {
-                hold.cancel()
-            }
-            rowHolds.removeAll()
+            rowHolds.releaseAll()
         }
     }
 }

@@ -34,7 +34,7 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
     /// The appearance the table's rows were last drawn in.
     private var drawnAppearance: HostedAppearance?
     /// Each row in view's hold on its page, by row.
-    private var rowHolds: [Int: Task<Void, Never>] = [:]
+    private let rowHolds = PageHolds()
     /// Each row drawn for display before its page landed asking for the
     /// page, by row, for as long as the table draws it.
     private var drawnHolds: [Int: Task<Void, Never>] = [:]
@@ -482,23 +482,14 @@ extension ImportCandidateTableCoordinator {
         let lower = max(range.location - 1, 0)
         let upper = min(range.location + range.length + 1, count)
         let inView = lower < upper ? Set(lower..<upper) : []
-        for (row, hold) in rowHolds where !inView.contains(row) {
-            hold.cancel()
-            rowHolds.removeValue(forKey: row)
-        }
         let list = list
-        // In position order, so that no report the list makes as a hold
-        // starts begins further down than the first of them.
-        for row in inView.sorted() where rowHolds[row] == nil {
-            rowHolds[row] = Task { await list.holdPage(containing: row) }
+        rowHolds.hold(inView) { row in
+            Task { await list.holdPage(containing: row) }
         }
     }
 
     private func releaseHolds() {
-        for hold in rowHolds.values {
-            hold.cancel()
-        }
-        rowHolds.removeAll()
+        rowHolds.releaseAll()
         releaseDrawnHolds()
     }
 

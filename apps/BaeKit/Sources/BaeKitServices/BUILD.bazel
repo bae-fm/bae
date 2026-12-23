@@ -69,6 +69,7 @@ baekit_swift_library(
         "MediaControlService+Session.swift",
         "MembershipStore.swift",
         "OpenFolderPage.swift",
+        "PageHolds.swift",
         "PaginatedList.swift",
         "PaginatedList+Rows.swift",
         "PendingHeart.swift",
