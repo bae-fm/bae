@@ -60,15 +60,17 @@ public struct DeviceCutOffAlert: View {
 
     private let step: DeviceCutOffStep
     private let isPresented: Binding<Bool>
+    private let confirmCutOff: (UInt64) -> Void
 
-    @Environment(Sync.self)
-    private var sync
-    @Environment(SessionMessages.self)
-    private var messages
-
-    public init(_ step: DeviceCutOffStep, isPresented: Binding<Bool>) {
+    /// `confirmCutOff` tells the library that the step's device was cut off.
+    public init(
+        _ step: DeviceCutOffStep,
+        isPresented: Binding<Bool>,
+        confirmCutOff: @escaping (UInt64) -> Void
+    ) {
         self.step = step
         self.isPresented = isPresented
+        self.confirmCutOff = confirmCutOff
     }
 
     public var body: some View {
@@ -115,13 +117,5 @@ public struct DeviceCutOffAlert: View {
                 IosAlertButton(Text("Retry"), preferred: true) { confirmCutOff(device) },
             ]
         )
-    }
-
-    private func confirmCutOff(_ device: UInt64) {
-        messages.perform("confirm a device cut off") {
-            if let step = try await sync.confirmDeviceCutOffLeavingStep(device) {
-                messages.show(step)
-            }
-        }
     }
 }

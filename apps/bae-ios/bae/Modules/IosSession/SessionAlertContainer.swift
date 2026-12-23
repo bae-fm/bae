@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import BaeKitViews
 import IosComponents
 import IosPeople
@@ -16,6 +17,8 @@ struct SessionAlertContainer: View {
 
     @Environment(SessionMessages.self)
     private var messages
+    @Environment(Sync.self)
+    private var sync
 
     var body: some View {
         Group {
@@ -54,7 +57,20 @@ struct SessionAlertContainer: View {
                 IosErrorDetails(problem.error.detailText)
             }
         case .cutOff(let step):
-            DeviceCutOffAlert(step, isPresented: isPresented)
+            DeviceCutOffAlert(
+                step,
+                isPresented: isPresented,
+                confirmCutOff: confirmCutOff
+            )
+        }
+    }
+
+    private func confirmCutOff(_ device: UInt64) {
+        let (sync, messages) = (sync, messages)
+        messages.perform("confirm a device cut off") {
+            if let step = try await sync.confirmDeviceCutOffLeavingStep(device) {
+                messages.show(step)
+            }
         }
     }
 }
