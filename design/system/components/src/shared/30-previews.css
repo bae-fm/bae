@@ -17,6 +17,8 @@
 /* An Android wide row draws at the phone's width, 412dp, as the app's screen shots take it. */
 .bae-preview-android .bae-preview-row-wide > .bae-preview-cell { flex: none; width: 412px; }
 .bae-preview-name { width: 110px; flex: none; font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); }
+/* An Android preview's row names are in Android's face. The Linux machine that draws its boards has no Apple face, and the glyphs that stand in for one are wide enough to spill into the cell's picture. */
+.bae-preview-android .bae-preview-name { font-family: var(--font-android); }
 .bae-preview-cell { flex: 1; min-width: 0; align-self: flex-start; display: flex; align-items: center; }
 .bae-preview-slot { padding: var(--space-group); border: 1px dashed var(--hairline-strong); border-radius: var(--radius-card); color: var(--text-secondary); }
 .bae-swatch { flex: none; border: 0; padding: 0; border-radius: 50%; cursor: pointer; }
