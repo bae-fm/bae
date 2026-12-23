@@ -20,7 +20,7 @@ coven::read!(
         key_5: bae_store::list_windows::SortValue,
         key_6: bae_store::list_windows::SortValue,
         key_7: bae_store::list_windows::SortValue,
-        detail_cards: String
+        detail_cards: json<Vec<usize>>
     },
     r#"
     SELECT entry.{sort} AS key_0, entry.second AS key_1,
@@ -62,7 +62,7 @@ coven::read!(
         key_5: bae_store::list_windows::SortValue,
         key_6: bae_store::list_windows::SortValue,
         key_7: bae_store::list_windows::SortValue,
-        detail_cards: String
+        detail_cards: json<Vec<usize>>
     },
     r#"
     SELECT entry.{sort} AS key_0, entry.second AS key_1,

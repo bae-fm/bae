@@ -242,10 +242,14 @@ macro_rules! key_of {
 }
 
 /// A row of the grid's window as its read returns it: the row's key, its
-/// album's card, grouped by artist the album's other credits, and the place
-/// among the cards asked about of the first one the row is.
-pub(crate) type WindowRow =
-    (OrderKey, AlbumGridCard, Option<bae_records::records::fragments::AlbumCreditsBeside>, String);
+/// album's card, grouped by artist the album's other credits, and the places,
+/// among the cards asked about, of those the row is.
+pub(crate) type WindowRow = (
+    OrderKey,
+    AlbumGridCard,
+    Option<bae_records::records::fragments::AlbumCreditsBeside>,
+    Vec<usize>,
+);
 
 /// One window of the grid as the screen shows it.
 #[derive(Debug, Clone, PartialEq)]
@@ -328,19 +332,12 @@ pub(crate) fn album_window_of(
     request: &MarkedWindow<Vec<BridgeAlbumCard>>,
     rows: Vec<WindowRow>,
 ) -> Result<AlbumWindowRead, DbError> {
-    // Each row's cards, by their places among those asked about.
-    let marks: Vec<Vec<usize>> = rows
-        .iter()
-        .map(|(.., places)| {
-            serde_json::from_str(places).expect("json_group_array gives an array of card places")
-        })
-        .collect();
     let detail_rows = request
         .marks
         .iter()
         .enumerate()
         .map(|(place, card)| {
-            let row = marks.iter().position(|places| places.contains(&place));
+            let row = rows.iter().position(|(.., places)| places.contains(&place));
             BridgeAlbumDetailRow { card: card.clone(), row: row.map(|row| row as u64) }
         })
         .collect();
