@@ -371,3 +371,31 @@ async fn details_close_when_the_receiver_leaves_the_list(_cx: &mut TestAppContex
     assert_eq!(stage.words(), ["Den receiver", "UPnP"]);
     stage.close();
 }
+
+#[gpui::test]
+async fn details_wrap_a_long_model_and_address(_cx: &mut TestAppContext) {
+    let model = "A model name that goes on much longer than the details box is wide";
+    let address = "a-receiver-with-a-long-host-name.on-a-network-with-a-long-name.example";
+    let mut long = kitchen();
+    long.receiver.model = Some(model.into());
+    long.receiver.address = address.into();
+    let mut stage = Stage::open(Place::Page, vec![long]).await;
+    stage.open_details("more-kitchen");
+
+    let line = stage.painted("Type").size.height;
+    let labels = [stage.painted("Model"), stage.painted("Address")];
+    let values = [stage.painted(model), stage.painted(address)];
+    let details = stage
+        .layers
+        .window
+        .visual
+        .debug_bounds("cast-receiver-details")
+        .expect("the details are open");
+    for (label, value) in labels.into_iter().zip(values) {
+        assert!(label.size.width > px(0.), "{label:?}");
+        assert!(label.right() <= value.left(), "{label:?} beside {value:?}");
+        assert!(value.right() <= details.right(), "{value:?} in {details:?}");
+        assert!(value.size.height > line, "{value:?} wraps");
+    }
+    stage.close();
+}

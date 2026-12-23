@@ -78,6 +78,7 @@ impl Render for CastReceiverDetails {
         let row = |label, value: &str| {
             let mut row = GpuiRow::new(label);
             row.value = Some(value.to_owned().into());
+            row.wraps_value = true;
             BoxRow::Control(row.element(theme, strings, cx))
         };
         let mut rows = vec![row(text!(strings, Localizable, "Type"), receiver.kind.product_name())];

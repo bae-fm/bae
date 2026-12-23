@@ -53,6 +53,10 @@ pub struct GpuiRow {
     pub info: Option<AnyElement>,
     /// A tone colors the value and puts a dot of the tone before it.
     pub value: Option<RowText>,
+    /// For a value with no limit on its length, such as text a device states about itself: the
+    /// name keeps its width, and the value wraps in the rest of the row. Any other row keeps its
+    /// value on one line.
+    pub wraps_value: bool,
     pub note: Option<RowText>,
     pub chip: Option<SharedString>,
     pub controls: Vec<AnyElement>,
@@ -87,6 +91,7 @@ impl GpuiRow {
             lead: None,
             info: None,
             value: None,
+            wraps_value: false,
             note: None,
             chip: None,
             controls: Vec::new(),
@@ -148,9 +153,9 @@ impl GpuiRow {
                     .element(theme, strings, cx)
             }))
             .children(self.info);
+        let wraps_value = self.wraps_value;
         let words = div()
-            .flex_1()
-            .min_w_0()
+            .map(|words| if wraps_value { words.flex_none() } else { words.flex_1().min_w_0() })
             .flex()
             .flex_col()
             .gap(ThemeSpace::INLINE)
@@ -168,18 +173,31 @@ impl GpuiRow {
         let value = self.value.filter(|value| !value.text.is_empty()).map(|value| {
             let color =
                 value.tone.map_or(inks.secondary, |tone| status_chip::text_color(tone, theme));
+            let text = shot_text(value.text, cx);
             direction
                 .row(div())
-                .flex_none()
+                .map(|line| {
+                    if wraps_value {
+                        line.flex_1().min_w_0().justify_end()
+                    } else {
+                        line.flex_none().whitespace_nowrap()
+                    }
+                })
                 .items_center()
                 .gap(ThemeSpace::COMPACT)
-                .whitespace_nowrap()
                 .opacity(words_opacity)
                 .text_color(color)
                 .children(
                     value.tone.map(|_| div().size(px(7.)).rounded_full().flex_none().bg(color)),
                 )
-                .child(shot_text(value.text, cx))
+                .map(|line| {
+                    if wraps_value {
+                        let words = div().min_w_0().when(!direction.is_rtl(), Styled::text_right);
+                        line.child(words.child(text))
+                    } else {
+                        line.child(text)
+                    }
+                })
         });
         let chevron = chevron.map(|page| {
             let color = if page { inks.secondary } else { inks.primary };
