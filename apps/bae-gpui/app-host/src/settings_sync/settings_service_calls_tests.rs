@@ -1,10 +1,9 @@
 use std::{cell::RefCell, future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeActiveDevice, BridgeCloudProvider, BridgeDropboxLocation, BridgeError,
-    BridgeHistorySharing, BridgeInviteAccess, BridgeInviteLifetime, BridgeMemberRef,
-    BridgeMemberRole, BridgeSaveSyncConfig, BridgeStorageFolder, BridgeStorageLocation,
-    BridgeSubsonicStatus, BridgeSubsonicView,
+    BridgeCloudProvider, BridgeDropboxLocation, BridgeError, BridgeHistorySharing,
+    BridgeInviteAccess, BridgeInviteLifetime, BridgeMemberRole, BridgeSaveSyncConfig,
+    BridgeStorageFolder, BridgeStorageLocation, BridgeSubsonicStatus, BridgeSubsonicView,
 };
 use bae_gpui_bae_kit_services::{
     Automation, CloudSyncSetup, Downloads, Library, LibraryNameStore, LibrarySessionHandle,
@@ -13,8 +12,8 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_store::PulledSubscription;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{
-    fake_alone, FakeAppHandle, FakeAppHandleSync, FakeBridgeHost, FakeLibrary, FakeStorageSetupRun,
-    OwedAnswers, RecordedCall,
+    fake_with_other_person, FakeAppHandle, FakeAppHandleSync, FakeBridgeHost, FakeLibrary,
+    FakeStorageSetupRun, OwedAnswers, RecordedCall,
 };
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
@@ -46,26 +45,7 @@ impl ServiceTest {
 
     /// Gives the library a second person, `other`, with one device, 9.
     fn add_other_person(&self) {
-        let mut view = fake_alone(BridgeMemberRef {
-            member: "member-1".into(),
-            name: "First".into(),
-            initials: "F".into(),
-            avatar_version: None,
-        });
-        let mut other = view.own.clone().expect("The fixture has an owner");
-        other.membership.id = "other".into();
-        other.membership.role = BridgeMemberRole::Member;
-        other.membership.is_self = false;
-        other.membership.active_devices.push(BridgeActiveDevice {
-            id: 9,
-            name: "Other device".into(),
-            is_self: false,
-            can_remove: true,
-        });
-        view.members = 2;
-        view.devices = 2;
-        view.others.push(other);
-        self.library.set_members(Ok(view));
+        self.library.set_members(Ok(fake_with_other_person()));
     }
 
     /// Holds `call` at the fake's `name` and returns its answer, once the fake recorded it with

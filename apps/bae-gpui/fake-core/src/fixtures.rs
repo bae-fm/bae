@@ -186,6 +186,30 @@ pub fn fake_alone(person: BridgeMemberRef) -> BridgeMembersView {
     }
 }
 
+/// The members of a library with two people: its owner, and `other`, a member with one device, 9.
+pub fn fake_with_other_person() -> BridgeMembersView {
+    let mut view = fake_alone(BridgeMemberRef {
+        member: "member-1".into(),
+        name: "First".into(),
+        initials: "F".into(),
+        avatar_version: None,
+    });
+    let mut other = view.own.clone().expect("The fixture has an owner");
+    other.membership.id = "other".into();
+    other.membership.role = BridgeMemberRole::Member;
+    other.membership.is_self = false;
+    other.membership.active_devices.push(BridgeActiveDevice {
+        id: 9,
+        name: "Other device".into(),
+        is_self: false,
+        can_remove: true,
+    });
+    view.members = 2;
+    view.devices = 2;
+    view.others.push(other);
+    view
+}
+
 pub fn fake_album_page(album_id: &str, release: &str) -> bae_gpui_bae_kit_store::AlbumDetail {
     let name = BridgeReleaseName::Named { name: format!("Edition {release}") };
     bae_gpui_bae_kit_store::AlbumDetail {

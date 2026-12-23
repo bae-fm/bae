@@ -551,26 +551,7 @@ fn set_member_role() {
 }
 
 fn add_other_person(host: &FakeBridgeHost) {
-    let mut owner = crate::fake_alone(BridgeMemberRef {
-        member: "member-1".into(),
-        name: "First".into(),
-        initials: "F".into(),
-        avatar_version: None,
-    });
-    let mut other = owner.own.clone().unwrap();
-    other.membership.id = "other".into();
-    other.membership.role = BridgeMemberRole::Member;
-    other.membership.is_self = false;
-    other.membership.active_devices.push(BridgeActiveDevice {
-        id: 9,
-        name: "Other device".into(),
-        is_self: false,
-        can_remove: true,
-    });
-    owner.members = 2;
-    owner.devices = 2;
-    owner.others.push(other);
-    host.libraries[0].set_members(Ok(owner));
+    host.libraries[0].set_members(Ok(crate::fake_with_other_person()));
 }
 
 #[test]
