@@ -1,0 +1,165 @@
+//! Which slot the grid keeps on top, the scroll offset that keeps it there,
+//! and how the slot is carried into another order of the list.
+
+use bae_gpui_bae_kit::BridgeAlbumPlace;
+use bae_gpui_bae_kit_services::AlbumCard;
+
+use crate::{AlbumGridRow, AlbumGridRows};
+
+/// A slot the grid can keep on top: a card or the empty slot of a row that has
+/// not loaded, never a heading.
+#[derive(Clone, Debug, PartialEq)]
+pub enum AlbumGridSlot {
+    /// An album's card at a list position, in its artist's group when the grid
+    /// groups by artist. The grid follows the album to the position core gives
+    /// it.
+    Card { card: AlbumCard, position: usize },
+    /// The empty slot at a list position whose row has not loaded.
+    Placeholder { position: usize },
+}
+
+/// The slot kept where it is on screen, `delta` points past its row's top.
+#[derive(Clone, Debug, PartialEq)]
+pub struct AlbumGridAnchor {
+    pub slot: AlbumGridSlot,
+    pub delta: f64,
+}
+
+/// What the grid knows of the rows it is about to draw.
+pub struct AlbumGridLoaded<'a> {
+    /// The album at a position, none while its row has not loaded.
+    pub card_at: &'a dyn Fn(usize) -> Option<AlbumCard>,
+    /// The position of a card among the loaded rows.
+    pub position_of: &'a dyn Fn(&AlbumCard) -> Option<usize>,
+    /// Core's place for a card in this order: the outer none while core has
+    /// not answered, the inner one when the order holds no such card.
+    pub place_of: &'a dyn Fn(&AlbumCard) -> Option<Option<BridgeAlbumPlace>>,
+}
+
+/// Whether the grid can draw the rows with the anchor where it was.
+#[derive(Debug, PartialEq, Eq)]
+pub enum AlbumGridCarry {
+    Ready,
+    /// Keep the rows drawn now, and load the rows around `position` when core
+    /// has placed the card there.
+    Wait {
+        position: Option<usize>,
+    },
+}
+
+impl AlbumGridAnchor {
+    /// The slot on top at `offset`: the first card of the top row, or of the
+    /// row below when more than half of the top row is scrolled past. `card_at`
+    /// names the album of a loaded position.
+    pub fn on_top(
+        rows: &AlbumGridRows,
+        offset: f64,
+        card_at: &dyn Fn(usize) -> Option<AlbumCard>,
+    ) -> Option<Self> {
+        let mut index = rows.visible_rows(offset..f64::INFINITY).start;
+        let mut passed_half = false;
+        loop {
+            let row = rows.row(index)?;
+            if let AlbumGridRow::Cards { ref positions, .. } = row.kind {
+                let more_than_half = offset - row.top > row.height / 2.;
+                if more_than_half && !passed_half && rows.row(index + 1).is_some() {
+                    passed_half = true;
+                } else {
+                    return Some(Self::at(positions.start, offset - row.top, card_at));
+                }
+            }
+            index += 1;
+        }
+    }
+
+    /// The anchor on the slot at `position`.
+    pub fn at(position: usize, delta: f64, card_at: &dyn Fn(usize) -> Option<AlbumCard>) -> Self {
+        let slot = match card_at(position) {
+            Some(card) => AlbumGridSlot::Card { card, position },
+            None => AlbumGridSlot::Placeholder { position },
+        };
+        Self { slot, delta }
+    }
+
+    pub fn position(&self) -> usize {
+        match &self.slot {
+            AlbumGridSlot::Card { position, .. } | AlbumGridSlot::Placeholder { position } => {
+                *position
+            }
+        }
+    }
+
+    pub fn card(&self) -> Option<&AlbumCard> {
+        match &self.slot {
+            AlbumGridSlot::Card { card, .. } => Some(card),
+            AlbumGridSlot::Placeholder { .. } => None,
+        }
+    }
+
+    /// The offset that puts the anchor where it was on screen, or none when
+    /// the rows hold no place for its slot.
+    pub fn offset(&self, rows: &AlbumGridRows) -> Option<f64> {
+        let row = rows.row(rows.row_for_position(self.position())?)?;
+        Some(row.top + self.delta)
+    }
+
+    /// Move `anchor` to its card's position in the rows about to be drawn.
+    /// Rows in another order, a `reordered` list, need core's place for the
+    /// card: the anchor then takes the first slot of that row. An anchor whose
+    /// card the order no longer holds ends.
+    pub fn carry(
+        anchor: &mut Option<Self>,
+        reordered: bool,
+        rows: &AlbumGridRows,
+        loaded: &AlbumGridLoaded,
+    ) -> AlbumGridCarry {
+        let Some(Self { slot: AlbumGridSlot::Card { card, position }, delta }) = anchor.clone()
+        else {
+            return AlbumGridCarry::Ready;
+        };
+        if !reordered {
+            match (loaded.card_at)(position) {
+                None => return AlbumGridCarry::Ready,
+                Some(found) if found == card => return AlbumGridCarry::Ready,
+                Some(_) => {
+                    if let Some(position) = (loaded.position_of)(&card) {
+                        *anchor =
+                            Some(Self { slot: AlbumGridSlot::Card { card, position }, delta });
+                        return AlbumGridCarry::Ready;
+                    }
+                }
+            }
+        }
+        let place = match (loaded.place_of)(&card) {
+            None => return AlbumGridCarry::Wait { position: None },
+            Some(None) => {
+                *anchor = None;
+                return AlbumGridCarry::Ready;
+            }
+            Some(Some(place)) => place,
+        };
+        let placed = place.position as usize;
+        match (loaded.card_at)(placed) {
+            None => AlbumGridCarry::Wait { position: Some(placed) },
+            Some(found) if found.album_id != card.album_id => {
+                AlbumGridCarry::Wait { position: None }
+            }
+            Some(found) => {
+                let first = reordered
+                    .then(|| rows.row(rows.row_for_position(placed)?))
+                    .flatten()
+                    .and_then(|row| match row.kind {
+                        AlbumGridRow::Cards { positions, .. } => Some(positions.start),
+                        AlbumGridRow::Heading { .. } | AlbumGridRow::Detail { .. } => None,
+                    });
+                *anchor = Some(match first {
+                    Some(first) => Self::at(first, delta, loaded.card_at),
+                    None => {
+                        Self { slot: AlbumGridSlot::Card { card: found, position: placed }, delta }
+                    }
+                });
+                AlbumGridCarry::Ready
+            }
+        }
+    }
+}

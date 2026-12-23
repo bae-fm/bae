@@ -67,13 +67,16 @@ struct BaseRows {
 
 enum GridOrder {
     Flat { positions: usize, shows_artist_line: bool },
-    Grouped(Vec<SectionRows>),
+    Grouped(Rc<[SectionRows]>),
 }
 
 struct SectionRows {
     positions: Range<usize>,
     first_row: usize,
-    top: f64,
+    /// The card rows of the groups before, and how many of them show an
+    /// artist line.
+    card_rows_before: usize,
+    tall_rows_before: usize,
     rows_with_artist_line: Vec<usize>,
 }
 
@@ -95,6 +98,13 @@ impl BaseRows {
             }
     }
 
+    fn heading_top(&self, index: usize, section: &SectionRows) -> f64 {
+        let extra = self.heights.card_text - self.heights.card_text_without_artists;
+        index as f64 * (self.heights.heading + ROW_GAP)
+            + section.card_rows_before as f64 * (self.card_height(false) + ROW_GAP)
+            + section.tall_rows_before as f64 * extra
+    }
+
     fn row(&self, index: usize) -> PlacedAlbumGridRow {
         match &self.order {
             GridOrder::Flat { positions, shows_artist_line } => {
@@ -114,10 +124,11 @@ impl BaseRows {
                 let section_index =
                     sections.partition_point(|section| section.first_row <= index) - 1;
                 let section = &sections[section_index];
+                let section_top = self.heading_top(section_index, section);
                 if index == section.first_row {
                     return PlacedAlbumGridRow {
                         kind: AlbumGridRow::Heading { section: section_index },
-                        top: section.top,
+                        top: section_top,
                         height: self.heights.heading,
                     };
                 }
@@ -134,7 +145,7 @@ impl BaseRows {
                         section: Some(section_index),
                         shows_artist_line,
                     },
-                    top: section.top
+                    top: section_top
                         + self.heights.heading
                         + ROW_GAP
                         + card_row as f64 * (self.card_height(false) + ROW_GAP)
@@ -187,7 +198,8 @@ impl AlbumGridRows {
         sections: &[BridgeLibraryBrowseSection],
     ) -> Self {
         let mut count = 0;
-        let mut top = 0.;
+        let mut card_rows_before = 0;
+        let mut tall_rows_before = 0;
         let sections = sections
             .iter()
             .map(|section| {
@@ -203,16 +215,13 @@ impl AlbumGridRows {
                 let occupied = SectionRows {
                     positions: first..first + album_count,
                     first_row: count,
-                    top,
+                    card_rows_before,
+                    tall_rows_before,
                     rows_with_artist_line,
                 };
                 count += 1 + card_rows;
-                top += heights.heading
-                    + ROW_GAP
-                    + card_rows as f64
-                        * (metrics.card_width + heights.card_text_without_artists + ROW_GAP)
-                    + occupied.rows_with_artist_line.len() as f64
-                        * (heights.card_text - heights.card_text_without_artists);
+                card_rows_before += card_rows;
+                tall_rows_before += occupied.rows_with_artist_line.len();
                 occupied
             })
             .collect();
@@ -225,6 +234,35 @@ impl AlbumGridRows {
             }),
             detail: None,
         }
+    }
+
+    /// The same rows at another width of the same columns, with no pass over
+    /// the list and no detail.
+    pub fn resized(&self, metrics: AlbumGridMetrics) -> Self {
+        assert_eq!(metrics.columns, self.base.metrics.columns, "the rows keep their columns");
+        let order = match &self.base.order {
+            GridOrder::Flat { positions, shows_artist_line } => {
+                GridOrder::Flat { positions: *positions, shows_artist_line: *shows_artist_line }
+            }
+            GridOrder::Grouped(sections) => GridOrder::Grouped(sections.clone()),
+        };
+        Self {
+            base: Rc::new(BaseRows {
+                metrics,
+                heights: self.base.heights,
+                count: self.base.count,
+                order,
+            }),
+            detail: None,
+        }
+    }
+
+    /// The heading row of the artist group `section`.
+    pub fn heading(&self, section: usize) -> Option<PlacedAlbumGridRow> {
+        let GridOrder::Grouped(sections) = &self.base.order else { return None };
+        let first = sections.get(section)?.first_row;
+        let after_detail = self.detail.as_ref().is_some_and(|detail| detail.row <= first);
+        self.row(first + usize::from(after_detail))
     }
 
     /// Insert the measured panel after its card row. A departing panel has

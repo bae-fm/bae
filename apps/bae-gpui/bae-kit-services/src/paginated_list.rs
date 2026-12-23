@@ -55,6 +55,7 @@ pub struct PaginatedList<Row, Id, Extra = (), Sections = ()> {
     restore: Option<(usize, Pixels)>,
     waiting: Waiting<ListWait>,
     sections_answered: bool,
+    sections_revision: u64,
 }
 
 impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
@@ -91,6 +92,7 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
             restore: None,
             waiting: Waiting::default(),
             sections_answered: false,
+            sections_revision: 0,
         }
     }
 
@@ -179,7 +181,7 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
                             list.sections_answered = true;
                             match answer {
                                 Err(error) => list.failed(error),
-                                Ok(sections) => list.sections = Some(sections),
+                                Ok(sections) => list.set_sections(Some(sections)),
                             }
                             list.settle_waits();
                             Delivery::Changed
@@ -194,7 +196,7 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
                 Err(error) => self.failed(error),
             }
         } else {
-            self.sections = None;
+            self.set_sections(None);
         }
 
         let range = self.viewport.clone();
@@ -218,6 +220,11 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
             Err(error) => self.failed(error),
         }
         cx.notify();
+    }
+
+    fn set_sections(&mut self, sections: Option<Sections>) {
+        self.sections = sections;
+        self.sections_revision += 1;
     }
 
     fn failed(&mut self, error: BridgeError) {
@@ -368,6 +375,18 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
 
     pub fn has_requested_window(&self) -> bool {
         self.fresh_window && self.replacement.is_none()
+    }
+
+    /// Whether the window, the count and the sections all answer the request
+    /// asked last.
+    pub fn answers_the_request(&self) -> bool {
+        self.has_requested_window() && self.sections_answered
+    }
+
+    /// Changes each time the sections do, so that a view need not compare
+    /// them.
+    pub fn sections_revision(&self) -> u64 {
+        self.sections_revision
     }
 
     pub fn row(&self, position: usize) -> Option<&Row> {

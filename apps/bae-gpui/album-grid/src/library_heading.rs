@@ -1,0 +1,137 @@
+use bae_gpui_bae_kit::theme::{
+    GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSize, ThemeSpace,
+};
+use bae_gpui_bae_kit_views::{
+    control::{symbol, Control},
+    shot_elements::{Role, Semantics},
+};
+use gpui::{
+    div, prelude::FluentBuilder, px, AnyElement, App, IntoElement, ParentElement, Pixels,
+    SharedString, StatefulInteractiveElement, Styled, Window,
+};
+
+/// How far the view scrolls while the heading collapses.
+const COLLAPSE_DISTANCE: f32 = 64.;
+
+type OpenMenu = Box<dyn Fn(&mut Window, &mut App)>;
+
+/// The view's name, which opens the menu of the library's views.
+pub struct GpuiLibraryViewTitle {
+    pub control: Control,
+    pub menu_open: bool,
+    pub open_menu: OpenMenu,
+}
+
+/// The heading above what the Library shows: Back, when the Library has
+/// somewhere to go back to, then the view's name and the view's controls. A
+/// page opened in place shows Back alone. `collapse` runs from 0, at full
+/// size, to 1, collapsed.
+pub struct GpuiLibraryHeading {
+    pub back: Option<AnyElement>,
+    pub title: Option<GpuiLibraryViewTitle>,
+    pub controls: Option<AnyElement>,
+    pub collapse: f32,
+    pub theme: GpuiTheme,
+}
+
+impl GpuiLibraryHeading {
+    /// How collapsed the heading is when the view below it has scrolled
+    /// `offset` points.
+    pub fn collapse_at(offset: Pixels) -> f32 {
+        (f32::from(offset) / COLLAPSE_DISTANCE).clamp(0., 1.)
+    }
+
+    /// The offset at which the heading has collapsed.
+    pub fn collapsed_offset() -> Pixels {
+        px(COLLAPSE_DISTANCE)
+    }
+
+    /// The height of the heading with the view's name, at `collapse`.
+    pub fn height(collapse: f32) -> Pixels {
+        let (top, line, bottom) = Self::lines(collapse);
+        top + line + bottom
+    }
+
+    /// The top padding, the name's line and the bottom padding.
+    fn lines(collapse: f32) -> (Pixels, Pixels, Pixels) {
+        let line = |style: GpuiThemeTextStyle| {
+            style.line_height.expect("the heading's text roles specify a line height")
+        };
+        let between = |open: Pixels, collapsed: Pixels| open + (collapsed - open) * collapse;
+        (
+            between(ThemeSpace::PAGE * 2., ThemeSpace::GROUP),
+            between(line(GpuiThemeTextStyle::DISPLAY), line(GpuiThemeTextStyle::TITLE)),
+            between(ThemeSpace::PAGE, ThemeSpace::GROUP),
+        )
+    }
+
+    /// How far above the middle of its row the name stands so that its
+    /// baseline meets that of the controls' body text, centered in the row.
+    fn baseline_raise(style: &GpuiThemeTextStyle, size: Pixels, cx: &App) -> Pixels {
+        let text = cx.text_system();
+        // Half the difference of the ascent and the descent, whichever sign
+        // the platform's font metrics give the descent.
+        let below_middle = |style: &GpuiThemeTextStyle, size| {
+            let font = text.resolve_font(&style.font());
+            (text.ascent(font, size) - text.descent(font, size).abs()) / 2.
+        };
+        let body = &GpuiThemeTextStyle::BODY;
+        below_middle(style, size) - below_middle(body, body.size)
+    }
+
+    pub fn element(self, cx: &App) -> AnyElement {
+        let Self { back, title, controls, collapse, theme } = self;
+        let (top, line, bottom) = Self::lines(collapse);
+        let row =
+            div().w_full().max_w(px(1240.)).mx_auto().flex().items_center().gap(ThemeSpace::GROUP);
+        let Some(title) = title else {
+            // Back alone stands further from the edges than the name does.
+            return row
+                .h(ThemeSize::HIT_TARGET + ThemeSpace::GROUP * 2.)
+                .px(ThemeSpace::SECTION)
+                .children(back)
+                .into_any_element();
+        };
+        let typography =
+            if collapse < 0.5 { GpuiThemeTextStyle::DISPLAY } else { GpuiThemeTextStyle::TITLE };
+        let size = GpuiThemeTextStyle::DISPLAY.size
+            + (GpuiThemeTextStyle::TITLE.size - GpuiThemeTextStyle::DISPLAY.size) * collapse;
+        let chevron = if collapse < 0.5 { GpuiThemeIcon::MEDIUM } else { GpuiThemeIcon::BADGE };
+        let name: SharedString = title.control.label.clone();
+        let raise = Self::baseline_raise(&typography, size, cx);
+        let button = typography
+            .styled_div(true)
+            .text_size(size)
+            .line_height(line)
+            .flex()
+            .items_center()
+            .gap(if collapse < 0.5 {
+                ThemeSpace::RELATED + ThemeSpace::LINE
+            } else {
+                ThemeSpace::COMPACT
+            })
+            .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
+            .when(controls.is_some(), |button| button.relative().top(-raise))
+            .child(name.clone())
+            .child(symbol(
+                "expand_more.svg",
+                chevron.symbol_size(),
+                theme.color(GpuiThemeColor::TEXT_SECONDARY),
+            ));
+        let mut semantics = Semantics::new(Role::Popup, "Button");
+        semantics.label = Some(name.to_string());
+        let view =
+            title.control.element(button, gpui::Role::Button, theme).aria_expanded(title.menu_open);
+        let button =
+            title.control.action(view, false, title.open_menu).menu(true).observed(semantics, cx);
+        row.pt(top)
+            .pb(bottom)
+            .px(ThemeSpace::EDGE + ThemeSpace::COMPACT)
+            .when_some(back, |row, back| row.child(back))
+            .child(button)
+            .children(controls.map(|controls| {
+                div().ml_auto().flex().items_center().gap(ThemeSpace::RELATED).child(controls)
+            }))
+            .into_any_element()
+    }
+}

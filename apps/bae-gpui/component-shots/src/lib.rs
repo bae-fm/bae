@@ -7,6 +7,8 @@ mod gpui_album_tile;
 #[cfg(target_os = "linux")]
 mod gpui_alert;
 #[cfg(target_os = "linux")]
+mod gpui_artist_group_heading;
+#[cfg(target_os = "linux")]
 mod gpui_artwork;
 #[cfg(target_os = "linux")]
 mod gpui_avatar;
@@ -42,6 +44,8 @@ mod gpui_help_tag;
 mod gpui_icon_button;
 #[cfg(target_os = "linux")]
 mod gpui_item;
+#[cfg(target_os = "linux")]
+mod gpui_library_heading;
 #[cfg(target_os = "linux")]
 mod gpui_logo;
 #[cfg(target_os = "linux")]
@@ -141,6 +145,8 @@ mod scenes {
         super::gpui_window::SCENES
             .into_iter()
             .chain(super::gpui_album_tile::SCENES)
+            .chain(super::gpui_artist_group_heading::SCENES)
+            .chain(super::gpui_library_heading::SCENES)
             .chain(super::gpui_button::SCENES)
             .chain(super::gpui_checkbox::SCENES)
             .chain(super::gpui_switch::SCENES)

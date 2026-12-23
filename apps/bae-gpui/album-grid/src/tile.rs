@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::theme::{
     GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeOpacity, ThemeRadius,
@@ -16,6 +16,7 @@ use gpui::{
     TextStyle, TruncateFrom, Window,
 };
 
+#[derive(Clone)]
 pub struct GpuiAlbumTile {
     pub title: SharedString,
     pub artist: Option<SharedString>,
@@ -26,13 +27,14 @@ pub struct GpuiAlbumTile {
     pub unplayable: bool,
 }
 
+/// Where a card's parts go.
 #[derive(Clone, Copy)]
-struct TileLayout {
+pub(crate) struct TileLayout {
     card: Bounds<Pixels>,
     cover: Bounds<Pixels>,
-    title: Bounds<Pixels>,
-    artist: Option<Bounds<Pixels>>,
-    year: Bounds<Pixels>,
+    pub title: Bounds<Pixels>,
+    pub artist: Option<Bounds<Pixels>>,
+    pub year: Bounds<Pixels>,
 }
 
 impl TileLayout {
@@ -71,7 +73,8 @@ impl TileLayout {
     }
 }
 
-struct TileLines {
+/// A card's words, shaped and cut to its width.
+pub(crate) struct TileLines {
     title: Option<TileLine>,
     artist: Option<TileLine>,
     year: Option<TileLine>,
@@ -193,6 +196,34 @@ impl GpuiAlbumTile {
             .into_any_element()
     }
 
+    /// The height of a card `width` wide, with or without an artist line.
+    pub(crate) fn height(width: Pixels, artist: bool) -> Pixels {
+        Self::frames(width, artist).card.size.height
+    }
+
+    /// Where the parts of a card `width` wide go, from its own corner.
+    pub(crate) fn frames(width: Pixels, artist: bool) -> TileLayout {
+        TileLayout::new(point(Pixels::ZERO, Pixels::ZERO), width, artist)
+    }
+
+    /// Paint the card with words already shaped for its width.
+    pub(crate) fn drawing(
+        self: Rc<Self>,
+        width: Pixels,
+        theme: GpuiTheme,
+        lines: Rc<TileLines>,
+    ) -> impl IntoElement {
+        let artist = self.artist.is_some();
+        canvas(
+            move |bounds, window, _| TileLayout::new(bounds.origin, width, artist).snapped(window),
+            move |_, layout, window, cx| self.paint(layout, &lines, theme, window, cx),
+        )
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
+    }
+
     /// Give the tile its own layout in a component preview.
     pub fn element(
         self,
@@ -202,9 +233,8 @@ impl GpuiAlbumTile {
         options: Option<AnyElement>,
     ) -> AnyElement {
         let artist = self.artist.is_some();
-        let height =
-            TileLayout::new(point(Pixels::ZERO, Pixels::ZERO), width, artist).card.size.height;
-        let tile = std::rc::Rc::new(self);
+        let height = Self::height(width, artist);
+        let tile = Rc::new(self);
         let prepare = tile.clone();
         let drawing = canvas(
             move |bounds, window, cx| {
@@ -225,7 +255,7 @@ impl GpuiAlbumTile {
             .into_any_element()
     }
 
-    fn shape(
+    pub(crate) fn shape(
         &self,
         width: Pixels,
         theme: GpuiTheme,

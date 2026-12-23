@@ -1,5 +1,9 @@
-use bae_gpui_album_grid::{AlbumGridMetrics, AlbumGridRow, AlbumGridRowHeights, AlbumGridRows};
-use bae_gpui_bae_kit::BridgeLibraryBrowseSection;
+use bae_gpui_album_grid::{
+    AlbumGridAnchor, AlbumGridCarry, AlbumGridLoaded, AlbumGridMetrics, AlbumGridRow,
+    AlbumGridRowHeights, AlbumGridRows,
+};
+use bae_gpui_bae_kit::{BridgeAlbumPlace, BridgeLibraryBrowseSection};
+use bae_gpui_bae_kit_services::AlbumCard;
 
 const HEIGHTS: AlbumGridRowHeights =
     AlbumGridRowHeights { card_text: 60., card_text_without_artists: 44., heading: 50. };
@@ -154,4 +158,119 @@ fn built_span_covers_visible_area() {
     assert!(first.top <= viewport.start);
     assert!(last.top + last.height >= viewport.end);
     assert_eq!(rows.visible_positions(viewport), Some(span.start * 4..span.end * 4));
+}
+
+fn card(position: usize) -> AlbumCard {
+    AlbumCard { album_id: format!("a{position}"), section_id: None }
+}
+
+fn loaded_card(position: usize) -> Option<AlbumCard> {
+    Some(card(position))
+}
+
+fn anchored(position: usize, delta: f64) -> Option<AlbumGridAnchor> {
+    Some(AlbumGridAnchor::at(position, delta, &loaded_card))
+}
+
+/// The row pitch of the flat test grid, four columns wide.
+const PITCH: f64 = 218. + HEIGHTS.card_text + 32.;
+
+#[test]
+fn scroll_sets_anchor() {
+    let anchor = AlbumGridAnchor::on_top(&flat(80), PITCH * 3. + 10., &loaded_card);
+    assert_eq!(anchor, anchored(12, 10.));
+}
+
+#[test]
+fn half_scrolled_row_gives_way() {
+    let anchor = AlbumGridAnchor::on_top(&flat(80), PITCH * 3.6, &loaded_card).unwrap();
+    assert_eq!(anchor.position(), 16);
+    assert!(anchor.delta < 0.);
+}
+
+#[test]
+fn anchor_offset() {
+    let rows = flat(80);
+    assert_eq!(anchored(8, 0.).unwrap().offset(&rows), Some(2. * PITCH));
+}
+
+#[test]
+fn click_anchors_card() {
+    let rows = flat(80);
+    let offset = PITCH * 3. + 10.;
+    let top = rows.row(rows.row_for_position(20).unwrap()).unwrap().top;
+    let anchor = anchored(20, offset - top).unwrap();
+    assert_eq!(anchor.delta, 10. - 2. * PITCH);
+    assert_eq!(anchor.offset(&rows), Some(offset));
+}
+
+/// Carry `anchor` into flat rows where core places the anchored card at
+/// `place`, and `card_at` names each position's album.
+fn carry(
+    anchor: &mut Option<AlbumGridAnchor>,
+    reordered: bool,
+    card_at: impl Fn(usize) -> Option<AlbumCard>,
+    place: Option<Option<u64>>,
+) -> AlbumGridCarry {
+    let position_of = |_: &AlbumCard| None;
+    let place_of = |_: &AlbumCard| {
+        place.map(|place| place.map(|position| BridgeAlbumPlace { position, section_id: None }))
+    };
+    AlbumGridAnchor::carry(
+        anchor,
+        reordered,
+        &flat(80),
+        &AlbumGridLoaded { card_at: &card_at, position_of: &position_of, place_of: &place_of },
+    )
+}
+
+#[test]
+fn another_cards_place_moves_nothing() {
+    let mut anchor = anchored(12, 10.);
+    assert_eq!(carry(&mut anchor, false, loaded_card, Some(Some(0))), AlbumGridCarry::Ready);
+    assert_eq!(anchor, anchored(12, 10.));
+}
+
+#[test]
+fn anchored_album_follows_its_place() {
+    // Four albums came before the anchored one.
+    let moved = |position: usize| Some(card(position.checked_sub(4).unwrap_or(100 + position)));
+    let mut anchor = anchored(12, 10.);
+    assert_eq!(carry(&mut anchor, false, moved, None), AlbumGridCarry::Wait { position: None });
+    assert_eq!(carry(&mut anchor, false, moved, Some(Some(16))), AlbumGridCarry::Ready);
+    let anchor = anchor.unwrap();
+    assert_eq!((anchor.position(), anchor.delta), (16, 10.));
+    assert_eq!(anchor.card(), Some(&card(12)));
+}
+
+#[test]
+fn carried_album_takes_row_start() {
+    // The new order puts the anchored album third in the fifth row.
+    let reordered = |position: usize| Some(card(if position == 18 { 12 } else { 100 + position }));
+    let mut anchor = anchored(12, 10.);
+    assert_eq!(
+        carry(&mut anchor, true, |_| None, Some(Some(18))),
+        AlbumGridCarry::Wait { position: Some(18) }
+    );
+    assert_eq!(carry(&mut anchor, true, reordered, Some(Some(18))), AlbumGridCarry::Ready);
+    let anchor = anchor.unwrap();
+    assert_eq!((anchor.position(), anchor.delta), (16, 10.));
+    assert_eq!(anchor.card(), Some(&card(116)));
+}
+
+#[test]
+fn release_ends_anchor() {
+    let mut anchor = anchored(5, 0.);
+    assert_eq!(carry(&mut anchor, true, loaded_card, Some(None)), AlbumGridCarry::Ready);
+    assert_eq!(anchor, None);
+}
+
+#[test]
+fn partition_point_at_its_boundaries() {
+    let rows = flat(16);
+    let card = PITCH - 32.;
+    assert_eq!(rows.visible_rows(0. ..card), 0..1);
+    assert_eq!(rows.visible_rows(card..PITCH), 1..1);
+    assert_eq!(rows.visible_rows(card..PITCH + 1.), 1..2);
+    assert_eq!(rows.visible_rows(rows.height()..rows.height() + 100.), 4..4);
 }

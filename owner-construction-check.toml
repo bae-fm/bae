@@ -914,6 +914,19 @@ task_types = [
     "bae_gpui_bae_kit_services::live_search_results::LiveSearchResults",
     "bae_gpui_bae_kit_services::keyed_read::KeyedRead",
     "bae_gpui_bae_kit_services::paginated_list::PaginatedList",
+    # The album grid is built over the open library's stores for as long as
+    # the Library shows it: it keeps the places of the cards it follows, and
+    # each built card keeps its cover request while it stays near the view.
+    # Its one element, and what a draw shares between its cards, are built for
+    # each draw.
+    "bae_gpui_album_grid::grid::AlbumGridStores",
+    "bae_gpui_album_grid::grid::AlbumGridLook",
+    "bae_gpui_album_grid::grid::GpuiAlbumGrid",
+    "bae_gpui_album_grid::grid::cards::Slot",
+    "bae_gpui_album_grid::grid::cards::Draw",
+    "bae_gpui_album_grid::grid::element::GridElement",
+    "bae_gpui_album_grid::place_reads::AlbumPlaceReads",
+    "bae_gpui_album_grid::place_reads::PlaceRead",
     # Each import pane follows its selected folder while the screen shows it.
     "bae_gpui_services::import_panes::ImportCandidatePane",
     "bae_gpui_services::import_panes::InvalidCandidatePane",

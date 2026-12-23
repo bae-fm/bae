@@ -733,6 +733,19 @@ insets the row 16 points at each side. The row has equal columns separated by
 rounds down to get the column count, with a minimum of one. Each card insets
 its cover and text 6 points.
 
+On Windows and Linux, a scroll bar thumb shows over the grid's right edge while
+the pointer is over the grid and the albums are taller than it, and the person
+drags the thumb to scroll. Grouped by artist, the strip of the artist whose
+heading has scrolled past stays at the top of the grid until the next artist's
+heading pushes it off. The grid keeps a slot on top as the Mac grid does (*How
+the album grid moves*) through a change of columns, a new order, grouping turned
+on or off, and albums coming or going above it. It keeps drawing the old order
+until core has placed that album in the new one and the rows at that place have
+loaded. A drag of a card starts once the pointer has moved 2 points with the
+button down. Tab reaches each card in view, and Space presses it as a click
+does. A screen reader reads the pinned strip before the cards, and each card's
+title, artist line and year in that order.
+
 **How the album grid moves.** On macOS the album grid's rows change when a
 detail opens, grows, closes or switches, when the list regroups or resorts, when
 the columns change with the side pane or the window's width, when albums come or
@@ -8210,7 +8223,9 @@ another opens with the screen size of the one it replaces, so the swap happens
 once the new rows fill the screen and no frame shows placeholder rows. §2.1
 (*How the album grid moves*) states how the album grid on macOS keeps its place
 as its rows change. On Windows and Linux the laid-out rows set the window's
-visible range, including partially visible rows. A jump requests the target's
+visible range, including partially visible rows: the album grid's range is the
+positions of its cards in view, and counts no artist heading or open album. A
+jump requests the target's
 page and keeps that request while the target is still in range and its row
 has yet to arrive. The list keeps the top row's identity and offset when rows
 shift above it. If the row disappears, the list uses the current position.

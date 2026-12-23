@@ -1,0 +1,1 @@
+mod album_card_interaction_tests;

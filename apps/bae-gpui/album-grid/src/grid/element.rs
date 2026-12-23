@@ -1,0 +1,110 @@
+//! The one element that draws the grid: it builds the elements of the rows
+//! near its view and places them.
+
+use bae_gpui_bae_kit_services::ImageCore;
+use gpui::{
+    point, size, AnyElement, App, AvailableSpace, Bounds, ContentMask, Element, ElementId, Entity,
+    GlobalElementId, InspectorElementId, LayoutId, Pixels, Style, Window,
+};
+
+use super::{cards::RING_REACH, GpuiAlbumGrid};
+
+pub(super) struct GridElement<H: ImageCore> {
+    grid: Entity<GpuiAlbumGrid<H>>,
+}
+
+impl<H: ImageCore> GridElement<H> {
+    pub(super) fn new(grid: Entity<GpuiAlbumGrid<H>>) -> Self {
+        Self { grid }
+    }
+}
+
+/// The built elements, each with the mask it draws under.
+pub(super) struct Built(Vec<(ContentMask<Pixels>, AnyElement)>);
+
+impl<H: ImageCore> Element for GridElement<H> {
+    type RequestLayoutState = ();
+    type PrepaintState = Built;
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, ()) {
+        let mut style = Style::default();
+        style.size.width = gpui::relative(1.).into();
+        style.size.height = gpui::relative(1.).into();
+        (window.request_layout(style, [], cx), ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        _: &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Built {
+        let drawn = self.grid.update(cx, |grid, cx| grid.draw(bounds.size, window, cx));
+        let view = |top: Pixels| {
+            Bounds::from_corners(
+                point(bounds.origin.x, top),
+                point(bounds.right(), bounds.bottom()),
+            )
+        };
+        // The rows reach over the heading above by an open card's ring, and
+        // stop under the pinned strip.
+        let top =
+            drawn.pinned_foot.map_or(bounds.origin.y - RING_REACH, |foot| bounds.origin.y + foot);
+        let built = drawn
+            .elements
+            .into_iter()
+            .map(|placed| {
+                let mask = ContentMask {
+                    bounds: view(if placed.under_pinned { top } else { bounds.origin.y }),
+                };
+                let mut element = placed.element;
+                let available = size(
+                    AvailableSpace::Definite(placed.bounds.size.width),
+                    AvailableSpace::Definite(placed.bounds.size.height),
+                );
+                window.with_content_mask(Some(mask), |window| {
+                    element.prepaint_as_root(
+                        bounds.origin + placed.bounds.origin,
+                        available,
+                        window,
+                        cx,
+                    );
+                });
+                (mask, element)
+            })
+            .collect();
+        Built(built)
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut (),
+        built: &mut Built,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        for (mask, element) in &mut built.0 {
+            window.with_content_mask(Some(*mask), |window| element.paint(window, cx));
+        }
+    }
+}
