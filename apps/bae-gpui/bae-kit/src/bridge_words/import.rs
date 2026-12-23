@@ -82,13 +82,6 @@ impl From<BridgeBadgeTone> for StatusTone {
     }
 }
 
-/// The step a running import is at.
-impl BridgeText for BridgeImportStep {
-    fn text(&self, strings: &Strings) -> String {
-        strings.message(&bridge_import_step_line(self)).into_owned()
-    }
-}
-
 /// The line that names the step a running import is at.
 pub fn bridge_import_step_line(step: &BridgeImportStep) -> BridgeMessage {
     let key = match step {
