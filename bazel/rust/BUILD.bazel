@@ -9,6 +9,8 @@ package(default_visibility = ["//visibility:public"])
 # the Mac. Universal, so the crates built for the execution platform (proc
 # macros, build scripts) compile there too. No compiler on the Mac builds for
 # Linux, so a build for Linux takes `linux`. Native Windows uses `windows`.
+# Android's crates are the exception: //bazel/android:android_exec names where
+# they compile.
 string_flag(
     name = "rust_exec",
     build_setting_default = "macos",
