@@ -128,7 +128,9 @@ fn back_beside_a_list_names_the_view_and_reads_nothing(cx: &mut TestAppContext) 
     browse.session().update(cx, |session, cx| session.select_artist("artist-1".into(), cx));
     let mut shown = Shown::open(browse, cx);
     assert_eq!(shown.browse.calls(PERSON_READ), Vec::<String>::new());
+    shown.work.take();
     shown.press(cx);
+    WorkBudget::discrete("library-back").check(&shown.work.take()).unwrap();
     assert!(shown
         .browse
         .session()
@@ -200,7 +202,9 @@ fn a_failed_title_read_is_reported_and_back_still_goes_back(cx: &mut TestAppCont
     let mut shown = Shown::open(browse, cx);
     assert_eq!(shown.browse.reports.take(), ["Read the Back button's title"]);
     assert_eq!(shown.name().as_deref(), Some("Back"));
+    shown.work.take();
     shown.press(cx);
+    WorkBudget::discrete("library-back").check(&shown.work.take()).unwrap();
     assert_eq!(shown.browse.ui.read_with(cx, |ui, _| ui.library_pages().len()), 1);
     shown.close();
 }
