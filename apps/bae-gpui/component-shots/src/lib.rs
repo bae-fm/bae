@@ -399,6 +399,10 @@ mod scenes {
             super::gpui_copy_text::settle_hovered
         } else if scene.name.starts_with("gpui.component.lightbox.") {
             super::gpui_lightbox::settle
+        } else if scene.name.starts_with("gpui.component.library-row.")
+            && scene.name.ends_with("hover")
+        {
+            super::gpui_library_row::settle_hovered
         } else if scene.name.starts_with("gpui.component.thumbnail-strip.") {
             super::gpui_thumbnail_strip::settle
         } else if scene.name.starts_with("gpui.component.picture-sections.")

@@ -5,21 +5,34 @@ use bae_gpui_library_kit::{
     GpuiLibraryRow, LibraryRowAction, LibraryRowFace, LibraryRowPicture, LibraryRowPlace,
     LibraryRowPress, LibraryRowShown,
 };
-use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{div, AnyElement, App, ParentElement, Styled, Window};
+use bae_gpui_shots_harness::{component_settle, BaeShotLook, Scene};
+use gpui::{
+    div, point, px, AnyElement, AnyWindowHandle, App, HeadlessAppContext, ParentElement, Styled,
+    Window,
+};
 
 use crate::scenes::{board_picture, component, preview, ComponentDraw};
 
 const ARTIST: &str = "Mara Quill";
 const ALBUM: &str = "Low Tide Hours";
 
+/// Settles the scene with the pointer on its row.
+pub(super) fn settle_hovered(
+    cx: &mut HeadlessAppContext,
+    window: AnyWindowHandle,
+) -> gpui::Result<()> {
+    component_settle(cx, window)?;
+    cx.update_window(window, |_, window, cx| {
+        // The preview centers the row vertically.
+        window.simulate_mouse_move(point(px(160.), window.viewport_size().height / 2.), cx);
+    })
+}
+
 pub(super) const SCENES: [Scene<ComponentDraw>; 14] = [
     component("gpui.component.library-row.search-album", |w, cx| {
         draw(album(cx), LibraryRowPlace::List, ALBUM, w, cx)
     }),
-    component("gpui.component.library-row.hover", |w, cx| {
-        artist(|row| row.hover = true, ARTIST, w, cx)
-    }),
+    component("gpui.component.library-row.hover", |w, cx| artist(|_| (), ARTIST, w, cx)),
     component("gpui.component.library-row.artist", |w, cx| artist(|_| (), ARTIST, w, cx)),
     component("gpui.component.library-row.selected", |w, cx| {
         artist(|row| row.selected = true, ARTIST, w, cx)
@@ -39,7 +52,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 14] = [
         work(|_| (), LibraryRowPlace::PagePart, w, cx)
     }),
     component("gpui.component.library-row.on-a-page-hover", |w, cx| {
-        work(|row| row.hover = true, LibraryRowPlace::Page, w, cx)
+        work(|_| (), LibraryRowPlace::Page, w, cx)
     }),
     component("gpui.component.library-row.no-picture", |w, cx| {
         artist(|row| row.picture = LibraryRowPicture::Cover(None), ARTIST, w, cx)
@@ -82,7 +95,6 @@ fn shown(title: &str, subtitle: Option<&str>, art: &str, cx: &App) -> LibraryRow
         subtitle: subtitle.map(|subtitle| subtitle.to_owned().into()),
         chip: None,
         action: LibraryRowAction::Opens(press(cx)),
-        hover: false,
         selected: false,
         dropping: false,
     }

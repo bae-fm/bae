@@ -49,8 +49,6 @@ pub struct LibraryRowShown {
     /// A status in the accent after the title, as *New* on a person a credit adds.
     pub chip: Option<SharedString>,
     pub action: LibraryRowAction,
-    /// Draw the row as if the pointer were on it, which a shot cannot do.
-    pub hover: bool,
     /// Its page is open beside the list.
     pub selected: bool,
     /// Tracks dragged over the row go into what it names when let go.
@@ -257,7 +255,7 @@ impl LibraryRowShown {
         strings: &Strings,
         cx: &mut App,
     ) -> AnyElement {
-        let Self { picture: _, title, subtitle, chip, action, hover, selected, dropping } = self;
+        let Self { picture: _, title, subtitle, chip, action, selected, dropping } = self;
         let subtitle = subtitle.filter(|subtitle| !subtitle.is_empty());
         // The row's name for a screen reader: its words, in the order it shows them.
         let separator = text!(strings, Core, "core.label.list_separator");
@@ -309,16 +307,9 @@ impl LibraryRowShown {
                     .child(shot_text(subtitle, cx))
             }));
 
-        let fill = if selected || dropping {
-            Some(theme.accent().opacity(ThemeOpacity::TINT).into())
-        } else if hover {
-            Some(gpui::Hsla::from(theme.color(GpuiThemeColor::HOVER)))
-        } else {
-            None
-        };
         let row = row
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-            .when_some(fill, |row, fill| row.bg(fill))
+            .when(selected || dropping, |row| row.bg(theme.accent().opacity(ThemeOpacity::TINT)))
             .child(div().flex_none().child(picture))
             .child(words)
             // The accent around a drop's target, hidden until tracks are over the row.

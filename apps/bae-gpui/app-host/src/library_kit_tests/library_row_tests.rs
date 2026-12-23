@@ -38,7 +38,6 @@ async fn row_window(
             subtitle: Some("Low Tide Hours".into()),
             chip: chip.map(Into::into),
             action: action(press),
-            hover: false,
             selected,
             dropping: false,
         };
