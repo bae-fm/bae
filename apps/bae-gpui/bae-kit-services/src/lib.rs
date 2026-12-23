@@ -59,7 +59,6 @@ mod storage_folder_browser;
 mod storage_manager;
 mod storage_reads;
 mod storage_setup;
-mod transfer_stores;
 mod unpin_ask;
 mod upcoming_queue;
 mod waiting;
@@ -154,7 +153,6 @@ pub use storage_manager::{
 };
 pub use storage_reads::{ReleaseFilesReader, StorageInspector, StorageReads};
 pub use storage_setup::{StorageReconnection, StorageSetupFollowing, StorageSetupRun};
-pub use transfer_stores::start_transfer_stores;
 pub use unpin_ask::{UnpinAnswer, UnpinAsk, UnpinStep};
 pub use upcoming_queue::{UpcomingList, UpcomingQueries, UpcomingQueue};
 pub use work_page_reader::{WorkPageReader, WorkPageReads, WorkPageValue};

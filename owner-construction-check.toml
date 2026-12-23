@@ -1501,7 +1501,6 @@ task_types = [
 # The open desktop session assembles its storage commands and transfer feeds.
 "apps/bae-gpui/bae-kit-services/src/downloads.rs" = ["Downloads::bridge"]
 "apps/bae-gpui/bae-kit-services/src/device_storage.rs" = ["DeviceStorage::bridge"]
-"apps/bae-gpui/bae-kit-services/src/transfer_stores.rs" = ["start_transfer_stores"]
 "apps/bae-gpui/bae-kit-store/src/download_store.rs" = ["DownloadStore::new"]
 "apps/bae-gpui/bae-kit-store/src/outbox_store.rs" = ["OutboxStore::new"]
 "apps/bae-gpui/bae-kit-services/src/outputs.rs" = ["OutputStore::new", "Outputs::bridge"]
