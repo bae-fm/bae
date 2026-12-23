@@ -7,6 +7,7 @@ use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::MembershipReads;
 use bae_gpui_bae_kit_store::PulledValues;
 
+use crate::keyed_readers::KeyedReaders;
 use crate::session_read::SessionRead;
 use crate::{FakeAddDevice, FakeAnswers, OwedAnswers, PullQueue};
 
@@ -100,16 +101,14 @@ impl MemberView {
     }
 }
 
-type MemberDetail<K, V> = (K, Weak<PullQueue<V>>);
-
 struct ReadFixtures<K, V> {
     fixtures: FakeAnswers<K, V>,
-    readers: Vec<MemberDetail<K, V>>,
+    readers: KeyedReaders<K, V>,
 }
 
 impl<K: PartialEq + Debug + Clone, V: Clone + PartialEq + Send + 'static> ReadFixtures<K, V> {
     fn new(fixtures: FakeAnswers<K, V>) -> Self {
-        Self { fixtures, readers: Vec::new() }
+        Self { fixtures, readers: KeyedReaders::default() }
     }
 
     fn subscribe(
@@ -124,19 +123,13 @@ impl<K: PartialEq + Debug + Clone, V: Clone + PartialEq + Send + 'static> ReadFi
         for answer in answers {
             queue.owe(answer);
         }
-        self.readers.push((key, Arc::downgrade(&queue)));
+        self.readers.point(key, &queue);
         PulledValues::map(queue, std::convert::identity)
     }
 
     fn publish(&mut self, key: K, value: V) {
         self.fixtures.set(key.clone(), vec![Ok(value.clone())]);
-        self.readers.retain(|(opened, weak)| {
-            let Some(read) = weak.upgrade() else { return false };
-            if *opened == key {
-                read.owe(Ok(value.clone()));
-            }
-            true
-        });
+        self.readers.owe(&key, value);
     }
 
     fn update(&mut self, apply: impl Fn(&K, &mut V)) {
@@ -147,13 +140,7 @@ impl<K: PartialEq + Debug + Clone, V: Clone + PartialEq + Send + 'static> ReadFi
                 if *value == previous {
                     continue;
                 }
-                for (opened, read) in &self.readers {
-                    if opened == key {
-                        if let Some(read) = read.upgrade() {
-                            read.owe(Ok(value.clone()));
-                        }
-                    }
-                }
+                self.readers.owe(key, value.clone());
             }
         }
     }

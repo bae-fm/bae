@@ -1,6 +1,6 @@
 use std::{
     collections::HashMap,
-    sync::{Arc, Mutex, Weak},
+    sync::{Arc, Mutex},
 };
 
 use bae_gpui_bae_kit::*;
@@ -10,6 +10,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
+use crate::keyed_readers::KeyedReaders;
 use crate::pull_queue::detail_values;
 use crate::{FakeWorkReads, OwedAnswers, PullQueue, RecordedCall};
 
@@ -89,7 +90,7 @@ type HeadQueue = DetailQueue<String, BridgePersonHead>;
 #[derive(Default)]
 struct PersonHeads {
     changed: HashMap<String, BridgePersonHead>,
-    reads: Vec<(String, Weak<HeadQueue>)>,
+    reads: KeyedReaders<String, KeyedDetailDelivery<String, BridgePersonHead>>,
 }
 
 impl PersonHeads {
@@ -104,58 +105,22 @@ impl PersonHeads {
             None => fixture.get("subscribe_person_head", person_id)?,
         };
         owe_details(read, person_id, answers);
-        let weak = Arc::downgrade(read);
-        self.reads.retain(|(_, prior)| prior.strong_count() > 0 && !prior.ptr_eq(&weak));
-        self.reads.push((person_id.clone(), weak));
+        self.reads.point(person_id.clone(), read);
         Ok(())
     }
 
     fn publish(&mut self, person_id: String, head: BridgePersonHead) {
-        self.reads.retain(|(request, weak)| {
-            let Some(read) = weak.upgrade() else { return false };
-            if *request == person_id {
-                read.owe(Ok(KeyedDetailDelivery {
-                    id: Some(person_id.clone()),
-                    value: Some(head.clone()),
-                }));
-            }
-            true
-        });
+        let delivery =
+            KeyedDetailDelivery { id: Some(person_id.clone()), value: Some(head.clone()) };
+        self.reads.owe(&person_id, delivery);
         self.changed.insert(person_id, head);
-    }
-}
-
-/// The live reads a fixture can answer again, by what each asked.
-struct LiveReads<K, V>(Mutex<Vec<(K, Weak<PullQueue<V>>)>>);
-
-impl<K, V> Default for LiveReads<K, V> {
-    fn default() -> Self {
-        Self(Mutex::default())
-    }
-}
-
-impl<K: PartialEq, V: Clone> LiveReads<K, V> {
-    fn follow(&self, key: K, read: &Arc<PullQueue<V>>) {
-        let mut reads = self.0.lock().unwrap();
-        reads.retain(|(_, read)| read.strong_count() > 0);
-        reads.push((key, Arc::downgrade(read)));
-    }
-
-    fn owe(&self, key: &K, answer: V) {
-        for (asked, read) in self.0.lock().unwrap().iter() {
-            if asked == key {
-                if let Some(read) = read.upgrade() {
-                    read.owe(Ok(answer.clone()));
-                }
-            }
-        }
     }
 }
 
 pub struct FakePeople {
     line: OwedAnswers,
-    pictures: LiveReads<String, BridgePersonPictures>,
-    kept: LiveReads<(String, String), bool>,
+    pictures: Mutex<KeyedReaders<String, BridgePersonPictures>>,
+    kept: Mutex<KeyedReaders<(String, String), bool>>,
     fixtures: Arc<FakePeopleFixtures>,
     works: FakeWorkReads,
     heads: Arc<Mutex<PersonHeads>>,
@@ -167,8 +132,8 @@ impl FakePeople {
         let works = FakeWorkReads::with_pages(line.clone(), fixtures.works.clone());
         Self {
             line,
-            pictures: LiveReads::default(),
-            kept: LiveReads::default(),
+            pictures: Mutex::default(),
+            kept: Mutex::default(),
             fixtures,
             works,
             heads: Arc::default(),
@@ -179,12 +144,12 @@ impl FakePeople {
     /// Answer the live reads of the person's kept pictures again, as a write that changed them
     /// does.
     pub fn answer_pictures(&self, person_id: &str, pictures: BridgePersonPictures) {
-        self.pictures.owe(&person_id.to_owned(), pictures);
+        self.pictures.lock().unwrap().owe(&person_id.to_owned(), pictures);
     }
 
     /// Answer the live reads of whether the library keeps the source picture at `url` again.
     pub fn answer_kept(&self, person_id: &str, url: &str, kept: bool) {
-        self.kept.owe(&(person_id.to_owned(), url.to_owned()), kept);
+        self.kept.lock().unwrap().owe(&(person_id.to_owned(), url.to_owned()), kept);
     }
 
     pub fn edits(&self) -> Vec<BridgePersonEdit> {
@@ -358,7 +323,7 @@ impl PersonEditorReads for FakePeople {
     ) -> Result<Arc<PulledValues<BridgePersonPictures>>, BridgeError> {
         let name = "subscribe_person_pictures";
         let read = self.queue(name, &person_id, &self.fixtures.editor.pictures)?;
-        self.pictures.follow(person_id, &read);
+        self.pictures.lock().unwrap().point(person_id, &read);
         Ok(PulledValues::map(read, std::convert::identity))
     }
 
@@ -382,7 +347,7 @@ impl PersonEditorReads for FakePeople {
         let name = "subscribe_source_picture_kept";
         let key = (person_id, url);
         let read = self.queue(name, &key, &self.fixtures.editor.kept)?;
-        self.kept.follow(key, &read);
+        self.kept.lock().unwrap().point(key, &read);
         Ok(PulledValues::map(read, std::convert::identity))
     }
 

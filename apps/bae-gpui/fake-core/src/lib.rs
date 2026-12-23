@@ -31,6 +31,8 @@ mod import_list;
 #[cfg(any(test, feature = "test-utils"))]
 mod importer;
 #[cfg(any(test, feature = "test-utils"))]
+mod keyed_readers;
+#[cfg(any(test, feature = "test-utils"))]
 mod library_bootstrap;
 #[cfg(any(test, feature = "test-utils"))]
 mod library_calls;
