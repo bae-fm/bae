@@ -34,7 +34,9 @@ type RowsInView = Rc<dyn Fn(Range<usize>, &mut App)>;
 pub struct GpuiPickList {
     /// The search field. The caller searches for what the person types in it.
     pub query: Entity<TextEditor>,
-    found: ListState,
+    /// The found rows. The caller splices it where rows arrive and leave, so that the rows in view
+    /// stay where they are, and resets it for a new search, which then shows from its first row.
+    pub found: ListState,
     found_in_view: Rc<RefCell<Range<usize>>>,
     add_focus: FocusHandle,
     on_add: WindowAction,
@@ -46,8 +48,7 @@ pub struct PickListContent {
     pub picked: Vec<AnyElement>,
     /// The rows the person may pick instead, with their headings.
     pub suggested: Vec<AnyElement>,
-    /// How many rows the search found. The list builds `found_row` for those in view.
-    pub found: usize,
+    /// Draws the row at an index of `GpuiPickList::found`. The list asks for those in view.
     pub found_row: FoundRow,
     /// Told which found rows are in view, each time a layout changes them.
     pub found_in_view: RowsInView,
@@ -124,19 +125,12 @@ impl GpuiPickList {
                     .element(theme, cx),
             )
             .child(div().px(ThemeSpace::RELATED).child(self.query.clone()))
-            .child(self.found_rows(content.found, content.found_row, content.found_in_view))
+            .child(self.found_rows(content.found_row, content.found_in_view))
             .children(note)
             .children(add)
     }
 
-    fn found_rows(&self, count: usize, row: FoundRow, report: RowsInView) -> impl IntoElement {
-        // Rows arrive and leave at the end, so the rows before them keep the scroll position.
-        let before = self.found.item_count();
-        if count > before {
-            self.found.splice(before..before, count - before);
-        } else if count < before {
-            self.found.splice(count..before, 0);
-        }
+    fn found_rows(&self, row: FoundRow, report: RowsInView) -> impl IntoElement {
         let state = self.found.clone();
         let reported = self.found_in_view.clone();
         // Drawn after the list, so it reads where this layout put the rows.

@@ -57,6 +57,7 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
             window,
             cx,
         );
+        list.found.reset(if searched { 2 } else { 0 });
         list.query.update(cx, |editor, cx| {
             editor.freeze_caret();
             if searched {
@@ -77,14 +78,9 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
     } else {
         Vec::new()
     };
-    let found = match state {
-        State::Searching | State::LoadingAndANote => 2,
-        _ => 0,
-    };
     let content = PickListContent {
         picked,
         suggested,
-        found,
         found_row: Box::new(move |index, window, cx| match (state, index) {
             (State::LoadingAndANote, 1) => loading_row(),
             (_, 0) => row("found", "Mara Quill", true, Trail::Pick, window, cx),
