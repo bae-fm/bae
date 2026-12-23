@@ -5,7 +5,7 @@ use bae_bridge_shared::{
     BridgeSyncTone,
 };
 
-use super::{strings, CountdownWords, StatusTone, StatusWords, SyncWords};
+use super::{strings, CountdownWords, LastSyncedWords, StatusTone, StatusWords, SyncWords};
 
 fn shown(status: BridgeSyncStatusWord) -> BridgeSyncShown {
     BridgeSyncShown {

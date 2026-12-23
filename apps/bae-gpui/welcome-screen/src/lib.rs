@@ -12,8 +12,10 @@ mod gpui_welcome_create;
 mod gpui_welcome_ended;
 mod gpui_welcome_home;
 mod gpui_welcome_join;
+mod gpui_welcome_library_details;
 mod gpui_welcome_library_list;
 mod gpui_welcome_name_step;
+mod library_removal_alerts;
 mod welcome_choice;
 
 pub use gpui_welcome::{GpuiWelcome, GpuiWelcomeContext, WelcomeEvent};

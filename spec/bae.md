@@ -8240,9 +8240,14 @@ the view shows the reason for that library. A failure to discover or open a
 library shows its own notice and offers *Retry* when the reported cause
 allows another attempt.
 
-The Windows and Linux welcome list refreshes after a removal. The app
-offers *Delete* for an openable library kept on this computer and *Remove*
-for a synced library or a copy it cannot open. Before removing an openable
+The Windows and Linux welcome list refreshes after a removal. A row's ⋯ menu,
+or a right click, offers *Finish removing* for a library whose removal stopped
+partway, *Details…* for one that opens, and then *Delete…* for an openable
+library kept on this computer or *Remove…* for a synced library or a copy it
+cannot open. *Details…* opens a popover beside the ⋯ with what the Mac's
+shows. A library whose name cannot be read has a *Remove…* button on its row
+in place of the menu. Under the list, *Add library…* offers *Create new
+library…*, *Scan code…* and *Enter code…*. Before removing an openable
 library, bae checks for unsent changes. If that check fails, retrying repeats
 the check and asks for confirmation. If the removal fails after confirmation,
 retrying repeats the confirmed removal. When a device has already left the

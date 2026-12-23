@@ -112,8 +112,14 @@ impl GpuiProgressContainer {
         cx: &mut App,
     ) -> Entity<Self> {
         let view = cx.new(|cx| Self::new(strings, theme, ProgressLook::Stage, idle, cx));
+        Self::follow_steps(&view, steps, cx);
+        view
+    }
+
+    /// Show in `view` the step a call's `steps` say it is on.
+    pub fn follow_steps<S: SetupStep>(view: &Entity<Self>, steps: &LatestSource<S>, cx: &mut App) {
         Self::follow(
-            &view,
+            view,
             steps,
             |step: &S| ProgressStep {
                 message: BridgeMessage { key: step.key().to_owned(), args: Vec::new() },
@@ -123,7 +129,6 @@ impl GpuiProgressContainer {
             },
             cx,
         );
-        view
     }
 
     /// Read the source's current step before layout and subscribe to its changes.

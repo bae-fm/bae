@@ -8,6 +8,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::AppProblem;
 use bae_gpui_bae_kit_views::{shot_elements::shot_text, Logo, Presentations, WindowAction};
+use bae_gpui_components::GpuiProgressContainer;
 use bae_gpui_services::load_error::{LoadAction, LoadError, LoadStep};
 use gpui::{
     div, px, AnyElement, App, Entity, InteractiveElement, IntoElement, ParentElement, Pixels,
@@ -51,6 +52,8 @@ pub struct GpuiWelcomeHome {
     /// The library of an unfinished join or restore this computer can't read.
     pub unreadable_installation: Option<String>,
     pub unfinished: Option<UnfinishedRemovalShown>,
+    /// The library whose removal or its count runs, and the step it is on.
+    pub running: Option<(String, Entity<GpuiProgressContainer>)>,
     /// Whether a removal runs, which turns the screen's controls off.
     pub busy: bool,
     pub choose: WelcomeChoose,
@@ -136,6 +139,7 @@ impl RenderOnce for GpuiWelcomeHome {
                             libraries,
                             open_failure: self.load_error.filter(|_| in_list),
                             unreadable_installation: self.unreadable_installation,
+                            running: self.running,
                             disabled: self.busy,
                             choose: self.choose.clone(),
                             stack: self.stack.clone(),

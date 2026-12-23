@@ -5,7 +5,7 @@ use bae_bridge_shared::{BridgeSyncShown, BridgeSyncStatusWord, BridgeSyncTone};
 use bae_bridge_sync::BridgeSyncRetryOutcome;
 use jiff::Timestamp;
 
-use super::{strings, SyncRetryFailure, SyncWords};
+use super::{strings, LastSyncedWords, SyncRetryFailure};
 use crate::strings::{DesktopTimeZone, HistoryWords};
 
 fn timestamp(text: &str) -> Timestamp {

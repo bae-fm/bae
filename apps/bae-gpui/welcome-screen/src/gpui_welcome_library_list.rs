@@ -4,23 +4,35 @@ use bae_gpui_bae_kit::{
     bridge_words::{LibraryStateWords, StatusTone, Title},
     strings::Strings,
     text,
-    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSize, ThemeSpace},
     BridgeLibrary, BridgeLibraryState,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shot_text, ButtonAction, GpuiButton, GpuiRow, RowPress,
-    RowPressKind, RowText, WindowAction,
+    control::Control, shot_elements::shot_text, AnchorBounds, ButtonAction, ContextMenu,
+    GpuiButton, GpuiMenuItem, GpuiRow, GpuiSpinner, MenuEntry, MenuKind, MenuLines, MenuOpener,
+    MenuPlacement, MenuRequest, Presentations, RowPress, RowPressKind, RowText, WindowAction,
 };
-use bae_gpui_components::{BoxRow, GpuiBox};
-use bae_gpui_services::load_error::{LoadAction, LoadError};
-use gpui::{div, App, ElementId, Entity, IntoElement, ParentElement, RenderOnce, Styled, Window};
+use bae_gpui_components::{
+    BoxRow, GpuiBox, GpuiMoreMenu, GpuiProgressContainer, GpuiSheetFooter, MoreMenuLook,
+};
+use bae_gpui_services::{
+    library_removal_confirmation::RemovalEnding,
+    load_error::{LoadAction, LoadError, LoadStep},
+};
+use gpui::{
+    div, AnyElement, App, ElementId, Entity, FocusHandle, IntoElement, ParentElement, RenderOnce,
+    Styled, Window,
+};
 
 use crate::{
     failure_notice::{focus_of, FailureNotice},
     WelcomeChoice, WelcomeChoose,
 };
 
-/// The libraries on this computer in a box of rows: a click opens one.
+/// The libraries on this computer in a box of rows: a click opens one, and its ⋯ menu, or a right
+/// click, holds what finishes a removal that stopped partway, then Details for one that opens,
+/// then Remove, or Delete for one that never synced. Under the box, Add library… creates one, or
+/// opens the code screen to scan a code or enter one.
 #[derive(IntoElement)]
 pub struct GpuiWelcomeLibraryList {
     pub libraries: Vec<BridgeLibrary>,
@@ -29,10 +41,12 @@ pub struct GpuiWelcomeLibraryList {
     /// The library of an unfinished join or restore this computer can't read, which shows after
     /// the libraries.
     pub unreadable_installation: Option<String>,
-    /// Whether another library's removal or open runs, which turns the rows off.
+    /// The library whose removal or its count runs, and the step it is on.
+    pub running: Option<(String, Entity<GpuiProgressContainer>)>,
+    /// Whether a removal runs, which turns the other rows off.
     pub disabled: bool,
     pub choose: WelcomeChoose,
-    pub stack: Entity<bae_gpui_bae_kit_views::Presentations>,
+    pub stack: Entity<Presentations>,
     pub theme: GpuiTheme,
     pub strings: Entity<Strings>,
 }
@@ -41,11 +55,10 @@ impl RenderOnce for GpuiWelcomeLibraryList {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let mut rows = Vec::with_capacity(self.libraries.len());
         for library in &self.libraries {
-            rows.push(BoxRow::Row(Box::new(self.row(library, window, cx))));
+            rows.push(BoxRow::Control(self.row(library, window, cx)));
             let failure = self.open_failure.as_ref().filter(|failure| {
                 matches!(&failure.step,
-                    bae_gpui_services::load_error::LoadStep::Open { library_id }
-                        if *library_id == library.id)
+                    LoadStep::Open { library_id } if *library_id == library.id)
             });
             if let Some(failure) = failure {
                 if let Some(notice) = self.open_failure_notice(failure, window, cx) {
@@ -56,6 +69,8 @@ impl RenderOnce for GpuiWelcomeLibraryList {
         if let Some(library_id) = &self.unreadable_installation {
             rows.push(BoxRow::Row(Box::new(self.unreadable_row(library_id, window, cx))));
         }
+        let footer =
+            GpuiSheetFooter { leading: Vec::new(), trailing: vec![self.add_library(window, cx)] };
         let strings = self.strings.read(cx);
         let heading = text!(strings, Localizable, "Your libraries").into_owned();
         let list = GpuiBox { rows, empty: None }.element(self.theme, strings, window, cx);
@@ -72,17 +87,31 @@ impl RenderOnce for GpuiWelcomeLibraryList {
                     .child(shot_text(heading, cx)),
             )
             .child(list)
+            .child(footer)
     }
 }
 
 impl GpuiWelcomeLibraryList {
-    fn row(&self, library: &BridgeLibrary, window: &mut Window, cx: &mut App) -> GpuiRow {
+    fn row(&self, library: &BridgeLibrary, window: &mut Window, cx: &mut App) -> AnyElement {
+        let running = self
+            .running
+            .as_ref()
+            .filter(|(library_id, _)| *library_id == library.id)
+            .map(|(_, progress)| progress.clone());
+        // The row that runs keeps its look.
+        let enabled = !self.disabled || running.is_some();
         let strings = self.strings.read(cx);
         let title = library.title(strings).into_owned();
         let line = library.state_line(strings).map(|line| line.into_owned());
         let unreadable = matches!(library.state, BridgeLibraryState::Unreadable { .. });
-        let press = library.is_openable().then(|| {
-            let id = ElementId::from((ElementId::from("open-library"), library.id.clone()));
+        let more_id = row_id("library-more", &library.id);
+        let more_focus = focus_of(more_id.clone(), window, cx);
+        let anchor = window
+            .use_keyed_state(row_id("library-row", &library.id), cx, |_, _| AnchorBounds::default())
+            .read(cx)
+            .clone();
+        let press = (library.is_openable() && running.is_none()).then(|| {
+            let id = row_id("open-library", &library.id);
             let focus = focus_of(id.clone(), window, cx);
             let (choose, library_id) = (self.choose.clone(), library.id.clone());
             RowPress {
@@ -94,16 +123,162 @@ impl GpuiWelcomeLibraryList {
                 }),
             }
         });
-        GpuiRow {
-            note: line.map(|line| RowText {
+        let menu_focus = press.as_ref().map_or_else(|| more_focus.clone(), |p| p.focus.clone());
+        let entries = self.menu_entries(library, &anchor);
+        let control = if running.is_some() {
+            let spinner = GpuiSpinner::unnamed(self.strings.read(cx), self.theme);
+            div()
+                .size(ThemeSize::HIT_TARGET)
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(spinner)
+                .into_any_element()
+        } else if matches!(library.state, BridgeLibraryState::NameUnreadable) {
+            self.remove_button(library, window, cx)
+        } else {
+            self.more_menu(more_id, more_focus, entries.clone(), enabled, cx)
+        };
+        let note = running.is_none().then_some(line.clone()).flatten();
+        let row = GpuiRow {
+            note: note.map(|line| RowText {
                 text: line.into(),
                 tone: unreadable.then_some(StatusTone::Danger),
             }),
+            note_view: running.map(IntoElement::into_any_element),
             strong: true,
-            enabled: !self.disabled,
+            enabled,
             press,
+            controls: vec![control],
             ..GpuiRow::new(title)
+        };
+        let view = div()
+            .relative()
+            .w_full()
+            .child(row.element(self.theme, self.strings.read(cx), cx))
+            .child(anchor.record());
+        if !enabled {
+            return view.into_any_element();
         }
+        let menu = ContextMenu { stack: self.stack.clone(), focus: menu_focus, anchor, entries };
+        menu.attach(view).into_any_element()
+    }
+
+    /// The row's menu: what finishes a removal that stopped partway, Details for a library that
+    /// opens, then its removal.
+    fn menu_entries(&self, library: &BridgeLibrary, anchor: &AnchorBounds) -> MenuLines {
+        let (library, anchor) = (library.clone(), anchor.clone());
+        let (choose, strings) = (self.choose.clone(), self.strings.clone());
+        Rc::new(move |cx| {
+            let strings = strings.read(cx);
+            let item = |title: String, choice: Rc<dyn Fn() -> WelcomeChoice>| {
+                let choose = choose.clone();
+                MenuEntry::Item(GpuiMenuItem::new(title, move |window, cx| {
+                    choose(choice(), window, cx)
+                }))
+            };
+            let mut entries = Vec::new();
+            match library.state {
+                BridgeLibraryState::DeletionUnfinished { .. } => {
+                    let title = text!(strings, Localizable, "Finish removing").into_owned();
+                    let library = library.clone();
+                    entries.push(item(
+                        title,
+                        Rc::new(move || WelcomeChoice::FinishDeletion(library.clone())),
+                    ));
+                }
+                BridgeLibraryState::Openable { .. } => {
+                    let title = text!(strings, Localizable, "Details…").into_owned();
+                    let (library, anchor) = (library.clone(), anchor.clone());
+                    entries.push(item(
+                        title,
+                        Rc::new(move || WelcomeChoice::Details {
+                            library: library.clone(),
+                            anchor: anchor.get(),
+                        }),
+                    ));
+                }
+                BridgeLibraryState::ReplacementUnfinished { .. }
+                | BridgeLibraryState::Unreadable { .. }
+                | BridgeLibraryState::NameUnreadable => {}
+            }
+            let title = RemovalEnding::of(&library).menu_item(strings);
+            let library = library.clone();
+            entries.push(item(title, Rc::new(move || WelcomeChoice::Remove(library.clone()))));
+            entries
+        })
+    }
+
+    fn more_menu(
+        &self,
+        id: ElementId,
+        focus: FocusHandle,
+        entries: MenuLines,
+        enabled: bool,
+        cx: &App,
+    ) -> AnyElement {
+        let strings = self.strings.read(cx);
+        let label = text!(strings, Localizable, "More").into_owned();
+        GpuiMoreMenu {
+            control: Control::new(id, label, &focus).enabled(enabled),
+            look: MoreMenuLook::Plain,
+            concealed: false,
+            entries,
+            stack: self.stack.clone(),
+            theme: self.theme,
+        }
+        .into_any_element()
+    }
+
+    /// Remove… at the row's end, in place of the ⋯ menu, for a library whose name can't be read:
+    /// removing is all it offers.
+    fn remove_button(
+        &self,
+        library: &BridgeLibrary,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        let label = RemovalEnding::of(library).menu_item(self.strings.read(cx));
+        let id = row_id("library-remove", &library.id);
+        let focus = focus_of(id.clone(), window, cx);
+        let (choose, library) = (self.choose.clone(), library.clone());
+        GpuiButton::default().element(
+            Control::new(id, label, &focus).enabled(!self.disabled),
+            self.theme,
+            ButtonAction::Press,
+            move |window, cx| choose(WelcomeChoice::Remove(library.clone()), window, cx),
+            cx,
+        )
+    }
+
+    fn add_library(&self, window: &mut Window, cx: &mut App) -> AnyElement {
+        let label = text!(self.strings.read(cx), Localizable, "Add library…").into_owned();
+        let id = ElementId::from("welcome-add-library");
+        let focus = focus_of(id.clone(), window, cx);
+        let opener = MenuOpener::of(&id, &self.stack, window, cx);
+        let expanded = opener.is_open(cx);
+        let record = opener.anchor().record();
+        let (choose, strings) = (self.choose.clone(), self.strings.clone());
+        let button = GpuiButton::default().element(
+            Control::new(id, label, &focus).enabled(!self.disabled),
+            self.theme,
+            ButtonAction::Menu { expanded },
+            move |window, cx| {
+                let entries = add_library_entries(&choose, strings.read(cx));
+                opener.open(
+                    |button, _| MenuRequest {
+                        entries,
+                        kind: MenuKind::Menu,
+                        placement: MenuPlacement::Below(button),
+                        highlighted: None,
+                    },
+                    window,
+                    cx,
+                );
+            },
+            cx,
+        );
+        div().relative().child(button).child(record).into_any_element()
     }
 
     fn unreadable_row(&self, library_id: &str, window: &mut Window, cx: &mut App) -> GpuiRow {
@@ -133,7 +308,7 @@ impl GpuiWelcomeLibraryList {
         failure: &LoadError,
         window: &mut Window,
         cx: &mut App,
-    ) -> Option<gpui::AnyElement> {
+    ) -> Option<AnyElement> {
         let title = failure.step.title(self.strings.read(cx)).into_owned();
         let retry = (failure.action == Some(LoadAction::Retry)).then(|| {
             let (choose, failure) = (self.choose.clone(), failure.clone());
@@ -151,4 +326,26 @@ impl GpuiWelcomeLibraryList {
         }
         .element(&self.stack, self.theme, &self.strings, window, cx)
     }
+}
+
+/// The id of a row's control, unique to the library.
+fn row_id(name: &'static str, library_id: &str) -> ElementId {
+    ElementId::from((ElementId::from(name), library_id.to_owned()))
+}
+
+/// The Add library… menu's items.
+fn add_library_entries(choose: &WelcomeChoose, strings: &Strings) -> Vec<MenuEntry> {
+    [
+        (text!(strings, Localizable, "Create new library…").into_owned(), WelcomeChoice::Create),
+        (text!(strings, Localizable, "Scan code…").into_owned(), WelcomeChoice::ScanCode),
+        (text!(strings, Localizable, "Enter code…").into_owned(), WelcomeChoice::EnterCode),
+    ]
+    .into_iter()
+    .map(|(title, choice)| {
+        let choose = choose.clone();
+        MenuEntry::Item(GpuiMenuItem::new(title, move |window, cx| {
+            choose(choice.clone(), window, cx)
+        }))
+    })
+    .collect()
 }

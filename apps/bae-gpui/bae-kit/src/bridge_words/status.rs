@@ -54,6 +54,10 @@ impl StatusWords for BridgeSyncShown {
 pub trait SyncWords: StatusWords {
     fn short_status_line(&self, strings: &Strings) -> Cow<'static, str>;
     fn cause_countdown(&self) -> Option<&BridgeCountdown>;
+}
+
+/// When sync last finished, as the time since, and nothing before it ever did.
+pub trait LastSyncedWords {
     fn last_synced_line(&self, now: SystemTime, strings: &Strings) -> Option<String>;
 }
 
@@ -68,7 +72,15 @@ impl SyncWords for BridgeSyncShown {
             _ => None,
         }
     }
+}
 
+impl LastSyncedWords for BridgeSyncShown {
+    fn last_synced_line(&self, now: SystemTime, strings: &Strings) -> Option<String> {
+        self.last_synced.map(|date| strings.relative_time(date, now))
+    }
+}
+
+impl LastSyncedWords for BridgeLibraryStanding {
     fn last_synced_line(&self, now: SystemTime, strings: &Strings) -> Option<String> {
         self.last_synced.map(|date| strings.relative_time(date, now))
     }

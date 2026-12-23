@@ -1,23 +1,33 @@
 use std::{rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::{strings::Strings, text, theme::GpuiWindowTheme, BridgeError};
+use bae_gpui_bae_kit::{
+    bridge_words::LibraryStateWords,
+    strings::Strings,
+    text,
+    theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme},
+    BridgeClosingProgress, BridgeError, BridgeLibrary, BridgeLibraryState,
+};
 use bae_gpui_bae_kit_services::{
     HostWiring, LaunchProblems, LibraryBootstrapHost, LibraryListing, LibraryRemovalProgress,
     LibraryRemovals, WelcomeListings,
 };
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use bae_gpui_bae_kit_views::{AlertAnswer, AlertButtonRole, AlertRequest, Presentations};
-use bae_gpui_components::GpuiProgressContainer;
+use bae_gpui_bae_kit_views::{
+    shot_elements::shot_text, AlertAnswer, AlertButtonRole, AlertRequest, Presentations,
+    WindowAction,
+};
+use bae_gpui_components::{GpuiProgressContainer, ProgressLook, ProgressStep};
 use bae_gpui_services::{load_error::LoadError, scanner_camera::ScannerCamera};
 use gpui::{
-    div, App, AppContext, Context, Entity, EventEmitter, IntoElement, ParentElement, Render,
-    Styled, Subscription, Window,
+    div, AnyElement, App, AppContext, Context, Entity, EventEmitter, IntoElement, ParentElement,
+    Render, Styled, Subscription, WeakEntity, Window,
 };
 
 use crate::{
     gpui_welcome_add_code::{AddCodeEvent, AddCodeStart, GpuiWelcomeAddCode},
     gpui_welcome_create::{CreateEvent, GpuiWelcomeCreate},
-    GpuiWelcomeHome, HomeListing, UnfinishedRemovalShown, WelcomeChoice,
+    gpui_welcome_library_details::GpuiWelcomeLibraryDetails,
+    library_removal_alerts, GpuiWelcomeHome, HomeListing, UnfinishedRemovalShown, WelcomeChoice,
 };
 
 /// What the app's running services give the welcome screen and its flows to show.
@@ -53,6 +63,21 @@ enum Flow<H: LibraryBootstrapHost> {
     Code(Entity<GpuiWelcomeAddCode<H>>),
 }
 
+/// The alert a removal waits on: its confirmation, or why it failed.
+#[derive(PartialEq, Eq)]
+enum RemovalAlert {
+    Confirm(String),
+    Failed(String),
+}
+
+/// The step of the removal that runs, or of the count before it, as its library's row shows it.
+struct RunningRemoval {
+    library_id: String,
+    /// Whether the removal runs, and not the count before it.
+    removing: bool,
+    view: Entity<GpuiProgressContainer>,
+}
+
 /// The first-run and add-a-library screen: the libraries on this computer, or the step that
 /// adds one.
 pub struct GpuiWelcome<H: LibraryBootstrapHost> {
@@ -65,6 +90,9 @@ pub struct GpuiWelcome<H: LibraryBootstrapHost> {
     looked_for_setup: bool,
     /// The steps of the removal whose files are being deleted.
     finishing: Option<Entity<GpuiProgressContainer>>,
+    running: Option<RunningRemoval>,
+    /// The removal alert that is open or about to open.
+    removal_alert: Option<RemovalAlert>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -83,9 +111,17 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
             .listings
             .update(cx, |listings, cx| listings.activate(host, &removals, &unanswered, cx));
         let listings = context.listings.clone();
+        let asked = removals.clone();
         let subscriptions = vec![
             cx.on_release(move |_, cx| {
                 listings.update(cx, |listings, _| listings.deactivate());
+                // Leaving the screen withdraws a removal not yet confirmed. A failed one stays
+                // to be said.
+                asked.update(cx, |removals, cx| {
+                    if removals.failure().is_none() {
+                        removals.dismiss(cx);
+                    }
+                });
             }),
             cx.observe(&context.listings, |_, _, cx| cx.notify()),
             cx.observe(&removals, |view, _, cx| view.removals_changed(cx)),
@@ -100,6 +136,8 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
             unfinished_setup: None,
             looked_for_setup: false,
             finishing: None,
+            running: None,
+            removal_alert: None,
             _subscriptions: subscriptions,
         };
         view.removals_changed(cx);
@@ -130,7 +168,129 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
                 ))
             });
         }
+        self.follow_running(cx);
         cx.notify();
+    }
+
+    /// Make the view of the step the running count or removal is on, once for each.
+    fn follow_running(&mut self, cx: &mut Context<Self>) {
+        let running = match self.removals.read(cx).progress() {
+            Some(LibraryRemovalProgress::Counting { library_id, .. }) => {
+                Some((library_id.clone(), false))
+            }
+            Some(LibraryRemovalProgress::Removing { library_id, .. }) => {
+                Some((library_id.clone(), true))
+            }
+            Some(LibraryRemovalProgress::FinishingFiles(_)) | None => None,
+        };
+        let shown = self.running.as_ref().map(|run| (run.library_id.clone(), run.removing));
+        if running == shown {
+            return;
+        }
+        self.running = running.and_then(|(library_id, removing)| {
+            let library = self.listed(&library_id, cx)?;
+            let view = self.removal_steps(library, cx)?;
+            Some(RunningRemoval { library_id, removing, view })
+        });
+    }
+
+    fn listed(&self, library_id: &str, cx: &App) -> Option<BridgeLibrary> {
+        match self.context.listings.read(cx).state() {
+            LibraryListing::Listed(listing) => {
+                listing.libraries.iter().find(|library| library.id == library_id).cloned()
+            }
+            LibraryListing::Loading | LibraryListing::Failed(_) => None,
+        }
+    }
+
+    /// The steps of the count or removal of `library` that runs, over the line its row shows
+    /// while no step does.
+    fn removal_steps(
+        &self,
+        library: BridgeLibrary,
+        cx: &mut Context<Self>,
+    ) -> Option<Entity<GpuiProgressContainer>> {
+        let (strings, theme) = (self.context.strings.clone(), self.context.theme.clone());
+        let row_theme = theme.clone();
+        let line = move |strings: &Strings, cx: &App| {
+            let theme = row_theme.read(cx).theme();
+            let unreadable = matches!(library.state, BridgeLibraryState::Unreadable { .. });
+            let color =
+                if unreadable { GpuiThemeColor::DANGER } else { GpuiThemeColor::TEXT_SECONDARY };
+            let line = library.state_line(strings).map(|line| {
+                GpuiThemeTextStyle::DETAIL
+                    .styled_div(true)
+                    .text_color(theme.color(color))
+                    .child(shot_text(line.into_owned(), cx))
+            });
+            div().children(line).into_any_element()
+        };
+        self.removals.update(cx, |removals, cx| match removals.progress()? {
+            LibraryRemovalProgress::Counting { opening, .. } => {
+                let view = step_line(&strings, &theme, line, cx);
+                GpuiProgressContainer::follow_steps(&view, opening.steps(), cx);
+                Some(view)
+            }
+            LibraryRemovalProgress::Removing { opening, closing, .. } => {
+                // The open's steps show until the close's do.
+                let view = match opening {
+                    Some(opening) => {
+                        let open = step_line(&strings, &theme, line, cx);
+                        GpuiProgressContainer::follow_steps(&open, opening.steps(), cx);
+                        let idle = move |_: &Strings, _: &App| open.clone().into_any_element();
+                        step_line(&strings, &theme, idle, cx)
+                    }
+                    None => step_line(&strings, &theme, line, cx),
+                };
+                let step = |step: &BridgeClosingProgress| ProgressStep::closing(step);
+                GpuiProgressContainer::follow(&view, closing.steps(), step, cx);
+                Some(view)
+            }
+            LibraryRemovalProgress::FinishingFiles(_) => None,
+        })
+    }
+
+    /// Open the alert the removal now waits on, once the screen has drawn.
+    fn present_removal(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let removals = self.removals.read(cx);
+        let wanted = removals
+            .confirmation()
+            .map(|pending| RemovalAlert::Confirm(pending.library.id.clone()))
+            .or_else(|| {
+                removals.failure().map(|failed| RemovalAlert::Failed(failed.library.id.clone()))
+            });
+        if wanted == self.removal_alert {
+            return;
+        }
+        self.removal_alert = wanted;
+        if self.removal_alert.is_some() {
+            cx.defer_in(window, Self::open_removal_alert);
+        }
+    }
+
+    fn open_removal_alert(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let view = cx.weak_entity();
+        let answer = |answer: fn(&mut LibraryRemovals<H>, &mut Context<LibraryRemovals<H>>)| {
+            answer_removal(view.clone(), answer)
+        };
+        let dismiss = answer(LibraryRemovals::dismiss);
+        let strings = self.context.strings.read(cx);
+        let removals = self.removals.read(cx);
+        let request = if let Some(pending) = removals.confirmation() {
+            let confirm = answer(LibraryRemovals::confirm);
+            Some(library_removal_alerts::confirmation(pending, strings, confirm, dismiss))
+        } else if let Some(failed) = removals.failure() {
+            let retry = answer(LibraryRemovals::retry);
+            library_removal_alerts::failure(failed, strings, retry, dismiss)
+        } else {
+            return;
+        };
+        match request {
+            Some(request) => {
+                self.context.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));
+            }
+            None => self.removals.update(cx, LibraryRemovals::dismiss),
+        }
     }
 
     /// Look for an unfinished join, then a restore, on the screen's first showing, and show the
@@ -238,6 +398,25 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
             WelcomeChoice::DiscardInstallation => self.ask_to_discard(window, cx),
             WelcomeChoice::Open(id) => cx.emit(WelcomeEvent::Open(id)),
             WelcomeChoice::Retry(load) => cx.emit(WelcomeEvent::Retry(load)),
+            WelcomeChoice::Details { library, anchor } => {
+                let context = &self.context;
+                GpuiWelcomeLibraryDetails::open(
+                    library,
+                    anchor,
+                    &self.wiring,
+                    &context.stack,
+                    &context.theme,
+                    &context.strings,
+                    window,
+                    cx,
+                );
+            }
+            WelcomeChoice::Remove(library) => {
+                self.removals.update(cx, |removals, cx| removals.ask(library, cx));
+            }
+            WelcomeChoice::FinishDeletion(library) => {
+                self.removals.update(cx, |removals, cx| removals.finish_deletion(library, cx));
+            }
             WelcomeChoice::RetryListing => {
                 let host = self.wiring.host().clone();
                 let unanswered = self.wiring.unanswered().clone();
@@ -257,6 +436,7 @@ impl<H: LibraryBootstrapHost> Render for GpuiWelcome<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         self.resume_unfinished(window, cx);
+        self.present_removal(window, cx);
         match &self.flow {
             Some((Flow::Create(create), _)) => return create.clone().into_any_element(),
             Some((Flow::Code(code), _)) if code.read(cx).takes_window(cx) => {
@@ -290,6 +470,7 @@ impl<H: LibraryBootstrapHost> Render for GpuiWelcome<H> {
             setup_error: found.and_then(|found| found.error.clone()),
             unreadable_installation: found.and_then(|found| found.unreadable.clone()),
             unfinished,
+            running: self.running.as_ref().map(|run| (run.library_id.clone(), run.view.clone())),
             busy: removals.progress().is_some(),
             choose,
             stack: context.stack.clone(),
@@ -298,4 +479,30 @@ impl<H: LibraryBootstrapHost> Render for GpuiWelcome<H> {
         };
         div().size_full().child(home).into_any_element()
     }
+}
+
+/// The action of an alert's button: answer the removal, so that the screen asks again for what
+/// the removal waits on next.
+fn answer_removal<H: LibraryBootstrapHost>(
+    view: WeakEntity<GpuiWelcome<H>>,
+    answer: fn(&mut LibraryRemovals<H>, &mut Context<LibraryRemovals<H>>),
+) -> WindowAction {
+    Rc::new(move |_, cx| {
+        // A released screen has withdrawn its question.
+        drop(view.update(cx, |view, cx| {
+            view.removal_alert = None;
+            view.removals.update(cx, answer);
+        }));
+    })
+}
+
+/// A row's line that shows the step a call is on, and `idle` while no step runs.
+fn step_line(
+    strings: &Entity<Strings>,
+    theme: &Entity<GpuiWindowTheme>,
+    idle: impl Fn(&Strings, &App) -> AnyElement + 'static,
+    cx: &mut App,
+) -> Entity<GpuiProgressContainer> {
+    let (strings, theme) = (strings.clone(), theme.clone());
+    cx.new(|cx| GpuiProgressContainer::new(strings, theme, ProgressLook::Note, idle, cx))
 }

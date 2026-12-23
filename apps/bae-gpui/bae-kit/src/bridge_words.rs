@@ -34,8 +34,8 @@ pub use scan_alerts::ScanAlertWords;
 pub use statements::{Stated, StatedValue};
 pub use status::{
     cloud_provider_name, AdminChangeWords, AirPlayCodeWords, InviteProgress, Label,
-    LibraryStateWords, MemberRoleWords, ProductName, SharingWords, StatusTone, StatusWords,
-    StorageAccountWords, SyncWords,
+    LastSyncedWords, LibraryStateWords, MemberRoleWords, ProductName, SharingWords, StatusTone,
+    StatusWords, StorageAccountWords, SyncWords,
 };
 pub use subsonic::SubsonicNotRunningWords;
 pub use transfers::{

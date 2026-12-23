@@ -54,6 +54,8 @@ pub struct GpuiRow {
     pub info: Option<AnyElement>,
     pub value: Option<RowValue>,
     pub note: Option<RowText>,
+    /// A view under the name in the note's place, such as the step a command on the row runs.
+    pub note_view: Option<AnyElement>,
     pub chip: Option<SharedString>,
     pub controls: Vec<AnyElement>,
     /// The name heads the row, as a person's does.
@@ -112,6 +114,7 @@ impl GpuiRow {
             info: None,
             value: None,
             note: None,
+            note_view: None,
             chip: None,
             controls: Vec::new(),
             strong: false,
@@ -188,7 +191,8 @@ impl GpuiRow {
                     .styled_div(true)
                     .text_color(color)
                     .child(shot_text(note.text, cx))
-            }));
+            }))
+            .children(self.note_view);
 
         let value = value.map(|value| {
             let (RowValue::Line(value) | RowValue::Wrapping(value)) = value;
