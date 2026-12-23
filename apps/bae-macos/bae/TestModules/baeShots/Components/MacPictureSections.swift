@@ -58,7 +58,7 @@ extension ShotScene {
         }
         return component(
             id,
-            width: 842,
+            width: 1100,
             height: 660,
             images: coverGalleryImages(),
             isReady: isReady,
@@ -71,10 +71,7 @@ extension ShotScene {
                 added: shot.added,
                 onClose: {}
             )
-            // The preview's row is 842 points wide, and the sheet runs past
-            // its right edge.
             .frame(width: 1100, height: 660)
-            .frame(width: 842, height: 660, alignment: .leading)
             .environment(
                 PersonEditorReads.fixed(
                     editText: { _ in nil },
