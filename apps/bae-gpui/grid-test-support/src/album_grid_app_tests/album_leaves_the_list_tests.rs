@@ -43,3 +43,18 @@ async fn the_open_albums_detail_closes_on_the_spring(_cx: &mut TestAppContext) {
 async fn the_last_albums_detail_closes_on_the_spring(_cx: &mut TestAppContext) {
     closes_on_the_spring_as_its_album_leaves(1).await;
 }
+
+/// The list's count and its artists' groups answer a write apart, so the
+/// grid's rows can end before the count does.
+#[gpui::test]
+async fn a_grouped_grids_last_album_leaves_before_the_count_answers(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::grouped(&[2, 2])).await;
+    fixture.group_by_artist(true);
+    fixture.click("album-card-album-4-artist-2");
+    fixture.allow_motion();
+    fixture.change_before_the_count(Albums::grouped(&[2, 1]));
+    let frames = fixture.motion_frames(&["album-detail", "album-detail-closing"]);
+    assert_eq!(fixture.open_album(), None);
+    assert_eq!(frames.last(), Some(&vec![None, None]));
+    fixture.finish();
+}

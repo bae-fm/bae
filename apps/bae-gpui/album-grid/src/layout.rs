@@ -347,6 +347,16 @@ impl AlbumGridRows {
         Some(index + usize::from(self.detail.as_ref().is_some_and(|detail| detail.row <= index)))
     }
 
+    /// `position`, or the last position the rows have a card at when they end
+    /// before it. None when they have no card.
+    pub(crate) fn position_within(&self, position: usize) -> Option<usize> {
+        let end = match &self.base.order {
+            GridOrder::Flat { positions, .. } => *positions,
+            GridOrder::Grouped(sections) => sections.last()?.positions.end,
+        };
+        Some(position.min(end.checked_sub(1)?))
+    }
+
     fn placed_row(&self, index: usize) -> PlacedAlbumGridRow {
         if let Some(detail) = &self.detail {
             if index == detail.row {

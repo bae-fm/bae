@@ -860,6 +860,19 @@ impl GridFixture {
         self.app.cx.read(read)
     }
 
+    /// List `albums` from now on, handing the grid the artists' groups, core's
+    /// places of cards and the window of the new list before its count.
+    pub(crate) fn change_before_the_count(&mut self, albums: Albums) {
+        let (rows, sections) = albums.listed();
+        self.listing.change(rows, sections);
+        self.app.cx.run_until_parked();
+        for read in ["subscribe_album_sections", "subscribe_album_place", "subscribe_list_view"] {
+            assert!(self.line.hand_on(read), "{read} has a new answer");
+            self.app.cx.run_until_parked();
+        }
+        self.settle();
+    }
+
     pub(crate) fn finish(mut self) {
         // A motion asks for frames until it rests.
         self.pass_the_springs();

@@ -270,7 +270,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let mut drawn = Drawn::default();
         let Some(frame) = &self.frame else { return drawn };
         let rows = frame.rows.clone();
-        let (height, count) = (frame.height, frame.listed.count);
+        let height = frame.height;
         let near = rows.visible_rows((self.offset - SHADOW_REACH).max(0.)..self.offset + height);
         let mut near: Vec<_> = near.filter_map(|index| rows.row(index)).collect();
         // A slot on its way out of view is drawn until it arrives.
@@ -349,7 +349,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             self.give_focus_back(&detail, window, cx);
         }
         // The closing details go under the open one.
-        self.place_closing(&rows, count, height, &draw, &mut drawn, window, cx);
+        self.place_closing(&rows, height, &draw, &mut drawn, window, cx);
         if let Some(row) = rows.detail() {
             let shown = self.shown.as_ref().expect("a detail row is a shown detail's");
             let place = SlotPlace::Detail(shown.position());
@@ -477,7 +477,6 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     fn place_closing(
         &mut self,
         rows: &AlbumGridRows,
-        count: usize,
         height: f64,
         draw: &Draw<H>,
         drawn: &mut Drawn,
@@ -490,13 +489,15 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let mut closing = Vec::new();
         for detail in details {
             let key = MotionKey::Detail(detail.album_id().to_owned());
-            let (place, to) = match count.checked_sub(1) {
-                // The card of an album that has left the list is gone, and
-                // another stands at its position, or the list is shorter.
-                Some(last) => {
-                    let place = SlotPlace::Detail(detail.position().min(last));
+            // The card of an album that has left the list is gone, and another
+            // stands at its position, or the rows end before it. The rows say
+            // where they end: the list's count answers a write apart from the
+            // artists' groups.
+            let (place, to) = match rows.position_within(detail.position()) {
+                Some(position) => {
+                    let place = SlotPlace::Detail(position);
                     let to = place.destination(rows, self.offset);
-                    (place, to.expect("rows with cards have each position in the list"))
+                    (place, to.expect("rows have each position up to their last"))
                 }
                 None => {
                     let moving = self.motion.as_ref().expect("a detail closes on a motion");
