@@ -7,35 +7,14 @@ dependencies the crates select.
 """
 
 load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
+load("//bazel:platform_independent.bzl", "PLATFORM_OPTIONS")
 
-# The options rules_apple's rule transition sets on everything an Apple app or
-# test bundle depends on.
-_APPLE_OPTIONS = [
-    "//command_line_option:apple_platform_type",
-    "//command_line_option:apple_split_cpu",
-    "//command_line_option:compiler",
-    "//command_line_option:cpu",
-    "//command_line_option:fission",
-    "//command_line_option:grte_top",
-    "//command_line_option:ios_minimum_os",
-    "//command_line_option:macos_minimum_os",
-    "//command_line_option:minimum_os_version",
-    "//command_line_option:tvos_minimum_os",
-    "//command_line_option:watchos_minimum_os",
-]
-
-_OPTIONS = _APPLE_OPTIONS + [
-    # The transition of Android's libraries turns this off, and every other way
-    # to a bridge has the command's.
-    "//command_line_option:dynamic_mode",
-    # The iOS CPUs that a command or a test that builds for a device asks for.
-    # The bridge names its own CPU, so an Apple build clears them: Bazel names
-    # the configuration's output folder by each option that differs from the
-    # command's, and a test that builds for a device would compile the bridge
-    # apart from the app's build.
-    "//command_line_option:ios_multi_cpus",
-    "//command_line_option:platforms",
-]
+# Every bridge names its own platform, so it sets each option that a platform
+# sets. Bazel names a configuration's output folder by each option that differs
+# from the command's, so an option left as an app or a test has it, such as the
+# iOS CPUs that a test that builds for a device asks for, would compile the
+# bridge once more for that app or test.
+_OPTIONS = PLATFORM_OPTIONS.keys()
 
 # The Mac app's edition and kind select the bridge configuration at the
 # library boundary. The library's dependencies use that configuration.

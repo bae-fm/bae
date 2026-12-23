@@ -106,6 +106,10 @@ bazel_dep(name = "rules_rust", version = "0.75.0")
 # A crate_universe crate reads no bridge configuration, so the third-party-crates
 # patch builds every such library in //bazel/config:bridge's default: each one
 # compiles once, whichever bridge configuration depends on it.
+#
+# The steps that read a crate's Cargo.toml, for the variables cargo would set and
+# for its lints, are the same for every platform, so they run in one
+# configuration (bazel/platform_independent.bzl).
 single_version_override(
     module_name = "rules_rust",
     patch_strip = 1,
@@ -115,6 +119,7 @@ single_version_override(
         "//bazel/patches:rules_rust-exec-groups.patch",
         "//bazel/patches:rules_rust-windows.patch",
         "//bazel/patches:rules_rust-bridge-crate-configs.patch",
+        "//bazel/patches:rules_rust-platform-independent-steps.patch",
     ],
 )
 
