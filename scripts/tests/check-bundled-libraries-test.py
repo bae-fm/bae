@@ -181,6 +181,14 @@ class ElfTests(unittest.TestCase):
             self.assertEqual(status, 1)
             self.assertIn("needs libmp3lame.so.0", output)
 
+    def test_desktop_library_passes_for_a_linux_app_alone(self):
+        with tempfile.TemporaryDirectory() as root:
+            write(root, "bin/bae", elf(["libxcb.so.1", "libasound.so.2", "libc.so.6"]))
+            self.assertEqual(check("--platform", "linux-desktop", root)[0], 0)
+            status, output = check("--platform", "linux", root)
+            self.assertEqual(status, 1)
+            self.assertIn("needs libxcb.so.1", output)
+
     def test_android_sibling_resolves_without_runpath(self):
         with tempfile.TemporaryDirectory() as root:
             write(root, "lib/arm64-v8a/libbae_bridge.so", elf(["libavcodec.so", "liblog.so"]))

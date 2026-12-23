@@ -26,8 +26,8 @@ In an APK, every lib/<abi>/ directory must carry the same libraries: an ABI
 directory missing one would install on a device of that ABI and fail to load.
 A symlink inside a bundle must not point outside it.
 
---platform names whose system libraries an ELF bundle may use: android or
-linux. Mach-O and PE bundles need no platform; their system locations are
+--platform names whose system libraries an ELF bundle may use: android, linux,
+or linux-desktop for an app with a window and sound. Mach-O and PE bundles need no platform; their system locations are
 fixed. --allow-rpath accepts an absolute LC_RPATH, or a pattern of them with `*`
 for any characters, such as the build products' PackageFrameworks folder Xcode
 adds to a Debug build, or the Swift toolchain's folder of runtime libraries
@@ -68,6 +68,14 @@ LINUX_SYSTEM = {
     "librt.so.1", "libz.so.1",
 }
 
+# What a Linux desktop has too: the X server's client library, the keyboard
+# layouts of X and Wayland, ALSA, which PipeWire and PulseAudio also serve, and
+# the C++ library, which Mesa's Vulkan drivers load.
+LINUX_DESKTOP_SYSTEM = LINUX_SYSTEM | {
+    "libasound.so.2", "libstdc++.so.6", "libxcb.so.1", "libxkbcommon-x11.so.0",
+    "libxkbcommon.so.0",
+}
+
 # Windows installs these DLLs in System32 (icuuc since Windows 10 1703).
 # Windows includes the Universal CRT (ucrtbase, api-ms-win-crt-*).
 # The bundle must supply the Visual C++ runtime (vcruntime140, msvcp140)
@@ -90,7 +98,11 @@ WINDOWS_SYSTEM = {
 WINDOWS_API_SET_PREFIXES = ("api-ms-win-", "ext-ms-win-")
 PE_MACHINES = {"x86_64": 0x8664, "aarch64": 0xAA64}
 
-ELF_SYSTEM = {"android": ANDROID_SYSTEM, "linux": LINUX_SYSTEM}
+ELF_SYSTEM = {
+    "android": ANDROID_SYSTEM,
+    "linux": LINUX_SYSTEM,
+    "linux-desktop": LINUX_DESKTOP_SYSTEM,
+}
 
 
 @dataclass

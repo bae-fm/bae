@@ -118,7 +118,7 @@ jobs:
         mkdir -p "dist/$PRODUCT"
         cp -RL "$APP/." "dist/$PRODUCT/"
         chmod -R u+w "dist/$PRODUCT"
-        python3 scripts/check-bundled-libraries.py --platform linux "dist/$PRODUCT"
+        python3 scripts/check-bundled-libraries.py --platform linux-desktop "dist/$PRODUCT"
         find "dist/$PRODUCT" -type f -printf '%s %P\n' | sort -rn
         XZ_OPT=-9e tar -C dist --owner=0 --group=0 -cJf "$PRODUCT.tar.xz" "$PRODUCT"
         XZ_OPT=-6 tar -C "$SYMBOLS" -cJhf "$PRODUCT-symbols.tar.xz" .
