@@ -441,7 +441,7 @@ extension MacSettingsPeople {
                         "Listening history",
                         selection: profile.historySharing,
                         select: { sharing in
-                            run(failing: String(localized: "Save failed")) {
+                            save {
                                 try await sync.setHistorySharing(sharing)
                             }
                         }

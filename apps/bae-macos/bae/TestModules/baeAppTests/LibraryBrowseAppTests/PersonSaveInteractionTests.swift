@@ -135,10 +135,14 @@ struct PersonSaveInteractionTests {
                         delegate.appService == nil
                             && run.window.attachedSheet == nil
                     }
-                    #expect(run.app.line.handOnHeld(call: "editPerson"))
-                    try await run.settled("the failed save to show") {
-                        run.window.attachedSheet != nil
+                    let over = try await run.overBudget(
+                        .leaving(.failAPersonSaveAfterClosingTheEditor),
+                        settling: "the failed save to show",
+                        until: { run.window.attachedSheet != nil }
+                    ) {
+                        #expect(run.app.line.handOnHeld(call: "editPerson"))
                     }
+                    #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
                     let alert = try #require(run.window.attachedSheet)
                     let line = try #require(DisplayError(refusal)).line
                     #expect(
