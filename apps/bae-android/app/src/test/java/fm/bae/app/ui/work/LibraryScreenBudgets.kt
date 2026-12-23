@@ -124,22 +124,12 @@ internal object LibraryScreenBudgets {
                 2,
                 OTHER_LIBRARY_REMOVAL_FAILED,
             ),
-            WorkBudgets.Exception("AndroidMenu", Interaction.LEAVE_OPEN_LIBRARY, Work.COMPOSITIONS, 2, ROW_MENU_AND_MENU_AS_QUESTION_SHOWS),
-            WorkBudgets.Exception("AndroidRow", Interaction.LEAVE_OPEN_LIBRARY, Work.COMPOSITIONS, 4, REMOVAL_STEPS),
-            WorkBudgets.Exception(
-                "AndroidWelcomeLibraryListContainer",
-                Interaction.LEAVE_OPEN_LIBRARY,
-                Work.COMPOSITIONS,
-                2,
-                WELCOME_GAINS_LIST,
-            ),
-            WorkBudgets.Exception("ListedLibraries", Interaction.LEAVE_OPEN_LIBRARY, Work.COMPOSITIONS, 2, WELCOME_GAINS_LIST),
-            WorkBudgets.Exception("AddLibraryRow", Interaction.LEAVE_OPEN_LIBRARY, Work.COMPOSITIONS, 2, REMOVAL_STEPS),
             WorkBudgets.Exception("AndroidMenu", Interaction.OPEN_LIBRARIES, Work.COMPOSITIONS, 2, CLOSED_MENUS),
-        )
+        ) + listOf(Interaction.LEAVE_OPEN_LIBRARY, Interaction.FAIL_TO_CLOSE_LEFT_LIBRARY).flatMap(::leavingTheOpenLibrary)
 
     val frameExceptions: List<WorkBudgets.FrameException> =
         listOf(
+            WorkBudgets.FrameException(Interaction.FAIL_TO_CLOSE_BEFORE_RESTORE, 2, CLOSE_FAILURE_SHOWS),
             WorkBudgets.FrameException(Interaction.ASK_TO_REMOVE_OTHER_LIBRARY, 5, REMOVAL_STEPS),
             WorkBudgets.FrameException(Interaction.ASK_TO_REMOVE_WELCOME_LIBRARY, 5, WELCOME_ASKS_TO_REMOVE),
             WorkBudgets.FrameException(Interaction.FAIL_OTHER_LIBRARY_REMOVAL, 4, OTHER_LIBRARY_REMOVAL_FAILED),
@@ -147,5 +137,15 @@ internal object LibraryScreenBudgets {
             WorkBudgets.FrameException(Interaction.OPEN_ADD_LIBRARY, 33, MEASURED_OVER_DEFAULT),
             WorkBudgets.FrameException(Interaction.OPEN_LIBRARIES, 2, MEASURED_OVER_DEFAULT),
             WorkBudgets.FrameException(Interaction.OPEN_LIBRARY_DETAILS, 37, SHEET_SLIDES_UP),
+        )
+
+    /** The entries of [leave], a way of leaving the open library from the Libraries screen. */
+    private fun leavingTheOpenLibrary(leave: Interaction): List<WorkBudgets.Exception> =
+        listOf(
+            WorkBudgets.Exception("AndroidMenu", leave, Work.COMPOSITIONS, 2, ROW_MENU_AND_MENU_AS_QUESTION_SHOWS),
+            WorkBudgets.Exception("AndroidRow", leave, Work.COMPOSITIONS, 4, REMOVAL_STEPS),
+            WorkBudgets.Exception("AndroidWelcomeLibraryListContainer", leave, Work.COMPOSITIONS, 2, WELCOME_GAINS_LIST),
+            WorkBudgets.Exception("ListedLibraries", leave, Work.COMPOSITIONS, 2, WELCOME_GAINS_LIST),
+            WorkBudgets.Exception("AddLibraryRow", leave, Work.COMPOSITIONS, 2, REMOVAL_STEPS),
         )
 }

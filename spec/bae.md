@@ -8244,15 +8244,15 @@ asked for the close doesn't stop it. A step
 of the close that breaks on a bug is reported as one and fails the close, and
 the steps after it still run. Core reports as a bug each close that fails,
 including a close of a library that is already closed. The library is closed
-either way, so the Mac app goes on as after a close that succeeded: it ends
-the library's session and goes on to the welcome screen, or to the restore or
-reset the close came before, and there shows an alert with core's line for
-the failure, such as *Something went wrong.*, and the cause behind Details. A
-failed close from Quit stops the quit to show the alert on the welcome
-screen, and the next Quit quits. A failed close of the library that a newly
-opened one replaced shows the alert over the new library, titled *Could not
-close the previous library*. The Android app shows core's line for that failure
-over the new library, with no title.
+either way, so the Mac and Android apps go on as after a close that succeeded:
+each ends the library's session and goes on to the welcome screen, or to the
+restore or reset the close came before, and there shows core's line for the
+failure, such as *Something went wrong.* The Mac app shows the line in an alert,
+with the cause behind Details, and the Android app shows it in a snackbar. A
+failed close from Quit stops the quit to show the alert on the welcome screen,
+and the next Quit quits. A failed close of the library that a newly opened one
+replaced shows over the new library: the Mac alert is titled *Could not close
+the previous library*, and the Android snackbar has no title.
 
 On Windows and Linux, a switch keeps the current library open until the
 requested one has opened, and the window shows how far that open has come.

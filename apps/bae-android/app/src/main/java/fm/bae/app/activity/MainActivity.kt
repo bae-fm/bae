@@ -58,6 +58,7 @@ class MainActivity : ComponentActivity() {
                         oauthProvidersError = app.oauthProvidersError,
                         startupFailure = startupFailure,
                         bugs = app.bugs,
+                        closeFailures = app.closeFailures,
                         shortcuts = shortcuts.receiveAsFlow(),
                     )
                 }

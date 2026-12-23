@@ -261,3 +261,8 @@ internal const val PAGE_OPENS_BEFORE_ITS_ANSWERS =
 internal const val NOTICE_UNDER_LINK = "the notice that no app opened the link shows under it in a later frame"
 internal const val NOTICE_SCROLLS_INTO_VIEW =
     "the notice that no app opened the link shows under it and scrolls into view over several frames"
+
+/** Why a failed close takes a frame beyond the default. */
+internal const val CLOSE_FAILURE_SHOWS =
+    "the failed close's snackbar lays out over the screen that follows the close in a frame of its own, with no value " +
+        "from core to count it"

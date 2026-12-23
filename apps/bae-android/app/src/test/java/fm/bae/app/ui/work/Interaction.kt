@@ -200,6 +200,15 @@ enum class Interaction(
     /** Choosing Remove… on the open library's row of the Libraries screen closes it, and the welcome asks. */
     LEAVE_OPEN_LIBRARY,
 
+    /** Choosing Remove… on the open library, when its close fails, still reaches the welcome, which shows the failure. */
+    FAIL_TO_CLOSE_LEFT_LIBRARY,
+
+    /** Enter restore code on the Sync page, when the close fails, still reaches the restore, which shows the failure. */
+    FAIL_TO_CLOSE_BEFORE_RESTORE,
+
+    /** Reset on the Sync page's warning, when the close fails, still resets and opens the library, and shows the failure. */
+    FAIL_TO_CLOSE_BEFORE_RESET,
+
     /** Choosing Remove… on the welcome asks what removing the library would lose. */
     ASK_TO_REMOVE_WELCOME_LIBRARY,
 

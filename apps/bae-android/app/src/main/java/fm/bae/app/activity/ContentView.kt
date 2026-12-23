@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.BugReports
 import fm.bae.app.CoreWaits
+import fm.bae.app.DisplayError
 import fm.bae.app.FailedStep
 import fm.bae.app.LocalBugReports
 import fm.bae.app.LocalCoreWaits
@@ -28,6 +29,7 @@ import fm.bae.app.OAuthProviders
 import fm.bae.app.R
 import fm.bae.app.ScreenFailure
 import fm.bae.app.coreString
+import fm.bae.app.data.SessionMessage
 import fm.bae.app.session.AppScreen
 import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.session.DeviceResetRun
@@ -48,6 +50,7 @@ import fm.bae.app.ui.welcome.WelcomeLibraryActions
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.channels.SendChannel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -66,6 +69,7 @@ fun ContentView(
     oauthProvidersError: String?,
     startupFailure: ScreenFailure?,
     bugs: BugReports,
+    closeFailures: ReceiveChannel<DisplayError>,
     shortcuts: Flow<ShortcutAction>,
 ) {
     val context = LocalContext.current
@@ -87,11 +91,17 @@ fun ContentView(
     }
 
     // One snackbar for the app, over every screen: an open library's messages
-    // and, on any screen, a bug reported without crashing.
+    // and, on any screen, a bug reported without crashing or a failed close.
     val snackbarHostState = remember { SnackbarHostState() }
     val snackbarLift = remember { SnackbarLift() }
     LaunchedEffect(bugs, snackbarHostState) {
         bugs.reported.collect { showBugSnackbar(snackbarHostState, context) }
+    }
+    val retryLabel = stringResource(R.string.retry)
+    LaunchedEffect(closeFailures, snackbarHostState) {
+        for (failure in closeFailures) {
+            showSessionMessageSnackbar(snackbarHostState, SessionMessage(failure, retry = null), retryLabel)
+        }
     }
     val launchProblems =
         remember(oauthProvidersError) {

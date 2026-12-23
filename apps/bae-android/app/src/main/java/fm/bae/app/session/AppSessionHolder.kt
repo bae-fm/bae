@@ -421,38 +421,42 @@ object AppSessionHolder {
     }
 
     /**
-     * Close [open], the library a newly opened one replaces, and return what to show over the new one when the close
-     * fails. Core closes the library either way, so the open goes on.
-     */
-    private suspend fun closeReplaced(
-        open: OpenLibrary,
-        context: Context,
-        onScreen: (AppScreen) -> Unit,
-    ): DisplayError? =
-        try {
-            closeShowing(open, context, onScreen)
-            null
-        } catch (e: BridgeException) {
-            logger.error("closing library ${open.libraryId} failed", e)
-            currentCoroutineContext().ensureActive()
-            context.displayError(e)
-        }
-
-    /**
-     * Close [open], showing its steps as [AppScreen.Closing] until it has closed. A caller cancelled meanwhile
-     * throws once it has, and goes no further.
+     * Close [open], showing its steps as [AppScreen.Closing] until it has closed. A close that fails returns what
+     * to show, for the caller to show once it has gone on: core closes the library either way. A caller cancelled
+     * meanwhile throws once the library has closed, and goes no further.
      */
     private suspend fun closeShowing(
         open: OpenLibrary,
         context: Context,
         onScreen: (AppScreen) -> Unit,
-    ) {
+    ): DisplayError? {
         val app = context.applicationContext as BaeApp
-        LibraryClosingSteps(app.libraries.newClosing(), appScope.counting(app), app.bugs).use { closing ->
-            onScreen(AppScreen.Closing(closing.steps, AppScreen.LoadingWork.CLOSING))
-            open.dispose(closing.closing)
-        }
+        val failure =
+            try {
+                LibraryClosingSteps(app.libraries.newClosing(), appScope.counting(app), app.bugs).use { closing ->
+                    onScreen(AppScreen.Closing(closing.steps, AppScreen.LoadingWork.CLOSING))
+                    open.dispose(closing.closing)
+                }
+                null
+            } catch (e: BridgeException) {
+                logger.error("closing library ${open.libraryId} failed", e)
+                context.displayError(e)
+            }
         currentCoroutineContext().ensureActive()
+        return failure
+    }
+
+    /**
+     * [closeShowing] for a caller that goes on to a screen of no open library: the app's snackbar shows a failed
+     * close there.
+     */
+    private suspend fun closeForNextScreen(
+        open: OpenLibrary,
+        context: Context,
+        onScreen: (AppScreen) -> Unit,
+    ) {
+        val failure = closeShowing(open, context, onScreen) ?: return
+        (context.applicationContext as BaeApp).closeFailures.trySend(failure)
     }
 
     /** The reset for [libraryId], whose warning the caller shows before confirming it. */
@@ -509,7 +513,7 @@ object AppSessionHolder {
         val (libraryId, reset, notice) = run
         current?.takeIf { it.libraryId == libraryId }?.let { open ->
             current = null
-            closeShowing(open, context, onScreen)
+            closeForNextScreen(open, context, onScreen)
         }
         val failed = { failure: ScreenFailure? -> AppScreen.ResetOffered(libraryId, failure) }
         val result = resetShowing(context, libraryId, onScreen, failed) { setup -> reset.confirm(setup) } ?: return
@@ -601,7 +605,7 @@ object AppSessionHolder {
     ) {
         val open = checkNotNull(current) { "the Sync page asks for a restore only while its library is open" }
         current = null
-        closeShowing(open, context, onScreen)
+        closeForNextScreen(open, context, onScreen)
         onScreen(AppScreen.RestoreOffered(open.libraryId))
     }
 
@@ -616,7 +620,7 @@ object AppSessionHolder {
         val open = checkNotNull(current) { "the libraries are offered from an open library" }
         current = null
         (context.applicationContext as BaeApp).coreWaits.during("closeForLibraries") {
-            closeShowing(open, context, onScreen)
+            closeForNextScreen(open, context, onScreen)
             reloadLibraries(context)
             onScreen(AppScreen.Onboarding)
         }
@@ -727,7 +731,7 @@ object AppSessionHolder {
                 val subscriptions = SessionStartSubscriptions.start(counted)
                 current?.let { previous ->
                     current = null
-                    replacedCloseFailure = closeReplaced(previous, context, onScreen)
+                    replacedCloseFailure = closeShowing(previous, context, onScreen)
                 }
                 subscriptions
             } catch (e: Exception) {

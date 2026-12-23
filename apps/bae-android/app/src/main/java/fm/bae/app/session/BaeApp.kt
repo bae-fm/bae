@@ -6,6 +6,7 @@ import fm.bae.app.BaeLogger
 import fm.bae.app.BugReports
 import fm.bae.app.BuildConfig
 import fm.bae.app.CoreWaits
+import fm.bae.app.DisplayError
 import fm.bae.app.FailedStep
 import fm.bae.app.OAuthProviders
 import fm.bae.app.StartupError
@@ -16,6 +17,7 @@ import fm.bae.app.uitest.UiTestLaunch
 import io.crates.keyring.Keyring
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import uniffi.bae_bridge.BridgeAppDir
 import uniffi.bae_bridge.BridgeDiagnostics
 import uniffi.bae_bridge.BridgeHost
@@ -70,6 +72,9 @@ open class BaeApp : Application() {
 
     /** Bugs reported without crashing, for the whole run; the app's snackbar tells the person. */
     val bugs = BugReports()
+
+    /** Failed library closes that no open library's messages show, for the whole run; the app's snackbar shows each. */
+    val closeFailures = Channel<DisplayError>(Channel.UNLIMITED)
 
     /** What the app waits for core to answer, for the whole run of a debug build. */
     open val coreWaits: CoreWaits? by lazy { if (BuildConfig.DEBUG) CoreWaits() else null }
