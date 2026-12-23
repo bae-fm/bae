@@ -9806,6 +9806,9 @@ launch test's run holds its turn for its whole run, so its limit of 60 seconds
 also bounds that turn.
 The Mac shots target's limit, unlike a window test target's, counts its waits
 for other runs' turns too.
+A run on a Mac slower than those these limits were set on can name a factor,
+and the runner multiplies the 90 seconds and the limit on the run's own time by
+that factor.
 
 When a run names iPhone window test targets alone, their cases repeat in one
 launch. A Mac hosted Swift Testing target starts a test host for each
