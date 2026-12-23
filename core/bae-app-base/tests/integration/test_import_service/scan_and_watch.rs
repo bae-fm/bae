@@ -495,7 +495,9 @@ async fn refresh_missing_watched_folder_records_failure_and_preserves_candidates
     f.handle.add_watched_folder(root_key.to_path_buf()).await.unwrap();
     f.handle.refresh_watched_folder(root_key.to_path_buf()).await.unwrap();
 
-    f.temp.remove(&root);
+    // The root goes in one step, as an unplugged drive does. Deleting the tree
+    // would let the watch see the album gone while its root is still there.
+    f.temp.rename(&root, "unplugged-elsewhere");
     f.handle
         .refresh_watched_folder(root_key.to_path_buf())
         .await
