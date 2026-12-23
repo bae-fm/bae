@@ -305,12 +305,6 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let width = f64::from(f32::from(size.width));
         let height = f64::from(f32::from(size.height));
         let metrics = AlbumGridMetrics::new(width, self.full_width);
-        if self.frame.as_ref().is_some_and(|frame| frame.rows.metrics().columns != metrics.columns)
-        {
-            if let Some(anchor) = &mut self.anchor {
-                anchor.delta = 0.;
-            }
-        }
         let next = self.listed(cx).map(|listed| {
             let rows = rows(&listed, metrics, self.frame.as_ref());
             (listed, rows)
