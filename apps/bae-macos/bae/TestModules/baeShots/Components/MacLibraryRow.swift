@@ -7,7 +7,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacLibraryRow`'s states: a search album, an artist at rest,
-    /// hovered, selected and loading, on a page, and a credit.
+    /// hovered, selected and loading, and on a page.
     public static let macLibraryRowScenes: [ShotScene] = [
         libraryRow(
             "mac.component.library-row.search-album",
@@ -93,12 +93,6 @@ extension ShotScene {
             removes: true
         ),
         libraryRow(
-            "mac.component.library-row.credit",
-            title: "Paper Lanterns",
-            subtitle: "Arranger",
-            credit: true
-        ),
-        libraryRow(
             "mac.component.library-row.dropping",
             title: "Low Tide Hours",
             subtitle: "Mara Quill (1992)",
@@ -110,9 +104,8 @@ extension ShotScene {
     /// One state of `MacLibraryRow`, across the preview's wide cell. A row
     /// that opens something, such as one ending in a chevron, sits in the
     /// button `MacLibraryRowButton` puts it in, with `hover` given rather
-    /// than read from the pointer; a credit opens nothing and stands alone,
-    /// and so does a row ending in a remove button, the only row with a
-    /// chip.
+    /// than read from the pointer; a row ending in a remove button, the only
+    /// row with a chip, opens nothing and stands alone.
     private static func libraryRow(
         _ id: String,
         title: String? = nil,
@@ -123,7 +116,6 @@ extension ShotScene {
         dropping: Bool = false,
         loading: Bool = false,
         bleed: Bool = false,
-        credit: Bool = false,
         part: Bool = false,
         chip: String? = nil,
         chevron: Bool = false,
@@ -141,14 +133,6 @@ extension ShotScene {
                         subtitle: subtitle,
                         chip: chip,
                         remove: {}
-                    )
-                }
-                else if credit {
-                    MacLibraryRow(
-                        picture: picture,
-                        title: title,
-                        subtitle: subtitle,
-                        credit: true
                     )
                 }
                 else {

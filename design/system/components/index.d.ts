@@ -304,7 +304,7 @@ export declare function MacSearchCard(props: MacSearchCardProps): React.ReactEle
 export declare function MacSearchSection(props: { title: string }): React.ReactElement;
 /** part (Android) indents a work under its group's heading work; inset (Android) is the composer and work pages' rows today, whose text carries a second 16dp padding inside the row's own. */
 /** One row of a library list on the Mac: Search's results, the artist and composer lists, the composer and work pages' rows. */
-export interface MacLibraryRowProps { title?: string; subtitle?: string; art?: string; missing?: boolean; hover?: boolean; selected?: boolean; loading?: boolean; credit?: boolean; bleed?: boolean; part?: boolean; top?: number }
+export interface MacLibraryRowProps { title?: string; subtitle?: string; art?: string; missing?: boolean; hover?: boolean; selected?: boolean; loading?: boolean; bleed?: boolean; part?: boolean; top?: number }
 export declare function MacLibraryRow(props: MacLibraryRowProps): React.ReactElement;
 export declare function AndroidSearchSection(props: { title: string }): React.ReactElement;
 /** One row of a library list: Search's results, the artist and composer lists, the composer and work pages' rows. */

@@ -4,16 +4,13 @@ import MacComponents
 import PictureGallery
 import SwiftUI
 
-/// One row of a library list: a cover, a title over a second line, and an
-/// optional trailing label. A row with no second line centres its title on
-/// the cover. Search's results, the artist and composer lists,
-/// and a composer's or work's page all draw it.
+/// One row of a library list: a cover and a title over a second line. A row
+/// with no second line centres its title on the cover. Search's results, the
+/// artist and composer lists, and a composer's or work's page all draw it.
 ///
 /// The row is padded 8pt. `bleed` is for a row on a page: the fill reaches
 /// 8pt past the layout on each side, so the text lines up with the page's
-/// headings. `credit` is the text-only row of a credit or recording, with no
-/// cover; the list that draws it adds what a click opens and the track menu.
-/// `part` indents a work under its group's heading work.
+/// headings. `part` indents a work under its group's heading work.
 /// `chip` is a status in the accent after the title (*New*, on a person a
 /// credit adds); `chevron` ends the row in › when clicking it picks what it
 /// names; `remove` ends it in a ✕ button that removes the row, which then
@@ -33,7 +30,6 @@ public struct MacLibraryRow: View {
     var remotePicture: String?
     var title: String?
     var subtitle: String?
-    var trailing: String?
     var chip: String?
     var chevron = false
     var remove: (() -> Void)?
@@ -42,7 +38,6 @@ public struct MacLibraryRow: View {
     var dropping = false
     var loading = false
     var bleed = false
-    var credit = false
     var part = false
 
     public init(
@@ -51,7 +46,6 @@ public struct MacLibraryRow: View {
         remotePicture: String? = nil,
         title: String? = nil,
         subtitle: String? = nil,
-        trailing: String? = nil,
         chip: String? = nil,
         chevron: Bool = false,
         remove: (() -> Void)? = nil,
@@ -60,7 +54,6 @@ public struct MacLibraryRow: View {
         dropping: Bool = false,
         loading: Bool = false,
         bleed: Bool = false,
-        credit: Bool = false,
         part: Bool = false
     ) {
         self.picture = picture
@@ -68,7 +61,6 @@ public struct MacLibraryRow: View {
         self.remotePicture = remotePicture
         self.title = title
         self.subtitle = subtitle
-        self.trailing = trailing
         self.chip = chip
         self.chevron = chevron
         self.remove = remove
@@ -77,15 +69,12 @@ public struct MacLibraryRow: View {
         self.dropping = dropping
         self.loading = loading
         self.bleed = bleed
-        self.credit = credit
         self.part = part
     }
 
     public var body: some View {
         content
-            // A credit has no fill to pad: its words start at the row's edge.
-            .padding(.horizontal, credit ? 0 : ThemeSpace.related)
-            .padding(.vertical, credit ? ThemeSpace.inline : ThemeSpace.related)
+            .padding(ThemeSpace.related)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: ThemeRadius.control)
@@ -125,29 +114,17 @@ public struct MacLibraryRow: View {
         )
     }
 
-    @ViewBuilder
     private var content: some View {
-        if credit {
+        HStack(spacing: ThemeSpace.group) {
+            cover
             lines
-        }
-        else {
-            HStack(spacing: ThemeSpace.group) {
-                cover
-                lines
-                Spacer(minLength: ThemeSpace.related)
-                if let trailing {
-                    Text(trailing)
-                        .themeText(.detail)
-                        .monospacedDigit()
-                        .foregroundStyle(Theme.textSecondary)
-                }
-                if chevron {
-                    Image(systemName: "chevron.forward")
-                        .foregroundStyle(Theme.textTertiary)
-                }
-                if let remove, let title {
-                    MacIconButton.remove(title, inRow: true, action: remove)
-                }
+            Spacer(minLength: ThemeSpace.related)
+            if chevron {
+                Image(systemName: "chevron.forward")
+                    .foregroundStyle(Theme.textTertiary)
+            }
+            if let remove, let title {
+                MacIconButton.remove(title, inRow: true, action: remove)
             }
         }
     }
@@ -209,18 +186,9 @@ public struct MacLibraryRow: View {
                             .fixedSize()
                     }
                 }
-                // A credit's empty second line holds its height; a row with
-                // a cover and no second line centres its title on the cover,
+                // A row with no second line centres its title on the cover,
                 // as its ✕ or › is.
-                if credit {
-                    StableOptionalText(
-                        text: subtitle,
-                        role: .detail,
-                        foreground: .secondary,
-                        lineLimit: 1
-                    )
-                }
-                else if let subtitle, !subtitle.isEmpty {
+                if let subtitle, !subtitle.isEmpty {
                     Text(verbatim: subtitle)
                         .themeText(.detail)
                         .foregroundStyle(Theme.textSecondary)
@@ -230,10 +198,9 @@ public struct MacLibraryRow: View {
         }
     }
 
-    /// A selected row keeps its accent fill under hover. A credit opens
-    /// nothing, so nothing fills it.
+    /// A selected row keeps its accent fill under hover.
     private var fill: Color {
-        if credit || loading {
+        if loading {
             return .clear
         }
         if selected || dropping {
@@ -254,7 +221,6 @@ public struct MacLibraryRowButton: View {
     var remotePicture: String?
     var title: String?
     var subtitle: String?
-    var trailing: String?
     var chevron = false
     var selected = false
     var dropping = false
@@ -274,7 +240,6 @@ public struct MacLibraryRowButton: View {
         remotePicture: String? = nil,
         title: String? = nil,
         subtitle: String? = nil,
-        trailing: String? = nil,
         chevron: Bool = false,
         selected: Bool = false,
         dropping: Bool = false,
@@ -289,7 +254,6 @@ public struct MacLibraryRowButton: View {
         self.remotePicture = remotePicture
         self.title = title
         self.subtitle = subtitle
-        self.trailing = trailing
         self.chevron = chevron
         self.selected = selected
         self.dropping = dropping
@@ -309,7 +273,6 @@ public struct MacLibraryRowButton: View {
                 remotePicture: remotePicture,
                 title: title,
                 subtitle: subtitle,
-                trailing: trailing,
                 chevron: chevron,
                 hover: hovering || showsHover,
                 selected: selected,
