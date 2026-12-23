@@ -14,7 +14,7 @@ diff --git a/rust/private/rust.bzl b/rust/private/rust.bzl
      else:
          output_hash = determine_output_hash(crate_root, ctx.label)
 +        bridge_config = getattr(ctx.attr, "_bae_bridge_config", None)
-+        if bridge_config and bridge_config[BuildSettingInfo].value == "macos_baeium_release":
++        if bridge_config and bridge_config[BuildSettingInfo].value in ("macos_baeium_release", "macos_baeium_release_exports"):
 +            # Baeium's remaining variants use a different feature or dependency
 +            # graph. Give that crate its own metadata and artifact identity.
 +            output_hash = str(abs(hash(output_hash + ":macos_baeium_release")))

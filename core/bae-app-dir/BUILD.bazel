@@ -49,6 +49,8 @@ rust_library(
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],
         "//bazel/config:macos_baeium_release": [],
+        "//bazel/config:macos_release_exports": [],
+        "//bazel/config:macos_baeium_release_exports": [],
         "//bazel/config:ios": [],
         "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
@@ -116,6 +118,12 @@ rust_library(
             "default",
         ],
         "//bazel/config:macos_baeium_release": [
+            "default",
+        ],
+        "//bazel/config:macos_release_exports": [
+            "default",
+        ],
+        "//bazel/config:macos_baeium_release_exports": [
             "default",
         ],
         "//bazel/config:ios": [
@@ -275,6 +283,24 @@ rust_library(
             "@crates_bridge//:thiserror-2.0.21",
             "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:uuid-1.28.0",
+        ],
+        "//bazel/config:macos_release_exports": [
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:tempfile-3.27.0",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:tracing-0.1.44",
+            "@crates//:uuid-1.28.0",
+        ],
+        "//bazel/config:macos_baeium_release_exports": [
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:tempfile-3.27.0",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:tracing-0.1.44",
+            "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:ios": [
             "//core/bae-diagnostics:bae-diagnostics",

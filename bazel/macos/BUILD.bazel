@@ -79,6 +79,23 @@ config_setting(
     },
 )
 
+# The builds that the release ships, which are optimized (release.bzl). Any
+# other build with a release's edition and kind is of its exports or strings.
+[
+    config_setting(
+        name = "release_%s_optimized" % edition,
+        flag_values = {
+            ":edition": edition,
+            ":kind": "release",
+        },
+        values = {"compilation_mode": "opt"},
+    )
+    for edition in [
+        "bae",
+        "baeium",
+    ]
+]
+
 # A dev build with `-c opt`. A release build is optimized too, so the release's
 # own settings stand apart from this one.
 config_setting(

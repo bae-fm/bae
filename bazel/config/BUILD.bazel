@@ -25,6 +25,8 @@ string_flag(
         "macos_opt",
         "macos_release",
         "macos_baeium_release",
+        "macos_release_exports",
+        "macos_baeium_release_exports",
         "ios",
         "ios_opt",
         "android",
@@ -117,6 +119,18 @@ config_setting(
 config_setting(
     name = "macos_baeium_release",
     flag_values = {":bridge": "macos_baeium_release"},
+)
+
+# bae-bridge/build-macos.sh, the release's exports
+config_setting(
+    name = "macos_release_exports",
+    flag_values = {":bridge": "macos_release_exports"},
+)
+
+# bae-bridge/build-macos.sh, the release's exports
+config_setting(
+    name = "macos_baeium_release_exports",
+    flag_values = {":bridge": "macos_baeium_release_exports"},
 )
 
 # bae-bridge/build-ios.sh, debug

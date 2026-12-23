@@ -49,6 +49,8 @@ rust_library(
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],
         "//bazel/config:macos_baeium_release": [],
+        "//bazel/config:macos_release_exports": [],
+        "//bazel/config:macos_baeium_release_exports": [],
         "//bazel/config:ios": [],
         "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
@@ -121,6 +123,14 @@ rust_library(
         "//bazel/config:macos_baeium_release": [
             "@crates_bridge//:serde-1.0.230",
             "@crates_bridge//:toml-1.1.8+spec-1.1.0",
+        ],
+        "//bazel/config:macos_release_exports": [
+            "@crates//:serde-1.0.230",
+            "@crates//:toml-1.1.8+spec-1.1.0",
+        ],
+        "//bazel/config:macos_baeium_release_exports": [
+            "@crates//:serde-1.0.230",
+            "@crates//:toml-1.1.8+spec-1.1.0",
         ],
         "//bazel/config:ios": [
             "@crates_bridge//:serde-1.0.230",

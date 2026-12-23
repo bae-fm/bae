@@ -4,8 +4,10 @@ load("//bazel/config:features.bzl", "BRIDGE_FEATURES")
 
 # The Mac bridge's feature set, selected by the app's edition, kind and mode.
 MACOS_BRIDGE_CONFIGS = {
-    "//bazel/macos:release_bae": "macos_release",
-    "//bazel/macos:release_baeium": "macos_baeium_release",
+    "//bazel/macos:release_bae": "macos_release_exports",
+    "//bazel/macos:release_bae_optimized": "macos_release",
+    "//bazel/macos:release_baeium": "macos_baeium_release_exports",
+    "//bazel/macos:release_baeium_optimized": "macos_baeium_release",
     "//bazel/macos:dev_optimized": "macos_opt",
     "//conditions:default": "macos",
 }

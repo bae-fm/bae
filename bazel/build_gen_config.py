@@ -96,6 +96,13 @@ def _bridge(name, triples, features, script, profile="debug", **more):
 _WINDOWS = ["aarch64-pc-windows-msvc", "x86_64-pc-windows-msvc"]
 
 
+# The bridge's features in each edition of the Mac release: no dev-reset, and
+# the baeium edition has neither OAuth nor CloudKit.
+_MAC_RELEASES = {
+    "macos_release": "oauth-providers,cloudkit,cast",
+    "macos_baeium_release": "cast",
+}
+
 CONFIGS = [
     # Every member's targets with the features the commit hook and CI lint and
     # test them with: each member's test features and every feature of
@@ -188,12 +195,21 @@ CONFIGS = [
     # for coven's in-memory keychain.
     _bridge("macos", [HOST], "oauth-providers,cloudkit,cast,dev-reset,test-keyring,test-hooks", "build-macos.sh"),  # noqa: F821
     _bridge("macos_opt", [HOST], "oauth-providers,cloudkit,cast,dev-reset", "build-macos.sh", "release", **_SHIPPING),  # noqa: F821
-    # The Mac app as the release ships it, one bridge for each edition: no
-    # dev-reset, and the baeium edition has neither OAuth nor CloudKit
+    # The Mac app as the release ships it, one bridge for each edition
     # (//apps/bae-macos/bae:bae_release_prod and :baeium_release_prod, and the
     # quick _local targets).
-    _bridge("macos_release", [HOST], "oauth-providers,cloudkit,cast", "build-macos.sh", "release", **_SHIPPING),  # noqa: F821
-    _bridge("macos_baeium_release", [HOST], "cast", "build-macos.sh", "release", **_SHIPPING),  # noqa: F821
+    *[
+        _bridge(name, [HOST], features, "build-macos.sh", "release", **_SHIPPING)  # noqa: F821
+        for name, features in _MAC_RELEASES.items()
+    ],
+    # The same features in an unoptimized build, whose exports and strings
+    # //bazel/macos:release_exports_test and the Mac app's string checks read.
+    # They depend on bae's features and on no third-party crate's, so these take
+    # their crates from `crates`, as `macos` does, and compile none of their own.
+    *[
+        _bridge(f"{name}_exports", [HOST], features, "build-macos.sh", "the release's exports")  # noqa: F821
+        for name, features in _MAC_RELEASES.items()
+    ],
     _bridge(
         "ios",
         ["aarch64-apple-ios", "aarch64-apple-ios-sim"],
@@ -617,7 +633,7 @@ def _mac_bridge_crate_configs(gen):
     configs = {
         config.name: config
         for config in gen["CONFIGS"]
-        if config.name in ("dev", "macos", "macos_release", "macos_baeium_release")
+        if config.name == "dev" or config.name.startswith("macos") and config.name != "macos_opt"
     }
     members = gen["MEMBERS"]
     member_ids = gen["MEMBER_IDS"]
