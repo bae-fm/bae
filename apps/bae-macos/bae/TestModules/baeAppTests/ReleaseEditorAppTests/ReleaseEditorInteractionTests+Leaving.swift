@@ -77,38 +77,14 @@ extension ReleaseEditorInteractionTests {
             let albums = try #require(run.app.handle.albumArea)
             albums.changeCoverError.change { $0 = refusal }
             try await EditorFixture.openEditor(in: run)
-            let cover = try await run.layerControl(
-                named: "Change cover",
-                "the editor's cover"
-            )
-            try run.press(cover)
-            _ = try await run.layerControl(
-                named: "Done",
-                "the cover picker's Done button"
-            )
-            let picker = try #require(cover.window.attachedSheet)
-            // The picker opens on the saved cover, so choose the other one.
-            try await run.settled()
-            try run.press(
-                try EditorMedia.control(
-                    EditorMedia.back.name,
-                    in: picker,
-                    run: run
-                )
-            )
-            try await run.settled()
-            let use = try EditorMedia.control(
-                "Use as cover",
-                in: picker,
-                run: run
-            )
+            let use = try await Self.backAsCover(in: run)
             run.app.line.hold(call: "changeCover")
             let over = try await run.overBudget(
                 .releaseEditor(.closeCoverPickerWhileSaving),
                 settling: "the failed cover change to show",
                 until: { run.window.attachedSheet != nil }
             ) {
-                try run.press(LayerControl(window: picker, node: use.node))
+                try run.press(use)
                 try await run.settled("the cover to be asked for") {
                     !run.calls("changeCover").isEmpty
                 }
