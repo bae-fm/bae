@@ -15,7 +15,7 @@ use gpui::{
 
 use crate::{
     focus::ConfirmControl,
-    ring::{Ring, Ringed},
+    ring::{focus_color, Ring, Ringed},
     shot_elements::{self, Semantics},
 };
 
@@ -59,9 +59,8 @@ impl Control {
             .role(role)
             .aria_label(self.label.clone())
             .when(self.enabled, |view| view.track_focus(&self.focus).cursor_pointer());
-        let ring = self
-            .enabled
-            .then(|| Ring::KeyboardFocus(self.focus.clone(), theme.accent().opacity(0.45)));
+        let ring =
+            self.enabled.then(|| Ring::KeyboardFocus(self.focus.clone(), focus_color(theme)));
         ControlView { view, ring }
     }
 

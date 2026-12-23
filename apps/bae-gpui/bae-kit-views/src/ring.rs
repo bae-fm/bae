@@ -1,5 +1,6 @@
 //! The ring around a focused control, or around a focused or refused field.
 
+use bae_gpui_bae_kit::theme::GpuiTheme;
 use gpui::{
     accesskit::Node, px, quad, transparent_black, App, BorderStyle, Bounds, Edges, Element,
     ElementId, FocusHandle, GlobalElementId, Hitbox, InspectorElementId, InteractiveElement,
@@ -8,6 +9,11 @@ use gpui::{
 
 /// The ring's width, which is also how far it reaches past the outline it follows.
 const WIDTH: Pixels = px(3.);
+
+/// The color of the ring on a view that has focus.
+pub fn focus_color(theme: GpuiTheme) -> Rgba {
+    theme.accent().opacity(0.45)
+}
 
 /// When a view shows its ring, and in which color.
 pub(crate) enum Ring {

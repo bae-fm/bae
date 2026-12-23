@@ -1,4 +1,5 @@
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, ThemeRadius, ThemeSize, ThemeSpace};
+use bae_gpui_bae_kit_views::ring::focus_color;
 use gpui::{prelude::FluentBuilder, px, Div, InteractiveElement, Rgba, Styled};
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -63,6 +64,6 @@ pub(crate) fn ring_color(theme: GpuiTheme, focused: bool, invalid: bool) -> Opti
     if invalid {
         Some(theme.color(GpuiThemeColor::DANGER).opacity(0.35))
     } else {
-        focused.then(|| theme.accent().opacity(0.45))
+        focused.then(|| focus_color(theme))
     }
 }
