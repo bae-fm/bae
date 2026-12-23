@@ -6418,9 +6418,10 @@ Settings and its Library page. A failure to read the sync state stays listed
 until that read answers again. A failed read of a transfer line's bar names no
 line. On the Mac, iPhone, Windows and Linux apps it stays listed while any of
 the three lines has no bar; Android reports it as a bug and does not list it. A
-line whose read failed gets a bar again when its transfer next progresses,
-computed from the rows it read before, so the failure can leave the list before
-bae reads that line again. A file that can't move shows where the person can
+line whose read failed gets a bar again when bae reads that line again (§9.2).
+When the line's transfer progresses first, bae computes the bar from the rows it
+read before, so the failure can leave the list before bae reads that line again.
+A file that can't move shows where the person can
 retry or cancel it, on its release in Storage Manager, and a change that can't
 go out shows in its change box, which offers *Dismiss* once the change has
 ended and no retry, never in the panel. Nothing in the panel retries. A row
@@ -8238,7 +8239,9 @@ before it starts the next open.
 Every screen shows the library as it stands, and changes as soon as a write
 changes what it shows. A read that fails shows its failure, and the screen
 goes on following the library, unless the library closed or can no longer be
-read or written.
+read or written. A read that fails before it reads anything, as when the
+database doesn't open for it, runs again after the next write, whatever that
+write changes.
 
 The Windows and Linux app reads the current profile from the members query.
 The window says “No name” while the profile is absent, shows a translated
