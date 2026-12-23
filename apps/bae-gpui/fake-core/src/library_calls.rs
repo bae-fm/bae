@@ -12,7 +12,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
-use crate::{album_browse::list_reads, albums::keyed_detail, FakeAppHandle};
+use crate::{albums::keyed_detail, list_reads::list_reads, FakeAppHandle};
 
 impl LibraryCalls for FakeAppHandle {
     fn album_list(
@@ -91,6 +91,7 @@ impl LibraryCalls for FakeAppHandle {
         let items = plays.as_ref().map_or(0, Vec::len);
         list_reads(
             &self.settings.line,
+            "history_list_view",
             format!("history {member:?}"),
             plays,
             items,
