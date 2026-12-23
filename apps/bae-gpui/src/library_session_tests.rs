@@ -249,7 +249,7 @@ async fn library_session_follows_a_profile_and_switches_in_the_same_window(
     drop(subscription);
     root.update(cx, |root, cx| root.shutdown(cx)).await;
     assert!(matches!(rename_after_close.await, Err(bae_gpui_bae_kit::BridgeError::ShuttingDown)));
-    assert!(bugs.0.lock().unwrap().is_empty());
+    assert_eq!(*bugs.0.lock().unwrap(), Vec::<String>::new());
 }
 
 mod interrupted_open {
