@@ -68,6 +68,12 @@ mod playback_queue;
 mod media_session;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod mac_components_tests;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod track_save_as_tests;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod scan_codes;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]

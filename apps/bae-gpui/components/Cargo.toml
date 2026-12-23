@@ -26,5 +26,4 @@ workspace = true
 [package.metadata.cargo-machete]
 ignored = [
     "bae-gpui-bae-kit-services",
-    "bae-gpui-bae-kit-store",
 ]

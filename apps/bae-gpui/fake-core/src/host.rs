@@ -239,7 +239,11 @@ impl FakeLibrary {
             browse: FakeAlbumBrowse::new(OwedAnswers::default(), no_rows, Vec::new()),
             albums: FakeAlbums::default(),
             galleries: Arc::default(),
-            album_writes: FakeAlbumCommands { line: OwedAnswers::default(), write: None },
+            album_writes: FakeAlbumCommands {
+                line: OwedAnswers::default(),
+                write: None,
+                suggested_name: None,
+            },
             playlists: FakePlaylists {
                 line: OwedAnswers::default(),
                 rows: Vec::new(),

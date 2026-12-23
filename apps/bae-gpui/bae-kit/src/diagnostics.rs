@@ -18,6 +18,11 @@ pub fn report_bug(
     reporter.report(operation, detail);
 }
 
+/// A read of the save formats that could not be ended.
+pub fn warn_save_formats(detail: &str) {
+    tracing::warn!(detail, "Save formats");
+}
+
 pub fn warn_file_picker(detail: &str) {
     tracing::warn!(detail, "Desktop file picker");
 }

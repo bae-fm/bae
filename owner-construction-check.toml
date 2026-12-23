@@ -906,6 +906,10 @@ task_types = [
     # A mounted picture keeps its rendering and its current delivery, and
     # drops both when its position leaves the window.
     "bae_gpui_components::artwork_picture::ArtworkPicture",
+    # A mounted format pop-up keeps its read of the formats, and a Save as
+    # sheet keeps its pop-up, until the sheet leaves the window.
+    "bae_gpui_components::save_format_picker::SaveFormatPicker",
+    "bae_gpui_album_tracks::track_save_panel::TrackSavePanel",
     "bae_gpui_components::picture_load::PictureLoad",
     "bae_gpui_components::picture_load::State",
     # A mounted strip keeps a load for each picture it lists and drops them

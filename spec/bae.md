@@ -4800,14 +4800,22 @@ Two ways put a release back on disk, from desktop:
   window changed the Settings page, shows in an alert. Save as… offers every format, for a track
   and for a release, starting with the one last used; its Format menu ends in
   Edit formats…, which opens Settings at Save as and keeps the panel open.
-  On the Mac, a track's Save as runs to its end when the screen or window that
+  A track's Save as runs to its end when the screen or window that
   offered it closes and when another Save as starts. A release's Save as or an
   export that bae can't queue, and a track's Save as that fails, show why in an
   alert, after that screen has closed too; a queued one that fails stays in its
   queue with its error.
   On Windows and Linux, bae shows the format menu in a *Save as* sheet.
   *Continue…* opens the system dialog to choose where to save. For a track,
-  bae suggests a file name with the extension of the format you chose.
+  bae suggests a file name with the extension of the format you chose. The
+  person names the file in that dialog, and a change of format changes only the
+  extension, so the name they typed stays. The sheet stays open behind the
+  dialog and while the person edits formats. When the dialog answers a name
+  without the chosen format's extension, or the format changed while the dialog
+  was open, bae opens the dialog again in the same folder with that name and the
+  format's extension, in place of another format's, so the person confirms the
+  path that bae writes. Cancelling the dialog returns to the sheet, and
+  cancelling either one saves no file.
   On the Mac, VoiceOver reads the Format menu as *Format*, then the chosen format.
   The menu follows any change made there, and a format
   added there becomes the choice of every Save as… panel open at that time. A
@@ -10656,9 +10664,10 @@ reaches only the views that show it:
   pattern pieces with why each pattern can't make a name, if it can't (the write
   that stores a pattern stores that verdict with it), and the id of the
   last-used format with that format whole.
-  Settings → Save as follows it, and a save panel starts its Format menu at
-  the last-used format from it. The panel's menu then follows a read of its
-  own, which lists the formats and marks the chosen one.
+  Settings → Save as follows it, and a save panel, on Windows and Linux the
+  *Save as* sheet, starts its Format menu at the last-used format from it. The
+  menu then follows a read of its own, which lists the formats and marks the
+  chosen one.
 - The storage read returns the location recorded on this device, with its
   account and folder labels, as coven's sync status row holds it, and this
   person's access as the library records it (their provider account, or the

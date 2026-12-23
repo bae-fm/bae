@@ -71,13 +71,14 @@ pub use bae_bridge_playlists::{
 };
 pub use bae_bridge_search::{BridgeLibrarySearchSnapshot, BridgeSearchResults};
 pub use bae_bridge_settings::{
-    BridgeAlbumHeadDetail, BridgeConfig, BridgeDiscogsTokenStatus, BridgeHistorySharing,
-    BridgeLibraryMember, BridgeLookupCatalogSetting, BridgeLoudness, BridgeMcpConfig, BridgeMember,
-    BridgeMemberAccess, BridgeMemberRole, BridgeMembersView, BridgeNamePatternError, BridgeProfile,
-    BridgeRatingTarget, BridgeRecordedStorage, BridgeSaveBitDepth, BridgeSaveCodec,
-    BridgeSaveExtras, BridgeSaveFilenamePattern, BridgeSaveFilenameValue, BridgeSaveFolderPattern,
-    BridgeSaveFolderValue, BridgeSaveNameNote, BridgeSavePreset, BridgeSaving, BridgeSettings,
-    BridgeSourceAvailability, BridgeSubsonicConfig, BridgeSubsonicNetwork, MembersViewSubscription,
+    bridge_save_codec_extension, BridgeAlbumHeadDetail, BridgeConfig, BridgeDiscogsTokenStatus,
+    BridgeHistorySharing, BridgeLibraryMember, BridgeLookupCatalogSetting, BridgeLoudness,
+    BridgeMcpConfig, BridgeMember, BridgeMemberAccess, BridgeMemberRole, BridgeMembersView,
+    BridgeNamePatternError, BridgeProfile, BridgeRatingTarget, BridgeRecordedStorage,
+    BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveExtras, BridgeSaveFilenamePattern,
+    BridgeSaveFilenameValue, BridgeSaveFolderPattern, BridgeSaveFolderValue, BridgeSaveNameNote,
+    BridgeSavePreset, BridgeSaving, BridgeSettings, BridgeSourceAvailability, BridgeSubsonicConfig,
+    BridgeSubsonicNetwork, MembersViewSubscription,
 };
 pub use bae_bridge_shared::bridge_clock;
 pub use bae_bridge_shared::from_app::path_bytes;
