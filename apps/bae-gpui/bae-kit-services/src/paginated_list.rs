@@ -424,9 +424,11 @@ where
     }
 
     /// Have the window's read mark the rows of `marks`, in this view of the
-    /// list and in the ones that replace it.
+    /// list and in the ones that replace it. While the read marks each of
+    /// them already, it keeps what it marks, so that dropping a mark reads
+    /// nothing again.
     pub fn set_marks(&mut self, marks: Vec<Mark>) {
-        if self.marks == marks {
+        if marks.iter().all(|mark| self.marks.contains(mark)) {
             return;
         }
         if let Some(view) = &self.view {

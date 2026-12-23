@@ -174,12 +174,7 @@ async fn an_album_of_two_artists_shows_open_on_one_card(_cx: &mut TestAppContext
     let mut fixture = grouped_by_artist(shared_by_two_artists()).await;
     fixture.open_elsewhere("album-1");
     fixture.assert_shows_open(&[ALBUM_1_BY_ARTIST_1]);
-    let other = opening_budget("Press the album's other card").allow_draws(
-        7,
-        "a press's four draws, core's place of the pressed card, and the list's rows twice: with \
-         the card under the drawn detail beside the pressed one, then for the pressed one alone",
-    );
-    fixture.within(other, |fixture| {
+    fixture.within(opening_budget("Press the album's other card"), |fixture| {
         fixture.click(ALBUM_1_BY_ARTIST_2);
     });
     assert_eq!(fixture.open_album(), Some("album-1".into()));
