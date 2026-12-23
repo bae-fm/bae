@@ -65,7 +65,10 @@ def rust_test(name, windows_runtime = None, **kwargs):
         native.test_suite(name = name, tests = tests)
         return
 
-    renderer = native.package_name() == "apps/bae-gpui/shots-harness" and name == "unit_tests"
+    renderer = native.package_name() in [
+        "apps/bae-gpui/component-shots",
+        "apps/bae-gpui/shots-harness",
+    ] and name == "unit_tests"
     shards = SHARDS.get("%s:%s" % (native.package_name(), name))
     binary = name + "_binary" if shards or renderer else name
     # The launcher stages the test's own runtime or the media libraries.

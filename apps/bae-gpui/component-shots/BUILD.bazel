@@ -297,7 +297,9 @@ rust_test(
     deps = select({
         "//bazel/config:dev": [],
         "//bazel/config:dev_baeium": [],
-        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_linux": [
+            "@crates//:serde_json-1.0.157",
+        ],
         "//bazel/config:dev_windows": [],
         "//bazel/config:dev_windows_baeium": [],
         "//conditions:default": [],

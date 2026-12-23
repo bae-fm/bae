@@ -125,6 +125,9 @@ mod gpui_token;
 #[cfg(target_os = "linux")]
 pub use scenes::{capture_component, registry, ComponentDraw};
 
+#[cfg(all(test, target_os = "linux"))]
+mod element_list_tests;
+
 #[cfg(target_os = "linux")]
 mod scenes {
     use bae_gpui_bae_kit::theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace};
