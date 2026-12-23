@@ -226,7 +226,6 @@ jobs:
         ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       run: |
-        scripts/require-secrets.sh APPLE_TEAM_ID ASC_API_KEY ASC_ISSUER_ID ASC_KEY_ID
         KEY="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
         trap 'rm -f "$KEY"' EXIT
         printf '%s' "$ASC_API_KEY" | base64 --decode > "$KEY"

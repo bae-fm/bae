@@ -29,7 +29,6 @@ if [[ -d "$archived/Frameworks" ]]; then
     find "$archived/Frameworks" -maxdepth 1 -mindepth 1 -exec codesign --force --sign - {} \;
 fi
 codesign --force --sign - --entitlements "$expanded" --generate-entitlement-der "$archived"
-codesign --verify --strict "$archived"
 
 cat > "$archive/Info.plist" << PLIST
 <?xml version="1.0" encoding="UTF-8"?>

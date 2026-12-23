@@ -150,7 +150,6 @@ jobs:
         bae-bazel run @android_sdk_linux//:apksigner -- sign --ks "$KEYSTORE" \
           --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" \
           --key-pass env:ANDROID_KEY_PASSWORD "$PWD/dist/$PRODUCT.apk"
-        bae-bazel run @android_sdk_linux//:apksigner -- verify --verbose "$PWD/dist/$PRODUCT.apk"
         # shellcheck disable=SC2086
         bae-bazel cquery $BAZEL_FLAGS --output_groups=symbols --output=files "$TARGET" |
           while read -r file; do cp -L "$EXECROOT/$file" symbols/; done

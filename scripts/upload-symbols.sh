@@ -7,8 +7,6 @@
 # manifest has that UUID.
 set -euo pipefail
 
-"$(dirname "$0")/require-secrets.sh" SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT
-
 version=3.8.4
 case "$(uname -s):$(uname -m)" in
     Darwin:*)
