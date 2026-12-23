@@ -62,12 +62,15 @@
     function CastRow(props) {
       var glyph = { cast: 'cast', airplay: 'airplay', upnp: 'tv' }[props.kind || 'cast'];
       // A receiver the person clicks to play on is one button, named as macOS names it: its name and its second line (its kind, or the wait) joined with a comma.
-      var tap = !props.active && !props.menu;
+      // In a row with a menu, Windows and Linux make a button of the glyph and lines beside the ⋯ button, for the keyboard and the screen reader; macOS takes a click on the row and names no button.
+      var tap = !props.active && !props.menu, beside = !props.active && !!props.menu && P !== MAC;
+      var named = { role: 'button', 'aria-label': props.name + ', ' + (props.waiting || CAST_KIND[props.kind || 'cast']) };
       // In a row that is one button, the button's name already says the wait, so VoiceOver reads no spinner of its own, as in the app.
-      var spinner = props.waiting ? (tap ? h('span', { key: 's', 'aria-hidden': true, className: 'bae-m-castrow-spin' }, h(P.Spinner)) : h(P.Spinner, { key: 's' })) : null;
+      var spinner = props.waiting ? (tap || beside ? h('span', { key: 's', 'aria-hidden': true, className: 'bae-m-castrow-spin' }, h(P.Spinner)) : h(P.Spinner, { key: 's' })) : null;
       var control = props.menu ? h(P.MoreMenu, { key: 'm' }) : props.active ? h(P.Button, { key: 'd', kind: 'borderless', size: 'small' }, 'Disconnect') : null;
-      return h('div', Object.assign({ className: 'bae-m-castrow' }, tap ? { role: 'button', 'aria-label': props.name + ', ' + (props.waiting || CAST_KIND[props.kind || 'cast']) } : null), h(P.Item, { wide: P === MAC, centerLead: true, centerTrail: true, lead: h(Glyph, { set: P.glyphs, name: glyph, size: 'medium', className: props.active ? 'bae-accent' : 'bae-muted' }), trail: [spinner, control] },
-        h('span', { className: 'bae-m-castpop-text' }, h('span', { className: 'bae-m-castpop-name' }, props.name), props.waiting ? h('span', { className: 'bae-m-castpop-kind bae-m-castpop-waiting' }, props.waiting) : h('span', { className: props.active ? 'bae-m-castpop-state' : 'bae-m-castpop-kind' }, props.active ? 'Playing' : CAST_KIND[props.kind || 'cast']))));
+      var item = h(P.Item, { wide: P === MAC, centerLead: true, centerTrail: true, lead: h(Glyph, { set: P.glyphs, name: glyph, size: 'medium', className: props.active ? 'bae-accent' : 'bae-muted' }), trail: beside ? [spinner] : [spinner, control] },
+        h('span', { className: 'bae-m-castpop-text' }, h('span', { className: 'bae-m-castpop-name' }, props.name), props.waiting ? h('span', { className: 'bae-m-castpop-kind bae-m-castpop-waiting' }, props.waiting) : h('span', { className: props.active ? 'bae-m-castpop-state' : 'bae-m-castpop-kind' }, props.active ? 'Playing' : CAST_KIND[props.kind || 'cast'])));
+      return h('div', Object.assign({ className: cx('bae-m-castrow', beside && 'bae-m-castrow-beside') }, tap ? named : null), beside ? [h('div', Object.assign({ key: 'b', className: 'bae-m-castrow-press' }, named), item), control] : item);
     }
     // The Play on button's popover: the header Play on, then the receivers (`devices`, "Name:kind" entries, `casting` the one playing), or No receivers found when there are none. While bae connects to one (`connecting`, the receiver's name), that receiver's row says Connecting…, or Accept on <the receiver>… once the receiver holds the connection for its owner (`ownerDeciding`).
     function CastPopover(props) {
