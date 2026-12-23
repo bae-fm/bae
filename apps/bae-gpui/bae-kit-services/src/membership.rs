@@ -8,6 +8,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
+use crate::bridge_list_queries::values;
+
 pub trait MembershipReads {
     type InviteHold;
 
@@ -38,9 +40,7 @@ impl MembershipReads for BridgeSettings {
     type InviteHold = InviteScreenSync;
 
     fn members(&self) -> Arc<PulledValues<BridgeMembership>> {
-        let read = self.subscribe_members();
-        let cancel = read.clone();
-        PulledValues::new(move || read.clone().next(), move || cancel.clone().cancel())
+        values!(self.subscribe_members(), std::convert::identity)
     }
 
     fn people(&self) -> Arc<PulledValues<BridgeMembersView>> {
@@ -51,48 +51,36 @@ impl MembershipReads for BridgeSettings {
         &self,
         pairing: String,
     ) -> Result<Arc<PulledValues<BridgeAddDeviceStatus>>, BridgeError> {
-        let read = BridgeSettings::follow_add_device(self, pairing)?;
-        let cancel = read.clone();
-        Ok(PulledValues::new(move || read.clone().next(), move || cancel.clone().cancel()))
+        Ok(values!(BridgeSettings::follow_add_device(self, pairing)?, std::convert::identity))
     }
 
     fn invites(&self) -> Arc<PulledValues<Vec<BridgeInviteEntry>>> {
-        let read = self.subscribe_invites();
-        let cancel = read.clone();
-        PulledValues::new(move || read.clone().next(), move || cancel.clone().cancel())
+        values!(self.subscribe_invites(), std::convert::identity)
     }
 
     fn invite(&self, id: String) -> Result<Arc<PulledValues<Option<BridgeInvite>>>, BridgeError> {
-        let read = self.subscribe_invite(id)?;
-        let cancel = read.clone();
-        Ok(PulledValues::new(move || read.clone().next(), move || cancel.clone().cancel()))
+        Ok(values!(self.subscribe_invite(id)?, std::convert::identity))
     }
 
     fn waiting_join_request(
         &self,
         closed: Vec<String>,
     ) -> Result<Arc<PulledValues<Option<BridgeInvite>>>, BridgeError> {
-        let read = self.subscribe_waiting_join_request(closed)?;
-        let cancel = read.clone();
-        Ok(PulledValues::new(move || read.clone().next(), move || cancel.clone().cancel()))
+        Ok(values!(self.subscribe_waiting_join_request(closed)?, std::convert::identity))
     }
 
     fn member(
         &self,
         id: String,
     ) -> Result<Arc<PulledValues<Option<BridgeLibraryMember>>>, BridgeError> {
-        let read = self.subscribe_member(id)?;
-        let cancel = read.clone();
-        Ok(PulledValues::new(move || read.clone().next(), move || cancel.clone().cancel()))
+        Ok(values!(self.subscribe_member(id)?, std::convert::identity))
     }
 
     fn admin_changes(
         &self,
         place: BridgeAdminChangePlace,
     ) -> Result<Arc<PulledValues<BridgeAdminChanges>>, BridgeError> {
-        let read = self.subscribe_admin_changes(place)?;
-        let cancel = read.clone();
-        Ok(PulledValues::new(move || read.clone().next(), move || cancel.clone().cancel()))
+        Ok(values!(self.subscribe_admin_changes(place)?, std::convert::identity))
     }
 
     fn hold_invite_screen_sync(&self) -> Self::InviteHold {
