@@ -281,16 +281,17 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         self.waiting = next.is_none();
         let mut wanted_rows = None;
         if let Some((listed, rows)) = next {
+            let change = listed.change_from(self.frame.as_ref());
             // Another order is drawn once core has also placed the open
             // album's card in it, so that no frame of it lacks the open card.
-            let change = listed.change_from(self.frame.as_ref());
-            match self.carry_anchor(&listed, &rows, change, cx) {
-                AlbumGridCarry::Ready
-                    if change == AlbumGridChange::Order
-                        && self.open_unanswered(&listed.order, cx) =>
-                {
-                    self.waiting = true;
-                }
+            // The anchor stays in the drawn order's positions until then.
+            let carried =
+                if change == AlbumGridChange::Order && self.open_unanswered(&listed.order, cx) {
+                    AlbumGridCarry::Wait { position: None }
+                } else {
+                    self.carry_anchor(&listed, &rows, change, cx)
+                };
+            match carried {
                 AlbumGridCarry::Ready => {
                     let cards = BTreeMap::new();
                     self.frame = Some(Frame { listed, rows, height, cards, open_section: None });

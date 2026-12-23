@@ -108,6 +108,40 @@ async fn the_open_card_closes_after_grouping(_cx: &mut TestAppContext) {
     fixture.finish();
 }
 
+/// Albums 7 to 12 come first when grouped by artist, and last when flat.
+fn grouped_the_other_way_round() -> Albums {
+    let of = |numbers: std::ops::RangeInclusive<usize>, artist: &str| {
+        numbers.map(|number| album(number, artist)).collect::<Vec<_>>()
+    };
+    let (first, second) = (of(7..=12, "artist-1"), of(1..=6, "artist-2"));
+    Albums {
+        flat: second.iter().chain(&first).cloned().collect(),
+        groups: vec![("artist-1".into(), first), ("artist-2".into(), second)],
+    }
+}
+
+/// The open album's card is off screen and core places it after the card on
+/// top, so the grid keeps the flat rows, unmoved, until it has both places.
+#[gpui::test]
+async fn regrouping_with_an_album_open_scrolls_once(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(grouped_the_other_way_round()).await;
+    fixture.click(ALBUM_1);
+    fixture.scroll(400.);
+    fixture.scroll(10_000.);
+    let top = fixture.bounds("album-card-album-7-").expect("album 7 is in view").origin.y;
+    fixture.offsets.borrow_mut().clear();
+    let regroup = grouping_budget().allow_draws(
+        8,
+        "grouping's six draws, core's place of the open album's card and the list's rows at the \
+         positions the card on top moves to",
+    );
+    fixture.within(regroup, |fixture| fixture.group_by_artist(true));
+    assert_eq!(fixture.offsets.borrow().len(), 1);
+    let after = fixture.bounds("album-card-album-7-artist-1").expect("album 7 is in view");
+    assert_eq!(after.origin.y, top);
+    fixture.finish();
+}
+
 /// Album 1 is credited to both artists, so each artist's group has its card.
 fn shared_by_two_artists() -> Albums {
     Albums {
