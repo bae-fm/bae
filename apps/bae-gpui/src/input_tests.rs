@@ -1,3 +1,4 @@
+use super::tests::counted;
 use bae_gpui_bae_kit::theme::GpuiTheme;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_form_fields::{BoxedField, EditorOptions, InputKind, TextEditor};
@@ -26,20 +27,6 @@ impl Render for InputWindow {
     }
 }
 
-/// Runs `input` and holds the work it causes to `budget`.
-fn counted(
-    cx: &mut TestAppContext,
-    counter: &ViewWorkCounter,
-    budget: WorkBudget,
-    input: impl FnOnce(&mut TestAppContext),
-) {
-    cx.run_until_parked();
-    counter.take();
-    input(cx);
-    cx.run_until_parked();
-    budget.check(&counter.take()).unwrap_or_else(|error| panic!("{error}"));
-}
-
 fn keys(
     cx: &mut TestAppContext,
     counter: &ViewWorkCounter,
@@ -48,7 +35,8 @@ fn keys(
 ) {
     let window = window.into();
     let budget = WorkBudget::discrete("Press a key in a field");
-    counted(cx, counter, budget, |cx| cx.simulate_keystrokes(window, keys));
+    let mut typing = cx.clone();
+    counted(cx, counter, budget, || typing.simulate_keystrokes(window, keys));
 }
 
 fn open(
