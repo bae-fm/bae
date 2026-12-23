@@ -247,7 +247,10 @@ struct MacMenuScrollTests {
         }
         let pointer = NSEvent.mouseLocation
         let visible = try LeasedDisplay.area()
-        let x = pointer.x < visible.midX ? visible.maxX : visible.minX
+        // The menu opens away from the pointer, which would highlight a line.
+        // The point at `maxX` is the first of a display to the right, and the
+        // menu would open there.
+        let x = pointer.x < visible.midX ? visible.maxX - 1 : visible.minX
         return try #require(
             MacMenuSession.present(
                 Self.lines(lines),
