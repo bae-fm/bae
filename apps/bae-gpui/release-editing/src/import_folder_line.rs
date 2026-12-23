@@ -92,6 +92,9 @@ impl GpuiImportFolderLine {
             text!(strings, Core, "ui.gpui.file_manager.show_folder").into_owned().into();
         let (folder_paths, show_folder, report) =
             (self.folder_paths, self.show_folder, self.report);
+        // The show in flight, which a new press replaces and the line's end drops.
+        let showing =
+            window.use_keyed_state((self.id.clone(), "showing"), cx, |_, _| None::<Task<()>>);
         let show = GpuiIconButton {
             control: Control::new((self.id.clone(), "show"), show_label, &focus),
             icon: "folder.svg",
@@ -104,22 +107,20 @@ impl GpuiImportFolderLine {
         .element(
             ButtonAction::Press,
             move |window, cx| {
-                for path in &folder_paths {
-                    let shown = show_folder(path.clone(), window, cx);
-                    let report = report.clone();
-                    window
-                        .spawn(cx, async move |cx| {
-                            if let Err(error) = shown.await {
-                                // A closed window has no one left to tell.
-                                if let Err(closed) =
-                                    cx.update(|window, cx| report(error, window, cx))
-                                {
-                                    tracing::debug!("No window to say {error:?} in: {closed}");
-                                }
+                let shows: Vec<_> =
+                    folder_paths.iter().map(|path| show_folder(path.clone(), window, cx)).collect();
+                let report = report.clone();
+                let task = window.spawn(cx, async move |cx| {
+                    for shown in shows {
+                        if let Err(error) = shown.await {
+                            // A closed window has no one left to tell.
+                            if let Err(closed) = cx.update(|window, cx| report(error, window, cx)) {
+                                tracing::debug!("No window to say {error:?} in: {closed}");
                             }
-                        })
-                        .detach();
-                }
+                        }
+                    }
+                });
+                showing.update(cx, |showing, _| *showing = Some(task));
             },
             cx,
         );

@@ -67,6 +67,45 @@ async fn show_in_file_manager_selects_the_rows_folder(_cx: &mut TestAppContext) 
     app.finish();
 }
 
+/// A press while an earlier show still runs drops that show, so its failure is never said.
+#[gpui::test]
+async fn a_second_press_drops_the_first_show(_cx: &mut TestAppContext) {
+    let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let answers: Rc<RefCell<Vec<async_channel::Sender<FileManagerError>>>> = Rc::default();
+    let reported: Rc<RefCell<Vec<FileManagerError>>> = Rc::default();
+    let (asked, reporting) = (answers.clone(), reported.clone());
+    let mut window = stage(&app, move |window, cx| {
+        let (asked, reporting) = (asked.clone(), reporting.clone());
+        GpuiImportFolderLine {
+            id: "folder-line".into(),
+            tab: None,
+            folder_name: "First".into(),
+            folder_paths: vec![b"/watch/First".to_vec()],
+            navigate: Rc::new(|_, _| {}),
+            show_folder: Rc::new(move |_, _, cx| {
+                let (answer, answered) = async_channel::bounded(1);
+                asked.borrow_mut().push(answer);
+                cx.spawn(async move |_| answered.recv().await.map_or(Ok(()), Err))
+            }),
+            report: Rc::new(move |error, _, _| reporting.borrow_mut().push(error)),
+            theme: theme(),
+        }
+        .element(&english(), window, cx)
+    })
+    .await;
+
+    app.counted(WorkBudget::discrete("Show the folder"), |_| window.click("folder-line-show"));
+    app.counted(WorkBudget::discrete("Show it again"), |_| window.click("folder-line-show"));
+    // The first show's task is gone, so nothing hears its answer.
+    assert!(answers.borrow()[0].try_send(FileManagerError::Missing).is_err());
+    answers.borrow()[1].try_send(FileManagerError::Failed).unwrap();
+    app.cx.run_until_parked();
+    assert_eq!(*reported.borrow(), [FileManagerError::Failed]);
+
+    close(window);
+    app.finish();
+}
+
 /// A screen reader hears the tab and the folder button as buttons, and Tab reaches them in the
 /// order they read.
 #[gpui::test]
