@@ -13,12 +13,13 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::{Artwork, ArtworkMask};
 use gpui::{
     div, prelude::FluentBuilder, AnyElement, App, Div, ParentElement, Pixels, Role, SharedString,
-    Styled, Window,
+    StatefulInteractiveElement, Styled, Window,
 };
 
 /// One album on a person's page: the cover over the title and the line of
 /// artists and year, in one button that opens the album. The album that this
-/// device cannot play shows dimmed and still opens.
+/// device cannot play shows dimmed, tells a screen reader that it is not on this
+/// device, and still opens.
 pub struct GpuiArtistAlbumTile<'a> {
     /// The button, with [`GpuiArtistAlbumTile::name`] as its label.
     pub control: Control,
@@ -31,9 +32,6 @@ impl GpuiArtistAlbumTile<'_> {
     pub fn name(entry: &BridgeAlbumAppearance, strings: &Strings) -> SharedString {
         let mut parts = vec![entry.album.title.clone()];
         parts.extend(detail_line(entry, strings));
-        if entry.primary_release_unplayable {
-            parts.push(text!(strings, Localizable, "Not on this device").into());
-        }
         parts.join(&text!(strings, Core, "core.label.list_separator")).into()
     }
 
@@ -112,11 +110,16 @@ impl GpuiArtistAlbumTile<'_> {
             .child(cover)
             .child(dimmed(title))
             .child(dimmed(detail));
-        let view = self.control.element(
-            div().w_full().rounded(ThemeRadius::ARTWORK).child(column),
-            Role::Button,
-            self.theme,
-        );
+        let view = self
+            .control
+            .element(
+                div().w_full().rounded(ThemeRadius::ARTWORK).child(column),
+                Role::Button,
+                self.theme,
+            )
+            .when(self.entry.primary_release_unplayable, |view| {
+                view.aria_description(text!(strings, Localizable, "Not on this device"))
+            });
         let button = self.control.action(view, true, open);
         let mut semantics = Semantics::new(ShotRole::Button, "Button");
         semantics.label = Some(self.control.label.to_string());

@@ -157,18 +157,27 @@ impl TilesTest {
     }
 
     fn button_names(&mut self) -> Vec<String> {
+        self.button_texts("label")
+    }
+
+    fn button_descriptions(&mut self) -> Vec<String> {
+        self.button_texts("description")
+    }
+
+    /// The accessibility `field` of each button that has it, sorted.
+    fn button_texts(&mut self, field: &str) -> Vec<String> {
         self.input.activate_accessibility();
         self.settle();
         let tree = self.input.tree();
-        let mut names: Vec<String> = tree["nodes"]
+        let mut texts: Vec<String> = tree["nodes"]
             .as_object()
             .unwrap()
             .values()
             .filter(|node| node["aria"]["role"] == "Button")
-            .map(|node| node["aria"]["label"].as_str().unwrap().to_owned())
+            .filter_map(|node| node["aria"][field].as_str().map(str::to_owned))
             .collect();
-        names.sort();
-        names
+        texts.sort();
+        texts
     }
 
     fn finish(mut self) {
@@ -291,7 +300,8 @@ async fn an_unplayable_tile_still_runs_its_action(_cx: &mut TestAppContext) {
         ..album(1, Some("Mara Quill"), Some(1990))
     };
     test.show(vec![unplayable]);
-    assert_eq!(test.button_names(), ["Album 1, Mara Quill, 1990, Not on this device"]);
+    assert_eq!(test.button_names(), ["Album 1, Mara Quill, 1990"]);
+    assert_eq!(test.button_descriptions(), ["Not on this device"]);
     test.counted(WorkBudget::discrete("Click an unplayable tile"), |window| {
         window.click("album-1")
     });
