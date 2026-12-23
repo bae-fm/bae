@@ -26,3 +26,6 @@
 .bae-g.bae-m-libhead .bae-m-libhead-title { letter-spacing: normal; }
 /* GPUI has no letter spacing, so a playlist page's name keeps the text's own width. */
 .bae-g.bae-m-plpage-head .bae-m-plpage-name { letter-spacing: normal; }
+/* A seek bar's clocks are as wide as the widest each can read in Inter: `-999:59:59` before the line and `999:59:59` after it. */
+.bae-g.bae-m-seek .bae-seek-time:first-child { width: 58px; }
+.bae-g.bae-m-seek .bae-seek-time:last-child { width: 51px; }
