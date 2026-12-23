@@ -300,18 +300,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let list = self.stores.list.read(cx);
         let places = self.places.read(cx);
         let card_at = |position: usize| Some(listed.card(position, list.row(position)?));
-        // An anchor on a detail card moves with its detail.
-        let place_of = |card: &AlbumCard| match details.iter().find(|(detail, _)| detail == card) {
-            Some((_, AlbumGridDetailPlace::At(position))) => {
-                AlbumGridPlaced::At(BridgeAlbumPlace {
-                    position: *position as u64,
-                    section_id: card.section_id.clone(),
-                })
-            }
-            Some((_, AlbumGridDetailPlace::Wait | AlbumGridDetailPlace::Unplaced)) | None => {
-                placed(places, &listed.order, card)
-            }
-        };
+        let place_of = |card: &AlbumCard| place_in_rows(places, &listed.order, details, card);
         AlbumGridAnchor::carry(
             &mut self.anchor,
             change,
@@ -347,7 +336,14 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         }
         if let Some(order) = &order {
             self.follow_places(order, cx);
-            self.follow_reveal(order, cx);
+        }
+        // The rows drawn last have the detail, so this reads them before the
+        // new rows replace them.
+        let keeps_scroll = self.reveals_into_shown_detail();
+        // The detail view reports its tracks' rows again as this draw
+        // prepaints it.
+        if let Some(detail) = &self.detail {
+            detail.track_rows().clear();
         }
         self.waiting = next.is_none();
         let mut wanted_rows = None;
@@ -409,6 +405,11 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             }
         }
         let (order, rows) = (frame.listed.order.clone(), frame.rows.clone());
+        // A reveal gives the anchor a position in the rows about to be drawn,
+        // so it waits while those rows do.
+        if !self.waiting {
+            self.follow_reveal(&order, &details, keeps_scroll, cx);
+        }
         let open_section = self.open_place(&order, cx).and_then(|place| place.section_id.clone());
         let detail = self.lay_detail(&order, &rows, &details, window, cx);
         self.settle(height, detail.as_ref(), cx);
@@ -466,6 +467,25 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             cx.defer(move |cx| {
                 drop(grid.update(cx, |_, cx| cx.emit(AlbumGridScrolled(px(offset as f32)))));
             });
+        }
+    }
+}
+
+/// Where the rows about to be drawn, which are in `order`, have `card`: where
+/// they have its detail, and otherwise where core last said it is.
+pub(super) fn place_in_rows(
+    places: &AlbumPlaceReads,
+    order: &AlbumOrder,
+    details: &[(AlbumCard, AlbumGridDetailPlace)],
+    card: &AlbumCard,
+) -> AlbumGridPlaced {
+    match details.iter().find(|(detail, _)| detail == card) {
+        Some((_, AlbumGridDetailPlace::At(position))) => AlbumGridPlaced::At(BridgeAlbumPlace {
+            position: *position as u64,
+            section_id: card.section_id.clone(),
+        }),
+        Some((_, AlbumGridDetailPlace::Wait | AlbumGridDetailPlace::Unplaced)) | None => {
+            placed(places, order, card)
         }
     }
 }

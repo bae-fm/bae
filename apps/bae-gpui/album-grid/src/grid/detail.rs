@@ -39,6 +39,12 @@ pub(super) struct DetailView {
     track_rows: TrackRowBounds,
 }
 
+impl DetailView {
+    pub(super) fn track_rows(&self) -> &TrackRowBounds {
+        &self.track_rows
+    }
+}
+
 /// The detail the rows have, or one that closes where they had it.
 #[derive(Clone)]
 pub(super) struct ShownDetail {

@@ -56,6 +56,40 @@ async fn open_album_track_scrolled_into_view(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn a_reveal_waits_for_a_row_the_detail_no_longer_lists(_cx: &mut TestAppContext) {
+    let mut fixture = long_list().await;
+    fixture.click("album-card-album-1-");
+    fixture.detail_lists("album-1", 10);
+    fixture.within(reveal_budget(), |fixture| fixture.reveal("album-1", Some(20)));
+    assert_eq!(fixture.flashed(), [""; 0]);
+    fixture.detail_lists("album-1", 30);
+    assert_eq!(fixture.flashed(), ["album-1-track-20"]);
+    assert!(fixture.shows_whole("album-1-track-20"));
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn a_reveal_keeps_the_rows_still_until_the_moved_rows_are_drawn(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::flat(200)).await;
+    fixture.click("album-card-album-2-");
+    // A write moves the album far down, and core places it before the list
+    // reads its rows.
+    let mut moved = Albums::flat(200);
+    let album = moved.flat.remove(1);
+    moved.flat.insert(150, album);
+    fixture.offsets.borrow_mut().clear();
+    fixture.change_place_first(moved, |fixture| {
+        fixture.reveal_before_answers("album-2");
+        // The grid scrolls in the draw that has the moved card, and not before.
+        let scrolled = !fixture.offsets.borrow().is_empty();
+        assert!(!scrolled || fixture.bounds("album-card-album-2-").is_some());
+    });
+    assert!(!fixture.offsets.borrow().is_empty());
+    assert!(fixture.bounds("album-card-album-2-").is_some());
+    fixture.finish();
+}
+
+#[gpui::test]
 async fn reveal_waits_for_row(_cx: &mut TestAppContext) {
     let mut fixture = long_list().await;
     fixture.hold_details();

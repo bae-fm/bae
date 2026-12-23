@@ -17,6 +17,7 @@ bae-gpui-bae-kit-views = { workspace = true }
 bae-gpui-components = { workspace = true }
 bae-gpui-services = { workspace = true }
 gpui = { workspace = true }
+tracing = { workspace = true }
 
 [lints]
 workspace = true

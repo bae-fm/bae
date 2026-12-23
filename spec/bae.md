@@ -968,17 +968,17 @@ they come near the view and keeps each row it built while it stays open, and it
 builds the row of the track that the last navigation to the album named wherever
 that row stands: the detail's read names the track, and core answers with the
 row's group, the group's column and its row in that column. A release the person
-picks drops the named track. Unless the album's detail is open already among the
-rows the grid has built around the view, the grid sets the scroll in one frame
-so that the album's card is at the top of the view, as far as the content's end
-allows. When the content's end stops the card short of the top, the album's
-detail opens under the card and brings the card to the top, as far as the
-content with the open detail allows, on the opening's spring, so that the spring
-rests with the card there and the detail's first track rows in view. For a
-track, the grid then sets the scroll in one frame so that the track's row is in
-the middle of the view, unless the whole row shows already. The person's own
-scroll, a plain click on a card, or another album opening ends a reveal that has
-not finished.
+picks drops the named track. When the reveal names a track and the album's
+detail is open already among the rows the grid has built around the view, the
+grid keeps the scroll. Otherwise the grid sets the scroll in one frame so that
+the album's card is at the top of the view, as far as the content's end allows.
+When the content's end stops the card short of the top, the album's detail opens
+under the card and brings the card to the top, as far as the content with the
+open detail allows, on the opening's spring, so that the spring rests with the
+card there and the detail's first track rows in view. For a track, the grid then
+sets the scroll in one frame so that the track's row is in the middle of the
+view, unless the whole row shows already. The person's own scroll, a plain click
+on a card, or another album opening ends a reveal that has not finished.
 
 The library's heading above the grid collapses as the grid scrolls through its
 first 64 points, and the grid grows by the height the heading gives up. Once

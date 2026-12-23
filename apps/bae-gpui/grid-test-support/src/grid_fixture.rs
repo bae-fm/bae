@@ -47,7 +47,7 @@ use gpui::{
 };
 use tempfile::TempDir;
 
-use crate::test_detail::{TestDetails, DETAIL_HEIGHT};
+use crate::test_detail::{TestDetail, TestDetails, DETAIL_HEIGHT};
 
 /// The credit line that names `artists`.
 pub(crate) fn credits(artists: &[&str]) -> BridgeCreditLine {
@@ -603,6 +603,13 @@ impl GridFixture {
         self.answer_before_any_frame();
     }
 
+    /// Reveal `album` as [`Self::reveal`] does, and draw before the library
+    /// answers the reads the reveal starts.
+    pub(crate) fn reveal_before_answers(&mut self, album: &str) {
+        self.ask_to_reveal(album, None);
+        self.app.cx.run_until_parked();
+    }
+
     fn ask_to_reveal(&mut self, album: &str, track: Option<usize>) {
         self.app.cx.update(|cx| {
             let track = track.map(|track| format!("{album}-track-{track}"));
@@ -629,9 +636,19 @@ impl GridFixture {
 
     /// The detail of `album` reads it.
     pub(crate) fn read_detail(&mut self, album: &str) {
+        self.change_detail(album, |detail| detail.height = Some(px(DETAIL_HEIGHT)));
+    }
+
+    /// The detail of `album` lists `tracks` tracks from now on, as when the
+    /// person picks another release of it.
+    pub(crate) fn detail_lists(&mut self, album: &str, tracks: usize) {
+        self.change_detail(album, |detail| detail.tracks = tracks);
+    }
+
+    fn change_detail(&mut self, album: &str, change: impl FnOnce(&mut TestDetail)) {
         self.app.cx.update(|cx| {
             self.details.newest(album, cx).update(cx, |detail, cx| {
-                detail.height = Some(px(DETAIL_HEIGHT));
+                change(detail);
                 cx.notify();
             });
         });

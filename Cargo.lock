@@ -1489,6 +1489,7 @@ dependencies = [
  "bae-gpui-components",
  "bae-gpui-services",
  "gpui",
+ "tracing",
 ]
 
 [[package]]

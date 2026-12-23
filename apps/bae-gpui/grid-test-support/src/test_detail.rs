@@ -29,7 +29,7 @@ pub(crate) struct TestDetail {
     album: String,
     pub(crate) height: Option<Pixels>,
     /// The tracks it lists under its button, each a row of [`TRACK_HEIGHT`].
-    tracks: usize,
+    pub(crate) tracks: usize,
     rows: TrackRowBounds,
     pub(crate) close: FocusHandle,
     ui: Entity<UiStore>,

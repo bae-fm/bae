@@ -98,9 +98,9 @@ impl AlbumGridHost {
     /// `command` runs what a person picks from a card's menu, `detail` builds
     /// the view of an album's detail and `on_cancel_error` takes the failure
     /// to end a read. A detail view reads its album itself, takes the width it
-    /// is given and has no height until it has read what it shows. It reports
-    /// where it draws each track's row, so that a reveal finds it. The grid
-    /// draws the panel around it.
+    /// is given and has no height until it has read what it shows. On every
+    /// draw it reports where it prepaints each track's row, so that a reveal
+    /// finds it. The grid draws the panel around it.
     pub fn new(
         command: impl Fn(AlbumCardCommand, &mut Window, &mut App) + 'static,
         detail: impl Fn(&str, TrackRowBounds, &mut Window, &mut App) -> AnyView + 'static,

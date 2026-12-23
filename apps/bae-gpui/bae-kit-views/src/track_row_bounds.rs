@@ -5,9 +5,10 @@ use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 use gpui::{Bounds, Pixels, Point};
 
-/// The bounds of the track rows one detail view has drawn, from the view's top
-/// left corner. The grid makes one for each view it builds. A row the view
-/// doesn't draw again keeps its bounds, which don't change as the view moves.
+/// The bounds of the track rows one detail view has prepainted in the latest
+/// draw, from the view's top left corner. The grid makes one for each view it
+/// builds and clears it as it lays out a draw, so the view reports each row on
+/// every draw.
 #[derive(Clone, Default)]
 pub struct TrackRowBounds(Rc<RefCell<Drawn>>);
 
@@ -31,7 +32,12 @@ impl TrackRowBounds {
         drawn.rows.insert(track_id.to_owned(), bounds);
     }
 
-    /// Where the row of `track_id` is in the view, once the view has drawn it.
+    /// Forget the rows, which the view is about to report again.
+    pub fn clear(&self) {
+        self.0.borrow_mut().rows.clear();
+    }
+
+    /// Where the row of `track_id` is in the view, if this draw has it.
     pub fn row(&self, track_id: &str) -> Option<Bounds<Pixels>> {
         self.0.borrow().rows.get(track_id).copied()
     }

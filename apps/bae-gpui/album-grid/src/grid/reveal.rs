@@ -1,17 +1,18 @@
 //! A reveal from elsewhere in the app: the grid puts the album's card on top,
 //! and for a track puts its row in view and flashes it.
 
-use bae_gpui_bae_kit_services::ImageCore;
+use bae_gpui_bae_kit_services::{AlbumCard, ImageCore};
 use bae_gpui_services::ui_store::AlbumReveal;
 use gpui::Context;
+use tracing::debug;
 
-use super::GpuiAlbumGrid;
-use crate::{AlbumGridAnchor, AlbumGridSlot, AlbumOrder};
+use super::{frame::place_in_rows, GpuiAlbumGrid};
+use crate::{AlbumGridAnchor, AlbumGridDetailPlace, AlbumGridPlaced, AlbumGridSlot, AlbumOrder};
 
 /// The reveal the grid has yet to finish.
 pub(super) enum Reveal {
     /// The album's card has to come on top, once core has placed it.
-    Album { album_id: String, track_id: Option<String> },
+    Album(AlbumReveal),
     /// The row of the track has to come into view, once the album's detail
     /// has drawn it.
     Track { album_id: String, track_id: String },
@@ -20,7 +21,7 @@ pub(super) enum Reveal {
 impl Reveal {
     pub(super) fn album_id(&self) -> &str {
         match self {
-            Self::Album { album_id, .. } | Self::Track { album_id, .. } => album_id,
+            Self::Album(AlbumReveal { album_id, .. }) | Self::Track { album_id, .. } => album_id,
         }
     }
 }
@@ -28,39 +29,66 @@ impl Reveal {
 impl<H: ImageCore> GpuiAlbumGrid<H> {
     /// Start showing what `reveal` names, in place of any reveal before it.
     pub(super) fn reveal(&mut self, reveal: &AlbumReveal, cx: &mut Context<Self>) {
-        let album_id = reveal.album_id.clone();
         // A request that waited for the grid can name an album the person has
         // closed since.
-        if self.album.as_ref() != Some(&album_id) {
+        if self.album.as_ref() != Some(&reveal.album_id) {
+            debug!(
+                "dropping the reveal of album {} and track {:?}: the open album is {:?}",
+                reveal.album_id, reveal.track_id, self.album
+            );
             return;
         }
-        self.reveal = Some(Reveal::Album { album_id, track_id: reveal.track_id.clone() });
+        self.reveal = Some(Reveal::Album(reveal.clone()));
         cx.notify();
     }
 
-    /// Put the revealed album's card on top, once core has placed it in
-    /// `order`. An open detail in view keeps its place for a track, whose row
-    /// is all that has to come into view.
-    pub(super) fn follow_reveal(&mut self, order: &AlbumOrder, cx: &Context<Self>) {
-        let Some(Reveal::Album { album_id, track_id }) = &self.reveal else { return };
-        let (album_id, track_id) = (album_id.clone(), track_id.clone());
-        let next = track_id.map(|track_id| Reveal::Track { album_id: album_id.clone(), track_id });
-        if next.is_some() && self.detail_in_view(&album_id) {
+    /// Whether the reveal is of a track whose album's detail the rows drawn
+    /// last have in view. The grid then keeps its scroll, as the track's row is
+    /// all that has to come into view.
+    pub(super) fn reveals_into_shown_detail(&self) -> bool {
+        matches!(
+            &self.reveal,
+            Some(Reveal::Album(AlbumReveal { album_id, track_id: Some(_) }))
+                if self.detail_in_view(album_id)
+        )
+    }
+
+    /// Put the revealed album's card on top of the rows about to be drawn,
+    /// which are in `order` and have the detail cards at `details`, once they
+    /// have a place for it. With `keeps_scroll` the card stays where it is.
+    pub(super) fn follow_reveal(
+        &mut self,
+        order: &AlbumOrder,
+        details: &[(AlbumCard, AlbumGridDetailPlace)],
+        keeps_scroll: bool,
+        cx: &Context<Self>,
+    ) {
+        let Some(Reveal::Album(reveal)) = &self.reveal else { return };
+        let next = reveal
+            .track_id
+            .clone()
+            .map(|track_id| Reveal::Track { album_id: reveal.album_id.clone(), track_id });
+        if keeps_scroll {
             self.reveal = next;
             return;
         }
         let card = self.open_card().expect("a reveal is of the open album");
-        let request = Self::place_request(order, card.clone());
-        let Some(answer) = self.places.read(cx).answer(&request) else { return };
-        match answer {
-            Ok(Some(place)) => {
+        match place_in_rows(self.places.read(cx), order, details, &card) {
+            AlbumGridPlaced::At(place) => {
                 let position = place.position as usize;
                 self.anchor = Some(AlbumGridAnchor::on_card(card, position, 0., 0.));
                 self.reveal = next;
             }
-            // The album has left the list, or the grid has shown why core
-            // can't say where it is.
-            Ok(None) | Err(_) => self.reveal = None,
+            AlbumGridPlaced::Unanswered => {}
+            // The grid shows why core can't say where an album is.
+            AlbumGridPlaced::Gone | AlbumGridPlaced::Unread => {
+                debug!(
+                    "ending the reveal of album {}: it has left the list, or core's read of its \
+                     place failed",
+                    card.album_id
+                );
+                self.reveal = None;
+            }
         }
     }
 
