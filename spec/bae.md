@@ -5546,7 +5546,8 @@ reached; the app then says the removal hasn't reached this device yet and asks
 to **Retry** after the next sync, or **Not yet**. While a request to one of
 the accounts runs, coven changes nothing and the app says this device is still
 syncing with the cloud and to wait for it to end, with **Retry** and
-**Cancel**. Another person's device
+**Cancel**. On the Mac, once the person has left the page, the app's alert
+says which of the two happened and offers only **OK**. Another person's device
 removed by an admin gets only **Close**: its person does the step.
 
 A new phone's first screen shows bae's name and "Your music, everywhere".

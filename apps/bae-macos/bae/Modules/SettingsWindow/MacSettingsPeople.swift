@@ -3,6 +3,7 @@ import BaeKitServices
 import BaeKitStore
 import BaeKitViews
 import MacComponents
+import MacServices
 import SwiftUI
 import os.log
 
@@ -111,6 +112,8 @@ struct MacSettingsPeople: View {
     private var sync
     @Environment(SyncStatusStore.self)
     private var syncStatus
+    @Environment(UiStore.self)
+    private var uiStore
     @Environment(\.commandCount)
     private var commandCount
 
@@ -146,6 +149,8 @@ struct MacSettingsPeople: View {
     private var task: Task<Void, Never>?
     @State
     private var actionError: DisplayError?
+    @State
+    private var presence = ScreenPresence()
 
     private enum Removal {
         case person(BridgeMember, name: String)
@@ -164,7 +169,7 @@ struct MacSettingsPeople: View {
         VStack(spacing: 0) {
             MacPageHeading(
                 title: Text(verbatim: title),
-                back: .init(title: backTitle, action: back)
+                back: .init(title: backTitle, action: backAction)
             )
             .placedInPane()
             Form {
@@ -318,9 +323,12 @@ struct MacSettingsPeople: View {
         .macAlert(item: $cutOffRetry) { retry in
             CutOffAlerts.retry(retry.reason) { confirmCutOff(retry.device) }
         }
+        .tracksPresence(presence)
         .countsLayout(countsBody)
     }
+}
 
+extension MacSettingsPeople {
     // MARK: - Pages
 
     /// The page to show: a person's page whose person has left the library
@@ -354,10 +362,16 @@ struct MacSettingsPeople: View {
         }
     }
 
-    private func back() {
-        switch shown {
-        case .people: onBack()
-        case .person, .devices: subpage = .people
+    /// Goes back from the page that shows. It captures what it reads and not
+    /// the view, whose new `presence` object on each update would make the
+    /// heading that holds the action draw again with nothing changed.
+    private var backAction: () -> Void {
+        let (shown, onBack, subpage) = (shown, onBack, $subpage)
+        return {
+            switch shown {
+            case .people: onBack()
+            case .person, .devices: subpage.wrappedValue = .people
+            }
         }
     }
 
@@ -663,26 +677,33 @@ extension MacSettingsPeople {
     }
 
     /// Tell the library the person cut a removed device off at the provider.
+    /// A confirmation that changed nothing says why, with Try again on the
+    /// page, and in the app's alert once the person has left the page.
     private func confirmCutOff(_ device: UInt64) {
+        let (presence, uiStore) = (presence, uiStore)
         run {
+            let reason: CutOffReason
             switch try await sync.confirmDeviceCutOff(device) {
-            case .confirmed: break
-            case .providerRequestRunning:
-                cutOffRetry = CutOffRetry(
-                    device: device,
-                    reason: .providerRequestRunning
-                )
-            case .deviceNotGone:
-                cutOffRetry = CutOffRetry(
-                    device: device,
-                    reason: .deviceNotGone
-                )
+            case .confirmed: return
+            case .providerRequestRunning: reason = .providerRequestRunning
+            case .deviceNotGone: reason = .deviceNotGone
+            }
+            let (words, _) = CutOffAlerts.retry(reason) {}
+            presence.show(
+                DisplayError(line: words.message ?? words.title),
+                orAlertIn: uiStore,
+                title: words.title
+            ) { _ in
+                cutOffRetry = CutOffRetry(device: device, reason: reason)
             }
         }
     }
 
+    /// Run a change of the page. It goes on after the person leaves the page,
+    /// and the app's alert then shows its failure.
     private func run(_ operation: @escaping () async throws -> Void) {
         actionError = nil
+        let (presence, uiStore) = (presence, uiStore)
         task = UnansweredCommand.task(counting: commandCount) {
             defer { task = nil }
             do { try await operation() }
@@ -693,7 +714,8 @@ extension MacSettingsPeople {
                 logger.error(
                     "membership change failed: \(String(reflecting: error))"
                 )
-                actionError = DisplayError(error)
+                guard let failure = DisplayError(error) else { return }
+                presence.show(failure, orAlertIn: uiStore) { actionError = $0 }
             }
         }
     }

@@ -39,7 +39,7 @@ struct PeoplePageLeavingTests {
         RecordedCall("RatingSystemsSubscription.cancel"),
     ]
 
-    private static let refusal = BridgeError.Diagnostic(
+    static let refusal = BridgeError.Diagnostic(
         category: .config,
         detail: "Test refusal"
     )
@@ -282,7 +282,7 @@ extension PeoplePageLeavingTests {
     }
 
     /// The app's alert is over the window and says core's line after `words`.
-    private static func expectRefusalAlert(
+    static func expectRefusalAlert(
         _ settings: SettingsInteractionWindow,
         after words: String = ""
     ) throws {

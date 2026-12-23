@@ -22,6 +22,8 @@
         public let renameProfileError = Recorded<BridgeError?>(nil)
         /// What a write of the picture fails with, when a test sets it.
         public let avatarError = Recorded<BridgeError?>(nil)
+        /// What a change of a person's role fails with, when a test sets it.
+        public let memberRoleError = Recorded<BridgeError?>(nil)
 
         /// The invite a read of it owes as its first value.
         public var openInvite: BridgeInvite?
@@ -112,7 +114,8 @@
             member: String,
             role: BridgeMemberRole
         ) async throws {
-            try await line.call("setMemberRole", "\(member), \(role)") {}
+            let asked = "\(member), \(role)"
+            try await write("setMemberRole", asked, failing: memberRoleError)
             changePeople { view in
                 for index in view.others.indices
                 where view.others[index].membership.id == member {

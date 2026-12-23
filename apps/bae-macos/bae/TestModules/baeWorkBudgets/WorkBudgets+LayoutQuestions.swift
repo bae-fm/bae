@@ -132,6 +132,8 @@ extension WorkBudgets {
         .leaving(.closeInviteCodeWhileCancelling): 0,
         .leaving(.leavePeoplePaneWhileInviting): 241,
         .leaving(.leavePeoplePaneWhileRenaming): 241,
+        .leaving(.failARoleChangeAfterLeavingThePeoplePane): 0,
+        .leaving(.refuseACutOffAfterLeavingThePeoplePane): 0,
         .leaving(.failAPersonSaveAfterClosingTheEditor): 0,
         .leaving(.submitALibraryRename): 0,
         // The release list and its table are counted views of their own, so

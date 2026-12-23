@@ -30,6 +30,12 @@ enum LeavingInteraction: Hashable, Sendable {
     /// Save on the rename sheet, then the Activity panel's Subsonic button,
     /// then core refuses the name.
     case leavePeoplePaneWhileRenaming
+    /// Core refuses a role change once the person went back to the Library
+    /// page.
+    case failARoleChangeAfterLeavingThePeoplePane
+    /// Core says a removal has not arrived once the person who confirmed the
+    /// cut-off went back to the Library page.
+    case refuseACutOffAfterLeavingThePeoplePane
     /// Core refuses a person's save once Cancel closed the editor.
     case failAPersonSaveAfterClosingTheEditor
     /// **Rename** in Rename Library.
