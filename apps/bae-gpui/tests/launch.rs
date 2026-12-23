@@ -65,6 +65,7 @@ fn native_app_child() {
                 MessageBugs::new(|detail| panic!("{detail}")),
                 host,
                 sorts,
+                Rc::new(|_| {}),
             );
 
             let ready_pipe = ready_pipe.clone();

@@ -1,3 +1,4 @@
+use bae_gpui_bae_kit::BridgeScreen;
 use bae_gpui_fake_core::FakeLibrary;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
@@ -16,6 +17,8 @@ async fn clicking_a_pane_shows_its_contents(_cx: &mut TestAppContext) {
     assert!(!texts.contains(&"Theme".to_string()), "{texts:?}");
     assert_eq!(texts.iter().filter(|text| *text == "Library").count(), 2, "{texts:?}");
     assert_eq!(settings.node("Tab", "Library")["aria"]["selected"], true);
+    // The window reports its screen as it opens, and a pane is no screen.
+    assert_eq!(*settings.app.screens.borrow(), [BridgeScreen::Settings]);
     settings.finish();
 }
 

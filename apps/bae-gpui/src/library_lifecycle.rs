@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     text,
     theme::GpuiWindowTheme,
     BridgeError, BridgeErrorCategory, BridgeLibraryListing, BridgeLibraryState, BridgeOpenError,
-    BridgeUnfinishedRemoval, BugReporter, CauseChain,
+    BridgeScreen, BridgeUnfinishedRemoval, BugReporter, CauseChain,
 };
 use bae_gpui_bae_kit_services::{
     close_library, HostStartError, HostWiring, LaunchProblems, LibraryCalls,
@@ -90,6 +90,8 @@ pub(super) struct HostServices<H: LibraryRemovalHost> {
     library_removals: Entity<LibraryRemovals<H>>,
     launch_problems: LaunchProblems,
     sorts: BrowseSortPreferences,
+    /// Reports a screen the person opened to telemetry.
+    report_screen: Rc<dyn Fn(BridgeScreen)>,
 }
 
 impl<H: LibraryRemovalHost> HostServices<H> {
@@ -98,6 +100,7 @@ impl<H: LibraryRemovalHost> HostServices<H> {
         reporter: Arc<dyn BugReporter>,
         launch_problems: LaunchProblems,
         sorts: BrowseSortPreferences,
+        report_screen: Rc<dyn Fn(BridgeScreen)>,
         cx: &mut App,
     ) -> Self {
         let wiring = HostWiring::new(host.clone(), reporter, UnansweredCount::default());
@@ -107,7 +110,15 @@ impl<H: LibraryRemovalHost> HostServices<H> {
                 log_failure("Read library progress", &error)
             })
         });
-        Self { host, wiring, library_listing, library_removals, launch_problems, sorts }
+        Self {
+            host,
+            wiring,
+            library_listing,
+            library_removals,
+            launch_problems,
+            sorts,
+            report_screen,
+        }
     }
 }
 
@@ -120,6 +131,7 @@ impl<H: LibraryRemovalHost> Clone for HostServices<H> {
             library_removals: self.library_removals.clone(),
             launch_problems: self.launch_problems.clone(),
             sorts: self.sorts.clone(),
+            report_screen: self.report_screen.clone(),
         }
     }
 }
@@ -335,15 +347,18 @@ impl<H: LibraryRemovalHost<Handle: DesktopServices>> RootView<H> {
     where
         H::Handle: LibraryCalls,
     {
+        let services = self.lifecycle.services.as_ref()?;
         let service = self.lifecycle.service.as_ref()?;
-        Some(service.settings_window(
+        let settings = service.settings_window(
             self.strings.clone(),
             theme,
             self.alert.clone(),
             self.bundled_fonts,
             window,
             cx,
-        ))
+        );
+        (services.report_screen)(BridgeScreen::Settings);
+        Some(settings)
     }
 
     pub(super) fn profile_view(&self) -> Option<AnyElement> {
@@ -372,10 +387,12 @@ impl<H: LibraryRemovalHost<Handle: DesktopServices>> RootView<H> {
         &mut self,
         host: Arc<H>,
         sorts: BrowseSortPreferences,
+        report_screen: Rc<dyn Fn(BridgeScreen)>,
         cx: &mut Context<Self>,
     ) {
         let reporter = Arc::new(self.reporter.clone());
-        let services = HostServices::new(host, reporter, LaunchProblems::default(), sorts, cx);
+        let problems = LaunchProblems::default();
+        let services = HostServices::new(host, reporter, problems, sorts, report_screen, cx);
         self.load_services(services, cx);
     }
 

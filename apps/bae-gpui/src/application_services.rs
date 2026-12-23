@@ -6,7 +6,9 @@ use std::{
     sync::{Arc, OnceLock},
 };
 
-use bae_gpui_bae_kit::{BridgeAppDir, BridgeDiagnostics, BridgeHost, BugReporter};
+use bae_gpui_bae_kit::{
+    BridgeAppDir, BridgeDiagnostics, BridgeHost, BridgeTelemetryEvent, BugReporter,
+};
 use bae_gpui_bae_kit_services::{BaeHost, HostStartError, LaunchProblems};
 use bae_gpui_services::{
     oauth_linking::OAuthLinking, user_defaults_codable::BrowseSortPreferences,
@@ -80,7 +82,12 @@ impl ApplicationServices {
         self.over_host
             .get_or_init(|| {
                 let launch_problems = register_sign_in(&host);
-                HostServices::new(host, reporter, launch_problems, self.sorts.clone(), cx)
+                let diagnostics = self.diagnostics.clone();
+                let report_screen = Rc::new(move |screen| {
+                    diagnostics.event(BridgeTelemetryEvent::ScreenOpened { screen })
+                });
+                let sorts = self.sorts.clone();
+                HostServices::new(host, reporter, launch_problems, sorts, report_screen, cx)
             })
             .clone()
     }

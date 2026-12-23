@@ -1,4 +1,4 @@
-use std::{collections::HashMap, sync::Arc};
+use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::Arc};
 
 use bae_gpui::{
     instance::{Edition, OpenRequest},
@@ -10,6 +10,7 @@ use bae_gpui_bae_kit::{
     fonts::{load_bundled_fonts, TEXT_FAMILY},
     strings::{LocalePreferences, LocaleReadError, MessageBugs},
     theme::{GpuiTheme, GpuiWindowTheme},
+    BridgeScreen,
 };
 use bae_gpui_bae_kit_views::view_work_counter::{ViewWorkCounter, WindowWork};
 use bae_gpui_fake_core::FakeBridgeHost;
@@ -32,6 +33,9 @@ pub struct FakeApp {
     pub window: HarnessWindow,
     pub root: WindowHandle<RootView<FakeBridgeHost>>,
     pub host: Arc<FakeBridgeHost>,
+    /// The screens the app reported to telemetry, in order.
+    #[cfg(test)]
+    pub(crate) screens: Rc<RefCell<Vec<BridgeScreen>>>,
     settling: Settling,
     counter: ViewWorkCounter,
     _settings: tempfile::TempDir,
@@ -46,6 +50,9 @@ impl FakeApp {
         let host = Arc::new(host);
         let settings = crate::settings_directory();
         let sorts = BrowseSortPreferences::new(settings.path());
+        let screens = Rc::new(RefCell::new(Vec::new()));
+        let reported = screens.clone();
+        let report_screen = Rc::new(move |screen: BridgeScreen| reported.borrow_mut().push(screen));
         let (counter, settling, opening) = cx.update(|cx| {
             cx.set_quit_mode(QuitMode::Explicit);
             cx.set_reduce_motion(true);
@@ -59,6 +66,7 @@ impl FakeApp {
                 MessageBugs::new(|detail| panic!("{detail}")),
                 host.clone(),
                 sorts,
+                report_screen,
             );
             (counter, settling, opening)
         });
@@ -72,6 +80,8 @@ impl FakeApp {
             window,
             root,
             host,
+            #[cfg(test)]
+            screens,
             settling,
             counter,
             _settings: settings,
@@ -106,6 +116,7 @@ impl FakeApp {
                 MessageBugs::new(|detail| panic!("{detail}")),
                 Arc::new(fixture),
                 sorts,
+                Rc::new(|_| {}),
             )
         });
         let window = cx.open_window(board.viewport(), root)?;
@@ -160,6 +171,7 @@ impl FakeApp {
                 MessageBugs::new(|detail| panic!("{detail}")),
                 Arc::new(fixture),
                 sorts,
+                Rc::new(|_| {}),
             )
         });
         let main = cx.open_window(board.viewport(), root)?;

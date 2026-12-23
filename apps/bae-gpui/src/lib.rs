@@ -29,8 +29,10 @@ pub use window_frame::{
 };
 
 #[cfg(any(test, feature = "test-utils"))]
-use std::sync::Arc;
+use bae_gpui_bae_kit::BridgeScreen;
 use std::{borrow::Cow, io};
+#[cfg(any(test, feature = "test-utils"))]
+use std::{rc::Rc, sync::Arc};
 
 use app_screen::{AppScreen, LoadingWork};
 use bae_gpui_bae_kit::{
@@ -247,8 +249,9 @@ pub fn open_window_with_host<H: LibraryRemovalHost<Handle: DesktopServices>>(
     bugs: MessageBugs,
     host: Arc<H>,
     sorts: bae_gpui_services::user_defaults_codable::BrowseSortPreferences,
+    report_screen: Rc<dyn Fn(BridgeScreen)>,
 ) -> Task<gpui::Result<WindowHandle<RootView<H>>>> {
-    let root = player_root_with_host(cx, theme, preferences, bugs, host, sorts);
+    let root = player_root_with_host(cx, theme, preferences, bugs, host, sorts, report_screen);
     cx.open_window(window_frame::primary_options(), root)
 }
 
@@ -274,6 +277,7 @@ pub fn player_root_with_host<H: LibraryRemovalHost<Handle: DesktopServices>>(
     bugs: MessageBugs,
     host: Arc<H>,
     sorts: bae_gpui_services::user_defaults_codable::BrowseSortPreferences,
+    report_screen: Rc<dyn Fn(BridgeScreen)>,
 ) -> impl FnOnce(&mut Window, &mut App) -> Entity<RootView<H>> {
     let alert = cx.new(AppErrorAlert::new);
     window_root(
@@ -284,7 +288,7 @@ pub fn player_root_with_host<H: LibraryRemovalHost<Handle: DesktopServices>>(
         Ok(()),
         alert,
         move |_, cx| GpuiWindowTheme::fixed(theme, cx),
-        move |root, cx| root.load_host(host, sorts, cx),
+        move |root, cx| root.load_host(host, sorts, report_screen, cx),
     )
 }
 

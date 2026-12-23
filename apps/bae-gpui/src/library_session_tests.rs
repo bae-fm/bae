@@ -230,7 +230,7 @@ async fn library_session_follows_a_profile_and_switches_in_the_same_window(
     let root = window.root(&mut visual).unwrap();
     let settings = settings_directory();
     let sorts = BrowseSortPreferences::new(settings.path());
-    root.update(cx, |root, cx| root.load_host(host.clone(), sorts, cx));
+    root.update(cx, |root, cx| root.load_host(host.clone(), sorts, Rc::new(|_| {}), cx));
     let first_profile = profile(&root, None, cx).await;
     expect_profile(&first_profile, "First fixture", &mut visual, cx).await;
 

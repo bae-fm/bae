@@ -43,8 +43,8 @@ pub use bae_bridge::{
     BridgeClosingProgress, BridgeClosingStep, BridgeDiagnostics, BridgeDiagnosticsConfig,
     BridgeFastValue, BridgeFastValueChange, BridgeHost, BridgeLibrary, BridgeLibraryClosing,
     BridgeLibraryListing, BridgeLibraryNeighbors, BridgeLibraryOpening, BridgeLibraryRemoval,
-    BridgeLibrarySetup, BridgeLibraryState, BridgeUnfinishedRemoval, BugReporter, CauseChain,
-    FastValueStream, OpenedLibrary, PanicDetails,
+    BridgeLibrarySetup, BridgeLibraryState, BridgeScreen, BridgeTelemetryEvent,
+    BridgeUnfinishedRemoval, BugReporter, CauseChain, FastValueStream, OpenedLibrary, PanicDetails,
 };
 pub use bae_bridge::{BridgeActivityBar, BridgeActivityLine, BridgeTrackChoice};
 pub use bae_bridge::{BridgeDay, BridgeHistoryPlay, BridgeHistoryShown, BridgeListCountExtra};

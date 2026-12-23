@@ -36,6 +36,7 @@ async fn real_library_settles_with_its_first_profile(cx: &mut TestAppContext) {
                 MessageBugs::new(|detail| panic!("{detail}")),
                 fixture.host.clone(),
                 BrowseSortPreferences::new(settings.path()),
+                std::rc::Rc::new(|_| {}),
             )
         })
         .await
