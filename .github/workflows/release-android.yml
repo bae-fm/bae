@@ -126,8 +126,9 @@ jobs:
         } >> "$GITHUB_ENV"
 
     - name: Build the APK
-      # shellcheck disable=SC2086
-      run: bae-bazel build $BAZEL_FLAGS --output_groups=+symbols "$TARGET"
+      run: |
+        # shellcheck disable=SC2086
+        bae-bazel build $BAZEL_FLAGS ${{ matrix.edition == 'bae' && '--output_groups=+symbols' || '' }} "$TARGET"
 
     - name: Align and sign the APK
       env:
@@ -142,7 +143,7 @@ jobs:
         EXECROOT="$(bae-bazel info execution_root)"
         # shellcheck disable=SC2086
         APK="$EXECROOT/$(bae-bazel cquery $BAZEL_FLAGS --output=files "$TARGET")"
-        mkdir -p dist symbols
+        mkdir -p dist
         KEYSTORE="$RUNNER_TEMP/bae-release.jks"
         trap 'rm -f "$KEYSTORE"' EXIT
         printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
@@ -150,11 +151,7 @@ jobs:
         bae-bazel run @android_sdk_linux//:apksigner -- sign --ks "$KEYSTORE" \
           --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" \
           --key-pass env:ANDROID_KEY_PASSWORD "$PWD/dist/$PRODUCT.apk"
-        # shellcheck disable=SC2086
-        bae-bazel cquery $BAZEL_FLAGS --output_groups=symbols --output=files "$TARGET" |
-          while read -r file; do cp -L "$EXECROOT/$file" symbols/; done
-        (cd symbols && zip -qr "../$PRODUCT-symbols.zip" .)
-        ls -l dist ./*-symbols.zip
+        ls -l dist
 
     - name: Check the APK
       run: |
@@ -181,6 +178,18 @@ jobs:
           exit 1
         fi
 
+    - name: Package the symbols
+      # baeium reports no crash, so its symbols go nowhere.
+      if: matrix.edition == 'bae'
+      run: |
+        EXECROOT="$(bae-bazel info execution_root)"
+        mkdir -p symbols
+        # shellcheck disable=SC2086
+        bae-bazel cquery $BAZEL_FLAGS --output_groups=symbols --output=files "$TARGET" |
+          while read -r file; do cp -L "$EXECROOT/$file" symbols/; done
+        (cd symbols && zip -qr "../$PRODUCT-symbols.zip" .)
+        ls -l "$PRODUCT-symbols.zip"
+
     - name: Upload the symbols to Sentry
       # baeium reports no crash.
       if: inputs.publish && matrix.edition == 'bae'
@@ -199,6 +208,7 @@ jobs:
         retention-days: 30
 
     - uses: actions/upload-artifact@v7
+      if: matrix.edition == 'bae'
       with:
         name: ${{ env.PRODUCT }}-symbols
         path: ${{ env.PRODUCT }}-symbols.zip

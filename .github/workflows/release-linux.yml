@@ -106,25 +106,33 @@ jobs:
         } >> "$GITHUB_ENV"
 
     - name: Build the app
-      # shellcheck disable=SC2086
-      run: bae-bazel build $BAZEL_FLAGS --output_groups=+symbols "$TARGET"
+      # baeium reports no crash, so its symbols go nowhere.
+      run: |
+        # shellcheck disable=SC2086
+        bae-bazel build $BAZEL_FLAGS ${{ matrix.edition == 'bae' && '--output_groups=+symbols' || '' }} "$TARGET"
 
-    - name: Package the app and its symbols
+    - name: Package the app
       run: |
         # cquery prints each output's path in Bazel's execution root.
         EXECROOT="$(bae-bazel info execution_root)"
         # shellcheck disable=SC2086
         APP="$EXECROOT/$(bae-bazel cquery $BAZEL_FLAGS --output=files "$TARGET")"
-        # shellcheck disable=SC2086
-        SYMBOLS="$EXECROOT/$(bae-bazel cquery $BAZEL_FLAGS --output_groups=symbols --output=files "$TARGET")"
         mkdir -p "dist/$PRODUCT"
         cp -RL "$APP/." "dist/$PRODUCT/"
         chmod -R u+w "dist/$PRODUCT"
         python3 scripts/check-bundled-libraries.py --platform linux-desktop "dist/$PRODUCT"
         find "dist/$PRODUCT" -type f -printf '%s %P\n' | sort -rn
         XZ_OPT=-9e tar -C dist --owner=0 --group=0 -cJf "$PRODUCT.tar.xz" "$PRODUCT"
+        ls -l "$PRODUCT.tar.xz"
+
+    - name: Package the symbols
+      if: matrix.edition == 'bae'
+      run: |
+        EXECROOT="$(bae-bazel info execution_root)"
+        # shellcheck disable=SC2086
+        SYMBOLS="$EXECROOT/$(bae-bazel cquery $BAZEL_FLAGS --output_groups=symbols --output=files "$TARGET")"
         XZ_OPT=-6 tar -C "$SYMBOLS" -cJhf "$PRODUCT-symbols.tar.xz" .
-        ls -l ./*.tar.xz
+        ls -l "$PRODUCT-symbols.tar.xz"
 
     - uses: actions/upload-artifact@v7
       with:
@@ -133,6 +141,7 @@ jobs:
         retention-days: 30
 
     - uses: actions/upload-artifact@v7
+      if: matrix.edition == 'bae'
       with:
         name: ${{ env.PRODUCT }}-symbols
         path: ${{ env.PRODUCT }}-symbols.tar.xz

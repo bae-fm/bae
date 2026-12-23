@@ -143,8 +143,11 @@ jobs:
         Get-ChildItem -Recurse -File dist | Sort-Object Length -Descending | Format-Table Length, FullName
         7z a -tzip -mx=9 "$env:PRODUCT.zip" "./dist/$env:PRODUCT"
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
-        7z a -tzip "$env:PRODUCT-symbols.zip" "./dist/$env:PRODUCT-symbols/*"
-        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        # baeium reports no crash, so its symbols go nowhere.
+        if ('${{ matrix.edition }}' -eq 'bae') {
+          7z a -tzip "$env:PRODUCT-symbols.zip" "./dist/$env:PRODUCT-symbols/*"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        }
         Get-ChildItem *.zip
 
     - uses: actions/upload-artifact@v7
@@ -154,6 +157,7 @@ jobs:
         retention-days: 30
 
     - uses: actions/upload-artifact@v7
+      if: matrix.edition == 'bae'
       with:
         name: ${{ env.PRODUCT }}-symbols
         path: ${{ env.PRODUCT }}-symbols.zip
