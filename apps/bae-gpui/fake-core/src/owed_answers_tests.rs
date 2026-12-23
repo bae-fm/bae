@@ -115,38 +115,47 @@ fn a_command_counts_while_it_runs(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn neither_of_two_nested_commands_counts_while_a_call_waits(cx: &mut TestAppContext) {
-    for in_a_new_task in [true, false] {
-        let line = OwedAnswers::default();
-        let count = UnansweredCount::default();
-        line.hold("play");
-        let executor = cx.foreground_executor().clone();
-        let mut outer = count.command();
-        let (tasks, counted, called) = (executor.clone(), count.clone(), line.clone());
-        let _press = executor.spawn(async move {
-            outer
-                .run(async move {
-                    let mut inner = counted.command();
-                    let play = async move {
-                        let call = called.call("play", "", || Ok(()));
-                        inner.run(call).await.expect("the fake answers");
-                    };
-                    if in_a_new_task {
-                        tasks.spawn(play).detach();
-                    } else {
-                        play.await;
-                    }
-                })
-                .await;
-        });
-        cx.run_until_parked();
-        assert_eq!(count.value(), 0, "in a new task: {in_a_new_task}");
+fn neither_nested_command_counts_while_a_call_waits_in_a_new_task(cx: &mut TestAppContext) {
+    neither_nested_command_counts_while_a_call_waits(cx, true);
+}
 
-        line.release("play");
-        assert!(line.hand_on_next());
-        cx.run_until_parked();
-        assert_eq!(count.value(), 0, "in a new task: {in_a_new_task}");
-    }
+#[gpui::test]
+fn neither_nested_command_counts_while_an_awaited_call_waits(cx: &mut TestAppContext) {
+    neither_nested_command_counts_while_a_call_waits(cx, false);
+}
+
+/// A command whose work runs a second command, which makes a call either in a
+/// task of its own or awaited in place.
+fn neither_nested_command_counts_while_a_call_waits(cx: &mut TestAppContext, in_a_new_task: bool) {
+    let line = OwedAnswers::default();
+    let count = UnansweredCount::default();
+    line.hold("play");
+    let executor = cx.foreground_executor().clone();
+    let mut outer = count.command();
+    let (tasks, counted, called) = (executor.clone(), count.clone(), line.clone());
+    let _press = executor.spawn(async move {
+        outer
+            .run(async move {
+                let mut inner = counted.command();
+                let play = async move {
+                    let call = called.call("play", "", || Ok(()));
+                    inner.run(call).await.expect("the fake answers");
+                };
+                if in_a_new_task {
+                    tasks.spawn(play).detach();
+                } else {
+                    play.await;
+                }
+            })
+            .await;
+    });
+    cx.run_until_parked();
+    assert_eq!(count.value(), 0);
+
+    line.release("play");
+    assert!(line.hand_on_next());
+    cx.run_until_parked();
+    assert_eq!(count.value(), 0);
 }
 
 #[derive(Default)]

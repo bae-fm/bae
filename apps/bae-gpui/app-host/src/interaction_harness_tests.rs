@@ -392,36 +392,49 @@ impl Render for Baseline {
 }
 
 #[gpui::test]
-fn an_empty_view_stays_within_the_default_budget(cx: &mut TestAppContext) {
+fn an_empty_view_in_stacks_stays_within_the_default_budget(cx: &mut TestAppContext) {
+    empty_view_stays_within_the_default_budget(cx, Container::Stacks);
+}
+
+#[gpui::test]
+fn an_empty_view_in_a_scroll_view_stays_within_the_default_budget(cx: &mut TestAppContext) {
+    empty_view_stays_within_the_default_budget(cx, Container::ScrollView);
+}
+
+#[gpui::test]
+fn an_empty_view_in_a_list_stays_within_the_default_budget(cx: &mut TestAppContext) {
+    empty_view_stays_within_the_default_budget(cx, Container::List);
+}
+
+#[gpui::test]
+fn an_empty_view_in_the_main_window_stays_within_the_default_budget(cx: &mut TestAppContext) {
+    empty_view_stays_within_the_default_budget(cx, Container::MainWindow);
+}
+
+fn empty_view_stays_within_the_default_budget(cx: &mut TestAppContext, container: Container) {
     let counter = cx.update(ViewWorkCounter::install);
-    for container in
-        [Container::Stacks, Container::ScrollView, Container::List, Container::MainWindow]
-    {
-        let words = cx.new(|_| Words("a"));
-        let sibling = words.clone();
-        let window =
-            cx.add_window(|_, cx| Baseline { container, words: sibling, empty: cx.new(|_| Empty) });
-        let mut window = HarnessWindow::new(window.into(), cx);
-        let within_budget = |change: &'static str| {
-            let work = counter.take();
-            WorkBudget::discrete(change)
-                .check(&work)
-                .unwrap_or_else(|error| panic!("{container:?}: {error}"));
-        };
-        window.visual.run_until_parked();
-        within_budget("The window appears");
+    let words = cx.new(|_| Words("a"));
+    let sibling = words.clone();
+    let window =
+        cx.add_window(|_, cx| Baseline { container, words: sibling, empty: cx.new(|_| Empty) });
+    let mut window = HarnessWindow::new(window.into(), cx);
+    let within_budget = |change: &'static str| {
+        let work = counter.take();
+        WorkBudget::discrete(change)
+            .check(&work)
+            .unwrap_or_else(|error| panic!("{container:?}: {error}"));
+    };
+    window.visual.run_until_parked();
+    within_budget("The window appears");
 
-        words.update(cx, |words, cx| {
-            words.0 = "a much longer line of words";
-            cx.notify();
-        });
-        window.visual.run_until_parked();
-        within_budget("A sibling's words change");
+    words.update(cx, |words, cx| {
+        words.0 = "a much longer line of words";
+        cx.notify();
+    });
+    window.visual.run_until_parked();
+    within_budget("A sibling's words change");
 
-        window.resize(size(px(1000.), px(700.)));
-        window.visual.run_until_parked();
-        within_budget("The window resizes");
-
-        window.visual.update(|window, _| window.remove_window());
-    }
+    window.resize(size(px(1000.), px(700.)));
+    window.visual.run_until_parked();
+    within_budget("The window resizes");
 }
