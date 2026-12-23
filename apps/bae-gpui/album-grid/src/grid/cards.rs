@@ -455,9 +455,9 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     /// The detail the rows have. A chosen detail has no row while the list
     /// ends before its card's position.
     fn drawn_detail(&self) -> Option<&ShownDetail> {
-        self.shown.as_ref().filter(|_| {
-            self.frame.as_ref().is_some_and(|frame| frame.rows.detail().is_some())
-        })
+        self.shown
+            .as_ref()
+            .filter(|_| self.frame.as_ref().is_some_and(|frame| frame.rows.detail().is_some()))
     }
 
     /// A control of `detail`, which the rows no longer have, gives the focus it
