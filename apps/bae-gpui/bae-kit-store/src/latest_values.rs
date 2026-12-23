@@ -492,12 +492,6 @@ pub struct LatestSource<V> {
     key: Vec<u8>,
 }
 
-impl<V> Clone for LatestSource<V> {
-    fn clone(&self) -> Self {
-        Self { stream: self.stream.clone(), key: self.key.clone() }
-    }
-}
-
 impl<V: Clone + PartialEq + 'static> LatestSource<V> {
     /// Attach a leaf and return what the key holds so it can present it immediately. `receive`
     /// hears each value the stream pushes after that.
