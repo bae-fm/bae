@@ -28,8 +28,6 @@ use gpui::{
 
 /// One row of a library list: a picture, a title over a second line, and what
 /// ends the row. A row with no second line centres its title on the picture.
-/// Search's results, the artist and composer lists, a person's and a work's
-/// page, the playlists list and the people picker draw it.
 pub struct GpuiLibraryRow {
     pub id: ElementId,
     pub face: LibraryRowFace,
