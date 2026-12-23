@@ -23,6 +23,8 @@ mod import_progress;
 mod import_queued_line;
 mod import_release_summary;
 mod import_search_form_view;
+mod import_sheet_binding_menu;
+mod import_sheet_caption;
 mod inline_field;
 mod invalid_candidate_card;
 mod media_counts_editor;
@@ -83,6 +85,7 @@ pub use import_release_summary::{
     PressingLines, SourceAudioLine,
 };
 pub use import_search_form_view::ImportSearchFormView;
+pub use import_sheet_caption::GpuiImportSheetCaption;
 pub use inline_field::{GpuiInlineField, InlineFieldOptions};
 pub use invalid_candidate_card::GpuiInvalidCandidateCard;
 pub use narrowed_out::GpuiNarrowedOut;

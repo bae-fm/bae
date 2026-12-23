@@ -207,12 +207,12 @@ impl ImportMappingFlow {
             }),
             // A place and a binding change which tracks the folder's audio makes, so the text
             // of the field with the focus is stored while its row is still there.
-            place: Rc::new(move |sheet_file_id, place, cx| {
+            place: Rc::new(move |sheet_file_id, place, _, cx| {
                 let committed = (place_services.commit)(cx);
                 let change = ReleaseFormChange::SheetPlace { sheet_file_id, place };
                 Self::change(&place_services, place_key.clone(), change, committed, cx).detach();
             }),
-            bind: Rc::new(move |sheet_file_id, file_reference, audio_file_id, cx| {
+            bind: Rc::new(move |sheet_file_id, file_reference, audio_file_id, _, cx| {
                 let committed = (bind_services.commit)(cx);
                 let change =
                     ReleaseFormChange::SheetFile { sheet_file_id, file_reference, audio_file_id };

@@ -183,6 +183,11 @@ pub use bae_bridge_shared::{
     BridgeBarcodeRow, BridgeLabelRow, BridgeListPlace, BridgeMediaCount, BridgePackaging,
     BridgePressingFacts, BridgeRawPressingEdit, BridgeReleaseStatus,
 };
+pub use bae_bridge_shared::{
+    BridgeMappingContainer, BridgeMediumSide, BridgeSheetBindingOffer, BridgeSheetBindingOption,
+    BridgeSheetBound, BridgeSheetBoundAudio, BridgeSheetGroup, BridgeSheetReferenceOptions,
+    BridgeSheetSideChoice, BridgeTrackSide,
+};
 
 pub use bae_bridge_sync::{
     BridgeDownloadQueueActivity, BridgeSyncIndicator, BridgeSyncStatusSnapshot, BridgeSyncing,

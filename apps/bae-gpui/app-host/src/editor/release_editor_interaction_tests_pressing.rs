@@ -25,7 +25,7 @@ fn build(
     window: &mut Window,
     cx: &mut Context<GpuiReleaseFields>,
 ) -> GpuiReleaseFields {
-    let PartSetup { values, offers, writer, commands, theme, stack, strings } = setup;
+    let PartSetup { values, offers, writer, commands, theme, stack, strings, .. } = setup;
     let setup = ReleaseFieldsSetup { writer, commands, stack, strings, theme };
     GpuiReleaseFields::new(setup, values.pressing, offers, window, cx)
 }

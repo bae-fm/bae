@@ -14,12 +14,12 @@ pub type OpenFile = Rc<dyn Fn(String, &mut Window, &mut App)>;
 type Preview = Rc<dyn Fn(BridgePreviewTarget, &mut App)>;
 
 /// Opens a document: its name, then its file id.
-type OpenDocument = Rc<dyn Fn(String, String, &mut Window, &mut App)>;
+pub(crate) type OpenDocument = Rc<dyn Fn(String, String, &mut Window, &mut App)>;
 
-type PlaceSheet = Rc<dyn Fn(String, BridgeSheetPlace, &mut App)>;
+type PlaceSheet = Rc<dyn Fn(String, BridgeSheetPlace, &mut Window, &mut App)>;
 
 /// Binds a sheet's line: the sheet's file id, the line's text, then the audio file's id.
-type BindSheet = Rc<dyn Fn(String, String, Option<String>, &mut App)>;
+type BindSheet = Rc<dyn Fn(String, String, Option<String>, &mut Window, &mut App)>;
 
 /// What the import editor's parts call back into, for one candidate.
 pub struct ImportMappingActions {
@@ -35,6 +35,7 @@ pub struct ImportMappingActions {
 }
 
 /// What a track sheet caption's controls do.
+#[derive(Clone)]
 pub struct SheetCaptionActions {
     /// Opens a document in the viewer.
     pub open: OpenDocument,

@@ -9,6 +9,7 @@ mod measurements;
 mod metadata;
 mod playback;
 mod scan_alerts;
+mod sheets;
 mod statements;
 mod status;
 mod subsonic;
@@ -33,6 +34,7 @@ pub use playback::{
     side_pause_countdown_enabled, CountdownWords, SidePauseWords, SIDE_PAUSE_CHOICES,
 };
 pub use scan_alerts::ScanAlertWords;
+pub use sheets::SheetRefusalWords;
 pub use statements::{Stated, StatedValue};
 pub use status::{
     cloud_provider_name, AdminChangeWords, AirPlayCodeWords, InviteProgress, Label,

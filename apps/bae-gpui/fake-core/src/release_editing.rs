@@ -101,6 +101,11 @@ pub struct FakeReleaseEditForm {
 }
 
 impl FakeReleaseEditForm {
+    /// What the form says.
+    pub fn snapshot(&self) -> &FakeReleaseEditSnapshot {
+        &self.snapshot
+    }
+
     fn holding(&self, snapshot: FakeReleaseEditSnapshot, opening: bool) -> Self {
         Self { snapshot: Rc::new(snapshot), opening, ..self.clone() }
     }

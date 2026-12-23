@@ -36,8 +36,13 @@ pub(super) struct PartSetup {
     pub(super) writer: ReleaseFieldWriter,
     pub(super) commands: EditingCommitCommands,
     pub(super) theme: Entity<GpuiWindowTheme>,
+    /// The form the editor opened on.
+    pub(super) form: FakeReleaseEditForm,
+    /// The window's menus and layers.
     pub(super) stack: Entity<Presentations>,
     pub(super) strings: Rc<Strings>,
+    /// The strings of a part that follows the window's language.
+    pub(super) live_strings: Entity<Strings>,
 }
 
 /// Shows a part the form that a change returned.
@@ -106,7 +111,7 @@ impl<Part: Render> EditorHost<Part> {
             let window_theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::Orchid), cx);
             let strings = cx.new(|_| strings_in("en-US"));
             let stack = cx.new(|cx| {
-                Presentations::new(root.clone(), window_theme.clone(), strings, true, window, cx)
+                Presentations::new(root.clone(), window_theme.clone(), strings.clone(), true, window, cx)
             });
             let setup = PartSetup {
                 values: form.edit(),
@@ -114,8 +119,10 @@ impl<Part: Render> EditorHost<Part> {
                 writer,
                 commands: commands.clone(),
                 theme: window_theme.clone(),
+                form: form.clone(),
                 stack: stack.clone(),
                 strings: Rc::new(strings_in("en-US")),
+                live_strings: strings,
             };
             let part = cx.new(|cx| build(setup, window, cx));
             Self { form, part, commands, show, held: VecDeque::new(), root, stack }
@@ -135,6 +142,7 @@ impl<Part: Render> Render for EditorHost<Part> {
         ViewWorkCounter::render(window, cx);
         let window_root = div()
             .size_full()
+            .relative()
             .p(px(20.))
             .track_focus(&self.root)
             .child(div().w(px(560.)).child(self.part.clone()))
