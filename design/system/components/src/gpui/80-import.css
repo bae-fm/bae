@@ -3,3 +3,6 @@
 
 .bae-g.bae-m-idraft, .bae-g.bae-m-reditor, .bae-g.bae-m-itable-track, .bae-g.bae-m-icue, .bae-g.bae-m-ifile, .bae-g.bae-m-irow { --font-mono: var(--font-gpui); }
 .bae-g.bae-m-iqueued, .bae-g.bae-m-ifl { font-family: var(--font-sans); }
+
+/* GPUI sets no letter spacing, so a large inline field keeps its face's own. */
+.bae-g.bae-m-icell.bae-m-icell-large, .bae-g.bae-m-icell.bae-m-icell-tight:not(:focus) { letter-spacing: normal; }
