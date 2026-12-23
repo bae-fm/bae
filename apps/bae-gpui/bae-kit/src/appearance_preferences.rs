@@ -4,11 +4,14 @@ use std::{
 };
 
 use gpui::{Global, WindowAppearance};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
-use crate::theme::{AccentChoice, SurfaceTone};
+use crate::{
+    device_preferences::write_preferences,
+    theme::{AccentChoice, SurfaceTone},
+};
 
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum GpuiAppearanceMode {
     System,
@@ -45,7 +48,7 @@ impl Default for GpuiAppearance {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 struct StoredAppearance {
     mode: GpuiAppearanceMode,
     #[serde(default = "standard_accent_key")]
@@ -56,6 +59,8 @@ struct StoredAppearance {
 fn standard_accent_key() -> String {
     AccentChoice::STANDARD.key().to_owned()
 }
+
+const FILE: &str = "appearance.json";
 
 /// Device-local appearance choices shared by the app's windows.
 pub struct GpuiAppearancePreferences {
@@ -68,7 +73,7 @@ impl Global for GpuiAppearancePreferences {}
 impl GpuiAppearancePreferences {
     #[expect(clippy::disallowed_methods, reason = "device preferences live outside the library")]
     pub fn open(edition_config: &Path) -> io::Result<Self> {
-        let path = edition_config.join("appearance.json");
+        let path = edition_config.join(FILE);
         let read_error = |kind, reason| {
             io::Error::new(
                 kind,
@@ -98,5 +103,24 @@ impl GpuiAppearancePreferences {
 
     pub fn appearance(&self) -> GpuiAppearance {
         self.appearance
+    }
+
+    /// The file that keeps the choices.
+    pub fn path(&self) -> PathBuf {
+        self.edition_config.join(FILE)
+    }
+
+    /// Keeps `appearance`. A failed write keeps the choices as they were.
+    pub fn save(&mut self, appearance: GpuiAppearance) -> io::Result<()> {
+        write_preferences(
+            &self.path(),
+            &StoredAppearance {
+                mode: appearance.mode,
+                accent: appearance.accent.key().to_owned(),
+                tone: appearance.tone.key().to_owned(),
+            },
+        )?;
+        self.appearance = appearance;
+        Ok(())
     }
 }

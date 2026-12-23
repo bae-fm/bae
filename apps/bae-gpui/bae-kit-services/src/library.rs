@@ -11,7 +11,7 @@ use bae_bridge_shared::{
     BridgeAlbumAppearance, BridgeArtistSummary, BridgeComposerSummary, BridgeSortCriterion,
 };
 use bae_gpui_bae_kit::{AppHandle, BridgeAlbumHeadDetail, BridgeError, BugReporter};
-use bae_gpui_bae_kit_store::PulledValues;
+use bae_gpui_bae_kit_store::{await_answer, PulledValues};
 
 use crate::{
     bridge_list_queries::values, list_answers, BridgeListQueries, HistoryQueries,
@@ -326,6 +326,30 @@ pub struct Library<H: LibrarySessionHandle> {
     album_head_writes: Arc<tokio::sync::Mutex<()>>,
 }
 
+/// Another reference to the same open library: its clones share the line that
+/// orders Detail writes.
+impl<H: LibrarySessionHandle> Clone for Library<H> {
+    fn clone(&self) -> Self {
+        Self {
+            handle: self.handle.clone(),
+            reporter: self.reporter.clone(),
+            people: self.people.clone(),
+            playback: self.playback.clone(),
+            preview_audio: self.preview_audio.clone(),
+            queue: self.queue.clone(),
+            playlist_writes: self.playlist_writes.clone(),
+            cast: self.cast.clone(),
+            sync: self.sync.clone(),
+            downloads: self.downloads.clone(),
+            album_writes: self.album_writes.clone(),
+            album_page_reads: self.album_page_reads.clone(),
+            playlist_reads: self.playlist_reads.clone(),
+            track_list_reads: self.track_list_reads.clone(),
+            album_head_writes: self.album_head_writes.clone(),
+        }
+    }
+}
+
 impl<H: LibrarySessionHandle> Library<H> {
     pub fn new(handle: Arc<H>, reporter: Arc<dyn BugReporter>) -> Self {
         Self {
@@ -499,7 +523,8 @@ impl<H: LibrarySessionHandle + LibraryCalls> Library<H> {
         let line = self.album_head_writes.clone();
         let handle = self.handle.clone();
         async move {
-            let _turn = line.lock().await;
+            // The turn comes once core answers the write before this one.
+            let _turn = await_answer(line.lock()).await;
             handle.set_album_head_detail(detail).await
         }
     }

@@ -31,6 +31,11 @@ pub fn debug_file_picker(detail: &str) {
     tracing::debug!(detail, "Desktop file picker");
 }
 
+/// A preference of this device that was not saved, which the app's error alert shows.
+pub fn error_preference_save(path: &std::path::Path, error: &std::io::Error) {
+    tracing::error!(path = %path.display(), %error, "Save a device preference");
+}
+
 /// An error that the app's error alert already shows or has waiting.
 pub fn info_repeated_error(line: &str) {
     tracing::info!(line, "An error alert already says this");

@@ -65,7 +65,6 @@ ignored = [
     "bae-gpui-library-kit",
     "bae-gpui-playback-panes",
     "bae-gpui-playlists",
-    "bae-gpui-services",
     "bae-gpui-sort-pills",
     "bae-gpui-storage-cells",
     "bae-gpui-storage-manager",

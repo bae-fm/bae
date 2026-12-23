@@ -75,6 +75,8 @@ mod gpui_note;
 #[cfg(target_os = "linux")]
 mod gpui_notice;
 #[cfg(target_os = "linux")]
+mod gpui_page_heading;
+#[cfg(target_os = "linux")]
 mod gpui_person_tag;
 mod gpui_pick_list;
 #[cfg(target_os = "linux")]
@@ -117,6 +119,8 @@ mod gpui_search_section;
 mod gpui_section;
 #[cfg(target_os = "linux")]
 mod gpui_segmented_control;
+#[cfg(target_os = "linux")]
+mod gpui_settings_sidebar;
 #[cfg(target_os = "linux")]
 mod gpui_sheet;
 #[cfg(target_os = "linux")]
@@ -216,6 +220,8 @@ mod scenes {
             &super::gpui_accent_picker::SCENES,
             &super::gpui_back_button::SCENES,
             &super::gpui_box::SCENES,
+            &super::gpui_page_heading::SCENES,
+            &super::gpui_settings_sidebar::SCENES,
             &super::gpui_close_button::SCENES,
             &super::gpui_copy_text::SCENES,
             &super::gpui_disclosure::SCENES,

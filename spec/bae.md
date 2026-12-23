@@ -8566,7 +8566,14 @@ The desktop sidebar lists **Appearance**, **Library**, **Playback**,
 **Transfers**, **Storage**, **Import**, **Save as**, **Subsonic**,
 **Automation** and **About**, in that order. Settings opens on Appearance
 when no action names another pane. Keyboard movement stops at the first and
-last panes.
+last panes. The sidebar shows a *Paused* chip on Transfers while this device's
+uploads or downloads are paused, with ↑, ↓ or ⇅ for which, and screen readers
+read *Uploads paused*, *Downloads paused* or *Uploads and downloads paused*.
+
+On Windows and Linux, the Settings window is 690 × 600 logical points and
+shows its own caption buttons above the sidebar and the pane. The pane list is
+one stop in the keyboard order, the first. A pane longer than the window
+scrolls under its title.
 
 On desktop, Settings groups related rows on a surface with a divider between
 adjacent rows. A section can show an eyebrow and heading above its rows and
@@ -10765,7 +10772,8 @@ Lime, Mint and Sky, in that order. Every locale uses the labels Theme, Tone
 and Accent and names each accent. The Mac and phone apps use Pink when they
 cannot find the stored accent. On the Mac, Theme and Tone are pop-up buttons.
 On the phones, each opens a screen of checked rows that stays open after a
-choice. On the phones, Settings' Playback row names what is on, "Pauses
+choice. On Windows and Linux, Theme and Tone are pop-up buttons, as on the
+Mac. On the phones, Settings' Playback row names what is on, "Pauses
 between sides · Restores on launch", or says "Off". iOS's About page shows
 the logo at 96 points over the version. Changing the
 app's Accent leaves system controls such as the menu bar and the save
@@ -10777,7 +10785,9 @@ windows and their in-app overlays use the chosen tone and bae accent. At
 startup, the app reads the edition's device preferences. The app uses the
 default choices when the file is missing and uses Pink when the file omits
 the accent. If the app cannot read the file or it contains an invalid
-choice, the app reports the error and exits. Native panels use the
+choice, the app reports the error and exits. When the app cannot save a choice
+of theme, tone or accent, it says *Could not save that change:* with the cause
+and keeps the choice it had. Native panels use the
 desktop's appearance. Before opening the player window, the Windows app
 reads the system's client-area animation setting and the Linux app reads
 the desktop portal's reduced-motion preference. On Linux, the app uses the

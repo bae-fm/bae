@@ -167,7 +167,7 @@ impl GpuiRow {
                     .child(shot_text(self.label, cx)),
             )
             .children(self.chip.map(|label| {
-                StatusChip { label, tone: StatusTone::Neutral, icon: None }
+                StatusChip { label, tone: StatusTone::Neutral, icon: None, solid: false }
                     .element(theme, strings, cx)
             }))
             .children(self.info);

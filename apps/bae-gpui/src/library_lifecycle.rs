@@ -11,9 +11,9 @@ use bae_gpui_bae_kit::{
     BridgeOpenError, BridgeUnfinishedRemoval, BugReporter, CauseChain,
 };
 use bae_gpui_bae_kit_services::{
-    close_library, HostStartError, HostWiring, LaunchProblems, LibraryRemovalFinished,
-    LibraryRemovalHost, LibraryRemovalProgress, LibraryRemovals, LibrarySession,
-    LibrarySessionOpener, Outcome, PreparedLibrary, WelcomeListings,
+    close_library, HostStartError, HostWiring, LaunchProblems, LibraryCalls,
+    LibraryRemovalFinished, LibraryRemovalHost, LibraryRemovalProgress, LibraryRemovals,
+    LibrarySession, LibrarySessionOpener, Outcome, PreparedLibrary, WelcomeListings,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 #[cfg(debug_assertions)]
@@ -25,6 +25,7 @@ use bae_gpui_services::{
     load_error::{LoadAction, LoadError},
     user_defaults_codable::BrowseSortPreferences,
 };
+use bae_gpui_settings_window::GpuiSettingsWindow;
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext, AsyncApp, BackgroundExecutor, Context, Entity,
     Task, WeakEntity, Window,
@@ -319,6 +320,27 @@ impl<H: LibraryRemovalHost<Handle: DesktopServices>> RootView<H> {
     ) -> Option<Result<(), FilePanelError>> {
         let service = self.lifecycle.service.as_ref()?;
         Some(service.open_file_panel(&mut self.file_panels, panel, self.strings.read(cx), complete))
+    }
+
+    /// The content of the open library's Settings window, for `window`, which
+    /// shows it. `None` while no library is open.
+    pub fn settings_window(
+        &self,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Option<Entity<GpuiSettingsWindow>>
+    where
+        H::Handle: LibraryCalls,
+    {
+        let service = self.lifecycle.service.as_ref()?;
+        Some(service.settings_window(
+            self.strings.clone(),
+            &self.theme,
+            self.alert.clone(),
+            self.bundled_fonts,
+            window,
+            cx,
+        ))
     }
 
     pub(super) fn profile_view(&self) -> Option<AnyElement> {

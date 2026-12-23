@@ -5,6 +5,8 @@ use bae_gpui::{
     open_window_with_host, player_root_with_host, RootView,
 };
 use bae_gpui_app_test_support::HarnessWindow;
+#[cfg(test)]
+use bae_gpui_bae_kit::appearance_preferences::GpuiAppearancePreferences;
 use bae_gpui_bae_kit::{
     appearance_preferences::GpuiAppearance,
     fonts::{load_bundled_fonts, TEXT_FAMILY},
@@ -14,6 +16,8 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::view_work_counter::{ViewWorkCounter, WindowWork};
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_services::user_defaults_codable::BrowseSortPreferences;
+#[cfg(test)]
+use bae_gpui_settings_window::GpuiSettingsWindow;
 use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, ShotRenderer};
 use bae_gpui_test_support::{HeldCommand, Settling};
 use bae_gpui_work_budgets::WorkBudget;
@@ -133,6 +137,29 @@ impl FakeApp {
         result
     }
 
+    /// Opens the open library's Settings window over this computer's appearance
+    /// preferences, kept in `edition_config`.
+    #[cfg(test)]
+    async fn open_settings(&mut self, edition_config: &std::path::Path) -> HarnessWindow {
+        let preferences = GpuiAppearancePreferences::open(edition_config)
+            .expect("the test's preferences can be read");
+        self.cx.update(|cx| cx.set_global(preferences));
+        let app = self.root.entity(&self.cx).expect("the test window is open");
+        let opening = self.cx.update(|cx| {
+            cx.open_window(Default::default(), move |window, cx| {
+                app.update(cx, |app, cx| app.settings_window(window, cx))
+                    .expect("a library is open")
+            })
+        });
+        self.cx.run_until_parked();
+        let root = opening.await.expect("the Settings window opened");
+        let mut window = HarnessWindow::new(root.into(), &self.cx);
+        window.resize(GpuiSettingsWindow::content_size());
+        window.scale(1.);
+        self.settle().expect("the Settings window opens settled");
+        window
+    }
+
     /// Hand the window a launch's open request, as the running player does.
     pub fn receive_open(&mut self, request: OpenRequest) {
         self.root
@@ -213,6 +240,10 @@ impl Drop for FakeApp {
         self.cx.executor().run_until_parked();
     }
 }
+
+#[cfg(test)]
+#[path = "settings.rs"]
+mod settings;
 
 #[cfg(test)]
 #[path = "interaction_harness_tests.rs"]

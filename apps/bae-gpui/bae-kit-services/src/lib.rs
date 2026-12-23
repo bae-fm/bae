@@ -72,7 +72,7 @@ mod work_page_reader;
 
 pub use album_details_reads::AlbumDetailsReads;
 pub use album_page_reader::{AlbumPageReader, AlbumPageReads};
-pub use app_service::AppService;
+pub use app_service::{AlbumHeadDetailWriter, AppService};
 pub use async_subscription_reader::AsyncSubscriptionReader;
 pub use bootstrap_code_form::{BootstrapCodeForm, CodeAction, CodeStep, CodeTarget, PreparedSetup};
 pub use bridge_list_queries::{

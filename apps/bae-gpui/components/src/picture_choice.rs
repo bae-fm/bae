@@ -1,3 +1,5 @@
+use std::cell::RefCell;
+
 use bae_gpui_bae_kit::theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace};
 use bae_gpui_bae_kit_views::choice_group::{Choice, ChoiceGroup};
 use gpui::{
@@ -8,24 +10,29 @@ use crate::GpuiRadio;
 
 pub struct GpuiPictureChoice {
     pub group: ChoiceGroup,
-    pub choices: Vec<Choice>,
+    /// Each choice with the picture that shows it.
+    pub choices: Vec<(Choice, AnyElement)>,
 }
 
 impl GpuiPictureChoice {
     pub fn element(
         self,
-        picture: impl Fn(&Choice) -> AnyElement,
         choose: impl Fn(&SharedString, &mut Window, &mut App) + 'static,
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
         let direction = self.group.direction;
         let theme = self.group.theme;
+        let (choices, pictures): (Vec<_>, Vec<_>) = self.choices.into_iter().unzip();
+        // The group draws each choice once, which takes that choice's picture.
+        let pictures: Vec<_> =
+            pictures.into_iter().map(|picture| RefCell::new(Some(picture))).collect();
         self.group.element(
             direction.row(div()).items_start().gap(ThemeSpace::SECTION),
-            self.choices,
-            |_, choice, selected| {
-                let frame = div().relative().child(picture(choice)).when(selected, |frame| {
+            choices,
+            move |index, choice, selected| {
+                let picture = pictures[index].take().expect("the group draws a choice once");
+                let frame = div().relative().child(picture).when(selected, |frame| {
                     frame.child(
                         div()
                             .absolute()

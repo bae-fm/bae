@@ -80,6 +80,17 @@ impl GpuiWindowTheme {
         })
     }
 
+    /// The theme of another window of the app whose window has this theme: it follows
+    /// `window`'s appearance and the preferences, or keeps the supplied appearance.
+    pub fn for_window(of: &Entity<Self>, window: &mut Window, cx: &mut App) -> Entity<Self> {
+        let other = of.read(cx);
+        if other._subscriptions.is_none() {
+            let theme = other.theme;
+            return Self::fixed(theme, cx);
+        }
+        Self::observe(window, cx)
+    }
+
     /// Uses a supplied appearance for a shot or test.
     pub fn fixed(theme: GpuiTheme, cx: &mut App) -> Entity<Self> {
         cx.new(|_| Self { theme, _subscriptions: None })

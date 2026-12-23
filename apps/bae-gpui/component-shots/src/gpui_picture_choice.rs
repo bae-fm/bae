@@ -1,7 +1,7 @@
 use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
-    theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius},
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius},
 };
 use bae_gpui_bae_kit_views::choice_group::{Choice, ChoiceGroup};
 use bae_gpui_components::GpuiPictureChoice;
@@ -29,28 +29,27 @@ fn draw(selected: &'static str, window: &mut Window, cx: &mut App) -> AnyElement
                 direction: TextDirection::translated(&strings),
                 theme,
             },
-            choices: vec![Choice::new("less", "Less"), Choice::new("more", "More")],
+            choices: [Choice::new("less", "Less"), Choice::new("more", "More")]
+                .map(|choice| (choice, picture(theme)))
+                .into(),
         }
-        .element(
-            |_| {
-                GpuiThemeTextStyle::BODY
-                    .styled_div(true)
-                    .w(px(69.))
-                    .h(px(42.))
-                    .rounded(ThemeRadius::CARD)
-                    .border_1()
-                    .border_dashed()
-                    .border_color(theme.color(GpuiThemeColor::HAIRLINE_STRONG))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child("Picture")
-                    .into_any_element()
-            },
-            |_, _, _| {},
-            window,
-            cx,
-        ),
+        .element(|_, _, _| {}, window, cx),
     )
+}
+
+fn picture(theme: GpuiTheme) -> AnyElement {
+    GpuiThemeTextStyle::BODY
+        .styled_div(true)
+        .w(px(69.))
+        .h(px(42.))
+        .rounded(ThemeRadius::CARD)
+        .border_1()
+        .border_dashed()
+        .border_color(theme.color(GpuiThemeColor::HAIRLINE_STRONG))
+        .flex()
+        .items_center()
+        .justify_center()
+        .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
+        .child("Picture")
+        .into_any_element()
 }

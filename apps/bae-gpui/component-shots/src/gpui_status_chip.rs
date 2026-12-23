@@ -17,7 +17,12 @@ fn draw(tone: StatusTone, cx: &App) -> AnyElement {
     let look = BaeShotLook::COMPONENT;
     let strings = look.strings();
     preview(
-        StatusChip { tone, label: text!(strings, Core, "core.sync.synced").into(), icon: None }
-            .element(look.theme(), &strings, cx),
+        StatusChip {
+            tone,
+            label: text!(strings, Core, "core.sync.synced").into(),
+            icon: None,
+            solid: false,
+        }
+        .element(look.theme(), &strings, cx),
     )
 }

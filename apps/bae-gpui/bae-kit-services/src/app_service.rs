@@ -1,10 +1,10 @@
 //! The services and stores of one open library, which the app's own `AppService` contains.
 
-use std::{future::Future, rc::Rc, sync::Arc};
+use std::{future::Future, pin::Pin, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     strings::{MessageBugs, Strings},
-    BridgeError, BugReporter,
+    BridgeAlbumHeadDetail, BridgeError, BugReporter,
 };
 use bae_gpui_bae_kit_store::{
     DownloadStore, LatestStream, OutboxStore, SubscriptionEnd, UnansweredCount,
@@ -15,7 +15,7 @@ use crate::{
     close_library,
     media_session::{MediaError, MediaEvent, MediaOccurrences, MediaPublication, MediaSession},
     read_device_zone, CastStart, CastStore, CommonSources, CommonSubscriptions, ConfigStore,
-    DeviceTimeZone, ImageCore, ImageStore, Library, LibraryProjectionStore, LibrarySession,
+    DeviceTimeZone, ImageCore, ImageStore, Library, LibraryCalls, LibraryProjectionStore, LibrarySession,
     LibrarySessionHandle, MembershipStore, PlaybackStore, SyncActivityStore, SyncStatusStore,
 };
 
@@ -32,6 +32,7 @@ pub struct AppService<H: LibrarySessionHandle> {
     zone_refresh: Option<Task<()>>,
     playback_store: Entity<PlaybackStore>,
     config_store: ConfigStore,
+    sync_status_store: SyncStatusStore,
     /// The cast the person started last, while it connects, whichever place started it.
     cast_start: Entity<CastStart>,
     membership_store: Entity<MembershipStore<H::MembershipReads>>,
@@ -43,6 +44,10 @@ pub struct AppService<H: LibrarySessionHandle> {
     media_control_service: Option<Entity<MediaSession>>,
     log: Rc<Log>,
 }
+
+/// [`AppService::album_head_detail_writer`].
+pub type AlbumHeadDetailWriter =
+    Rc<dyn Fn(BridgeAlbumHeadDetail) -> Pin<Box<dyn Future<Output = Result<(), BridgeError>>>>>;
 
 impl<H: LibrarySessionHandle> AppService<H> {
     /// Make the services and stores of the opened library over its `library`, tell core the
@@ -103,7 +108,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
                 CommonSources::new(handle.as_ref(), settings.as_ref()),
                 buffered_feed,
                 config_store.clone(),
-                sync_status_store,
+                sync_status_store.clone(),
                 sync_activity_store,
                 outbox_store.clone(),
                 download_store.clone(),
@@ -157,6 +162,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
             zone_refresh: None,
             playback_store,
             config_store,
+            sync_status_store,
             cast_start,
             membership_store,
             outbox_store,
@@ -180,6 +186,24 @@ impl<H: LibrarySessionHandle> AppService<H> {
     #[cfg(feature = "test-utils")]
     pub fn library(&self) -> &Library<H> {
         &self.library
+    }
+
+    /// Writes how much the open album's head shows, for a view that writes
+    /// it later. The writes run in the order asked.
+    pub fn album_head_detail_writer(&self) -> AlbumHeadDetailWriter
+    where
+        H: LibraryCalls,
+    {
+        let library = self.library.clone();
+        Rc::new(move |detail| Box::pin(library.set_album_head_detail(detail)))
+    }
+
+    pub fn config_store(&self) -> &ConfigStore {
+        &self.config_store
+    }
+
+    pub fn sync_status_store(&self) -> &SyncStatusStore {
+        &self.sync_status_store
     }
 
     pub fn outbox_store(&self) -> &Entity<OutboxStore> {

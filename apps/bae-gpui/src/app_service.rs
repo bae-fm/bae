@@ -15,6 +15,7 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_library_kit::{BrowseLists, LibraryBrowseSession};
 use bae_gpui_services::{
+    app_error_alert::AppErrorAlert,
     desktop_services::DesktopServices,
     desktop_subscriptions::DesktopSubscriptions,
     drag_payload::DragSession,
@@ -22,11 +23,13 @@ use bae_gpui_services::{
     import_folder_entry::{ImportFolderEntry, OpenTarget},
     import_store::ImportStore,
     output_store::OutputStore,
+    settings_navigation::SettingsNavigation,
     sort_language::SortLanguage,
     subsonic_store::SubsonicStore,
     ui_store::{self, UiStore},
     user_defaults_codable::BrowseSortPreferences,
 };
+use bae_gpui_settings_window::GpuiSettingsWindow;
 use gpui::{
     div, AnyElement, App, AppContext, BackgroundExecutor, Context, Entity, IntoElement,
     ParentElement, Render, Styled, Task, Window, WindowId,
@@ -41,6 +44,8 @@ pub(super) struct AppService<H: DesktopServices> {
     media: Option<super::media_session::DesktopSession>,
     sort_language: SortLanguage,
     desktop_subscriptions: Entity<DesktopSubscriptions<H>>,
+    settings_navigation: Entity<SettingsNavigation>,
+    unanswered: UnansweredCount,
     discogs_check: Task<()>,
     file_panel_session: FilePanelSession,
     ui_store: Entity<UiStore>,
@@ -146,7 +151,7 @@ impl<H: DesktopServices> AppService<H> {
             move |tag| settings.clone().set_sort_language(tag),
             root.strings.clone(),
             told_language,
-            unanswered,
+            unanswered.clone(),
             move |error, cx| report("Apply the library sort language", error, cx),
         );
         sort_language.apply(cx);
@@ -159,6 +164,8 @@ impl<H: DesktopServices> AppService<H> {
             media: None,
             sort_language,
             desktop_subscriptions,
+            settings_navigation: cx.new(|_| SettingsNavigation::default()),
+            unanswered,
             discogs_check,
             file_panel_session: FilePanelSession::default(),
             ui_store,
@@ -324,6 +331,40 @@ fn failure_report(
 fn scan_alert(ui: &Entity<UiStore>, window: WindowId) -> impl Fn(DisplayError, &mut App) + 'static {
     let ui = ui.clone();
     move |error, cx| ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx))
+}
+
+impl<H: DesktopServices + LibraryCalls> AppService<H> {
+    /// The content of this library's Settings window in `window`. `theme` is
+    /// the main window's.
+    pub(super) fn settings_window(
+        &self,
+        strings: Entity<Strings>,
+        theme: &Entity<GpuiWindowTheme>,
+        alert: Entity<AppErrorAlert>,
+        bundled_fonts: bool,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Entity<GpuiSettingsWindow> {
+        let theme = GpuiWindowTheme::for_window(theme, window, cx);
+        let report = failure_report(&self.ui_store, &strings, window.window_handle().window_id());
+        let subsonic = self.desktop_subscriptions.read(cx).subsonic_store().clone();
+        cx.new(|cx| {
+            GpuiSettingsWindow::new(
+                &self.shared,
+                strings,
+                theme,
+                bundled_fonts,
+                alert,
+                self.ui_store.clone(),
+                Rc::new(report),
+                self.unanswered.clone(),
+                self.settings_navigation.clone(),
+                subsonic,
+                window,
+                cx,
+            )
+        })
+    }
 }
 
 /// Reads the name in this device's person's profile, none until they have one.

@@ -15,6 +15,9 @@ pub struct StatusChip {
     pub label: SharedString,
     pub tone: StatusTone,
     pub icon: Option<&'static str>,
+    /// Draws the tint over the surface colour, so that a selection behind the
+    /// chip does not show through it.
+    pub solid: bool,
 }
 
 impl StatusChip {
@@ -30,7 +33,11 @@ impl StatusChip {
             .px(ThemeSpace::COMPACT)
             .py(ThemeSpace::LINE)
             .rounded(ThemeRadius::CHIP)
-            .bg(color.opacity(ThemeOpacity::TINT))
+            .bg(if self.solid {
+                theme.surfaces().surface.blend(color.opacity(ThemeOpacity::TINT))
+            } else {
+                color.opacity(ThemeOpacity::TINT)
+            })
             .text_color(color)
             .children(self.icon.map(|icon| symbol(icon, GpuiThemeIcon::CHIP.symbol_size(), color)))
             .child(shot_text(self.label, cx))

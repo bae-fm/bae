@@ -3,6 +3,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use bae_gpui_bae_kit::device_preferences::write_preferences;
+
 use super::{placement::SavedFrame, CompanionWindow, WindowPlacementError};
 
 pub(super) struct FramePreferences {
@@ -56,23 +58,9 @@ impl FramePreferences {
         if self.saved.as_ref() == Some(&frame) {
             return Ok(false);
         }
-        self.write(&frame)
+        write_preferences(&self.path, &frame)
             .map_err(|error| WindowPlacementError::Write { path: self.path.clone(), error })?;
         self.saved = Some(frame);
         Ok(true)
-    }
-
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "window placement is a device preference outside the library"
-    )]
-    fn write(&self, frame: &SavedFrame) -> io::Result<()> {
-        let parent = self.path.parent().expect("the frame file is in the configuration directory");
-        fs::create_dir_all(parent)?;
-        let mut staged = tempfile::NamedTempFile::new_in(parent)?;
-        serde_json::to_writer(&mut staged, frame)?;
-        staged.as_file().sync_all()?;
-        staged.persist(&self.path)?;
-        Ok(())
     }
 }

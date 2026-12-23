@@ -5,11 +5,14 @@ use bae_gpui_bae_kit::{
     theme::{AccentChoice, GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
 use gpui::{
-    div, prelude::FluentBuilder, px, AnyElement, App, ElementId, IntoElement, ParentElement,
-    Styled, Window,
+    div, prelude::FluentBuilder, px, AnyElement, App, ElementId, Entity, IntoElement,
+    ParentElement, Styled, Window,
 };
 
-use crate::choice_group::{Choice, ChoiceGroup};
+use crate::{
+    choice_group::{Choice, ChoiceGroup},
+    shot_elements::shot_text,
+};
 
 pub struct GpuiAccentPicker;
 
@@ -18,11 +21,12 @@ impl GpuiAccentPicker {
         id: impl Into<ElementId>,
         selected: AccentChoice,
         theme: GpuiTheme,
-        strings: &Strings,
+        strings: &Entity<Strings>,
         select: impl Fn(AccentChoice, &mut Window, &mut App) + 'static,
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
+        let strings = strings.read(cx);
         let direction = TextDirection::translated(strings);
         let choices = AccentChoice::CHOICES
             .iter()
@@ -34,16 +38,16 @@ impl GpuiAccentPicker {
             .font(GpuiThemeTextStyle::BODY.font_for(strings.locales().translation()))
             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
             .whitespace_nowrap()
-            .child(direction.line(&name));
-        let swatches = ChoiceGroup {
+            .child(shot_text(direction.line(&name), cx));
+        let group = ChoiceGroup {
             id: id.into(),
             label: text!(strings, Appearance, "Accent").into(),
             selected: Some(selected.key().into()),
             enabled: true,
             direction,
             theme,
-        }
-        .element(
+        };
+        let swatches = group.element(
             direction.row(div()).items_center().gap(ThemeSpace::RELATED),
             choices,
             |index, _, selected| {

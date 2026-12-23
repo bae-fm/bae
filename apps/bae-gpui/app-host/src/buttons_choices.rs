@@ -619,17 +619,17 @@ impl Render for NamedGroupsFixture {
                 direction,
                 theme,
             },
-            choices: vec![
+            choices: [
                 Choice::new("less-detail", "Less detail"),
                 Choice::new("more-detail", "More detail"),
-            ],
+            ]
+            .map(|choice| {
+                (choice, div().size(px(40.)).bg(theme.surfaces().tile).into_any_element())
+            })
+            .into(),
         }
-        .element(
-            |_| div().size(px(40.)).bg(theme.surfaces().tile).into_any_element(),
-            |_, _, _| {},
-            window,
-            cx,
-        );
+        .element(|_, _, _| {}, window, cx);
+        let strings = cx.new(|_| strings);
         let swatches =
             GpuiAccentPicker::element("accent", accent, theme, &strings, |_, _, _| {}, window, cx);
         ViewWorkCounter::root(

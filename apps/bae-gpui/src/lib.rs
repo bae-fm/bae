@@ -86,6 +86,8 @@ pub struct RootView<H: LibraryRemovalHost<Handle: DesktopServices> = BridgeHost>
     /// The app's error alert, which each library's `UiStore` writes.
     alert: Entity<AppErrorAlert>,
     presentations: Entity<Presentations>,
+    /// The bundled fonts loaded, so windows draw with them.
+    bundled_fonts: bool,
     _error_alert: Entity<ErrorAlert>,
 }
 
@@ -427,6 +429,7 @@ fn window_root<H: LibraryRemovalHost<Handle: DesktopServices>>(
                 opens: Vec::new(),
                 alert,
                 presentations,
+                bundled_fonts,
                 _error_alert: error_alert,
             };
             if matches!(root.screen, AppScreen::Loading(_)) {

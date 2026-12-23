@@ -4,6 +4,7 @@ pub mod app_icon;
 pub mod appearance_preferences;
 pub mod assets;
 mod cancellable_task_slot;
+pub mod device_preferences;
 pub mod diagnostics;
 pub mod fonts;
 mod held_while_writing;

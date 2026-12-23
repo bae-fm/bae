@@ -940,6 +940,10 @@ task_types = [
     "bae_gpui_album_grid::grid::cards::Slot",
     "bae_gpui_album_grid::grid::cards::Draw",
     "bae_gpui_album_grid::grid::element::GridElement",
+    # The Settings window and its panes are built over the open library's stores and
+    # writes for as long as the window is open.
+    "bae_gpui_settings_window::settings_appearance::GpuiSettingsAppearance",
+    "bae_gpui_settings_window::settings_window::GpuiSettingsWindow",
     "bae_gpui_album_grid::place_reads::AlbumPlaceReads",
     "bae_gpui_album_grid::place_reads::PlaceRead",
     # A library view reads the open library's browse session and stores while it shows.
