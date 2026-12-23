@@ -44,6 +44,8 @@ enum PeoplePageInteraction: Hashable, Sendable {
     case removePerson
     /// Dismiss on a finished change takes it out of Changes from this Mac.
     case dismissAdminChange
+    /// Dismiss on a refused invite's notice takes the notice out of People.
+    case dismissRefusedInvite
 }
 
 extension WorkBudgets {
@@ -251,6 +253,27 @@ extension WorkBudgets {
                         "AdminChangesSection": [.body: 3],
                         "MacBoxRows": [.body: 8],
                         "SettingsFormSection": [.body: 8],
+                    ]
+                )
+            ]
+        ),
+        exceptions(
+            of: .peoplePage(.dismissRefusedInvite),
+            [
+                (
+                    "\(pageReruns); the page is busy until the dismissal's answer comes, and draws again as the notice leaves People",
+                    [
+                        "MacBorderlessButtonStyle.Face": [.body: 2],
+                        "MacBoxRows": [.body: 4],
+                        "MacButton": [.body: 7],
+                        "MacPopUpButton": [.body: 2],
+                        "MacRow": [.body: 11],
+                        "MacSection": [.body: 4],
+                        "MacSettingsPeople": [.body: 2],
+                        "MacSheetFooter": [.body: 2],
+                        "PageLinkRow": [.body: 4],
+                        "PictureRow": [.body: 2],
+                        "SettingsFormSection": [.body: 4],
                     ]
                 )
             ]

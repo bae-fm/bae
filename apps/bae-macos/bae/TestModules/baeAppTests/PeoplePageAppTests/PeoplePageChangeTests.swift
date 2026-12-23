@@ -15,8 +15,8 @@ import Testing
 
 /// Spec, §5.6, *People and devices*: the person renames themselves and
 /// chooses who sees their listening history, and an admin changes a role,
-/// removes a person or a device after a question, and dismisses a finished
-/// change from *Changes from this Mac*.
+/// removes a person or a device after a question, dismisses a finished change
+/// from *Changes from this Mac* and dismisses a refused invite's notice.
 @MainActor
 @Suite("Changes on the People and devices page", .serialized)
 struct PeoplePageChangeTests {
@@ -216,6 +216,40 @@ struct PeoplePageChangeTests {
                 #expect(
                     !nodes.contains { $0.textWords == "Changes from this Mac" }
                 )
+            }
+        }
+    }
+
+    @Test("Dismiss on a refused invite takes its notice out of People")
+    func dismissTakesTheRefusedInviteOut() async throws {
+        try await PeoplePageWindow.open { settings in
+            settings.app.handle.fakeSettings.deliverInvites(
+                [],
+                refused: [
+                    BridgeRefusedInvite(
+                        operation: 7,
+                        address: "dan@example.com",
+                        addressInitials: "D",
+                        refusal: .invalidAddress,
+                        reasonKey: "core.invite.refused.invalid_address"
+                    )
+                ]
+            )
+            try await settings.settled("the notice to show") {
+                try settings.nodes().contains { $0.controlName == "Dismiss" }
+            }
+            try settings.expectText("dan@example.com")
+            try settings.expectLabel(containing: "Could not invite:")
+            let dismiss = try settings.control("Dismiss", role: kAXButtonRole)
+            try await settings.interact(
+                .peoplePage(.dismissRefusedInvite),
+                calls: [RecordedCall("dismissRefusedInvite", "7")]
+            ) {
+                try settings.click(dismiss)
+            } check: {
+                let nodes = try settings.nodes()
+                #expect(!nodes.contains { $0.textWords == "dan@example.com" })
+                #expect(!nodes.contains { $0.controlName == "Dismiss" })
             }
         }
     }

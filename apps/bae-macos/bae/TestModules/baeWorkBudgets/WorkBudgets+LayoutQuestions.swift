@@ -114,6 +114,7 @@ extension WorkBudgets {
         .peoplePage(.askToRemovePerson): 0,
         .peoplePage(.removePerson): 131,
         .peoplePage(.dismissAdminChange): 155,
+        .peoplePage(.dismissRefusedInvite): 0,
         .storageAction(.pinRelease): 371,
         .storageAction(.cancelPinning): 147,
         .storageAction(.askToUnpinRelease): 32,
