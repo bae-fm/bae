@@ -6,7 +6,7 @@ use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, TestAppContext};
 
-use crate::fake_app::FakeApp;
+use crate::FakeApp;
 
 #[expect(clippy::disallowed_methods, reason = "the test names folders outside any library")]
 fn launch(directory: &Path) -> OpenRequest {

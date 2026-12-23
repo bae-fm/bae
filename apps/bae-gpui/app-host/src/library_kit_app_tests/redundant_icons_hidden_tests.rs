@@ -4,7 +4,7 @@ use gpui::{div, px, IntoElement, ParentElement, Styled, TestAppContext};
 
 use super::{album_row, read_in_order, track, Asked};
 use crate::{
-    notices_rows_steps::{close, stage},
+    stage::{close, stage},
     FakeApp,
 };
 

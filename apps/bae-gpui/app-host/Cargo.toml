@@ -37,13 +37,13 @@ gpui = { workspace = true, features = ["test-support"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gpui_renderer_wgpu = { workspace = true }
+image = { workspace = true }
 
 [dev-dependencies]
 qrcode = { workspace = true }
 bae-gpui-form-fields = { workspace = true }
 async-channel = { workspace = true }
 bae-gpui-fixtures = { workspace = true, features = ["test-utils"] }
-image = { workspace = true }
 serde_json = { workspace = true }
 
 [lints]

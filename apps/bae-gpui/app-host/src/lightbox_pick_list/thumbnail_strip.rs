@@ -17,8 +17,8 @@ use gpui::{
 
 use crate::{
     component_window::{dark_theme, ComponentWindow},
-    image_loading::cover,
     painted_scene::Painter,
+    pictures::cover,
     test_strings::english,
 };
 

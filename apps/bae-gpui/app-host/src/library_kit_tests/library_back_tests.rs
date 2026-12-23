@@ -18,7 +18,7 @@ use gpui::{
 };
 
 use super::{album, Browse};
-use crate::{notices_rows_steps::theme, test_strings::english};
+use crate::{stage::theme, test_strings::english};
 
 const PERSON_READ: &str = "subscribe_person_head.set_id";
 

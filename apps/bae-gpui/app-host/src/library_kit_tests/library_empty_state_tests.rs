@@ -13,7 +13,7 @@ use gpui::{
 };
 
 use super::Browse;
-use crate::{notices_rows_steps::theme, test_strings::english};
+use crate::{stage::theme, test_strings::english};
 
 struct Root(Entity<LibraryEmptyState>);
 

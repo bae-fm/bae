@@ -11,7 +11,7 @@ use gpui::{div, px, IntoElement, Modifiers, ParentElement, Styled, TestAppContex
 use serde_json::Value;
 
 use crate::{
-    notices_rows_steps::{close, stage, theme, Asked},
+    stage::{close, stage, theme, Asked},
     test_strings::english,
     FakeApp,
 };

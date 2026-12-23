@@ -1,4 +1,4 @@
-//! The started app and its service over the fake core.
+//! The started app and its service over the fake core, and what the app's tests share.
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod editor;
@@ -12,27 +12,51 @@ mod fake_app;
 #[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]
 pub use fake_app::FakeApp;
 
+#[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]
+pub mod component_window;
+
+#[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]
+pub mod followed_stores;
+
+#[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]
+pub mod layer_window;
+
+#[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]
+pub mod painted_scene;
+
+#[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]
+pub mod pictures;
+
+#[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]
+pub mod progress;
+
+#[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]
+pub mod stage;
+
+#[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]
+pub mod test_strings;
+
 /// An empty folder in place of the device's settings, which its app saves sort orders in.
 #[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]
 #[expect(clippy::disallowed_methods, reason = "device preferences live outside the library")]
-fn settings_directory() -> tempfile::TempDir {
+pub fn settings_directory() -> tempfile::TempDir {
     tempfile::tempdir().expect("create a temporary settings folder")
 }
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
-mod test_strings;
+mod settings;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
-mod layer_window;
+mod interaction_harness_tests;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
-mod component_window;
+mod library_session_tests;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod artwork_scan_tests;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod real_library_tests;
-
-#[cfg(all(test, debug_assertions, target_os = "linux"))]
-mod painted_scene;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod theme_text;
@@ -51,9 +75,6 @@ mod sections_boxes;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod screen_reads;
-
-#[cfg(all(test, debug_assertions, target_os = "linux"))]
-mod followed_stores;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod people_works;

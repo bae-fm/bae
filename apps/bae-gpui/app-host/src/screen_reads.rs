@@ -10,81 +10,21 @@ mod unanswered_count_tests;
 use std::{cell::RefCell, ops::Range, rc::Rc, time::Duration};
 
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit_store::{FastValueArrival, FastValueGlide};
-use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, GlideFrames, VisiblePositions};
+use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, VisiblePositions};
 use bae_gpui_fake_core::OwedAnswers;
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::{
     WorkBudget, FLIPPED_RESIZE_DRAWS, GLIDE_AT_120_HZ_DRAWS, GLIDE_AT_60_HZ_DRAWS,
 };
 use gpui::{
-    canvas, div, fill, point, px, rgb, size, uniform_list, AppContext, Bounds, Context, Entity,
-    IntoElement, ParentElement, Pixels, Render, ScrollStrategy, Styled, TestAppContext,
-    UniformListScrollHandle, Window, WindowBounds, WindowHandle, WindowOptions,
+    div, point, px, size, uniform_list, AppContext, Bounds, Context, Entity, IntoElement,
+    ParentElement, Pixels, Render, ScrollStrategy, Styled, TestAppContext, UniformListScrollHandle,
+    Window, WindowBounds, WindowHandle, WindowOptions,
 };
 
+use crate::progress::Progress;
+
 type Reports = Rc<RefCell<Vec<(Range<usize>, usize)>>>;
-
-#[derive(Default)]
-pub(super) struct Progress {
-    model: FastValueGlide,
-    frames: GlideFrames,
-}
-
-impl Progress {
-    fn deliver(&mut self, fraction: f32, cx: &mut Context<Self>) {
-        self.present(Some(fraction), cx);
-    }
-
-    pub(super) fn present(&mut self, fraction: Option<f32>, cx: &mut Context<Self>) {
-        let arrival =
-            if cx.reduce_motion() { FastValueArrival::Current } else { FastValueArrival::Pushed };
-        self.model.set(fraction, arrival, cx.background_executor().now());
-        cx.notify();
-    }
-
-    pub(super) fn model(&self) -> Option<&FastValueGlide> {
-        Some(&self.model)
-    }
-}
-
-impl Render for Progress {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        ViewWorkCounter::render(window, cx);
-        let now = cx.background_executor().now();
-        let reduced = cx.reduce_motion();
-        let fraction = self.model.sample(now, reduced);
-        let moving = self.model.is_moving(now, reduced);
-        let view = cx.weak_entity();
-        let frames = self.frames.clone();
-        canvas(
-            |_, _, _| (),
-            move |bounds, (), window, cx| {
-                if let Some(fraction) = fraction {
-                    let width = bounds.size.width * fraction;
-                    window.paint_quad(fill(
-                        Bounds::new(bounds.origin, size(width, bounds.size.height)),
-                        rgb(0xff8e35),
-                    ));
-                }
-                frames.paint(
-                    bounds.size.width,
-                    fraction,
-                    moving,
-                    view,
-                    Progress::model,
-                    window,
-                    cx,
-                );
-            },
-        )
-        .absolute()
-        .top_0()
-        .left_0()
-        .w(px(100.))
-        .h(px(2.))
-    }
-}
 
 struct Grid {
     reports: Reports,
@@ -187,8 +127,9 @@ async fn check_glide(
     assert!(work.values().any(|window| window.draws > 1));
     progress.read_with(cx, |progress, cx| {
         let now = cx.background_executor().now();
-        assert_eq!(progress.model.sample(now, false), Some(0.75));
-        assert!(!progress.model.is_moving(now, false));
+        let model = progress.model().unwrap();
+        assert_eq!(model.sample(now, false), Some(0.75));
+        assert!(!model.is_moving(now, false));
     });
 }
 

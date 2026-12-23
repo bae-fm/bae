@@ -14,7 +14,6 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::view_work_counter::{ViewWorkCounter, WindowWork};
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_services::user_defaults_codable::BrowseSortPreferences;
-#[cfg(test)]
 use bae_gpui_settings_window::GpuiSettingsWindow;
 use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, ShotRenderer};
 use bae_gpui_test_support::{HeldCommand, Settling};
@@ -31,7 +30,7 @@ type Awaited = Box<dyn Fn(&App) -> usize>;
 pub struct FakeApp {
     pub cx: TestAppContext,
     pub window: HarnessWindow,
-    root: WindowHandle<RootView<FakeBridgeHost>>,
+    pub root: WindowHandle<RootView<FakeBridgeHost>>,
     pub host: Arc<FakeBridgeHost>,
     settling: Settling,
     counter: ViewWorkCounter,
@@ -192,8 +191,7 @@ impl FakeApp {
 
     /// Opens the open library's Settings window over this computer's appearance
     /// preferences, kept in `edition_config`.
-    #[cfg(test)]
-    async fn open_settings(&mut self, edition_config: &std::path::Path) -> HarnessWindow {
+    pub async fn open_settings(&mut self, edition_config: &std::path::Path) -> HarnessWindow {
         let preferences = GpuiAppearancePreferences::open(edition_config)
             .expect("the test's preferences can be read");
         self.cx.update(|cx| cx.set_global(preferences));
@@ -227,8 +225,7 @@ impl FakeApp {
     }
 
     /// The detail of the error the window's alert shows.
-    #[cfg(test)]
-    fn shown_error_detail(&self) -> Option<String> {
+    pub fn shown_error_detail(&self) -> Option<String> {
         let window = self.root.window_id();
         self.cx.update(|cx| {
             let root = self.root.read(cx).expect("the test window is open");
@@ -299,19 +296,3 @@ impl Drop for FakeApp {
         self.cx.executor().run_until_parked();
     }
 }
-
-#[cfg(test)]
-#[path = "settings.rs"]
-mod settings;
-
-#[cfg(test)]
-#[path = "interaction_harness_tests.rs"]
-mod interaction_harness_tests;
-
-#[cfg(test)]
-#[path = "library_session_tests.rs"]
-mod library_session_tests;
-
-#[cfg(test)]
-#[path = "artwork_scan_tests.rs"]
-mod artwork_scan;

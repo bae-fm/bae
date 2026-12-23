@@ -250,7 +250,7 @@ fn a_line_read_again_leaves_the_other_lines_failure_shown(cx: &mut TestAppContex
 }
 
 struct ActivityBars {
-    bars: [gpui::Entity<crate::screen_reads::Progress>; 3],
+    bars: [gpui::Entity<crate::progress::Progress>; 3],
 }
 
 impl gpui::Render for ActivityBars {
@@ -276,7 +276,7 @@ async fn check_activity_glide(
     budget: WorkBudget,
     cx: &mut TestAppContext,
 ) {
-    use crate::screen_reads::Progress;
+    use crate::progress::Progress;
     use gpui::{point, px, size, AppContext, Bounds, WindowBounds, WindowOptions};
     use std::any::type_name;
 

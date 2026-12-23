@@ -15,7 +15,7 @@ use gpui::{
     StyleRefinement, Styled, TestAppContext, Window, WindowBounds, WindowOptions,
 };
 
-use crate::screen_reads::Progress;
+use crate::progress::Progress;
 
 struct FileSlot {
     leaf: Entity<Progress>,

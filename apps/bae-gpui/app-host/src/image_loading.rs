@@ -3,7 +3,7 @@ mod image_store_tests;
 mod picture_tile_failure_tests;
 mod picture_tiles_tests;
 
-use bae_gpui_bae_kit::{BridgeCoverImageSource, BridgeImageRef, BridgeLibraryImageType, ImageTurn};
+use bae_gpui_bae_kit::ImageTurn;
 use bae_gpui_bae_kit_services::{ImageContent, ImageRequest, ImageResult, ImageStore};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{FakeImages, OwedAnswers};
@@ -12,25 +12,7 @@ use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
-pub(super) fn cover(id: &str, version: &str) -> ImageContent {
-    BridgeCoverImageSource::Library {
-        image: BridgeImageRef {
-            id: id.into(),
-            version: version.into(),
-            image_type: BridgeLibraryImageType::Cover,
-        },
-    }
-    .into()
-}
-
-pub(super) fn png() -> Vec<u8> {
-    // A 1 × 1 opaque red RGBA image.
-    vec![
-        137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6,
-        0, 0, 0, 31, 21, 196, 137, 0, 0, 0, 13, 73, 68, 65, 84, 120, 156, 99, 248, 207, 192, 240,
-        31, 0, 5, 0, 1, 255, 137, 153, 61, 29, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
-    ]
-}
+use crate::pictures::{cover, png};
 
 type Picture = Arc<gpui::RenderImage>;
 

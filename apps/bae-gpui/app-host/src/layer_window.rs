@@ -12,7 +12,7 @@ use gpui::{AppContext, Context, Entity, FocusHandle, Render, Window};
 use crate::{component_window::ComponentWindow, test_strings::strings_in};
 
 /// What a view under test takes from its window.
-pub(crate) struct LayerParts {
+pub struct LayerParts {
     /// The window root's focus, which has the keys until the view moves them.
     pub root: FocusHandle,
     pub stack: Entity<Presentations>,
@@ -21,14 +21,14 @@ pub(crate) struct LayerParts {
 }
 
 /// A component window whose view takes the window's parts.
-pub(crate) struct LayerWindow<V: Render> {
+pub struct LayerWindow<V: Render> {
     pub view: Entity<V>,
     pub component: ComponentWindow<V>,
 }
 
 impl<V: Render> LayerWindow<V> {
     /// Open a window in `language` that draws the view `view` makes of the window's parts.
-    pub(crate) async fn open(
+    pub async fn open(
         language: &'static str,
         view: impl FnOnce(LayerParts, &mut Window, &mut Context<V>) -> V + 'static,
     ) -> Self {
@@ -54,7 +54,7 @@ impl<V: Render> LayerWindow<V> {
     }
 
     /// Run `input`, which takes at most `draws` draws, for the reason `why`.
-    pub(crate) fn input(
+    pub fn input(
         &mut self,
         name: &'static str,
         draws: usize,
@@ -64,7 +64,7 @@ impl<V: Render> LayerWindow<V> {
         self.component.counted(WorkBudget::discrete(name).allow_draws(draws, why), input);
     }
 
-    pub(crate) fn close(self) {
+    pub fn close(self) {
         self.component.finish();
     }
 }

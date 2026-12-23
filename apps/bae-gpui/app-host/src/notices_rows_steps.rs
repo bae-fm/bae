@@ -2,12 +2,12 @@ mod codes;
 mod rows_links;
 mod side_pause;
 
-use std::{cell::RefCell, rc::Rc};
+use std::rc::Rc;
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, StatusTone},
-    theme::{GpuiTheme, GpuiWindowTheme},
+    theme::GpuiWindowTheme,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, error_details_alert, focus, view_work_counter::ViewWorkCounter, GpuiMenuItem,
@@ -20,34 +20,13 @@ use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, px, AnyElement, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
     IntoElement, ParentElement, Render, SharedString, Styled, TestAppContext, Window,
-    WindowAppearance,
 };
 
-use crate::{test_strings::english, FakeApp};
-
-/// A window of one drawing, for a component that its caller draws as a value.
-struct Stage<F: 'static>(F);
-
-impl<F: Fn(&mut Window, &mut App) -> AnyElement + 'static> Render for Stage<F> {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        ViewWorkCounter::render(window, cx);
-        let drawing = (self.0)(window, cx);
-        ViewWorkCounter::root(div().size_full().child(drawing), cx)
-    }
-}
-
-pub(crate) async fn stage(
-    app: &FakeApp,
-    draw: impl Fn(&mut Window, &mut App) -> AnyElement + 'static,
-) -> HarnessWindow {
-    let opening =
-        app.cx.update(|cx| cx.open_window(Default::default(), |_, cx| cx.new(|_| Stage(draw))));
-    app.cx.run_until_parked();
-    let mut window = HarnessWindow::new(opening.await.unwrap().into(), &app.cx);
-    window.set_viewport();
-    app.cx.run_until_parked();
-    window
-}
+use crate::{
+    stage::{close, stage, theme, Asked},
+    test_strings::english,
+    FakeApp,
+};
 
 /// A window whose root draws over its content the stack that opens its menus,
 /// sheets and alerts.
@@ -96,32 +75,9 @@ async fn stacked(
     (window, stack)
 }
 
-pub(crate) fn close(mut window: HarnessWindow) {
-    window.visual.update(|window, _| window.remove_window());
-}
-
-pub(crate) fn theme() -> GpuiTheme {
-    GpuiTheme::resolve(Default::default(), WindowAppearance::Light)
-}
-
 /// The focus of one control, kept while its window draws again.
 fn focus(key: &'static str, window: &mut Window, cx: &mut App) -> FocusHandle {
     window.use_keyed_state(key, cx, |_, cx| cx.focus_handle()).read(cx).clone()
-}
-
-/// What the person's presses asked for, in order.
-#[derive(Clone, Default)]
-pub(crate) struct Asked(Rc<RefCell<Vec<&'static str>>>);
-
-impl Asked {
-    pub(crate) fn press(&self, what: &'static str) -> impl Fn(&mut Window, &mut App) + 'static {
-        let asked = self.clone();
-        move |_, _| asked.0.borrow_mut().push(what)
-    }
-
-    pub(crate) fn take(&self) -> Vec<&'static str> {
-        std::mem::take(&mut self.0.borrow_mut())
-    }
 }
 
 fn warning(id: &'static str) -> GpuiNotice {

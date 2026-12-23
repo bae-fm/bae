@@ -20,7 +20,7 @@ use gpui::{div, px, size, AppContext, Entity, IntoElement, TestAppContext, Windo
 use serde_json::Value;
 
 use crate::{
-    notices_rows_steps::{close, stage, theme},
+    stage::{close, stage, theme},
     test_strings::english,
     FakeApp,
 };

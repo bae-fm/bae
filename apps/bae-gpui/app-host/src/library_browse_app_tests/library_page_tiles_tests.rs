@@ -19,7 +19,7 @@ use gpui::{
 };
 
 use crate::{
-    image_loading::{cover, png},
+    pictures::{cover, png},
     test_strings, FakeApp,
 };
 

@@ -11,7 +11,7 @@ use serde_json::Value;
 
 use super::{album_row, read_in_order, track, Asked};
 use crate::{
-    notices_rows_steps::{close, stage},
+    stage::{close, stage},
     FakeApp,
 };
 

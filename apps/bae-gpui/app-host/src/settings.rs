@@ -4,7 +4,7 @@ use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 use bae_gpui_work_budgets::WorkBudget;
 
-use super::FakeApp;
+use crate::FakeApp;
 
 /// The app with the fake core's library open and its Settings window over it.
 struct Settings {
@@ -75,17 +75,12 @@ impl Settings {
     }
 }
 
-#[path = "settings/album_detail_write_tests.rs"]
 mod album_detail_write_tests;
 
-#[path = "settings/appearance_settings_tab_tests.rs"]
 mod appearance_settings_tab_tests;
 
-#[path = "settings/appearance_settings_tab_tests_order.rs"]
 mod appearance_settings_tab_tests_order;
 
-#[path = "settings/settings_pane_selection_tests.rs"]
 mod settings_pane_selection_tests;
 
-#[path = "settings/settings_window_error_tests.rs"]
 mod settings_window_error_tests;

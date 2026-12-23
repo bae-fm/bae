@@ -12,7 +12,7 @@ use gpui::{px, AnyElement, App, Window};
 use serde_json::Value;
 
 use crate::{
-    notices_rows_steps::{theme, Asked},
+    stage::{theme, Asked},
     test_strings::english,
 };
 

@@ -21,32 +21,32 @@ static TEXT: LazyLock<Arc<CosmicTextSystem>> =
     LazyLock::new(|| bundled_text_system().expect("the test uses the shipped fonts"));
 
 /// The pixels the window has for each point.
-pub(crate) const SCALE: f32 = 2.;
+pub const SCALE: f32 = 2.;
 
 #[derive(Debug, PartialEq)]
-pub(crate) struct PaintedQuad {
-    pub(crate) bounds: Bounds<ScaledPixels>,
-    pub(crate) background: Background,
-    pub(crate) border_color: Hsla,
+pub struct PaintedQuad {
+    pub bounds: Bounds<ScaledPixels>,
+    pub background: Background,
+    pub border_color: Hsla,
 }
 
 /// A glyph or an icon.
 #[derive(Debug, PartialEq)]
-pub(crate) struct PaintedSprite {
-    pub(crate) bounds: Bounds<ScaledPixels>,
-    pub(crate) color: Hsla,
-    pub(crate) animation: SpriteAnimationId,
+pub struct PaintedSprite {
+    pub bounds: Bounds<ScaledPixels>,
+    pub color: Hsla,
+    pub animation: SpriteAnimationId,
 }
 
 #[derive(Debug, Default, PartialEq)]
-pub(crate) struct Painted {
-    pub(crate) quads: Vec<PaintedQuad>,
-    pub(crate) sprites: Vec<PaintedSprite>,
+pub struct Painted {
+    pub quads: Vec<PaintedQuad>,
+    pub sprites: Vec<PaintedSprite>,
 }
 
 impl Painted {
     /// Whether any painted picture moves on its own.
-    pub(crate) fn moves(&self) -> bool {
+    pub fn moves(&self) -> bool {
         self.sprites.iter().any(|sprite| sprite.animation != SpriteAnimationId::NONE)
     }
 }
@@ -92,13 +92,13 @@ impl PlatformHeadlessRenderer for Renderer {
 }
 
 /// Opens one window at a time and reads what it painted.
-pub(crate) struct Painter {
-    pub(crate) cx: HeadlessAppContext,
+pub struct Painter {
+    pub cx: HeadlessAppContext,
     painted: Arc<Mutex<Painted>>,
 }
 
 impl Painter {
-    pub(crate) fn new() -> Self {
+    pub fn new() -> Self {
         let painted = Arc::new(Mutex::new(Painted::default()));
         let cx = headless_context(TEXT.clone(), {
             let painted = painted.clone();
@@ -109,7 +109,7 @@ impl Painter {
         Self { cx, painted }
     }
 
-    pub(crate) fn paint<V: Render>(
+    pub fn paint<V: Render>(
         &mut self,
         build: impl FnOnce(&mut Window, &mut App) -> Entity<V>,
     ) -> Painted {
@@ -117,7 +117,7 @@ impl Painter {
     }
 
     /// [`Painter::paint`] in a window of `window_size`.
-    pub(crate) fn paint_sized<V: Render>(
+    pub fn paint_sized<V: Render>(
         &mut self,
         window_size: Size<Pixels>,
         build: impl FnOnce(&mut Window, &mut App) -> Entity<V>,

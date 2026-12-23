@@ -21,8 +21,8 @@ use gpui::{
 
 use crate::{
     component_window::{dark_theme, ComponentWindow},
-    image_loading::cover,
     layer_window::{LayerParts, LayerWindow},
+    pictures::cover,
 };
 
 use super::picture;

@@ -24,8 +24,8 @@ use gpui::{
 };
 
 use crate::{
-    image_loading::{cover, png},
     painted_scene::{Painted, Painter},
+    pictures::{cover, png},
     test_strings::english,
     FakeApp,
 };

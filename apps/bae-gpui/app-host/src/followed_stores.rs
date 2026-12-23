@@ -21,35 +21,35 @@ use gpui::{App, AppContext, Entity};
 
 /// The stores the reads write into, which a test reads.
 #[derive(Clone)]
-pub(crate) struct Stores {
-    pub(crate) config: ConfigStore,
-    pub(crate) sync_status: SyncStatusStore,
-    pub(crate) sync_activity: SyncActivityStore,
-    pub(crate) outbox: Entity<OutboxStore>,
-    pub(crate) download: Entity<DownloadStore>,
-    pub(crate) playback: Entity<PlaybackStore>,
-    pub(crate) cast: CastStore,
+pub struct Stores {
+    pub config: ConfigStore,
+    pub sync_status: SyncStatusStore,
+    pub sync_activity: SyncActivityStore,
+    pub outbox: Entity<OutboxStore>,
+    pub download: Entity<DownloadStore>,
+    pub playback: Entity<PlaybackStore>,
+    pub cast: CastStore,
 }
 
-pub(crate) struct Followed {
-    pub(crate) stores: Stores,
+pub struct Followed {
+    pub stores: Stores,
     /// Keeps the reads running.
     subscriptions: Entity<CommonSubscriptions>,
 }
 
 impl Followed {
-    pub(crate) fn stop(&self, cx: &mut App) -> Vec<SubscriptionEnd> {
+    pub fn stop(&self, cx: &mut App) -> Vec<SubscriptionEnd> {
         self.subscriptions.update(cx, |subscriptions, _| subscriptions.stop())
     }
 }
 
 /// Fails the test on a read that a test did not mean to fail.
-pub(crate) fn no_failure(operation: &'static str, error: &BridgeError, _: &mut App) {
+pub fn no_failure(operation: &'static str, error: &BridgeError, _: &mut App) {
     panic!("{operation} failed ({error})");
 }
 
 /// Sources of a library that plays nothing.
-pub(crate) fn stopped_sources() -> PlaybackSources {
+pub fn stopped_sources() -> PlaybackSources {
     PlaybackSources {
         values: fixed_value(BridgePlaybackValues {
             state: BridgePlaybackValueState::Stopped,
@@ -79,7 +79,7 @@ pub(crate) fn stopped_sources() -> PlaybackSources {
 }
 
 /// The reads of a library that plays `playback` and moves no files, with sync's reads from `sync`.
-pub(crate) fn idle_sources<A: FastStream<Change = BridgeFastValueChange>>(
+pub fn idle_sources<A: FastStream<Change = BridgeFastValueChange>>(
     playback: PlaybackSources,
     sync: SyncSources<A>,
     line: &OwedAnswers,
@@ -107,7 +107,7 @@ pub(crate) fn idle_sources<A: FastStream<Change = BridgeFastValueChange>>(
 }
 
 /// The stores of a library that reads `sources`, whose config store starts from the fake's.
-pub(crate) fn follow_library<
+pub fn follow_library<
     A: FastStream<Change = BridgeFastValueChange>,
     T: FastStream<Change = BridgeTransfersFastValueChange>,
 >(
@@ -164,7 +164,7 @@ pub(crate) fn follow_library<
 
 /// The stores of a library that plays `playback`, whose sync is new and whose other reads are
 /// idle.
-pub(crate) fn follow_playback(
+pub fn follow_playback(
     playback: PlaybackSources,
     line: &OwedAnswers,
     unanswered: &UnansweredCount,

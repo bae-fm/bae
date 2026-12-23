@@ -415,7 +415,7 @@ fn artwork_comes_from_the_image_store(cx: &mut TestAppContext) {
     fixture.images.answer_picture(
         BridgeCoverImageSource::Library { image: art.clone() },
         512,
-        Ok(crate::image_loading::png()),
+        Ok(crate::pictures::png()),
     );
     let published = Rc::new(RefCell::new(Vec::new()));
     let (_events, receive) = async_channel::unbounded();
@@ -445,7 +445,7 @@ fn a_replaced_cover_and_an_old_seek_cannot_reach_a_new_preview(cx: &mut TestAppC
     fixture.images.answer_picture(
         BridgeCoverImageSource::Library { image: art.clone() },
         512,
-        Ok(crate::image_loading::png()),
+        Ok(crate::pictures::png()),
     );
     let published = Rc::new(RefCell::new(Vec::new()));
     let (events, receive) = async_channel::unbounded();

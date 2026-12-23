@@ -20,7 +20,7 @@ use bae_gpui_work_budgets::WorkBudget;
 use gpui::{div, px, IntoElement, ParentElement, Styled, Task, TestAppContext};
 
 use crate::{
-    notices_rows_steps::{close, stage, theme, Asked},
+    stage::{close, stage, theme, Asked},
     test_strings::english,
     FakeApp,
 };
