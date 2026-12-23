@@ -124,7 +124,7 @@
       if (props.loading) return h('div', { className: 'bae-m-librow', style: style, role: 'button', 'aria-disabled': true }, h(P.PlaceholderLine, { width: 44, height: 44, radius: 'radius-artwork', fixed: true }),
         h('div', { className: 'bae-m-librow-text' }, h(P.PlaceholderLine, { width: 140, height: 11 }), h(P.PlaceholderLine, { width: 80, height: 10 })));
       // `dropping`: tracks dragged over the row land in it when let go (a playlist in the side pane).
-      var button = props.credit || props.remove ? null : { role: 'button', 'aria-label': [props.title, props.chip, props.subtitle].filter(Boolean).join(', ') };
+      var button = props.credit || props.remove ? null : { role: 'button', 'aria-label': [props.title, props.chip, props.subtitle].filter(Boolean).join(', '), 'aria-current': P === GPUI && props.selected ? 'true' : null };
       return h('div', Object.assign({ className: cx('bae-m-librow', props.dropping && 'bae-m-librow-drop', props.credit && 'bae-m-librow-credit', props.bleed && !props.credit && 'bae-m-librow-bleed', props.hover && 'bae-m-librow-hover', props.selected && 'bae-m-librow-selected'), style: style }, button),
         props.credit ? null : props.covers != null ? h(PlaylistPicture, { covers: props.covers, size: 'size-row-artwork' }) : h(Artwork, { title: props.art || props.title, size: 'size-row-artwork', radius: 'radius-artwork', missing: props.missing }),
         h('div', { className: 'bae-m-librow-text' }, h('div', { className: 'bae-m-librow-titleline' }, h('span', { className: 'bae-m-librow-title' }, props.title), props.chip ? h(StatusChip, { tone: 'accent' }, props.chip) : null), props.subtitle || props.credit ? h('div', { className: 'bae-m-librow-sub' }, props.subtitle || ' ') : null),

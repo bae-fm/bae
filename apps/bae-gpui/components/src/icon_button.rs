@@ -121,13 +121,14 @@ impl GpuiIconButton {
             .flex()
             .items_center()
             .justify_center()
-            .when(matches!(look, IconButtonLook::RowRemove), |view| {
-                view.w(side + ThemeSpace::INLINE * 2.)
-            })
             .when(targeted, |view| view.size(side + ThemeSpace::COMPACT))
             .rounded(if rounded { px(999.) } else { ThemeRadius::CONTROL })
             .border_1()
             .border_color(transparent)
+            // A row's Remove is as large as its glyph, with space on either side.
+            .when(matches!(look, IconButtonLook::RowRemove), |view| {
+                view.size_auto().border_0().px(ThemeSpace::INLINE)
+            })
             .bg(fill)
             .when(!control.enabled, |view| view.opacity(ThemeOpacity::OFF))
             .child(glyph);

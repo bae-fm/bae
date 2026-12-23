@@ -69,6 +69,8 @@ mod gpui_lightbox;
 #[cfg(target_os = "linux")]
 mod gpui_lightbox_caption;
 #[cfg(target_os = "linux")]
+mod gpui_library_row;
+#[cfg(target_os = "linux")]
 mod gpui_logo;
 #[cfg(target_os = "linux")]
 mod gpui_match_code;
@@ -224,6 +226,7 @@ mod scenes {
             &super::gpui_artist_group_heading::SCENES,
             &super::gpui_library_heading::SCENES,
             &super::gpui_library_page::SCENES,
+            &super::gpui_library_row::SCENES,
             &super::gpui_artist_album_grid::SCENES,
             &super::gpui_artist_album_tile::SCENES,
             &super::gpui_button::SCENES,

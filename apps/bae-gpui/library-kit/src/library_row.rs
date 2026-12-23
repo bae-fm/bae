@@ -1,0 +1,385 @@
+use std::rc::Rc;
+
+use bae_gpui_bae_kit::{
+    bridge_words::StatusTone,
+    strings::Strings,
+    text,
+    text_direction::TextDirection,
+    theme::{
+        GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeOpacity, ThemeRadius,
+        ThemeSize, ThemeSpace,
+    },
+    BridgeCoverImageSource, BridgeImageRef, BridgePlaylistCover, ImageTurn,
+};
+use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
+use bae_gpui_bae_kit_views::{
+    control::{symbol, Control, ControlElement},
+    shot_elements::{self, shot_selected, shot_text, Semantics},
+    ButtonAction, StatusChip,
+};
+use bae_gpui_components::{
+    Artwork, ArtworkMask, GpuiIconButton, GpuiPlaceholderLine, IconButtonLook, PlaylistPicture,
+};
+use gpui::{
+    div, prelude::FluentBuilder, px, size, AnyElement, App, ElementId, FocusHandle,
+    InteractiveElement, IntoElement, ParentElement, Role, SharedString, StatefulInteractiveElement,
+    Styled, Window,
+};
+
+/// One row of a library list: a picture, a title over a second line, and what
+/// ends the row. A row with no second line centres its title on the picture.
+/// Search's results, the artist and composer lists, a person's and a work's
+/// page, the playlists list and the people picker draw it.
+pub struct GpuiLibraryRow {
+    pub id: ElementId,
+    pub face: LibraryRowFace,
+    pub place: LibraryRowPlace,
+}
+
+pub enum LibraryRowFace {
+    /// The row before it has arrived, which nothing can press.
+    Loading,
+    Shown(LibraryRowShown),
+}
+
+pub struct LibraryRowShown {
+    pub picture: LibraryRowPicture,
+    pub title: SharedString,
+    pub subtitle: Option<SharedString>,
+    /// A status in the accent after the title, as *New* on a person a credit adds.
+    pub chip: Option<SharedString>,
+    pub action: LibraryRowAction,
+    /// Draw the row as if the pointer were on it, which a shot cannot do.
+    pub hover: bool,
+    /// Its page is open beside the list.
+    pub selected: bool,
+    /// Tracks dragged over the row go into what it names when let go.
+    pub dropping: bool,
+}
+
+pub enum LibraryRowPicture {
+    /// An artist's, album's or work's picture, or the tile of a missing one.
+    Cover(Option<BridgeImageRef>),
+    Playlist(BridgePlaylistCover),
+}
+
+/// What the person can do with a row.
+pub enum LibraryRowAction {
+    /// Pressing the row opens what it names.
+    Opens(LibraryRowPress),
+    /// Pressing the row picks what it names, and the row ends in ›.
+    Picks(LibraryRowPress),
+    /// The row opens nothing and ends in a ✕ button that removes it.
+    Removes(LibraryRowPress),
+}
+
+type Perform = Rc<dyn Fn(&mut Window, &mut App)>;
+
+/// What runs when the person presses a row or its ✕, and the focus of the
+/// pressed element.
+pub struct LibraryRowPress {
+    pub perform: Perform,
+    pub focus: FocusHandle,
+}
+
+/// Where a row is, which places its fill against the text around it.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum LibraryRowPlace {
+    /// In a list, the fill keeps to the row's layout.
+    List,
+    /// On a page, the fill reaches past the layout on both sides, so the text
+    /// lines up with the page's headings.
+    Page,
+    /// A work under its group's heading work, indented on a page.
+    PagePart,
+}
+
+impl LibraryRowPlace {
+    /// How far the row's fill reaches past its layout at its start and its end.
+    fn reach(self) -> (gpui::Pixels, gpui::Pixels) {
+        match self {
+            Self::List => (px(0.), px(0.)),
+            Self::Page => (ThemeSpace::RELATED, ThemeSpace::RELATED),
+            Self::PagePart => (ThemeSpace::RELATED - ThemeSpace::EDGE, ThemeSpace::RELATED),
+        }
+    }
+}
+
+impl GpuiLibraryRow {
+    /// The height of a row: its picture and the padding above and below it.
+    fn height() -> gpui::Pixels {
+        ThemeSize::ROW_ARTWORK + ThemeSpace::RELATED * 2.
+    }
+
+    /// Draw the row, its pictures loaded through `images`.
+    pub fn load<H: ImageCore>(
+        self,
+        turn: ImageTurn,
+        images: &ImageStore<H>,
+        theme: GpuiTheme,
+        strings: &Strings,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        let id = self.id.clone();
+        window.with_element_namespace(id, |window| {
+            self.element(
+                theme,
+                strings,
+                |index, image, style, window, cx| {
+                    let source = image.map(|image| {
+                        BridgeCoverImageSource::Library { image: image.clone() }.into()
+                    });
+                    style.load(
+                        ("library-row-picture", index),
+                        source,
+                        turn,
+                        images,
+                        strings,
+                        window,
+                        cx,
+                    )
+                },
+                window,
+                cx,
+            )
+        })
+    }
+
+    /// Draw the row. `picture` draws each cell of its picture.
+    pub fn element(
+        self,
+        theme: GpuiTheme,
+        strings: &Strings,
+        picture: impl FnMut(
+            usize,
+            Option<&BridgeImageRef>,
+            Artwork,
+            &mut Window,
+            &mut App,
+        ) -> AnyElement,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        let Self { id, face, place } = self;
+        let direction = TextDirection::translated(strings);
+        let (start, end) = place.reach();
+        let row = direction
+            .row(div())
+            .relative()
+            .items_center()
+            .gap(ThemeSpace::GROUP)
+            .p(ThemeSpace::RELATED)
+            .h(Self::height())
+            .rounded(ThemeRadius::CONTROL)
+            .map(|row| match direction {
+                TextDirection::LeftToRight => row.ml(-start).mr(-end),
+                TextDirection::RightToLeft => row.mr(-start).ml(-end),
+            });
+        match face {
+            // The row before it arrives is the row's button, off.
+            LibraryRowFace::Loading => {
+                let row = row
+                    .child(placeholder(
+                        ThemeSize::ROW_ARTWORK,
+                        ThemeSize::ROW_ARTWORK,
+                        ThemeRadius::ARTWORK,
+                        theme,
+                    ))
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(ThemeSpace::INLINE)
+                            .child(placeholder(px(140.), px(11.), px(3.), theme))
+                            .child(placeholder(px(80.), px(10.), px(3.), theme)),
+                    )
+                    .id(id)
+                    .role(Role::Button);
+                let mut semantics = Semantics::new(shot_elements::Role::Button, "Button");
+                semantics.enabled = false;
+                ControlElement::state(row, false).observed(semantics, cx)
+            }
+            LibraryRowFace::Shown(shown) => {
+                let picture = shown.picture.element(theme, picture, window, cx);
+                shown.fill(row, id, picture, theme, strings, cx)
+            }
+        }
+    }
+}
+
+fn placeholder(
+    width: gpui::Pixels,
+    height: gpui::Pixels,
+    radius: gpui::Pixels,
+    theme: GpuiTheme,
+) -> impl IntoElement {
+    GpuiPlaceholderLine { size: size(width, height), radius }.element(theme)
+}
+
+impl LibraryRowPicture {
+    /// The picture in the row's square, each of its cells drawn by `draw`.
+    fn element(
+        &self,
+        theme: GpuiTheme,
+        mut draw: impl FnMut(
+            usize,
+            Option<&BridgeImageRef>,
+            Artwork,
+            &mut Window,
+            &mut App,
+        ) -> AnyElement,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        match self {
+            Self::Cover(cover) => {
+                let style = Artwork {
+                    mask: ArtworkMask::Rounded(ThemeRadius::ARTWORK),
+                    ..Artwork::square(ThemeSize::ROW_ARTWORK, theme)
+                };
+                draw(0, cover.as_ref(), style, window, cx)
+            }
+            Self::Playlist(cover) => PlaylistPicture { side: ThemeSize::ROW_ARTWORK, theme }
+                .element(cover, |index, image, style| draw(index, image, style, window, cx)),
+        }
+    }
+}
+
+impl LibraryRowShown {
+    /// Fill `row`, the row's frame, with a result that has arrived, `picture` at its start.
+    fn fill(
+        self,
+        row: gpui::Div,
+        id: ElementId,
+        picture: AnyElement,
+        theme: GpuiTheme,
+        strings: &Strings,
+        cx: &mut App,
+    ) -> AnyElement {
+        let Self { picture: _, title, subtitle, chip, action, hover, selected, dropping } = self;
+        let subtitle = subtitle.filter(|subtitle| !subtitle.is_empty());
+        // The row's name for a screen reader: its words, in the order it shows them.
+        let separator = text!(strings, Core, "core.label.list_separator");
+        let name: SharedString = [Some(&title), chip.as_ref(), subtitle.as_ref()]
+            .into_iter()
+            .flatten()
+            .map(|part| part.as_ref())
+            .collect::<Vec<_>>()
+            .join(&separator)
+            .into();
+
+        let title_style = GpuiThemeTextStyle::ROW_TITLE;
+        let detail_style = GpuiThemeTextStyle::DETAIL;
+        let words = div()
+            .flex_1()
+            .min_w_0()
+            .flex()
+            .flex_col()
+            .gap(ThemeSpace::LINE)
+            .child(
+                TextDirection::translated(strings)
+                    .row(div())
+                    .items_center()
+                    .gap(ThemeSpace::INLINE)
+                    .child(
+                        title_style
+                            .styled_div(true)
+                            .min_w_0()
+                            .truncate()
+                            .child(shot_text(title.clone(), cx)),
+                    )
+                    .children(chip.map(|chip| {
+                        div().flex_none().child(
+                            StatusChip {
+                                label: chip,
+                                tone: StatusTone::Accent,
+                                icon: None,
+                                solid: false,
+                            }
+                            .element(theme, strings, cx),
+                        )
+                    })),
+            )
+            .children(subtitle.map(|subtitle| {
+                detail_style
+                    .styled_div(true)
+                    .truncate()
+                    .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
+                    .child(shot_text(subtitle, cx))
+            }));
+
+        let fill = if selected || dropping {
+            Some(theme.accent().opacity(ThemeOpacity::TINT).into())
+        } else if hover {
+            Some(gpui::Hsla::from(theme.color(GpuiThemeColor::HOVER)))
+        } else {
+            None
+        };
+        let row = row
+            .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
+            .when_some(fill, |row, fill| row.bg(fill))
+            .child(div().flex_none().child(picture))
+            .child(words)
+            .when(dropping, |row| {
+                row.child(
+                    div()
+                        .absolute()
+                        .inset_0()
+                        .rounded(ThemeRadius::CONTROL)
+                        .border_2()
+                        .border_color(theme.accent()),
+                )
+            });
+
+        let (press, picks) = match action {
+            LibraryRowAction::Opens(press) => (press, false),
+            LibraryRowAction::Picks(press) => (press, true),
+            LibraryRowAction::Removes(remove) => {
+                let label = text!(strings, Localizable, "Remove %@", title.as_ref());
+                let perform = remove.perform;
+                let button = GpuiIconButton {
+                    control: Control::new((id.clone(), "remove"), label, &remove.focus),
+                    icon: "close.svg",
+                    icon_size: GpuiThemeIcon::BADGE,
+                    help: None,
+                    look: IconButtonLook::RowRemove,
+                    theme,
+                }
+                .element(
+                    ButtonAction::Press,
+                    move |window, cx| perform(window, cx),
+                    cx,
+                );
+                let row = row.child(div().w(ThemeSpace::RELATED)).child(button);
+                return row.id(id).role(Role::Group).aria_label(name).into_any_element();
+            }
+        };
+        let row = row.when(picks, |row| {
+            let chevron = symbol(
+                TextDirection::translated(strings).forward_symbol(),
+                GpuiThemeIcon::SMALL.symbol_size(),
+                theme.color(GpuiThemeColor::TEXT_TERTIARY),
+            );
+            row.child(div().w(ThemeSpace::RELATED)).child(div().flex_none().child(chevron))
+        });
+        // A selected row and a drop's target keep their tint under the pointer.
+        let hovers = !selected && !dropping;
+        let control = Control::new(id, name, &press.focus);
+        let mut view = control.element(
+            row.when(hovers, |row| row.hover(|style| style.bg(theme.color(GpuiThemeColor::HOVER)))),
+            Role::Button,
+            theme,
+        );
+        if selected {
+            view = view.aria_selected(true);
+        }
+        let perform = press.perform;
+        let button = control.pressed_button(view, false, move |window, cx| perform(window, cx), cx);
+        if selected {
+            shot_selected(button, cx)
+        } else {
+            button
+        }
+    }
+}
