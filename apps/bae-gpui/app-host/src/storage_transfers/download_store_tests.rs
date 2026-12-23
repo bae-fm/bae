@@ -37,7 +37,7 @@ fn release_view_is_shown_its_progress(cx: &mut TestAppContext) {
             value: Some(BridgeTransfersFastValue::Download { progress: progress(70) }),
         },
     ]));
-    let store = cx.new(|_| DownloadStore::new(false));
+    let store = cx.new(|_| DownloadStore::default());
     let _feed = store.read_with(cx, |store, cx| {
         store.release_progress().fed(
             fake.releases.clone(),

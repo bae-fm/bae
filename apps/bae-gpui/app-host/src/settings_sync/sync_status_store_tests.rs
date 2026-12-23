@@ -224,12 +224,12 @@ fn the_upload_pause_and_download_pause_reach_their_stores(cx: &mut TestAppContex
         })
     };
     settling.wait(cx, |_| count.value()).unwrap();
-    assert_eq!(paused(cx), (true, true));
+    assert_eq!(paused(cx), (true, Some(true)));
 
     uploads_paused.owe(Ok(false));
     download_counts.owe(Ok(counts(Some(BridgeQueueWait::Offline))));
     settling.wait(cx, |_| count.value()).unwrap();
-    assert_eq!(paused(cx), (false, false));
+    assert_eq!(paused(cx), (false, Some(false)));
 
     cx.update(|cx| drop(followed.stop(cx)));
     settling.wait(cx, |_| count.value()).unwrap();

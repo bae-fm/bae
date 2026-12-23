@@ -98,7 +98,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
         let sync_status_store = SyncStatusStore::new(cx);
         let sync_activity_store = SyncActivityStore::new(cx);
         let outbox_store = cx.new(|_| OutboxStore::new(seed.uploads_paused));
-        let download_store = cx.new(|_| DownloadStore::new(false));
+        let download_store = cx.new(|_| DownloadStore::default());
         let cast_store = CastStore::new(cx);
         let settings = handle.settings();
         let subscriptions = cx.new(|cx| {

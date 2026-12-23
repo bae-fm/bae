@@ -137,7 +137,7 @@ pub(crate) fn follow_library<
         sync_status: SyncStatusStore::new(cx),
         sync_activity: SyncActivityStore::new(cx),
         outbox: cx.new(|_| OutboxStore::new(seed.uploads_paused)),
-        download: cx.new(|_| DownloadStore::new(false)),
+        download: cx.new(|_| DownloadStore::default()),
         playback,
         cast: CastStore::new(cx),
     };

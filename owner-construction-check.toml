@@ -1520,7 +1520,6 @@ task_types = [
 "apps/bae-gpui/bae-kit-services/src/cast_start.rs" = ["CastStart::new", "CastStart::cast"]
 # The storage settings' store, and the transfer stores of the open desktop session.
 "apps/bae-gpui/bae-kit-services/src/device_storage.rs" = ["DeviceStorageStore::new"]
-"apps/bae-gpui/bae-kit-store/src/download_store.rs" = ["DownloadStore::new"]
 "apps/bae-gpui/bae-kit-store/src/outbox_store.rs" = ["OutboxStore::new"]
 # The library's image store starts its workers and tracks the requests they serve.
 "apps/bae-gpui/bae-kit-services/src/image_store.rs" = ["ImageStore::new"]

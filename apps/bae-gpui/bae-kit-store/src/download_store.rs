@@ -6,8 +6,10 @@ use crate::{LatestSource, LatestStream};
 /// The streams of how far each release and file has downloaded during a pin or a move to this
 /// device, and whether the person paused the download queue. The subscriptions write the pause and
 /// fill the streams.
+#[derive(Default)]
 pub struct DownloadStore {
-    downloads_paused: bool,
+    /// None until the first read of the queue answers.
+    downloads_paused: Option<bool>,
     release_progress: LatestStream<BridgeDownloadTransferProgress>,
     file_shares: LatestStream<f64>,
     move_to_this_device_transfers: LatestStream<BridgeMoveToThisDeviceProgress>,
@@ -15,24 +17,15 @@ pub struct DownloadStore {
 }
 
 impl DownloadStore {
-    pub fn new(downloads_paused: bool) -> Self {
-        Self {
-            downloads_paused,
-            release_progress: LatestStream::default(),
-            file_shares: LatestStream::default(),
-            move_to_this_device_transfers: LatestStream::default(),
-            move_file_shares: LatestStream::default(),
-        }
-    }
-
     pub fn apply_downloads_paused(&mut self, paused: bool, cx: &mut Context<Self>) {
-        if self.downloads_paused != paused {
-            self.downloads_paused = paused;
+        if self.downloads_paused != Some(paused) {
+            self.downloads_paused = Some(paused);
             cx.notify();
         }
     }
 
-    pub fn downloads_paused(&self) -> bool {
+    /// Whether the person paused the download queue, none before its first read answers.
+    pub fn downloads_paused(&self) -> Option<bool> {
         self.downloads_paused
     }
 
