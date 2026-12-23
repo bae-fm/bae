@@ -9,6 +9,7 @@ import Testing
 @testable import MacServices
 @testable import ReleaseEditing
 @testable import ShotsHarness
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
@@ -66,8 +67,13 @@ struct ReleaseEditorTests {
         try await Wait.until { session.facts.changed == false }
     }
 
+    // macOS can open AutoFill's window beside a focused text field, and that
+    // window takes the key focus.
     @MainActor
-    @Test("Save commits the field that still has focus")
+    @Test(
+        "Save commits the field that still has focus",
+        AppHost.foreground
+    )
     func saveCommitsFocusedField() async throws {
         var release = PreviewData.releaseEdit(trackCount: 2)
         release.values.albumTitle = "Original title"

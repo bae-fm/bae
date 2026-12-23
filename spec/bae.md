@@ -9718,7 +9718,8 @@ turn while its window is open: its first step opens the editor, whose sheet and
 the sheets, alerts, popovers and viewers over it keep the key focus until the
 window's close closes them. An interactive layer panel, one of bae's menus
 and a popover that takes the keyboard take the key focus even while bae is in
-the background, and a sheet, an alert among them, takes it while bae is the
+the background, as can the window that macOS's AutoFill opens beside a focused
+text field, and a sheet, an alert among them, takes it while bae is the
 active app. A turn ends by handing the key focus to the app that was in front
 as the turn began, or to Finder when that app was a test host or has quit, so
 that macOS never picks another run's test host. The turn's end fails when
