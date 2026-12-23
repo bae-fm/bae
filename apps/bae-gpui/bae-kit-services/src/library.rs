@@ -512,18 +512,6 @@ impl Library<AppHandle> {
         self.handle.settings()
     }
 
-    /// The reads of the candidates the import pane shows.
-    pub fn import_candidate_reads(
-        &self,
-    ) -> Arc<
-        impl crate::ImportCandidateQueries
-            + crate::InvalidCandidateQueries
-            + crate::CandidateIdentifyReads
-            + crate::ImportPictureReads,
-    > {
-        self.handle.import()
-    }
-
     /// The library release editor's commands and live reads.
     pub fn release_editing(
         &self,

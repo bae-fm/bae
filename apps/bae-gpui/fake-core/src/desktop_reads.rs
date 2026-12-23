@@ -7,23 +7,23 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_store::PulledValues;
 use bae_gpui_services::desktop_subscriptions::{DesktopSources, ImportFolderScansQuery};
 
-use crate::{FakeStream, OwedAnswers, PullQueue, RecordedCall};
+use crate::session_read::SessionRead;
+use crate::{FakeStream, OwedAnswers, RecordedCall};
 
 type Transfers = FakeStream<BridgeTransfersFastValueChange>;
 type Percents = FakeStream<BridgeImportFastValueChange>;
-/// The newest source of one read, which the test owes.
+/// The newest source of one stream, which the test owes.
 type Newest<S> = Mutex<Weak<S>>;
 
 /// The reads that [`DesktopSubscriptions`](bae_gpui_services::desktop_subscriptions) follows.
 /// The watched folders' and imports' reads first answer as an empty library's do, and a test owes
 /// what they answer after. A test owes each stream's values. The alerts the scans' read takes are
 /// recorded on the line.
-#[derive(Default)]
 pub struct FakeDesktopReads {
     line: OwedAnswers,
-    scans: Newest<PullQueue<BridgeFolderScans>>,
-    scanning: Newest<PullQueue<Vec<BridgeScanningFolder>>>,
-    counts: Newest<PullQueue<BridgeImportCounts>>,
+    scans: Mutex<SessionRead<BridgeFolderScans>>,
+    scanning: Mutex<SessionRead<Vec<BridgeScanningFolder>>>,
+    counts: Mutex<SessionRead<BridgeImportCounts>>,
     raised: Mutex<Vec<Vec<BridgeFolderScanAlert>>>,
     import_percents: Newest<Percents>,
     export_percents: Newest<Transfers>,
@@ -31,18 +31,6 @@ pub struct FakeDesktopReads {
     pin_file_shares: Newest<Transfers>,
     move_releases: Newest<Transfers>,
     move_file_shares: Newest<Transfers>,
-}
-
-fn follow<V: Send + 'static>(
-    newest: &Newest<PullQueue<V>>,
-    line: &OwedAnswers,
-    name: &str,
-    first: V,
-) -> Arc<PulledValues<V>> {
-    let source = PullQueue::new(line, name);
-    source.owe(Ok(first));
-    *newest.lock().unwrap() = Arc::downgrade(&source);
-    PulledValues::map(source, std::convert::identity)
 }
 
 fn stream<C>(newest: &Newest<FakeStream<C>>, line: &OwedAnswers, name: &str) -> Arc<FakeStream<C>> {
@@ -57,7 +45,28 @@ fn followed<S>(newest: &Newest<S>) -> Arc<S> {
 
 impl FakeDesktopReads {
     pub(super) fn new(line: OwedAnswers) -> Arc<Self> {
-        Arc::new(Self { line, ..Self::default() })
+        Arc::new(Self {
+            line,
+            scans: Mutex::new(SessionRead::new(Ok(BridgeFolderScans {
+                statuses: Vec::new(),
+                has_problem: false,
+                scanning: false,
+                alerts: Vec::new(),
+            }))),
+            scanning: Mutex::new(SessionRead::new(Ok(Vec::new()))),
+            counts: Mutex::new(SessionRead::new(Ok(BridgeImportCounts {
+                identified: 0,
+                admitted: 0,
+                imports_in_flight: 0,
+            }))),
+            raised: Mutex::default(),
+            import_percents: Newest::default(),
+            export_percents: Newest::default(),
+            upload_file_shares: Newest::default(),
+            pin_file_shares: Newest::default(),
+            move_releases: Newest::default(),
+            move_file_shares: Newest::default(),
+        })
     }
 
     pub(super) fn sources(
@@ -76,30 +85,14 @@ impl FakeDesktopReads {
                     reads.raised.lock().unwrap().push(raised);
                     Ok(())
                 }),
-                values: follow(
-                    &self.scans,
-                    line,
-                    "subscribe_folder_scans",
-                    BridgeFolderScans {
-                        statuses: Vec::new(),
-                        has_problem: false,
-                        scanning: false,
-                        alerts: Vec::new(),
-                    },
-                ),
+                values: self.scans.lock().unwrap().subscribe(line, "subscribe_folder_scans"),
             },
-            scanning_folders: follow(
-                &self.scanning,
-                line,
-                "subscribe_scanning_folders",
-                Vec::new(),
-            ),
-            import_counts: follow(
-                &self.counts,
-                line,
-                "subscribe_import_counts",
-                BridgeImportCounts { identified: 0, admitted: 0, imports_in_flight: 0 },
-            ),
+            scanning_folders: self
+                .scanning
+                .lock()
+                .unwrap()
+                .subscribe(line, "subscribe_scanning_folders"),
+            import_counts: self.counts.lock().unwrap().subscribe(line, "subscribe_import_counts"),
             subsonic,
             import_percents: stream(&self.import_percents, line, "feed_import_percents"),
             export_percents: stream(&self.export_percents, line, "feed_export_percents"),
@@ -115,11 +108,11 @@ impl FakeDesktopReads {
     }
 
     pub fn owe_scans(&self, scans: BridgeFolderScans) {
-        followed(&self.scans).owe(Ok(scans));
+        self.scans.lock().unwrap().publish(scans);
     }
 
     pub fn owe_import_counts(&self, counts: BridgeImportCounts) {
-        followed(&self.counts).owe(Ok(counts));
+        self.counts.lock().unwrap().publish(counts);
     }
 
     /// Every list of raised alerts the folder scans were handed, in order.

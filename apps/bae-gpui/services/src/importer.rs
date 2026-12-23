@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
     BridgeSearchQuery, BridgeSettings, BridgeSheetPlace, BridgeTrackPersonAssignments,
 };
 use bae_gpui_bae_kit_services::CatalogApply;
-use bae_gpui_bae_kit_store::PulledValues;
+use bae_gpui_bae_kit_store::pulled;
 
 /// The bridge's objects behind an open library's [`Importer`].
 pub struct AppHandleImporter {
@@ -49,12 +49,7 @@ macro_rules! importer {
         impl Importer for AppHandleImporter {
             fn catalog_apply(&self) -> CatalogApply {
                 let apply = self.import.catalog_apply();
-                let source = self.import.subscribe_catalog_apply_step(apply.clone());
-                let cancel = source.clone();
-                let steps = PulledValues::new(
-                    move || source.clone().next(),
-                    move || cancel.clone().cancel(),
-                );
+                let steps = pulled!(self.import.subscribe_catalog_apply_step(apply.clone()));
                 CatalogApply { apply: Some(apply), steps }
             }
 

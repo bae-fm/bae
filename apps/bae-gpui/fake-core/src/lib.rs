@@ -27,9 +27,8 @@ mod images;
 #[cfg(any(test, feature = "test-utils"))]
 mod import_candidates;
 #[cfg(any(test, feature = "test-utils"))]
-#[cfg(any(test, feature = "test-utils"))]
-#[cfg(any(test, feature = "test-utils"))]
 mod import_list;
+#[cfg(any(test, feature = "test-utils"))]
 mod importer;
 #[cfg(any(test, feature = "test-utils"))]
 mod library_bootstrap;
