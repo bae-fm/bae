@@ -33,7 +33,7 @@ struct MacSettingsStorage: View {
         StorageSettingsForm(
             measurement: store.measurement,
             onRetry: { store.retry() },
-            asksBeforeUnpinning: configStore.config.askBeforeUnpinning,
+            configStore: configStore,
             onAskBeforeUnpinning: setAskBeforeUnpinning,
             onClearCache: {
                 UnansweredCommand.task(counting: commandCount) {
@@ -79,8 +79,8 @@ struct MacSettingsStorage: View {
     }
 }
 
-/// The Storage pane drawn from values: it reads no app state and does
-/// nothing itself, so the pane's states can be previewed and shot.
+/// The Storage pane's form. It does nothing itself, and the Ask before
+/// unpinning row is the one part of it that reads app state.
 struct StorageSettingsForm: View {
     @CountsBody(StorageSettingsForm.self)
     private var countsBody
@@ -90,7 +90,8 @@ struct StorageSettingsForm: View {
     let measurement: SectionLoad<BridgeDeviceStorage>
     /// Reads the storage again after a failure.
     let onRetry: () -> Void
-    let asksBeforeUnpinning: Bool
+    /// Read by the Ask before unpinning row alone.
+    let configStore: ConfigStore
     let onAskBeforeUnpinning: @MainActor (Bool) -> Void
     let onClearCache: () -> Void
     let onSetCacheLimit: (BridgeCacheLimitChoice) -> Void
@@ -148,11 +149,8 @@ struct StorageSettingsForm: View {
                 }
             }
             MacSection {
-                SettingToggleRow(
-                    title: "Ask before unpinning",
-                    note:
-                        "Unpinning removes a release’s files from this Mac at once.",
-                    isOn: asksBeforeUnpinning,
+                AskBeforeUnpinningRow(
+                    configStore: configStore,
                     set: onAskBeforeUnpinning
                 )
             } header: {
@@ -208,5 +206,26 @@ struct StorageSettingsForm: View {
                 .themeText(.detail)
                 .foregroundStyle(Theme.textSecondary)
         }
+    }
+}
+
+/// The Ask before unpinning switch. It reads the setting itself, so a change
+/// of the config runs this view and not the pane around it.
+private struct AskBeforeUnpinningRow: View {
+    @CountsBody(AskBeforeUnpinningRow.self)
+    private var countsBody
+
+    let configStore: ConfigStore
+    let set: @MainActor (Bool) -> Void
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        SettingToggleRow(
+            title: "Ask before unpinning",
+            note: "Unpinning removes a release’s files from this Mac at once.",
+            isOn: configStore.config.askBeforeUnpinning,
+            set: set
+        )
     }
 }

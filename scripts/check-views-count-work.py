@@ -132,6 +132,12 @@ BODY_ONLY = {
     f"{APP}SettingsWindow/FormerDevicesDisclosure.swift:"
     "FormerDevicesDisclosure": SECTION,
     f"{APP}SettingsWindow/MacSettingsSaveAs.swift:FormatsSection": SECTION,
+    f"{APP}SettingsWindow/MacSettingsStorage.swift:AskBeforeUnpinningRow": (
+        OWN_ROW
+    ),
+    f"{APP}SettingsWindow/MacSettingsTransfers.swift:PauseSwitch": (
+        ONE_COUNTED_VIEW
+    ),
     f"{APP}SettingsWindow/MacSettingsLibrary.swift:LibraryRestoreCodeSection": (
         SECTION
     ),

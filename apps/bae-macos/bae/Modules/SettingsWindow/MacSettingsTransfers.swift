@@ -65,9 +65,10 @@ struct MacSettingsTransfers: View {
             Form {
                 MacSection {
                     MacRow("Pause uploads") {
-                        MacSwitch(
+                        PauseSwitch(
                             "Pause uploads",
-                            isOn: outboxStore.uploadsPaused,
+                            store: outboxStore,
+                            isPaused: \.uploadsPaused,
                             set: { paused in
                                 setPaused(
                                     paused,
@@ -78,9 +79,10 @@ struct MacSettingsTransfers: View {
                         )
                     }
                     MacRow("Pause downloads") {
-                        MacSwitch(
+                        PauseSwitch(
                             "Pause downloads",
-                            isOn: downloadStore.downloadsPaused,
+                            store: downloadStore,
+                            isPaused: \.downloadsPaused,
                             set: { paused in
                                 setPaused(
                                     paused,
@@ -147,5 +149,35 @@ struct MacSettingsTransfers: View {
             setValue: setValue,
             showError: { uiStore.showError($0) }
         )
+    }
+}
+
+/// A pause switch that reads its own flag, so a change of the pause runs this
+/// view and not the pane around it.
+private struct PauseSwitch<Store: AnyObject>: View {
+    @CountsBody(PauseSwitch.self)
+    private var countsBody
+
+    private let title: LocalizedStringKey
+    private let store: Store
+    private let isPaused: KeyPath<Store, Bool>
+    private let set: @MainActor (Bool) -> Void
+
+    init(
+        _ title: LocalizedStringKey,
+        store: Store,
+        isPaused: KeyPath<Store, Bool>,
+        set: @escaping @MainActor (Bool) -> Void
+    ) {
+        self.title = title
+        self.store = store
+        self.isPaused = isPaused
+        self.set = set
+    }
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        MacSwitch(title, isOn: store[keyPath: isPaused], set: set)
     }
 }
