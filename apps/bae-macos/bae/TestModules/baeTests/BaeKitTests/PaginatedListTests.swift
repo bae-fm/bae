@@ -9,10 +9,10 @@ import Testing
 @testable import baeTestSupport
 
 /// A list of albums in the order of their ids whose view answers the way
-/// core's does: it keeps a window of three screens around the rows on screen,
-/// starting a screen above them, and holds the window at its first row's id,
-/// so rows inserted above it move the window's start and not its rows. A test
-/// changes the list and delivers the change to every view the list opened.
+/// core's does: it keeps a `FixedWindow` around the rows on screen, and holds
+/// the window at its first row's id, so rows inserted above it move the
+/// window's start and not its rows. A test changes the list and delivers the
+/// change to every view the list opened.
 private final class ProbeList: @unchecked Sendable {
     final class View: @unchecked Sendable {
         private let feed = Feed<ListViewDelivery<BridgeAlbum>>()
@@ -108,15 +108,17 @@ private final class ProbeList: @unchecked Sendable {
         for view in views { deliver(to: view) }
     }
 
-    /// Place `view`'s window around the rows on screen, as core does: three
-    /// screens from a screen above them.
+    /// Place `view`'s window around the rows on screen, as core does.
     private func place(_ view: View) {
         lock.withLock {
             let shown = view.shown
-            let screen = shown.count
-            let start = min(max(0, shown.lowerBound - screen), albums.count)
+            let window = FixedWindow(
+                first: shown.lowerBound,
+                last: shown.upperBound
+            )
+            let start = min(window.start, albums.count)
             view.from = start == 0 ? nil : albums[start].id
-            view.limit = 3 * screen
+            view.limit = window.limit
         }
         deliver(to: view)
     }
