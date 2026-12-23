@@ -134,6 +134,17 @@ async fn utf16_shorter_completion_does_not_crash(_cx: &mut TestAppContext) {
     fixture.finish();
 }
 
+#[gpui::test]
+async fn deleting_part_of_a_completion_completes_nothing(_cx: &mut TestAppContext) {
+    let mut fixture = ComponentWindow::with_field("", &["Copper Sky"]).await;
+    fixture.complete("Cop");
+    assert_eq!(fixture.contents(), ("Copper Sky".to_owned(), 3..10));
+    fixture.input("Move to the end of the field", |window| window.shortcut("end"));
+    fixture.input("Delete the last letter", |window| window.shortcut("backspace"));
+    assert_eq!(fixture.contents(), ("Copper Sk".to_owned(), 9..9));
+    fixture.finish();
+}
+
 #[test]
 fn utf16_shorter_completion_range_falls_back_to_inserted_end() {
     let range = AutocompleteTextField::completion_selection_range("a\u{0323}\u{0302}", "\u{1EAD}x");

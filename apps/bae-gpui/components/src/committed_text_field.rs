@@ -67,7 +67,7 @@ impl CommittedTextField {
         let editor = BoxedField::editor(options, stored.clone(), theme, window, cx);
         editor.update(cx, |editor, _| editor.set_submit_handler());
         let edits = cx.subscribe_in(&editor, window, |field, _, event, window, cx| match event {
-            EditorEvent::Edited => field.schedule(window, cx),
+            EditorEvent::Edited { .. } => field.schedule(window, cx),
             EditorEvent::Submitted => field.commit(window, cx),
             EditorEvent::Blurred => field.on_blur(window, cx),
             EditorEvent::Escaped => {}

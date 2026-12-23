@@ -208,7 +208,7 @@ impl ImportSearchFormView {
 
     fn field_event(&mut self, event: EditorEvent, window: &mut Window, cx: &mut Context<Self>) {
         match event {
-            EditorEvent::Edited => {
+            EditorEvent::Edited { .. } => {
                 self.editing = true;
                 cx.notify();
             }

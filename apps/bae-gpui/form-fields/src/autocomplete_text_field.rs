@@ -34,8 +34,8 @@ impl AutocompleteTextField {
         let editor = BoxedField::editor(options, value.clone(), theme, window, cx);
         editor.update(cx, |editor, _| editor.set_submit_handler());
         let events = cx.subscribe_in(&editor, window, |field, _, event, window, cx| {
-            if let EditorEvent::Edited = event {
-                field.complete(window, cx);
+            if let EditorEvent::Edited { inserted } = event {
+                field.follow_edit(*inserted, window, cx);
             }
             cx.emit(*event);
         });
@@ -72,11 +72,13 @@ impl AutocompleteTextField {
         }
     }
 
-    fn complete(&mut self, window: &Window, cx: &mut Context<Self>) {
+    /// Keep what the person typed, and complete it when they `inserted` text past it.
+    fn follow_edit(&mut self, inserted: bool, window: &Window, cx: &mut Context<Self>) {
         let text = self.editor.read(cx).text().to_owned();
         let strings = self.strings.read(cx);
         let length = text.graphemes(true).count();
-        let extended = length > self.typed.graphemes(true).count()
+        let extended = inserted
+            && length > self.typed.graphemes(true).count()
             && strings.has_prefix_ignoring_case(&text, &self.typed);
         self.typed.clone_from(&text);
         if !extended {

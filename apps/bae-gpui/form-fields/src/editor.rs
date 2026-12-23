@@ -94,7 +94,11 @@ fn bind_keys(cx: &mut App) {
 /// Accepted changes and focus actions from a field.
 #[derive(Clone, Copy)]
 pub enum EditorEvent {
-    Edited,
+    /// The person changed the text; `inserted` when they put text in, rather than deleting it or
+    /// stepping through the edit history.
+    Edited {
+        inserted: bool,
+    },
     Submitted,
     Escaped,
     Blurred,
@@ -196,7 +200,7 @@ impl TextEditor {
     ) {
         let all = 0..self.display_text().encode_utf16().count();
         self.buffer.replace(Some(all), completion);
-        self.changed(false, window, cx);
+        self.changed(None, window, cx);
         let range = from_utf16(self.display_text(), selected);
         self.select(Selection { anchor: range.start, head: range.end }, window, cx);
     }
@@ -331,7 +335,7 @@ impl TextEditor {
 
     pub fn cancel_preedit(&mut self, window: &Window, cx: &mut Context<Self>) {
         if self.buffer.cancel() {
-            self.changed(false, window, cx);
+            self.changed(None, window, cx);
         }
     }
 
@@ -432,11 +436,11 @@ impl TextEditor {
         self.enabled && self.focus.is_focused(window)
     }
 
-    fn changed(&mut self, edited: bool, window: &Window, cx: &mut Context<Self>) {
+    fn changed(&mut self, event: Option<EditorEvent>, window: &Window, cx: &mut Context<Self>) {
         self.restart_caret(window, cx);
         window.notify_text_input_changed(&self.focus);
-        if edited {
-            cx.emit(EditorEvent::Edited);
+        if let Some(event) = event {
+            cx.emit(event);
         }
         cx.notify();
     }
@@ -531,7 +535,8 @@ impl TextEditor {
         if !range.is_empty() {
             let range = to_utf16(self.text(), range);
             let edited = self.buffer.replace(Some(range), "");
-            self.changed(edited, window, cx);
+            let event = edited.then_some(EditorEvent::Edited { inserted: false });
+            self.changed(event, window, cx);
         }
     }
 
@@ -539,7 +544,7 @@ impl TextEditor {
         if self.marked().is_none() {
             let edited = if redo { self.buffer.redo() } else { self.buffer.undo() };
             if edited {
-                self.changed(true, window, cx);
+                self.changed(Some(EditorEvent::Edited { inserted: false }), window, cx);
             }
         }
     }
@@ -852,7 +857,8 @@ impl EntityInputHandler for TextEditor {
     fn unmark_text(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.is_focused(window) && self.marked().is_some() {
             let edited = self.buffer.accept_preedit();
-            self.changed(edited, window, cx);
+            let event = edited.then_some(EditorEvent::Edited { inserted: true });
+            self.changed(event, window, cx);
         }
     }
 
@@ -870,7 +876,8 @@ impl EntityInputHandler for TextEditor {
             } else {
                 self.buffer.replace(range, text)
             };
-            self.changed(edited, window, cx);
+            let event = edited.then_some(EditorEvent::Edited { inserted: !text.is_empty() });
+            self.changed(event, window, cx);
         }
     }
 
@@ -884,7 +891,7 @@ impl EntityInputHandler for TextEditor {
     ) {
         if self.is_focused(window) {
             self.buffer.mark(range, text, selected);
-            self.changed(false, window, cx);
+            self.changed(None, window, cx);
         }
     }
 

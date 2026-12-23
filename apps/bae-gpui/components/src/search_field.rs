@@ -50,7 +50,9 @@ impl GpuiSearchField {
         });
         let observe = cx.observe(&editor, |_, _, cx| cx.notify());
         let events = cx.subscribe_in(&editor, window, |_, editor, event, _, cx| match event {
-            EditorEvent::Edited => cx.emit(SearchEvent::Edited(editor.read(cx).text().to_owned())),
+            EditorEvent::Edited { .. } => {
+                cx.emit(SearchEvent::Edited(editor.read(cx).text().to_owned()))
+            }
             EditorEvent::Escaped => cx.emit(SearchEvent::Escaped),
             EditorEvent::Submitted | EditorEvent::Blurred => {}
         });
