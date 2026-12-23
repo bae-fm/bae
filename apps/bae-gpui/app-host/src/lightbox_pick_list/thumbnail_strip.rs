@@ -2,7 +2,7 @@
 
 use std::{io::Cursor, sync::Arc, time::Duration};
 
-use bae_gpui_bae_kit::{strings::Strings, theme::AccentChoice};
+use bae_gpui_bae_kit::{strings::Strings, theme::AccentChoice, BridgeError};
 use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_components::GpuiThumbnailStrip;
@@ -100,6 +100,7 @@ fn picture(width: u32, height: u32) -> Vec<u8> {
 /// A strip on the library's pictures, which `answers` gives each a width and a height.
 struct StripWindow {
     component: ComponentWindow<StripFixture>,
+    fake: Arc<FakeImages>,
     images: ImageStore<FakeImages>,
     settling: Settling,
 }
@@ -113,7 +114,7 @@ impl StripWindow {
         for (id, width, height) in answers {
             fake.answer_image(&cover(id, "1"), pixels, Ok(Some(picture(*width, *height))));
         }
-        let images = ImageStore::new(fake, component.app.cx.executor());
+        let images = ImageStore::new(fake.clone(), component.app.cx.executor());
         let line = component.app.host.line.clone();
         let settling = component.app.cx.update(|cx| Settling::install(cx, line));
         let shown = images.clone();
@@ -127,7 +128,7 @@ impl StripWindow {
                 })
             })
             .unwrap();
-        Self { component, images, settling }
+        Self { component, fake, images, settling }
     }
 
     fn show(&mut self, groups: Vec<LightboxGroup<LightboxItem>>) {
@@ -395,6 +396,35 @@ async fn a_newly_shown_thumbnail_jumps_there_with_reduced_motion(_cx: &mut TestA
         cx.notify();
     });
     assert_eq!(strip.thumbnail("thumbnail-1").center().x, px(400.));
+    strip.component.finish();
+}
+
+#[gpui::test]
+async fn a_failed_thumbnail_retries_and_the_rest_of_it_picks_its_picture(_cx: &mut TestAppContext) {
+    let mut strip = StripWindow::open(&[("shown", 64, 64)]).await;
+    let pixels = ImageStore::<FakeImages>::pixel_width(112., 1.);
+    for id in ["retried", "picked"] {
+        strip.fake.answer_image(&cover(id, "1"), pixels, Err(BridgeError::internal("no picture")));
+    }
+    strip.show(vec![group("Pictures", &["retried", "shown", "picked"], false)]);
+    strip.settle();
+    let asked = strip.component.app.host.line.calls().len();
+
+    strip.fake.answer_image(&cover("retried", "1"), pixels, Ok(Some(picture(128, 64))));
+    strip.component.app.host.line.hold(CALL);
+    let retry = strip.component.input.visual.debug_bounds("thumbnail-retry-1");
+    strip.click(retry.expect("the failed thumbnail offers a retry").center());
+    strip.component.app.host.line.release(CALL);
+    strip.settle();
+    assert_eq!(strip.component.app.host.line.calls().len(), asked + 1);
+    assert_eq!(strip.thumbnail("thumbnail-1").size.width, px(112.));
+    assert_eq!(strip.told(), ("shown".to_owned(), 0));
+
+    // A failed thumbnail's corner is outside its retry control.
+    let failed = strip.thumbnail("thumbnail-3");
+    strip.click(failed.origin + point(px(4.), px(4.)));
+    assert_eq!(strip.told(), ("picked".to_owned(), 0));
+    assert_eq!(strip.component.app.host.line.calls().len(), asked + 1);
     strip.component.finish();
 }
 
