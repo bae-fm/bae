@@ -397,9 +397,9 @@ async fn the_provider_rows_fit_a_box_with_other_rows(_cx: &mut TestAppContext) {
     let mut window = stage(&app, move |window, cx| {
         let mut status = GpuiRow::new("Status");
         status.value = Some(RowText { text: "Synced".into(), tone: Some(StatusTone::Success) });
-        let mut rows = vec![BoxRow::Control(status.element(theme(), &strings, cx))];
-        rows.extend(GpuiCloudHome::provider_rows(&location, theme(), &strings, cx));
-        GpuiBox { rows, empty: None }.element(theme(), window, cx).into_any_element()
+        let mut rows = vec![BoxRow::Row(Box::new(status))];
+        rows.extend(GpuiCloudHome::provider_rows(&location, &strings));
+        GpuiBox { rows, empty: None }.element(theme(), &strings, window, cx).into_any_element()
     })
     .await;
 

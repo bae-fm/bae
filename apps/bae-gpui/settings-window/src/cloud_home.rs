@@ -120,16 +120,11 @@ fn report_address(bugs: &dyn BugReporter, address: &str, why: impl Display) {
 
 impl GpuiCloudHome {
     /// The provider's rows alone, for a box that holds other rows too.
-    pub fn provider_rows(
-        location: &BridgeStorageLocation,
-        theme: GpuiTheme,
-        strings: &Strings,
-        cx: &App,
-    ) -> Vec<BoxRow> {
+    pub fn provider_rows(location: &BridgeStorageLocation, strings: &Strings) -> Vec<BoxRow> {
         let row = |label: std::borrow::Cow<'static, str>, value: SharedString| {
             let mut row = GpuiRow::new(label.into_owned());
             row.value = Some(value.into());
-            BoxRow::Control(row.element(theme, strings, cx))
+            BoxRow::Row(Box::new(row))
         };
         let provider = location.display_name(strings).into_owned().into();
         let mut rows = vec![row(text!(strings, Localizable, "Provider"), provider)];
@@ -164,7 +159,7 @@ impl GpuiCloudHome {
         window: &mut Window,
         cx: &mut App,
     ) -> Div {
-        let mut rows = Self::provider_rows(&self.location, theme, strings, cx);
+        let mut rows = Self::provider_rows(&self.location, strings);
         let key = self.key.take();
         if let Some(key) = &key {
             rows.push(self.key_row(key, theme, strings, window, cx));
@@ -177,7 +172,9 @@ impl GpuiCloudHome {
         GpuiSection {
             eyebrow: None,
             title: Some(text!(strings, Localizable, "Cloud home").into_owned().into()),
-            content: GpuiBox { rows, empty: None }.element(theme, window, cx).into_any_element(),
+            content: GpuiBox { rows, empty: None }
+                .element(theme, strings, window, cx)
+                .into_any_element(),
             footer,
         }
         .element(theme, cx)
@@ -203,7 +200,7 @@ impl GpuiCloudHome {
         let mut row = GpuiRow::new(text!(strings, Localizable, "Access key ID").into_owned());
         row.value = Some(key.id.clone().into());
         row.controls.push(button);
-        BoxRow::Control(row.element(theme, strings, cx))
+        BoxRow::Row(Box::new(row))
     }
 
     /// The row with Open in browser, and under it why the last press opened
@@ -234,7 +231,7 @@ impl GpuiCloudHome {
         );
         let mut row = GpuiRow::new("");
         row.controls.push(button);
-        let mut rows = vec![BoxRow::Control(row.element(theme, strings, cx))];
+        let mut rows = vec![BoxRow::Row(Box::new(row))];
         rows.extend(failure.map(|failure| {
             let line = match failure {
                 PageFailure::Browser(error) => error.message(strings),

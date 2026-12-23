@@ -79,10 +79,12 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
     if let State::BareInABox = state {
         let mut status = GpuiRow::new("Status");
         status.value = Some(RowText { text: "Synced".into(), tone: Some(StatusTone::Success) });
-        let mut rows = vec![BoxRow::Control(status.element(theme, &strings, cx))];
-        rows.extend(GpuiCloudHome::provider_rows(&location, theme, &strings, cx));
+        let mut rows = vec![BoxRow::Row(Box::new(status))];
+        rows.extend(GpuiCloudHome::provider_rows(&location, &strings));
         return preview(
-            div().w_full().child(GpuiBox { rows, empty: None }.element(theme, window, cx)),
+            div()
+                .w_full()
+                .child(GpuiBox { rows, empty: None }.element(theme, &strings, window, cx)),
         );
     }
     let key = match state {
