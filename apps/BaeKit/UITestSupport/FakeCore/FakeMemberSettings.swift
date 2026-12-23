@@ -373,7 +373,8 @@
 
         /// A write a test can hold, which a cancel of its caller ends and
         /// which fails with `error` when a test sets one.
-        private func write(
+        /// A write that `error` refuses when a test sets it.
+        func write(
             _ name: String,
             _ argument: String,
             failing error: Recorded<BridgeError?>

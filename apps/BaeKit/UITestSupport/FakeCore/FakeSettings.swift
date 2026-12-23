@@ -199,9 +199,11 @@
         }
 
         public override func renameLibrary(name: String) async throws {
-            try await line.call("renameLibrary", name) {
-                if let error = renameLibraryError.value { throw error }
-            }
+            try await write(
+                "renameLibrary",
+                name,
+                failing: renameLibraryError
+            )
             deliverLibraryName(name)
         }
 
