@@ -7,6 +7,15 @@
     return out.join(' ');
   }
 
+  // Calls <then> once the fonts the page is loading have loaded. A part's first layout can measure its words in another font, so one that measures them does it again then.
+  function useFontsReady(then) {
+    React.useEffect(function () {
+      var live = true;
+      document.fonts.ready.then(function () { if (live) then(); });
+      return function () { live = false; };
+    }, []);
+  }
+
   // Drops the whitespace text a template leaves between child components.
   // Fragments a template's loops and conditions leave are opened, so a box sees each row.
   function kids(children) {

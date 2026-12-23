@@ -199,11 +199,7 @@
   // `fit(key)` gives the text whose `data-key` is key its width and the cut words to draw, nil while the row draws every text whole to measure it: at first, and again once the page's fonts load.
   function useStackFit() {
     var row = React.useRef(null), fit = React.useState(null);
-    React.useEffect(function () {
-      var live = true;
-      document.fonts.ready.then(function () { if (live) fit[1](null); });
-      return function () { live = false; };
-    }, []);
+    useFontsReady(function () { fit[1](null); });
     React.useLayoutEffect(function () {
       var element = row.current;
       if (!element) return;

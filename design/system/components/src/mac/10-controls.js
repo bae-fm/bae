@@ -266,6 +266,12 @@
       var text = React.useRef(null), row = React.useRef(null), stackState = React.useState(false), centredState = React.useState(false);
       var extras = !!(props.details || props.suppress);
       var buttons = kids(props.children), stacked = stackState[0] || buttons.length > 2;
+      // Measured again in the page's own fonts, from the side-by-side pair; the state says so even to an alert whose pair never stacked, for its centring.
+      var fontsReady = React.useState(false);
+      useFontsReady(function () {
+        fontsReady[1](true);
+        stackState[1](false);
+      });
       // Measured once laid out: a side-by-side button whose words overflow it stacks the pair, and a title and message of one line each centre the alert.
       React.useLayoutEffect(function () {
         var el = row.current;
