@@ -17,8 +17,11 @@ runs:
         free -h
 
     # The page file that Windows' settings name appears at the next start, so
-    # this calls the function that Windows itself makes page files with.
-    - name: Add a page file of 32 GB
+    # this calls the function that Windows itself makes page files with. It is
+    # larger than Linux's swap: Windows counts the memory that a program asks
+    # for, and Linux the memory that it has written to. bae's x64 build asks for
+    # more than 51 GB.
+    - name: Add a page file of 64 GB
       if: runner.os == 'Windows'
       shell: pwsh
       run: |
@@ -77,6 +80,6 @@ runs:
           }
         }
         '@
-        [PageFile]::Create($drive.DeviceID, 'release-pagefile.sys', 32GB)
+        [PageFile]::Create($drive.DeviceID, 'release-pagefile.sys', 64GB)
         $os = Get-CimInstance Win32_OperatingSystem
         "Windows can give programs $([math]::Round($os.TotalVirtualMemorySize / 1MB)) GB, of which $([math]::Round($os.TotalVisibleMemorySize / 1MB)) GB is memory."
