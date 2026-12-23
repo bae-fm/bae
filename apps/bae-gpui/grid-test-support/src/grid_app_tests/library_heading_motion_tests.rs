@@ -11,7 +11,9 @@ use crate::{
 
 /// How far the heading has collapsed, of its whole collapse.
 fn collapse(fixture: &GridFixture) -> f32 {
-    (f32::from(fixture.offset()) / HeaderCollapse::TRACK).min(1.)
+    let mut heading = HeaderCollapse::default();
+    heading.update(fixture.offset());
+    heading.progress()
 }
 
 /// Close a detail scrolled past the heading's collapse, over six albums: two

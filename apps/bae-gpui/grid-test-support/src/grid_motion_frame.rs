@@ -1,11 +1,14 @@
 //! What one frame of a motion shows of the grid, and what the frames of a
 //! motion keep to.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    cmp::Ordering,
+    collections::{BTreeMap, BTreeSet},
+};
 
 use gpui::{point, px, size, Bounds, Pixels};
 
-use crate::grid_fixture::GridFixture;
+use crate::grid_fixture::{height_of, GridFixture};
 
 /// The sizes of the Mac tests' two windows, a wide one and a tall one.
 pub(crate) const WIDE: (f32, f32) = (1400., 900.);
@@ -49,6 +52,11 @@ pub(crate) struct GridMotionFrame {
     card_over_detail: bool,
 }
 
+/// The order of two cards from the top, then from the left.
+fn reading_order(a: &Bounds<Pixels>, b: &Bounds<Pixels>) -> Ordering {
+    (a.top(), a.left()).partial_cmp(&(b.top(), b.left())).expect("finite bounds")
+}
+
 /// How far apart the farthest edges of `a` and `b` are.
 pub(crate) fn distance(a: Bounds<Pixels>, b: Bounds<Pixels>) -> Pixels {
     let edges =
@@ -66,9 +74,7 @@ impl GridMotionFrame {
     pub(crate) fn rows(&self) -> Vec<Vec<&'static str>> {
         let mut cards: Vec<_> =
             self.cards.iter().filter(|(_, card)| self.view.contains(&card.center())).collect();
-        cards.sort_by(|a, b| {
-            (a.1.top(), a.1.left()).partial_cmp(&(b.1.top(), b.1.left())).expect("finite bounds")
-        });
+        cards.sort_by(|a, b| reading_order(a.1, b.1));
         cards
             .chunk_by(|a, b| a.1.top() == b.1.top())
             .map(|row| row.iter().map(|(id, _)| **id).collect())
@@ -81,11 +87,7 @@ impl GridMotionFrame {
         self.cards
             .iter()
             .filter(|(_, card)| card.center().y > Pixels::ZERO)
-            .min_by(|a, b| {
-                (a.1.top(), a.1.left())
-                    .partial_cmp(&(b.1.top(), b.1.left()))
-                    .expect("finite bounds")
-            })
+            .min_by(|a, b| reading_order(a.1, b.1))
             .map(|(id, _)| *id)
             .expect("a card is in view")
     }
@@ -97,7 +99,7 @@ impl GridMotionFrame {
 
     /// The height of the detail that is closing, or else of the open one.
     fn detail_height(&self) -> Pixels {
-        self.closing.or(self.detail).map_or(Pixels::ZERO, |detail| detail.size.height)
+        height_of(self.closing.or(self.detail))
     }
 }
 
