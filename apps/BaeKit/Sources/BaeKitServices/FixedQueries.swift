@@ -173,18 +173,33 @@ import BaeKitStore
         }
     }
 
+    /// The window core asks for around the rows from `first` to `last` on
+    /// screen: those rows and a screen of rows on each side.
+    public struct FixedWindow: Equatable, Sendable {
+        /// The position of the window's first row.
+        public let start: Int
+        /// How many rows the window asks for.
+        public let limit: Int
+
+        public init(first: Int, last: Int) {
+            let screen = last - first + 1
+            start = max(0, first - screen)
+            limit = 3 * screen
+        }
+    }
+
     extension BridgeListQueries {
         /// The delivery a fixed list's view answers the rows from `first` to
-        /// `last` on screen with: those rows and a screen of rows on each
-        /// side, as core sizes a window, where the rows arrive in order.
+        /// `last` on screen with: the rows of their `FixedWindow`, where the
+        /// rows arrive in order.
         public static func fixedDelivery(
             first: Int,
             last: Int,
             rows: [Row]
         ) -> ListViewDelivery<Row> {
-            let screen = last - first + 1
-            let start = min(max(0, first - screen), rows.count)
-            let end = min(start + 3 * screen, rows.count)
+            let window = FixedWindow(first: first, last: last)
+            let start = min(window.start, rows.count)
+            let end = min(start + window.limit, rows.count)
             return ListViewDelivery(
                 start: start,
                 rows: start < end ? Array(rows[start..<end]) : []

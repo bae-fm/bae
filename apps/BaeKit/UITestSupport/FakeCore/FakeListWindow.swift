@@ -33,9 +33,9 @@
         mutating func show(first: UInt64, last: UInt64) -> Bool {
             shown = Int(first)...Int(last)
             guard pages, let delivered else { return false }
-            let screen = shown.count
-            let near = (screen + 1) / 2
-            let outgrown = delivered.limit < 3 * screen
+            let wanted = wanted
+            let near = (shown.count + 1) / 2
+            let outgrown = delivered.limit < wanted.limit
             let nearTop =
                 delivered.start > 0
                 && shown.lowerBound < delivered.start + near
@@ -44,8 +44,13 @@
                 && shown.upperBound + near >= delivered.start + delivered.count
             guard outgrown || nearTop || nearEnd else { return false }
             // A window equal to the last one is not delivered again.
-            return (max(0, shown.lowerBound - screen), 3 * screen)
+            return (wanted.start, wanted.limit)
                 != (delivered.start, delivered.limit)
+        }
+
+        /// The window of the rows on screen.
+        private var wanted: FixedWindow {
+            FixedWindow(first: shown.lowerBound, last: shown.upperBound)
         }
 
         /// The window around the rows on screen, of `rows` in list order.
@@ -61,7 +66,7 @@
                 )
             delivered = Delivered(
                 start: delivery.start,
-                limit: 3 * shown.count,
+                limit: wanted.limit,
                 count: delivery.rows.count
             )
             return delivery
