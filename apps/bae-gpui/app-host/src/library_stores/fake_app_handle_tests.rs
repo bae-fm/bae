@@ -2,7 +2,8 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
     BridgeAlbumAppearance, BridgeAlbumHeadDetail, BridgeAlbumsList, BridgeAlbumsListRows,
-    BridgeLibraryBrowseSection, BridgeSortCriterion, BridgeSortDirection, BridgeSortField,
+    BridgeError, BridgeLibraryBrowseSection, BridgeSortCriterion, BridgeSortDirection,
+    BridgeSortField,
 };
 use bae_gpui_bae_kit_services::{AlbumCard, AlbumGrouping, Library, PreparedLibrary};
 use bae_gpui_bae_kit_store::{PulledValues, ScreenSubscription, UnansweredCount};
@@ -120,11 +121,14 @@ fn album_place_follows_the_requested_artist_section(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn album_head_writes_arrive_in_order(cx: &mut TestAppContext) {
+fn refused_album_head_writes_arrive_in_order_and_reach_their_callers(cx: &mut TestAppContext) {
     let host = FakeBridgeHost::empty_device();
     let line = host.line.clone();
     let settling = cx.update(|cx| Settling::install(cx, line.clone()));
-    let handle = host.prepared(Arc::new(FakeLibrary::new("library-1"))).open(false).unwrap();
+    let refusal = BridgeError::internal("The fixture refused the write");
+    let mut fixture = FakeLibrary::new("library-1");
+    fixture.config_edit = Err(refusal.clone());
+    let handle = host.prepared(Arc::new(fixture)).open(false).unwrap();
     let library = Library::new(handle);
     let writes = || {
         line.calls()
@@ -142,6 +146,6 @@ fn album_head_writes_arrive_in_order(cx: &mut TestAppContext) {
 
     settling.wait(cx, |_| 0).unwrap();
     assert_eq!(writes(), ["Less", "More"]);
-    executor.block_test(first).unwrap();
-    executor.block_test(second).unwrap();
+    assert_eq!(executor.block_test(first), Err(refusal.clone()));
+    assert_eq!(executor.block_test(second), Err(refusal));
 }
