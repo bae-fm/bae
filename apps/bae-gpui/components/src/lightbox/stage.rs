@@ -1,6 +1,6 @@
 //! The stage over the lightbox's foot: Close, the arrows and the picture, or what stands for
-//! it. Its one element gives them in the order a screen reader reads them, and paints a picture
-//! before them, so that an arrow stays over a picture wide enough to reach it.
+//! it. Its one element gives them in the order a screen reader reads them, and paints a picture's
+//! pixels before them, so that an arrow stays over a picture wide enough to reach it.
 //!
 //! The stage is a cached view while no screen reader reads the window, so that a frame of the
 //! strip's glide leaves it as it is. GPUI finds a view's last drawing by the view's id and drops a notice sent while the window draws,
@@ -41,11 +41,14 @@ fn top_row() -> Pixels {
     CLOSE + ThemeSpace::GROUP * 2.
 }
 
-/// The stage's parts, in reading order.
+type Part = (Bounds<Pixels>, AnyElement);
+
+/// What the stage draws.
 pub(super) struct Parts {
-    parts: Vec<(Bounds<Pixels>, AnyElement)>,
-    /// The part that is painted under the others, when the stage has a picture.
-    picture: Option<usize>,
+    /// The shown picture's pixels, painted under the parts.
+    under: Option<Part>,
+    /// In reading order.
+    parts: Vec<Part>,
 }
 
 /// The focus of each of the stage's controls, which lasts from one stage to the next.
@@ -271,10 +274,9 @@ where
                 neighbors.previous.clone(),
             ));
         }
-        let load = self.picture.read(cx).load.as_ref();
-        let ready = load.is_some_and(|load| load.image().is_some());
-        let picture = ready.then_some(parts.len());
-        parts.push(self.picture(Bounds::new(point(px(0.), top), size(stage.width, below)), cx));
+        let (under, picture) =
+            self.picture(Bounds::new(point(px(0.), top), size(stage.width, below)), cx);
+        parts.push(picture);
         if let Some(neighbors) = neighbors {
             parts.push(arrow(
                 "lightbox-next",
@@ -285,23 +287,23 @@ where
                 neighbors.next.clone(),
             ));
         }
-        Parts { parts, picture }
+        Parts { under, parts }
     }
 
-    /// The picture in `below`, the stage under Close's row, or the spinner or notice in its
-    /// place, with where it stands.
-    fn picture(&self, below: Bounds<Pixels>, cx: &Context<Self>) -> (Bounds<Pixels>, AnyElement) {
+    /// The picture in `below`, the stage under Close's row, as its pixels and the part that names
+    /// it, or the spinner or notice in its place.
+    fn picture(&self, below: Bounds<Pixels>, cx: &Context<Self>) -> (Option<Part>, Part) {
         let picture = self.picture.read(cx);
         let load = picture.load.as_ref().expect("the stage asks before it draws the picture");
         if let Some(failure) = load.lightbox_failure() {
-            return (below, self.failed(&failure, cx));
+            return (None, (below, self.failed(&failure, cx)));
         }
         let Some(image) = load.image() else {
             let strings = self.strings.read(cx);
             let words = text!(strings, Localizable, "Loading the image…");
             let spinner = GpuiSpinner::new(words, self.theme);
             let centred = div().size_full().flex().items_center().justify_center().child(spinner);
-            return (below, centred.into_any_element());
+            return (None, (below, centred.into_any_element()));
         };
         let pixels = image.size(0);
         let area = size(
@@ -317,7 +319,6 @@ where
                 (below.size.width - fitted.width) / 2.,
                 (below.size.height - fitted.height) / 2.,
             );
-        let label = self.label.clone();
         let shadow = BoxShadow {
             color: self.theme.color(GpuiThemeColor::SHADOW).into(),
             offset: point(px(0.), px(0.)),
@@ -325,21 +326,25 @@ where
             spread_radius: px(0.),
             inset: false,
         };
-        let element = div()
+        let painted = div()
             .id("lightbox-picture-box")
             .size_full()
             .shadow(vec![shadow])
             // A press on the picture is not a click beside it.
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .debug_selector(|| "lightbox-picture".into())
-            .child(labelled_image(
-                "lightbox-picture",
-                label,
+            .child(
                 img(image.clone()).w(fitted.width).h(fitted.height).object_fit(ObjectFit::Contain),
-                cx,
-            ))
+            )
             .into_any_element();
-        (Bounds::new(origin, fitted), element)
+        let named = labelled_image(
+            "lightbox-picture",
+            self.label.clone(),
+            div().w(fitted.width).h(fitted.height),
+            cx,
+        );
+        let place = Bounds::new(origin, fitted);
+        (Some((place, painted)), (place, named))
     }
 
     fn failed(&self, failure: &LightboxFailure, cx: &Context<Self>) -> AnyElement {
@@ -436,7 +441,7 @@ where
         cx: &mut App,
     ) -> Parts {
         let mut stage = self.stage.update(cx, |stage, cx| stage.parts(bounds.size, window, cx));
-        for (place, part) in &mut stage.parts {
+        for (place, part) in stage.under.iter_mut().chain(&mut stage.parts) {
             let available = size(
                 AvailableSpace::Definite(place.size.width),
                 AvailableSpace::Definite(place.size.height),
@@ -456,13 +461,8 @@ where
         window: &mut Window,
         cx: &mut App,
     ) {
-        if let Some(picture) = stage.picture {
-            stage.parts[picture].1.paint(window, cx);
-        }
-        for (index, (_, part)) in stage.parts.iter_mut().enumerate() {
-            if stage.picture != Some(index) {
-                part.paint(window, cx);
-            }
+        for (_, part) in stage.under.iter_mut().chain(&mut stage.parts) {
+            part.paint(window, cx);
         }
     }
 }
