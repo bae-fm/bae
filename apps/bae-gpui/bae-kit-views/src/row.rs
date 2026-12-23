@@ -19,7 +19,7 @@ use crate::{
     control::{symbol, Control},
     inks::Inks,
     rounded,
-    shot_elements::shot_text,
+    shot_elements::{shot_selected, shot_text},
     status_chip::{self, StatusChip},
     WindowAction,
 };
@@ -238,13 +238,21 @@ impl GpuiRow {
             Some(press) if !whole_button => {
                 let control =
                     Control::new(press.id, spoken.clone(), &press.focus).enabled(self.enabled);
-                let view = control.element(div().flex_1().min_w_0().flex(), Role::Button, theme);
+                let mut view =
+                    control.element(div().flex_1().min_w_0().flex(), Role::Button, theme);
+                if self.selected {
+                    view = view.aria_selected(true);
+                }
                 let perform = press.perform;
                 let view = view.child(words);
-                (
-                    control.pressed_button(view, false, move |window, cx| perform(window, cx), cx),
-                    None,
-                )
+                let button =
+                    control.pressed_button(view, false, move |window, cx| perform(window, cx), cx);
+                let button = if self.selected {
+                    shot_selected(button, cx)
+                } else {
+                    button.into_any_element()
+                };
+                (button, None)
             }
             press => (words.into_any_element(), press),
         };
@@ -296,7 +304,13 @@ impl GpuiRow {
                 let view =
                     view.when(!self.enabled && !self.nested, |row| row.opacity(ThemeOpacity::OFF));
                 let perform = press.perform;
-                control.pressed_button(view, false, move |window, cx| perform(window, cx), cx)
+                let button =
+                    control.pressed_button(view, false, move |window, cx| perform(window, cx), cx);
+                if selected {
+                    shot_selected(button, cx)
+                } else {
+                    button.into_any_element()
+                }
             }
             None => row.into_any_element(),
         }
