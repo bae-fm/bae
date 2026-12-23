@@ -1,5 +1,3 @@
-use std::rc::Rc;
-
 use bae_gpui_bae_kit::{
     bridge_words::StatusTone,
     strings::Strings,
@@ -15,7 +13,7 @@ use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control, ControlElement},
     shot_elements::{self, shot_selected, shot_text, Semantics},
-    ButtonAction, StatusChip,
+    spoken_row_name, ButtonAction, StatusChip, WindowAction,
 };
 use bae_gpui_components::{
     Artwork, ArtworkMask, GpuiIconButton, GpuiPlaceholderLine, IconButtonLook, PlaylistPicture,
@@ -69,12 +67,10 @@ pub enum LibraryRowAction {
     Removes(LibraryRowPress),
 }
 
-type Perform = Rc<dyn Fn(&mut Window, &mut App)>;
-
 /// What runs when the person presses a row or its ✕, and the focus of the
 /// pressed element.
 pub struct LibraryRowPress {
-    pub perform: Perform,
+    pub perform: WindowAction,
     pub focus: FocusHandle,
 }
 
@@ -255,15 +251,7 @@ impl LibraryRowShown {
     ) -> AnyElement {
         let Self { picture: _, title, subtitle, chip, action, selected, dropping } = self;
         let subtitle = subtitle.filter(|subtitle| !subtitle.is_empty());
-        // The row's name for a screen reader: its words, in the order it shows them.
-        let separator = text!(strings, Core, "core.label.list_separator");
-        let name: SharedString = [Some(&title), chip.as_ref(), subtitle.as_ref()]
-            .into_iter()
-            .flatten()
-            .map(|part| part.as_ref())
-            .collect::<Vec<_>>()
-            .join(&separator)
-            .into();
+        let name = spoken_row_name([Some(&title), chip.as_ref(), subtitle.as_ref()], strings);
 
         let title_style = GpuiThemeTextStyle::ROW_TITLE;
         let detail_style = GpuiThemeTextStyle::DETAIL;

@@ -135,22 +135,16 @@ impl BrowseSortPreferences {
             .0
             .iter()
             .map(|(field, direction)| {
-                let key = F::FIELDS
-                    .iter()
-                    .find_map(|(known, key)| (known == field).then_some(*key))
-                    .ok_or_else(|| {
-                        io::Error::new(io::ErrorKind::InvalidInput, "The sort field is unknown")
-                    })?;
                 let direction = match direction {
                     BridgeSortDirection::Ascending => Direction::Ascending {},
                     BridgeSortDirection::Descending => Direction::Descending {},
                 };
-                Ok(StoredCriterion {
-                    field: BTreeMap::from([(key.to_owned(), Empty {})]),
+                StoredCriterion {
+                    field: BTreeMap::from([(field.name().to_owned(), Empty {})]),
                     direction,
-                })
+                }
             })
-            .collect::<io::Result<Vec<_>>>()?;
+            .collect::<Vec<_>>();
         let bytes = serde_json::to_vec(&stored)?;
         self.replace(F::FILE, &bytes)
     }

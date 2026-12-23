@@ -22,12 +22,6 @@ pub(crate) struct SortButton {
 }
 
 impl SortButton {
-    fn semantics(&self, role: ShotRole) -> Semantics {
-        let mut semantics = Semantics::new(role, "Button");
-        semantics.label = Some(self.control.label.to_string());
-        semantics
-    }
-
     /// `face` as a button that `press` answers.
     pub(crate) fn press(
         self,
@@ -35,12 +29,11 @@ impl SortButton {
         press: impl Fn(&mut Window, &mut App) + 'static,
         cx: &App,
     ) -> AnyElement {
-        let semantics = self.semantics(ShotRole::Button);
         let view = self
             .control
             .element(face, Role::Button, self.theme)
             .tooltip(help_tip(self.help, self.theme));
-        self.control.action(view, false, press).observed(semantics, cx)
+        self.control.pressed_button(view, false, press, cx)
     }
 
     /// `face` as a button that opens a menu of `entries` under itself.
@@ -53,7 +46,8 @@ impl SortButton {
         cx: &mut App,
     ) -> AnyElement {
         let opener = MenuOpener::of(&self.control.id, stack, window, cx);
-        let semantics = self.semantics(ShotRole::Popup);
+        let mut semantics = Semantics::new(ShotRole::Popup, "Button");
+        semantics.label = Some(self.control.label.to_string());
         let view = self
             .control
             .element(face, Role::Button, self.theme)

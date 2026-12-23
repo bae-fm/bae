@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control},
-    GpuiMenuItem, MenuEntry, Presentations,
+    GpuiMenuItem, MenuEntry, Presentations, WindowAction,
 };
 use bae_gpui_services::{
     sort_criterion_choices::SortCriterionPill, sort_criterion_representable::SortCriterionField,
@@ -26,7 +26,6 @@ use crate::sort_button::SortButton;
 /// What runs on the field the person chose.
 pub(crate) type FieldAction<F> = Rc<dyn Fn(F, &mut Window, &mut App)>;
 type SetDirection = Rc<dyn Fn(BridgeSortDirection, &mut Window, &mut App)>;
-type Remove = Rc<dyn Fn(&mut Window, &mut App)>;
 
 /// One sort criterion as a pill: a field menu that points it at another field, an arrow that
 /// flips its direction, and an × that removes it. A field another pill sorts by shows disabled
@@ -36,7 +35,7 @@ pub struct GpuiSortPill<F: SortCriterionField> {
     pub can_remove: bool,
     pub on_set_field: FieldAction<F>,
     pub on_set_direction: SetDirection,
-    pub on_remove: Remove,
+    pub on_remove: WindowAction,
     pub stack: Entity<Presentations>,
     pub theme: GpuiTheme,
 }

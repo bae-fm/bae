@@ -300,16 +300,25 @@ impl GpuiRow {
     /// The words a button's name holds, the value included when the whole row
     /// is the button.
     fn spoken_name(&self, whole_row: bool, strings: &Strings) -> SharedString {
-        let separator = text!(strings, Core, "core.label.list_separator");
         let value = self.value.as_ref().filter(|_| whole_row).map(|value| &value.text().text);
         let note = self.note.as_ref().map(|note| &note.text);
-        [Some(&self.label), self.chip.as_ref(), note, value]
-            .into_iter()
-            .flatten()
-            .filter(|part| !part.is_empty())
-            .map(|part| part.as_ref())
-            .collect::<Vec<_>>()
-            .join(&separator)
-            .into()
+        spoken_row_name([Some(&self.label), self.chip.as_ref(), note, value], strings)
     }
+}
+
+/// A row's name for a screen reader: the words it shows, in the order it shows them, listed as
+/// the person's language lists them.
+pub fn spoken_row_name<'a>(
+    words: impl IntoIterator<Item = Option<&'a SharedString>>,
+    strings: &Strings,
+) -> SharedString {
+    let separator = text!(strings, Core, "core.label.list_separator");
+    words
+        .into_iter()
+        .flatten()
+        .filter(|words| !words.is_empty())
+        .map(|words| words.as_ref())
+        .collect::<Vec<_>>()
+        .join(&separator)
+        .into()
 }
