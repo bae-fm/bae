@@ -452,8 +452,11 @@ extension SearchTests {
     @MainActor
     func testResizingNoResultsRunsNoBody() async throws {
         let notice = HostedQuery.text("No results for zzqx")
-        let (_, screen) = try await searchScreen(typing: Self.absentQuery)
+        // The phone's keyboard stays where it is as the window shortens.
+        let (_, screen) = try await resultsScreen(query: Self.absentQuery)
         let before = try await screen.element(notice).frame
+        let shown = screen.window.safeAreaLayoutGuide
+        let height = shown.layoutFrame.height
 
         let bodies = screen.bodiesWhileShortening()
 
@@ -461,9 +464,9 @@ extension SearchTests {
         let after = try XCTUnwrap(screen.find(notice)).frame
         XCTAssertEqual(
             before.midY - after.midY,
-            40,
+            (height - shown.layoutFrame.height) / 2,
             accuracy: 1,
-            "the notice stays centred in the 80 points shorter screen"
+            "the notice stays centred in the shorter screen"
         )
     }
 }

@@ -301,8 +301,11 @@ extension PersonPageTests {
         let (library, screen) = try await editor()
         try await openPictures(on: screen)
         try await openSecondKeptPicture(on: screen)
+        // The editor under the viewer has a Remove for each other name, and
+        // the viewer's is the last.
+        let remove = try XCTUnwrap(screen.all(.button("Remove")).last)
         try await screen.checkWork(.removeKeptPersonPicture) {
-            try await screen.tap(.button("Remove"))
+            try await screen.activate(remove)
         }
         XCTAssertEqual(screen.all(.button("Kept in your library")).count, 1)
         assertCall("removePersonPicture", Fixture.artistId + ", stage-portrait", in: library)
