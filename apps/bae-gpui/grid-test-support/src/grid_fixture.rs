@@ -161,6 +161,8 @@ pub(crate) struct GridFixture {
     /// The tracks the grid flashed, in order.
     flashes: Rc<RefCell<Vec<String>>>,
     counter: ViewWorkCounter,
+    /// The time from one frame the window shows to the next.
+    frame_time: std::time::Duration,
     /// The id of each card of the albums the fixture opened with.
     pub(crate) card_ids: Vec<&'static str>,
     _preferences: TempDir,
@@ -346,6 +348,7 @@ impl GridFixture {
             details,
             flashes,
             counter,
+            frame_time: FRAME,
             card_ids,
             _preferences: preferences,
         };
@@ -456,10 +459,15 @@ impl GridFixture {
         }
     }
 
-    /// Show the window's next frame, a sixtieth of a second after the one
-    /// before.
+    /// Show the window's frames `hz` times a second from now on, in place of
+    /// 60.
+    pub(crate) fn show_at(&mut self, hz: u32) {
+        self.frame_time = std::time::Duration::from_secs(1) / hz;
+    }
+
+    /// Show the window's next frame, one refresh after the one before.
     pub(crate) fn frame(&mut self) {
-        self.app.cx.executor().advance_clock(FRAME);
+        self.app.cx.executor().advance_clock(self.frame_time);
         self.window.visual.update(|window, cx| {
             let callbacks = window.simulate_next_frame(cx);
             ViewWorkCounter::callbacks(window, cx, callbacks);
@@ -527,6 +535,11 @@ impl GridFixture {
     /// Let the grid's motions run, which the fake app holds still.
     pub(crate) fn allow_motion(&mut self) {
         self.app.cx.update(|cx| cx.set_reduce_motion(false));
+    }
+
+    /// Follow the library's full-width setting.
+    pub(crate) fn set_full_width(&mut self, full_width: bool) {
+        self.grid.update(&mut self.app.cx, |grid, cx| grid.set_full_width(full_width, cx));
     }
 
     /// Tell the grid whether the side pane is open beside it.
@@ -630,6 +643,16 @@ impl GridFixture {
         let slot = self.slot.clone();
         self.app.cx.update(|cx| slot.update(cx, |slot, cx| slot.reload(cx)));
         self.settle();
+    }
+
+    /// Turn grouping by artist on as [`Self::group_by_artist`] does, and stop
+    /// at the first draw with every answer it asks for, before any frame of a
+    /// motion.
+    pub(crate) fn group_by_artist_to_first_draw(&mut self) {
+        self.grouped.set(true);
+        let slot = self.slot.clone();
+        self.app.cx.update(|cx| slot.update(cx, |slot, cx| slot.reload(cx)));
+        self.answer_before_any_frame();
     }
 
     /// Turn grouping by artist on, then scroll to the top of the list: the grid
