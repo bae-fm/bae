@@ -124,13 +124,24 @@ bindings generators read, are those of `components` when it names them, and
 )
 
 def mac_bridge_library(name, **kwargs):
-    """A bridge_library that builds as the Mac app's bridge does.
+    """A bridge_library that builds as the Mac app's bridge does, for the app's CPU.
 
     Args:
         name: the target's name.
         **kwargs: bridge_library's other attributes.
     """
-    bridge_library(name = name, **(_MAC_APP_BUILD | kwargs))
+    intel = Label("//bazel/platforms:is_macos_x86_64")
+    cpu = {
+        "apple_arch": select({
+            intel: "x86_64",
+            "//conditions:default": _MAC_APP_BUILD["apple_arch"],
+        }),
+        "platform": select({
+            intel: Label("@apple_support//platforms:macos_x86_64"),
+            "//conditions:default": _MAC_APP_BUILD["platform"],
+        }),
+    }
+    bridge_library(name = name, **(_MAC_APP_BUILD | cpu | kwargs))
 
 def phone_host_library(name, library):
     """The phones' bridge for the machine that runs Android's build and tests.

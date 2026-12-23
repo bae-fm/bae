@@ -95,6 +95,10 @@ def _bridge(name, triples, features, script, profile="debug", **more):
 # third-party dependencies separately for each triple.
 _WINDOWS = ["aarch64-pc-windows-msvc", "x86_64-pc-windows-msvc"]
 
+# The Macs the release ships for: this one's CPU first, and Intel's.
+MACS = [HOST, "x86_64-apple-darwin"]  # noqa: F821
+
+_LINUX = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
 
 # The bridge's features in each edition of the Mac release: no dev-reset, and
 # the baeium edition has neither OAuth nor CloudKit.
@@ -173,6 +177,21 @@ CONFIGS = [
         what="baeium for Windows",
         **_SHIPPING,
     ),
+    # The GPUI program as a Linux release ships it, one for each edition: no
+    # crate has a test feature, and baeium has no OAuth.
+    *[
+        Config(  # noqa: F821
+            name,
+            _LINUX,
+            ["-p", "bae-gpui", "-p", "bae-bridge", "--features", features],
+            what=f"the GPUI program that a Linux release ships, {edition}",
+            **_SHIPPING,
+        )
+        for name, edition, features in [
+            ("gpui_linux_release", "bae", "bae-gpui-bae-kit-services/oauth-providers,bae-bridge/cast"),
+            ("gpui_linux_baeium_release", "baeium", "bae-gpui/baeium,bae-bridge/cast"),
+        ]
+    ],
     # Frame capture has its own GPUI and renderer crates. The ordinary app
     # and frozen shots share the development graph without the profiler.
     *[
@@ -199,7 +218,7 @@ CONFIGS = [
     # (//apps/bae-macos/bae:bae_release_prod and :baeium_release_prod, and the
     # quick _local targets).
     *[
-        _bridge(name, [HOST], features, "build-macos.sh", "release", **_SHIPPING)  # noqa: F821
+        _bridge(name, MACS, features, "build-macos.sh", "release", **_SHIPPING)  # noqa: F821
         for name, features in _MAC_RELEASES.items()
     ],
     # The same features in an unoptimized build, whose exports and strings
@@ -227,6 +246,8 @@ CONFIGS = [
     ),
     _bridge("android", ["aarch64-linux-android", "x86_64-linux-android"], "oauth-providers,cast,test-hooks", "build-android.sh", **_SHIPPING),
     _bridge("android_opt", ["aarch64-linux-android", "x86_64-linux-android"], "oauth-providers,cast", "build-android.sh", "release", **_SHIPPING),
+    # baeium's APK, whose bridge has no OAuth sign-in.
+    _bridge("android_baeium_opt", ["aarch64-linux-android", "x86_64-linux-android"], "cast", "build-android.sh", "release", **_SHIPPING),
     # The Android app's host tests load this one and no app ships it, so it
     # takes its third-party crates from `crates`, where coven has `test-utils`:
     # its libraries keep their storage in memory. The shipping bridges' crates
@@ -296,7 +317,7 @@ BUILD_DEPENDENCY_COMPILE_DATA = {
 # Build script environment that a member crate's script needs beyond cargo's,
 # as Starlark expressions.
 _LIBVIPS = "$${pwd}/external/+native_dists+libvips_"
-# Bazel builds libvips from source on Windows and for Android, and
+# Bazel builds libvips from source on Windows, for Android and for Intel Macs, and
 # rules_rust makes the $(execpath) absolute.
 _BUILT_LIBVIPS = "$(execpath //bazel/deps:libvips)"
 BUILD_SCRIPT_ENV = {
@@ -311,7 +332,9 @@ BUILD_SCRIPT_ENV = {
     + '"//bazel/platforms:is_android_arm64": {"LIBVIPS_DIR": "%s"}, ' % _BUILT_LIBVIPS
     + '"//bazel/platforms:is_android_x86_64": {"LIBVIPS_DIR": "%s"}, ' % _BUILT_LIBVIPS
     + '"@rules_cc//cc/private/toolchain:msvc": {"LIBVIPS_DIR": "%s"}, ' % _BUILT_LIBVIPS
+    + '"//bazel/platforms:is_linux_aarch64": {"LIBVIPS_DIR": "%slinux_aarch64"}, ' % _LIBVIPS
     + '"//bazel/platforms:is_linux_x86_64": {"LIBVIPS_DIR": "%slinux_x86_64"}, ' % _LIBVIPS
+    + '"//bazel/platforms:is_macos_x86_64": {"LIBVIPS_DIR": "%s"}, ' % _BUILT_LIBVIPS
     + '"@rules_rust//rust/platform:x86_64-pc-windows-gnu": {"LIBVIPS_DIR": "%slinux_x86_64"}, ' % _LIBVIPS
     + '"//conditions:default": {"LIBVIPS_DIR": "%smacos"}})' % _LIBVIPS,
 }

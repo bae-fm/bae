@@ -7,7 +7,8 @@ which .github/workflows/release-libvips.yml builds from source.
 
 Windows builds libvips with the same pinned sources as Android.
 For Android, Bazel builds both from the source archives that
-`android_sources` downloads (bazel/deps/android_dists.bzl).
+`android_sources` downloads (bazel/deps/android_dists.bzl), and libvips for
+Intel Macs too (bazel/deps/macos_dists.bzl).
 """
 
 load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
@@ -22,6 +23,7 @@ FFMPEG_ARCHIVES = {
     "ffmpeg_linux_x86_64": ("ffmpeg-linux-x86_64.tar.gz", "7ab717647bf14b36c130d0a24a0163be97c427154eaa79445408b2c2110fab65"),
     "ffmpeg_windows_aarch64": ("ffmpeg-windows-aarch64.zip", "acbd7d3dbac8d83b4587654666c0921ca2c483a7028228c061bf1793fe2b179f"),
     "ffmpeg_windows_x86_64": ("ffmpeg-windows-x86_64.zip", "812175822b65cc3739ea5ff955d5a7f5cce4bbc85d60e065e430a300da80155f"),
+    "ffmpeg_macos_x86_64": ("ffmpeg-macos-x86_64.tar.gz", "caec0824ae0e87e5055298ee923b6a7cbd6dec9bbf8bd91652afc8236e009468"),
     "ffmpeg_macos": ("ffmpeg-macos-arm64.tar.gz", "4739a2d3ebbc13e2eb8324a8cf7824d05cb05071d72ed9a27a964c7aa807d779"),
 }
 

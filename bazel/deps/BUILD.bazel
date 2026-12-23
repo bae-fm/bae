@@ -5,12 +5,14 @@
 load("//bazel:check_srcs.bzl", "check_srcs")
 load(":android_dists.bzl", "android_dist", "android_ffmpeg", "android_libvips")
 load(":gpui_display.bzl", "gpui_display_launcher_test")
+load(":macos_dists.bzl", "macos_libvips")
 load(":windows_dists.bzl", "windows_libvips")
 
 exports_files([
     "android_env.sh",
     "android_ffmpeg.sh",
     "android_libvips.sh",
+    "macos_libvips.sh",
     "windows_libvips.cmd",
     "windows_libvips.sh",
 ])
@@ -66,12 +68,23 @@ windows_libvips(
     target_compatible_with = ["@platforms//os:windows", "@rules_cc//cc/private/toolchain:msvc"],
 )
 
+# Intel Macs' libvips, built from source (macos_dists.bzl): the libvips
+# release has no archive for them.
+macos_libvips(
+    name = "libvips_macos_x86_64",
+    exec_properties = {"cpu_count": "4"},
+    tags = ["manual"],
+    visibility = ["//visibility:public"],
+)
+
 alias(
     name = "libvips",
     actual = select({
         "//bazel/platforms:is_android_arm64": ":libvips_android_aarch64",
         "//bazel/platforms:is_android_x86_64": ":libvips_android_x86_64",
+        "//bazel/platforms:is_linux_aarch64": "@libvips_linux_aarch64//:all",
         "//bazel/platforms:is_linux_x86_64": "@libvips_linux_x86_64//:all",
+        "//bazel/platforms:is_macos_x86_64": ":libvips_macos_x86_64",
         "@rules_cc//cc/private/toolchain:msvc": ":libvips_windows",
         # The build script checks for a lib directory to enable its libvips
         # cfg. The metadata check reads no symbols from the libraries.
@@ -86,7 +99,9 @@ alias(
     actual = select({
         "//bazel/platforms:is_android_arm64": ":ffmpeg_android_aarch64",
         "//bazel/platforms:is_android_x86_64": ":ffmpeg_android_x86_64",
+        "//bazel/platforms:is_linux_aarch64": "@ffmpeg_linux_aarch64//:all",
         "//bazel/platforms:is_linux_x86_64": "@ffmpeg_linux_x86_64//:all",
+        "//bazel/platforms:is_macos_x86_64": "@ffmpeg_macos_x86_64//:all",
         "@rules_rust//rust/platform:x86_64-pc-windows-msvc": "@ffmpeg_windows_x86_64//:all",
         "@rules_rust//rust/platform:aarch64-pc-windows-msvc": "@ffmpeg_windows_aarch64//:all",
         "//conditions:default": "@bae_ffmpeg//:all",

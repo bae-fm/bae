@@ -3,8 +3,9 @@
 # unless DIST already holds the release scripts/bae-libvips-release pins.
 # Usage: scripts/build-libvips.sh TARGET DIST
 #
-# TARGET is macos (this Mac, built for its own architecture), linux (this
-# Linux machine, built for its own architecture), windows-x86_64 or
+# TARGET is macos (this Mac, built for its own architecture), macos-x86_64
+# (Intel Macs, built on any Mac), linux (this Linux machine, built for its own
+# architecture), windows-x86_64 or
 # windows-aarch64 (this Windows machine, built with the MSVC toolchain that is
 # on PATH, which must target that architecture), android-aarch64 or
 # android-x86_64. The dist holds lib/ (shared libraries, and on Windows their
@@ -48,9 +49,10 @@ case "$host" in
     *) echo "$0: unknown host $host" >&2; exit 2 ;;
 esac
 
-# The target's host must be this machine: only the Android dists cross-build.
+# The target's host must be this machine: only the Android and Intel Mac
+# dists cross-build.
 case "$target:$host" in
-    macos:Darwin | linux:Linux | android-*:Darwin | android-*:Linux) ;;
+    macos:Darwin | macos-x86_64:Darwin | linux:Linux | android-*:Darwin | android-*:Linux) ;;
     windows-x86_64:MINGW* | windows-x86_64:MSYS* | windows-aarch64:MINGW* | windows-aarch64:MSYS*) ;;
     *) echo "$0: $target does not build on $host" >&2; exit 2 ;;
 esac
@@ -237,6 +239,41 @@ case "$target" in
     macos)
         export MACOSX_DEPLOYMENT_TARGET=15.0
         ;;
+    macos-x86_64)
+        export MACOSX_DEPLOYMENT_TARGET=15.0
+        cat > "$work/cross.ini" <<EOF2
+[binaries]
+c = ['clang', '-arch', 'x86_64']
+cpp = ['clang++', '-arch', 'x86_64']
+objc = ['clang', '-arch', 'x86_64']
+ar = 'ar'
+ranlib = 'ranlib'
+strip = 'strip'
+install_name_tool = 'install_name_tool'
+pkg-config = 'pkg-config'
+
+[host_machine]
+system = 'darwin'
+cpu_family = 'x86_64'
+cpu = 'x86_64'
+endian = 'little'
+
+[properties]
+needs_exe_wrapper = true
+EOF2
+        cross=(--cross-file "$work/cross.ini")
+        # libjpeg-turbo's x86 code needs nasm, which macOS lacks.
+        nasm_tarball="$(pinned_file nasm)"
+        download_pinned nasm
+        mkdir -p "$work/nasm"
+        unpack "$cache/downloads/$nasm_tarball" "$work/nasm"
+        (
+            cd "$work/nasm/${nasm_tarball%.tar.xz}"
+            ./configure >/dev/null
+            make -j"$(cpu_count)" nasm >/dev/null
+        )
+        export PATH="$work/nasm/${nasm_tarball%.tar.xz}:$PATH"
+        ;;
     linux)
         # Each library finds the others beside it, wherever the dist is: the
         # checks of scripts/check-bundled-libraries.py require a runpath
@@ -386,7 +423,7 @@ fi
 rm -rf "$stage/share" "$stage/lib/gio" "$stage/lib/pkgconfig"
 rm -f "$stage"/lib/*.a "$stage"/lib/libgirepository*
 
-if [[ "$target" == macos ]]; then
+if [[ "$target" == macos* ]]; then
     # meson names each library by its absolute install path, which would tie
     # the dist to this folder. @rpath names resolve through the binary's own
     # rpath, as bae-ffmpeg's do. Changing a name invalidates the signature, so

@@ -9,7 +9,7 @@ load("@rules_rust//rust:rust_common.bzl", "BuildInfo")
 _BuildScriptsInfo = provider(
     doc = "What the build scripts of a crate and its dependencies tell the linker.",
     fields = {
-        "dylibs": "depset[File]: the dylibs of the build scripts' data",
+        "dylibs": "depset[File]: the dylibs of the build scripts' data, or the folders that contain them",
         "linkflags": "depset[File]: the build scripts' -l flags",
         "out_dirs": "depset[File]: the build scripts' output folders",
         "searchpaths": "depset[File]: the build scripts' -L flags",
@@ -26,7 +26,14 @@ def _build_scripts_aspect_impl(target, ctx):
             direct.searchpaths.append(info.link_search_paths)
         if info.out_dir:
             direct.out_dirs.append(info.out_dir)
-        direct.dylibs.extend([f for f in getattr(ctx.rule.files, "data", []) if f.extension == "dylib"])
+
+        # A released archive gives its dylibs, and one built from source
+        # (//bazel/deps:libvips_macos_x86_64) its whole folder.
+        direct.dylibs.extend([
+            f
+            for f in getattr(ctx.rule.files, "data", [])
+            if f.extension == "dylib" or f.is_directory
+        ])
     # A library's deps, and the library that a bridge_library builds in its
     # own configuration (a list, after its transition).
     library = getattr(ctx.rule.attr, "library", None)

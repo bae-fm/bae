@@ -1,8 +1,9 @@
 # The downloads of scripts/build-libvips.sh, besides the wraps of
 # deps/subprojects, one a line: NAME FILE SHA256 URL. bazel/deps/dists.bzl
-# downloads the same files for Android's build in Bazel.
+# downloads the same files for the builds of Android and Intel Macs in Bazel.
 meson meson-1.12.1.tar.gz ab0a6ca09f8ef70c564c8241fb5a23957886a0b53fb58412b5e07eaf07dba743 https://github.com/mesonbuild/meson/releases/download/1.12.1/meson-1.12.1.tar.gz
 pkgconf pkgconf-2.5.1.tar.xz cd05c9589b9f86ecf044c10a2269822bc9eb001eced2582cfffd658b0a50c243 https://distfiles.ariadne.space/pkgconf/pkgconf-2.5.1.tar.xz
+nasm nasm-3.01.tar.xz b7324cbe86e767b65f26f467ed8b12ad80e124e3ccb89076855c98e43a9eddd4 https://www.nasm.us/pub/nasm/releasebuilds/3.01/nasm-3.01.tar.xz
 ninja-mac ninja-mac-1.13.2.zip c99048673aa765960a99cf10c6ddb9f1fad506099ff0a0e137ad8960a88f321b https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-mac.zip
 ninja-linux ninja-linux-1.13.2.zip 5749cbc4e668273514150a80e387a957f933c6ed3f5f11e03fb30955e2bbead6 https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-linux.zip
 ninja-linux-aarch64 ninja-linux-aarch64-1.13.2.zip fd2cacc8050a7f12a16a2e48f9e06fca5c14fc4c2bee2babb67b58be17a607fc https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-linux-aarch64.zip

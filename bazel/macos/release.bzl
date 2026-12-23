@@ -13,9 +13,14 @@ load("//bazel:release.bzl", "RELEASE_INPUTS", "RELEASE_OUTPUTS", "release_settin
 
 EDITION = "//bazel:edition"
 KIND = "//bazel/macos:kind"
+_CPUS = "//command_line_option:macos_cpus"
 
 def _release_transition_impl(settings, attr):
-    return release_settings(settings) | {EDITION: attr.edition, KIND: "release"}
+    return release_settings(settings) | {
+        EDITION: attr.edition,
+        KIND: "release",
+        _CPUS: [attr.cpu],
+    }
 
 def _release_features_transition_impl(_settings, attr):
     return {EDITION: attr.edition, KIND: "release"}
@@ -23,7 +28,7 @@ def _release_features_transition_impl(_settings, attr):
 _release_transition = transition(
     implementation = _release_transition_impl,
     inputs = RELEASE_INPUTS,
-    outputs = RELEASE_OUTPUTS + [EDITION, KIND],
+    outputs = RELEASE_OUTPUTS + [EDITION, KIND, _CPUS],
 )
 
 # The edition and the kind pick the bridge's features, and so its exports. A
@@ -51,8 +56,12 @@ def _release_app_impl(ctx):
     ]
 
 release_app = rule(
-    doc = """The Mac app `app` built as the release ships `edition`: its archive
-is this target's one file, and its dSYM is in the `dsyms` output group.""",
+    doc = """The Mac app `app` built as the release ships `edition` for the Macs
+of one `cpu`: its archive is this target's one file, and its dSYM is in the
+`dsyms` output group.
+
+Each CPU has an app and a download of its own. A universal app would hold the
+code of both, and so be nearly twice the size on every Mac.""",
     implementation = _release_app_impl,
     attrs = dict(
         _COMMON_ATTRS,
@@ -61,6 +70,7 @@ is this target's one file, and its dSYM is in the `dsyms` output group.""",
             providers = [AppleBundleInfo],
             cfg = _release_transition,
         ),
+        cpu = attr.string(mandatory = True, values = ["arm64", "x86_64"]),
     ),
 )
 

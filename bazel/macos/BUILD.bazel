@@ -95,7 +95,8 @@ config_setting(
 )
 
 # The release app's Info.plist for each edition: the person's app's, with the
-# edition's name and Sparkle feed, the release's log levels and the stamps.
+# edition's name, the Sparkle feed of the edition and the CPU, the release's log
+# levels and the stamps.
 # The version is the app's `version`, and the entitlements are the signing's.
 _RELEASE_LOG_LEVELS = {
     "$(BAE_LOG_ENABLE_LEVEL)": "Info",
@@ -106,10 +107,16 @@ release_info_plist(
     name = "release_info_plist",
     replacements = _RELEASE_LOG_LEVELS,
     template = "Info-signed.plist",
-    values = {
-        "CFBundleDisplayName": "bae",
-        "SUFeedURL": "https://raw.githubusercontent.com/bae-fm/bae/appcast/appcast.xml",
-    },
+    values = select({
+        "//bazel/platforms:is_macos_x86_64": {
+            "CFBundleDisplayName": "bae",
+            "SUFeedURL": "https://raw.githubusercontent.com/bae-fm/bae/appcast/appcast-intel.xml",
+        },
+        "//conditions:default": {
+            "CFBundleDisplayName": "bae",
+            "SUFeedURL": "https://raw.githubusercontent.com/bae-fm/bae/appcast/appcast.xml",
+        },
+    }),
     visibility = ["//apps/bae-macos/bae:__pkg__"],
 )
 
@@ -117,10 +124,16 @@ release_info_plist(
     name = "baeium_release_info_plist",
     replacements = _RELEASE_LOG_LEVELS,
     template = "Info-signed.plist",
-    values = {
-        "CFBundleDisplayName": "baeium",
-        "SUFeedURL": "https://raw.githubusercontent.com/bae-fm/bae/appcast/appcast-baeium.xml",
-    },
+    values = select({
+        "//bazel/platforms:is_macos_x86_64": {
+            "CFBundleDisplayName": "baeium",
+            "SUFeedURL": "https://raw.githubusercontent.com/bae-fm/bae/appcast/appcast-baeium-intel.xml",
+        },
+        "//conditions:default": {
+            "CFBundleDisplayName": "baeium",
+            "SUFeedURL": "https://raw.githubusercontent.com/bae-fm/bae/appcast/appcast-baeium.xml",
+        },
+    }),
     visibility = ["//apps/bae-macos/bae:__pkg__"],
 )
 
