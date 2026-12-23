@@ -1,5 +1,5 @@
 {
-  "checksum": "f95f8ab89f9b2365e2695202b798641d84c2730bd70493b345a0a86e50c742ff",
+  "checksum": "77284136f8f312c55676fe2e38a1e85728c0a2bd6a9c87aa1976cd9f04693eb0",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -18747,6 +18747,11 @@
                 "target": "generic_array"
               },
               {
+                "alias": "gethostname_1_1_0",
+                "id": "gethostname 1.1.0",
+                "target": "gethostname"
+              },
+              {
                 "alias": "getrandom_0_2_17",
                 "id": "getrandom 0.2.17",
                 "target": "getrandom"
@@ -28238,6 +28243,11 @@
                 "alias": "generic_array_0_14_7",
                 "id": "generic-array 0.14.7",
                 "target": "generic_array"
+              },
+              {
+                "alias": "gethostname_1_1_0",
+                "id": "gethostname 1.1.0",
+                "target": "gethostname"
               },
               {
                 "alias": "getrandom_0_2_17",

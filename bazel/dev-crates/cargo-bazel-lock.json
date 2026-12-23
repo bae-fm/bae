@@ -1,5 +1,5 @@
 {
-  "checksum": "a3c15d7338ca235d426779ca39e81d0bb93749235c289ebbdd05da1be3b501b6",
+  "checksum": "dac6d080c449eb2b5ea543b01fc70e872dd624b1a1af143266c28a93033c56e5",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -13294,6 +13294,11 @@
                 "target": "generic_array"
               },
               {
+                "alias": "gethostname_1_1_0",
+                "id": "gethostname 1.1.0",
+                "target": "gethostname"
+              },
+              {
                 "alias": "getrandom_0_2_17",
                 "id": "getrandom 0.2.17",
                 "target": "getrandom"
@@ -16616,6 +16621,11 @@
                 "target": "generic_array"
               },
               {
+                "alias": "gethostname_1_1_0",
+                "id": "gethostname 1.1.0",
+                "target": "gethostname"
+              },
+              {
                 "alias": "getrandom_0_2_17",
                 "id": "getrandom 0.2.17",
                 "target": "getrandom"
@@ -19703,6 +19713,11 @@
                 "target": "generic_array"
               },
               {
+                "alias": "gethostname_1_1_0",
+                "id": "gethostname 1.1.0",
+                "target": "gethostname"
+              },
+              {
                 "alias": "getrandom_0_2_17",
                 "id": "getrandom 0.2.17",
                 "target": "getrandom"
@@ -22503,6 +22518,11 @@
                 "alias": "generic_array_0_14_7",
                 "id": "generic-array 0.14.7",
                 "target": "generic_array"
+              },
+              {
+                "alias": "gethostname_1_1_0",
+                "id": "gethostname 1.1.0",
+                "target": "gethostname"
               },
               {
                 "alias": "getrandom_0_2_17",
@@ -57055,20 +57075,18 @@
             "pipe",
             "process",
             "std",
+            "system",
             "time"
           ],
           "selects": {
             "aarch64-pc-windows-msvc": [
-              "shm",
-              "system"
+              "shm"
             ],
             "x86_64-pc-windows-msvc": [
-              "shm",
-              "system"
+              "shm"
             ],
             "x86_64-unknown-linux-gnu": [
-              "shm",
-              "system"
+              "shm"
             ]
           }
         },
