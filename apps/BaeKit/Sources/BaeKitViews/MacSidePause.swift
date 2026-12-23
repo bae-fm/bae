@@ -150,10 +150,6 @@ public struct MacSidePause: View {
         .padding(ThemeSpace.section)
         .frame(width: Self.width, alignment: .leading)
         .sheetFace()
-        // One modal element, named by the title, that holds the card's
-        // controls.
-        .accessibilityPanel(Text(verbatim: prompt.title()))
-        .accessibilityAddTraits(.isModal)
         .focusable()
         .focusEffectDisabled()
         .focused($focused)
@@ -162,6 +158,11 @@ public struct MacSidePause: View {
             return .handled
         }
         .onAppear { focused = true }
+        // One modal element, named by the title, that holds the card's
+        // controls. It comes after the focus modifiers: under them, the
+        // group's box is only the checkbox.
+        .accessibilityPanel(Text(verbatim: prompt.title()))
+        .accessibilityAddTraits(.isModal)
     }
 }
 

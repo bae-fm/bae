@@ -40,6 +40,8 @@ struct SidePauseAccessibilityTests {
             },
             "\(tree.nodes.map { "\($0.role) \($0.names)" })"
         )
+        // The group's box is the whole card.
+        #expect(tree.nodes[card].width == 500, "\(tree.nodes[card])")
         let names = AccessibilityTree.nodes(under: card, in: tree.nodes)
             .flatMap(\.names)
         #expect(names.contains(prompt.keepPausingLabel()))
