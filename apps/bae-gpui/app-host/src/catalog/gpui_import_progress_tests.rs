@@ -18,7 +18,7 @@ use gpui::{
     TestAppContext, Window, WindowId,
 };
 
-use crate::{notices_rows_steps::theme, test_strings::english, FakeApp};
+use crate::{stage::theme, test_strings::english, FakeApp};
 
 type Change = (Vec<u8>, Option<u32>);
 

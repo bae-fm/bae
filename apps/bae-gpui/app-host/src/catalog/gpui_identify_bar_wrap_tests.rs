@@ -14,7 +14,7 @@ use gpui::{
     Styled, TestAppContext, Window,
 };
 
-use crate::{notices_rows_steps::theme, test_strings::english, FakeApp};
+use crate::{stage::theme, test_strings::english, FakeApp};
 
 /// The bar in a pane of one width, with an import that goes to this computer.
 struct Pane {
