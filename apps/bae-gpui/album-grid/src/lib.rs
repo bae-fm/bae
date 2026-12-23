@@ -9,7 +9,8 @@ mod library_heading;
 mod place_reads;
 
 pub use anchor::{
-    AlbumGridAnchor, AlbumGridCarry, AlbumGridLoaded, AlbumGridPlaced, AlbumGridSlot,
+    AlbumGridAnchor, AlbumGridCarry, AlbumGridChange, AlbumGridLoaded, AlbumGridPlaced,
+    AlbumGridSlot,
 };
 pub use artist_group_heading::GpuiArtistGroupHeading;
 pub use grid::{

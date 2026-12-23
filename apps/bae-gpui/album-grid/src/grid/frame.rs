@@ -9,8 +9,8 @@ use gpui::{px, Context, Pixels, Size};
 
 use super::{cards, AlbumGridScrolled, GpuiAlbumGrid};
 use crate::{
-    layout::ROW_GAP, AlbumGridAnchor, AlbumGridCarry, AlbumGridLoaded, AlbumGridMetrics,
-    AlbumGridPlaced, AlbumGridRows, AlbumOrder, AlbumPlaceRequest,
+    layout::ROW_GAP, AlbumGridAnchor, AlbumGridCarry, AlbumGridChange, AlbumGridLoaded,
+    AlbumGridMetrics, AlbumGridPlaced, AlbumGridRows, AlbumOrder, AlbumPlaceRequest,
 };
 
 /// The space below the last row.
@@ -37,6 +37,15 @@ impl Listed {
             && self.every_card_shows_artist_line == other.every_card_shows_artist_line
             && self.sections.as_ref().map(|sections| sections.0)
                 == other.sections.as_ref().map(|sections| sections.0)
+    }
+
+    /// How these rows differ from the `drawn` frame's.
+    fn change_from(&self, drawn: Option<&Frame>) -> AlbumGridChange {
+        match drawn {
+            Some(frame) if frame.listed.order != self.order => AlbumGridChange::Order,
+            Some(frame) if frame.listed.same_rows(self) => AlbumGridChange::Same,
+            _ => AlbumGridChange::Albums,
+        }
     }
 
     /// The artist whose group holds `position`.
@@ -222,9 +231,9 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         &mut self,
         listed: &Listed,
         rows: &AlbumGridRows,
+        change: AlbumGridChange,
         cx: &Context<Self>,
     ) -> AlbumGridCarry {
-        let reordered = self.frame.as_ref().is_some_and(|frame| frame.listed.order != listed.order);
         let list = self.stores.list.read(cx);
         let places = self.places.read(cx);
         let card_at = |position: usize| Some(listed.card(position, list.row(position)?));
@@ -238,7 +247,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         };
         AlbumGridAnchor::carry(
             &mut self.anchor,
-            reordered,
+            change,
             rows,
             &AlbumGridLoaded { card_at: &card_at, place_of: &place_of },
         )
@@ -274,10 +283,12 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         if let Some((listed, rows)) = next {
             // Another order is drawn once core has also placed the open
             // album's card in it, so that no frame of it lacks the open card.
-            let reordered =
-                self.frame.as_ref().is_some_and(|frame| frame.listed.order != listed.order);
-            match self.carry_anchor(&listed, &rows, cx) {
-                AlbumGridCarry::Ready if reordered && self.open_unanswered(&listed.order, cx) => {
+            let change = listed.change_from(self.frame.as_ref());
+            match self.carry_anchor(&listed, &rows, change, cx) {
+                AlbumGridCarry::Ready
+                    if change == AlbumGridChange::Order
+                        && self.open_unanswered(&listed.order, cx) =>
+                {
                     self.waiting = true;
                 }
                 AlbumGridCarry::Ready => {

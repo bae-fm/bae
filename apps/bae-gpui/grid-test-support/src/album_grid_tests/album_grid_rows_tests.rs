@@ -1,6 +1,6 @@
 use bae_gpui_album_grid::{
-    AlbumGridAnchor, AlbumGridCarry, AlbumGridLoaded, AlbumGridMetrics, AlbumGridPlaced,
-    AlbumGridRow, AlbumGridRowHeights, AlbumGridRows,
+    AlbumGridAnchor, AlbumGridCarry, AlbumGridChange, AlbumGridLoaded, AlbumGridMetrics,
+    AlbumGridPlaced, AlbumGridRow, AlbumGridRowHeights, AlbumGridRows,
 };
 use bae_gpui_bae_kit::{BridgeAlbumPlace, BridgeLibraryBrowseSection};
 use bae_gpui_bae_kit_services::AlbumCard;
@@ -208,7 +208,7 @@ fn click_anchors_card() {
 /// `place`, and `card_at` names each position's album.
 fn carry(
     anchor: &mut Option<AlbumGridAnchor>,
-    reordered: bool,
+    change: AlbumGridChange,
     card_at: impl Fn(usize) -> Option<AlbumCard>,
     place: Option<Option<u64>>,
 ) -> AlbumGridCarry {
@@ -221,7 +221,7 @@ fn carry(
     };
     AlbumGridAnchor::carry(
         anchor,
-        reordered,
+        change,
         &flat(80),
         &AlbumGridLoaded { card_at: &card_at, place_of: &place_of },
     )
@@ -234,7 +234,7 @@ fn a_failed_place_read_keeps_the_list_position() {
     let place_of = |_: &AlbumCard| AlbumGridPlaced::Unread;
     let carried = AlbumGridAnchor::carry(
         &mut anchor,
-        true,
+        AlbumGridChange::Order,
         &flat(80),
         &AlbumGridLoaded { card_at: &card_at, place_of: &place_of },
     );
@@ -257,7 +257,7 @@ fn another_cards_place_moves_nothing() {
     };
     let carried = AlbumGridAnchor::carry(
         &mut anchor,
-        false,
+        AlbumGridChange::Same,
         &flat(80),
         &AlbumGridLoaded { card_at: &loaded_card, place_of: &place_of },
     );
@@ -271,13 +271,19 @@ fn an_album_past_the_loaded_rows_follows_its_place() {
     // start after its old position.
     let mut anchor = anchored(12, 10.);
     let unloaded = |_: usize| None;
-    assert_eq!(carry(&mut anchor, false, unloaded, None), AlbumGridCarry::Wait { position: None });
     assert_eq!(
-        carry(&mut anchor, false, unloaded, Some(Some(40))),
+        carry(&mut anchor, AlbumGridChange::Albums, unloaded, None),
+        AlbumGridCarry::Wait { position: None }
+    );
+    assert_eq!(
+        carry(&mut anchor, AlbumGridChange::Albums, unloaded, Some(Some(40))),
         AlbumGridCarry::Wait { position: Some(40) }
     );
     let moved = |position: usize| (position == 40).then(|| card(12));
-    assert_eq!(carry(&mut anchor, false, moved, Some(Some(40))), AlbumGridCarry::Ready);
+    assert_eq!(
+        carry(&mut anchor, AlbumGridChange::Albums, moved, Some(Some(40))),
+        AlbumGridCarry::Ready
+    );
     let anchor = anchor.unwrap();
     assert_eq!((anchor.position(), anchor.delta), (40, 10.));
     assert_eq!(anchor.card(), Some(&card(12)));
@@ -288,8 +294,14 @@ fn anchored_album_follows_its_place() {
     // Four albums came before the anchored one.
     let moved = |position: usize| Some(card(position.checked_sub(4).unwrap_or(100 + position)));
     let mut anchor = anchored(12, 10.);
-    assert_eq!(carry(&mut anchor, false, moved, None), AlbumGridCarry::Wait { position: None });
-    assert_eq!(carry(&mut anchor, false, moved, Some(Some(16))), AlbumGridCarry::Ready);
+    assert_eq!(
+        carry(&mut anchor, AlbumGridChange::Albums, moved, None),
+        AlbumGridCarry::Wait { position: None }
+    );
+    assert_eq!(
+        carry(&mut anchor, AlbumGridChange::Albums, moved, Some(Some(16))),
+        AlbumGridCarry::Ready
+    );
     let anchor = anchor.unwrap();
     assert_eq!((anchor.position(), anchor.delta), (16, 10.));
     assert_eq!(anchor.card(), Some(&card(12)));
@@ -301,10 +313,13 @@ fn carried_album_takes_row_start() {
     let reordered = |position: usize| Some(card(if position == 18 { 12 } else { 100 + position }));
     let mut anchor = anchored(12, 10.);
     assert_eq!(
-        carry(&mut anchor, true, |_| None, Some(Some(18))),
+        carry(&mut anchor, AlbumGridChange::Order, |_| None, Some(Some(18))),
         AlbumGridCarry::Wait { position: Some(18) }
     );
-    assert_eq!(carry(&mut anchor, true, reordered, Some(Some(18))), AlbumGridCarry::Ready);
+    assert_eq!(
+        carry(&mut anchor, AlbumGridChange::Order, reordered, Some(Some(18))),
+        AlbumGridCarry::Ready
+    );
     let anchor = anchor.unwrap();
     assert_eq!((anchor.position(), anchor.delta), (16, 10.));
     assert_eq!(anchor.card(), Some(&card(116)));
@@ -313,7 +328,10 @@ fn carried_album_takes_row_start() {
 #[test]
 fn release_ends_anchor() {
     let mut anchor = anchored(5, 0.);
-    assert_eq!(carry(&mut anchor, true, loaded_card, Some(None)), AlbumGridCarry::Ready);
+    assert_eq!(
+        carry(&mut anchor, AlbumGridChange::Order, loaded_card, Some(None)),
+        AlbumGridCarry::Ready
+    );
     assert_eq!(anchor, None);
 }
 

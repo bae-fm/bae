@@ -44,6 +44,17 @@ pub struct AlbumGridLoaded<'a> {
     pub place_of: &'a dyn Fn(&AlbumCard) -> AlbumGridPlaced,
 }
 
+/// How the rows about to be drawn differ from the drawn ones.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AlbumGridChange {
+    /// The list's order, count and groups are the drawn ones.
+    Same,
+    /// The count or the groups differ, in the drawn order.
+    Albums,
+    /// The list is in another order.
+    Order,
+}
+
 /// Whether the grid can draw the rows with the anchor where it was.
 #[derive(Debug, PartialEq, Eq)]
 pub enum AlbumGridCarry {
@@ -118,15 +129,15 @@ impl AlbumGridAnchor {
     }
 
     /// Move `anchor` to its card's position in the rows about to be drawn,
-    /// which is where core places the card. In another order, a `reordered`
-    /// list, the anchor takes the first slot of that place's row. An anchor
-    /// whose card the order no longer holds ends. When the place read fails,
-    /// the anchor stays on its list position. Until core answers, the grid
-    /// draws the rows only when they hold the card at that position in the
-    /// same order.
+    /// which is where core places the card. In another order the anchor takes
+    /// the first slot of that place's row. An anchor whose card the order no
+    /// longer holds ends. When the place read fails, the anchor stays on its
+    /// list position. Until core answers, the anchor stays on its list
+    /// position when the list's order, count and groups are the drawn ones,
+    /// and the grid waits otherwise.
     pub fn carry(
         anchor: &mut Option<Self>,
-        reordered: bool,
+        change: AlbumGridChange,
         rows: &AlbumGridRows,
         loaded: &AlbumGridLoaded,
     ) -> AlbumGridCarry {
@@ -135,9 +146,7 @@ impl AlbumGridAnchor {
             return AlbumGridCarry::Ready;
         };
         let place = match (loaded.place_of)(&card) {
-            AlbumGridPlaced::Unanswered
-                if !reordered && (loaded.card_at)(position).as_ref() == Some(&card) =>
-            {
+            AlbumGridPlaced::Unanswered if change == AlbumGridChange::Same => {
                 return AlbumGridCarry::Ready;
             }
             AlbumGridPlaced::Unanswered => return AlbumGridCarry::Wait { position: None },
@@ -158,7 +167,7 @@ impl AlbumGridAnchor {
                 AlbumGridCarry::Wait { position: None }
             }
             Some(found) => {
-                let first = reordered
+                let first = (change == AlbumGridChange::Order)
                     .then(|| rows.row(rows.row_for_position(placed)?))
                     .flatten()
                     .and_then(|row| match row.kind {
