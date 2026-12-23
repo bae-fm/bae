@@ -732,12 +732,11 @@ impl GridFixture {
         self.click_holding(id, gpui::Modifiers::none());
     }
 
-    /// Move the focus to the control before, among those of the frame drawn
-    /// last, as Shift-Tab does between two frames. A Shift-Tab of the test
-    /// window draws any change first.
-    pub(crate) fn focus_previous(&mut self) {
-        self.window.visual.update(|window, cx| window.focus_prev(cx));
-        self.settle();
+    /// Press Shift-Tab, which moves the focus to the control before, and stop
+    /// before any frame of a motion.
+    pub(crate) fn tab_back(&mut self) {
+        self.window.shortcut("shift-tab");
+        self.answer_before_any_frame();
     }
 
     /// Press Space, which presses the control that has the focus.

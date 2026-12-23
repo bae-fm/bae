@@ -258,14 +258,11 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             detail: self.drawn_detail().cloned(),
         });
         let mut detail = self.lay(view, window, cx);
-        // The details the draw before had, open or closing, that these rows
-        // don't have.
-        let drawn_before = before.as_ref().and_then(|before| before.detail.clone());
-        let closing = self.motion.iter().flat_map(|moving| moving.closing.iter().cloned());
-        let mut left: Vec<_> = closing.chain(drawn_before).collect();
-        left.retain(|detail| {
-            self.drawn_detail().is_none_or(|drawn| drawn.scope() != detail.scope())
-        });
+        // The detail the draw before had, when these rows don't have it.
+        let left = before
+            .as_ref()
+            .and_then(|before| before.detail.clone())
+            .filter(|was| self.drawn_detail().is_none_or(|drawn| drawn.scope() != was.scope()));
         self.follow_motion(before, cx);
         let mut drawn = Drawn::default();
         let Some(frame) = &self.frame else { return drawn };
@@ -344,9 +341,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 AlbumGridRow::Detail { .. } => {}
             }
         }
-        // The Tab key can reach a closing detail's controls.
-        for detail in left {
-            self.give_focus_back(&detail, window, cx);
+        if let Some(left) = left {
+            self.give_focus_back(&left, window, cx);
         }
         // The closing details go under the open one.
         self.place_closing(&rows, height, &draw, &mut drawn, window, cx);

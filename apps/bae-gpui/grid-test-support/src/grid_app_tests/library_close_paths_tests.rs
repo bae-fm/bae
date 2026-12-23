@@ -1,6 +1,9 @@
 //! A detail closes on the spring however it closes, and takes no input while it
 //! does.
 
+use bae_gpui_album_grid::{AlbumCardCommand, AlbumOrder, AlbumTargets};
+use bae_gpui_bae_kit_services::AlbumGrouping;
+use bae_gpui_work_budgets::WorkBudget;
 use gpui::{px, TestAppContext};
 
 use crate::grid_fixture::{
@@ -56,21 +59,23 @@ async fn a_closing_detail_takes_no_press(_cx: &mut TestAppContext) {
     fixture.finish();
 }
 
-/// Focus that reaches a closing detail goes back to the album's card, also as
-/// the detail comes to rest.
 #[gpui::test]
-async fn focus_leaves_a_detail_that_comes_to_rest(_cx: &mut TestAppContext) {
+async fn tab_passes_over_a_closing_detail(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::flat(6)).await;
     fixture.click("album-card-album-1-");
     fixture.allow_motion();
     fixture.click_to_first_draw("album-card-album-1-");
-    // The next draw is the one at rest.
-    fixture.pass_the_springs();
-    // Back from the first card, to the last control: the closing detail's.
-    fixture.focus_previous();
-    assert_eq!(fixture.bounds("album-detail-closing"), None);
+    // Back from the first card: past the closing detail, to the Options button
+    // of the last card.
+    fixture.within(WorkBudget::discrete("Tab past a closing detail"), GridFixture::tab_back);
+    assert!(fixture.bounds("album-detail-closing").is_some());
     fixture.press_space();
-    assert_eq!(fixture.open_album(), Some("album-1".into()));
+    fixture.click("menu-line-0");
+    let played = AlbumTargets {
+        album_ids: vec!["album-6".into()],
+        order: AlbumOrder { sort: fixture.sort(), grouping: AlbumGrouping::default() },
+    };
+    assert_eq!(fixture.commands(), [AlbumCardCommand::Play(played)]);
     fixture.finish();
 }
 

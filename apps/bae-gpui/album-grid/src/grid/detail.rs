@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, ThemeRadius};
 use bae_gpui_bae_kit_services::{AlbumCard, ImageCore};
+use bae_gpui_bae_kit_views::focus;
 use gpui::{
     accesskit, div, point, px, size, AnyElement, AnyView, App, AvailableSpace, Bounds, BoxShadow,
     Context, Div, DivFrameState, Element, ElementId, FocusHandle, GlobalElementId, Hitbox,
@@ -131,7 +132,8 @@ impl MeasuredDetail {
     }
 }
 
-/// A detail's view as the grid draws it. A screen reader skips a closing one.
+/// A detail's view as the grid draws it. A screen reader and the Tab key skip a
+/// closing one.
 struct DetailContent {
     id: ElementId,
     closing: bool,
@@ -221,6 +223,7 @@ fn measure(
         .flex()
         .flex_col()
         .child(view.view.clone());
+    let child = if closing { focus::leaving(child) } else { child };
     let id = ElementId::Name(format!("album-detail-content-{}", view.album_id).into());
     let mut element = DetailContent { id, closing, child }.into_any_element();
     let available = size(AvailableSpace::Definite(px(width as f32)), AvailableSpace::MinContent);
