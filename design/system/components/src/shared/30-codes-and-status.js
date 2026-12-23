@@ -85,6 +85,90 @@
       '1111111010100111101111101'
     ]
   };
+  // The Windows and Linux app's, by the text each holds, as the `qrcode` crate encodes it (qr_code.rs): the same three codes as the Mac's, in that crate's choice of segments and mask.
+  var GPUI_QR = {
+    'bae-pairing-4F7K-2M9Q': [
+      '1111111011101101001111111',
+      '1000001011100010101000001',
+      '1011101010110001001011101',
+      '1011101011010010101011101',
+      '1011101000000011001011101',
+      '1000001010011100101000001',
+      '1111111010101010101111111',
+      '0000000001001010100000000',
+      '1100111000010011000101111',
+      '0011000001101000100011000',
+      '0001001010011001001100100',
+      '0010000110110010011011100',
+      '1001011010101100111100101',
+      '1111110010000101000011100',
+      '0001101110000001100010100',
+      '0000000011101010001000111',
+      '1101101110110110111111101',
+      '0000000011001010100010000',
+      '1111111000111111101011100',
+      '1000001010010100100010100',
+      '1011101010001100111110111',
+      '1011101001100110001000011',
+      '1011101000000000111100110',
+      '1000001011001010001100110',
+      '1111111010010110011100111'
+    ],
+    'CVP1-ABCDEFGHIJKLMNOPQRSTUVWXYZ234567': [
+      '1111111001000010001111111',
+      '1000001011011111101000001',
+      '1011101001110111101011101',
+      '1011101011010100101011101',
+      '1011101000101011101011101',
+      '1000001010100100001000001',
+      '1111111010101010101111111',
+      '0000000000001000100000000',
+      '1111101111101111010101010',
+      '0111000011000010110000101',
+      '1010101111011110110000010',
+      '0010000101110110111110101',
+      '0011001011011100100011000',
+      '1011110100101111010100110',
+      '1000001111101111111010100',
+      '1011010100101010111100110',
+      '1010111100110001111111001',
+      '0000000010011011100010100',
+      '1111111010001011101010100',
+      '1000001001010100100010100',
+      '1011101010111001111110001',
+      '1011101010100101000101111',
+      '1011101010110001110101101',
+      '1000001010101100110110000',
+      '1111111010000100001100001'
+    ],
+    'CVI1-ABCDEFGHIJKLMNOPQRSTUVWXYZ234567': [
+      '1111111000100001101111111',
+      '1000001011100111001000001',
+      '1011101010000110001011101',
+      '1011101001001000101011101',
+      '1011101011101100101011101',
+      '1000001010101010001000001',
+      '1111111010101010101111111',
+      '0000000010110000000000000',
+      '1101001100011110101110110',
+      '0100110011011110101100000',
+      '0010011000011001110111111',
+      '1110000111111000110000101',
+      '0000011000111111000000111',
+      '0110100000010111101100001',
+      '1001111100011110001011010',
+      '0110000100110110100000101',
+      '1100101110110110111110001',
+      '0000000011110101100010101',
+      '1111111011101000101011000',
+      '1000001001101100100010011',
+      '1011101001001000111111111',
+      '1011101011011001011001100',
+      '1011101000110110110010101',
+      '1000001010100010111000001',
+      '1111111010100111101111101'
+    ]
+  };
   // Android's, by the text each holds, as ZXing encodes it (QRCodeImage), version 3: the invite code with no S3 key that the component's own shot and the invite's shot draw, then the device code Add device's shot shows.
   var ANDROID_QR = {
     'CVI1-ABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUVWXYZ234567': [
@@ -194,10 +278,10 @@
     return h('div', { className: 'bae-scan-qr' },
       h('svg', { width: size, height: size, viewBox: '0 0 ' + n + ' ' + n, role: 'img', 'aria-label': 'QR code', shapeRendering: 'crispEdges' }, qrCells(rows)));
   }
-  // Without `size`, a code is as wide as its modules need, as the apps draw it. `code` is the text the QR code holds, one of MAC_QR's on the Mac and one of ANDROID_QR's on Android. On Android, `size` is the side of the whole code, quiet zone included, as QRCodeImage draws it; on the Mac, it sets the picture's side on a printed page.
-  function ScanCode(prefix) {
+  // Without `size`, a code is as wide as its modules need, as the apps draw it. `code` is the text the QR code holds, one of `codes`', the symbols the platform's app encodes (MAC_QR, GPUI_QR or ANDROID_QR). On Android, `size` is the side of the whole code, quiet zone included, as QRCodeImage draws it; on the Mac, it sets the picture's side on a printed page.
+  function ScanCode(prefix, codes) {
     return function (props) {
-      var rows = prefix === 'bae-a' ? ANDROID_QR[props.code || 'CVI1-ABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'] : MAC_QR[props.code || 'bae-pairing-4F7K-2M9Q'];
+      var rows = codes[props.code || (prefix === 'bae-a' ? 'CVI1-ABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUVWXYZ234567' : 'bae-pairing-4F7K-2M9Q')];
       var qr = props.size == null ? { rows: rows, module: QR_MODULE, bitmap: prefix === 'bae-a' }
         : prefix === 'bae-a' ? { rows: rows, module: Number(props.size) / (rows.length + 2 * QR_QUIET), bitmap: true }
         : { rows: rows, size: props.size };
