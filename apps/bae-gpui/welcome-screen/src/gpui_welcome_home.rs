@@ -29,7 +29,11 @@ const COLUMN_WIDTH: Pixels = px(420.);
 pub enum HomeListing {
     Loading,
     Failed(BridgeError),
-    Listed(Vec<BridgeLibrary>),
+    Listed {
+        libraries: Vec<BridgeLibrary>,
+        /// Whether any library is registered on this computer.
+        has_libraries: bool,
+    },
 }
 
 /// A removal that left files on this computer, and why.
@@ -67,7 +71,7 @@ pub struct GpuiWelcomeHome {
 impl RenderOnce for GpuiWelcomeHome {
     fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let libraries = match &self.listing {
-            HomeListing::Listed(libraries) => libraries.as_slice(),
+            HomeListing::Listed { libraries, .. } => libraries.as_slice(),
             HomeListing::Loading | HomeListing::Failed(_) => &[],
         };
         // The buttons stand on their own when the listing read no libraries or failed; once it
@@ -75,8 +79,8 @@ impl RenderOnce for GpuiWelcomeHome {
         let first_run = match &self.listing {
             HomeListing::Loading => false,
             HomeListing::Failed(_) => true,
-            HomeListing::Listed(libraries) => {
-                libraries.is_empty() && self.unreadable_installation.is_none()
+            HomeListing::Listed { has_libraries, .. } => {
+                !has_libraries && self.unreadable_installation.is_none()
             }
         };
         // A failed open shows under its library's row once the list holds that library.
@@ -144,8 +148,8 @@ impl RenderOnce for GpuiWelcomeHome {
                     ));
                 }
             }
-            HomeListing::Listed(libraries) => {
-                if !libraries.is_empty() || self.unreadable_installation.is_some() {
+            HomeListing::Listed { libraries, has_libraries } => {
+                if has_libraries || self.unreadable_installation.is_some() {
                     column.push(
                         GpuiWelcomeLibraryList {
                             libraries,

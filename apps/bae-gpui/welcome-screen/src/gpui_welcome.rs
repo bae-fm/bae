@@ -434,7 +434,10 @@ impl<H: LibraryBootstrapHost> Render for GpuiWelcome<H> {
         let context = &self.context;
         let listing = match context.listings.read(cx).state() {
             LibraryListing::Loading => HomeListing::Loading,
-            LibraryListing::Listed(listing) => HomeListing::Listed(listing.libraries.clone()),
+            LibraryListing::Listed(listing) => HomeListing::Listed {
+                libraries: listing.libraries.clone(),
+                has_libraries: listing.has_libraries,
+            },
             LibraryListing::Failed(error) => HomeListing::Failed(error.clone()),
         };
         let found = self.unfinished_setup.as_ref().and_then(|(flow, _)| flow.read(cx).looking());
