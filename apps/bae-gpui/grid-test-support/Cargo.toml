@@ -28,6 +28,7 @@ bae-gpui-work-budgets = { workspace = true }
 gpui = { workspace = true }
 
 [dev-dependencies]
+bae-gpui-fixtures = { workspace = true, features = ["test-utils"] }
 tempfile = { workspace = true }
 
 [lints]

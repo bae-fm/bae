@@ -7,47 +7,33 @@ use std::{
     sync::Arc,
 };
 
-use bae_gpui_album_grid::{
-    AlbumCardCommand, AlbumGridHost, AlbumGridListSlot, AlbumGridLook, AlbumGridScrolled,
-    AlbumGridStores, GpuiAlbumGrid,
-};
+use bae_gpui_album_grid::{AlbumCardCommand, AlbumGridHost, AlbumGridListSlot, GpuiAlbumGrid};
 use bae_gpui_app_host::FakeApp;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    appearance_preferences::GpuiAppearance,
-    strings::{LocalePreferences, MessageBugs, Strings},
-    theme::{GpuiTheme, GpuiWindowTheme},
     BridgeAlbum, BridgeAlbumAppearance, BridgeAlbumsList, BridgeAlbumsListRows, BridgeCreditLine,
     BridgeCreditedName, BridgeLibraryBrowseSection, BridgeSortCriterion, BridgeSortDirection,
     BridgeSortField, RecordingBugReporter,
 };
-use bae_gpui_bae_kit_services::{AlbumGrouping, ImageStore, Library, PreparedLibrary};
+use bae_gpui_bae_kit_services::{ImageStore, Library, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
     focus,
     view_work_counter::{ElementWork, ViewWorkCounter, WindowWork},
-    Presentations,
 };
 use bae_gpui_fake_core::{
     FakeAlbumBrowse, FakeAlbumListing, FakeBridgeHost, FakeImages, FakeLibrary, OwedAnswers,
 };
-use bae_gpui_services::{
-    album_grid_selection::AlbumGridSelection,
-    app_error_alert::AppErrorAlert,
-    browse_list_slot::BrowseListSlot,
-    drag_payload::DragSession,
-    ui_store::{TrackFlash, UiStore},
-    user_defaults_codable::BrowseSortPreferences,
-};
+use bae_gpui_services::ui_store::{TrackFlash, UiStore};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{
-    div, px, size, AppContext, Context, Entity, FocusHandle, IntoElement, MouseButton,
-    ParentElement, Pixels, Render, Styled, WindowAppearance,
-};
+use gpui::{px, size, Entity, MouseButton, Pixels};
 use tempfile::TempDir;
 
-use crate::test_detail::{TestDetail, TestDetails, DETAIL_HEIGHT};
+use crate::{
+    grid_window::{open_grid, GridReads, OpeningGrid},
+    test_detail::{TestDetail, TestDetails, DETAIL_HEIGHT},
+};
 
 /// The credit line that names `artists`.
 pub(crate) fn credits(artists: &[&str]) -> BridgeCreditLine {
@@ -159,22 +145,6 @@ const FRAME: std::time::Duration = std::time::Duration::from_nanos(16_666_667);
 
 /// More frames than the slowest spring takes.
 const MOTION_FRAMES: u32 = 40;
-
-/// A window with the grid and the stack that shows its menus.
-struct GridHost {
-    root: FocusHandle,
-    grid: Entity<GpuiAlbumGrid<FakeImages>>,
-    stack: Entity<Presentations>,
-}
-
-impl Render for GridHost {
-    fn render(&mut self, window: &mut gpui::Window, cx: &mut Context<Self>) -> impl IntoElement {
-        ViewWorkCounter::render(window, cx);
-        let content =
-            div().size_full().relative().child(self.grid.clone()).child(self.stack.clone());
-        ViewWorkCounter::root(focus::window_root(content, &self.root), cx)
-    }
-}
 
 pub(crate) struct GridFixture {
     app: FakeApp,
@@ -299,87 +269,41 @@ impl GridFixture {
         let preferences = tempfile::tempdir().unwrap();
         let count = UnansweredCount::default();
         let grouped = Rc::new(Cell::new(false));
-        let offsets = Rc::new(RefCell::new(Vec::new()));
         let commands = Rc::new(RefCell::new(Vec::new()));
         let details = TestDetails::default();
         let flashes: Rc<RefCell<Vec<String>>> = Rc::default();
-        let (settling, ui, slot, counter, opening) = app.cx.update(|cx| {
+        let (settling, counter, opening) = app.cx.update(|cx| {
             focus::bind_keys(cx);
             let counter = ViewWorkCounter::install(cx);
             let settling = Settling::install(cx, line.clone());
-            let alert = cx.new(AppErrorAlert::new);
-            let ui = cx.new(|cx| UiStore::new(alert, cx));
+            let reads = GridReads {
+                library,
+                images: images.clone(),
+                unanswered: count.clone(),
+                grouped: grouped.clone(),
+            };
+            let picked = commands.clone();
+            let asked = details.clone();
+            let opening = open_grid(
+                reads,
+                preferences.path(),
+                move |ui, menus| {
+                    AlbumGridHost::new(
+                        move |command, _, _| picked.borrow_mut().push(command),
+                        move |album, rows, _, cx| asked.build(album, rows, &ui, &menus, cx),
+                        |error| panic!("{error}"),
+                    )
+                },
+                cx,
+            );
             let flashed = flashes.clone();
-            cx.subscribe(&ui, move |_, flash: &TrackFlash, _| {
+            cx.subscribe(&opening.ui, move |_, flash: &TrackFlash, _| {
                 flashed.borrow_mut().push(flash.0.clone())
             })
             .detach();
-            let selection = cx.new(|_| AlbumGridSelection::default());
-            let sort_preferences = BrowseSortPreferences::new(preferences.path());
-            let sort = sort_preferences.read::<BridgeSortField>().unwrap();
-            let (slot, list) = BrowseListSlot::new(
-                sort_preferences,
-                sort,
-                {
-                    let library = library.clone();
-                    let grouped = grouped.clone();
-                    move |sort| library.album_list(sort, AlbumGrouping { by_artist: grouped.get() })
-                },
-                |row: &BridgeAlbumAppearance| row.album.id.clone(),
-                count.clone(),
-                |error| panic!("{error}"),
-                cx,
-            );
-            slot.update(cx, |slot, cx| slot.show(cx));
-            let theme = GpuiWindowTheme::fixed(
-                GpuiTheme::resolve(GpuiAppearance::default(), WindowAppearance::Light),
-                cx,
-            );
-            let strings = cx.new(|_| {
-                Strings::new(
-                    LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }
-                        .resolve(),
-                    MessageBugs::new(|detail| panic!("{detail}")),
-                )
-            });
-            let drag = Rc::new(DragSession::default());
-            let look = AlbumGridLook::new(images.clone(), strings.clone(), theme.clone());
-            let unanswered = count.clone();
-            let scrolled = offsets.clone();
-            let picked = commands.clone();
-            let asked = details.clone();
-            let closes = ui.clone();
-            let opening = {
-                let library = library.clone();
-                let ui = ui.clone();
-                let slot = slot.clone();
-                cx.open_window(Default::default(), move |window, cx| {
-                    let root = cx.focus_handle();
-                    let stack = cx.new(|cx| {
-                        Presentations::new(root.clone(), theme, strings, true, window, cx)
-                    });
-                    let menus = stack.clone();
-                    let stores =
-                        AlbumGridStores::new(list, slot, selection, ui, drag, stack.clone());
-                    let grid = cx.new(|cx| {
-                        let host = AlbumGridHost::new(
-                            move |command, _, _| picked.borrow_mut().push(command),
-                            move |album, rows, _, cx| asked.build(album, rows, &closes, &menus, cx),
-                            |error| panic!("{error}"),
-                        );
-                        GpuiAlbumGrid::new(stores, look, library, unanswered, host, window, cx)
-                    });
-                    cx.new(|cx| {
-                        cx.subscribe(&grid, move |_, _, event: &AlbumGridScrolled, _| {
-                            scrolled.borrow_mut().push(event.0);
-                        })
-                        .detach();
-                        GridHost { root, grid, stack }
-                    })
-                })
-            };
-            (settling, ui, slot, counter, opening)
+            (settling, counter, opening)
         });
+        let OpeningGrid { ui, slot, offsets, window: opening } = opening;
         app.cx.run_until_parked();
         let host = opening.await.unwrap();
         let grid = app.cx.read(|cx| host.read(cx).map(|host| host.grid.clone())).unwrap();

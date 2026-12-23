@@ -1782,6 +1782,7 @@ dependencies = [
  "bae-gpui-bae-kit-views",
  "bae-gpui-components",
  "bae-gpui-fake-core",
+ "bae-gpui-fixtures",
  "bae-gpui-library-kit",
  "bae-gpui-library-screen",
  "bae-gpui-playback-panes",

@@ -10268,6 +10268,10 @@ A GPUI real-library smoke test opens an empty fixture through the debug bridge
 with an in-memory keyring. The test waits for the screen to show the first
 profile from the fixture and reports the open library's core work count and
 undelivered live query count for diagnosis.
+The album grid has its own real-library smoke test, which opens a library of
+six albums with an in-memory keyring, waits until no read is unanswered and no
+cover is still loading, and checks that the grid shows the newest albums'
+titles. The test counts no work.
 The launch test starts the app in a child process on the Linux display
 supplied by its runner. It selects X11 when the runner sets `DISPLAY` and
 Wayland when the runner sets `WAYLAND_DISPLAY`. Each launch has a private

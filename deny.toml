@@ -548,6 +548,7 @@ deny = [
     { crate = "bae-gpui-fixtures", wrappers = [
         "bae-gpui", # The program's launch integration test.
         "bae-gpui-app-host",
+        "bae-gpui-grid-test-support",
         "bae-gpui-test-support",
         "bae-gpui-shot-staging",
         "bae-gpui-component-shots",
