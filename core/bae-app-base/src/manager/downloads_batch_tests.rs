@@ -281,11 +281,18 @@ async fn the_pin_bar_rows_list_the_release_downloading() {
 /// and answers a bar from the new rows once it is read again.
 #[tokio::test]
 async fn a_bar_whose_read_failed_waits_for_the_line_to_be_read_again() {
-    let (test, _temp_dir) = setup_test_manager().await;
+    let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
-    let releases = pinnable_releases(&test, 2).await;
-    let first = release_size(manager, &releases[0]).await as f64;
-    let total = first + release_size(manager, &releases[1]).await as f64;
+    let release = insert_local_release_with_files(
+        &manager.records,
+        &temp_dir,
+        "pin-source",
+        "Album Title",
+        &[("track.flac", b"release-bytes")],
+    )
+    .await
+    .id;
+    let releases = std::slice::from_ref(&release);
     let fails = Arc::new(AtomicBool::new(false));
     let failing = Arc::clone(&fails);
     let rows =
@@ -304,15 +311,15 @@ async fn a_bar_whose_read_failed_waits_for_the_line_to_be_read_again() {
     pin_bar_until(&mut bars, 0.0).await;
 
     fails.store(true, Ordering::SeqCst);
-    queue_pins(manager, &releases).await;
+    queue_pins(manager, releases).await;
     let failed = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, bars.next_counted())
         .await
         .expect("the failed read is told")
         .expect("the watch stays open");
     assert!(failed.value.is_err());
 
-    let half = DownloadTransferProgress::new(&releases[0], 1, 2).unwrap();
-    transfers.set(&releases[0], DownloadTransfer::Pin(half));
+    let half = DownloadTransferProgress::new(&release, 1, 2).unwrap();
+    transfers.set(&release, DownloadTransfer::Pin(half));
     tokio::select! {
         biased;
         told = bars.next_counted() => {
@@ -322,8 +329,8 @@ async fn a_bar_whose_read_failed_waits_for_the_line_to_be_read_again() {
     }
 
     fails.store(false, Ordering::SeqCst);
-    let _entry = test.library.transfers().started_pin_entry_for_test(&releases[0]).await;
-    pin_bar_until(&mut bars, first / total * 0.5).await;
+    let _entry = test.library.transfers().started_pin_entry_for_test(&release).await;
+    pin_bar_until(&mut bars, 0.5).await;
 }
 
 /// Watch the Pinning line's bar until it is `want`.
