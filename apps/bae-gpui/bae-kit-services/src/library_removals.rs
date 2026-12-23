@@ -7,13 +7,13 @@ use bae_gpui_bae_kit::{
 use gpui::{App, Context, EventEmitter, Task};
 
 use crate::{
-    HostWiring, LibraryClosingSteps, LibraryHost, LibraryOpenProgress, LibrarySessionHandle,
-    LibrarySetupSteps,
+    HostWiring, LibraryCalls, LibraryClosingSteps, LibraryHost, LibraryOpenProgress,
+    LibrarySessionHandle, LibrarySetupSteps,
 };
 
 type Closing<H> = <<H as LibraryHost>::Handle as LibrarySessionHandle>::Closing;
 
-pub trait LibraryRemovalHost: LibraryHost {
+pub trait LibraryRemovalHost: LibraryHost<Handle: LibraryCalls> {
     fn unsent_before_removal(
         self: Arc<Self>,
         id: String,

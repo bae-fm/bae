@@ -13,6 +13,7 @@ use bae_gpui_bae_kit::{
     appearance_preferences::GpuiAppearancePreferences, configure_local_logging,
     fonts::load_bundled_fonts,
 };
+use bae_gpui_services::user_defaults_codable::BrowseSortPreferences;
 
 #[cfg(windows)]
 mod windows_console;
@@ -89,7 +90,8 @@ fn main() -> io::Result<ExitCode> {
     let preferences = load_appearance(edition)?;
     let platform = gpui_platform::current_platform(false);
     let fonts = load_bundled_fonts(platform.text_system().as_ref());
-    let services = ApplicationServices::new(home_directory(), bridge);
+    let sorts = BrowseSortPreferences::new(preferences.edition_config());
+    let services = ApplicationServices::new(home_directory(), bridge, sorts);
     let primary = Rc::new(primary);
     let status = bae_gpui::run(
         gpui::Application::with_platform(platform),

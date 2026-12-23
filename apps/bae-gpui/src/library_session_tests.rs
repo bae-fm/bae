@@ -18,6 +18,12 @@ use gpui::{TestAppContext, VisualTestContext};
 
 use super::{app_service::CurrentProfile, *};
 
+/// An empty folder in place of the device's settings.
+#[expect(clippy::disallowed_methods, reason = "device preferences live outside the library")]
+fn settings_directory() -> tempfile::TempDir {
+    tempfile::tempdir().expect("create a temporary settings folder")
+}
+
 async fn preview_window(cx: &mut TestAppContext) -> WindowHandle<RootView> {
     cx.update(|cx| {
         cx.set_reduce_motion(true);
@@ -52,7 +58,8 @@ async fn library_session_keeps_the_directory_failure_category_in_details(cx: &mu
     let mut visual = VisualTestContext::from_window(window.into(), cx);
     let root = window.root(&mut visual).unwrap();
     root.update(cx, |root, cx| {
-        root.start(ApplicationServices::new(Ok(file.path().to_path_buf()), diagnostics), cx);
+        let sorts = BrowseSortPreferences::new(file.path());
+        root.start(ApplicationServices::new(Ok(file.path().to_path_buf()), diagnostics, sorts), cx);
     });
     visual.run_until_parked();
     cx.read(|cx| {
@@ -220,7 +227,9 @@ async fn library_session_follows_a_profile_and_switches_in_the_same_window(
         .unwrap();
     let mut visual = VisualTestContext::from_window(window.into(), cx);
     let root = window.root(&mut visual).unwrap();
-    root.update(cx, |root, cx| root.load_host(host.clone(), cx));
+    let settings = settings_directory();
+    let sorts = BrowseSortPreferences::new(settings.path());
+    root.update(cx, |root, cx| root.load_host(host.clone(), sorts, cx));
     let first_profile = profile(&root, None, cx).await;
     expect_profile(&first_profile, "First fixture", &mut visual, cx).await;
 

@@ -14,6 +14,7 @@ use bae_gpui_bae_kit::{
     theme::GpuiTheme,
 };
 use bae_gpui_fixtures::RealLibraryFixture;
+use bae_gpui_services::user_defaults_codable::BrowseSortPreferences;
 use gpui::{
     App, Application, Entity, GraphicalEnvironment, QuitMode, WindowAppearance, WindowHandle,
     WindowingRequest,
@@ -50,7 +51,8 @@ fn native_app_child() {
     assert_eq!(display.guess_compositor().to_ascii_lowercase(), backend);
     let wayland = backend == "wayland";
     let (_diagnostics, bridge, reporter) = diagnostics::start(Ok(None));
-    let services = ApplicationServices::new(Ok(private_home), bridge);
+    let sorts = BrowseSortPreferences::new(&private_home);
+    let services = ApplicationServices::new(Ok(private_home), bridge, sorts.clone());
     let application = Application::with_platform(platform)
         .with_windowing(WindowingRequest::Windowed(display))
         .with_quit_mode(QuitMode::LastWindowClosed);
@@ -62,6 +64,7 @@ fn native_app_child() {
                 || Ok(LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }),
                 MessageBugs::new(|detail| panic!("{detail}")),
                 host,
+                sorts,
             );
 
             let ready_pipe = ready_pipe.clone();

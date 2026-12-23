@@ -156,11 +156,11 @@ pub use bae_bridge_sync::{
 pub use bae_bridge_albums::{
     BridgeAlbumDetailRequest, BridgeAlbumHead, BridgeAlbumPlace, BridgeAlbumRating,
     BridgeAlbumReleaseChoices, BridgeAlbumSelectionSnapshot, BridgeAlbumTrackList,
-    BridgeAlbumsList, BridgeAlbumsListRows, BridgeArtistSortCriterion, BridgeComposerSortCriterion,
-    BridgeLibraryBrowseSection, BridgeRater, BridgeRelease, BridgeReleaseChoice,
-    BridgeReleaseDetails, BridgeReleaseFilesRequest, BridgeReleaseGallery,
-    BridgeReleaseGalleryRequest, BridgeReleasePlayability, BridgeReleaseStorageBand, BridgeTrack,
-    BridgeTrackCredits, BridgeTrackGroup,
+    BridgeAlbumsList, BridgeAlbumsListRows, BridgeArtistSortCriterion, BridgeArtistSortField,
+    BridgeComposerSortCriterion, BridgeComposerSortField, BridgeLibraryBrowseSection, BridgeRater,
+    BridgeRelease, BridgeReleaseChoice, BridgeReleaseDetails, BridgeReleaseFilesRequest,
+    BridgeReleaseGallery, BridgeReleaseGalleryRequest, BridgeReleasePlayability,
+    BridgeReleaseStorageBand, BridgeTrack, BridgeTrackCredits, BridgeTrackGroup,
 };
 pub use bae_bridge_people::{
     BridgeArtistSearchResult, BridgeBioEdit, BridgeCatalogPeopleState, BridgeCatalogSearchState,
@@ -168,9 +168,9 @@ pub use bae_bridge_people::{
     BridgeMergePerson, BridgeMergePreview, BridgeMergedPage, BridgeNameChange, BridgeNameEdit,
     BridgePeopleList, BridgePeopleListCount, BridgePeopleListRows, BridgePeopleListView,
     BridgePersonEdit, BridgePersonEditText, BridgePersonEditTextRequest, BridgePersonHead,
-    BridgePersonPicture, BridgePersonPictures, BridgePersonSections, BridgePersonShownText,
-    BridgePersonSource, BridgePersonSourceMenus, BridgePersonSourcePictures, BridgeTextMenu,
-    BridgeTextRowState, BridgeWorkReleaseSummary, BridgeWorkSections,
+    BridgePersonPicture, BridgePersonPictures, BridgePersonSectionKind, BridgePersonSections,
+    BridgePersonShownText, BridgePersonSource, BridgePersonSourceMenus, BridgePersonSourcePictures,
+    BridgeTextMenu, BridgeTextRowState, BridgeWorkReleaseSummary, BridgeWorkSections,
 };
 pub use bae_bridge_shared::{
     BridgeAlbum, BridgeAlbumAppearance, BridgeArtistSummary, BridgeComposerSummary,

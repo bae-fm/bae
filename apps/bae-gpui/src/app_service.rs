@@ -1,4 +1,4 @@
-use std::{future::Future, sync::Arc};
+use std::{future::Future, rc::Rc, sync::Arc};
 
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
 use bae_gpui_bae_kit::AppHandle;
@@ -10,9 +10,11 @@ use bae_gpui_bae_kit::{
     BridgeError,
 };
 use bae_gpui_bae_kit_services::{
-    ImportAnswer, LibraryRemovalHost, LibrarySession, LibrarySessionHandle, LibrarySettings,
+    ImportAnswer, Library, LibraryCalls, LibraryRemovalHost, LibrarySession, LibrarySessionHandle,
+    LibrarySettings,
 };
 use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription, UnansweredCount};
+use bae_gpui_library_kit::{BrowseLists, LibraryBrowseSession};
 use bae_gpui_services::{
     desktop_services::DesktopServices,
     drag_payload::DragSession,
@@ -21,6 +23,7 @@ use bae_gpui_services::{
     sort_language::SortLanguage,
     subsonic_store::SubsonicStore,
     ui_store::{self, UiStore},
+    user_defaults_codable::BrowseSortPreferences,
 };
 use gpui::{
     div, AnyElement, App, AppContext, BackgroundExecutor, Context, Entity, IntoElement,
@@ -30,6 +33,7 @@ use gpui::{
 /// The open library's services and stores: the shared ones, and what the desktop app adds to them.
 pub(super) struct AppService<H: DesktopServices> {
     shared: bae_gpui_bae_kit_services::AppService<H>,
+    browse: Entity<LibraryBrowseSession>,
     profile: Entity<CurrentProfile>,
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     media: Option<super::media_session::DesktopSession>,
@@ -46,19 +50,43 @@ pub(super) struct AppService<H: DesktopServices> {
 impl<H: DesktopServices> AppService<H> {
     pub(super) fn new(
         session: LibrarySession<H>,
+        sorts: BrowseSortPreferences,
         root: &super::RootView<impl LibraryRemovalHost<Handle = H>>,
         unanswered: UnansweredCount,
         cx: &mut App,
-    ) -> Self {
+    ) -> Self
+    where
+        H: LibraryCalls,
+    {
         let told_language = session.sort_language.clone();
         let alert = root.alert.clone();
         let ui_store = cx.new(|cx| UiStore::new(alert, cx));
         let report = failure_report(&ui_store, &root.strings, root.window.window_id());
+        let reporter = Arc::new(root.reporter.clone());
+        let library = Rc::new(Library::new(session.handle.clone(), reporter.clone()));
         let shared = bae_gpui_bae_kit_services::AppService::new(
             session,
+            library.clone(),
             root.strings.clone(),
             root.reporter.message_bugs(),
-            Arc::new(root.reporter.clone()),
+            reporter,
+            unanswered.clone(),
+            report.clone(),
+            |operation, error| super::diagnostics::log_failure(operation, error),
+            cx,
+        );
+        let lists = BrowseLists::new(
+            library.clone(),
+            sorts,
+            &unanswered,
+            report.clone(),
+            |operation, error| super::diagnostics::log_failure(operation, error),
+            cx,
+        );
+        let browse = LibraryBrowseSession::new(
+            library,
+            lists,
+            ui_store.clone(),
             unanswered.clone(),
             report.clone(),
             |operation, error| super::diagnostics::log_failure(operation, error),
@@ -125,8 +153,10 @@ impl<H: DesktopServices> AppService<H> {
             move |error, cx| report("Apply the library sort language", error, cx),
         );
         sort_language.apply(cx);
+        browse.update(cx, |browse, cx| browse.start(cx));
         Self {
             shared,
+            browse,
             profile,
             #[cfg(any(target_os = "linux", target_os = "windows"))]
             media: None,
@@ -242,6 +272,8 @@ impl<H: DesktopServices> AppService<H> {
         drop(self.file_panel_session);
         drop(self.drag_session);
         drop(self.import_folder_entry);
+        let browse_ends = self.browse.update(cx, LibraryBrowseSession::suspend);
+        drop(self.browse);
         let sort_write = self.sort_language.close();
         drop(self.ui_store);
         let subsonic_end = self.subsonic_read.stop();
@@ -253,6 +285,9 @@ impl<H: DesktopServices> AppService<H> {
             subsonic_end.wait().await;
             if let Some(write) = sort_write {
                 write.await;
+            }
+            for read in browse_ends {
+                read.wait().await;
             }
             shared.await
         }

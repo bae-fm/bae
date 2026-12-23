@@ -9,6 +9,13 @@ mod fake_app;
 #[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]
 pub use fake_app::FakeApp;
 
+/// An empty folder in place of the device's settings, which its app saves sort orders in.
+#[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]
+#[expect(clippy::disallowed_methods, reason = "device preferences live outside the library")]
+fn settings_directory() -> tempfile::TempDir {
+    tempfile::tempdir().expect("create a temporary settings folder")
+}
+
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod test_strings;
 
@@ -68,6 +75,9 @@ mod waits_placeholders;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod library_stores;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod library_kit_tests;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod import_stores;

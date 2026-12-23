@@ -8,7 +8,9 @@ use std::{
 
 use bae_gpui_bae_kit::{BridgeAppDir, BridgeDiagnostics, BridgeHost, BugReporter};
 use bae_gpui_bae_kit_services::{BaeHost, HostStartError, LaunchProblems};
-use bae_gpui_services::oauth_linking::OAuthLinking;
+use bae_gpui_services::{
+    oauth_linking::OAuthLinking, user_defaults_codable::BrowseSortPreferences,
+};
 use gpui::{App, BackgroundExecutor, Task};
 
 use crate::{diagnostics::log_failure, library_lifecycle::HostServices};
@@ -27,10 +29,15 @@ pub struct ApplicationServices {
     home: Result<String, Arc<io::Error>>,
     host: Arc<OnceLock<Result<Arc<BridgeHost>, HostStartError>>>,
     over_host: Rc<OnceCell<HostServices<BridgeHost>>>,
+    sorts: BrowseSortPreferences,
 }
 
 impl ApplicationServices {
-    pub fn new(home: io::Result<PathBuf>, diagnostics: Arc<BridgeDiagnostics>) -> Self {
+    pub fn new(
+        home: io::Result<PathBuf>,
+        diagnostics: Arc<BridgeDiagnostics>,
+        sorts: BrowseSortPreferences,
+    ) -> Self {
         let home = home
             .and_then(|home| {
                 home.into_os_string().into_string().map_err(|path| {
@@ -41,7 +48,7 @@ impl ApplicationServices {
                 })
             })
             .map_err(Arc::new);
-        Self { diagnostics, home, host: Arc::default(), over_host: Rc::default() }
+        Self { diagnostics, home, host: Arc::default(), over_host: Rc::default(), sorts }
     }
 
     /// Start the process's host once, on a background thread: GPUI draws from the thread that
@@ -73,7 +80,7 @@ impl ApplicationServices {
         self.over_host
             .get_or_init(|| {
                 let launch_problems = register_sign_in(&host);
-                HostServices::new(host, reporter, launch_problems, cx)
+                HostServices::new(host, reporter, launch_problems, self.sorts.clone(), cx)
             })
             .clone()
     }

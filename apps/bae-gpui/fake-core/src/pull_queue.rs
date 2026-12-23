@@ -104,6 +104,20 @@ where
     K: PartialEq + Send + 'static,
     V: Send + 'static,
 {
+    retargeted_values(source, awaiting, |value, id| value.id.as_ref() == Some(id))
+}
+
+/// The reads of a subscription that its caller points at one request after
+/// another: `awaiting` is the latest request, until an answer that `answers` it.
+pub(super) fn retargeted_values<K, T>(
+    source: Arc<PullQueue<T>>,
+    awaiting: Arc<Mutex<Option<K>>>,
+    answers: fn(&T, &K) -> bool,
+) -> Arc<PulledValues<T>>
+where
+    K: Send + 'static,
+    T: Send + 'static,
+{
     let cancel = source.clone();
     PulledValues::new(
         move || {
@@ -112,8 +126,8 @@ where
             async move {
                 let answer = read.clone().next().await;
                 let mut awaiting = awaiting.lock().unwrap();
-                if let Some(id) = awaiting.as_ref() {
-                    if matches!(&answer, Ok(value) if value.id.as_ref() != Some(id)) {
+                if let Some(request) = awaiting.as_ref() {
+                    if matches!(&answer, Ok(value) if !answers(value, request)) {
                         read.expect_answer();
                     } else {
                         awaiting.take();

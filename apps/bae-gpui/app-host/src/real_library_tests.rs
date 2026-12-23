@@ -9,6 +9,7 @@ use bae_gpui_bae_kit::{
     theme::GpuiTheme,
 };
 use bae_gpui_fixtures::RealLibraryFixture;
+use bae_gpui_services::user_defaults_codable::BrowseSortPreferences;
 use gpui::{QuitMode, TestAppContext, VisualTestContext, WindowAppearance};
 
 fn report_step(step: &str) {
@@ -23,6 +24,7 @@ async fn real_library_settles_with_its_first_profile(cx: &mut TestAppContext) {
     report_step("Prepare the fixture");
     let fixture = RealLibraryFixture::empty().await.expect("prepare the real library");
     report_step("Open the window");
+    let settings = crate::settings_directory();
     let window = cx
         .update(|cx| {
             cx.set_quit_mode(QuitMode::Explicit);
@@ -33,6 +35,7 @@ async fn real_library_settles_with_its_first_profile(cx: &mut TestAppContext) {
                 || Ok(LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }),
                 MessageBugs::new(|detail| panic!("{detail}")),
                 fixture.host.clone(),
+                BrowseSortPreferences::new(settings.path()),
             )
         })
         .await

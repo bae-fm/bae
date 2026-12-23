@@ -26,7 +26,7 @@ type Log = dyn Fn(&'static str, &BridgeError);
 /// switching libraries makes new stores.
 pub struct AppService<H: LibrarySessionHandle> {
     handle: Arc<H>,
-    library: Library<H>,
+    library: Rc<Library<H>>,
     images: ImageStore<H>,
     device_time_zone: DeviceTimeZone,
     zone_refresh: Option<Task<()>>,
@@ -43,11 +43,13 @@ pub struct AppService<H: LibrarySessionHandle> {
 }
 
 impl<H: LibrarySessionHandle> AppService<H> {
-    /// Make the services and stores of the opened library, tell core the device's time zone and
-    /// start the reads that last as long as the library. A failure the person should see goes to
-    /// `report`, one that only needs a log to `log`, and a bug to `reporter` and `bugs`.
+    /// Make the services and stores of the opened library over its `library`, tell core the
+    /// device's time zone and start the reads that last as long as the library. A failure the
+    /// person should see goes to `report`, one that only needs a log to `log`, and a bug to
+    /// `reporter` and `bugs`.
     pub fn new(
         session: LibrarySession<H>,
+        library: Rc<Library<H>>,
         strings: Entity<Strings>,
         bugs: MessageBugs,
         reporter: Arc<dyn BugReporter>,
@@ -125,7 +127,6 @@ impl<H: LibrarySessionHandle> AppService<H> {
             store
         });
         let images = ImageStore::new(handle.clone(), cx.background_executor().clone());
-        let library = Library::new(handle.clone(), reporter);
         let projection_log = log.clone();
         let library_projection_store = cx.new(|cx| {
             let initial = Rc::new(Strings::new(strings.read(cx).locales().clone(), bugs.clone()));

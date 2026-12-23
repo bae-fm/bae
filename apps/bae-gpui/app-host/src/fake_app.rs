@@ -13,6 +13,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::view_work_counter::{ViewWorkCounter, WindowWork};
 use bae_gpui_fake_core::FakeBridgeHost;
+use bae_gpui_services::user_defaults_codable::BrowseSortPreferences;
 use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, ShotRenderer};
 use bae_gpui_test_support::{HeldCommand, Settling};
 use bae_gpui_work_budgets::WorkBudget;
@@ -29,6 +30,7 @@ pub struct FakeApp {
     pub host: Arc<FakeBridgeHost>,
     settling: Settling,
     counter: ViewWorkCounter,
+    _settings: tempfile::TempDir,
 }
 
 impl FakeApp {
@@ -37,6 +39,8 @@ impl FakeApp {
         load_bundled_fonts(fonts.as_ref()).expect("the test uses the shipped fonts");
         let cx = TestAppContext::build_with_text_system(TestDispatcher::new(0), None, fonts);
         let host = Arc::new(host);
+        let settings = crate::settings_directory();
+        let sorts = BrowseSortPreferences::new(settings.path());
         let (counter, settling, opening) = cx.update(|cx| {
             cx.set_quit_mode(QuitMode::Explicit);
             cx.set_reduce_motion(true);
@@ -49,6 +53,7 @@ impl FakeApp {
                 || Ok(LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }),
                 MessageBugs::new(|detail| panic!("{detail}")),
                 host.clone(),
+                sorts,
             );
             (counter, settling, opening)
         });
@@ -57,7 +62,7 @@ impl FakeApp {
         let root = opening.await.expect("the test window opened");
         let mut window = HarnessWindow::new(root.into(), &cx);
         window.set_viewport();
-        Self { cx, window, root, host, settling, counter }
+        Self { cx, window, root, host, settling, counter, _settings: settings }
     }
 
     pub fn capture(
@@ -77,6 +82,8 @@ impl FakeApp {
         });
         let settling = cx.update(|cx| Settling::install(cx, line.clone()));
         let look = BaeShotLook::SCREEN;
+        let settings = crate::settings_directory();
+        let sorts = BrowseSortPreferences::new(settings.path());
         let root = cx.update(|cx| {
             player_root_with_host(
                 cx,
@@ -84,6 +91,7 @@ impl FakeApp {
                 preferences,
                 MessageBugs::new(|detail| panic!("{detail}")),
                 Arc::new(fixture),
+                sorts,
             )
         });
         let window = cx.open_window(board.viewport(), root)?;

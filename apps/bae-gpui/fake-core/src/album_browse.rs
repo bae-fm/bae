@@ -18,6 +18,7 @@ use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::{
     list_reads::{live, live_list_reads, Changes},
+    pull_queue::retargeted_values,
     OwedAnswers, PullQueue, RecordedCall,
 };
 
@@ -220,6 +221,8 @@ impl FakeAlbumBrowse {
         read.owe(Ok(BridgeAlbumSelectionSnapshot { requested: Vec::new(), gone: Vec::new() }));
         let line = self.line.clone();
         let selection = self.selection.clone();
+        let awaiting = Arc::new(Mutex::new(None::<Vec<String>>));
+        let requests = awaiting.clone();
         AlbumSelectionQuery {
             set_albums: Box::new(move |requested| {
                 line.record(&RecordedCall::new(
@@ -228,10 +231,14 @@ impl FakeAlbumBrowse {
                 ))?;
                 let gone =
                     requested.iter().filter(|id| !selection.contains(*id)).cloned().collect();
+                *requests.lock().unwrap() = Some(requested.clone());
+                changed.expect_answer();
                 changed.owe(Ok(BridgeAlbumSelectionSnapshot { requested, gone }));
                 Ok(())
             }),
-            values: PulledValues::map(read, std::convert::identity),
+            values: retargeted_values(read, awaiting, |snapshot, requested| {
+                snapshot.requested == *requested
+            }),
         }
     }
 

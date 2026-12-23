@@ -23,6 +23,7 @@ use bae_gpui_services::{
     file_panels::{FilePanel, FilePanelError, FilePanelResult},
     import_folder_entry::open_targets,
     load_error::{LoadAction, LoadError},
+    user_defaults_codable::BrowseSortPreferences,
 };
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext, AsyncApp, BackgroundExecutor, Context, Entity,
@@ -85,6 +86,7 @@ pub(super) struct HostServices<H: LibraryRemovalHost> {
     library_listing: Entity<WelcomeListings>,
     library_removals: Entity<LibraryRemovals<H>>,
     launch_problems: LaunchProblems,
+    sorts: BrowseSortPreferences,
 }
 
 impl<H: LibraryRemovalHost> HostServices<H> {
@@ -92,6 +94,7 @@ impl<H: LibraryRemovalHost> HostServices<H> {
         host: Arc<H>,
         reporter: Arc<dyn BugReporter>,
         launch_problems: LaunchProblems,
+        sorts: BrowseSortPreferences,
         cx: &mut App,
     ) -> Self {
         let wiring = HostWiring::new(host.clone(), reporter, UnansweredCount::default());
@@ -101,7 +104,7 @@ impl<H: LibraryRemovalHost> HostServices<H> {
                 log_failure("Read library progress", &error)
             })
         });
-        Self { host, wiring, library_listing, library_removals, launch_problems }
+        Self { host, wiring, library_listing, library_removals, launch_problems, sorts }
     }
 }
 
@@ -113,6 +116,7 @@ impl<H: LibraryRemovalHost> Clone for HostServices<H> {
             library_listing: self.library_listing.clone(),
             library_removals: self.library_removals.clone(),
             launch_problems: self.launch_problems.clone(),
+            sorts: self.sorts.clone(),
         }
     }
 }
@@ -339,9 +343,14 @@ impl<H: LibraryRemovalHost<Handle: DesktopServices>> RootView<H> {
     }
 
     #[cfg(any(test, feature = "test-utils"))]
-    pub(super) fn load_host(&mut self, host: Arc<H>, cx: &mut Context<Self>) {
+    pub(super) fn load_host(
+        &mut self,
+        host: Arc<H>,
+        sorts: BrowseSortPreferences,
+        cx: &mut Context<Self>,
+    ) {
         let reporter = Arc::new(self.reporter.clone());
-        let services = HostServices::new(host, reporter, LaunchProblems::default(), cx);
+        let services = HostServices::new(host, reporter, LaunchProblems::default(), sorts, cx);
         self.load_services(services, cx);
     }
 
@@ -601,10 +610,10 @@ impl<H: LibraryRemovalHost<Handle: DesktopServices>> RootView<H> {
                 return;
             };
             let opener = {
-                let weak = weak.clone();
+                let (weak, sorts) = (weak.clone(), services.sorts.clone());
                 let unanswered = services.wiring.unanswered().clone();
                 LibrarySessionOpener::new(background.clone(), language, move |session, cx| {
-                    Self::make_service(&weak, unanswered.clone(), session, cx)
+                    Self::make_service(&weak, unanswered.clone(), sorts.clone(), session, cx)
                 })
             };
             let is_current = || wanted.strong_count() != 0;
@@ -654,12 +663,14 @@ impl<H: LibraryRemovalHost<Handle: DesktopServices>> RootView<H> {
     fn make_service(
         weak: &WeakEntity<Self>,
         unanswered: UnansweredCount,
+        sorts: BrowseSortPreferences,
         session: LibrarySession<H::Handle>,
         cx: &mut App,
     ) -> Result<AppService<H::Handle>, Box<LibrarySession<H::Handle>>> {
         match weak.upgrade() {
             Some(root) => {
-                Ok(root.update(cx, |root, cx| AppService::new(session, root, unanswered, cx)))
+                Ok(root
+                    .update(cx, |root, cx| AppService::new(session, sorts, root, unanswered, cx)))
             }
             None => Err(Box::new(session)),
         }

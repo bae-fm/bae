@@ -5,7 +5,6 @@ mod artist_search_results_tests;
 mod browse_list_slot_sort_tests;
 mod fake_app_handle_tests;
 mod header_collapse_tests;
-mod library_subscription_ownership_tests;
 mod library_value_tests;
 mod pending_heart_tests;
 mod picked_tracks_tests;

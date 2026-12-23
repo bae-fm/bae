@@ -14,6 +14,8 @@ use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Entity, TestAppContext};
 
+use super::{rows, Browse};
+
 struct Projection {
     line: OwedAnswers,
     handle: Arc<FakeAppHandle>,
@@ -230,4 +232,63 @@ async fn desktop_session_locale_precedes_library_reads(_cx: &mut TestAppContext)
     assert!(configured < opened);
     assert_eq!(calls.iter().filter(|call| call.name == "set_sort_language").count(), 1);
     app.finish();
+}
+
+#[gpui::test]
+fn unmounted_list_updates_album_total(cx: &mut TestAppContext) {
+    let browse = Browse::new(&["album-a"], cx);
+    assert_eq!(browse.session().read_with(cx, |session, cx| session.album_total(cx)), None);
+
+    browse.session().update(cx, |session, cx| session.start(cx));
+    browse.settle(cx);
+
+    assert_eq!(browse.session().read_with(cx, |session, cx| session.album_total(cx)), Some(1));
+}
+
+#[gpui::test]
+fn page_eviction_keeps_selection(cx: &mut TestAppContext) {
+    let browse = Browse::new(&["album-a", "album-b", "album-c"], cx);
+    browse.session().update(cx, |session, cx| session.start(cx));
+    browse.settle(cx);
+    browse.select("album-a", true, cx);
+
+    // The list's window now holds another album, and core still finds the picked one.
+    browse.listing.change(rows(&["album-c"]), Vec::new());
+    browse.settle(cx);
+
+    assert_eq!(browse.selection(cx), ["album-a"]);
+}
+
+#[gpui::test]
+fn remote_deletion_clears_selection(cx: &mut TestAppContext) {
+    let browse = Browse::new(&["album-b"], cx);
+    browse.select("album-a", true, cx);
+    browse.select("album-b", true, cx);
+
+    assert_eq!(browse.selection(cx), ["album-b"]);
+}
+
+#[gpui::test]
+fn selection_moves_one_read(cx: &mut TestAppContext) {
+    let browse = Browse::new(&["album-a", "album-b"], cx);
+    browse.select("album-b", true, cx);
+    browse.select("album-a", true, cx);
+    browse.select("album-b", false, cx);
+
+    assert_eq!(browse.calls("subscribe_album_selection").len(), 1);
+    assert_eq!(
+        browse.calls("album_selection.set_albums"),
+        [r#"["album-b"]"#, r#"["album-a", "album-b"]"#, r#"["album-a"]"#],
+    );
+}
+
+#[gpui::test]
+fn session_end_cancels_observation(cx: &mut TestAppContext) {
+    let mut browse = Browse::new(&["album-a"], cx);
+    browse.select("album-a", true, cx);
+    let session = browse.session.take().unwrap().downgrade();
+    browse.settle(cx);
+
+    assert!(session.upgrade().is_none());
+    assert_eq!(browse.calls("subscribe_album_selection.cancel").len(), 1);
 }
