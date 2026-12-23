@@ -1,6 +1,6 @@
 use gpui::{px, size, Pixels, TestAppContext};
 
-use crate::grid_fixture::{scroll_budget, Albums, GridFixture};
+use crate::grid_fixture::{opening_budget, scroll_budget, Albums, GridFixture};
 
 const FIRST: &str = "artist-group-pinned-artist-1";
 const SECOND: &str = "artist-group-pinned-artist-2";
@@ -21,6 +21,25 @@ async fn stays_and_is_pushed(_cx: &mut TestAppContext) {
     fixture.within(scroll_budget(), |fixture| fixture.scroll(20.));
     assert!(fixture.bounds(FIRST).is_none());
     assert_eq!(fixture.bounds(SECOND).expect("the next strip pins").origin.y, Pixels::ZERO);
+    fixture.finish();
+}
+
+/// The strip stays where it is as an album's detail opens under it.
+#[gpui::test]
+async fn stays_through_a_detail(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::grouped(&[9, 9])).await;
+    fixture.group_by_artist(true);
+    fixture.within(scroll_budget(), |fixture| fixture.scroll(150.));
+    // The detail takes the third row out of view, so the list reads a shorter
+    // window.
+    let press = opening_budget("Press a card").allow_draws(
+        6,
+        "a press's four draws, core's place of the open album's card and the list's rows at the \
+         window the detail leaves in view",
+    );
+    fixture.within(press, |fixture| fixture.click("album-card-album-4-artist-1"));
+    assert_eq!(fixture.bounds(FIRST).expect("the strip stays").origin.y, Pixels::ZERO);
+    assert!(fixture.bounds("album-detail").is_some());
     fixture.finish();
 }
 

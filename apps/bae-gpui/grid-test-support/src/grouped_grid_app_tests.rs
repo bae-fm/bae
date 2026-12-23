@@ -1,2 +1,3 @@
 mod grouped_grid_interaction_tests;
+mod grouped_grid_scroll_tests;
 mod pinned_heading_tests;
