@@ -19,6 +19,7 @@ baekit_swift_library(
         "BootstrapCodeForm.swift",
         "BootstrapFollowing.swift",
         "BridgeHost+DeviceReset.swift",
+        "BridgeLibraryBrowseSection+Position.swift",
         "BridgeListQueries.swift",
         "BridgeMemberAccess+Lines.swift",
         "CancellableTaskSlot+Counted.swift",

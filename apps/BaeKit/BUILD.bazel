@@ -214,7 +214,6 @@ parallel_swift_library(
     target_compatible_with = APPLE_ONLY,
     testonly = True,
     srcs = [
-        "UITestSupport/FakeCore/Albums/BridgeLibraryBrowseSection+Position.swift",
         "UITestSupport/FakeCore/Albums/FakeAlbumChange.swift",
         "UITestSupport/FakeCore/Albums/FakeAlbumHeadRead.swift",
         "UITestSupport/FakeCore/Albums/FakeAlbumListChange.swift",

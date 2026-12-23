@@ -290,14 +290,12 @@ import BaeKitStore
                 let positions = rows.indices.filter {
                     AnyHashable(rows[$0].id) == AnyHashable(card.albumId)
                 }
-                let section = sections.first { $0.id == card.sectionId }
-                let inSection = positions.first { position in
-                    guard let section else { return false }
-                    let first = Int(section.firstPosition)
-                    return (first..<(first + Int(section.albumCount)))
-                        .contains(position)
-                }
-                let row = (inSection ?? positions.first)
+                let row =
+                    BridgeLibraryBrowseSection.card(
+                        among: positions,
+                        in: card.sectionId,
+                        of: sections
+                    )
                     .map { $0 - window.start }
                     .flatMap { window.rows.indices.contains($0) ? $0 : nil }
                 return BridgeAlbumDetailRow(

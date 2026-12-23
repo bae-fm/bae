@@ -1,5 +1,6 @@
 #if DEBUG
     import BaeKit
+    import BaeKitServices
 
     extension FakeAlbums {
         private func requiredPeople(for list: BridgeAlbumsList)
@@ -64,18 +65,19 @@
                 }
                 return section.id
             }
-            let places = try rows.indices
-                .filter {
+            let position = BridgeLibraryBrowseSection.card(
+                among: rows.indices.filter {
                     rows[$0].album.id == request.albumId
-                }
-                .map {
-                    BridgeAlbumPlace(
-                        position: UInt64($0),
-                        sectionId: try sectionId(at: UInt64($0))
-                    )
-                }
-            return places.first { $0.sectionId == request.sectionId }
-                ?? places.first
+                },
+                in: request.sectionId,
+                of: sections ?? []
+            )
+            return try position.map {
+                BridgeAlbumPlace(
+                    position: UInt64($0),
+                    sectionId: try sectionId(at: UInt64($0))
+                )
+            }
         }
 
         var groupedSections: [BridgeLibraryBrowseSection] {
