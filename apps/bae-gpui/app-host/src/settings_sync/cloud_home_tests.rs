@@ -69,12 +69,15 @@ fn opener(opened: &Opened, refuses: &Rc<Cell<bool>>) -> OpenPage {
     })
 }
 
+/// Makes the line after the last key call, afresh for each draw.
+type MakeLine = Box<dyn Fn() -> S3KeyLine>;
+
 /// What a caller passes to its cloud home, and what the section asked of it.
 #[derive(Clone)]
 struct Caller {
     location: BridgeStorageLocation,
     /// The line after the last key call, until the person dismisses it.
-    line: Rc<RefCell<Option<S3KeyLine>>>,
+    line: Rc<RefCell<Option<MakeLine>>>,
     asked: Asked,
     /// The title and line of the failure whose causes the person opened.
     causes: Rc<RefCell<Vec<(String, String)>>>,
@@ -102,7 +105,7 @@ impl Caller {
             let key = matches!(caller.location, BridgeStorageLocation::S3 { .. }).then(|| {
                 let (line, causes) = (caller.line.clone(), caller.causes.clone());
                 let dismiss = caller.asked.press("dismiss");
-                let after_call = line.borrow().clone();
+                let after_call = line.borrow().as_ref().map(|make| make());
                 CloudHomeKey {
                     id: "AKIA4EXAMPLEOLD".into(),
                     line: after_call,
@@ -295,7 +298,8 @@ async fn check_saved_key(old_key: Option<&str>, notice: &[&str]) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let counter = app.cx.update(ViewWorkCounter::install);
     let caller = Caller::new(s3(None));
-    caller.line.replace(Some(S3KeyLine::Saved { old_key: old_key.map(str::to_owned) }));
+    let old_key = old_key.map(str::to_owned);
+    caller.line.replace(Some(Box::new(move || S3KeyLine::Saved { old_key: old_key.clone() })));
     let mut window = caller.show(&app).await;
     let shown = words(&mut window);
     let replace = shown.iter().position(|word| word == "Replace key…").unwrap();
@@ -330,7 +334,7 @@ async fn a_refused_key_shows_its_line_and_opens_its_causes(_cx: &mut TestAppCont
     let line = failure.display_error(&english()).unwrap().line;
     let title = "Could not use this key";
     let caller = Caller::new(s3(None));
-    caller.line.replace(Some(S3KeyLine::Failed(failure)));
+    caller.line.replace(Some(Box::new(move || S3KeyLine::Failed(failure.clone()))));
     let mut window = caller.show(&app).await;
     let shown = words(&mut window);
     assert!(shown.contains(&title.to_owned()) && shown.contains(&line), "{shown:?}");

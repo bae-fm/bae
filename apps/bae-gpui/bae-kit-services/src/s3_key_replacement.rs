@@ -19,7 +19,7 @@ pub enum S3KeyFailure {
     Failed(BridgeError),
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum S3KeyLine {
     Saved { old_key: Option<String> },
     Failed(BridgeError),
