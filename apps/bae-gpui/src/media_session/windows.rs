@@ -35,7 +35,7 @@ use windows::{
 
 use super::{encode_cover, report_async, DesktopPublication, Edition};
 
-pub(super) struct DesktopSession {
+pub(crate) struct DesktopSession {
     state: Rc<RefCell<State>>,
     _closed: Subscription,
 }
@@ -93,7 +93,8 @@ impl DesktopSession {
         }
     }
 
-    pub(super) fn close(self) -> Task<()> {
+    /// The task ends once another session can take the system's controls.
+    pub(crate) fn close(self) -> Task<()> {
         let mut state = self.state.borrow_mut();
         state.artwork_task = None;
         state.binding = None;

@@ -132,7 +132,6 @@ impl<H: LibrarySessionHandle, S> LibrarySessionOpener<H, S> {
             }
             Err(error) => Some(error),
         };
-        handle.tell_device_time_zone(device_time_zone.clone())?;
         Ok(LibrarySession {
             handle,
             seed,

@@ -8895,7 +8895,7 @@ composition root work.
 | bae-desktop-cfg | build tool | the `desktop` cfg, which each crate with desktop-only code sets from its build script, and the test that says whether a build is a desktop's: a build for a desktop OS is, unless the `bae_phone` cfg makes it the phones' build on that desktop, which the Android app's unit tests load; that build lists the cast receivers a test wrote in the app folder, where the phone's build browses the network |
 | bae-gpui-bae-kit | app | Bridge types, the theme, display text, logging, crash reports, dedicated workers that decode images, and the slot for a task that a newer one replaces. |
 | bae-gpui-bae-kit-store | app | Separate traits for screen reads and fast streams, the tasks that follow reads, the count of first answers due, the records the stores read and the glide of a fast value to its next one. |
-| bae-gpui-bae-kit-services | app | The traits for the host, library handles and settings, the progress of an open, a close and a setup, the session’s initial values and the services and stores that run app actions and read screens. A library’s image store shares requests by source version and pixel size, and keeps up to 256 MiB of decoded images. Focused requests go ahead of visible requests and prefetch. |
+| bae-gpui-bae-kit-services | app | The traits for the host, library handles and settings, the progress of an open, a close and a setup, the session’s initial values, the services and stores that run app actions and read screens, and `AppService`, which makes the services and stores of one open library that the Mac and iPhone apps share, and closes the library. A library’s image store shares requests by source version and pixel size, and keeps up to 256 MiB of decoded images. Focused requests go ahead of visible requests and prefetch. |
 | bae-gpui-bae-kit-views | app | Shared components and views. |
 | bae-gpui-services | app | Navigation, the settings navigation included, screen stores, actions and values for the lightbox and sort pills, the album and track selections, the browse lists’ sort order, the build’s Dropbox and OneDrive sign-in settings, and the desktop services of an open library: the Automation and Subsonic server's calls, the Subsonic server's status, storage setup with a provider, export and the save formats, Save as, and the rating systems and library name that Settings shows. |
 | bae-gpui-form-fields | app | The shared borders, backgrounds and labels for form fields. |
@@ -8922,7 +8922,7 @@ composition root work.
 | bae-gpui-settings-window | app | The settings window. |
 | bae-gpui-welcome-screen | app | The welcome screen and its steps and sheets. |
 | bae-gpui-library-screen | app | The library screen that shows the album grid and library pages. |
-| bae-gpui | app | the Windows and Linux app, drawn with GPUI. The program opens the active library in a window titled "bae" and shows the current profile name. |
+| bae-gpui | app | the Windows and Linux app, drawn with GPUI. The program opens the active library in a window titled "bae" and shows the current profile name. Its `AppService` contains the kit services crate's `AppService`. |
 | bae-gpui-fake-core | app (test support) | The fake host, library and subscriptions let tests supply bridge answers and control when the app receives them. The fake library also answers the desktop services. |
 | bae-gpui-shots-harness | app (test support) | The screenshot harness. |
 | bae-gpui-work-budget-table | app (test support) | Work counters and their baseline table. |
@@ -10001,6 +10001,17 @@ a background executor. The opener reads whether uploads have paused, how the
 device saves, the storage the library records and the device settings before it
 publishes a session. If reading the settings fails or a newer request replaces
 an open, the opener closes the handle it acquired.
+
+An open library has one `AppService` of the app. It contains the kit
+services crate's `AppService`, which makes the services and stores that the
+Mac and iPhone apps share, and adds the error alert's store, the Subsonic
+server's status, the library sort language, the folders that an open request
+names, the file panels, the drags and the system's media controls. A library
+that closes first drops its file panels and drags, then stops its reads, waits
+for each cancelled read and for a write of the sort language under way, and
+closes the handle, which saves where playback was. The app tells core its
+language one write at a time, in order. When a write fails, the app shows the
+error, and it writes that language again when the window next becomes active.
 
 The session starts a read on demand and keeps its foreground task. The task
 awaits one answer at a time. For the current request it updates the entity

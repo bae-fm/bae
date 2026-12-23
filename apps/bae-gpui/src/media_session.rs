@@ -2,12 +2,10 @@ use std::{cell::Cell, io, sync::Arc};
 
 use bae_gpui_bae_kit::{bridge_words::BridgeText, strings::Strings, text, AppHandle};
 use bae_gpui_bae_kit_services::{
-    media_session::{
-        MediaError, MediaEvent, MediaOccurrences, MediaPlayback, MediaPublication, MediaSession,
-    },
-    ImageStore, Library, PlaybackStore,
+    media_session::{MediaError, MediaEvent, MediaOccurrences, MediaPlayback, MediaPublication},
+    AppService,
 };
-use gpui::{AnyWindowHandle, App, Entity, Global, RenderImage, Task};
+use gpui::{AnyWindowHandle, App, Entity, Global, RenderImage};
 
 use crate::{diagnostics::log_failure, instance::Edition};
 
@@ -16,9 +14,9 @@ mod linux;
 #[cfg(target_os = "windows")]
 mod windows;
 #[cfg(target_os = "linux")]
-use linux::DesktopSession;
+pub(super) use linux::DesktopSession;
 #[cfg(target_os = "windows")]
-use windows::DesktopSession;
+pub(super) use windows::DesktopSession;
 
 pub(super) struct DesktopMedia {
     edition: Edition,
@@ -33,76 +31,53 @@ impl DesktopMedia {
     }
 }
 
-pub(super) type OpenMediaSession<H> = fn(
-    &Library<H>,
-    ImageStore<H>,
-    &Entity<PlaybackStore>,
-    Entity<Strings>,
-    AnyWindowHandle,
-    &mut App,
-) -> Option<PlayerMediaSession>;
+pub(super) type OpenMediaSession<H> =
+    fn(&mut AppService<H>, Entity<Strings>, AnyWindowHandle, &mut App) -> Option<DesktopSession>;
 
-pub(super) struct PlayerMediaSession {
-    service: Entity<MediaSession>,
-    desktop: DesktopSession,
-}
-
-impl PlayerMediaSession {
-    pub(super) fn open(
-        library: &Library<AppHandle>,
-        images: ImageStore<AppHandle>,
-        store: &Entity<PlaybackStore>,
-        strings: Entity<Strings>,
-        window: AnyWindowHandle,
-        cx: &mut App,
-    ) -> Option<Self> {
-        let media = cx.try_global::<DesktopMedia>()?;
-        let occurrences = media.occurrences.clone();
-        let edition = media.edition;
-        let (sender, events) = async_channel::unbounded();
-        let desktop = DesktopSession::open(edition, window, sender, cx);
-        let publish = desktop.publisher();
-        let report_strings = strings.clone();
-        let reported = Cell::new(false);
-        let service = MediaSession::follow(
-            store,
-            images,
-            library.playback(),
-            library.preview_audio(),
-            occurrences,
-            events,
-            move |next, cx| publish(DesktopPublication::new(next, strings.read(cx)), cx),
-            move |cx| {
-                let window = cx
-                    .windows()
-                    .into_iter()
-                    .find(|candidate| candidate == &window)
-                    .or_else(|| cx.active_window())
-                    .or_else(|| cx.windows().into_iter().next());
-                if let Some(window) = window {
-                    drop(window.update(cx, |_, window, _| window.activate_window()));
-                }
-            },
-            move |error, cx| {
-                log_failure("Use the system media controls", error.as_ref());
-                if !reported.replace(true) {
-                    crate::launch_notice::show_media_failure(
-                        cx,
-                        edition,
-                        &report_strings,
-                        error.as_ref(),
-                    );
-                }
-            },
-            cx,
-        );
-        Some(Self { service, desktop })
-    }
-
-    pub(super) fn close(self, cx: &mut App) -> Task<()> {
-        self.service.update(cx, |service, cx| service.close(cx));
-        self.desktop.close()
-    }
+/// Open the system's media controls for one library's service, which follows what it plays.
+pub(super) fn open(
+    service: &mut AppService<AppHandle>,
+    strings: Entity<Strings>,
+    window: AnyWindowHandle,
+    cx: &mut App,
+) -> Option<DesktopSession> {
+    let media = cx.try_global::<DesktopMedia>()?;
+    let occurrences = media.occurrences.clone();
+    let edition = media.edition;
+    let (sender, events) = async_channel::unbounded();
+    let desktop = DesktopSession::open(edition, window, sender, cx);
+    let publish = desktop.publisher();
+    let report_strings = strings.clone();
+    let reported = Cell::new(false);
+    service.activate_media_controls(
+        occurrences,
+        events,
+        move |next, cx| publish(DesktopPublication::new(next, strings.read(cx)), cx),
+        move |cx| {
+            let window = cx
+                .windows()
+                .into_iter()
+                .find(|candidate| candidate == &window)
+                .or_else(|| cx.active_window())
+                .or_else(|| cx.windows().into_iter().next());
+            if let Some(window) = window {
+                drop(window.update(cx, |_, window, _| window.activate_window()));
+            }
+        },
+        move |error, cx| {
+            log_failure("Use the system media controls", error.as_ref());
+            if !reported.replace(true) {
+                crate::launch_notice::show_media_failure(
+                    cx,
+                    edition,
+                    &report_strings,
+                    error.as_ref(),
+                );
+            }
+        },
+        cx,
+    );
+    Some(desktop)
 }
 
 #[derive(Clone)]

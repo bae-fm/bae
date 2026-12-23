@@ -227,7 +227,7 @@ async fn library_session_follows_a_profile_and_switches_in_the_same_window(
     let rename = |cx: &TestAppContext, name: &str| {
         root.read_with(cx, |root, _| {
             let service = root.active_service().expect("the fixture is open");
-            service.library().sync().rename_profile(name.into())
+            service.shared().library().sync().rename_profile(name.into())
         })
     };
     let rename_after_close = rename(cx, "Closed");

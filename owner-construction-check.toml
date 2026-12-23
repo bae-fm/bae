@@ -1503,6 +1503,9 @@ task_types = [
 ]
 # GPUI starts its process host.
 "apps/bae-gpui/bae-kit-services/src/host_wiring.rs" = ["BaeHost::start"]
+# The shared service of an open library makes its services and stores, and hands the membership
+# store to the app's service, which it composes.
+"apps/bae-gpui/bae-kit-services/src/app_service.rs" = ["AppService::new", "AppService::membership_store"]
 # The code form connects the process host to its setup attempt, and hands the opened store on once.
 "apps/bae-gpui/bae-kit-services/src/bootstrap_code_form.rs" = ["BootstrapCodeForm::new", "BootstrapCodeForm::take_ready"]
 # The welcome makes the one-attempt owner; a restore, join or reset starts there and returns its store.
@@ -1549,13 +1552,20 @@ task_types = [
 # The root starts the process host and composes each app session.
 "apps/bae-gpui/src/application_services.rs" = ["ApplicationServices::new", "ApplicationServices::start_host", "ApplicationServices::over_host"]
 "apps/bae-gpui/src/library_lifecycle.rs" = ["HostServices::new", "LibraryLifecycle::new", "RootView::start", "RootView::open_prepared_library", "RootView::perform", "RootView::make_service", "RootView::publish"]
-"apps/bae-gpui/src/app_service.rs" = ["AppService::new", "AppService::open_media"]
+"apps/bae-gpui/src/app_service.rs" = [
+    "AppService::new",
+    "AppService::open_media",
+    "AppService::shared",
+    "AppService::shared_mut",
+]
 "apps/bae-gpui/services/src/ui_store.rs" = ["UiStore::new"]
 # The open desktop library builds its output calls, which keep the process host that makes a new
 # save preset. The library name store controls the read of the name.
 "apps/bae-gpui/services/src/desktop_services.rs" = ["AppHandle::outputs"]
 "apps/bae-gpui/services/src/outputs.rs" = ["AppHandleOutputs::new"]
 "apps/bae-gpui/services/src/library_name_store.rs" = ["LibraryNameStore::new"]
+# The open library's sort language, whose writes the app's service starts.
+"apps/bae-gpui/services/src/sort_language.rs" = ["SortLanguage::new"]
 # The open library's watched-folder scans and import counts.
 "apps/bae-gpui/services/src/import_store.rs" = ["ImportStore::new"]
 # The open library's metadata picks, which outlive the pane's selection.

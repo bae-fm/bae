@@ -21,7 +21,7 @@ use super::{encode_cover, report_async, DesktopPublication, Edition};
 #[cfg(test)]
 mod tests;
 
-pub(super) struct DesktopSession {
+pub(crate) struct DesktopSession {
     publish: async_channel::Sender<DesktopPublication>,
     work: Task<()>,
 }
@@ -50,7 +50,8 @@ impl DesktopSession {
         }
     }
 
-    pub(super) fn close(self) -> Task<()> {
+    /// The task ends once another session can take the system's controls.
+    pub(crate) fn close(self) -> Task<()> {
         self.publish.close();
         self.work
     }

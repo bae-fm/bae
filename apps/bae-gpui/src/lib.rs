@@ -48,7 +48,8 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::{ErrorAlert, GpuiWindow, WindowFrame};
 use bae_gpui_services::{
-    app_error_alert::AppErrorAlert, artwork::GpuiArtworkAnalyzer, file_panels::FilePanels,
+    app_error_alert::AppErrorAlert, artwork::GpuiArtworkAnalyzer,
+    desktop_services::DesktopServices, file_panels::FilePanels,
 };
 use gpui::{
     div, App, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
@@ -60,7 +61,7 @@ use startup_failure::StartupFailure;
 const WINDOW_TITLE: &str = "bae";
 
 /// The opening window observes the app's strings and the window's theme.
-pub struct RootView<H: LibraryRemovalHost = BridgeHost> {
+pub struct RootView<H: LibraryRemovalHost<Handle: DesktopServices> = BridgeHost> {
     focus: FocusHandle,
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
@@ -88,7 +89,7 @@ pub struct RootView<H: LibraryRemovalHost = BridgeHost> {
     _error_alert: Entity<ErrorAlert>,
 }
 
-impl<H: LibraryRemovalHost> RootView<H> {
+impl<H: LibraryRemovalHost<Handle: DesktopServices>> RootView<H> {
     #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
     pub fn show_startup_details(
         &mut self,
@@ -107,7 +108,7 @@ impl<H: LibraryRemovalHost> RootView<H> {
     }
 }
 
-impl<H: LibraryRemovalHost> Render for RootView<H> {
+impl<H: LibraryRemovalHost<Handle: DesktopServices>> Render for RootView<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
         let theme = self.theme.read(cx).theme();
@@ -188,7 +189,7 @@ pub fn open_window(
         move |root, cx| {
             #[cfg(any(target_os = "linux", target_os = "windows"))]
             {
-                root.media = Some(media_session::PlayerMediaSession::open);
+                root.media = Some(media_session::open);
             }
             root.start(services, cx);
         },
@@ -237,7 +238,7 @@ pub fn open_fixed_window(
 
 /// Opens the player over a supplied host and appearance.
 #[cfg(any(test, feature = "test-utils"))]
-pub fn open_window_with_host<H: LibraryRemovalHost>(
+pub fn open_window_with_host<H: LibraryRemovalHost<Handle: DesktopServices>>(
     cx: &mut App,
     theme: GpuiTheme,
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
@@ -248,7 +249,7 @@ pub fn open_window_with_host<H: LibraryRemovalHost>(
     cx.open_window(window_frame::primary_options(), root)
 }
 
-fn open_themed_window<H: LibraryRemovalHost>(
+fn open_themed_window<H: LibraryRemovalHost<Handle: DesktopServices>>(
     cx: &mut App,
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
     bugs: MessageBugs,
@@ -263,7 +264,7 @@ fn open_themed_window<H: LibraryRemovalHost>(
 }
 
 #[cfg(any(test, feature = "test-utils"))]
-pub fn player_root_with_host<H: LibraryRemovalHost>(
+pub fn player_root_with_host<H: LibraryRemovalHost<Handle: DesktopServices>>(
     cx: &mut App,
     theme: GpuiTheme,
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
@@ -283,7 +284,7 @@ pub fn player_root_with_host<H: LibraryRemovalHost>(
     )
 }
 
-fn window_root<H: LibraryRemovalHost>(
+fn window_root<H: LibraryRemovalHost<Handle: DesktopServices>>(
     cx: &mut App,
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
     bugs: MessageBugs,

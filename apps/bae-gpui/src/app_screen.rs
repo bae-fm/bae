@@ -13,6 +13,7 @@ use bae_gpui_bae_kit_views::{
     GpuiAlert, GpuiAlertButton, GpuiButton, GpuiErrorDetails, GpuiErrorDetailsText,
 };
 use bae_gpui_components::{GpuiProgressContainer, GpuiStep, GpuiStepActions};
+use bae_gpui_services::desktop_services::DesktopServices;
 use bae_gpui_services::load_error::LoadError;
 use gpui::{
     div, AnyElement, Context, Entity, InteractiveElement, IntoElement, ParentElement, Styled,
@@ -111,7 +112,7 @@ impl LibraryNotice {
         Self { failure, retry, details: false }
     }
 
-    fn set_details<H: LibraryRemovalHost>(
+    fn set_details<H: LibraryRemovalHost<Handle: DesktopServices>>(
         root: &mut RootView<H>,
         visible: bool,
         window: &mut Window,
@@ -142,7 +143,7 @@ impl LibraryNotice {
         library.state_line(strings).map(|reason| DisplayError::new(reason.into_owned()))
     }
 
-    pub(super) fn render<H: LibraryRemovalHost>(
+    pub(super) fn render<H: LibraryRemovalHost<Handle: DesktopServices>>(
         &self,
         view: &RootView<H>,
         theme: GpuiTheme,
@@ -293,7 +294,7 @@ impl LibraryNotice {
 }
 
 /// The keychain is locked: the person unlocks the computer and tries the open again.
-pub(super) fn keychain_locked<H: LibraryRemovalHost>(
+pub(super) fn keychain_locked<H: LibraryRemovalHost<Handle: DesktopServices>>(
     view: &RootView<H>,
     library_id: &str,
     theme: GpuiTheme,

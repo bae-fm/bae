@@ -19,6 +19,7 @@ use bae_gpui_bae_kit_store::UnansweredCount;
 #[cfg(debug_assertions)]
 use bae_gpui_bae_kit_views::test_work::{TestWork, Work};
 use bae_gpui_services::{
+    desktop_services::DesktopServices,
     file_panels::{FilePanel, FilePanelError, FilePanelResult},
     import_folder_entry::open_targets,
     load_error::{LoadAction, LoadError},
@@ -116,7 +117,7 @@ impl<H: LibraryRemovalHost> Clone for HostServices<H> {
     }
 }
 
-pub(super) struct LibraryLifecycle<H: LibraryRemovalHost> {
+pub(super) struct LibraryLifecycle<H: LibraryRemovalHost<Handle: DesktopServices>> {
     services: Option<HostServices<H>>,
     service: Option<AppService<H::Handle>>,
     operation: Option<LibraryOperation>,
@@ -124,7 +125,7 @@ pub(super) struct LibraryLifecycle<H: LibraryRemovalHost> {
     closing_window: bool,
 }
 
-impl<H: LibraryRemovalHost> LibraryLifecycle<H> {
+impl<H: LibraryRemovalHost<Handle: DesktopServices>> LibraryLifecycle<H> {
     pub(super) fn new() -> Self {
         Self {
             services: None,
@@ -215,7 +216,8 @@ impl RootView {
     pub fn smoke_first_reads_settled(
         &self,
     ) -> Option<impl std::future::Future<Output = ()> + use<>> {
-        let unanswered = self.lifecycle.service.as_ref()?.unanswered_reads().clone();
+        self.lifecycle.service.as_ref()?;
+        let unanswered = self.lifecycle.services.as_ref()?.wiring.unanswered().clone();
         Some(async move {
             let (mut revision, mut pending) = unanswered.snapshot();
             while pending != 0 {
@@ -244,7 +246,7 @@ impl RootView {
 #[cfg(debug_assertions)]
 const CHANGE_LIBRARY_SESSION: &str = "Change library session";
 
-impl<H: LibraryRemovalHost> RootView<H> {
+impl<H: LibraryRemovalHost<Handle: DesktopServices>> RootView<H> {
     #[cfg(all(debug_assertions, feature = "test-utils"))]
     pub const SESSION_CHANGE_WORK: &'static str = CHANGE_LIBRARY_SESSION;
 
@@ -257,7 +259,7 @@ impl<H: LibraryRemovalHost> RootView<H> {
 
     #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
     pub fn unanswered_reads(&self) -> usize {
-        self.lifecycle.service.as_ref().map_or(0, |service| service.unanswered_reads().value())
+        self.lifecycle.services.as_ref().map_or(0, |services| services.wiring.unanswered().value())
     }
 
     /// The error `window`'s alert shows.
@@ -321,13 +323,13 @@ impl<H: LibraryRemovalHost> RootView<H> {
 
     pub(super) fn refresh_device_time_zone(&mut self, cx: &App) {
         if let Some(service) = &mut self.lifecycle.service {
-            service.refresh_device_time_zone(cx);
+            service.shared_mut().refresh_device_time_zone(cx);
         }
     }
 
     pub(super) fn refresh_sort_language(&mut self, cx: &App) {
         if let Some(service) = &mut self.lifecycle.service {
-            service.refresh_sort_language(self.strings.clone(), self.window.window_id(), cx);
+            service.refresh_sort_language(cx);
         }
     }
 
@@ -506,7 +508,8 @@ impl<H: LibraryRemovalHost> RootView<H> {
         let wanted = Rc::downgrade(&key);
         let prior = self.lifecycle.operation.take().map(LibraryOperation::supersede);
         self.lifecycle.load_error = None;
-        let open_id = self.lifecycle.service.as_ref().map(AppService::library_id);
+        let open_id =
+            self.lifecycle.service.as_ref().map(|service| service.shared().library_id(cx));
         let already_open = prepared.is_none()
             && matches!(&request, LibraryRequest::Open(id) if open_id == Some(id.as_str()));
         // An open keeps the open library until the next one has opened. Every other request
@@ -598,9 +601,10 @@ impl<H: LibraryRemovalHost> RootView<H> {
                 return;
             };
             let opener = {
-                let (weak, id) = (weak.clone(), id.clone());
+                let weak = weak.clone();
+                let unanswered = services.wiring.unanswered().clone();
                 LibrarySessionOpener::new(background.clone(), language, move |session, cx| {
-                    Self::make_service(&weak, id.clone(), session, cx)
+                    Self::make_service(&weak, unanswered.clone(), session, cx)
                 })
             };
             let is_current = || wanted.strong_count() != 0;
@@ -649,12 +653,14 @@ impl<H: LibraryRemovalHost> RootView<H> {
     /// The service of an opened library, or the session itself when its window has gone.
     fn make_service(
         weak: &WeakEntity<Self>,
-        id: String,
+        unanswered: UnansweredCount,
         session: LibrarySession<H::Handle>,
         cx: &mut App,
     ) -> Result<AppService<H::Handle>, Box<LibrarySession<H::Handle>>> {
         match weak.upgrade() {
-            Some(root) => Ok(root.update(cx, |root, cx| AppService::new(id, session, root, cx))),
+            Some(root) => {
+                Ok(root.update(cx, |root, cx| AppService::new(session, root, unanswered, cx)))
+            }
             None => Err(Box::new(session)),
         }
     }

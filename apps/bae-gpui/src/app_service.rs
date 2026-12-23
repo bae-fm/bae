@@ -1,4 +1,4 @@
-use std::{cell::RefCell, future::Future, rc::Rc, sync::Arc};
+use std::{future::Future, sync::Arc};
 
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
 use bae_gpui_bae_kit::AppHandle;
@@ -10,18 +10,15 @@ use bae_gpui_bae_kit::{
     BridgeError,
 };
 use bae_gpui_bae_kit_services::{
-    close_library, read_device_zone, CastStart, CastStore, CommonSources, CommonSubscriptions,
-    ConfigStore, DeviceTimeZone, ImageStore, ImportAnswer, Library, LibraryProjectionStore,
-    LibraryRemovalHost, LibrarySession, LibrarySessionHandle, LibrarySettings, MembershipStore,
-    PlaybackStore, SyncActivityStore, SyncStatusStore,
+    ImportAnswer, LibraryRemovalHost, LibrarySession, LibrarySessionHandle, LibrarySettings,
 };
-use bae_gpui_bae_kit_store::{
-    Delivery, DownloadStore, LatestStream, OutboxStore, ScreenSubscription, UnansweredCount,
-};
+use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription, UnansweredCount};
 use bae_gpui_services::{
+    desktop_services::DesktopServices,
     drag_payload::DragSession,
     file_panels::{FilePanel, FilePanelError, FilePanelResult, FilePanelSession, FilePanels},
     import_folder_entry::{ImportFolderEntry, OpenTarget},
+    sort_language::SortLanguage,
     subsonic_store::SubsonicStore,
     ui_store::{self, UiStore},
 };
@@ -30,106 +27,50 @@ use gpui::{
     ParentElement, Render, Styled, Task, Window, WindowId,
 };
 
-pub(super) struct AppService<H: LibrarySessionHandle> {
-    library_id: String,
-    handle: Arc<H>,
-    settings: Arc<H::Settings>,
-    library: Library<H>,
-    images: ImageStore<H>,
-    device_time_zone: DeviceTimeZone,
+/// The open library's services and stores: the shared ones, and what the desktop app adds to them.
+pub(super) struct AppService<H: DesktopServices> {
+    shared: bae_gpui_bae_kit_services::AppService<H>,
     profile: Entity<CurrentProfile>,
-    playback_store: Entity<PlaybackStore>,
-    casting: Entity<CastStart>,
-    subscriptions: Entity<CommonSubscriptions>,
     #[cfg(any(target_os = "linux", target_os = "windows"))]
-    media: Option<super::media_session::PlayerMediaSession>,
-    zone_refresh: Option<Task<()>>,
-    sort_language: Rc<RefCell<Option<String>>>,
-    sort_refresh: Option<Task<()>>,
-    membership: Entity<MembershipStore<H::MembershipReads>>,
+    media: Option<super::media_session::DesktopSession>,
+    sort_language: SortLanguage,
     _subsonic_store: Entity<SubsonicStore>,
     subsonic_read: ScreenSubscription,
     file_panel_session: FilePanelSession,
-    ui: Entity<UiStore>,
-    folders: ImportFolderEntry,
-    projection: Entity<LibraryProjectionStore>,
+    ui_store: Entity<UiStore>,
+    import_folder_entry: ImportFolderEntry,
     drag_session: DragSession,
-    #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
-    unanswered: UnansweredCount,
 }
 
-impl<H: LibrarySessionHandle> AppService<H> {
+impl<H: DesktopServices> AppService<H> {
     pub(super) fn new(
-        library_id: String,
         session: LibrarySession<H>,
         root: &super::RootView<impl LibraryRemovalHost<Handle = H>>,
+        unanswered: UnansweredCount,
         cx: &mut App,
     ) -> Self {
-        let LibrarySession {
-            handle,
-            seed,
-            config,
-            sort_language,
-            device_time_zone,
-            device_time_zone_error,
-        } = session;
-        handle.register_artwork_analyzer(Box::new(root.artwork_analyzer.clone()));
-        let unanswered = UnansweredCount::default();
-        if let Some(error) = device_time_zone_error {
-            super::diagnostics::log_failure("Read the playback time zone", &error);
-        }
-        let (track_buffered, buffered_feed) = LatestStream::track_buffered(
-            handle.feed_track_buffered(),
-            |error, _| super::diagnostics::log_failure("Read buffered playback ranges", &error),
+        let told_language = session.sort_language.clone();
+        let alert = root.alert.clone();
+        let ui_store = cx.new(|cx| UiStore::new(alert, cx));
+        let report = failure_report(&ui_store, &root.strings, root.window.window_id());
+        let shared = bae_gpui_bae_kit_services::AppService::new(
+            session,
+            root.strings.clone(),
+            root.reporter.message_bugs(),
+            Arc::new(root.reporter.clone()),
+            unanswered.clone(),
+            report.clone(),
+            |operation, error| super::diagnostics::log_failure(operation, error),
             cx,
         );
-        let playback_store = cx.new(|cx| {
-            PlaybackStore::new(
-                track_buffered,
-                unanswered.clone(),
-                |error| super::diagnostics::log_failure("Cancel an upcoming queue read", &error),
-                cx,
-            )
-        });
-        let alert = root.alert.clone();
-        let ui = cx.new(|cx| UiStore::new(alert, cx));
-        let report = failure_report(&ui, &root.strings, root.window.window_id());
-        let config_store = ConfigStore::new(config, seed.saving, seed.recorded_storage, cx);
-        let sync_status_store = SyncStatusStore::new(cx);
-        let sync_activity_store = SyncActivityStore::new(cx);
-        let outbox_store = cx.new(|_| OutboxStore::new(seed.uploads_paused));
-        let download_store = cx.new(|_| DownloadStore::default());
-        let cast_store = CastStore::new(cx);
+        let handle = shared.handle();
+        handle.register_artwork_analyzer(Box::new(root.artwork_analyzer.clone()));
         let settings = handle.settings();
-        let subscriptions = cx.new(|cx| {
-            CommonSubscriptions::start(
-                CommonSources::new(handle.as_ref(), settings.as_ref()),
-                buffered_feed,
-                config_store,
-                sync_status_store,
-                sync_activity_store,
-                outbox_store,
-                download_store,
-                playback_store.clone(),
-                cast_store,
-                Arc::new(root.reporter.clone()),
-                &unanswered,
-                report.clone(),
-                |operation, error| super::diagnostics::log_failure(operation, error),
-                cx,
-            )
-        });
-        let membership = cx.new(|cx| {
-            let mut store = MembershipStore::new(
-                handle.membership_reads(),
-                &unanswered,
-                Arc::new(root.reporter.clone()),
-                |error| super::diagnostics::log_failure("Follow library membership", error),
-                cx,
-            );
-            store.start(cx);
-            store
-        });
+        let import_folder_entry = ImportFolderEntry::new(
+            watched_folder_adder(handle.clone()),
+            ui_store.clone(),
+            root.strings.clone(),
+        );
         let mut subsonic_read = ScreenSubscription::default();
         let subsonic_store = cx.new(|cx| {
             let report = report.clone();
@@ -152,11 +93,11 @@ impl<H: LibrarySessionHandle> AppService<H> {
         let profile = cx.new(|cx: &mut Context<CurrentProfile>| {
             cx.observe(&root.strings, |_, _, cx| cx.notify()).detach();
             cx.observe(&root.theme, |_, _, cx| cx.notify()).detach();
-            let store = membership.read(cx);
+            let store = shared.membership_store().read(cx);
             let (people, people_error) = (store.people().clone(), store.people_error().clone());
             cx.observe(&people, |_, _, cx| cx.notify()).detach();
             cx.observe(&people_error, |_, _, cx| cx.notify()).detach();
-            let membership = membership.clone();
+            let membership = shared.membership_store().clone();
             CurrentProfile {
                 strings: root.strings.clone(),
                 theme: root.theme.clone(),
@@ -166,71 +107,41 @@ impl<H: LibrarySessionHandle> AppService<H> {
                 people_error,
             }
         });
-        let images = ImageStore::new(handle.clone(), cx.background_executor().clone());
-        let library = Library::new(handle.clone(), Arc::new(root.reporter.clone()));
-        let projection = cx.new(|cx| {
-            let bugs = root.reporter.message_bugs();
-            let initial =
-                Rc::new(Strings::new(root.strings.read(cx).locales().clone(), bugs.clone()));
-            cx.observe(
-                &root.strings,
-                move |projection: &mut LibraryProjectionStore, strings, cx| {
-                    let locale = strings.read(cx).locales().clone();
-                    projection.install_strings(Rc::new(Strings::new(locale, bugs.clone())), cx);
-                },
-            )
-            .detach();
-            LibraryProjectionStore::new(
-                unanswered.clone(),
-                initial,
-                |error| super::diagnostics::log_failure("Cancel a library read", &error),
-                cx,
-            )
-        });
-        let sort_language = Rc::new(RefCell::new(Some(sort_language)));
-        let casting = cx.new(|_| {
-            CastStart::new(library.cast(), unanswered.clone(), move |error, cx| {
-                report("Cast to a receiver", &error, cx)
-            })
-        });
-        let folders = ImportFolderEntry::new(
-            watched_folder_adder(handle.clone()),
-            ui.clone(),
+        let mut sort_language = SortLanguage::new(
+            move |tag| settings.clone().set_sort_language(tag),
             root.strings.clone(),
+            told_language,
+            unanswered,
+            move |error, cx| report("Apply the library sort language", error, cx),
         );
-        let mut service = Self {
-            library_id,
-            handle,
-            settings,
-            library,
-            images,
-            device_time_zone,
+        sort_language.apply(cx);
+        Self {
+            shared,
+            profile,
             #[cfg(any(target_os = "linux", target_os = "windows"))]
             media: None,
-            profile,
-            playback_store,
-            casting,
-            subscriptions,
-            zone_refresh: None,
             sort_language,
-            sort_refresh: None,
-            membership,
             _subsonic_store: subsonic_store,
             subsonic_read,
             file_panel_session: FilePanelSession::default(),
-            ui,
-            folders,
-            projection,
+            ui_store,
+            import_folder_entry,
             drag_session: DragSession::default(),
-            #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
-            unanswered,
-        };
-        service.refresh_sort_language(root.strings.clone(), root.window.window_id(), cx);
-        service
+        }
     }
 
-    pub(super) fn library_id(&self) -> &str {
-        &self.library_id
+    /// The services and stores that BaeKit's `AppService` has.
+    pub(super) fn shared(&self) -> &bae_gpui_bae_kit_services::AppService<H> {
+        &self.shared
+    }
+
+    pub(super) fn shared_mut(&mut self) -> &mut bae_gpui_bae_kit_services::AppService<H> {
+        &mut self.shared
+    }
+
+    /// Tell core the language the app is shown in, unless it was told it last.
+    pub(super) fn refresh_sort_language(&mut self, cx: &App) {
+        self.sort_language.apply(cx);
     }
 
     /// Takes the system's media controls. A library this one replaces releases them first.
@@ -241,16 +152,9 @@ impl<H: LibrarySessionHandle> AppService<H> {
     ) {
         #[cfg(any(target_os = "linux", target_os = "windows"))]
         {
-            self.media = root.media.and_then(|open| {
-                open(
-                    &self.library,
-                    self.images.clone(),
-                    &self.playback_store,
-                    root.strings.clone(),
-                    root.window,
-                    cx,
-                )
-            });
+            self.media = root
+                .media
+                .and_then(|open| open(&mut self.shared, root.strings.clone(), root.window, cx));
         }
         #[cfg(not(any(target_os = "linux", target_os = "windows")))]
         let _ = (root, cx);
@@ -259,7 +163,10 @@ impl<H: LibrarySessionHandle> AppService<H> {
     /// Releases the system's media controls. The task ends once another session can take them.
     pub(super) fn release_media(&mut self, cx: &mut App) -> Option<Task<()>> {
         #[cfg(any(target_os = "linux", target_os = "windows"))]
-        return self.media.take().map(|media| media.close(cx));
+        return self.media.take().map(|media| {
+            self.shared.deactivate_media_controls(cx);
+            media.close()
+        });
         #[cfg(not(any(target_os = "linux", target_os = "windows")))]
         {
             let _ = cx;
@@ -275,12 +182,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
         strings: &Entity<Strings>,
         cx: &mut App,
     ) {
-        ui_store::show_error(&self.ui, strings, window, error, title, cx);
-    }
-
-    #[cfg(test)]
-    pub(super) fn library(&self) -> &Library<H> {
-        &self.library
+        ui_store::show_error(&self.ui_store, strings, window, error, title, cx);
     }
 
     #[cfg(any(test, all(debug_assertions, feature = "test-utils", target_os = "linux")))]
@@ -288,68 +190,13 @@ impl<H: LibrarySessionHandle> AppService<H> {
         &self.profile
     }
 
-    #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
-    pub(super) fn unanswered_reads(&self) -> &UnansweredCount {
-        &self.unanswered
-    }
-
     pub(super) fn profile_view(&self) -> AnyElement {
         self.profile.clone().into_any_element()
     }
 
-    pub(super) fn refresh_device_time_zone(&mut self, cx: &App) {
-        let zone = self.device_time_zone.clone();
-        let refresh = read_device_zone(cx.background_executor());
-        self.zone_refresh = Some(cx.foreground_executor().spawn(async move {
-            match refresh.await {
-                Ok(next) => zone.set(Some(next)),
-                Err(error) => {
-                    zone.set(None);
-                    super::diagnostics::log_failure("Refresh the playback time zone", &error);
-                }
-            }
-        }));
-    }
-
-    pub(super) fn refresh_sort_language(
-        &mut self,
-        strings: Entity<Strings>,
-        window: WindowId,
-        cx: &App,
-    ) {
-        let tag = strings.read(cx).locales().device_language.id.to_string();
-        if self.sort_language.borrow().as_ref() == Some(&tag) {
-            return;
-        }
-        self.sort_language.replace(Some(tag.clone()));
-        let current = Rc::downgrade(&self.sort_language);
-        let previous = self.sort_refresh.take();
-        let ui = self.ui.downgrade();
-        let write = self.settings.clone().set_sort_language(tag.clone());
-        self.sort_refresh = Some(cx.spawn(async move |cx| {
-            if let Some(previous) = previous {
-                previous.await;
-            }
-            if current.strong_count() == 0 {
-                return;
-            }
-            let Err(error) = write.await else { return };
-            let Some(current) = current.upgrade() else { return };
-            super::diagnostics::log_failure("Apply the library sort language", &error);
-            if current.borrow().as_ref() == Some(&tag) {
-                current.take();
-                cx.update(|cx| {
-                    if let Some(ui) = ui.upgrade() {
-                        ui_store::show_error(&ui, &strings, window, &error, None, cx);
-                    }
-                });
-            }
-        }));
-    }
-
     /// Take in the folders an open request names, showing each failure in `window`.
     pub(super) fn open_targets(&self, window: WindowId, targets: Vec<OpenTarget>, cx: &mut App) {
-        self.folders.open(window, targets, cx);
+        self.import_folder_entry.open(window, targets, cx);
     }
 
     pub(super) fn open_file_panel<T: Send + 'static>(
@@ -369,7 +216,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
 
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     pub(super) fn save_playback(&self) -> impl Future<Output = Result<(), BridgeError>> + use<H> {
-        let handle = self.handle.clone();
+        let handle = self.shared.handle().clone();
         async move { handle.save_playback().await }
     }
 
@@ -382,36 +229,20 @@ impl<H: LibrarySessionHandle> AppService<H> {
         let media = self.release_media(cx);
         drop(self.file_panel_session);
         drop(self.drag_session);
-        drop(self.folders);
-        drop(self.images);
-        drop(self.library);
-        drop(self.settings);
-        drop(self.sort_language);
-        drop(self.ui);
-        let projection_ends = self.projection.update(cx, LibraryProjectionStore::close);
-        drop(self.zone_refresh);
-        self.casting.update(cx, CastStart::close);
-        let common_ends = self.subscriptions.update(cx, |subscriptions, _| subscriptions.stop());
-        let upcoming_ends = self.playback_store.update(cx, PlaybackStore::close_upcoming);
-        let settings_ends = self
-            .membership
-            .update(cx, |membership, _| membership.stop())
-            .into_iter()
-            .chain([self.subsonic_read.stop()]);
+        drop(self.import_folder_entry);
+        let sort_write = self.sort_language.close();
+        drop(self.ui_store);
+        let subsonic_end = self.subsonic_read.stop();
+        let shared = self.shared.close(background, progress, cx);
         async move {
             if let Some(media) = media {
                 media.await;
             }
-            for end in settings_ends {
-                end.wait().await;
-            }
-            if let Some(write) = self.sort_refresh {
+            subsonic_end.wait().await;
+            if let Some(write) = sort_write {
                 write.await;
             }
-            for read in projection_ends.into_iter().chain(common_ends).chain(upcoming_ends) {
-                read.wait().await;
-            }
-            close_library(self.handle, &background, progress).await
+            shared.await
         }
     }
 }
@@ -429,9 +260,10 @@ fn watched_folder_adder<H: LibrarySessionHandle>(
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
 impl AppService<AppHandle> {
     pub(super) fn work_counts(&self) -> (u64, u64) {
+        let handle = self.shared.handle();
         (
-            bae_gpui_bae_kit::core_work_count(self.handle.clone()),
-            bae_gpui_bae_kit::undelivered_live_query_changes(self.handle.clone()),
+            bae_gpui_bae_kit::core_work_count(handle.clone()),
+            bae_gpui_bae_kit::undelivered_live_query_changes(handle.clone()),
         )
     }
 }
