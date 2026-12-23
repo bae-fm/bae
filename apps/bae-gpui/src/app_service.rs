@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
-    BridgeError, BridgeMembersView,
+    BridgeError,
 };
 use bae_gpui_bae_kit_services::{
     close_library, read_device_zone, CastStart, CastStore, CommonSources, CommonSubscriptions,
@@ -156,10 +156,13 @@ impl<H: LibrarySessionHandle> AppService<H> {
             let (people, people_error) = (store.people().clone(), store.people_error().clone());
             cx.observe(&people, |_, _, cx| cx.notify()).detach();
             cx.observe(&people_error, |_, _, cx| cx.notify()).detach();
+            let membership = membership.clone();
             CurrentProfile {
                 strings: root.strings.clone(),
                 theme: root.theme.clone(),
-                people,
+                own_name: Box::new(move |cx| {
+                    membership.read(cx).self_profile(cx).map(|profile| profile.name.clone())
+                }),
                 people_error,
             }
         });
@@ -449,10 +452,13 @@ fn failure_report(
     }
 }
 
+/// Reads the name in this device's person's profile, none until they have one.
+type OwnName = Box<dyn Fn(&App) -> Option<String>>;
+
 pub(super) struct CurrentProfile {
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
-    people: Entity<Option<BridgeMembersView>>,
+    own_name: OwnName,
     people_error: Entity<Option<BridgeError>>,
 }
 
@@ -462,14 +468,7 @@ impl CurrentProfile {
         if let Some(error) = self.people_error.read(cx) {
             return error.localized_line(strings).expect("a members read reports a diagnostic");
         }
-        let profile =
-            self.people.read(cx).as_ref().and_then(|members| {
-                members.own.as_ref().and_then(|member| member.profile.as_ref())
-            });
-        match profile {
-            Some(profile) => profile.name.clone(),
-            None => text!(strings, Person, "No name").into_owned(),
-        }
+        (self.own_name)(cx).unwrap_or_else(|| text!(strings, Person, "No name").into_owned())
     }
 }
 
