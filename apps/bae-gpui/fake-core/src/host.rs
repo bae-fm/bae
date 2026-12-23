@@ -212,6 +212,12 @@ pub struct FakeLibrary {
     pub playlists: FakePlaylists,
     pub track_lists: FakeTrackLists,
     pub tracks_of_choices: Option<Result<Vec<String>, BridgeError>>,
+    /// What each start of playback answers.
+    pub play: Option<Result<BridgePlayOutcome, BridgeError>>,
+    /// What each add to the queue answers.
+    pub queue_add: Option<Result<Option<std::num::NonZeroU32>, BridgeError>>,
+    /// What each write of a playlist answers.
+    pub playlist_write: Option<Result<(), BridgeError>>,
     /// What the Up Next read answers first.
     pub up_next: Result<Vec<BridgeQueueEntry>, BridgeError>,
     /// What the import list's reads and calls answer.
@@ -258,6 +264,9 @@ impl FakeLibrary {
             },
             track_lists: FakeTrackLists { line: OwedAnswers::default(), range: None },
             tracks_of_choices: None,
+            play: None,
+            queue_add: None,
+            playlist_write: None,
             up_next: Ok(Vec::new()),
             import_list: crate::import_list::FakeImportListFixtures::empty_library(),
             membership: Ok(BridgeMembership {
@@ -428,7 +437,8 @@ impl LibrarySessionHandle for FakeAppHandle {
     }
 
     fn playback(&self) -> Arc<FakePlayback> {
-        Arc::new(FakePlayback { line: self.settings.line.clone(), ..Default::default() })
+        let play = self.settings.library.play.clone();
+        Arc::new(FakePlayback { line: self.settings.line.clone(), play, ..Default::default() })
     }
 
     fn preview_audio(&self) -> Arc<FakePreviewAudio> {
@@ -436,11 +446,17 @@ impl LibrarySessionHandle for FakeAppHandle {
     }
 
     fn queue(&self) -> Arc<FakeQueue> {
-        Arc::new(FakeQueue { line: self.settings.line.clone(), ..Default::default() })
+        let add = self.settings.library.queue_add.clone();
+        Arc::new(FakeQueue { line: self.settings.line.clone(), add, ..Default::default() })
     }
 
     fn playlist_writes(&self) -> Arc<FakePlaylistWrites> {
-        Arc::new(FakePlaylistWrites { line: self.settings.line.clone(), ..Default::default() })
+        let write = self.settings.library.playlist_write.clone();
+        Arc::new(FakePlaylistWrites {
+            line: self.settings.line.clone(),
+            write,
+            ..Default::default()
+        })
     }
 
     fn cast(&self) -> Arc<FakeCast> {

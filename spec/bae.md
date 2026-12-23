@@ -508,13 +508,19 @@ clear that the person makes before a shift-click's albums show as picked
 cancels that shift-click.
 
 On Windows and Linux, Ctrl-click picks or unpicks an album or track.
-Shift-click extends the picks in the source list's order. In a grouped
-album grid, each end of a range uses the artist's section the person
-clicked. Picks survive when rows scroll off screen. Deleting an album
-removes its pick and clears the range anchor when it named that album.
-A later pick or clear cancels a range that is still reading. Menus and
-drags act on the picked items when the pointed item is picked, and on
-the pointed item otherwise. The drop uses the source order. A drag ends
+Shift-click extends the picks in the source list's order. A plain click
+on a track clears the picks, and a list of tracks clears its picks when
+it appears and when it goes. Screen readers identify each picked track
+as selected. In a grouped album grid, each end of a range uses the
+artist's section the person clicked. Picks survive when rows scroll off
+screen. Deleting an album removes its pick and clears the range anchor
+when it named that album. A later pick or clear cancels a range that is
+still reading. Menus and drags act on the picked items when the pointed
+item is picked, and on the pointed item otherwise. For several picked
+tracks a row's menu offers *Play N tracks*, *Play next*, *Add to queue*
+and *Add to playlist*, and each action takes the tracks in the order the
+list shows them, each once. The drop uses the source order. A list whose
+rows move by dragging them offers no drag of picked tracks. A drag ends
 when its library closes. The person uses Save as to put a track on disk.
 
 On Windows and Linux, opening an album from elsewhere returns to Albums
@@ -5147,7 +5153,8 @@ On Windows and Linux, screen readers announce the five-star view as one
 rating and say *Not rated* for an empty scale. They announce the number and
 star as one rating and a filled heart as *Hearted*.
 
-On macOS a track's row shows the person's stars for it. Its *Rate* submenu
+On macOS, Windows and Linux a track's row shows the person's stars for it. Its
+*Rate* submenu
 offers five stars down to one, marks the person's own as selected, and ends
 with *Clear rating*.
 
@@ -5329,6 +5336,9 @@ recordings and a composer's track credits a double-click opens the track's album
 at the track, as a click on a search result does. In History, search, a work's
 recordings and a composer's track credits the menu's *Play* plays the track's
 release from the track.
+Track lists on Windows and Linux offer the same menu as on macOS, on a right
+click, the Menu key and Shift+F10, with the same double-click. The playing
+track's menu there is also without *Play* and *Remove*.
 On macOS each track also shows its playlist number, starting at 1. The
 numbers stay hidden while a move's write runs. The Add to playlist menu
 offers only the person's own playlists. A person can make a playlist
@@ -5409,8 +5419,8 @@ On iOS, *Done* closes the keyboard when saving begins.
 If saving fails, the sheet returns focus to *Name* if it had focus before.
 The app disables the New playlist form and keeps its sheet open while it saves.
 
-On macOS a track's menu offers *Add to playlist* when the person can make
-playlists: a submenu of their own playlists by name, which adds the track to the
+On macOS, Windows and Linux a track's menu offers *Add to playlist* when the
+person can make playlists: a submenu of their own playlists by name, which adds the track to the
 end of the one chosen, then *New playlist…*, which opens the sheet holding the
 track.
 

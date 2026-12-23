@@ -1620,6 +1620,12 @@ task_types = [
 "apps/bae-gpui/library-kit/src/library_browse_session.rs" = ["BrowseLists::new", "LibraryBrowseSession::new"]
 # A Credits popover's open read closes with the popover.
 "apps/bae-gpui/album-tracks/src/track_credits.rs" = ["GpuiTrackCredits::open"]
+# A window's track lists share its track actions, and its queue button and album grid its queue
+# actions.
+"apps/bae-gpui/library-kit/src/listed_track_actions.rs" = ["ListedTrackActions::new"]
+"apps/bae-gpui/library-kit/src/queue_actions.rs" = ["QueueActions::new"]
+# The track and queue actions each build the commands they run through.
+"apps/bae-gpui/library-kit/src/commands.rs" = ["Commands::new"]
 # The open desktop library builds its output calls, which keep the process host that makes a new
 # save preset. The library name store controls the read of the name.
 "apps/bae-gpui/services/src/desktop_services.rs" = ["AppHandle::outputs", "AppHandle::importer"]

@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, DisplayName, LocalizedFailure},
     strings::Strings,
     text, BridgeAlbumDetailRequest, BridgeError, BridgeFolderReleaseDecisionKey,
-    BridgePendingFilter, BridgeTrackList, BridgeTriageTab,
+    BridgePendingFilter, BridgePersonLink, BridgeTrackList, BridgeTriageTab,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{App, AppContext, Context, Entity, EventEmitter, WindowId};
@@ -165,6 +165,12 @@ impl UiStore {
         self.picked_tracks.read(cx).ids()
     }
 
+    /// The tracks an action on the row of `pointed` runs on: every picked
+    /// track when it is one of them, else it alone.
+    pub fn track_targets(&self, pointed: &str, cx: &App) -> Vec<String> {
+        self.picked_tracks.read(cx).targets(pointed)
+    }
+
     pub fn set_track_picked(&self, track: String, selected: bool, cx: &mut Context<Self>) {
         self.picked_tracks.update(cx, |picked, cx| picked.set(track, selected, cx));
     }
@@ -217,6 +223,16 @@ impl UiStore {
 
     pub fn open_work(&mut self, id: String, cx: &mut Context<Self>) {
         self.open_page(LibraryPage::Work(id), cx);
+    }
+
+    /// Open the page a name links to: one page shows any person, whichever list
+    /// they are in.
+    pub fn open_link(&mut self, link: BridgePersonLink, cx: &mut Context<Self>) {
+        match link {
+            BridgePersonLink::Artist { id } | BridgePersonLink::Composer { id } => {
+                self.open_person(id, cx)
+            }
+        }
     }
 
     fn open_page(&mut self, page: LibraryPage, cx: &mut Context<Self>) {
