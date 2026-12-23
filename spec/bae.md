@@ -5376,8 +5376,8 @@ stays off while the typed name is blank. A playlist made from a track holds that
 one made with a track the library lacks is not made. A playlist plays as a list
 of its tracks in its order (§7.1), from the entry picked, from the first, or
 shuffled; one with no entries plays nothing, and a picked entry the playlist
-no longer holds plays nothing, shuffled or not. On macOS a playlist's page has
-Play, and Shuffle in its ⋯ menu.
+no longer holds plays nothing, shuffled or not. On macOS, Windows and Linux a
+playlist's page has Play, and Shuffle in its ⋯ menu.
 On Android and iOS the playlist page's head is stacked and centred as the album
 page's is: the picture, then the name, the owner and the facts, with Play across
 the page under them.
@@ -5390,11 +5390,10 @@ releases its entries are on. A playlist on fewer than four releases uses
 its first entry's cover. A playlist with no entries has no cover. The Windows
 and Linux apps draw four covers in two rows of two, with each cell exactly
 half the picture's side. A missing cover uses the plain tile in its place. A
-playlist's page shows its owner, count, length and who sees it (on a Mac,
-only on the person's own playlist), then its tracks in order, each with
-its credit line (§2.3) and release cover, and on Android, iOS and macOS its
-album too. Core gives each entry its track as every list that shows tracks does
-(§9.7), beside the entry's position id, number and whether it moves up or down.
+playlist's page shows its owner, count, length and who sees it (on macOS,
+Windows and Linux, only on the person's own playlist), then its tracks in order,
+each with its credit line (§2.3), release cover and album. Core gives each
+entry its track as every list that shows tracks does (§9.7), beside the entry's position id, number and whether it moves up or down.
 On Android and iOS one track row draws every track list: an album's
 tracks, a playlist's, the queue's, History's, search's and a work's recordings.
 Each row but the album page's shows the release cover, the title, the credit
@@ -5449,8 +5448,8 @@ release from the track.
 Track lists on Windows and Linux offer the same menu as on macOS, on a right
 click, the Menu key and Shift+F10, with the same double-click. The playing
 track's menu there is also without *Play* and *Remove*.
-On macOS each track also shows its playlist number, starting at 1. The
-numbers stay hidden while a move's write runs. The Add to playlist menu
+On macOS, Windows and Linux each track also shows its playlist number,
+starting at 1. The numbers stay hidden while a move's write runs. The Add to playlist menu
 offers only the person's own playlists. A person can make a playlist
 once they have a profile.
 
@@ -5466,26 +5465,29 @@ can-create query returns whether the person has a profile, and each screen
 with a *New playlist…* control reads it. A playlist page's head query returns
 the playlist's picture, name, owner, track count, length, whether it is empty
 and, on the person's own playlist, who sees it, or nothing once the library
-holds no such playlist; macOS and iOS show the length. The page's entries
-query returns one row for each entry in the
-playlist's order, with the track rating the person sees under the library's
+holds no such playlist; macOS, Windows, Linux and iOS show the length. The
+page's entries query returns one row for each entry in the playlist's order, with the track rating the person sees under the library's
 rating setting. Renaming a playlist reruns only the head query. Rating a
 track reruns only the entries query.
 
 A playlist is made with a name and who sees it, *Only me* or *Everyone*,
 starting on *Only me*; a blank name cannot be made, by the rule that refuses a
-blank library or profile name. On macOS the Playlists pane shows each
-playlist's picture, name, track count and who sees it. Its *New playlist…*
+blank library or profile name. On macOS, Windows and Linux the Playlists pane
+shows each playlist's picture, name, track count and who sees it. Its *New playlist…*
 control opens the sheet for a new one, and is off while the person has no
 profile. The sheet asks for *Name* and *Who sees
-it*, and VoiceOver reads each control by its label. VoiceOver reads each
+it*, and VoiceOver reads each control by its label. A screen reader reads each
 playlist in the pane as one button, by its name, track count and who sees it.
 Choosing or creating a playlist opens
 its page inside the pane and leaves the library view open. While a playlist
 is open, *Back to Playlists* replaces *New playlist…* and returns to the list.
 The page shows the playlist's picture and name, its owner, its count and
 length, Play, the options menu, then its tracks. The menu offers *Shuffle* to
-everyone. On the person's own playlist the page shows who sees it,
+everyone, then *Edit playlist…* and *Delete playlist…* to the owner. *Delete
+playlist…* asks first, and says that bae deletes the playlist from every device
+and keeps its tracks in the library. A failed read of the list or of a page's
+tracks shows *Could not read your library*, with its causes, where the rows
+would be, and on Windows and Linux so does a failed read of the page's head. On the person's own playlist the page shows who sees it,
 *Only me* or *Everyone*, and screen readers read that choice. A playlist
 someone else shared says nothing about sharing. The pane's tabs stay
 switchable while a playlist is open. The Playlists tab shows the open

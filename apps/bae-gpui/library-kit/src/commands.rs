@@ -16,7 +16,7 @@ pub(crate) type Report = Rc<dyn Fn(&BridgeError, &mut App)>;
 
 /// Where the calls report: each runs to its end after the list that asked for it
 /// closes.
-pub(crate) struct Commands {
+pub struct Commands {
     ui: Entity<UiStore>,
     strings: Entity<Strings>,
     playback_store: Entity<PlaybackStore>,
@@ -24,7 +24,7 @@ pub(crate) struct Commands {
 }
 
 impl Commands {
-    pub(crate) fn new(
+    pub fn new(
         ui: Entity<UiStore>,
         strings: Entity<Strings>,
         playback_store: Entity<PlaybackStore>,
@@ -44,7 +44,7 @@ impl Commands {
     }
 
     /// Run a call; `done` takes what it answers, and a failure shows.
-    pub(crate) fn run<T: 'static>(
+    pub fn run<T: 'static>(
         &self,
         call: impl Future<Output = Result<T, BridgeError>> + 'static,
         window: &Window,
@@ -57,7 +57,7 @@ impl Commands {
     }
 
     /// A play that left something out, or did not start, says so.
-    pub(crate) fn play(
+    pub fn play(
         &self,
         play: impl Future<Output = Result<BridgePlayOutcome, BridgeError>> + 'static,
         window: &Window,

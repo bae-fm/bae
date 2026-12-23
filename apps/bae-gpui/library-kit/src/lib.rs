@@ -8,7 +8,10 @@ mod library_row;
 mod listed_track_actions;
 mod queue_actions;
 
-pub use delete_confirmations::{delete_album_confirmation, delete_release_confirmation};
+pub use commands::Commands;
+pub use delete_confirmations::{
+    delete_album_confirmation, delete_playlist_confirmation, delete_release_confirmation,
+};
 pub use library_browse_session::{
     ArtistListSlot, BrowseLists, ComposerListSlot, LibraryBackStep, LibraryBackTarget,
     LibraryBrowseSession, PersonList, PersonSeeAll,

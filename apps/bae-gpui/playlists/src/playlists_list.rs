@@ -1,0 +1,228 @@
+//! The side pane's Playlists tab: the Mac's `MacPlaylistsList`.
+
+use std::{collections::HashMap, rc::Rc};
+
+use bae_gpui_bae_kit::{
+    bridge_words::{FactList, Label},
+    text,
+    theme::ThemeSpace,
+    ImageTurn,
+};
+use bae_gpui_bae_kit_services::{ImageCore, LibraryCalls, LibrarySessionHandle};
+use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_components::GpuiContentUnavailable;
+use bae_gpui_library_kit::{
+    GpuiLibraryRow, LibraryRowAction, LibraryRowFace, LibraryRowPicture, LibraryRowPlace,
+    LibraryRowPress, LibraryRowShown,
+};
+use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave};
+use gpui::{
+    div, list, px, AnyElement, AppContext, Context, ElementId, Entity, FocusHandle, IntoElement,
+    ListAlignment, ListState, ParentElement, Render, Styled, Window,
+};
+
+use crate::{
+    list_items::splice_items, playlists_playlist::GpuiPlaylistsPlaylist,
+    read_failure::read_failure, PlaylistParts,
+};
+
+/// How far past the view the list draws rows.
+const OVERDRAW: gpui::Pixels = px(200.);
+
+/// The open playlist's id, and its page.
+type OpenPage<H, C, E, I> = (String, Entity<GpuiPlaylistsPlaylist<H, C, E, I>>);
+
+/// Every playlist the library shows on this device, by name, or the open
+/// playlist's page.
+pub struct GpuiPlaylistsList<H: LibrarySessionHandle, C: OutputCalls, E: TrackSave, I: ImageCore> {
+    parts: PlaylistParts<H, C, E, I>,
+    list: ListState,
+    /// The playlists' ids, in the list's order.
+    ids: Vec<String>,
+    focus: HashMap<String, FocusHandle>,
+    details_focus: FocusHandle,
+    /// The open playlist's page, which each other playlist opened replaces.
+    page: Option<OpenPage<H, C, E, I>>,
+}
+
+impl<H, C, E, I> GpuiPlaylistsList<H, C, E, I>
+where
+    H: LibrarySessionHandle + LibraryCalls,
+    C: OutputCalls,
+    E: TrackSave,
+    I: ImageCore,
+{
+    pub fn new(parts: PlaylistParts<H, C, E, I>, cx: &mut Context<Self>) -> Self {
+        let reads = parts.library.playlist_reads();
+        parts.projections.update(cx, |store, cx| store.activate_playlists(&*reads, cx));
+        cx.observe(&parts.projections, |this, _, cx| {
+            this.follow_rows(cx);
+            cx.notify();
+        })
+        .detach();
+        cx.observe(&parts.ui, |this, _, cx| this.follow_open_playlist(cx)).detach();
+        cx.observe(&parts.strings, |_, _, cx| cx.notify()).detach();
+        cx.observe(&parts.theme, |_, _, cx| cx.notify()).detach();
+        cx.on_release(|this, cx| {
+            this.parts.projections.update(cx, |store, cx| drop(store.dismiss_playlist(cx)));
+        })
+        .detach();
+        let mut this = Self {
+            parts,
+            list: ListState::new(0, ListAlignment::Top, OVERDRAW),
+            ids: Vec::new(),
+            focus: HashMap::new(),
+            details_focus: cx.focus_handle(),
+            page: None,
+        };
+        this.follow_rows(cx);
+        this.follow_open_playlist(cx);
+        this
+    }
+
+    fn follow_rows(&mut self, cx: &mut Context<Self>) {
+        let Some(Some(rows)) = self.parts.projections.read(cx).playlists().answer() else {
+            return;
+        };
+        let ids: Vec<String> = rows.iter().map(|row| row.playlist.id.clone()).collect();
+        if ids == self.ids {
+            return;
+        }
+        splice_items(&self.list, 0, &self.ids, &ids);
+        self.focus.retain(|id, _| ids.contains(id));
+        for id in &ids {
+            self.focus.entry(id.clone()).or_insert_with(|| cx.focus_handle());
+        }
+        self.ids = ids;
+    }
+
+    /// Read and show the page of the playlist the window has open, or the list
+    /// with none.
+    fn follow_open_playlist(&mut self, cx: &mut Context<Self>) {
+        let open = self.parts.ui.read(cx).open_playlist_id().map(str::to_owned);
+        if open.as_ref() == self.page.as_ref().map(|(id, _)| id) {
+            return;
+        }
+        self.page = open.map(|id| {
+            let reads = self.parts.library.playlist_reads();
+            self.parts
+                .projections
+                .update(cx, |store, cx| store.show_playlist(id.clone(), &*reads, cx));
+            let (parts, shown) = (self.parts.clone(), id.clone());
+            (id, cx.new(|cx| GpuiPlaylistsPlaylist::new(parts, shown, cx)))
+        });
+        if self.page.is_none() {
+            self.parts.projections.update(cx, |store, cx| drop(store.dismiss_playlist(cx)));
+        }
+        cx.notify();
+    }
+
+    fn row(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let strings = self.parts.strings.read(cx);
+        let theme = self.parts.theme.read(cx).theme();
+        let rows = self.parts.projections.read(cx).playlists().answer().flatten();
+        let playlist = &rows.expect("a listed row was read")[index].playlist;
+        let id = playlist.id.clone();
+        let subtitle = FactList::joined(
+            [
+                Some(strings.count_label(&playlist.track_count).as_ref()),
+                Some(playlist.sharing.label(strings).as_ref()),
+            ],
+            strings,
+        );
+        let ui = self.parts.ui.clone();
+        let opened = id.clone();
+        let row = GpuiLibraryRow {
+            id: (ElementId::from("playlist"), gpui::SharedString::from(id.clone())).into(),
+            face: LibraryRowFace::Shown(LibraryRowShown {
+                picture: LibraryRowPicture::Playlist(playlist.cover.clone()),
+                title: playlist.name.clone().into(),
+                subtitle: Some(subtitle.into()),
+                chip: None,
+                action: LibraryRowAction::Opens(LibraryRowPress {
+                    perform: Rc::new(move |_, cx| {
+                        ui.update(cx, |ui, cx| ui.open_playlist(opened.clone(), cx));
+                    }),
+                    focus: self.focus[&id].clone(),
+                }),
+                selected: false,
+                dropping: false,
+            }),
+            place: LibraryRowPlace::List,
+        };
+        let images = &self.parts.images;
+        let row = self.parts.strings.update(cx, |strings, cx| {
+            row.load(ImageTurn::Visible, images, theme, strings, window, cx)
+        });
+        div().px(ThemeSpace::RELATED).pb(ThemeSpace::HAIRLINE).child(row).into_any_element()
+    }
+
+    /// What the list says with no playlist: nothing until core says whether
+    /// the person can make one.
+    fn empty(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let strings = self.parts.strings.read(cx);
+        let theme = self.parts.theme.read(cx).theme();
+        let permission = self.parts.projections.read(cx).can_create_playlist();
+        if let Some(permission) = permission.answer().flatten() {
+            let title = if permission.can_create {
+                text!(strings, Localizable, "No playlists")
+            } else {
+                text!(strings, Localizable, "Playlists appear once you have a profile.")
+            };
+            let title = title.into_owned().into();
+            let pane = GpuiContentUnavailable { title, description: None, actions: Vec::new() };
+            return Some(pane.element(theme, cx).into_any_element());
+        }
+        let error = permission.error()?;
+        Some(read_failure(
+            error,
+            &self.details_focus,
+            &self.parts.stack,
+            &self.parts.strings,
+            theme,
+            cx,
+        ))
+    }
+}
+
+impl<H, C, E, I> Render for GpuiPlaylistsList<H, C, E, I>
+where
+    H: LibrarySessionHandle + LibraryCalls,
+    C: OutputCalls,
+    E: TrackSave,
+    I: ImageCore,
+{
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        if let Some((_, page)) = &self.page {
+            // The side pane's body sets the page in from its edge.
+            return div().size_full().px(ThemeSpace::RELATED).child(page.clone());
+        }
+        let projections = self.parts.projections.read(cx);
+        let (rows, count) = (projections.playlists(), projections.playlist_count());
+        let content = match (rows.answer().flatten(), count.answer().flatten()) {
+            (Some(_), Some(0)) => self.empty(cx),
+            (Some(_), Some(_)) => Some(
+                list(
+                    self.list.clone(),
+                    cx.processor(|this: &mut Self, index, window, cx| this.row(index, window, cx)),
+                )
+                .size_full()
+                .into_any_element(),
+            ),
+            // The first value is a local read; nothing shows until it arrives.
+            _ => rows.error().or(count.error()).cloned().map(|error| {
+                let theme = self.parts.theme.read(cx).theme();
+                read_failure(
+                    &error,
+                    &self.details_focus,
+                    &self.parts.stack,
+                    &self.parts.strings,
+                    theme,
+                    cx,
+                )
+            }),
+        };
+        div().size_full().children(content)
+    }
+}

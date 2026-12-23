@@ -13,8 +13,8 @@ use bae_gpui_bae_kit_views::{
     ButtonAction, ButtonKind, GpuiButton, WindowAction,
 };
 use gpui::{
-    div, prelude::FluentBuilder, AnyElement, App, InteractiveElement, IntoElement, ParentElement,
-    Role, SharedString, StatefulInteractiveElement, Styled,
+    div, prelude::FluentBuilder, px, AnyElement, App, InteractiveElement, IntoElement,
+    ParentElement, Pixels, Role, SharedString, StatefulInteractiveElement, Styled,
 };
 
 /// A playlist page's head: its picture beside the name, the owner, the track
@@ -33,6 +33,9 @@ pub struct GpuiPlaylistHeader {
 }
 
 impl GpuiPlaylistHeader {
+    /// The side of the playlist's picture.
+    pub const PICTURE_SIDE: Pixels = px(103.);
+
     /// Draw the head, with `picture` the playlist's picture and `owner` the
     /// person who made it.
     pub fn element(

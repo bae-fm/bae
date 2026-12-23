@@ -70,13 +70,15 @@ pub(super) fn header(
             })
             .into(),
     };
-    let picture = PlaylistPicture { side: px(103.), radius: ThemeRadius::COVER, theme }.element(
-        &cover,
-        |index, _, style| {
-            let image = board_picture(TITLES[index], style.side, window, cx);
-            style.face(Some(image), None, cx)
-        },
-    );
+    let picture = PlaylistPicture {
+        side: GpuiPlaylistHeader::PICTURE_SIDE,
+        radius: ThemeRadius::COVER,
+        theme,
+    }
+    .element(&cover, |index, _, style| {
+        let image = board_picture(TITLES[index], style.side, window, cx);
+        style.face(Some(image), None, cx)
+    });
     let avatar = Artwork {
         mask: ArtworkMask::Round,
         ..Artwork::square(GpuiPersonTag::picture_side(true), theme)
