@@ -1,19 +1,25 @@
 {
-  "checksum": "d14124523d49b4ba56ee0e48ca67d9fff14ffdfa930d783bf6abede632457805",
+  "checksum": "6d24f0d96ed2b80b17165c4a82a6504aaa4add241915da815839482d7c4c98fe",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
     ],
     "aarch64-linux-android": [],
     "aarch64-pc-windows-gnullvm": [],
-    "aarch64-pc-windows-msvc": [],
+    "aarch64-pc-windows-msvc": [
+      "aarch64-pc-windows-msvc"
+    ],
     "aarch64-uwp-windows-msvc": [],
-    "cfg(all(all(target_arch = \"aarch64\", target_endian = \"little\"), target_os = \"windows\"))": [],
+    "cfg(all(all(target_arch = \"aarch64\", target_endian = \"little\"), target_os = \"windows\"))": [
+      "aarch64-pc-windows-msvc"
+    ],
     "cfg(all(all(target_arch = \"aarch64\", target_endian = \"little\"), target_vendor = \"apple\", any(target_os = \"ios\", target_os = \"macos\", target_os = \"tvos\", target_os = \"visionos\", target_os = \"watchos\")))": [
       "aarch64-apple-darwin"
     ],
     "cfg(all(any(all(target_arch = \"aarch64\", target_endian = \"little\"), all(target_arch = \"arm\", target_endian = \"little\")), any(target_os = \"android\", target_os = \"linux\")))": [],
-    "cfg(all(any(target_arch = \"x86_64\", target_arch = \"arm64ec\"), target_env = \"msvc\", not(windows_raw_dylib)))": [],
+    "cfg(all(any(target_arch = \"x86_64\", target_arch = \"arm64ec\"), target_env = \"msvc\", not(windows_raw_dylib)))": [
+      "x86_64-pc-windows-msvc"
+    ],
     "cfg(all(any(target_os = \"linux\", target_os = \"android\"), any(rustix_use_libc, miri, not(all(target_os = \"linux\", any(target_endian = \"little\", any(target_arch = \"s390x\", target_arch = \"powerpc\")), any(target_arch = \"arm\", all(target_arch = \"aarch64\", target_pointer_width = \"64\"), target_arch = \"riscv64\", all(rustix_use_experimental_asm, target_arch = \"powerpc\"), all(rustix_use_experimental_asm, target_arch = \"powerpc64\"), all(rustix_use_experimental_asm, target_arch = \"s390x\"), all(rustix_use_experimental_asm, target_arch = \"mips\"), all(rustix_use_experimental_asm, target_arch = \"mips32r6\"), all(rustix_use_experimental_asm, target_arch = \"mips64\"), all(rustix_use_experimental_asm, target_arch = \"mips64r6\"), target_arch = \"x86\", all(target_arch = \"x86_64\", target_pointer_width = \"64\")))))))": [],
     "cfg(all(any(target_os = \"linux\", target_os = \"android\"), not(any(all(target_os = \"linux\", target_env = \"\"), getrandom_backend = \"custom\", getrandom_backend = \"linux_raw\", getrandom_backend = \"rdrand\", getrandom_backend = \"rndr\"))))": [
       "x86_64-unknown-linux-gnu"
@@ -23,6 +29,7 @@
     ],
     "cfg(all(not(curve25519_dalek_backend = \"fiat\"), not(curve25519_dalek_backend = \"serial\"), target_arch = \"x86_64\"))": [
       "x86_64-pc-windows-gnu",
+      "x86_64-pc-windows-msvc",
       "x86_64-unknown-linux-gnu"
     ],
     "cfg(all(not(rustix_use_libc), not(miri), target_os = \"linux\", any(target_endian = \"little\", any(target_arch = \"s390x\", target_arch = \"powerpc\")), any(target_arch = \"arm\", all(target_arch = \"aarch64\", target_pointer_width = \"64\"), target_arch = \"riscv64\", all(rustix_use_experimental_asm, target_arch = \"powerpc\"), all(rustix_use_experimental_asm, target_arch = \"powerpc64\"), all(rustix_use_experimental_asm, target_arch = \"s390x\"), all(rustix_use_experimental_asm, target_arch = \"mips\"), all(rustix_use_experimental_asm, target_arch = \"mips32r6\"), all(rustix_use_experimental_asm, target_arch = \"mips64\"), all(rustix_use_experimental_asm, target_arch = \"mips64r6\"), target_arch = \"x86\", all(target_arch = \"x86_64\", target_pointer_width = \"64\"))))": [
@@ -31,7 +38,9 @@
     "cfg(all(not(windows), any(rustix_use_libc, miri, not(all(target_os = \"linux\", any(target_endian = \"little\", any(target_arch = \"s390x\", target_arch = \"powerpc\")), any(target_arch = \"arm\", all(target_arch = \"aarch64\", target_pointer_width = \"64\"), target_arch = \"riscv64\", all(rustix_use_experimental_asm, target_arch = \"powerpc\"), all(rustix_use_experimental_asm, target_arch = \"powerpc64\"), all(rustix_use_experimental_asm, target_arch = \"s390x\"), all(rustix_use_experimental_asm, target_arch = \"mips\"), all(rustix_use_experimental_asm, target_arch = \"mips32r6\"), all(rustix_use_experimental_asm, target_arch = \"mips64\"), all(rustix_use_experimental_asm, target_arch = \"mips64r6\"), target_arch = \"x86\", all(target_arch = \"x86_64\", target_pointer_width = \"64\")))))))": [
       "aarch64-apple-darwin"
     ],
-    "cfg(all(target_arch = \"aarch64\", target_env = \"msvc\", not(windows_raw_dylib)))": [],
+    "cfg(all(target_arch = \"aarch64\", target_env = \"msvc\", not(windows_raw_dylib)))": [
+      "aarch64-pc-windows-msvc"
+    ],
     "cfg(all(target_arch = \"aarch64\", target_os = \"android\"))": [],
     "cfg(all(target_arch = \"aarch64\", target_os = \"linux\"))": [],
     "cfg(all(target_arch = \"aarch64\", target_vendor = \"apple\"))": [
@@ -55,7 +64,10 @@
     "cfg(all(target_os = \"windows\", not(target_env = \"msvc\")))": [
       "x86_64-pc-windows-gnu"
     ],
-    "cfg(all(target_os = \"windows\", target_env = \"msvc\"))": [],
+    "cfg(all(target_os = \"windows\", target_env = \"msvc\"))": [
+      "aarch64-pc-windows-msvc",
+      "x86_64-pc-windows-msvc"
+    ],
     "cfg(all(unix, not(target_os = \"android\"), not(target_vendor = \"apple\"), not(target_arch = \"wasm32\")))": [
       "x86_64-unknown-linux-gnu"
     ],
@@ -65,25 +77,33 @@
     "cfg(any())": [],
     "cfg(any(target_arch = \"aarch64\", target_arch = \"x86\", target_arch = \"x86_64\"))": [
       "aarch64-apple-darwin",
+      "aarch64-pc-windows-msvc",
       "x86_64-pc-windows-gnu",
+      "x86_64-pc-windows-msvc",
       "x86_64-unknown-linux-gnu"
     ],
     "cfg(any(target_arch = \"aarch64\", target_arch = \"x86_64\", target_arch = \"x86\"))": [
       "aarch64-apple-darwin",
+      "aarch64-pc-windows-msvc",
       "x86_64-pc-windows-gnu",
+      "x86_64-pc-windows-msvc",
       "x86_64-unknown-linux-gnu"
     ],
     "cfg(any(target_arch = \"arm\", target_pointer_width = \"32\", target_pointer_width = \"64\"))": [
       "aarch64-apple-darwin",
+      "aarch64-pc-windows-msvc",
       "x86_64-pc-windows-gnu",
+      "x86_64-pc-windows-msvc",
       "x86_64-unknown-linux-gnu"
     ],
     "cfg(any(target_arch = \"x86\", target_arch = \"x86_64\"))": [
       "x86_64-pc-windows-gnu",
+      "x86_64-pc-windows-msvc",
       "x86_64-unknown-linux-gnu"
     ],
     "cfg(any(target_arch = \"x86_64\", target_arch = \"x86\"))": [
       "x86_64-pc-windows-gnu",
+      "x86_64-pc-windows-msvc",
       "x86_64-unknown-linux-gnu"
     ],
     "cfg(any(target_os = \"dragonfly\", target_os = \"freebsd\", target_os = \"hurd\", target_os = \"illumos\", target_os = \"cygwin\", all(target_os = \"horizon\", target_arch = \"arm\")))": [],
@@ -136,10 +156,14 @@
       "x86_64-unknown-linux-gnu"
     ],
     "cfg(any(windows, target_os = \"cygwin\"))": [
-      "x86_64-pc-windows-gnu"
+      "aarch64-pc-windows-msvc",
+      "x86_64-pc-windows-gnu",
+      "x86_64-pc-windows-msvc"
     ],
     "cfg(any(windows, target_os = \"linux\"))": [
+      "aarch64-pc-windows-msvc",
       "x86_64-pc-windows-gnu",
+      "x86_64-pc-windows-msvc",
       "x86_64-unknown-linux-gnu"
     ],
     "cfg(aws_sdk_unstable)": [],
@@ -147,22 +171,30 @@
     "cfg(fuzzing)": [],
     "cfg(not(all(target_arch = \"arm\", target_os = \"none\")))": [
       "aarch64-apple-darwin",
+      "aarch64-pc-windows-msvc",
       "x86_64-pc-windows-gnu",
+      "x86_64-pc-windows-msvc",
       "x86_64-unknown-linux-gnu"
     ],
     "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))": [
       "aarch64-apple-darwin",
+      "aarch64-pc-windows-msvc",
       "x86_64-pc-windows-gnu",
+      "x86_64-pc-windows-msvc",
       "x86_64-unknown-linux-gnu"
     ],
     "cfg(not(all(target_arch = \"wasm32\", target_os = \"unknown\")))": [
       "aarch64-apple-darwin",
+      "aarch64-pc-windows-msvc",
       "x86_64-pc-windows-gnu",
+      "x86_64-pc-windows-msvc",
       "x86_64-unknown-linux-gnu"
     ],
     "cfg(not(all(target_family = \"wasm\", target_os = \"unknown\")))": [
       "aarch64-apple-darwin",
+      "aarch64-pc-windows-msvc",
       "x86_64-pc-windows-gnu",
+      "x86_64-pc-windows-msvc",
       "x86_64-unknown-linux-gnu"
     ],
     "cfg(not(all(windows, target_env = \"msvc\", not(target_vendor = \"uwp\"))))": [
@@ -182,38 +214,52 @@
     ],
     "cfg(not(any(target_os = \"ios\", target_os = \"android\")))": [
       "aarch64-apple-darwin",
+      "aarch64-pc-windows-msvc",
       "x86_64-pc-windows-gnu",
+      "x86_64-pc-windows-msvc",
       "x86_64-unknown-linux-gnu"
     ],
     "cfg(not(any(target_os = \"ios\", target_os = \"linux\", target_os = \"macos\", target_os = \"windows\")))": [],
     "cfg(not(any(target_os = \"linux\", target_os = \"freebsd\")))": [
       "aarch64-apple-darwin",
-      "x86_64-pc-windows-gnu"
+      "aarch64-pc-windows-msvc",
+      "x86_64-pc-windows-gnu",
+      "x86_64-pc-windows-msvc"
     ],
     "cfg(not(any(target_os = \"unknown\", target_arch = \"wasm32\")))": [
       "aarch64-apple-darwin",
+      "aarch64-pc-windows-msvc",
       "x86_64-pc-windows-gnu",
+      "x86_64-pc-windows-msvc",
       "x86_64-unknown-linux-gnu"
     ],
     "cfg(not(target_arch = \"wasm32\"))": [
       "aarch64-apple-darwin",
+      "aarch64-pc-windows-msvc",
       "x86_64-pc-windows-gnu",
+      "x86_64-pc-windows-msvc",
       "x86_64-unknown-linux-gnu"
     ],
     "cfg(not(target_family = \"wasm\"))": [
       "aarch64-apple-darwin",
+      "aarch64-pc-windows-msvc",
       "x86_64-pc-windows-gnu",
+      "x86_64-pc-windows-msvc",
       "x86_64-unknown-linux-gnu"
     ],
     "cfg(not(target_has_atomic = \"ptr\"))": [],
     "cfg(not(target_os = \"espidf\"))": [
       "aarch64-apple-darwin",
+      "aarch64-pc-windows-msvc",
       "x86_64-pc-windows-gnu",
+      "x86_64-pc-windows-msvc",
       "x86_64-unknown-linux-gnu"
     ],
     "cfg(not(target_os = \"linux\"))": [
       "aarch64-apple-darwin",
-      "x86_64-pc-windows-gnu"
+      "aarch64-pc-windows-msvc",
+      "x86_64-pc-windows-gnu",
+      "x86_64-pc-windows-msvc"
     ],
     "cfg(not(target_os = \"windows\"))": [
       "aarch64-apple-darwin",
@@ -225,23 +271,32 @@
     ],
     "cfg(not(windows_raw_dylib))": [
       "aarch64-apple-darwin",
+      "aarch64-pc-windows-msvc",
       "x86_64-pc-windows-gnu",
+      "x86_64-pc-windows-msvc",
       "x86_64-unknown-linux-gnu"
     ],
     "cfg(target_arch = \"aarch64\")": [
-      "aarch64-apple-darwin"
+      "aarch64-apple-darwin",
+      "aarch64-pc-windows-msvc"
     ],
     "cfg(target_arch = \"spirv\")": [],
     "cfg(target_arch = \"wasm32\")": [],
     "cfg(target_arch = \"x86\")": [],
     "cfg(target_arch = \"x86_64\")": [
       "x86_64-pc-windows-gnu",
+      "x86_64-pc-windows-msvc",
       "x86_64-unknown-linux-gnu"
     ],
-    "cfg(target_env = \"msvc\")": [],
+    "cfg(target_env = \"msvc\")": [
+      "aarch64-pc-windows-msvc",
+      "x86_64-pc-windows-msvc"
+    ],
     "cfg(target_family = \"wasm\")": [],
     "cfg(target_family = \"windows\")": [
-      "x86_64-pc-windows-gnu"
+      "aarch64-pc-windows-msvc",
+      "x86_64-pc-windows-gnu",
+      "x86_64-pc-windows-msvc"
     ],
     "cfg(target_os = \"android\")": [],
     "cfg(target_os = \"emscripten\")": [],
@@ -261,7 +316,9 @@
     "cfg(target_os = \"vxworks\")": [],
     "cfg(target_os = \"wasi\")": [],
     "cfg(target_os = \"windows\")": [
-      "x86_64-pc-windows-gnu"
+      "aarch64-pc-windows-msvc",
+      "x86_64-pc-windows-gnu",
+      "x86_64-pc-windows-msvc"
     ],
     "cfg(target_vendor = \"apple\")": [
       "aarch64-apple-darwin"
@@ -271,7 +328,9 @@
       "x86_64-unknown-linux-gnu"
     ],
     "cfg(windows)": [
-      "x86_64-pc-windows-gnu"
+      "aarch64-pc-windows-msvc",
+      "x86_64-pc-windows-gnu",
+      "x86_64-pc-windows-msvc"
     ],
     "cfg(windows_raw_dylib)": [],
     "i686-pc-windows-gnu": [],
@@ -284,7 +343,9 @@
       "x86_64-pc-windows-gnu"
     ],
     "x86_64-pc-windows-gnullvm": [],
-    "x86_64-pc-windows-msvc": [],
+    "x86_64-pc-windows-msvc": [
+      "x86_64-pc-windows-msvc"
+    ],
     "x86_64-unknown-linux-gnu": [
       "x86_64-unknown-linux-gnu"
     ],
@@ -3317,21 +3378,74 @@
     "aws-lc-sys 0.45.0": {
       "build_script_attrs": {
         "build_script_env": {
-          "common": {
-            "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
-            "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
-            "DEBUG": "false",
-            "OPT_LEVEL": "3"
-          },
+          "common": {},
           "selects": {
+            "aarch64-apple-darwin": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
+            "aarch64-apple-ios": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
+            "aarch64-apple-ios-sim": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
+            "aarch64-linux-android": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
+            "aarch64-pc-windows-msvc": {
+              "CC_aarch64_pc_windows_msvc": "$(execpath @@+windows_tools+windows_tools//:clang-cl.exe)",
+              "CFLAGS": "/O2 /MT /UDEBUG",
+              "CFLAGS_aarch64_pc_windows_msvc": "/clang:-resource-dir=$${pwd}/external/+windows_tools+windows_tools/resource",
+              "CXXFLAGS": "/O2 /MT /UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
+            "x86_64-linux-android": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
             "x86_64-pc-windows-gnu": {
-              "CFLAGS_x86_64_pc_windows_gnu": "--target=x86_64-w64-windows-gnu --sysroot=$${pwd}/external/+debian_sysroots+mingw_headers/usr/share/mingw-w64"
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CFLAGS_x86_64_pc_windows_gnu": "--target=x86_64-w64-windows-gnu --sysroot=$${pwd}/external/+debian_sysroots+mingw_headers/usr/share/mingw-w64",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
+            "x86_64-pc-windows-msvc": {
+              "CFLAGS": "/O2 /MT /UDEBUG",
+              "CXXFLAGS": "/O2 /MT /UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
+            "x86_64-unknown-linux-gnu": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
             }
           }
         },
         "data": {
           "common": [],
           "selects": {
+            "aarch64-pc-windows-msvc": [
+              "@@+windows_tools+windows_tools//:clang-cl.exe",
+              "@@+windows_tools+windows_tools//:headers"
+            ],
             "x86_64-pc-windows-gnu": [
               "@@+debian_sysroots+mingw_headers//:sysroot"
             ]
@@ -5383,6 +5497,12 @@
           "common": [],
           "selects": {
             "aarch64-apple-darwin": [
+              "std"
+            ],
+            "aarch64-pc-windows-msvc": [
+              "std"
+            ],
+            "x86_64-pc-windows-msvc": [
               "std"
             ],
             "x86_64-unknown-linux-gnu": [
@@ -7454,6 +7574,12 @@
             "aarch64-apple-darwin": [
               "default"
             ],
+            "aarch64-pc-windows-msvc": [
+              "default"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "default"
+            ],
             "x86_64-unknown-linux-gnu": [
               "default"
             ]
@@ -9243,6 +9369,12 @@
           "selects": {
             "aarch64-apple-darwin": [
               "compiler"
+            ],
+            "aarch64-pc-windows-msvc": [
+              "compiler"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "compiler"
             ]
           }
         },
@@ -9250,6 +9382,18 @@
           "common": [],
           "selects": {
             "aarch64-apple-darwin": [
+              {
+                "id": "sqlive-compose 0.1.0",
+                "target": "sqlive_compose"
+              }
+            ],
+            "aarch64-pc-windows-msvc": [
+              {
+                "id": "sqlive-compose 0.1.0",
+                "target": "sqlive_compose"
+              }
+            ],
+            "x86_64-pc-windows-msvc": [
               {
                 "id": "sqlive-compose 0.1.0",
                 "target": "sqlive_compose"
@@ -10764,6 +10908,968 @@
           "common": [],
           "selects": {
             "aarch64-apple-darwin": [
+              {
+                "alias": "ahash_0_8_17",
+                "id": "ahash 0.8.17",
+                "target": "ahash"
+              },
+              {
+                "alias": "alsa_sys_0_4_0",
+                "id": "alsa-sys 0.4.0",
+                "target": "alsa_sys"
+              },
+              {
+                "alias": "anyhow_1_0_102",
+                "id": "anyhow 1.0.102",
+                "target": "anyhow"
+              },
+              {
+                "alias": "ash_0_38_0_1_3_281",
+                "id": "ash 0.38.0+1.3.281",
+                "target": "ash"
+              },
+              {
+                "alias": "async_io_2_6_0",
+                "id": "async-io 2.6.0",
+                "target": "async_io"
+              },
+              {
+                "alias": "autocfg_1_5_0",
+                "id": "autocfg 1.5.0",
+                "target": "autocfg"
+              },
+              {
+                "alias": "aws_lc_rs_1_18_1",
+                "id": "aws-lc-rs 1.18.1",
+                "target": "aws_lc_rs"
+              },
+              {
+                "alias": "aws_lc_sys_0_45_0",
+                "id": "aws-lc-sys 0.45.0",
+                "target": "aws_lc_sys"
+              },
+              {
+                "alias": "aws_types_1_6_0",
+                "id": "aws-types 1.6.0",
+                "target": "aws_types"
+              },
+              {
+                "alias": "bindgen_0_72_1",
+                "id": "bindgen 0.72.1",
+                "target": "bindgen"
+              },
+              {
+                "alias": "bindgen_0_73_2",
+                "id": "bindgen 0.73.2",
+                "target": "bindgen"
+              },
+              {
+                "alias": "bitflags_2_13_2",
+                "id": "bitflags 2.13.2",
+                "target": "bitflags"
+              },
+              {
+                "alias": "block_buffer_0_12_1",
+                "id": "block-buffer 0.12.1",
+                "target": "block_buffer"
+              },
+              {
+                "alias": "bumpalo_3_20_4",
+                "id": "bumpalo 3.20.4",
+                "target": "bumpalo"
+              },
+              {
+                "alias": "camino_1_2_2",
+                "id": "camino 1.2.2",
+                "target": "camino"
+              },
+              {
+                "alias": "cc_1_2_56",
+                "id": "cc 1.2.56",
+                "target": "cc"
+              },
+              {
+                "alias": "cexpr_0_6_0",
+                "id": "cexpr 0.6.0",
+                "target": "cexpr"
+              },
+              {
+                "alias": "cfg_if_1_0_4",
+                "id": "cfg-if 1.0.4",
+                "target": "cfg_if"
+              },
+              {
+                "alias": "cfg_aliases_0_2_2",
+                "id": "cfg_aliases 0.2.2",
+                "target": "cfg_aliases"
+              },
+              {
+                "alias": "clang_sys_1_8_1",
+                "id": "clang-sys 1.8.1",
+                "target": "clang_sys"
+              },
+              {
+                "alias": "cmake_0_1_57",
+                "id": "cmake 0.1.57",
+                "target": "cmake"
+              },
+              {
+                "alias": "convert_case_0_10_0",
+                "id": "convert_case 0.10.0",
+                "target": "convert_case"
+              },
+              {
+                "alias": "coven_schema_0_1_0",
+                "id": "coven-schema 0.1.0",
+                "target": "coven_schema"
+              },
+              {
+                "alias": "cpal_0_18_2",
+                "id": "cpal 0.18.2",
+                "target": "cpal"
+              },
+              {
+                "alias": "cpufeatures_0_3_0",
+                "id": "cpufeatures 0.3.0",
+                "target": "cpufeatures"
+              },
+              {
+                "alias": "crc32fast_1_5_6",
+                "id": "crc32fast 1.5.6",
+                "target": "crc32fast"
+              },
+              {
+                "alias": "crossbeam_deque_0_8_8",
+                "id": "crossbeam-deque 0.8.8",
+                "target": "crossbeam_deque"
+              },
+              {
+                "alias": "crossbeam_epoch_0_9_21",
+                "id": "crossbeam-epoch 0.9.21",
+                "target": "crossbeam_epoch"
+              },
+              {
+                "alias": "crossbeam_utils_0_8_22",
+                "id": "crossbeam-utils 0.8.22",
+                "target": "crossbeam_utils"
+              },
+              {
+                "alias": "crunchy_0_2_4",
+                "id": "crunchy 0.2.4",
+                "target": "crunchy"
+              },
+              {
+                "alias": "crypto_common_0_2_2",
+                "id": "crypto-common 0.2.2",
+                "target": "crypto_common"
+              },
+              {
+                "alias": "curve25519_dalek_5_1_0",
+                "id": "curve25519-dalek 5.1.0",
+                "target": "curve25519_dalek"
+              },
+              {
+                "alias": "darling_0_20_11",
+                "id": "darling 0.20.11",
+                "target": "darling"
+              },
+              {
+                "alias": "darling_0_24_1",
+                "id": "darling 0.24.1",
+                "target": "darling"
+              },
+              {
+                "alias": "darling_core_0_20_11",
+                "id": "darling_core 0.20.11",
+                "target": "darling_core"
+              },
+              {
+                "alias": "darling_core_0_24_1",
+                "id": "darling_core 0.24.1",
+                "target": "darling_core"
+              },
+              {
+                "alias": "derive_builder_core_0_20_2",
+                "id": "derive_builder_core 0.20.2",
+                "target": "derive_builder_core"
+              },
+              {
+                "alias": "digest_0_11_3",
+                "id": "digest 0.11.3",
+                "target": "digest"
+              },
+              {
+                "alias": "dunce_1_0_5",
+                "id": "dunce 1.0.5",
+                "target": "dunce"
+              },
+              {
+                "alias": "ebur128_0_1_10",
+                "id": "ebur128 0.1.10",
+                "target": "ebur128"
+              },
+              {
+                "alias": "either_1_15_0",
+                "id": "either 1.15.0",
+                "target": "either"
+              },
+              {
+                "alias": "embed_resource_3_0_12",
+                "id": "embed-resource 3.0.12",
+                "target": "embed_resource"
+              },
+              {
+                "alias": "endi_1_1_1",
+                "id": "endi 1.1.1",
+                "target": "endi"
+              },
+              {
+                "alias": "enumflags2_0_7_12",
+                "id": "enumflags2 0.7.12",
+                "target": "enumflags2"
+              },
+              {
+                "alias": "equivalent_1_0_2",
+                "id": "equivalent 1.0.2",
+                "target": "equivalent"
+              },
+              {
+                "alias": "errno_0_3_14",
+                "id": "errno 0.3.14",
+                "target": "errno"
+              },
+              {
+                "alias": "fallible_iterator_0_3_0",
+                "id": "fallible-iterator 0.3.0",
+                "target": "fallible_iterator"
+              },
+              {
+                "alias": "fallible_streaming_iterator_0_1_9",
+                "id": "fallible-streaming-iterator 0.1.9",
+                "target": "fallible_streaming_iterator"
+              },
+              {
+                "alias": "fastrand_2_5_0",
+                "id": "fastrand 2.5.0",
+                "target": "fastrand"
+              },
+              {
+                "alias": "ffmpeg_next_8_1_0",
+                "id": "ffmpeg-next 8.1.0",
+                "target": "ffmpeg_next"
+              },
+              {
+                "alias": "ffmpeg_sys_next_8_1_0",
+                "id": "ffmpeg-sys-next 8.1.0",
+                "target": "ffmpeg_sys_next"
+              },
+              {
+                "alias": "find_msvc_tools_0_1_18",
+                "id": "find-msvc-tools 0.1.18",
+                "target": "find_msvc_tools"
+              },
+              {
+                "alias": "fnv_1_0_7",
+                "id": "fnv 1.0.7",
+                "target": "fnv"
+              },
+              {
+                "alias": "foldhash_0_2_0",
+                "id": "foldhash 0.2.0",
+                "target": "foldhash"
+              },
+              {
+                "alias": "freetype_sys_0_20_1",
+                "id": "freetype-sys 0.20.1",
+                "target": "freetype_sys"
+              },
+              {
+                "alias": "fs_err_3_3_1",
+                "id": "fs-err 3.3.1",
+                "target": "fs_err"
+              },
+              {
+                "alias": "fs_extra_1_3_0",
+                "id": "fs_extra 1.3.0",
+                "target": "fs_extra"
+              },
+              {
+                "alias": "generic_array_0_14_7",
+                "id": "generic-array 0.14.7",
+                "target": "generic_array"
+              },
+              {
+                "alias": "getrandom_0_3_4",
+                "id": "getrandom 0.3.4",
+                "target": "getrandom"
+              },
+              {
+                "alias": "getrandom_0_4_3",
+                "id": "getrandom 0.4.3",
+                "target": "getrandom"
+              },
+              {
+                "alias": "glob_0_3_3",
+                "id": "glob 0.3.3",
+                "target": "glob"
+              },
+              {
+                "alias": "gpui_0_3_0",
+                "id": "gpui 0.3.0",
+                "target": "gpui"
+              },
+              {
+                "alias": "gpui_renderer_d3d11_0_3_0",
+                "id": "gpui_renderer_d3d11 0.3.0",
+                "target": "gpui_renderer_d3d11"
+              },
+              {
+                "alias": "hashbrown_0_16_1",
+                "id": "hashbrown 0.16.1",
+                "target": "hashbrown"
+              },
+              {
+                "alias": "hashbrown_0_17_0",
+                "id": "hashbrown 0.17.0",
+                "target": "hashbrown"
+              },
+              {
+                "alias": "hashlink_0_12_2",
+                "id": "hashlink 0.12.2",
+                "target": "hashlink"
+              },
+              {
+                "alias": "heapless_0_9_4",
+                "id": "heapless 0.9.4",
+                "target": "heapless"
+              },
+              {
+                "alias": "heck_0_5_0",
+                "id": "heck 0.5.0",
+                "target": "heck"
+              },
+              {
+                "alias": "hex_0_4_3",
+                "id": "hex 0.4.3",
+                "target": "hex"
+              },
+              {
+                "alias": "httparse_1_10_1",
+                "id": "httparse 1.10.1",
+                "target": "httparse"
+              },
+              {
+                "alias": "hybrid_array_0_4_13",
+                "id": "hybrid-array 0.4.13",
+                "target": "hybrid_array"
+              },
+              {
+                "alias": "icu_calendar_data_2_4_0",
+                "id": "icu_calendar_data 2.4.0",
+                "target": "icu_calendar_data"
+              },
+              {
+                "alias": "icu_casemap_data_2_4_0",
+                "id": "icu_casemap_data 2.4.0",
+                "target": "icu_casemap_data"
+              },
+              {
+                "alias": "icu_collator_data_2_4_0",
+                "id": "icu_collator_data 2.4.0",
+                "target": "icu_collator_data"
+              },
+              {
+                "alias": "icu_datetime_data_2_4_1",
+                "id": "icu_datetime_data 2.4.1",
+                "target": "icu_datetime_data"
+              },
+              {
+                "alias": "icu_decimal_data_2_4_0",
+                "id": "icu_decimal_data 2.4.0",
+                "target": "icu_decimal_data"
+              },
+              {
+                "alias": "icu_experimental_data_0_7_0",
+                "id": "icu_experimental_data 0.7.0",
+                "target": "icu_experimental_data"
+              },
+              {
+                "alias": "icu_list_data_2_4_0",
+                "id": "icu_list_data 2.4.0",
+                "target": "icu_list_data"
+              },
+              {
+                "alias": "icu_locale_data_2_4_0",
+                "id": "icu_locale_data 2.4.0",
+                "target": "icu_locale_data"
+              },
+              {
+                "alias": "icu_locale_fallback_data_2_4_0",
+                "id": "icu_locale_fallback_data 2.4.0",
+                "target": "icu_locale_fallback_data"
+              },
+              {
+                "alias": "icu_normalizer_data_2_4_0",
+                "id": "icu_normalizer_data 2.4.0",
+                "target": "icu_normalizer_data"
+              },
+              {
+                "alias": "icu_plurals_data_2_4_0",
+                "id": "icu_plurals_data 2.4.0",
+                "target": "icu_plurals_data"
+              },
+              {
+                "alias": "icu_properties_data_2_4_0",
+                "id": "icu_properties_data 2.4.0",
+                "target": "icu_properties_data"
+              },
+              {
+                "alias": "icu_segmenter_data_2_4_0",
+                "id": "icu_segmenter_data 2.4.0",
+                "target": "icu_segmenter_data"
+              },
+              {
+                "alias": "icu_time_data_2_4_0",
+                "id": "icu_time_data 2.4.0",
+                "target": "icu_time_data"
+              },
+              {
+                "alias": "ident_case_1_0_1",
+                "id": "ident_case 1.0.1",
+                "target": "ident_case"
+              },
+              {
+                "alias": "indexmap_2_13_0",
+                "id": "indexmap 2.13.0",
+                "target": "indexmap"
+              },
+              {
+                "alias": "itertools_0_13_0",
+                "id": "itertools 0.13.0",
+                "target": "itertools"
+              },
+              {
+                "alias": "itertools_0_14_0",
+                "id": "itertools 0.14.0",
+                "target": "itertools"
+              },
+              {
+                "alias": "itoa_1_0_17",
+                "id": "itoa 1.0.17",
+                "target": "itoa"
+              },
+              {
+                "alias": "jobserver_0_1_34",
+                "id": "jobserver 0.1.34",
+                "target": "jobserver"
+              },
+              {
+                "alias": "khronos_egl_6_0_0",
+                "id": "khronos-egl 6.0.0",
+                "target": "khronos_egl"
+              },
+              {
+                "alias": "libc_0_2_191",
+                "id": "libc 0.2.191",
+                "target": "libc"
+              },
+              {
+                "alias": "libloading_0_8_9",
+                "id": "libloading 0.8.9",
+                "target": "libloading"
+              },
+              {
+                "alias": "libm_0_2_16",
+                "id": "libm 0.2.16",
+                "target": "libm"
+              },
+              {
+                "alias": "libsqlite3_sys_0_40_0",
+                "id": "libsqlite3-sys 0.40.0",
+                "target": "libsqlite3_sys"
+              },
+              {
+                "alias": "litrs_1_1_0",
+                "id": "litrs 1.1.0",
+                "target": "litrs"
+              },
+              {
+                "alias": "log_0_4_34",
+                "id": "log 0.4.34",
+                "target": "log"
+              },
+              {
+                "alias": "memchr_2_8_0",
+                "id": "memchr 2.8.0",
+                "target": "memchr"
+              },
+              {
+                "alias": "minimal_lexical_0_2_1",
+                "id": "minimal-lexical 0.2.1",
+                "target": "minimal_lexical"
+              },
+              {
+                "alias": "naga_31_0_1",
+                "id": "naga 31.0.1",
+                "target": "naga"
+              },
+              {
+                "alias": "nix_0_30_1",
+                "id": "nix 0.30.1",
+                "target": "nix"
+              },
+              {
+                "alias": "nom_7_1_3",
+                "id": "nom 7.1.3",
+                "target": "nom"
+              },
+              {
+                "alias": "num_bigint_dig_0_8_6",
+                "id": "num-bigint-dig 0.8.6",
+                "target": "num_bigint_dig"
+              },
+              {
+                "alias": "num_bigint_dig_0_9_1",
+                "id": "num-bigint-dig 0.9.1",
+                "target": "num_bigint_dig"
+              },
+              {
+                "alias": "num_traits_0_2_19",
+                "id": "num-traits 0.2.19",
+                "target": "num_traits"
+              },
+              {
+                "alias": "num_cpus_1_17_0",
+                "id": "num_cpus 1.17.0",
+                "target": "num_cpus"
+              },
+              {
+                "alias": "once_cell_1_21_4",
+                "id": "once_cell 1.21.4",
+                "target": "once_cell"
+              },
+              {
+                "alias": "parking_lot_core_0_9_12",
+                "id": "parking_lot_core 0.9.12",
+                "target": "parking_lot_core"
+              },
+              {
+                "alias": "pathfinder_simd_0_5_7",
+                "id": "pathfinder_simd 0.5.7",
+                "target": "pathfinder_simd"
+              },
+              {
+                "alias": "phf_generator_0_13_1",
+                "id": "phf_generator 0.13.1",
+                "target": "phf_generator"
+              },
+              {
+                "alias": "phf_shared_0_13_1",
+                "id": "phf_shared 0.13.1",
+                "target": "phf_shared"
+              },
+              {
+                "alias": "pin_project_lite_0_2_19",
+                "id": "pin-project-lite 0.2.19",
+                "target": "pin_project_lite"
+              },
+              {
+                "alias": "pkg_config_0_3_33",
+                "id": "pkg-config 0.3.33",
+                "target": "pkg_config"
+              },
+              {
+                "alias": "proc_macro_crate_3_5_0",
+                "id": "proc-macro-crate 3.5.0",
+                "target": "proc_macro_crate"
+              },
+              {
+                "alias": "proc_macro2_1_0_107",
+                "id": "proc-macro2 1.0.107",
+                "target": "proc_macro2"
+              },
+              {
+                "alias": "quick_xml_0_41_0",
+                "id": "quick-xml 0.41.0",
+                "target": "quick_xml"
+              },
+              {
+                "alias": "quote_1_0_47",
+                "id": "quote 1.0.47",
+                "target": "quote"
+              },
+              {
+                "alias": "rayon_core_1_13_0",
+                "id": "rayon-core 1.13.0",
+                "target": "rayon_core"
+              },
+              {
+                "alias": "ref_cast_1_0_25",
+                "id": "ref-cast 1.0.25",
+                "target": "ref_cast"
+              },
+              {
+                "alias": "regex_1_13_2",
+                "id": "regex 1.13.2",
+                "target": "regex"
+              },
+              {
+                "alias": "regex_automata_0_4_19",
+                "id": "regex-automata 0.4.19",
+                "target": "regex_automata"
+              },
+              {
+                "alias": "regex_syntax_0_8_12",
+                "id": "regex-syntax 0.8.12",
+                "target": "regex_syntax"
+              },
+              {
+                "alias": "rmcp_3_9_0",
+                "id": "rmcp 3.9.0",
+                "target": "rmcp"
+              },
+              {
+                "alias": "rusqlite_0_42_0",
+                "id": "rusqlite 0.42.0",
+                "target": "rusqlite"
+              },
+              {
+                "alias": "rustc_hash_2_1_5",
+                "id": "rustc-hash 2.1.5",
+                "target": "rustc_hash"
+              },
+              {
+                "alias": "rustc_version_0_4_1",
+                "id": "rustc_version 0.4.1",
+                "target": "rustc_version"
+              },
+              {
+                "alias": "rustix_1_1_5",
+                "id": "rustix 1.1.5",
+                "target": "rustix"
+              },
+              {
+                "alias": "rustls_0_23_49",
+                "id": "rustls 0.23.49",
+                "target": "rustls"
+              },
+              {
+                "alias": "semver_1_0_27",
+                "id": "semver 1.0.27",
+                "target": "semver"
+              },
+              {
+                "alias": "serde_1_0_230",
+                "id": "serde 1.0.230",
+                "target": "serde"
+              },
+              {
+                "alias": "serde_core_1_0_230",
+                "id": "serde_core 1.0.230",
+                "target": "serde_core"
+              },
+              {
+                "alias": "serde_derive_internals_0_29_1",
+                "id": "serde_derive_internals 0.29.1",
+                "target": "serde_derive_internals"
+              },
+              {
+                "alias": "serde_json_1_0_157",
+                "id": "serde_json 1.0.157",
+                "target": "serde_json"
+              },
+              {
+                "alias": "serde_spanned_1_1_2",
+                "id": "serde_spanned 1.1.2",
+                "target": "serde_spanned"
+              },
+              {
+                "alias": "sha2_0_11_0",
+                "id": "sha2 0.11.0",
+                "target": "sha2"
+              },
+              {
+                "alias": "shlex_1_3_0",
+                "id": "shlex 1.3.0",
+                "target": "shlex"
+              },
+              {
+                "alias": "shlex_2_0_1",
+                "id": "shlex 2.0.1",
+                "target": "shlex"
+              },
+              {
+                "alias": "siphasher_1_0_3",
+                "id": "siphasher 1.0.3",
+                "target": "siphasher"
+              },
+              {
+                "alias": "slotmap_1_1_1",
+                "id": "slotmap 1.1.1",
+                "target": "slotmap"
+              },
+              {
+                "alias": "smallvec_1_16_7",
+                "id": "smallvec 1.16.7",
+                "target": "smallvec"
+              },
+              {
+                "alias": "sqlite3_parser_0_17_0",
+                "id": "sqlite3-parser 0.17.0",
+                "target": "sqlite3_parser"
+              },
+              {
+                "alias": "sqlive_compose_0_1_0",
+                "id": "sqlive-compose 0.1.0",
+                "target": "sqlive_compose"
+              },
+              {
+                "alias": "sqlive_reads_0_1_0",
+                "id": "sqlive-reads 0.1.0",
+                "target": "sqlive_reads"
+              },
+              {
+                "alias": "strsim_0_11_1",
+                "id": "strsim 0.11.1",
+                "target": "strsim"
+              },
+              {
+                "alias": "syn_2_0_117",
+                "id": "syn 2.0.117",
+                "target": "syn"
+              },
+              {
+                "alias": "syn_3_0_3",
+                "id": "syn 3.0.3",
+                "target": "syn"
+              },
+              {
+                "alias": "synstructure_0_13_2",
+                "id": "synstructure 0.13.2",
+                "target": "synstructure"
+              },
+              {
+                "alias": "synstructure_0_14_0",
+                "id": "synstructure 0.14.0",
+                "target": "synstructure"
+              },
+              {
+                "alias": "target_features_0_1_6",
+                "id": "target-features 0.1.6",
+                "target": "target_features"
+              },
+              {
+                "alias": "tempfile_3_27_0",
+                "id": "tempfile 3.27.0",
+                "target": "tempfile"
+              },
+              {
+                "alias": "thiserror_1_0_69",
+                "id": "thiserror 1.0.69",
+                "target": "thiserror"
+              },
+              {
+                "alias": "thiserror_2_0_21",
+                "id": "thiserror 2.0.21",
+                "target": "thiserror"
+              },
+              {
+                "alias": "tiny_keccak_2_0_2",
+                "id": "tiny-keccak 2.0.2",
+                "target": "tiny_keccak"
+              },
+              {
+                "alias": "toml_1_1_8_spec_1_1_0",
+                "id": "toml 1.1.8+spec-1.1.0",
+                "target": "toml"
+              },
+              {
+                "alias": "toml_datetime_1_1_2_spec_1_1_0",
+                "id": "toml_datetime 1.1.2+spec-1.1.0",
+                "target": "toml_datetime"
+              },
+              {
+                "alias": "toml_edit_0_25_4_spec_1_1_0",
+                "id": "toml_edit 0.25.4+spec-1.1.0",
+                "target": "toml_edit"
+              },
+              {
+                "alias": "toml_parser_1_1_5_spec_1_1_0",
+                "id": "toml_parser 1.1.5+spec-1.1.0",
+                "target": "toml_parser"
+              },
+              {
+                "alias": "toml_writer_1_1_3_spec_1_1_0",
+                "id": "toml_writer 1.1.3+spec-1.1.0",
+                "target": "toml_writer"
+              },
+              {
+                "alias": "tracing_0_1_44",
+                "id": "tracing 0.1.44",
+                "target": "tracing"
+              },
+              {
+                "alias": "tracing_core_0_1_36",
+                "id": "tracing-core 0.1.36",
+                "target": "tracing_core"
+              },
+              {
+                "alias": "typenum_1_20_1",
+                "id": "typenum 1.20.1",
+                "target": "typenum"
+              },
+              {
+                "alias": "unicode_ident_1_0_24",
+                "id": "unicode-ident 1.0.24",
+                "target": "unicode_ident"
+              },
+              {
+                "alias": "unicode_segmentation_1_14_0",
+                "id": "unicode-segmentation 1.14.0",
+                "target": "unicode_segmentation"
+              },
+              {
+                "alias": "uniffi_meta_0_32_2",
+                "id": "uniffi_meta 0.32.2",
+                "target": "uniffi_meta"
+              },
+              {
+                "alias": "uniffi_pipeline_0_32_2",
+                "id": "uniffi_pipeline 0.32.2",
+                "target": "uniffi_pipeline"
+              },
+              {
+                "alias": "vcpkg_0_2_15",
+                "id": "vcpkg 0.2.15",
+                "target": "vcpkg"
+              },
+              {
+                "alias": "version_check_0_9_5",
+                "id": "version_check 0.9.5",
+                "target": "version_check"
+              },
+              {
+                "alias": "wayland_backend_0_3_17",
+                "id": "wayland-backend 0.3.17",
+                "target": "wayland_backend"
+              },
+              {
+                "alias": "wayland_client_0_31_15",
+                "id": "wayland-client 0.31.15",
+                "target": "wayland_client"
+              },
+              {
+                "alias": "wayland_sys_0_31_11",
+                "id": "wayland-sys 0.31.11",
+                "target": "wayland_sys"
+              },
+              {
+                "alias": "wgpu_31_0_1",
+                "id": "wgpu 31.0.1",
+                "target": "wgpu"
+              },
+              {
+                "alias": "wgpu_core_31_0_1",
+                "id": "wgpu-core 31.0.1",
+                "target": "wgpu_core"
+              },
+              {
+                "alias": "wgpu_hal_31_0_1",
+                "id": "wgpu-hal 31.0.1",
+                "target": "wgpu_hal"
+              },
+              {
+                "alias": "windows_x86_64_gnu_0_53_1",
+                "id": "windows_x86_64_gnu 0.53.1",
+                "target": "windows_x86_64_gnu"
+              },
+              {
+                "alias": "winnow_0_7_15",
+                "id": "winnow 0.7.15",
+                "target": "winnow"
+              },
+              {
+                "alias": "winnow_1_0_3",
+                "id": "winnow 1.0.3",
+                "target": "winnow"
+              },
+              {
+                "alias": "yeslogic_fontconfig_sys_6_0_2",
+                "id": "yeslogic-fontconfig-sys 6.0.2",
+                "target": "fontconfig_sys"
+              },
+              {
+                "alias": "zbus_lockstep_0_5_2",
+                "id": "zbus-lockstep 0.5.2",
+                "target": "zbus_lockstep"
+              },
+              {
+                "alias": "zbus_names_4_3_4",
+                "id": "zbus_names 4.3.4",
+                "target": "zbus_names"
+              },
+              {
+                "alias": "zbus_utils_6_2_0",
+                "id": "zbus_utils 6.2.0",
+                "target": "zbus_utils"
+              },
+              {
+                "alias": "zbus_xml_5_2_1",
+                "id": "zbus_xml 5.2.1",
+                "target": "zbus_xml"
+              },
+              {
+                "alias": "zcheapstr_1_2_0",
+                "id": "zcheapstr 1.2.0",
+                "target": "zcheapstr"
+              },
+              {
+                "alias": "zed_font_kit_0_3_0",
+                "id": "zed-font-kit 0.3.0",
+                "target": "zed_font_kit"
+              },
+              {
+                "alias": "zed_xim_parser_0_3_0",
+                "id": "zed-xim-parser 0.3.0",
+                "target": "xim_parser"
+              },
+              {
+                "alias": "zerocopy_0_8_42",
+                "id": "zerocopy 0.8.42",
+                "target": "zerocopy"
+              },
+              {
+                "alias": "zmij_1_0_21",
+                "id": "zmij 1.0.21",
+                "target": "zmij"
+              },
+              {
+                "alias": "zstd_0_14_5",
+                "id": "zstd 0.14.5",
+                "target": "zstd"
+              },
+              {
+                "alias": "zstd_safe_8_4_0",
+                "id": "zstd-safe 8.4.0",
+                "target": "zstd_safe"
+              },
+              {
+                "alias": "zstd_sys_2_2_0_zstd_1_6_0",
+                "id": "zstd-sys 2.2.0+zstd.1.6.0",
+                "target": "zstd_sys"
+              },
+              {
+                "alias": "zvariant_5_15_1",
+                "id": "zvariant 5.15.1",
+                "target": "zvariant"
+              },
+              {
+                "alias": "zvariant_utils_4_2_0",
+                "id": "zvariant_utils 4.2.0",
+                "target": "zvariant_utils"
+              }
+            ],
+            "aarch64-pc-windows-msvc": [
               {
                 "alias": "ahash_0_8_17",
                 "id": "ahash 0.8.17",
@@ -14252,6 +15358,968 @@
                 "target": "zune_jpeg"
               }
             ],
+            "x86_64-pc-windows-msvc": [
+              {
+                "alias": "ahash_0_8_17",
+                "id": "ahash 0.8.17",
+                "target": "ahash"
+              },
+              {
+                "alias": "alsa_sys_0_4_0",
+                "id": "alsa-sys 0.4.0",
+                "target": "alsa_sys"
+              },
+              {
+                "alias": "anyhow_1_0_102",
+                "id": "anyhow 1.0.102",
+                "target": "anyhow"
+              },
+              {
+                "alias": "ash_0_38_0_1_3_281",
+                "id": "ash 0.38.0+1.3.281",
+                "target": "ash"
+              },
+              {
+                "alias": "async_io_2_6_0",
+                "id": "async-io 2.6.0",
+                "target": "async_io"
+              },
+              {
+                "alias": "autocfg_1_5_0",
+                "id": "autocfg 1.5.0",
+                "target": "autocfg"
+              },
+              {
+                "alias": "aws_lc_rs_1_18_1",
+                "id": "aws-lc-rs 1.18.1",
+                "target": "aws_lc_rs"
+              },
+              {
+                "alias": "aws_lc_sys_0_45_0",
+                "id": "aws-lc-sys 0.45.0",
+                "target": "aws_lc_sys"
+              },
+              {
+                "alias": "aws_types_1_6_0",
+                "id": "aws-types 1.6.0",
+                "target": "aws_types"
+              },
+              {
+                "alias": "bindgen_0_72_1",
+                "id": "bindgen 0.72.1",
+                "target": "bindgen"
+              },
+              {
+                "alias": "bindgen_0_73_2",
+                "id": "bindgen 0.73.2",
+                "target": "bindgen"
+              },
+              {
+                "alias": "bitflags_2_13_2",
+                "id": "bitflags 2.13.2",
+                "target": "bitflags"
+              },
+              {
+                "alias": "block_buffer_0_12_1",
+                "id": "block-buffer 0.12.1",
+                "target": "block_buffer"
+              },
+              {
+                "alias": "bumpalo_3_20_4",
+                "id": "bumpalo 3.20.4",
+                "target": "bumpalo"
+              },
+              {
+                "alias": "camino_1_2_2",
+                "id": "camino 1.2.2",
+                "target": "camino"
+              },
+              {
+                "alias": "cc_1_2_56",
+                "id": "cc 1.2.56",
+                "target": "cc"
+              },
+              {
+                "alias": "cexpr_0_6_0",
+                "id": "cexpr 0.6.0",
+                "target": "cexpr"
+              },
+              {
+                "alias": "cfg_if_1_0_4",
+                "id": "cfg-if 1.0.4",
+                "target": "cfg_if"
+              },
+              {
+                "alias": "cfg_aliases_0_2_2",
+                "id": "cfg_aliases 0.2.2",
+                "target": "cfg_aliases"
+              },
+              {
+                "alias": "clang_sys_1_8_1",
+                "id": "clang-sys 1.8.1",
+                "target": "clang_sys"
+              },
+              {
+                "alias": "cmake_0_1_57",
+                "id": "cmake 0.1.57",
+                "target": "cmake"
+              },
+              {
+                "alias": "convert_case_0_10_0",
+                "id": "convert_case 0.10.0",
+                "target": "convert_case"
+              },
+              {
+                "alias": "coven_schema_0_1_0",
+                "id": "coven-schema 0.1.0",
+                "target": "coven_schema"
+              },
+              {
+                "alias": "cpal_0_18_2",
+                "id": "cpal 0.18.2",
+                "target": "cpal"
+              },
+              {
+                "alias": "cpufeatures_0_3_0",
+                "id": "cpufeatures 0.3.0",
+                "target": "cpufeatures"
+              },
+              {
+                "alias": "crc32fast_1_5_6",
+                "id": "crc32fast 1.5.6",
+                "target": "crc32fast"
+              },
+              {
+                "alias": "crossbeam_deque_0_8_8",
+                "id": "crossbeam-deque 0.8.8",
+                "target": "crossbeam_deque"
+              },
+              {
+                "alias": "crossbeam_epoch_0_9_21",
+                "id": "crossbeam-epoch 0.9.21",
+                "target": "crossbeam_epoch"
+              },
+              {
+                "alias": "crossbeam_utils_0_8_22",
+                "id": "crossbeam-utils 0.8.22",
+                "target": "crossbeam_utils"
+              },
+              {
+                "alias": "crunchy_0_2_4",
+                "id": "crunchy 0.2.4",
+                "target": "crunchy"
+              },
+              {
+                "alias": "crypto_common_0_2_2",
+                "id": "crypto-common 0.2.2",
+                "target": "crypto_common"
+              },
+              {
+                "alias": "curve25519_dalek_5_1_0",
+                "id": "curve25519-dalek 5.1.0",
+                "target": "curve25519_dalek"
+              },
+              {
+                "alias": "darling_0_20_11",
+                "id": "darling 0.20.11",
+                "target": "darling"
+              },
+              {
+                "alias": "darling_0_24_1",
+                "id": "darling 0.24.1",
+                "target": "darling"
+              },
+              {
+                "alias": "darling_core_0_20_11",
+                "id": "darling_core 0.20.11",
+                "target": "darling_core"
+              },
+              {
+                "alias": "darling_core_0_24_1",
+                "id": "darling_core 0.24.1",
+                "target": "darling_core"
+              },
+              {
+                "alias": "derive_builder_core_0_20_2",
+                "id": "derive_builder_core 0.20.2",
+                "target": "derive_builder_core"
+              },
+              {
+                "alias": "digest_0_11_3",
+                "id": "digest 0.11.3",
+                "target": "digest"
+              },
+              {
+                "alias": "dunce_1_0_5",
+                "id": "dunce 1.0.5",
+                "target": "dunce"
+              },
+              {
+                "alias": "ebur128_0_1_10",
+                "id": "ebur128 0.1.10",
+                "target": "ebur128"
+              },
+              {
+                "alias": "either_1_15_0",
+                "id": "either 1.15.0",
+                "target": "either"
+              },
+              {
+                "alias": "embed_resource_3_0_12",
+                "id": "embed-resource 3.0.12",
+                "target": "embed_resource"
+              },
+              {
+                "alias": "endi_1_1_1",
+                "id": "endi 1.1.1",
+                "target": "endi"
+              },
+              {
+                "alias": "enumflags2_0_7_12",
+                "id": "enumflags2 0.7.12",
+                "target": "enumflags2"
+              },
+              {
+                "alias": "equivalent_1_0_2",
+                "id": "equivalent 1.0.2",
+                "target": "equivalent"
+              },
+              {
+                "alias": "errno_0_3_14",
+                "id": "errno 0.3.14",
+                "target": "errno"
+              },
+              {
+                "alias": "fallible_iterator_0_3_0",
+                "id": "fallible-iterator 0.3.0",
+                "target": "fallible_iterator"
+              },
+              {
+                "alias": "fallible_streaming_iterator_0_1_9",
+                "id": "fallible-streaming-iterator 0.1.9",
+                "target": "fallible_streaming_iterator"
+              },
+              {
+                "alias": "fastrand_2_5_0",
+                "id": "fastrand 2.5.0",
+                "target": "fastrand"
+              },
+              {
+                "alias": "ffmpeg_next_8_1_0",
+                "id": "ffmpeg-next 8.1.0",
+                "target": "ffmpeg_next"
+              },
+              {
+                "alias": "ffmpeg_sys_next_8_1_0",
+                "id": "ffmpeg-sys-next 8.1.0",
+                "target": "ffmpeg_sys_next"
+              },
+              {
+                "alias": "find_msvc_tools_0_1_18",
+                "id": "find-msvc-tools 0.1.18",
+                "target": "find_msvc_tools"
+              },
+              {
+                "alias": "fnv_1_0_7",
+                "id": "fnv 1.0.7",
+                "target": "fnv"
+              },
+              {
+                "alias": "foldhash_0_2_0",
+                "id": "foldhash 0.2.0",
+                "target": "foldhash"
+              },
+              {
+                "alias": "freetype_sys_0_20_1",
+                "id": "freetype-sys 0.20.1",
+                "target": "freetype_sys"
+              },
+              {
+                "alias": "fs_err_3_3_1",
+                "id": "fs-err 3.3.1",
+                "target": "fs_err"
+              },
+              {
+                "alias": "fs_extra_1_3_0",
+                "id": "fs_extra 1.3.0",
+                "target": "fs_extra"
+              },
+              {
+                "alias": "generic_array_0_14_7",
+                "id": "generic-array 0.14.7",
+                "target": "generic_array"
+              },
+              {
+                "alias": "getrandom_0_3_4",
+                "id": "getrandom 0.3.4",
+                "target": "getrandom"
+              },
+              {
+                "alias": "getrandom_0_4_3",
+                "id": "getrandom 0.4.3",
+                "target": "getrandom"
+              },
+              {
+                "alias": "glob_0_3_3",
+                "id": "glob 0.3.3",
+                "target": "glob"
+              },
+              {
+                "alias": "gpui_0_3_0",
+                "id": "gpui 0.3.0",
+                "target": "gpui"
+              },
+              {
+                "alias": "gpui_renderer_d3d11_0_3_0",
+                "id": "gpui_renderer_d3d11 0.3.0",
+                "target": "gpui_renderer_d3d11"
+              },
+              {
+                "alias": "hashbrown_0_16_1",
+                "id": "hashbrown 0.16.1",
+                "target": "hashbrown"
+              },
+              {
+                "alias": "hashbrown_0_17_0",
+                "id": "hashbrown 0.17.0",
+                "target": "hashbrown"
+              },
+              {
+                "alias": "hashlink_0_12_2",
+                "id": "hashlink 0.12.2",
+                "target": "hashlink"
+              },
+              {
+                "alias": "heapless_0_9_4",
+                "id": "heapless 0.9.4",
+                "target": "heapless"
+              },
+              {
+                "alias": "heck_0_5_0",
+                "id": "heck 0.5.0",
+                "target": "heck"
+              },
+              {
+                "alias": "hex_0_4_3",
+                "id": "hex 0.4.3",
+                "target": "hex"
+              },
+              {
+                "alias": "httparse_1_10_1",
+                "id": "httparse 1.10.1",
+                "target": "httparse"
+              },
+              {
+                "alias": "hybrid_array_0_4_13",
+                "id": "hybrid-array 0.4.13",
+                "target": "hybrid_array"
+              },
+              {
+                "alias": "icu_calendar_data_2_4_0",
+                "id": "icu_calendar_data 2.4.0",
+                "target": "icu_calendar_data"
+              },
+              {
+                "alias": "icu_casemap_data_2_4_0",
+                "id": "icu_casemap_data 2.4.0",
+                "target": "icu_casemap_data"
+              },
+              {
+                "alias": "icu_collator_data_2_4_0",
+                "id": "icu_collator_data 2.4.0",
+                "target": "icu_collator_data"
+              },
+              {
+                "alias": "icu_datetime_data_2_4_1",
+                "id": "icu_datetime_data 2.4.1",
+                "target": "icu_datetime_data"
+              },
+              {
+                "alias": "icu_decimal_data_2_4_0",
+                "id": "icu_decimal_data 2.4.0",
+                "target": "icu_decimal_data"
+              },
+              {
+                "alias": "icu_experimental_data_0_7_0",
+                "id": "icu_experimental_data 0.7.0",
+                "target": "icu_experimental_data"
+              },
+              {
+                "alias": "icu_list_data_2_4_0",
+                "id": "icu_list_data 2.4.0",
+                "target": "icu_list_data"
+              },
+              {
+                "alias": "icu_locale_data_2_4_0",
+                "id": "icu_locale_data 2.4.0",
+                "target": "icu_locale_data"
+              },
+              {
+                "alias": "icu_locale_fallback_data_2_4_0",
+                "id": "icu_locale_fallback_data 2.4.0",
+                "target": "icu_locale_fallback_data"
+              },
+              {
+                "alias": "icu_normalizer_data_2_4_0",
+                "id": "icu_normalizer_data 2.4.0",
+                "target": "icu_normalizer_data"
+              },
+              {
+                "alias": "icu_plurals_data_2_4_0",
+                "id": "icu_plurals_data 2.4.0",
+                "target": "icu_plurals_data"
+              },
+              {
+                "alias": "icu_properties_data_2_4_0",
+                "id": "icu_properties_data 2.4.0",
+                "target": "icu_properties_data"
+              },
+              {
+                "alias": "icu_segmenter_data_2_4_0",
+                "id": "icu_segmenter_data 2.4.0",
+                "target": "icu_segmenter_data"
+              },
+              {
+                "alias": "icu_time_data_2_4_0",
+                "id": "icu_time_data 2.4.0",
+                "target": "icu_time_data"
+              },
+              {
+                "alias": "ident_case_1_0_1",
+                "id": "ident_case 1.0.1",
+                "target": "ident_case"
+              },
+              {
+                "alias": "indexmap_2_13_0",
+                "id": "indexmap 2.13.0",
+                "target": "indexmap"
+              },
+              {
+                "alias": "itertools_0_13_0",
+                "id": "itertools 0.13.0",
+                "target": "itertools"
+              },
+              {
+                "alias": "itertools_0_14_0",
+                "id": "itertools 0.14.0",
+                "target": "itertools"
+              },
+              {
+                "alias": "itoa_1_0_17",
+                "id": "itoa 1.0.17",
+                "target": "itoa"
+              },
+              {
+                "alias": "jobserver_0_1_34",
+                "id": "jobserver 0.1.34",
+                "target": "jobserver"
+              },
+              {
+                "alias": "khronos_egl_6_0_0",
+                "id": "khronos-egl 6.0.0",
+                "target": "khronos_egl"
+              },
+              {
+                "alias": "libc_0_2_191",
+                "id": "libc 0.2.191",
+                "target": "libc"
+              },
+              {
+                "alias": "libloading_0_8_9",
+                "id": "libloading 0.8.9",
+                "target": "libloading"
+              },
+              {
+                "alias": "libm_0_2_16",
+                "id": "libm 0.2.16",
+                "target": "libm"
+              },
+              {
+                "alias": "libsqlite3_sys_0_40_0",
+                "id": "libsqlite3-sys 0.40.0",
+                "target": "libsqlite3_sys"
+              },
+              {
+                "alias": "litrs_1_1_0",
+                "id": "litrs 1.1.0",
+                "target": "litrs"
+              },
+              {
+                "alias": "log_0_4_34",
+                "id": "log 0.4.34",
+                "target": "log"
+              },
+              {
+                "alias": "memchr_2_8_0",
+                "id": "memchr 2.8.0",
+                "target": "memchr"
+              },
+              {
+                "alias": "minimal_lexical_0_2_1",
+                "id": "minimal-lexical 0.2.1",
+                "target": "minimal_lexical"
+              },
+              {
+                "alias": "naga_31_0_1",
+                "id": "naga 31.0.1",
+                "target": "naga"
+              },
+              {
+                "alias": "nix_0_30_1",
+                "id": "nix 0.30.1",
+                "target": "nix"
+              },
+              {
+                "alias": "nom_7_1_3",
+                "id": "nom 7.1.3",
+                "target": "nom"
+              },
+              {
+                "alias": "num_bigint_dig_0_8_6",
+                "id": "num-bigint-dig 0.8.6",
+                "target": "num_bigint_dig"
+              },
+              {
+                "alias": "num_bigint_dig_0_9_1",
+                "id": "num-bigint-dig 0.9.1",
+                "target": "num_bigint_dig"
+              },
+              {
+                "alias": "num_traits_0_2_19",
+                "id": "num-traits 0.2.19",
+                "target": "num_traits"
+              },
+              {
+                "alias": "num_cpus_1_17_0",
+                "id": "num_cpus 1.17.0",
+                "target": "num_cpus"
+              },
+              {
+                "alias": "once_cell_1_21_4",
+                "id": "once_cell 1.21.4",
+                "target": "once_cell"
+              },
+              {
+                "alias": "parking_lot_core_0_9_12",
+                "id": "parking_lot_core 0.9.12",
+                "target": "parking_lot_core"
+              },
+              {
+                "alias": "pathfinder_simd_0_5_7",
+                "id": "pathfinder_simd 0.5.7",
+                "target": "pathfinder_simd"
+              },
+              {
+                "alias": "phf_generator_0_13_1",
+                "id": "phf_generator 0.13.1",
+                "target": "phf_generator"
+              },
+              {
+                "alias": "phf_shared_0_13_1",
+                "id": "phf_shared 0.13.1",
+                "target": "phf_shared"
+              },
+              {
+                "alias": "pin_project_lite_0_2_19",
+                "id": "pin-project-lite 0.2.19",
+                "target": "pin_project_lite"
+              },
+              {
+                "alias": "pkg_config_0_3_33",
+                "id": "pkg-config 0.3.33",
+                "target": "pkg_config"
+              },
+              {
+                "alias": "proc_macro_crate_3_5_0",
+                "id": "proc-macro-crate 3.5.0",
+                "target": "proc_macro_crate"
+              },
+              {
+                "alias": "proc_macro2_1_0_107",
+                "id": "proc-macro2 1.0.107",
+                "target": "proc_macro2"
+              },
+              {
+                "alias": "quick_xml_0_41_0",
+                "id": "quick-xml 0.41.0",
+                "target": "quick_xml"
+              },
+              {
+                "alias": "quote_1_0_47",
+                "id": "quote 1.0.47",
+                "target": "quote"
+              },
+              {
+                "alias": "rayon_core_1_13_0",
+                "id": "rayon-core 1.13.0",
+                "target": "rayon_core"
+              },
+              {
+                "alias": "ref_cast_1_0_25",
+                "id": "ref-cast 1.0.25",
+                "target": "ref_cast"
+              },
+              {
+                "alias": "regex_1_13_2",
+                "id": "regex 1.13.2",
+                "target": "regex"
+              },
+              {
+                "alias": "regex_automata_0_4_19",
+                "id": "regex-automata 0.4.19",
+                "target": "regex_automata"
+              },
+              {
+                "alias": "regex_syntax_0_8_12",
+                "id": "regex-syntax 0.8.12",
+                "target": "regex_syntax"
+              },
+              {
+                "alias": "rmcp_3_9_0",
+                "id": "rmcp 3.9.0",
+                "target": "rmcp"
+              },
+              {
+                "alias": "rusqlite_0_42_0",
+                "id": "rusqlite 0.42.0",
+                "target": "rusqlite"
+              },
+              {
+                "alias": "rustc_hash_2_1_5",
+                "id": "rustc-hash 2.1.5",
+                "target": "rustc_hash"
+              },
+              {
+                "alias": "rustc_version_0_4_1",
+                "id": "rustc_version 0.4.1",
+                "target": "rustc_version"
+              },
+              {
+                "alias": "rustix_1_1_5",
+                "id": "rustix 1.1.5",
+                "target": "rustix"
+              },
+              {
+                "alias": "rustls_0_23_49",
+                "id": "rustls 0.23.49",
+                "target": "rustls"
+              },
+              {
+                "alias": "semver_1_0_27",
+                "id": "semver 1.0.27",
+                "target": "semver"
+              },
+              {
+                "alias": "serde_1_0_230",
+                "id": "serde 1.0.230",
+                "target": "serde"
+              },
+              {
+                "alias": "serde_core_1_0_230",
+                "id": "serde_core 1.0.230",
+                "target": "serde_core"
+              },
+              {
+                "alias": "serde_derive_internals_0_29_1",
+                "id": "serde_derive_internals 0.29.1",
+                "target": "serde_derive_internals"
+              },
+              {
+                "alias": "serde_json_1_0_157",
+                "id": "serde_json 1.0.157",
+                "target": "serde_json"
+              },
+              {
+                "alias": "serde_spanned_1_1_2",
+                "id": "serde_spanned 1.1.2",
+                "target": "serde_spanned"
+              },
+              {
+                "alias": "sha2_0_11_0",
+                "id": "sha2 0.11.0",
+                "target": "sha2"
+              },
+              {
+                "alias": "shlex_1_3_0",
+                "id": "shlex 1.3.0",
+                "target": "shlex"
+              },
+              {
+                "alias": "shlex_2_0_1",
+                "id": "shlex 2.0.1",
+                "target": "shlex"
+              },
+              {
+                "alias": "siphasher_1_0_3",
+                "id": "siphasher 1.0.3",
+                "target": "siphasher"
+              },
+              {
+                "alias": "slotmap_1_1_1",
+                "id": "slotmap 1.1.1",
+                "target": "slotmap"
+              },
+              {
+                "alias": "smallvec_1_16_7",
+                "id": "smallvec 1.16.7",
+                "target": "smallvec"
+              },
+              {
+                "alias": "sqlite3_parser_0_17_0",
+                "id": "sqlite3-parser 0.17.0",
+                "target": "sqlite3_parser"
+              },
+              {
+                "alias": "sqlive_compose_0_1_0",
+                "id": "sqlive-compose 0.1.0",
+                "target": "sqlive_compose"
+              },
+              {
+                "alias": "sqlive_reads_0_1_0",
+                "id": "sqlive-reads 0.1.0",
+                "target": "sqlive_reads"
+              },
+              {
+                "alias": "strsim_0_11_1",
+                "id": "strsim 0.11.1",
+                "target": "strsim"
+              },
+              {
+                "alias": "syn_2_0_117",
+                "id": "syn 2.0.117",
+                "target": "syn"
+              },
+              {
+                "alias": "syn_3_0_3",
+                "id": "syn 3.0.3",
+                "target": "syn"
+              },
+              {
+                "alias": "synstructure_0_13_2",
+                "id": "synstructure 0.13.2",
+                "target": "synstructure"
+              },
+              {
+                "alias": "synstructure_0_14_0",
+                "id": "synstructure 0.14.0",
+                "target": "synstructure"
+              },
+              {
+                "alias": "target_features_0_1_6",
+                "id": "target-features 0.1.6",
+                "target": "target_features"
+              },
+              {
+                "alias": "tempfile_3_27_0",
+                "id": "tempfile 3.27.0",
+                "target": "tempfile"
+              },
+              {
+                "alias": "thiserror_1_0_69",
+                "id": "thiserror 1.0.69",
+                "target": "thiserror"
+              },
+              {
+                "alias": "thiserror_2_0_21",
+                "id": "thiserror 2.0.21",
+                "target": "thiserror"
+              },
+              {
+                "alias": "tiny_keccak_2_0_2",
+                "id": "tiny-keccak 2.0.2",
+                "target": "tiny_keccak"
+              },
+              {
+                "alias": "toml_1_1_8_spec_1_1_0",
+                "id": "toml 1.1.8+spec-1.1.0",
+                "target": "toml"
+              },
+              {
+                "alias": "toml_datetime_1_1_2_spec_1_1_0",
+                "id": "toml_datetime 1.1.2+spec-1.1.0",
+                "target": "toml_datetime"
+              },
+              {
+                "alias": "toml_edit_0_25_4_spec_1_1_0",
+                "id": "toml_edit 0.25.4+spec-1.1.0",
+                "target": "toml_edit"
+              },
+              {
+                "alias": "toml_parser_1_1_5_spec_1_1_0",
+                "id": "toml_parser 1.1.5+spec-1.1.0",
+                "target": "toml_parser"
+              },
+              {
+                "alias": "toml_writer_1_1_3_spec_1_1_0",
+                "id": "toml_writer 1.1.3+spec-1.1.0",
+                "target": "toml_writer"
+              },
+              {
+                "alias": "tracing_0_1_44",
+                "id": "tracing 0.1.44",
+                "target": "tracing"
+              },
+              {
+                "alias": "tracing_core_0_1_36",
+                "id": "tracing-core 0.1.36",
+                "target": "tracing_core"
+              },
+              {
+                "alias": "typenum_1_20_1",
+                "id": "typenum 1.20.1",
+                "target": "typenum"
+              },
+              {
+                "alias": "unicode_ident_1_0_24",
+                "id": "unicode-ident 1.0.24",
+                "target": "unicode_ident"
+              },
+              {
+                "alias": "unicode_segmentation_1_14_0",
+                "id": "unicode-segmentation 1.14.0",
+                "target": "unicode_segmentation"
+              },
+              {
+                "alias": "uniffi_meta_0_32_2",
+                "id": "uniffi_meta 0.32.2",
+                "target": "uniffi_meta"
+              },
+              {
+                "alias": "uniffi_pipeline_0_32_2",
+                "id": "uniffi_pipeline 0.32.2",
+                "target": "uniffi_pipeline"
+              },
+              {
+                "alias": "vcpkg_0_2_15",
+                "id": "vcpkg 0.2.15",
+                "target": "vcpkg"
+              },
+              {
+                "alias": "version_check_0_9_5",
+                "id": "version_check 0.9.5",
+                "target": "version_check"
+              },
+              {
+                "alias": "wayland_backend_0_3_17",
+                "id": "wayland-backend 0.3.17",
+                "target": "wayland_backend"
+              },
+              {
+                "alias": "wayland_client_0_31_15",
+                "id": "wayland-client 0.31.15",
+                "target": "wayland_client"
+              },
+              {
+                "alias": "wayland_sys_0_31_11",
+                "id": "wayland-sys 0.31.11",
+                "target": "wayland_sys"
+              },
+              {
+                "alias": "wgpu_31_0_1",
+                "id": "wgpu 31.0.1",
+                "target": "wgpu"
+              },
+              {
+                "alias": "wgpu_core_31_0_1",
+                "id": "wgpu-core 31.0.1",
+                "target": "wgpu_core"
+              },
+              {
+                "alias": "wgpu_hal_31_0_1",
+                "id": "wgpu-hal 31.0.1",
+                "target": "wgpu_hal"
+              },
+              {
+                "alias": "windows_x86_64_gnu_0_53_1",
+                "id": "windows_x86_64_gnu 0.53.1",
+                "target": "windows_x86_64_gnu"
+              },
+              {
+                "alias": "winnow_0_7_15",
+                "id": "winnow 0.7.15",
+                "target": "winnow"
+              },
+              {
+                "alias": "winnow_1_0_3",
+                "id": "winnow 1.0.3",
+                "target": "winnow"
+              },
+              {
+                "alias": "yeslogic_fontconfig_sys_6_0_2",
+                "id": "yeslogic-fontconfig-sys 6.0.2",
+                "target": "fontconfig_sys"
+              },
+              {
+                "alias": "zbus_lockstep_0_5_2",
+                "id": "zbus-lockstep 0.5.2",
+                "target": "zbus_lockstep"
+              },
+              {
+                "alias": "zbus_names_4_3_4",
+                "id": "zbus_names 4.3.4",
+                "target": "zbus_names"
+              },
+              {
+                "alias": "zbus_utils_6_2_0",
+                "id": "zbus_utils 6.2.0",
+                "target": "zbus_utils"
+              },
+              {
+                "alias": "zbus_xml_5_2_1",
+                "id": "zbus_xml 5.2.1",
+                "target": "zbus_xml"
+              },
+              {
+                "alias": "zcheapstr_1_2_0",
+                "id": "zcheapstr 1.2.0",
+                "target": "zcheapstr"
+              },
+              {
+                "alias": "zed_font_kit_0_3_0",
+                "id": "zed-font-kit 0.3.0",
+                "target": "zed_font_kit"
+              },
+              {
+                "alias": "zed_xim_parser_0_3_0",
+                "id": "zed-xim-parser 0.3.0",
+                "target": "xim_parser"
+              },
+              {
+                "alias": "zerocopy_0_8_42",
+                "id": "zerocopy 0.8.42",
+                "target": "zerocopy"
+              },
+              {
+                "alias": "zmij_1_0_21",
+                "id": "zmij 1.0.21",
+                "target": "zmij"
+              },
+              {
+                "alias": "zstd_0_14_5",
+                "id": "zstd 0.14.5",
+                "target": "zstd"
+              },
+              {
+                "alias": "zstd_safe_8_4_0",
+                "id": "zstd-safe 8.4.0",
+                "target": "zstd_safe"
+              },
+              {
+                "alias": "zstd_sys_2_2_0_zstd_1_6_0",
+                "id": "zstd-sys 2.2.0+zstd.1.6.0",
+                "target": "zstd_sys"
+              },
+              {
+                "alias": "zvariant_5_15_1",
+                "id": "zvariant 5.15.1",
+                "target": "zvariant"
+              },
+              {
+                "alias": "zvariant_utils_4_2_0",
+                "id": "zvariant_utils 4.2.0",
+                "target": "zvariant_utils"
+              }
+            ],
             "x86_64-unknown-linux-gnu": [
               {
                 "alias": "accesskit_0_24_1",
@@ -17406,6 +19474,570 @@
           "common": [],
           "selects": {
             "aarch64-apple-darwin": [
+              {
+                "alias": "async_recursion_1_1_1",
+                "id": "async-recursion 1.1.1",
+                "target": "async_recursion"
+              },
+              {
+                "alias": "async_trait_0_1_92",
+                "id": "async-trait 0.1.92",
+                "target": "async_trait"
+              },
+              {
+                "alias": "aws_smithy_runtime_api_macros_1_1_0",
+                "id": "aws-smithy-runtime-api-macros 1.1.0",
+                "target": "aws_smithy_runtime_api_macros"
+              },
+              {
+                "alias": "bytemuck_derive_1_12_1",
+                "id": "bytemuck_derive 1.12.1",
+                "target": "bytemuck_derive"
+              },
+              {
+                "alias": "const_random_macro_0_1_18",
+                "id": "const-random-macro 0.1.18",
+                "target": "const_random_macro"
+              },
+              {
+                "alias": "curve25519_dalek_derive_0_1_1",
+                "id": "curve25519-dalek-derive 0.1.1",
+                "target": "curve25519_dalek_derive"
+              },
+              {
+                "alias": "darling_macro_0_20_11",
+                "id": "darling_macro 0.20.11",
+                "target": "darling_macro"
+              },
+              {
+                "alias": "darling_macro_0_24_1",
+                "id": "darling_macro 0.24.1",
+                "target": "darling_macro"
+              },
+              {
+                "alias": "derive_builder_macro_0_20_2",
+                "id": "derive_builder_macro 0.20.2",
+                "target": "derive_builder_macro"
+              },
+              {
+                "alias": "derive_more_impl_2_1_1",
+                "id": "derive_more-impl 2.1.1",
+                "target": "derive_more_impl"
+              },
+              {
+                "alias": "displaydoc_0_2_5",
+                "id": "displaydoc 0.2.5",
+                "target": "displaydoc"
+              },
+              {
+                "alias": "document_features_0_2_12",
+                "id": "document-features 0.2.12",
+                "target": "document_features"
+              },
+              {
+                "alias": "enumflags2_derive_0_7_12",
+                "id": "enumflags2_derive 0.7.12",
+                "target": "enumflags2_derive"
+              },
+              {
+                "alias": "enumn_0_1_14",
+                "id": "enumn 0.1.14",
+                "target": "enumn"
+              },
+              {
+                "alias": "futures_macro_0_3_34",
+                "id": "futures-macro 0.3.34",
+                "target": "futures_macro"
+              },
+              {
+                "alias": "getset_0_1_7",
+                "id": "getset 0.1.7",
+                "target": "getset"
+              },
+              {
+                "alias": "gpui_macros_0_3_0",
+                "id": "gpui-macros 0.3.0",
+                "target": "gpui_macros"
+              },
+              {
+                "alias": "gpui_derive_refineable_0_3_0",
+                "id": "gpui_derive_refineable 0.3.0",
+                "target": "derive_refineable"
+              },
+              {
+                "alias": "lofty_attr_0_13_0",
+                "id": "lofty_attr 0.13.0",
+                "target": "lofty_attr"
+              },
+              {
+                "alias": "macro_rules_attribute_proc_macro_0_2_3",
+                "id": "macro_rules_attribute-proc_macro 0.2.3",
+                "target": "macro_rules_attribute_proc_macro"
+              },
+              {
+                "alias": "multiversion_macros_0_8_1",
+                "id": "multiversion-macros 0.8.1",
+                "target": "multiversion_macros"
+              },
+              {
+                "alias": "neli_proc_macros_0_2_2",
+                "id": "neli-proc-macros 0.2.2",
+                "target": "neli_proc_macros"
+              },
+              {
+                "alias": "paste_1_0_15",
+                "id": "paste 1.0.15",
+                "target": "paste"
+              },
+              {
+                "alias": "pastey_0_2_3",
+                "id": "pastey 0.2.3",
+                "target": "pastey"
+              },
+              {
+                "alias": "phf_macros_0_13_1",
+                "id": "phf_macros 0.13.1",
+                "target": "phf_macros"
+              },
+              {
+                "alias": "pin_project_internal_1_2_0",
+                "id": "pin-project-internal 1.2.0",
+                "target": "pin_project_internal"
+              },
+              {
+                "alias": "profiling_procmacros_1_0_18",
+                "id": "profiling-procmacros 1.0.18",
+                "target": "profiling_procmacros"
+              },
+              {
+                "alias": "prost_derive_0_14_4",
+                "id": "prost-derive 0.14.4",
+                "target": "prost_derive"
+              },
+              {
+                "alias": "ref_cast_impl_1_0_25",
+                "id": "ref-cast-impl 1.0.25",
+                "target": "ref_cast_impl"
+              },
+              {
+                "alias": "rmcp_macros_3_9_0",
+                "id": "rmcp-macros 3.9.0",
+                "target": "rmcp_macros"
+              },
+              {
+                "alias": "rustversion_1_0_22",
+                "id": "rustversion 1.0.22",
+                "target": "rustversion"
+              },
+              {
+                "alias": "schemars_derive_1_2_1",
+                "id": "schemars_derive 1.2.1",
+                "target": "schemars_derive"
+              },
+              {
+                "alias": "serde_derive_1_0_230",
+                "id": "serde_derive 1.0.230",
+                "target": "serde_derive"
+              },
+              {
+                "alias": "serde_repr_0_1_21",
+                "id": "serde_repr 0.1.21",
+                "target": "serde_repr"
+              },
+              {
+                "alias": "sqlive_compose_macros_0_1_0",
+                "id": "sqlive-compose-macros 0.1.0",
+                "target": "sqlive_compose_macros"
+              },
+              {
+                "alias": "strum_macros_0_28_0",
+                "id": "strum_macros 0.28.0",
+                "target": "strum_macros"
+              },
+              {
+                "alias": "thiserror_impl_1_0_69",
+                "id": "thiserror-impl 1.0.69",
+                "target": "thiserror_impl"
+              },
+              {
+                "alias": "thiserror_impl_2_0_21",
+                "id": "thiserror-impl 2.0.21",
+                "target": "thiserror_impl"
+              },
+              {
+                "alias": "tokio_macros_2_7_2",
+                "id": "tokio-macros 2.7.2",
+                "target": "tokio_macros"
+              },
+              {
+                "alias": "tracelogging_macros_1_2_3",
+                "id": "tracelogging_macros 1.2.3",
+                "target": "tracelogging_macros"
+              },
+              {
+                "alias": "tracing_attributes_0_1_31",
+                "id": "tracing-attributes 0.1.31",
+                "target": "tracing_attributes"
+              },
+              {
+                "alias": "uniffi_internal_macros_0_32_2",
+                "id": "uniffi_internal_macros 0.32.2",
+                "target": "uniffi_internal_macros"
+              },
+              {
+                "alias": "uniffi_macros_0_32_2",
+                "id": "uniffi_macros 0.32.2",
+                "target": "uniffi_macros"
+              },
+              {
+                "alias": "wayland_scanner_0_31_11",
+                "id": "wayland-scanner 0.31.11",
+                "target": "wayland_scanner"
+              },
+              {
+                "alias": "windows_implement_0_60_2",
+                "id": "windows-implement 0.60.2",
+                "target": "windows_implement"
+              },
+              {
+                "alias": "windows_interface_0_59_3",
+                "id": "windows-interface 0.59.3",
+                "target": "windows_interface"
+              },
+              {
+                "alias": "yoke_derive_0_8_4",
+                "id": "yoke-derive 0.8.4",
+                "target": "yoke_derive"
+              },
+              {
+                "alias": "zbus_lockstep_macros_0_5_2",
+                "id": "zbus-lockstep-macros 0.5.2",
+                "target": "zbus_lockstep_macros"
+              },
+              {
+                "alias": "zbus_macros_5_19_0",
+                "id": "zbus_macros 5.19.0",
+                "target": "zbus_macros"
+              },
+              {
+                "alias": "zbus_macros_6_8_0",
+                "id": "zbus_macros 6.8.0",
+                "target": "zbus_macros"
+              },
+              {
+                "alias": "zerocopy_derive_0_8_42",
+                "id": "zerocopy-derive 0.8.42",
+                "target": "zerocopy_derive"
+              },
+              {
+                "alias": "zerofrom_derive_0_1_6",
+                "id": "zerofrom-derive 0.1.6",
+                "target": "zerofrom_derive"
+              },
+              {
+                "alias": "zeroize_derive_1_5_0",
+                "id": "zeroize_derive 1.5.0",
+                "target": "zeroize_derive"
+              },
+              {
+                "alias": "zerovec_derive_0_11_7",
+                "id": "zerovec-derive 0.11.7",
+                "target": "zerovec_derive"
+              },
+              {
+                "alias": "zgvariant_derive_2_0_0",
+                "id": "zgvariant_derive 2.0.0",
+                "target": "zgvariant_derive"
+              },
+              {
+                "alias": "zvariant_derive_5_15_1",
+                "id": "zvariant_derive 5.15.1",
+                "target": "zvariant_derive"
+              }
+            ],
+            "aarch64-pc-windows-msvc": [
+              {
+                "alias": "async_recursion_1_1_1",
+                "id": "async-recursion 1.1.1",
+                "target": "async_recursion"
+              },
+              {
+                "alias": "async_trait_0_1_92",
+                "id": "async-trait 0.1.92",
+                "target": "async_trait"
+              },
+              {
+                "alias": "aws_smithy_runtime_api_macros_1_1_0",
+                "id": "aws-smithy-runtime-api-macros 1.1.0",
+                "target": "aws_smithy_runtime_api_macros"
+              },
+              {
+                "alias": "bytemuck_derive_1_12_1",
+                "id": "bytemuck_derive 1.12.1",
+                "target": "bytemuck_derive"
+              },
+              {
+                "alias": "const_random_macro_0_1_18",
+                "id": "const-random-macro 0.1.18",
+                "target": "const_random_macro"
+              },
+              {
+                "alias": "curve25519_dalek_derive_0_1_1",
+                "id": "curve25519-dalek-derive 0.1.1",
+                "target": "curve25519_dalek_derive"
+              },
+              {
+                "alias": "darling_macro_0_20_11",
+                "id": "darling_macro 0.20.11",
+                "target": "darling_macro"
+              },
+              {
+                "alias": "darling_macro_0_24_1",
+                "id": "darling_macro 0.24.1",
+                "target": "darling_macro"
+              },
+              {
+                "alias": "derive_builder_macro_0_20_2",
+                "id": "derive_builder_macro 0.20.2",
+                "target": "derive_builder_macro"
+              },
+              {
+                "alias": "derive_more_impl_2_1_1",
+                "id": "derive_more-impl 2.1.1",
+                "target": "derive_more_impl"
+              },
+              {
+                "alias": "displaydoc_0_2_5",
+                "id": "displaydoc 0.2.5",
+                "target": "displaydoc"
+              },
+              {
+                "alias": "document_features_0_2_12",
+                "id": "document-features 0.2.12",
+                "target": "document_features"
+              },
+              {
+                "alias": "enumflags2_derive_0_7_12",
+                "id": "enumflags2_derive 0.7.12",
+                "target": "enumflags2_derive"
+              },
+              {
+                "alias": "enumn_0_1_14",
+                "id": "enumn 0.1.14",
+                "target": "enumn"
+              },
+              {
+                "alias": "futures_macro_0_3_34",
+                "id": "futures-macro 0.3.34",
+                "target": "futures_macro"
+              },
+              {
+                "alias": "getset_0_1_7",
+                "id": "getset 0.1.7",
+                "target": "getset"
+              },
+              {
+                "alias": "gpui_macros_0_3_0",
+                "id": "gpui-macros 0.3.0",
+                "target": "gpui_macros"
+              },
+              {
+                "alias": "gpui_derive_refineable_0_3_0",
+                "id": "gpui_derive_refineable 0.3.0",
+                "target": "derive_refineable"
+              },
+              {
+                "alias": "lofty_attr_0_13_0",
+                "id": "lofty_attr 0.13.0",
+                "target": "lofty_attr"
+              },
+              {
+                "alias": "macro_rules_attribute_proc_macro_0_2_3",
+                "id": "macro_rules_attribute-proc_macro 0.2.3",
+                "target": "macro_rules_attribute_proc_macro"
+              },
+              {
+                "alias": "multiversion_macros_0_8_1",
+                "id": "multiversion-macros 0.8.1",
+                "target": "multiversion_macros"
+              },
+              {
+                "alias": "neli_proc_macros_0_2_2",
+                "id": "neli-proc-macros 0.2.2",
+                "target": "neli_proc_macros"
+              },
+              {
+                "alias": "paste_1_0_15",
+                "id": "paste 1.0.15",
+                "target": "paste"
+              },
+              {
+                "alias": "pastey_0_2_3",
+                "id": "pastey 0.2.3",
+                "target": "pastey"
+              },
+              {
+                "alias": "phf_macros_0_13_1",
+                "id": "phf_macros 0.13.1",
+                "target": "phf_macros"
+              },
+              {
+                "alias": "pin_project_internal_1_2_0",
+                "id": "pin-project-internal 1.2.0",
+                "target": "pin_project_internal"
+              },
+              {
+                "alias": "profiling_procmacros_1_0_18",
+                "id": "profiling-procmacros 1.0.18",
+                "target": "profiling_procmacros"
+              },
+              {
+                "alias": "prost_derive_0_14_4",
+                "id": "prost-derive 0.14.4",
+                "target": "prost_derive"
+              },
+              {
+                "alias": "ref_cast_impl_1_0_25",
+                "id": "ref-cast-impl 1.0.25",
+                "target": "ref_cast_impl"
+              },
+              {
+                "alias": "rmcp_macros_3_9_0",
+                "id": "rmcp-macros 3.9.0",
+                "target": "rmcp_macros"
+              },
+              {
+                "alias": "rustversion_1_0_22",
+                "id": "rustversion 1.0.22",
+                "target": "rustversion"
+              },
+              {
+                "alias": "schemars_derive_1_2_1",
+                "id": "schemars_derive 1.2.1",
+                "target": "schemars_derive"
+              },
+              {
+                "alias": "serde_derive_1_0_230",
+                "id": "serde_derive 1.0.230",
+                "target": "serde_derive"
+              },
+              {
+                "alias": "serde_repr_0_1_21",
+                "id": "serde_repr 0.1.21",
+                "target": "serde_repr"
+              },
+              {
+                "alias": "sqlive_compose_macros_0_1_0",
+                "id": "sqlive-compose-macros 0.1.0",
+                "target": "sqlive_compose_macros"
+              },
+              {
+                "alias": "strum_macros_0_28_0",
+                "id": "strum_macros 0.28.0",
+                "target": "strum_macros"
+              },
+              {
+                "alias": "thiserror_impl_1_0_69",
+                "id": "thiserror-impl 1.0.69",
+                "target": "thiserror_impl"
+              },
+              {
+                "alias": "thiserror_impl_2_0_21",
+                "id": "thiserror-impl 2.0.21",
+                "target": "thiserror_impl"
+              },
+              {
+                "alias": "tokio_macros_2_7_2",
+                "id": "tokio-macros 2.7.2",
+                "target": "tokio_macros"
+              },
+              {
+                "alias": "tracelogging_macros_1_2_3",
+                "id": "tracelogging_macros 1.2.3",
+                "target": "tracelogging_macros"
+              },
+              {
+                "alias": "tracing_attributes_0_1_31",
+                "id": "tracing-attributes 0.1.31",
+                "target": "tracing_attributes"
+              },
+              {
+                "alias": "uniffi_internal_macros_0_32_2",
+                "id": "uniffi_internal_macros 0.32.2",
+                "target": "uniffi_internal_macros"
+              },
+              {
+                "alias": "uniffi_macros_0_32_2",
+                "id": "uniffi_macros 0.32.2",
+                "target": "uniffi_macros"
+              },
+              {
+                "alias": "wayland_scanner_0_31_11",
+                "id": "wayland-scanner 0.31.11",
+                "target": "wayland_scanner"
+              },
+              {
+                "alias": "windows_implement_0_60_2",
+                "id": "windows-implement 0.60.2",
+                "target": "windows_implement"
+              },
+              {
+                "alias": "windows_interface_0_59_3",
+                "id": "windows-interface 0.59.3",
+                "target": "windows_interface"
+              },
+              {
+                "alias": "yoke_derive_0_8_4",
+                "id": "yoke-derive 0.8.4",
+                "target": "yoke_derive"
+              },
+              {
+                "alias": "zbus_lockstep_macros_0_5_2",
+                "id": "zbus-lockstep-macros 0.5.2",
+                "target": "zbus_lockstep_macros"
+              },
+              {
+                "alias": "zbus_macros_5_19_0",
+                "id": "zbus_macros 5.19.0",
+                "target": "zbus_macros"
+              },
+              {
+                "alias": "zbus_macros_6_8_0",
+                "id": "zbus_macros 6.8.0",
+                "target": "zbus_macros"
+              },
+              {
+                "alias": "zerocopy_derive_0_8_42",
+                "id": "zerocopy-derive 0.8.42",
+                "target": "zerocopy_derive"
+              },
+              {
+                "alias": "zerofrom_derive_0_1_6",
+                "id": "zerofrom-derive 0.1.6",
+                "target": "zerofrom_derive"
+              },
+              {
+                "alias": "zeroize_derive_1_5_0",
+                "id": "zeroize_derive 1.5.0",
+                "target": "zeroize_derive"
+              },
+              {
+                "alias": "zerovec_derive_0_11_7",
+                "id": "zerovec-derive 0.11.7",
+                "target": "zerovec_derive"
+              },
+              {
+                "alias": "zgvariant_derive_2_0_0",
+                "id": "zgvariant_derive 2.0.0",
+                "target": "zgvariant_derive"
+              },
+              {
+                "alias": "zvariant_derive_5_15_1",
+                "id": "zvariant_derive 5.15.1",
+                "target": "zvariant_derive"
+              }
+            ],
+            "x86_64-pc-windows-msvc": [
               {
                 "alias": "async_recursion_1_1_1",
                 "id": "async-recursion 1.1.1",
@@ -20962,57 +23594,98 @@
     "ffmpeg-sys-next 8.1.0": {
       "build_script_attrs": {
         "build_script_env": {
-          "common": {
-            "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
-            "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
-            "DEBUG": "false",
-            "OPT_LEVEL": "3"
-          },
+          "common": {},
           "selects": {
             "aarch64-apple-darwin": {
               "BINDGEN_EXTRA_CLANG_ARGS": "-isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk -I$${pwd}/external/+native_dists+ffmpeg_macos/include",
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
               "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_macos",
               "HOST_CC": "/usr/bin/clang",
               "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
-              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib",
+              "OPT_LEVEL": "3"
             },
             "aarch64-apple-ios": {
               "BINDGEN_EXTRA_CLANG_ARGS": "--target=arm64-apple-ios16.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk -I$${pwd}/external/+native_dists+ffmpeg_ios/include",
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
               "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_ios",
               "HOST_CC": "/usr/bin/clang",
               "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
-              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib",
+              "OPT_LEVEL": "3"
             },
             "aarch64-apple-ios-sim": {
               "BINDGEN_EXTRA_CLANG_ARGS": "--sysroot=/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk -target arm64-apple-ios16.0-simulator -I$${pwd}/external/+native_dists+ffmpeg_ios_sim/include",
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
               "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_ios_sim",
               "HOST_CC": "/usr/bin/clang",
               "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
-              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib",
+              "OPT_LEVEL": "3"
             },
             "aarch64-linux-android": {
               "BINDGEN_EXTRA_CLANG_ARGS": "--target=aarch64-linux-android26 --sysroot=$${pwd}/$(ANDROID_NDK_CLANG)/sysroot -resource-dir=$${pwd}/$(ANDROID_NDK_CLANG)/lib/clang/21 -I$(execpath @@//bazel/deps:ffmpeg_android_aarch64)/include",
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
               "FFMPEG_DIR": "$(execpath @@//bazel/deps:ffmpeg_android_aarch64)",
               "HOST_CC": "$(execpath @@//bazel/android:host_cc)",
-              "LIBCLANG_PATH": "$(execpath @@//bazel/android:ndk_libclang)"
+              "LIBCLANG_PATH": "$(execpath @@//bazel/android:ndk_libclang)",
+              "OPT_LEVEL": "3"
+            },
+            "aarch64-pc-windows-msvc": {
+              "BINDGEN_EXTRA_CLANG_ARGS": "--target=aarch64-pc-windows-msvc -resource-dir=$${pwd}/external/+windows_tools+windows_tools/resource -I$${pwd}/external/+native_dists+ffmpeg_windows_aarch64/include",
+              "CFLAGS": "/O2 /MT /UDEBUG",
+              "CXXFLAGS": "/O2 /MT /UDEBUG",
+              "DEBUG": "false",
+              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_windows_aarch64",
+              "LIBCLANG_PATH": "$(execpath @@+windows_tools+windows_tools//:libclang.dll)",
+              "OPT_LEVEL": "3"
             },
             "x86_64-linux-android": {
               "BINDGEN_EXTRA_CLANG_ARGS": "--target=x86_64-linux-android26 --sysroot=$${pwd}/$(ANDROID_NDK_CLANG)/sysroot -resource-dir=$${pwd}/$(ANDROID_NDK_CLANG)/lib/clang/21 -I$(execpath @@//bazel/deps:ffmpeg_android_x86_64)/include",
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
               "FFMPEG_DIR": "$(execpath @@//bazel/deps:ffmpeg_android_x86_64)",
               "HOST_CC": "$(execpath @@//bazel/android:host_cc)",
-              "LIBCLANG_PATH": "$(execpath @@//bazel/android:ndk_libclang)"
+              "LIBCLANG_PATH": "$(execpath @@//bazel/android:ndk_libclang)",
+              "OPT_LEVEL": "3"
             },
             "x86_64-pc-windows-gnu": {
               "BINDGEN_EXTRA_CLANG_ARGS": "--target=x86_64-w64-windows-gnu --sysroot=$${pwd}/external/+debian_sysroots+mingw_headers/usr/share/mingw-w64 -resource-dir=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib/clang/22 -I$${pwd}/external/+native_dists+ffmpeg_windows_x86_64/include",
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
               "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_windows_x86_64",
               "HOST_CFLAGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/bin/ld.lld -Wno-unused-command-line-argument",
-              "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib"
+              "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib",
+              "OPT_LEVEL": "3"
+            },
+            "x86_64-pc-windows-msvc": {
+              "BINDGEN_EXTRA_CLANG_ARGS": "--target=x86_64-pc-windows-msvc -resource-dir=$${pwd}/external/+windows_tools+windows_tools/resource -I$${pwd}/external/+native_dists+ffmpeg_windows_x86_64/include",
+              "CFLAGS": "/O2 /MT /UDEBUG",
+              "CXXFLAGS": "/O2 /MT /UDEBUG",
+              "DEBUG": "false",
+              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_windows_x86_64",
+              "LIBCLANG_PATH": "$(execpath @@+windows_tools+windows_tools//:libclang.dll)",
+              "OPT_LEVEL": "3"
             },
             "x86_64-unknown-linux-gnu": {
               "BINDGEN_EXTRA_CLANG_ARGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -resource-dir=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib/clang/22 -I$${pwd}/external/+native_dists+ffmpeg_linux_x86_64/include",
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
               "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_linux_x86_64",
               "HOST_CFLAGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/bin/ld.lld -Wno-unused-command-line-argument",
-              "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib"
+              "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib",
+              "OPT_LEVEL": "3"
             }
           }
         },
@@ -21036,6 +23709,11 @@
               "@@//bazel/android:ndk_sysroot_includes",
               "@@//bazel/deps:ffmpeg_android_aarch64"
             ],
+            "aarch64-pc-windows-msvc": [
+              "@@+native_dists+ffmpeg_windows_aarch64//:all",
+              "@@+windows_tools+windows_tools//:headers",
+              "@@+windows_tools+windows_tools//:libclang.dll"
+            ],
             "x86_64-linux-android": [
               "@@//bazel/android:host_cc",
               "@@//bazel/android:host_cc_files",
@@ -21051,6 +23729,11 @@
               "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:include",
               "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:ld",
               "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:libclang"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "@@+native_dists+ffmpeg_windows_x86_64//:all",
+              "@@+windows_tools+windows_tools//:headers",
+              "@@+windows_tools+windows_tools//:libclang.dll"
             ],
             "x86_64-unknown-linux-gnu": [
               "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
@@ -23508,7 +26191,19 @@
                 "target": "embed_resource"
               }
             ],
+            "aarch64-pc-windows-msvc": [
+              {
+                "id": "embed-resource 3.0.12",
+                "target": "embed_resource"
+              }
+            ],
             "x86_64-pc-windows-gnu": [
+              {
+                "id": "embed-resource 3.0.12",
+                "target": "embed_resource"
+              }
+            ],
+            "x86_64-pc-windows-msvc": [
               {
                 "id": "embed-resource 3.0.12",
                 "target": "embed_resource"
@@ -23530,7 +26225,19 @@
               "windows-manifest",
               "x11"
             ],
+            "aarch64-pc-windows-msvc": [
+              "default",
+              "font-kit",
+              "windows-manifest",
+              "x11"
+            ],
             "x86_64-pc-windows-gnu": [
+              "default",
+              "font-kit",
+              "windows-manifest",
+              "x11"
+            ],
+            "x86_64-pc-windows-msvc": [
               "default",
               "font-kit",
               "windows-manifest",
@@ -25434,6 +28141,12 @@
             "aarch64-apple-darwin": [
               "num-traits"
             ],
+            "aarch64-pc-windows-msvc": [
+              "num-traits"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "num-traits"
+            ],
             "x86_64-unknown-linux-gnu": [
               "num-traits"
             ]
@@ -25457,10 +28170,22 @@
                 "target": "num_traits"
               }
             ],
+            "aarch64-pc-windows-msvc": [
+              {
+                "id": "num-traits 0.2.19",
+                "target": "num_traits"
+              }
+            ],
             "cfg(target_arch = \"spirv\")": [
               {
                 "id": "crunchy 0.2.4",
                 "target": "crunchy"
+              }
+            ],
+            "x86_64-pc-windows-msvc": [
+              {
+                "id": "num-traits 0.2.19",
+                "target": "num_traits"
               }
             ],
             "x86_64-unknown-linux-gnu": [
@@ -25729,6 +28454,20 @@
               "inline-more",
               "raw-entry"
             ],
+            "aarch64-pc-windows-msvc": [
+              "allocator-api2",
+              "default",
+              "equivalent",
+              "inline-more",
+              "raw-entry"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "allocator-api2",
+              "default",
+              "equivalent",
+              "inline-more",
+              "raw-entry"
+            ],
             "x86_64-unknown-linux-gnu": [
               "allocator-api2",
               "default",
@@ -25747,6 +28486,26 @@
           ],
           "selects": {
             "aarch64-apple-darwin": [
+              {
+                "id": "allocator-api2 0.2.21",
+                "target": "allocator_api2"
+              },
+              {
+                "id": "equivalent 1.0.2",
+                "target": "equivalent"
+              }
+            ],
+            "aarch64-pc-windows-msvc": [
+              {
+                "id": "allocator-api2 0.2.21",
+                "target": "allocator_api2"
+              },
+              {
+                "id": "equivalent 1.0.2",
+                "target": "equivalent"
+              }
+            ],
+            "x86_64-pc-windows-msvc": [
               {
                 "id": "allocator-api2 0.2.21",
                 "target": "allocator_api2"
@@ -29938,6 +32697,16 @@
             }
           ],
           "selects": {
+            "aarch64-pc-windows-msvc": [
+              {
+                "id": "jiff-tzdb-platform 0.1.3",
+                "target": "jiff_tzdb_platform"
+              },
+              {
+                "id": "windows-link 0.2.1",
+                "target": "windows_link"
+              }
+            ],
             "cfg(not(target_has_atomic = \"ptr\"))": [
               {
                 "id": "portable-atomic 1.15.0",
@@ -29949,6 +32718,16 @@
               }
             ],
             "x86_64-pc-windows-gnu": [
+              {
+                "id": "jiff-tzdb-platform 0.1.3",
+                "target": "jiff_tzdb_platform"
+              },
+              {
+                "id": "windows-link 0.2.1",
+                "target": "windows_link"
+              }
+            ],
+            "x86_64-pc-windows-msvc": [
               {
                 "id": "jiff-tzdb-platform 0.1.3",
                 "target": "jiff_tzdb_platform"
@@ -30912,6 +33691,12 @@
             "aarch64-apple-darwin": [
               "extra_traits"
             ],
+            "aarch64-pc-windows-msvc": [
+              "extra_traits"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "extra_traits"
+            ],
             "x86_64-unknown-linux-gnu": [
               "extra_traits"
             ]
@@ -31127,41 +33912,81 @@
       "build_script_attrs": {
         "build_script_env": {
           "common": {
-            "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
-            "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
-            "DEBUG": "false",
-            "LIBSQLITE3_FLAGS": "SQLITE_DEFAULT_MEMSTATUS=0 -USQLITE_TEMP_STORE -DSQLITE_TEMP_STORE=1 -DSQLITE_STMTJRNL_SPILL=126976 -DSQLITE_ENABLE_MEMORY_MANAGEMENT -DSQLITE_MAX_EXPR_DEPTH=4000",
-            "OPT_LEVEL": "3"
+            "LIBSQLITE3_FLAGS": "SQLITE_DEFAULT_MEMSTATUS=0 -USQLITE_TEMP_STORE -DSQLITE_TEMP_STORE=1 -DSQLITE_STMTJRNL_SPILL=126976 -DSQLITE_ENABLE_MEMORY_MANAGEMENT -DSQLITE_MAX_EXPR_DEPTH=4000"
           },
           "selects": {
             "aarch64-apple-darwin": {
               "BINDGEN_EXTRA_CLANG_ARGS": "-isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
-              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib",
+              "OPT_LEVEL": "3"
             },
             "aarch64-apple-ios": {
               "BINDGEN_EXTRA_CLANG_ARGS": "--target=arm64-apple-ios16.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk",
-              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib",
+              "OPT_LEVEL": "3"
             },
             "aarch64-apple-ios-sim": {
               "BINDGEN_EXTRA_CLANG_ARGS": "--sysroot=/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk -target arm64-apple-ios16.0-simulator",
-              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib",
+              "OPT_LEVEL": "3"
             },
             "aarch64-linux-android": {
               "BINDGEN_EXTRA_CLANG_ARGS": "--target=aarch64-linux-android26 --sysroot=$${pwd}/$(ANDROID_NDK_CLANG)/sysroot -resource-dir=$${pwd}/$(ANDROID_NDK_CLANG)/lib/clang/21",
-              "LIBCLANG_PATH": "$(execpath @@//bazel/android:ndk_libclang)"
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "LIBCLANG_PATH": "$(execpath @@//bazel/android:ndk_libclang)",
+              "OPT_LEVEL": "3"
+            },
+            "aarch64-pc-windows-msvc": {
+              "BINDGEN_EXTRA_CLANG_ARGS": "--target=aarch64-pc-windows-msvc -resource-dir=$${pwd}/external/+windows_tools+windows_tools/resource",
+              "CFLAGS": "/O2 /MT /UDEBUG",
+              "CXXFLAGS": "/O2 /MT /UDEBUG",
+              "DEBUG": "false",
+              "LIBCLANG_PATH": "$(execpath @@+windows_tools+windows_tools//:libclang.dll)",
+              "OPT_LEVEL": "3"
             },
             "x86_64-linux-android": {
               "BINDGEN_EXTRA_CLANG_ARGS": "--target=x86_64-linux-android26 --sysroot=$${pwd}/$(ANDROID_NDK_CLANG)/sysroot -resource-dir=$${pwd}/$(ANDROID_NDK_CLANG)/lib/clang/21",
-              "LIBCLANG_PATH": "$(execpath @@//bazel/android:ndk_libclang)"
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "LIBCLANG_PATH": "$(execpath @@//bazel/android:ndk_libclang)",
+              "OPT_LEVEL": "3"
             },
             "x86_64-pc-windows-gnu": {
               "BINDGEN_EXTRA_CLANG_ARGS": "--target=x86_64-w64-windows-gnu --sysroot=$${pwd}/external/+debian_sysroots+mingw_headers/usr/share/mingw-w64 -resource-dir=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib/clang/22",
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
               "CFLAGS_x86_64_pc_windows_gnu": "--target=x86_64-w64-windows-gnu --sysroot=$${pwd}/external/+debian_sysroots+mingw_headers/usr/share/mingw-w64",
-              "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib"
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib",
+              "OPT_LEVEL": "3"
+            },
+            "x86_64-pc-windows-msvc": {
+              "BINDGEN_EXTRA_CLANG_ARGS": "--target=x86_64-pc-windows-msvc -resource-dir=$${pwd}/external/+windows_tools+windows_tools/resource",
+              "CFLAGS": "/O2 /MT /UDEBUG",
+              "CXXFLAGS": "/O2 /MT /UDEBUG",
+              "DEBUG": "false",
+              "LIBCLANG_PATH": "$(execpath @@+windows_tools+windows_tools//:libclang.dll)",
+              "OPT_LEVEL": "3"
             },
             "x86_64-unknown-linux-gnu": {
               "BINDGEN_EXTRA_CLANG_ARGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -resource-dir=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib/clang/22",
-              "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib"
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib",
+              "OPT_LEVEL": "3"
             }
           }
         },
@@ -31173,6 +33998,10 @@
               "@@//bazel/android:ndk_libclang",
               "@@//bazel/android:ndk_sysroot_includes"
             ],
+            "aarch64-pc-windows-msvc": [
+              "@@+windows_tools+windows_tools//:headers",
+              "@@+windows_tools+windows_tools//:libclang.dll"
+            ],
             "x86_64-linux-android": [
               "@@//bazel/android:ndk_bindgen_headers",
               "@@//bazel/android:ndk_libclang",
@@ -31182,6 +34011,10 @@
               "@@+debian_sysroots+mingw_headers//:sysroot",
               "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:include",
               "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:libclang"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "@@+windows_tools+windows_tools//:headers",
+              "@@+windows_tools+windows_tools//:libclang.dll"
             ],
             "x86_64-unknown-linux-gnu": [
               "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
@@ -39589,6 +42422,14 @@
               "alloc",
               "std"
             ],
+            "aarch64-pc-windows-msvc": [
+              "alloc",
+              "std"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "alloc",
+              "std"
+            ],
             "x86_64-unknown-linux-gnu": [
               "alloc",
               "std"
@@ -40633,10 +43474,63 @@
     "ring 0.17.14": {
       "build_script_attrs": {
         "build_script_env": {
-          "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
-          "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
-          "DEBUG": "false",
-          "OPT_LEVEL": "3"
+          "common": {},
+          "selects": {
+            "aarch64-apple-darwin": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
+            "aarch64-apple-ios": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
+            "aarch64-apple-ios-sim": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
+            "aarch64-linux-android": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
+            "aarch64-pc-windows-msvc": {
+              "CFLAGS": "/O2 /MT /UDEBUG",
+              "CXXFLAGS": "/O2 /MT /UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
+            "x86_64-linux-android": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
+            "x86_64-pc-windows-gnu": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
+            "x86_64-pc-windows-msvc": {
+              "CFLAGS": "/O2 /MT /UDEBUG",
+              "CXXFLAGS": "/O2 /MT /UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
+            "x86_64-unknown-linux-gnu": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            }
+          }
         },
         "deps": [
           {
@@ -41502,6 +44396,13 @@
                 "target": "libc"
               }
             ],
+            "aarch64-pc-windows-msvc": [
+              {
+                "alias": "libc_errno",
+                "id": "errno 0.3.14",
+                "target": "errno"
+              }
+            ],
             "cfg(all(any(target_os = \"linux\", target_os = \"android\"), any(rustix_use_libc, miri, not(all(target_os = \"linux\", any(target_endian = \"little\", any(target_arch = \"s390x\", target_arch = \"powerpc\")), any(target_arch = \"arm\", all(target_arch = \"aarch64\", target_pointer_width = \"64\"), target_arch = \"riscv64\", all(rustix_use_experimental_asm, target_arch = \"powerpc\"), all(rustix_use_experimental_asm, target_arch = \"powerpc64\"), all(rustix_use_experimental_asm, target_arch = \"s390x\"), all(rustix_use_experimental_asm, target_arch = \"mips\"), all(rustix_use_experimental_asm, target_arch = \"mips32r6\"), all(rustix_use_experimental_asm, target_arch = \"mips64\"), all(rustix_use_experimental_asm, target_arch = \"mips64r6\"), target_arch = \"x86\", all(target_arch = \"x86_64\", target_pointer_width = \"64\")))))))": [
               {
                 "id": "linux-raw-sys 0.12.1",
@@ -41534,6 +44435,13 @@
               {
                 "id": "windows-sys 0.61.2",
                 "target": "windows_sys"
+              }
+            ],
+            "x86_64-pc-windows-msvc": [
+              {
+                "alias": "libc_errno",
+                "id": "errno 0.3.14",
+                "target": "errno"
               }
             ]
           }
@@ -44005,6 +46913,12 @@
             "aarch64-apple-darwin": [
               "default"
             ],
+            "aarch64-pc-windows-msvc": [
+              "default"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "default"
+            ],
             "x86_64-unknown-linux-gnu": [
               "default"
             ]
@@ -44096,6 +47010,12 @@
           ],
           "selects": {
             "aarch64-apple-darwin": [
+              "write"
+            ],
+            "aarch64-pc-windows-msvc": [
+              "write"
+            ],
+            "x86_64-pc-windows-msvc": [
               "write"
             ],
             "x86_64-unknown-linux-gnu": [
@@ -44594,36 +47514,71 @@
     "sqlite3-parser 0.17.0": {
       "build_script_attrs": {
         "build_script_env": {
-          "common": {
-            "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
-            "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
-            "DEBUG": "false",
-            "OPT_LEVEL": "3"
-          },
+          "common": {},
           "selects": {
             "aarch64-apple-darwin": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
               "HOST_CC": "/usr/bin/clang",
-              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+              "OPT_LEVEL": "3"
             },
             "aarch64-apple-ios": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
               "HOST_CC": "/usr/bin/clang",
-              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+              "OPT_LEVEL": "3"
             },
             "aarch64-apple-ios-sim": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
               "HOST_CC": "/usr/bin/clang",
-              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+              "OPT_LEVEL": "3"
             },
             "aarch64-linux-android": {
-              "HOST_CC": "$(execpath @@//bazel/android:host_cc)"
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "HOST_CC": "$(execpath @@//bazel/android:host_cc)",
+              "OPT_LEVEL": "3"
+            },
+            "aarch64-pc-windows-msvc": {
+              "CFLAGS": "/O2 /MT /UDEBUG",
+              "CXXFLAGS": "/O2 /MT /UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
             },
             "x86_64-linux-android": {
-              "HOST_CC": "$(execpath @@//bazel/android:host_cc)"
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "HOST_CC": "$(execpath @@//bazel/android:host_cc)",
+              "OPT_LEVEL": "3"
             },
             "x86_64-pc-windows-gnu": {
-              "HOST_CFLAGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/bin/ld.lld -Wno-unused-command-line-argument"
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "HOST_CFLAGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/bin/ld.lld -Wno-unused-command-line-argument",
+              "OPT_LEVEL": "3"
+            },
+            "x86_64-pc-windows-msvc": {
+              "CFLAGS": "/O2 /MT /UDEBUG",
+              "CXXFLAGS": "/O2 /MT /UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
             },
             "x86_64-unknown-linux-gnu": {
-              "HOST_CFLAGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/bin/ld.lld -Wno-unused-command-line-argument"
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "HOST_CFLAGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/bin/ld.lld -Wno-unused-command-line-argument",
+              "OPT_LEVEL": "3"
             }
           }
         },
@@ -44806,6 +47761,12 @@
           "selects": {
             "aarch64-apple-darwin": [
               "compiler"
+            ],
+            "aarch64-pc-windows-msvc": [
+              "compiler"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "compiler"
             ]
           }
         },
@@ -44830,6 +47791,42 @@
           ],
           "selects": {
             "aarch64-apple-darwin": [
+              {
+                "id": "proc-macro2 1.0.107",
+                "target": "proc_macro2"
+              },
+              {
+                "id": "quote 1.0.47",
+                "target": "quote"
+              },
+              {
+                "id": "syn 3.0.3",
+                "target": "syn"
+              },
+              {
+                "id": "thiserror 2.0.21",
+                "target": "thiserror"
+              }
+            ],
+            "aarch64-pc-windows-msvc": [
+              {
+                "id": "proc-macro2 1.0.107",
+                "target": "proc_macro2"
+              },
+              {
+                "id": "quote 1.0.47",
+                "target": "quote"
+              },
+              {
+                "id": "syn 3.0.3",
+                "target": "syn"
+              },
+              {
+                "id": "thiserror 2.0.21",
+                "target": "thiserror"
+              }
+            ],
+            "x86_64-pc-windows-msvc": [
               {
                 "id": "proc-macro2 1.0.107",
                 "target": "proc_macro2"
@@ -51345,6 +54342,12 @@
           "selects": {
             "aarch64-apple-darwin": [
               "wgpu-core-deps-apple"
+            ],
+            "aarch64-pc-windows-msvc": [
+              "wgpu-core-deps-windows"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "wgpu-core-deps-windows"
             ]
           }
         },
@@ -51440,6 +54443,18 @@
               {
                 "id": "wgpu-core-deps-apple 31.0.1",
                 "target": "wgpu_core_deps_apple"
+              }
+            ],
+            "aarch64-pc-windows-msvc": [
+              {
+                "id": "wgpu-core-deps-windows 31.0.1",
+                "target": "wgpu_core_deps_windows"
+              }
+            ],
+            "x86_64-pc-windows-msvc": [
+              {
+                "id": "wgpu-core-deps-windows 31.0.1",
+                "target": "wgpu_core_deps_windows"
               }
             ],
             "x86_64-unknown-linux-gnu": [
@@ -51662,6 +54677,11 @@
     },
     "wgpu-core-deps-windows 31.0.1": {
       "common_attrs": {
+        "crate_features": [
+          "gles",
+          "renderdoc",
+          "vulkan"
+        ],
         "deps": {
           "common": [],
           "selects": {
@@ -51763,10 +54783,6 @@
               "target": "khronos_egl"
             },
             {
-              "id": "libc 0.2.191",
-              "target": "libc"
-            },
-            {
               "id": "libloading 0.8.9",
               "target": "libloading"
             },
@@ -51815,10 +54831,6 @@
               "target": "thiserror"
             },
             {
-              "id": "wayland-sys 0.31.11",
-              "target": "wayland_sys"
-            },
-            {
               "id": "wgpu-naga-bridge 31.0.1",
               "target": "wgpu_naga_bridge"
             },
@@ -51836,6 +54848,10 @@
               {
                 "id": "block2 0.6.2",
                 "target": "block2"
+              },
+              {
+                "id": "libc 0.2.191",
+                "target": "libc"
               },
               {
                 "id": "objc2 0.6.5",
@@ -51864,6 +54880,56 @@
               {
                 "id": "raw-window-metal 1.1.0",
                 "target": "raw_window_metal"
+              },
+              {
+                "id": "wayland-sys 0.31.11",
+                "target": "wayland_sys"
+              }
+            ],
+            "aarch64-pc-windows-msvc": [
+              {
+                "id": "glutin_wgl_sys 0.6.1",
+                "target": "glutin_wgl_sys"
+              },
+              {
+                "id": "windows 0.62.2",
+                "target": "windows"
+              },
+              {
+                "id": "windows-core 0.62.2",
+                "target": "windows_core"
+              },
+              {
+                "id": "windows-result 0.4.1",
+                "target": "windows_result"
+              }
+            ],
+            "x86_64-pc-windows-msvc": [
+              {
+                "id": "glutin_wgl_sys 0.6.1",
+                "target": "glutin_wgl_sys"
+              },
+              {
+                "id": "windows 0.62.2",
+                "target": "windows"
+              },
+              {
+                "id": "windows-core 0.62.2",
+                "target": "windows_core"
+              },
+              {
+                "id": "windows-result 0.4.1",
+                "target": "windows_result"
+              }
+            ],
+            "x86_64-unknown-linux-gnu": [
+              {
+                "id": "libc 0.2.191",
+                "target": "libc"
+              },
+              {
+                "id": "wayland-sys 0.31.11",
+                "target": "wayland_sys"
               }
             ]
           }
@@ -52092,6 +55158,25 @@
     "winapi 0.3.9": {
       "build_script_attrs": {},
       "common_attrs": {
+        "crate_features": [
+          "consoleapi",
+          "dwrite",
+          "dwrite_1",
+          "dwrite_3",
+          "errhandlingapi",
+          "fileapi",
+          "handleapi",
+          "libloaderapi",
+          "minwindef",
+          "processthreadsapi",
+          "std",
+          "sysinfoapi",
+          "unknwnbase",
+          "winbase",
+          "wincon",
+          "winnls",
+          "winnt"
+        ],
         "deps": {
           "common": [],
           "selects": {
@@ -52353,83 +55438,99 @@
     },
     "windows 0.62.2": {
       "common_attrs": {
-        "crate_features": [
-          "Data",
-          "Data_Xml",
-          "Data_Xml_Dom",
-          "Foundation",
-          "Networking",
-          "Networking_Connectivity",
-          "UI",
-          "UI_Notifications",
-          "UI_ViewManagement",
-          "Wdk",
-          "Wdk_System",
-          "Wdk_System_SystemServices",
-          "Win32",
-          "Win32_Devices",
-          "Win32_Devices_Properties",
-          "Win32_Foundation",
-          "Win32_Globalization",
-          "Win32_Graphics",
-          "Win32_Graphics_Direct3D",
-          "Win32_Graphics_Direct3D11",
-          "Win32_Graphics_DirectComposition",
-          "Win32_Graphics_DirectManipulation",
-          "Win32_Graphics_DirectWrite",
-          "Win32_Graphics_Dwm",
-          "Win32_Graphics_Dxgi",
-          "Win32_Graphics_Dxgi_Common",
-          "Win32_Graphics_Gdi",
-          "Win32_Media",
-          "Win32_Media_Audio",
-          "Win32_Media_KernelStreaming",
-          "Win32_Media_Multimedia",
-          "Win32_NetworkManagement",
-          "Win32_NetworkManagement_IpHelper",
-          "Win32_NetworkManagement_Ndis",
-          "Win32_Networking",
-          "Win32_Networking_WinSock",
-          "Win32_Security",
-          "Win32_Security_Credentials",
-          "Win32_Storage",
-          "Win32_Storage_FileSystem",
-          "Win32_Storage_Packaging",
-          "Win32_Storage_Packaging_Appx",
-          "Win32_System",
-          "Win32_System_Com",
-          "Win32_System_Com_StructuredStorage",
-          "Win32_System_DataExchange",
-          "Win32_System_Diagnostics",
-          "Win32_System_Diagnostics_Debug",
-          "Win32_System_IO",
-          "Win32_System_LibraryLoader",
-          "Win32_System_Memory",
-          "Win32_System_Ole",
-          "Win32_System_Performance",
-          "Win32_System_Power",
-          "Win32_System_RemoteDesktop",
-          "Win32_System_StationsAndDesktops",
-          "Win32_System_SystemInformation",
-          "Win32_System_SystemServices",
-          "Win32_System_Threading",
-          "Win32_System_Variant",
-          "Win32_System_WindowsProgramming",
-          "Win32_UI",
-          "Win32_UI_Accessibility",
-          "Win32_UI_Controls",
-          "Win32_UI_HiDpi",
-          "Win32_UI_Input",
-          "Win32_UI_Input_Ime",
-          "Win32_UI_Input_KeyboardAndMouse",
-          "Win32_UI_Input_Pointer",
-          "Win32_UI_Shell",
-          "Win32_UI_Shell_Common",
-          "Win32_UI_Shell_PropertiesSystem",
-          "Win32_UI_WindowsAndMessaging",
-          "default",
-          "std"
-        ],
+        "crate_features": {
+          "common": [
+            "Win32",
+            "Win32_Devices",
+            "Win32_Devices_Properties",
+            "Win32_Foundation",
+            "Win32_Graphics",
+            "Win32_Graphics_Direct3D",
+            "Win32_Graphics_Direct3D11",
+            "Win32_Graphics_DirectComposition",
+            "Win32_Graphics_Dxgi",
+            "Win32_Graphics_Dxgi_Common",
+            "Win32_Graphics_Gdi",
+            "Win32_Media",
+            "Win32_Media_Audio",
+            "Win32_Media_KernelStreaming",
+            "Win32_Media_Multimedia",
+            "Win32_Security",
+            "Win32_Storage",
+            "Win32_Storage_FileSystem",
+            "Win32_System",
+            "Win32_System_Com",
+            "Win32_System_Com_StructuredStorage",
+            "Win32_System_IO",
+            "Win32_System_LibraryLoader",
+            "Win32_System_Ole",
+            "Win32_System_Performance",
+            "Win32_System_Power",
+            "Win32_System_RemoteDesktop",
+            "Win32_System_SystemServices",
+            "Win32_System_Threading",
+            "Win32_System_Variant",
+            "Win32_System_WindowsProgramming",
+            "Win32_UI",
+            "Win32_UI_Shell",
+            "Win32_UI_Shell_Common",
+            "Win32_UI_Shell_PropertiesSystem",
+            "Win32_UI_WindowsAndMessaging",
+            "default",
+            "std"
+          ],
+          "selects": {
+            "aarch64-pc-windows-msvc": [
+              "Win32_Devices_Display",
+              "Win32_Graphics_Direct3D12",
+              "Win32_Graphics_OpenGL"
+            ],
+            "x86_64-pc-windows-gnu": [
+              "Data",
+              "Data_Xml",
+              "Data_Xml_Dom",
+              "Foundation",
+              "Networking",
+              "Networking_Connectivity",
+              "UI",
+              "UI_Notifications",
+              "UI_ViewManagement",
+              "Wdk",
+              "Wdk_System",
+              "Wdk_System_SystemServices",
+              "Win32_Globalization",
+              "Win32_Graphics_DirectManipulation",
+              "Win32_Graphics_DirectWrite",
+              "Win32_Graphics_Dwm",
+              "Win32_NetworkManagement",
+              "Win32_NetworkManagement_IpHelper",
+              "Win32_NetworkManagement_Ndis",
+              "Win32_Networking",
+              "Win32_Networking_WinSock",
+              "Win32_Security_Credentials",
+              "Win32_Storage_Packaging",
+              "Win32_Storage_Packaging_Appx",
+              "Win32_System_DataExchange",
+              "Win32_System_Diagnostics",
+              "Win32_System_Diagnostics_Debug",
+              "Win32_System_Memory",
+              "Win32_System_StationsAndDesktops",
+              "Win32_System_SystemInformation",
+              "Win32_UI_Accessibility",
+              "Win32_UI_Controls",
+              "Win32_UI_HiDpi",
+              "Win32_UI_Input",
+              "Win32_UI_Input_Ime",
+              "Win32_UI_Input_KeyboardAndMouse",
+              "Win32_UI_Input_Pointer"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "Win32_Devices_Display",
+              "Win32_Graphics_Direct3D12",
+              "Win32_Graphics_OpenGL"
+            ]
+          }
+        },
         "deps": [
           {
             "id": "windows-collections 0.3.2",
@@ -53177,10 +56278,16 @@
     },
     "windows-numerics 0.3.1": {
       "common_attrs": {
-        "crate_features": [
-          "default",
-          "std"
-        ],
+        "crate_features": {
+          "common": [
+            "std"
+          ],
+          "selects": {
+            "x86_64-pc-windows-gnu": [
+              "default"
+            ]
+          }
+        },
         "deps": [
           {
             "id": "windows-core 0.62.2",
@@ -53600,41 +56707,55 @@
     },
     "windows-sys 0.61.2": {
       "common_attrs": {
-        "crate_features": [
-          "Wdk",
-          "Wdk_Foundation",
-          "Wdk_Storage",
-          "Wdk_Storage_FileSystem",
-          "Wdk_System",
-          "Wdk_System_IO",
-          "Wdk_System_Threading",
-          "Win32",
-          "Win32_Foundation",
-          "Win32_Globalization",
-          "Win32_NetworkManagement",
-          "Win32_NetworkManagement_IpHelper",
-          "Win32_NetworkManagement_Ndis",
-          "Win32_Networking",
-          "Win32_Networking_WinSock",
-          "Win32_Security",
-          "Win32_Security_Credentials",
-          "Win32_Security_Cryptography",
-          "Win32_Storage",
-          "Win32_Storage_FileSystem",
-          "Win32_System",
-          "Win32_System_Console",
-          "Win32_System_Diagnostics",
-          "Win32_System_Diagnostics_Debug",
-          "Win32_System_IO",
-          "Win32_System_LibraryLoader",
-          "Win32_System_Memory",
-          "Win32_System_Pipes",
-          "Win32_System_SystemInformation",
-          "Win32_System_SystemServices",
-          "Win32_System_Threading",
-          "Win32_System_WindowsProgramming",
-          "default"
-        ],
+        "crate_features": {
+          "common": [
+            "Wdk",
+            "Wdk_Foundation",
+            "Wdk_Storage",
+            "Wdk_Storage_FileSystem",
+            "Win32",
+            "Win32_Foundation",
+            "Win32_Networking",
+            "Win32_Networking_WinSock",
+            "Win32_Security",
+            "Win32_Storage",
+            "Win32_Storage_FileSystem",
+            "Win32_System",
+            "Win32_System_Console",
+            "Win32_System_Diagnostics",
+            "Win32_System_Diagnostics_Debug",
+            "Win32_System_IO",
+            "Win32_System_LibraryLoader",
+            "Win32_System_SystemInformation",
+            "Win32_System_Threading",
+            "Win32_System_WindowsProgramming",
+            "default"
+          ],
+          "selects": {
+            "aarch64-pc-windows-msvc": [
+              "Win32_System_Registry",
+              "Win32_System_Time"
+            ],
+            "x86_64-pc-windows-gnu": [
+              "Wdk_System",
+              "Wdk_System_IO",
+              "Wdk_System_Threading",
+              "Win32_Globalization",
+              "Win32_NetworkManagement",
+              "Win32_NetworkManagement_IpHelper",
+              "Win32_NetworkManagement_Ndis",
+              "Win32_Security_Credentials",
+              "Win32_Security_Cryptography",
+              "Win32_System_Memory",
+              "Win32_System_Pipes",
+              "Win32_System_SystemServices"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "Win32_System_Registry",
+              "Win32_System_Time"
+            ]
+          }
+        },
         "deps": [
           {
             "id": "windows-link 0.2.1",
@@ -57857,15 +60978,62 @@
     "zstd-sys 2.2.0+zstd.1.6.0": {
       "build_script_attrs": {
         "build_script_env": {
-          "common": {
-            "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
-            "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
-            "DEBUG": "false",
-            "OPT_LEVEL": "3"
-          },
+          "common": {},
           "selects": {
+            "aarch64-apple-darwin": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
+            "aarch64-apple-ios": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
+            "aarch64-apple-ios-sim": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
+            "aarch64-linux-android": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
+            "aarch64-pc-windows-msvc": {
+              "CFLAGS": "/O2 /MT /UDEBUG",
+              "CXXFLAGS": "/O2 /MT /UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
+            "x86_64-linux-android": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
             "x86_64-pc-windows-gnu": {
-              "CFLAGS_x86_64_pc_windows_gnu": "--target=x86_64-w64-windows-gnu --sysroot=$${pwd}/external/+debian_sysroots+mingw_headers/usr/share/mingw-w64"
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CFLAGS_x86_64_pc_windows_gnu": "--target=x86_64-w64-windows-gnu --sysroot=$${pwd}/external/+debian_sysroots+mingw_headers/usr/share/mingw-w64",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
+            "x86_64-pc-windows-msvc": {
+              "CFLAGS": "/O2 /MT /UDEBUG",
+              "CXXFLAGS": "/O2 /MT /UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
+            "x86_64-unknown-linux-gnu": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
             }
           }
         },
