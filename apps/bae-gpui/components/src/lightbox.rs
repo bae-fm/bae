@@ -84,7 +84,7 @@ where
             cx.observe(&strings, |_, _, cx| cx.notify()).detach();
             Lightbox::<Item, H>::new(cx)
         });
-        leaf.update(cx, |leaf, cx| leaf.bind(self, cx));
+        leaf.update(cx, |leaf, cx| leaf.bind(self, window, cx));
         leaf.into_any_element()
     }
 }
@@ -122,10 +122,19 @@ where
         }
     }
 
-    fn bind(&mut self, lightbox: GpuiLightbox<Item, H>, cx: &mut Context<Self>) {
+    fn bind(
+        &mut self,
+        lightbox: GpuiLightbox<Item, H>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let image = lightbox.place.current.image();
         if self.load.as_ref().is_some_and(|load| load.image != *image) {
             self.load = None;
+            // A failed picture's controls leave with it, so the lightbox takes back their keys.
+            if self.retry.is_focused(window) || self.details.is_focused(window) {
+                window.focus(&lightbox.focus, cx);
+            }
         }
         self.bound = Some(lightbox);
         cx.notify();

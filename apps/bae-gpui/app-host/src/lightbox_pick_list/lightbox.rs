@@ -445,6 +445,26 @@ async fn retry_loads_the_picture_again(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn an_arrow_from_retry_keeps_the_keys(_cx: &mut TestAppContext) {
+    let mut stage = Stage::window(PAIR, Some(Err(busy()))).await;
+    stage.change(Fixture::open);
+    stage.layer.component.input.activate_accessibility();
+    stage.settle();
+    // Close, the arrow back, then Details and Retry in the failed picture's place.
+    for _ in 0..4 {
+        stage.tab();
+    }
+    assert_eq!(stage.focused(), "Retry");
+    stage.input("Press Right", 3, "the new name, its picture and the strip", |window| {
+        window.shortcut("right");
+    });
+    assert_eq!(stage.told().0, "back");
+    stage.input("Press Escape", 2, "the lightbox leaving", |window| window.shortcut("escape"));
+    assert_eq!(stage.told().1, 1, "the lightbox takes its keys back as Retry leaves");
+    stage.finish();
+}
+
+#[gpui::test]
 async fn folder_lightbox(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(PAIR).await;
     stage.assert_tab_stays_inside();
