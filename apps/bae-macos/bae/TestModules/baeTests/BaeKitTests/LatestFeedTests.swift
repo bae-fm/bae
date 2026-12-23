@@ -78,9 +78,12 @@ private final class QueuedChangeStream: TransfersFastValueStream,
 
 /// A handle-less `AppHandle` whose transfer lines' bars are `bars`.
 private final class ActivityBarsHandle: AppHandle, @unchecked Sendable {
-    let bars = FakeFastValueStream(line: OwedAnswers())
+    let line: OwedAnswers
+    let bars: FakeFastValueStream
 
     init() {
+        line = OwedAnswers()
+        bars = FakeFastValueStream(line: line)
         super.init(noHandle: AppHandle.NoHandle())
     }
 
@@ -336,11 +339,13 @@ struct LatestFeedTests {
         try await read(.pins, 0.2, from: handle, into: store)
         try await read(.movingToThisDevice, 0.3, from: handle, into: store)
 
-        // A pull answers the values it has before the failure it holds.
+        // A pull answers the values it has before the failure it holds, so
+        // no bar follows this failure.
         handle.bars.fail(
             BridgeError.Diagnostic(category: .database, detail: "read failed")
         )
-        try await read(.pins, 0.4, from: handle, into: store)
+        // Settled once the feed pulls again, after the store took the failure.
+        try await Wait.until { handle.line.isSettled }
         #expect(store.error == nil)
     }
 }
