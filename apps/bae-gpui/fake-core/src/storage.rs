@@ -6,12 +6,15 @@ use bae_gpui_bae_kit::{
     BridgeTransfersListCountExtra, BridgeUploadQueueRun,
 };
 use bae_gpui_bae_kit_services::{
-    BridgeListQueries, KeyedDetailDelivery, KeyedDetailQuery, LibraryListCount, ListViewDelivery,
-    ListViewQuery, StorageManagerReads, StorageReads, StorageSelectionQuery,
+    KeyedDetailDelivery, KeyedDetailQuery, LibraryListCount, StorageManagerReads, StorageReads,
+    StorageSelectionQuery,
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
-use crate::{OwedAnswers, PullQueue, RecordedCall};
+use crate::{
+    list_reads::{fixed, list_reads},
+    OwedAnswers, PullQueue, RecordedCall,
+};
 
 type DetailSource<I, V> = Arc<PullQueue<KeyedDetailDelivery<I, V>>>;
 
@@ -79,50 +82,16 @@ impl FakeStorage {
         let outputs = self.clone();
         StorageManagerReads {
             list: Box::new(move |request| {
-                let rows = list.rows.clone();
-                let views = list.line.clone();
-                let counts = list.line.clone();
                 let count = LibraryListCount {
-                    rows: rows.len(),
-                    items: rows.len(),
+                    rows: list.rows.len(),
+                    items: list.rows.len(),
                     extra: BridgeTransfersListCountExtra::Storage {
                         total_size: list.total_size,
                         searching: !request.search.is_empty(),
                     },
                 };
-                let view_request = format!("{request:?}");
-                let count_request = view_request.clone();
-                BridgeListQueries {
-                    view: Box::new(move |first, last| {
-                        let source = PullQueue::with_arguments(
-                            &views,
-                            "subscribe_list_view",
-                            &format!("{view_request}, {first}..={last}"),
-                        );
-                        let publish = source.clone();
-                        let rows = rows.clone();
-                        let views = views.clone();
-                        offer_window(&source, &rows, first, last);
-                        let set_visible = move |first, last| {
-                            views.record_infallible("storage_list.set_visible");
-                            offer_window(&publish, &rows, first, last);
-                        };
-                        Ok(ListViewQuery {
-                            set_visible: Box::new(set_visible),
-                            values: PulledValues::map(source, std::convert::identity),
-                        })
-                    }),
-                    count: Box::new(move || {
-                        let source = PullQueue::with_arguments(
-                            &counts,
-                            "subscribe_list_count",
-                            &count_request,
-                        );
-                        source.owe(Ok(count.clone()));
-                        Ok(PulledValues::map(source, std::convert::identity))
-                    }),
-                    sections: None,
-                }
+                let key = format!("{request:?}");
+                list_reads(&list.line, "storage_list", key, Ok(list.rows.clone()), Ok(count), None)
             }),
             selection: Box::new(move |filter, search| {
                 let source = PullQueue::with_arguments(
@@ -168,17 +137,16 @@ impl FakeStorage {
                 })
             }),
             upload_queue: Box::new(move || {
-                fixed(&uploads.line, "subscribe_storage_upload_queue", uploads.upload_queue.clone())
+                let queue = Ok(uploads.upload_queue.clone());
+                fixed(&uploads.line, "subscribe_storage_upload_queue", "", queue)
             }),
             download_queue: Box::new(move || {
-                fixed(
-                    &downloads.line,
-                    "subscribe_storage_download_queue",
-                    downloads.download_queue.clone(),
-                )
+                let queue = Ok(downloads.download_queue.clone());
+                fixed(&downloads.line, "subscribe_storage_download_queue", "", queue)
             }),
             output_queue: Box::new(move || {
-                fixed(&outputs.line, "subscribe_storage_output_queue", outputs.output_queue.clone())
+                let queue = Ok(outputs.output_queue.clone());
+                fixed(&outputs.line, "subscribe_storage_output_queue", "", queue)
             }),
         }
     }
@@ -215,23 +183,6 @@ impl FakeStorage {
             }),
         }
     }
-}
-
-fn offer_window(
-    source: &PullQueue<ListViewDelivery<BridgeStorageRow>>,
-    rows: &[BridgeStorageRow],
-    first: u64,
-    last: u64,
-) {
-    let start = (first as usize).min(rows.len());
-    let end = (last as usize).saturating_add(1).min(rows.len());
-    source.owe(Ok(ListViewDelivery { start, rows: rows[start..end].to_vec() }));
-}
-
-fn fixed<V: Send + 'static>(line: &OwedAnswers, name: &str, value: V) -> Arc<PulledValues<V>> {
-    let source = PullQueue::new(line, name);
-    source.owe(Ok(value));
-    PulledValues::map(source, std::convert::identity)
 }
 
 fn detail<I: Send + std::fmt::Debug + 'static, V: Send + 'static>(
