@@ -50,6 +50,9 @@ internal open class FakeBridgeHost(
 
     open fun closed(libraryId: String) {}
 
+    /** The app released [libraryId]'s handle. */
+    open fun released(libraryId: String) {}
+
     open suspend fun removeOpenedLibrary(libraryId: String): BridgeLibraryRemoval = unfaked("removeLibrary for $libraryId")
 
     override suspend fun listLibraries(): BridgeLibraryListing =

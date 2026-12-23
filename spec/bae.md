@@ -8232,7 +8232,10 @@ Before and between steps, both apps say what they are waiting for: closing
 or removing the library. That covers closing a
 library, the close before restoring or resetting this device's copy, and, on
 Android, the close of the library a newly opened one replaces. Quitting the
-Mac app, and the close after a removal or a failed open, show nothing. A step
+Mac app, and the close after a removal or a failed open, show nothing. On
+Android, when an open fails or is cancelled after core has opened the library,
+the app closes that library. A failed close of the library it replaces fails
+the open in this way. A step
 of the close that breaks on a bug is reported as one and fails the close, and
 the steps after it still run. Core reports as a bug each close that fails,
 including a close of a library that is already closed. The library is closed

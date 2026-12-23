@@ -275,7 +275,8 @@ object AppSessionHolder {
                 }
             }
         } catch (e: BridgeException) {
-            // The library opened, and reading its first values failed: the open failed with nothing to recover.
+            // The library opened, and reading its first values or closing the library it replaces failed: the open
+            // failed with nothing to recover.
             logger.error("opening library $libraryId failed", e)
             showFailedOpen(context, libraryId, e, OpenFailureOffer.NOTHING, onScreen)
         }
@@ -374,7 +375,7 @@ object AppSessionHolder {
                 showFailedBootstrappedOpen(context, library.libraryId(), e.failure, onScreen)
                 return
             } catch (e: BridgeException) {
-                // The library opened, and reading its first values failed.
+                // The library opened, and reading its first values or closing the library it replaces failed.
                 logger.error("opening the restored library failed", e)
                 showFailedBootstrappedOpen(context, library.libraryId(), e, onScreen)
                 return
@@ -680,6 +681,9 @@ object AppSessionHolder {
      * hold opens them from this member's sealed copy before anything reads the library. A debug build counts the
      * session's calls on [opened] and its undelivered changes in the app's [fm.bae.app.CoreWaits], until the session
      * closes its handle; it counts no wait for a copy reset, which lasts while the library is open.
+     *
+     * A failure or a cancel before the session is installed, the close of the replaced library included, closes
+     * [opened]'s library.
      */
     private suspend fun installSession(
         libraryId: String,
@@ -695,16 +699,18 @@ object AppSessionHolder {
                 if (counted.settingsArea.storeKeyState() == BridgeStoreKeyState.LOCKED) {
                     counted.settingsArea.unlockStoreKey()
                 }
-                SessionStartSubscriptions.start(counted)
+                val subscriptions = SessionStartSubscriptions.start(counted)
+                current?.let { previous ->
+                    current = null
+                    closeShowing(previous, context, onScreen)
+                }
+                subscriptions
             } catch (e: Exception) {
                 // Releasing the handle closes its library, blocking until done, so
                 // it runs off the main thread, even when the open was cancelled.
                 withContext(NonCancellable + Dispatchers.IO) { counted.close() }
                 throw e
             }
-        val previous = current
-        current = null
-        previous?.let { closeShowing(it, context, onScreen) }
         // The session's coroutines report a failure nothing caught as a bug, and count their reads in a debug build.
         val sessionContext = appScope.coroutineContext + appContext.bugs.handler + appContext.coreWaits.readsContext
         val sessionScope = CoroutineScope(sessionContext + SupervisorJob(appScope.coroutineContext.job))

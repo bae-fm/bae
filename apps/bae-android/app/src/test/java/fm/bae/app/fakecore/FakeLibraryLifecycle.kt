@@ -88,6 +88,15 @@ internal class FakeLibraryLifecycle(
     private val recorded = ConcurrentLinkedQueue<LifecycleCall>()
     val calls: List<LifecycleCall> get() = recorded.toList()
 
+    private val releasedIds = ConcurrentLinkedQueue<String>()
+
+    /** The libraries whose handles the app released, in order. */
+    val released: List<String> get() = releasedIds.toList()
+
+    /** Runs as a library closes, on the closing thread; what it throws is the close's failure. */
+    @Volatile
+    var onClose: (libraryId: String) -> Unit = {}
+
     var listingFailure: BridgeException? = null
 
     @Volatile
@@ -121,6 +130,11 @@ internal class FakeLibraryLifecycle(
 
     override fun closed(libraryId: String) {
         recorded += LifecycleCall.Close(libraryId)
+        onClose(libraryId)
+    }
+
+    override fun released(libraryId: String) {
+        releasedIds += libraryId
     }
 
     override suspend fun libraryStanding(libraryId: String): BridgeLibraryStanding {

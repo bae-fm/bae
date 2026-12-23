@@ -81,6 +81,11 @@ internal class FakeLibraryOpener(
                     owing.closeLibrary(closing)
                     device.closed(libraryId)
                 }
+
+                override fun close() {
+                    owing.close()
+                    device.released(libraryId)
+                }
             }
         device.opened(libraryId)
         return FakeOpenedApp(handle, session)
