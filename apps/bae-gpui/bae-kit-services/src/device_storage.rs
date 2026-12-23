@@ -1,6 +1,8 @@
 use std::{future::Future, rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::{BridgeCacheLimitChoice, BridgeDeviceStorage, BridgeError, BridgeSettings};
+use bae_gpui_bae_kit::{
+    BridgeCacheLimitChoice, BridgeDeviceStorage, BridgeError, BridgeSettings, BugReporter,
+};
 use bae_gpui_bae_kit_store::{PulledValues, SubscriptionEnd, UnansweredCount};
 use gpui::{App, AppContext, Context, Entity};
 
@@ -56,15 +58,17 @@ pub struct DeviceStorageStore {
 }
 
 impl DeviceStorageStore {
-    /// `log` hears each failed read and cancellation.
+    /// `log` hears each failed read and cancellation, and `reporter` a retry after the read
+    /// stopped.
     pub fn new(
         calls: Arc<dyn DeviceStorageCalls>,
         unanswered: &UnansweredCount,
+        reporter: Arc<dyn BugReporter>,
         log: impl Fn(BridgeError) + 'static,
         show_error: impl Fn(BridgeError, &mut App) + 'static,
         cx: &mut Context<Self>,
     ) -> Self {
-        let read = cx.new(|_| SettingsRead::new(unanswered, log));
+        let read = cx.new(|_| SettingsRead::new(unanswered, reporter, log));
         cx.observe(&read, |_, _, cx| cx.notify()).detach();
         Self { calls, read, unanswered: unanswered.clone(), show_error: Rc::new(show_error) }
     }

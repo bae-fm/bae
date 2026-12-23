@@ -1,6 +1,6 @@
 use std::{rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory};
+use bae_gpui_bae_kit::{diagnostics::report_bug, BridgeError, BridgeErrorCategory, BugReporter};
 use bae_gpui_bae_kit_store::{
     Delivery, PulledValues, ScreenSubscription, SubscriptionEnd, UnansweredCount,
 };
@@ -72,18 +72,24 @@ pub struct SettingsRead<V> {
     running: Option<Rc<dyn Fn() -> Arc<PulledValues<V>>>>,
     read: ScreenSubscription,
     unanswered: UnansweredCount,
+    reporter: Arc<dyn BugReporter>,
     on_error: Rc<dyn Fn(BridgeError)>,
 }
 
 impl<V: PartialEq + 'static> SettingsRead<V> {
     /// `on_error` hears each failure that differs from the one before it, and each failed
-    /// cancellation.
-    pub fn new(unanswered: &UnansweredCount, on_error: impl Fn(BridgeError) + 'static) -> Self {
+    /// cancellation, and `reporter` a retry that no read can answer.
+    pub fn new(
+        unanswered: &UnansweredCount,
+        reporter: Arc<dyn BugReporter>,
+        on_error: impl Fn(BridgeError) + 'static,
+    ) -> Self {
         Self {
             answer: SettingsAnswer::default(),
             running: None,
             read: ScreenSubscription::default(),
             unanswered: unanswered.clone(),
+            reporter,
             on_error: Rc::new(on_error),
         }
     }
@@ -118,13 +124,16 @@ impl<V: PartialEq + 'static> SettingsRead<V> {
         self.read.stop()
     }
 
-    /// Read again after a failure, while the read runs.
-    pub fn retry(&mut self, cx: &Context<Self>) {
+    /// Read again after a failure, while the read runs. A retry after the read stopped is a
+    /// bug, which is reported and shown as the read's failure.
+    pub fn retry(&mut self, cx: &mut Context<Self>) {
         let Some(subscribe) = self.running.clone() else {
-            (self.on_error)(BridgeError::diagnostic(
-                BridgeErrorCategory::Internal,
-                "A retry of a settings read came after it stopped",
-            ));
+            let detail = "A retry of a settings read came after it stopped";
+            report_bug(self.reporter.as_ref(), "Retry a settings read", detail, detail);
+            let failure = BridgeError::diagnostic(BridgeErrorCategory::Internal, detail);
+            if self.answer.receive(Err(failure), |_| {}) == Delivery::Changed {
+                cx.notify();
+            }
             return;
         };
         self.pull(subscribe.as_ref(), cx);

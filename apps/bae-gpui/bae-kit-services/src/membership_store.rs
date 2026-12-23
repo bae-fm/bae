@@ -37,6 +37,8 @@ pub struct MembershipStore<R> {
     page_admin_changes: AdminChangesRead,
     /// The last failed read, until `retry` or `hide`.
     error: Entity<Option<BridgeError>>,
+    /// Why the last answer of the people read was a failure, until that read answers again.
+    people_error: Entity<Option<BridgeError>>,
     add_device_status: Entity<Option<BridgeAddDeviceStatus>>,
     add_device_face: Entity<AddDeviceFace>,
     /// The reads of the membership and the people, from `start`.
@@ -74,6 +76,7 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
             library_admin_changes: KeyedRead::new(cx),
             page_admin_changes: KeyedRead::new(cx),
             error: cx.new(|_| None),
+            people_error: cx.new(|_| None),
             add_device_status: cx.new(|_| None),
             add_device_face: cx.new(|_| AddDeviceFace::Code),
             members_reads: None,
@@ -125,6 +128,12 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
         &self.error
     }
 
+    /// Why the people couldn't be read, until their read answers again: `people` keeps what it
+    /// last answered beside it.
+    pub fn people_error(&self) -> &Entity<Option<BridgeError>> {
+        &self.people_error
+    }
+
     /// Where the pairing `follow_add_device` follows is, none until it reports.
     pub fn add_device_status(&self) -> &Entity<Option<BridgeAddDeviceStatus>> {
         &self.add_device_status
@@ -142,13 +151,27 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
         self.subscribe_members(cx);
     }
 
-    /// Read again after a read failed: each running read of the membership, the people and the
-    /// invites is replaced, and the failure is cleared until a read fails again.
+    /// Read again after a read failed: each running read of the membership, the people, the
+    /// invites and what a page asked for by key is replaced, and the failure is cleared until a
+    /// read fails again.
     pub fn retry(&mut self, cx: &mut Context<Self>) {
         write(&self.error, None, cx);
         self.subscribe_members(cx);
         if self.invites_read.is_some() {
             self.subscribe_invites(cx);
+        }
+        if let Some(member_id) = self.person.take_key() {
+            self.show_person(member_id, cx);
+        }
+        if let Some(closed) = self.waiting_request.take_key() {
+            self.show_waiting_request(closed, cx);
+        }
+        if let Some(invite_id) = self.invite.take_key() {
+            self.show_invite(invite_id, cx);
+        }
+        let places = [self.library_admin_changes.take_key(), self.page_admin_changes.take_key()];
+        for place in places.into_iter().flatten() {
+            self.show_admin_changes(place, cx);
         }
     }
 
@@ -295,6 +318,7 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
         let read = self.subscribe(
             source,
             |store, status, cx| store.add_device_changed(Some(status), cx),
+            |store, error, cx| store.fail(error, cx),
             cx,
         );
         self.following = Some((pairing, read));
@@ -353,11 +377,19 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
             self.subscribe(
                 self.reads.members(),
                 |store, membership, cx| write(&store.self_is_admin, membership.self_is_admin, cx),
+                |store, error, cx| store.fail(error, cx),
                 cx,
             ),
             self.subscribe(
                 self.reads.people(),
-                |store, people, cx| write(&store.people, Some(people), cx),
+                |store, people, cx| {
+                    write(&store.people, Some(people), cx);
+                    write(&store.people_error, None, cx);
+                },
+                |store, error, cx| {
+                    write(&store.people_error, Some(error.clone()), cx);
+                    store.fail(error, cx);
+                },
                 cx,
             ),
         ]);
@@ -367,16 +399,18 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
         self.invites_read = Some(self.subscribe(
             self.reads.invites(),
             |store, entries, cx| write(&store.invite_entries, entries, cx),
+            |store, error, cx| store.fail(error, cx),
             cx,
         ));
     }
 
     /// The subscription that hands each value `source` pulls to `apply` and each failed read to
-    /// the store's error.
+    /// `fail`.
     fn subscribe<V: 'static>(
         &self,
         source: Arc<PulledValues<V>>,
         apply: impl Fn(&mut Self, V, &mut Context<Self>) + 'static,
+        fail: impl Fn(&mut Self, BridgeError, &mut Context<Self>) + 'static,
         cx: &Context<Self>,
     ) -> ScreenSubscription {
         let log = self.log.clone();
@@ -388,7 +422,7 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
             move |store, answer, cx| {
                 match answer {
                     Ok(value) => apply(store, value, cx),
-                    Err(error) => store.fail(error, cx),
+                    Err(error) => fail(store, error, cx),
                 }
                 // Each value is an entity of its own, which tells its own observers.
                 Delivery::Unchanged

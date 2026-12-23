@@ -45,8 +45,9 @@ impl<K: Clone + PartialEq + 'static, V: PartialEq + 'static> KeyedRead<K, V> {
             return Ok(());
         }
         drop(self.stop());
-        let source = open(&key)?;
+        // A read that cannot start keeps its key, so that a retry asks for it again.
         self.key = Some(key.clone());
+        let source = open(&key)?;
         self.read.start_with_context(
             source,
             count,
@@ -66,6 +67,12 @@ impl<K: Clone + PartialEq + 'static, V: PartialEq + 'static> KeyedRead<K, V> {
             on_cancel_error,
         );
         Ok(())
+    }
+
+    /// The key asked for and not stopped since, forgotten so that the next `show` of it reads
+    /// again.
+    pub fn take_key(&mut self) -> Option<K> {
+        self.key.take()
     }
 
     pub fn stop(&mut self) -> SubscriptionEnd {

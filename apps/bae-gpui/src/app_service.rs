@@ -153,14 +153,14 @@ impl<H: LibrarySessionHandle> AppService<H> {
             cx.observe(&root.strings, |_, _, cx| cx.notify()).detach();
             cx.observe(&root.theme, |_, _, cx| cx.notify()).detach();
             let store = membership.read(cx);
-            let (people, members_error) = (store.people().clone(), store.error().clone());
+            let (people, people_error) = (store.people().clone(), store.people_error().clone());
             cx.observe(&people, |_, _, cx| cx.notify()).detach();
-            cx.observe(&members_error, |_, _, cx| cx.notify()).detach();
+            cx.observe(&people_error, |_, _, cx| cx.notify()).detach();
             CurrentProfile {
                 strings: root.strings.clone(),
                 theme: root.theme.clone(),
                 people,
-                members_error,
+                people_error,
             }
         });
         let images = ImageStore::new(handle.clone(), cx.background_executor().clone());
@@ -453,29 +453,23 @@ pub(super) struct CurrentProfile {
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
     people: Entity<Option<BridgeMembersView>>,
-    members_error: Entity<Option<BridgeError>>,
+    people_error: Entity<Option<BridgeError>>,
 }
 
 impl CurrentProfile {
     pub(super) fn line(&self, cx: &App) -> String {
         let strings = self.strings.read(cx);
-        match self.people.read(cx) {
-            Some(members) => {
-                if let Some(profile) =
-                    members.own.as_ref().and_then(|member| member.profile.as_ref())
-                {
-                    return profile.name.clone();
-                }
-            }
-            None => {
-                if let Some(error) = self.members_error.read(cx) {
-                    return error
-                        .localized_line(strings)
-                        .expect("a members read reports a diagnostic");
-                }
-            }
+        if let Some(error) = self.people_error.read(cx) {
+            return error.localized_line(strings).expect("a members read reports a diagnostic");
         }
-        text!(strings, Person, "No name").into_owned()
+        let profile =
+            self.people.read(cx).as_ref().and_then(|members| {
+                members.own.as_ref().and_then(|member| member.profile.as_ref())
+            });
+        match profile {
+            Some(profile) => profile.name.clone(),
+            None => text!(strings, Person, "No name").into_owned(),
+        }
     }
 }
 

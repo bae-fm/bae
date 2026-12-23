@@ -242,13 +242,48 @@ fn retry_reads_again_and_clears_the_failure(cx: &mut TestAppContext) {
     });
     // The fake's people read never answers here, so nothing waits on the count.
     test.settling.wait(cx, |_| 0).unwrap();
-    test.store.read_with(cx, |store, cx| assert_eq!(*store.error().read(cx), Some(failure)));
+    test.store
+        .read_with(cx, |store, cx| assert_eq!(*store.error().read(cx), Some(failure.clone())));
     test.store.update(cx, |store, cx| store.retry(cx));
     test.settling.wait(cx, |_| 0).unwrap();
     assert_eq!(test.calls("subscribe_members_view").len(), 2);
     assert_eq!(test.calls("subscribe_members").len(), 2);
     assert_eq!(test.calls("subscribe_invites").len(), 2);
+    // The person's read runs again, and fails as the first one did.
+    assert_eq!(test.calls("subscribe_member").len(), 2);
+    test.store
+        .read_with(cx, |store, cx| assert_eq!(*store.error().read(cx), Some(failure.clone())));
+
+    // Once no page shows the person, Retry reads them no more.
+    test.store.update(cx, |store, cx| {
+        store.hide_person(cx);
+        store.retry(cx);
+    });
+    test.settling.wait(cx, |_| 0).unwrap();
+    assert_eq!(test.calls("subscribe_member").len(), 2);
     test.store.read_with(cx, |store, cx| assert_eq!(*store.error().read(cx), None));
+}
+
+#[gpui::test]
+fn a_failed_people_read_shows_until_the_people_are_read_again(cx: &mut TestAppContext) {
+    let host = FakeBridgeHost::device_with_a_library();
+    let library = host.libraries[0].clone();
+    let handle = host.prepared(library.clone()).open(false).unwrap();
+    let test = StoreTest::over(host.line.clone(), handle.membership_reads(), cx);
+    test.update(cx, |store, cx| store.start(cx));
+    let people = test.store.read_with(cx, |store, cx| store.people().read(cx).clone().unwrap());
+
+    let failure = BridgeError::internal("The people could not be read");
+    library.set_members(Err(failure.clone()));
+    test.settle(cx);
+    test.store.read_with(cx, |store, cx| {
+        assert_eq!(*store.people_error().read(cx), Some(failure));
+        assert_eq!(*store.people().read(cx), Some(people.clone()));
+    });
+
+    library.set_members(Ok(people));
+    test.settle(cx);
+    test.store.read_with(cx, |store, cx| assert_eq!(*store.people_error().read(cx), None));
 }
 
 #[gpui::test]

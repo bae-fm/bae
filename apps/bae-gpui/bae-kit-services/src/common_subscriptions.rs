@@ -317,7 +317,13 @@ impl CommonSubscriptions {
                 },
             ),
         ]);
-        let activity_bars = sync_activity_store.feed_bars(sync.bars.clone(), reporter.clone(), cx);
+        let bars_failed = log.clone();
+        let activity_bars = sync_activity_store.feed_bars(
+            sync.bars.clone(),
+            reporter.clone(),
+            move |error| bars_failed("Read the transfer lines' bars", error),
+            cx,
+        );
         let upload_failed = failures.0.clone();
         let (release_uploads, upload_total) = outbox_store.read(cx).feed_transfers(
             transfers.upload_releases,

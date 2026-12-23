@@ -180,6 +180,27 @@ fn a_failed_line_read_shows_until_that_line_is_read_again(cx: &mut TestAppContex
     test.finish("Show a transfer line's failed read", cx);
 }
 
+#[gpui::test]
+fn a_failed_bars_read_shows_until_a_bar_arrives(cx: &mut TestAppContext) {
+    let test = ActivityTest::new(cx);
+    let error = BridgeError::diagnostic(BridgeErrorCategory::Database, "the read failed");
+    let shown = |cx: &TestAppContext| cx.read(|cx| test.activity.error(cx).cloned());
+
+    test.fake.bars.owe(Err(error.clone()));
+    test.settle(cx);
+    assert_eq!(shown(cx), Some(error.clone()));
+    assert_eq!(test.failures.take(), std::slice::from_ref(&error));
+
+    test.fake.bars.owe(Ok(vec![BridgeFastValueChange {
+        key: b"0".to_vec(),
+        value: Some(BridgeFastValue::BatchShare { fraction: 0.5 }),
+    }]));
+    test.settle(cx);
+    assert_eq!(shown(cx), None);
+
+    test.finish("Show the bars' failed read", cx);
+}
+
 struct ActivityBars {
     bars: [gpui::Entity<crate::screen_reads::Progress>; 3],
 }

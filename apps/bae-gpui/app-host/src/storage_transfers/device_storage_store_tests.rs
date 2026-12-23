@@ -2,6 +2,7 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeCacheLimit, BridgeCacheLimitChoice, BridgeDeviceStorage, BridgeError,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     DeviceStorageStore, LibrarySessionHandle, PreparedLibrary, SectionLoad,
@@ -33,6 +34,7 @@ struct Followed {
     store: Entity<DeviceStorageStore>,
     settings: Arc<FakeSettings>,
     shown: Rc<RefCell<Vec<BridgeError>>>,
+    reporter: Arc<RecordingBugReporter>,
     count: UnansweredCount,
     settling: Settling,
 }
@@ -44,6 +46,7 @@ impl Followed {
         settings.personal.publish_device_storage(Ok(measured()));
         let count = UnansweredCount::default();
         let shown = Rc::new(RefCell::new(Vec::new()));
+        let reporter = Arc::new(RecordingBugReporter::default());
         let (store, settling) = cx.update(|cx| {
             let settling = Settling::install(cx, host.line.clone());
             let shown = shown.clone();
@@ -51,6 +54,7 @@ impl Followed {
                 let store = DeviceStorageStore::new(
                     settings.clone(),
                     &count,
+                    reporter.clone(),
                     |_| {},
                     move |error, _| shown.borrow_mut().push(error),
                     cx,
@@ -60,7 +64,7 @@ impl Followed {
             });
             (store, settling)
         });
-        let followed = Self { store, settings, shown, count, settling };
+        let followed = Self { store, settings, shown, reporter, count, settling };
         followed.settle(cx);
         followed
     }
@@ -117,4 +121,18 @@ fn a_retry_reads_the_storage_again_after_a_failure(cx: &mut TestAppContext) {
     followed.store.update(cx, |store, cx| store.retry(cx));
     followed.settle(cx);
     assert_eq!(followed.storage(cx), Some(measured()));
+}
+
+#[gpui::test]
+fn a_retry_after_the_read_stopped_is_reported_as_a_bug(cx: &mut TestAppContext) {
+    let followed = Followed::start(cx);
+    followed.store.update(cx, |store, cx| {
+        drop(store.suspend(cx));
+        store.retry(cx);
+    });
+    followed.settle(cx);
+    assert_eq!(followed.reporter.reports().len(), 1);
+    followed.store.read_with(cx, |store, cx| {
+        assert!(matches!(store.measurement(cx), SectionLoad::Failed(_)));
+    });
 }
