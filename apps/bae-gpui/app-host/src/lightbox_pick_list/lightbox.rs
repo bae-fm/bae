@@ -19,7 +19,7 @@ use gpui::{
 };
 
 use crate::{
-    component_window::dark_theme,
+    component_window::{dark_theme, ComponentWindow},
     image_loading::cover,
     layer_window::{LayerParts, LayerWindow},
 };
@@ -164,7 +164,7 @@ impl Stage {
             causes: Vec::new(),
         })
         .await;
-        let line = layer.app.host.line.clone();
+        let line = layer.component.app.host.line.clone();
         let fake = Arc::new(FakeImages::new(line.clone()));
         for id in ids {
             for side in [STAGE, THUMBNAIL] {
@@ -172,10 +172,10 @@ impl Stage {
                 fake.answer_image(&cover(id, "1"), pixels, Ok(Some(picture())));
             }
         }
-        let images = ImageStore::new(fake.clone(), layer.app.cx.executor());
-        let settling = layer.app.cx.update(|cx| Settling::install(cx, line));
+        let images = ImageStore::new(fake.clone(), layer.component.app.cx.executor());
+        let settling = layer.component.app.cx.update(|cx| Settling::install(cx, line));
         let shown = images.clone();
-        layer.app.cx.update(|cx| {
+        layer.component.app.cx.update(|cx| {
             layer.view.update(cx, |fixture, _| fixture.images = Some(shown));
         });
         let stage_answer = stage;
@@ -205,12 +205,12 @@ impl Stage {
 
     fn settle(&self) {
         let images = &self.images;
-        self.settling.wait(&self.layer.app.cx, |_| images.unanswered_images()).unwrap();
+        self.settling.wait(&self.layer.component.app.cx, |_| images.unanswered_images()).unwrap();
     }
 
     fn change(&mut self, change: impl FnOnce(&mut Fixture, &mut Window, &mut Context<Fixture>)) {
         let view = self.layer.view.clone();
-        self.layer.window.visual.update(|window, cx| {
+        self.layer.component.input.visual.update(|window, cx| {
             view.update(cx, |fixture, cx| {
                 change(fixture, window, cx);
                 cx.notify();
@@ -228,13 +228,13 @@ impl Stage {
         input: impl FnOnce(&mut bae_gpui_app_test_support::HarnessWindow),
     ) {
         self.settle();
-        self.layer.counter.take();
-        input(&mut self.layer.window);
-        self.settle();
-        WorkBudget::discrete(name)
-            .allow_draws(draws, why)
-            .check(&self.layer.counter.take())
-            .unwrap();
+        let budget = WorkBudget::discrete(name).allow_draws(draws, why);
+        let (settling, images) = (&self.settling, &self.images);
+        let ComponentWindow { app, input: window, .. } = &mut self.layer.component;
+        app.counted(budget, |app| {
+            input(window);
+            settling.wait(&app.cx, |_| images.unanswered_images()).unwrap();
+        });
     }
 
     fn click_at(&mut self, name: &'static str, at: Point<Pixels>) {
@@ -244,21 +244,21 @@ impl Stage {
     }
 
     fn texts(&mut self) -> Vec<String> {
-        self.layer.window.painted_texts().into_iter().map(|(text, _)| text).collect()
+        self.layer.component.input.painted_texts().into_iter().map(|(text, _)| text).collect()
     }
 
     fn center_of(&mut self, words: &str) -> Point<Pixels> {
-        let painted = self.layer.window.painted_texts();
+        let painted = self.layer.component.input.painted_texts();
         let found = painted.iter().find(|(text, _)| text == words);
         found.unwrap_or_else(|| panic!("The window shows no {words}: {painted:?}")).1.center()
     }
 
     fn has(&mut self, id: &'static str) -> bool {
-        self.layer.window.visual.debug_bounds(id).is_some()
+        self.layer.component.input.visual.debug_bounds(id).is_some()
     }
 
     fn told(&self) -> (String, usize, Vec<String>) {
-        self.layer.app.cx.read(|cx| {
+        self.layer.component.app.cx.read(|cx| {
             let fixture = self.layer.view.read(cx);
             (fixture.current.clone(), fixture.dismissed, fixture.causes.clone())
         })
@@ -266,7 +266,7 @@ impl Stage {
 
     /// Whether the lightbox is still over the window.
     fn open_now(&self) -> bool {
-        self.layer.app.cx.read(|cx| {
+        self.layer.component.app.cx.read(|cx| {
             let fixture = self.layer.view.read(cx);
             fixture.open.is_some_and(|open| fixture.stack.read(cx).is_open(open))
         })
@@ -274,18 +274,18 @@ impl Stage {
 
     /// The name of the control that has the keys. The accessibility tree is active.
     fn focused(&mut self) -> String {
-        let tree = self.layer.window.tree();
+        let tree = self.layer.component.input.tree();
         let focus = tree["gpui_focus"].as_str().expect("something has the keys");
         tree["nodes"][focus]["aria"]["label"].as_str().unwrap_or_default().to_owned()
     }
 
     /// Tab round the lightbox twice and check that the keys stay on its controls.
     fn assert_tab_stays_inside(&mut self) {
-        self.layer.window.activate_accessibility();
+        self.layer.component.input.activate_accessibility();
         self.settle();
         let mut reached = Vec::new();
         for _ in 0..10 {
-            self.layer.window.shortcut("tab");
+            self.layer.component.input.shortcut("tab");
             self.settle();
             reached.push(self.focused());
         }
@@ -357,7 +357,7 @@ async fn escape_closes_the_lightbox(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn a_click_beside_the_picture_closes_the_lightbox(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(PAIR).await;
-    let picture = stage.layer.window.visual.debug_bounds("lightbox-picture").unwrap();
+    let picture = stage.layer.component.input.visual.debug_bounds("lightbox-picture").unwrap();
     stage.click_at("Click the picture", picture.center());
     assert_eq!(stage.told().1, 0);
     stage.click_at("Click beside the picture", beside_the_picture());
