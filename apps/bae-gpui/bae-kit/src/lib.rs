@@ -135,7 +135,7 @@ pub use bae_bridge_import::{
     BridgeSearchStep, BridgeSignalValueRow, BridgeStatedLabelLine,
 };
 pub use bae_bridge_import::{
-    BridgeCandidateAction, BridgeCandidateDraftSummary, BridgeCandidateImages,
+    BridgeBadgeTone, BridgeCandidateAction, BridgeCandidateDraftSummary, BridgeCandidateImages,
     BridgeCandidateLiveState, BridgeCandidatePanePlacement, BridgeCandidateStage,
     BridgeCandidateTracks, BridgeCandidateUnplayedFiles, BridgeFolderCandidate,
     BridgeFolderReleaseDecisionKey, BridgeFolderScanAlert, BridgeFolderScanProblem,
@@ -143,24 +143,27 @@ pub use bae_bridge_import::{
     BridgeImportFastValue, BridgeImportFastValueChange, BridgeImportListCount,
     BridgeImportListFolds, BridgeImportListItem, BridgeImportListOpening, BridgeImportListOrder,
     BridgeImportListRequest, BridgeImportListReveal, BridgeImportListView,
-    BridgeImportListViewChange, BridgeImportListWindow, BridgeImportQueueSummary,
+    BridgeImportListViewChange, BridgeImportListWindow, BridgeImportQueueSummary, BridgeImportStep,
     BridgeInvalidCandidate, BridgeInvalidCandidateFiles, BridgeInvalidReason, BridgeLeftOutAudio,
-    BridgeMetadataPresentation, BridgeNarrowedCount, BridgePendingFilter, BridgePendingFilterEntry,
-    BridgeScanningFolder, BridgeSelectionActionFailure, BridgeSelectionActionProgress,
-    BridgeSelectionOffer, BridgeSelectionSummary, BridgeSingleSelection, BridgeTriageTab,
+    BridgeMetadataPresentation, BridgeNarrowedCount, BridgeNeedsYouReason, BridgePendingBadge,
+    BridgePendingFilter, BridgePendingFilterEntry, BridgeScanningFolder,
+    BridgeSelectionActionFailure, BridgeSelectionActionProgress, BridgeSelectionOffer,
+    BridgeSelectionSummary, BridgeSingleSelection, BridgeSkippedTags, BridgeTriageTab,
     BridgeTriageTabCounts, BridgeUnwatchedCause, BridgeUnwatchedReason, BridgeWatchedFolder,
     BridgeWatchedFolderScanStatus, ImportFastValueStream, ImportList,
 };
 pub use bae_bridge_import::{
     BridgeCandidateCards, BridgeCandidateRuntimeSnapshot, BridgeCoverFetch, BridgeCoverGallery,
-    BridgeCoverGalleryRequest, BridgeCoverGallerySnapshot, BridgeCoverItemLabel, BridgeFolderCheck,
-    BridgeFolderImageFocus, BridgeFolderImageNeighbors, BridgeFolderImages,
-    BridgeFolderImagesRequest, BridgeFolderImagesSnapshot, BridgeGalleryCover, BridgeIdentifyRun,
-    BridgeIdentifyState, BridgeLookupChoiceEdit, BridgeLookupStep, BridgePaneOutcome,
+    BridgeCoverGalleryRequest, BridgeCoverGallerySnapshot, BridgeCoverItemLabel,
+    BridgeDraftReleaseLines, BridgeFolderCheck, BridgeFolderImageFocus, BridgeFolderImageNeighbors,
+    BridgeFolderImages, BridgeFolderImagesRequest, BridgeFolderImagesSnapshot, BridgeGalleryCover,
+    BridgeIdentifyRun, BridgeIdentifyState, BridgeLookupChoiceEdit, BridgeLookupStep,
+    BridgePaneOutcome,
     BridgeSearchCards, BridgeSearchHead, BridgeSearchQuery, BridgeSearchSources,
     BridgeShownIdentifyState, BridgeSignals, BridgeSourceSearch, BridgeSourceSearchEntry,
     BridgeTermsStatement, BridgeTextSignal, BridgeTextStatement, BridgeYearStatement,
 };
+pub use bae_bridge_shared::{bridge_credit_line, BridgeAlbumLine, BridgeSourceAudioSummary};
 pub use bae_bridge_shared::{
     BridgeAlbumPick, BridgeCandidateEditField, BridgeCatalogApply, BridgeCoverImageType,
     BridgeCoverKey, BridgeCoverSelection, BridgeCredited, BridgeGalleryGroupKind,

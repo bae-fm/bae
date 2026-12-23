@@ -3,6 +3,7 @@
 mod catalog_labels;
 mod credits;
 mod errors;
+mod import;
 mod lookup;
 mod measurements;
 mod metadata;
@@ -22,6 +23,7 @@ pub use errors::{
     BridgeErrorDetails, DisplayError, LocalizedFailure, OpenFailure, PaneFailureLine,
     PlayOutcomeLine, SyncRetryFailure,
 };
+pub use import::{InvalidReasonNotice, NeedsYouWords};
 pub use lookup::{CatalogFailureWords, LookupFailureWords};
 pub use measurements::{
     percent_points, transfer_throughput, ShownBytesProgress, ShownFileSize, ShownText,
@@ -76,6 +78,8 @@ mod move_to_this_mac_words_tests;
 mod pane_failure_tests;
 #[cfg(test)]
 mod play_outcome_line_tests;
+#[cfg(test)]
+mod pressing_text_tests;
 #[cfg(test)]
 mod sync_words_tests;
 

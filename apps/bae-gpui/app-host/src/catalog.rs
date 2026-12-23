@@ -9,6 +9,7 @@ mod gpui_identifier_chip_values_tests;
 mod gpui_import_identify_tests;
 mod identifier_band_tests;
 mod import_search_form_view_tests;
+mod needs_you_reason_tests;
 mod release_selection_failure_tests;
 mod title_search_chip_off_tests;
 
