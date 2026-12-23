@@ -1,3 +1,5 @@
+import FakeCore
+import QuartzCore
 import Testing
 
 @testable import ShotsHarness
@@ -24,9 +26,11 @@ struct ClosingDetailTests {
             _ = try await run.click(card: title, then: .open)
             let buttons = try Self.detailButtons(in: run)
 
-            try await run.click(card: title)
+            try await Self.holdingMotion(in: run) {
+                try await run.click(card: title)
 
-            try await Self.untilTurnedOff(buttons, in: run)
+                try await Self.untilTurnedOff(buttons, in: run)
+            }
         }
     }
 
@@ -37,13 +41,26 @@ struct ClosingDetailTests {
                 .title
             _ = try await run.click(card: title, then: .open)
             let buttons = try Self.detailButtons(in: run)
-            try await run.click(card: title)
-            try await Self.untilTurnedOff(buttons, in: run)
 
-            _ = try await run.click(card: title, then: .open)
+            try await Self.holdingMotion(in: run) {
+                try await run.click(card: title)
+                try await Self.untilTurnedOff(buttons, in: run)
 
-            let off = try Self.detailButtons(in: run).filter { !$0.enabled }
-            #expect(off.isEmpty, "\(off.flatMap(\.names))")
+                try await run.click(card: title)
+
+                // The closing motion cannot end, so the detail that comes
+                // back is the one that was closing. Its page's reads answer
+                // as it comes back, and the fake hands each answer on only
+                // when asked.
+                let line = try #require(run.fake).line
+                try await Self.untilIdle {
+                    _ = try FakeSettling.unsettled(line: line, windowWork: nil)
+                    let returned = Self.listedDetailButtons(in: run)
+                    return run.target.uiStore.selectedAlbumId != nil
+                        && returned.count == buttons.count
+                        && returned.allSatisfy(\.enabled)
+                }
+            }
         }
     }
 
@@ -51,32 +68,66 @@ struct ClosingDetailTests {
     private static func detailButtons(in run: GridWindow) throws
         -> [ProcessElement]
     {
-        let names: Set = ["Close", "Play", "Details"]
-        let buttons = run.processElements(of: .button)
-            .filter { $0.names.contains(where: names.contains) }
+        let buttons = listedDetailButtons(in: run)
         try #require(
-            buttons.count == names.count,
+            buttons.count == 3,
             "the detail has \(buttons.flatMap(\.names))"
         )
         return buttons
     }
 
-    /// Returns once every button of `buttons` is turned off. The window drops
-    /// a closed detail's buttons as they were, so this returns only if they
-    /// turn off while the detail closes.
+    /// Those of the detail's Close, Play and Details buttons that the window
+    /// lists now.
+    private static func listedDetailButtons(in run: GridWindow)
+        -> [ProcessElement]
+    {
+        let names: Set = ["Close", "Play", "Details"]
+        return run.processElements(of: .button)
+            .filter { $0.names.contains(where: names.contains) }
+    }
+
+    /// Stops the clock of the window's layers while `body` runs, so that a
+    /// motion that starts then does not end: a closing detail stays on
+    /// screen for as long as the test reads it.
+    private static func holdingMotion(
+        in run: GridWindow,
+        _ body: () async throws -> Void
+    ) async throws {
+        let layer = try #require(run.window.contentView?.layer)
+        layer.timeOffset = layer.convertTime(CACurrentMediaTime(), from: nil)
+        layer.speed = 0
+        defer {
+            layer.speed = 1
+            layer.timeOffset = 0
+        }
+        try await body()
+    }
+
+    /// Returns once every button of `buttons` is turned off while its detail
+    /// closes.
     private static func untilTurnedOff(
         _ buttons: [ProcessElement],
         in run: GridWindow
     ) async throws {
-        try await Wait.untilIdle(
-            before: ContinuousClock.now.advanced(by: .seconds(5)),
-            file: #filePath,
-            line: #line
-        ) {
+        try await untilIdle {
             // Reading an element makes SwiftUI update at once, so the test
             // reads none until the grid has drawn the detail as closing.
-            run.recording.passes().last?.detail == nil
+            run.target.uiStore.selectedAlbumId == nil
+                && run.recording.passes().last?.motion == true
                 && buttons.allSatisfy { !$0.enabled }
         }
+    }
+
+    private static func untilIdle(
+        file: StaticString = #filePath,
+        line: UInt = #line,
+        _ condition: @MainActor () throws -> Bool
+    ) async throws {
+        try await Wait.untilIdle(
+            before: ContinuousClock.now.advanced(by: .seconds(5)),
+            file: file,
+            line: line,
+            condition
+        )
     }
 }
