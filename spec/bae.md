@@ -2174,10 +2174,10 @@ volume, as it begins. Until the list has loaded, the menu's Folders section
 says *Reading…* and lists no folder. The scan indicator lists each folder bae
 is scanning, with how many folders the scan has stored so far.
 
-On a Mac, a folder whose scan failed, or that is not watched, raises an alert
-headlined "Could not scan {folder}" or "Not watching {folder} for changes",
-with the error, or with the words above for the directory it could not watch. The app keeps, while it runs, the problems it
-raised an alert for, each by its folder, kind and detail. The folder scans
+On a Mac, Windows or Linux, a folder whose scan failed, or that is not watched,
+raises an alert headlined "Could not scan {folder}" or "Not watching {folder} for
+changes", with the error, or with the words above for the directory it could not
+watch. The app keeps, while it runs, the problems it raised an alert for, each by its folder, kind and detail. The folder scans
 list's query takes those problems in its request and lists each problem not
 among them, so one problem raises one alert while the app runs, and a problem
 still stored when the app starts raises its alert again.
@@ -10057,9 +10057,10 @@ an open, the opener closes the handle it acquired.
 
 An open library has one `AppService` of the app. It contains the kit
 services crate's `AppService`, which makes the services and stores that the
-Mac and iPhone apps share, and adds the error alert's store, the Subsonic
-server's status, the library sort language, the folders that an open request
-names, the file panels, the drags and the system's media controls. A library
+Mac and iPhone apps share, and adds the error alert's store, the reads of the
+watched folders, the imports, the exports and the Subsonic server's status with
+the stores they write, the library sort language, the folders that an open
+request names, the file panels, the drags and the system's media controls. A library
 that closes first drops its file panels and drags, then stops its reads, waits
 for each cancelled read and for a write of the sort language under way, and
 closes the handle, which saves where playback was. The app tells core its
@@ -10073,8 +10074,9 @@ error reaches the entity like a value. When a read fails after an answer, the
 entity keeps the last value beside the error. Cancellation and shutdown end
 the loop silently. The session counts a screen read until its first value,
 error or end. When a read of the library's playback, casting, configuration,
-saving settings, recorded storage, uploads or downloads fails, the window that
-opened the library also shows the error in its alert.
+saving settings, recorded storage, uploads, downloads, watched folders, imports,
+exports or Subsonic server status fails, the window that opened the library also
+shows the error in its alert.
 
 The host reports opening and closing progress through separate streams.
 The view receives changes for its key on the UI thread without notifying
