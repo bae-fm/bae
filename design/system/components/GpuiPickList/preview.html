@@ -10,7 +10,7 @@
   function anchor(height, c) { return h('div', { style: { position: 'relative', height: height, display: 'flex', justifyContent: 'center' } }, h('span', { style: { position: 'relative', width: 140, height: 22 } }, c)); }
   function row(title, props = {}) {
     var trail = props.remove
-      ? h(B.GpuiIconButton, { icon: 'close', size: 'badge', label: 'Remove ' + title, destructive: true })
+      ? h(B.GpuiIconButton, { icon: 'close', size: 'badge', label: 'Remove ' + title })
       : h(B.GpuiIconButton, { icon: 'forward', size: 'small', label: 'Pick ' + title, faint: true });
     return h('div', { key: title + (props.missing ? '-missing' : ''), style: { padding: 'var(--space-compact) var(--space-related)' } },
       h(B.GpuiItem, { centerLead: true, centerTrail: true,
