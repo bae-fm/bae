@@ -22,15 +22,18 @@ pub enum ListedTrackRow {
     /// library.
     Playing(Option<BridgeListedTrack>),
     /// A row of a list the person picks several tracks in.
-    Listed {
-        track: BridgeListedTrack,
-        list: BridgeTrackList,
-        /// What the menu's Play does where the list plays from its own place;
-        /// without it the track's release plays from the track.
-        play: Option<WindowAction>,
-        /// What takes the track out of the list, where the person can.
-        removal: Option<(TrackRemoval, WindowAction)>,
-    },
+    Listed { track: BridgeListedTrack, listing: TrackListing },
+}
+
+/// The list a row is in, and what the list itself does with the row's track.
+#[derive(Clone)]
+pub struct TrackListing {
+    pub list: BridgeTrackList,
+    /// What the menu's Play does where the list plays from its own place;
+    /// without it the track's release plays from the track.
+    pub play: Option<WindowAction>,
+    /// What takes the track out of the list, where the person can.
+    pub removal: Option<TrackRemoval>,
 }
 
 impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
@@ -46,12 +49,10 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
         focus: FocusHandle,
         anchor: AnchorBounds,
     ) -> V {
-        let (track, list, play, removal) = match row {
+        let (track, listing) = match row {
             ListedTrackRow::Playing(None) => return view,
-            ListedTrackRow::Playing(Some(track)) => (track, None, None, None),
-            ListedTrackRow::Listed { track, list, play, removal } => {
-                (track, Some(list), play, removal)
-            }
+            ListedTrackRow::Playing(Some(track)) => (track, None),
+            ListedTrackRow::Listed { track, listing } => (track, Some(listing)),
         };
         let actions = self.clone();
         let view = view.track_focus(&focus).relative().child(anchor.record());
@@ -60,28 +61,20 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
             let anchor = anchor.clone();
             Rc::new(move |cx: &mut App| {
                 // The menu acts on the tracks picked when it opens.
-                let picked = list
+                let picked = listing
                     .as_ref()
                     .map(|_| actions.parts.ui.read(cx).track_targets(&track.track_id, cx))
                     .filter(|targets| targets.len() > 1);
                 let tracks = match &picked {
                     Some(picked) => MenuTracks::Picked(picked.len()),
                     None => MenuTracks::One {
-                        play: list.is_some(),
+                        play: listing.is_some(),
                         rating: actions.shown_rating(&track, cx),
                         go_to_album: true,
-                        removal: removal.as_ref().map(|(removal, _)| *removal),
+                        removal: listing.as_ref().and_then(|listing| listing.removal.clone()),
                     },
                 };
-                let choose = actions.choose(
-                    track.clone(),
-                    // The playing track's menu acts on a track of its release.
-                    list.clone().unwrap_or(BridgeTrackList::Release),
-                    picked,
-                    play.clone(),
-                    removal.as_ref().map(|(_, remove)| remove.clone()),
-                    anchor.clone(),
-                );
+                let choose = actions.choose(track.clone(), listing.clone(), picked, anchor.clone());
                 let strings = actions.parts.save_as.strings.clone();
                 let playlists = actions.playlist_choices(cx);
                 TrackMenu { tracks, playlists: &playlists, choose }.entries(strings.read(cx))
@@ -95,13 +88,16 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
     fn choose(
         &self,
         track: BridgeListedTrack,
-        list: BridgeTrackList,
+        listing: Option<TrackListing>,
         picked: Option<Vec<String>>,
-        play: Option<WindowAction>,
-        remove: Option<WindowAction>,
         anchor: AnchorBounds,
     ) -> ChooseTrackCommand {
         let actions = self.clone();
+        // The playing track's menu acts on a track of its release.
+        let (list, play) = match listing {
+            Some(listing) => (listing.list, listing.play),
+            None => (BridgeTrackList::Release, None),
+        };
         Rc::new(move |command, window, cx| {
             let id = &track.track_id;
             let tracks = || picked.clone().unwrap_or_else(|| vec![id.clone()]);
@@ -129,12 +125,6 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
                 TrackCommand::Credits => actions.show_credits(id.clone(), anchor.get(), window, cx),
                 TrackCommand::SaveAs => actions.save_as(id.clone(), window, cx),
                 TrackCommand::GoToAlbum => actions.go_to_album(&track, cx),
-                // The menu offers it only with a removal.
-                TrackCommand::Remove => {
-                    if let Some(remove) = &remove {
-                        remove(window, cx);
-                    }
-                }
             }
         })
     }

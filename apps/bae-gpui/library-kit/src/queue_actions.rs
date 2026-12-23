@@ -1,7 +1,7 @@
 //! Reads the tracks a choice of albums or tracks names and plays or queues them,
 //! and shows the failures: the Mac's `QueueActions`.
 
-use std::{future::Future, num::NonZeroU32, rc::Rc};
+use std::{future::Future, num::NonZeroU32, pin::Pin, rc::Rc};
 
 use bae_gpui_album_grid::{AlbumDrag, AlbumTargets};
 use bae_gpui_bae_kit::{strings::Strings, BridgeError, BridgeTrackChoice};
@@ -93,17 +93,10 @@ impl<H: LibrarySessionHandle + LibraryCalls> QueueActions<H> {
     fn dropped_tracks(
         &self,
         dropped: &Dropped,
-    ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static {
-        let (albums, tracks) = match dropped {
-            Dropped::Albums(drag) => (Some(drag.resolve(&self.drag, &self.library)), None),
-            Dropped::Tracks(drag) => (None, Some(drag.resolve(&self.drag, &self.library))),
-        };
-        async move {
-            match (albums, tracks) {
-                (Some(read), _) => read.await,
-                (None, Some(read)) => read.await,
-                (None, None) => unreachable!("a drop carries albums or tracks"),
-            }
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<String>, BridgeError>>>> {
+        match dropped {
+            Dropped::Albums(drag) => Box::pin(drag.resolve(&self.drag, &self.library)),
+            Dropped::Tracks(drag) => Box::pin(drag.resolve(&self.drag, &self.library)),
         }
     }
 

@@ -48,7 +48,7 @@ impl<H: LibrarySessionHandle, C: OutputCalls, E: TrackSave> ListedTrackActions<H
             TrackDragPayload::new(&parts.drag, tracks, list.clone())
                 .map(|drag| (Rc::new(drag), count))
         });
-        let window_id = window.window_handle().window_id();
+        let report = parts.commands.report(window);
         let theme = parts.save_as.theme.clone();
         let strings = parts.save_as.strings.clone();
         let view = view.aria_selected(picked).on_click(move |event: &ClickEvent, _, cx| {
@@ -60,18 +60,13 @@ impl<H: LibrarySessionHandle, C: OutputCalls, E: TrackSave> ListedTrackActions<H
             } else if modifiers.shift {
                 let reads = parts.library.track_list_reads();
                 let list = list.clone();
-                let ui = parts.ui.clone();
-                let strings = parts.save_as.strings.clone();
+                let report = report.clone();
                 parts.ui.update(cx, |store, cx| {
                     store.extend_track_picks(
                         track.clone(),
                         move |anchor, target| reads.ids_between(list, anchor, target),
                         &parts.unanswered,
-                        move |error, cx| {
-                            bae_gpui_services::ui_store::show_error(
-                                &ui, &strings, window_id, &error, None, cx,
-                            )
-                        },
+                        move |error, cx| report(&error, cx),
                         cx,
                     );
                 });

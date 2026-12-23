@@ -4,7 +4,7 @@
 mod listed_track_menu;
 mod picks_track;
 
-pub use listed_track_menu::ListedTrackRow;
+pub use listed_track_menu::{ListedTrackRow, TrackListing};
 pub use picks_track::{clear_picks_while_shown, TrackDrag};
 
 use std::rc::Rc;

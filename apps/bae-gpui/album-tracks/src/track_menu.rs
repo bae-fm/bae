@@ -3,17 +3,17 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{strings::Strings, text, BridgeStars, BridgeTrackRating};
-use bae_gpui_bae_kit_views::{GpuiMenuItem, MenuEntry};
+use bae_gpui_bae_kit_views::{GpuiMenuItem, MenuEntry, WindowAction};
 use gpui::{App, Window};
 
 use crate::{GpuiPlaylistsAddToPlaylist, HeartMenuItem, RateMenu, TrackPlaylistChoices};
 
-/// Where a list's own menu line takes a track out of: a playlist the person
-/// owns, or the queue.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// A list's own menu line, which takes the track out of the playlist the
+/// person owns or out of the queue, with what does it.
+#[derive(Clone)]
 pub enum TrackRemoval {
-    FromPlaylist,
-    FromQueue,
+    FromPlaylist(WindowAction),
+    FromQueue(WindowAction),
 }
 
 /// What a person picks from a track's menu. Whoever opened the menu knows which
@@ -30,13 +30,12 @@ pub enum TrackCommand {
     Credits,
     SaveAs,
     GoToAlbum,
-    Remove,
 }
 
 pub type ChooseTrackCommand = Rc<dyn Fn(TrackCommand, &mut Window, &mut App)>;
 
 /// The tracks a menu acts on.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone)]
 pub enum MenuTracks {
     /// Several picked tracks: this many.
     Picked(usize),
@@ -84,8 +83,8 @@ impl TrackMenu<'_> {
             }
             .entry(strings)
         };
-        match self.tracks {
-            MenuTracks::Picked(count) => {
+        match &self.tracks {
+            &MenuTracks::Picked(count) => {
                 let play = text!(strings, Localizable, "Play %lld tracks", count as i64);
                 let mut entries = vec![
                     item(play, TrackCommand::Play),
@@ -100,7 +99,7 @@ impl TrackMenu<'_> {
             }
             MenuTracks::One { play, rating, go_to_album, removal } => {
                 let mut entries = Vec::new();
-                if play {
+                if *play {
                     entries.push(item(text!(strings, Localizable, "Play"), TrackCommand::Play));
                 }
                 entries
@@ -110,26 +109,30 @@ impl TrackMenu<'_> {
                     TrackCommand::AddToQueue,
                 ));
                 entries.push(MenuEntry::Divider);
-                entries.extend(self.rating_entry(rating, strings));
+                entries.extend(self.rating_entry(*rating, strings));
                 entries.extend(playlists);
                 entries.push(item(text!(strings, Localizable, "Credits"), TrackCommand::Credits));
                 entries.push(item(text!(strings, Localizable, "Save as…"), TrackCommand::SaveAs));
-                if go_to_album {
+                if *go_to_album {
                     entries.push(MenuEntry::Divider);
                     let title = text!(strings, Localizable, "Go to album");
                     entries.push(item(title, TrackCommand::GoToAlbum));
                 }
                 if let Some(removal) = removal {
-                    let title = match removal {
-                        TrackRemoval::FromPlaylist => {
-                            text!(strings, Localizable, "Remove from playlist")
+                    let (title, remove) = match removal {
+                        TrackRemoval::FromPlaylist(remove) => {
+                            (text!(strings, Localizable, "Remove from playlist"), remove)
                         }
-                        TrackRemoval::FromQueue => {
-                            text!(strings, Localizable, "Remove from queue")
+                        TrackRemoval::FromQueue(remove) => {
+                            (text!(strings, Localizable, "Remove from queue"), remove)
                         }
                     };
+                    let remove = remove.clone();
                     entries.push(MenuEntry::Divider);
-                    entries.push(item(title, TrackCommand::Remove));
+                    entries.push(MenuEntry::Item(GpuiMenuItem::new(
+                        title.into_owned(),
+                        move |window, cx| remove(window, cx),
+                    )));
                 }
                 entries
             }
