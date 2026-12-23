@@ -1,7 +1,8 @@
 //! The face that shows details beside the control that opened it.
 
-use bae_gpui_bae_kit::theme::{
-    GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace,
+use bae_gpui_bae_kit::{
+    text_direction::TextDirection,
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
 };
 use gpui::{
     anchored, canvas, div, point, prelude::FluentBuilder, px, size, Anchor, AnyElement, App,
@@ -11,7 +12,7 @@ use gpui::{
 
 use crate::{shot_elements::shot_overlay, PopoverRequest};
 
-/// How far the arrow's middle stands from a popover's right edge.
+/// How far the arrow's middle stands from a popover's trailing edge.
 const ARROW_INSET: Pixels = px(40.);
 const ARROW_HALF_WIDTH: Pixels = px(7.);
 const ARROW_HEIGHT: Pixels = px(8.);
@@ -21,7 +22,7 @@ const WINDOW_MARGIN: Pixels = px(4.);
 /// Where an open popover stands against its control.
 #[derive(Clone, Copy)]
 pub enum PopoverPlacement {
-    /// Its arrow near its right edge.
+    /// Its arrow near its trailing edge.
     Trailing,
     /// Under the middle of the control.
     Centred,
@@ -134,7 +135,11 @@ fn paint_arrow(face: Bounds<Pixels>, arrow: PopoverArrow, theme: GpuiTheme, wind
     }
 }
 
-pub(crate) fn anchored_popover(request: &PopoverRequest, theme: GpuiTheme) -> impl IntoElement {
+pub(crate) fn anchored_popover(
+    request: &PopoverRequest,
+    direction: TextDirection,
+    theme: GpuiTheme,
+) -> impl IntoElement {
     let control = request.anchor;
     let (target, corner, edge) = match request.placement {
         PopoverPlacement::Trailing => (
@@ -142,8 +147,8 @@ pub(crate) fn anchored_popover(request: &PopoverRequest, theme: GpuiTheme) -> im
                 point(control.center().x - ARROW_INSET, control.origin.y),
                 size(ARROW_INSET * 2., control.size.height),
             ),
-            Anchor::BottomRight,
-            Anchor::TopRight,
+            if direction.is_rtl() { Anchor::BottomLeft } else { Anchor::BottomRight },
+            if direction.is_rtl() { Anchor::TopLeft } else { Anchor::TopRight },
         ),
         PopoverPlacement::Centred => (control, Anchor::BottomCenter, Anchor::TopCenter),
     };

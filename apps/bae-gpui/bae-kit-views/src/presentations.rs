@@ -179,6 +179,11 @@ impl Presentations {
         }
     }
 
+    /// The reading direction of the words over this window.
+    pub fn direction(&self, cx: &App) -> TextDirection {
+        TextDirection::translated(self.strings.read(cx))
+    }
+
     pub fn is_open(&self, id: PresentationId) -> bool {
         self.open.iter().any(|presented| presented.id == id)
     }
@@ -524,10 +529,9 @@ impl Presentations {
             Face::Menu { menu, .. } => {
                 layer.occlude().on_any_mouse_down(outside).child(menu.clone())
             }
-            Face::Popover(request) => layer
-                .occlude()
-                .on_any_mouse_down(outside)
-                .child(popover::anchored_popover(request, self.theme.read(cx).theme())),
+            Face::Popover(request) => layer.occlude().on_any_mouse_down(outside).child(
+                popover::anchored_popover(request, self.direction(cx), self.theme.read(cx).theme()),
+            ),
             Face::Sheet(request) => {
                 let covered = self.open[index + 1..].iter().any(Presented::modal);
                 let theme = self.theme.read(cx).theme();

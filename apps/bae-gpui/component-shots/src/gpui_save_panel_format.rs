@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::text_direction::TextDirection;
 use bae_gpui_bae_kit_views::{
     control::Control, GpuiPopUpButton, MenuEntry, MenuKind, Presentations,
 };
@@ -68,6 +69,7 @@ fn format_row(
     preview(div().w_full().pt(above).pb(below).child(GpuiSavePanelFormat {
         label: "Format:".into(),
         pop_up,
+        direction: TextDirection::LeftToRight,
         theme,
     }))
     .into_any_element()

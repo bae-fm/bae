@@ -44,9 +44,9 @@ pub enum MenuKind {
 /// Where a menu opens, in the window's coordinates.
 #[derive(Clone, Copy)]
 pub enum MenuPlacement {
-    /// Under a button, their left edges together.
+    /// Under a button, their leading edges together.
     Below(Bounds<Pixels>),
-    /// Under a button, their right edges together.
+    /// Under a button, their trailing edges together.
     UnderTrailing(Bounds<Pixels>),
     /// Over a pop-up, the chosen line on the button's line and its words over
     /// the value, which starts `inset` into the button.
@@ -441,14 +441,18 @@ impl GpuiMenu {
             };
             anchored.attach(target, beside).anchor(corner)
         } else {
+            // Right-to-left text swaps which edge leads.
+            let left = (Anchor::BottomLeft, Anchor::TopLeft);
+            let right = (Anchor::BottomRight, Anchor::TopRight);
+            let (leading, trailing) = if rtl { (right, left) } else { (left, right) };
             match self.placement {
                 MenuPlacement::Below(button) => anchored
-                    .attach(button, Anchor::BottomLeft)
-                    .anchor(Anchor::TopLeft)
+                    .attach(button, leading.0)
+                    .anchor(leading.1)
                     .offset(point(px(0.), ThemeSpace::LINE)),
                 MenuPlacement::UnderTrailing(button) => anchored
-                    .attach(button, Anchor::BottomRight)
-                    .anchor(Anchor::TopRight)
+                    .attach(button, trailing.0)
+                    .anchor(trailing.1)
                     .offset(point(px(0.), ThemeSpace::INLINE)),
                 MenuPlacement::Over { anchor, inset, chosen } => {
                     let entries = &self.levels[0].entries;
@@ -457,8 +461,13 @@ impl GpuiMenu {
                         .iter()
                         .fold(ThemeSpace::COMPACT, |height, entry| height + line_height(entry));
                     let middle = above + ButtonSize::Regular.height() / 2.;
-                    let left = anchor.left() + inset - words_inset();
-                    anchored.position(point(left, anchor.center().y - middle))
+                    let out = words_inset() - inset;
+                    let (edge, corner) = if rtl {
+                        (anchor.right() + out, Anchor::TopRight)
+                    } else {
+                        (anchor.left() - out, Anchor::TopLeft)
+                    };
+                    anchored.anchor(corner).position(point(edge, anchor.center().y - middle))
                 }
                 // The default fit opens the menu upward where it has no room below.
                 MenuPlacement::At(pointer) => gpui::anchored().position(pointer),

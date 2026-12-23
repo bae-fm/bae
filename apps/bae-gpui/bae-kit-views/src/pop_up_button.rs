@@ -1,7 +1,10 @@
 //! The chosen value beside two chevrons, which opens the choices over itself.
 
-use bae_gpui_bae_kit::theme::{
-    GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeRadius, ThemeSpace,
+use bae_gpui_bae_kit::{
+    text_direction::TextDirection,
+    theme::{
+        GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeRadius, ThemeSpace,
+    },
 };
 use gpui::{
     div, prelude::FluentBuilder, px, App, Entity, IntoElement, ParentElement, Pixels, RenderOnce,
@@ -41,6 +44,7 @@ impl RenderOnce for GpuiPopUpButton {
             value: self.value.clone(),
             native: self.native,
             width: self.width,
+            direction: self.stack.read(cx).direction(cx),
             theme: self.theme,
         };
         let view = face
@@ -89,6 +93,7 @@ struct PopUpFace {
     pub value: SharedString,
     pub native: bool,
     pub width: Option<Pixels>,
+    pub direction: TextDirection,
     pub theme: GpuiTheme,
 }
 
@@ -111,17 +116,17 @@ impl PopUpFace {
                 .child(symbol("unfold_more.svg", GpuiThemeIcon::BADGE.symbol_size(), primary))
                 .into_any_element()
         };
-        GpuiThemeTextStyle::BODY
-            .styled_div(true)
+        let rtl = self.direction.is_rtl();
+        self.direction
+            .row(GpuiThemeTextStyle::BODY.styled_div(true))
             .h(HEIGHT)
-            .flex()
             .items_center()
             .justify_end()
             .gap(ThemeSpace::RELATED)
             .text_color(primary)
             .when(self.native, |view| {
-                view.pl(NATIVE_INSET)
-                    .pr(ThemeSpace::RELATED)
+                view.when(rtl, |view| view.pr(NATIVE_INSET).pl(ThemeSpace::RELATED))
+                    .when(!rtl, |view| view.pl(NATIVE_INSET).pr(ThemeSpace::RELATED))
                     .rounded(ThemeRadius::CONTROL)
                     .bg(theme.surfaces().control)
                     .justify_between()

@@ -26,9 +26,11 @@ impl RenderOnce for GpuiInlineMenu {
         let opener = MenuOpener::of(&self.control.id, &self.stack, window, cx);
         let expanded = opener.is_open(cx);
         let accent = self.theme.accent();
-        let view = GpuiThemeTextStyle::CELL
-            .styled_div(true)
-            .flex()
+        let view = self
+            .stack
+            .read(cx)
+            .direction(cx)
+            .row(GpuiThemeTextStyle::CELL.styled_div(true))
             .items_center()
             .gap(ThemeSpace::INLINE)
             .text_color(accent)

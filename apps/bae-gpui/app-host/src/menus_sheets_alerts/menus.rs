@@ -1,7 +1,10 @@
 use std::{rc::Rc, time::Duration};
 
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiWindowTheme};
+use bae_gpui_bae_kit::{
+    strings::{LocalePreferences, MessageBugs, Strings},
+    theme::{GpuiTheme, GpuiWindowTheme},
+};
 use bae_gpui_bae_kit_views::{
     control::Control, focus, pop_up_entries, view_work_counter::ViewWorkCounter, GpuiMenuItem,
     GpuiPopUpButton, MenuDetail, MenuEntry, MenuKind, MenuPlacement, MenuRequest, MenuSubmenu,
@@ -326,7 +329,7 @@ impl Render for PopUpStage {
     }
 }
 
-async fn open_pop_up(native: bool) -> (FakeApp, HarnessWindow) {
+async fn open_pop_up(native: bool, language: &'static str) -> (FakeApp, HarnessWindow) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let opening = app.cx.update(|cx| {
         focus::bind_keys(cx);
@@ -334,7 +337,13 @@ async fn open_pop_up(native: bool) -> (FakeApp, HarnessWindow) {
             cx.new(|cx| {
                 let theme = GpuiTheme::resolve(Default::default(), window.appearance());
                 let theme = GpuiWindowTheme::fixed(theme, cx);
-                let strings = cx.new(|_| bae_gpui_shots_harness::BaeShotLook::SCREEN.strings());
+                let languages = vec![language.into()];
+                let strings = cx.new(|_| {
+                    Strings::new(
+                        LocalePreferences { languages, ..Default::default() }.resolve(),
+                        MessageBugs::new(|message| panic!("{message}")),
+                    )
+                });
                 let root = cx.focus_handle();
                 let stack =
                     cx.new(|cx| Presentations::new(root.clone(), theme, strings, true, window, cx));
@@ -357,7 +366,7 @@ fn close_pop_up(app: FakeApp, mut window: HarnessWindow) {
 
 #[gpui::test]
 async fn a_menu_button_is_a_pop_up_that_press_opens(_cx: &mut TestAppContext) {
-    let (app, mut window) = open_pop_up(false).await;
+    let (app, mut window) = open_pop_up(false, "en-US").await;
     let button = window.visual.debug_bounds("share").unwrap();
     window.click("share");
     app.settle().unwrap();
@@ -375,22 +384,33 @@ async fn a_menu_button_is_a_pop_up_that_press_opens(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn a_pop_ups_menu_lies_where_its_board_sets_it(_cx: &mut TestAppContext) {
-    // The boards set the menu 31 points left of a plain button and 19 left of
-    // a filled one, which has 12 points before its value.
-    for (native, offset) in [(false, px(-31.)), (true, px(-19.))] {
-        let (app, mut window) = open_pop_up(native).await;
+    // The boards set the menu 31 points before a plain button's leading edge
+    // and 19 before a filled one's, which has 12 points before its value.
+    // Arabic leads from the right.
+    for (native, language, out) in [
+        (false, "en-US", px(31.)),
+        (true, "en-US", px(19.)),
+        (false, "ar", px(31.)),
+        (true, "ar", px(19.)),
+    ] {
+        let (app, mut window) = open_pop_up(native, language).await;
         let button = window.visual.debug_bounds("share").unwrap();
         window.click("share");
         app.settle().unwrap();
         let face = window.visual.debug_bounds("menu-face-0").unwrap();
-        assert_eq!(face.left() - button.left(), offset, "native: {native}");
+        let measured = if language == "ar" {
+            face.right() - button.right()
+        } else {
+            button.left() - face.left()
+        };
+        assert_eq!(measured, out, "native: {native}, language: {language}");
         close_pop_up(app, window);
     }
 }
 
 #[gpui::test]
 async fn a_hidden_view_in_the_label_leaves_the_pop_up(_cx: &mut TestAppContext) {
-    let (app, mut window) = open_pop_up(false).await;
+    let (app, mut window) = open_pop_up(false, "en-US").await;
     window.activate_accessibility();
     app.settle().unwrap();
     let tree = window.tree();
