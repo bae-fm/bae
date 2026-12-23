@@ -29,7 +29,9 @@ use bae_gpui_bae_kit_views::{
     view_work_counter::{ViewWorkCounter, WindowWork},
     Presentations,
 };
-use bae_gpui_fake_core::{FakeAlbumBrowse, FakeBridgeHost, FakeImages, FakeLibrary, OwedAnswers};
+use bae_gpui_fake_core::{
+    FakeAlbumBrowse, FakeBridgeHost, FakeBugReporter, FakeImages, FakeLibrary, OwedAnswers,
+};
 use bae_gpui_services::{drag_payload::DragSession, ui_store::UiStore};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
@@ -196,7 +198,7 @@ impl GridFixture {
         let mut fake = FakeLibrary::new("grid-library");
         fake.browse = browse;
         let handle = core.prepared(Arc::new(fake)).open(false).expect("the fake library opens");
-        let library = Rc::new(Library::new(handle));
+        let library = Rc::new(Library::new(handle, Arc::new(FakeBugReporter::default())));
         let images = ImageStore::new(Arc::new(FakeImages::new(line.clone())), app.cx.executor());
         let preferences = tempfile::tempdir().unwrap();
         let count = UnansweredCount::default();
