@@ -20,7 +20,7 @@
     function LightboxCaption(props) {
       return h('div', { className: 'bae-m-lb-cap' }, props.label);
     }
-    // The lightbox: the picture on the backdrop in its own shape, as large as the stage holds, Close at the top, the Back and Forward buttons (Previous and Next on Windows and Linux), then at its foot the shown picture's name over the strip of every picture grouped by source. A lone picture goes without arrows and strip. Clicking anywhere that is not the picture, a thumbnail, an arrow or Close closes the lightbox.
+    // The lightbox: the picture on the backdrop in its own shape, as large as the stage holds, Close at the top, the Back and Forward buttons (Previous and Next on Windows and Linux), then at its foot the shown picture's name over the strip of every picture grouped by source. A lone picture goes without arrows and strip. Clicking anywhere that is not the picture, a thumbnail, an arrow or Close closes the lightbox. On Windows and Linux a screen reader reads the picture by its name.
     // `groups`, `selected`, `cover`, `album`, `unknown` and `loading` are the strip's (the folder's lightbox is one group, Images). `text`: the words recognized in the shown picture, lines split by `|`, which the person selects by dragging across them; `textBox` is where they are, `left,top,width,height` in percent of the picture. `state`: loading or failed; `details`: the failure has causes behind it, such as core's error when the picture's tiles could not be read, so the failed notice has Details.
     function Lightbox(props) {
       var model = galleryModel({ groups: props.groups || GALLERY_SAMPLE, selected: props.selected, cover: props.cover, album: props.album || 'Low Tide Hours', seeds: props.seeds, unknown: props.unknown, loading: props.loading });
@@ -40,7 +40,7 @@
           ? h(P.Spinner, { stage: true, label: 'Loading the image…' })
           : h('div', { className: 'bae-m-lb-picture' },
             h('div', { className: 'bae-m-lb-fit', style: { aspectRatio: String(ratio), width: 'min(100cqw, calc(100cqh * ' + ratio + '))' } },
-              h(Artwork, { title: model.shown.image, className: 'bae-gs-fill', radius: 0 }),
+              h(Artwork, { title: model.shown.image, label: P.glyphs === 'gpui' ? model.shown.name : null, className: 'bae-gs-fill', radius: 0 }),
               props.text ? lightboxText(props.text, props.textBox) : null));
       return h('div', { className: 'bae-m-lightbox' },
         h('div', { className: 'bae-m-lb-top' }, h('button', { type: 'button', className: 'bae-plainbtn bae-m-lb-close', 'aria-label': 'Close' }, close)),
