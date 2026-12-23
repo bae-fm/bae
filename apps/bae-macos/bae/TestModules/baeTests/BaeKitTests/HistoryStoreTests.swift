@@ -52,10 +52,12 @@ private final class HistoryReads: @unchecked Sendable {
                     setVisible: { _, _ in },
                     values: PulledValues(read: {
                         for await _ in stream {
-                            return BridgeListQueries.fixedDelivery(
-                                first: Int(first),
-                                last: Int(last),
-                                rows: rows
+                            return ListViewAnswer(
+                                window: BridgeListQueries.fixedDelivery(
+                                    first: Int(first),
+                                    last: Int(last),
+                                    rows: rows
+                                )
                             )
                         }
                         throw CancellationError()

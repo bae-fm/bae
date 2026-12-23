@@ -21,7 +21,8 @@
         }
 
         /// The grid's artist sections; none when the grid is flat.
-        private let sections: @Sendable () -> [BridgeLibraryBrowseSection]
+        private let sections:
+            @Sendable () throws -> [BridgeLibraryBrowseSection]
 
         init(
             line: OwedAnswers,
@@ -29,7 +30,7 @@
             shown: ClosedRange<UInt64>,
             pages: Bool,
             sections:
-                @escaping @Sendable () -> [BridgeLibraryBrowseSection]
+                @escaping @Sendable () throws -> [BridgeLibraryBrowseSection]
         ) {
             self.line = line
             self.sections = sections
@@ -84,20 +85,22 @@
                 return
             }
             let delivery = state.window.delivery(of: albums)
+            let cards = state.detailCards
             deliveries.owe(
-                .success(
+                Result {
                     BridgeAlbumsListView(
                         start: UInt64(delivery.start),
                         rows: .albums(rows: delivery.rows),
                         detailRows:
                             BridgeListQueries<BridgeAlbumAppearance>
                             .detailRows(
-                                for: state.detailCards,
+                                for: cards,
+                                of: albums,
                                 in: delivery,
-                                sections: sections()
+                                sections: try sections()
                             )
                     )
-                )
+                }
             )
         }
 

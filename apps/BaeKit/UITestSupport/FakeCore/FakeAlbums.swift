@@ -503,8 +503,10 @@
                 shown: first...last,
                 pages: pagesGrid,
                 sections: { [weak self] in
-                    guard case .albumGrid(_, true) = list else { return [] }
-                    return self?.changedSections ?? self?.sections ?? []
+                    guard case .albumGrid(_, true) = list, let self else {
+                        return []
+                    }
+                    return try groupedSections
                 }
             )
             if let failure = browseFailure?(list) {

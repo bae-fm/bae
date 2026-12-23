@@ -33,7 +33,7 @@ struct AlbumGridDetails {
         if let drawn = held.drawnCard, drawn.albumId != openCard?.albumId {
             asked.append(drawn)
         }
-        return asked.map(listCard).filter(source.marks)
+        return asked.map(\.listCard)
     }
 
     var shown: Shown {
@@ -100,24 +100,16 @@ struct AlbumGridDetails {
         held.lists.openPlaces.place(source.placeRequest(of: asked))
     }
 
-    /// The card the list marks for `asked`: in the grouped grid, in the group
-    /// core places it in, or until core answers, the one it was opened in.
-    private func listCard(_ asked: AlbumGridCard) -> BridgeAlbumCard {
-        source.listCard(
-            albumId: asked.albumId,
-            // Only a grouped grid's card has a section, so the flat grid asks
-            // core nothing here.
-            sectionId: source.groupByArtist
-                ? corePlace(of: asked).flatMap { $0?.sectionId }
-                    ?? asked.sectionId
-                : nil
-        )
-    }
-
     private func anchorPlace(_ asked: AlbumGridCard, at position: Int)
         -> (card: AlbumGridCard, place: BridgeAlbumPlace)
     {
-        let sectionId = listCard(asked).sectionId
+        // The group core places the card in, or until core answers, the one
+        // it was opened in. Only a grouped grid's card has a section, so the
+        // flat grid asks core nothing here.
+        let sectionId =
+            source.groupByArtist
+            ? corePlace(of: asked).flatMap { $0?.sectionId } ?? asked.sectionId
+            : nil
         return (
             AlbumGridCard(albumId: asked.albumId, sectionId: sectionId),
             BridgeAlbumPlace(
@@ -131,7 +123,7 @@ struct AlbumGridDetails {
         let list = source.list
         let drawn = held.placedDetail
         return AlbumGridDetailPlace(
-            of: listCard(asked),
+            marked: list.detailRow(of: asked.listCard),
             window: list.delivered,
             place: corePlace(of: asked),
             placeFailed: held.lists.openPlaces.failed(

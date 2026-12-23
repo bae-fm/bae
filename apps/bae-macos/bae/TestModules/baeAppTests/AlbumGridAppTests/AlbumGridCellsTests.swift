@@ -28,7 +28,8 @@ struct AlbumGridCellsTests {
                     )
                 }
                 return .albums(rows: rows)
-            }
+            },
+            albumSections: [groupedCreditSection]
         )
         let library = Library(
             handle: handle,
@@ -39,7 +40,7 @@ struct AlbumGridCellsTests {
         let pulled = Task { try await read.next() }
         try await Wait.until { handle.line.owed == 1 }
         handle.line.handOnNext()
-        let delivery = try await pulled.value
+        let delivery = try await pulled.value.window
         try await read.cancel()
         let hosted = try await hostGroupedCreditsGrid(rows: delivery.rows)
         defer { hosted.window.close() }
@@ -73,15 +74,9 @@ struct AlbumGridCellsTests {
     private func hostGroupedCreditsGrid(
         rows: [BridgeAlbumAppearance]
     ) async throws -> HostedAlbumGrid {
-        let section = BridgeLibraryBrowseSection.fixture(
-            "artist-a",
-            title: "Artist A",
-            firstPosition: 0,
-            albumCount: 2
-        )
-        return try await HostedAlbumGrid.host(
+        try await HostedAlbumGrid.host(
             preloaded: true,
-            sections: [section],
+            sections: [groupedCreditSection],
             rows: rows
         ) { list in
             MacAlbumGrid(
@@ -114,6 +109,16 @@ struct AlbumGridCellsTests {
         #expect(headings.count == 1)
         let heading = try #require(headings.first)
         #expect(cards.allSatisfy { heading.y < $0.y })
+    }
+
+    /// The one artist's group of the grid, which has both albums.
+    private var groupedCreditSection: BridgeLibraryBrowseSection {
+        .fixture(
+            "artist-a",
+            title: "Artist A",
+            firstPosition: 0,
+            albumCount: 2
+        )
     }
 
     private var groupedCreditRows: [BridgeAlbumAppearance] {

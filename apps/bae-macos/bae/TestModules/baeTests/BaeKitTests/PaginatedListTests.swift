@@ -156,7 +156,9 @@ private final class ProbeList: @unchecked Sendable {
                         place(view)
                     },
                     values: PulledValues(
-                        read: { try await view.pull() },
+                        read: {
+                            ListViewAnswer(window: try await view.pull())
+                        },
                         cancel: { view.stopped = true }
                     )
                 )

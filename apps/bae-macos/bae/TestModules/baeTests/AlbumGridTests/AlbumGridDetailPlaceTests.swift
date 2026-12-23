@@ -11,11 +11,8 @@ import Testing
 struct AlbumGridDetailPlaceTests {
     private static let card = BridgeAlbumCard(albumId: "open", sectionId: nil)
 
-    /// A window of ten rows from position 20, which marks `row` as the card,
-    /// or names no card with `names` false.
-    private static func window(names: Bool = true, row: UInt64? = nil)
-        -> ListViewDelivery<BridgeAlbumAppearance>
-    {
+    /// A window of ten rows from position 20.
+    private static func window() -> ListViewDelivery<BridgeAlbumAppearance> {
         let rows = (20..<30)
             .map {
                 BridgeAlbumAppearance(
@@ -29,12 +26,12 @@ struct AlbumGridDetailPlaceTests {
                     displayArtistLine: nil
                 )
             }
-        return ListViewDelivery(
-            start: 20,
-            rows: rows,
-            detailRows: names
-                ? [BridgeAlbumDetailRow(card: card, row: row)] : []
-        )
+        return ListViewDelivery(start: 20, rows: rows)
+    }
+
+    /// The window's mark of the card, with no row unless `row` gives one.
+    private static func mark(row: UInt64? = nil) -> BridgeAlbumDetailRow {
+        BridgeAlbumDetailRow(card: card, row: row)
     }
 
     private static func place(_ position: UInt64) -> BridgeAlbumPlace {
@@ -42,7 +39,7 @@ struct AlbumGridDetailPlaceTests {
     }
 
     private func found(
-        window: ListViewDelivery<BridgeAlbumAppearance>,
+        marked: BridgeAlbumDetailRow?,
         place: BridgeAlbumPlace??,
         placeFailed: Bool = false,
         underDrawnDetail: Bool = false,
@@ -51,8 +48,8 @@ struct AlbumGridDetailPlaceTests {
         positions: Int = 100
     ) -> AlbumGridDetailPlace {
         AlbumGridDetailPlace(
-            of: Self.card,
-            window: window,
+            marked: marked,
+            window: Self.window(),
             place: place,
             placeFailed: placeFailed,
             underDrawnDetail: underDrawnDetail,
@@ -65,7 +62,7 @@ struct AlbumGridDetailPlaceTests {
     @Test("A failed read of the place draws no detail")
     func failedPlaceRead() {
         let place = found(
-            window: Self.window(row: 3),
+            marked: Self.mark(row: 3),
             place: nil,
             placeFailed: true
         )
@@ -75,7 +72,7 @@ struct AlbumGridDetailPlaceTests {
     @Test("A marked row wins over a place that names another position")
     func markedRow() {
         let place = found(
-            window: Self.window(row: 3),
+            marked: Self.mark(row: 3),
             place: .some(Self.place(50))
         )
         #expect(place == .at(23))
@@ -84,7 +81,7 @@ struct AlbumGridDetailPlaceTests {
     @Test("A window that doesn't name the drawn card yet keeps the frame")
     func unnamedDrawnCard() {
         let place = found(
-            window: Self.window(names: false),
+            marked: nil,
             place: .some(Self.place(50)),
             underDrawnDetail: true
         )
@@ -94,7 +91,7 @@ struct AlbumGridDetailPlaceTests {
     @Test("A window of another order that doesn't name the card yet waits")
     func unnamedCardInAnotherOrder() {
         let place = found(
-            window: Self.window(names: false),
+            marked: nil,
             place: .some(Self.place(50)),
             anotherOrder: true
         )
@@ -104,7 +101,7 @@ struct AlbumGridDetailPlaceTests {
     @Test("A window that doesn't name a new card yet draws no detail")
     func unnamedNewCard() {
         let place = found(
-            window: Self.window(names: false),
+            marked: nil,
             place: .some(Self.place(50))
         )
         #expect(place == .unplaced)
@@ -112,14 +109,14 @@ struct AlbumGridDetailPlaceTests {
 
     @Test("An unmarked card with no place yet draws no detail")
     func unansweredPlace() {
-        let place = found(window: Self.window(), place: nil)
+        let place = found(marked: Self.mark(), place: nil)
         #expect(place == .unplaced)
     }
 
     @Test("An unmarked card with no place yet in another order waits")
     func unansweredPlaceInAnotherOrder() {
         let place = found(
-            window: Self.window(),
+            marked: Self.mark(),
             place: nil,
             anotherOrder: true
         )
@@ -128,14 +125,14 @@ struct AlbumGridDetailPlaceTests {
 
     @Test("An album that left the list draws no detail")
     func goneAlbum() {
-        let place = found(window: Self.window(), place: .some(nil))
+        let place = found(marked: Self.mark(), place: .some(nil))
         #expect(place == .unplaced)
     }
 
     @Test("An album that left the list is not waited for before it is marked")
     func goneAlbumTheWindowDoesNotName() {
         let place = found(
-            window: Self.window(names: false),
+            marked: nil,
             place: .some(nil),
             underDrawnDetail: true
         )
@@ -145,7 +142,7 @@ struct AlbumGridDetailPlaceTests {
     @Test("A place inside the window with no marked row waits")
     func placeInsideTheSpan() {
         let place = found(
-            window: Self.window(),
+            marked: Self.mark(),
             place: .some(Self.place(29))
         )
         #expect(place == .wait)
@@ -154,7 +151,7 @@ struct AlbumGridDetailPlaceTests {
     @Test("A place past the window's rows takes the detail")
     func placeOutsideTheSpan() {
         let place = found(
-            window: Self.window(),
+            marked: Self.mark(),
             place: .some(Self.place(30))
         )
         #expect(place == .at(30))
@@ -163,7 +160,7 @@ struct AlbumGridDetailPlaceTests {
     @Test("A position the rows about to be drawn lack waits")
     func positionPastTheRows() {
         let place = found(
-            window: Self.window(row: 3),
+            marked: Self.mark(row: 3),
             place: nil,
             positions: 23
         )
@@ -173,7 +170,7 @@ struct AlbumGridDetailPlaceTests {
     @Test("A failed read of the list draws no detail instead of waiting")
     func failedListRead() {
         let place = found(
-            window: Self.window(),
+            marked: Self.mark(),
             place: .some(Self.place(25)),
             listFailed: true
         )

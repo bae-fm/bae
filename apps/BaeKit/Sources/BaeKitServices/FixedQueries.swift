@@ -220,39 +220,49 @@ import BaeKitStore
                 let requests = FixedRequests<FixedViewRequest>(
                     answers: answers
                 )
-                let asked = FixedViewAsked(
-                    FixedViewRequest(shown: Int(first)...Int(last), cards: [])
+                let asked = Recorded(
+                    FixedViewRequest(shown: Int(first)...Int(last))
                 )
-                requests.request(asked.change { _ in })
-                let values = PulledValues<ListViewDelivery<Row>>(
+                requests.request(asked.value)
+                /// Changes the last request and asks for its rows.
+                @Sendable
+                func ask(
+                    _ change: (inout FixedViewRequest) -> Void
+                ) {
+                    requests.request(
+                        asked.change {
+                            change(&$0)
+                            return $0
+                        }
+                    )
+                }
+                let values = PulledValues<ListViewAnswer<Row>>(
                     read: {
                         let request = try await requests.take()
-                        let delivery = Self.fixedDelivery(
+                        let window = Self.fixedDelivery(
                             first: request.shown.lowerBound,
                             last: request.shown.upperBound,
                             rows: rows
                         )
-                        return ListViewDelivery(
-                            start: delivery.start,
-                            rows: delivery.rows,
-                            detailRows: Self.detailRows(
-                                for: request.cards,
-                                in: delivery,
-                                sections: sections
-                            )
+                        return ListViewAnswer(
+                            window: window,
+                            detailRows: request.cards.map {
+                                Self.detailRows(
+                                    for: $0,
+                                    of: rows,
+                                    in: window,
+                                    sections: sections
+                                )
+                            }
                         )
                     },
                     cancel: { requests.close() }
                 )
                 return ListViewQuery(
                     setVisible: { first, last in
-                        requests.request(
-                            asked.change { $0.shown = Int(first)...Int(last) }
-                        )
+                        ask { $0.shown = Int(first)...Int(last) }
                     },
-                    setDetailCards: { cards in
-                        requests.request(asked.change { $0.cards = cards })
-                    },
+                    setDetailCards: { cards in ask { $0.cards = cards } },
                     values: values
                 )
             }
@@ -261,58 +271,35 @@ import BaeKitStore
         /// What a fixed list's view was last asked for.
         private struct FixedViewRequest: Sendable {
             var shown: ClosedRange<Int>
-            var cards: [BridgeAlbumCard]
-        }
-
-        /// The last request of a fixed list's view, which each call to the
-        /// view changes a part of.
-        private final class FixedViewAsked: @unchecked Sendable {
-            private let lock = NSLock()
-            private var request: FixedViewRequest
-
-            init(_ request: FixedViewRequest) {
-                self.request = request
-            }
-
-            /// The request as `change` leaves it.
-            func change(_ change: (inout FixedViewRequest) -> Void)
-                -> FixedViewRequest
-            {
-                lock.withLock {
-                    change(&request)
-                    return request
-                }
-            }
+            /// The cards to mark, nil until the view is given some.
+            var cards: [BridgeAlbumCard]?
         }
 
         /// Which of the rows of `window` each of `cards` is, as core's album
-        /// window marks them: with `sections`, the card's album in its
-        /// artist's section, and without, the album of a card with no
-        /// section.
+        /// window marks them, over all of the list's `rows`: the album's card
+        /// in the card's section when `sections` groups the rows and that
+        /// section has the album, else the album's first card.
         public static func detailRows(
             for cards: [BridgeAlbumCard],
+            of rows: [Row],
             in window: ListViewDelivery<Row>,
             sections: [BridgeLibraryBrowseSection]
         ) -> [BridgeAlbumDetailRow]
         where Row: Identifiable {
             cards.map { card in
-                var positions: Range<Int>?
-                if sections.isEmpty {
-                    if card.sectionId == nil {
-                        positions = 0..<Int.max
-                    }
+                let positions = rows.indices.filter {
+                    AnyHashable(rows[$0].id) == AnyHashable(card.albumId)
                 }
-                else if let section = sections.first(
-                    where: { $0.id == card.sectionId }
-                ) {
+                let section = sections.first { $0.id == card.sectionId }
+                let inSection = positions.first { position in
+                    guard let section else { return false }
                     let first = Int(section.firstPosition)
-                    positions = first..<(first + Int(section.albumCount))
+                    return (first..<(first + Int(section.albumCount)))
+                        .contains(position)
                 }
-                let row = window.rows.indices.first {
-                    positions?.contains(window.start + $0) == true
-                        && AnyHashable(window.rows[$0].id)
-                            == AnyHashable(card.albumId)
-                }
+                let row = (inSection ?? positions.first)
+                    .map { $0 - window.start }
+                    .flatMap { window.rows.indices.contains($0) ? $0 : nil }
                 return BridgeAlbumDetailRow(
                     card: card,
                     row: row.map(UInt64.init)
@@ -372,9 +359,11 @@ import BaeKitStore
             let fixed = BridgeListQueries<Row>.fixed(rows, answers: answers)
             return BridgeListQueries<Row>(
                 view: { first, last -> ListViewQuery<Row> in
-                    let readRows = ListViewDelivery(
-                        start: 0,
-                        rows: Array(rows.prefix(readable))
+                    let readRows = ListViewAnswer(
+                        window: ListViewDelivery(
+                            start: 0,
+                            rows: Array(rows.prefix(readable))
+                        )
                     )
                     let asked = Int(first)...Int(last)
                     let requests = FixedRequests<ClosedRange<Int>>(
@@ -384,7 +373,7 @@ import BaeKitStore
                     let answered = FixedAnswer()
                     return ListViewQuery(
                         setVisible: { _, _ in },
-                        values: PulledValues<ListViewDelivery<Row>>(
+                        values: PulledValues<ListViewAnswer<Row>>(
                             read: {
                                 _ = try await requests.take()
                                 guard answered.take() else { throw error }
@@ -417,7 +406,7 @@ import BaeKitStore
                     requests.request(Int(first)...Int(last))
                     return ListViewQuery(
                         setVisible: { requests.request(Int($0)...Int($1)) },
-                        values: PulledValues<ListViewDelivery<Row>>(
+                        values: PulledValues<ListViewAnswer<Row>>(
                             read: {
                                 _ = try await requests.take()
                                 throw error

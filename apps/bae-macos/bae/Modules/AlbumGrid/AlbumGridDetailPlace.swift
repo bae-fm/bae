@@ -19,9 +19,11 @@ enum AlbumGridDetailPlace: Equatable {
 }
 
 extension AlbumGridDetailPlace {
-    /// The place of `card`'s detail.
+    /// The place of one card's detail.
     ///
     /// - Parameters:
+    ///   - marked: what the list's last answer says of the card, nil when it
+    ///     doesn't name the card.
     ///   - window: the list's window as it last delivered it, nil before it
     ///     has.
     ///   - place: core's place for the card: nil before it answers, and an
@@ -37,7 +39,7 @@ extension AlbumGridDetailPlace {
     ///     answer the grid would wait for may not come before the next write.
     ///   - positions: how many positions the rows about to be drawn have.
     init(
-        of card: BridgeAlbumCard,
+        marked: BridgeAlbumDetailRow?,
         window: ListViewDelivery<BridgeAlbumAppearance>?,
         place: @autoclosure () -> BridgeAlbumPlace??,
         placeFailed: Bool,
@@ -51,7 +53,7 @@ extension AlbumGridDetailPlace {
             return
         }
         var found = Self.answered(
-            of: card,
+            marked: marked,
             window: window,
             place: place,
             underDrawnDetail: underDrawnDetail,
@@ -67,19 +69,18 @@ extension AlbumGridDetailPlace {
 
     /// The place as the window's marks and core's place answer it.
     private static func answered(
-        of card: BridgeAlbumCard,
+        marked: BridgeAlbumDetailRow?,
         window: ListViewDelivery<BridgeAlbumAppearance>?,
         place: () -> BridgeAlbumPlace??,
         underDrawnDetail: Bool,
         anotherOrder: Bool
     ) -> AlbumGridDetailPlace {
-        let marked = window?.detailRows.first { $0.card == card }
         if let window, let row = marked?.row {
             return .at(window.start + Int(row))
         }
         let answer = place()
-        // A grouped grid can't ask the list to mark a card that no artist's
-        // group has, so a card that left the list is never waited for.
+        // A card that left the list is never waited for, whether or not the
+        // list's answer names it yet.
         if case .some(nil) = answer { return .unplaced }
         guard let window, marked != nil else {
             return underDrawnDetail || anotherOrder ? .wait : .unplaced

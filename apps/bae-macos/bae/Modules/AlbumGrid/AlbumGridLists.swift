@@ -20,22 +20,6 @@ extension AlbumGridSource {
     /// artists' headings.
     var groupByArtist: Bool { list.readsHeadings }
 
-    /// The card of the album `albumId` as the list marks it: in the group of
-    /// the artist `sectionId` when the list groups by artist.
-    func listCard(albumId: String, sectionId: String?) -> BridgeAlbumCard {
-        BridgeAlbumCard(
-            albumId: albumId,
-            sectionId: groupByArtist ? sectionId : nil
-        )
-    }
-
-    /// Whether the list can mark `card`: a grouped grid's card is in one
-    /// artist's group, which the person's choice or core's place for it
-    /// names.
-    func marks(_ card: BridgeAlbumCard) -> Bool {
-        !groupByArtist || card.sectionId != nil
-    }
-
     /// What the grid asks core to place: `card`'s album under this list's
     /// order, in the card's artist's group when the list groups by artist,
     /// else the album's first card.
@@ -54,6 +38,11 @@ extension AlbumGridSource {
 struct AlbumGridCard: Equatable {
     let albumId: String
     let sectionId: String?
+
+    /// The card as the list marks it.
+    var listCard: BridgeAlbumCard {
+        BridgeAlbumCard(albumId: albumId, sectionId: sectionId)
+    }
 }
 
 /// The library's next list, while the grid draws the list before it.
@@ -155,22 +144,16 @@ final class AlbumGridLists {
             else { return nil }
             position = place?.position
         }
-        var detailCard: BridgeAlbumCard?
         if let open {
             guard let place = openPlaces.answer(incoming.placeRequest(of: open))
             else { return nil }
             position = position ?? place?.position
-            let card = incoming.listCard(
-                albumId: open.albumId,
-                sectionId: place?.sectionId
-            )
-            if incoming.marks(card) { detailCard = card }
         }
         return AlbumGridOpening(
             epoch: incoming.list.loadEpoch,
             position: position.map(Int.init) ?? change.drawn.list.topPosition,
             screen: screen,
-            detailCard: detailCard
+            detailCard: open?.listCard
         )
     }
 

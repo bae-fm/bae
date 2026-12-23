@@ -29,19 +29,10 @@ public struct ListViewDelivery<Row: Sendable>: Sendable {
     /// The position of the first row.
     public let start: Int
     public let rows: [Row]
-    /// Which of `rows` each card last given to the view is, in the order
-    /// given; empty for a view that was given none, and for a list that marks
-    /// no row.
-    public let detailRows: [BridgeAlbumDetailRow]
 
-    public init(
-        start: Int,
-        rows: [Row],
-        detailRows: [BridgeAlbumDetailRow] = []
-    ) {
+    public init(start: Int, rows: [Row]) {
         self.start = start
         self.rows = rows
-        self.detailRows = detailRows
     }
 
     /// The row at list position `position`, or nil if the window doesn't
@@ -52,19 +43,35 @@ public struct ListViewDelivery<Row: Sendable>: Sendable {
     }
 }
 
+/// One value of a list's view.
+public struct ListViewAnswer<Row: Sendable>: Sendable {
+    public let window: ListViewDelivery<Row>
+    /// Which of the window's rows each card last given to the view is, in the
+    /// order given; nil for a list that marks no row.
+    public let detailRows: [BridgeAlbumDetailRow]?
+
+    public init(
+        window: ListViewDelivery<Row>,
+        detailRows: [BridgeAlbumDetailRow]? = nil
+    ) {
+        self.window = window
+        self.detailRows = detailRows
+    }
+}
+
 /// A live read of one list's view: core keeps one window of the list around
 /// the rows on screen, which `setVisible` reports, and moves and sizes it.
 public struct ListViewQuery<Row: Sendable>: Sendable {
     public let setVisible: @Sendable (_ first: UInt64, _ last: UInt64) -> Void
-    /// The cards whose rows the view marks in each delivery, of a list that
+    /// The cards whose rows the view marks in each answer, of a list that
     /// marks rows; nil for any other.
     public let setDetailCards: (@Sendable (_ cards: [BridgeAlbumCard]) -> Void)?
-    public let values: PulledValues<ListViewDelivery<Row>>
+    public let values: PulledValues<ListViewAnswer<Row>>
 
     public init(
         setVisible: @escaping @Sendable (UInt64, UInt64) -> Void,
         setDetailCards: (@Sendable ([BridgeAlbumCard]) -> Void)? = nil,
-        values: PulledValues<ListViewDelivery<Row>>
+        values: PulledValues<ListViewAnswer<Row>>
     ) {
         self.setVisible = setVisible
         self.setDetailCards = setDetailCards
@@ -284,10 +291,12 @@ extension BridgeListQueries {
                     setDetailCards: setDetailCards,
                     values: PulledValues(subscription, unanswered: unanswered) {
                         value in
-                        ListViewDelivery(
-                            start: Int(start(value)),
-                            rows: try rows(value),
-                            detailRows: marks?.rows(value) ?? []
+                        ListViewAnswer(
+                            window: ListViewDelivery(
+                                start: Int(start(value)),
+                                rows: try rows(value)
+                            ),
+                            detailRows: marks?.rows(value)
                         )
                     }
                 )

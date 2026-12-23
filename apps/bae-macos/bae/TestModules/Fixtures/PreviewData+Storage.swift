@@ -560,8 +560,12 @@ extension PreviewData {
             view: { _, _ in
                 ListViewQuery(
                     setVisible: { _, _ in },
-                    values: PulledValues<ListViewDelivery<BridgeStorageRow>>
-                        .fixed(ListViewDelivery(start: 0, rows: rows))
+                    values: PulledValues<ListViewAnswer<BridgeStorageRow>>
+                        .fixed(
+                            ListViewAnswer(
+                                window: ListViewDelivery(start: 0, rows: rows)
+                            )
+                        )
                 )
             },
             count: {

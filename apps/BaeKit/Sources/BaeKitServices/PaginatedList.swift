@@ -91,10 +91,9 @@ where Row.ID: Sendable {
     private let queries: BridgeListQueries<Row>
     @ObservationIgnored
     private let onError: (any Error) -> Void
-    /// The cards whose rows the view marks, which each view the list opens
-    /// takes.
+    /// The cards whose rows the view marks, and the rows it says they are.
     @ObservationIgnored
-    fileprivate var detailCards: [BridgeAlbumCard] = []
+    fileprivate let cardMarks = ListCardMarks()
     /// The view the list opened last, which delivers its rows; nil once
     /// the list is cancelled.
     @ObservationIgnored
@@ -336,11 +335,13 @@ where Row.ID: Sendable {
             query: query,
             deliveries: ScreenSubscription(
                 query.values,
-                onValue: { [weak self] delivery in self?.take(delivery) },
+                onValue: { [weak self] answer in self?.take(answer) },
                 onError: { [weak self] error in self?.failed(.view, error) }
             )
         )
-        if !detailCards.isEmpty { query.setDetailCards?(detailCards) }
+        if !cardMarks.asked.isEmpty {
+            query.setDetailCards?(cardMarks.asked)
+        }
     }
 
     /// The rows on screen: the longest run of held positions, and of two
@@ -418,16 +419,14 @@ where Row.ID: Sendable {
 extension PaginatedList {
     // MARK: - The view's deliveries
 
-    fileprivate func take(_ next: ListViewDelivery<Row>) {
+    fileprivate func take(_ next: ListViewAnswer<Row>) {
         firstAnswered = true
         answered(.view)
-        if next != delivered {
-            // Marks alone change no row the list holds.
-            if next.start != delivered?.start || next.rows != delivered?.rows {
-                contentRevision += 1
-            }
-            delivered = next
+        if next.window != delivered {
+            delivered = next.window
+            contentRevision += 1
         }
+        cardMarks.take(next.detailRows)
         settled()
     }
 }
@@ -630,14 +629,18 @@ extension PaginatedList {
 }
 
 extension PaginatedList where Row == BridgeAlbumAppearance {
-    /// Mark the rows of `cards` in each delivery: the cards whose details the
-    /// album grid shows. When each of them is marked already, the view is
-    /// asked nothing and keeps marking the others too, so that a detail that
-    /// closes runs no read.
+    /// Mark the rows of `cards` in each answer of the view: the cards whose
+    /// details the album grid shows.
     public func setDetailCards(_ cards: [BridgeAlbumCard]) {
-        guard !cards.allSatisfy(detailCards.contains) else { return }
-        detailCards = cards
+        guard cardMarks.ask(cards) else { return }
         view?.query.setDetailCards?(cards)
+    }
+
+    /// Which row of `delivered` the view's last answer says `card` is, nil
+    /// when the answer doesn't name the card. Observation tracks each card's
+    /// mark apart.
+    public func detailRow(of card: BridgeAlbumCard) -> BridgeAlbumDetailRow? {
+        cardMarks.row(of: card)
     }
 }
 
@@ -696,7 +699,7 @@ private enum ListRead {
 private struct OpenView<Row: Identifiable & Sendable & Equatable>
 where Row.ID: Sendable {
     let query: ListViewQuery<Row>
-    let deliveries: ScreenSubscription<PulledValues<ListViewDelivery<Row>>>
+    let deliveries: ScreenSubscription<PulledValues<ListViewAnswer<Row>>>
 }
 
 // MARK: - Row load identity

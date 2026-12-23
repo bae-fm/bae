@@ -129,7 +129,9 @@ final class MutableImportList: @unchecked Sendable {
                         view.feed.emit(answer(view.shown))
                     },
                     values: PulledValues(
-                        read: { try await view.feed.next() },
+                        read: {
+                            ListViewAnswer(window: try await view.feed.next())
+                        },
                         cancel: { view.stopped = true }
                     )
                 )

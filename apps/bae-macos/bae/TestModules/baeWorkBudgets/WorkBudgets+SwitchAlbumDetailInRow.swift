@@ -11,9 +11,9 @@ extension WorkBudgets {
         of: .switchAlbumDetailInRow,
         [
             (
-                "The grid redraws as the selection changes, as the list's window marks the new card, as the detail settles into its row and as the other album arrives.",
+                "The grid redraws as the selection changes, as the detail settles into its row and as the other album arrives.",
                 [
-                    "MacAlbumGrid": [.body: 4]
+                    "MacAlbumGrid": [.body: 3]
                 ]
             )
         ]

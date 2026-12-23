@@ -106,7 +106,9 @@ final class PreviewQueueList: @unchecked Sendable {
                         deliver(to: view)
                     },
                     values: PulledValues(
-                        read: { try await view.feed.next() },
+                        read: {
+                            ListViewAnswer(window: try await view.feed.next())
+                        },
                         cancel: { view.stopped = true }
                     )
                 )

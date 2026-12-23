@@ -306,7 +306,7 @@ extension ShotScene {
     }
 }
 
-extension BridgeListQueries {
+extension BridgeListQueries where Row: Identifiable {
     /// A list of `rows` whose view delivers them once, and fails with `error`
     /// at its next read, as a read of the rest does after the first rows.
     static func failingAfterFirstRows(
@@ -319,13 +319,15 @@ extension BridgeListQueries {
                 let reads = LockedCount()
                 return ListViewQuery(
                     setVisible: { _, _ in },
-                    values: PulledValues<ListViewDelivery<Row>>(
+                    values: PulledValues<ListViewAnswer<Row>>(
                         read: {
                             if reads.increment() == 1 {
-                                return Self.fixedDelivery(
-                                    first: Int(first),
-                                    last: Int(last),
-                                    rows: rows
+                                return ListViewAnswer(
+                                    window: Self.fixedDelivery(
+                                        first: Int(first),
+                                        last: Int(last),
+                                        rows: rows
+                                    )
                                 )
                             }
                             throw error

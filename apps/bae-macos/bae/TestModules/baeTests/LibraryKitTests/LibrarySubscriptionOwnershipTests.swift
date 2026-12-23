@@ -29,7 +29,7 @@ private final class AlbumListProbe: @unchecked Sendable {
                         shown.change { $0 = Int(first)...Int(last) }
                     },
                     values: PulledValues(read: { [self] in
-                        try await views.next()
+                        ListViewAnswer(window: try await views.next())
                     })
                 )
             },
