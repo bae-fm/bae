@@ -93,7 +93,7 @@ impl GpuiDisclosure {
             rows.push(BoxRow::Control(content.into_any_element()));
         }
         GpuiBox { rows, empty: None }
-            .element(self.theme, window, cx)
+            .element(self.theme, strings, window, cx)
             .track_focus(&self.group_focus)
             .into_any_element()
     }

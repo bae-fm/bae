@@ -82,29 +82,25 @@ fn draw_pressed(kind: RowPressKind, window: &mut Window, cx: &mut App) -> AnyEle
 }
 
 fn draw(change: impl FnOnce(&mut GpuiRow), window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
     let mut row = GpuiRow::new("Sync");
     change(&mut row);
-    let row = row.element(look.theme(), &look.strings(), cx);
-    boxed(vec![BoxRow::Control(row)], window, cx)
+    boxed(vec![BoxRow::Row(Box::new(row))], window, cx)
 }
 
 fn draw_nested(enabled: bool, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let strings = look.strings();
-    let library = GpuiRow::new("Library").element(look.theme(), &strings, cx);
+    let library = GpuiRow::new("Library");
     let mut sync = GpuiRow::new("Sync");
     sync.nested = true;
     sync.enabled = enabled;
     sync.controls.push(button("Set up", enabled, cx));
-    let sync = sync.element(look.theme(), &strings, cx);
-    boxed(vec![BoxRow::Control(library), BoxRow::Nested(sync)], window, cx)
+    boxed(vec![BoxRow::Row(Box::new(library)), BoxRow::Row(Box::new(sync))], window, cx)
 }
 
 fn boxed(rows: Vec<BoxRow>, window: &mut Window, cx: &mut App) -> AnyElement {
+    let look = BaeShotLook::COMPONENT;
     preview(
         GpuiBox { rows, empty: None }
-            .element(BaeShotLook::COMPONENT.theme(), window, cx)
+            .element(look.theme(), &look.strings(), window, cx)
             .into_any_element(),
     )
 }

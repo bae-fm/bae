@@ -52,7 +52,7 @@ impl Render for SectionsFixture {
         let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
         let direction = TextDirection::LeftToRight;
         let empty = GpuiBox { rows: vec![], empty: None }
-            .element(theme, window, cx)
+            .element(theme, &self.strings, window, cx)
             .debug_selector(|| "empty-content".into());
         let grouped = div()
             .debug_selector(|| "grouped-content".into())

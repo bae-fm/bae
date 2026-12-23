@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     },
 };
 use gpui::{
-    div, prelude::FluentBuilder, px, AnyElement, App, ElementId, FocusHandle, IntoElement,
+    div, prelude::FluentBuilder, px, AnyElement, App, Corners, ElementId, FocusHandle, IntoElement,
     ParentElement, Pixels, Role, SharedString, StatefulInteractiveElement, Styled,
 };
 
@@ -63,6 +63,9 @@ pub struct GpuiRow {
     pub enabled: bool,
     pub selected: bool,
     pub press: Option<RowPress>,
+    /// The radii of the row's own corners. A settings box sets them where the
+    /// row meets the box's rounded corners, since the box cannot clip to them.
+    pub corners: Corners<Pixels>,
 }
 
 /// A row's value or note, and the tone that colors it.
@@ -92,6 +95,7 @@ impl GpuiRow {
             enabled: true,
             selected: false,
             press: None,
+            corners: Corners::default(),
         }
     }
 
@@ -223,6 +227,10 @@ impl GpuiRow {
             .items_center()
             .px(ThemeSpace::GROUP)
             .pb(ThemeSpace::RELATED + ThemeSpace::LINE)
+            .rounded_tl(self.corners.top_left)
+            .rounded_tr(self.corners.top_right)
+            .rounded_bl(self.corners.bottom_left)
+            .rounded_br(self.corners.bottom_right)
             .when(!self.nested, |row| {
                 row.min_h(ROW_HEIGHT).pt(ThemeSpace::RELATED + ThemeSpace::LINE)
             })

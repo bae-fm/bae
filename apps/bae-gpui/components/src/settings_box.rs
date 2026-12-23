@@ -1,9 +1,11 @@
-use bae_gpui_bae_kit::theme::{
-    GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace,
+use bae_gpui_bae_kit::{
+    strings::Strings,
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
 };
-use bae_gpui_bae_kit_views::{shot_elements::shot_text, GpuiDivider, ROW_HEIGHT};
+use bae_gpui_bae_kit_views::{shot_elements::shot_text, GpuiDivider, GpuiRow, ROW_HEIGHT};
 use gpui::{
-    div, px, AnyElement, App, Div, IntoElement, ParentElement, SharedString, Styled, Window,
+    div, px, AnyElement, App, Corners, Div, IntoElement, ParentElement, SharedString, Styled,
+    Window,
 };
 
 /// Rows share a surface. An empty message, when supplied, takes its own space.
@@ -16,13 +18,14 @@ pub struct GpuiBox {
 pub enum BoxRow {
     Content(AnyElement),
     Control(AnyElement),
-    /// A row joined to the setting above it, with no separator between them.
-    Nested(AnyElement),
+    /// A setting's row, which the box draws, so the row's fill follows the
+    /// box's corners. A nested row has no separator above it.
+    Row(Box<GpuiRow>),
     Notice(AnyElement),
 }
 
 impl GpuiBox {
-    pub fn element(self, theme: GpuiTheme, window: &Window, cx: &App) -> Div {
+    pub fn element(self, theme: GpuiTheme, strings: &Strings, window: &Window, cx: &App) -> Div {
         if self.rows.is_empty() {
             return match self.empty {
                 Some(message) => surface(theme)
@@ -35,23 +38,37 @@ impl GpuiBox {
             };
         }
 
+        let last = self.rows.len() - 1;
         surface(theme).children(self.rows.into_iter().enumerate().flat_map(|(index, row)| {
-            let separator = (index > 0 && !matches!(row, BoxRow::Nested(_)))
+            let nested = matches!(&row, BoxRow::Row(row) if row.nested);
+            let separator = (index > 0 && !nested)
                 .then(|| row_separator(theme, window).px(ThemeSpace::GROUP).into_any_element());
-            [separator, Some(row.element())].into_iter().flatten()
+            let row = match row {
+                BoxRow::Content(content) => row_content().child(content).into_any_element(),
+                BoxRow::Control(control) => control,
+                BoxRow::Row(mut row) => {
+                    row.corners = surface_corners(index == 0, index == last);
+                    row.element(theme, strings, cx)
+                }
+                BoxRow::Notice(notice) => div()
+                    .px(ThemeSpace::GROUP)
+                    .pb(ThemeSpace::GROUP)
+                    .child(notice)
+                    .into_any_element(),
+            };
+            [separator, Some(row)].into_iter().flatten()
         }))
     }
 }
 
-impl BoxRow {
-    fn element(self) -> AnyElement {
-        match self {
-            Self::Content(content) => row_content().child(content).into_any_element(),
-            Self::Control(control) | Self::Nested(control) => control,
-            Self::Notice(notice) => {
-                div().px(ThemeSpace::GROUP).pb(ThemeSpace::GROUP).child(notice).into_any_element()
-            }
-        }
+/// The surface's radius at the corners a row shares with it.
+fn surface_corners(first: bool, last: bool) -> Corners<gpui::Pixels> {
+    let radius = |shared| if shared { ThemeRadius::CARD } else { px(0.) };
+    Corners {
+        top_left: radius(first),
+        top_right: radius(first),
+        bottom_right: radius(last),
+        bottom_left: radius(last),
     }
 }
 

@@ -7,15 +7,19 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
     component("gpui.component.box.rows", |window, cx| {
         let rows = ["This device", "Phone", "Laptop"]
             .map(|label| BoxRow::Control(preview_slot(label, cx)));
+        let look = BaeShotLook::COMPONENT;
         preview(GpuiBox { rows: rows.into(), empty: None }.element(
-            BaeShotLook::COMPONENT.theme(),
+            look.theme(),
+            &look.strings(),
             window,
             cx,
         ))
     }),
     component("gpui.component.box.empty", |window, cx| {
+        let look = BaeShotLook::COMPONENT;
         preview(GpuiBox { rows: vec![], empty: Some("No devices yet".into()) }.element(
-            BaeShotLook::COMPONENT.theme(),
+            look.theme(),
+            &look.strings(),
             window,
             cx,
         ))

@@ -85,8 +85,10 @@ fn draw(several: bool, window: &mut Window, cx: &mut App) -> AnyElement {
         .gap(ThemeSpace::INLINE)
         .child(shot_text("Available on", cx))
         .child(details);
-    preview(
-        GpuiBox { rows: vec![BoxRow::Content(row.into_any_element())], empty: None }
-            .element(theme, window, cx),
-    )
+    preview(GpuiBox { rows: vec![BoxRow::Content(row.into_any_element())], empty: None }.element(
+        theme,
+        &BaeShotLook::COMPONENT.strings(),
+        window,
+        cx,
+    ))
 }
