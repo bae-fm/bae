@@ -49,7 +49,6 @@ gpui_theme_assets(
         "design/system/assets/Symbols/refresh.svg",
         "design/system/assets/Symbols/add.svg",
         "design/system/assets/Symbols/airplay.svg",
-        "design/system/assets/Symbols/cancel.svg",
         "design/system/assets/Symbols/speaker.svg",
         "design/system/assets/Symbols/tv.svg",
         "design/system/assets/Symbols/check.svg",
