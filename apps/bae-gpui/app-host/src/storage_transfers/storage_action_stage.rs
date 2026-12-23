@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     theme::{AccentChoice, GpuiWindowTheme},
     BridgeConfig, BridgeReleaseStorageAction, BridgeSaveBitDepth, BridgeSaveCodec,
-    BridgeSavePreset,
+    BridgeSavePreset, BridgeStorageFilter,
 };
 use bae_gpui_bae_kit_services::{LibrarySessionHandle, PreparedLibrary, StorageManagerStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -16,17 +16,22 @@ use bae_gpui_fake_core::{
     FakeReleaseEditor, FakeStorage, RecordedCall,
 };
 use bae_gpui_services::{
-    app_error_alert::AppErrorAlert, desktop_services::DesktopServices, file_panels::FilePanel,
-    outputs::Outputs, settings_navigation::SettingsNavigation, ui_store::UiStore,
+    app_error_alert::AppErrorAlert,
+    desktop_services::DesktopServices,
+    file_panels::{FilePanel, PathAnswer},
+    outputs::Outputs,
+    settings_navigation::SettingsNavigation,
+    ui_store::UiStore,
 };
 use bae_gpui_storage_manager::{
-    ChooseFolder, FolderAnswer, OutputFolderFile, StorageActionRunner, StorageActionTargets,
+    ChooseFolder, OutputFolderFile, StorageActionRunner, StorageActionTargets,
 };
 use gpui::{
     div, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render, Styled,
     Window,
 };
 
+use super::storage_manager_store_tests::{request, selection};
 use crate::{
     component_window::{dark_theme, ComponentWindow},
     test_strings::english,
@@ -52,7 +57,7 @@ impl Render for Stage {
 }
 
 /// The folder panels that wait for an answer.
-type OpenPanels = Rc<RefCell<Vec<(FilePanel<PathBuf>, FolderAnswer)>>>;
+type OpenPanels = Rc<RefCell<Vec<(FilePanel<PathBuf>, PathAnswer)>>>;
 
 /// The runner over a fake library, with the folder panels it asked for waiting for the test's
 /// answer.
@@ -66,7 +71,7 @@ pub(super) struct Actions {
     alert: Entity<AppErrorAlert>,
     count: UnansweredCount,
     /// Where the runner keeps the output folder, deleted with the test.
-    _preferences: tempfile::TempDir,
+    preferences: tempfile::TempDir,
 }
 
 fn format(id: &str, name: &str) -> BridgeSavePreset {
@@ -158,7 +163,7 @@ impl Actions {
             panels,
             alert,
             count: unanswered,
-            _preferences: preferences,
+            preferences,
         }
     }
 
@@ -173,14 +178,49 @@ impl Actions {
         (manager, storage)
     }
 
-    /// Run `action` on `releases`, as an album page's menu does.
-    pub(super) fn run(
+    /// Run `action` on one release, as an album page's menu does.
+    pub(super) fn run(&mut self, action: BridgeReleaseStorageAction, release: &str, title: &str) {
+        self.run_on(action, named(release, title));
+    }
+
+    /// A Storage Manager's list with `releases` selected, each of which allows `action`.
+    pub(super) fn selected(
         &mut self,
+        releases: &'static [&'static str],
         action: BridgeReleaseStorageAction,
-        releases: &[&str],
-        sole_title: Option<&str>,
+    ) -> Selected {
+        let (manager, storage) = self.storage_manager();
+        manager.update(&mut self.stage.app.cx, |store, cx| {
+            store.select(ids(releases).into_iter().collect(), cx);
+            store.update(request(BridgeStorageFilter::Local), cx);
+        });
+        let selected = Selected { manager, storage, releases, action };
+        selected.answer();
+        self.stage.app.settle().unwrap();
+        selected
+    }
+
+    /// Click `id`, which accepts a prompt about `selected`, and hand on core's next read of the
+    /// selection.
+    pub(super) fn accept_prompt(
+        &mut self,
+        label: &'static str,
+        id: &'static str,
+        selected: &Selected,
     ) {
-        self.run_on(action, named(releases, sole_title));
+        self.stage.input(label, |window| {
+            window.click(id);
+            selected.answer();
+        });
+    }
+
+    /// Answer the folder panel with `folder`, and hand on core's next read of `selected`.
+    pub(super) fn answer_panel_for(&mut self, folder: &str, selected: &Selected) {
+        let (_, answer) = self.panels.borrow_mut().remove(0);
+        self.stage.update("Answer the folder panel", |_, window, cx| {
+            answer(Ok(Some(folder.into())), window, cx);
+            selected.answer();
+        });
     }
 
     pub(super) fn run_on(
@@ -198,6 +238,12 @@ impl Actions {
     pub(super) fn calls(&self, names: &[&str]) -> Vec<RecordedCall> {
         let calls = self.stage.app.host.line.calls();
         calls.into_iter().filter(|call| names.iter().any(|name| call.name == *name)).collect()
+    }
+
+    /// Keep the output folder from being saved: a folder stands where its file goes.
+    #[expect(clippy::disallowed_methods, reason = "the test breaks its own temporary folder")]
+    pub(super) fn block_output_folder(&self) {
+        std::fs::create_dir(self.preferences.path().join("output-folder")).unwrap();
     }
 
     /// The line of the error the window shows.
@@ -239,10 +285,39 @@ impl Actions {
     }
 }
 
-/// Releases a screen names, as the album page's targets.
-pub(super) fn named(releases: &[&str], sole_title: Option<&str>) -> StorageActionTargets {
-    let sole_title = sole_title.map(str::to_owned);
-    StorageActionTargets::Releases { release_ids: ids(releases), sole_title }
+/// The releases selected in a Storage Manager's list over the fake core, as the table's
+/// targets.
+pub(super) struct Selected {
+    manager: Entity<StorageManagerStore>,
+    storage: FakeStorage,
+    releases: &'static [&'static str],
+    action: BridgeReleaseStorageAction,
+}
+
+impl Selected {
+    pub(super) fn targets(&self) -> StorageActionTargets {
+        StorageActionTargets::Selection(self.manager.clone())
+    }
+
+    /// Hand on core's answer to the selection's latest read, in which the list still has each
+    /// selected release.
+    pub(super) fn answer(&self) {
+        self.answer_holding(self.releases);
+    }
+
+    /// Hand on core's answer to the selection's latest read, in which the list has `held`.
+    pub(super) fn answer_holding(&self, held: &[&str]) {
+        let mut answer = selection(self.releases, held);
+        if let Some(held) = &mut answer.held {
+            held.actions = vec![self.action];
+        }
+        self.storage.selection_read().owe(Ok(answer));
+    }
+}
+
+/// One release a screen names, as the album page's targets.
+pub(super) fn named(release: &str, title: &str) -> StorageActionTargets {
+    StorageActionTargets::Release { release_id: release.into(), title: title.into() }
 }
 
 pub(super) fn ids(releases: &[&str]) -> Vec<String> {

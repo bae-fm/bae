@@ -31,6 +31,7 @@ async fn a_storage_selection_answers_which_releases_the_list_holds() {
     let both = answer(BridgeStorageFilter::All, ids(&[RELEASE_EARLY, RELEASE_LATE])).await;
     let both = both.expect("the list holds the asked releases");
     assert_eq!(both.release_ids.len(), 2);
+    assert_eq!(both.release_count, 2);
     assert_eq!(both.sole, None, "two held releases have no sole one");
 
     let one = answer(BridgeStorageFilter::All, ids(&[RELEASE_EARLY])).await;

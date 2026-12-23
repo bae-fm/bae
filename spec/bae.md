@@ -4965,7 +4965,8 @@ readers can use the full text.
 
 On Windows and Linux, export and release save ask for a destination folder.
 bae remembers the accepted folder on this computer for the next export or
-release save. Each queue entry receives the chosen folder. Export names its
+release save; when it can't save the folder, it says why, and the output
+still goes there. Each queue entry receives the chosen folder. Export names its
 own subfolder from the source folder, and release save names its subfolder
 from the folder pattern.
 bae queues the selected releases one after another and stops at the first

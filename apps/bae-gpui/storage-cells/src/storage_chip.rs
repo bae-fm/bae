@@ -49,11 +49,12 @@ pub struct StorageChipRelease<'a> {
 /// What the chip shows of a release, without its words, which follow the language.
 #[derive(Clone, PartialEq)]
 enum Face {
-    Word { word: Word, help: Option<Help> },
+    Word(Word),
     Transfer { release: String, transfer: Transfer, long: bool },
 }
 
-#[derive(Clone, Copy, PartialEq)]
+/// A word for a state that stands still.
+#[derive(Clone, PartialEq)]
 enum Word {
     Local,
     Pinned,
@@ -61,15 +62,18 @@ enum Word {
     Queued,
     QueuedToUpload,
     QueuedDownload(BridgeDownloadKind),
-    Waiting,
-    Error,
+    /// The upload waits for this file.
+    Waiting(String),
+    Error(Failure),
 }
 
+/// What failed, as the help tag of *Error* says it.
 #[derive(Clone, PartialEq)]
-enum Help {
-    Failure(String),
+enum Failure {
+    /// The error a download failed with.
+    Download(String),
+    /// The file whose original changed, which stopped the move to the cloud.
     Changed(String),
-    WaitingFor(String),
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -81,24 +85,22 @@ enum Transfer {
 
 impl Face {
     fn of(release: StorageChipRelease) -> Self {
-        let word = |word| Self::Word { word, help: None };
-        let failed = |help| Self::Word { word: Word::Error, help: Some(help) };
         let transfer = |transfer| Self::Transfer {
             release: release.release_id.to_owned(),
             transfer,
             long: release.long,
         };
         let queued_download = |kind| match release.long {
-            true => word(Word::QueuedDownload(kind)),
-            false => word(Word::Queued),
+            true => Self::Word(Word::QueuedDownload(kind)),
+            false => Self::Word(Word::Queued),
         };
         match release.status {
             BridgeStorageRowStatus::DownloadFailed { error }
             | BridgeStorageRowStatus::MoveToThisDeviceFailed { error } => {
-                failed(Help::Failure(error.clone()))
+                Self::Word(Word::Error(Failure::Download(error.clone())))
             }
             BridgeStorageRowStatus::MoveFailed { file_name } => {
-                failed(Help::Changed(file_name.clone()))
+                Self::Word(Word::Error(Failure::Changed(file_name.clone())))
             }
             BridgeStorageRowStatus::Uploading => {
                 let missing = release.upload.and_then(|upload| upload.missing.as_ref());
@@ -106,13 +108,10 @@ impl Face {
                     upload.progress.activity == BridgeUploadActivity::Uploading
                 });
                 match missing {
-                    Some(file) if !release.long => Self::Word {
-                        word: Word::Waiting,
-                        help: Some(Help::WaitingFor(file.clone())),
-                    },
+                    Some(file) if !release.long => Self::Word(Word::Waiting(file.clone())),
                     None if sending => transfer(Transfer::Upload),
-                    _ if release.long => word(Word::QueuedToUpload),
-                    _ => word(Word::Queued),
+                    _ if release.long => Self::Word(Word::QueuedToUpload),
+                    _ => Self::Word(Word::Queued),
                 }
             }
             BridgeStorageRowStatus::Pinning { step: BridgeDownloadEntryStep::Queued } => {
@@ -127,9 +126,9 @@ impl Face {
             BridgeStorageRowStatus::MovingToThisDevice {
                 step: BridgeDownloadEntryStep::Running,
             } => transfer(Transfer::MoveToThisDevice),
-            BridgeStorageRowStatus::OnOneDevice => word(Word::Local),
-            BridgeStorageRowStatus::Pinned => word(Word::Pinned),
-            BridgeStorageRowStatus::InStorage => word(Word::Cloud),
+            BridgeStorageRowStatus::OnOneDevice => Self::Word(Word::Local),
+            BridgeStorageRowStatus::Pinned => Self::Word(Word::Pinned),
+            BridgeStorageRowStatus::InStorage => Self::Word(Word::Cloud),
         }
     }
 
@@ -137,7 +136,7 @@ impl Face {
     fn followed(&self) -> Option<(&str, Transfer)> {
         match self {
             Self::Transfer { release, transfer, .. } => Some((release, *transfer)),
-            Self::Word { .. } => None,
+            Self::Word(_) => None,
         }
     }
 }
@@ -232,34 +231,45 @@ impl GpuiStorageChip {
 }
 
 impl Word {
-    fn text(self, strings: &Strings) -> SharedString {
+    fn text(&self, strings: &Strings) -> SharedString {
         match self {
             Self::Local => text!(strings, Localizable, "Local"),
             Self::Pinned => text!(strings, Localizable, "Pinned"),
             Self::Cloud => text!(strings, Localizable, "Cloud"),
             Self::Queued => text!(strings, Localizable, "Queued"),
             Self::QueuedToUpload => BridgeUploadActivity::Queued.text(strings).into(),
-            Self::QueuedDownload(kind) => StorageWords::queued_download(kind, strings),
-            Self::Waiting => text!(strings, Localizable, "Waiting"),
-            Self::Error => text!(strings, Localizable, "Error"),
+            Self::QueuedDownload(kind) => StorageWords::queued_download(*kind, strings),
+            Self::Waiting(_) => text!(strings, Localizable, "Waiting"),
+            Self::Error(_) => text!(strings, Localizable, "Error"),
         }
         .into_owned()
         .into()
     }
 
-    fn color(self) -> AppearanceColor {
+    fn color(&self) -> AppearanceColor {
         match self {
-            Self::Waiting => GpuiThemeColor::WARNING,
-            Self::Error => GpuiThemeColor::DANGER,
+            Self::Waiting(_) => GpuiThemeColor::WARNING,
+            Self::Error(_) => GpuiThemeColor::DANGER,
             _ => GpuiThemeColor::TEXT_PRIMARY,
+        }
+    }
+
+    /// What the help tag says, for a word that has one.
+    fn help(&self, strings: &Strings) -> Option<SharedString> {
+        match self {
+            Self::Waiting(file) => {
+                Some(text!(strings, Localizable, "Waiting for %@", file).into_owned().into())
+            }
+            Self::Error(failure) => Some(failure.text(strings)),
+            _ => None,
         }
     }
 }
 
-impl Help {
+impl Failure {
     fn text(&self, strings: &Strings) -> SharedString {
         match self {
-            Self::Failure(error) => error.clone(),
+            Self::Download(error) => error.clone(),
             Self::Changed(file) => text!(
                 strings,
                 Localizable,
@@ -267,9 +277,6 @@ impl Help {
                 file
             )
             .into_owned(),
-            Self::WaitingFor(file) => {
-                text!(strings, Localizable, "Waiting for %@", file).into_owned()
-            }
         }
         .into()
     }
@@ -297,9 +304,9 @@ impl Render for GpuiStorageChip {
         let theme = self.parts.theme.read(cx).theme();
         let strings = self.parts.strings.read(cx);
         let content = match face {
-            Face::Word { word, help } => {
+            Face::Word(word) => {
                 let words = word.text(strings);
-                let help = help.as_ref().map(|help| help.text(strings));
+                let help = word.help(strings);
                 GpuiThemeTextStyle::CELL
                     .styled_div(true)
                     .id("storage-chip")

@@ -9,12 +9,13 @@ use bae_gpui_bae_kit_views::{
 };
 use gpui::{App, AppContext, Entity, Window};
 
-/// The releases an Unpin alert asks about.
+/// What an Unpin alert asks about.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct PendingUnpin {
-    pub release_ids: Vec<String>,
-    /// The album's title when the alert is about one release.
-    pub title: Option<String>,
+pub enum PendingUnpin {
+    /// One release, by its album's title.
+    Release { title: String },
+    /// Several releases, as many as core counted.
+    Releases { count: i64 },
 }
 
 /// What hears how an Unpin alert closed.
@@ -29,17 +30,15 @@ pub fn unpin_confirmation(
 ) -> AlertRequest {
     let dont_show_again = cx.new(|_| false);
     let strings = strings.read(cx);
-    let count = pending.release_ids.len();
-    let title = match &pending.title {
-        Some(title) if count == 1 => text!(strings, Localizable, "Unpin %@?", title),
-        _ => {
-            let count = i64::try_from(count).expect("a selection fits an i64");
-            text!(strings, Localizable, "Unpin %lld releases?", count)
-        }
-    };
-    let message = match count {
-        1 => text!(strings, Core, "ui.gpui.storage.unpin_release"),
-        _ => text!(strings, Core, "ui.gpui.storage.unpin_releases"),
+    let (title, message) = match pending {
+        PendingUnpin::Release { title } => (
+            text!(strings, Localizable, "Unpin %@?", title),
+            text!(strings, Core, "ui.gpui.storage.unpin_release"),
+        ),
+        &PendingUnpin::Releases { count } => (
+            text!(strings, Localizable, "Unpin %lld releases?", count),
+            text!(strings, Core, "ui.gpui.storage.unpin_releases"),
+        ),
     };
     let unpin = on_answer.clone();
     let ticked = dont_show_again.clone();

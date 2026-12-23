@@ -2,22 +2,17 @@
 
 use std::{path::PathBuf, rc::Rc};
 
-use bae_gpui_bae_kit::{text, text_direction::TextDirection, theme::GpuiTheme};
+use bae_gpui_bae_kit::theme::GpuiTheme;
 use bae_gpui_bae_kit_services::{Downloads, ReleaseEditor, Sync};
-use bae_gpui_bae_kit_views::{
-    control::Control, ButtonAction, ButtonKind, EntitySheet, GpuiButton, WindowAction,
-};
-use bae_gpui_components::{
-    GpuiSavePanelFormat, GpuiSheet, GpuiSheetFooter, SaveFormatPicker, SaveFormatPickerParts,
-    SheetHeading, SheetLayout,
-};
+use bae_gpui_bae_kit_views::{EntitySheet, WindowAction};
+use bae_gpui_components::{GpuiSaveAsSheet, SaveAsButton, SaveFormatPicker, SaveFormatPickerParts};
 use bae_gpui_services::{
-    file_panels::{FilePanel, FilePanelResult},
+    file_panels::{FilePanel, FilePanelResult, PathAnswer},
     outputs::OutputCalls,
 };
-use gpui::{px, AnyElement, App, AppContext, Context, Entity, FocusHandle, IntoElement, Window};
+use gpui::{AnyElement, App, AppContext, Context, Entity, FocusHandle, Window};
 
-use super::{FolderAnswer, StorageActionRunner};
+use super::StorageActionRunner;
 use crate::storage_action_targets::Asked;
 
 /// The sheet with the format to save releases in. *Continue…* opens the folder panel, and
@@ -89,7 +84,7 @@ where
             return;
         }
         let panel = cx.weak_entity();
-        let answer: FolderAnswer = Box::new(move |chosen, window, cx| {
+        let answer: PathAnswer = Box::new(move |chosen, window, cx| {
             // A cancelled sheet saves nothing.
             drop(panel.update(cx, |panel, cx| panel.answered(chosen, window, cx)));
         });
@@ -106,7 +101,7 @@ where
     ) {
         self.panel_open = false;
         let Some(folder) = self.runner.chosen(chosen, window, cx) else { return };
-        self.runner.0.output_folder.write(&folder);
+        self.runner.remember_folder(&folder, window, cx);
         let preset = self.picker.read(cx).chosen().id.clone();
         let runner = self.runner.clone();
         let failures = runner.failures(window);
@@ -126,56 +121,22 @@ where
         let services = &self.runner.0;
         let theme: GpuiTheme = services.theme.read(cx).theme();
         let strings = services.strings.read(cx);
-        let cancel = cancel.clone();
-        let cancel = GpuiButton::default().element(
-            Control::new(
-                "release-save-cancel",
-                text!(strings, Localizable, "Cancel").into_owned(),
-                &self.cancel,
-            ),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| cancel(window, cx),
-            cx,
-        );
         let panel = panel.downgrade();
-        let proceed = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-            Control::new(
-                "release-save-continue",
-                text!(strings, Core, "ui.gpui.save_as.continue").into_owned(),
-                &self.proceed,
-            ),
-            theme,
-            ButtonAction::Default,
+        GpuiSaveAsSheet {
+            pop_up: SaveFormatPicker::embed(&self.picker),
+            cancel: SaveAsButton { id: "release-save-cancel", focus: &self.cancel },
+            proceed: SaveAsButton { id: "release-save-continue", focus: &self.proceed },
+            covered,
+        }
+        .element(
+            cancel.clone(),
             move |window, cx| {
                 // A released sheet has closed.
                 drop(panel.update(cx, |panel, cx| panel.choose_folder(window, cx)));
             },
-            cx,
-        );
-        GpuiSheet {
-            width: px(560.),
-            layout: SheetLayout::Content(Some(SheetHeading {
-                title: text!(strings, Localizable, "Save as").into_owned().into(),
-                message: None,
-            })),
-            content: GpuiSavePanelFormat {
-                label: text!(strings, Localizable, "Format:").into_owned().into(),
-                pop_up: SaveFormatPicker::embed(&self.picker),
-                direction: TextDirection::translated(strings),
-                theme,
-            }
-            .into_any_element(),
-            footer: Some(
-                GpuiSheetFooter {
-                    leading: Vec::new(),
-                    trailing: vec![cancel.into_any_element(), proceed.into_any_element()],
-                }
-                .into_any_element(),
-            ),
             theme,
-            dimmed: covered,
-        }
-        .into_any_element()
+            strings,
+            cx,
+        )
     }
 }

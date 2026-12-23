@@ -4,11 +4,13 @@ use bae_gpui_bae_kit::BridgeReleaseStorageAction;
 use bae_gpui_bae_kit_services::{PendingStorageAction, StorageManagerStore};
 use gpui::{App, Entity};
 
+use crate::PendingUnpin;
+
 /// The releases a storage action acts on.
 #[derive(Clone)]
 pub enum StorageActionTargets {
-    /// Releases a screen names, with the album's title when there is one release.
-    Releases { release_ids: Vec<String>, sole_title: Option<String> },
+    /// One release a screen names, by its album's title.
+    Release { release_id: String, title: String },
     /// The releases selected in the Storage Manager's list.
     Selection(Entity<StorageManagerStore>),
 }
@@ -17,7 +19,8 @@ pub enum StorageActionTargets {
 #[derive(Clone)]
 pub(crate) struct Asked {
     release_ids: Vec<String>,
-    sole_title: Option<String>,
+    /// What an Unpin alert asks about.
+    unpin: PendingUnpin,
     selection: Option<(Entity<StorageManagerStore>, PendingStorageAction)>,
 }
 
@@ -30,9 +33,11 @@ impl StorageActionTargets {
         cx: &App,
     ) -> Option<Asked> {
         match self {
-            Self::Releases { release_ids, sole_title } => {
-                Some(Asked { release_ids, sole_title, selection: None })
-            }
+            Self::Release { release_id, title } => Some(Asked {
+                release_ids: vec![release_id],
+                unpin: PendingUnpin::Release { title },
+                selection: None,
+            }),
             Self::Selection(manager) => {
                 let store = manager.read(cx);
                 let pending = match action {
@@ -41,20 +46,19 @@ impl StorageActionTargets {
                 }?;
                 let held = store.held_selection()?;
                 let release_ids = held.release_ids.clone();
-                let sole_title = held.sole.as_ref().map(|sole| sole.album_title.clone());
-                Some(Asked { release_ids, sole_title, selection: Some((manager, pending)) })
+                let unpin = match &held.sole {
+                    Some(sole) => PendingUnpin::Release { title: sole.album_title.clone() },
+                    None => PendingUnpin::Releases { count: held.release_count },
+                };
+                Some(Asked { release_ids, unpin, selection: Some((manager, pending)) })
             }
         }
     }
 }
 
 impl Asked {
-    pub(crate) fn release_ids(&self) -> &[String] {
-        &self.release_ids
-    }
-
-    pub(crate) fn sole_title(&self) -> Option<&str> {
-        self.sole_title.as_deref()
+    pub(crate) fn unpin(&self) -> &PendingUnpin {
+        &self.unpin
     }
 
     /// The releases, for an action that opens no prompt.

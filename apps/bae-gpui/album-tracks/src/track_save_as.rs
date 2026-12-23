@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{Presentations, WindowAction};
 use bae_gpui_services::{
-    file_panels::{FilePanelError, FilePanelResult},
+    file_panels::{FilePanelError, PathAnswer},
     outputs::{OutputCalls, Outputs},
     track_save::TrackSave,
 };
@@ -18,16 +18,13 @@ use gpui::{App, Entity, Window};
 
 use crate::track_save_panel::TrackSavePanel;
 
-/// What the save dialog answers with.
-pub type SaveDialogAnswer = Box<dyn FnOnce(FilePanelResult<PathBuf>, &mut Window, &mut App)>;
-
 /// Opens the system's save dialog over the window, in a folder when there is
 /// one, under a suggested name. Answers none when the library has closed.
 pub type ChooseSaveFile = Rc<
     dyn Fn(
         Option<PathBuf>,
         String,
-        SaveDialogAnswer,
+        PathAnswer,
         &mut Window,
         &mut App,
     ) -> Option<Result<(), FilePanelError>>,

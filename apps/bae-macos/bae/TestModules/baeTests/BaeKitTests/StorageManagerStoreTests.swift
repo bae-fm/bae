@@ -329,6 +329,7 @@ extension BridgeStorageSelection {
             asked: rows.map(\.id),
             held: BridgeHeldStorageSelection(
                 releaseIds: rows.map(\.id),
+                releaseCount: Int64(rows.count),
                 sole: sole,
                 actions: actions,
                 cancelOnly: false

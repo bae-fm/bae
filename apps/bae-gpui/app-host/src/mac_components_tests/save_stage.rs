@@ -3,7 +3,7 @@
 
 use std::{cell::RefCell, future::Future, path::PathBuf, rc::Rc, sync::Arc};
 
-use bae_gpui_album_tracks::{ChooseSaveFile, SaveDialogAnswer, SaveFailed, TrackSaveAs};
+use bae_gpui_album_tracks::{ChooseSaveFile, SaveFailed, TrackSaveAs};
 use bae_gpui_bae_kit::{
     bridge_save_codec_extension,
     bridge_words::LocalizedFailure,
@@ -20,7 +20,7 @@ use bae_gpui_fake_core::{
 };
 use bae_gpui_services::{
     desktop_services::DesktopServices,
-    file_panels::{FilePanelError, FilePanelResult},
+    file_panels::{FilePanelError, FilePanelResult, PathAnswer},
     outputs::Outputs,
 };
 use bae_gpui_work_budgets::WorkBudget;
@@ -72,7 +72,7 @@ impl Render for SaveStage {
 pub(crate) struct Asked {
     pub(crate) folder: Option<PathBuf>,
     pub(crate) name: String,
-    answer: SaveDialogAnswer,
+    answer: PathAnswer,
 }
 
 pub(crate) struct Saving {

@@ -6,7 +6,7 @@ use bae_gpui_fake_core::RecordedCall;
 use bae_gpui_storage_manager::{unpin_confirmation, PendingUnpin};
 use gpui::{App, AppContext, TestAppContext, Window};
 
-use super::storage_action_stage::{ids, Actions};
+use super::storage_action_stage::Actions;
 use crate::test_strings::english;
 
 const UNPINNING: &[&str] = &["set_ask_before_unpinning", "unpin_releases"];
@@ -18,7 +18,7 @@ fn unpinned(releases: &str) -> RecordedCall {
 #[gpui::test]
 async fn asks_only_while_the_setting_is_on(_cx: &mut TestAppContext) {
     let mut actions = Actions::open(|_, _| {}).await;
-    actions.run(BridgeReleaseStorageAction::Unpin, &["a"], Some("Low Tide Hours"));
+    actions.run(BridgeReleaseStorageAction::Unpin, "a", "Low Tide Hours");
     assert!(actions.calls(UNPINNING).is_empty());
     actions.stage.input("Cancel", |window| window.click("alert-answer-1"));
     assert!(actions.calls(UNPINNING).is_empty());
@@ -27,7 +27,7 @@ async fn asks_only_while_the_setting_is_on(_cx: &mut TestAppContext) {
     actions.stage.app.cx.update(|cx| {
         config.update(cx, |config, _| config.ask_before_unpinning = false);
     });
-    actions.run(BridgeReleaseStorageAction::Unpin, &["a"], Some("Low Tide Hours"));
+    actions.run(BridgeReleaseStorageAction::Unpin, "a", "Low Tide Hours");
     assert_eq!(actions.calls(UNPINNING), [unpinned(r#"["a"]"#)]);
     actions.finish();
 }
@@ -35,13 +35,15 @@ async fn asks_only_while_the_setting_is_on(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn ticked_box_turns_the_setting_off_and_then_unpins(_cx: &mut TestAppContext) {
     let mut actions = Actions::open(|_, _| {}).await;
-    actions.run(BridgeReleaseStorageAction::Unpin, &["a", "b"], None);
+    let selected = actions.selected(&["a", "b"], BridgeReleaseStorageAction::Unpin);
+    actions.run_on(BridgeReleaseStorageAction::Unpin, selected.targets());
     actions.stage.input("Tick the box", |window| window.click("alert-suppression"));
-    actions.stage.input("Unpin", |window| window.click("alert-answer-0"));
+    actions.accept_prompt("Unpin", "alert-answer-0", &selected);
     assert_eq!(
         actions.calls(UNPINNING),
         [RecordedCall::new("set_ask_before_unpinning", "false"), unpinned(r#"["a", "b"]"#)]
     );
+    drop(selected);
     actions.finish();
 }
 
@@ -51,7 +53,7 @@ async fn setting_that_cannot_be_saved_leaves_the_releases_pinned(_cx: &mut TestA
         library.config_edit = Err(BridgeError::config("The setting was not saved"));
     })
     .await;
-    actions.run(BridgeReleaseStorageAction::Unpin, &["a"], None);
+    actions.run(BridgeReleaseStorageAction::Unpin, "a", "Low Tide Hours");
     actions.stage.input("Tick the box", |window| window.click("alert-suppression"));
     actions.stage.input("Unpin", |window| window.click("alert-answer-0"));
     assert!(actions.calls(&["unpin_releases"]).is_empty());
@@ -63,7 +65,7 @@ async fn setting_that_cannot_be_saved_leaves_the_releases_pinned(_cx: &mut TestA
 async fn alert_has_its_names_and_starts_on_unpin(_cx: &mut TestAppContext) {
     let mut actions = Actions::open(|_, _| {}).await;
     actions.stage.input.activate_accessibility();
-    actions.run(BridgeReleaseStorageAction::Unpin, &["a"], Some("Low Tide Hours"));
+    actions.run(BridgeReleaseStorageAction::Unpin, "a", "Low Tide Hours");
     let message = actions.stage.input.alert_message().expect("the alert is open");
     assert!(message.starts_with("bae will remove its files from this computer now."));
     let tree = actions.stage.input.tree().to_string();
@@ -79,8 +81,7 @@ async fn alert_has_its_names_and_starts_on_unpin(_cx: &mut TestAppContext) {
 #[gpui::test]
 fn alert_wording(cx: &mut TestAppContext) {
     let strings = cx.new(|_| english());
-    let alert = |releases: &[&str], title: Option<&str>| {
-        let pending = PendingUnpin { release_ids: ids(releases), title: title.map(str::to_owned) };
+    let alert = |pending: PendingUnpin| {
         cx.update(|cx| {
             let alert = unpin_confirmation(
                 &pending,
@@ -91,9 +92,9 @@ fn alert_wording(cx: &mut TestAppContext) {
             (alert.title.to_string(), alert.message.expect("a message").to_string())
         })
     };
-    let one = alert(&["a"], Some("Low Tide Hours"));
+    let one = alert(PendingUnpin::Release { title: "Low Tide Hours".into() });
     assert_eq!(one.0, "Unpin Low Tide Hours?");
-    let several = alert(&["a", "b", "c"], None);
+    let several = alert(PendingUnpin::Releases { count: 3 });
     assert_eq!(several.0, "Unpin 3 releases?");
     assert_ne!(one.1, several.1);
 }

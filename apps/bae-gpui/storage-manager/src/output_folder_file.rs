@@ -37,10 +37,8 @@ impl OutputFolderFile {
         }
     }
 
-    /// Remember `folder`. A failure is logged, and the output goes to the folder all the same.
-    pub(crate) fn write(&self, folder: &Path) {
-        if let Err(error) = replace_preference_file(&self.0, FILE, &path_bytes(folder)) {
-            tracing::warn!(%error, "Could not remember the output folder");
-        }
+    /// Remember `folder`.
+    pub(crate) fn write(&self, folder: &Path) -> io::Result<()> {
+        replace_preference_file(&self.0, FILE, &path_bytes(folder))
     }
 }

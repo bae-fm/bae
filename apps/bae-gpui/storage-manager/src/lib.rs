@@ -17,7 +17,7 @@ pub use output_folder_file::OutputFolderFile;
 pub use queue_pause_button::{
     QueuePauseButton, QueuePausePlacement, QueuePauses, StorageQueueKind,
 };
-pub use storage_action_runner::{ChooseFolder, FolderAnswer, StorageActionRunner};
+pub use storage_action_runner::{ChooseFolder, StorageActionRunner};
 pub use storage_action_targets::StorageActionTargets;
 pub use storage_bar_look::StorageBarLook;
 pub use storage_footer::{GpuiStorageFooter, StorageSummary};

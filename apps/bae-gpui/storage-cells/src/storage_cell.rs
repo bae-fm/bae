@@ -3,6 +3,7 @@
 use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, PressingText, ShownFileSize},
     strings::DesktopTimeZone,
+    text,
     text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiThemeTextStyle},
     BridgeStorageRow,
@@ -116,10 +117,12 @@ impl<H: ImageCore> Render for GpuiStorageCell<H> {
             StorageTableColumn::Media => PressingText::line(&release.media_terms, strings).into(),
             StorageTableColumn::Files => strings.integer(release.file_count.into()).into(),
             StorageTableColumn::Size => ShownFileSize::new(release.total_size).text(strings).into(),
-            StorageTableColumn::DateAdded => strings
-                .calendar_date(self.row.date_added, &self.parts.zone)
-                .unwrap_or_default()
-                .into(),
+            StorageTableColumn::DateAdded => {
+                match strings.calendar_date(self.row.date_added, &self.parts.zone) {
+                    Some(date) => date.into(),
+                    None => text!(strings, Core, "core.error.category.internal").into(),
+                }
+            }
             StorageTableColumn::Release | StorageTableColumn::Storage => {
                 unreachable!("the release and storage columns are drawn above")
             }

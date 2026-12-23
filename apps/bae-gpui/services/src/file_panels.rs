@@ -21,6 +21,9 @@ pub mod linux;
 #[cfg(target_os = "windows")]
 mod windows;
 
+/// What a panel that asks for a path answers.
+pub type PathAnswer = Box<dyn FnOnce(FilePanelResult<PathBuf>, &mut Window, &mut App)>;
+
 #[derive(Debug, PartialEq, Eq)]
 enum FilePanelMode {
     Directory,

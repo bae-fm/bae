@@ -2,7 +2,11 @@
 
 mod release_save_panel;
 
-use std::{path::PathBuf, rc::Rc, sync::Arc};
+use std::{
+    path::{Path, PathBuf},
+    rc::Rc,
+    sync::Arc,
+};
 
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, strings::Strings, theme::GpuiWindowTheme, BridgeConfig,
@@ -12,7 +16,7 @@ use bae_gpui_bae_kit_services::{Downloads, ReleaseEditor, Sync, UnpinAnswer, Unp
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{Presentations, WindowAction};
 use bae_gpui_services::{
-    file_panels::{FilePanel, FilePanelError, FilePanelResult},
+    file_panels::{FilePanel, FilePanelError, FilePanelResult, PathAnswer},
     outputs::{OutputCalls, Outputs},
     settings_navigation::{SettingsNavigation, SettingsPage},
     ui_store::UiStore,
@@ -22,17 +26,14 @@ use gpui::{App, AsyncApp, Entity, Window, WindowId};
 use self::release_save_panel::ReleaseSavePanel;
 use crate::{
     move_to_cloud_confirmation, storage_action_targets::Asked, unpin_confirmation,
-    OutputFolderFile, PendingUnpin, StorageActionTargets,
+    OutputFolderFile, StorageActionTargets,
 };
-
-/// What a folder panel answers.
-pub type FolderAnswer = Box<dyn FnOnce(FilePanelResult<PathBuf>, &mut Window, &mut App)>;
 
 /// Shows a folder panel, none when the library has closed.
 pub type ChooseFolder = Rc<
     dyn Fn(
         FilePanel<PathBuf>,
-        FolderAnswer,
+        PathAnswer,
         &mut Window,
         &mut App,
     ) -> Option<Result<(), FilePanelError>>,
@@ -165,9 +166,9 @@ where
         let Some(asked) = targets.asked(None, cx) else { return };
         let folder = self.0.output_folder.read();
         let runner = self.clone();
-        let answer: FolderAnswer = Box::new(move |chosen, window, cx| {
+        let answer: PathAnswer = Box::new(move |chosen, window, cx| {
             let Some(folder) = runner.chosen(chosen, window, cx) else { return };
-            runner.0.output_folder.write(&folder);
+            runner.remember_folder(&folder, window, cx);
             let failures = runner.failures(window);
             asked.accept(cx, move |release_ids, cx| {
                 let outputs = runner.0.outputs.clone();
@@ -229,11 +230,20 @@ where
         });
     }
 
+    /// Keep `folder` for the next export or release save. When that fails, the window says so,
+    /// and this output goes to the folder all the same.
+    fn remember_folder(&self, folder: &Path, window: &Window, cx: &mut App) {
+        if let Err(error) = self.0.output_folder.write(folder) {
+            tracing::warn!(%error, "Could not remember the output folder");
+            self.failures(window).show(&BridgeError::config(error.to_string()), cx);
+        }
+    }
+
     /// Show `panel`. A panel that can't be shown says why.
     fn ask_for_folder(
         &self,
         panel: FilePanel<PathBuf>,
-        answer: FolderAnswer,
+        answer: PathAnswer,
         window: &mut Window,
         cx: &mut App,
     ) -> bool {
@@ -286,10 +296,7 @@ where
     }
 
     fn ask_to_unpin(&self, asked: Asked, window: &mut Window, cx: &mut App) {
-        let pending = PendingUnpin {
-            release_ids: asked.release_ids().to_vec(),
-            title: asked.sole_title().map(str::to_owned),
-        };
+        let pending = asked.unpin().clone();
         let runner = self.clone();
         let failures = self.failures(window);
         let answered = Rc::new(move |answer: UnpinAnswer, _: &mut Window, cx: &mut App| {
@@ -331,7 +338,7 @@ where
 
     fn move_to_this_device(&self, asked: Asked, window: &mut Window, cx: &mut App) {
         let runner = self.clone();
-        let answer: FolderAnswer = Box::new(move |chosen, window, cx| {
+        let answer: PathAnswer = Box::new(move |chosen, window, cx| {
             let Some(folder) = runner.chosen(chosen, window, cx) else { return };
             let failures = runner.failures(window);
             asked.accept(cx, move |release_ids, cx| {
