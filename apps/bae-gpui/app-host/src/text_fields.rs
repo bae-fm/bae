@@ -342,59 +342,72 @@ async fn stored_update_waits_for_the_editor_to_lose_focus(_cx: &mut TestAppConte
     fixture.finish();
 }
 
-#[gpui::test]
-async fn turning_a_field_off_sends_what_was_typed(_cx: &mut TestAppContext) {
-    for input in [InputKind::Text, InputKind::Secret] {
-        let mut fixture =
-            Fixture::open_saving("".into(), None, AccentChoice::Mint, input, None).await;
-        fixture.edit("Focus the field", |window| window.click("name"));
-        fixture.edit("Type into the field", |window| window.type_text("A"));
-        assert!(fixture.commits.borrow().is_empty());
+async fn assert_turning_a_field_off_sends_what_was_typed(input: InputKind) {
+    let mut fixture = Fixture::open_saving("".into(), None, AccentChoice::Mint, input, None).await;
+    fixture.edit("Focus the field", |window| window.click("name"));
+    fixture.edit("Type into the field", |window| window.type_text("A"));
+    assert!(fixture.commits.borrow().is_empty());
 
-        fixture.turn("Turn the field off", false);
-        assert_eq!(&*fixture.commits.borrow(), &["A"]);
-        fixture.advance(400);
-        assert_eq!(&*fixture.commits.borrow(), &["A"]);
+    fixture.turn("Turn the field off", false);
+    assert_eq!(&*fixture.commits.borrow(), &["A"]);
+    fixture.advance(400);
+    assert_eq!(&*fixture.commits.borrow(), &["A"]);
 
-        // A field that kept its draft would not take this value.
-        fixture.turn("Turn the field on", true);
-        fixture.update_stored("stored");
-        assert_eq!(fixture.text(), "stored");
-        assert_eq!(&*fixture.commits.borrow(), &["A"]);
-        fixture.finish();
-    }
+    // A field that kept its draft would not take this value.
+    fixture.turn("Turn the field on", true);
+    fixture.update_stored("stored");
+    assert_eq!(fixture.text(), "stored");
+    assert_eq!(&*fixture.commits.borrow(), &["A"]);
+    fixture.finish();
 }
 
 #[gpui::test]
-async fn a_drain_waits_for_a_turned_off_field(_cx: &mut TestAppContext) {
-    for input in [InputKind::Text, InputKind::Secret] {
-        let (answer, held) = async_channel::bounded(1);
-        let mut fixture =
-            Fixture::open_saving("".into(), None, AccentChoice::Mint, input, Some(held)).await;
-        fixture.edit("Focus the field", |window| window.click("name"));
-        fixture.edit("Type into the field", |window| window.type_text("A"));
-        fixture.turn("Turn the field off", false);
-        assert_eq!(&*fixture.commits.borrow(), &["A"]);
+async fn turning_a_text_field_off_sends_what_was_typed(_cx: &mut TestAppContext) {
+    assert_turning_a_field_off_sends_what_was_typed(InputKind::Text).await;
+}
 
-        let drain = fixture.drain();
-        let drained = Rc::new(Cell::new(false));
-        let mark = drained.clone();
-        fixture
-            .app
-            .cx
-            .foreground_executor()
-            .spawn(async move {
-                drain.await;
-                mark.set(true);
-            })
-            .detach();
-        fixture.app.settle().unwrap();
-        assert!(!drained.get(), "the drain ended before the write was answered");
-        answer.try_send(()).unwrap();
-        fixture.app.settle().unwrap();
-        assert!(drained.get());
-        fixture.finish();
-    }
+#[gpui::test]
+async fn turning_a_secret_field_off_sends_what_was_typed(_cx: &mut TestAppContext) {
+    assert_turning_a_field_off_sends_what_was_typed(InputKind::Secret).await;
+}
+
+async fn assert_a_drain_waits_for_a_turned_off_field(input: InputKind) {
+    let (answer, held) = async_channel::bounded(1);
+    let mut fixture =
+        Fixture::open_saving("".into(), None, AccentChoice::Mint, input, Some(held)).await;
+    fixture.edit("Focus the field", |window| window.click("name"));
+    fixture.edit("Type into the field", |window| window.type_text("A"));
+    fixture.turn("Turn the field off", false);
+    assert_eq!(&*fixture.commits.borrow(), &["A"]);
+
+    let drain = fixture.drain();
+    let drained = Rc::new(Cell::new(false));
+    let mark = drained.clone();
+    fixture
+        .app
+        .cx
+        .foreground_executor()
+        .spawn(async move {
+            drain.await;
+            mark.set(true);
+        })
+        .detach();
+    fixture.app.settle().unwrap();
+    assert!(!drained.get(), "the drain ended before the write was answered");
+    answer.try_send(()).unwrap();
+    fixture.app.settle().unwrap();
+    assert!(drained.get());
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn a_drain_waits_for_a_turned_off_text_field(_cx: &mut TestAppContext) {
+    assert_a_drain_waits_for_a_turned_off_field(InputKind::Text).await;
+}
+
+#[gpui::test]
+async fn a_drain_waits_for_a_turned_off_secret_field(_cx: &mut TestAppContext) {
+    assert_a_drain_waits_for_a_turned_off_field(InputKind::Secret).await;
 }
 
 /// A boxed field that is off, or one that is on under a view at the off opacity.
@@ -435,14 +448,21 @@ impl Render for DimmedField {
     }
 }
 
-#[test]
-fn a_turned_off_field_dims_as_a_whole() {
+fn assert_a_turned_off_field_dims_as_a_whole(input: InputKind) {
     let mut painter = Painter::new();
-    for input in [InputKind::Text, InputKind::Secret] {
-        let off = painter.paint(|window, cx| DimmedField::new(input, false, window, cx));
-        let dimmed = painter.paint(|window, cx| DimmedField::new(input, true, window, cx));
-        // Each character is a glyph, or a round quad for a secret's, over the field's box.
-        assert!(off.sprites.len() + off.quads.len() > "us-east-1".len(), "{input:?}");
-        assert_eq!(off, dimmed, "{input:?}");
-    }
+    let off = painter.paint(|window, cx| DimmedField::new(input, false, window, cx));
+    let dimmed = painter.paint(|window, cx| DimmedField::new(input, true, window, cx));
+    // Each character is a glyph, or a round quad for a secret's, over the field's box.
+    assert!(off.sprites.len() + off.quads.len() > "us-east-1".len());
+    assert_eq!(off, dimmed);
+}
+
+#[test]
+fn a_turned_off_text_field_dims_as_a_whole() {
+    assert_a_turned_off_field_dims_as_a_whole(InputKind::Text);
+}
+
+#[test]
+fn a_turned_off_secret_field_dims_as_a_whole() {
+    assert_a_turned_off_field_dims_as_a_whole(InputKind::Secret);
 }

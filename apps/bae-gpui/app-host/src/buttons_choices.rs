@@ -245,15 +245,22 @@ impl Render for DimmedPopUp {
     }
 }
 
-#[test]
-fn a_turned_off_pop_up_dims_once() {
+fn assert_a_turned_off_pop_up_dims_once(native: bool) {
     let mut painter = Painter::new();
-    for native in [false, true] {
-        let off = painter.paint(|window, cx| DimmedPopUp::new(native, false, window, cx));
-        let wanted = painter.paint(|window, cx| DimmedPopUp::new(native, true, window, cx));
-        assert!(!off.quads.is_empty() && !off.sprites.is_empty(), "native: {native}");
-        assert_eq!(off, wanted, "native: {native}");
-    }
+    let off = painter.paint(|window, cx| DimmedPopUp::new(native, false, window, cx));
+    let wanted = painter.paint(|window, cx| DimmedPopUp::new(native, true, window, cx));
+    assert!(!off.quads.is_empty() && !off.sprites.is_empty());
+    assert_eq!(off, wanted);
+}
+
+#[test]
+fn a_turned_off_custom_pop_up_dims_once() {
+    assert_a_turned_off_pop_up_dims_once(false);
+}
+
+#[test]
+fn a_turned_off_native_pop_up_dims_once() {
+    assert_a_turned_off_pop_up_dims_once(true);
 }
 
 #[test]

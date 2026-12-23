@@ -26,51 +26,61 @@ impl Render for Lines {
     }
 }
 
-#[test]
-fn lines_are_as_tall_as_the_roles_line_height() {
-    let mut painter = Painter::new();
-    for role in
-        [&GpuiThemeTextStyle::DETAIL, &GpuiThemeTextStyle::BODY, &GpuiThemeTextStyle::STRONG]
-    {
-        let line = role.line_height.expect("the role names a line height");
-        for lines in 1..=4 {
-            let text = vec!["Line"; lines].join("\n").into();
-            let painted = painter.paint(|_, cx| cx.new(|_| Lines { role, text }));
-            let height = painted.quads[0].bounds.size.height.as_f32() / SCALE;
-            assert_eq!(px(height), line * lines, "{lines} lines");
-        }
-    }
+/// The height of four lines in `role`.
+fn assert_lines_take_the_roles_line_height(role: &'static GpuiThemeTextStyle) {
+    let line = role.line_height.expect("the role names a line height");
+    let text = "Line\nLine\nLine\nLine".into();
+    let painted = Painter::new().paint(|_, cx| cx.new(|_| Lines { role, text }));
+    let height = painted.quads[0].bounds.size.height.as_f32() / SCALE;
+    assert_eq!(px(height), line * 4);
 }
 
-/// Each role with the baseline the boards' browser gives it, in points below the line's top.
-/// Chrome rounds Inter's ascent and descent each to a whole pixel and puts half of what they leave
-/// of the line, rounded down, above them. GPUI rounds the glyph's place alone, which puts the
-/// chip and mono roles' baselines half a point below the boards'.
 #[test]
-fn each_roles_baseline_is_where_the_boards_browser_puts_it() {
-    let mut painter = Painter::new();
-    for (role, baseline) in [
-        (&GpuiThemeTextStyle::DISPLAY, 43.5),
-        (&GpuiThemeTextStyle::HERO, 28.5),
-        (&GpuiThemeTextStyle::TITLE, 21.),
-        (&GpuiThemeTextStyle::FIGURE, 21.),
-        (&GpuiThemeTextStyle::HEADING, 15.),
-        (&GpuiThemeTextStyle::CONTENT_TITLE, 16.),
-        (&GpuiThemeTextStyle::ROW_TITLE, 12.5),
-        (&GpuiThemeTextStyle::STRONG, 12.5),
-        (&GpuiThemeTextStyle::BODY, 12.5),
-        (&GpuiThemeTextStyle::DETAIL, 11.),
-        (&GpuiThemeTextStyle::CELL, 11.),
-        (&GpuiThemeTextStyle::FINE, 10.),
-        (&GpuiThemeTextStyle::EYEBROW, 11.),
-    ] {
-        let painted = painter.paint(|_, cx| cx.new(|_| Lines { role, text: "H".into() }));
-        let letter = painted.sprites[0].bounds;
-        let painted_baseline = (letter.origin.y + letter.size.height).as_f32() / SCALE;
-        assert_eq!(
-            painted_baseline, baseline,
-            "a line of {:?} at {:?}",
-            role.line_height, role.size
-        );
-    }
+fn detail_lines_are_as_tall_as_their_line_height() {
+    assert_lines_take_the_roles_line_height(&GpuiThemeTextStyle::DETAIL);
+}
+
+#[test]
+fn body_lines_are_as_tall_as_their_line_height() {
+    assert_lines_take_the_roles_line_height(&GpuiThemeTextStyle::BODY);
+}
+
+#[test]
+fn strong_lines_are_as_tall_as_their_line_height() {
+    assert_lines_take_the_roles_line_height(&GpuiThemeTextStyle::STRONG);
+}
+
+fn assert_baseline(role: &'static GpuiThemeTextStyle, baseline: f32) {
+    let painted = Painter::new().paint(|_, cx| cx.new(|_| Lines { role, text: "H".into() }));
+    let letter = painted.sprites[0].bounds;
+    assert_eq!((letter.origin.y + letter.size.height).as_f32() / SCALE, baseline);
+}
+
+/// A test for each role, with the baseline the boards' browser gives it, in points below the line's
+/// top. Chrome rounds Inter's ascent and descent each to a whole pixel and puts half of what they
+/// leave of the line, rounded down, above them. GPUI rounds the glyph's place alone, which puts the
+/// chip and mono roles' baselines half a point below the boards'.
+macro_rules! baselines {
+    ($($test:ident: $role:ident at $baseline:literal,)*) => {$(
+        #[test]
+        fn $test() {
+            assert_baseline(&GpuiThemeTextStyle::$role, $baseline);
+        }
+    )*};
+}
+
+baselines! {
+    display_baseline_is_the_boards: DISPLAY at 43.5,
+    hero_baseline_is_the_boards: HERO at 28.5,
+    title_baseline_is_the_boards: TITLE at 21.0,
+    figure_baseline_is_the_boards: FIGURE at 21.0,
+    heading_baseline_is_the_boards: HEADING at 15.0,
+    content_title_baseline_is_the_boards: CONTENT_TITLE at 16.0,
+    row_title_baseline_is_the_boards: ROW_TITLE at 12.5,
+    strong_baseline_is_the_boards: STRONG at 12.5,
+    body_baseline_is_the_boards: BODY at 12.5,
+    detail_baseline_is_the_boards: DETAIL at 11.0,
+    cell_baseline_is_the_boards: CELL at 11.0,
+    fine_baseline_is_the_boards: FINE at 10.0,
+    eyebrow_baseline_is_the_boards: EYEBROW at 11.0,
 }

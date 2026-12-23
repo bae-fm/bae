@@ -25,7 +25,7 @@ use gpui::{
 
 use crate::{
     image_loading::{cover, png},
-    painted_scene::Painter,
+    painted_scene::{Painted, Painter},
     test_strings::english,
     FakeApp,
 };
@@ -242,30 +242,40 @@ async fn recycled_cover_drops_the_old_answer(_cx: &mut TestAppContext) {
     fixture.finish();
 }
 
-#[test]
-fn a_downloading_picture_rests_while_motion_is_reduced() {
+/// What a cover paints while its picture downloads.
+fn downloading_cover(reduce_motion: bool) -> Painted {
     let mut painter = Painter::new();
     let line = OwedAnswers::default();
     line.hold(CALL);
     let fake = Arc::new(FakeImages::new(line.clone()));
     let store = ImageStore::new(fake, painter.cx.background_executor().clone());
-    for reduced in [false, true] {
-        painter.cx.update(|cx| cx.set_reduce_motion(reduced));
-        let painted = painter.paint(|_, cx| {
-            cx.new(|cx| CoverFixture {
-                images: store.clone(),
-                source: Some(cover("waiting", "1")),
-                focus: cx.focus_handle(),
-                clicks: 0,
-                strings: english(),
-            })
-        });
-        let moves =
-            painted.sprites.iter().any(|sprite| sprite.animation != SpriteAnimationId::NONE);
-        assert_eq!(moves, !reduced, "reduced motion: {reduced}");
-        // The tile is painted at rest too, as a quad.
-        assert!(moves || !painted.quads.is_empty());
-    }
+    painter.cx.update(|cx| cx.set_reduce_motion(reduce_motion));
+    painter.paint(|_, cx| {
+        cx.new(|cx| CoverFixture {
+            images: store,
+            source: Some(cover("waiting", "1")),
+            focus: cx.focus_handle(),
+            clicks: 0,
+            strings: english(),
+        })
+    })
+}
+
+fn moves(painted: &Painted) -> bool {
+    painted.sprites.iter().any(|sprite| sprite.animation != SpriteAnimationId::NONE)
+}
+
+#[test]
+fn a_downloading_picture_moves_while_motion_is_full() {
+    assert!(moves(&downloading_cover(false)));
+}
+
+#[test]
+fn a_downloading_picture_rests_while_motion_is_reduced() {
+    let painted = downloading_cover(true);
+    assert!(!moves(&painted));
+    // The tile is still painted, as a quad.
+    assert!(!painted.quads.is_empty());
 }
 
 const CATALOGS_WITH_MARKS: [BridgeCatalog; 10] = [
