@@ -170,10 +170,10 @@ impl AlbumsServices {
                 window,
                 cards,
             ),
-            |read| {
-                let crate::reads::album_grid::AlbumWindowRead { window, rows, detail_rows } = read;
-                crate::lists::ListWindowValue::of(bae_store::WindowRead { window, rows }, |rows| {
-                    ViewRows { rows: crate::lists::ListRows::Albums { rows }, detail_rows }
+            |crate::reads::album_grid::AlbumWindowRead { read, detail_rows }| {
+                crate::lists::ListWindowValue::of(read, |rows| ViewRows {
+                    rows: crate::lists::ListRows::Albums { rows },
+                    detail_rows,
                 })
             },
         )

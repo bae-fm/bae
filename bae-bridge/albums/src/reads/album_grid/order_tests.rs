@@ -156,6 +156,7 @@ async fn window_of(
         .expect("the query stays open")
         .result
         .unwrap()
+        .read
         .rows
         .into_iter()
         .map(|(row, key)| (row.album.id, key))

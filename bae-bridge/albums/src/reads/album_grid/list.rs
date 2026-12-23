@@ -12,7 +12,7 @@ use super::*;
 use crate::{BridgeAlbumCard, BridgeAlbumDetailRow};
 use bae_bridge_shared::lists::values::MarkedWindow;
 use bae_store::list_windows::sql_bound;
-use bae_store::{statement_optional, statement_rows};
+use bae_store::{statement_optional, statement_rows, WindowRead};
 
 use super::key_reads::*;
 use super::numbered_reads::*;
@@ -254,11 +254,10 @@ pub(crate) type WindowRow = (
 /// One window of the grid as the screen shows it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AlbumWindowRead {
-    /// The window the rows are of.
-    pub window: ListWindow,
-    /// The rows, each with its key.
-    pub rows: Vec<(BridgeAlbumAppearance, OrderKey)>,
-    /// Each card asked about, in the order asked, with its row among `rows`.
+    /// The window and its rows, each with its key.
+    pub read: WindowRead<BridgeAlbumAppearance>,
+    /// Each card asked about, in the order asked, with its row among the
+    /// window's rows.
     pub detail_rows: Vec<BridgeAlbumDetailRow>,
 }
 
@@ -355,7 +354,8 @@ pub(crate) fn album_window_of(
             Ok((appearance, key))
         })
         .collect::<Result<_, DbError>>()?;
-    Ok(AlbumWindowRead { window: request.window.clone(), rows, detail_rows })
+    let read = WindowRead { window: request.window.clone(), rows };
+    Ok(AlbumWindowRead { read, detail_rows })
 }
 
 /// The read of the cards of the flat grid sorted first by `first` under

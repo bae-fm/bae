@@ -130,7 +130,8 @@ async fn a_write_reruns_only_the_window_holding_its_row_under(
             .unwrap()
             .unwrap()
             .result
-            .unwrap();
+            .unwrap()
+            .read;
         let full = shown.rows.len() as u64 == window.limit;
         last_values.push(
             full.then(|| shown.rows.last().map(|(_row, key)| key.values()[0].clone())).flatten(),

@@ -109,8 +109,8 @@ async fn album_window_delivers_rows_count_and_cover_versions() {
     assert_eq!((counts.albums, counts.rows), (1, 1));
 
     let initial = live.next_inline().await.expect("the query stays open").result.unwrap();
-    assert_eq!(initial.rows[0].0.album.title, "Album Title");
-    assert_eq!(initial.rows[0].0.album.cover, None);
+    assert_eq!(initial.read.rows[0].0.album.title, "Album Title");
+    assert_eq!(initial.read.rows[0].0.album.cover, None);
 
     let cover = bae_records::test_fixtures::write_cover(&records, RELEASE_ID, "cover bytes").await;
 
@@ -121,7 +121,7 @@ async fn album_window_delivers_rows_count_and_cover_versions() {
         .result
         .unwrap();
     assert_eq!(
-        updated.rows[0].0.album.cover.as_ref().map(|cover| cover.version.as_str()),
+        updated.read.rows[0].0.album.cover.as_ref().map(|cover| cover.version.as_str()),
         Some(cover.as_str())
     );
 }
@@ -139,7 +139,7 @@ fn album_window_follows_the_primary_releases_audio_location() {
 
         let mut remote = subscribe_album_window(b, &[], false, top(10), Vec::new());
         let initial = remote.next_inline().await.unwrap().result.unwrap();
-        assert!(initial.rows.iter().all(|(row, _)| !row.primary_release_unplayable));
+        assert!(initial.read.rows.iter().all(|(row, _)| !row.primary_release_unplayable));
 
         import_file(a, &folder, RELEASE_EARLY, "track.flac", Flac).await;
         devices.converge_rows(library_rows::every_release_file).await;
@@ -152,12 +152,12 @@ fn album_window_follows_the_primary_releases_audio_location() {
             .result
             .unwrap();
         let unavailable =
-            updated.rows.iter().find(|(row, _)| row.primary_release_unplayable).unwrap();
+            updated.read.rows.iter().find(|(row, _)| row.primary_release_unplayable).unwrap();
         assert_eq!(unavailable.0.album.primary_release_id, RELEASE_EARLY);
 
         let mut local = subscribe_album_window(a, &[], false, top(10), Vec::new());
         let local = local.next_inline().await.unwrap().result.unwrap();
-        assert!(local.rows.iter().all(|(row, _)| !row.primary_release_unplayable));
+        assert!(local.read.rows.iter().all(|(row, _)| !row.primary_release_unplayable));
     });
 }
 
@@ -191,7 +191,7 @@ async fn album_window_reads_only_the_primary_releases_cover() {
         .result
         .unwrap();
     assert_eq!(
-        updated.rows[0].0.album.cover.as_ref().map(|cover| cover.version.as_str()),
+        updated.read.rows[0].0.album.cover.as_ref().map(|cover| cover.version.as_str()),
         Some(primary.as_str())
     );
 }
@@ -217,9 +217,9 @@ async fn album_window_subscription_moves_in_place_and_follows_its_range() {
     let initial_event = live.next_inline().await.expect("the query stays open");
     assert_eq!(initial_event.revision.0, 0);
     let initial = initial_event.result.unwrap();
-    assert_eq!(initial.window, top(50));
+    assert_eq!(initial.read.window, top(50));
     assert_eq!(
-        initial.rows.iter().map(|(row, _key)| row.album.id.as_str()).collect::<Vec<_>>(),
+        initial.read.rows.iter().map(|(row, _key)| row.album.id.as_str()).collect::<Vec<_>>(),
         [ALBUM_ID, OTHER_ALBUM_ID]
     );
 
@@ -230,9 +230,9 @@ async fn album_window_subscription_moves_in_place_and_follows_its_range() {
     let event = live.next_inline().await.expect("the query stays open");
     assert_eq!((&event.request.window, event.revision), (&from_second, revision));
     let moved = event.result.unwrap();
-    assert_eq!(moved.window, from_second);
-    assert_eq!(moved.rows.len(), 1);
-    assert_eq!(moved.rows[0].0.album.id, OTHER_ALBUM_ID);
+    assert_eq!(moved.read.window, from_second);
+    assert_eq!(moved.read.rows.len(), 1);
+    assert_eq!(moved.read.rows[0].0.album.id, OTHER_ALBUM_ID);
 
     // An edit that keeps the album in the range wakes it.
     records.rename_album_for_test(OTHER_ALBUM_ID, "Album Title Second Renamed").await.unwrap();
@@ -242,7 +242,7 @@ async fn album_window_subscription_moves_in_place_and_follows_its_range() {
         .expect("the query stays open")
         .result
         .unwrap();
-    assert_eq!(renamed.rows[0].0.album.title, "Album Title Second Renamed");
+    assert_eq!(renamed.read.rows[0].0.album.title, "Album Title Second Renamed");
 
     // A cover on an album in the range wakes it.
     let cover_in_range =
@@ -254,7 +254,7 @@ async fn album_window_subscription_moves_in_place_and_follows_its_range() {
         .result
         .unwrap();
     assert_eq!(
-        covered.rows[0].0.album.cover.as_ref().map(|cover| cover.version.as_str()),
+        covered.read.rows[0].0.album.cover.as_ref().map(|cover| cover.version.as_str()),
         Some(cover_in_range.as_str())
     );
 
@@ -268,7 +268,7 @@ async fn album_window_subscription_moves_in_place_and_follows_its_range() {
         .expect("the query stays open")
         .result
         .unwrap();
-    assert!(left.rows.is_empty());
+    assert!(left.read.rows.is_empty());
     records.rename_album_for_test(OTHER_ALBUM_ID, "Album Earlier Title Again").await.unwrap();
     assert!(
         !live.is_marked_for_rerun(),
@@ -278,11 +278,11 @@ async fn album_window_subscription_moves_in_place_and_follows_its_range() {
     // The top of the list holds it again, first.
     requests.set(unmarked(top(50))).unwrap();
     let top_again = live.next_inline().await.expect("the query stays open").result.unwrap();
-    assert_eq!(top_again.rows[0].0.album.id, OTHER_ALBUM_ID);
+    assert_eq!(top_again.read.rows[0].0.album.id, OTHER_ALBUM_ID);
 
     delete_release(&records, OTHER_RELEASE_ID).await;
     let deleted = live.next_inline().await.expect("the query stays open").result.unwrap();
-    assert_eq!(deleted.rows.len(), 1);
+    assert_eq!(deleted.read.rows.len(), 1);
     assert_eq!(subscribe_album_count(&db, false).next_inline().await.unwrap().unwrap().rows, 1);
 }
 
@@ -305,7 +305,7 @@ async fn album_window_ignores_an_unread_table() {
         "a write to a table the window does not read does not rerun the window"
     );
     let moved = next_run_is_only_the_request(&mut live, unmarked(top(49))).await.result.unwrap();
-    assert_eq!(moved.rows, initial.rows);
+    assert_eq!(moved.read.rows, initial.read.rows);
 }
 
 #[test]
@@ -320,6 +320,7 @@ fn album_page_subscription_delivers_a_write_materialized_by_sync() {
             .expect("the query stays open")
             .result
             .unwrap()
+            .read
             .rows
             .is_empty());
         RecordsFixture::new()
@@ -343,7 +344,7 @@ fn album_page_subscription_delivers_a_write_materialized_by_sync() {
             .expect("the query stays open")
             .result
             .unwrap();
-        assert_eq!(updated.rows[0].0.album.title, "Synced Album");
+        assert_eq!(updated.read.rows[0].0.album.title, "Synced Album");
     });
 }
 
@@ -452,7 +453,7 @@ async fn album_titles_next(
     >,
 ) -> Vec<String> {
     let shown = live.next_inline().await.expect("the query stays open").result.unwrap();
-    shown.rows.iter().map(|(row, _key)| row.album.title.clone()).collect()
+    shown.read.rows.iter().map(|(row, _key)| row.album.title.clone()).collect()
 }
 
 #[tokio::test]

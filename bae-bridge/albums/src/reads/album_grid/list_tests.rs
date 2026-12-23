@@ -76,17 +76,18 @@ async fn window_under(
     sort: &[BridgeSortCriterion],
     group_by_artist: bool,
     window: ListWindow,
-) -> AlbumWindowRead {
+) -> WindowRead<BridgeAlbumAppearance> {
     subscribe_album_window(db, sort, group_by_artist, window, Vec::new())
         .next_inline()
         .await
         .expect("the query stays open")
         .result
         .unwrap()
+        .read
 }
 
 /// A window's rows without their keys.
-fn unkeyed(read: AlbumWindowRead) -> Vec<BridgeAlbumAppearance> {
+fn unkeyed(read: WindowRead<BridgeAlbumAppearance>) -> Vec<BridgeAlbumAppearance> {
     read.rows.into_iter().map(|(row, _key)| row).collect()
 }
 
@@ -494,7 +495,7 @@ async fn the_artist_sections_are_their_own_live_query() {
         let window = from_key(key, 1);
         requests.set(unmarked(window.clone())).unwrap();
         let moved = browse.next_inline().await.expect("the query stays open").result.unwrap();
-        assert_eq!(moved.window, window);
+        assert_eq!(moved.read.window, window);
     }
 
     delete_release(&test_records(&db), &grouped_release(4)).await;
@@ -926,8 +927,7 @@ async fn every_grid_sorts_window_from_the_top_holds_its_first_rows() {
                         let request = unmarked(window.clone());
                         let rows =
                             sql.reads(&album_window_read(&order, window, &request.marks)?)?;
-                        let read = album_window_of(&request, rows)?;
-                        Ok(WindowRead { window: read.window, rows: read.rows })
+                        Ok(album_window_of(&request, rows)?.read)
                     },
                 )?;
             }

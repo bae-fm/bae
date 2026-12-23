@@ -124,11 +124,11 @@ async fn new_cards_alone_rerun_the_window() {
     requests.set(MarkedWindow { window: top(2), marks: vec![d.clone()] }).unwrap();
     let outside = live.next_inline().await.expect("the query stays open").result.unwrap();
     assert_eq!(outside.detail_rows, [marked(d, None)]);
-    assert_eq!((&outside.window, &outside.rows), (&first.window, &first.rows));
+    assert_eq!(outside.read, first.read);
 
     let b = card(1, None);
     requests.set(MarkedWindow { window: top(2), marks: vec![b.clone()] }).unwrap();
     let inside = live.next_inline().await.expect("the query stays open").result.unwrap();
     assert_eq!(inside.detail_rows, [marked(b, Some(1))]);
-    assert_eq!((&inside.window, &inside.rows), (&first.window, &first.rows));
+    assert_eq!(inside.read, first.read);
 }
