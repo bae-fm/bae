@@ -20,8 +20,10 @@ struct CastReceiverDetails: View {
             MacRow("Type", value: receiver.kind.productName)
             if let model = receiver.model {
                 MacRow("Model", value: model)
+                    .wrapsValue()
             }
             MacRow("Address", value: receiver.address)
+                .wrapsValue()
         }
         // The popover's own inset, as the boards draw it: 14 at the sides and
         // bottom, and the title 18 down.

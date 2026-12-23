@@ -93,6 +93,38 @@ final class SettingsComponentTests: HostedTestCase {
         XCTAssertEqual(shown.frame.width, try XCTUnwrap(ownWidth), accuracy: 1)
     }
 
+    /// A receiver states its own model, with no length limit.
+    @MainActor
+    func testALongReceiverModelShowsWholeInItsDetails() async throws {
+        let model =
+            "Bluewater Reference Network Audio Player and Streaming Amplifier, Second Edition"
+        XCTAssertEqual(model.count, 80)
+        let screen = try await HostedScreen.fakeSheet(
+            ReceiverDetailsSheet(
+                receiver: BridgeCastReceiver(
+                    id: "receiver",
+                    name: "Test Room",
+                    kind: .cast,
+                    model: model,
+                    address: "192.0.2.27",
+                    takesVolume: true
+                )
+            ),
+            in: FakeLibrary(),
+            for: self
+        )
+        try await screen.untilSettled("the details sheet to show")
+        let name = try await screen.element(.text("Model"))
+        let shown = try await screen.element(.text(model))
+        // A value that fits on one line, ending at the rows' edge.
+        let type = try await screen.element(.text("Chromecast"))
+        XCTAssertGreaterThanOrEqual(shown.frame.minX, name.frame.maxX)
+        XCTAssertLessThanOrEqual(shown.frame.maxX, type.frame.maxX + 1)
+        // Inside the width, only a value on more than one line shows all 80
+        // characters.
+        XCTAssertGreaterThan(shown.frame.height, type.frame.height)
+    }
+
     @MainActor
     func testARenameThatFailsWhileClosingShowsAnAlert() async throws {
         try await assertRenameFailureShowsAlert { screen in

@@ -63,6 +63,9 @@
 .bae-i-row-value { flex: none; max-width: 55%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text-secondary); }
 .bae-i-row-trail { flex: none; display: flex; align-items: center; gap: var(--space-related); }
 .bae-i-row-value[class*="bae-tone-"] { color: var(--bae-tone); }
+/* wrapsValue: a value of any length, such as a receiver's model. The title keeps its width, and the value wraps beside it, ending at the row's edge. */
+.bae-i-row-wraps-value .bae-i-row-lines { flex: 1 0 auto; }
+.bae-i-row-wraps-value .bae-i-row-value { flex: 0 1 auto; min-width: 0; max-width: none; white-space: normal; text-align: end; overflow-wrap: anywhere; }
 .bae-i-row-chevron { flex: none; display: flex; color: var(--text-tertiary); }
 .bae-i-row-check { flex: none; display: flex; color: var(--accent); }
 

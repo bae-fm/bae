@@ -45,6 +45,8 @@ public enum IosRowLead {
 /// the title. `press` says what a tap does: open a screen, with a chevron at
 /// the end; run something; or choose the row from a list of choices, with a
 /// checkmark on the chosen one. `off` dims the row while it can't be used.
+/// `wrapsValue` wraps the value beside the title onto as many lines as it
+/// needs, for a value of any length, such as a receiver's model.
 /// The trailing control stays apart from the row's press and words, so a
 /// tap and VoiceOver reach it on its own.
 public struct IosRow<Trailing: View>: View {
@@ -58,6 +60,7 @@ public struct IosRow<Trailing: View>: View {
     private let title: Text
     private let subtitle: Text?
     private let value: Text?
+    private let wrapsValue: Bool
     private let tone: StatusTone?
     private let look: Look
     private let lead: Lead?
@@ -70,6 +73,7 @@ public struct IosRow<Trailing: View>: View {
         _ title: Text,
         subtitle: Text? = nil,
         value: Text? = nil,
+        wrapsValue: Bool = false,
         tone: StatusTone? = nil,
         look: Look = .plain,
         lead: Lead? = nil,
@@ -81,6 +85,7 @@ public struct IosRow<Trailing: View>: View {
         self.title = title
         self.subtitle = subtitle
         self.value = value
+        self.wrapsValue = wrapsValue
         self.tone = tone
         self.look = look
         self.lead = lead
@@ -138,11 +143,12 @@ public struct IosRow<Trailing: View>: View {
                 LeadView(lead: lead)
             }
             if let value {
-                ValueBesideWords {
+                ValueBesideWords(wrapsValue: wrapsValue) {
                     words
                     value
                         .themeText(.body)
-                        .lineLimit(1)
+                        .lineLimit(wrapsValue ? nil : 1)
+                        .multilineTextAlignment(.trailing)
                         .foregroundStyle(
                             subtitle == nil
                                 ? tone?.color ?? Theme.textSecondary
@@ -237,6 +243,7 @@ extension IosRow where Trailing == EmptyView {
         _ title: Text,
         subtitle: Text? = nil,
         value: Text? = nil,
+        wrapsValue: Bool = false,
         tone: StatusTone? = nil,
         look: Look = .plain,
         lead: Lead? = nil,
@@ -248,6 +255,7 @@ extension IosRow where Trailing == EmptyView {
             title,
             subtitle: subtitle,
             value: value,
+            wrapsValue: wrapsValue,
             tone: tone,
             look: look,
             lead: lead,
@@ -262,10 +270,13 @@ extension IosRow where Trailing == EmptyView {
 
 /// A row's words, then its value, as the boards set them: the value takes
 /// its own width, up to `valueShare` of the space, and the words take the
-/// rest. An `HStack` instead offers each half, which cuts a value off while
-/// the words leave room for it.
+/// rest. A value that wraps takes up to the space the words leave at their
+/// own width. An `HStack` instead offers each half, which cuts a value off
+/// while the words leave room for it.
 private struct ValueBesideWords: Layout {
     private static let valueShare = 0.55
+
+    let wrapsValue: Bool
 
     func sizeThatFits(
         proposal: ProposedViewSize,
@@ -275,7 +286,7 @@ private struct ValueBesideWords: Layout {
         let width =
             proposal.width
             ?? subviews.reduce(ThemeSpace.group) { $0 + $1.sizeThatFits(.unspecified).width }
-        let value = valueSize(subviews[1], in: width)
+        let value = valueSize(subviews, in: width)
         let words = subviews[0].sizeThatFits(wordsProposal(width: width, value: value))
         return CGSize(width: width, height: max(words.height, value.height))
     }
@@ -286,7 +297,7 @@ private struct ValueBesideWords: Layout {
         subviews: Subviews,
         cache _: inout Void
     ) {
-        let value = valueSize(subviews[1], in: bounds.width)
+        let value = valueSize(subviews, in: bounds.width)
         subviews[0]
             .place(
                 at: CGPoint(x: bounds.minX, y: bounds.midY),
@@ -301,11 +312,16 @@ private struct ValueBesideWords: Layout {
             )
     }
 
-    private func valueSize(_ value: LayoutSubview, in width: CGFloat) -> CGSize {
-        let ideal = value.sizeThatFits(.unspecified).width
-        return value.sizeThatFits(
-            ProposedViewSize(width: min(ideal, width * Self.valueShare), height: nil)
-        )
+    private func valueSize(_ subviews: Subviews, in width: CGFloat) -> CGSize {
+        let ideal = subviews[1].sizeThatFits(.unspecified).width
+        let room =
+            wrapsValue
+            ? max(0, width - ThemeSpace.group - subviews[0].sizeThatFits(.unspecified).width)
+            : width * Self.valueShare
+        return subviews[1]
+            .sizeThatFits(
+                ProposedViewSize(width: min(ideal, room), height: nil)
+            )
     }
 
     private func wordsProposal(width: CGFloat, value: CGSize) -> ProposedViewSize {

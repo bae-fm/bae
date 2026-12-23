@@ -336,7 +336,7 @@ private struct ShownReceiver: Identifiable {
 
 /// A receiver's details, titled with its name: its type, its model when it
 /// states one, and its address.
-private struct ReceiverDetailsSheet: View {
+struct ReceiverDetailsSheet: View {
     @CountsBody(ReceiverDetailsSheet.self)
     private var countsBody
 
@@ -356,9 +356,13 @@ private struct ReceiverDetailsSheet: View {
                     IosList {
                         IosRow(Text("Type"), value: Text(verbatim: receiver.kind.productName))
                         if let model = receiver.model {
-                            IosRow(Text("Model"), value: Text(verbatim: model))
+                            IosRow(Text("Model"), value: Text(verbatim: model), wrapsValue: true)
                         }
-                        IosRow(Text("Address"), value: Text(verbatim: receiver.address))
+                        IosRow(
+                            Text("Address"),
+                            value: Text(verbatim: receiver.address),
+                            wrapsValue: true
+                        )
                     }
                 }
             }

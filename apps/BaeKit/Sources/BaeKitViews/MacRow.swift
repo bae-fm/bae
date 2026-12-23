@@ -18,6 +18,7 @@ private struct MacRowNote {
 
 private struct MacRowOptions {
     var value: String?
+    var wrapsValue = false
     var note: MacRowNote?
     var chip: String?
     var isStrong = false
@@ -90,6 +91,14 @@ public struct MacRow<Lead: View, Label: View, Content: View, Info: View>: View {
     public func value(_ words: String?) -> MacRow {
         var copy = self
         copy.options.value = words
+        return copy
+    }
+
+    /// Wraps the value beside the name onto as many lines as it needs, for a
+    /// value of any length, such as a receiver's model.
+    public func wrapsValue() -> MacRow {
+        var copy = self
+        copy.options.wrapsValue = true
         return copy
     }
 
@@ -248,14 +257,18 @@ public struct MacRow<Lead: View, Label: View, Content: View, Info: View>: View {
             LabeledContent {
                 HStack(spacing: ThemeSpace.group) {
                     if let value = options.value, !value.isEmpty {
-                        // A value stays whole on one line, as the board's
-                        // does: the name and note beside it give up room
-                        // and wrap.
+                        // A value stays whole. It takes one line, and the
+                        // name and note beside it give up room and wrap,
+                        // unless the row wraps its value.
                         Text(verbatim: value)
                             .foregroundStyle(secondaryColor)
                             .opacity(textOpacity)
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
+                            .multilineTextAlignment(.trailing)
+                            .lineLimit(options.wrapsValue ? nil : 1)
+                            .fixedSize(
+                                horizontal: !options.wrapsValue,
+                                vertical: options.wrapsValue
+                            )
                     }
                     content.layoutPriority(1)
                     if chevron {
@@ -267,6 +280,9 @@ public struct MacRow<Lead: View, Label: View, Content: View, Info: View>: View {
                             .accessibilityHidden(true)
                     }
                 }
+                // A value that wraps gets the room the name leaves, where
+                // the box would give each half the row.
+                .layoutPriority(options.wrapsValue ? 1 : 0)
             } label: {
                 rowLabel(action: labelAction)
                     .accessibilitySortPriority(options.selection == nil ? 1 : 0)
@@ -288,8 +304,11 @@ public struct MacRow<Lead: View, Label: View, Content: View, Info: View>: View {
 
     /// The name and note take the room the value and controls leave, as the
     /// board's label does, so their frame (a label button's, say) fills it.
+    /// Beside a value that wraps, they never get less than their own width.
     private var rowWords: some View {
-        rowWordLines.frame(maxWidth: .infinity, alignment: .leading)
+        rowWordLines
+            .fixedSize(horizontal: options.wrapsValue, vertical: false)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var rowWordLines: some View {

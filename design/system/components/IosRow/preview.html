@@ -1,4 +1,4 @@
-<!-- @dsCard section="iOS" group="Settings sections, boxes and rows" height=1240 -->
+<!-- @dsCard section="iOS" group="Settings sections, boxes and rows" height=1400 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>IosRow</title></head>
@@ -12,6 +12,7 @@
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Opens', h(B.IosList, null, h(B.IosRow, { title: 'Sync', opens: true }))),
     W('Value', h(B.IosList, null, h(B.IosRow, { title: 'Sync', value: 'On this iPhone', opens: true }))),
+    W('Long value', h(B.IosList, null, h(B.IosRow, { title: 'Sync', value: 'Synced with the Mac in the study, the laptop in the kitchen, the phone in the hall, the tablet in the bedroom, the television in the living room and the computer at the office a moment ago', wrapsValue: true }))),
     W('Value, success', h(B.IosList, null, h(B.IosRow, { title: 'Sync', value: 'On this iPhone', tone: 'success' }))),
     W('Value, warning', h(B.IosList, null, h(B.IosRow, { title: 'Sync', value: 'On this iPhone', tone: 'warning' }))),
     W('Value, danger', h(B.IosList, null, h(B.IosRow, { title: 'Sync', value: 'On this iPhone', tone: 'danger' }))),

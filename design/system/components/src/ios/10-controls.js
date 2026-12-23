@@ -144,7 +144,7 @@
     return h('div', { className: 'bae-i-list' }, props.children);
   }
 
-  // One row of a list: `title`, a `subtitle` under it, a `value` at its end in secondary text, and a chevron when it opens a screen (`opens`). `action` draws the title in the accent, as a row that does something, and `destructive` in red. `tone` colours the subtitle, or the value when there is no subtitle. A control at the end, such as an `IosSwitch`, comes as the row's child. `icon` leads the row with an SF Symbol, and `avatar` with a person's picture (`avatarImage`) or the initials of the name it gives. `tag` puts a status chip after the title, as Invited on an invite's row. `button` makes the whole row one to tap with no chevron, as a library on the welcome screen; a control at its end, such as its More button, stays a button of its own beside the row's. `checked` ends the row in a checkmark in the accent, as the chosen row of a list of choices; the list's other rows have `checked` false and draw none.
+  // One row of a list: `title`, a `subtitle` under it, a `value` at its end in secondary text, and a chevron when it opens a screen (`opens`). `action` draws the title in the accent, as a row that does something, and `destructive` in red. `tone` colours the subtitle, or the value when there is no subtitle. A control at the end, such as an `IosSwitch`, comes as the row's child. `icon` leads the row with an SF Symbol, and `avatar` with a person's picture (`avatarImage`) or the initials of the name it gives. `tag` puts a status chip after the title, as Invited on an invite's row. `button` makes the whole row one to tap with no chevron, as a library on the welcome screen; a control at its end, such as its More button, stays a button of its own beside the row's. `checked` ends the row in a checkmark in the accent, as the chosen row of a list of choices; the list's other rows have `checked` false and draw none. `wrapsValue` wraps a long value beside the title, which keeps its width.
   function IosRow(props) {
     var trail = kids(props.children);
     var tap = !!(props.opens || props.action || props.destructive || props.button || props.checked != null);
@@ -159,7 +159,7 @@
       props.value != null ? h('span', { key: 'v', className: cx('bae-i-row-value', props.tone && !props.subtitle && 'bae-tone-' + props.tone), ref: valueRef }, props.value) : null,
       props.checked ? h('span', { key: 'c', className: 'bae-i-row-check', 'aria-hidden': true }, iosGlyph('checkmark', 'icon-medium')) : null,
       props.opens ? h('span', { key: 'o', className: 'bae-i-row-chevron', 'aria-hidden': true }, iosGlyph('forward', 'icon-small')) : null];
-    var cls = cx('bae-i-row', props.subtitle && 'bae-i-row-two', props.avatar != null && 'bae-i-row-avatar', props.off && 'bae-i-row-off');
+    var cls = cx('bae-i-row', props.subtitle && 'bae-i-row-two', props.avatar != null && 'bae-i-row-avatar', props.off && 'bae-i-row-off', props.wrapsValue && 'bae-i-row-wraps-value');
     var state = { 'aria-selected': props.checked != null ? !!props.checked : null, 'aria-disabled': props.off ? true : null };
     // A row with a control at its end is two things, as the app draws it: the row's own button, and the control beside it.
     if (tap && trail.length) {
