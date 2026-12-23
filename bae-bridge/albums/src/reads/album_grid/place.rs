@@ -11,6 +11,7 @@ use super::numbered_reads::{
 };
 use super::order::{AlbumLead, AlbumOrder};
 use super::*;
+use crate::BridgeAlbumCard;
 
 /// Follow where the album `album_id`'s card is in the grid under `sort`, flat
 /// or grouped by artist, again after each write that moves it: its card in
@@ -63,8 +64,14 @@ pub struct AlbumCard<'a> {
     pub section_id: Option<&'a str>,
 }
 
+impl<'a> From<&'a BridgeAlbumCard> for AlbumCard<'a> {
+    fn from(card: &'a BridgeAlbumCard) -> Self {
+        Self { album_id: &card.album_id, section_id: card.section_id.as_deref() }
+    }
+}
+
 /// `cards` as the reads that find them take them: a JSON array.
-fn cards_parameter(cards: &[AlbumCard<'_>]) -> String {
+pub(super) fn cards_parameter(cards: &[AlbumCard<'_>]) -> String {
     serde_json::to_string(cards).expect("album cards serialize as JSON")
 }
 

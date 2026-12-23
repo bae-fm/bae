@@ -8,6 +8,7 @@
 //! Its tables and the triggers keeping them are `listing.sql`.
 
 use super::order::{AlbumLead, AlbumOrder, GroupedSort, SortCode};
+use super::place::{cards_parameter, AlbumCard};
 use super::*;
 use crate::{BridgeAlbumCard, BridgeAlbumDetailRow};
 use bae_bridge_shared::lists::values::MarkedWindow;
@@ -271,7 +272,7 @@ pub(crate) fn album_window_read(
 ) -> Result<coven::ReadAs<WindowRow>, DbError> {
     let [first, second, third, fourth] = order.codes();
     let limit = sql_bound(window.limit);
-    let cards = serde_json::to_string(cards).expect("album cards serialize as JSON");
+    let cards = cards_parameter(&cards.iter().map(AlbumCard::from).collect::<Vec<_>>());
     macro_rules! rows {
         ($statement:expr, |$row:ident| $beside:expr) => {
             coven::ReadAs::new($statement, |$row| {

@@ -32,7 +32,7 @@ impl ViewRows {
 /// one in the group of the artist `section_id` when that group holds the
 /// album, else the album's first card. The flat grid has one card of each
 /// album, whichever section the card names.
-#[derive(Debug, Clone, PartialEq, serde::Serialize, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeAlbumCard {
     pub album_id: String,
     pub section_id: Option<String>,
