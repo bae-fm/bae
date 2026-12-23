@@ -34,8 +34,7 @@ pub type ComposerListSlot = BrowseListSlot<
     Vec<BridgeLibraryBrowseSection>,
 >;
 
-/// A section of a person's page opened to its whole list in the page's place. The person's head
-/// read gives the name that its title and its Back button say.
+/// A section of a person's page opened to its whole list in the page's place.
 #[derive(Clone)]
 pub struct PersonSeeAll {
     pub person_id: String,
