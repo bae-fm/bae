@@ -423,7 +423,6 @@ impl Render for CaptionFixture {
             },
             div().flex_1(),
             Some(WindowToolbar {
-                title: None,
                 tabs: div()
                     .w(px(120.))
                     .h(px(34.))

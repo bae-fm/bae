@@ -5,7 +5,7 @@ use std::{
 
 use bae_gpui_bae_kit::{
     strings::DesktopTimeZone, theme::GpuiWindowTheme, BridgeDownloadTransferProgress, BridgeError,
-    BridgePausedBy, BridgeQueueWait, BridgeReleaseQueueRun, BridgeTransfersFastValue,
+    BridgeQueueWait, BridgeReleaseQueueRun, BridgeTransfersFastValue,
     BridgeTransfersFastValueChange, BridgeUploadQueueRun, BridgeUploadQueueWait,
     BridgeUploadTransfer, RecordingBugReporter,
 };
@@ -56,10 +56,6 @@ pub(super) fn release_run(wait: Option<BridgeQueueWait>) -> BridgeReleaseQueueRu
 }
 
 const RELEASE: &str = "rel-1";
-
-/// The person's pause of the uploads.
-pub(super) const PAUSED_BY_PERSON: BridgeUploadQueueWait =
-    BridgeUploadQueueWait::Paused { by: BridgePausedBy::Person };
 
 /// The look the storage bars' shots draw with.
 pub(super) fn look(cx: &mut App) -> StorageBarLook {

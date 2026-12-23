@@ -42,7 +42,7 @@ struct ToolbarWindow {
 impl Render for ToolbarWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let toolbar = self.toolbar.update(cx, |toolbar, cx| toolbar.toolbar(window, cx));
-        self.frame.frame(
+        self.frame.titled_frame(
             WindowFrame::Client {
                 maximized: false,
                 tiling: Tiling::default(),
@@ -50,7 +50,7 @@ impl Render for ToolbarWindow {
                 minimizable: true,
             },
             div().flex_1(),
-            Some(toolbar),
+            toolbar,
             self.look.theme.read(cx).theme(),
             self.look.strings.read(cx),
             cx,

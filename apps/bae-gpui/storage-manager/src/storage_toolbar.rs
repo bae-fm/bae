@@ -14,7 +14,7 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::{
     GpuiIconButton, GpuiSearchField, GpuiSegmentedControl, IconButtonLook, SearchEvent,
-    SearchFieldKind, Segment, WindowToolbar,
+    SearchFieldKind, Segment, TitledToolbar,
 };
 use bae_gpui_form_fields::{EditorOptions, InputKind};
 use gpui::{
@@ -137,7 +137,7 @@ impl GpuiStorageToolbar {
     }
 
     /// The toolbar's parts, which the window lays out with its own buttons.
-    pub fn toolbar(&self, window: &mut Window, cx: &mut App) -> WindowToolbar {
+    pub fn toolbar(&self, window: &mut Window, cx: &mut App) -> TitledToolbar {
         let strings = self.look.strings.read(cx);
         let theme = self.look.theme.read(cx).theme();
         let direction = TextDirection::translated(strings);
@@ -167,7 +167,7 @@ impl GpuiStorageToolbar {
             .child(shot_text(title, cx))
             .into_any_element();
         let handlers = self.handlers.clone();
-        let tabs = GpuiSegmentedControl {
+        let center = GpuiSegmentedControl {
             group: ChoiceGroup {
                 id: "storage-filter".into(),
                 label: "".into(),
@@ -203,13 +203,13 @@ impl GpuiStorageToolbar {
             move |window, cx| (handlers.show_inspector)(!inspector, window, cx),
             cx,
         );
-        let search = direction
+        let controls = direction
             .row(div())
             .items_center()
             .child(self.search.field.clone())
             .child(div().w(px(36.)).flex().flex_none().justify_center().child(button))
             .into_any_element();
-        WindowToolbar { title: Some(title), tabs, search }
+        TitledToolbar { title, center, controls }
     }
 }
 

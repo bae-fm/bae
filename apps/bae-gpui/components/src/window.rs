@@ -9,8 +9,8 @@ use bae_gpui_bae_kit_views::{
     ButtonAction,
 };
 use gpui::{
-    div, prelude::FluentBuilder, AnyElement, App, CursorStyle, Decorations, Div, FocusHandle,
-    InteractiveElement, MouseButton, ParentElement, ResizeEdge, Styled, Tiling, Window,
+    div, prelude::FluentBuilder, px, AnyElement, App, CursorStyle, Decorations, Div, FocusHandle,
+    InteractiveElement, MouseButton, ParentElement, Pixels, ResizeEdge, Styled, Tiling, Window,
     WindowControlArea,
 };
 
@@ -49,10 +49,26 @@ pub struct GpuiWindow {
 }
 
 pub struct WindowToolbar {
-    /// The window's name, at the left of the bar.
-    pub title: Option<AnyElement>,
     pub tabs: AnyElement,
     pub search: AnyElement,
+}
+
+/// The title bar of a window that shows its name: the name, a control in the middle, and the
+/// controls before the window's buttons, which keep their width.
+pub struct TitledToolbar {
+    pub title: AnyElement,
+    pub center: AnyElement,
+    pub controls: AnyElement,
+}
+
+/// How tall the title bar of a window that shows its name is.
+const TITLED_BAR: Pixels = px(52.);
+
+/// What a window's title row shows beside the window's buttons.
+enum TitleBar {
+    Empty,
+    Tabs(WindowToolbar),
+    Titled(TitledToolbar),
 }
 
 impl GpuiWindow {
@@ -80,6 +96,32 @@ impl GpuiWindow {
         strings: &Strings,
         cx: &App,
     ) -> Div {
+        let bar = toolbar.map_or(TitleBar::Empty, TitleBar::Tabs);
+        self.draw(frame, content, bar, theme, strings, cx)
+    }
+
+    /// [`Self::frame`] for a window whose title bar shows its name.
+    pub fn titled_frame(
+        &self,
+        frame: WindowFrame,
+        content: Div,
+        toolbar: TitledToolbar,
+        theme: GpuiTheme,
+        strings: &Strings,
+        cx: &App,
+    ) -> Div {
+        self.draw(frame, content, TitleBar::Titled(toolbar), theme, strings, cx)
+    }
+
+    fn draw(
+        &self,
+        frame: WindowFrame,
+        content: Div,
+        bar: TitleBar,
+        theme: GpuiTheme,
+        strings: &Strings,
+        cx: &App,
+    ) -> Div {
         let body = div()
             .relative()
             .size_full()
@@ -88,9 +130,14 @@ impl GpuiWindow {
             .overflow_hidden()
             .bg(theme.surfaces().background);
         let WindowFrame::Client { maximized, tiling, resizable, minimizable } = frame else {
-            return body
-                .when_some(toolbar, |body, toolbar| body.child(title_row(Some(toolbar), None)))
-                .child(content);
+            return match bar {
+                TitleBar::Empty => body,
+                TitleBar::Tabs(toolbar) => body.child(title_row(TitleBar::Tabs(toolbar), None)),
+                TitleBar::Titled(toolbar) => body.child(
+                    title_row(TitleBar::Titled(toolbar), None).h(TITLED_BAR).px(ThemeSpace::EDGE),
+                ),
+            }
+            .child(content);
         };
 
         let minimize = GpuiIconButton {
@@ -142,17 +189,18 @@ impl GpuiWindow {
             |window, cx| window.dispatch_action(Box::new(CloseWindow), cx),
             cx,
         );
-        let inset =
-            if maximized { ThemeSpace::EDGE } else { ThemeSpace::EDGE - ThemeSpace::HAIRLINE };
-        let has_toolbar = toolbar.is_some();
-        let caption = title_row(toolbar, Some([minimize, zoom, close]))
+        let border = if maximized { px(0.) } else { ThemeSpace::HAIRLINE };
+        let inset = ThemeSpace::EDGE - border;
+        let titled = matches!(bar, TitleBar::Titled(_));
+        let padded_left = !matches!(bar, TitleBar::Empty);
+        let caption = title_row(bar, Some([minimize, zoom, close]))
             .pr(inset)
-            .when(has_toolbar, |caption| caption.pl(inset))
-            .py(if maximized {
-                ThemeSpace::RELATED
-            } else {
-                ThemeSpace::RELATED - ThemeSpace::HAIRLINE
-            });
+            .when(padded_left, |caption| caption.pl(inset));
+        let caption = if titled {
+            caption.h(TITLED_BAR - border * 2.)
+        } else {
+            caption.py(ThemeSpace::RELATED - border)
+        };
 
         body.when(!maximized, |body| {
             body.rounded(ThemeRadius::WINDOW)
@@ -167,27 +215,46 @@ impl GpuiWindow {
     }
 }
 
-fn title_row(toolbar: Option<WindowToolbar>, buttons: Option<[AnyElement; 3]>) -> Div {
+fn title_row(bar: TitleBar, buttons: Option<[AnyElement; 3]>) -> Div {
     let client = buttons.is_some();
     let row = div().flex().items_stretch().flex_none();
     let buttons =
         div().flex_none().flex().gap(ThemeSpace::INLINE).children(buttons.into_iter().flatten());
-    let Some(WindowToolbar { title, tabs, search }) = toolbar else {
-        return row.child(drag_region(true)).child(buttons);
-    };
     let caption_width =
-        if client { ThemeSize::HIT_TARGET * 3. + ThemeSpace::INLINE * 2. } else { gpui::px(0.) };
-    let lead = drag_region(client).min_w(caption_width).flex().items_center().children(title);
-    row.child(lead).child(div().flex_none().child(tabs)).child(
-        div()
-            .flex_1()
-            .min_w(caption_width)
-            .flex()
-            .items_stretch()
-            .child(drag_region(client))
-            .child(div().flex_shrink_1().min_w_0().flex().items_center().child(search))
-            .child(buttons),
-    )
+        if client { ThemeSize::HIT_TARGET * 3. + ThemeSpace::INLINE * 2. } else { px(0.) };
+    match bar {
+        TitleBar::Empty => row.child(drag_region(true)).child(buttons),
+        TitleBar::Tabs(WindowToolbar { tabs, search }) => row
+            .child(drag_region(client).min_w(caption_width))
+            .child(div().flex_none().child(tabs))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w(caption_width)
+                    .flex()
+                    .items_stretch()
+                    .child(drag_region(client))
+                    .child(div().flex_shrink_1().min_w_0().flex().items_center().child(search))
+                    .child(buttons),
+            ),
+        // The two sides are as wide as each other until one side's content needs more, which
+        // moves the middle control aside.
+        TitleBar::Titled(TitledToolbar { title, center, controls }) => row
+            .gap(ThemeSpace::RELATED)
+            .child(drag_region(client).flex().items_center().child(title))
+            .child(div().flex_none().flex().items_center().child(center))
+            .child(
+                div()
+                    .flex_1()
+                    .flex()
+                    .items_stretch()
+                    .child(drag_region(client))
+                    .child(div().flex_none().flex().items_center().child(controls))
+                    .when(client, |trail| {
+                        trail.child(buttons.items_center().ml(ThemeSpace::SECTION))
+                    }),
+            ),
+    }
 }
 
 fn drag_region(client: bool) -> Div {

@@ -18,15 +18,12 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_services::output_store::OutputStore;
 use gpui::{
-    div, px, size, App, AppContext, Context, Entity, InteractiveElement, IntoElement,
-    ParentElement, Pixels, Render, Role, SharedString, Size, StatefulInteractiveElement, Styled,
-    Subscription, TextAlign, TextRun, Window,
+    div, size, App, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement,
+    Pixels, Render, Role, SharedString, Size, StatefulInteractiveElement, Styled, Subscription,
+    TextAlign, TextRun, Window,
 };
 
 use crate::{QueuePauseButton, QueuePausePlacement, QueuePauses, StorageBarLook, StorageQueueKind};
-
-/// The side of the box a queue's arrow is centred in.
-const GLYPH: Pixels = px(11.);
 
 /// A transfer queue holding work, as core reads it.
 #[derive(Clone, PartialEq)]
@@ -167,7 +164,10 @@ impl GpuiTransferQueueRate {
             None => self.rate.update(cx, |rate, _| rate.width(window)) + ThemeSpace::LINE * 2.,
         };
         size(
-            GLYPH + words + GpuiThemeIcon::CHIP.symbol_size() + ThemeSpace::COMPACT * 2.,
+            GpuiThemeIcon::SMALL.symbol_size()
+                + words
+                + GpuiThemeIcon::CHIP.symbol_size()
+                + ThemeSpace::COMPACT * 2.,
             style.line_height.expect("body line height"),
         )
     }
@@ -309,10 +309,11 @@ impl Render for GpuiTransferQueueRate {
                 secondary,
             ),
         };
+        let side = GpuiThemeIcon::SMALL.symbol_size();
         let glyph = labelled_image(
             glyph_id,
             name.into(),
-            symbol(icon, GpuiThemeIcon::SMALL.symbol_size(), color),
+            div().size(side).flex_none().child(symbol(icon, side, color)),
             cx,
         );
         let words = match self.queue.hold(&self.look, cx) {
@@ -338,14 +339,12 @@ impl Render for GpuiTransferQueueRate {
             }
         };
         direction
-            .row(div())
+            .row(GpuiThemeTextStyle::BODY.styled_div(true))
             .size_full()
             .items_center()
             .gap(ThemeSpace::COMPACT)
             .text_color(secondary)
-            .child(
-                div().size(GLYPH).flex().flex_none().items_center().justify_center().child(glyph),
-            )
+            .child(glyph)
             .child(words)
             .child(self.button.clone())
     }

@@ -129,5 +129,5 @@ pub use stepper::GpuiStepper;
 pub use text_field::GpuiTextField;
 pub use thumbnail_strip::GpuiThumbnailStrip;
 pub use token::GpuiToken;
-pub use window::{GpuiWindow, WindowFrame, WindowToolbar};
+pub use window::{GpuiWindow, TitledToolbar, WindowFrame, WindowToolbar};
 pub use write_queue::WriteQueue;

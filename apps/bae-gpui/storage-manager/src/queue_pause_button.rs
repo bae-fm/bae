@@ -1,19 +1,12 @@
 use std::{future::Future, pin::Pin, rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::{
-    text,
-    theme::{GpuiThemeIcon, GpuiThemeTextStyle},
-    BridgeError,
-};
+use bae_gpui_bae_kit::{text, theme::GpuiThemeIcon, BridgeError};
 use bae_gpui_bae_kit_services::{Downloads, Sync};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{control::Control, view_work_counter::ViewWorkCounter, ButtonAction};
 use bae_gpui_components::{GpuiIconButton, IconButtonLook};
 use bae_gpui_services::outputs::{OutputCalls, Outputs};
-use gpui::{
-    div, App, Context, Entity, FocusHandle, IntoElement, ParentElement, Render, Styled,
-    Subscription, Window,
-};
+use gpui::{App, Context, Entity, FocusHandle, IntoElement, Render, Subscription, Window};
 
 use crate::StorageBarLook;
 
@@ -152,11 +145,11 @@ impl Render for QueuePauseButton {
             QueuePausePlacement::Activity => {
                 (GpuiThemeIcon::MEDIUM, IconButtonLook::Boxed { small: true })
             }
-            QueuePausePlacement::Footer => (GpuiThemeIcon::CHIP, IconButtonLook::Borderless),
+            // The footer's button takes the room of its glyph, as the board draws it.
+            QueuePausePlacement::Footer => (GpuiThemeIcon::CHIP, IconButtonLook::Glyph),
         };
-        let glyph_width = icon_size.symbol_size();
         let pauses = self.pauses.clone();
-        let button = GpuiIconButton {
+        GpuiIconButton {
             control: Control::new(id, label, &self.focus),
             icon: if paused { "play_arrow.svg" } else { "pause.svg" },
             icon_size,
@@ -168,20 +161,6 @@ impl Render for QueuePauseButton {
             ButtonAction::Press,
             move |_, cx| pauses.set_paused(queue, !paused, cx),
             cx,
-        );
-        match placement {
-            QueuePausePlacement::Activity => button,
-            // The footer's row is as tall as its text and the button as wide as its glyph, as the
-            // board draws it. The button's larger target overhangs both.
-            QueuePausePlacement::Footer => div()
-                .w(glyph_width)
-                .h(GpuiThemeTextStyle::BODY.line_height.expect("body line height"))
-                .flex()
-                .flex_none()
-                .items_center()
-                .justify_center()
-                .child(button)
-                .into_any_element(),
-        }
+        )
     }
 }
