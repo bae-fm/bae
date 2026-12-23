@@ -76,8 +76,9 @@ extension ShotScene {
                             id: "home",
                             newName: "Our music"
                         ),
+                        isPresented: { true },
                         onCancel: {},
-                        onCommit: {}
+                        onCommit: { _ in }
                     ),
                     over: SettingsWindowShot(
                         page: libraryPane(libraryFixture(admin: true))

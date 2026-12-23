@@ -214,8 +214,11 @@ struct MainWindowRoot: View {
             ) { sheet in
                 MacSettingsLibraryRename(
                     state: sheet,
+                    isPresented: { appDelegate.renameLibrarySheet === sheet },
                     onCancel: { appDelegate.renameLibrarySheet = nil },
-                    onCommit: { appDelegate.renameLibrary(in: sheet) }
+                    onCommit: { presence in
+                        appDelegate.renameLibrary(in: sheet, shownBy: presence)
+                    }
                 )
             }
     }

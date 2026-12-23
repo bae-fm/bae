@@ -29,8 +29,14 @@ struct MacSettingsLibraryRename: View {
     private var countsBody
 
     let state: RenameLibrarySheetState
+    /// Whether the window still presents this sheet.
+    let isPresented: @MainActor () -> Bool
     let onCancel: () -> Void
-    let onCommit: () -> Void
+    /// Renames the library, and reads `presence` for where a failure shows.
+    let onCommit: (_ presence: ScreenPresence) -> Void
+
+    @State
+    private var presence = ScreenPresence()
 
     var body: some View {
         MacSheet("Rename library", width: 420) {
@@ -58,7 +64,7 @@ struct MacSettingsLibraryRename: View {
                 MacButton("Cancel") { onCancel() }
                     .keyboardShortcut(.cancelAction)
                     .disabled(state.isSaving)
-                MacButton("Rename", kind: .primary) { onCommit() }
+                MacButton("Rename", kind: .primary) { onCommit(presence) }
                     .keyboardShortcut(.defaultAction)
                     .disabled(
                         state.isSaving
@@ -70,6 +76,7 @@ struct MacSettingsLibraryRename: View {
                     )
             }
         }
+        .tracksPresence(presence, while: isPresented)
         .countsLayout(countsBody)
     }
 }

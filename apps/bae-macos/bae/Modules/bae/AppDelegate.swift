@@ -710,7 +710,10 @@ extension AppDelegate {
     func prepareForLibraryShutdown() {
         // An open still in flight must not replace this session.
         opener.cancel()
+        // Rename Library closes with its library, so a rename that fails from
+        // here on shows in the app's alert.
         renameReadSlot.cancel()
+        renameLibrarySheet = nil
         copyResetSlot.cancel()
     }
 
@@ -818,9 +821,12 @@ extension AppDelegate {
 
     /// Rename the library of `sheet` to the name it holds. The write runs on
     /// after the sheet closes, as it does when the library closes: the sheet
-    /// shows a failure while it is open, and the app's alert shows one once it
-    /// has closed.
-    func renameLibrary(in sheet: RenameLibrarySheetState) {
+    /// shows a failure while `presence` has it on screen, and the app's alert
+    /// shows one once it has closed.
+    func renameLibrary(
+        in sheet: RenameLibrarySheetState,
+        shownBy presence: ScreenPresence
+    ) {
         guard let appService else { return }
         let libraryId = sheet.id
         let trimmed = sheet.newName.trimmingCharacters(
@@ -842,15 +848,11 @@ extension AppDelegate {
                 )
                 sheet.isSaving = false
                 guard let failure = DisplayError(error) else { return }
-                if renameLibrarySheet === sheet {
-                    sheet.error = failure
-                }
-                else {
-                    uiStore.showError(
-                        failure,
-                        title: String(localized: "Save failed")
-                    )
-                }
+                presence.show(
+                    failure,
+                    orAlertIn: uiStore,
+                    title: String(localized: "Save failed")
+                ) { sheet.error = $0 }
             }
         }
     }

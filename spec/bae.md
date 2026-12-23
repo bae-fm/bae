@@ -5486,7 +5486,7 @@ library. Rename Library starts from the name as it stands when it opens, and
 the macOS menu bar always shows Rename Library, enabled for an admin. On the
 Mac, its Cancel is off while the name saves, and a rename that fails after the
 sheet closed, as it does when the library closes, shows in an alert titled
-*Save failed*.
+*Save failed*. The sheet closes as soon as its library starts to close.
 
 Removing a person or a device, changing a role, renaming the library and
 approving a request are admin changes. Each is one write on the device that asks: coven checks it

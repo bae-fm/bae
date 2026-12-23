@@ -70,6 +70,10 @@ struct SheetCancelInteractionTests {
                 try await run.withKeyFocus {
                     try await run.renameLibraryHeld(to: "Music")
                     delegate.closeLibrary()
+                    #expect(
+                        delegate.renameLibrarySheet === nil,
+                        "Rename Library stayed up while its library closed"
+                    )
                     try await run.settled("the library to close") {
                         delegate.appService == nil
                             && run.window.attachedSheet == nil
