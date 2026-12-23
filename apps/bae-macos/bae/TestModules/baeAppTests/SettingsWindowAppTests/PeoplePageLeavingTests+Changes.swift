@@ -7,6 +7,7 @@ import Testing
 @testable import Fixtures
 @testable import MacServices
 @testable import ShotsHarness
+@testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeSettingsTestSupport
@@ -132,6 +133,49 @@ extension PeoplePageLeavingTests {
                         in: alert
                     )
                 }
+            }
+        }
+    }
+
+    @Test("A role change that fails while its library closes shows on an alert")
+    func aRoleChangeFailingDuringTheCloseShows() async throws {
+        try await PeoplePageWindow.openBen(withMainWindow: true) { settings in
+            let delegate = try #require(settings.delegate)
+            settings.app.handle.fakeSettings.memberRoleError.change {
+                $0 = Self.refusal
+            }
+            let close = DispatchSemaphore(value: 0)
+            settings.app.handle.closeGate.change { $0 = close }
+            try await settings.withKeyFocus {
+                defer { close.signal() }
+                settings.app.line.hold(call: "setMemberRole")
+                try settings.click(
+                    settings.control("Make admin", role: kAXButtonRole)
+                )
+                try await settings.settled("the change to be asked for") {
+                    !settings.screen.calls("setMemberRole").isEmpty
+                }
+                delegate.closeLibrary()
+                #expect(
+                    await SnapshotTestSupport.windowsHold {
+                        (try? settings.nodes())?
+                            .contains { $0.textWords == "No library loaded" }
+                            == true
+                    },
+                    "The closing library's page stayed up"
+                )
+                #expect(settings.app.line.handOnHeld(call: "setMemberRole"))
+                #expect(
+                    await SnapshotTestSupport.windowsHold {
+                        settings.window.attachedSheet != nil
+                    },
+                    "The refusal showed no alert"
+                )
+                try Self.expectRefusalAlert(settings)
+                try settings.expectLabel(
+                    containing: "Role change failed",
+                    in: #require(settings.window.attachedSheet)
+                )
             }
         }
     }

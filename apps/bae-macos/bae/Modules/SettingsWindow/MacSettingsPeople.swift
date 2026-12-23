@@ -705,7 +705,7 @@ extension MacSettingsPeople {
     /// page, and in the app's alert once the person has left the page.
     private func confirmCutOff(_ device: UInt64) {
         let (presence, uiStore) = (presence, uiStore)
-        run(failing: String(localized: "Removal failed")) {
+        run(failing: String(localized: "Confirmation failed")) {
             let reason: CutOffReason
             switch try await sync.confirmDeviceCutOff(device) {
             case .confirmed: return

@@ -105,9 +105,10 @@ enum PeoplePageWindow {
 
     /// Ben's page, which an admin opens from the people.
     static func openBen(
+        withMainWindow: Bool = false,
         _ body: (SettingsInteractionWindow) async throws -> Void
     ) async throws {
-        try await open { settings in
+        try await open(withMainWindow: withMainWindow) { settings in
             try settings.click(
                 #require(
                     try settings.screen.element(

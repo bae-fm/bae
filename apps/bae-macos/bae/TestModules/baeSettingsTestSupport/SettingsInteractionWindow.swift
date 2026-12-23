@@ -25,6 +25,8 @@ struct SettingsInteractionWindow {
     let host: NSView
     /// The library's own window, when the test opens it beside Settings.
     let main: NSWindow?
+    /// The app's delegate, which opens with the library's own window.
+    let delegate: AppDelegate?
     /// The page the Settings window is on, which another window can change.
     let navigation: SettingsNavigation
 
@@ -135,6 +137,7 @@ struct SettingsInteractionWindow {
                 screen: screen,
                 host: try #require(screen.window.contentView),
                 main: main?.window,
+                delegate: main?.delegate,
                 navigation: navigation
             )
             if let main {

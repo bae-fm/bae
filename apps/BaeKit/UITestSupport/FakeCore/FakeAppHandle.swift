@@ -216,11 +216,16 @@
         /// What `closeLibrary` fails with, none for a close that succeeds.
         public let closeError = Recorded<BridgeError?>(nil)
 
+        /// Holds `closeLibrary` until the test signals it, so the test can
+        /// act while the library closes.
+        public let closeGate = Recorded<DispatchSemaphore?>(nil)
+
         /// A fake core has no store or runtime to close.
         public override func closeLibrary(
             closing: BridgeLibraryClosing?
         ) throws {
             line.record("closeLibrary")
+            closeGate.value?.wait()
             if let error = closeError.value { throw error }
         }
 

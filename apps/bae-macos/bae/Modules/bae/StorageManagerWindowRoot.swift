@@ -15,7 +15,7 @@ struct StorageManagerWindowRoot: View {
 
     var body: some View {
         Group {
-            if let appService = appDelegate.appService {
+            if let appService = appDelegate.sideWindowsService {
                 appService.installEnvironment(MacStorageWindow())
                     .environment(
                         \.openSettingsWindow,

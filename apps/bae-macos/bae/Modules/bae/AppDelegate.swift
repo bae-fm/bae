@@ -23,6 +23,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let restoresPlaybackOnLaunch: @Sendable () -> Bool
     private(set) var applicationServices: ApplicationServices?
     var appService: AppService?
+    /// The open library once its close has started, until its session ends.
+    private var closingService: AppService?
+    /// The library whose pages the Settings and Storage Manager windows show:
+    /// the open one until its close starts. A write that fails during the
+    /// close then shows in the app's alert, and not on a page that goes with
+    /// the library.
+    var sideWindowsService: AppService? {
+        appService === closingService ? nil : appService
+    }
     var requiredApplicationServices: ApplicationServices {
         guard let applicationServices else {
             preconditionFailure(
@@ -582,6 +591,8 @@ extension AppDelegate {
 
     private func landOpenedService(_ service: AppService) {
         if let replaced = appService, replaced !== service {
+            // Rename Library names the library it opened over.
+            closeRenameLibrary()
             closeReplaced(replaced)
         }
         appService = service
@@ -705,11 +716,17 @@ extension AppDelegate {
     func prepareForLibraryShutdown() {
         // An open still in flight must not replace this session.
         opener.cancel()
+        closingService = appService
         // Rename Library closes with its library, so a rename that fails from
         // here on shows in the app's alert.
+        closeRenameLibrary()
+        copyResetSlot.cancel()
+    }
+
+    /// Close Rename Library, or end the read that would open it.
+    private func closeRenameLibrary() {
         renameReadSlot.cancel()
         renameLibrarySheet = nil
-        copyResetSlot.cancel()
     }
 
     /// Close the library another one replaced, off the main actor: releasing
@@ -771,6 +788,7 @@ extension AppDelegate {
         guard appService === service else { return false }
         service.deactivateMediaControls()
         appService = nil
+        closingService = nil
         uiStore = UiStore(after: uiStore)
         welcomeInitialMode = nil
         renameLibrarySheet = nil

@@ -88,6 +88,40 @@ struct SheetCancelInteractionTests {
         }
     }
 
+    @Test("Rename Library closes when another library opens in its place")
+    func renameLibraryClosesWithAReplacedLibrary() async throws {
+        let handle = FakeAppHandle(albumRows: [])
+        handle.fakeSettings.libraryName = "Home"
+        handle.fakeSettings.deliverMembership(
+            BridgeMembership(members: [], selfIsAdmin: true)
+        )
+        try await FakeApp.with(handle: handle) { app in
+            let delegate = app.appDelegate()
+            try await GridWindow.open(
+                .landscape,
+                hosting: .primaryWindow(delegate),
+                on: app,
+                minimumCardRows: 0
+            ) { run in
+                try await run.withKeyFocus {
+                    try run.choose("Rename Library…", in: "File")
+                    try await run.settled("the sheet to open") {
+                        run.window.attachedSheet != nil
+                    }
+                    delegate.openLocalLibrary(id: "another-library")
+                    try await run.settled("the other library to open") {
+                        delegate.appService !== app.service
+                            && delegate.appService != nil
+                    }
+                    #expect(
+                        delegate.renameLibrarySheet == nil,
+                        "The replaced library's Rename Library stayed up"
+                    )
+                }
+            }
+        }
+    }
+
     @Test("A cancelled Edit playlist sheet stays closed")
     func editPlaylistStaysClosed() async throws {
         let playlist = FakePlaylistState.Playlist(

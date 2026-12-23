@@ -5507,10 +5507,14 @@ library. Rename Library starts from the name as it stands when it opens, and
 the macOS menu bar always shows Rename Library, enabled for an admin. On the
 Mac, its Cancel is off while the name saves, and a rename that fails after the
 sheet closed, as it does when the library closes, shows in an alert titled
-*Save failed*. The sheet closes as soon as its library starts to close. A change
+*Save failed*. The sheet closes as soon as its library starts to close, or
+another library opens in its place. On the Mac, the Settings and Storage Manager
+windows show that no library is open as soon as a library starts to close, so a
+change that fails during the close shows in the app's alert. On the Mac, a change
 on the *People and devices* page that fails after the person left the page shows
 in an alert titled for the change: *Role change failed*, *Removal failed* (a
-person, a device or a refused invite), *Approval failed*, *Decline failed* or,
+person, a device or a refused invite), *Confirmation failed* (that a removed
+device was cut off), *Approval failed*, *Decline failed* or,
 for their picture or their listening history, *Save failed*.
 
 Removing a person or a device, changing a role, renaming the library and
