@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::theme::{
 };
 use gpui::{
     prelude::FluentBuilder, px, AnyElement, App, InteractiveElement, ParentElement, Pixels, Role,
-    StatefulInteractiveElement, Styled, Window,
+    SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
 use crate::{
@@ -69,6 +69,9 @@ pub struct GpuiButton {
     pub stage: bool,
     pub tinted: bool,
     pub fills_width: bool,
+    /// What the button does, said under a resting pointer and to assistive technology, where its
+    /// label alone does not.
+    pub help: Option<SharedString>,
 }
 
 impl GpuiButton {
@@ -185,8 +188,13 @@ impl GpuiButton {
         if let ButtonAction::Menu { expanded } = activation {
             view = view.aria_expanded(expanded);
         }
-        if matches!(self.kind, ButtonKind::Icon(_)) && control.enabled {
-            view = view.tooltip(help_tip(control.label.clone(), theme));
+        if control.enabled {
+            let tip = self.help.clone().or_else(|| {
+                matches!(self.kind, ButtonKind::Icon(_)).then(|| control.label.clone())
+            });
+            view = view
+                .when_some(self.help, |view, help| view.aria_description(help))
+                .when_some(tip, |view, tip| view.tooltip(help_tip(tip, theme)));
         }
         let mut semantics = Semantics::new(
             if matches!(activation, ButtonAction::Menu { .. }) {

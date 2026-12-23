@@ -8,7 +8,7 @@ use bae_gpui_bae_kit_views::control::symbol;
 use bae_gpui_form_fields::{EditorEvent, EditorOptions, TextEditor};
 use gpui::{
     div, prelude::FluentBuilder, px, AppContext, Context, Entity, Focusable, InteractiveElement,
-    IntoElement, ParentElement, Render, Styled, Subscription, Window,
+    IntoElement, ParentElement, Render, SharedString, Styled, Subscription, Window,
 };
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -61,6 +61,19 @@ impl GpuiSearchField {
 
     pub fn editor(&self) -> &Entity<TextEditor> {
         &self.editor
+    }
+
+    /// Take the field's name, shown while it is empty, and its reading direction, as the
+    /// language changes.
+    pub fn set_words(
+        &mut self,
+        words: SharedString,
+        direction: TextDirection,
+        cx: &mut Context<Self>,
+    ) {
+        self.direction = direction;
+        self.editor.update(cx, |editor, cx| editor.set_words(words, cx));
+        cx.notify();
     }
 }
 

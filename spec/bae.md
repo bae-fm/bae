@@ -2238,7 +2238,10 @@ and say whether any folder's last scan failed or left it not watched and
 whether bae is scanning any folder. A scan stores its start, with the folder's
 volume, as it begins. Until the list has loaded, the menu's Folders section
 says *Reading…* and lists no folder. The scan indicator lists each folder bae
-is scanning, with how many folders the scan has stored so far.
+is scanning, with how many folders the scan has stored so far. Each folder's
+line in the menu offers *Refresh*, *Reveal in Finder* (*Show in file manager*
+on Windows and Linux) and *Remove folder*. On Windows and Linux an open menu
+shows the folders, their scan states and the filter's counts as they change.
 
 On a Mac, Windows or Linux, a folder whose scan failed, or that is not watched,
 raises an alert headlined "Could not scan {folder}" or "Not watching {folder} for
@@ -2370,10 +2373,10 @@ title, artist and status. The Mac list's rows appear, change and leave with no
 animation: it draws a row that arrives, changes height or goes at its final
 place and size at once.
 
-While imports wait or run on a Mac, whoever started them, the list's filter
-row shows *Importing…*. Clicking it opens a popover that counts them and
-offers *Cancel all*, which cancels every import that has not begun writing
-its release (§3.7).
+While imports wait or run on a Mac, Windows or Linux, whoever started them,
+the list's filter row shows *Importing…*. Clicking it opens a popover that
+counts them and offers *Cancel all*, which cancels every import that has not
+begun writing its release (§3.7).
 
 Imported lists first the releases that still have files in coven's upload queue,
 the first queued first, and then the rest in the list's order. Only a
@@ -2445,8 +2448,8 @@ cause, with *Retry*.
 
 A filter narrows Found to one group of these states: needs you, in progress,
 identified, unmatched, or not looked up. Each entry counts the Found rows it
-holds, whatever the list shows. The Mac menu enables an entry when Found is
-open and the entry counts at least one row. Text typed into the search keeps
+holds, whatever the list shows. The desktop apps' menu enables an entry when
+Found is open and the entry counts at least one row. Text typed into the search keeps
 the rows whose shown title or artists contain it, case folded as library search folds
 it (§2.3), and a group's header while any of its members is kept; the list
 says how many of the tab's rows it keeps of how many it has.

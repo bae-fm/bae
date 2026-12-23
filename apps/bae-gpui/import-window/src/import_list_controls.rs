@@ -1,0 +1,377 @@
+//! The buttons at the end of the filter row: one for each kind of work that runs, then the menu of
+//! sorting, filtering and watched folders.
+
+use std::rc::Rc;
+
+use bae_gpui_bae_kit::{
+    strings::Strings,
+    text,
+    theme::{
+        GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiWindowTheme, ThemeRadius, ThemeSize,
+        ThemeSpace,
+    },
+    BridgeImportCounts, BridgePendingFilter, BridgeScanningFolder,
+};
+use bae_gpui_bae_kit_views::{
+    control::{help_tip, symbol, Control},
+    view_work_counter::ViewWorkCounter,
+    AnchorBounds, ButtonAction, GpuiSpinner, MenuKind, MenuPlacement, MenuRequest,
+    PopoverPlacement, PopoverRequest, PresentationId, Presentations, WindowAction,
+};
+use bae_gpui_components::{GpuiIconButton, IconButtonLook};
+use gpui::{
+    div, prelude::FluentBuilder, px, AnyElement, App, AppContext, Context, Entity, FocusHandle,
+    InteractiveElement, IntoElement, ParentElement, Render, Role, SharedString,
+    StatefulInteractiveElement, Styled, Window,
+};
+
+use crate::{
+    candidate_list_menu::{entries, CandidateListMenuActions, CandidateListMenuState},
+    identification_ring::identification_ring,
+    running_work_details::RunningWorkDetails,
+};
+
+/// The width of the popovers over the identifying and importing buttons, and over the scan's.
+pub(crate) const DETAILS_WIDTH: gpui::Pixels = px(220.);
+const SCAN_DETAILS_WIDTH: gpui::Pixels = px(240.);
+/// The side of the spinner that stands for the running scan.
+const SCAN_SPINNER: gpui::Pixels = px(12.);
+/// The side of the dot that marks a filter that is on, and its place in the button's corner.
+const DOT: gpui::Pixels = px(6.);
+const DOT_INSET: gpui::Pixels = px(5.);
+
+/// What the buttons show.
+#[derive(Clone, Default, PartialEq)]
+pub struct ImportListControlsState {
+    /// The identifications and imports in flight; `None` before the first delivery.
+    pub counts: Option<BridgeImportCounts>,
+    /// Whether bae is scanning any watched folder.
+    pub scanning: bool,
+    /// Each folder bae is scanning, with how many folders its scan has stored so far.
+    pub scanning_folders: Vec<BridgeScanningFolder>,
+    /// `None` until bae knows whether it watches any folder, and no menu button shows till then.
+    pub menu: Option<CandidateListMenuState>,
+}
+
+/// What the buttons' popovers and the menu do.
+pub struct ImportListControlsActions {
+    /// Go to the first candidate still being identified.
+    pub on_go_to_unidentified: WindowAction,
+    /// Take every candidate off the identification queue.
+    pub on_cancel_identification: WindowAction,
+    /// Cancel every import that has not begun writing its release.
+    pub on_cancel_imports: WindowAction,
+    pub menu: Rc<CandidateListMenuActions>,
+}
+
+/// A kind of work that bae runs, each with its own button.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Work {
+    Identification,
+    Imports,
+    Scans,
+}
+
+impl ImportListControlsState {
+    pub(crate) fn runs(&self, work: Work) -> bool {
+        match work {
+            Work::Identification => self.counts.as_ref().is_some_and(|counts| counts.admitted > 0),
+            Work::Imports => {
+                self.counts.as_ref().is_some_and(|counts| counts.imports_in_flight > 0)
+            }
+            Work::Scans => self.scanning,
+        }
+    }
+
+    /// How much of the batch is identified, from 0 to 1.
+    pub(crate) fn identified_fraction(counts: &BridgeImportCounts) -> f32 {
+        counts.identified as f32 / counts.admitted as f32
+    }
+}
+
+struct Trigger {
+    focus: FocusHandle,
+    anchor: AnchorBounds,
+}
+
+impl Trigger {
+    fn new(cx: &mut App) -> Self {
+        Self { focus: cx.focus_handle(), anchor: AnchorBounds::default() }
+    }
+}
+
+pub struct ImportListControls {
+    state: ImportListControlsState,
+    pub(crate) actions: ImportListControlsActions,
+    pub(crate) theme: Entity<GpuiWindowTheme>,
+    pub(crate) strings: Entity<Strings>,
+    stack: Entity<Presentations>,
+    identification: Trigger,
+    imports: Trigger,
+    scans: Trigger,
+    menu: Trigger,
+    /// The popover opened from a work's button, while it may still be open.
+    details: Option<(Work, PresentationId)>,
+    /// The menu, while it may still be open.
+    open_menu: Option<PresentationId>,
+}
+
+impl ImportListControls {
+    pub fn new(
+        state: ImportListControlsState,
+        actions: ImportListControlsActions,
+        theme: Entity<GpuiWindowTheme>,
+        strings: Entity<Strings>,
+        stack: Entity<Presentations>,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        cx.observe(&theme, |_, _, cx| cx.notify()).detach();
+        cx.observe(&strings, |_, _, cx| cx.notify()).detach();
+        cx.observe(&stack, |_, _, cx| cx.notify()).detach();
+        Self {
+            state,
+            actions,
+            theme,
+            strings,
+            stack,
+            identification: Trigger::new(cx),
+            imports: Trigger::new(cx),
+            scans: Trigger::new(cx),
+            menu: Trigger::new(cx),
+            details: None,
+            open_menu: None,
+        }
+    }
+
+    pub(crate) fn state(&self) -> &ImportListControlsState {
+        &self.state
+    }
+
+    /// Show `state`: an open menu takes it at once, and a popover over a button whose work
+    /// ended closes.
+    pub fn show(
+        &mut self,
+        state: ImportListControlsState,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.state == state {
+            return;
+        }
+        let menu_changed = self.state.menu != state.menu;
+        self.state = state;
+        if let Some((work, _)) = self.details {
+            if !self.state.runs(work) {
+                self.close_details(window, cx);
+            }
+        }
+        if menu_changed {
+            self.show_in_open_menu(window, cx);
+        }
+        cx.notify();
+    }
+
+    fn show_in_open_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(id) = self.open_menu else {
+            return;
+        };
+        let Some(menu) = self.stack.read(cx).menu(id) else {
+            return;
+        };
+        match &self.state.menu {
+            Some(state) => {
+                let lines = entries(state, &self.actions.menu, self.strings.read(cx));
+                menu.update(cx, |menu, cx| menu.show(lines, cx));
+            }
+            // The menu goes with its button.
+            None => self.stack.update(cx, |stack, cx| stack.withdraw(id, window, cx)),
+        }
+    }
+
+    pub(crate) fn close_details(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some((_, id)) = self.details.take() {
+            self.stack.update(cx, |stack, cx| stack.withdraw(id, window, cx));
+        }
+    }
+
+    fn open_details(&mut self, work: Work, window: &mut Window, cx: &mut Context<Self>) {
+        let trigger = match work {
+            Work::Identification => &self.identification,
+            Work::Imports => &self.imports,
+            Work::Scans => &self.scans,
+        };
+        let anchor = trigger.anchor.get();
+        let controls = cx.entity();
+        let focus = cx.focus_handle();
+        let content = cx.new(|cx| RunningWorkDetails::new(work, controls, focus.clone(), cx));
+        let request = PopoverRequest {
+            anchor,
+            placement: PopoverPlacement::Centred,
+            width: match work {
+                Work::Scans => SCAN_DETAILS_WIDTH,
+                Work::Identification | Work::Imports => DETAILS_WIDTH,
+            },
+            flush: false,
+            content: content.into(),
+            focus,
+        };
+        let id = self.stack.update(cx, |stack, cx| stack.open_popover(request, window, cx));
+        self.details = id.map(|id| (work, id));
+        cx.notify();
+    }
+
+    fn open_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(state) = &self.state.menu else {
+            return;
+        };
+        let lines = entries(state, &self.actions.menu, self.strings.read(cx));
+        let request = MenuRequest {
+            entries: lines,
+            kind: MenuKind::Menu,
+            placement: MenuPlacement::Below(self.menu.anchor.get()),
+            highlighted: None,
+        };
+        self.open_menu = self.stack.update(cx, |stack, cx| stack.open_menu(request, window, cx));
+        cx.notify();
+    }
+
+    /// The button that opens the popover of a running work.
+    fn work_button(&self, work: Work, theme: GpuiTheme, cx: &mut Context<Self>) -> AnyElement {
+        let strings = self.strings.read(cx);
+        let (id, label, trigger, glyph): (_, SharedString, _, AnyElement) = match work {
+            Work::Identification => {
+                let counts = self.state.counts.as_ref().expect("a running batch has its counts");
+                let fraction = ImportListControlsState::identified_fraction(counts);
+                (
+                    "import-identifying",
+                    text!(strings, Localizable, "Identifying").into_owned().into(),
+                    &self.identification,
+                    identification_ring(fraction, theme),
+                )
+            }
+            Work::Imports => (
+                "import-importing",
+                text!(strings, Localizable, "Importing…").into_owned().into(),
+                &self.imports,
+                symbol(
+                    "download.svg",
+                    GpuiThemeIcon::MEDIUM.symbol_size(),
+                    theme.color(GpuiThemeColor::TEXT_SECONDARY),
+                )
+                .into_any_element(),
+            ),
+            Work::Scans => (
+                "import-scanning",
+                text!(strings, Core, "ui.import.scan.activity").into_owned().into(),
+                &self.scans,
+                GpuiSpinner::unread(theme).sized(SCAN_SPINNER).into_any_element(),
+            ),
+        };
+        let expanded =
+            self.details.is_some_and(|(open, id)| open == work && self.stack.read(cx).is_open(id));
+        let control = Control::new(id, label.clone(), &trigger.focus);
+        let face = div()
+            .size(ThemeSize::HIT_TARGET)
+            .flex_none()
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded(ThemeRadius::CONTROL)
+            .child(glyph);
+        let view = control
+            .element(face, Role::Button, theme)
+            .aria_expanded(expanded)
+            .hover(|style| style.bg(theme.color(GpuiThemeColor::HOVER)))
+            .tooltip(help_tip(label, theme));
+        let weak = cx.weak_entity();
+        let button = control.pressed_button(
+            view,
+            false,
+            move |window, cx| {
+                // The press reaches a button that the window still draws.
+                weak.update(cx, |controls, cx| controls.open_details(work, window, cx))
+                    .expect("a drawn button's controls live");
+            },
+            cx,
+        );
+        div().relative().flex().child(button).child(trigger.anchor.record()).into_any_element()
+    }
+
+    fn menu_button(
+        &self,
+        state: &CandidateListMenuState,
+        theme: GpuiTheme,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let strings = self.strings.read(cx);
+        let label: SharedString =
+            text!(strings, Localizable, "Sorting, filtering and watched folders")
+                .into_owned()
+                .into();
+        let expanded = self.open_menu.is_some_and(|id| self.stack.read(cx).is_open(id));
+        let weak = cx.weak_entity();
+        let button = GpuiIconButton {
+            control: Control::new("import-list-menu", label, &self.menu.focus),
+            icon: "more_horiz.svg",
+            icon_size: GpuiThemeIcon::MEDIUM,
+            help: None,
+            value: None,
+            look: IconButtonLook::Hover { active: false, faint: false },
+            theme,
+        }
+        .element(
+            ButtonAction::Menu { expanded },
+            move |window, cx| {
+                weak.update(cx, |controls, cx| controls.open_menu(window, cx))
+                    .expect("a drawn button's controls live");
+            },
+            cx,
+        );
+        // A scan problem marks the button, and otherwise a filter that hides Found's rows, so a
+        // short list never reads as a short queue.
+        let problem = state.has_scan_problem.then(|| {
+            div().absolute().top_0().right_0().child(symbol(
+                "error.svg",
+                GpuiThemeIcon::BADGE.circle_symbol_size(),
+                theme.color(GpuiThemeColor::DANGER),
+            ))
+        });
+        let filtered = !state.has_scan_problem && state.pending_filter != BridgePendingFilter::All;
+        div()
+            .relative()
+            .flex()
+            .child(button)
+            .children(problem)
+            .when(filtered, |view| {
+                view.child(
+                    div()
+                        .debug_selector(|| "import-list-filter-dot".into())
+                        .absolute()
+                        .top(DOT_INSET)
+                        .right(DOT_INSET)
+                        .size(DOT)
+                        .rounded_full()
+                        .bg(theme.accent()),
+                )
+            })
+            .child(self.menu.anchor.record())
+            .into_any_element()
+    }
+}
+
+impl Render for ImportListControls {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let theme = self.theme.read(cx).theme();
+        let mut buttons = Vec::new();
+        for work in [Work::Identification, Work::Imports, Work::Scans] {
+            if self.state.runs(work) {
+                buttons.push(self.work_button(work, theme, cx));
+            }
+        }
+        if let Some(state) = self.state.menu.clone() {
+            buttons.push(self.menu_button(&state, theme, cx));
+        }
+        div().flex().flex_none().items_center().gap(ThemeSpace::RELATED).children(buttons)
+    }
+}

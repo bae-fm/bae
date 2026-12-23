@@ -1846,6 +1846,7 @@ dependencies = [
  "bae-gpui-bae-kit-store",
  "bae-gpui-bae-kit-views",
  "bae-gpui-components",
+ "bae-gpui-form-fields",
  "bae-gpui-import-confirmation",
  "bae-gpui-release-editing",
  "bae-gpui-services",

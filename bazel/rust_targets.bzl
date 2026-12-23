@@ -119,6 +119,7 @@ RUST_TARGETS = {
         "apps/bae-gpui/app-host/tests/app/main.rs": True,
         "apps/bae-gpui/app-host/tests/bae_app_tests/main.rs": True,
         "apps/bae-gpui/app-host/tests/buttons_choices/main.rs": True,
+        "apps/bae-gpui/app-host/tests/candidates/main.rs": True,
         "apps/bae-gpui/app-host/tests/catalog/main.rs": True,
         "apps/bae-gpui/app-host/tests/editor/main.rs": True,
         "apps/bae-gpui/app-host/tests/image_loading/main.rs": True,

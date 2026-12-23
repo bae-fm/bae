@@ -15,11 +15,13 @@ use gpui::{
     MouseButton, ParentElement, Pixels, Render, Styled, TestAppContext, Window,
 };
 
-use super::stage::{answering, lines, takes_clicks, Fixture};
+use super::stage::{answering, lines, Fixture};
+use crate::component_window::takes_clicks;
 use crate::{test_strings::strings_in, FakeApp};
 
 fn submenu(title: &str, entries: Vec<MenuEntry>) -> MenuEntry {
     MenuEntry::Submenu(MenuSubmenu {
+        id: title.to_owned().into(),
         title: title.to_owned().into(),
         entries: entries.into(),
         accessory: None,

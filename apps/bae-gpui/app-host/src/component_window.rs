@@ -20,6 +20,13 @@ pub fn dark_theme(accent: AccentChoice) -> GpuiTheme {
     )
 }
 
+/// A disabled control's node takes no click.
+pub fn takes_clicks(node: &serde_json::Value) -> bool {
+    node["aria"]["on_action"]
+        .as_array()
+        .is_some_and(|actions| actions.iter().any(|action| action == "Click"))
+}
+
 /// An 800 by 600 window of one view, active and settled, on an empty device.
 pub struct ComponentWindow<View: Render> {
     pub app: FakeApp,

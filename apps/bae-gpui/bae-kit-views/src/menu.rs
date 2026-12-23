@@ -83,6 +83,8 @@ pub enum MenuDetail {
 /// A line that opens more lines beside it.
 #[derive(Clone)]
 pub struct MenuSubmenu {
+    /// Which thing the line stands for, the same while its title, place and lines change.
+    pub id: SharedString,
     pub title: SharedString,
     pub entries: Rc<[MenuEntry]>,
     pub accessory: Option<MenuAccessory>,
@@ -93,7 +95,7 @@ pub struct MenuSubmenu {
 #[derive(Clone)]
 pub enum MenuAccessory {
     Problem(Option<SharedString>),
-    Scanning,
+    Scanning(Option<SharedString>),
     Network(Option<SharedString>),
 }
 

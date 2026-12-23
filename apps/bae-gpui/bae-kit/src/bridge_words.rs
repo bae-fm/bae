@@ -35,7 +35,7 @@ pub use metadata::{sample_rate_text, FactList, HeadingText, PressingText, Spoken
 pub use playback::{
     side_pause_countdown_enabled, CountdownWords, SidePauseWords, SIDE_PAUSE_CHOICES,
 };
-pub use scan_alerts::ScanAlertWords;
+pub use scan_alerts::{network_folder_line, ScanAlertWords, UnwatchedReasonWords};
 pub use sheets::SheetRefusalWords;
 pub use statements::{Stated, StatedValue};
 pub use status::{

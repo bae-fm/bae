@@ -50,6 +50,7 @@ impl RateMenu<'_> {
         let clear = GpuiMenuItem::new(clear, move |window, cx| rate(None, window, cx));
         entries.push(MenuEntry::Item(clear.enabled(self.stars.is_some())));
         MenuEntry::Submenu(MenuSubmenu {
+            id: "rate".into(),
             title: text!(strings, Localizable, "Rate").into_owned().into(),
             entries: entries.into(),
             accessory: None,

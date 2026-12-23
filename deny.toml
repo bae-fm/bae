@@ -318,6 +318,7 @@ deny = [
         "bae-gpui-now-playing",
         "bae-gpui-settings-window",
         "bae-gpui-welcome-screen",
+        "bae-gpui-import-window",
         "bae-gpui",
         "bae-gpui-app-host", # Hosted text-field tests.
         "bae-gpui-component-shots",
@@ -458,7 +459,7 @@ deny = [
     ] },
     { crate = "bae-gpui-import-window", wrappers = [
         "bae-gpui",
-        "bae-gpui-app-host", # Import command tests.
+        "bae-gpui-app-host", # Hosted import tests.
         "bae-gpui-component-shots",
         "bae-gpui-shots",
     ] },

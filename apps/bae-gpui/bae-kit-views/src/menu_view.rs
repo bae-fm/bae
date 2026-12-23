@@ -16,7 +16,8 @@ use gpui::{
     anchored, deferred, div, point, prelude::FluentBuilder, px, size, Anchor, AnyElement, App,
     Bounds, Context, Div, Entity, EventEmitter, FocusHandle, Focusable, InteractiveElement,
     IntoElement, KeyDownEvent, ParentElement, Pixels, Point, Render, RenderOnce, Role,
-    ScrollHandle, Stateful, StatefulInteractiveElement, Styled, Subscription, Task, Window,
+    ScrollHandle, SharedString, Stateful, StatefulInteractiveElement, Styled, Subscription, Task,
+    Window,
 };
 
 use crate::{
@@ -24,7 +25,7 @@ use crate::{
     menu_line::{line_height, menu_line, words_inset, LineLook, MenuLine},
     modal_overlay::raised_shadow,
     shot_elements::shot_overlay,
-    ButtonSize, MenuEntry, WindowAction,
+    ButtonSize, MenuEntry, MenuSubmenu, WindowAction,
 };
 
 /// The room a face keeps from the window's edges.
@@ -86,6 +87,21 @@ impl Level {
             scroll.scroll_to_item(row);
         }
         Self { entries, highlighted, scroll, opened_from }
+    }
+
+    /// Show new lines, keeping the highlight where its line can still be chosen.
+    fn replace(&mut self, entries: Rc<[MenuEntry]>) {
+        self.entries = entries;
+        self.highlighted = self
+            .highlighted
+            .filter(|row| self.entries.get(*row).is_some_and(MenuEntry::is_choosable));
+    }
+
+    fn submenu(&self, row: usize) -> Option<&MenuSubmenu> {
+        match self.entries.get(row) {
+            Some(MenuEntry::Submenu(submenu)) => Some(submenu),
+            _ => None,
+        }
     }
 
     fn highlight(&mut self, row: usize) {
@@ -219,15 +235,44 @@ impl GpuiMenu {
         }
     }
 
-    /// Show new lines in the open menu, as values it was reading arrive.
+    /// Show new lines in the open menu, as the values it lists change. A submenu stays open
+    /// while the new lines have the line that opened it.
     pub fn show(&mut self, entries: Vec<MenuEntry>, cx: &mut Context<Self>) {
         self.hover = None;
-        self.levels.truncate(1);
-        let level = &mut self.levels[0];
-        level.entries = entries.into();
-        level.highlighted = level
-            .highlighted
-            .filter(|row| level.entries.get(*row).is_some_and(MenuEntry::is_choosable));
+        let opened: Vec<SharedString> = self
+            .levels
+            .windows(2)
+            .map(|levels| {
+                let line = levels[0].submenu(levels[1].opened_from);
+                line.expect("a submenu opens from a submenu's line").id.clone()
+            })
+            .collect();
+        let chosen: Vec<bool> = self
+            .levels
+            .windows(2)
+            .map(|levels| levels[0].highlighted == Some(levels[1].opened_from))
+            .collect();
+        self.levels[0].replace(entries.into());
+        for (depth, (id, chosen)) in opened.iter().zip(chosen).enumerate() {
+            let found =
+                self.levels[depth].entries.iter().enumerate().find_map(
+                    |(row, entry)| match entry {
+                        MenuEntry::Submenu(submenu) if submenu.id == *id => {
+                            Some((row, submenu.entries.clone()))
+                        }
+                        _ => None,
+                    },
+                );
+            let Some((row, entries)) = found else {
+                self.levels.truncate(depth + 1);
+                break;
+            };
+            if chosen {
+                self.levels[depth].highlighted = Some(row);
+            }
+            self.levels[depth + 1].opened_from = row;
+            self.levels[depth + 1].replace(entries);
+        }
         cx.notify();
     }
 

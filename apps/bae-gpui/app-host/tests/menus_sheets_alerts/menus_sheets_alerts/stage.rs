@@ -18,13 +18,6 @@ use crate::layer_window::LayerWindow;
 
 pub(super) type Answers = Rc<std::cell::RefCell<Vec<String>>>;
 
-/// A disabled control's node takes no click.
-pub(super) fn takes_clicks(node: &serde_json::Value) -> bool {
-    node["aria"]["on_action"]
-        .as_array()
-        .is_some_and(|actions| actions.iter().any(|action| action == "Click"))
-}
-
 /// A window with a control that opens things, the one after it, and a row with
 /// a menu of its own.
 pub(super) struct Stage {

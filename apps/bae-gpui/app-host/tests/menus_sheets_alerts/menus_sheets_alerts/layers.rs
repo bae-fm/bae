@@ -18,7 +18,8 @@ use gpui::{
     SharedString, StatefulInteractiveElement, Styled, TestAppContext, Window,
 };
 
-use super::stage::{lines, takes_clicks, Fixture};
+use super::stage::{lines, Fixture};
+use crate::component_window::takes_clicks;
 use crate::layer_window::LayerWindow;
 
 /// Open an alert whose buttons answer into `answers`.

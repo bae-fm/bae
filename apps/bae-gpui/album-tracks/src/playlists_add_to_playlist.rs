@@ -52,6 +52,7 @@ impl GpuiPlaylistsAddToPlaylist<'_> {
             new_playlist(window, cx)
         })));
         Some(MenuEntry::Submenu(MenuSubmenu {
+            id: "add-to-playlist".into(),
             title: text!(strings, Localizable, "Add to playlist").into_owned().into(),
             entries: entries.into(),
             accessory: None,

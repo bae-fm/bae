@@ -88,11 +88,17 @@ mod gpui_identify_bar;
 #[cfg(target_os = "linux")]
 mod gpui_import_destination;
 #[cfg(target_os = "linux")]
+mod gpui_import_empty_state;
+#[cfg(target_os = "linux")]
+mod gpui_import_filter_row;
+#[cfg(target_os = "linux")]
 mod gpui_import_queued_line;
 #[cfg(target_os = "linux")]
 mod gpui_import_release_summary;
 #[cfg(target_os = "linux")]
 mod gpui_import_sheet_caption;
+#[cfg(target_os = "linux")]
+mod gpui_import_tabs;
 #[cfg(target_os = "linux")]
 mod gpui_inline_field;
 #[cfg(target_os = "linux")]
@@ -385,6 +391,9 @@ mod scenes {
             &super::gpui_import_queued_line::SCENES,
             &super::gpui_import_release_summary::SCENES,
             &super::gpui_invalid_candidate_card::SCENES,
+            &super::gpui_import_tabs::SCENES,
+            &super::gpui_import_filter_row::SCENES,
+            &super::gpui_import_empty_state::SCENES,
             &super::gpui_note::SCENES,
             &super::gpui_picture_choice::SCENES,
             &super::gpui_progress_line::SCENES,

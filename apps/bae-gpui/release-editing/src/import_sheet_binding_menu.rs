@@ -22,6 +22,7 @@ pub(crate) fn line_submenus(
         .iter()
         .map(|reference| {
             MenuEntry::Submenu(MenuSubmenu {
+                id: reference.file_reference.clone().into(),
                 title: line_title(reference, strings).into(),
                 entries: line_choices(reference, bind, strings).into(),
                 accessory: None,

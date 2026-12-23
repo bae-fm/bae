@@ -209,10 +209,10 @@ pub(crate) fn menu_line(
                     let glyph = symbol("error.svg", side, tint);
                     (Some(glyph.into_any_element()), help.clone())
                 }
-                Some(MenuAccessory::Scanning) => {
+                Some(MenuAccessory::Scanning(help)) => {
                     let spinner =
                         GpuiSpinner::unnamed(look.strings, theme).sized(ACCESSORY_SPINNER);
-                    (Some(spinner.into_any_element()), None)
+                    (Some(spinner.into_any_element()), help.clone())
                 }
                 Some(MenuAccessory::Network(help)) => {
                     let glyph = symbol("lan.svg", GpuiThemeIcon::SMALL.symbol_size(), quiet);

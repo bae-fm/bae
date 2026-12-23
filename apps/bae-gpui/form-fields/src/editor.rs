@@ -291,6 +291,15 @@ impl TextEditor {
         }
     }
 
+    /// Take `words` as the field's name and placeholder, as when the language changes.
+    pub fn set_words(&mut self, words: SharedString, cx: &mut Context<Self>) {
+        if self.options.label != words {
+            self.options.label = words.clone();
+            self.options.placeholder = words;
+            cx.notify();
+        }
+    }
+
     pub fn set_empty_mark(&mut self) {
         self.empty_mark = true;
     }

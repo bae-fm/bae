@@ -362,3 +362,10 @@ pub fn cover_scroll(interaction: &'static str, pictures: usize) -> WorkBudget {
     WorkBudget::discrete(interaction)
         .allow_draws(pictures + 2, "GPUI draws the wheel, then each picture as it arrives")
 }
+
+/// A press on a watched folder's line in the import list's menu, which opens the folder's lines.
+#[cfg(debug_assertions)]
+pub fn import_folder_lines(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(3, "GPUI draws the press, the release and the folder's lines")
+}

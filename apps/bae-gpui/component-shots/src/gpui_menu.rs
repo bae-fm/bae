@@ -40,7 +40,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 12] = [
         menu(vec![submenu("Downloads", Some(MenuAccessory::Problem(None)))], Some(0), cx)
     }),
     component("gpui.component.menu-item.submenu-scanning", |_, cx| {
-        menu(vec![submenu("Music", Some(MenuAccessory::Scanning))], None, cx)
+        menu(vec![submenu("Music", Some(MenuAccessory::Scanning(None)))], None, cx)
     }),
     component("gpui.component.menu-item.submenu-on-the-network", |_, cx| {
         let help = "bae checks this folder for changes every 5 minutes.";
@@ -58,7 +58,12 @@ pub(super) fn checked(title: &'static str) -> MenuEntry {
 }
 
 fn submenu(title: &'static str, accessory: Option<MenuAccessory>) -> MenuEntry {
-    MenuEntry::Submenu(MenuSubmenu { title: title.into(), entries: Rc::from([]), accessory })
+    MenuEntry::Submenu(MenuSubmenu {
+        id: title.into(),
+        title: title.into(),
+        entries: Rc::from([]),
+        accessory,
+    })
 }
 
 /// A menu's face as wide as its longest line.
