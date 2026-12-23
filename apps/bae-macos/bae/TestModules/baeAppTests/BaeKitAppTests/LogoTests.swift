@@ -9,34 +9,16 @@ import Testing
 
 @MainActor
 struct LogoTests {
-    @Test
-    func aFixedClockKeepsTheBobbingLogoAtRest() async throws {
-        let still = try await wordBounds(bob: false)
-        let bobbing = try await wordBounds(bob: true)
-        #expect(bobbing == still)
-    }
-
-    /// The word is a whole number of points wide, as the board and the
-    /// Android app draw it: 0.52 of the sheep's 120 is 62.4, drawn 62. Its
-    /// height is not checked: the word sits under the sheep's 111.99 points,
-    /// so the accessibility frame rounds its edges out to the pixel grid.
-    @Test
-    func theWordIsWholePointsWide() async throws {
-        let word = try await wordBounds(bob: false)
-        #expect(word.width == 62)
-    }
-
-    private func wordBounds(bob: Bool) async throws -> CGRect {
+    /// One image named "bae" covers the sheep and the word, as on the board:
+    /// the sheep's 120 points wide, and as tall as the sheep's 111.99, the
+    /// gap's 7 and the word's 29 together. The accessibility frame rounds its
+    /// edges out to the pixel grid.
+    @Test(arguments: [false, true])
+    func oneImageNamesTheSheepAndTheWord(bob: Bool) async throws {
         let size = CGSize(width: 280, height: 180)
         let view = Logo(size: 120, bob: bob, glow: true)
             .frame(width: size.width, height: size.height)
-            .environment(\.clockNow, Date(timeIntervalSinceReferenceDate: 0))
-            .transaction {
-                $0.animation = nil
-                $0.disablesAnimations = true
-            }
-        return try await SnapshotTestSupport.withHostedWindow(view, size: size)
-        {
+        try await SnapshotTestSupport.withHostedWindow(view, size: size) {
             window,
             host in
             try await SnapshotTestSupport.settle(host)
@@ -44,13 +26,13 @@ struct LogoTests {
                 of: window,
                 subject: "the logo"
             )
-            let word = try #require(
-                tree.nodes.first {
-                    $0.role == NSAccessibility.Role.image.rawValue
-                        && ($0.description ?? $0.title) == "bae"
-                }
-            )
-            return word.frame
+            let images = tree.nodes.filter {
+                $0.role == NSAccessibility.Role.image.rawValue
+            }
+            #expect(images.map { $0.description ?? $0.title } == ["bae"])
+            let mark = try #require(images.first)
+            #expect(mark.frame.width == 120)
+            #expect(abs(mark.frame.height - 148) <= 0.5)
         }
     }
 }

@@ -147,14 +147,35 @@ struct LogoMotionTests {
         }
     }
 
+    @Test("With a fixed clock the logo holds still")
+    func aFixedClockHoldsStill() async throws {
+        try await withPieces(
+            clockNow: Date(timeIntervalSinceReferenceDate: 0)
+        ) { pieces in
+            #expect(pieces.isEmpty)
+        }
+    }
+
+    /// 0.52 of the sheep's 120 is 62.4, drawn 62, as the board and the
+    /// Android app draw it.
+    @Test("The word is a whole number of points wide")
+    func theWordIsWholePointsWide() async throws {
+        try await withPieces { pieces in
+            try #require(pieces.count == 2, "the sheep and the word move")
+            #expect(pieces[1].frame.width == 62)
+        }
+    }
+
     private func withPieces(
         reduceMotion: Bool = false,
+        clockNow: Date? = nil,
         _ body: ([BobbingView]) throws -> Void
     ) async throws {
         let size = NSSize(width: 280, height: 220)
         let view = Logo(size: 120, bob: true, glow: true)
             .frame(width: size.width, height: size.height)
             .environment(\._accessibilityReduceMotion, reduceMotion)
+            .environment(\.clockNow, clockNow)
         try await SnapshotTestSupport.withHostedWindow(view, size: size) {
             window,
             host in

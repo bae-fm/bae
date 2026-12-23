@@ -6,7 +6,14 @@ import android.provider.Settings
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.dp
 import builds.shots.setTestAnimatorScale
 import fm.bae.app.BaeRobolectricTestRunner
@@ -64,6 +71,34 @@ class LogoTest {
         setTestAnimatorScale(1f)
         compose.setContent { TestTheme { Logo(size = 120.dp, bob = false, glow = true) } }
         assertEquals(0, pieces().size)
+    }
+
+    @Test
+    fun oneImageNamesTheStillSheepAndWord() {
+        setTestAnimatorScale(0f)
+        showLogo()
+        assertOneImageNamesTheWholeMark()
+    }
+
+    @Test
+    fun oneImageNamesTheFloatingSheepAndWord() {
+        setTestAnimatorScale(1f)
+        showLogo()
+        hearTheChange()
+        assertFloating("the sheep and the word float")
+        assertOneImageNamesTheWholeMark()
+    }
+
+    /**
+     * Fails unless one image named "bae" covers the sheep and the word, as on the board: the sheep's 120 dp wide, and
+     * as tall as the sheep's 112, the gap's 7 and the word's 29 together.
+     */
+    private fun assertOneImageNamesTheWholeMark() {
+        compose
+            .onNodeWithContentDescription("bae")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Image))
+            .assertWidthIsEqualTo(120.dp)
+            .assertHeightIsEqualTo(148.dp)
     }
 
     private fun showLogo() {

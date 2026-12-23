@@ -78,7 +78,8 @@ private fun wholeDp(length: Dp): Dp = length.value.roundToInt().dp
  * render thread plays (`logo_sheep_float` and `logo_word_float`, which the
  * build writes with the float's timing). While they are off, the logo draws the
  * still logo's images. With [glow] a soft disc of light sits behind the sheep
- * and a pool of light under it, both still.
+ * and a pool of light under it, both still. A screen reader reads the sheep and the word as one image named "bae",
+ * as the board names them.
  */
 @Composable
 fun Logo(
@@ -94,42 +95,52 @@ fun Logo(
     val wordHeight = wholeDp(wordWidth / Proportion.WORD_ASPECT)
     val wordColour = if (glow) colors.logoWord else MaterialTheme.colorScheme.onSurface
     val floats = bob && androidAnimationsAreOn()
-    Column(
-        modifier = modifier.countsLayout("Logo"),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(wholeDp(size * Proportion.GAP)),
-    ) {
-        // The sheep's slot is the glow's anchor, so the glow stays still while the sheep floats over it.
-        Box(
-            modifier =
-                Modifier.size(size, sheepHeight).drawBehind {
-                    if (glow) {
-                        drawGlow(colors)
-                    }
-                },
+    val label = stringResource(R.string.logo_label)
+    Box(modifier = modifier.countsLayout("Logo")) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(wholeDp(size * Proportion.GAP)),
         ) {
+            // The sheep's slot is the glow's anchor, so the glow stays still while the sheep floats over it.
+            Box(
+                modifier =
+                    Modifier.size(size, sheepHeight).drawBehind {
+                        if (glow) {
+                            drawGlow(colors)
+                        }
+                    },
+            ) {
+                if (floats) {
+                    FloatingPiece(
+                        R.drawable.logo_sheep,
+                        R.drawable.logo_sheep_float,
+                        size,
+                        sheepHeight,
+                        listOf(LoopingVectorView.Layer()),
+                    )
+                } else {
+                    Image(
+                        painter = painterResource(R.drawable.logo_sheep),
+                        contentDescription = null,
+                        modifier = Modifier.size(size, sheepHeight),
+                    )
+                }
+            }
             if (floats) {
-                FloatingPiece(
-                    R.drawable.logo_sheep,
-                    R.drawable.logo_sheep_float,
-                    size,
-                    sheepHeight,
-                    listOf(LoopingVectorView.Layer()),
-                )
+                FloatingWord(wordWidth, wordHeight, glow, wordColour)
             } else {
-                Image(
-                    painter = painterResource(R.drawable.logo_sheep),
-                    contentDescription = null,
-                    modifier = Modifier.size(size, sheepHeight),
-                )
+                StillWord(wordWidth, wordHeight, glow, wordColour)
             }
         }
-        // The word is the logo's one element for a screen reader, as on the board: the sheep is decoration.
-        if (floats) {
-            FloatingWord(wordWidth, wordHeight, glow, wordColour)
-        } else {
-            StillWord(wordWidth, wordHeight, glow, wordColour)
-        }
+        // The logo's one node for a screen reader, as the board names it, the size of the sheep and the word together:
+        // the drawings under it have no description.
+        Box(
+            modifier =
+                Modifier.matchParentSize().semantics {
+                    contentDescription = label
+                    role = Role.Image
+                },
+        )
     }
 }
 
@@ -142,7 +153,6 @@ private fun FloatingWord(
     wordColour: Color,
 ) {
     val colors = BaeTheme.colors
-    val label = stringResource(R.string.logo_label)
     val edge = with(LocalDensity.current) { wordEdgeOffset.toPx() }
     FloatingPiece(
         R.drawable.logo_word,
@@ -159,7 +169,6 @@ private fun FloatingWord(
             },
             LoopingVectorView.Layer(tint = wordColour.toArgb()),
         ),
-        label = label,
         modifier = Modifier.countsLayout("FloatingWord"),
     )
 }
@@ -167,7 +176,7 @@ private fun FloatingWord(
 /**
  * A piece of the logo that floats: [loop], drawn over a slot [width] by [height] as [plain] would be, with the room
  * its drawing has around the piece reaching past the slot on every side, where the piece floats. A screen reader reads
- * it as [label], or not at all without one.
+ * none of it.
  */
 @Composable
 private fun FloatingPiece(
@@ -177,7 +186,6 @@ private fun FloatingPiece(
     height: Dp,
     layers: List<LoopingVectorView.Layer>,
     modifier: Modifier = Modifier,
-    label: String? = null,
 ) {
     val resources = LocalResources.current
     val bugs = LocalBugReports.current
@@ -188,21 +196,12 @@ private fun FloatingPiece(
         }
     Box(modifier = modifier.size(width, height).countsLayout("FloatingPiece")) {
         // The drawing's view is no stop for a screen reader: Compose reads a node over a view after the screen's
-        // other nodes, so a [label] is a node of its own over the drawing.
+        // other nodes.
         Box(modifier = Modifier.matchParentSize().wrapContentSize(unbounded = true)) {
             AndroidView(
                 modifier = Modifier.requiredSize(width * room, height * room).semantics { hideFromAccessibility() },
                 factory = { LoopingVectorView(it, loop, bugs) },
                 update = { piece -> piece.setLayers(layers) },
-            )
-        }
-        if (label != null) {
-            Box(
-                modifier =
-                    Modifier.matchParentSize().semantics {
-                        contentDescription = label
-                        role = Role.Image
-                    },
             )
         }
     }
@@ -229,7 +228,7 @@ private fun StillWord(
         }
         Image(
             painter = painterResource(R.drawable.logo_word),
-            contentDescription = stringResource(R.string.logo_label),
+            contentDescription = null,
             colorFilter = ColorFilter.tint(wordColour),
             modifier = Modifier.size(wordWidth, wordHeight),
         )

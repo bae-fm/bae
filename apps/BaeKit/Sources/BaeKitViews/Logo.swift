@@ -5,7 +5,8 @@ import SwiftUI
 /// With `glow` a soft pink and purple glow sits behind the sheep and a pool
 /// of light under it, both still, and the word takes the sheep's cream and a
 /// thin edge to its lower right; with `bob` the
-/// sheep and the word each float and tilt (unless motion is reduced). The
+/// sheep and the word each float and tilt (unless motion is reduced).
+/// VoiceOver reads the sheep and the word as one image named "bae". The
 /// design system's Logo component (`design/system/components/Logo`) is the
 /// source of every proportion and timing here; the colours are `Theme`'s `logoGlow…`, `logoPool…` and `logoWord…`.
 public struct Logo: View {
@@ -76,7 +77,6 @@ public struct Logo: View {
                     }
                 }
                 .overlay {
-                    // The word names the logo; the sheep is decoration.
                     moving(
                         still: still,
                         rise: Proportion.sheepRise * sheepHeight,
@@ -87,16 +87,9 @@ public struct Logo: View {
                             .scaledToFit()
                     }
                 }
-            // The word's box is the logo's one element, as on the
-            // board, so the drawings are behind it: the word fits inside
-            // the box, a fraction of a point narrower, and its edge
-            // reaches past it.
             Color.clear
                 .frame(width: wordWidth, height: wordHeight)
-                .accessibilityElement()
-                .accessibilityLabel(Text(verbatim: "bae"))
-                .accessibilityAddTraits(.isImage)
-                .background {
+                .overlay {
                     moving(
                         still: still,
                         rise: Proportion.wordRise * wordHeight,
@@ -113,8 +106,16 @@ public struct Logo: View {
                         }
                         .frame(width: wordWidth, height: wordHeight)
                     }
-                    .accessibilityHidden(true)
                 }
+        }
+        // The logo's one element, as the board names it: a clear view the
+        // size of the sheep and the word together. An element that
+        // combines the stack's children takes the glow into its frame.
+        .overlay {
+            Color.clear
+                .accessibilityElement()
+                .accessibilityLabel(Text(verbatim: "bae"))
+                .accessibilityAddTraits(.isImage)
         }
     }
 
