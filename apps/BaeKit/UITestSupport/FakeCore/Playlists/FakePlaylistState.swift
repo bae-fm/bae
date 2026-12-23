@@ -50,6 +50,7 @@
         private var positions = 0
         private var deleteRefusal: BridgeError?
         private var editRefusal: BridgeError?
+        private var moveRefusal: BridgeError?
         /// The tracks the fake core knows, by id, for a call that adds one.
         private let trackOrder: [String]
         private let tracks: [String: BridgeListedTrack]
@@ -125,6 +126,15 @@
 
         /// The error a test gave to refuse edits with, if it gave one.
         var refusedEdit: BridgeError? { lock.withLock { editRefusal } }
+
+        /// Refuses each later entry move with `error`, as `refuseDeletes`
+        /// does.
+        public func refuseMoves(with error: BridgeError) {
+            lock.withLock { moveRefusal = error }
+        }
+
+        /// The error a test gave to refuse entry moves with, if it gave one.
+        var refusedMove: BridgeError? { lock.withLock { moveRefusal } }
 
         func nextId() -> String {
             lock.withLock {

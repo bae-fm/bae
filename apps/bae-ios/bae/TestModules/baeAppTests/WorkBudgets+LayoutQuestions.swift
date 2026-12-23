@@ -350,5 +350,6 @@ extension WorkBudgets {
         .openPlaylistsFromMenu: 238,
         .moveEntryUp: 52,
         .moveEntryDown: 52,
+        .reportMoveEntryFailure: 52,
     ]
 }

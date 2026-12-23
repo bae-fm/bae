@@ -246,9 +246,7 @@ final class PlaylistEntryList {
     }
 
     func receive(_ answer: DetailReadState<[BridgePlaylistEntryRow]>) {
-        // A move that waits for a read has stopped the old subscription and
-        // started another, so this answer comes after the move's write.
-        updateRows(answer: answer, placing: pending?.awaitingRead == true ? nil : pending)
+        updateRows(answer: answer, placing: pending)
         let status = PlaylistReadStatus(answer)
         if status != self.status { self.status = status }
     }
@@ -335,26 +333,19 @@ final class PlaylistEntryList {
         UnansweredCommand.task(counting: commandCount) { [self] in
             do {
                 try await writes.moveEntry(playlistId, move.entry, .beside(place: move.beside))
-                move.awaitingRead = true
-                retry.send()
             }
             catch {
                 logger.error("move entry \(move.entry) failed: \(String(reflecting: error))")
                 messages.show(error)
-                updateRows(answer: answer, placing: nil)
             }
+            // The read has given the stored order by the time the write returns.
+            updateRows(answer: answer, placing: nil)
         }
     }
 
-    final class Move {
+    struct Move {
         let entry: String
         let beside: BridgeBesideEntry
-        var awaitingRead = false
-
-        init(entry: String, beside: BridgeBesideEntry) {
-            self.entry = entry
-            self.beside = beside
-        }
     }
 }
 

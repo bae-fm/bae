@@ -212,6 +212,7 @@
                 "movePlaylistEntry",
                 "\(playlist), \(position), \(place)"
             ) {
+                if let error = state.refusedMove { throw error }
                 try state.change { playlists in
                     let at = try FakePlaylistState.index(
                         of: playlist,

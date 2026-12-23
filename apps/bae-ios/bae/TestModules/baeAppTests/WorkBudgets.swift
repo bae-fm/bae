@@ -235,6 +235,9 @@ enum Interaction: Hashable {
     case moveEntryUp
     /// VoiceOver's Move down on a playlist's row moves the entry one place down.
     case moveEntryDown
+    /// VoiceOver's Move down on a playlist's row, which core refuses, puts
+    /// the entry back.
+    case reportMoveEntryFailure
     /// A tap on the back button returns from an album to Albums.
     case closeAlbumByBackButton
     /// A swipe from the leading edge returns from an album to Albums.
@@ -604,6 +607,7 @@ enum WorkBudgets: WorkBudgetTable {
             replaceS3KeyExceptions,
             replaceSearchQueryExceptions,
             reportAlbumDeleteFailureExceptions,
+            reportMoveEntryFailureExceptions,
             reverseAlbumSortExceptions,
             reverseArtistSortExceptions,
             reverseComposerSortExceptions,
