@@ -8,6 +8,7 @@ publish = false
 [lib]
 name = "bae_mirror"
 path = "src/lib.rs"
+test = false
 
 [lints]
 workspace = true

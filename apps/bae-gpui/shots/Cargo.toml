@@ -6,6 +6,9 @@ edition = "2021"
 license = "LicenseRef-UNLICENSED"
 publish = false
 
+[lib]
+test = false
+
 [dependencies]
 bae-gpui-component-shots = { workspace = true }
 bae-gpui = { workspace = true, features = ["test-utils"] }

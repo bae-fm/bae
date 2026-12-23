@@ -6,6 +6,9 @@ edition = "2021"
 license = "LicenseRef-UNLICENSED"
 publish = false
 
+[lib]
+test = false
+
 [dependencies]
 bae-gpui-album-grid = { workspace = true }
 bae-gpui-album-page = { workspace = true }

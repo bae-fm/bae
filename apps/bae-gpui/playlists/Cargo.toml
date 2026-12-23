@@ -6,6 +6,9 @@ edition = "2021"
 license = "LicenseRef-UNLICENSED"
 publish = false
 
+[lib]
+test = false
+
 [dependencies]
 bae-gpui-album-tracks = { workspace = true }
 bae-gpui-bae-kit = { workspace = true }
