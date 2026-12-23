@@ -295,10 +295,11 @@ impl AlbumGridRows {
     }
 
     /// These rows with the open album's measured detail after its card row,
-    /// given as the card's position and the detail's height, or with none.
+    /// given as the card's position and the detail's height, which is more
+    /// than zero, or with none.
     pub fn with_detail(&self, detail: Option<(usize, f64)>) -> Self {
         let detail = detail.and_then(|(position, height)| {
-            let row = self.base.row_for_position(position).filter(|_| height > 0.)?;
+            let row = self.base.row_for_position(position)?;
             let card = self.base.row(row);
             let top = card.top + card.height + SIDE_INSET;
             Some(DetailRow { row: row + 1, position, top, height })
