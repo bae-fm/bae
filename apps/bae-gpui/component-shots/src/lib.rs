@@ -249,6 +249,8 @@ mod gpui_port_field;
 #[cfg(target_os = "linux")]
 mod gpui_presentations;
 #[cfg(target_os = "linux")]
+mod gpui_release_fields;
+#[cfg(target_os = "linux")]
 mod gpui_search_field;
 #[cfg(target_os = "linux")]
 mod gpui_text_field;
@@ -326,6 +328,7 @@ mod scenes {
             &super::gpui_form_heading::SCENES,
             &super::gpui_identifier_band::SCENES,
             &super::gpui_identifier_chip::SCENES,
+            &super::gpui_release_fields::SCENES,
             &super::gpui_note::SCENES,
             &super::gpui_picture_choice::SCENES,
             &super::gpui_progress_line::SCENES,

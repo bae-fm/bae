@@ -3841,9 +3841,15 @@ milliseconds. Changes reach the form in the order the person made them. A save,
 an import and applying metadata first take the text of the field that has the
 focus.
 
-In the Mac editor, each medium, label, barcode and Discogs detail has a Remove
-button. VoiceOver reads the label's name with Remove. When the row has only
-a catalog number, VoiceOver reads the number with Remove.
+**The pressing's fields.** On macOS, Windows and Linux, the editor lists the
+year, the media with each one's count, the labels with their catalog numbers,
+the country, the barcodes, the status, the packaging and the Discogs details.
+*Add medium*, *Add detail*, *Add label* and *Add barcode* each add one, and each
+medium, label, barcode and detail has a Remove button. A screen reader reads
+the label's name with Remove. When the row has only a catalog number, the
+screen reader reads the number with Remove. The *Country* menu offers no
+country first, then the countries and then the regions, each list sorted by
+name in the person's language.
 
 **The audio line.** The release's audio line lists the codec, sample rate,
 bit depth (the bitrate for a lossy codec) and channels, in the order a track's audio format

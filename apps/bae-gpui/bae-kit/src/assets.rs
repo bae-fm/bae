@@ -14,6 +14,7 @@ macro_rules! symbols {
 
 static SYMBOLS: &[(&str, &[u8])] = symbols!(
     "add.svg",
+    "cancel.svg",
     "check.svg",
     "chevron_left.svg",
     "chevron_right.svg",

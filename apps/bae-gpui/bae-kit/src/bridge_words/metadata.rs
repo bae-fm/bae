@@ -3,8 +3,9 @@ use std::borrow::Borrow;
 use bae_bridge::bridge_audio_channels_key;
 use bae_bridge_albums::{BridgeCoveredTracks, BridgeFactLine};
 use bae_bridge_shared::{
-    bridge_region_key, BridgeAudioFormat, BridgeDurationUnits, BridgeEditionLabel, BridgeFactTerm,
-    BridgeReleaseArea, BridgeReleaseName, BridgeSideHeading, BridgeSourceAudioDescriptor,
+    bridge_packaging_key, bridge_region_key, bridge_release_status_key, BridgeAudioFormat,
+    BridgeDurationUnits, BridgeEditionLabel, BridgeFactTerm, BridgePackaging, BridgeReleaseArea,
+    BridgeReleaseName, BridgeReleaseStatus, BridgeSideHeading, BridgeSourceAudioDescriptor,
     BridgeSourceAudioDifference, BridgeSourceAudioLayout, BridgeSourceAudioSummary,
     BridgeTrackSide,
 };
@@ -146,6 +147,18 @@ impl BridgeText for BridgeReleaseArea {
             Self::Country { code } => strings.region(code).into_owned(),
             Self::Region { region } => strings.core(&bridge_region_key(*region), &[]).into_owned(),
         }
+    }
+}
+
+impl BridgeText for BridgeReleaseStatus {
+    fn text(&self, strings: &Strings) -> String {
+        strings.core(&bridge_release_status_key(*self), &[]).into_owned()
+    }
+}
+
+impl BridgeText for BridgePackaging {
+    fn text(&self, strings: &Strings) -> String {
+        strings.core(&bridge_packaging_key(*self), &[]).into_owned()
     }
 }
 

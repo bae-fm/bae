@@ -4,3 +4,5 @@ mod host;
 mod inline_field_focus_tests;
 mod inline_field_width_tests;
 mod inline_field_writes_tests;
+mod release_editor_interaction_tests_form;
+mod release_editor_interaction_tests_pressing;

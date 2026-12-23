@@ -38,6 +38,9 @@ pub use bae_bridge::{
     BridgeJoinControl, BridgeS3Credentials, BridgeUnfinishedJoin, BridgeUnfinishedRestore,
 };
 pub use bae_bridge::{
+    bridge_country_codes, BridgeActivityBar, BridgeActivityLine, BridgeTrackChoice,
+};
+pub use bae_bridge::{
     configure_local_logging, configure_rust_diagnostics, format_report_stack, AppHandle,
     ArtworkAnalyzerCallback, BridgeAppDir, BridgeArtworkAnalysis, BridgeArtworkUnreadable,
     BridgeClosingProgress, BridgeClosingStep, BridgeDiagnostics, BridgeDiagnosticsConfig,
@@ -46,7 +49,6 @@ pub use bae_bridge::{
     BridgeLibrarySetup, BridgeLibraryState, BridgeScreen, BridgeTelemetryEvent,
     BridgeUnfinishedRemoval, BugReporter, CauseChain, FastValueStream, OpenedLibrary, PanicDetails,
 };
-pub use bae_bridge::{BridgeActivityBar, BridgeActivityLine, BridgeTrackChoice};
 pub use bae_bridge::{BridgeDay, BridgeHistoryPlay, BridgeHistoryShown, BridgeListCountExtra};
 
 pub use bae_bridge::{picture_extensions, picture_mime_types, BridgePictureTiles, BridgeTileLevel};
@@ -95,7 +97,8 @@ pub use bae_bridge_shared::{
     BridgeSetupProgress, BridgeSetupStep, BridgeStandingState,
 };
 pub use bae_bridge_shared::{
-    bridge_media_terms, bridge_pressing_details, BridgeDiscogsDetail, BridgeRegion,
+    bridge_discogs_detail_label, bridge_media_terms, bridge_packagings, bridge_pressing_details,
+    bridge_regions, bridge_release_statuses, BridgeDiscogsDetail, BridgeRegion,
 };
 pub use bae_bridge_shared::{
     BridgeCastTranscodeFormat, BridgeCoverImageSource, BridgeError, BridgeErrorCategory,

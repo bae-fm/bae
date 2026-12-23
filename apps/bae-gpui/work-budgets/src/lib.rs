@@ -123,6 +123,14 @@ pub fn album_track(interaction: &'static str, answers: usize) -> WorkBudget {
         .allow_draws(2 + answers, "GPUI draws the press, the release and each answer")
 }
 
+/// A press, a choice or a Return in the release's fields that sends a change, which the form
+/// answers once.
+#[cfg(debug_assertions)]
+pub fn release_field_change(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(3, "GPUI draws the press, the release and the form's answer")
+}
+
 /// A press on a tile of the pictures sheet: the viewer's picture and flag arrive in one answer,
 /// and a source's picture in one more.
 #[cfg(debug_assertions)]

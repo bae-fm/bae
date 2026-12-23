@@ -6,3 +6,10 @@
 
 /* GPUI sets no letter spacing, so a large inline field keeps its face's own. */
 .bae-g.bae-m-icell.bae-m-icell-large, .bae-g.bae-m-icell.bae-m-icell-tight:not(:focus) { letter-spacing: normal; }
+
+/* An add button's words set its baseline, so the name of a row that has only the button stands level with them. */
+.bae-g.bae-m-relfields .bae-m-idraft-add { align-items: baseline; }
+.bae-g.bae-m-relfields .bae-m-idraft-add > :first-child { align-self: center; }
+
+/* A GPUI field that fits its value keeps room for the caret after its words. */
+.bae-g.bae-m-icell.bae-m-icell-fit { padding-right: calc(var(--space-compact) + var(--space-hairline)); }

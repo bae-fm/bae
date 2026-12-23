@@ -38,6 +38,11 @@ pub fn debug_answered_field_gone(error: &dyn Display) {
     tracing::debug!(%error, "A write was answered after its field had gone");
 }
 
+/// A change to a row of a list that the form no longer has, which is sent with the list as it is.
+pub fn warn_gone_row(list: &str, index: usize) {
+    tracing::warn!(list, index, "An edit named a row that is gone");
+}
+
 pub fn warn_file_picker(detail: &str) {
     tracing::warn!(detail, "Desktop file picker");
 }

@@ -1,16 +1,17 @@
 //! A window that shows one part of the release editor over a fake form, which takes each change
 //! the part sends and shows the part what it gets back.
 
-use std::collections::VecDeque;
+use std::{collections::VecDeque, rc::Rc};
 
 use bae_gpui_bae_kit::{
+    strings::Strings,
     theme::{AccentChoice, GpuiWindowTheme},
-    BridgeBarcodeRow, BridgeLabelRow, BridgeListPlace, BridgeMediaCount, BridgeMedium,
-    BridgePackaging, BridgePressingFacts, BridgePressingOffers, BridgeRawLabelEdit,
-    BridgeRawPressingEdit, BridgeRawReleaseEdit, BridgeReleaseArea, BridgeReleaseStatus,
+    BridgeBarcodeRow, BridgeDiscogsDetail, BridgeLabelRow, BridgeListPlace, BridgeMediaCount,
+    BridgeMedium, BridgePressingFacts, BridgePressingOffers, BridgeRawLabelEdit,
+    BridgeRawPressingEdit, BridgeRawReleaseEdit, BridgeReleaseArea,
 };
 use bae_gpui_bae_kit_services::{ReleaseEditForm, ReleaseEditing, ReleaseFormChange};
-use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, Presentations};
 use bae_gpui_components::EditingCommitCommands;
 use bae_gpui_fake_core::{
     FakeBridgeHost, FakeReleaseEdit, FakeReleaseEditForm, FakeReleaseEditSnapshot,
@@ -24,15 +25,19 @@ use gpui::{
 
 use crate::{
     component_window::{dark_theme, ComponentWindow},
+    test_strings::strings_in,
     FakeApp,
 };
 
 /// What a part is built from.
 pub(super) struct PartSetup {
     pub(super) values: BridgeRawReleaseEdit,
+    pub(super) offers: BridgePressingOffers,
     pub(super) writer: ReleaseFieldWriter,
     pub(super) commands: EditingCommitCommands,
     pub(super) theme: Entity<GpuiWindowTheme>,
+    pub(super) stack: Entity<Presentations>,
+    pub(super) strings: Rc<Strings>,
 }
 
 /// Shows a part the form that a change returned.
@@ -48,6 +53,7 @@ pub(super) struct EditorHost<Part: Render> {
     pub(super) held: VecDeque<async_channel::Receiver<()>>,
     /// Takes the focus from a field.
     pub(super) root: FocusHandle,
+    stack: Entity<Presentations>,
 }
 
 impl<Part: Render> EditorHost<Part> {
@@ -55,7 +61,7 @@ impl<Part: Render> EditorHost<Part> {
     /// form makes of each change.
     pub(super) async fn open(
         opening: FakeReleaseEditSnapshot,
-        change: fn(&mut FakeReleaseEditSnapshot, &ReleaseFormChange),
+        change: impl Fn(&mut FakeReleaseEditSnapshot, &ReleaseFormChange) + Send + Sync + 'static,
         build: fn(PartSetup, &mut Window, &mut Context<Part>) -> Part,
         show: Show<Part>,
     ) -> ComponentWindow<Self> {
@@ -97,14 +103,22 @@ impl<Part: Render> EditorHost<Part> {
                 })
             });
             let commands = EditingCommitCommands::new(cx);
+            let window_theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::Orchid), cx);
+            let strings = cx.new(|_| strings_in("en-US"));
+            let stack = cx.new(|cx| {
+                Presentations::new(root.clone(), window_theme.clone(), strings, true, window, cx)
+            });
             let setup = PartSetup {
                 values: form.edit(),
+                offers: form.pressing_offers(),
                 writer,
                 commands: commands.clone(),
-                theme: GpuiWindowTheme::fixed(dark_theme(AccentChoice::Orchid), cx),
+                theme: window_theme.clone(),
+                stack: stack.clone(),
+                strings: Rc::new(strings_in("en-US")),
             };
             let part = cx.new(|cx| build(setup, window, cx));
-            Self { form, part, commands, show, held: VecDeque::new(), root }
+            Self { form, part, commands, show, held: VecDeque::new(), root, stack }
         })
         .await
     }
@@ -123,27 +137,30 @@ impl<Part: Render> Render for EditorHost<Part> {
             .size_full()
             .p(px(20.))
             .track_focus(&self.root)
-            .child(div().w(px(560.)).child(self.part.clone()));
+            .child(div().w(px(560.)).child(self.part.clone()))
+            .child(self.stack.clone());
         ViewWorkCounter::root(window_root, cx)
     }
 }
 
-/// The form a test opens on: a pressing that names each of its facts once.
+/// The form a test opens on: a CD of two labels and one barcode, pressed in the US, whose status
+/// and packaging nobody stated.
 pub(super) fn opening() -> FakeReleaseEditSnapshot {
+    let label = |name: &str, catalog_number: &str, labelled, adds_row| BridgeLabelRow {
+        label: BridgeRawLabelEdit { name: name.into(), catalog_number: catalog_number.into() },
+        place: BridgeListPlace { labelled, adds_row },
+        removal_name: name.into(),
+    };
     let values = BridgeRawReleaseEdit {
         album_title: "Northern Sound".into(),
         album_person_assignments: Vec::new(),
         album_year: "1991".into(),
         pressing: BridgeRawPressingEdit {
             year: "1997".into(),
-            labels: vec![BridgeLabelRow {
-                label: BridgeRawLabelEdit {
-                    name: "Harbor Records".into(),
-                    catalog_number: "HR-1042".into(),
-                },
-                place: BridgeListPlace { labelled: true, adds_row: true },
-                removal_name: "Harbor Records".into(),
-            }],
+            labels: vec![
+                label("Label A", "AB 100", true, false),
+                label("Label B", "CL 719", false, true),
+            ],
             barcodes: vec![BridgeBarcodeRow {
                 barcode: "000000000000".into(),
                 place: BridgeListPlace { labelled: true, adds_row: true },
@@ -151,15 +168,17 @@ pub(super) fn opening() -> FakeReleaseEditSnapshot {
             facts: BridgePressingFacts {
                 area: Some(BridgeReleaseArea::Country { code: "US".into() }),
                 media: vec![BridgeMediaCount { medium: BridgeMedium::Cd, count: 1 }],
-                status: Some(BridgeReleaseStatus::Official),
-                packaging: Some(BridgePackaging::JewelCase),
+                status: None,
+                packaging: None,
                 discogs_details: Vec::new(),
             },
             media_is_empty: false,
             discogs_details_are_empty: true,
         },
     };
-    let offers =
-        BridgePressingOffers { media: vec![BridgeMedium::Cassette], discogs_details: Vec::new() };
+    let offers = BridgePressingOffers {
+        media: vec![BridgeMedium::Vinyl, BridgeMedium::Cassette],
+        discogs_details: vec![BridgeDiscogsDetail::Lp, BridgeDiscogsDetail::Remastered],
+    };
     FakeReleaseEditSnapshot::new(values, offers)
 }
