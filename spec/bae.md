@@ -8235,7 +8235,8 @@ Android, the close of the library a newly opened one replaces. Quitting the
 Mac app, and the close after a removal or a failed open, show nothing. On
 Android, when an open fails or is cancelled after core has opened the library,
 the app closes that library. A failed close of the library it replaces fails
-the open in this way. A step
+the open in this way. Once the Android app starts to close an open library, a
+cancel of the action that asked for the close doesn't stop it. A step
 of the close that breaks on a bug is reported as one and fails the close, and
 the steps after it still run. Core reports as a bug each close that fails,
 including a close of a library that is already closed. The library is closed

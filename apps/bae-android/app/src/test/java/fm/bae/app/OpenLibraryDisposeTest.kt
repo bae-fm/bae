@@ -48,6 +48,20 @@ class OpenLibraryDisposeTest {
         assertEquals(listOf("closeLibrary", "close"), handle.calls)
     }
 
+    /** The holder has already dropped the session, so a close that stopped partway would leave its library open. */
+    @Test
+    fun aCancelledDisposeStillClosesTheLibrary() {
+        val (session, handle) = openLibrary()
+        session.screenShown()
+        val disposing = CoroutineScope(Dispatchers.Unconfined).launch { session.dispose(null) }
+
+        disposing.cancel()
+        session.screenGone()
+        runBlocking { disposing.join() }
+
+        assertEquals(listOf("closeLibrary", "close"), handle.calls)
+    }
+
     @Test
     fun disposeReleasesTheHandleWhenClosingTheLibraryFails() {
         val (session, handle) = openLibrary(failClose = true)

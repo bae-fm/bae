@@ -403,22 +403,26 @@ class OpenLibrary(
      * so it runs off the main thread, and the library is closed when this
      * returns. Each step it runs is written to [closing]'s stream, when a
      * screen shows the close.
+     *
+     * A cancel of the caller doesn't stop the close: the holder has already
+     * dropped this session, so nothing else would close its library.
      */
-    suspend fun dispose(closing: BridgeLibraryClosing?) {
-        stopSessionServices()
-        try {
-            withContext(Dispatchers.IO) { appHandle.closeLibrary(closing) }
-        } finally {
-            release()
+    suspend fun dispose(closing: BridgeLibraryClosing?) =
+        withContext(NonCancellable) {
+            stopSessionServices()
+            try {
+                withContext(Dispatchers.IO) { appHandle.closeLibrary(closing) }
+            } finally {
+                release()
+            }
         }
-    }
 
     /**
-     * Release the [appHandle] off the main thread, even when the caller is
-     * cancelled: releasing it closes a library still open, and after a removal
-     * waits for the core's runtime to end, both blocking until done.
+     * Release the [appHandle] off the main thread: releasing it closes a
+     * library still open, and after a removal waits for the core's runtime to
+     * end, both blocking until done.
      */
-    private suspend fun release() = withContext(NonCancellable + Dispatchers.IO) { appHandle.close() }
+    private suspend fun release() = withContext(Dispatchers.IO) { appHandle.close() }
 
     /**
      * Detach everything that reaches the handle, then redraw the widget, which

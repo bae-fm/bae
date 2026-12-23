@@ -33,6 +33,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
@@ -419,7 +421,10 @@ object AppSessionHolder {
         return installSession(library.libraryId(), handle, diagnostics, context, onScreen)
     }
 
-    /** Close [open], showing its steps as [AppScreen.Closing] until it has closed. */
+    /**
+     * Close [open], showing its steps as [AppScreen.Closing] until it has closed. A caller cancelled meanwhile
+     * throws once it has, and goes no further.
+     */
     private suspend fun closeShowing(
         open: OpenLibrary,
         context: Context,
@@ -430,6 +435,7 @@ object AppSessionHolder {
             onScreen(AppScreen.Closing(closing.steps, AppScreen.LoadingWork.CLOSING))
             open.dispose(closing.closing)
         }
+        currentCoroutineContext().ensureActive()
     }
 
     /** The reset for [libraryId], whose warning the caller shows before confirming it. */
