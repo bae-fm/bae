@@ -5285,8 +5285,8 @@ handle, and a swipe removes nothing:
 the same menu without *Play* and *Remove*, and is absent while the playing track
 is removed from the library. On iOS the full player shows More beside its title
 and artist.
-On macOS one track row draws every track list too: an album's tracks, a
-playlist's, the queue's, History's, search's, a work's recordings and a composer's
+On macOS, Windows and Linux one track row draws every track list too: an
+album's tracks, a playlist's, the queue's, History's, search's, a work's recordings and a composer's
 track credits. Each row
 but the album page's shows the release cover, the title, the credit line and the
 album joined by a comma, the length and the person's rating of the track under
@@ -5294,8 +5294,8 @@ the library's system. The album page shows the track number in place of the
 cover and the album. A playlist's row shows its number, and History's row the
 time the play started, left of the cover. History's row also shows who played
 the track, before the length. Every list but History and the queue's upcoming
-rows shows the current track's title in the accent (§9.7). The row's context
-menu offers *Play*, *Play next* and *Add to queue*; then *Rate* (or *Add
+rows shows the current track's title in the accent (§9.7). On macOS the row's
+context menu offers *Play*, *Play next* and *Add to queue*; then *Rate* (or *Add
 heart* or *Remove heart*), *Add to playlist*, *Credits* and *Save as…*; then *Go to album* on every list but the album page. A
 playlist the person owns adds *Remove from playlist* and the queue adds *Remove
 from queue*, each under a line. The now-playing bar and the queue's now-playing
@@ -8796,9 +8796,9 @@ never compares a row with the now-playing row. The read of an album's releases
 marks the release that holds the current track in the same way. The current
 track's title is in the accent. On the phones, on a row that shows a position,
 the speaker replaces the number while the track plays and the play mark
-replaces it while the track is paused. On macOS the speaker replaces the
-current track's number whether the track plays or is paused, and under the
-pointer Pause replaces it while the track plays and Play while it is paused.
+replaces it while the track is paused. On macOS, Windows and Linux the speaker
+replaces the current track's number whether the track plays or is paused, and
+under the pointer Pause replaces it while the track plays and Play while it is paused.
 Each app draws the row of a track that loads as playing, as the transport draws
 playback through a track change. A change of track or of state reruns these
 reads, and a change of the volume or of where playback goes does not.

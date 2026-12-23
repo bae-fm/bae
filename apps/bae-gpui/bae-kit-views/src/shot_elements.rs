@@ -73,13 +73,15 @@ type ObservePaint = dyn FnMut(Paint) -> Option<usize>;
 pub struct ShotPaint {
     observe: Rc<RefCell<ObservePaint>>,
     parent: Option<usize>,
+    /// Whether what paints now is inside a selected element.
+    selected: bool,
 }
 
 impl Global for ShotPaint {}
 
 impl ShotPaint {
     pub fn new(observe: impl FnMut(Paint) -> Option<usize> + 'static) -> Self {
-        Self { observe: Rc::new(RefCell::new(observe)), parent: None }
+        Self { observe: Rc::new(RefCell::new(observe)), parent: None, selected: false }
     }
 }
 
@@ -129,6 +131,12 @@ pub fn shot_button(
 
 pub fn shot_overlay(element: impl IntoElement, cx: &App) -> AnyElement {
     observe(element, Observation::Overlay, cx)
+}
+
+/// Records each element painted inside `element` as selected, as a screen reader
+/// reads the words of a picked row.
+pub fn shot_selected(element: impl IntoElement, cx: &App) -> AnyElement {
+    observe(element, Observation::Selected, cx)
 }
 
 /// Marks the start of a paint of the captured window.
@@ -185,6 +193,10 @@ pub fn paint_element(
 
     let recorder = cx.global::<ShotPaint>();
     let parent = recorder.parent;
+    let mut semantics = semantics;
+    if recorder.selected {
+        semantics.selected = Some(true);
+    }
     let index = (recorder.observe.borrow_mut())(Paint::Element(PaintedElement {
         semantics,
         bounds,
@@ -200,6 +212,7 @@ enum Observation {
     Text(SharedString),
     Button { semantics: Semantics, focus: FocusHandle },
     Overlay,
+    Selected,
     Frame,
 }
 
@@ -275,6 +288,11 @@ impl Element for Observed {
             Observation::Overlay => {
                 opaque_overlay(bounds, window, cx);
                 self.element.paint(window, cx);
+            }
+            Observation::Selected => {
+                let before = std::mem::replace(&mut cx.global_mut::<ShotPaint>().selected, true);
+                self.element.paint(window, cx);
+                cx.global_mut::<ShotPaint>().selected = before;
             }
             Observation::Frame => {
                 let recorder = cx.global::<ShotPaint>();

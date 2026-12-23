@@ -142,6 +142,10 @@ mod gpui_switch;
 #[cfg(target_os = "linux")]
 mod gpui_thumbnail_strip;
 #[cfg(target_os = "linux")]
+mod gpui_track_lead;
+#[cfg(target_os = "linux")]
+mod gpui_track_row;
+#[cfg(target_os = "linux")]
 mod gpui_window;
 
 #[cfg(target_os = "linux")]
@@ -274,6 +278,8 @@ mod scenes {
             &super::gpui_site_links::SCENES,
             &super::gpui_cloud_home::SCENES,
             &super::gpui_thumbnail_strip::SCENES,
+            &super::gpui_track_lead::SCENES,
+            &super::gpui_track_row::SCENES,
         ];
         COMPONENTS.iter().copied().flatten().copied()
     }

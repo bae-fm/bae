@@ -16,6 +16,11 @@ pub enum Stars {
 }
 
 impl Stars {
+    /// The width of five stars of `side`, which a slot keeps while it shows none.
+    pub fn scale_width(side: Pixels) -> Pixels {
+        side * 5. + ThemeSpace::LINE * 4.
+    }
+
     pub fn element(
         self,
         side: Pixels,

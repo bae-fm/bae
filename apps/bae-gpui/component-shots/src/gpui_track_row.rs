@@ -1,0 +1,212 @@
+use std::rc::Rc;
+
+use bae_gpui_album_tracks::{
+    GpuiTrackRow, TrackLeadActions, TrackRowLead, TrackRowLift, TrackRowListed, TrackRowRemove,
+};
+use bae_gpui_bae_kit::{
+    text_direction::TextDirection, BridgeCreditLine, BridgeCreditedName, BridgeCurrentTrackState,
+    BridgeDurationClock, BridgeImageRef, BridgeLibraryImageType, BridgeListedTrack,
+    BridgeMemberRef, BridgeStars, BridgeTrackDisplay, BridgeTrackRating,
+};
+use bae_gpui_bae_kit_store::Track;
+use bae_gpui_components::{Artwork, ArtworkMask, Avatar, GpuiPersonTag};
+use bae_gpui_shots_harness::{BaeShotLook, Scene};
+use gpui::{div, px, AnyElement, App, ParentElement, Pixels, Styled, Window};
+
+use crate::scenes::{board_picture, component, preview, ComponentDraw};
+
+const PLAYING: Option<BridgeCurrentTrackState> = Some(BridgeCurrentTrackState::Playing);
+const DURATION_MS: u64 = 303_000;
+const TITLE: &str = "Low Tide Hours";
+const ARTIST: &str = "Mara Quill";
+const ALBUM: &str = "Northbound";
+
+pub(super) const SCENES: [Scene<ComponentDraw>; 18] = [
+    component("gpui.component.track-row.resting", |w, cx| album(|_| (), w, cx)),
+    component("gpui.component.track-row.hover", |w, cx| album(|row| row.hover = true, w, cx)),
+    component("gpui.component.track-row.current", |w, cx| {
+        album(|row| row.current = PLAYING, w, cx)
+    }),
+    component("gpui.component.track-row.hover-on-current", |w, cx| {
+        album(
+            |row| {
+                row.current = PLAYING;
+                row.hover = true;
+            },
+            w,
+            cx,
+        )
+    }),
+    component("gpui.component.track-row.compilation", |w, cx| {
+        album(|row| row.subtitle = Some(ARTIST.into()), w, cx)
+    }),
+    component("gpui.component.track-row.picked", |w, cx| album(|row| row.picked = true, w, cx)),
+    component("gpui.component.track-row.picked-and-current", |w, cx| {
+        album(
+            |row| {
+                row.picked = true;
+                row.current = PLAYING;
+            },
+            w,
+            cx,
+        )
+    }),
+    component("gpui.component.track-row.rated", |w, cx| {
+        album(|row| row.rating = stars(Some(BridgeStars::Four)), w, cx)
+    }),
+    component("gpui.component.track-row.rated-and-hover", |w, cx| {
+        album(
+            |row| {
+                row.rating = stars(Some(BridgeStars::Four));
+                row.hover = true;
+            },
+            w,
+            cx,
+        )
+    }),
+    component("gpui.component.track-row.heart-system", |w, cx| {
+        album(|row| row.rating = BridgeTrackRating::Heart { hearted: true }, w, cx)
+    }),
+    component("gpui.component.track-row.none-system", |w, cx| {
+        album(|row| row.rating = BridgeTrackRating::Hidden, w, cx)
+    }),
+    component("gpui.component.track-row.in-a-list", |w, cx| {
+        listed(TrackRowListed::default(), |_| (), px(0.), w, cx)
+    }),
+    component("gpui.component.track-row.remove-on-hover", |w, cx| {
+        let remove = TrackRowRemove { focus: cx.focus_handle(), perform: Rc::new(|_, _| ()) };
+        let place = TrackRowListed { remove: Some(remove), ..Default::default() };
+        listed(place, |row| row.hover = true, px(0.), w, cx)
+    }),
+    component("gpui.component.track-row.playlist-number", |w, cx| {
+        let width = px(20.);
+        listed(
+            TrackRowListed::default(),
+            |row| row.lead = TrackRowLead::Hanging { text: Some("4".into()), width },
+            GpuiTrackRow::hang(width),
+            w,
+            cx,
+        )
+    }),
+    component("gpui.component.track-row.history", |w, cx| {
+        let width = px(56.);
+        let who = BridgeMemberRef {
+            member: "ana".into(),
+            name: "Ana".into(),
+            initials: "A".into(),
+            avatar_version: None,
+        };
+        listed(
+            TrackRowListed { who: Some(who), ..Default::default() },
+            |row| row.lead = TrackRowLead::Hanging { text: Some("9:41 PM".into()), width },
+            GpuiTrackRow::hang(width),
+            w,
+            cx,
+        )
+    }),
+    component("gpui.component.track-row.on-a-page", |w, cx| {
+        let place = TrackRowListed { bleed: true, ..Default::default() };
+        listed(place, |row| row.hover = true, px(8.), w, cx)
+    }),
+    component("gpui.component.track-row.lifted", |w, cx| {
+        let place = TrackRowListed { lift: TrackRowLift::Lifted, ..Default::default() };
+        listed(place, |_| (), px(0.), w, cx)
+    }),
+    component("gpui.component.track-row.dragging", |w, cx| {
+        let place = TrackRowListed { lift: TrackRowLift::Dragging, ..Default::default() };
+        listed(place, |_| (), px(0.), w, cx)
+    }),
+];
+
+fn stars(mine: Option<BridgeStars>) -> BridgeTrackRating {
+    BridgeTrackRating::Stars { mine }
+}
+
+/// The album page's row, as tall as its list makes it: two lines when it names an
+/// artist.
+fn album(change: impl FnOnce(&mut GpuiTrackRow), window: &mut Window, cx: &mut App) -> AnyElement {
+    let track = Track {
+        id: "track".into(),
+        title: TITLE.into(),
+        duration_clock: BridgeDurationClock::of_length(DURATION_MS),
+        display_artist: None,
+        position_text: "4".into(),
+        rating: stars(None),
+        current: None,
+    };
+    let actions = TrackLeadActions {
+        focus: cx.focus_handle(),
+        on_play: Rc::new(|_, _| ()),
+        on_toggle_play_pause: Rc::new(|_, _| ()),
+    };
+    let strings = BaeShotLook::COMPONENT.strings();
+    let mut row = GpuiTrackRow::album("row", &track, px(22.), actions, &strings);
+    change(&mut row);
+    let height = if row.subtitle.is_some() { px(52.) } else { px(40.) };
+    let row = drawn(row, window, cx);
+    preview(div().w_full().h(height).child(row))
+}
+
+/// A listed row on a list whose margin is `margin` wide, which a hanging lead and
+/// a page's fill reach into.
+fn listed(
+    place: TrackRowListed,
+    change: impl FnOnce(&mut GpuiTrackRow),
+    margin: Pixels,
+    window: &mut Window,
+    cx: &mut App,
+) -> AnyElement {
+    let track = BridgeListedTrack {
+        track_id: "track".into(),
+        display: BridgeTrackDisplay {
+            title: TITLE.into(),
+            artist_line: BridgeCreditLine {
+                names: vec![BridgeCreditedName { name: ARTIST.into(), join: None, link: None }],
+            },
+            album_id: "album".into(),
+            release_id: "release".into(),
+            album_title: ALBUM.into(),
+            cover_image: Some(BridgeImageRef {
+                id: ALBUM.into(),
+                version: "1".into(),
+                image_type: BridgeLibraryImageType::Cover,
+            }),
+        },
+        duration_clock: BridgeDurationClock::of_length(DURATION_MS),
+        duration_ms: DURATION_MS,
+        rating: stars(None),
+    };
+    let strings = BaeShotLook::COMPONENT.strings();
+    let mut row = GpuiTrackRow::listed("row", &track, place, &strings);
+    change(&mut row);
+    let row = drawn(row, window, cx);
+    preview(div().w_full().flex().flex_col().pl(margin).child(row))
+}
+
+/// The row with the boards' cover and person.
+fn drawn(row: GpuiTrackRow, window: &mut Window, cx: &mut App) -> AnyElement {
+    let look = BaeShotLook::COMPONENT;
+    let theme = look.theme();
+    row.element(
+        theme,
+        &look.strings(),
+        |cover, style, window, cx| {
+            let picture = cover.map(|_| board_picture(ALBUM, style.side, window, cx));
+            style.face(picture, None, cx)
+        },
+        |person, _, cx| {
+            let style = Artwork {
+                mask: ArtworkMask::Round,
+                ..Artwork::square(GpuiPersonTag::picture_side(false), theme)
+            };
+            GpuiPersonTag { name: person.name.clone().into(), strong: false }.element(
+                Avatar::initials(person.initials.clone().into(), style),
+                theme,
+                TextDirection::LeftToRight,
+                cx,
+            )
+        },
+        window,
+        cx,
+    )
+}
