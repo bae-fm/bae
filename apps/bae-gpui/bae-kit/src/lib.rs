@@ -155,9 +155,9 @@ pub use bae_bridge_sync::{
 pub use bae_bridge_albums::{
     BridgeAlbumDetailRequest, BridgeAlbumHead, BridgeAlbumPlace, BridgeAlbumRating,
     BridgeAlbumReleaseChoices, BridgeAlbumSelectionSnapshot, BridgeAlbumTrackList,
-    BridgeAlbumsList, BridgeAlbumsListRows, BridgeArtistSortCriterion,
-    BridgeComposerSortCriterion, BridgeLibraryBrowseSection, BridgeRater, BridgeRelease,
-    BridgeReleaseChoice, BridgeReleaseDetails, BridgeReleaseFilesRequest, BridgeReleaseGallery,
+    BridgeAlbumsList, BridgeAlbumsListRows, BridgeArtistSortCriterion, BridgeComposerSortCriterion,
+    BridgeLibraryBrowseSection, BridgeRater, BridgeRelease, BridgeReleaseChoice,
+    BridgeReleaseDetails, BridgeReleaseFilesRequest, BridgeReleaseGallery,
     BridgeReleaseGalleryRequest, BridgeReleasePlayability, BridgeReleaseStorageBand, BridgeTrack,
     BridgeTrackCredits, BridgeTrackGroup,
 };
