@@ -1,3 +1,5 @@
+use std::time::{Duration, Instant};
+
 use bae_gpui_bae_kit::{
     bridge_words::BridgeText,
     strings::Strings,
@@ -18,7 +20,7 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::{Artwork, ArtworkMask, GpuiIconButton, GpuiPersonTag, IconButtonLook};
 use gpui::{
-    div, prelude::FluentBuilder, px, AnyElement, App, Div, ElementId, FocusHandle,
+    canvas, div, fill, prelude::FluentBuilder, px, AnyElement, App, Div, ElementId, FocusHandle,
     InteractiveElement, IntoElement, ParentElement, Pixels, Role, SharedString,
     StatefulInteractiveElement, Styled, Window,
 };
@@ -104,6 +106,9 @@ pub struct GpuiTrackRow {
     pub current: Option<BridgeCurrentTrackState>,
     /// Whether the pointer is over the row.
     pub hover: bool,
+    /// When the flash of the last reveal of the row's track began; `None` on a
+    /// row that no reveal has arrived at.
+    pub flash: Option<Instant>,
     /// Whether the row is among the tracks picked together: it sits on the soft
     /// accent, and a screen reader reads it as selected.
     pub picked: bool,
@@ -157,6 +162,7 @@ impl GpuiTrackRow {
             place: TrackRowPlace::Album,
             current: track.current,
             hover: false,
+            flash: None,
             picked: false,
             rating: track.rating,
         }
@@ -184,6 +190,7 @@ impl GpuiTrackRow {
             place: TrackRowPlace::Listed { cover: display.cover_image.clone(), listed },
             current,
             hover: false,
+            flash: None,
             picked: false,
             rating: track.rating,
         }
@@ -227,6 +234,24 @@ impl GpuiTrackRow {
         )
     }
 
+    /// An album page's row, which draws no cover and names no person.
+    pub fn album_element(
+        self,
+        theme: GpuiTheme,
+        strings: &Strings,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        self.element(
+            theme,
+            strings,
+            |_, _, _, _| unreachable!("the album page's row has no cover"),
+            |_, _, _| unreachable!("the album page's row names no person"),
+            window,
+            cx,
+        )
+    }
+
     /// The row, with `cover` drawing a listed row's cover and `person` drawing
     /// its person.
     pub fn element(
@@ -253,8 +278,19 @@ impl GpuiTrackRow {
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
-        let Self { id, lead, title, subtitle, duration, place, current, hover, picked, rating } =
-            self;
+        let Self {
+            id,
+            lead,
+            title,
+            subtitle,
+            duration,
+            place,
+            current,
+            hover,
+            flash,
+            picked,
+            rating,
+        } = self;
         let direction = TextDirection::translated(strings);
         // The album page's row has no cover, person or remove button, and no list
         // drags it.
@@ -397,6 +433,8 @@ impl GpuiTrackRow {
             .when(lift == TrackRowLift::Dragging, |row| {
                 row.shadow(raised_shadow(theme)).opacity(0.75)
             })
+            // Under the row's words.
+            .children(flash.map(|began| flash_fill(began, theme)))
             .children(lead)
             .children(cover)
             .child(texts)
@@ -440,6 +478,30 @@ impl GpuiTrackRow {
             }
         }
     }
+}
+
+/// How long a flash takes to fade out.
+const FLASH: Duration = Duration::from_secs(3);
+
+/// The accent fill that flashes over a row a reveal arrives at: it shows at the
+/// strong tint and fades out, easing out, and asks for a frame while it shows.
+/// A click passes through it to the row.
+fn flash_fill(began: Instant, theme: GpuiTheme) -> impl IntoElement {
+    canvas(
+        |_, _, _| (),
+        move |bounds, (), window, cx| {
+            let elapsed = cx.background_executor().now().saturating_duration_since(began);
+            let left = 1. - (elapsed.as_secs_f32() / FLASH.as_secs_f32()).min(1.);
+            if left == 0. {
+                return;
+            }
+            let tint = theme.accent().opacity(ThemeOpacity::TINT_STRONG * left * left);
+            window.paint_quad(fill(bounds, tint).corner_radii(ThemeRadius::CONTROL));
+            window.request_animation_frame();
+        },
+    )
+    .absolute()
+    .inset_0()
 }
 
 /// The credit line and the album joined by a comma, the line under a title in

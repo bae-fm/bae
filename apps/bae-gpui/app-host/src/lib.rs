@@ -150,3 +150,9 @@ mod lightbox_pick_list;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod library_browse_app_tests;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod track_actions;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod album_page;

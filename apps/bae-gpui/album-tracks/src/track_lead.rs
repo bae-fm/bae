@@ -11,8 +11,9 @@ use bae_gpui_bae_kit_views::{
     WindowAction,
 };
 use gpui::{
-    div, prelude::FluentBuilder, AnyElement, App, Div, FocusHandle, InteractiveElement,
+    div, prelude::FluentBuilder, px, AnyElement, App, Div, FocusHandle, InteractiveElement,
     IntoElement, ParentElement, Pixels, Role, SharedString, StatefulInteractiveElement, Styled,
+    TextRun, Window,
 };
 
 /// What a track's Play and Pause button does.
@@ -39,6 +40,22 @@ pub struct GpuiTrackLead {
 }
 
 impl GpuiTrackLead {
+    /// The width of the widest of `numbers` as a row writes them, which a
+    /// release's rows give their number column.
+    pub fn widest_number<'a>(
+        numbers: impl IntoIterator<Item = &'a str>,
+        window: &Window,
+    ) -> Pixels {
+        let style = GpuiThemeTextStyle::DETAIL;
+        numbers.into_iter().fold(px(0.), |widest, number| {
+            let run =
+                TextRun { len: number.len(), font: style.tabular_font(), ..TextRun::default() };
+            let text = SharedString::from(number.to_owned());
+            let line = window.text_system().shape_line(text, style.size, &[run], None);
+            widest.max(line.width().ceil())
+        })
+    }
+
     pub fn element(
         self,
         actions: TrackLeadActions,

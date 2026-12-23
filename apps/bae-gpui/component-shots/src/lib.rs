@@ -216,6 +216,8 @@ mod gpui_switch;
 #[cfg(target_os = "linux")]
 mod gpui_thumbnail_strip;
 #[cfg(target_os = "linux")]
+mod gpui_track_columns;
+#[cfg(target_os = "linux")]
 mod gpui_track_lead;
 #[cfg(target_os = "linux")]
 mod gpui_track_row;
@@ -391,6 +393,7 @@ mod scenes {
             &super::gpui_cloud_home::SCENES,
             &super::gpui_thumbnail_strip::SCENES,
             &super::gpui_track_credits::SCENES,
+            &super::gpui_track_columns::SCENES,
             &super::gpui_track_lead::SCENES,
             &super::gpui_track_row::SCENES,
             &super::gpui_lightbox::SCENES,

@@ -185,8 +185,8 @@ pub use bae_bridge_albums::{
     BridgeDetailsCredit, BridgeDetailsWork, BridgeLibraryBrowseSection, BridgeNameLink,
     BridgePeopleLine, BridgeRater, BridgeRelease, BridgeReleaseChoice, BridgeReleaseDetails,
     BridgeReleaseFilesRequest, BridgeReleaseGallery, BridgeReleaseGalleryRequest,
-    BridgeReleasePlayability, BridgeReleaseStorageBand, BridgeTrack, BridgeTrackCredits,
-    BridgeTrackGroup, BridgeWorksHeading,
+    BridgeReleasePlayability, BridgeReleaseStorageBand, BridgeRevealedTrackPlace, BridgeTrack,
+    BridgeTrackCredits, BridgeTrackGroup, BridgeWorksHeading,
 };
 pub use bae_bridge_people::{
     BridgeArtistSearchResult, BridgeBioEdit, BridgeCatalogPeopleState, BridgeCatalogSearchState,

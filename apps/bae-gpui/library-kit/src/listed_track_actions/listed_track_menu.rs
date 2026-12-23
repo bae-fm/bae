@@ -6,7 +6,7 @@ use std::rc::Rc;
 use bae_gpui_album_tracks::{
     ChooseTrackCommand, MenuTracks, TrackCommand, TrackMenu, TrackRemoval,
 };
-use bae_gpui_bae_kit::{BridgeListedTrack, BridgeTrackList};
+use bae_gpui_bae_kit::{BridgeListedTrack, BridgeTrackList, BridgeTrackRating};
 use bae_gpui_bae_kit_services::{LibraryCalls, LibrarySessionHandle};
 use bae_gpui_bae_kit_views::{AnchorBounds, ContextMenu, WindowAction};
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave};
@@ -23,6 +23,30 @@ pub enum ListedTrackRow {
     Playing(Option<BridgeListedTrack>),
     /// A row of a list the person picks several tracks in.
     Listed { track: BridgeListedTrack, listing: TrackListing },
+    /// A row of the album page, which lists its release and shows its album,
+    /// so the menu has no Go to album.
+    Release { release_id: String, track_id: String, rating: BridgeTrackRating },
+}
+
+/// The track a row's menu acts on.
+struct MenuTrack {
+    track_id: String,
+    release_id: String,
+    /// The rating the row's read holds.
+    rating: BridgeTrackRating,
+    /// The album Go to album opens; a row whose page shows its album has none.
+    album_id: Option<String>,
+}
+
+impl MenuTrack {
+    fn listed(track: BridgeListedTrack) -> Self {
+        Self {
+            track_id: track.track_id,
+            release_id: track.display.release_id,
+            rating: track.rating,
+            album_id: Some(track.display.album_id),
+        }
+    }
 }
 
 /// The list a row is in, and what the list itself does with the row's track.
@@ -51,9 +75,15 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
     ) -> V {
         let (track, listing) = match row {
             ListedTrackRow::Playing(None) => return view,
-            ListedTrackRow::Playing(Some(track)) => (track, None),
-            ListedTrackRow::Listed { track, listing } => (track, Some(listing)),
+            ListedTrackRow::Playing(Some(track)) => (MenuTrack::listed(track), None),
+            ListedTrackRow::Listed { track, listing } => (MenuTrack::listed(track), Some(listing)),
+            ListedTrackRow::Release { release_id, track_id, rating } => {
+                let listing =
+                    TrackListing { list: BridgeTrackList::Release, play: None, removal: None };
+                (MenuTrack { track_id, release_id, rating, album_id: None }, Some(listing))
+            }
         };
+        let track = Rc::new(track);
         let actions = self.clone();
         let view = view.track_focus(&focus).relative().child(anchor.record());
         let stack = actions.parts.save_as.stack.clone();
@@ -69,8 +99,8 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
                     Some(picked) => MenuTracks::Picked(picked.len()),
                     None => MenuTracks::One {
                         play: listing.is_some(),
-                        rating: actions.shown_rating(&track, cx),
-                        go_to_album: true,
+                        rating: actions.shown_rating(&track.track_id, track.rating, cx),
+                        go_to_album: track.album_id.is_some(),
                         removal: listing.as_ref().and_then(|listing| listing.removal.clone()),
                     },
                 };
@@ -87,7 +117,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
     /// together, none for the row's track alone.
     fn choose(
         &self,
-        track: BridgeListedTrack,
+        track: Rc<MenuTrack>,
         listing: Option<TrackListing>,
         picked: Option<Vec<String>>,
         anchor: AnchorBounds,
@@ -112,7 +142,10 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
                         actions.play_picked(list.clone(), picked.clone(), window, cx)
                     }
                     (None, Some(play)) => play(window, cx),
-                    (None, None) => actions.play_release(&track, window, cx),
+                    (None, None) => {
+                        let release = track.release_id.clone();
+                        actions.play_release(release, id.clone(), window, cx)
+                    }
                 },
                 TrackCommand::PlayNext => actions.add_next(queued(), tracks(), window, cx),
                 TrackCommand::AddToQueue => actions.add_to_queue(queued(), tracks(), window, cx),
@@ -124,7 +157,10 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
                 TrackCommand::NewPlaylist => actions.new_playlist(list.clone(), tracks(), cx),
                 TrackCommand::Credits => actions.show_credits(id.clone(), anchor.get(), window, cx),
                 TrackCommand::SaveAs => actions.save_as(id.clone(), window, cx),
-                TrackCommand::GoToAlbum => actions.go_to_album(&track, cx),
+                TrackCommand::GoToAlbum => {
+                    let album = track.album_id.clone().expect("only a menu of an album offers it");
+                    actions.go_to_album(album, track.release_id.clone(), id.clone(), cx)
+                }
             }
         })
     }

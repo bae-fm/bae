@@ -115,6 +115,14 @@ pub fn activity_bar_glide_at_120_hz() -> WorkBudget {
         .allow_draws(GLIDE_AT_120_HZ_DRAWS, "A quarter-second glide includes its endpoints")
 }
 
+/// A press on a track's row of the album page, or a line of its menu: GPUI draws the press and the
+/// release, then each answer the window shows once.
+#[cfg(debug_assertions)]
+pub fn album_track(interaction: &'static str, answers: usize) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(2 + answers, "GPUI draws the press, the release and each answer")
+}
+
 /// A press on a tile of the pictures sheet: the viewer's picture and flag arrive in one answer,
 /// and a source's picture in one more.
 #[cfg(debug_assertions)]

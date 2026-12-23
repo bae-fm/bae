@@ -347,6 +347,11 @@ impl<H: LibrarySessionHandle> Library<H> {
         }
     }
 
+    /// Where a bug found over this library's reads goes.
+    pub fn reporter(&self) -> &Arc<dyn BugReporter> {
+        &self.reporter
+    }
+
     pub fn playback(&self) -> Arc<impl crate::Playback> {
         self.playback.clone()
     }

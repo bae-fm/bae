@@ -470,29 +470,31 @@ the album's releases marks as it marks the current track's row (§9.7). The page
 shows the picked release while the album holds it, and the primary release
 otherwise.
 
-On macOS, VoiceOver reads each row of the album page's track list as one
-group, in the order its number, title, artists and length, before moving to the
-next row.
+On macOS, Windows and Linux a screen reader reads each row of the album page's
+track list as one group, in the order its number, title, artists and length,
+before moving to the next row, and reads a column from its first track to its
+last before the next column. A row fills once the pointer has rested on it for
+50 ms.
 
-On macOS the person picks several tracks of the album page's track list:
-cmd-click picks or unpicks a row, shift-click picks the rows from the last pick
-to the one clicked, and a plain click clears the picks. A shift-click picks the
-tracks from the last pick to the one clicked in the order their release lists
-them, or the clicked track alone when the last pick is not a track of the
-clicked track's release. A pick or a clear that the person makes before a
-shift-click's tracks show as picked cancels that shift-click. The page clears
-the picks when it shows another release or closes. Screen readers identify
-each picked track as selected. A row's menu acts on every pick
-when the row is among several, and on the row alone otherwise. For several it
-offers *Play N tracks*, *Play next*, *Add to queue* and *Add to playlist*. Each
-action takes the tracks in the order their release lists them (by release, then
-position), each once, whatever order the person picked them in.
-Play plays the tracks the library holds from the first as a list of tracks
-(§7.1), Play next and Add to queue put the tracks the library holds in Up next
-in that order, and Add to playlist appends the tracks to the playlist in that
-order in one write: when the library lacks any of the tracks, Add to playlist
-adds none of them. New playlist starts a playlist holding the tracks the library
-holds.
+On macOS, Windows and Linux the person picks several tracks of the album page's
+track list: cmd-click on macOS and Ctrl-click on Windows and Linux picks or
+unpicks a row, shift-click picks the rows from the last pick to the one
+clicked, and a plain click clears the picks. A shift-click picks the tracks
+from the last pick to the one clicked in the order their release lists them, or
+the clicked track alone when the last pick is not a track of the clicked
+track's release. A pick or a clear that the person makes before a shift-click's
+tracks show as picked cancels that shift-click. The page clears the picks when
+it shows another release or closes. Screen readers identify each picked track
+as selected. A row's menu acts on every pick when the row is among several, and
+on the row alone otherwise. For several it offers *Play N tracks*, *Play next*,
+*Add to queue* and *Add to playlist*. Each action takes the tracks in the order
+their release lists them (by release, then position), each once, whatever order
+the person picked them in. Play plays the tracks the library holds from the
+first as a list of tracks (§7.1), Play next and Add to queue put the tracks the
+library holds in Up next in that order, and Add to playlist appends the tracks
+to the playlist in that order in one write: when the library lacks any of the
+tracks, Add to playlist adds none of them. New playlist starts a playlist
+holding the tracks the library holds.
 
 The other Mac track lists (a playlist, the queue, History, search, a work's
 recordings and a composer's track credits) pick tracks and open their menus on
@@ -504,10 +506,11 @@ queue's two lanes, Up next and Playing from, are two lists, and a range stays
 within the lane. A pick that the list no longer shows goes after the others in
 its release's order. In search a plain click
 reveals the track in its album, so only cmd-click and shift-click pick. The
-person drags the picked tracks, or the track under the pointer, out of any Mac
-track list to the queue or a playlist, except a playlist the person owns and the
-queue, whose rows move by dragging them. Core puts the dragged tracks in the
-order of the list they were picked in where they land.
+person drags the picked tracks, or the track under the pointer, out of any
+track list on macOS, Windows and Linux to the queue or a playlist, except a
+playlist the person owns and the queue, whose rows move by dragging them. Core
+puts the dragged tracks in the order of the list they were picked in where they
+land.
 
 On macOS the person picks several albums in the album grid the same way:
 cmd-click picks or unpicks an album, shift-click picks the albums of the cards
@@ -1704,7 +1707,8 @@ release's total. Each track carries its own credits (or the album's) and the sta
 the person gave it. A release also holds the images bae
 can show, which its gallery shows, and the files no track plays from.
 
-On macOS the album page reserves two equal-width columns for each track group.
+On macOS, Windows and Linux the album page reserves two equal-width columns for
+each track group.
 A group of up to eight tracks uses the left column. For a longer group, the
 left column shows the first half rounded up, and the right shows the rest.
 
@@ -1768,7 +1772,9 @@ query that fails shows why, with Retry. The track list returns the shown
 release's tracks by side, in playing order, with the stars this person gave
 each track and the headings and playing times the list shows. When the shown
 release holds the track the page opened at, the query gives its place in the
-list, counting the headings and playing times. The page opens at that track.
+list, counting the headings and playing times. The page opens at that track,
+and on macOS, Windows and Linux its row flashes with the accent, which fades
+over three seconds.
 A person's rating of a track reruns only the track list.
 
 **Details** shows the release's facts and credits: on macOS in a sheet that

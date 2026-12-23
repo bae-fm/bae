@@ -998,6 +998,10 @@ task_types = [
     "bae_gpui_album_grid::place_reads::PlaceRead",
     # A library view reads the open library's browse session and stores while it shows.
     "bae_gpui_library_kit::library_empty_state::LibraryEmptyState",
+    # The album page's track list runs the track actions while the page shows it, and each row
+    # it builds runs them while the list keeps it.
+    "bae_gpui_album_page::track_columns_container::GpuiTrackColumnsContainer",
+    "bae_gpui_album_page::track_row_view::TrackRowView",
     # The Library's Back button reads the title of the place it goes back to while it shows.
     "bae_gpui_page_heading::library_back::GpuiLibraryBack",
     "bae_gpui_page_heading::back_title_reader::BackTitleReader",

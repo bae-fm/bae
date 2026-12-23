@@ -1,0 +1,121 @@
+//! The track actions of a test window over a fake library, which lists and the
+//! album page share.
+
+use std::{rc::Rc, sync::Arc};
+
+use bae_gpui_album_tracks::TrackSaveAs;
+use bae_gpui_bae_kit::{
+    theme::GpuiWindowTheme, BridgeCanCreatePlaylist, BridgeCountLabel, BridgePlaylistCard,
+    BridgePlaylistCover, BridgeSavePreset, BridgeSharing, RecordingBugReporter,
+};
+use bae_gpui_bae_kit_services::{Library, LibraryProjectionStore, PlaybackStore};
+use bae_gpui_bae_kit_store::{LatestStream, UnansweredCount};
+use bae_gpui_bae_kit_views::Presentations;
+use bae_gpui_fake_core::{
+    FakeAlbumCommands, FakeAppHandle, FakeBridgeHost, FakeLibrary, FakeOutputs, FakeStream,
+    OwedAnswers,
+};
+use bae_gpui_library_kit::ListedTrackActions;
+use bae_gpui_services::{
+    app_error_alert::AppErrorAlert, desktop_services::DesktopServices, drag_payload::DragSession,
+    outputs::Outputs, ui_store::UiStore,
+};
+use gpui::{App, AppContext, Entity, Window};
+
+use crate::test_strings::english;
+
+pub(crate) type Actions = ListedTrackActions<FakeAppHandle, FakeOutputs, FakeAlbumCommands>;
+
+/// The actions and what they act on.
+pub(crate) struct TrackActionsFixture {
+    pub actions: Actions,
+    pub ui: Entity<UiStore>,
+    pub alert: Entity<AppErrorAlert>,
+    pub library: Rc<Library<FakeAppHandle>>,
+    pub playback_store: Entity<PlaybackStore>,
+    pub unanswered: UnansweredCount,
+    pub strings: Entity<bae_gpui_bae_kit::strings::Strings>,
+    /// The drags of the open library.
+    pub drags: Rc<DragSession>,
+}
+
+impl TrackActionsFixture {
+    /// The actions of `window`, whose menus and sheets show in `stack` and draw
+    /// in `theme`, over the library `handle`.
+    pub(crate) fn new(
+        handle: Arc<FakeAppHandle>,
+        host: Arc<FakeBridgeHost>,
+        preset: BridgeSavePreset,
+        stack: Entity<Presentations>,
+        theme: Entity<GpuiWindowTheme>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Self {
+        let strings = cx.new(|_| english());
+        let unanswered = UnansweredCount::default();
+        let alert = cx.new(AppErrorAlert::new);
+        let window_id = window.window_handle().window_id();
+        alert.update(cx, |alert, cx| alert.place_pending(window_id, cx));
+        let ui = cx.new(|cx| UiStore::new(alert.clone(), cx));
+        let projections = cx.new(|cx| {
+            LibraryProjectionStore::new(
+                unanswered.clone(),
+                Rc::new(english()),
+                |error| panic!("{error}"),
+                cx,
+            )
+        });
+        // The buffered feed has its own line: these rows buffer nothing.
+        let (buffered, _feed) = LatestStream::track_buffered(
+            FakeStream::new(&OwedAnswers::default(), "feed_track_buffered"),
+            |error, _| panic!("the buffered feed failed ({error})"),
+            cx,
+        );
+        let playback_store = cx.new(|cx| {
+            PlaybackStore::new(
+                buffered,
+                unanswered.clone(),
+                |error| panic!("an upcoming read did not close ({error})"),
+                cx,
+            )
+        });
+        let calls = handle.outputs(host);
+        let save_as = TrackSaveAs {
+            export: handle.export(),
+            outputs: cx.new(|_| Outputs::new(calls)),
+            last_save_preset: cx.new(|_| -> BridgeSavePreset { preset }),
+            open_formats: Rc::new(|_, _| panic!("no sheet opens Settings")),
+            choose_file: Rc::new(|_, _, _, _, _| None),
+            stack,
+            theme,
+            strings: strings.clone(),
+        };
+        let library = Rc::new(Library::new(handle, Arc::new(RecordingBugReporter::default())));
+        let drags = Rc::new(DragSession::default());
+        let actions = ListedTrackActions::new(
+            library.clone(),
+            ui.clone(),
+            projections,
+            playback_store.clone(),
+            save_as,
+            drags.clone(),
+            unanswered.clone(),
+            Rc::new(|error| panic!("{error}")),
+            cx,
+        );
+        Self { actions, ui, alert, library, playback_store, unanswered, strings, drags }
+    }
+}
+
+/// One playlist the person owns, to which a menu can add.
+pub(crate) fn playlists(library: &mut FakeLibrary) {
+    library.playlists.add_targets = vec![BridgePlaylistCard {
+        id: "playlist-2".into(),
+        name: "Playlist Name".into(),
+        sharing: BridgeSharing::Private,
+        track_count: BridgeCountLabel { key: "core.library.track_count".into(), count: 1 },
+        cover: BridgePlaylistCover::Single { cover: None },
+    }];
+    library.playlists.can_create = BridgeCanCreatePlaylist { can_create: true };
+    library.playlist_write = Some(Ok(()));
+}

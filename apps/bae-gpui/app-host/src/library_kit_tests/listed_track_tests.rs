@@ -2,36 +2,25 @@
 
 use std::{cell::RefCell, num::NonZeroU32, rc::Rc, sync::Arc};
 
-use bae_gpui_album_tracks::{TrackRemoval, TrackSaveAs};
+use bae_gpui_album_tracks::TrackRemoval;
 use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiWindowTheme},
-    BridgeCanCreatePlaylist, BridgeCountLabel, BridgeCreditRole, BridgeCreditedName,
-    BridgeCreditsSection, BridgeDetailsCredit, BridgeError, BridgeListedTrack, BridgeNameLink,
-    BridgePersonLink, BridgePlayOutcome, BridgePlaylistCard, BridgePlaylistCover,
-    BridgeRatingTarget, BridgeSavePreset, BridgeSharing, BridgeStars, BridgeTermLabel,
-    BridgeTrackCredits, BridgeTrackDisplay, BridgeTrackList, BridgeTrackRating,
-    RecordingBugReporter,
+    BridgeCreditRole, BridgeCreditedName, BridgeCreditsSection, BridgeDetailsCredit, BridgeError,
+    BridgeListedTrack, BridgeNameLink, BridgePersonLink, BridgePlayOutcome, BridgeRatingTarget,
+    BridgeStars, BridgeTermLabel, BridgeTrackCredits, BridgeTrackDisplay, BridgeTrackList,
+    BridgeTrackRating,
 };
-use bae_gpui_bae_kit_services::{
-    Library, LibraryProjectionStore, PlaybackStore, PreparedLibrary, QueueItemsAdded,
-};
-use bae_gpui_bae_kit_store::{LatestStream, UnansweredCount};
+use bae_gpui_bae_kit_services::{PreparedLibrary, QueueItemsAdded};
 use bae_gpui_bae_kit_views::{
     focus, view_work_counter::ViewWorkCounter, AnchorBounds, Presentations,
 };
-use bae_gpui_fake_core::{
-    FakeAlbumCommands, FakeAnswers, FakeAppHandle, FakeLibrary, FakeOutputs, FakeStream,
-    OwedAnswers,
-};
+use bae_gpui_fake_core::{FakeAnswers, FakeAppHandle, FakeLibrary};
 use bae_gpui_library_kit::{
-    clear_picks_while_shown, Dropped, ListedTrackActions, ListedTrackRow, QueueActions, TrackDrag,
-    TrackListing,
+    clear_picks_while_shown, Dropped, ListedTrackRow, QueueActions, TrackDrag, TrackListing,
 };
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
-    desktop_services::DesktopServices,
     drag_payload::{AlbumDragPayload, DragSession},
-    outputs::Outputs,
     ui_store::{LibraryPage, SheetRequest, UiStore},
 };
 use bae_gpui_work_budgets::WorkBudget;
@@ -41,9 +30,11 @@ use gpui::{
     Styled, TestAppContext, Window, WindowAppearance,
 };
 
-use crate::{component_window::ComponentWindow, test_strings::english};
-
-type Actions = ListedTrackActions<FakeAppHandle, FakeOutputs, FakeAlbumCommands>;
+use crate::{
+    component_window::ComponentWindow,
+    test_strings::english,
+    track_actions::{playlists, Actions, TrackActionsFixture},
+};
 
 const ROWS: [&str; 3] = ["row-1", "row-2", "row-3"];
 
@@ -141,7 +132,7 @@ impl Render for TrackRows {
             .iter()
             .flat_map(|rows| {
                 rows.tracks.iter().enumerate().map(|(index, (track, focus, anchor))| {
-                    let rating = rows.actions.shown_rating(track, cx);
+                    let rating = rows.actions.shown_rating(&track.track_id, track.rating, cx);
                     rows.drawn.borrow_mut()[index] = rating;
                     let id = ROWS[index];
                     let row = div()
@@ -231,67 +222,36 @@ impl Stage {
         let added = Rc::<RefCell<Vec<u32>>>::default();
         let host = window.app.host.clone();
         let view = window.window;
-        let session = Rc::new(DragSession::default());
-        let drags = session.clone();
-        let (ui, alert, new_queue) = window
+        let (ui, alert, session, new_queue) = window
             .app
             .cx
             .update(|cx| {
                 view.update(cx, |stage, window, cx| {
-                    let strings = cx.new(|_| english());
-                    let unanswered = UnansweredCount::default();
-                    let alert = cx.new(AppErrorAlert::new);
-                    let window_id = window.window_handle().window_id();
-                    alert.update(cx, |alert, cx| alert.place_pending(window_id, cx));
-                    let ui = cx.new(|cx| UiStore::new(alert.clone(), cx));
-                    let projections = cx.new(|cx| {
-                        LibraryProjectionStore::new(
-                            unanswered.clone(),
-                            Rc::new(english()),
-                            |error| panic!("{error}"),
-                            cx,
-                        )
-                    });
-                    // The buffered feed has its own line: these rows buffer nothing.
-                    let (buffered, _feed) = LatestStream::track_buffered(
-                        FakeStream::new(&OwedAnswers::default(), "feed_track_buffered"),
-                        |error, _| panic!("the buffered feed failed ({error})"),
+                    let TrackActionsFixture {
+                        actions,
+                        ui,
+                        alert,
+                        library,
+                        playback_store,
+                        unanswered,
+                        strings,
+                        drags,
+                    } = TrackActionsFixture::new(
+                        handle,
+                        host,
+                        preset,
+                        stage.stack.clone(),
+                        stage.theme.clone(),
+                        window,
                         cx,
                     );
-                    let playback_store = cx.new(|cx| {
-                        PlaybackStore::new(
-                            buffered,
-                            unanswered.clone(),
-                            |error| panic!("an upcoming read did not close ({error})"),
-                            cx,
-                        )
-                    });
                     let counts = added.clone();
                     cx.subscribe(&playback_store, move |_, _, event: &QueueItemsAdded, _| {
                         counts.borrow_mut().push(event.0.get());
                     })
                     .detach();
-                    let calls = handle.outputs(host);
-                    let save_as = TrackSaveAs {
-                        export: handle.export(),
-                        outputs: cx.new(|_| Outputs::new(calls)),
-                        last_save_preset: cx.new(|_| -> BridgeSavePreset { preset }),
-                        open_formats: Rc::new(|_, _| panic!("no sheet opens Settings")),
-                        choose_file: Rc::new(|_, _, _, _, _| None),
-                        stack: stage.stack.clone(),
-                        theme: stage.theme.clone(),
-                        strings: strings.clone(),
-                    };
-                    let library = Rc::new(Library::new(
-                        handle.clone(),
-                        Arc::new(RecordingBugReporter::default()),
-                    ));
                     let new_queue: NewQueue = {
-                        let library = library.clone();
                         let ui = ui.clone();
-                        let strings = strings.clone();
-                        let playback_store = playback_store.clone();
-                        let unanswered = unanswered.clone();
                         Rc::new(move |drags| {
                             Rc::new(QueueActions::new(
                                 library.clone(),
@@ -304,17 +264,6 @@ impl Stage {
                         })
                     };
                     let queue = new_queue(drags.clone());
-                    let actions = ListedTrackActions::new(
-                        library,
-                        ui.clone(),
-                        projections,
-                        playback_store,
-                        save_as,
-                        drags,
-                        unanswered,
-                        Rc::new(|error| panic!("{error}")),
-                        cx,
-                    );
                     let tracks = (1..=ROWS.len())
                         .map(|number| {
                             let focus = cx.focus_handle().tab_stop(true);
@@ -330,7 +279,7 @@ impl Stage {
                         albums: None,
                     });
                     cx.notify();
-                    (ui, alert, new_queue)
+                    (ui, alert, drags, new_queue)
                 })
             })
             .unwrap();
@@ -487,18 +436,6 @@ async fn play_on_one_track_plays_its_release_from_it(_cx: &mut TestAppContext) {
 /// Open row 2's menu, or the first picked row's, and move to the line after
 /// Add to queue's divider, which a submenu opens from to the right.
 const INTO_FIRST_SUBMENU: &str = "down down down down right";
-
-fn playlists(library: &mut FakeLibrary) {
-    library.playlists.add_targets = vec![BridgePlaylistCard {
-        id: "playlist-2".into(),
-        name: "Playlist Name".into(),
-        sharing: BridgeSharing::Private,
-        track_count: BridgeCountLabel { key: "core.library.track_count".into(), count: 1 },
-        cover: BridgePlaylistCover::Single { cover: None },
-    }];
-    library.playlists.can_create = BridgeCanCreatePlaylist { can_create: true };
-    library.playlist_write = Some(Ok(()));
-}
 
 #[gpui::test]
 async fn add_to_playlist_appends_the_track(_cx: &mut TestAppContext) {

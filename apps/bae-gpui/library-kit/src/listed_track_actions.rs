@@ -14,8 +14,9 @@ use bae_gpui_album_tracks::{
     TrackSaveAs,
 };
 use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure, BridgeError, BridgeListedTrack, BridgeRatingTarget,
-    BridgeStars, BridgeTrackList, BridgeTrackRating,
+    bridge_words::LocalizedFailure, diagnostics::report_bug, strings::Strings,
+    theme::GpuiWindowTheme, BridgeError, BridgeRatingTarget, BridgeStars, BridgeTrackList,
+    BridgeTrackRating,
 };
 use bae_gpui_bae_kit_services::{
     AlbumWrites, Library, LibraryCalls, LibraryProjectionStore, LibrarySessionHandle, PendingHeart,
@@ -28,7 +29,7 @@ use bae_gpui_services::{
     track_save::TrackSave,
     ui_store::{SheetRequest, UiStore},
 };
-use gpui::{App, AppContext, Bounds, Entity, Pixels, Window};
+use gpui::{App, AppContext, Bounds, Context, Entity, Pixels, Subscription, Window};
 
 use crate::commands::Commands;
 
@@ -94,16 +95,46 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
         Self { parts: Rc::new(parts), pending_heart }
     }
 
-    /// The rating the row of `track` shows: a heart the person just chose in
-    /// place of the one the row's read holds, until the write returns.
-    pub fn shown_rating(&self, track: &BridgeListedTrack, cx: &App) -> BridgeTrackRating {
-        let target = BridgeRatingTarget::Track { id: track.track_id.clone() };
-        match (&track.rating, self.pending_heart.read(cx).choice(&target)) {
+    /// The window's navigation, picks and errors.
+    pub fn ui(&self) -> &Entity<UiStore> {
+        &self.parts.ui
+    }
+
+    /// The window's theme, which the rows and their menus draw in.
+    pub fn theme(&self) -> &Entity<GpuiWindowTheme> {
+        &self.parts.save_as.theme
+    }
+
+    /// The window's strings.
+    pub fn strings(&self) -> &Entity<Strings> {
+        &self.parts.save_as.strings
+    }
+
+    /// The rating the row of `track` shows, whose read holds `rating`: a heart
+    /// the person just chose in place of that one, until the write returns.
+    pub fn shown_rating(
+        &self,
+        track: &str,
+        rating: BridgeTrackRating,
+        cx: &App,
+    ) -> BridgeTrackRating {
+        let target = BridgeRatingTarget::Track { id: track.to_owned() };
+        match (rating, self.pending_heart.read(cx).choice(&target)) {
             (BridgeTrackRating::Heart { .. }, Some(hearted)) => {
                 BridgeTrackRating::Heart { hearted }
             }
-            _ => track.rating,
+            _ => rating,
         }
+    }
+
+    /// Call `changed` as a heart is chosen or its write returns, which changes
+    /// what [`Self::shown_rating`] says.
+    pub fn observe_hearts<T: 'static>(
+        &self,
+        cx: &mut Context<T>,
+        mut changed: impl FnMut(&mut T, &mut Context<T>) + 'static,
+    ) -> Subscription {
+        cx.observe(&self.pending_heart, move |view, _, cx| changed(view, cx))
     }
 
     /// The playlists a track's menu can add to, as the library last answered.
@@ -119,14 +150,27 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
         }
     }
 
-    /// Play the track's release from the track.
-    pub fn play_release(&self, track: &BridgeListedTrack, window: &mut Window, cx: &mut App) {
-        let play = self.parts.library.playback().play_release(
-            track.display.release_id.clone(),
-            Some(track.track_id.clone()),
-            false,
-        );
+    /// Play the release from the track.
+    pub fn play_release(&self, release: String, track: String, window: &mut Window, cx: &mut App) {
+        let play = self.parts.library.playback().play_release(release, Some(track), false);
         self.parts.commands.play(play, window, cx);
+    }
+
+    /// Pause the playing track.
+    pub fn pause(&self) {
+        self.parts.library.playback().pause();
+    }
+
+    /// Resume the paused track.
+    pub fn resume(&self) {
+        self.parts.library.playback().resume();
+    }
+
+    /// Report a bug that a list of tracks found, and show the person that
+    /// something went wrong.
+    pub fn show_bug(&self, operation: &str, detail: &str, window: &Window, cx: &mut App) {
+        report_bug(self.parts.library.reporter().as_ref(), operation, detail, detail);
+        self.parts.commands.report(window)(&BridgeError::internal(detail), cx);
     }
 
     /// Play the tracks picked together in `list`, in the list's order.
@@ -224,11 +268,8 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
         self.parts.save_as.start(track, self.parts.unanswered.clone(), failed, window, cx);
     }
 
-    /// Open the track's album at the track.
-    pub fn go_to_album(&self, track: &BridgeListedTrack, cx: &mut App) {
-        let display = &track.display;
-        let (album, release) = (display.album_id.clone(), display.release_id.clone());
-        let track = track.track_id.clone();
+    /// Open the album at the track of its release.
+    pub fn go_to_album(&self, album: String, release: String, track: String, cx: &mut App) {
         self.parts.ui.update(cx, |ui, cx| {
             ui.navigate_to_album(album, Some(track), Some(release), cx);
         });
