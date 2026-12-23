@@ -169,13 +169,12 @@ impl Fixture {
         self.app.settle().unwrap();
     }
 
-    fn finish(self) {
-        self.counter.take();
-        self.app.settle().unwrap();
-        WorkBudget::discrete("Keep the settled name field still")
-            .allow_draws(0, "The field has no pending visible work")
-            .check(&self.counter.take())
-            .unwrap();
+    fn finish(mut self) {
+        self.base.counted(
+            WorkBudget::discrete("Keep the settled name field still")
+                .allow_draws(0, "The field has no pending visible work"),
+            |_| (),
+        );
         self.base.finish();
     }
 }
@@ -287,13 +286,11 @@ async fn shows_an_error_line_unchanged(_cx: &mut TestAppContext) {
     ] {
         let mut fixture =
             Fixture::open("us-east-1".into(), Some(message.into()), AccentChoice::Mint).await;
-        fixture.counter.take();
-        fixture.input.activate_accessibility();
-        fixture.app.settle().unwrap();
-        WorkBudget::discrete("Activate accessibility")
-            .allow_draws(1, "GPUI publishes the accessibility tree")
-            .check(&fixture.counter.take())
-            .unwrap();
+        fixture.counted(
+            WorkBudget::discrete("Activate accessibility")
+                .allow_draws(1, "GPUI publishes the accessibility tree"),
+            |input| input.activate_accessibility(),
+        );
         let tree = fixture.input.tree();
         assert!(tree["nodes"]
             .as_object()

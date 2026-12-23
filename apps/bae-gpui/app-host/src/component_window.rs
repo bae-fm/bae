@@ -5,7 +5,6 @@ use bae_gpui_bae_kit::{
     appearance_preferences::{GpuiAppearance, GpuiAppearanceMode},
     theme::{AccentChoice, GpuiTheme, SurfaceTone},
 };
-use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Context, Render, Window, WindowAppearance, WindowHandle};
@@ -25,7 +24,6 @@ pub(crate) struct ComponentWindow<View: Render> {
     pub(crate) app: FakeApp,
     pub(crate) input: HarnessWindow,
     pub(crate) window: WindowHandle<View>,
-    pub(crate) counter: ViewWorkCounter,
 }
 
 impl<View: Render> ComponentWindow<View> {
@@ -33,11 +31,8 @@ impl<View: Render> ComponentWindow<View> {
         build: impl FnOnce(&mut Window, &mut Context<View>) -> View + 'static,
     ) -> Self {
         let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
-        let (counter, opening) = app.cx.update(|cx| {
-            let counter = ViewWorkCounter::install(cx);
-            let opening = cx
-                .open_window(Default::default(), move |window, cx| cx.new(|cx| build(window, cx)));
-            (counter, opening)
+        let opening = app.cx.update(|cx| {
+            cx.open_window(Default::default(), move |window, cx| cx.new(|cx| build(window, cx)))
         });
         app.cx.run_until_parked();
         let window = opening.await.unwrap();
@@ -45,14 +40,18 @@ impl<View: Render> ComponentWindow<View> {
         input.visual.update(|window, _| window.activate_window());
         input.set_viewport();
         app.settle().unwrap();
-        Self { app, input, window, counter }
+        Self { app, input, window }
     }
 
     /// Send the person's input and hold the work it causes to a discrete input's budget.
     pub(crate) fn input(&mut self, label: &'static str, action: impl FnOnce(&mut HarnessWindow)) {
-        self.counter.take();
-        action(&mut self.input);
-        self.check(label);
+        self.counted(WorkBudget::discrete(label), action);
+    }
+
+    /// [`FakeApp::counted`] for input to this window.
+    pub(crate) fn counted(&mut self, budget: WorkBudget, action: impl FnOnce(&mut HarnessWindow)) {
+        let input = &mut self.input;
+        self.app.counted(budget, |_| action(input));
     }
 
     /// Change the view as its caller would, within a discrete input's budget.
@@ -61,14 +60,10 @@ impl<View: Render> ComponentWindow<View> {
         label: &'static str,
         change: impl FnOnce(&mut View, &mut Window, &mut Context<View>),
     ) {
-        self.counter.take();
-        self.app.cx.update(|cx| self.window.update(cx, change)).unwrap();
-        self.check(label);
-    }
-
-    fn check(&mut self, label: &'static str) {
-        self.app.settle().unwrap();
-        WorkBudget::discrete(label).check(&self.counter.take()).unwrap();
+        let window = self.window;
+        self.app.counted(WorkBudget::discrete(label), |app| {
+            app.cx.update(|cx| window.update(cx, change)).unwrap();
+        });
     }
 
     pub(crate) fn finish(mut self) {

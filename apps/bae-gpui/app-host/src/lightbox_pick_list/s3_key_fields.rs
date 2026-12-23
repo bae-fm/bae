@@ -171,13 +171,11 @@ async fn refusal_stands_over_the_typed_key_and_keeps_the_focus_chosen(_cx: &mut 
 #[gpui::test]
 async fn secret_is_never_read_out(_cx: &mut TestAppContext) {
     let mut fixture = Fixture::open(ACCESS_KEY, SECRET_KEY).await;
-    fixture.counter.take();
-    fixture.input.activate_accessibility();
-    fixture.app.settle().unwrap();
-    WorkBudget::discrete("Activate accessibility")
-        .allow_draws(1, "GPUI publishes the accessibility tree")
-        .check(&fixture.counter.take())
-        .unwrap();
+    fixture.counted(
+        WorkBudget::discrete("Activate accessibility")
+            .allow_draws(1, "GPUI publishes the accessibility tree"),
+        |input| input.activate_accessibility(),
+    );
     let tree = fixture.input.tree().to_string();
     assert!(tree.contains(ACCESS_KEY));
     assert!(!tree.contains(SECRET_KEY));
