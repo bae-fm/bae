@@ -2,8 +2,7 @@
 /// emits the values, and the read takes them in order.
 final class Feed<Value: Sendable>: @unchecked Sendable {
     private let stream: AsyncStream<Result<Value, any Error>>
-    private let continuation:
-        AsyncStream<Result<Value, any Error>>.Continuation
+    private let continuation: AsyncStream<Result<Value, any Error>>.Continuation
     private var iterator: AsyncStream<Result<Value, any Error>>.AsyncIterator
 
     init() {

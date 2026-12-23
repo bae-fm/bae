@@ -260,55 +260,6 @@ where Row.ID: Sendable {
         resolveAllWaiters()
     }
 
-    // MARK: - The reads beside the view
-
-    private func openCount() {
-        countDeliveries?.stop()
-        guard let query = opened(.count, { try queries.count() }) else {
-            return
-        }
-        countDeliveries = ScreenSubscription(
-            query,
-            onValue: { [weak self] count in
-                self?.answered(.count)
-                self?.apply(count)
-            },
-            onError: { [weak self] error in self?.failed(.count, error) }
-        )
-    }
-
-    private func openSections() {
-        guard let makeSections = queries.sections else { return }
-        sectionDeliveries?.stop()
-        sectionsAnswered = false
-        sectionDeliveries = ScreenSubscription(
-            makeSections(),
-            onValue: { [weak self] sections in
-                guard let self else { return }
-                answered(.sections)
-                if self.sections != sections { self.sections = sections }
-                sectionsAnswered = true
-                settled()
-            },
-            onError: { [weak self] error in
-                guard let self else { return }
-                sectionsAnswered = true
-                failed(.sections, error)
-                settled()
-            }
-        )
-    }
-
-    private func apply(_ next: LibraryListCount) {
-        if next.rows != count?.rows {
-            contentRevision += 1
-        }
-        if next != count {
-            count = next
-        }
-        settled()
-    }
-
     // MARK: - The view
 
     /// Open a new view of the list with `rows` on screen. The list keeps
@@ -413,6 +364,57 @@ where Row.ID: Sendable {
             self[keyPath: holds].removeValue(forKey: position)
             report()
         }
+    }
+}
+
+extension PaginatedList {
+    // MARK: - The reads beside the view
+
+    private func openCount() {
+        countDeliveries?.stop()
+        guard let query = opened(.count, { try queries.count() }) else {
+            return
+        }
+        countDeliveries = ScreenSubscription(
+            query,
+            onValue: { [weak self] count in
+                self?.answered(.count)
+                self?.apply(count)
+            },
+            onError: { [weak self] error in self?.failed(.count, error) }
+        )
+    }
+
+    private func openSections() {
+        guard let makeSections = queries.sections else { return }
+        sectionDeliveries?.stop()
+        sectionsAnswered = false
+        sectionDeliveries = ScreenSubscription(
+            makeSections(),
+            onValue: { [weak self] sections in
+                guard let self else { return }
+                answered(.sections)
+                if self.sections != sections { self.sections = sections }
+                sectionsAnswered = true
+                settled()
+            },
+            onError: { [weak self] error in
+                guard let self else { return }
+                sectionsAnswered = true
+                failed(.sections, error)
+                settled()
+            }
+        )
+    }
+
+    private func apply(_ next: LibraryListCount) {
+        if next.rows != count?.rows {
+            contentRevision += 1
+        }
+        if next != count {
+            count = next
+        }
+        settled()
     }
 }
 

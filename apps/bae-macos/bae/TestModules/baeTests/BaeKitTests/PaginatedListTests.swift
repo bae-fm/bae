@@ -281,70 +281,6 @@ struct PaginatedListTests {
     }
 
     @MainActor
-    @Test("a first read that is cancelled is no failure")
-    func cancelledFirstReadIsNotAFailure() async throws {
-        let probe = ProbeList(ids(0...9))
-        let list = PaginatedList(
-            queries: BridgeListQueries(
-                view: probe.queries.view,
-                count: { throw CancellationError() }
-            ),
-            onError: { Issue.record("List failed: \($0)") }
-        )
-        await list.loadInitial()
-        #expect(list.initialLoadError == nil)
-        list.cancel()
-    }
-
-    @MainActor
-    @Test(
-        "a reopened list whose view read fails before its count delivers keeps its rows and reports the failure"
-    )
-    func reopenedReadFailureKeepsRows() async throws {
-        let probe = ProbeList(ids(0...9))
-        let failures = FailureRecorder()
-        let list = PaginatedList(
-            queries: probe.queries,
-            onError: { failures.record($0) }
-        )
-        await list.loadInitial()
-        try await Wait.until { list.count != nil }
-
-        probe.holdCount()
-        await list.reopen(at: 0)
-        probe.failViews(
-            BridgeError.Diagnostic(category: .database, detail: "locked")
-        )
-        try await Wait.until { !failures.reportedFailures().isEmpty }
-        #expect(list.initialLoadError == nil)
-        #expect(list.row(at: 0) != nil)
-        list.cancel()
-    }
-
-    @MainActor
-    @Test("a failed read is over once the same read answers again")
-    func failedReadAnswersAgain() async throws {
-        let probe = ProbeList(ids(0...9))
-        let failures = FailureRecorder()
-        let list = PaginatedList(
-            queries: probe.queries,
-            onError: { failures.record($0) }
-        )
-        await list.loadInitial()
-        try await Wait.until { list.count != nil }
-
-        probe.failViews(
-            BridgeError.Diagnostic(category: .database, detail: "locked")
-        )
-        try await Wait.until { !failures.reportedFailures().isEmpty }
-        #expect(list.readFailed)
-
-        probe.set(ids(0...10))
-        try await Wait.until { !list.readFailed }
-        list.cancel()
-    }
-
-    @MainActor
     @Test("reopening a list drops the count it held until the new one arrives")
     func reopenDropsCount() async throws {
         let probe = ProbeList(ids(0...199))
@@ -489,6 +425,72 @@ struct PaginatedListTests {
         try await Wait.until { list.idAt(5) == nil }
         #expect(idsAt(list, 0...4) == ids(0...4).map(Optional.init))
         for task in tasks { task.cancel() }
+        list.cancel()
+    }
+}
+
+extension PaginatedListTests {
+    @MainActor
+    @Test("a first read that is cancelled is no failure")
+    func cancelledFirstReadIsNotAFailure() async throws {
+        let probe = ProbeList(ids(0...9))
+        let list = PaginatedList(
+            queries: BridgeListQueries(
+                view: probe.queries.view,
+                count: { throw CancellationError() }
+            ),
+            onError: { Issue.record("List failed: \($0)") }
+        )
+        await list.loadInitial()
+        #expect(list.initialLoadError == nil)
+        list.cancel()
+    }
+
+    @MainActor
+    @Test(
+        "a reopened list whose view read fails before its count delivers keeps its rows and reports the failure"
+    )
+    func reopenedReadFailureKeepsRows() async throws {
+        let probe = ProbeList(ids(0...9))
+        let failures = FailureRecorder()
+        let list = PaginatedList(
+            queries: probe.queries,
+            onError: { failures.record($0) }
+        )
+        await list.loadInitial()
+        try await Wait.until { list.count != nil }
+
+        probe.holdCount()
+        await list.reopen(at: 0)
+        probe.failViews(
+            BridgeError.Diagnostic(category: .database, detail: "locked")
+        )
+        try await Wait.until { !failures.reportedFailures().isEmpty }
+        #expect(list.initialLoadError == nil)
+        #expect(list.row(at: 0) != nil)
+        list.cancel()
+    }
+
+    @MainActor
+    @Test("a failed read is over once the same read answers again")
+    func failedReadAnswersAgain() async throws {
+        let probe = ProbeList(ids(0...9))
+        let failures = FailureRecorder()
+        let list = PaginatedList(
+            queries: probe.queries,
+            onError: { failures.record($0) }
+        )
+        await list.loadInitial()
+        try await Wait.until { list.count != nil }
+
+        probe.failViews(
+            BridgeError.Diagnostic(category: .database, detail: "locked")
+        )
+        try await Wait.until { !failures.reportedFailures().isEmpty }
+        #expect(list.readFailed)
+
+        probe.set(ids(0...10))
+        try await Wait.until { !list.readFailed }
         list.cancel()
     }
 }
