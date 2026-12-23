@@ -11,11 +11,10 @@
         {
             let values: PullQueue<BridgeImportListWindow>
             private let state: Recorded<WindowState>
-            private let pages: Bool
 
             private struct WindowState {
                 var rows: [BridgeImportListItem]
-                var shown: ClosedRange<UInt64>
+                var window: FakeListWindow
             }
 
             init(
@@ -25,8 +24,16 @@
                 shown: ClosedRange<UInt64>,
                 pages: Bool
             ) {
-                state = Recorded(WindowState(rows: rows, shown: shown))
-                self.pages = pages
+                state = Recorded(
+                    WindowState(
+                        rows: rows,
+                        window: FakeListWindow(
+                            pages: pages,
+                            first: shown.lowerBound,
+                            last: shown.upperBound
+                        )
+                    )
+                )
                 values = PullQueue(
                     line: line,
                     name: "ImportListViewSubscription",
@@ -34,7 +41,7 @@
                     owesFirstAnswer: true
                 )
                 super.init(noHandle: ImportListViewSubscription.NoHandle())
-                owe(state.value)
+                state.change { owe(&$0) }
             }
 
             public required init(unsafeFromHandle handle: UInt64) {
@@ -48,33 +55,23 @@
             public override func cancel() async throws { values.cancel() }
 
             public override func setVisible(first: UInt64, last: UInt64) {
-                guard pages else { return }
-                let shown = first...last
-                state.change { window in
-                    guard window.shown != shown else { return }
-                    window.shown = shown
-                    owe(window)
+                state.change {
+                    guard $0.window.show(first: first, last: last) else {
+                        return
+                    }
+                    owe(&$0)
                 }
             }
 
             func deliver(_ rows: [BridgeImportListItem]) {
                 state.change {
                     $0.rows = rows
-                    owe($0)
+                    owe(&$0)
                 }
             }
 
-            private func owe(_ window: WindowState) {
-                guard pages else {
-                    values.owe(.init(start: 0, rows: window.rows))
-                    return
-                }
-                let delivery = BridgeListQueries<BridgeImportListItem>
-                    .fixedDelivery(
-                        first: Int(window.shown.lowerBound),
-                        last: Int(window.shown.upperBound),
-                        rows: window.rows
-                    )
+            private func owe(_ state: inout WindowState) {
+                let delivery = state.window.delivery(of: state.rows)
                 values.owe(
                     .init(start: UInt64(delivery.start), rows: delivery.rows)
                 )

@@ -752,13 +752,10 @@
         private let line: OwedAnswers
         private let deliveries: PullQueue<BridgeAlbumsListView>
         private let state: Recorded<WindowState>
-        private let pages: Bool
 
         private struct WindowState {
             var rows: BridgeAlbumsListRows?
-            var shown: ClosedRange<UInt64>
-            /// The positions of the rows the view last owed.
-            var held: Range<UInt64> = 0..<0
+            var window: FakeListWindow
         }
 
         init(
@@ -768,8 +765,16 @@
             pages: Bool
         ) {
             self.line = line
-            state = Recorded(WindowState(rows: nil, shown: shown))
-            self.pages = pages
+            state = Recorded(
+                WindowState(
+                    rows: nil,
+                    window: FakeListWindow(
+                        pages: pages,
+                        first: shown.lowerBound,
+                        last: shown.upperBound
+                    )
+                )
+            )
             deliveries = PullQueue(
                 line: line,
                 name: "AlbumsListViewSubscription",
@@ -788,7 +793,7 @@
             case .success(let rows):
                 state.change {
                     $0.rows = rows
-                    oweWindow(of: rows, in: &$0)
+                    oweWindow(of: rows, in: &$0.window)
                 }
             case .failure(let error): deliveries.owe(.failure(error))
             }
@@ -796,26 +801,19 @@
 
         private func oweWindow(
             of rows: BridgeAlbumsListRows,
-            in window: inout WindowState
+            in window: inout FakeListWindow
         ) {
-            guard pages, case .albums(let albums) = rows else {
+            guard case .albums(let albums) = rows else {
                 deliveries.owe(
                     .success(BridgeAlbumsListView(start: 0, rows: rows))
                 )
                 return
             }
-            let delivery = BridgeListQueries<BridgeAlbumAppearance>
-                .fixedDelivery(
-                    first: Int(window.shown.lowerBound),
-                    last: Int(window.shown.upperBound),
-                    rows: albums
-                )
-            let start = UInt64(delivery.start)
-            window.held = start..<start + UInt64(delivery.rows.count)
+            let delivery = window.delivery(of: albums)
             deliveries.owe(
                 .success(
                     BridgeAlbumsListView(
-                        start: start,
+                        start: UInt64(delivery.start),
                         rows: .albums(rows: delivery.rows)
                     )
                 )
@@ -830,19 +828,13 @@
             try await deliveries.next()
         }
 
-        /// A paged view owes a new window once a row on screen is outside the
-        /// last one. Another view's first value holds the whole list, so a
-        /// move owes nothing.
         override func setVisible(first: UInt64, last: UInt64) {
             line.record("listView.setVisible", "\(first), \(last)")
-            guard pages else { return }
-            let shown = first...last
             state.change {
-                $0.shown = shown
-                guard let rows = $0.rows,
-                    !($0.held.contains(first) && $0.held.contains(last))
+                guard $0.window.show(first: first, last: last),
+                    let rows = $0.rows
                 else { return }
-                oweWindow(of: rows, in: &$0)
+                oweWindow(of: rows, in: &$0.window)
             }
         }
 

@@ -1,5 +1,6 @@
 #if DEBUG
     import BaeKit
+    import BaeKitServices
     import Foundation
 
     /// A window into the rows the test gave in list order. The start is an
@@ -11,7 +12,8 @@
         private let values: PullQueue<BridgeTransfersListView>
         private let lock = NSLock()
         private var rows: BridgeTransfersListRows
-        private var range: Range<UInt64>?
+        /// Nil once the read is cancelled.
+        private var window: FakeListWindow?
         private var lastWindow: BridgeTransfersListView?
 
         init(
@@ -29,10 +31,9 @@
                 arguments: arguments,
                 owesFirstAnswer: true
             )
-            let initial = Self.windowRange(first: first, last: last)
-            range = initial
+            window = FakeListWindow(pages: true, first: first, last: last)
             super.init(noHandle: TransfersListViewSubscription.NoHandle())
-            publishWindow(in: initial)
+            publishWindow()
         }
 
         required init(unsafeFromHandle handle: UInt64) {
@@ -46,47 +47,38 @@
         override func setVisible(first: UInt64, last: UInt64) {
             line.record("transfers.setVisible", "\(first), \(last)")
             lock.withLock {
-                guard range != nil else { return }
-                let visible = Self.windowRange(first: first, last: last)
-                range = visible
-                publishWindow(in: visible)
+                guard window?.show(first: first, last: last) == true else {
+                    return
+                }
+                publishWindow()
             }
         }
 
         func oweRows(_ rows: BridgeTransfersListRows) {
             lock.withLock {
-                guard let range else { return }
                 self.rows = rows
-                publishWindow(in: range)
+                publishWindow()
             }
         }
 
         override func cancel() async throws {
-            lock.withLock { range = nil }
+            lock.withLock { window = nil }
             try await values.cancelWhenHandedOn()
         }
 
-        private static func windowRange(first: UInt64, last: UInt64) -> Range<
-            UInt64
-        > {
-            let firstRow = min(first, last)
-            let end = max(first, last) + 1
-            let visibleCount = end - firstRow
-            let start = firstRow - min(firstRow, visibleCount)
-            return start..<(start + 3 * visibleCount)
-        }
-
         /// Call under `lock` after the subscription has been handed to the app.
-        private func publishWindow(in range: Range<UInt64>) {
-            let window = rows.window(in: range)
+        private func publishWindow() {
+            guard var paged = window else { return }
+            let view = rows.view(in: &paged)
+            window = paged
             guard
-                window.start != lastWindow?.start
-                    || window.rows != lastWindow?.rows
+                view.start != lastWindow?.start
+                    || view.rows != lastWindow?.rows
             else {
                 return
             }
-            lastWindow = window
-            values.owe(window)
+            lastWindow = view
+            values.owe(view)
         }
     }
 
@@ -149,35 +141,29 @@
             )
         }
 
-        fileprivate func window(in range: Range<UInt64>)
+        fileprivate func view(in window: inout FakeListWindow)
             -> BridgeTransfersListView
         {
             switch self {
             case .downloads(let rows):
-                let slice = slice(range, count: rows.count)
+                let delivery = window.delivery(of: rows)
                 return BridgeTransfersListView(
-                    start: UInt64(slice.lowerBound),
-                    rows: .downloads(rows: Array(rows[slice]))
+                    start: UInt64(delivery.start),
+                    rows: .downloads(rows: delivery.rows)
                 )
             case .phoneReleases(let rows):
-                let slice = slice(range, count: rows.count)
+                let delivery = window.delivery(of: rows)
                 return BridgeTransfersListView(
-                    start: UInt64(slice.lowerBound),
-                    rows: .phoneReleases(rows: Array(rows[slice]))
+                    start: UInt64(delivery.start),
+                    rows: .phoneReleases(rows: delivery.rows)
                 )
             case .storage(let rows):
-                let slice = slice(range, count: rows.count)
+                let delivery = window.delivery(of: rows)
                 return BridgeTransfersListView(
-                    start: UInt64(slice.lowerBound),
-                    rows: .storage(rows: Array(rows[slice]))
+                    start: UInt64(delivery.start),
+                    rows: .storage(rows: delivery.rows)
                 )
             }
-        }
-
-        private func slice(_ range: Range<UInt64>, count: Int) -> Range<Int> {
-            let limit = range.upperBound - range.lowerBound
-            let start = range.lowerBound < UInt64(count) ? range.lowerBound : 0
-            return Int(start)..<Int(min(start + limit, UInt64(count)))
         }
     }
 #endif

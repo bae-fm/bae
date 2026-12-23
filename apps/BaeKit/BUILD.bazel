@@ -255,6 +255,7 @@ parallel_swift_library(
         "UITestSupport/FakeCore/FakeImport.swift",
         "UITestSupport/FakeCore/FakeImportCandidates.swift",
         "UITestSupport/FakeCore/FakeImportList.swift",
+        "UITestSupport/FakeCore/FakeListWindow.swift",
         "UITestSupport/FakeCore/FakePersonEditor.swift",
         "UITestSupport/FakeCore/FakePlayback.swift",
         "UITestSupport/FakeCore/FakePlaybackState.swift",

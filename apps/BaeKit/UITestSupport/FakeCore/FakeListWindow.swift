@@ -1,0 +1,70 @@
+#if DEBUG
+    import BaeKitServices
+
+    /// The window a fake list view delivers around the rows on screen, by
+    /// core's rule for a list's window. The window has the rows on screen and
+    /// a screen of rows on each side. A new window is due once the rows on
+    /// screen come within half a screen of an edge past which the list goes
+    /// on, or once the screen shows more rows than the window was sized for.
+    /// A view that doesn't page delivers the whole list, so no report of the
+    /// rows on screen makes a new window due.
+    struct FakeListWindow {
+        private let pages: Bool
+        private var shown: ClosedRange<Int>
+        /// The last window delivered.
+        private var delivered: Delivered?
+
+        private struct Delivered {
+            /// The position of the window's first row.
+            let start: Int
+            /// How many rows the window asked for.
+            let limit: Int
+            /// How many rows the window got.
+            let count: Int
+        }
+
+        init(pages: Bool, first: UInt64, last: UInt64) {
+            self.pages = pages
+            shown = Int(first)...Int(last)
+        }
+
+        /// The screen shows the rows from `first` to `last` now. Answers
+        /// whether a new window is due for them.
+        mutating func show(first: UInt64, last: UInt64) -> Bool {
+            shown = Int(first)...Int(last)
+            guard pages, let delivered else { return false }
+            let screen = shown.count
+            let near = (screen + 1) / 2
+            let outgrown = delivered.limit < 3 * screen
+            let nearTop =
+                delivered.start > 0
+                && shown.lowerBound < delivered.start + near
+            let nearEnd =
+                delivered.count == delivered.limit
+                && shown.upperBound + near >= delivered.start + delivered.count
+            guard outgrown || nearTop || nearEnd else { return false }
+            // A window equal to the last one is not delivered again.
+            return (max(0, shown.lowerBound - screen), 3 * screen)
+                != (delivered.start, delivered.limit)
+        }
+
+        /// The window around the rows on screen, of `rows` in list order.
+        mutating func delivery<Row: Sendable>(of rows: [Row])
+            -> ListViewDelivery<Row>
+        {
+            guard pages else { return ListViewDelivery(start: 0, rows: rows) }
+            let delivery = BridgeListQueries<Row>
+                .fixedDelivery(
+                    first: shown.lowerBound,
+                    last: shown.upperBound,
+                    rows: rows
+                )
+            delivered = Delivered(
+                start: delivery.start,
+                limit: 3 * shown.count,
+                count: delivery.rows.count
+            )
+            return delivery
+        }
+    }
+#endif
