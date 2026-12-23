@@ -37,6 +37,9 @@ pub mod sort_row;
 pub mod stage;
 
 #[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]
+pub mod storage_fixtures;
+
+#[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]
 pub mod test_strings;
 
 /// An empty folder in place of the device's settings, which its app saves sort orders in.

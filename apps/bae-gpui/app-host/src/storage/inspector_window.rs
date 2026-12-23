@@ -35,7 +35,7 @@ use gpui::{
 
 use crate::{
     component_window::{dark_theme, ComponentWindow},
-    storage_transfers::storage_manager_store_tests::{request, selection, storage_row},
+    storage_fixtures::{request, selection, storage_row},
     test_strings::english,
     FakeApp,
 };

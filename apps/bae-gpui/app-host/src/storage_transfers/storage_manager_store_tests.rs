@@ -1,20 +1,20 @@
 use std::{collections::BTreeSet, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeHeldStorageSelection, BridgeReleaseQueueRun, BridgeReleaseStorageAction,
-    BridgeSortDirection, BridgeStorageFilter, BridgeStorageRow, BridgeStorageRowStatus,
-    BridgeStorageSelection, BridgeStorageSoleRelease, BridgeStorageSort, BridgeStorageSortField,
-    BridgeUploadQueueRun,
+    BridgeReleaseQueueRun, BridgeReleaseStorageAction, BridgeSortDirection, BridgeStorageFilter,
+    BridgeStorageSort, BridgeStorageSortField, BridgeUploadQueueRun,
 };
 use bae_gpui_bae_kit_services::{
     ReleaseEditor, StorageInspector, StorageListRequest, StorageManagerStore,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use bae_gpui_fake_core::{fake_storage_row, FakeReleaseEditor, FakeStorage, OwedAnswers};
+use bae_gpui_fake_core::{FakeReleaseEditor, FakeStorage, OwedAnswers};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, ForegroundExecutor, TestAppContext};
+
+use crate::storage_fixtures::{request, selection, storage_row};
 
 #[gpui::test]
 fn filter_change_invalidates_pending_action_and_inspector(cx: &mut TestAppContext) {
@@ -80,37 +80,6 @@ fn filter_change_invalidates_pending_action_and_inspector(cx: &mut TestAppContex
         .allow_draws(0, "The model opens no window")
         .check(&work.take())
         .unwrap();
-}
-
-pub(crate) fn request(filter: BridgeStorageFilter) -> StorageListRequest {
-    StorageListRequest {
-        filter,
-        sort: BridgeStorageSort {
-            field: BridgeStorageSortField::AlbumTitle,
-            direction: BridgeSortDirection::Ascending,
-        },
-        search: String::new(),
-    }
-}
-
-pub(crate) fn selection(asked: &[&str], held: &[&str]) -> BridgeStorageSelection {
-    let held = (!held.is_empty()).then(|| BridgeHeldStorageSelection {
-        release_ids: held.iter().map(|id| (*id).into()).collect(),
-        release_count: held.len().try_into().unwrap(),
-        sole: (held.len() == 1).then(|| BridgeStorageSoleRelease {
-            release_id: held[0].into(),
-            album_title: "Album".into(),
-        }),
-        actions: vec![BridgeReleaseStorageAction::Upload],
-        cancel_only: false,
-    });
-    BridgeStorageSelection { asked: asked.iter().map(|id| (*id).into()).collect(), held }
-}
-
-pub(crate) fn storage_row(id: &str) -> BridgeStorageRow {
-    let mut row = fake_storage_row(id, "Album", "Artist", BridgeStorageRowStatus::OnOneDevice);
-    row.release.storage_actions = vec![BridgeReleaseStorageAction::Upload];
-    row
 }
 
 struct ManagerTest {

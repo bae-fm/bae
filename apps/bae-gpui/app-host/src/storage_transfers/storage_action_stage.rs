@@ -31,7 +31,7 @@ use gpui::{
     Window,
 };
 
-use super::storage_manager_store_tests::{request, selection};
+use crate::storage_fixtures::{request, selection};
 use crate::{
     component_window::{dark_theme, ComponentWindow},
     test_strings::english,
