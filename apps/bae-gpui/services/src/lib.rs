@@ -40,6 +40,8 @@ pub mod oauth_linking;
 pub mod output_store;
 pub mod outputs;
 pub mod picked_tracks;
+#[cfg(target_os = "linux")]
+mod portal_owner;
 pub mod qr_code_decoder;
 pub mod rating_systems_store;
 pub mod scanner_camera;
@@ -52,6 +54,8 @@ pub mod sort_criterion_representable;
 pub mod sort_language;
 pub mod subsonic_server;
 pub mod subsonic_store;
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+mod system_open;
 pub mod this_computer;
 pub mod track_save;
 pub mod ui_store;

@@ -1,31 +1,17 @@
 use ashpd::{
     desktop::{open_uri::OpenFileRequest, ResponseError},
-    Uri, WindowIdentifier,
+    Uri,
 };
 use gpui::{App, Task, Window};
-use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use url::Url;
 
 use super::WebLinkError;
+use crate::portal_owner::portal_owner;
 
 pub(super) fn open(url: Url, window: &mut Window, cx: &mut App) -> Task<Result<(), WebLinkError>> {
-    // Without its handles the window cannot own the browser's chooser, which the
-    // portal allows.
-    let owner = match (HasWindowHandle::window_handle(window), window.display_handle()) {
-        (Ok(window), Ok(display)) => Some((window.as_raw(), display.as_raw())),
-        (Err(error), _) | (_, Err(error)) => {
-            tracing::warn!("The browser chooser opens with no owner window: {error}");
-            None
-        }
-    };
+    let owner = portal_owner(window);
     cx.spawn(async move |_| {
-        // A compositor that cannot export the window gives no identifier.
-        let owner = match owner {
-            Some((window, display)) => {
-                WindowIdentifier::from_raw_handle(&window, Some(&display)).await
-            }
-            None => None,
-        };
+        let owner = owner.identifier().await;
         let failed = |error: &dyn std::fmt::Display| {
             tracing::warn!("The portal could not open a web page: {error}");
             WebLinkError::Failed

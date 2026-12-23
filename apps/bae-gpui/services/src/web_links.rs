@@ -8,17 +8,6 @@ use url::Url;
 
 #[cfg(target_os = "linux")]
 mod linux;
-#[cfg(target_os = "macos")]
-mod macos;
-#[cfg(target_os = "windows")]
-mod windows;
-
-#[cfg(target_os = "linux")]
-use linux as platform;
-#[cfg(target_os = "macos")]
-use macos as platform;
-#[cfg(target_os = "windows")]
-use windows as platform;
 
 /// Why a web page did not open.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -40,5 +29,16 @@ pub fn open_website(url: Url, window: &mut Window, cx: &mut App) -> Task<Result<
     if !matches!(url.scheme(), "http" | "https") {
         return Task::ready(Err(WebLinkError::Refused));
     }
-    platform::open(url, window, cx)
+    #[cfg(target_os = "linux")]
+    return linux::open(url, window, cx);
+    #[cfg(not(target_os = "linux"))]
+    {
+        let opened = crate::system_open::system_open(url.as_str().into(), window, cx);
+        cx.spawn(async move |_| {
+            opened.await.map_err(|error| {
+                tracing::warn!("The system could not open a web page: {error}");
+                WebLinkError::Failed
+            })
+        })
+    }
 }

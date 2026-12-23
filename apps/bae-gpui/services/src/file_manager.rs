@@ -1,6 +1,10 @@
-//! Showing a folder in the person's file manager.
+//! Showing and opening a folder in the person's file manager.
 
-use std::{borrow::Cow, io::ErrorKind, path::PathBuf};
+use std::{
+    borrow::Cow,
+    io::ErrorKind,
+    path::{Path, PathBuf},
+};
 
 use bae_gpui_bae_kit::{
     diagnostics::report_bug, path_from_bytes, strings::Strings, text, BugReporter,
@@ -21,7 +25,7 @@ use macos as platform;
 #[cfg(target_os = "windows")]
 use windows as platform;
 
-/// Why a folder did not show in the file manager.
+/// Why a folder did not show or open in the file manager.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FileManagerError {
     /// Nothing is at the folder's path.
@@ -45,10 +49,6 @@ impl FileManagerError {
 /// Open the file manager with `folder`, coven's bytes for a path, selected in the folder that
 /// contains it. The caller shows a failure in its own window. Bytes that are no path are a bug,
 /// which `bugs` hears.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "a folder the person watches, outside the library store"
-)]
 pub fn show_in_file_manager(
     folder: Vec<u8>,
     bugs: &dyn BugReporter,
@@ -62,12 +62,35 @@ pub fn show_in_file_manager(
             return Task::ready(Err(FileManagerError::Failed));
         }
     };
-    if let Err(error) = std::fs::metadata(&folder) {
-        tracing::warn!("Could not read the folder to show: {error}");
-        return Task::ready(Err(match error.kind() {
-            ErrorKind::NotFound => FileManagerError::Missing,
-            _ => FileManagerError::Failed,
-        }));
+    if let Err(error) = readable(&folder) {
+        return Task::ready(Err(error));
     }
     platform::show(folder, window, cx)
+}
+
+/// Open the file manager on what `folder` contains. The caller shows a failure in its own window.
+pub fn open_in_file_manager(
+    folder: PathBuf,
+    window: &mut Window,
+    cx: &mut App,
+) -> Task<Result<(), FileManagerError>> {
+    if let Err(error) = readable(&folder) {
+        return Task::ready(Err(error));
+    }
+    platform::open(folder, window, cx)
+}
+
+/// A file manager can answer success for a folder that is not there, so the folder is read first.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "reads only that the folder is there, and no library file"
+)]
+fn readable(folder: &Path) -> Result<(), FileManagerError> {
+    std::fs::metadata(folder).map(drop).map_err(|error| {
+        tracing::warn!("Could not read the folder for the file manager: {error}");
+        match error.kind() {
+            ErrorKind::NotFound => FileManagerError::Missing,
+            _ => FileManagerError::Failed,
+        }
+    })
 }

@@ -3,6 +3,7 @@ use std::{path::PathBuf, process::Command};
 use gpui::{App, AppContext as _, Task, Window};
 
 use super::FileManagerError;
+use crate::system_open::system_open;
 
 pub(super) fn show(
     folder: PathBuf,
@@ -26,5 +27,19 @@ pub(super) fn show(
             let said = String::from_utf8_lossy(&output.stderr);
             Err(failed(&format!("{}: {}", output.status, said.trim())))
         }
+    })
+}
+
+pub(super) fn open(
+    folder: PathBuf,
+    window: &mut Window,
+    cx: &mut App,
+) -> Task<Result<(), FileManagerError>> {
+    let opened = system_open(folder.into_os_string(), window, cx);
+    cx.spawn(async move |_| {
+        opened.await.map_err(|error| {
+            tracing::warn!("macOS could not open a folder: {error}");
+            FileManagerError::Failed
+        })
     })
 }
