@@ -154,8 +154,11 @@ public final class AddDevicePairing {
         })
     }
 
-    /// Close Add device, which ends the pairing once its following stops.
+    /// Close Add device, which ends the pairing once its following stops. A
+    /// closed one stays as it is: Done closes Add device, and so does its sheet
+    /// as it goes away.
     public func close() {
+        guard isOpen else { return }
         pairing.cancel()
         cancelDecision()
         phase = .closed
