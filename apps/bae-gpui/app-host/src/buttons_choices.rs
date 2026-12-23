@@ -3,14 +3,18 @@ use bae_gpui_bae_kit::{
     appearance_preferences::{GpuiAppearance, GpuiAppearanceMode},
     text,
     text_direction::TextDirection,
-    theme::{AccentChoice, GpuiTheme, GpuiThemeColor, GpuiThemeIcon, SurfaceTone, ThemeOpacity},
+    theme::{
+        AccentChoice, GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiWindowTheme, SurfaceTone,
+        ThemeOpacity,
+    },
 };
 use bae_gpui_bae_kit_views::{
     choice_group::{Choice, ChoiceGroup},
     control::Control,
     focus,
     view_work_counter::ViewWorkCounter,
-    ButtonAction, GpuiAccentPicker, GpuiButton, GpuiCheckbox, GpuiSwitch,
+    ButtonAction, GpuiAccentPicker, GpuiButton, GpuiCheckbox, GpuiPopUpButton, GpuiSwitch,
+    Presentations,
 };
 use bae_gpui_components::{
     GpuiIconButton, GpuiPictureChoice, GpuiRadio, GpuiSegmentedControl, GpuiStepper,
@@ -19,11 +23,13 @@ use bae_gpui_components::{
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, point, px, AppContext, Context, FocusHandle, IntoElement, KeyDownEvent, KeyUpEvent,
-    Keystroke, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement,
-    Render, SharedString, Styled, TestAppContext, Window, WindowAppearance, WindowHandle,
+    div, point, prelude::FluentBuilder, px, App, AppContext, Context, Entity, FocusHandle,
+    IntoElement, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers, MouseButton, MouseDownEvent,
+    MouseMoveEvent, MouseUpEvent, ParentElement, Render, SharedString, Styled, TestAppContext,
+    Window, WindowAppearance, WindowHandle,
 };
 
+use crate::painted_scene::Painter;
 use crate::{test_strings::strings_in, FakeApp};
 
 struct BoxedButtonFixture {
@@ -199,6 +205,55 @@ fn disabled_checkbox_dims_to_off() {
 #[test]
 fn disabled_dims_to_off() {
     assert_eq!(GpuiButton::disabled_opacity(), ThemeOpacity::OFF);
+}
+
+/// A pop-up button that is off, or one that is on under a view at the off opacity.
+struct DimmedPopUp {
+    focus: FocusHandle,
+    stack: Entity<Presentations>,
+    native: bool,
+    enabled: bool,
+}
+
+impl DimmedPopUp {
+    fn new(native: bool, enabled: bool, window: &mut Window, cx: &mut App) -> Entity<Self> {
+        cx.new(|cx| {
+            let theme = GpuiTheme::resolve(Default::default(), window.appearance());
+            let theme = GpuiWindowTheme::fixed(theme, cx);
+            let strings = cx.new(|_| strings_in("en"));
+            let root = cx.focus_handle();
+            let stack = cx.new(|cx| Presentations::new(root, theme, strings, true, window, cx));
+            Self { focus: cx.focus_handle(), stack, native, enabled }
+        })
+    }
+}
+
+impl Render for DimmedPopUp {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        #[cfg(debug_assertions)]
+        ViewWorkCounter::render(window, cx);
+        let pop_up = GpuiPopUpButton {
+            control: Control::new("share", "Share with", &self.focus).enabled(self.enabled),
+            value: "Only me".into(),
+            entries: std::rc::Rc::new(|_| Vec::new()),
+            native: self.native,
+            width: None,
+            stack: self.stack.clone(),
+            theme: GpuiTheme::resolve(Default::default(), window.appearance()),
+        };
+        div().p_4().flex().when(self.enabled, |view| view.opacity(ThemeOpacity::OFF)).child(pop_up)
+    }
+}
+
+#[test]
+fn a_turned_off_pop_up_dims_once() {
+    let mut painter = Painter::new();
+    for native in [false, true] {
+        let off = painter.paint(|window, cx| DimmedPopUp::new(native, false, window, cx));
+        let wanted = painter.paint(|window, cx| DimmedPopUp::new(native, true, window, cx));
+        assert!(!off.quads.is_empty() && !off.sprites.is_empty(), "native: {native}");
+        assert_eq!(off, wanted, "native: {native}");
+    }
 }
 
 #[test]

@@ -16,6 +16,12 @@ mod test_strings;
 mod real_library_tests;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod painted_scene;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod theme_text;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod buttons_choices;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]

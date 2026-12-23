@@ -1,22 +1,27 @@
-use std::{cell::RefCell, rc::Rc, time::Duration};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+    time::Duration,
+};
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     appearance_preferences::{GpuiAppearance, GpuiAppearanceMode},
     text_direction::TextDirection,
-    theme::{AccentChoice, GpuiTheme, GpuiThemeTextStyle, SurfaceTone},
+    theme::{AccentChoice, GpuiTheme, GpuiThemeTextStyle, SurfaceTone, ThemeOpacity},
 };
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter};
 use bae_gpui_components::{CommittedTextField, FieldNote, GpuiTextField, GpuiToken};
 use bae_gpui_fake_core::FakeBridgeHost;
-use bae_gpui_form_fields::{EditorOptions, InputKind, TextEditor};
+use bae_gpui_form_fields::{BoxedField, EditorOptions, InputKind, TextEditor};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, px, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render,
-    SharedString, Styled, Task, TestAppContext, Window, WindowAppearance, WindowHandle,
+    div, prelude::FluentBuilder, px, App, AppContext, Context, Entity, FocusHandle, IntoElement,
+    ParentElement, Render, SharedString, Styled, Task, TestAppContext, Window, WindowAppearance,
+    WindowHandle,
 };
 
-use crate::FakeApp;
+use crate::{painted_scene::Painter, FakeApp};
 
 struct FieldWindow {
     root: FocusHandle,
@@ -56,6 +61,17 @@ struct Fixture {
 
 impl Fixture {
     async fn open(value: String, note: Option<SharedString>, accent: AccentChoice) -> Self {
+        Self::open_saving(value, note, accent, InputKind::Text, None).await
+    }
+
+    /// A field whose writes stay unanswered until `held` receives one value for each.
+    async fn open_saving(
+        value: String,
+        note: Option<SharedString>,
+        accent: AccentChoice,
+        input: InputKind,
+        held: Option<async_channel::Receiver<()>>,
+    ) -> Self {
         let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
         let commits = Rc::new(RefCell::new(Vec::new()));
         let theme = GpuiTheme::resolve(
@@ -75,13 +91,18 @@ impl Fixture {
                                 id: "name".into(),
                                 label: "Name".into(),
                                 placeholder: "Enter a name".into(),
-                                input: InputKind::Text,
+                                input,
                             },
                             value,
                             theme,
-                            move |text, _, _| {
+                            move |text, _, cx| {
                                 commits.borrow_mut().push(text);
-                                Task::ready(())
+                                let Some(held) = held.clone() else {
+                                    return Task::ready(());
+                                };
+                                cx.spawn(async move |_| {
+                                    held.recv().await.expect("the test answers each write");
+                                })
                             },
                             window,
                             cx,
@@ -121,6 +142,47 @@ impl Fixture {
             .unwrap();
         self.app.settle().unwrap();
         WorkBudget::discrete("Leave the name field").check(&self.counter.take()).unwrap();
+    }
+
+    fn turn(&mut self, label: &'static str, enabled: bool) {
+        let editor = self.editor();
+        self.counter.take();
+        self.app
+            .cx
+            .update(|cx| {
+                self.window.update(cx, |_, window, cx| {
+                    editor.update(cx, |editor, cx| editor.set_enabled(enabled, window, cx));
+                })
+            })
+            .unwrap();
+        self.app.settle().unwrap();
+        WorkBudget::discrete(label).check(&self.counter.take()).unwrap();
+    }
+
+    fn update_stored(&mut self, text: &str) {
+        self.app
+            .cx
+            .update(|cx| {
+                self.window.update(cx, |view, window, cx| {
+                    view.field.update(cx, |field, cx| field.update_stored(text.into(), window, cx));
+                })
+            })
+            .unwrap();
+        self.app.settle().unwrap();
+    }
+
+    fn drain(&mut self) -> Task<()> {
+        let done = self
+            .app
+            .cx
+            .update(|cx| {
+                self.window.update(cx, |view, window, cx| {
+                    view.field.update(cx, |field, cx| field.drain(window, cx))
+                })
+            })
+            .unwrap();
+        self.app.settle().unwrap();
+        done
     }
 
     fn editor(&self) -> Entity<TextEditor> {
@@ -188,17 +250,7 @@ async fn pending_edit_drains_once_before_blur(_cx: &mut TestAppContext) {
     let mut fixture = Fixture::open("Home music".into(), None, AccentChoice::Mint).await;
     fixture.edit("Focus the name field", |window| window.click("name"));
     fixture.edit("Edit the name", |window| window.type_text("A"));
-    let done = fixture
-        .app
-        .cx
-        .update(|cx| {
-            fixture.window.update(cx, |view, window, cx| {
-                view.field.update(cx, |field, cx| field.drain(window, cx))
-            })
-        })
-        .unwrap();
-    fixture.app.settle().unwrap();
-    done.await;
+    fixture.drain().await;
     fixture.blur();
     fixture.advance(400);
     assert_eq!(&*fixture.commits.borrow(), &[fixture.text()]);
@@ -282,21 +334,115 @@ fn range_past_the_end_reads_nothing() {
 async fn stored_update_waits_for_the_editor_to_lose_focus(_cx: &mut TestAppContext) {
     let mut fixture = Fixture::open("Home music".into(), None, AccentChoice::Mint).await;
     fixture.edit("Focus the name field", |window| window.click("name"));
-    fixture
-        .app
-        .cx
-        .update(|cx| {
-            fixture.window.update(cx, |view, window, cx| {
-                view.field.update(cx, |field, cx| {
-                    field.update_stored("Library name".into(), window, cx);
-                });
-            })
-        })
-        .unwrap();
-    fixture.app.settle().unwrap();
+    fixture.update_stored("Library name");
     assert_eq!(fixture.text(), "Home music");
     fixture.blur();
     assert_eq!(fixture.text(), "Library name");
     assert!(fixture.commits.borrow().is_empty());
     fixture.finish();
+}
+
+#[gpui::test]
+async fn turning_a_field_off_sends_what_was_typed(_cx: &mut TestAppContext) {
+    for input in [InputKind::Text, InputKind::Secret] {
+        let mut fixture =
+            Fixture::open_saving("".into(), None, AccentChoice::Mint, input, None).await;
+        fixture.edit("Focus the field", |window| window.click("name"));
+        fixture.edit("Type into the field", |window| window.type_text("A"));
+        assert!(fixture.commits.borrow().is_empty());
+
+        fixture.turn("Turn the field off", false);
+        assert_eq!(&*fixture.commits.borrow(), &["A"]);
+        fixture.advance(400);
+        assert_eq!(&*fixture.commits.borrow(), &["A"]);
+
+        // A field that kept its draft would not take this value.
+        fixture.turn("Turn the field on", true);
+        fixture.update_stored("stored");
+        assert_eq!(fixture.text(), "stored");
+        assert_eq!(&*fixture.commits.borrow(), &["A"]);
+        fixture.finish();
+    }
+}
+
+#[gpui::test]
+async fn a_drain_waits_for_a_turned_off_field(_cx: &mut TestAppContext) {
+    for input in [InputKind::Text, InputKind::Secret] {
+        let (answer, held) = async_channel::bounded(1);
+        let mut fixture =
+            Fixture::open_saving("".into(), None, AccentChoice::Mint, input, Some(held)).await;
+        fixture.edit("Focus the field", |window| window.click("name"));
+        fixture.edit("Type into the field", |window| window.type_text("A"));
+        fixture.turn("Turn the field off", false);
+        assert_eq!(&*fixture.commits.borrow(), &["A"]);
+
+        let drain = fixture.drain();
+        let drained = Rc::new(Cell::new(false));
+        let mark = drained.clone();
+        fixture
+            .app
+            .cx
+            .foreground_executor()
+            .spawn(async move {
+                drain.await;
+                mark.set(true);
+            })
+            .detach();
+        fixture.app.settle().unwrap();
+        assert!(!drained.get(), "the drain ended before the write was answered");
+        answer.try_send(()).unwrap();
+        fixture.app.settle().unwrap();
+        assert!(drained.get());
+        fixture.finish();
+    }
+}
+
+/// A boxed field that is off, or one that is on under a view at the off opacity.
+struct DimmedField {
+    editor: Entity<TextEditor>,
+    enabled: bool,
+}
+
+impl DimmedField {
+    fn new(input: InputKind, enabled: bool, window: &mut Window, cx: &mut App) -> Entity<Self> {
+        let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
+        let editor = BoxedField::editor(
+            EditorOptions {
+                id: "region".into(),
+                label: "Region".into(),
+                placeholder: "Region".into(),
+                input,
+            },
+            "us-east-1".into(),
+            theme,
+            window,
+            cx,
+        );
+        editor.update(cx, |editor, cx| editor.set_enabled(enabled, window, cx));
+        cx.new(|_| Self { editor, enabled })
+    }
+}
+
+impl Render for DimmedField {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        #[cfg(debug_assertions)]
+        ViewWorkCounter::render(window, cx);
+        div()
+            .p_4()
+            .w(px(232.))
+            .when(self.enabled, |view| view.opacity(ThemeOpacity::OFF))
+            .child(self.editor.clone())
+    }
+}
+
+#[test]
+fn a_turned_off_field_dims_as_a_whole() {
+    let mut painter = Painter::new();
+    for input in [InputKind::Text, InputKind::Secret] {
+        let off = painter.paint(|window, cx| DimmedField::new(input, false, window, cx));
+        let dimmed = painter.paint(|window, cx| DimmedField::new(input, true, window, cx));
+        // Each character is a glyph, or a round quad for a secret's, over the field's box.
+        assert!(off.sprites.len() + off.quads.len() > "us-east-1".len(), "{input:?}");
+        assert_eq!(off, dimmed, "{input:?}");
+    }
 }

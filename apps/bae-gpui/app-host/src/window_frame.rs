@@ -6,7 +6,7 @@ use bae_gpui::{
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     strings::{LocalePreferences, MessageBugs, Strings},
-    theme::{GpuiTheme, GpuiThemeColor},
+    theme::{GpuiTheme, GpuiThemeColor, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
     control::over,
@@ -219,6 +219,33 @@ async fn caption_buttons_paint_hover_and_press_states(_: &mut TestAppContext) {
         assert!(!paints_caption_fill(&mut app.window, target, hover), "{id} kept its hover fill");
         assert!(!paints_caption_fill(&mut app.window, target, pressed), "{id} kept its press fill");
     }
+    app.finish();
+}
+
+/// For each caption button, how far its right edge is from the window's right side and its top
+/// is from the window's top.
+fn caption_places(app: &mut FakeApp, width: f32) -> [(Pixels, Pixels); 3] {
+    ["window-minimize", "window-zoom", "window-close"].map(|id| {
+        let button = app.window.visual.debug_bounds(id).unwrap();
+        (px(width) - button.right(), button.top())
+    })
+}
+
+#[gpui::test]
+async fn caption_buttons_stay_their_inset_from_the_corner(_: &mut TestAppContext) {
+    let mut app = framed_app().await;
+    app.interaction(WorkBudget::discrete("Size the window"), |window| {
+        window.resize(size(px(900.), px(600.)));
+    });
+    let places = caption_places(&mut app, 900.);
+    let [_, _, close] = places;
+    assert_eq!(close, (ThemeSpace::EDGE, ThemeSpace::RELATED));
+    assert!(places.iter().all(|(_, top)| *top == ThemeSpace::RELATED), "{places:?}");
+
+    let budget = WorkBudget::discrete("Resize the framed window")
+        .allow_draws(1, "GPUI handles one resize notice");
+    app.interaction(budget, |window| window.resize(size(px(1000.), px(640.))));
+    assert_eq!(caption_places(&mut app, 1000.), places);
     app.finish();
 }
 

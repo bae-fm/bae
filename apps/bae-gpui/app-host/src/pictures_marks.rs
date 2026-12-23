@@ -20,11 +20,13 @@ use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, px, AppContext, Context, FocusHandle, IntoElement, ParentElement, Pixels, Render, Role,
-    Styled, TestAppContext, Window, WindowAppearance, WindowHandle,
+    SpriteAnimationId, Styled, TestAppContext, Window, WindowAppearance, WindowHandle,
 };
 
 use crate::{
     image_loading::{cover, png},
+    painted_scene::Painter,
+    test_strings::english,
     FakeApp,
 };
 
@@ -238,6 +240,32 @@ async fn recycled_cover_drops_the_old_answer(_cx: &mut TestAppContext) {
         .check(&fixture.counter.take())
         .unwrap();
     fixture.finish();
+}
+
+#[test]
+fn a_downloading_picture_rests_while_motion_is_reduced() {
+    let mut painter = Painter::new();
+    let line = OwedAnswers::default();
+    line.hold(CALL);
+    let fake = Arc::new(FakeImages::new(line.clone()));
+    let store = ImageStore::new(fake, painter.cx.background_executor().clone());
+    for reduced in [false, true] {
+        painter.cx.update(|cx| cx.set_reduce_motion(reduced));
+        let painted = painter.paint(|_, cx| {
+            cx.new(|cx| CoverFixture {
+                images: store.clone(),
+                source: Some(cover("waiting", "1")),
+                focus: cx.focus_handle(),
+                clicks: 0,
+                strings: english(),
+            })
+        });
+        let moves =
+            painted.sprites.iter().any(|sprite| sprite.animation != SpriteAnimationId::NONE);
+        assert_eq!(moves, !reduced, "reduced motion: {reduced}");
+        // The tile is painted at rest too, as a quad.
+        assert!(moves || !painted.quads.is_empty());
+    }
 }
 
 const CATALOGS_WITH_MARKS: [BridgeCatalog; 10] = [
