@@ -39,6 +39,10 @@ extension PeoplePageLeavingTests {
                     )
                 } check: {
                     try Self.expectRefusalAlert(settings)
+                    try settings.expectLabel(
+                        containing: "Role change failed",
+                        in: #require(settings.window.attachedSheet)
+                    )
                 }
             }
         }

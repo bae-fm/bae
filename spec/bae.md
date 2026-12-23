@@ -5486,7 +5486,11 @@ library. Rename Library starts from the name as it stands when it opens, and
 the macOS menu bar always shows Rename Library, enabled for an admin. On the
 Mac, its Cancel is off while the name saves, and a rename that fails after the
 sheet closed, as it does when the library closes, shows in an alert titled
-*Save failed*. The sheet closes as soon as its library starts to close.
+*Save failed*. The sheet closes as soon as its library starts to close. A change
+on the *People and devices* page that fails after the person left the page shows
+in an alert titled for the change: *Role change failed*, *Removal failed* (a
+person, a device or a refused invite), *Approval failed*, *Decline failed* or,
+for their picture or their listening history, *Save failed*.
 
 Removing a person or a device, changing a role, renaming the library and
 approving a request are admin changes. Each is one write on the device that asks: coven checks it

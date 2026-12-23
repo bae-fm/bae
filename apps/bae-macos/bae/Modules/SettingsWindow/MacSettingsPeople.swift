@@ -427,7 +427,7 @@ extension MacSettingsPeople {
     private var youSection: some View {
         MacSection {
             if let profile = store.selfProfile {
-                PictureRow(profile: profile, busy: task != nil, run: run)
+                PictureRow(profile: profile, busy: task != nil, run: save)
                 MacRow("Name", value: profile.name) {
                     MacButton("Change…") { renaming = true }
                 }
@@ -441,7 +441,7 @@ extension MacSettingsPeople {
                         "Listening history",
                         selection: profile.historySharing,
                         select: { sharing in
-                            run {
+                            run(failing: String(localized: "Save failed")) {
                                 try await sync.setHistorySharing(sharing)
                             }
                         }
@@ -497,7 +497,9 @@ extension MacSettingsPeople {
                     RefusedInviteRow(
                         refused: refused,
                         onDismiss: {
-                            run {
+                            run(
+                                failing: String(localized: "Removal failed")
+                            ) {
                                 try await sync.dismissRefusedInvite(
                                     refused.operation
                                 )
@@ -658,26 +660,34 @@ extension MacSettingsPeople {
 
     private func approve(_ invite: BridgeInvite) {
         guard let request = invite.requestToDecide else { return }
-        run { try await sync.approveJoinRequest(request) }
+        run(failing: String(localized: "Approval failed")) {
+            try await sync.approveJoinRequest(request)
+        }
     }
 
     private func decline(_ invite: BridgeInvite) {
         guard let request = invite.requestToDecide else { return }
-        run { try await sync.declineJoinRequest(request) }
+        run(failing: String(localized: "Decline failed")) {
+            try await sync.declineJoinRequest(request)
+        }
     }
 
     private func setRole(_ member: BridgeMember, _ role: BridgeMemberRole) {
-        run { try await sync.setMemberRole(member.id, role) }
+        run(failing: String(localized: "Role change failed")) {
+            try await sync.setMemberRole(member.id, role)
+        }
     }
 
     private func remove(_ removal: Removal) {
         switch removal {
         case .person(let member, _):
-            run { try await sync.removeMember(member.id) }
+            run(failing: String(localized: "Removal failed")) {
+                try await sync.removeMember(member.id)
+            }
             // The person is gone: their page with them.
             subpage = .people
         case .device(let device):
-            run {
+            run(failing: String(localized: "Removal failed")) {
                 let removed = try await sync.removeDevice(device.id)
                 signOut = removed.instruction.map {
                     CutOffStep(
@@ -695,7 +705,7 @@ extension MacSettingsPeople {
     /// page, and in the app's alert once the person has left the page.
     private func confirmCutOff(_ device: UInt64) {
         let (presence, uiStore) = (presence, uiStore)
-        run {
+        run(failing: String(localized: "Removal failed")) {
             let reason: CutOffReason
             switch try await sync.confirmDeviceCutOff(device) {
             case .confirmed: return
@@ -712,9 +722,17 @@ extension MacSettingsPeople {
         }
     }
 
+    /// `run` for a change of what this person saved about themselves.
+    private func save(_ operation: @escaping () async throws -> Void) {
+        run(failing: String(localized: "Save failed"), operation)
+    }
+
     /// Run a change of the page. It goes on after the person leaves the page,
-    /// and the app's alert then shows its failure.
-    private func run(_ operation: @escaping () async throws -> Void) {
+    /// and the app's alert then shows its failure under `title`.
+    private func run(
+        failing title: String,
+        _ operation: @escaping () async throws -> Void
+    ) {
         actionError = nil
         let (presence, uiStore) = (presence, uiStore)
         task = UnansweredCommand.task(counting: commandCount) {
@@ -728,7 +746,9 @@ extension MacSettingsPeople {
                     "membership change failed: \(String(reflecting: error))"
                 )
                 guard let failure = DisplayError(error) else { return }
-                presence.show(failure, orAlertIn: uiStore) { actionError = $0 }
+                presence.show(failure, orAlertIn: uiStore, title: title) {
+                    actionError = $0
+                }
             }
         }
     }
