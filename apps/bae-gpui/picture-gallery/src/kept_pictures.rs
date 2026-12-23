@@ -1,7 +1,10 @@
-use bae_gpui_bae_kit::BridgePersonPictures;
-use bae_gpui_bae_kit_services::PersonEditorReads;
+use bae_gpui_bae_kit::{
+    BridgeCoverImageSource, BridgePersonPicture, BridgePersonPictures, ImageTurn,
+};
+use bae_gpui_bae_kit_services::{ImageContent, ImageCore, PersonEditorReads};
 use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription};
-use gpui::{Context, Window};
+use bae_gpui_components::Artwork;
+use gpui::{AnyElement, App, Context, ElementId, Window};
 
 use crate::PictureServices;
 
@@ -54,4 +57,24 @@ impl KeptPictures {
     pub fn pictures(&self) -> Option<&BridgePersonPictures> {
         self.pictures.as_ref()
     }
+}
+
+/// The kept picture `picture` in `style`, its thumbnail under the element `id` and loaded as
+/// `turn` says.
+pub(crate) fn kept_face<S, H: ImageCore>(
+    services: &PictureServices<S, H>,
+    id: impl Into<ElementId>,
+    picture: &BridgePersonPicture,
+    style: Artwork,
+    turn: ImageTurn,
+    window: &mut Window,
+    cx: &mut App,
+) -> AnyElement {
+    let Some(image) = picture.image.clone() else {
+        return style.face(None, None, cx);
+    };
+    let source = ImageContent::Picture(BridgeCoverImageSource::Library { image });
+    services.strings.update(cx, |strings, cx| {
+        style.load(id, Some(source), turn, &services.images, strings, window, cx)
+    })
 }

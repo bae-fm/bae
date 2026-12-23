@@ -4,12 +4,11 @@ use bae_gpui_bae_kit::{
     bridge_words::{SourceNamed, SourceNames},
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
-    BridgeCoverImageSource, BridgePersonPicture, BridgePersonSourcePictures,
-    BridgePictureSectionState, BridgeSourcePicture, ImageTurn,
+    BridgePersonPicture, BridgePersonSourcePictures, BridgePictureSectionState,
+    BridgeSourcePicture, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{
-    AsyncSubscriptionReader, ImageContent, ImageCore, PersonEditorReads, PersonSources,
-    PersonWrites,
+    AsyncSubscriptionReader, ImageCore, PersonEditorReads, PersonSources, PersonWrites,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shot_text, view_work_counter::ViewWorkCounter, ButtonAction,
@@ -23,6 +22,7 @@ use gpui::{
 };
 
 use crate::{
+    kept_pictures::kept_face,
     picture_viewer::{GpuiPictureViewer, PickRemoved},
     picture_writer::PictureAdded,
     KeptPictures, PictureDialog, PicturePick, PictureServices, PictureWriter, RemotePicture,
@@ -330,18 +330,15 @@ where
         } else {
             (self.added.as_ref() == Some(&id)).then_some(PictureTileChip::FromComputer)
         };
-        let style = tile_style(theme);
-        let face = match picture.image {
-            Some(image) => {
-                let source = ImageContent::Picture(BridgeCoverImageSource::Library { image });
-                let images = self.services.images.clone();
-                let key = ElementId::Name(format!("kept-picture-face:{id}").into());
-                self.services.strings.update(cx, |strings, cx| {
-                    style.load(key, Some(source), ImageTurn::Visible, &images, strings, window, cx)
-                })
-            }
-            None => style.face(None, None, cx),
-        };
+        let face = kept_face(
+            &self.services,
+            ElementId::Name(format!("kept-picture-face:{id}").into()),
+            &picture,
+            tile_style(theme),
+            ImageTurn::Visible,
+            window,
+            cx,
+        );
         let pick = PicturePick::Kept { picture_id: id.clone() };
         let label =
             text!(self.services.strings.read(cx), Localizable, "Kept in your library").into_owned();

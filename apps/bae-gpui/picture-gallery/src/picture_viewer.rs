@@ -2,12 +2,12 @@ use bae_gpui_bae_kit::bridge_words::SourceNamed;
 use bae_gpui_bae_kit::{
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
-    BridgeCoverImageSource, BridgeError, BridgeFetchedSource, BridgePersonPicture, ImageTurn,
+    BridgeFetchedSource, BridgePersonPicture, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{
-    ImageContent, ImageCore, PersonEditorReads, PersonSources, PersonWrites,
+    ImageCore, KeyedRead, PersonEditorReads, PersonSources, PersonWrites,
 };
-use bae_gpui_bae_kit_store::{Delivery, PulledValues, ScreenSubscription};
+use bae_gpui_bae_kit_store::PulledValues;
 use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shot_text, view_work_counter::ViewWorkCounter, ButtonAction,
     ButtonKind, GpuiButton,
@@ -15,11 +15,10 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::{Artwork, ArtworkMask};
 use gpui::{
     div, px, AnyElement, Context, Entity, EventEmitter, FocusHandle, IntoElement, ParentElement,
-    Pixels, Render, Styled, Window, WindowId,
+    Pixels, Render, Styled, Window,
 };
-use std::sync::Arc;
 
-use crate::{PictureServices, PictureWriter, RemotePicture};
+use crate::{kept_pictures::kept_face, PictureServices, PictureWriter, RemotePicture};
 
 /// A picture the person picked: one the person keeps, or one a source shows at an address.
 #[derive(Clone, PartialEq)]
@@ -29,8 +28,8 @@ pub enum PicturePick {
 }
 
 /// The picture the viewer shows, with what its read answered about it.
-#[derive(PartialEq)]
-enum Shown {
+#[derive(Clone, PartialEq)]
+enum ViewedPicture {
     Kept(BridgePersonPicture),
     Source { source: BridgeFetchedSource, url: String, kept: bool },
 }
@@ -48,10 +47,8 @@ pub struct GpuiPictureViewer<S, H> {
     person_id: String,
     person_name: String,
     writer: Entity<PictureWriter<S, H>>,
-    pick: Option<PicturePick>,
-    /// The last answer, which stays until the next pick's read answers.
-    shown: Option<Shown>,
-    read: ScreenSubscription,
+    /// The read of the picked picture, whose answer is nothing for a kept picture that is gone.
+    read: KeyedRead<PicturePick, Option<ViewedPicture>>,
     remove_focus: FocusHandle,
     keep_focus: FocusHandle,
 }
@@ -74,80 +71,51 @@ where
     ) -> Self {
         cx.observe(&services.strings, |_, _, cx| cx.notify()).detach();
         cx.observe(&services.theme, |_, _, cx| cx.notify()).detach();
+        let read = KeyedRead::new(cx);
+        cx.observe(read.shown(), |_, _, cx| cx.notify()).detach();
         Self {
             services,
             person_id,
             person_name,
             writer,
-            pick: None,
-            shown: None,
-            read: ScreenSubscription::default(),
+            read,
             remove_focus: cx.focus_handle(),
             keep_focus: cx.focus_handle(),
         }
     }
 
     pub fn show(&mut self, pick: Option<PicturePick>, window: &Window, cx: &mut Context<Self>) {
-        if self.pick == pick {
+        let Some(pick) = pick else {
+            drop(self.read.hide(cx));
             return;
-        }
-        self.pick = pick.clone();
+        };
         let window = window.window_handle().window_id();
         let person = self.person_id.clone();
-        match pick {
-            None => {
-                drop(self.read.stop());
-                self.shown = None;
-                cx.notify();
-            }
-            Some(PicturePick::Kept { picture_id }) => {
-                let values = self.services.people.person_picture(person, picture_id);
-                self.follow(values, |picture| picture.map(Shown::Kept), window, cx);
-            }
-            Some(PicturePick::Source { source, url }) => {
-                let values = self.services.people.source_picture_kept(person, url.clone());
-                let shown = move |kept| Some(Shown::Source { source, url: url.clone(), kept });
-                self.follow(values, shown, window, cx);
-            }
-        }
-    }
-
-    /// Follow the read of the new pick, which ends the read of the earlier one.
-    fn follow<V: Send + 'static>(
-        &mut self,
-        values: Result<Arc<PulledValues<V>>, BridgeError>,
-        shown: impl Fn(V) -> Option<Shown> + 'static,
-        window: WindowId,
-        cx: &mut Context<Self>,
-    ) {
-        let values = match values {
-            Ok(values) => values,
-            Err(error) => {
-                drop(self.read.stop());
-                return self.services.show_error(window, &error, cx);
-            }
-        };
-        self.read.start_with_context(
-            values,
-            &self.services.unanswered,
-            cx,
-            move |viewer, answer, cx| match answer {
-                Ok(value) => {
-                    let next = shown(value);
-                    if viewer.shown == next {
-                        return Delivery::Unchanged;
-                    }
-                    viewer.shown = next;
-                    Delivery::Changed
+        let people = &self.services.people;
+        let opened = self.read.show(
+            pick,
+            |pick| match pick {
+                PicturePick::Kept { picture_id } => {
+                    let values = people.person_picture(person, picture_id.clone())?;
+                    Ok(PulledValues::map(values, |picture| picture.map(ViewedPicture::Kept)))
                 }
-                Err(error) => {
-                    viewer.services.show_error(window, &error, cx);
-                    Delivery::Unchanged
+                PicturePick::Source { source, url } => {
+                    let values = people.source_picture_kept(person, url.clone())?;
+                    let (source, url) = (*source, url.clone());
+                    Ok(PulledValues::map(values, move |kept| {
+                        Some(ViewedPicture::Source { source, url: url.clone(), kept })
+                    }))
                 }
             },
-            |_| {},
+            &self.services.unanswered,
+            cx,
+            |viewer| &mut viewer.read,
+            move |viewer, error, cx| viewer.services.show_error(window, &error, cx),
             self.services.cancel_failed(),
         );
+        if let Err(error) = opened {
+            self.services.show_error(window, &error, cx);
+        }
     }
 
     fn remove(&mut self, picture_id: String, window: &mut Window, cx: &mut Context<Self>) {
@@ -180,32 +148,20 @@ where
             mask: ArtworkMask::Rounded(ThemeRadius::COVER),
             ..Artwork::square(PICTURE, theme)
         };
-        let (picture, from, actions) = match self.shown.as_ref()? {
-            Shown::Kept(shown) => {
+        let viewed = self.read.shown().read(cx).as_ref()?.value.clone()?;
+        let (picture, from, actions) = match viewed {
+            ViewedPicture::Kept(shown) => {
                 let id = shown.picture_id.clone();
                 let is_main = shown.is_main;
-                let source = shown
-                    .image
-                    .clone()
-                    .map(|image| ImageContent::Picture(BridgeCoverImageSource::Library { image }));
-                let picture = match source {
-                    Some(source) => {
-                        let images = self.services.images.clone();
-                        self.services.strings.update(cx, |strings, cx| {
-                            let key = "viewer-kept-picture";
-                            style.load(
-                                key,
-                                Some(source),
-                                ImageTurn::Focused,
-                                &images,
-                                strings,
-                                window,
-                                cx,
-                            )
-                        })
-                    }
-                    None => style.face(None, None, cx),
-                };
+                let picture = kept_face(
+                    &self.services,
+                    "viewer-kept-picture",
+                    &shown,
+                    style,
+                    ImageTurn::Focused,
+                    window,
+                    cx,
+                );
                 let strings = self.services.strings.read(cx);
                 let from = text!(strings, Localizable, "Kept in your library").into_owned();
                 let remove = Control::new(
@@ -242,8 +198,7 @@ where
                 ];
                 (picture, from, actions)
             }
-            Shown::Source { source, url, kept } => {
-                let (kept, url) = (*kept, url.clone());
+            ViewedPicture::Source { source, url, kept } => {
                 let strings = self.services.strings.read(cx);
                 let name = source.name(strings);
                 let from =
