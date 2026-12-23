@@ -242,11 +242,14 @@ fn answers(fixtures: &mut FakePeopleFixtures, catalogs: Catalogs) {
                 cataloged("Mara Quell", musicbrainz("singer-songwriter", "CA", "1990", None)),
                 cataloged("Mara Quinn", BridgeCatalogSays::Discogs { thumbnail: Some(thumbnail) }),
             ],
-            unreachable: Vec::new(),
+            unreachable: None,
         },
         Catalogs::OutOfReach => BridgeCatalogPeopleState::Answered {
             people: Vec::new(),
-            unreachable: vec![BridgeLookupCatalog::MusicBrainz, BridgeLookupCatalog::Discogs],
+            unreachable: Some(vec![
+                BridgeLookupCatalog::MusicBrainz,
+                BridgeLookupCatalog::Discogs,
+            ]),
         },
     };
     fixtures.editor.catalog_people.set(TYPED.into(), vec![Ok(state)]);

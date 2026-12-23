@@ -816,7 +816,7 @@ extension EditorFixture {
         var people = FakePeopleState()
         people.artistMatches = ["": [], addedArtist: []]
         people.catalogPeople = [
-            addedArtist: .answered(people: [], unreachable: [])
+            addedArtist: .answered(people: [], unreachable: nil)
         ]
         return people
     }

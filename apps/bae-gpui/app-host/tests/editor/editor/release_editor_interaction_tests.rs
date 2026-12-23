@@ -108,7 +108,7 @@ async fn removes_release_artist(_cx: &mut TestAppContext) {
 async fn adds_release_artist(_cx: &mut TestAppContext) {
     let mut fixtures = FakePeopleFixtures::default();
     library_finds(&mut fixtures, ADDED, &[]);
-    catalogs_find(&mut fixtures, ADDED, &[], Vec::new());
+    catalogs_find(&mut fixtures, ADDED, &[], None);
     let mut window = open(credits(), fixtures).await;
     for character in ADDED.chars() {
         window.input.type_text(&character.to_string());
@@ -135,7 +135,7 @@ async fn a_long_picker_keeps_its_add_row(_cx: &mut TestAppContext) {
     let credits: Vec<_> = (1..=10).map(|number| picked(&format!("Guest {number}"))).collect();
     let mut fixtures = FakePeopleFixtures::default();
     library_finds(&mut fixtures, ADDED, &[]);
-    catalogs_find(&mut fixtures, ADDED, &[], Vec::new());
+    catalogs_find(&mut fixtures, ADDED, &[], None);
     let mut window = open(credits.clone(), fixtures).await;
     for character in ADDED.chars() {
         window.input.type_text(&character.to_string());

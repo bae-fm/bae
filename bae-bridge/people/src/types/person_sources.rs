@@ -276,10 +276,11 @@ pub struct BridgeCatalogPerson {
 pub enum BridgeCatalogPeopleState {
     Searching,
     /// The people the catalogs that answered found that the library doesn't
-    /// hold, MusicBrainz's first, and the catalogs bae could not reach.
+    /// hold, MusicBrainz's first, and the catalogs bae could not reach, when
+    /// there are any.
     Answered {
         people: Vec<BridgeCatalogPerson>,
-        unreachable: Vec<bae_bridge_shared::BridgeLookupCatalog>,
+        unreachable: Option<Vec<bae_bridge_shared::BridgeLookupCatalog>>,
     },
 }
 
@@ -296,10 +297,12 @@ impl BridgeCatalogPeopleState {
                         found: BridgeCatalogArtistMatch::from_core(person.found),
                     })
                     .collect(),
-                unreachable: unreachable
-                    .into_iter()
-                    .map(bae_bridge_shared::BridgeLookupCatalog::from_core)
-                    .collect(),
+                unreachable: (!unreachable.is_empty()).then(|| {
+                    unreachable
+                        .into_iter()
+                        .map(bae_bridge_shared::BridgeLookupCatalog::from_core)
+                        .collect()
+                }),
             },
         }
     }

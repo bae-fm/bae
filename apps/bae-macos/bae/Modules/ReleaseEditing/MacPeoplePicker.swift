@@ -180,8 +180,7 @@ struct MacPeoplePicker: View {
     /// place.
     private var unreachableLine: String? {
         guard !typedName.isEmpty,
-            case .answered(_, let unreachable) = catalogs.value,
-            !unreachable.isEmpty
+            case .answered(_, let unreachable?) = catalogs.value
         else { return nil }
         let names = unreachable.map { bridgeLookupCatalogName(catalog: $0) }
         return String(

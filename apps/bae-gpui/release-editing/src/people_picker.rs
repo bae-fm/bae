@@ -532,13 +532,11 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
 
     /// The line naming the catalogs bae could not reach.
     fn unreachable_line(&self, cx: &App) -> Option<SharedString> {
-        let Some(BridgeCatalogPeopleState::Answered { unreachable, .. }) = self.catalogs.value()
+        let Some(BridgeCatalogPeopleState::Answered { unreachable: Some(unreachable), .. }) =
+            self.catalogs.value()
         else {
             return None;
         };
-        if unreachable.is_empty() {
-            return None;
-        }
         let strings = self.strings(cx);
         let names = unreachable.named(strings);
         Some(text!(strings, Localizable, "bae cannot reach %@.", names).into_owned().into())

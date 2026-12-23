@@ -82,8 +82,8 @@ async fn a_late_answer_changes_no_row(_cx: &mut TestAppContext) {
     let mut fixtures = FakePeopleFixtures::default();
     library_finds(&mut fixtures, "Zed", &["Zed Arlen"]);
     library_finds(&mut fixtures, "Ann", &["Ann Vale"]);
-    catalogs_find(&mut fixtures, "Zed", &["Zed Quill"], Vec::new());
-    catalogs_find(&mut fixtures, "Ann", &["Ann Quill"], Vec::new());
+    catalogs_find(&mut fixtures, "Zed", &["Zed Quill"], None);
+    catalogs_find(&mut fixtures, "Ann", &["Ann Quill"], None);
     let mut picker = open(Vec::new(), fixtures).await;
     let line = picker.window.app.host.line.clone();
 
@@ -114,7 +114,7 @@ async fn a_late_answer_changes_no_row(_cx: &mut TestAppContext) {
 async fn each_search_asks_once_for_the_settled_text(_cx: &mut TestAppContext) {
     let mut fixtures = FakePeopleFixtures::default();
     library_finds(&mut fixtures, "Mara", &["Mara Quill"]);
-    catalogs_find(&mut fixtures, "Mara", &["Mara Quell"], Vec::new());
+    catalogs_find(&mut fixtures, "Mara", &["Mara Quell"], None);
     let mut picker = open(Vec::new(), fixtures).await;
     picker.type_text("Mara");
     picker.window.app.settle().unwrap();
@@ -146,7 +146,7 @@ async fn a_catalog_out_of_reach_keeps_the_librarys_rows(_cx: &mut TestAppContext
     let mut fixtures = FakePeopleFixtures::default();
     library_finds(&mut fixtures, "Mara", &["Mara Quill"]);
     let unreachable = vec![BridgeLookupCatalog::MusicBrainz, BridgeLookupCatalog::Discogs];
-    catalogs_find(&mut fixtures, "Mara", &[], unreachable);
+    catalogs_find(&mut fixtures, "Mara", &[], Some(unreachable));
     let mut picker = open(Vec::new(), fixtures).await;
 
     picker.type_text("Mara");

@@ -103,7 +103,7 @@ pub(super) fn catalogs_find(
     fixtures: &mut FakePeopleFixtures,
     name: &str,
     names: &[&str],
-    unreachable: Vec<BridgeLookupCatalog>,
+    unreachable: Option<Vec<BridgeLookupCatalog>>,
 ) {
     let people = names
         .iter()

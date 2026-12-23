@@ -178,7 +178,7 @@ extension ShotScene {
                         credit: catalogCredit("Mara Quinn", discogs: "4242")
                     ),
                 ],
-                unreachable: []
+                unreachable: nil
             )
         }
     }
