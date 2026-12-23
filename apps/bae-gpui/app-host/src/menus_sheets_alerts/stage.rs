@@ -3,10 +3,7 @@
 use std::rc::Rc;
 
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::{
-    strings::{LocalePreferences, MessageBugs, Strings},
-    theme::{GpuiTheme, GpuiWindowTheme},
-};
+use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiWindowTheme};
 use bae_gpui_bae_kit_views::{
     control::Control, focus, view_work_counter::ViewWorkCounter, AnchorBounds, ButtonAction,
     ContextMenu, GpuiButton, GpuiMenuItem, MenuEntry, MenuKind, MenuPlacement, MenuRequest,
@@ -20,7 +17,7 @@ use gpui::{
     Window,
 };
 
-use crate::FakeApp;
+use crate::{test_strings::strings_in, FakeApp};
 
 pub(super) type Answers = Rc<std::cell::RefCell<Vec<String>>>;
 
@@ -33,15 +30,6 @@ pub(super) fn press_space(window: &mut HarnessWindow) {
         prefer_character_input: false,
     });
     window.visual.simulate_event(KeyUpEvent { keystroke });
-}
-
-/// The app's strings in `language`, which fail the test on a message bug.
-pub(super) fn strings_in(language: &str) -> Strings {
-    let languages = vec![language.into()];
-    Strings::new(
-        LocalePreferences { languages, ..Default::default() }.resolve(),
-        MessageBugs::new(|message| panic!("{message}")),
-    )
 }
 
 /// A disabled control's node takes no click.

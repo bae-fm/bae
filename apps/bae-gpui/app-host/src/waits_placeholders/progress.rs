@@ -17,7 +17,8 @@ use gpui::{
     Render, ScaledPixels, StyleRefinement, Styled, TestAppContext, Window,
 };
 
-use super::{mount, strings, theme};
+use super::{mount, theme};
+use crate::test_strings::english;
 use crate::FakeApp;
 
 type ClosingChange = (Vec<u8>, Option<BridgeClosingProgress>);
@@ -73,7 +74,7 @@ async fn step_fixture(
         app.settle().unwrap();
     }
     let (handle, input) = mount(app, 360., 120., move |_, cx| {
-        let strings = cx.new(|_| strings());
+        let strings = cx.new(|_| english());
         let theme = GpuiWindowTheme::fixed(theme(), cx);
         let view = cx.new(|cx| {
             GpuiProgressContainer::new(

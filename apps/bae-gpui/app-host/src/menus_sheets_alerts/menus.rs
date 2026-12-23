@@ -18,8 +18,8 @@ use gpui::{
     MouseButton, ParentElement, Pixels, Render, Styled, TestAppContext, Window,
 };
 
-use super::stage::{answering, lines, press_space, strings_in, takes_clicks, Fixture};
-use crate::FakeApp;
+use super::stage::{answering, lines, press_space, takes_clicks, Fixture};
+use crate::{test_strings::strings_in, FakeApp};
 
 fn submenu(title: &str, entries: Vec<MenuEntry>) -> MenuEntry {
     MenuEntry::Submenu(MenuSubmenu {

@@ -8,7 +8,8 @@ use gpui::{
     TestAppContext, Window,
 };
 
-use super::{mount, strings, theme};
+use super::{mount, theme};
+use crate::test_strings::english;
 use crate::FakeApp;
 
 struct SpinnerFixture {
@@ -113,7 +114,7 @@ async fn check_fixed_scope(nested: impl FnOnce(&MotionSettings) -> MotionSetting
     });
     let scope = nested(&parent);
     let (handle, mut input) = mount(&app, 220., 40., |_, cx| {
-        cx.new(|_| SpinnerFixture { scope, shown: true, label: Some(strings()) })
+        cx.new(|_| SpinnerFixture { scope, shown: true, label: Some(english()) })
     })
     .await;
     counter.take();

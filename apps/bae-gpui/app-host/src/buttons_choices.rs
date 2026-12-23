@@ -1,7 +1,6 @@
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     appearance_preferences::{GpuiAppearance, GpuiAppearanceMode},
-    strings::{LocalePreferences, MessageBugs, Strings},
     text,
     text_direction::TextDirection,
     theme::{AccentChoice, GpuiTheme, GpuiThemeColor, GpuiThemeIcon, SurfaceTone, ThemeOpacity},
@@ -25,7 +24,7 @@ use gpui::{
     Render, SharedString, Styled, TestAppContext, Window, WindowAppearance, WindowHandle,
 };
 
-use crate::FakeApp;
+use crate::{test_strings::strings_in, FakeApp};
 
 struct BoxedButtonFixture {
     focus: FocusHandle,
@@ -202,26 +201,19 @@ fn disabled_dims_to_off() {
     assert_eq!(GpuiButton::disabled_opacity(), ThemeOpacity::OFF);
 }
 
-fn translated(language: &str) -> Strings {
-    Strings::new(
-        LocalePreferences { languages: vec![language.into()], ..Default::default() }.resolve(),
-        MessageBugs::new(|message| panic!("{message}")),
-    )
-}
-
 #[test]
 fn no_fixed_direction_chevrons() {
-    assert_eq!(TextDirection::translated(&translated("en")).back_symbol(), "chevron_left.svg");
-    assert_eq!(TextDirection::translated(&translated("ar")).back_symbol(), "chevron_right.svg");
-    assert_eq!(TextDirection::translated(&translated("he")).back_symbol(), "chevron_right.svg");
+    assert_eq!(TextDirection::translated(&strings_in("en")).back_symbol(), "chevron_left.svg");
+    assert_eq!(TextDirection::translated(&strings_in("ar")).back_symbol(), "chevron_right.svg");
+    assert_eq!(TextDirection::translated(&strings_in("he")).back_symbol(), "chevron_right.svg");
 }
 
 #[test]
 fn arrow_message_turns_for_right_to_left() {
     for language in ["ar", "he"] {
-        assert_eq!(text!(translated(language), Localizable, "%@ → %@", "1", "2"), "1 ← 2");
+        assert_eq!(text!(strings_in(language), Localizable, "%@ → %@", "1", "2"), "1 ← 2");
     }
-    assert_eq!(text!(translated("fr"), Localizable, "%@ → %@", "1", "2"), "1 → 2");
+    assert_eq!(text!(strings_in("fr"), Localizable, "%@ → %@", "1", "2"), "1 → 2");
 }
 
 #[test]
@@ -478,7 +470,7 @@ impl Render for NamedGroupsFixture {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
-        let strings = translated("en");
+        let strings = strings_in("en");
         let direction = TextDirection::translated(&strings);
         let accent = AccentChoice::Mint;
         let theme = GpuiTheme::resolve(
@@ -582,7 +574,7 @@ async fn named_choice_groups_expose_one_selected_child(_cx: &mut TestAppContext)
 #[gpui::test]
 async fn horizontal_arrows_follow_right_to_left_choices(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
-    let direction = TextDirection::translated(&translated("ar"));
+    let direction = TextDirection::translated(&strings_in("ar"));
     let (counter, window, mut input) = open_choices(&app, direction).await;
     let start = input.visual.debug_bounds("one").unwrap().center();
     let next = input.visual.debug_bounds("three").unwrap().center();

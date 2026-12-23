@@ -5,20 +5,11 @@ use bae_gpui_bae_kit::{
         side_pause_countdown_enabled, BridgeText, CountdownWords, SidePauseWords,
         SIDE_PAUSE_CHOICES,
     },
-    strings::{shipped_locales, LocalePreferences, MessageBugs, Strings},
+    strings::shipped_locales,
     text, BridgeCountdown, BridgeSideHeading, BridgeSidePausePrompt,
 };
 
-fn strings() -> Strings {
-    strings_for("en-US")
-}
-
-fn strings_for(locale: &str) -> Strings {
-    Strings::new(
-        LocalePreferences { languages: vec![locale.into()], ..Default::default() }.resolve(),
-        MessageBugs::new(|error| panic!("{error}")),
-    )
-}
+use crate::test_strings::{english, strings_in};
 
 #[test]
 fn picker_follows_the_pause_setting() {
@@ -32,7 +23,7 @@ fn picker_follows_the_pause_setting() {
 #[test]
 fn countdown_strings_have_every_localization() {
     let words = |locale| {
-        let strings = strings_for(locale);
+        let strings = strings_in(locale);
         [
             text!(strings, Localizable, "Pause between sides and discs"),
             text!(strings, Localizable, "Resume automatically"),
@@ -84,7 +75,7 @@ fn picker_offers_every_choice() {
         SIDE_PAUSE_CHOICES.map(|(_, seconds)| seconds),
         [None, Some(5), Some(15), Some(30), Some(45), Some(60)],
     );
-    assert_eq!(SIDE_PAUSE_CHOICES[1].0.text(&strings()), "After 5 seconds");
+    assert_eq!(SIDE_PAUSE_CHOICES[1].0.text(&english()), "After 5 seconds");
 }
 
 #[test]
@@ -101,7 +92,7 @@ fn seconds_left_round_up() {
 
 #[test]
 fn card_line_counts_down() {
-    let strings = strings();
+    let strings = english();
     let before = |ms| until() - Duration::from_millis(ms);
     assert_eq!(
         countdown("side").line(before(5_000), &strings),
@@ -116,14 +107,14 @@ fn card_line_counts_down() {
 
 #[test]
 fn checkbox_names_the_boundary() {
-    let strings = strings();
+    let strings = english();
     assert_eq!(side("A").keep_pausing(&strings), "Pause between sides");
     assert_eq!(disc(1).keep_pausing(&strings), "Pause between discs");
 }
 
 #[test]
 fn title_names_the_heading() {
-    let strings = strings();
+    let strings = english();
     assert_eq!(side("C").title(&strings), "Side C ended");
     assert_eq!(disc(2).title(&strings), "Disc 2 ended");
 }

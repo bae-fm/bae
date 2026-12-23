@@ -42,7 +42,7 @@ fn a_focused_picture_is_read_and_a_failed_lookup_is_stated(cx: &mut TestAppConte
         key: KEY.to_vec(),
         open: Rc::new(move |request| reads.cover_gallery(request)),
     };
-    let strings = cx.new(|_| super::english());
+    let strings = cx.new(|_| crate::test_strings::english());
     let state = cx.new(|cx| {
         CoverGalleryState::new(
             owner,

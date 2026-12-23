@@ -14,10 +14,7 @@ mod not_sure_offer_tests;
 mod open_requests_tests;
 mod stated_value_tests;
 
-use bae_gpui_bae_kit::{
-    strings::{LocalePreferences, MessageBugs, Strings},
-    BridgeLookupCatalog, BridgeLookupRef, BridgePressingLink,
-};
+use bae_gpui_bae_kit::{BridgeLookupCatalog, BridgeLookupRef, BridgePressingLink};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::OwedAnswers;
 use bae_gpui_work_budgets::WorkBudget;
@@ -34,17 +31,6 @@ fn check_work(work: &ViewWorkCounter) {
         .allow_draws(0, "The selection model has no window")
         .check(&work.take())
         .unwrap();
-}
-
-fn strings(locale: &str) -> Strings {
-    Strings::new(
-        LocalePreferences { languages: vec![locale.into()], ..Default::default() }.resolve(),
-        MessageBugs::new(|message| panic!("{message}")),
-    )
-}
-
-fn english() -> Strings {
-    strings("en-US")
 }
 
 fn pressing_link() -> BridgePressingLink {

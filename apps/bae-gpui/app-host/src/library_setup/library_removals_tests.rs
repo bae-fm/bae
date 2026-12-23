@@ -13,7 +13,7 @@ use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Entity, TestAppContext};
 
-use super::strings;
+use crate::test_strings::english;
 
 struct RemovalTest {
     host: Arc<FakeBridgeHost>,
@@ -304,7 +304,7 @@ fn counted_loss() {
         LibraryRemovalConfirmation::message(
             &local,
             RemovalLoss::Counted { holds_unsent: true },
-            &strings()
+            &english()
         ),
         "You have not synced this library. bae will delete it for good. Your audio files stay in \
          their folders."
@@ -318,7 +318,7 @@ fn uncounted_loss() {
             LibraryRemovalConfirmation::message(
                 &library(state),
                 RemovalLoss::Uncounted,
-                &strings()
+                &english()
             ),
             "bae cannot open this library, so you will lose any changes on this computer that it \
              has not sent. bae deletes the copy on this computer. A library kept in the cloud \

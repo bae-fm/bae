@@ -87,7 +87,7 @@ async fn a_refused_write_is_thrown(cx: &mut TestAppContext) {
 #[test]
 fn the_source_switch_strings_ship_in_every_locale() {
     let words = |locale: &str| {
-        let strings = super::strings(locale);
+        let strings = crate::test_strings::strings_in(locale);
         [
             text!(strings, Localizable, "Search %@", "Discogs"),
             text!(strings, Localizable, "No source to search"),

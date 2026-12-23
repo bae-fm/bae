@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::bridge_words::PressingText;
 fn titles_list_every_title() {
     let titles = ["Low Tide Hours".into(), "Low Tide Hours (Remastered)".into()];
     assert_eq!(
-        PressingText::alternatives(&titles, &super::english()),
+        PressingText::alternatives(&titles, &crate::test_strings::english()),
         "Low Tide Hours / Low Tide Hours (Remastered)"
     );
 }

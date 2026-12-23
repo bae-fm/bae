@@ -64,7 +64,7 @@ impl Test {
         let settling = cx.update(|cx| Settling::install(cx, line.clone()));
         let pictures = Rc::new(FakeImportPictures::new(line.clone()));
         let query = pictures.folder_images();
-        let strings = cx.new(|_| super::english());
+        let strings = cx.new(|_| crate::test_strings::english());
         let lightbox = cx.new(|cx| {
             FolderImagesLightbox::new(
                 KEY.to_vec(),

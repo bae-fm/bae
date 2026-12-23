@@ -40,10 +40,7 @@ mod progress;
 mod spinner;
 
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::{
-    strings::{LocalePreferences, MessageBugs, Strings},
-    theme::GpuiTheme,
-};
+use bae_gpui_bae_kit::theme::GpuiTheme;
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, GpuiErrorDetails};
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
@@ -56,13 +53,6 @@ use crate::FakeApp;
 
 fn theme() -> GpuiTheme {
     GpuiTheme::resolve(Default::default(), WindowAppearance::Light)
-}
-
-fn strings() -> Strings {
-    Strings::new(
-        LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }.resolve(),
-        MessageBugs::new(|message| panic!("{message}")),
-    )
 }
 
 async fn mount<V: Render>(

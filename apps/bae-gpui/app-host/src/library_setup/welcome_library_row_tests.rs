@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_fake_core::FakeLibrary;
 
-use super::strings;
+use crate::test_strings::english;
 
 /// One library in each state the welcome lists, two of which open.
 fn welcome_libraries() -> Vec<BridgeLibrary> {
@@ -35,7 +35,7 @@ fn welcome_libraries() -> Vec<BridgeLibrary> {
 
 #[gpui::test]
 fn line_under_the_name() {
-    let strings = strings();
+    let strings = english();
     let libraries = welcome_libraries();
     for library in &libraries {
         match library.state {
@@ -48,7 +48,7 @@ fn line_under_the_name() {
 
 #[gpui::test]
 fn unreadable_name() {
-    let strings = strings();
+    let strings = english();
     let library = welcome_libraries()
         .into_iter()
         .find(|library| matches!(library.state, BridgeLibraryState::NameUnreadable))

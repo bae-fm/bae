@@ -3,7 +3,7 @@ use bae_gpui_bae_kit_services::RemovalLoss;
 use bae_gpui_fake_core::FakeLibrary;
 use bae_gpui_services::library_removal_confirmation::LibraryRemovalConfirmation;
 
-use super::strings;
+use crate::test_strings::english;
 
 #[gpui::test]
 fn variants_differ() {
@@ -13,7 +13,7 @@ fn variants_differ() {
         LibraryRemovalConfirmation::message(
             &library,
             RemovalLoss::Counted { holds_unsent: false },
-            &strings(),
+            &english(),
         )
     };
     let synced = message(Some(BridgeStorageLocation::S3 {
