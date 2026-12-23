@@ -7,15 +7,13 @@ use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, ThemeRadius};
 use bae_gpui_bae_kit_services::{AlbumCard, ImageCore};
 use gpui::{
     accesskit, div, point, px, size, AnyElement, AnyView, App, AvailableSpace, Bounds, BoxShadow,
-    Context, Element, ElementId, FocusHandle, GlobalElementId, InspectorElementId,
-    InteractiveElement, IntoElement, LayoutId, ParentElement, Pixels, Styled, Window,
+    Context, Div, DivFrameState, Element, ElementId, FocusHandle, GlobalElementId, Hitbox,
+    InspectorElementId, InteractiveElement, IntoElement, LayoutId, ParentElement, Pixels, Styled,
+    Window,
 };
 
 use super::{cards::Placed, GpuiAlbumGrid};
-use crate::{
-    motion::{MotionKey, OPACITY},
-    AlbumGridRows, AlbumOrder,
-};
+use crate::{AlbumGridRows, AlbumOrder};
 
 /// How far below the panel its shadow starts, and how far it blurs.
 const SHADOW_OFFSET: f64 = 18.;
@@ -76,11 +74,11 @@ impl MeasuredDetail {
         (self.position, self.height)
     }
 
-    /// The panel at `bounds`, faded to `opacity`, and the view in it, which
-    /// was measured at `width` and is cut to the panel. A closing panel takes
-    /// no press.
+    /// The panel at `bounds` and the view in it, both faded to `opacity`. The
+    /// view was measured at `width` and is cut to the panel. A closing panel
+    /// takes no press.
     pub(super) fn placed(
-        self,
+        mut self,
         bounds: Bounds<Pixels>,
         width: Pixels,
         opacity: f32,
@@ -115,6 +113,8 @@ impl MeasuredDetail {
             .border_1()
             .border_color(theme.color(GpuiThemeColor::HAIRLINE))
             .into_any_element();
+        let view = self.content.downcast_mut::<DetailContent>().expect("`measure` built it");
+        view.child.style().opacity = Some(opacity);
         let content =
             Placed { bounds: full, element: self.content, under_pinned: false, clip: Some(bounds) };
         let mut placed = vec![
@@ -135,12 +135,13 @@ impl MeasuredDetail {
 struct DetailContent {
     id: ElementId,
     closing: bool,
-    child: AnyElement,
+    /// Takes its opacity once the panel is placed.
+    child: Div,
 }
 
 impl Element for DetailContent {
-    type RequestLayoutState = ();
-    type PrepaintState = ();
+    type RequestLayoutState = DivFrameState;
+    type PrepaintState = Option<Hitbox>;
 
     fn id(&self) -> Option<ElementId> {
         Some(self.id.clone())
@@ -164,70 +165,64 @@ impl Element for DetailContent {
         _: Option<&InspectorElementId>,
         window: &mut Window,
         cx: &mut App,
-    ) -> (LayoutId, ()) {
-        (self.child.request_layout(window, cx), ())
+    ) -> (LayoutId, DivFrameState) {
+        self.child.request_layout(None, None, window, cx)
     }
 
     fn prepaint(
         &mut self,
         _: Option<&GlobalElementId>,
         _: Option<&InspectorElementId>,
-        _: Bounds<Pixels>,
-        _: &mut (),
+        bounds: Bounds<Pixels>,
+        layout: &mut DivFrameState,
         window: &mut Window,
         cx: &mut App,
-    ) {
-        self.child.prepaint(window, cx);
+    ) -> Option<Hitbox> {
+        self.child.prepaint(None, None, bounds, layout, window, cx)
     }
 
     fn paint(
         &mut self,
         _: Option<&GlobalElementId>,
         _: Option<&InspectorElementId>,
-        _: Bounds<Pixels>,
-        _: &mut (),
-        _: &mut (),
+        bounds: Bounds<Pixels>,
+        layout: &mut DivFrameState,
+        hitbox: &mut Option<Hitbox>,
         window: &mut Window,
         cx: &mut App,
     ) {
-        self.child.paint(window, cx);
+        self.child.paint(None, None, bounds, layout, hitbox, window, cx);
     }
 }
 
-/// Render the view of `shown` at `width`, faded to `opacity`, and take the
-/// height it lays out at.
+/// Render the view of `shown` at `width` and take the height it lays out at.
 pub(super) fn measure_shown(
     shown: &ShownDetail,
     width: f64,
-    opacity: f32,
     closing: bool,
     window: &mut Window,
     cx: &mut App,
 ) -> MeasuredDetail {
-    let (content, height) = measure(&shown.detail, width, opacity, closing, window, cx);
+    let (content, height) = measure(&shown.detail, width, closing, window, cx);
     MeasuredDetail { position: shown.position, height, content }
 }
 
-/// Render the view at `width`, faded to `opacity`, and take the height it lays
-/// out at.
+/// Render the view at `width` and take the height it lays out at.
 fn measure(
     view: &DetailView,
     width: f64,
-    opacity: f32,
     closing: bool,
     window: &mut Window,
     cx: &mut App,
 ) -> (AnyElement, f64) {
-    let faded = div()
+    let child = div()
         .track_focus(&view.scope)
         .w(px(width as f32))
         .flex()
         .flex_col()
-        .opacity(opacity)
-        .child(view.view.clone())
-        .into_any_element();
+        .child(view.view.clone());
     let id = ElementId::Name(format!("album-detail-content-{}", view.album_id).into());
-    let mut element = DetailContent { id, closing, child: faded }.into_any_element();
+    let mut element = DetailContent { id, closing, child }.into_any_element();
     let available = size(AvailableSpace::Definite(px(width as f32)), AvailableSpace::MinContent);
     let height = element.layout_as_root(available, window, cx).height;
     (element, f64::from(f32::from(height)))
@@ -252,8 +247,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let width = rows.metrics().row_width;
         // Rendering the open album's view starts its reads, placed or not.
         let open = self.detail.clone().map(|detail| {
-            let opacity = self.detail_opacity(&detail.album_id, order, rows, cx);
-            let measured = measure(&detail, width, opacity, false, window, cx);
+            let measured = measure(&detail, width, false, window, cx);
             (detail, measured)
         });
         let shown = self.choose_detail(order, open.as_ref().map(|(_, (_, height))| *height), cx);
@@ -261,10 +255,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let shown = shown?;
         let (content, height) = match open {
             Some((detail, measured)) if detail.album_id == shown.detail.album_id => measured,
-            _ => {
-                let opacity = self.detail_opacity(shown.album_id(), order, rows, cx);
-                measure(&shown.detail, width, opacity, false, window, cx)
-            }
+            _ => measure(&shown.detail, width, false, window, cx),
         };
         if height <= 0. {
             return None;
@@ -272,38 +263,6 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let position = shown.position;
         self.shown = Some(shown);
         Some(MeasuredDetail { position, height, content })
-    }
-
-    /// The opacity this draw shows the detail of `album_id` at, which the view
-    /// takes as it is measured, before the motion places it in `rows`.
-    fn detail_opacity(
-        &self,
-        album_id: &str,
-        order: &AlbumOrder,
-        rows: &AlbumGridRows,
-        cx: &Context<Self>,
-    ) -> f32 {
-        let now = cx.background_executor().now();
-        if let Some(faded) = self.motion.as_ref().and_then(|moving| moving.fade(album_id, now)) {
-            return faded.clamp(0., 1.);
-        }
-        // Where the draw before had it.
-        if let Some(posed) = self.posed.get(&MotionKey::Detail(album_id.to_owned())) {
-            return posed.at[OPACITY].clamp(0., 1.);
-        }
-        // A detail that takes the slot of the one before it, in its row, is
-        // as opaque as the slot. One that opens in a slot of its own fades in.
-        let takes_the_slot = self.shown.as_ref().is_some_and(|shown| {
-            let place = self.open_card().and_then(|card| self.detail_position(order, &card, cx));
-            place.and_then(|place| rows.row_for_position(place))
-                == rows.row_for_position(shown.position)
-        });
-        let nothing_drawn_before = self.posed.is_empty();
-        if takes_the_slot || nothing_drawn_before || cx.reduce_motion() {
-            1.
-        } else {
-            0.
-        }
     }
 
     /// Say which album's detail the rows are to have, under which card and at

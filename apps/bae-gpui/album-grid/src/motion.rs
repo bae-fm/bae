@@ -173,17 +173,6 @@ impl GridMotion {
         self.began.get_or_insert(now);
     }
 
-    /// The opacity at `now` of the slot `key`, which is on its way to opaque,
-    /// once a draw of this motion has posed it.
-    pub(crate) fn fade(&self, key: &MotionKey, now: Instant) -> Option<f32> {
-        let start = self.starts.get(key)?[OPACITY];
-        let elapsed = self.began.map_or(0., |began| (now - began).as_secs_f32());
-        let left = self.spring.step(start, 0., elapsed);
-        let (distance, speed) = REST[OPACITY];
-        let rests = left.position.abs() < distance && left.velocity.abs() < speed;
-        Some(if rests { 1. } else { 1. + left.position })
-    }
-
     pub(crate) fn is_moving(&self) -> bool {
         self.moving
     }

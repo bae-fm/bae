@@ -183,6 +183,7 @@ impl Render for TestDetail {
                     .aria_label("Close")
                     .track_focus(&self.close)
                     .size(px(32.))
+                    .bg(gpui::red())
                     .on_click(move |_, _, cx| {
                         ui.update(cx, |ui, cx| ui.select_album(None, cx));
                     });
@@ -517,6 +518,23 @@ impl GridFixture {
     /// Let longer than any spring takes pass, with no frame drawn.
     pub(crate) fn pass_the_springs(&mut self) {
         self.app.cx.executor().advance_clock(FRAME * MOTION_FRAMES);
+    }
+
+    /// How opaque the panel of the open detail, and the view in it, paint.
+    pub(crate) fn detail_opacities(&mut self, button: &'static str) -> (f32, f32) {
+        let panel = self.bounds("album-detail").expect("a detail shows");
+        let button = self.bounds(button).expect("the detail's button shows");
+        let quads = self.window.visual.update(|window, _| window.painted_quads());
+        // The panel's border has the same bounds and no background.
+        let alpha = |bounds: gpui::Bounds<Pixels>| {
+            let scaled = bounds.scale(1.);
+            quads
+                .iter()
+                .filter(|quad| quad.bounds == scaled)
+                .find_map(|quad| quad.background.as_solid().filter(|color| color.a > 0.))
+                .map_or(0., |color| color.a)
+        };
+        (alpha(panel), alpha(button))
     }
 
     /// Click the control `id` and stop at the first draw with every answer the

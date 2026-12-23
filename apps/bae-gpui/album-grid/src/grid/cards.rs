@@ -1,6 +1,6 @@
 //! The elements the grid builds for the rows near the view.
 
-use std::{collections::HashMap, mem, rc::Rc, time::Instant};
+use std::{collections::HashMap, mem, rc::Rc};
 
 use bae_gpui_bae_kit::{
     bridge_words::BridgeText,
@@ -189,16 +189,6 @@ impl Moving {
     /// The person scrolls the grid `by` points.
     pub(super) fn scroll(&mut self, by: f64) {
         self.springs.scroll(by);
-    }
-
-    /// The opacity at `now` of the open detail of `album_id`, once a draw has
-    /// posed it. None for a detail that closes, as one that opens again does
-    /// until this draw.
-    pub(super) fn fade(&self, album_id: &str, now: Instant) -> Option<f32> {
-        if self.closing.iter().any(|closing| closing.album_id() == album_id) {
-            return None;
-        }
-        self.springs.fade(&MotionKey::Detail(album_id.to_owned()), now)
     }
 }
 
@@ -514,7 +504,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             }
             if in_view(at, height) {
                 let measured: MeasuredDetail =
-                    measure_shown(&detail, metrics.row_width, at[OPACITY], true, window, cx);
+                    measure_shown(&detail, metrics.row_width, true, window, cx);
                 drawn.elements.extend(measured.placed(
                     bounds_of(at),
                     px(metrics.row_width as f32),

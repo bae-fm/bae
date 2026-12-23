@@ -91,3 +91,20 @@ async fn old_detail_above_the_view_closes_there_and_only_the_opening_shows(
     assert!(fixture.bounds("album-detail").is_some());
     fixture.finish();
 }
+
+#[gpui::test]
+async fn a_detail_that_takes_a_fading_slot_is_as_faded_as_the_slot(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::flat(9)).await;
+    fixture.allow_motion();
+    fixture.click_to_first_draw("album-card-album-1-");
+    for _ in 0..4 {
+        fixture.frame();
+    }
+    fixture.click_to_first_draw("album-card-album-2-");
+    let (panel, view) = fixture.detail_opacities("test-detail-close-album-2");
+    assert!(panel > 0. && panel < 1., "the slot is fading in: {panel}");
+    assert_eq!(view, panel);
+    fixture.pass_the_springs();
+    fixture.frame();
+    fixture.finish();
+}
