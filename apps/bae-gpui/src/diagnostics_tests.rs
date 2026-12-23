@@ -261,7 +261,12 @@ fn bug_reports_preserve_operation_and_privacy() {
         threads.spawn(|| reporter.report(BUG, DETAIL));
         threads.spawn(|| reporter.report_private("Read the library", PRIVATE));
     });
-    super::report_app_bug(&reporter, APP, PRIVATE, "The desktop message could not be resolved");
+    bae_gpui_bae_kit::diagnostics::report_bug(
+        &reporter,
+        APP,
+        PRIVATE,
+        "The desktop message could not be resolved",
+    );
     assert!(std::panic::catch_unwind(|| panic!("{PRIVATE}")).is_err());
     drop(guard);
 

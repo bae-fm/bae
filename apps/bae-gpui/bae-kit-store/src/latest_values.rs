@@ -211,7 +211,7 @@ impl<V: Clone + PartialEq + 'static> LatestStream<V> {
                 Ok(value) => Ok(value),
                 Err(other) if !reported.replace(true) => {
                     let detail = format!("The {name} feed delivered {other:?}");
-                    report_bug(reporter.as_ref(), "Read a fast value", &detail);
+                    report_bug(reporter.as_ref(), "Read a fast value", &detail, &detail);
                     Err(BridgeError::diagnostic(BridgeErrorCategory::Internal, detail))
                 }
                 Err(_) => Ok(None),

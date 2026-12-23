@@ -9,7 +9,9 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    configure_rust_diagnostics, format_report_stack,
+    configure_rust_diagnostics,
+    diagnostics::report_bug,
+    format_report_stack,
     strings::{LocaleReadError, MessageBugs},
     BridgeDiagnostics, BridgeDiagnosticsConfig, BugReporter, CauseChain, PanicDetails,
 };
@@ -157,7 +159,7 @@ impl Reporter {
     pub(crate) fn message_bugs(&self) -> MessageBugs {
         let reporter = self.clone();
         MessageBugs::new(move |detail| {
-            report_app_bug(
+            report_bug(
                 &reporter,
                 "Resolve a desktop message",
                 detail,
@@ -168,7 +170,7 @@ impl Reporter {
 }
 
 pub(crate) fn report_locale(reporter: &Reporter, error: &LocaleReadError) {
-    report_app_bug(
+    report_bug(
         reporter,
         "Read desktop locale preferences",
         CauseChain(error),
@@ -177,23 +179,12 @@ pub(crate) fn report_locale(reporter: &Reporter, error: &LocaleReadError) {
 }
 
 pub(crate) fn report_font(reporter: &Reporter, error: &io::Error) {
-    report_app_bug(
+    report_bug(
         reporter,
         "Load bundled fonts",
         CauseChain(error),
         "A bundled font could not be loaded",
     );
-}
-
-pub(super) fn report_app_bug(
-    reporter: &Reporter,
-    operation: &'static str,
-    local_detail: impl std::fmt::Display,
-    detail: &str,
-) {
-    let backtrace = Backtrace::force_capture();
-    tracing::error!(target: "bae_gpui", operation, detail = %local_detail, %backtrace, "The GPUI app reported a bug");
-    reporter.capture(BugEvent { operation, detail, stack: &format_report_stack(&backtrace) });
 }
 
 /// Log a desktop operation's failure with its causes and stack.

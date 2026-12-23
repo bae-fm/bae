@@ -22,7 +22,7 @@ pub(crate) fn own_answer<Answer>(
 ) -> Result<Answer, BridgeError> {
     answer.ok_or_else(|| {
         let detail = "The read answered another list's rows or count";
-        report_bug(reporter, operation, detail);
+        report_bug(reporter, operation, detail, detail);
         BridgeError::internal(detail)
     })
 }
