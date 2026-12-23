@@ -1,6 +1,7 @@
 //! A reveal puts the album's card on top, and for a track puts its row in
 //! view and flashes it.
 
+use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
 use crate::grid_fixture::{reveal_budget, Albums, GridFixture};
@@ -79,7 +80,9 @@ async fn a_reveal_keeps_the_rows_still_until_the_moved_rows_are_drawn(_cx: &mut 
     moved.flat.insert(150, album);
     fixture.offsets.borrow_mut().clear();
     fixture.change_place_first(moved, |fixture| {
-        fixture.reveal_before_answers("album-2");
+        let budget = WorkBudget::discrete("Reveal the moved album")
+            .allow_draws(2, "the reveal's draw and the draw of the scroll it sets");
+        fixture.within(budget, |fixture| fixture.reveal_before_answers("album-2"));
         // The grid scrolls in the draw that has the moved card, and not before.
         let scrolled = !fixture.offsets.borrow().is_empty();
         assert!(!scrolled || fixture.bounds("album-card-album-2-").is_some());
