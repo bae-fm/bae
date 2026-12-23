@@ -1,4 +1,5 @@
 use bae_gpui_album_grid::AlbumCardCommand;
+use bae_gpui_work_budgets::WorkBudget;
 use gpui::{px, size, Modifiers, TestAppContext};
 
 use crate::grid_fixture::{
@@ -75,9 +76,9 @@ async fn an_album_opened_elsewhere_ends_the_picks(_cx: &mut TestAppContext) {
     fixture.click(ALBUM_1);
     assert_eq!(open_album(&fixture), None);
     fixture.click_holding(ALBUM_2, control());
-    fixture.within(press_budget("Open an album from elsewhere"), |fixture| {
-        fixture.open_elsewhere("album-1");
-    });
+    let opened = WorkBudget::discrete("Open an album from elsewhere")
+        .allow_draws(1, "the card that the open album unpicks");
+    fixture.within(opened, |fixture| fixture.open_elsewhere("album-1"));
     assert_eq!(fixture.cards_shown_picked(), Vec::<String>::new());
     fixture.finish();
 }
