@@ -260,11 +260,11 @@ import BaeKit
         private func leave(_ alert: NSAlert, _ sheet: NSWindow) {
             alert.window.orderOut(nil)
             leftASheet = true
-            var window = sheet
-            while let below = window.sheetParent { window = below }
+            // Read now: once the sheet is gone, it hangs from no window.
+            let root = sheet.sheetRoot
             state = .leavingSheet(
                 end: SheetEnd(of: sheet) { [weak self] in
-                    self?.showAgain(over: window)
+                    self?.showAgain(over: root)
                 }
             )
         }
