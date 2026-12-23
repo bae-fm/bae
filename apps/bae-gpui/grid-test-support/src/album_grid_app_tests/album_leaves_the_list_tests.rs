@@ -11,7 +11,6 @@ async fn the_open_albums_detail_closes(_cx: &mut TestAppContext) {
     left.flat.remove(0);
     fixture.change(left);
     assert_eq!(fixture.bounds("album-detail"), None);
-    let open = fixture.read(|cx| fixture.ui.read(cx).album_request());
-    assert_eq!(open.map(|request| request.album_id), None);
+    assert_eq!(fixture.open_album(), None);
     fixture.finish();
 }

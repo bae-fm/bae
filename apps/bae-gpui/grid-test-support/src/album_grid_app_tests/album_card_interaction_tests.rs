@@ -19,15 +19,11 @@ fn pick(fixture: &mut GridFixture, card: &'static str) {
     });
 }
 
-fn open_album(fixture: &GridFixture) -> Option<String> {
-    fixture.read(|cx| fixture.ui.read(cx).album_request().map(|request| request.album_id))
-}
-
 #[gpui::test]
 async fn command_click_picks_a_card(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::flat(6)).await;
     pick(&mut fixture, ALBUM_2);
-    assert_eq!(open_album(&fixture), None);
+    assert_eq!(fixture.open_album(), None);
     assert_eq!(fixture.cards_shown_picked(), ["Album 2"]);
     fixture.finish();
 }
@@ -64,7 +60,7 @@ async fn a_press_opens_the_album_and_ends_the_picks(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::flat(6)).await;
     pick(&mut fixture, ALBUM_1);
     fixture.within(opening_budget("Press a card"), |fixture| fixture.click(ALBUM_2));
-    assert_eq!(open_album(&fixture), Some("album-2".into()));
+    assert_eq!(fixture.open_album(), Some("album-2".into()));
     assert_eq!(fixture.cards_shown_picked(), Vec::<String>::new());
     fixture.finish();
 }
@@ -74,7 +70,7 @@ async fn an_album_opened_elsewhere_ends_the_picks(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::flat(6)).await;
     fixture.click(ALBUM_1);
     fixture.click(ALBUM_1);
-    assert_eq!(open_album(&fixture), None);
+    assert_eq!(fixture.open_album(), None);
     fixture.click_holding(ALBUM_2, control());
     let opened = WorkBudget::discrete("Open an album from elsewhere")
         .allow_draws(1, "the card that the open album unpicks");
@@ -104,7 +100,7 @@ async fn the_open_card_closes_after_grouping(_cx: &mut TestAppContext) {
     fixture.within(opening_budget("Press the open card"), |fixture| {
         fixture.click(ALBUM_1_BY_ARTIST_1);
     });
-    assert_eq!(open_album(&fixture), None);
+    assert_eq!(fixture.open_album(), None);
     fixture.assert_shows_open(&[]);
     fixture.finish();
 }
@@ -179,12 +175,12 @@ async fn an_album_of_two_artists_shows_open_on_one_card(_cx: &mut TestAppContext
     fixture.within(opening_budget("Press the album's other card"), |fixture| {
         fixture.click(ALBUM_1_BY_ARTIST_2);
     });
-    assert_eq!(open_album(&fixture), Some("album-1".into()));
+    assert_eq!(fixture.open_album(), Some("album-1".into()));
     fixture.assert_shows_open(&[ALBUM_1_BY_ARTIST_2]);
     fixture.within(opening_budget("Press the open card"), |fixture| {
         fixture.click(ALBUM_1_BY_ARTIST_2);
     });
-    assert_eq!(open_album(&fixture), None);
+    assert_eq!(fixture.open_album(), None);
     fixture.finish();
 }
 
@@ -204,7 +200,7 @@ async fn the_open_card_follows_its_album_to_another_artist(_cx: &mut TestAppCont
     fixture.within(opening_budget("Press the moved card"), |fixture| {
         fixture.click(ALBUM_1_BY_ARTIST_2);
     });
-    assert_eq!(open_album(&fixture), None);
+    assert_eq!(fixture.open_album(), None);
     fixture.finish();
 }
 

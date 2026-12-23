@@ -395,6 +395,11 @@ impl GridFixture {
         self.settle();
     }
 
+    /// The album whose detail the app is to show.
+    pub(crate) fn open_album(&self) -> Option<String> {
+        self.read(|cx| self.ui.read(cx).album_request().map(|request| request.album_id))
+    }
+
     /// Leave each detail built from now on with its album to read.
     pub(crate) fn hold_details(&self) {
         self.details.unread.set(true);
