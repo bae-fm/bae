@@ -187,7 +187,7 @@ jobs:
         # shellcheck disable=SC2086
         ARCHIVE="$EXECROOT/$(bae-bazel cquery $BAZEL_FLAGS --output=files "$TARGET" | grep '\.zip$')"
         # shellcheck disable=SC2086
-        DSYM_FILE="$(bae-bazel cquery $BAZEL_FLAGS --output_groups=dsyms --output=files "$TARGET" | sed -n 1p)"
+        DSYM_FILE="$(bae-bazel cquery $BAZEL_FLAGS --output_groups=dsyms --output=files "$TARGET" | sed -n "/\/$PRODUCT_NAME\.app\.dSYM\//p")"
         mkdir -p target/app
         ditto -x -k "$ARCHIVE" target/app
         APP_PATH="$PWD/target/app/${PRODUCT_NAME}.app"
@@ -197,10 +197,10 @@ jobs:
           exit 1
         fi
         echo "APP_PATH=$APP_PATH" >> "$GITHUB_ENV"
-        # The dSYM bundle is the folder named <app>.dSYM that holds the output.
+        # The app's own dSYM bundle: the outputs also name Sparkle's.
         DSYM_SOURCE="$EXECROOT/${DSYM_FILE%%.dSYM*}.dSYM"
         if [[ -z "$DSYM_FILE" || ! -d "$DSYM_SOURCE" ]]; then
-          echo "no dSYM bundle among the outputs: '$DSYM_FILE'" >&2
+          echo "no dSYM bundle of the app among the outputs: '$DSYM_FILE'" >&2
           exit 1
         fi
         cp -R "$DSYM_SOURCE" target/
