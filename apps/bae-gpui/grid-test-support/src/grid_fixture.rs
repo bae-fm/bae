@@ -272,10 +272,17 @@ impl GridFixture {
         let core = FakeBridgeHost::empty_device();
         let line = core.line.clone();
         // A test names its controls by string slices that live as long as it does.
-        let card_ids = albums
-            .flat
+        // A card of the grouped grid also has its artist's group in its name.
+        let flat = albums.flat.iter().map(|row| ("", row));
+        let grouped = albums
+            .groups
             .iter()
-            .map(|row| &*Box::leak(format!("album-card-{}-", row.album.id).into_boxed_str()))
+            .flat_map(|(artist, rows)| rows.iter().map(move |row| (artist.as_str(), row)));
+        let card_ids = flat
+            .chain(grouped)
+            .map(|(group, row)| {
+                &*Box::leak(format!("album-card-{}-{group}", row.album.id).into_boxed_str())
+            })
             .collect();
         let (rows, sections) = albums.listed();
         let mut browse = FakeAlbumBrowse::new(line.clone(), rows, sections);
@@ -640,9 +647,7 @@ impl GridFixture {
 
     /// Turn grouping by artist on or off, as the library's heading does.
     pub(crate) fn group_by_artist(&mut self, grouped: bool) {
-        self.grouped.set(grouped);
-        let slot = self.slot.clone();
-        self.app.cx.update(|cx| slot.update(cx, |slot, cx| slot.reload(cx)));
+        self.ask_to_group(grouped);
         self.settle();
     }
 
@@ -650,10 +655,14 @@ impl GridFixture {
     /// at the first draw with every answer it asks for, before any frame of a
     /// motion.
     pub(crate) fn group_by_artist_to_first_draw(&mut self) {
-        self.grouped.set(true);
+        self.ask_to_group(true);
+        self.answer_before_any_frame();
+    }
+
+    fn ask_to_group(&mut self, grouped: bool) {
+        self.grouped.set(grouped);
         let slot = self.slot.clone();
         self.app.cx.update(|cx| slot.update(cx, |slot, cx| slot.reload(cx)));
-        self.answer_before_any_frame();
     }
 
     /// Turn grouping by artist on, then scroll to the top of the list: the grid

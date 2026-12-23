@@ -5,7 +5,7 @@ use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
 use crate::{
-    grid_fixture::{Albums, GridFixture},
+    grid_fixture::{grouping_budget, Albums, GridFixture},
     grid_motion_frame::{in_both_windows, TALL, WIDE},
 };
 
@@ -48,11 +48,6 @@ const ONE_HUNDRED_TWENTY: Display = Display {
 
 /// How far the window narrows or widens to cross a column count.
 const CROSSING: f32 = 300.;
-
-in_both_windows! {
-    every_motion_draws_on_every_display_frame: every_motion(SIXTY);
-    every_motion_draws_on_every_display_frame_at_120_hz: every_motion(ONE_HUNDRED_TWENTY);
-}
 
 /// The grid of 40 albums in a window of `size`, with its motions running.
 async fn grid(size: (f32, f32), display: Display) -> GridFixture {
@@ -113,34 +108,66 @@ fn assert_on_a_spring(frames: usize, display: Display, interaction: &str) {
     assert!(frames > least, "{interaction} draws {frames} frames, which is no spring");
 }
 
-async fn every_motion(size: (f32, f32), display: Display) {
+/// The card at `row` and `column` of the cards in view.
+fn card(fixture: &mut GridFixture, row: usize, column: usize) -> &'static str {
+    fixture.shown().rows()[row][column]
+}
+
+/// Open the detail of the album on `card` and let it rest.
+fn rest_open(fixture: &mut GridFixture, card: &'static str) {
+    fixture.click_to_first_draw(card);
+    fixture.motion();
+}
+
+/// Hold the click on `card` to a motion of at most `limit` draws on a spring.
+fn click_on_a_spring(
+    mut fixture: GridFixture,
+    display: Display,
+    limit: usize,
+    interaction: &'static str,
+    card: &'static str,
+) {
+    let frames = motion(&mut fixture, display, limit, interaction, |fixture| {
+        fixture.click_to_first_draw(card);
+    });
+    assert_on_a_spring(frames, display, interaction);
+    fixture.finish();
+}
+
+async fn opens(size: (f32, f32), display: Display) {
     let mut fixture = grid(size, display).await;
-    let rows = fixture.shown().rows();
-    let (below, first, beside) = (rows[1][0], rows[0][0], rows[0][1]);
+    let below = card(&mut fixture, 1, 0);
+    click_on_a_spring(fixture, display, display.open_or_switch, "Open a detail", below);
+}
 
-    let interaction = "Open a detail";
-    let frames = motion(&mut fixture, display, display.open_or_switch, interaction, |fixture| {
-        fixture.click_to_first_draw(below);
-    });
-    assert_on_a_spring(frames, display, interaction);
-
+async fn switches_rows(size: (f32, f32), display: Display) {
+    let mut fixture = grid(size, display).await;
+    let (first, below) = (card(&mut fixture, 0, 0), card(&mut fixture, 1, 0));
+    rest_open(&mut fixture, below);
     let interaction = "Switch the detail to another row";
-    let frames = motion(&mut fixture, display, display.open_or_switch, interaction, |fixture| {
-        fixture.click_to_first_draw(first);
-    });
-    assert_on_a_spring(frames, display, interaction);
+    click_on_a_spring(fixture, display, display.open_or_switch, interaction, first);
+}
 
+async fn replaces_in_its_row(size: (f32, f32), display: Display) {
+    let mut fixture = grid(size, display).await;
+    let (first, beside) = (card(&mut fixture, 0, 0), card(&mut fixture, 0, 1));
+    rest_open(&mut fixture, first);
     let interaction = "Replace the detail in its row";
     motion(&mut fixture, display, display.replace_in_row, interaction, |fixture| {
         fixture.click_to_first_draw(beside);
     });
+    fixture.finish();
+}
 
-    let interaction = "Close the detail";
-    let frames = motion(&mut fixture, display, display.close, interaction, |fixture| {
-        fixture.click_to_first_draw(beside);
-    });
-    assert_on_a_spring(frames, display, interaction);
+async fn closes(size: (f32, f32), display: Display) {
+    let mut fixture = grid(size, display).await;
+    let open = card(&mut fixture, 0, 1);
+    rest_open(&mut fixture, open);
+    click_on_a_spring(fixture, display, display.close, "Close the detail", open);
+}
 
+async fn crosses_a_column_count(size: (f32, f32), display: Display) {
+    let mut fixture = grid(size, display).await;
     let narrower = if size == WIDE { size.0 - CROSSING } else { size.0 + CROSSING };
     let interaction = "Resize the window across a column count";
     let frames = motion(&mut fixture, display, display.window_crossing, interaction, |fixture| {
@@ -148,27 +175,78 @@ async fn every_motion(size: (f32, f32), display: Display) {
         fixture.answer_before_any_frame();
     });
     assert_on_a_spring(frames, display, interaction);
-    fixture.resize(size.0, size.1);
-
-    // The pane takes its width from the grid's.
-    for (open, width, interaction) in
-        [(true, size.0 - CROSSING, "Open the side pane"), (false, size.0, "Close the side pane")]
-    {
-        let frames = motion(&mut fixture, display, display.pane, interaction, |fixture| {
-            fixture.set_side_pane_open(open);
-            fixture.resize_to_first_draw(width);
-            fixture.answer_before_any_frame();
-        });
-        assert_on_a_spring(frames, display, interaction);
-    }
-
-    // A regroup lands in one pass with no motion.
-    fixture.group_by_artist_to_first_draw();
-    let landed = fixture.shown().cards;
-    for frame in fixture.motion() {
-        assert_eq!(frame.cards, landed, "the regroup moves a card");
-    }
     fixture.finish();
+}
+
+/// Open or close the side pane, which takes its width from the grid's.
+fn move_side_pane(fixture: &mut GridFixture, open: bool, width: f32) {
+    fixture.set_side_pane_open(open);
+    fixture.resize_to_first_draw(width);
+    fixture.answer_before_any_frame();
+}
+
+async fn opens_the_side_pane(size: (f32, f32), display: Display) {
+    let mut fixture = grid(size, display).await;
+    let interaction = "Open the side pane";
+    let frames = motion(&mut fixture, display, display.pane, interaction, |fixture| {
+        move_side_pane(fixture, true, size.0 - CROSSING);
+    });
+    assert_on_a_spring(frames, display, interaction);
+    fixture.finish();
+}
+
+async fn closes_the_side_pane(size: (f32, f32), display: Display) {
+    let mut fixture = grid(size, display).await;
+    move_side_pane(&mut fixture, true, size.0 - CROSSING);
+    fixture.motion();
+    let interaction = "Close the side pane";
+    let frames = motion(&mut fixture, display, display.pane, interaction, |fixture| {
+        move_side_pane(fixture, false, size.0);
+    });
+    assert_on_a_spring(frames, display, interaction);
+    fixture.finish();
+}
+
+/// A regroup lands in one pass with no motion.
+async fn regroups(size: (f32, f32), display: Display) {
+    let mut fixture = GridFixture::open(Albums::grouped(&[3, 3, 34])).await;
+    fixture.resize(size.0, size.1);
+    fixture.show_at(display.hz);
+    fixture.allow_motion();
+    fixture.within(grouping_budget(), |fixture| {
+        fixture.group_by_artist_to_first_draw();
+        let landed = fixture.shown();
+        // The second artist's albums start a row under their heading.
+        assert_eq!(landed.rows()[1][0], "album-card-album-4-artist-2");
+        fixture.top_of("artist-group-heading-artist-2");
+        for frame in fixture.motion() {
+            assert_eq!(frame.cards, landed.cards, "the regroup moves a card");
+        }
+    });
+    fixture.finish();
+}
+
+mod every_motion_draws_on_every_display_frame {
+    use super::*;
+
+    in_both_windows! {
+        opening: opens(SIXTY);
+        opening_at_120_hz: opens(ONE_HUNDRED_TWENTY);
+        switching_rows: switches_rows(SIXTY);
+        switching_rows_at_120_hz: switches_rows(ONE_HUNDRED_TWENTY);
+        replacing_in_a_row: replaces_in_its_row(SIXTY);
+        replacing_in_a_row_at_120_hz: replaces_in_its_row(ONE_HUNDRED_TWENTY);
+        closing: closes(SIXTY);
+        closing_at_120_hz: closes(ONE_HUNDRED_TWENTY);
+        crossing_a_column_count: crosses_a_column_count(SIXTY);
+        crossing_a_column_count_at_120_hz: crosses_a_column_count(ONE_HUNDRED_TWENTY);
+        opening_the_side_pane: opens_the_side_pane(SIXTY);
+        opening_the_side_pane_at_120_hz: opens_the_side_pane(ONE_HUNDRED_TWENTY);
+        closing_the_side_pane: closes_the_side_pane(SIXTY);
+        closing_the_side_pane_at_120_hz: closes_the_side_pane(ONE_HUNDRED_TWENTY);
+        regrouping: regroups(SIXTY);
+        regrouping_at_120_hz: regroups(ONE_HUNDRED_TWENTY);
+    }
 }
 
 /// Only the wide window has a width past the grid's widest column, which the
