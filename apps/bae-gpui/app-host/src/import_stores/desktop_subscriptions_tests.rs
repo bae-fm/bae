@@ -144,17 +144,17 @@ impl Subscribed {
     }
 }
 
-struct Test {
+pub(crate) struct Test {
     line: OwedAnswers,
     count: UnansweredCount,
     settling: Settling,
     work: ViewWorkCounter,
-    reads: Arc<FakeImportCandidateQueries>,
-    pane: Entity<ImportSelectionObservation>,
+    pub(crate) reads: Arc<FakeImportCandidateQueries>,
+    pub(crate) pane: Entity<ImportSelectionObservation>,
 }
 
 impl Test {
-    fn new(cx: &mut TestAppContext) -> Self {
+    pub(crate) fn new(cx: &mut TestAppContext) -> Self {
         let line = OwedAnswers::default();
         let count = UnansweredCount::default();
         let (settling, work) =
@@ -171,11 +171,11 @@ impl Test {
         Self { line, count, settling, work, reads, pane }
     }
 
-    fn select(&self, key: Option<&[u8]>, cx: &mut TestAppContext) {
+    pub(crate) fn select(&self, key: Option<&[u8]>, cx: &mut TestAppContext) {
         self.pane.update(cx, |pane, cx| pane.selection_changed(key.map(<[u8]>::to_vec), cx));
     }
 
-    fn answer_before_left_out(&self, key: &[u8]) {
+    pub(crate) fn answer_before_left_out(&self, key: &[u8]) {
         self.reads.tracks.answer(key.to_vec(), None);
         self.reads.summary.answer(key.to_vec(), None);
         self.reads.head.answer(key.to_vec(), Some(head(key)));
@@ -185,7 +185,7 @@ impl Test {
         self.reads.files.answer(key.to_vec(), None);
     }
 
-    fn settle(&self, cx: &TestAppContext) {
+    pub(crate) fn settle(&self, cx: &TestAppContext) {
         self.settling.wait(cx, |_| self.count.value()).unwrap();
     }
 

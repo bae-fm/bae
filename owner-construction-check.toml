@@ -1517,6 +1517,9 @@ task_types = [
 "apps/bae-gpui/component-shots/src/gallery_pictures.rs" = ["gallery"]
 "apps/bae-gpui/component-shots/src/gpui_lightbox.rs" = ["draw", "settle"]
 "apps/bae-gpui/component-shots/src/gpui_thumbnail_strip.rs" = ["draw"]
+# The skipped folder's card shot reads its cover through the image store it builds over fake
+# covers.
+"apps/bae-gpui/component-shots/src/gpui_invalid_candidate_card.rs" = ["draw"]
 # The picture gallery's screenshot scenes open their own picture store over a fake library, and
 # count their own reads' answers.
 "apps/bae-gpui/component-shots/src/gpui_picture_sections.rs" = ["services"]

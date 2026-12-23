@@ -16,6 +16,7 @@ pub mod desktop_motion;
 pub mod desktop_services;
 pub mod desktop_subscriptions;
 pub mod drag_payload;
+pub mod file_manager;
 pub mod file_panels;
 pub mod folder_images_lightbox;
 pub mod gallery_content;

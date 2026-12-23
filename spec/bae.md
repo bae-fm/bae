@@ -264,7 +264,11 @@ screens with the same layout, colours and controls, with these differences:
 - The import picker labels the local destination *This computer* on Windows
   and Linux and *This Mac* on macOS.
 - The import pane names the folder button *Show in file manager* on Windows
-  and Linux and *Reveal in Finder* on macOS.
+  and Linux and *Reveal in Finder* on macOS. On Windows and Linux it opens
+  the file manager with the folder selected. When a Linux file manager cannot
+  select a folder, bae opens the folder that contains it and says that it
+  could not select the folder. bae also says when the folder is no longer
+  there, and when the system could not show it.
 
 The GPUI app uses the first device language preference that matches a shipped
 translation. It tries each preference's language and script or region before

@@ -73,7 +73,13 @@ mod gpui_identifier_chip;
 #[cfg(target_os = "linux")]
 mod gpui_import_destination;
 #[cfg(target_os = "linux")]
+mod gpui_import_queued_line;
+#[cfg(target_os = "linux")]
+mod gpui_import_release_summary;
+#[cfg(target_os = "linux")]
 mod gpui_inline_field;
+#[cfg(target_os = "linux")]
+mod gpui_invalid_candidate_card;
 #[cfg(target_os = "linux")]
 mod gpui_item;
 #[cfg(target_os = "linux")]
@@ -333,6 +339,9 @@ mod scenes {
             &super::gpui_identifier_band::SCENES,
             &super::gpui_identifier_chip::SCENES,
             &super::gpui_release_fields::SCENES,
+            &super::gpui_import_queued_line::SCENES,
+            &super::gpui_import_release_summary::SCENES,
+            &super::gpui_invalid_candidate_card::SCENES,
             &super::gpui_note::SCENES,
             &super::gpui_picture_choice::SCENES,
             &super::gpui_progress_line::SCENES,
@@ -518,6 +527,8 @@ mod scenes {
             || scene.name.starts_with("gpui.component.picture-viewer.")
         {
             super::gpui_picture_sections::settle
+        } else if scene.name.starts_with("gpui.component.invalid-candidate-card.") {
+            super::gpui_invalid_candidate_card::settle
         } else {
             component_settle
         };

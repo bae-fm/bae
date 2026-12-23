@@ -15,10 +15,14 @@ mod identifier_band;
 mod identifier_chip;
 mod identifier_column;
 mod import_destination;
+mod import_folder_line;
 mod import_mapping_actions;
 mod import_mapping_flow;
+mod import_queued_line;
+mod import_release_summary;
 mod import_search_form_view;
 mod inline_field;
+mod invalid_candidate_card;
 mod media_counts_editor;
 mod narrowed_out;
 mod optional_fact_picker;
@@ -31,6 +35,7 @@ mod pressing_table;
 mod pressing_words;
 mod release_area_picker;
 mod release_card;
+mod release_cover_well;
 mod release_fields;
 mod release_group;
 mod remove_entry_button;
@@ -60,12 +65,19 @@ pub use identifier_chip::{
 };
 pub use identifier_column::IdentifierColumn;
 pub use import_destination::GpuiImportDestination;
+pub use import_folder_line::{GpuiImportFolderLine, ReportFileManagerError, ShowFolder};
+pub use import_queued_line::GpuiImportQueuedLine;
+pub use import_release_summary::{
+    GpuiImportReleaseSummary, ImportReleaseSummary, ImportReleaseSummaryStyle, PressingLines,
+    SourceAudioLine,
+};
 pub use import_mapping_actions::{ImportMappingActions, OpenFile, SheetCaptionActions};
 pub use import_mapping_flow::{
     ImportMappingFlow, ImportMappingServices, OpenDocumentOfCandidate, OpenImagesOfCandidate,
 };
 pub use import_search_form_view::ImportSearchFormView;
 pub use inline_field::{GpuiInlineField, InlineFieldOptions};
+pub use invalid_candidate_card::GpuiInvalidCandidateCard;
 pub use narrowed_out::GpuiNarrowedOut;
 pub use pick_reading::PickReading;
 pub use pressing_actions::PressingActions;
@@ -75,7 +87,17 @@ pub use pressing_row::GpuiPressingRow;
 pub use pressing_table::GpuiPressingTable;
 pub use release_card::GpuiReleaseCard;
 pub use release_fields::{GpuiReleaseFields, ReleaseFieldsSetup};
+pub use release_cover_well::{ReleaseCoverWell, ReleaseMetadataLayout};
 pub use release_group::GpuiReleaseGroup;
 pub use search_manually_button::SearchManuallyButton;
 pub use sourced_value::GpuiSourcedValue;
 pub use title_search_chip::{TitleSearch, TitleSearchChip};
+
+/// The focus of the control `id` names, kept from one render to the next.
+fn focus_of(
+    id: gpui::ElementId,
+    window: &mut gpui::Window,
+    cx: &mut gpui::App,
+) -> gpui::FocusHandle {
+    window.use_keyed_state(id, cx, |_, cx| cx.focus_handle()).read(cx).clone()
+}
