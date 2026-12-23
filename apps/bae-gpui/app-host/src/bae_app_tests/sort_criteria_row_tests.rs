@@ -88,6 +88,16 @@ fn removes_offered(window: &mut LayerWindow<SortRow>) -> bool {
     names(window, "Button").iter().any(|name| name == "Remove sort criterion")
 }
 
+/// The fields the row's pills name on their menu buttons, sorted by name.
+fn pill_fields(window: &mut LayerWindow<SortRow>) -> Vec<String> {
+    let mut fields: Vec<String> = names(window, "Button")
+        .into_iter()
+        .filter(|name| ["Title", "Artist", "Year", "Date added"].contains(&name.as_str()))
+        .collect();
+    fields.sort();
+    fields
+}
+
 #[gpui::test]
 async fn adding_a_criterion_sorts_by_the_field_chosen(_cx: &mut TestAppContext) {
     let mut window = sort_row("en-US").await;
@@ -95,6 +105,7 @@ async fn adding_a_criterion_sorts_by_the_field_chosen(_cx: &mut TestAppContext) 
     // The first unused field is the title.
     choose(&mut window, "sort-add", 1);
     assert_eq!(terms(&window), [("dateAdded", false), ("title", true)]);
+    assert_eq!(pill_fields(&mut window), ["Date added", "Title"]);
     assert!(removes_offered(&mut window));
     window.close();
 }
@@ -105,6 +116,7 @@ async fn choosing_a_pill_field_points_it_at_that_field(_cx: &mut TestAppContext)
     // The pill's menu lists every field, and the second is the artist.
     choose(&mut window, "sort-field-dateAdded", 2);
     assert_eq!(terms(&window), [("artist", false)]);
+    assert_eq!(pill_fields(&mut window), ["Artist"]);
     window.close();
 }
 
@@ -118,6 +130,7 @@ async fn removing_a_criterion_leaves_the_other(_cx: &mut TestAppContext) {
     window.component.app.cx.run_until_parked();
     press(&mut window, "sort-remove-dateAdded");
     assert_eq!(terms(&window), [("title", true)]);
+    assert_eq!(pill_fields(&mut window), ["Title"]);
     assert!(!removes_offered(&mut window));
     window.close();
 }
