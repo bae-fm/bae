@@ -30,7 +30,9 @@ use bae_gpui_bae_kit_views::{
     view_work_counter::{ViewWorkCounter, WindowWork},
     Presentations,
 };
-use bae_gpui_fake_core::{FakeAlbumBrowse, FakeBridgeHost, FakeImages, FakeLibrary, OwedAnswers};
+use bae_gpui_fake_core::{
+    FakeAlbumBrowse, FakeAlbumListing, FakeBridgeHost, FakeImages, FakeLibrary, OwedAnswers,
+};
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert, drag_payload::DragSession, ui_store::UiStore,
 };
@@ -99,6 +101,25 @@ impl Albums {
         Self { flat, groups }
     }
 
+    /// What the fake library's album reads list for these albums.
+    fn listed(
+        &self,
+    ) -> (
+        impl Fn(BridgeAlbumsList) -> BridgeAlbumsListRows + Send + Sync + 'static,
+        Vec<BridgeLibraryBrowseSection>,
+    ) {
+        let flat = self.flat.clone();
+        let grouped: Vec<_> = self.groups.iter().flat_map(|(_, albums)| albums.clone()).collect();
+        let rows = move |list| {
+            let BridgeAlbumsList::AlbumGrid { group_by_artist, .. } = list else {
+                panic!("the grid reads only its own list")
+            };
+            let rows = if group_by_artist { grouped.clone() } else { flat.clone() };
+            BridgeAlbumsListRows::Albums { rows }
+        };
+        (rows, self.sections())
+    }
+
     fn sections(&self) -> Vec<BridgeLibraryBrowseSection> {
         let mut first = 0;
         self.groups
@@ -141,6 +162,7 @@ pub(crate) struct GridFixture {
     app: FakeApp,
     pub(crate) window: HarnessWindow,
     pub(crate) line: OwedAnswers,
+    listing: FakeAlbumListing,
     settling: Settling,
     count: UnansweredCount,
     images: ImageStore<FakeImages>,
@@ -181,21 +203,10 @@ impl GridFixture {
         app.settle().unwrap();
         let core = FakeBridgeHost::empty_device();
         let line = core.line.clone();
-        let flat = albums.flat.clone();
-        let grouped_rows: Vec<_> =
-            albums.groups.iter().flat_map(|(_, albums)| albums.clone()).collect();
-        let mut browse = FakeAlbumBrowse::new(
-            line.clone(),
-            move |list| {
-                let BridgeAlbumsList::AlbumGrid { group_by_artist, .. } = list else {
-                    panic!("the grid reads only its own list")
-                };
-                let rows = if group_by_artist { grouped_rows.clone() } else { flat.clone() };
-                BridgeAlbumsListRows::Albums { rows }
-            },
-            albums.sections(),
-        );
+        let (rows, sections) = albums.listed();
+        let mut browse = FakeAlbumBrowse::new(line.clone(), rows, sections);
         browse.range = range;
+        let listing = browse.listing.clone();
         let mut fake = FakeLibrary::new("grid-library");
         fake.browse = browse;
         let handle = core.prepared(Arc::new(fake)).open(false).expect("the fake library opens");
@@ -285,6 +296,7 @@ impl GridFixture {
             app,
             window,
             line,
+            listing,
             settling,
             count,
             images,
@@ -311,6 +323,13 @@ impl GridFixture {
                     .saturating_sub(self.line.snapshot().pending_calls.len())
             })
             .unwrap();
+    }
+
+    /// List `albums` from now on, as after a write that changes them.
+    pub(crate) fn change(&mut self, albums: Albums) {
+        let (rows, sections) = albums.listed();
+        self.listing.change(rows, sections);
+        self.settle();
     }
 
     /// Turn grouping by artist on or off, as the library's heading does.
@@ -414,6 +433,25 @@ impl GridFixture {
             .collect();
         names.sort();
         names
+    }
+
+    /// Check that the window shows the cards `ids` as open and no other,
+    /// which a screen reader reads.
+    pub(crate) fn assert_shows_open(&mut self, ids: &[&'static str]) {
+        self.window.activate_accessibility();
+        self.settle();
+        let tree = self.window.tree();
+        let mut open: Vec<_> = tree["nodes"]
+            .as_object()
+            .expect("GPUI reports nodes")
+            .values()
+            .filter(|node| node["aria"]["expanded"] == true)
+            .map(|node| node["element_id"].as_str().expect("a card has an ID").to_owned())
+            .collect();
+        open.sort();
+        let wanted: Vec<_> =
+            ids.iter().map(|id| format!("{:?}", gpui::ElementId::from(*id))).collect();
+        assert_eq!(open, wanted);
     }
 
     pub(crate) fn read<T>(&self, read: impl FnOnce(&gpui::App) -> T) -> T {

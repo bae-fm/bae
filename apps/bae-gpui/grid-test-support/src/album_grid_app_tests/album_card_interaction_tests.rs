@@ -1,7 +1,7 @@
 use bae_gpui_album_grid::AlbumCardCommand;
-use gpui::{Modifiers, TestAppContext};
+use gpui::{px, size, Modifiers, TestAppContext};
 
-use crate::grid_fixture::{press_budget, Albums, GridFixture};
+use crate::grid_fixture::{album, press_budget, Albums, GridFixture};
 
 fn control() -> Modifiers {
     Modifiers { control: true, ..Modifiers::none() }
@@ -78,12 +78,68 @@ async fn an_album_opened_elsewhere_ends_the_picks(_cx: &mut TestAppContext) {
     fixture.finish();
 }
 
+const ALBUM_1_BY_ARTIST_1: &str = "album-card-album-1-artist-1";
+const ALBUM_1_BY_ARTIST_2: &str = "album-card-album-1-artist-2";
+
+/// A grid grouped by artist, tall enough for two artists' rows.
+async fn grouped_by_artist(albums: Albums) -> GridFixture {
+    let mut fixture = GridFixture::open(albums).await;
+    fixture.window.resize(size(px(800.), px(900.)));
+    fixture.group_by_artist(true);
+    fixture
+}
+
 #[gpui::test]
 async fn the_open_card_closes_after_grouping(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::grouped(&[2, 2])).await;
     fixture.click(ALBUM_1);
+    fixture.assert_shows_open(&[ALBUM_1]);
     fixture.group_by_artist(true);
-    fixture.click("album-card-album-1-artist-1");
+    fixture.assert_shows_open(&[ALBUM_1_BY_ARTIST_1]);
+    fixture.click(ALBUM_1_BY_ARTIST_1);
+    assert_eq!(open_album(&fixture), None);
+    fixture.assert_shows_open(&[]);
+    fixture.finish();
+}
+
+/// Album 1 is credited to both artists, so each artist's group has its card.
+fn shared_by_two_artists() -> Albums {
+    Albums {
+        flat: vec![album(1, "artist-1"), album(2, "artist-2")],
+        groups: vec![
+            ("artist-1".into(), vec![album(1, "artist-1")]),
+            ("artist-2".into(), vec![album(1, "artist-1"), album(2, "artist-2")]),
+        ],
+    }
+}
+
+#[gpui::test]
+async fn an_album_of_two_artists_shows_open_on_one_card(_cx: &mut TestAppContext) {
+    let mut fixture = grouped_by_artist(shared_by_two_artists()).await;
+    fixture.open_elsewhere("album-1");
+    fixture.assert_shows_open(&[ALBUM_1_BY_ARTIST_1]);
+    fixture.click(ALBUM_1_BY_ARTIST_2);
+    assert_eq!(open_album(&fixture), Some("album-1".into()));
+    fixture.assert_shows_open(&[ALBUM_1_BY_ARTIST_2]);
+    fixture.click(ALBUM_1_BY_ARTIST_2);
+    assert_eq!(open_album(&fixture), None);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn the_open_card_follows_its_album_to_another_artist(_cx: &mut TestAppContext) {
+    let mut fixture = grouped_by_artist(Albums::grouped(&[2, 1])).await;
+    fixture.click(ALBUM_1_BY_ARTIST_1);
+    fixture.assert_shows_open(&[ALBUM_1_BY_ARTIST_1]);
+    fixture.change(Albums {
+        flat: vec![album(2, "artist-1"), album(1, "artist-2"), album(3, "artist-2")],
+        groups: vec![
+            ("artist-1".into(), vec![album(2, "artist-1")]),
+            ("artist-2".into(), vec![album(1, "artist-2"), album(3, "artist-2")]),
+        ],
+    });
+    fixture.assert_shows_open(&[ALBUM_1_BY_ARTIST_2]);
+    fixture.click(ALBUM_1_BY_ARTIST_2);
     assert_eq!(open_album(&fixture), None);
     fixture.finish();
 }

@@ -65,6 +65,9 @@ pub(super) struct Frame {
     /// The view's height.
     pub height: f64,
     pub cards: BTreeMap<usize, BridgeAlbumAppearance>,
+    /// The artist whose group core places the open album's card in, when the
+    /// grid groups by artist.
+    pub open_section: Option<String>,
 }
 
 impl Frame {
@@ -163,14 +166,41 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         AlbumPlaceRequest { order: order.clone(), card }
     }
 
+    /// The read of which artist's group holds the open album's card in
+    /// `order`. A flat grid has one card of an album, so it asks nothing.
+    fn open_request(&self, order: &AlbumOrder) -> Option<AlbumPlaceRequest> {
+        if !order.grouping.by_artist {
+            return None;
+        }
+        Some(Self::place_request(order, self.open_card()?))
+    }
+
+    /// The artist whose group core places the open album's card in: none
+    /// while core has not placed it, or when its read failed, which the grid
+    /// has shown.
+    fn open_section(&self, order: &AlbumOrder, cx: &gpui::App) -> Option<String> {
+        match self.places.read(cx).answer(&self.open_request(order)?)? {
+            Ok(place) => place.as_ref()?.section_id.clone(),
+            Err(_) => None,
+        }
+    }
+
+    /// Whether core has yet to place the open album's card in `order`.
+    fn open_unanswered(&self, order: &AlbumOrder, cx: &gpui::App) -> bool {
+        self.open_request(order)
+            .is_some_and(|request| self.places.read(cx).answer(&request).is_none())
+    }
+
     /// Whether core's latest places change what the grid draws.
-    pub(super) fn places_move_the_anchor(&self, cx: &gpui::App) -> bool {
+    pub(super) fn places_change_the_draw(&self, cx: &gpui::App) -> bool {
         if self.waiting {
             return true;
         }
-        let Some((frame, anchor)) = self.frame.as_ref().zip(self.anchor.as_ref()) else {
-            return false;
-        };
+        let Some(frame) = &self.frame else { return false };
+        if frame.open_section != self.open_section(&frame.listed.order, cx) {
+            return true;
+        }
+        let Some(anchor) = &self.anchor else { return false };
         let Some(card) = anchor.card() else { return false };
         let request = Self::place_request(&frame.listed.order, card.clone());
         matches!(
@@ -179,15 +209,18 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         )
     }
 
-    /// Follow core's place of the card on top in the order about to be drawn.
+    /// Follow core's places in the order about to be drawn, of the card on top
+    /// and of the open album's card, and in the order drawn now of the open
+    /// album's card.
     fn follow_places(&mut self, order: &AlbumOrder, cx: &mut Context<Self>) {
-        let wanted: Vec<_> = self
+        let anchored = self
             .anchor
             .as_ref()
             .and_then(AlbumGridAnchor::card)
-            .map(|card| Self::place_request(order, card.clone()))
-            .into_iter()
-            .collect();
+            .map(|card| Self::place_request(order, card.clone()));
+        let drawn = self.frame.as_ref().and_then(|frame| self.open_request(&frame.listed.order));
+        let wanted: Vec<_> =
+            [anchored, self.open_request(order), drawn].into_iter().flatten().collect();
         self.places.update(cx, |places, cx| places.follow(&wanted, cx));
     }
 
@@ -246,9 +279,17 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         self.waiting = next.is_none();
         let mut wanted_rows = None;
         if let Some((listed, rows)) = next {
+            // Another order is drawn once core has also placed the open
+            // album's card in it, so that no frame of it lacks the open card.
+            let reordered =
+                self.frame.as_ref().is_some_and(|frame| frame.listed.order != listed.order);
             match self.carry_anchor(&listed, &rows, cx) {
+                AlbumGridCarry::Ready if reordered && self.open_unanswered(&listed.order, cx) => {
+                    self.waiting = true;
+                }
                 AlbumGridCarry::Ready => {
-                    self.frame = Some(Frame { listed, rows, height, cards: BTreeMap::new() });
+                    let cards = BTreeMap::new();
+                    self.frame = Some(Frame { listed, rows, height, cards, open_section: None });
                 }
                 AlbumGridCarry::Wait { position } => {
                     self.waiting = true;
@@ -264,7 +305,10 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             return;
         }
         self.settle(metrics, height, cx);
-        let frame = self.frame.as_ref().expect("the grid has a frame");
+        let order = self.frame.as_ref().expect("the grid has a frame").listed.order.clone();
+        let open_section = self.open_section(&order, cx);
+        let frame = self.frame.as_mut().expect("the grid has a frame");
+        frame.open_section = open_section;
         let visible =
             wanted_rows.or_else(|| frame.rows.visible_positions(self.offset..self.offset + height));
         if let Some(visible) = visible {

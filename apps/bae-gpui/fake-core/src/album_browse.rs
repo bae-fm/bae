@@ -1,4 +1,8 @@
-use std::{collections::BTreeSet, future::Future, sync::Arc};
+use std::{
+    collections::BTreeSet,
+    future::Future,
+    sync::{Arc, Mutex},
+};
 
 use bae_gpui_bae_kit::{
     BridgeAlbumAppearance, BridgeAlbumPlace, BridgeAlbumSelectionSnapshot, BridgeAlbumsList,
@@ -12,17 +16,58 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::{
-    list_reads::{fixed, list_reads},
+    list_reads::{live, live_list_reads, Changes},
     OwedAnswers, PullQueue, RecordedCall,
 };
 
 type Rows = dyn Fn(BridgeAlbumsList) -> BridgeAlbumsListRows + Send + Sync;
 
+/// What a fake library's album reads list. A test keeps a clone and changes it
+/// as a write does, and each open read then owes its new answer.
+#[derive(Clone)]
+pub struct FakeAlbumListing {
+    lists: Arc<Mutex<Lists>>,
+    changes: Changes,
+}
+
+struct Lists {
+    rows: Arc<Rows>,
+    sections: Vec<BridgeLibraryBrowseSection>,
+}
+
+impl FakeAlbumListing {
+    /// List `rows` and `sections` from now on.
+    pub fn change(
+        &self,
+        rows: impl Fn(BridgeAlbumsList) -> BridgeAlbumsListRows + Send + Sync + 'static,
+        sections: Vec<BridgeLibraryBrowseSection>,
+    ) {
+        *self.lists.lock().unwrap() = Lists { rows: Arc::new(rows), sections };
+        self.changes.changed();
+    }
+
+    fn rows(&self, list: BridgeAlbumsList) -> BridgeAlbumsListRows {
+        let rows = self.lists.lock().unwrap().rows.clone();
+        rows(list)
+    }
+
+    fn sections(&self) -> Vec<BridgeLibraryBrowseSection> {
+        self.lists.lock().unwrap().sections.clone()
+    }
+}
+
+/// What a grid list's reads answer from: its rows, how many items they hold and
+/// its count's extra.
+struct Listed<Row, Extra> {
+    rows: Vec<Row>,
+    items: usize,
+    extra: Extra,
+}
+
 /// The test supplies ordered list rows, sections and the results of range and play commands.
 pub struct FakeAlbumBrowse {
     line: OwedAnswers,
-    rows: Arc<Rows>,
-    sections: Arc<Vec<BridgeLibraryBrowseSection>>,
+    pub listing: FakeAlbumListing,
     pub selection: BTreeSet<String>,
     pub release_order: Vec<String>,
     pub range: Vec<String>,
@@ -34,10 +79,13 @@ impl FakeAlbumBrowse {
         rows: impl Fn(BridgeAlbumsList) -> BridgeAlbumsListRows + Send + Sync + 'static,
         sections: Vec<BridgeLibraryBrowseSection>,
     ) -> Self {
+        let lists = Lists { rows: Arc::new(rows), sections };
         Self {
             line,
-            rows: Arc::new(rows),
-            sections: Arc::new(sections),
+            listing: FakeAlbumListing {
+                lists: Arc::new(Mutex::new(lists)),
+                changes: Changes::default(),
+            },
             selection: BTreeSet::new(),
             release_order: Vec::new(),
             range: Vec::new(),
@@ -48,37 +96,51 @@ impl FakeAlbumBrowse {
     pub(super) fn for_session(&self, line: OwedAnswers) -> Arc<Self> {
         Arc::new(Self {
             line,
-            rows: self.rows.clone(),
-            sections: self.sections.clone(),
+            listing: self.listing.clone(),
             selection: self.selection.clone(),
             release_order: self.release_order.clone(),
             range: self.range.clone(),
         })
     }
 
-    /// The grid's window and count over `rows`, with its sections while it is grouped.
+    /// The grid's window and count over what `listed` answers, with its
+    /// sections while it is grouped.
     fn grid_reads<Row: Clone + Send + Sync + 'static>(
         &self,
         list: BridgeAlbumsList,
-        rows: Result<Vec<Row>, BridgeError>,
-        items: usize,
-        extra: BridgeAlbumsListCountExtra,
+        listed: impl Fn() -> Result<Listed<Row, BridgeAlbumsListCountExtra>, BridgeError>
+            + Send
+            + Sync
+            + 'static,
         grouped: bool,
     ) -> BrowseQueries<Row> {
-        let count = rows.as_ref().map_err(Clone::clone).map(|rows| LibraryListCount {
-            rows: rows.len(),
-            items,
-            extra,
-        });
         let sections = grouped.then(|| {
             let line = self.line.clone();
-            let sections = self.sections.clone();
+            let listing = self.listing.clone();
             Box::new(move || {
-                Ok(fixed(&line, "subscribe_album_sections", "", Ok((*sections).clone())))
+                let read = listing.clone();
+                Ok(live(&line, &listing.changes, "subscribe_album_sections", "", move || {
+                    Ok(read.sections())
+                }))
             }) as Box<dyn Fn() -> _>
         });
-        let key = format!("{list:?}");
-        list_reads(&self.line, "albums_list_view", key, rows, count, sections)
+        let listed = Arc::new(listed);
+        let counted = listed.clone();
+        live_list_reads(
+            &self.line,
+            &self.listing.changes,
+            "albums_list_view",
+            format!("{list:?}"),
+            move || listed().map(|listed| listed.rows.into()),
+            move || {
+                counted().map(|listed| LibraryListCount {
+                    rows: listed.rows.len(),
+                    items: listed.items,
+                    extra: listed.extra,
+                })
+            },
+            sections,
+        )
     }
 
     pub fn album_list(
@@ -87,16 +149,18 @@ impl FakeAlbumBrowse {
         grouping: AlbumGrouping,
     ) -> BrowseQueries<BridgeAlbumAppearance> {
         let list = BridgeAlbumsList::AlbumGrid { sort, group_by_artist: grouping.by_artist };
-        let rows = albums((self.rows)(list.clone()));
-        let items = rows
-            .as_ref()
-            .map_or(0, |rows| rows.iter().map(|row| &row.album.id).collect::<BTreeSet<_>>().len());
-        let extra = BridgeAlbumsListCountExtra::AlbumGrid {
-            can_shuffle: items > 0,
-            grouped: grouping.by_artist,
-            every_card_shows_artist_line: !grouping.by_artist,
+        let (listing, read) = (self.listing.clone(), list.clone());
+        let listed = move || -> Result<_, BridgeError> {
+            let rows = albums(listing.rows(read.clone()))?;
+            let items = rows.iter().map(|row| &row.album.id).collect::<BTreeSet<_>>().len();
+            let extra = BridgeAlbumsListCountExtra::AlbumGrid {
+                can_shuffle: items > 0,
+                grouped: grouping.by_artist,
+                every_card_shows_artist_line: !grouping.by_artist,
+            };
+            Ok(Listed { rows, items, extra })
         };
-        self.grid_reads(list, rows, items, extra, grouping.by_artist)
+        self.grid_reads(list, listed, grouping.by_artist)
     }
 
     pub fn artist_list(
@@ -104,12 +168,12 @@ impl FakeAlbumBrowse {
         sort: Vec<BridgeArtistSortCriterion>,
     ) -> BrowseQueries<BridgeArtistSummary> {
         let list = BridgeAlbumsList::Artists { sort };
-        let rows = match (self.rows)(list.clone()) {
-            BridgeAlbumsListRows::Artists { rows } => Ok(rows),
+        let (listing, read) = (self.listing.clone(), list.clone());
+        let listed = move || match listing.rows(read.clone()) {
+            BridgeAlbumsListRows::Artists { rows } => Ok(uncounted(rows)),
             _ => Err(wrong_rows()),
         };
-        let items = rows.as_ref().map_or(0, Vec::len);
-        self.grid_reads(list, rows, items, BridgeAlbumsListCountExtra::None, false)
+        self.grid_reads(list, listed, false)
     }
 
     pub fn composer_list(
@@ -117,12 +181,12 @@ impl FakeAlbumBrowse {
         sort: Vec<BridgeComposerSortCriterion>,
     ) -> BrowseQueries<BridgeComposerSummary> {
         let list = BridgeAlbumsList::Composers { sort };
-        let rows = match (self.rows)(list.clone()) {
-            BridgeAlbumsListRows::Composers { rows } => Ok(rows),
+        let (listing, read) = (self.listing.clone(), list.clone());
+        let listed = move || match listing.rows(read.clone()) {
+            BridgeAlbumsListRows::Composers { rows } => Ok(uncounted(rows)),
             _ => Err(wrong_rows()),
         };
-        let items = rows.as_ref().map_or(0, Vec::len);
-        self.grid_reads(list, rows, items, BridgeAlbumsListCountExtra::None, false)
+        self.grid_reads(list, listed, false)
     }
 
     pub fn album_place_reads(
@@ -132,36 +196,13 @@ impl FakeAlbumBrowse {
         card: AlbumCard,
     ) -> Arc<PulledValues<Option<BridgeAlbumPlace>>> {
         let list = BridgeAlbumsList::AlbumGrid { sort, group_by_artist: grouping.by_artist };
-        let answer = albums((self.rows)(list.clone())).map(|rows| {
-            let section_at = |position: usize| {
-                grouping
-                    .by_artist
-                    .then(|| {
-                        self.sections.iter().find(|section| {
-                            (section.first_position..section.first_position + section.album_count)
-                                .contains(&(position as u64))
-                        })
-                    })
-                    .flatten()
-                    .map(|section| section.id.clone())
-            };
-            let matches =
-                rows.iter().enumerate().filter(|(_, row)| row.album.id == card.album_id).map(
-                    |(position, _)| BridgeAlbumPlace {
-                        position: position as u64,
-                        section_id: section_at(position),
-                    },
-                );
-            if let Some(section) = &card.section_id {
-                if let Some(found) =
-                    matches.clone().find(|place| place.section_id.as_ref() == Some(section))
-                {
-                    return Some(found);
-                }
-            }
-            matches.into_iter().next()
-        });
-        fixed(&self.line, "subscribe_album_place", &format!("{list:?}, {card:?}"), answer)
+        let arguments = format!("{list:?}, {card:?}");
+        let listing = self.listing.clone();
+        let answer = move || {
+            albums(listing.rows(list.clone()))
+                .map(|rows| place(&rows, &listing.sections(), grouping, &card))
+        };
+        live(&self.line, &self.listing.changes, "subscribe_album_place", &arguments, answer)
     }
 
     pub fn album_selection(&self) -> AlbumSelectionQuery {
@@ -223,11 +264,48 @@ impl FakeAlbumBrowse {
     }
 }
 
+/// Where core places `card` among `rows`: its card in its section when that
+/// section holds one, else its album's first card.
+fn place(
+    rows: &[BridgeAlbumAppearance],
+    sections: &[BridgeLibraryBrowseSection],
+    grouping: AlbumGrouping,
+    card: &AlbumCard,
+) -> Option<BridgeAlbumPlace> {
+    let section_at = |position: u64| {
+        grouping
+            .by_artist
+            .then(|| {
+                sections.iter().find(|section| {
+                    (section.first_position..section.first_position + section.album_count)
+                        .contains(&position)
+                })
+            })
+            .flatten()
+            .map(|section| section.id.clone())
+    };
+    let matches: Vec<_> = rows
+        .iter()
+        .zip(0..)
+        .filter(|(row, _)| row.album.id == card.album_id)
+        .map(|(_, position)| BridgeAlbumPlace { position, section_id: section_at(position) })
+        .collect();
+    let in_section = |place: &&BridgeAlbumPlace| {
+        card.section_id.is_some() && place.section_id == card.section_id
+    };
+    matches.iter().find(in_section).or(matches.first()).cloned()
+}
+
 fn albums(rows: BridgeAlbumsListRows) -> Result<Vec<BridgeAlbumAppearance>, BridgeError> {
     match rows {
         BridgeAlbumsListRows::Albums { rows } => Ok(rows),
         _ => Err(wrong_rows()),
     }
+}
+
+/// The listed rows of a list whose count carries no facts.
+fn uncounted<Row>(rows: Vec<Row>) -> Listed<Row, BridgeAlbumsListCountExtra> {
+    Listed { items: rows.len(), rows, extra: BridgeAlbumsListCountExtra::None }
 }
 
 fn wrong_rows() -> BridgeError {

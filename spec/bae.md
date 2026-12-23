@@ -742,14 +742,16 @@ the album grid moves*) through a change of columns, a new order, grouping turned
 on or off, and albums coming or going above it. It keeps drawing the old order
 until core has placed that album in the new one and the rows at that place have
 loaded; when core's read of that place fails, the grid shows the failure and
-keeps its place in the list. After grouping turns on or off, each card of the
-open album shows as open. A place whose album the grid hasn't read shows a still
-square where the cover goes. A card's right-click menu and the ⋯ button over its
-cover offer *Play*, *Add to queue* and *Add next* on the picked albums when the
-card is one of them and on its album otherwise, and *Delete album…* when they
-act on one album. While the pointer isn't over a card, the ⋯ button has no
-keyboard focus and its menu is closed, the button draws nothing and keeps its
-corner, so a press on the rest of the cover opens the album. A drag of a card starts once the pointer has moved 2 points with the
+keeps its place in the list. Grouped by artist, one card of the open album shows
+as open, the card of the entry that the grid keeps the album's detail with
+(below), and a press of that card closes the album. A place whose album the grid
+hasn't read shows a still square where the cover goes. A card's right-click menu
+and the ⋯ button over its cover offer *Play*, *Add to queue* and *Add next* on
+the picked albums when the card is one of them and on its album otherwise, and
+*Delete album…* when they act on one album. While the pointer isn't over a card,
+the ⋯ button has no keyboard focus and its menu is closed, the button draws
+nothing and keeps its corner, so a press on the rest of the cover opens the
+album. A drag of a card starts once the pointer has moved 2 points with the
 button down. Tab reaches each card in view, and Space presses it as a click
 does. A screen reader reads the pinned strip before the cards, and each card's
 title, artist line and year in that order.

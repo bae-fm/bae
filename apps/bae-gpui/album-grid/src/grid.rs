@@ -125,13 +125,14 @@ type RangeRead =
 struct ThumbDrag;
 
 /// How a card was drawn: its list position, the top of its row, the order it
-/// was drawn in and whether it showed as picked.
+/// was drawn in and whether it showed as picked and as open.
 #[derive(Clone)]
 struct DrawnAt {
     position: usize,
     row_top: f64,
     order: AlbumOrder,
     picked: bool,
+    open: bool,
 }
 
 /// Show a failure of the grid's reads in its window.
@@ -170,8 +171,8 @@ pub struct GpuiAlbumGrid<H: ImageCore> {
     command: CommandHandler,
     report_bug: Rc<dyn Fn(&str)>,
     /// While the open album is the one the person opened from a card: that
-    /// card, and the grouping its artist's group belongs to.
-    opened: Option<(AlbumCard, AlbumGrouping)>,
+    /// card.
+    opened: Option<AlbumCard>,
     album: Option<String>,
 }
 
@@ -221,7 +222,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         // A place that leaves the anchor where the frame has it changes
         // nothing the grid draws.
         cx.subscribe(&places, |grid: &mut Self, _, _: &AlbumPlaceAnswered, cx| {
-            if grid.places_move_the_anchor(cx) {
+            if grid.places_change_the_draw(cx) {
                 cx.notify();
             }
         })
@@ -275,7 +276,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             return;
         }
         self.album = album;
-        self.opened.take_if(|(card, _)| self.album.as_ref() != Some(&card.album_id));
+        self.opened.take_if(|card| self.album.as_ref() != Some(&card.album_id));
         if self.album.is_some() && self.opened.is_none() {
             self.stores.selection.update(cx, |selection, cx| selection.clear(cx));
         }
@@ -319,22 +320,20 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 self.offset,
                 drawn.row_top,
             ));
-            let grouping = drawn.order.grouping;
-            let open = !self.is_open(&card, grouping);
-            self.opened = open.then(|| (card.clone(), grouping));
+            let open = !drawn.open;
+            self.opened = open.then(|| card.clone());
             let album = open.then_some(card.album_id);
             self.stores.ui.update(cx, |ui, cx| ui.select_album(album, cx));
             cx.notify();
         }
     }
 
-    /// Whether `card`, in a grid grouped as `grouping`, is the one the open
-    /// album's detail stands under: the card the person opened, or each of
-    /// the album's cards when they opened it elsewhere or the grouping has
-    /// changed since.
-    fn is_open(&self, card: &AlbumCard, grouping: AlbumGrouping) -> bool {
-        self.album.as_ref() == Some(&card.album_id)
-            && self.opened.as_ref().is_none_or(|(opened, at)| *at != grouping || opened == card)
+    /// The open album's card to ask core about: the one the person opened, or
+    /// when they opened the album elsewhere, one in no artist's group, which
+    /// core places as the album's first card.
+    fn open_card(&self) -> Option<AlbumCard> {
+        let album_id = self.album.clone()?;
+        Some(self.opened.clone().unwrap_or(AlbumCard { album_id, section_id: None }))
     }
 
     /// The person scrolls to `offset`: the slot then on top is the one the

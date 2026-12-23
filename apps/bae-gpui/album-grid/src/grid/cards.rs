@@ -483,6 +483,10 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let frame = self.frame.as_ref().expect("a card belongs to a frame");
         let card = frame.listed.card(position, appearance);
         let order = frame.listed.order.clone();
+        // A flat grid's cards are in no artist's group, and neither is its
+        // open section.
+        let open =
+            self.album.as_ref() == Some(&card.album_id) && card.section_id == frame.open_section;
         let key = SlotKey::Card(card.clone());
         let mut slot = draw.before.remove(&key).unwrap_or_else(|| Slot::new(cx));
         let (title, artist, year, lines) =
@@ -490,7 +494,6 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let side = GpuiAlbumTile::cover_side(width);
         let cover = appearance.album.cover.as_ref();
         slot.follow_cover(&key, &self.look.images, cover, side, draw.scale, cx);
-        let open = self.is_open(&card, order.grouping);
         let selected = self.stores.selection.read(cx).ids().contains(&card.album_id);
         let drag = self.drag(&card.album_id, draw, cx);
         let strings = self.look.strings.read(cx);
@@ -605,7 +608,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         }
         let mut semantics = Semantics::new(ShotRole::Button, "Button");
         semantics.label = Some(control.label.to_string());
-        let drawn = DrawnAt { position, row_top, order, picked: selected };
+        let drawn = DrawnAt { position, row_top, order, picked: selected, open };
         let element = control
             .action(view, false, move |window, cx| {
                 let modifiers = window.modifiers();
