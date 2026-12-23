@@ -112,7 +112,7 @@ impl GpuiErrorDetails {
                     .min_w_0()
                     .max_h(px(108.))
                     .overflow_y_scroll()
-                    .child(GpuiThemeTextStyle::MONO.on_baseline(shot_text(excerpt, cx))),
+                    .child(shot_text(excerpt, cx)),
             )
             .child(
                 div().absolute().top(ThemeSpace::RELATED).right(ThemeSpace::RELATED).child(button),

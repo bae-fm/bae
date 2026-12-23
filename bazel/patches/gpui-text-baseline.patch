@@ -1,0 +1,41 @@
+Round a line's metrics as Chrome does, so text's baseline is where the boards put it.
+
+--- a/src/text_system/line.rs
++++ b/src/text_system/line.rs
+@@ -1,7 +1,7 @@
+ use crate::{
+     App, Bounds, DevicePixels, Half, Hsla, LineLayout, Pixels, Point, RenderGlyphParams, Result,
+     SharedString, StrikethroughStyle, TextAlign, UnderlineStyle, Window, WrapBoundary,
+-    WrappedLineLayout, black, fill, point, px, size, underline_y_offset,
++    WrappedLineLayout, black, fill, point, px, size,
+ };
+ use derive_more::{Deref, DerefMut};
+ use smallvec::SmallVec;
+@@ -537,9 +537,16 @@
+     ),
+ ) -> Result<()> {
+     window.paint_layer(|window| {
+-        let padding_top = (line_height - layout.ascent - layout.descent) / 2.;
+-        let baseline_offset = point(px(0.), padding_top + layout.ascent);
+-        let underline_y_offset = underline_y_offset(line_height, layout.ascent, layout.descent);
++        // Chrome's rounding, which the boards use: the line height, the ascent and the descent
++        // each to the nearest device pixel, and half of the space they leave rounded down.
++        let scale_factor = window.scale_factor();
++        let device_pixels = |value: Pixels| (value.0 * scale_factor).round();
++        let ascent = device_pixels(layout.ascent);
++        let padding_top =
++            ((device_pixels(line_height) - ascent - device_pixels(layout.descent)) / 2.).floor();
++        let baseline_offset = point(px(0.), px((padding_top + ascent) / scale_factor));
++        let underline_y_offset =
++            baseline_offset.y + layout.descent * super::UNDERLINE_DESCENT_OFFSET_FACTOR;
+         let mut decoration_runs = decoration_runs.iter();
+         let mut wraps = wrap_boundaries.iter().peekable();
+         let mut run_end = 0;
+@@ -966,6 +973,7 @@
+     use crate::{
+         AppContext as _, Context, FontId, GlyphId, IntoElement, Render, ShapedGlyph, ShapedGlyphs,
+         ShapedRun, Styled, TestAppContext, TextRun, Underline, canvas, font, hsla,
++        underline_y_offset,
+     };
+     use std::rc::Rc;
+ 

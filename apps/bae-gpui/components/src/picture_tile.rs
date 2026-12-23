@@ -109,7 +109,7 @@ impl PictureTile {
                         .py(ThemeSpace::LINE)
                         .bg(background)
                         .text_color(color)
-                        .child(style.on_baseline(shot_text(label, cx))),
+                        .child(shot_text(label, cx)),
                 )
             })
     }

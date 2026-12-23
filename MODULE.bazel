@@ -940,7 +940,10 @@ crate.annotation(
         repositories = ["crates_motion"],
     )
     for name, patches in [
-        ("gpui", ["//bazel/patches:gpui-motion.patch"]),
+        ("gpui", [
+            "//bazel/patches:gpui-motion.patch",
+            "//bazel/patches:gpui-text-baseline.patch",
+        ]),
         ("gpui_platform_linux", ["//bazel/patches:gpui-motion-linux.patch"]),
         ("gpui_platform_windows", ["//bazel/patches:gpui-motion-windows.patch"]),
         ("gpui_renderer_wgpu", [
@@ -975,8 +978,19 @@ filegroup(name = "rust_sources", srcs = glob(["src/**/*.rs"]), visibility = ["//
 """,
     crate = "gpui",
     patch_args = ["-p1"],
-    patches = ["//bazel/patches:gpui-headless-decorations.patch"],
+    patches = [
+        "//bazel/patches:gpui-headless-decorations.patch",
+        "//bazel/patches:gpui-text-baseline.patch",
+    ],
     repositories = ["crates"],
+)
+
+# The shipped Windows app links this GPUI.
+crate.annotation(
+    crate = "gpui",
+    patch_args = ["-p1"],
+    patches = ["//bazel/patches:gpui-text-baseline.patch"],
+    repositories = ["crates_bridge"],
 )
 
 crate.annotation(

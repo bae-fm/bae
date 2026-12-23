@@ -19,9 +19,10 @@ impl Render for Lines {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
-        div().flex().items_start().child(
-            self.role.styled_div(true).bg(black()).child(self.role.on_baseline(self.text.clone())),
-        )
+        div()
+            .flex()
+            .items_start()
+            .child(self.role.styled_div(true).bg(black()).child(self.text.clone()))
     }
 }
 

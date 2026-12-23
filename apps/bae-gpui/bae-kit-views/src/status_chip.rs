@@ -33,7 +33,7 @@ impl StatusChip {
             .bg(color.opacity(ThemeOpacity::TINT))
             .text_color(color)
             .children(self.icon.map(|icon| symbol(icon, GpuiThemeIcon::CHIP.symbol_size(), color)))
-            .child(style.on_baseline(shot_text(self.label, cx)))
+            .child(shot_text(self.label, cx))
             .into_any_element()
     }
 }

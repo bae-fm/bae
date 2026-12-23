@@ -5,8 +5,8 @@ use std::{
 };
 
 use gpui::{
-    div, font, prelude::FluentBuilder, px, Div, Font, FontFallbacks, FontFeatures, IntoElement,
-    ParentElement, Pixels, PlatformTextSystem, Styled,
+    div, font, prelude::FluentBuilder, Div, Font, FontFallbacks, FontFeatures, PlatformTextSystem,
+    Styled,
 };
 
 use crate::theme::GpuiThemeTextStyle;
@@ -112,23 +112,6 @@ impl GpuiThemeTextStyle {
             .text_size(self.size)
             .when_some(self.line_height, |element, height| element.line_height(height))
             .when(bundled_fonts, |element| element.font(self.font()))
-    }
-
-    /// How far above GPUI's own place this role's text goes, to put its baseline where the
-    /// boards have it. GPUI rounds a glyph's place to a device pixel, while the boards' browser
-    /// rounds the font's ascent and descent before it centres them in the line. For the chip and
-    /// mono roles the two places differ by one pixel of a 2x screen.
-    pub fn baseline_lift(&self) -> Pixels {
-        if self.size == Self::CHIP.size || self.size == Self::MONO.size {
-            px(0.5)
-        } else {
-            Pixels::ZERO
-        }
-    }
-
-    /// `text`, a line or more in this role, with its baselines where the boards have them.
-    pub fn on_baseline(&self, text: impl IntoElement) -> Div {
-        div().relative().top(-self.baseline_lift()).child(text)
     }
 
     pub fn font(&self) -> Font {
