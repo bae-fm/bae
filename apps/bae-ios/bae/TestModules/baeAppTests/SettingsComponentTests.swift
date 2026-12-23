@@ -98,7 +98,6 @@ final class SettingsComponentTests: HostedTestCase {
     func testALongReceiverModelShowsWholeInItsDetails() async throws {
         let model =
             "Bluewater Reference Network Audio Player and Streaming Amplifier, Second Edition"
-        XCTAssertEqual(model.count, 80)
         let screen = try await HostedScreen.fakeSheet(
             ReceiverDetailsSheet(
                 receiver: BridgeCastReceiver(
@@ -120,8 +119,8 @@ final class SettingsComponentTests: HostedTestCase {
         let type = try await screen.element(.text("Chromecast"))
         XCTAssertGreaterThanOrEqual(shown.frame.minX, name.frame.maxX)
         XCTAssertLessThanOrEqual(shown.frame.maxX, type.frame.maxX + 1)
-        // Inside the width, only a value on more than one line shows all 80
-        // characters.
+        // Inside the width, only a value on more than one line shows the
+        // whole model.
         XCTAssertGreaterThan(shown.frame.height, type.frame.height)
     }
 

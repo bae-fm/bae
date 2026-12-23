@@ -17,7 +17,6 @@ struct CastReceiverDetailsTests {
     func aLongModelIsShownWhole() async throws {
         let model =
             "Bluewater Reference Network Audio Player and Streaming Amplifier, Second Edition"
-        #expect(model.count == 80)
         try await SnapshotTestSupport.withHostedWindow(
             CastReceiverDetails(
                 receiver: BridgeCastReceiver(
@@ -52,7 +51,7 @@ struct CastReceiverDetailsTests {
             // The value has the room the name leaves, not half the row.
             #expect(value.width > window.frame.width / 2)
             // Inside the width, only a value on more than one line shows
-            // all 80 characters.
+            // the whole model.
             #expect(value.height > type.height)
         }
     }
