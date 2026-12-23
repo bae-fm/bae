@@ -4,7 +4,6 @@ use bae_gpui_bae_kit::{
     AppHandle, BridgeError, BridgeHost, BridgeLibrary, BridgeLibraryClosing, BridgeLibraryOpening,
     BridgeLibraryRemoval, BridgeLibraryState, BridgeOpenError, BridgeUnfinishedRemoval,
 };
-use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{App, Context, EventEmitter, Task};
 
 use crate::{
@@ -134,7 +133,6 @@ pub struct LibraryRemovals<H: LibraryRemovalHost> {
     wiring: HostWiring<H>,
     state: RemovalState,
     leftover: Option<BridgeUnfinishedRemoval>,
-    unanswered: UnansweredCount,
     report_error: Rc<dyn Fn(BridgeError)>,
 }
 
@@ -143,16 +141,11 @@ pub struct LibraryRemovalFinished;
 impl<H: LibraryRemovalHost> EventEmitter<LibraryRemovalFinished> for LibraryRemovals<H> {}
 
 impl<H: LibraryRemovalHost> LibraryRemovals<H> {
-    pub fn new(
-        wiring: HostWiring<H>,
-        unanswered: UnansweredCount,
-        report_error: impl Fn(BridgeError) + 'static,
-    ) -> Self {
+    pub fn new(wiring: HostWiring<H>, report_error: impl Fn(BridgeError) + 'static) -> Self {
         Self {
             wiring,
             state: RemovalState::Idle,
             leftover: None,
-            unanswered,
             report_error: Rc::new(report_error),
         }
     }
@@ -354,7 +347,7 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
         apply: impl FnOnce(&mut Self, Result<T, BridgeError>, &mut Context<Self>) + 'static,
         cx: &mut Context<Self>,
     ) {
-        let mut command = self.unanswered.command();
+        let mut command = self.wiring.unanswered().command();
         let task = cx.spawn(async move |owner, cx| {
             let result = command.run(removal).await;
             drop(owner.update(cx, |model, cx| {

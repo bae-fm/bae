@@ -119,7 +119,7 @@ impl<H: LibraryRemovalHost> Render for RootView<H> {
                     .into_any_element(),
             },
             AppScreen::StartupFailure(failure) => failure.clone().into_any_element(),
-            // With no library open, the home is the welcome, which the app does not have yet.
+            // With no library open, the home draws nothing.
             AppScreen::Home => self.profile_view().unwrap_or_else(|| div().into_any_element()),
             AppScreen::KeychainLocked { library_id } => {
                 app_screen::keychain_locked(self, library_id, theme, cx)

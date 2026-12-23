@@ -7,13 +7,13 @@ use std::{
 
 use bae_gpui_bae_kit::{
     bridge_words::{LibraryStateWords, LocalizedFailure},
-    text, BridgeError, BridgeErrorCategory, BridgeLibraryState, BridgeOpenError,
-    BridgeUnfinishedRemoval, BugReporter, CauseChain,
+    text, BridgeError, BridgeErrorCategory, BridgeLibraryListing, BridgeLibraryState,
+    BridgeOpenError, BridgeUnfinishedRemoval, BugReporter, CauseChain,
 };
 use bae_gpui_bae_kit_services::{
-    close_library, HostStartError, HostWiring, LaunchProblems, LibraryListing,
-    LibraryRemovalFinished, LibraryRemovalHost, LibraryRemovalProgress, LibraryRemovals,
-    LibrarySession, LibrarySessionOpener, Outcome, PreparedLibrary, WelcomeListings,
+    close_library, HostStartError, HostWiring, LaunchProblems, LibraryRemovalFinished,
+    LibraryRemovalHost, LibraryRemovalProgress, LibraryRemovals, LibrarySession,
+    LibrarySessionOpener, Outcome, PreparedLibrary, WelcomeListings,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 #[cfg(debug_assertions)]
@@ -96,7 +96,7 @@ impl<H: LibraryRemovalHost> HostServices<H> {
         let wiring = HostWiring::new(host.clone(), reporter, UnansweredCount::default());
         let library_listing = cx.new(|_| WelcomeListings::default());
         let library_removals = cx.new(|_| {
-            LibraryRemovals::new(wiring.clone(), wiring.unanswered().clone(), |error| {
+            LibraryRemovals::new(wiring.clone(), |error| {
                 log_failure("Read library progress", &error)
             })
         });
@@ -275,12 +275,6 @@ impl<H: LibraryRemovalHost> RootView<H> {
         self.lifecycle.load_error.as_ref()
     }
 
-    /// What launch found wrong that no library's opening or closing changes, once the host has
-    /// started.
-    pub fn launch_problems(&self) -> Option<&LaunchProblems> {
-        Some(&self.lifecycle.services.as_ref()?.launch_problems)
-    }
-
     /// Opens the requested library, and closes the current one once the new one has opened.
     pub fn switch_library(
         &mut self,
@@ -369,22 +363,22 @@ impl<H: LibraryRemovalHost> RootView<H> {
     }
 
     fn deliver_opens(&mut self, cx: &mut Context<Self>) {
-        match &self.screen {
-            AppScreen::Loading(_) => {}
-            AppScreen::Home => {
-                let Some(service) = &self.lifecycle.service else {
-                    self.opens.clear();
-                    return;
-                };
+        match (&self.screen, &self.lifecycle.service) {
+            (AppScreen::Loading(_), _) => {}
+            (AppScreen::Home, Some(service)) => {
                 for PendingOpen { request, .. } in std::mem::take(&mut self.opens) {
                     let targets = open_targets(&request.directory, &request.arguments);
                     service.open_targets(self.window.window_id(), targets, cx);
                 }
             }
-            AppScreen::EmptyLibraryList
-            | AppScreen::StartupFailure(_)
-            | AppScreen::KeychainLocked { .. }
-            | AppScreen::Notice(_) => {
+            (
+                AppScreen::Home
+                | AppScreen::EmptyLibraryList
+                | AppScreen::StartupFailure(_)
+                | AppScreen::KeychainLocked { .. }
+                | AppScreen::Notice(_),
+                _,
+            ) => {
                 if let Some(PendingOpen { edition, .. }) = self.opens.drain(..).next_back() {
                     show_folder_without_library(cx, edition, &self.reporter);
                 }
@@ -404,6 +398,12 @@ impl<H: LibraryRemovalHost> RootView<H> {
         #[cfg(not(any(target_os = "linux", target_os = "windows")))]
         let _ = cx;
         self.lifecycle.closing_window = false;
+    }
+
+    /// The home, for a request that ends with nothing to report.
+    fn show_home(&mut self, cx: &mut Context<Self>) {
+        self.stop_closing_window(cx);
+        self.set_screen(AppScreen::Home, cx);
     }
 
     fn show_notice(
@@ -448,10 +448,7 @@ impl<H: LibraryRemovalHost> RootView<H> {
         let Some(load) = load else {
             match cleanup {
                 Some(cleanup) => self.show_notice(LibraryFailure::Close(cleanup), None, cx),
-                None => {
-                    self.stop_closing_window(cx);
-                    self.set_screen(AppScreen::Home, cx);
-                }
+                None => self.show_home(cx),
             }
             return;
         };
@@ -475,8 +472,7 @@ impl<H: LibraryRemovalHost> RootView<H> {
     fn show_list_failure(&mut self, error: BridgeError, cx: &mut Context<Self>) {
         log_failure("Find the device's libraries", &error);
         let Some(load) = LoadError::list(error) else {
-            self.stop_closing_window(cx);
-            self.set_screen(AppScreen::Home, cx);
+            self.show_home(cx);
             return;
         };
         let retry = (load.action == Some(LoadAction::Retry)).then_some(LibraryRequest::Discover);
@@ -694,25 +690,37 @@ impl<H: LibraryRemovalHost> RootView<H> {
                 listing.refresh(services.host.clone(), services.wiring.unanswered(), cx)
             })
         });
-        listed.await;
+        let answer = listed.await;
         if wanted.strong_count() == 0 {
             return None;
         }
-        weak.update(cx, |root, cx| root.apply_listing(&services.library_listing, cx)).ok()?
+        weak.update(cx, |root, cx| match answer {
+            Some(answer) => root.apply_listing(answer, cx),
+            None => {
+                tracing::debug!(
+                    target: "bae_gpui",
+                    "The library listing ended with no answer, so no library opens"
+                );
+                root.show_home(cx);
+                None
+            }
+        })
+        .ok()?
     }
 
     /// The first library of the listing, which core puts the active one, when it can open.
     /// Otherwise shows why there is none to open.
     fn apply_listing(
         &mut self,
-        listing: &Entity<WelcomeListings>,
+        listing: Result<BridgeLibraryListing, BridgeError>,
         cx: &mut Context<Self>,
     ) -> Option<String> {
-        let first = match listing.read(cx).state() {
-            LibraryListing::Loading => return None,
-            LibraryListing::Listed(listing) => Ok(listing.libraries.first().cloned()),
-            LibraryListing::Failed(error) => Err(error.clone()),
-        };
+        let first = listing.map(|listing| {
+            listing.has_libraries.then(|| {
+                let first = listing.libraries.into_iter().next();
+                first.expect("core lists a library when the device has one")
+            })
+        });
         match first {
             Ok(Some(library)) if library.is_openable() => return Some(library.id),
             Ok(Some(library)) => {

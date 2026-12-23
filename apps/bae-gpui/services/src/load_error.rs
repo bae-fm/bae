@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, strings::Strings, text, BridgeCloudProvider, BridgeError,
     BridgeErrorCategory, BridgeOpenError, BridgeReplacedBy,
@@ -9,6 +11,16 @@ pub enum LoadStep {
     List,
     Open { library_id: String },
     Reset { library_id: String },
+}
+
+impl LoadStep {
+    pub fn title(&self, strings: &Strings) -> Cow<'static, str> {
+        match self {
+            Self::List => text!(strings, Core, "ui.load_error.library_list.title"),
+            Self::Open { .. } => text!(strings, Core, "ui.load_error.library_open.title"),
+            Self::Reset { .. } => text!(strings, Core, "ui.load_error.device_reset.title"),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -78,14 +90,9 @@ impl LoadError {
     }
 
     pub fn problem(&self, strings: &Strings) -> AppProblem {
-        let title = match self.step {
-            LoadStep::List => text!(strings, Core, "ui.load_error.library_list.title"),
-            LoadStep::Open { .. } => text!(strings, Core, "ui.load_error.library_open.title"),
-            LoadStep::Reset { .. } => text!(strings, Core, "ui.load_error.device_reset.title"),
-        };
         AppProblem {
             id: ActivityProblemId::LibraryLoad,
-            title: title.into_owned(),
+            title: self.step.title(strings).into_owned(),
             advice: None,
             error: self.error.clone(),
         }

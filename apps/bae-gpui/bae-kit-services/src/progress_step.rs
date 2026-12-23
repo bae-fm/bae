@@ -1,6 +1,6 @@
 use bae_gpui_bae_kit::{
-    BridgeBootstrapStep, BridgeClosingProgress, BridgeOpenProgress, BridgeSetupProgress,
-    BridgeStorageSetupProgress, SetupLine,
+    BridgeClosingProgress, BridgeOpenProgress, BridgeSetupProgress, BridgeStorageSetupProgress,
+    SetupLine,
 };
 
 /// A step a long call runs, as a progress line shows it: its name, and how much of it is done,
@@ -19,22 +19,6 @@ impl ProgressStep for BridgeOpenProgress {
 
     fn fraction(&self) -> Option<f64> {
         self.fraction
-    }
-}
-
-impl ProgressStep for BridgeBootstrapStep {
-    fn key(&self) -> &str {
-        match self {
-            Self::Opening { progress } => &progress.key,
-            Self::Loading { progress } => &progress.key,
-        }
-    }
-
-    fn fraction(&self) -> Option<f64> {
-        match self {
-            Self::Opening { progress } => progress.fraction,
-            Self::Loading { progress } => progress.fraction,
-        }
     }
 }
 

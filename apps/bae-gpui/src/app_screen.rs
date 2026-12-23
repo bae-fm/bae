@@ -13,7 +13,7 @@ use bae_gpui_bae_kit_views::{
     GpuiAlert, GpuiAlertButton, GpuiButton, GpuiErrorDetails, GpuiErrorDetailsText,
 };
 use bae_gpui_components::{GpuiProgressContainer, GpuiStep, GpuiStepActions};
-use bae_gpui_services::load_error::{LoadError, LoadStep};
+use bae_gpui_services::load_error::LoadError;
 use gpui::{
     div, AnyElement, Context, Entity, InteractiveElement, IntoElement, ParentElement, Styled,
     Window,
@@ -127,11 +127,7 @@ impl LibraryNotice {
 
     pub(super) fn title<'a>(&'a self, strings: &Strings) -> Cow<'a, str> {
         match &self.failure {
-            LibraryFailure::Load { error, .. } => match error.step {
-                LoadStep::List => text!(strings, Core, "ui.load_error.library_list.title"),
-                LoadStep::Open { .. } => text!(strings, Core, "ui.load_error.library_open.title"),
-                LoadStep::Reset { .. } => text!(strings, Core, "ui.load_error.device_reset.title"),
-            },
+            LibraryFailure::Load { error, .. } => error.step.title(strings),
             LibraryFailure::Unreadable(library) => library.title(strings),
             LibraryFailure::Removal(_) => text!(strings, Core, "ui.load_error.removal.title"),
             LibraryFailure::Close(_) => close_title(strings),

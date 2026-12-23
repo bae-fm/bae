@@ -1,7 +1,7 @@
 use std::{ffi::OsString, path::Path};
 
 use bae_gpui::{instance::OpenRequest, RootView};
-use bae_gpui_bae_kit::appearance_preferences::GpuiAppearancePreferences;
+use bae_gpui_bae_kit::{appearance_preferences::GpuiAppearancePreferences, BridgeError};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, TestAppContext};
@@ -47,10 +47,21 @@ async fn incoming_folders_use_current_library(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-#[expect(clippy::disallowed_methods, reason = "the test names folders outside any library")]
 async fn incoming_folders_need_an_open_library(_cx: &mut TestAppContext) {
+    ask_to_open_folders_with_no_library(FakeBridgeHost::empty_device()).await;
+}
+
+#[gpui::test]
+async fn incoming_folders_are_answered_after_a_cancelled_listing(_cx: &mut TestAppContext) {
+    let mut host = FakeBridgeHost::empty_device();
+    host.discovery = Err(BridgeError::Cancelled);
+    ask_to_open_folders_with_no_library(host).await;
+}
+
+#[expect(clippy::disallowed_methods, reason = "the test names folders outside any library")]
+async fn ask_to_open_folders_with_no_library(host: FakeBridgeHost) {
     let directory = tempfile::tempdir().unwrap();
-    let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let mut app = FakeApp::open(host).await;
     let preferences = GpuiAppearancePreferences::open(directory.path()).unwrap();
     app.cx.update(|cx| cx.set_global(preferences));
     app.settle().unwrap();

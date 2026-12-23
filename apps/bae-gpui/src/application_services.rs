@@ -82,8 +82,12 @@ impl ApplicationServices {
 fn register_sign_in(host: &BridgeHost) -> LaunchProblems {
     match OAuthLinking::load(SIGN_IN_SETTINGS) {
         Ok(linking) => {
-            if let Some(linking) = linking {
-                linking.register(host);
+            match linking {
+                Some(linking) => linking.register(host),
+                None => tracing::debug!(
+                    target: "bae_gpui",
+                    "The build supplies no sign-in settings, so provider sign-in is unavailable"
+                ),
             }
             LaunchProblems::default()
         }

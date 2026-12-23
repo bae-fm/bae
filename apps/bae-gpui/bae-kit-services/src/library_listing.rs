@@ -50,35 +50,39 @@ impl WelcomeListings {
         }));
     }
 
-    /// Read the libraries again. The task ends when the read does: once it has answered, or once
-    /// a newer read or a deactivation has cancelled it.
+    /// Read the libraries again. The task ends when the read does, with what the read answered:
+    /// none when a newer read or a deactivation cancelled it, or when the call ended cancelled or
+    /// by the app's shutdown.
     pub fn refresh(
         &mut self,
         host: Arc<impl LibraryHost>,
         unanswered: &UnansweredCount,
         cx: &mut Context<Self>,
-    ) -> Task<()> {
+    ) -> Task<Option<Result<BridgeLibraryListing, BridgeError>>> {
         if matches!(self.state, LibraryListing::Failed(_)) {
             self.state = LibraryListing::Loading;
             cx.notify();
         }
         let query = host.list_libraries();
         // The read holds the sender, so the channel closes when the read is dropped.
-        let (reading, ended) = async_channel::bounded::<()>(1);
+        let (reading, answered) = async_channel::bounded(1);
         self.read.replace(|| {
-            answer_command(unanswered, query, cx, |list, answer, cx| {
-                let _reading = reading;
-                list.state = match answer {
-                    CommandAnswer::Returned(list) => LibraryListing::Listed(list),
-                    CommandAnswer::Failed(error) => LibraryListing::Failed(error),
+            answer_command(unanswered, query, cx, move |list, answer, cx| {
+                let answer = match answer {
+                    CommandAnswer::Returned(listing) => Ok(listing),
+                    CommandAnswer::Failed(error) => Err(error),
+                };
+                list.state = match &answer {
+                    Ok(listing) => LibraryListing::Listed(listing.clone()),
+                    Err(error) => LibraryListing::Failed(error.clone()),
                 };
                 cx.notify();
+                // A caller that dropped the task waits for no answer.
+                drop(reading.try_send(answer));
             })
         });
-        cx.foreground_executor().spawn(async move {
-            // Nothing is sent: the channel closes when the read ends.
-            ended.recv().await.ok();
-        })
+        // A channel that closes with nothing sent is a read that ended with no answer.
+        cx.foreground_executor().spawn(async move { answered.recv().await.ok() })
     }
 
     pub fn deactivate(&mut self) {
