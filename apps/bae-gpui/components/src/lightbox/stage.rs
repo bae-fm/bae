@@ -13,15 +13,15 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageCore, LightboxFailure};
 use bae_gpui_bae_kit_views::{
-    control::Control, ButtonAction, GpuiNotice, GpuiSpinner, NoticeAction, NoticeDetails,
-    NoticeHeading, NoticeLook, NoticeOpening,
+    control::Control, shot_elements::labelled_image, ButtonAction, GpuiNotice, GpuiSpinner,
+    NoticeAction, NoticeDetails, NoticeHeading, NoticeLook, NoticeOpening,
 };
 use bae_gpui_services::lightbox_place::LightboxImage;
 use gpui::{
     div, img, point, px, relative, size, AnyElement, App, AvailableSpace, Bounds, BoxShadow,
     Context, Element, ElementId, Entity, FocusHandle, GlobalElementId, InspectorElementId,
-    InteractiveElement, IntoElement, LayoutId, MouseButton, ObjectFit, ParentElement, Pixels, Role,
-    SharedString, Size, StatefulInteractiveElement, Style, Styled, StyledImage, Window,
+    InteractiveElement, IntoElement, LayoutId, MouseButton, ObjectFit, ParentElement, Pixels,
+    SharedString, Size, Style, Styled, StyledImage, Window,
 };
 
 use super::{Lightbox, ARROW, CLOSE};
@@ -183,13 +183,14 @@ where
             return (below, centred.into_any_element());
         };
         let pixels = image.size(0);
-        let natural = size(px(pixels.width.0 as f32), px(pixels.height.0 as f32));
         let area = size(
             below.size.width - ThemeSpace::PAGE * 2.,
             below.size.height - ThemeSpace::EDGE * 2.,
         );
-        let scale = (area.width / natural.width).min(area.height / natural.height);
-        let fitted = size((natural.width * scale).round(), (natural.height * scale).round());
+        let fitted = ObjectFit::Contain
+            .get_bounds(Bounds::new(point(px(0.), px(0.)), area), pixels)
+            .size
+            .map(|side| side.round());
         let origin = below.origin
             + point(
                 (below.size.width - fitted.width) / 2.,
@@ -210,14 +211,12 @@ where
             // A press on the picture is not a click beside it.
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .debug_selector(|| "lightbox-picture".into())
-            .child(
-                div()
-                    .id("lightbox-picture")
-                    .size_full()
-                    .role(Role::Image)
-                    .aria_label(label)
-                    .child(img(image.clone()).size_full().object_fit(ObjectFit::Contain)),
-            )
+            .child(labelled_image(
+                "lightbox-picture",
+                label,
+                img(image.clone()).w(fitted.width).h(fitted.height).object_fit(ObjectFit::Contain),
+                cx,
+            ))
             .into_any_element();
         (Bounds::new(origin, fitted), element)
     }
