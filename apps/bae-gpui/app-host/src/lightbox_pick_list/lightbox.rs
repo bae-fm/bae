@@ -275,14 +275,19 @@ impl Stage {
         tree["nodes"][focus]["aria"]["label"].as_str().unwrap_or_default().to_owned()
     }
 
+    fn tab(&mut self) {
+        self.input("Press Tab", 2, "the keys moving to the next control", |window| {
+            window.shortcut("tab");
+        });
+    }
+
     /// Tab round the lightbox twice and check that the keys stay on its controls.
     fn assert_tab_stays_inside(&mut self) {
         self.layer.component.input.activate_accessibility();
         self.settle();
         let mut reached = Vec::new();
         for _ in 0..10 {
-            self.layer.component.input.shortcut("tab");
-            self.settle();
+            self.tab();
             reached.push(self.focused());
         }
         let inside = ["Close", "Previous", "Next", "front.jpg", "back.jpg"];
