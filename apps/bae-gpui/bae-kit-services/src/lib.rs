@@ -81,7 +81,7 @@ pub use bridge_list_queries::{
 pub use cast::Cast;
 pub use cast_start::CastStart;
 pub use cast_store::CastStore;
-pub use command_answer::{answer_command, CommandAnswer, SectionLoad};
+pub use command_answer::{answer_command, report_command, CommandAnswer, SectionLoad};
 pub use common_subscriptions::{
     read, CancelError, CommonSources, CommonSubscriptions, PlaybackSources, ReadError,
     TransferSources,

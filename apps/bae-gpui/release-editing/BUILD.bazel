@@ -75,6 +75,7 @@ rust_library(
             "//apps/bae-gpui/services:bae-gpui-services",
             "@crates//:futures-util-0.3.34",
             "@crates//:gpui-0.3.0",
+            "@crates//:tracing-0.1.44",
             "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_baeium": [
@@ -90,6 +91,7 @@ rust_library(
             "//apps/bae-gpui/services:bae-gpui-services",
             "@crates//:futures-util-0.3.34",
             "@crates//:gpui-0.3.0",
+            "@crates//:tracing-0.1.44",
             "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_linux": [
@@ -105,6 +107,7 @@ rust_library(
             "//apps/bae-gpui/services:bae-gpui-services",
             "@crates//:futures-util-0.3.34",
             "@crates//:gpui-0.3.0",
+            "@crates//:tracing-0.1.44",
             "@crates//:url-2.5.9",
         ],
         "//bazel/config:gpui_windows": [
@@ -120,6 +123,7 @@ rust_library(
             "//apps/bae-gpui/services:bae-gpui-services",
             "@crates//:futures-util-0.3.34",
             "@crates//:gpui-0.3.0",
+            "@crates//:tracing-0.1.44",
             "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_windows": [
@@ -135,6 +139,7 @@ rust_library(
             "//apps/bae-gpui/services:bae-gpui-services",
             "@crates//:futures-util-0.3.34",
             "@crates//:gpui-0.3.0",
+            "@crates//:tracing-0.1.44",
             "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_windows_baeium": [
@@ -150,6 +155,7 @@ rust_library(
             "//apps/bae-gpui/services:bae-gpui-services",
             "@crates//:futures-util-0.3.34",
             "@crates//:gpui-0.3.0",
+            "@crates//:tracing-0.1.44",
             "@crates//:url-2.5.9",
         ],
         "//bazel/config:windows": [
@@ -165,6 +171,7 @@ rust_library(
             "//apps/bae-gpui/services:bae-gpui-services",
             "@crates_bridge//:futures-util-0.3.34",
             "@crates_bridge//:gpui-0.3.0",
+            "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:windows_baeium": [
@@ -180,6 +187,7 @@ rust_library(
             "//apps/bae-gpui/services:bae-gpui-services",
             "@crates_bridge//:futures-util-0.3.34",
             "@crates_bridge//:gpui-0.3.0",
+            "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:gpui_linux_release": [
@@ -195,6 +203,7 @@ rust_library(
             "//apps/bae-gpui/services:bae-gpui-services",
             "@crates_bridge//:futures-util-0.3.34",
             "@crates_bridge//:gpui-0.3.0",
+            "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:gpui_linux_baeium_release": [
@@ -210,6 +219,7 @@ rust_library(
             "//apps/bae-gpui/services:bae-gpui-services",
             "@crates_bridge//:futures-util-0.3.34",
             "@crates_bridge//:gpui-0.3.0",
+            "@crates_bridge//:tracing-0.1.44",
             "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:app_lint": [
@@ -225,6 +235,7 @@ rust_library(
             "//apps/bae-gpui/services:bae-gpui-services",
             "@crates//:futures-util-0.3.34",
             "@crates//:gpui-0.3.0",
+            "@crates//:tracing-0.1.44",
             "@crates//:url-2.5.9",
         ],
         "//conditions:default": [],

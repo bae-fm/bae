@@ -13,20 +13,21 @@ use bae_gpui_bae_kit_store::{
 use gpui::Context;
 
 /// A key's typed search: the head with the clues the form suggests, each source's part and the
-/// match cards. The sources and the cards are empty while the key holds no typed search.
+/// match cards, each as its read last answered. The sources and the cards are empty while the key
+/// holds no typed search.
 #[derive(Debug, Clone)]
 pub struct CandidateSearchRead {
-    pub head: BridgeSearchHead,
-    pub sources: BridgeSearchSources,
-    pub cards: BridgeSearchCards,
+    pub head: Result<BridgeSearchHead, BridgeError>,
+    pub sources: Result<BridgeSearchSources, BridgeError>,
+    pub cards: Result<BridgeSearchCards, BridgeError>,
 }
 
-/// What one key's pane shows of identification: what is in flight for it, the match cards of its
-/// identify state and its search.
+/// What one key's pane shows of identification, each part as its read last answered: what is in
+/// flight for it, the match cards of its identify state and its search.
 #[derive(Debug, Clone)]
 pub struct CandidateIdentifyRead {
-    pub runtime: BridgeCandidateRuntimeSnapshot,
-    pub cards: BridgeCandidateCards,
+    pub runtime: Result<BridgeCandidateRuntimeSnapshot, BridgeError>,
+    pub cards: Result<BridgeCandidateCards, BridgeError>,
     pub search: CandidateSearchRead,
 }
 
@@ -35,10 +36,7 @@ pub struct CandidateIdentifyRead {
 #[derive(Debug, Clone)]
 pub struct ShownCandidate {
     pub key: Vec<u8>,
-    /// The key's values; none when a read failed before all five had answered.
-    pub read: Option<CandidateIdentifyRead>,
-    /// Why one of the key's reads failed.
-    pub failure: Option<BridgeError>,
+    pub read: CandidateIdentifyRead,
 }
 
 type Answer<V> = Option<Result<V, BridgeError>>;
@@ -54,15 +52,10 @@ struct Answers {
 }
 
 impl Answers {
-    /// The five values, once each read's last answer is one.
+    /// The five parts, once each read has answered.
     fn read(&self) -> Option<CandidateIdentifyRead> {
-        let (
-            Some(Ok(runtime)),
-            Some(Ok(cards)),
-            Some(Ok(head)),
-            Some(Ok(sources)),
-            Some(Ok(found)),
-        ) = (&self.runtime, &self.cards, &self.head, &self.sources, &self.search_cards)
+        let (Some(runtime), Some(cards), Some(head), Some(sources), Some(found)) =
+            (&self.runtime, &self.cards, &self.head, &self.sources, &self.search_cards)
         else {
             return None;
         };
@@ -75,18 +68,6 @@ impl Answers {
                 cards: found.clone(),
             },
         })
-    }
-
-    fn failure(&self) -> Option<BridgeError> {
-        fn of<V>(answer: &Answer<V>) -> Option<&BridgeError> {
-            answer.as_ref()?.as_ref().err()
-        }
-        of(&self.runtime)
-            .or_else(|| of(&self.cards))
-            .or_else(|| of(&self.head))
-            .or_else(|| of(&self.sources))
-            .or_else(|| of(&self.search_cards))
-            .cloned()
     }
 }
 
@@ -132,39 +113,45 @@ impl CandidateIdentifyFollower {
             }
             return;
         };
-        self.followed = Some(Followed {
+        let mut followed = Followed {
             key: key.clone(),
             answers: Answers::default(),
             reads: std::array::from_fn(|_| ScreenSubscription::default()),
-        });
-        self.read(0, reads.candidate_runtime(key.clone()), unanswered, cx, |answers, answer| {
-            answers.runtime = Some(answer)
-        });
-        self.read(1, reads.candidate_cards(key.clone()), unanswered, cx, |answers, answer| {
+        };
+        let [runtime, cards, head, sources, found] = &mut followed.reads;
+        self.read(
+            runtime,
+            reads.candidate_runtime(key.clone()),
+            unanswered,
+            cx,
+            |answers, answer| answers.runtime = Some(answer),
+        );
+        self.read(cards, reads.candidate_cards(key.clone()), unanswered, cx, |answers, answer| {
             answers.cards = Some(answer)
         });
         self.read(
-            2,
+            head,
             reads.candidate_search_head(key.clone()),
             unanswered,
             cx,
             |answers, answer| answers.head = Some(answer),
         );
         self.read(
-            3,
+            sources,
             reads.candidate_search_sources(key.clone()),
             unanswered,
             cx,
             |answers, answer| answers.sources = Some(answer),
         );
-        self.read(4, reads.candidate_search_cards(key), unanswered, cx, |answers, answer| {
+        self.read(found, reads.candidate_search_cards(key), unanswered, cx, |answers, answer| {
             answers.search_cards = Some(answer)
         });
+        self.followed = Some(followed);
     }
 
     fn read<V: 'static>(
-        &mut self,
-        slot: usize,
+        &self,
+        subscription: &mut ScreenSubscription,
         source: Arc<PulledValues<V>>,
         unanswered: &UnansweredCount,
         cx: &Context<Self>,
@@ -172,9 +159,8 @@ impl CandidateIdentifyFollower {
     ) where
         PulledValues<V>: PulledSubscription<Value = V>,
     {
-        let Some(followed) = &mut self.followed else { return };
         let on_cancel_error = self.on_cancel_error.clone();
-        followed.reads[slot].start_filtered(
+        subscription.start_filtered(
             source,
             unanswered,
             cx,
@@ -189,18 +175,8 @@ impl CandidateIdentifyFollower {
 
     fn publish(&mut self) -> Delivery {
         let Some(followed) = &self.followed else { return Delivery::Unchanged };
-        let read = followed.answers.read();
-        let failure = followed.answers.failure();
-        if read.is_none() && failure.is_none() {
-            return Delivery::Unchanged;
-        }
-        // A read that fails after the key showed leaves the key's values beside its failure.
-        let kept = self.shown.take().filter(|shown| shown.key == followed.key);
-        self.shown = Some(ShownCandidate {
-            key: followed.key.clone(),
-            read: read.or_else(|| kept.and_then(|shown| shown.read)),
-            failure,
-        });
+        let Some(read) = followed.answers.read() else { return Delivery::Unchanged };
+        self.shown = Some(ShownCandidate { key: followed.key.clone(), read });
         Delivery::Changed
     }
 }

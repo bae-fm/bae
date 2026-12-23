@@ -22,6 +22,7 @@ bae-gpui-search-signals = { workspace = true }
 bae-gpui-services = { workspace = true }
 futures-util = { workspace = true }
 gpui = { workspace = true }
+tracing = { workspace = true }
 url = { workspace = true }
 
 [lints]

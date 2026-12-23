@@ -3,7 +3,7 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{BridgeError, BridgeLookupChoiceEdit, BridgeSearchQuery};
-use bae_gpui_bae_kit_services::CandidateIdentifyReads;
+use bae_gpui_bae_kit_services::{report_command, CandidateIdentifyReads};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_services::importer::Importer;
 use gpui::{App, AppContext, Context, Entity, Subscription};
@@ -131,6 +131,7 @@ impl<C: Clone> CandidateRuntimeReader<C> {
         cx: &mut App,
     ) {
         if self.own.as_ref().is_none_or(|(own, _)| own != key) {
+            tracing::debug!(?key, ?call, "A previous candidate's control sends no call");
             return;
         }
         let key = key.to_vec();
@@ -163,13 +164,6 @@ impl<C: Clone> CandidateRuntimeReader<C> {
         on_error: impl FnOnce(BridgeError, &mut App) + 'static,
         cx: &mut App,
     ) {
-        let mut command = self.unanswered.command();
-        cx.spawn(async move |cx| {
-            if let Err(error) = command.run(work).await {
-                cx.update(|cx| on_error(error, cx));
-            }
-            drop(command);
-        })
-        .detach();
+        report_command(&self.unanswered, work, cx, on_error)
     }
 }

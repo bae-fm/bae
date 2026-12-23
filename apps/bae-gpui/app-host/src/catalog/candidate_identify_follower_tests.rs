@@ -53,8 +53,8 @@ impl Pane {
     /// The candidate drawn and the track count of the values beside it.
     fn drawn_count(&mut self, cx: &mut TestAppContext) -> (&'static str, Option<u32>) {
         let drawn = self.drawn(cx).expect("a candidate is shown");
-        let read = drawn.shown.and_then(|shown| shown.read);
-        let count = read.and_then(|read| match read.runtime.identify_state {
+        let runtime = drawn.shown.and_then(|shown| shown.read.runtime.ok());
+        let count = runtime.and_then(|runtime| match runtime.identify_state {
             BridgeShownIdentifyState::State {
                 state: BridgeIdentifyState::ManualOnly { track_count, .. },
             } => Some(track_count),
@@ -207,19 +207,22 @@ fn clearing_the_selection_clears_the_values(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn a_failed_read_shows_in_the_place_of_the_new_keys_values(cx: &mut TestAppContext) {
+fn a_failed_read_shows_in_its_place_beside_the_other_reads(cx: &mut TestAppContext) {
     let mut pane = shown_pane(cx);
     pane.show(KEY_B, "b", cx);
     cx.run_until_parked();
     let failure = BridgeError::internal("the cards could not be read");
     pane.reads.fail_cards(failure.clone());
     pane.hand_on(cx);
+    pane.manual(5, cx);
+    pane.no_search(cx);
 
-    let drawn = pane.drawn(cx).unwrap();
-    assert_eq!(drawn.candidate, "b");
-    let shown = drawn.shown.unwrap();
-    assert!(shown.read.is_none());
-    assert_eq!(shown.failure, Some(failure));
+    assert_eq!(pane.drawn_count(cx), ("b", Some(5)));
+    let read = pane.drawn(cx).unwrap().shown.unwrap().read;
+    assert_eq!(read.cards.unwrap_err(), failure);
+
+    pane.manual(6, cx);
+    assert_eq!(pane.drawn_count(cx), ("b", Some(6)), "the other reads stay live");
 }
 
 #[gpui::test]
@@ -260,6 +263,6 @@ fn a_retry_keeps_what_the_other_catalog_returned(cx: &mut TestAppContext) {
     pane.send(KEY_A, SearchCall::RetryCatalogs, cx);
 
     assert_eq!(pane.calls("retry_candidate_search").len(), 1);
-    let read = pane.drawn(cx).unwrap().shown.unwrap().read.unwrap();
-    assert_eq!(read.search.sources.sources[0], answered);
+    let read = pane.drawn(cx).unwrap().shown.unwrap().read;
+    assert_eq!(read.search.sources.unwrap().sources[0], answered);
 }
