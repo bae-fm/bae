@@ -100,6 +100,7 @@ struct MacPopoverTests {
             contentSize: CGSize(width: 100, height: 60),
             sizing: [],
             bridging: [],
+            window: { PointerOutsideWindow(contentViewController: $0) },
             onClose: {}
         )
         defer { controller.close() }

@@ -73,6 +73,7 @@ struct ForcedAppearanceTests {
             contentSize: CGSize(width: 100, height: 60),
             sizing: [],
             bridging: [],
+            window: { PointerOutsideWindow(contentViewController: $0) },
             onClose: {}
         )
         let window = try #require(controller.window)

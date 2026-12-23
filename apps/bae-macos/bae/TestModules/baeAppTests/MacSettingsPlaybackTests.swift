@@ -90,6 +90,7 @@ struct MacSettingsPlaybackTests {
                 contentSize: CGSize(width: 500, height: 300),
                 sizing: [],
                 bridging: [],
+                window: { PointerOutsideWindow(contentViewController: $0) },
                 onClose: { owner.controller = nil }
             )
             owner.controller = controller

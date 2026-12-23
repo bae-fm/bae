@@ -146,7 +146,7 @@ struct HostedAlbumGrid {
         }
         let host = NSHostingView(rootView: root)
         host.frame = frame
-        let window = NSWindow(
+        let window = PointerOutsideWindow(
             contentRect: frame,
             styleMask: [.titled],
             backing: .buffered,
