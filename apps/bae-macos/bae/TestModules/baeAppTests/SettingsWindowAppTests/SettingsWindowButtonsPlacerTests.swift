@@ -19,14 +19,22 @@ struct SettingsWindowButtonsPlacerTests {
         let reporter = RecordingBugReporter()
         let uiStore = UiStore()
         try await SnapshotTestSupport.withHostedWindow(
-            Color.clear
-                .settingsWindowButtonsInSidebar()
-                .environment(BugReports(reporter))
-                .environment(uiStore),
+            AnyView(Color.clear),
             size: NSSize(width: 300, height: 100)
         ) { window, host in
+            // The placer reports as it enters the window and queues the error
+            // on the main queue. The alert keeps the error in Settings only if
+            // the window is marked as Settings when the queue runs it, so mark
+            // the window before the placer enters it.
             window.identifier = ErrorAlertWindow.settings.identifier
             try #require(window.standardWindowButton(.closeButton) == nil)
+            host.rootView.content = AnyView(
+                Color.clear
+                    .settingsWindowButtonsInSidebar()
+                    .environment(BugReports(reporter))
+                    .environment(uiStore)
+            )
+            host.layoutSubtreeIfNeeded()
             NotificationCenter.default.post(
                 name: NSWindow.didUpdateNotification,
                 object: window
