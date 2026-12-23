@@ -37,9 +37,3 @@ windows = { workspace = true, features = ["ApplicationModel_DataTransfer", "Foun
 
 [lints]
 workspace = true
-
-# The crate layout declares the Mac module imports before the Rust port uses them.
-[package.metadata.cargo-machete]
-ignored = [
-    "bae-gpui-bae-kit-store",
-]

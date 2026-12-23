@@ -2186,6 +2186,13 @@ crate.annotation(
 )
 
 crate.annotation(
+    crate = "rxing-one-d-proc-derive",
+    override_target_proc_macro = "@crates//:rxing-one-d-proc-derive-0.9.2",
+    repositories = ["crates_motion"],
+    version = "0.9.2",
+)
+
+crate.annotation(
     crate = "schemars_derive",
     override_target_proc_macro = "@crates//:schemars_derive-1.2.1",
     repositories = ["crates_motion"],
@@ -2309,6 +2316,13 @@ crate.annotation(
     override_target_proc_macro = "@crates//:tracing-attributes-0.1.31",
     repositories = ["crates_motion"],
     version = "0.1.31",
+)
+
+crate.annotation(
+    crate = "typeid",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_motion"],
+    version = "1.0.3",
 )
 
 crate.annotation(

@@ -7,10 +7,10 @@ license = "LicenseRef-UNLICENSED"
 publish = false
 
 [dependencies]
-async-trait = { workspace = true }
 bae-gpui-bae-kit = { workspace = true }
 bae-gpui-bae-kit-services = { workspace = true }
 bae-gpui-bae-kit-store = { workspace = true }
+bae-gpui-services = { workspace = true }
 gpui = { workspace = true }
 
 [dev-dependencies]

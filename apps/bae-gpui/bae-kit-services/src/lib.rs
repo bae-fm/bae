@@ -44,7 +44,6 @@ mod lightbox_failure;
 mod list_answers;
 mod live_search_results;
 pub mod media_session;
-mod outputs;
 mod paginated_list;
 mod people_reads;
 mod person_edit_draft;
@@ -138,7 +137,6 @@ pub use library_session_opener::{
 pub use library_setup_steps::{LibrarySetupObject, LibrarySetupSteps};
 pub use lightbox_failure::LightboxFailure;
 pub use live_search_results::{ArtistSearchResults, LiveSearchResults};
-pub use outputs::{AddedSavePreset, OutputStore, Outputs, SaveChoiceRead, TrackSave};
 pub use paginated_list::{ListAnchor, PaginatedList};
 pub use people_reads::{PeopleLists, PeopleWindow, PersonReads};
 pub use person_edit_draft::PersonEditDraft;
@@ -706,18 +704,6 @@ mod sync_subscriptions;
 pub use sync::{AppHandleSync, Sync, SyncNudges};
 pub use sync_subscriptions::{SyncActivityStore, SyncStatusStore, SyncSubscriptions};
 
-mod automation;
-mod library_name_store;
 mod membership;
-mod rating_systems_store;
-mod subsonic_server;
 
-pub use automation::{Automation, AutomationCalls};
-pub use library_name_store::{LibraryNameCalls, LibraryNameStore};
 pub use membership::{InviteScreenSync, InviteStorage, MembershipReads};
-pub use rating_systems_store::{RatingSystemsCalls, RatingSystemsStore};
-pub use subsonic_server::{SubsonicCalls, SubsonicServer, SubsonicStore};
-
-mod cloud_sync_setup;
-
-pub use cloud_sync_setup::{CloudSyncSetup, CloudSyncSetupCalls};

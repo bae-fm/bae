@@ -6,8 +6,9 @@ use crate::session_read::SessionRead;
 use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::{
     ImageCore, LibraryClosing, LibraryHost, LibraryOpening, LibrarySessionHandle,
-    LibrarySessionSeed, LibrarySettings, PlaybackSources, PreparedLibrary,
+    LibrarySessionSeed, LibrarySettings, PlaybackSources, PreparedLibrary, StorageReads,
 };
+use bae_gpui_services::desktop_services::DesktopServices;
 
 use crate::FakeImages;
 use crate::{
@@ -294,6 +295,7 @@ impl FakeLibrary {
             track_lists: self.track_lists.for_session(session.clone()),
             people: Arc::new(FakePeople::new(session.clone(), self.people.clone())),
             images: self.images.for_session(session.clone()),
+            storage: crate::FakeStorage::new(session.clone()),
             settings: Arc::new(FakeSettings::new(session, self.clone())),
         }))
     }
@@ -308,6 +310,7 @@ pub struct FakeAppHandle {
     track_lists: Arc<FakeTrackLists>,
     pub(super) people: Arc<FakePeople>,
     pub(super) settings: Arc<FakeSettings>,
+    storage: crate::FakeStorage,
     images: Arc<FakeImages>,
 }
 
@@ -552,6 +555,49 @@ impl ImageCore for FakeAppHandle {
         y: u32,
     ) -> Result<Vec<u8>, BridgeError> {
         self.images.picture_tile(source, level, x, y).await
+    }
+}
+
+impl DesktopServices for FakeAppHandle {
+    type Host = FakeBridgeHost;
+    type Outputs = crate::outputs::FakeOutputs;
+    type Automation = FakeSettings;
+    type SubsonicServer = FakeSettings;
+    type Export = FakeAlbumCommands;
+    type CloudSyncSetup = crate::FakeSync;
+    type RatingSystems = crate::FakeRatingSystems;
+    type LibraryName = FakeSettings;
+
+    fn storage_reads(&self) -> StorageReads {
+        self.storage.reads()
+    }
+
+    fn outputs(&self, _: Arc<FakeBridgeHost>) -> Arc<Self::Outputs> {
+        Arc::new(crate::outputs::FakeOutputs::new(self.settings.clone()))
+    }
+
+    fn automation(&self) -> Arc<FakeSettings> {
+        self.settings.clone()
+    }
+
+    fn subsonic(&self) -> Arc<FakeSettings> {
+        self.settings.clone()
+    }
+
+    fn export(&self) -> Arc<FakeAlbumCommands> {
+        self.album_writes.clone()
+    }
+
+    fn cloud_sync_setup(&self) -> Arc<crate::FakeSync> {
+        self.sync()
+    }
+
+    fn rating_systems_calls(&self) -> Arc<crate::FakeRatingSystems> {
+        self.settings.personal.ratings.clone()
+    }
+
+    fn library_name_calls(&self) -> Arc<FakeSettings> {
+        self.settings.clone()
     }
 }
 

@@ -1,5 +1,5 @@
 {
-  "checksum": "4766cbc7470ca993256833460af496e558bca6782f9fb51b00b21a75c30b0bc8",
+  "checksum": "aebb56db9bfd5469a4bd7993a8ba6924e7da79efe679b2151fa9e407f15a4871",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -1939,12 +1939,25 @@
       "common_attrs": {
         "crate_features": [
           "async-io",
-          "secret"
+          "file_chooser",
+          "open_uri",
+          "raw-window-handle",
+          "raw_handle",
+          "secret",
+          "settings",
+          "wayland",
+          "wayland-backend",
+          "wayland-client",
+          "wayland-protocols"
         ],
         "deps": [
           {
             "id": "bitflags 2.13.2",
             "target": "bitflags"
+          },
+          {
+            "id": "futures-channel 0.3.34",
+            "target": "futures_channel"
           },
           {
             "id": "futures-util 0.3.34",
@@ -1955,15 +1968,37 @@
             "target": "getrandom"
           },
           {
+            "id": "raw-window-handle 0.6.2",
+            "target": "raw_window_handle"
+          },
+          {
             "id": "serde 1.0.230",
             "target": "serde"
+          },
+          {
+            "id": "wayland-backend 0.3.17",
+            "target": "wayland_backend"
+          },
+          {
+            "id": "wayland-client 0.31.15",
+            "target": "wayland_client"
+          },
+          {
+            "id": "wayland-protocols 0.32.13",
+            "target": "wayland_protocols"
           },
           {
             "id": "zbus 6.3.0",
             "target": "zbus"
           }
         ],
-        "edition": "2024"
+        "edition": "2024",
+        "proc_macro_deps": [
+          {
+            "id": "serde_repr 0.1.21",
+            "target": "serde_repr"
+          }
+        ]
       },
       "library_target_name": "ashpd",
       "license": "MIT",
@@ -7134,6 +7169,7 @@
               "clock",
               "iana-time-zone",
               "js-sys",
+              "oldtime",
               "wasm-bindgen",
               "wasmbind",
               "winapi",
@@ -7143,6 +7179,7 @@
               "clock",
               "iana-time-zone",
               "js-sys",
+              "oldtime",
               "wasm-bindgen",
               "wasmbind",
               "winapi",
@@ -11732,6 +11769,11 @@
                 "target": "tracing_core"
               },
               {
+                "alias": "typeid_1_0_3",
+                "id": "typeid 1.0.3",
+                "target": "typeid"
+              },
+              {
                 "alias": "typenum_1_20_1",
                 "id": "typenum 1.20.1",
                 "target": "typenum"
@@ -12692,6 +12734,11 @@
                 "alias": "tracing_core_0_1_36",
                 "id": "tracing-core 0.1.36",
                 "target": "tracing_core"
+              },
+              {
+                "alias": "typeid_1_0_3",
+                "id": "typeid 1.0.3",
+                "target": "typeid"
               },
               {
                 "alias": "typenum_1_20_1",
@@ -14326,6 +14373,11 @@
                 "target": "nu_ansi_term"
               },
               {
+                "alias": "num_0_4_3",
+                "id": "num 0.4.3",
+                "target": "num"
+              },
+              {
                 "alias": "num_bigint_0_4_8",
                 "id": "num-bigint 0.4.8",
                 "target": "num_bigint"
@@ -14334,6 +14386,11 @@
                 "alias": "num_bigint_dig_0_8_6",
                 "id": "num-bigint-dig 0.8.6",
                 "target": "num_bigint_dig"
+              },
+              {
+                "alias": "num_complex_0_4_6",
+                "id": "num-complex 0.4.6",
+                "target": "num_complex"
               },
               {
                 "alias": "num_conv_0_2_0",
@@ -14374,6 +14431,11 @@
                 "alias": "object_0_40_0",
                 "id": "object 0.40.0",
                 "target": "object"
+              },
+              {
+                "alias": "ocrs_0_14_0",
+                "id": "ocrs 0.14.0",
+                "target": "ocrs"
               },
               {
                 "alias": "ogg_pager_0_7_2",
@@ -14651,6 +14713,61 @@
                 "target": "rsa"
               },
               {
+                "alias": "rten_0_28_0",
+                "id": "rten 0.28.0",
+                "target": "rten"
+              },
+              {
+                "alias": "rten_base_0_28_0",
+                "id": "rten-base 0.28.0",
+                "target": "rten_base"
+              },
+              {
+                "alias": "rten_gemm_0_28_0",
+                "id": "rten-gemm 0.28.0",
+                "target": "rten_gemm"
+              },
+              {
+                "alias": "rten_imageproc_0_28_0",
+                "id": "rten-imageproc 0.28.0",
+                "target": "rten_imageproc"
+              },
+              {
+                "alias": "rten_onnx_0_28_0",
+                "id": "rten-onnx 0.28.0",
+                "target": "rten_onnx"
+              },
+              {
+                "alias": "rten_parallel_0_28_0",
+                "id": "rten-parallel 0.28.0",
+                "target": "rten_parallel"
+              },
+              {
+                "alias": "rten_sequence_0_28_0",
+                "id": "rten-sequence 0.28.0",
+                "target": "rten_sequence"
+              },
+              {
+                "alias": "rten_shape_inference_0_28_0",
+                "id": "rten-shape-inference 0.28.0",
+                "target": "rten_shape_inference"
+              },
+              {
+                "alias": "rten_simd_0_28_0",
+                "id": "rten-simd 0.28.0",
+                "target": "rten_simd"
+              },
+              {
+                "alias": "rten_tensor_0_28_0",
+                "id": "rten-tensor 0.28.0",
+                "target": "rten_tensor"
+              },
+              {
+                "alias": "rten_vecmath_0_28_0",
+                "id": "rten-vecmath 0.28.0",
+                "target": "rten_vecmath"
+              },
+              {
                 "alias": "rtrb_0_3_5",
                 "id": "rtrb 0.3.5",
                 "target": "rtrb"
@@ -14689,6 +14806,11 @@
                 "alias": "rustls_webpki_0_103_16",
                 "id": "rustls-webpki 0.103.16",
                 "target": "webpki"
+              },
+              {
+                "alias": "rxing_0_9_4",
+                "id": "rxing 0.9.4",
+                "target": "rxing"
               },
               {
                 "alias": "ryu_1_0_23",
@@ -15074,6 +15196,11 @@
                 "alias": "ttf_parser_0_25_1",
                 "id": "ttf-parser 0.25.1",
                 "target": "ttf_parser"
+              },
+              {
+                "alias": "typeid_1_0_3",
+                "id": "typeid 1.0.3",
+                "target": "typeid"
               },
               {
                 "alias": "typenum_1_20_1",
@@ -16181,6 +16308,11 @@
                 "alias": "tracing_core_0_1_36",
                 "id": "tracing-core 0.1.36",
                 "target": "tracing_core"
+              },
+              {
+                "alias": "typeid_1_0_3",
+                "id": "typeid 1.0.3",
+                "target": "typeid"
               },
               {
                 "alias": "typenum_1_20_1",
@@ -18195,6 +18327,11 @@
                 "target": "object"
               },
               {
+                "alias": "ocrs_0_14_0",
+                "id": "ocrs 0.14.0",
+                "target": "ocrs"
+              },
+              {
                 "alias": "ogg_pager_0_7_2",
                 "id": "ogg_pager 0.7.2",
                 "target": "ogg_pager"
@@ -18565,6 +18702,61 @@
                 "target": "rsa"
               },
               {
+                "alias": "rten_0_28_0",
+                "id": "rten 0.28.0",
+                "target": "rten"
+              },
+              {
+                "alias": "rten_base_0_28_0",
+                "id": "rten-base 0.28.0",
+                "target": "rten_base"
+              },
+              {
+                "alias": "rten_gemm_0_28_0",
+                "id": "rten-gemm 0.28.0",
+                "target": "rten_gemm"
+              },
+              {
+                "alias": "rten_imageproc_0_28_0",
+                "id": "rten-imageproc 0.28.0",
+                "target": "rten_imageproc"
+              },
+              {
+                "alias": "rten_onnx_0_28_0",
+                "id": "rten-onnx 0.28.0",
+                "target": "rten_onnx"
+              },
+              {
+                "alias": "rten_parallel_0_28_0",
+                "id": "rten-parallel 0.28.0",
+                "target": "rten_parallel"
+              },
+              {
+                "alias": "rten_sequence_0_28_0",
+                "id": "rten-sequence 0.28.0",
+                "target": "rten_sequence"
+              },
+              {
+                "alias": "rten_shape_inference_0_28_0",
+                "id": "rten-shape-inference 0.28.0",
+                "target": "rten_shape_inference"
+              },
+              {
+                "alias": "rten_simd_0_28_0",
+                "id": "rten-simd 0.28.0",
+                "target": "rten_simd"
+              },
+              {
+                "alias": "rten_tensor_0_28_0",
+                "id": "rten-tensor 0.28.0",
+                "target": "rten_tensor"
+              },
+              {
+                "alias": "rten_vecmath_0_28_0",
+                "id": "rten-vecmath 0.28.0",
+                "target": "rten_vecmath"
+              },
+              {
                 "alias": "rtnetlink_0_20_0",
                 "id": "rtnetlink 0.20.0",
                 "target": "rtnetlink"
@@ -18623,6 +18815,11 @@
                 "alias": "rustls_webpki_0_103_16",
                 "id": "rustls-webpki 0.103.16",
                 "target": "webpki"
+              },
+              {
+                "alias": "rxing_0_9_4",
+                "id": "rxing 0.9.4",
+                "target": "rxing"
               },
               {
                 "alias": "ryu_1_0_23",
@@ -19058,6 +19255,11 @@
                 "alias": "ttf_parser_0_25_1",
                 "id": "ttf-parser 0.25.1",
                 "target": "ttf_parser"
+              },
+              {
+                "alias": "typeid_1_0_3",
+                "id": "typeid 1.0.3",
+                "target": "typeid"
               },
               {
                 "alias": "typenum_1_20_1",
@@ -19658,6 +19860,11 @@
                 "target": "rustversion"
               },
               {
+                "alias": "rxing_one_d_proc_derive_0_9_2",
+                "id": "rxing-one-d-proc-derive 0.9.2",
+                "target": "rxing_one_d_proc_derive"
+              },
+              {
                 "alias": "schemars_derive_1_2_1",
                 "id": "schemars_derive 1.2.1",
                 "target": "schemars_derive"
@@ -19940,6 +20147,11 @@
                 "target": "rustversion"
               },
               {
+                "alias": "rxing_one_d_proc_derive_0_9_2",
+                "id": "rxing-one-d-proc-derive 0.9.2",
+                "target": "rxing_one_d_proc_derive"
+              },
+              {
                 "alias": "schemars_derive_1_2_1",
                 "id": "schemars_derive 1.2.1",
                 "target": "schemars_derive"
@@ -20220,6 +20432,11 @@
                 "alias": "rustversion_1_0_22",
                 "id": "rustversion 1.0.22",
                 "target": "rustversion"
+              },
+              {
+                "alias": "rxing_one_d_proc_derive_0_9_2",
+                "id": "rxing-one-d-proc-derive 0.9.2",
+                "target": "rxing_one_d_proc_derive"
               },
               {
                 "alias": "schemars_derive_1_2_1",
@@ -37257,6 +37474,10 @@
         "crate_features": {
           "common": [],
           "selects": {
+            "x86_64-pc-windows-gnu": [
+              "i128",
+              "std"
+            ],
             "x86_64-unknown-linux-gnu": [
               "i128",
               "std"
@@ -37302,17 +37523,11 @@
     },
     "num-rational 0.4.2": {
       "common_attrs": {
-        "crate_features": {
-          "common": [
-            "num-bigint"
-          ],
-          "selects": {
-            "x86_64-unknown-linux-gnu": [
-              "num-bigint-std",
-              "std"
-            ]
-          }
-        },
+        "crate_features": [
+          "num-bigint",
+          "num-bigint-std",
+          "std"
+        ],
         "deps": [
           {
             "id": "num-bigint 0.4.8",
@@ -38974,6 +39189,70 @@
         }
       ],
       "version": "0.40.0"
+    },
+    "ocrs 0.14.0": {
+      "common_attrs": {
+        "deps": {
+          "common": [
+            {
+              "id": "rayon 1.12.0",
+              "target": "rayon"
+            },
+            {
+              "id": "rten 0.28.0",
+              "target": "rten"
+            },
+            {
+              "id": "rten-imageproc 0.28.0",
+              "target": "rten_imageproc"
+            },
+            {
+              "id": "rten-sequence 0.28.0",
+              "target": "rten_sequence"
+            },
+            {
+              "id": "rten-tensor 0.28.0",
+              "target": "rten_tensor"
+            },
+            {
+              "id": "thiserror 2.0.21",
+              "target": "thiserror"
+            }
+          ],
+          "selects": {
+            "cfg(target_arch = \"wasm32\")": [
+              {
+                "id": "wasm-bindgen 0.2.130",
+                "target": "wasm_bindgen"
+              }
+            ]
+          }
+        },
+        "edition": "2021"
+      },
+      "library_target_name": "ocrs",
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "name": "ocrs",
+      "package_url": "https://github.com/robertknight/ocrs",
+      "repository": {
+        "Http": {
+          "sha256": "1b9bb55cfe654ffee0f47641ae839dd4ba3117f47d5240378607af7cce2113fe",
+          "url": "https://static.crates.io/crates/ocrs/0.14.0/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "ocrs",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.14.0"
     },
     "ogg_pager 0.7.2": {
       "common_attrs": {
@@ -44064,6 +44343,471 @@
       ],
       "version": "0.2.0"
     },
+    "rten 0.28.0": {
+      "common_attrs": {
+        "crate_features": [
+          "onnx_format"
+        ],
+        "deps": {
+          "common": [
+            {
+              "id": "num_cpus 1.17.0",
+              "target": "num_cpus"
+            },
+            {
+              "id": "rayon 1.12.0",
+              "target": "rayon"
+            },
+            {
+              "id": "rten-base 0.28.0",
+              "target": "rten_base"
+            },
+            {
+              "id": "rten-gemm 0.28.0",
+              "target": "rten_gemm"
+            },
+            {
+              "id": "rten-onnx 0.28.0",
+              "target": "rten_onnx"
+            },
+            {
+              "id": "rten-parallel 0.28.0",
+              "target": "rten_parallel"
+            },
+            {
+              "id": "rten-shape-inference 0.28.0",
+              "target": "rten_shape_inference"
+            },
+            {
+              "id": "rten-simd 0.28.0",
+              "target": "rten_simd"
+            },
+            {
+              "id": "rten-tensor 0.28.0",
+              "target": "rten_tensor"
+            },
+            {
+              "id": "rten-vecmath 0.28.0",
+              "target": "rten_vecmath"
+            },
+            {
+              "id": "rustc-hash 2.1.5",
+              "target": "rustc_hash"
+            },
+            {
+              "id": "smallvec 1.16.7",
+              "target": "smallvec"
+            },
+            {
+              "id": "typeid 1.0.3",
+              "target": "typeid"
+            }
+          ],
+          "selects": {
+            "cfg(target_arch = \"wasm32\")": [
+              {
+                "id": "wasm-bindgen 0.2.130",
+                "target": "wasm_bindgen"
+              }
+            ]
+          }
+        },
+        "edition": "2024"
+      },
+      "library_target_name": "rten",
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "name": "rten",
+      "package_url": "https://github.com/robertknight/rten",
+      "repository": {
+        "Http": {
+          "sha256": "68a8eceaf794b6a9cc37c59ea921031a51f527edce05293f72e795641556ca2c",
+          "url": "https://static.crates.io/crates/rten/0.28.0/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "rten",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.28.0"
+    },
+    "rten-base 0.28.0": {
+      "common_attrs": {
+        "edition": "2024"
+      },
+      "library_target_name": "rten_base",
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "name": "rten-base",
+      "package_url": "https://github.com/robertknight/rten",
+      "repository": {
+        "Http": {
+          "sha256": "718b3ecab8cc677a15a978e7a232a35c48a108f09c1c02214c6980a5f2b3e851",
+          "url": "https://static.crates.io/crates/rten-base/0.28.0/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "rten_base",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.28.0"
+    },
+    "rten-gemm 0.28.0": {
+      "common_attrs": {
+        "deps": [
+          {
+            "id": "rayon 1.12.0",
+            "target": "rayon"
+          },
+          {
+            "id": "rten-base 0.28.0",
+            "target": "rten_base"
+          },
+          {
+            "id": "rten-parallel 0.28.0",
+            "target": "rten_parallel"
+          },
+          {
+            "id": "rten-simd 0.28.0",
+            "target": "rten_simd"
+          },
+          {
+            "id": "rten-tensor 0.28.0",
+            "target": "rten_tensor"
+          }
+        ],
+        "edition": "2024"
+      },
+      "library_target_name": "rten_gemm",
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "name": "rten-gemm",
+      "package_url": "https://github.com/robertknight/rten",
+      "repository": {
+        "Http": {
+          "sha256": "9a5644634733c7e2568e3796085e69da9774fc461c0d6c06535bc5c10341dfb0",
+          "url": "https://static.crates.io/crates/rten-gemm/0.28.0/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "rten_gemm",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.28.0"
+    },
+    "rten-imageproc 0.28.0": {
+      "common_attrs": {
+        "deps": [
+          {
+            "id": "rten-tensor 0.28.0",
+            "target": "rten_tensor"
+          }
+        ],
+        "edition": "2024"
+      },
+      "library_target_name": "rten_imageproc",
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "name": "rten-imageproc",
+      "package_url": "https://github.com/robertknight/rten",
+      "repository": {
+        "Http": {
+          "sha256": "e2e56f4369df60d21e0de84f5828bbca487c651487e1a86517eb844c33d2105e",
+          "url": "https://static.crates.io/crates/rten-imageproc/0.28.0/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "rten_imageproc",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.28.0"
+    },
+    "rten-onnx 0.28.0": {
+      "common_attrs": {
+        "edition": "2024"
+      },
+      "library_target_name": "rten_onnx",
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "name": "rten-onnx",
+      "package_url": "https://github.com/robertknight/rten",
+      "repository": {
+        "Http": {
+          "sha256": "2603fd142215bc58c099f02950cb836d463282a3b51ef9b83ce3d8ba86e0b801",
+          "url": "https://static.crates.io/crates/rten-onnx/0.28.0/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "rten_onnx",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.28.0"
+    },
+    "rten-parallel 0.28.0": {
+      "common_attrs": {
+        "deps": [
+          {
+            "id": "rayon 1.12.0",
+            "target": "rayon"
+          },
+          {
+            "id": "rten-base 0.28.0",
+            "target": "rten_base"
+          }
+        ],
+        "edition": "2024"
+      },
+      "library_target_name": "rten_parallel",
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "name": "rten-parallel",
+      "package_url": "https://github.com/robertknight/rten",
+      "repository": {
+        "Http": {
+          "sha256": "fa535561ed1dc9e878aed0ff50280d588a4f91996873978c9f64532450386e08",
+          "url": "https://static.crates.io/crates/rten-parallel/0.28.0/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "rten_parallel",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.28.0"
+    },
+    "rten-sequence 0.28.0": {
+      "common_attrs": {
+        "deps": [
+          {
+            "id": "rten-base 0.28.0",
+            "target": "rten_base"
+          },
+          {
+            "id": "rten-tensor 0.28.0",
+            "target": "rten_tensor"
+          }
+        ],
+        "edition": "2024"
+      },
+      "library_target_name": "rten_sequence",
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "name": "rten-sequence",
+      "package_url": "https://github.com/robertknight/rten",
+      "repository": {
+        "Http": {
+          "sha256": "9cea4f0a53a2c927ba904bd4ddc490713f886512b5819d9f77f20126db30a99d",
+          "url": "https://static.crates.io/crates/rten-sequence/0.28.0/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "rten_sequence",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.28.0"
+    },
+    "rten-shape-inference 0.28.0": {
+      "common_attrs": {
+        "deps": [
+          {
+            "id": "rten-tensor 0.28.0",
+            "target": "rten_tensor"
+          },
+          {
+            "id": "smallvec 1.16.7",
+            "target": "smallvec"
+          }
+        ],
+        "edition": "2024"
+      },
+      "library_target_name": "rten_shape_inference",
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "name": "rten-shape-inference",
+      "package_url": "https://github.com/robertknight/rten",
+      "repository": {
+        "Http": {
+          "sha256": "47c5835450abda8a2d5a5c056ea323d8a49ee8cb069a500247ebf6ac467db84a",
+          "url": "https://static.crates.io/crates/rten-shape-inference/0.28.0/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "rten_shape_inference",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.28.0"
+    },
+    "rten-simd 0.28.0": {
+      "common_attrs": {
+        "edition": "2024"
+      },
+      "library_target_name": "rten_simd",
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "name": "rten-simd",
+      "package_url": "https://github.com/robertknight/rten",
+      "repository": {
+        "Http": {
+          "sha256": "f844a9756ca67c6a2a808642caafd781d4ad2c4eb5d4b78e5c300b3cbb29167f",
+          "url": "https://static.crates.io/crates/rten-simd/0.28.0/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "rten_simd",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.28.0"
+    },
+    "rten-tensor 0.28.0": {
+      "common_attrs": {
+        "deps": [
+          {
+            "id": "rayon 1.12.0",
+            "target": "rayon"
+          },
+          {
+            "id": "rten-base 0.28.0",
+            "target": "rten_base"
+          },
+          {
+            "id": "rten-parallel 0.28.0",
+            "target": "rten_parallel"
+          },
+          {
+            "id": "smallvec 1.16.7",
+            "target": "smallvec"
+          },
+          {
+            "id": "typeid 1.0.3",
+            "target": "typeid"
+          }
+        ],
+        "edition": "2024"
+      },
+      "library_target_name": "rten_tensor",
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "name": "rten-tensor",
+      "package_url": "https://github.com/robertknight/rten",
+      "repository": {
+        "Http": {
+          "sha256": "2fcfdd96084216840a4be918add09f09b6a5c9532dbb8ce4ce70d99c783ab10d",
+          "url": "https://static.crates.io/crates/rten-tensor/0.28.0/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "rten_tensor",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.28.0"
+    },
+    "rten-vecmath 0.28.0": {
+      "common_attrs": {
+        "deps": [
+          {
+            "id": "rten-base 0.28.0",
+            "target": "rten_base"
+          },
+          {
+            "id": "rten-simd 0.28.0",
+            "target": "rten_simd"
+          }
+        ],
+        "edition": "2024"
+      },
+      "library_target_name": "rten_vecmath",
+      "license": "MIT OR Apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "name": "rten-vecmath",
+      "package_url": "https://github.com/robertknight/rten",
+      "repository": {
+        "Http": {
+          "sha256": "37594106d3db45458fabb6f62c2b23b8591b2d3dc733cf7b3aded16c1626d802",
+          "url": "https://static.crates.io/crates/rten-vecmath/0.28.0/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "rten_vecmath",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.28.0"
+    },
     "rtnetlink 0.20.0": {
       "common_attrs": {
         "crate_features": [
@@ -44928,6 +45672,113 @@
         }
       ],
       "version": "1.0.22"
+    },
+    "rxing 0.9.4": {
+      "common_attrs": {
+        "crate_features": [
+          "decoders",
+          "multi_barcode_readers",
+          "no_character_set_support",
+          "oned"
+        ],
+        "deps": [
+          {
+            "id": "chrono 0.4.44",
+            "target": "chrono"
+          },
+          {
+            "id": "num 0.4.3",
+            "target": "num"
+          },
+          {
+            "id": "once_cell 1.21.4",
+            "target": "once_cell"
+          },
+          {
+            "id": "regex 1.13.2",
+            "target": "regex"
+          },
+          {
+            "id": "thiserror 2.0.21",
+            "target": "thiserror"
+          },
+          {
+            "id": "unicode-segmentation 1.14.0",
+            "target": "unicode_segmentation"
+          }
+        ],
+        "edition": "2024",
+        "proc_macro_deps": [
+          {
+            "id": "rxing-one-d-proc-derive 0.9.2",
+            "target": "rxing_one_d_proc_derive"
+          }
+        ]
+      },
+      "library_target_name": "rxing",
+      "license": "Apache-2.0",
+      "license_file": "LICENSE",
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "name": "rxing",
+      "package_url": "https://github.com/rxing-core/rxing",
+      "repository": {
+        "Http": {
+          "sha256": "6fbf2a0e464c316b30b4cab99e898f20a9d8e42ca3d7a767e670c9a330f2202f",
+          "url": "https://static.crates.io/crates/rxing/0.9.4/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "rxing",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.9.4"
+    },
+    "rxing-one-d-proc-derive 0.9.2": {
+      "common_attrs": {
+        "deps": [
+          {
+            "id": "quote 1.0.47",
+            "target": "quote"
+          },
+          {
+            "id": "syn 3.0.3",
+            "target": "syn"
+          }
+        ],
+        "edition": "2021"
+      },
+      "library_target_name": "rxing_one_d_proc_derive",
+      "license": "Apache-2.0",
+      "license_file": "LICENSE",
+      "license_ids": [
+        "Apache-2.0"
+      ],
+      "name": "rxing-one-d-proc-derive",
+      "override_targets": {
+        "proc-macro": "@@rules_rust++crate+crates//:rxing-one-d-proc-derive-0.9.2"
+      },
+      "package_url": "https://github.com/rxing-core/rxing/tree/main/crates/one-d-proc-derive",
+      "repository": {
+        "Http": {
+          "sha256": "0c9c3cce3bde2b9ee418c970a453b0cb6d939e97c99268b1254a3627cdbf596b",
+          "url": "https://static.crates.io/crates/rxing-one-d-proc-derive/0.9.2/download"
+        }
+      },
+      "targets": [
+        {
+          "ProcMacro": {
+            "crate_name": "rxing_one_d_proc_derive",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.9.2"
     },
     "ryu 1.0.23": {
       "common_attrs": {
@@ -51429,6 +52280,47 @@
       ],
       "version": "0.25.1"
     },
+    "typeid 1.0.3": {
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
+      "common_attrs": {
+        "edition": "2018",
+        "extra_deps": [
+          ":build_script_build"
+        ]
+      },
+      "library_target_name": "typeid",
+      "license": "MIT OR Apache-2.0",
+      "license_file": "LICENSE-APACHE",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "name": "typeid",
+      "package_url": "https://github.com/dtolnay/typeid",
+      "repository": {
+        "Http": {
+          "sha256": "bc7d623258602320d5c55d1bc22793b57daff0ec7efc270ea7d55ce1d5f5471c",
+          "url": "https://static.crates.io/crates/typeid/1.0.3/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "typeid",
+            "crate_root": "src/lib.rs"
+          }
+        },
+        {
+          "BuildScript": {
+            "crate_name": "build_script_build",
+            "crate_root": "build.rs"
+          }
+        }
+      ],
+      "version": "1.0.3"
+    },
     "typenum 1.20.1": {
       "common_attrs": {
         "crate_features": [
@@ -55515,6 +56407,8 @@
               "Win32_Graphics_OpenGL"
             ],
             "x86_64-pc-windows-gnu": [
+              "ApplicationModel",
+              "ApplicationModel_DataTransfer",
               "Data",
               "Data_Xml",
               "Data_Xml_Dom",
@@ -55543,6 +56437,7 @@
               "Win32_System_Diagnostics",
               "Win32_System_Diagnostics_Debug",
               "Win32_System_Memory",
+              "Win32_System_Registry",
               "Win32_System_StationsAndDesktops",
               "Win32_System_SystemInformation",
               "Win32_UI_Accessibility",
@@ -61844,6 +62739,7 @@
     "num_cpus 1.17.0",
     "oauth2 5.0.0",
     "object 0.40.0",
+    "ocrs 0.14.0",
     "ogg_pager 0.7.2",
     "once_cell 1.21.4",
     "oo7 0.7.3",
@@ -61930,6 +62826,17 @@
     "roxmltree 0.20.0",
     "roxmltree 0.21.3",
     "rsa 0.9.10",
+    "rten 0.28.0",
+    "rten-base 0.28.0",
+    "rten-gemm 0.28.0",
+    "rten-imageproc 0.28.0",
+    "rten-onnx 0.28.0",
+    "rten-parallel 0.28.0",
+    "rten-sequence 0.28.0",
+    "rten-shape-inference 0.28.0",
+    "rten-simd 0.28.0",
+    "rten-tensor 0.28.0",
+    "rten-vecmath 0.28.0",
     "rtnetlink 0.20.0",
     "rtrb 0.3.5",
     "rusqlite 0.42.0",
@@ -61944,6 +62851,8 @@
     "rustls-platform-verifier 0.7.1",
     "rustls-webpki 0.103.16",
     "rustversion 1.0.22",
+    "rxing 0.9.4",
+    "rxing-one-d-proc-derive 0.9.2",
     "ryu 1.0.23",
     "same-file 1.0.6",
     "schemars 1.2.1",
@@ -62057,6 +62966,7 @@
     "tracing-subscriber 0.3.22",
     "try-lock 0.2.5",
     "ttf-parser 0.25.1",
+    "typeid 1.0.3",
     "typenum 1.20.1",
     "unicode-bidi 0.3.18",
     "unicode-ident 1.0.24",

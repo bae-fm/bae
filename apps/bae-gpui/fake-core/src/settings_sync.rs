@@ -2,11 +2,12 @@ use std::sync::{Arc, Mutex};
 
 use crate::session_read::SessionRead;
 use bae_gpui_bae_kit::*;
-use bae_gpui_bae_kit_services::{
-    AddDeviceCalls, AutomationCalls, LibraryNameCalls, RatingSystemsCalls, RestoreCodeCalls,
-    S3KeyCalls, SubsonicCalls,
-};
+use bae_gpui_bae_kit_services::{AddDeviceCalls, RestoreCodeCalls, S3KeyCalls};
 use bae_gpui_bae_kit_store::PulledValues;
+use bae_gpui_services::{
+    automation::Automation, library_name_store::LibraryNameCalls,
+    rating_systems_store::RatingSystemsCalls, subsonic_server::SubsonicServer,
+};
 
 use crate::{FakeSettings, OwedAnswers, PullQueue};
 
@@ -232,6 +233,10 @@ impl FakePersonalSettings {
         self.line.call("library_name", "", || self.name.lock().unwrap().get()).await
     }
 
+    pub fn publish_library_name(&self, name: Result<String, BridgeError>) {
+        self.name.lock().unwrap().deliver(name);
+    }
+
     pub async fn rename_library(&self, name: String) -> Result<(), BridgeError> {
         self.line
             .write("rename_library", &name, || {
@@ -293,7 +298,6 @@ impl FakePersonalSettings {
     }
 }
 
-#[async_trait::async_trait]
 impl LibraryNameCalls for FakeSettings {
     fn subscribe_library_name(&self) -> Arc<PulledValues<String>> {
         self.personal.subscribe_library_name()
@@ -304,34 +308,36 @@ impl LibraryNameCalls for FakeSettings {
     }
 }
 
-#[async_trait::async_trait]
-impl SubsonicCalls for FakeSettings {
-    async fn set_subsonic_enabled(self: Arc<Self>, enabled: bool) -> Result<(), BridgeError> {
+impl SubsonicServer for FakeSettings {
+    async fn set_enabled(self: Arc<Self>, enabled: bool) -> Result<(), BridgeError> {
         self.config.set_subsonic_enabled(enabled).await
     }
 
-    async fn set_subsonic_port(self: Arc<Self>, port: u32) -> Result<(), BridgeError> {
+    async fn set_port(self: Arc<Self>, port: u32) -> Result<(), BridgeError> {
         self.config.set_subsonic_port(port).await
     }
 
-    async fn set_subsonic_username(self: Arc<Self>, username: String) -> Result<(), BridgeError> {
+    async fn set_username(self: Arc<Self>, username: String) -> Result<(), BridgeError> {
         self.config.set_subsonic_username(username).await
     }
 
-    async fn set_subsonic_network(
+    async fn set_network(
         self: Arc<Self>,
         network: BridgeSubsonicNetwork,
     ) -> Result<(), BridgeError> {
         self.config.set_subsonic_network(network).await
     }
 
-    async fn set_subsonic_password(self: Arc<Self>, password: String) -> Result<(), BridgeError> {
+    async fn set_password(self: Arc<Self>, password: String) -> Result<(), BridgeError> {
         self.config.set_subsonic_password(password).await
     }
 }
 
-#[async_trait::async_trait]
-impl AutomationCalls for FakeSettings {
+impl Automation for FakeSettings {
+    fn mcp_server_status(&self) -> Arc<PulledValues<BridgeServerStatus>> {
+        self.config.subscribe_mcp_server_status()
+    }
+
     async fn set_mcp_server_config(
         self: Arc<Self>,
         enabled: bool,

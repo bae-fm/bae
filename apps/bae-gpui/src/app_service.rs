@@ -13,13 +13,14 @@ use bae_gpui_bae_kit_services::{
     close_library, read_device_zone, CastStart, CastStore, CommonSubscriptions, ConfigStore,
     ImageStore, ImportAnswer, Library, LibraryProjectionStore, LibraryRemovalHost, LibrarySession,
     LibrarySessionHandle, LibrarySettings, MembershipStore, PlaybackStore, SettingsRead,
-    SubsonicStore, SyncActivityStore, SyncStatusStore,
+    SyncActivityStore, SyncStatusStore,
 };
-use bae_gpui_bae_kit_store::{LatestStream, UnansweredCount};
+use bae_gpui_bae_kit_store::{Delivery, LatestStream, ScreenSubscription, UnansweredCount};
 use bae_gpui_services::{
     drag_payload::DragSession,
     file_panels::{FilePanel, FilePanelError, FilePanelResult, FilePanelSession, FilePanels},
     import_folder_entry::{ImportFolderEntry, OpenTarget},
+    subsonic_store::SubsonicStore,
     ui_store::UiStore,
 };
 use gpui::{
@@ -46,7 +47,8 @@ pub(super) struct AppService<H: LibrarySessionHandle> {
     membership: MembershipStore,
     config: ConfigStore,
     sync_status: SyncStatusStore,
-    subsonic: SubsonicStore,
+    _subsonic_store: Entity<SubsonicStore>,
+    subsonic_read: ScreenSubscription,
     sync_activity: SyncActivityStore,
     file_panel_session: FilePanelSession,
     ui: Entity<UiStore>,
@@ -126,12 +128,26 @@ impl<H: LibrarySessionHandle> AppService<H> {
             |error| super::diagnostics::log_failure("Follow sync activity", &error),
             cx,
         );
-        let subsonic = SubsonicStore::new(
-            settings.as_ref(),
-            &unanswered,
-            |error| super::diagnostics::log_failure("Follow Subsonic status", &error),
-            cx,
-        );
+        let mut subsonic_read = ScreenSubscription::default();
+        let subsonic_store = cx.new(|cx| {
+            subsonic_read.start_with_context(
+                settings.subscribe_subsonic(),
+                &unanswered,
+                cx,
+                |store: &mut SubsonicStore, answer, cx| {
+                    match answer {
+                        Ok(view) => store.apply(view, cx),
+                        Err(error) => {
+                            super::diagnostics::log_failure("Follow Subsonic status", &error)
+                        }
+                    }
+                    Delivery::Unchanged
+                },
+                |_| {},
+                |error| super::diagnostics::log_failure("Follow Subsonic status", &error),
+            );
+            SubsonicStore::default()
+        });
         let profile = cx.new(|cx: &mut Context<CurrentProfile>| {
             cx.observe(&root.strings, |_, _, cx| cx.notify()).detach();
             cx.observe(&root.theme, |_, _, cx| cx.notify()).detach();
@@ -193,7 +209,8 @@ impl<H: LibrarySessionHandle> AppService<H> {
             membership,
             config,
             sync_status,
-            subsonic,
+            _subsonic_store: subsonic_store,
+            subsonic_read,
             sync_activity,
             file_panel_session: FilePanelSession::default(),
             ui,
@@ -378,7 +395,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
             .stop()
             .into_iter()
             .chain(self.config.stop())
-            .chain([self.sync_status.stop(), self.subsonic.stop()])
+            .chain([self.sync_status.stop(), self.subsonic_read.stop()])
             .chain(self.sync_activity.stop());
         async move {
             if let Some(media) = media {

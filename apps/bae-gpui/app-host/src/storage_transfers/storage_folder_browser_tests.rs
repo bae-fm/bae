@@ -4,10 +4,11 @@ use bae_gpui_bae_kit::{
     BridgeCloudProvider, BridgeDropboxLocation, BridgeError, BridgeErrorCategory,
     BridgeStorageFailure, BridgeStorageFolder, BridgeStorageLocation,
 };
-use bae_gpui_bae_kit_services::{CloudSyncSetup, StorageFolderBrowser, StorageFolderWork};
+use bae_gpui_bae_kit_services::{StorageFolderBrowser, StorageFolderWork};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use bae_gpui_fake_core::{FakeStorageSetupRun, FakeSync, OwedAnswers};
+use bae_gpui_fake_core::{FakeSync, OwedAnswers};
+use bae_gpui_services::cloud_sync_setup::CloudSyncSetup;
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Entity, TestAppContext};
@@ -28,10 +29,10 @@ impl BrowserTest {
             cx.update(|cx| (Settling::install(cx, line.clone()), ViewWorkCounter::install(cx)));
         let fake = Arc::new(FakeSync::open(&line));
         fake.replies.lock().unwrap().sign_in.set(BridgeCloudProvider::Dropbox, vec![Ok(())]);
-        let setup: CloudSyncSetup<FakeStorageSetupRun> = CloudSyncSetup::new(fake.clone());
-        let operations = setup.folder_operations(BridgeCloudProvider::Dropbox).unwrap();
         let count = UnansweredCount::default();
-        let browser = cx.new(|_| StorageFolderBrowser::new(operations, count.clone()));
+        let browser =
+            fake.clone().folder_browser(BridgeCloudProvider::Dropbox, count.clone()).unwrap();
+        let browser = cx.new(|_| browser);
         Self { browser, fake, line, settling, count, work }
     }
 

@@ -43,6 +43,8 @@ mod list_reads;
 #[cfg(any(test, feature = "test-utils"))]
 mod membership;
 #[cfg(any(test, feature = "test-utils"))]
+mod outputs;
+#[cfg(any(test, feature = "test-utils"))]
 mod owed_answers;
 #[cfg(any(test, feature = "test-utils"))]
 mod people;
@@ -84,6 +86,7 @@ pub use {
     library_bootstrap::{FakeBootstrap, FakeJoinControl},
     library_setup::{FakeLibraryRemovals, FakeLibrarySetup},
     membership::{FakeInviteScreenSync, FakeMemberReads, FakeMemberReplies, FakeMemberSettings},
+    outputs::FakeOutputs,
     owed_answers::{FakeSettling, OpenFakeRead, OwedAnswers, RecordedCall, SettleStep},
     people::{FakeAnswers, FakePeople, FakePeopleFixtures, FakePersonEditor},
     pull_queue::PullQueue,

@@ -501,26 +501,6 @@ impl Library<AppHandle> {
         self.handle.settings()
     }
 
-    pub fn library_name(&self) -> crate::LibraryNameStore {
-        crate::LibraryNameStore::new(self.handle.settings())
-    }
-
-    pub fn automation(&self) -> crate::Automation {
-        crate::Automation::new(self.handle.settings())
-    }
-
-    pub fn subsonic(&self) -> crate::SubsonicServer {
-        crate::SubsonicServer::new(self.handle.settings())
-    }
-
-    pub fn rating_systems_calls(&self) -> Arc<impl crate::RatingSystemsCalls> {
-        self.handle.settings()
-    }
-
-    pub fn cloud_sync_setup(&self) -> crate::CloudSyncSetup {
-        crate::CloudSyncSetup::new(self.handle.sync())
-    }
-
     pub fn import_list(&self, reporter: Arc<dyn BugReporter>) -> crate::ImportListHandle {
         crate::ImportListHandle::bridge(self.handle.import().import_list(), reporter)
     }
@@ -563,10 +543,6 @@ impl Library<AppHandle> {
         crate::StorageManagerReads::bridge(self.handle.transfers(), self.reporter.clone())
     }
 
-    pub fn storage_reads(&self) -> crate::StorageReads {
-        crate::StorageReads::bridge(self.handle.transfers(), self.handle.albums())
-    }
-
     /// The release editor's commands that move releases between this device and the cloud.
     pub fn release_editor(&self) -> Arc<impl crate::ReleaseEditor> {
         self.handle.transfers()
@@ -574,10 +550,6 @@ impl Library<AppHandle> {
 
     pub fn device_storage(&self) -> crate::DeviceStorage {
         crate::DeviceStorage::bridge(self.handle.settings())
-    }
-
-    pub fn outputs(&self, host: Arc<bae_gpui_bae_kit::BridgeHost>) -> crate::Outputs {
-        crate::Outputs::bridge(self.handle.transfers(), self.handle.settings(), host)
     }
 
     pub fn rename_profile(

@@ -51,7 +51,7 @@ macro_rules! detail {
 }
 
 impl StorageReads {
-    pub(crate) fn bridge(transfers: Arc<BridgeTransfers>, albums: Arc<BridgeAlbums>) -> Self {
+    pub fn bridge(transfers: Arc<BridgeTransfers>, albums: Arc<BridgeAlbums>) -> Self {
         let inspector = transfers.clone();
         let band = albums.clone();
         Self {

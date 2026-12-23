@@ -301,6 +301,7 @@ deny = [
         "bae-gpui-welcome-screen",
         "bae-gpui-library-screen",
         "bae-gpui",
+        "bae-gpui-fake-core",
         "bae-gpui-fixtures",
         "bae-gpui-test-support",
         "bae-gpui-app-test-support",

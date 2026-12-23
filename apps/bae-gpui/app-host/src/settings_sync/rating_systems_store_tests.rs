@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{BridgeError, BridgeRatedItems, BridgeRatingSystem, BridgeRatingSystems};
-use bae_gpui_bae_kit_services::RatingSystemsStore;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{FakeRatingSystems, OwedAnswers, RecordedCall};
+use bae_gpui_services::rating_systems_store::RatingSystemsStore;
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Entity, TestAppContext};

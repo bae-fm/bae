@@ -1,7 +1,8 @@
 use std::{future::Future, path::Path, sync::Arc};
 
 use bae_gpui_bae_kit::{path_bytes, BridgeError, BridgeRatingTarget, BridgeStars};
-use bae_gpui_bae_kit_services::{AlbumWrites, TrackSave};
+use bae_gpui_bae_kit_services::AlbumWrites;
+use bae_gpui_services::track_save::TrackSave;
 
 use crate::OwedAnswers;
 
@@ -20,7 +21,7 @@ impl FakeAlbumCommands {
         &self,
         operation: &'static str,
         arguments: String,
-    ) -> impl Future<Output = Result<(), BridgeError>> + 'static + use<> {
+    ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static + use<> {
         let line = self.line.clone();
         let result = self.write.clone();
         async move { line.answer(operation, &arguments, &result).await }
@@ -58,20 +59,16 @@ impl AlbumWrites for FakeAlbumCommands {
 }
 
 impl TrackSave for FakeAlbumCommands {
-    fn save_track_suggested_name(
-        &self,
-        track: String,
-    ) -> impl Future<Output = Result<String, BridgeError>> + 'static + use<> {
-        let line = self.line.clone();
-        async move { line.answer("save_track_suggested_name", &track, &None).await }
-    }
-
     fn save_track(
-        &self,
+        self: Arc<Self>,
         track: String,
         destination: &Path,
         preset: String,
-    ) -> impl Future<Output = Result<(), BridgeError>> + 'static + use<> {
+    ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static + use<> {
         self.write("save_track", format!("{track}, {:?}, {preset}", path_bytes(destination)))
+    }
+
+    async fn suggested_name(self: Arc<Self>, track: String) -> Result<String, BridgeError> {
+        self.line.answer("save_track_suggested_name", &track, &None).await
     }
 }

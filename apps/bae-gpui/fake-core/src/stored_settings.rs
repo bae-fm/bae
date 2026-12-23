@@ -1,8 +1,8 @@
 use std::sync::{Arc, Mutex, Weak};
 
 use bae_gpui_bae_kit::*;
-use bae_gpui_bae_kit_services::SaveChoiceRead;
 use bae_gpui_bae_kit_store::PulledValues;
+use bae_gpui_services::outputs::SaveChoiceRead;
 
 use crate::session_read::SessionRead;
 use crate::{FakeAnswers, OwedAnswers, PullQueue, RecordedCall};
@@ -10,6 +10,7 @@ use crate::{FakeAnswers, OwedAnswers, PullQueue, RecordedCall};
 pub struct FakeStoredSettings {
     line: OwedAnswers,
     saving: Arc<Mutex<Saving>>,
+    pub new_presets: Mutex<FakeAnswers<(Vec<BridgeSavePreset>, String), BridgeSavePreset>>,
     pub formats: Mutex<FakeAnswers<(String, BridgeSaveFormat), BridgeSavePreset>>,
     pub filenames: Mutex<FakeAnswers<Vec<BridgeSaveFilenamePiece>, BridgeSaveFilenamePattern>>,
     pub folders: Mutex<FakeAnswers<Vec<BridgeSaveFolderPiece>, BridgeSaveFolderPattern>>,
@@ -36,6 +37,7 @@ impl FakeStoredSettings {
                 presets: Vec::new(),
                 choices: Vec::new(),
             })),
+            new_presets: Mutex::default(),
             formats: Mutex::default(),
             filenames: Mutex::default(),
             folders: Mutex::default(),
@@ -77,6 +79,16 @@ impl FakeStoredSettings {
                 Ok(())
             }),
         }
+    }
+
+    pub fn new_save_preset(
+        &self,
+        existing: Vec<BridgeSavePreset>,
+        zero_digit: String,
+    ) -> Result<BridgeSavePreset, BridgeError> {
+        let key = (existing, zero_digit);
+        self.line.record(&RecordedCall::new("new_save_preset", &format!("{key:?}")))?;
+        fixture(&self.new_presets.lock().unwrap(), "new_save_preset", &key)
     }
 
     pub async fn add_save_preset(

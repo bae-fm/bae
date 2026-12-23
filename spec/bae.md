@@ -8863,7 +8863,7 @@ composition root work.
 | bae-gpui-bae-kit-store | app | Separate traits for screen reads and fast streams, the tasks that follow reads, the count of first answers due and the records the stores read. |
 | bae-gpui-bae-kit-services | app | The traits for the host, library handles and settings, the progress of an open, a close and a setup, the session’s initial values and the services and stores that run app actions and read screens. A library’s image store shares requests by source version and pixel size, and keeps up to 256 MiB of decoded images. Focused requests go ahead of visible requests and prefetch. |
 | bae-gpui-bae-kit-views | app | Shared components and views. |
-| bae-gpui-services | app | Navigation, screen stores, actions and values for the lightbox and sort pills, and the build’s Dropbox and OneDrive sign-in settings. |
+| bae-gpui-services | app | Navigation, screen stores, actions and values for the lightbox and sort pills, the build’s Dropbox and OneDrive sign-in settings, and the desktop services of an open library: the Automation and Subsonic server's calls, the Subsonic server's status, storage setup with a provider, export and the save formats, Save as, and the rating systems and library name that Settings shows. |
 | bae-gpui-form-fields | app | The shared borders, backgrounds and labels for form fields. |
 | bae-gpui-search-signals | app | Badges for the signals that identify a release. |
 | bae-gpui-document-viewer | app | The import document viewer. |
@@ -8889,7 +8889,7 @@ composition root work.
 | bae-gpui-welcome-screen | app | The welcome screen and its steps and sheets. |
 | bae-gpui-library-screen | app | The library screen that shows the album grid and library pages. |
 | bae-gpui | app | the Windows and Linux app, drawn with GPUI. The program opens the active library in a window titled "bae" and shows the current profile name. |
-| bae-gpui-fake-core | app (test support) | The fake host, library and subscriptions let tests supply bridge answers and control when the app receives them. |
+| bae-gpui-fake-core | app (test support) | The fake host, library and subscriptions let tests supply bridge answers and control when the app receives them. The fake library also answers the desktop services. |
 | bae-gpui-shots-harness | app (test support) | The screenshot harness. |
 | bae-gpui-work-budget-table | app (test support) | Work counters and their baseline table. |
 | bae-gpui-work-budgets | app (test support) | Work limits for each tested interaction. |

@@ -13,6 +13,7 @@ pub struct FakeConfigSettings {
     subsonic: Mutex<SessionRead<BridgeSubsonicView>>,
     password_answer: Mutex<Option<BridgeSubsonicView>>,
     mcp_token: Mutex<String>,
+    server_status: Mutex<SessionRead<BridgeServerStatus>>,
     discogs: Mutex<Discogs>,
 }
 
@@ -39,6 +40,7 @@ impl FakeConfigSettings {
             }))),
             password_answer: Mutex::default(),
             mcp_token: Mutex::new("fixture-token".into()),
+            server_status: Mutex::new(SessionRead::new(Ok(BridgeServerStatus::Disabled))),
             discogs: Mutex::new(Discogs {
                 token: None,
                 save: BridgeDiscogsSaveOutcome::Valid,
@@ -157,6 +159,10 @@ impl FakeConfigSettings {
                 Ok(())
             })
             .await
+    }
+
+    pub fn subscribe_mcp_server_status(&self) -> Arc<PulledValues<BridgeServerStatus>> {
+        self.server_status.lock().unwrap().subscribe(&self.line, "subscribe_mcp_server_status")
     }
 
     pub async fn set_mcp_server_config(&self, enabled: bool, port: u16) -> Result<(), BridgeError> {

@@ -7,7 +7,6 @@ license = "LicenseRef-UNLICENSED"
 publish = false
 
 [features]
-oauth-providers = ["bae-bridge/oauth-providers"]
 test-utils = ["bae-gpui-bae-kit/test-utils"]
 
 [dependencies]

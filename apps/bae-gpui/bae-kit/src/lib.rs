@@ -181,7 +181,7 @@ pub use bae_bridge_shared::{
 pub use bae_bridge_transfers::{
     BridgeHeldStorageSelection, BridgeReleaseQueueRun, BridgeReleaseSummary, BridgeStorageFilter,
     BridgeStorageInspector, BridgeStorageRow, BridgeStorageRowStatus, BridgeStorageSelection,
-    BridgeStorageSoleRelease, BridgeStorageSort, BridgeStorageSortField,
+    BridgeStorageSoleRelease, BridgeStorageSort, BridgeStorageSortField, BridgeTransfers,
     BridgeTransfersListCountExtra, BridgeUploadQueueRun,
 };
 

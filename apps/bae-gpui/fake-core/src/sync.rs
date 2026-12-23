@@ -4,10 +4,10 @@ use crate::session_read::SessionRead;
 use crate::{FakeAnswers, FakeStorageSetupRun};
 use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::{
-    AddDeviceCalls, CloudSyncSetupCalls, RestoreCodeCalls, S3KeyCalls, Sync, SyncNudges,
-    SyncSubscriptions,
+    AddDeviceCalls, RestoreCodeCalls, S3KeyCalls, Sync, SyncNudges, SyncSubscriptions,
 };
 use bae_gpui_bae_kit_store::PulledValues;
+use bae_gpui_services::cloud_sync_setup::CloudSyncSetup;
 
 use crate::{FakeSettings, FakeStream, OwedAnswers, PullQueue};
 
@@ -597,8 +597,7 @@ impl S3KeyCalls for FakeAppHandleSync {
     }
 }
 
-#[async_trait::async_trait]
-impl CloudSyncSetupCalls for FakeSync {
+impl CloudSyncSetup for FakeSync {
     type Run = FakeStorageSetupRun;
 
     async fn sign_in(self: Arc<Self>, provider: BridgeCloudProvider) -> Result<(), BridgeError> {
@@ -612,7 +611,7 @@ impl CloudSyncSetupCalls for FakeSync {
         FakeSync::sign_in_again(&self, run).await
     }
 
-    async fn setup_oauth_storage(
+    async fn connect(
         self: Arc<Self>,
         location: BridgeStorageLocation,
         run: Arc<FakeStorageSetupRun>,
@@ -633,18 +632,18 @@ impl CloudSyncSetupCalls for FakeSync {
         FakeSync::create_dropbox_shared_folder(&self, name).await
     }
 
-    async fn onedrive_root(self: Arc<Self>) -> Result<BridgeStorageFolder, BridgeError> {
+    async fn one_drive_root(self: Arc<Self>) -> Result<BridgeStorageFolder, BridgeError> {
         FakeSync::onedrive_root(&self).await
     }
 
-    async fn onedrive_folders(
+    async fn one_drive_folders(
         self: Arc<Self>,
         parent: BridgeStorageLocation,
     ) -> Result<Vec<BridgeStorageFolder>, BridgeError> {
         FakeSync::onedrive_folders(&self, parent).await
     }
 
-    async fn create_onedrive_folder(
+    async fn create_one_drive_folder(
         self: Arc<Self>,
         parent: BridgeStorageLocation,
         name: String,

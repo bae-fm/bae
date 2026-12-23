@@ -2,10 +2,10 @@ use std::{future::Future, sync::Arc, task::Poll};
 
 use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::{
-    AddDeviceCalls, LibrarySessionHandle, LibrarySettings, MembershipReads, RatingSystemsCalls,
-    RestoreCodeCalls,
+    AddDeviceCalls, LibrarySessionHandle, LibrarySettings, MembershipReads, RestoreCodeCalls,
 };
 use bae_gpui_bae_kit_store::PulledSubscription;
+use bae_gpui_services::rating_systems_store::RatingSystemsCalls;
 
 use crate::fake_core_contract::{answer, open, poll};
 use crate::{FakeBridgeHost, FakeSync, OwedAnswers};
