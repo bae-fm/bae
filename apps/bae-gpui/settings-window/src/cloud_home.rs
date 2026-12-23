@@ -58,7 +58,8 @@ struct FolderPage {
 
 #[derive(Clone, Copy)]
 enum PageFailure {
-    Browser(WebLinkError),
+    /// The system could not start the browser.
+    Browser,
     /// The folder's address is not a web address.
     Address,
 }
@@ -84,7 +85,7 @@ impl FolderPage {
                 self.opening = Some(cx.spawn(async move |page, cx| {
                     let failure = match opened.await {
                         Ok(()) => None,
-                        Err(error @ WebLinkError::Failed) => Some(PageFailure::Browser(error)),
+                        Err(WebLinkError::Failed) => Some(PageFailure::Browser),
                         Err(error @ WebLinkError::Refused) => {
                             report_address(bugs.as_ref(), &address, format_args!("{error:?}"));
                             Some(PageFailure::Address)
@@ -234,7 +235,7 @@ impl GpuiCloudHome {
         let mut rows = vec![BoxRow::Row(Box::new(row))];
         rows.extend(failure.map(|failure| {
             let line = match failure {
-                PageFailure::Browser(error) => error.message(strings),
+                PageFailure::Browser => WebLinkError::Failed.message(strings),
                 PageFailure::Address => text!(strings, Core, "core.error.category.internal"),
             };
             let notice = GpuiNotice::new(
