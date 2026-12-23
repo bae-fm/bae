@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::{diagnostics::report_bug, text, BridgeError};
 use bae_gpui_bae_kit_services::{ImageCore, ImageFailure, ImageStore, PersonSources};
-use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, GpuiSpinner};
+use bae_gpui_bae_kit_views::{rounded, view_work_counter::ViewWorkCounter, GpuiSpinner};
 use bae_gpui_components::Artwork;
 use gpui::{
     div, AnyElement, App, Context, ElementId, IntoElement, ParentElement, Render, RenderImage,
@@ -103,11 +103,7 @@ impl<S: PersonSources, H: ImageCore> Render for RemotePicture<S, H> {
         let theme = self.style.theme;
         let label = text!(self.services.strings.read(cx), Localizable, "Fetching pictures…");
         let corners = self.style.mask.corners(self.style.side);
-        div()
-            .rounded_tl(corners.top_left)
-            .rounded_tr(corners.top_right)
-            .rounded_bl(corners.bottom_left)
-            .rounded_br(corners.bottom_right)
+        rounded(div(), corners)
             .size(self.style.side)
             .flex()
             .items_center()

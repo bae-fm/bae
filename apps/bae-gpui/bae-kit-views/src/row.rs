@@ -18,6 +18,7 @@ pub const ROW_HEIGHT: Pixels = px(40.);
 use crate::{
     control::{symbol, Control},
     inks::Inks,
+    rounded,
     shot_elements::shot_text,
     status_chip::{self, StatusChip},
     WindowAction,
@@ -268,10 +269,7 @@ impl GpuiRow {
             .items_center()
             .px(ThemeSpace::GROUP)
             .pb(ThemeSpace::RELATED + ThemeSpace::LINE)
-            .rounded_tl(self.corners.top_left)
-            .rounded_tr(self.corners.top_right)
-            .rounded_bl(self.corners.bottom_left)
-            .rounded_br(self.corners.bottom_right)
+            .map(|row| rounded(row, self.corners))
             .when(!self.nested, |row| {
                 row.min_h(ROW_HEIGHT).pt(ThemeSpace::RELATED + ThemeSpace::LINE)
             })

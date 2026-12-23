@@ -9,6 +9,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::Control,
+    rounded,
     shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
 };
 use gpui::{
@@ -89,16 +90,14 @@ impl PictureTile {
         div()
             .relative()
             .size(artwork.side)
-            .map(|tile| crate::artwork::rounded(tile, corners))
+            .map(|tile| rounded(tile, corners))
             .child(draw(artwork))
             .when(selected, |tile| {
                 tile.child(
                     div()
                         .absolute()
                         .inset(-ring)
-                        .map(|border| {
-                            crate::artwork::rounded(border, corners.map(|radius| *radius + ring))
-                        })
+                        .map(|border| rounded(border, corners.map(|radius| *radius + ring)))
                         .border(ring)
                         .border_color(theme.accent()),
                 )

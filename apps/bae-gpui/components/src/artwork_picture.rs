@@ -2,6 +2,7 @@ use bae_gpui_bae_kit::{theme::GpuiThemeIcon, ImageTurn};
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageResult, ImageStore};
 use bae_gpui_bae_kit_views::{
     control::{help_tip, symbol, Control},
+    rounded,
     shot_elements::{shot_button, Role as ShotRole, Semantics},
 };
 use gpui::{
@@ -97,7 +98,7 @@ impl Artwork {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .map(|button| crate::artwork::rounded(button, self.mask.corners(self.side)))
+                    .map(|button| rounded(button, self.mask.corners(self.side)))
                     .bg(self.theme.accent().opacity(0.14))
                     .child(symbol("refresh.svg", icon.symbol_size(), self.theme.accent())),
                 Role::Button,

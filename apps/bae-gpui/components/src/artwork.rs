@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     ImageTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
-use bae_gpui_bae_kit_views::shot_elements::labelled_image;
+use bae_gpui_bae_kit_views::{rounded, shot_elements::labelled_image};
 use gpui::{
     div, fill, img, point, prelude::FluentBuilder, px, svg, AnyElement, App, Bounds, BoxShadow,
     Corners, Easing, ElementId, IntoElement, ObjectFit, ParentElement, Pixels, RenderImage,
@@ -59,15 +59,6 @@ impl ArtworkMask {
             Self::Corners(corners) => corners,
         }
     }
-}
-
-/// Round `element`'s corners as `corners` says.
-pub(crate) fn rounded<S: Styled>(element: S, corners: Corners<Pixels>) -> S {
-    element
-        .rounded_tl(corners.top_left)
-        .rounded_tr(corners.top_right)
-        .rounded_bl(corners.bottom_left)
-        .rounded_br(corners.bottom_right)
 }
 
 #[derive(Clone, Copy, PartialEq)]
