@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use ashpd::{
-    desktop::open_uri::OpenDirectoryRequest,
+    desktop::{open_uri::OpenDirectoryRequest, ResponseError},
     zbus::{self, Connection},
     WindowIdentifier,
 };
@@ -69,12 +69,15 @@ pub(super) fn show(
             reason = "a folder the person watches, outside the library store"
         )]
         let directory = std::fs::File::open(&folder).map_err(|error| failed(&error))?;
-        OpenDirectoryRequest::default()
-            .identifier(owner)
-            .send(&directory)
-            .await
-            .and_then(|request| request.response())
-            .map_err(|error| failed(&error))?;
-        Err(FileManagerError::NotSelected)
+        let request = OpenDirectoryRequest::default().identifier(owner).send(&directory).await;
+        match request.and_then(|request| request.response()) {
+            Ok(()) => Err(FileManagerError::NotSelected),
+            // The person closed the portal's dialog, so nothing opened and nothing failed.
+            Err(
+                ashpd::Error::Response(ResponseError::Cancelled)
+                | ashpd::Error::Portal(ashpd::PortalError::Cancelled(_)),
+            ) => Ok(()),
+            Err(error) => Err(failed(&error)),
+        }
     })
 }
