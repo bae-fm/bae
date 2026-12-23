@@ -143,6 +143,23 @@ async fn regrouping_with_an_album_open_scrolls_once(_cx: &mut TestAppContext) {
     fixture.finish();
 }
 
+/// A drag of the scroll bar's thumb moves further than the view in one step,
+/// to rows the grid has not drawn yet.
+#[gpui::test]
+async fn grouping_after_a_jump_keeps_the_card_on_top(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(grouped_the_other_way_round()).await;
+    fixture.scroll(10_000.);
+    let top = fixture.bounds("album-card-album-7-").expect("album 7 is in view").origin.y;
+    let regroup = grouping_budget().allow_draws(
+        7,
+        "grouping's six draws and the list's rows at the positions the card on top moves to",
+    );
+    fixture.within(regroup, |fixture| fixture.group_by_artist(true));
+    let after = fixture.bounds("album-card-album-7-artist-1").expect("album 7 is in view");
+    assert_eq!(after.origin.y, top);
+    fixture.finish();
+}
+
 /// Album 1 is credited to both artists, so each artist's group has its card.
 fn shared_by_two_artists() -> Albums {
     Albums {

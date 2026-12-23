@@ -121,6 +121,14 @@ impl AlbumGridAnchor {
         }
     }
 
+    /// Take the album of an empty slot whose row has loaded since the grid
+    /// anchored on it, as after a jump to rows the list had yet to read.
+    pub fn take_loaded(&mut self, card_at: &dyn Fn(usize) -> Option<AlbumCard>) {
+        if let AlbumGridSlot::Placeholder { position } = self.slot {
+            *self = Self::at(position, self.delta, card_at);
+        }
+    }
+
     /// The offset that puts the anchor where it was on screen, or none when
     /// the rows hold no place for its slot.
     pub fn offset(&self, rows: &AlbumGridRows) -> Option<f64> {

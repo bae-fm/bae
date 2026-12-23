@@ -297,6 +297,9 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             .flatten()
             .filter_map(|position| Some((position, list.row(position)?.clone())))
             .collect();
+        if let Some(anchor) = &mut self.anchor {
+            anchor.take_loaded(&|position| frame.card_at(position));
+        }
     }
 
     fn section(&self, index: usize) -> Option<BridgeLibraryBrowseSection> {
