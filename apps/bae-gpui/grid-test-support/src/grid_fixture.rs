@@ -393,6 +393,19 @@ impl GridFixture {
         self.settle();
     }
 
+    /// List `albums` from now on, handing the grid one read's answer at a time
+    /// and running `check` on what it draws after each.
+    pub(crate) fn change_by_steps(&mut self, albums: Albums, mut check: impl FnMut(&mut Self)) {
+        let (rows, sections) = albums.listed();
+        self.listing.change(rows, sections);
+        self.app.cx.run_until_parked();
+        while self.line.hand_on_next() {
+            self.app.cx.run_until_parked();
+            check(self);
+        }
+        self.settle();
+    }
+
     /// Fail core's reads of where a card of `album` is from now on.
     pub(crate) fn fail_places(&mut self, album: &str) {
         self.listing.fail_places(album);

@@ -14,7 +14,7 @@ use super::{
 };
 use crate::{
     layout::ROW_GAP, AlbumGridAnchor, AlbumGridCarry, AlbumGridChange, AlbumGridLoaded,
-    AlbumGridMetrics, AlbumGridPlaced, AlbumGridRow, AlbumGridRows, AlbumOrder, AlbumPlaceRequest,
+    AlbumGridMetrics, AlbumGridPlaced, AlbumGridRows, AlbumOrder, AlbumPlaceRequest,
 };
 
 /// The space below the last row.
@@ -192,19 +192,47 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         Some(Self::place_request(order, self.shown.as_ref()?.card().clone()))
     }
 
-    /// Where core places the card under the drawn detail in `order`.
-    pub(super) fn detail_position(&self, order: &AlbumOrder, cx: &gpui::App) -> Option<usize> {
-        let answer = self.places.read(cx).answer(&self.detail_request(order)?)?;
-        Some(answer.as_ref().ok()?.as_ref()?.position as usize)
+    /// Where the rows about to be drawn, in `order`, are to have the detail of
+    /// `card`: where core places the card. While the grid keeps the rows of
+    /// the list before, it takes core's place only when it last drew that
+    /// album there, and otherwise leaves the drawn detail of the card where it
+    /// is, so that the detail moves with its rows.
+    pub(super) fn detail_position(
+        &self,
+        order: &AlbumOrder,
+        card: &AlbumCard,
+        cx: &gpui::App,
+    ) -> Option<usize> {
+        let request = Self::place_request(order, card.clone());
+        let place = self.places.read(cx).answer(&request)?.as_ref().ok()?.as_ref()?;
+        let position = place.position as usize;
+        if !self.waiting {
+            return Some(position);
+        }
+        let drawn = self.frame.as_ref()?.cards.get(&position);
+        if drawn.is_some_and(|drawn| drawn.album.id == card.album_id) {
+            return Some(position);
+        }
+        self.shown.as_ref().filter(|shown| shown.card() == card).map(ShownDetail::position)
     }
 
-    /// Whether core has yet to place in `order` the open album's card or the
-    /// card under the drawn detail.
-    fn details_unanswered(&self, order: &AlbumOrder, cx: &gpui::App) -> bool {
-        [self.open_request(order), self.detail_request(order)]
+    /// Whether the grid can't yet put the details in the rows of `listed`: in
+    /// another order, core has not placed the open album's card or the card
+    /// under the drawn detail, or a loaded row has another album where core
+    /// places one of them, as when the list and the place have not both
+    /// answered a write.
+    fn details_unplaced(&self, listed: &Listed, change: AlbumGridChange, cx: &gpui::App) -> bool {
+        let list = self.stores.list.read(cx);
+        [self.open_request(&listed.order), self.detail_request(&listed.order)]
             .into_iter()
             .flatten()
-            .any(|request| self.places.read(cx).answer(&request).is_none())
+            .any(|request| match self.places.read(cx).answer(&request) {
+                None => change == AlbumGridChange::Order,
+                Some(Ok(Some(place))) => list
+                    .row(place.position as usize)
+                    .is_some_and(|row| row.album.id != request.card.album_id),
+                Some(Ok(None) | Err(_)) => false,
+            })
     }
 
     /// Whether core's latest places change what the grid draws.
@@ -225,13 +253,10 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         }) {
             return true;
         }
-        let drawn = frame.rows.detail().map(|row| match row.kind {
-            AlbumGridRow::Detail { position } => position,
-            AlbumGridRow::Heading { .. } | AlbumGridRow::Cards { .. } => {
-                unreachable!("the rows' detail is a detail row")
-            }
-        });
-        if drawn != self.detail_position(&frame.listed.order, cx) {
+        let order = &frame.listed.order;
+        if self.shown.as_ref().is_some_and(|shown| {
+            self.detail_position(order, shown.card(), cx) != Some(shown.position())
+        }) {
             return true;
         }
         let Some(anchor) = &self.anchor else { return false };
@@ -321,16 +346,15 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let mut wanted_rows = None;
         if let Some((listed, rows)) = next {
             let change = listed.change_from(self.frame.as_ref());
-            // Another order is drawn once core has also placed the open
-            // album's card and the drawn detail's in it, so that no frame of
-            // it lacks either. The anchor stays in the drawn order's positions
-            // until then.
-            let carried =
-                if change == AlbumGridChange::Order && self.details_unanswered(&listed.order, cx) {
-                    AlbumGridCarry::Wait { position: None }
-                } else {
-                    self.carry_anchor(&listed, &rows, change, cx)
-                };
+            // The rows are drawn once the open album's card and the drawn
+            // detail's have their places in them, so that no frame lacks
+            // either or has a detail under another album. The anchor stays in
+            // the drawn rows' positions until then.
+            let carried = if self.details_unplaced(&listed, change, cx) {
+                AlbumGridCarry::Wait { position: None }
+            } else {
+                self.carry_anchor(&listed, &rows, change, cx)
+            };
             match carried {
                 AlbumGridCarry::Ready => {
                     let cards = BTreeMap::new();

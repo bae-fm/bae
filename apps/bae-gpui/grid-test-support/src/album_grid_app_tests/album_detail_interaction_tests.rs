@@ -1,7 +1,9 @@
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{px, TestAppContext};
+use gpui::{px, size, TestAppContext};
 
-use crate::grid_fixture::{opening_budget, press_budget, Albums, GridFixture, DETAIL_HEIGHT};
+use crate::grid_fixture::{
+    album, opening_budget, press_budget, Albums, GridFixture, DETAIL_HEIGHT, WIDTH,
+};
 
 /// The space between a card and the detail under it.
 const DETAIL_GAP: f32 = 16.;
@@ -107,6 +109,52 @@ async fn a_detail_on_top_stays_there_as_the_columns_change(_cx: &mut TestAppCont
     let before = fixture.bounds("album-detail").expect("the detail is on top").origin.y;
     fixture.change_columns(560.);
     assert_eq!(fixture.bounds("album-detail").map(|detail| detail.origin.y), Some(before));
+    fixture.finish();
+}
+
+/// An album added before the open one moves its card to the next row. The grid
+/// keeps the detail under that card, whichever of the list and core's place of
+/// the card answers the write first.
+#[gpui::test]
+async fn a_detail_stays_under_its_card_as_an_album_comes_before(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::flat(8)).await;
+    // Tall enough to show the detail under the second row.
+    fixture.window.resize(size(px(WIDTH), px(900.)));
+    fixture.settle();
+    fixture.click("album-card-album-3-");
+    // The first album is then the one the grid keeps on top, and it stays.
+    fixture.scroll(10.);
+    let mut added = Albums::flat(8);
+    added.flat.insert(1, album(9, "Mara Quill"));
+    fixture.change_by_steps(added, |fixture| {
+        assert_detail_under(fixture, "album-card-album-3-");
+    });
+    fixture.finish();
+}
+
+/// A detail on top whose album moves far down the list keeps its old rows
+/// around it until the rows at the album's new place have loaded.
+#[gpui::test]
+async fn a_detail_moves_with_its_rows(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::flat(60)).await;
+    fixture.click("album-card-album-1-");
+    let top = fixture.bounds("album-detail").expect("a detail shows").origin.y;
+    fixture.scroll(f32::from(top) + 20.);
+    let detail = fixture.bounds("album-detail").expect("the detail is on top");
+    let below = fixture.bounds("album-card-album-4-").expect("album 4 is in view");
+    let scrolls = fixture.offsets.borrow().len();
+    let mut moved = Albums::flat(60);
+    let first = moved.flat.remove(0);
+    moved.flat.insert(45, first);
+    // Album 1 is then first in its row, above the one album 49 starts.
+    fixture.change_by_steps(moved, |fixture| {
+        assert_eq!(fixture.bounds("album-detail"), Some(detail));
+        let kept = fixture.bounds("album-card-album-4-") == Some(below)
+            && fixture.offsets.borrow().len() == scrolls;
+        let followed = fixture.bounds("album-card-album-49-") == Some(below);
+        assert!(kept || followed, "the detail has neither its old rows nor its new ones");
+    });
+    assert_eq!(fixture.bounds("album-card-album-49-"), Some(below));
     fixture.finish();
 }
 

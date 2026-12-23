@@ -34,6 +34,8 @@ pub(super) struct ShownDetail {
     detail: DetailView,
     /// The card the detail is under, which core places.
     card: AlbumCard,
+    /// Where the rows have that card.
+    position: usize,
 }
 
 impl ShownDetail {
@@ -43,6 +45,10 @@ impl ShownDetail {
 
     pub(super) fn card(&self) -> &AlbumCard {
         &self.card
+    }
+
+    pub(super) fn position(&self) -> usize {
+        self.position
     }
 }
 
@@ -106,7 +112,7 @@ fn measure(view: &DetailView, width: f64, window: &mut Window, cx: &mut App) -> 
 
 impl<H: ImageCore> GpuiAlbumGrid<H> {
     /// Render the detail that `rows`, in `order`, are to have, at their width.
-    /// None when they are to have none, or core has not placed its card.
+    /// None when they are to have none.
     pub(super) fn lay_detail(
         &mut self,
         order: &AlbumOrder,
@@ -126,49 +132,51 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             let measured = measure(&detail, width, window, cx);
             (detail, measured)
         });
-        self.choose_detail(order, open.as_ref().map(|(_, (_, height))| *height), cx);
-        let position = self.detail_position(order, cx)?;
-        let shown = self.shown.as_ref()?.detail.clone();
+        let shown = self.choose_detail(order, open.as_ref().map(|(_, (_, height))| *height), cx);
+        self.shown = None;
+        let shown = shown?;
         let (content, height) = match open {
-            Some((detail, measured)) if detail.album_id == shown.album_id => measured,
-            _ => measure(&shown, width, window, cx),
+            Some((detail, measured)) if detail.album_id == shown.detail.album_id => measured,
+            _ => measure(&shown.detail, width, window, cx),
         };
-        (height > 0.).then_some(MeasuredDetail { position, height, content })
+        if height <= 0. {
+            return None;
+        }
+        let position = shown.position;
+        self.shown = Some(shown);
+        Some(MeasuredDetail { position, height, content })
     }
 
-    /// Say which album's detail the rows are to have, and under which card.
-    /// The open album's detail shows once it has something to show and core has
-    /// placed its card in `order`. Until then the detail of the album open
-    /// before stays, under its own card.
+    /// Say which album's detail the rows are to have, under which card and at
+    /// which position. The open album's detail shows once it has something to
+    /// show and the rows have its card where core places it. Until then the
+    /// detail of the album open before stays, under its own card.
     fn choose_detail(
         &mut self,
         order: &AlbumOrder,
         open_height: Option<f64>,
         cx: &Context<Self>,
-    ) {
-        // Core places the card under the drawn detail.
-        let placed = self.detail_position(order, cx).is_some();
-        let next = match (&self.detail, self.open_card(), open_height) {
-            (Some(detail), Some(card), Some(height)) => {
-                let request = Self::place_request(order, card.clone());
-                match self.places.read(cx).answer(&request) {
-                    Some(Ok(Some(_))) if height > 0. => {
-                        Some(ShownDetail { detail: detail.clone(), card })
-                    }
-                    // The grid can't say where the open album is.
-                    Some(Err(_)) => None,
-                    // The open album's own detail leaves once it has nothing to
-                    // show.
-                    _ => self
-                        .shown
-                        .take()
-                        .filter(|shown| {
-                            placed && (shown.detail.album_id != detail.album_id || height > 0.)
-                        }),
+    ) -> Option<ShownDetail> {
+        // Where the rows are to have the card under the drawn detail.
+        let drawn =
+            self.shown.as_ref().and_then(|shown| self.detail_position(order, &shown.card, cx));
+        let (detail, card, height) = (self.detail.clone()?, self.open_card()?, open_height?);
+        let request = Self::place_request(order, card.clone());
+        // The grid can't say where the open album is.
+        if matches!(self.places.read(cx).answer(&request), Some(Err(_))) {
+            return None;
+        }
+        match self.detail_position(order, &card, cx) {
+            Some(position) if height > 0. => Some(ShownDetail { detail, card, position }),
+            _ => {
+                let shown = self.shown.take()?;
+                // The open album's own detail leaves once it has nothing to
+                // show.
+                if shown.detail.album_id == detail.album_id && height <= 0. {
+                    return None;
                 }
+                Some(ShownDetail { position: drawn?, ..shown })
             }
-            _ => None,
-        };
-        self.shown = next;
+        }
     }
 }

@@ -741,15 +741,17 @@ heading pushes it off. The grid keeps a slot on top as the Mac grid does (*How
 the album grid moves*) through a change of columns, a new order, grouping turned
 on or off, and albums coming or going above it. It keeps drawing the old order
 until core has placed that album in the new one and the rows at that place have
-loaded, and until core has also placed the open album's card in it. When core's
-read of a place fails, the grid shows the failure, keeps its place in the list
-when the place is that album's, and shows no detail for an open album whose card
-it couldn't place. Grouped
-by artist, one card of the open album shows as open, the card of the entry that
-the grid keeps the album's detail with (below), and a press of that card closes
-the album. A place whose album the grid hasn't read shows a still square where
-the cover goes. A card's right-click menu
-and the ⋯ button over its cover offer *Play*, *Add to queue* and *Add next* on
+loaded, and until core has also placed the open album's card in it. It also
+keeps drawing the old rows while a row it has read has another album where
+core places the open album's card, so that the detail moves together with its
+rows. When core's read of a place fails, the grid shows the failure, keeps its
+place in the list when the place is that album's, and shows no detail for an
+open album whose card it couldn't place. Grouped by artist, one card of the open
+album shows as open, the card of the entry that the grid keeps the album's
+detail with (below), and a press of that card closes the album. A place whose
+album the grid hasn't read shows a still square where the cover goes. A card's
+right-click menu and the ⋯ button over its cover offer *Play*, *Add to queue*
+and *Add next* on
 the picked albums when the card is one of them and on its album otherwise, and
 *Delete album…* when they act on one album. Acting on more than one album, the
 first three read *Play N albums*, *Add N albums to queue* and *Add N albums
