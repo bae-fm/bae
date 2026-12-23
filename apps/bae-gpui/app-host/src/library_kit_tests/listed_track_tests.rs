@@ -5,10 +5,8 @@ use std::{cell::RefCell, num::NonZeroU32, rc::Rc, sync::Arc};
 use bae_gpui_album_tracks::TrackRemoval;
 use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiWindowTheme},
-    BridgeCreditRole, BridgeCreditedName, BridgeCreditsSection, BridgeDetailsCredit, BridgeError,
-    BridgeListedTrack, BridgeNameLink, BridgePersonLink, BridgePlayOutcome, BridgeRatingTarget,
-    BridgeStars, BridgeTermLabel, BridgeTrackCredits, BridgeTrackDisplay, BridgeTrackList,
-    BridgeTrackRating,
+    BridgeCreditedName, BridgeError, BridgeListedTrack, BridgePlayOutcome, BridgeRatingTarget,
+    BridgeStars, BridgeTrackCredits, BridgeTrackDisplay, BridgeTrackList, BridgeTrackRating,
 };
 use bae_gpui_bae_kit_services::{PreparedLibrary, QueueItemsAdded};
 use bae_gpui_bae_kit_views::{
@@ -33,7 +31,7 @@ use gpui::{
 use crate::{
     component_window::ComponentWindow,
     test_strings::english,
-    track_actions::{playlists, Actions, TrackActionsFixture},
+    track_actions::{credits, playlists, Actions, TrackActionsFixture},
 };
 
 const ROWS: [&str; 3] = ["row-1", "row-2", "row-3"];
@@ -67,29 +65,6 @@ fn track(number: usize, rating: BridgeTrackRating) -> BridgeListedTrack {
         },
         duration_ms: Default::default(),
         rating,
-    }
-}
-
-fn credits(number: usize, person: &str) -> BridgeTrackCredits {
-    BridgeTrackCredits {
-        track_id: format!("track-{number}"),
-        title: format!("Track Title {number}"),
-        position_text: number.to_string(),
-        sections: vec![BridgeCreditsSection::Musicians {
-            credits: vec![BridgeDetailsCredit {
-                role: BridgeCreditRole {
-                    role: BridgeTermLabel::Verbatim { text: "Piano".into() },
-                    qualifiers: Vec::new(),
-                },
-                people: vec![BridgeNameLink {
-                    name: person.into(),
-                    link: BridgePersonLink::Artist { id: "artist-1".into() },
-                    picture: None,
-                }],
-                picture: None,
-                tracks: None,
-            }],
-        }],
     }
 }
 
@@ -311,17 +286,6 @@ impl Stage {
         self.window.counted(budget, |window| window.click(line));
     }
 
-    /// Move through the open menu with `moves`, then press Enter on the line
-    /// they reach.
-    fn press_in_menu(&mut self, moves: &str, answers: usize) {
-        for key in moves.split(' ') {
-            self.window.input("Move through the menu", |window| window.shortcut(key));
-        }
-        let budget = WorkBudget::discrete("Choose a menu line")
-            .allow_draws(2 + answers, "GPUI draws the press, the release and each answer");
-        self.window.counted(budget, |window| window.shortcut("enter"));
-    }
-
     fn show_rows(&mut self, row_of: RowOf) {
         self.window.update("Show other rows", |stage, _, cx| {
             stage.rows.as_mut().expect("the rows are shown").row_of = row_of;
@@ -329,29 +293,12 @@ impl Stage {
         });
     }
 
-    fn calls(&self, name: &str) -> Vec<String> {
-        let calls = self.window.app.host.line.calls();
-        calls.into_iter().filter(|call| call.name == name).map(|call| call.arguments).collect()
-    }
-
     fn picked(&self) -> Vec<String> {
         self.window.app.cx.read(|cx| self.ui.read(cx).picked_tracks(cx).iter().cloned().collect())
     }
 
-    fn shown_error(&mut self) -> Option<String> {
-        let id = self.window.window.window_id();
-        self.window
-            .app
-            .cx
-            .read(|cx| self.alert.read(cx).shown(id).map(|shown| shown.error.line.clone()))
-    }
-
     fn page(&self) -> Option<LibraryPage> {
         self.window.app.cx.read(|cx| self.ui.read(cx).library_pages().last().cloned())
-    }
-
-    fn shows(&mut self, id: &'static str) -> bool {
-        self.window.input.visual.debug_bounds(id).is_some()
     }
 
     fn finish(self) {
@@ -372,7 +319,7 @@ async fn reverse_picks_send_one_queue_command(_cx: &mut TestAppContext) {
     stage.choose("menu-line-2", 0);
 
     let tracks = ["track-1", "track-2", "track-3"];
-    assert_eq!(stage.calls("add_picked_to_queue"), [format!("{:?}, {tracks:?}", list())]);
+    assert_eq!(stage.window.calls("add_picked_to_queue"), [format!("{:?}, {tracks:?}", list())]);
     assert_eq!(*stage.added.borrow(), [3]);
     stage.finish();
 }
@@ -390,7 +337,7 @@ async fn failed_heart_write_returns_the_row_to_its_stored_heart(_cx: &mut TestAp
     // Play, Play next, Add to queue, a divider, Add heart.
     stage.choose("menu-line-4", 0);
     assert_eq!(stage.drawn.borrow()[0], BridgeTrackRating::Heart { hearted: true });
-    assert_eq!(stage.shown_error(), None);
+    assert_eq!(stage.window.shown_error(&stage.alert), None);
 
     let line = stage.window.app.host.line.clone();
     stage.window.counted(WorkBudget::discrete("Answer the write"), |_| {
@@ -398,7 +345,7 @@ async fn failed_heart_write_returns_the_row_to_its_stored_heart(_cx: &mut TestAp
     });
 
     assert_eq!(stage.drawn.borrow()[0], stored);
-    assert!(stage.shown_error().is_some());
+    assert!(stage.window.shown_error(&stage.alert).is_some());
     stage.finish();
 }
 
@@ -417,7 +364,7 @@ async fn shift_click_picks_the_rows_between_and_a_click_clears(_cx: &mut TestApp
         window.visual.simulate_click(bounds.center(), Modifiers::shift());
     });
     assert_eq!(stage.picked(), ["track-1", "track-2", "track-3"]);
-    assert_eq!(stage.calls("ids_between"), [format!("{:?}, track-1, track-3", list())]);
+    assert_eq!(stage.window.calls("ids_between"), [format!("{:?}, track-1, track-3", list())]);
 
     stage.click_row("row-2", Modifiers::none());
     assert!(stage.picked().is_empty());
@@ -429,7 +376,7 @@ async fn play_on_one_track_plays_its_release_from_it(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(BridgeTrackRating::Hidden, |_| {}).await;
     stage.open_menu("row-2");
     stage.choose("menu-line-0", 0);
-    assert_eq!(stage.calls("play_release"), [r#"release-1, Some("track-2"), false"#]);
+    assert_eq!(stage.window.calls("play_release"), [r#"release-1, Some("track-2"), false"#]);
     stage.finish();
 }
 
@@ -441,9 +388,12 @@ const INTO_FIRST_SUBMENU: &str = "down down down down right";
 async fn add_to_playlist_appends_the_track(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(BridgeTrackRating::Hidden, playlists).await;
     stage.open_menu("row-2");
-    stage.press_in_menu(INTO_FIRST_SUBMENU, 1);
+    stage.window.press_in_menu(INTO_FIRST_SUBMENU, 1);
     let tracks = ["track-2"];
-    assert_eq!(stage.calls("append_picked"), [format!("playlist-2, {:?}, {tracks:?}", list())]);
+    assert_eq!(
+        stage.window.calls("append_picked"),
+        [format!("playlist-2, {:?}, {tracks:?}", list())]
+    );
     stage.finish();
 }
 
@@ -455,7 +405,7 @@ async fn new_playlist_asks_for_one_of_the_picked_tracks(_cx: &mut TestAppContext
     }
     stage.open_menu("row-1");
     // The playlist, a divider, New playlist….
-    stage.press_in_menu(&format!("{INTO_FIRST_SUBMENU} down"), 0);
+    stage.window.press_in_menu(&format!("{INTO_FIRST_SUBMENU} down"), 0);
     let tracks = ["track-1", "track-3"].map(str::to_owned).to_vec();
     let requests: Vec<_> =
         stage.window.app.cx.read(|cx| {
@@ -474,7 +424,7 @@ async fn play_on_picked_tracks_plays_them(_cx: &mut TestAppContext) {
     stage.open_menu("row-1");
     stage.choose("menu-line-0", 0);
     let tracks = ["track-1", "track-3"];
-    assert_eq!(stage.calls("play_picked_tracks"), [format!("{:?}, {tracks:?}", list())]);
+    assert_eq!(stage.window.calls("play_picked_tracks"), [format!("{:?}, {tracks:?}", list())]);
     stage.finish();
 }
 
@@ -487,7 +437,7 @@ async fn play_next_on_picked_tracks_queues_them_next(_cx: &mut TestAppContext) {
     stage.open_menu("row-1");
     stage.choose("menu-line-1", 0);
     let tracks = ["track-1", "track-3"];
-    assert_eq!(stage.calls("add_picked_next"), [format!("{:?}, {tracks:?}", list())]);
+    assert_eq!(stage.window.calls("add_picked_next"), [format!("{:?}, {tracks:?}", list())]);
     assert_eq!(*stage.added.borrow(), [3]);
     stage.finish();
 }
@@ -497,10 +447,10 @@ async fn rate_gives_the_track_the_chosen_stars(_cx: &mut TestAppContext) {
     let rating = BridgeTrackRating::Stars { mine: None };
     let mut stage = Stage::open(rating, |library| library.album_writes.write = Some(Ok(()))).await;
     stage.open_menu("row-2");
-    stage.press_in_menu(INTO_FIRST_SUBMENU, 0);
+    stage.window.press_in_menu(INTO_FIRST_SUBMENU, 0);
     let target = BridgeRatingTarget::Track { id: "track-2".into() };
     let stars = Some(BridgeStars::Five);
-    assert_eq!(stage.calls("set_rating"), [format!("{target:?}, {stars:?}")]);
+    assert_eq!(stage.window.calls("set_rating"), [format!("{target:?}, {stars:?}")]);
     stage.finish();
 }
 
@@ -515,8 +465,8 @@ async fn save_as_shows_the_format_sheet_of_the_track(_cx: &mut TestAppContext) {
     let budget = WorkBudget::discrete("Choose Save as")
         .allow_draws(4, "GPUI draws the press, the release, the sheet and its focused button");
     stage.window.counted(budget, |window| window.click("menu-line-5"));
-    assert_eq!(stage.calls("save_track_suggested_name"), ["track-2"]);
-    assert!(stage.shows("save-continue"));
+    assert_eq!(stage.window.calls("save_track_suggested_name"), ["track-2"]);
+    assert!(stage.window.shows("save-continue"));
     stage.window.input("Cancel the save", |window| window.shortcut("escape"));
     stage.finish();
 }
@@ -566,7 +516,7 @@ async fn the_playing_tracks_menu_acts_on_that_track_alone(_cx: &mut TestAppConte
     stage.choose("menu-line-0", 0);
     let tracks = ["track-1"];
     let release = BridgeTrackList::Release;
-    assert_eq!(stage.calls("add_picked_next"), [format!("{release:?}, {tracks:?}")]);
+    assert_eq!(stage.window.calls("add_picked_next"), [format!("{release:?}, {tracks:?}")]);
     stage.finish();
 }
 
@@ -575,7 +525,7 @@ async fn no_menu_opens_for_a_playing_track_that_left_the_library(_cx: &mut TestA
     let mut stage = Stage::open(BridgeTrackRating::Hidden, |_| {}).await;
     stage.show_rows(Rc::new(|_| ListedTrackRow::Playing(None)));
     stage.open_menu("row-1");
-    assert!(!stage.shows("menu-line-0"));
+    assert!(!stage.window.shows("menu-line-0"));
     stage.finish();
 }
 
@@ -584,8 +534,8 @@ async fn shift_f10_opens_the_focused_rows_menu(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(BridgeTrackRating::Hidden, |_| {}).await;
     stage.click_row("row-2", Modifiers::none());
     stage.window.input("Ask for the row's menu", |window| window.shortcut("shift-f10"));
-    stage.press_in_menu("down up", 0);
-    assert_eq!(stage.calls("play_release"), [r#"release-1, Some("track-2"), false"#]);
+    stage.window.press_in_menu("down up", 0);
+    assert_eq!(stage.window.calls("play_release"), [r#"release-1, Some("track-2"), false"#]);
     stage.finish();
 }
 
@@ -688,7 +638,7 @@ async fn credits_show_their_first_answer_and_a_name_opens_its_person(_cx: &mut T
     }
 
     stage.choose("track-credit-0-0-0", 0);
-    assert!(!stage.shows("track-credits"));
+    assert!(!stage.window.shows("track-credits"));
     assert_eq!(stage.page(), Some(LibraryPage::Person("artist-1".into())));
     stage.finish();
 }
@@ -726,7 +676,7 @@ async fn credits_close_when_their_track_leaves_the_library(_cx: &mut TestAppCont
     .await;
     stage.open_menu("row-1");
     stage.choose(CREDITS_LINE, 2);
-    assert!(!stage.shows("track-credits"));
+    assert!(!stage.window.shows("track-credits"));
     stage.finish();
 }
 
@@ -814,8 +764,8 @@ mod drop_preserves_source_order {
 
         let picked = ["track-1", "track-3"].map(str::to_owned).to_vec();
         let choices = vec![BridgeTrackChoice::Picked { list: list(), track_ids: picked }];
-        assert_eq!(stage.calls("track_ids_of_choices"), [format!("{choices:?}, [], false")]);
-        assert_eq!(stage.calls("add_to_queue"), [format!("{ORDERED:?}")]);
+        assert_eq!(stage.window.calls("track_ids_of_choices"), [format!("{choices:?}, [], false")]);
+        assert_eq!(stage.window.calls("add_to_queue"), [format!("{ORDERED:?}")]);
         stage.finish();
     }
 
@@ -837,8 +787,11 @@ mod drop_preserves_source_order {
         stage.drag_to_queue("albums-drag");
 
         let choices = vec![BridgeTrackChoice::Albums { album_ids: albums }];
-        assert_eq!(stage.calls("track_ids_of_choices"), [format!("{choices:?}, {sort:?}, true")]);
-        assert_eq!(stage.calls("add_to_queue"), [format!("{ORDERED:?}")]);
+        assert_eq!(
+            stage.window.calls("track_ids_of_choices"),
+            [format!("{choices:?}, {sort:?}, true")]
+        );
+        assert_eq!(stage.window.calls("add_to_queue"), [format!("{ORDERED:?}")]);
         stage.finish();
     }
 
@@ -852,8 +805,8 @@ mod drop_preserves_source_order {
 
         stage.drag_to_queue("row-2");
 
-        assert!(stage.calls("add_to_queue").is_empty());
-        assert!(stage.shown_error().is_some());
+        assert!(stage.window.calls("add_to_queue").is_empty());
+        assert!(stage.window.shown_error(&stage.alert).is_some());
         stage.finish();
     }
 
@@ -870,9 +823,9 @@ mod drop_preserves_source_order {
 
         stage.let_go_on_queue();
 
-        assert!(stage.calls("track_ids_of_choices").is_empty());
-        assert!(stage.calls("add_to_queue").is_empty());
-        assert_eq!(stage.shown_error(), None);
+        assert!(stage.window.calls("track_ids_of_choices").is_empty());
+        assert!(stage.window.calls("add_to_queue").is_empty());
+        assert_eq!(stage.window.shown_error(&stage.alert), None);
         stage.finish();
     }
 }

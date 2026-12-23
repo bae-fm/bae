@@ -23,7 +23,14 @@ impl FieldColumn {
         let label_width = label_width.or_else(|| {
             rows.iter()
                 .filter_map(|row| row.label.as_ref())
-                .map(|label| line_width(label.clone(), GpuiThemeTextStyle::BODY, window))
+                .map(|label| {
+                    line_width(
+                        label.clone(),
+                        GpuiThemeTextStyle::BODY.font(),
+                        GpuiThemeTextStyle::BODY.size,
+                        window,
+                    )
+                })
                 .max_by(|a, b| f32::from(*a).total_cmp(&f32::from(*b)))
         });
         let mut column = div().flex().flex_col().gap(row_spacing);

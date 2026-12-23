@@ -1774,7 +1774,8 @@ each track and the headings and playing times the list shows. When the shown
 release holds the track the page opened at, the query gives its place in the
 list, counting the headings and playing times. The page opens at that track,
 and on macOS, Windows and Linux its row flashes with the accent, which fades
-over three seconds.
+over three seconds. When the person turned animations off on Windows or Linux,
+the row does not flash.
 A person's rating of a track reruns only the track list.
 
 **Details** shows the release's facts and credits: on macOS in a sheet that

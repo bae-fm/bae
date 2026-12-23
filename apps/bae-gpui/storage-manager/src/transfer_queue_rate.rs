@@ -181,7 +181,7 @@ impl GpuiTransferQueueRate {
     fn size(&self, window: &mut Window, cx: &mut App) -> Size<Pixels> {
         let style = GpuiThemeTextStyle::BODY;
         let words = match self.queue.hold(&self.look, cx) {
-            Some(hold) => line_width(hold, GpuiThemeTextStyle::BODY, window),
+            Some(hold) => line_width(hold, style.font(), style.size, window),
             None => self.rate.update(cx, |rate, _| rate.width(window)) + ThemeSpace::LINE * 2.,
         };
         size(

@@ -14,7 +14,7 @@ use std::{cell::RefCell, rc::Rc, sync::Arc, time::Duration};
 use bae_gpui_album_page::GpuiTrackColumnsContainer;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    theme::{GpuiTheme, GpuiWindowTheme},
+    theme::{GpuiTheme, GpuiWindowTheme, ThemeOpacity},
     BridgeAlbumTrackList, BridgeDurationClock, BridgePlayOutcome, BridgeTrack, BridgeTrackGroup,
     BridgeTrackRating,
 };
@@ -26,9 +26,9 @@ use bae_gpui_fake_core::{FakeAlbumCommands, FakeAppHandle, FakeLibrary, FakeOutp
 use bae_gpui_services::{app_error_alert::AppErrorAlert, ui_store::UiStore};
 use bae_gpui_work_budgets::{album_track, WorkBudget};
 use gpui::{
-    div, point, px, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
-    Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, ParentElement, Pixels, Point, Render,
-    StatefulInteractiveElement, Styled, TestAppContext, Window, WindowAppearance,
+    div, point, px, AppContext, Background, Context, Entity, FocusHandle, InteractiveElement,
+    IntoElement, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, ParentElement, Pixels,
+    Point, Render, StatefulInteractiveElement, Styled, TestAppContext, Window, WindowAppearance,
 };
 
 use crate::{
@@ -222,17 +222,6 @@ impl Stage {
         self.window.counted(album_track("Press a line", answers), |window| window.click(id));
     }
 
-    /// Move through the open menu with `moves`, then press Enter on the line
-    /// they reach.
-    fn press_in_menu(&mut self, moves: &str, answers: usize) {
-        for key in moves.split(' ') {
-            self.window.input("Move through the menu", |window| window.shortcut(key));
-        }
-        self.window.counted(album_track("Choose a menu line", answers), |window| {
-            window.shortcut("enter");
-        });
-    }
-
     /// Control-click the rows of `numbers`, one after another.
     fn pick<const N: usize>(&mut self, numbers: [usize; N]) {
         for number in numbers {
@@ -252,25 +241,23 @@ impl Stage {
             .collect()
     }
 
-    fn shows(&mut self, id: &'static str) -> bool {
-        self.window.input.visual.debug_bounds(id).is_some()
-    }
-
-    fn calls(&self, name: &str) -> Vec<String> {
-        let calls = self.window.app.host.line.calls();
-        calls.into_iter().filter(|call| call.name == name).map(|call| call.arguments).collect()
-    }
-
-    fn picked(&self) -> Vec<String> {
-        self.window.app.cx.read(|cx| self.ui.read(cx).picked_tracks(cx).iter().cloned().collect())
-    }
-
-    fn shown_error(&mut self) -> Option<String> {
-        let id = self.window.window.window_id();
-        self.window
-            .app
-            .cx
-            .read(|cx| self.alert.read(cx).shown(id).map(|shown| shown.error.line.clone()))
+    /// The numbers, among the first `count`, of the rows that paint the picked
+    /// fill.
+    fn picked_rows(&mut self, count: usize) -> Vec<usize> {
+        let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
+        let tint: Background = theme.accent().opacity(ThemeOpacity::TINT).into();
+        let visual = &mut self.window.input.visual;
+        let (quads, scale) =
+            visual.update(|window, _| (window.painted_quads(), window.scale_factor()));
+        (1..=count)
+            .filter(|number| {
+                let bounds = visual.debug_bounds(row(*number)).expect("the row is drawn");
+                let bounds = bounds.scale(scale);
+                quads
+                    .iter()
+                    .any(|quad| quad.background == tint && bounds.contains(&quad.bounds.center()))
+            })
+            .collect()
     }
 
     fn finish(self) {

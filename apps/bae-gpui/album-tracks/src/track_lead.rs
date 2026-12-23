@@ -10,10 +10,11 @@ use bae_gpui_bae_kit_views::{
     shot_elements::{labelled_image, shot_text},
     WindowAction,
 };
+use bae_gpui_components::line_width;
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, Div, FocusHandle, InteractiveElement,
     IntoElement, ParentElement, Pixels, Role, SharedString, StatefulInteractiveElement, Styled,
-    TextRun, Window,
+    Window,
 };
 
 /// What a track's Play and Pause button does.
@@ -48,11 +49,8 @@ impl GpuiTrackLead {
     ) -> Pixels {
         let style = GpuiThemeTextStyle::DETAIL;
         numbers.into_iter().fold(px(0.), |widest, number| {
-            let run =
-                TextRun { len: number.len(), font: style.tabular_font(), ..TextRun::default() };
             let text = SharedString::from(number.to_owned());
-            let line = window.text_system().shape_line(text, style.size, &[run], None);
-            widest.max(line.width().ceil())
+            widest.max(line_width(text, style.tabular_font(), style.size, window))
         })
     }
 

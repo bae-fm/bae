@@ -1,10 +1,7 @@
-use std::{
-    rc::Rc,
-    time::{Duration, Instant},
-};
+use std::{rc::Rc, time::Duration};
 
 use bae_gpui_album_tracks::{GpuiTrackRow, TrackLeadActions};
-use bae_gpui_bae_kit::{BridgeTrackList, BridgeTrackRating};
+use bae_gpui_bae_kit::{theme::ThemeOpacity, BridgeTrackList, BridgeTrackRating};
 use bae_gpui_bae_kit_services::{LibraryCalls, LibrarySessionHandle};
 use bae_gpui_bae_kit_store::Track;
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, AnchorBounds};
@@ -18,6 +15,41 @@ use gpui::{
 
 /// How long the pointer rests on a row before the row fills.
 const HOVER_DELAY: Duration = Duration::from_millis(50);
+
+/// How long a flash takes to fade out.
+const FLASH: Duration = Duration::from_secs(3);
+
+/// Whether the pointer has rested on a row. GPUI keeps the row's hover only
+/// while frames draw the row, so a row that a scroll takes out of the drawn rows
+/// hears no leave: this is kept as element state, for as long as GPUI's.
+#[derive(Default)]
+struct PointerRest {
+    fills: bool,
+    /// Fills the row once the pointer has rested on it.
+    waiting: Option<Task<()>>,
+}
+
+impl PointerRest {
+    fn follow(&mut self, over: bool, cx: &mut Context<Self>) {
+        if over {
+            self.waiting = Some(cx.spawn(async move |rest, cx| {
+                cx.background_executor().timer(HOVER_DELAY).await;
+                // A row that no frame draws any longer fills nothing.
+                rest.update(cx, |rest, cx| {
+                    rest.fills = true;
+                    cx.notify();
+                })
+                .ok();
+            }));
+        } else {
+            self.waiting = None;
+            if self.fills {
+                self.fills = false;
+                cx.notify();
+            }
+        }
+    }
+}
 
 /// One row of the album page's track list: a [`GpuiTrackRow`] that fills under
 /// the pointer, flashes when a jump arrives at its track, plays on a double
@@ -34,10 +66,10 @@ pub(crate) struct TrackRowView<H: LibrarySessionHandle, C: OutputCalls, E: Track
     picked: bool,
     /// The rating the row drew last.
     rating: BridgeTrackRating,
-    hover: bool,
-    /// Fills the row once the pointer has rested on it.
-    hovering: Option<Task<()>>,
-    flash: Option<Instant>,
+    /// The opacity of the accent that a flash fills the row with now.
+    flash: Option<f32>,
+    /// Steps the flash down until it is gone.
+    fading: Option<Task<()>>,
     focus: FocusHandle,
     play_focus: FocusHandle,
     anchor: AnchorBounds,
@@ -62,8 +94,7 @@ where
             cx.observe(&ui, |row, _, cx| row.follow_picks(cx)),
             cx.subscribe(&ui, |row, _, flash: &TrackFlash, cx| {
                 if flash.0 == row.track.id {
-                    row.flash = Some(cx.background_executor().now());
-                    cx.notify();
+                    row.start_flash(cx);
                 }
             }),
             actions.observe_hearts(cx, |row: &mut Self, cx| row.follow_rating(cx)),
@@ -81,9 +112,8 @@ where
             targets,
             picked,
             rating,
-            hover: false,
-            hovering: None,
             flash: None,
+            fading: None,
             focus: cx.focus_handle(),
             play_focus: cx.focus_handle(),
             anchor: AnchorBounds::default(),
@@ -120,24 +150,35 @@ where
         }
     }
 
-    fn follow_pointer(&mut self, over: bool, cx: &mut Context<Self>) {
-        if over {
-            self.hovering = Some(cx.spawn(async move |row, cx| {
-                cx.background_executor().timer(HOVER_DELAY).await;
-                // A row whose list has gone fills nothing.
+    /// Fill the row with the accent, which eases out over [`FLASH`]. With motion
+    /// off the row draws the flash's end state, which is no fill.
+    fn start_flash(&mut self, cx: &mut Context<Self>) {
+        if cx.reduce_motion() {
+            return;
+        }
+        let strong = ThemeOpacity::TINT_STRONG;
+        // The fill steps down a 255th of the accent at a time, the least a pixel
+        // shows, so the row draws once for each step and no oftener.
+        let steps = (strong * 255.).round() as u16;
+        let began = cx.background_executor().now();
+        self.flash = Some(strong);
+        self.fading = Some(cx.spawn(async move |row, cx| {
+            for step in (0..steps).rev() {
+                // The fill's opacity is `strong * left²`, so it reaches this
+                // step when the part of the flash left is the step's root.
+                let share = f32::from(step) / f32::from(steps);
+                let at = began + FLASH.mul_f32(1. - share.sqrt());
+                let wait = at.saturating_duration_since(cx.background_executor().now());
+                cx.background_executor().timer(wait).await;
+                // A row whose list has gone fades nothing.
                 row.update(cx, |row, cx| {
-                    row.hover = true;
+                    row.flash = (step > 0).then_some(strong * share);
                     cx.notify();
                 })
                 .ok();
-            }));
-        } else {
-            self.hovering = None;
-            if self.hover {
-                self.hover = false;
-                cx.notify();
             }
-        }
+        }));
+        cx.notify();
     }
 
     fn lead_actions(&self) -> TrackLeadActions {
@@ -173,11 +214,13 @@ where
         let theme = self.actions.theme().read(cx).theme();
         let id = SharedString::from(format!("album-track-{}", self.track.id));
         let lead = self.lead_actions();
+        let rest = window.use_keyed_state("pointer-rest", cx, |_, _| PointerRest::default());
+        let hover = rest.read(cx).fills;
         let row = self.actions.strings().clone().update(cx, |strings, cx| {
             let element_id = ElementId::Name(format!("{id}-row").into());
             let mut row =
                 GpuiTrackRow::album(element_id, &self.track, self.position_width, lead, strings);
-            row.hover = self.hover;
+            row.hover = hover;
             row.picked = self.picked;
             row.rating = self.rating;
             row.flash = self.flash;
@@ -191,7 +234,7 @@ where
             .role(Role::ListItem)
             .aria_label(self.track.title.clone())
             .size_full()
-            .on_hover(cx.listener(|row, over, _, cx| row.follow_pointer(*over, cx)))
+            .on_hover(move |over, _, cx| rest.update(cx, |rest, cx| rest.follow(*over, cx)))
             .on_click(cx.listener(Self::click));
         let track_id = self.track.id.clone();
         let view = self.actions.attach_picks(

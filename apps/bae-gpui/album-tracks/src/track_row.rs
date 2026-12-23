@@ -1,5 +1,3 @@
-use std::time::{Duration, Instant};
-
 use bae_gpui_bae_kit::{
     bridge_words::BridgeText,
     strings::Strings,
@@ -20,7 +18,7 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::{Artwork, ArtworkMask, GpuiIconButton, GpuiPersonTag, IconButtonLook};
 use gpui::{
-    canvas, div, fill, prelude::FluentBuilder, px, AnyElement, App, Div, ElementId, FocusHandle,
+    div, prelude::FluentBuilder, px, AnyElement, App, Div, ElementId, FocusHandle,
     InteractiveElement, IntoElement, ParentElement, Pixels, Role, SharedString,
     StatefulInteractiveElement, Styled, Window,
 };
@@ -106,9 +104,9 @@ pub struct GpuiTrackRow {
     pub current: Option<BridgeCurrentTrackState>,
     /// Whether the pointer is over the row.
     pub hover: bool,
-    /// When the flash of the last reveal of the row's track began; `None` on a
-    /// row that no reveal has arrived at.
-    pub flash: Option<Instant>,
+    /// The opacity of the accent that the flash of a reveal of the row's track
+    /// fills the row with now; `None` on a row that shows no flash.
+    pub flash: Option<f32>,
     /// Whether the row is among the tracks picked together: it sits on the soft
     /// accent, and a screen reader reads it as selected.
     pub picked: bool,
@@ -433,8 +431,14 @@ impl GpuiTrackRow {
             .when(lift == TrackRowLift::Dragging, |row| {
                 row.shadow(raised_shadow(theme)).opacity(0.75)
             })
-            // Under the row's words.
-            .children(flash.map(|began| flash_fill(began, theme)))
+            // Under the row's words; a click passes through it to the row.
+            .children(flash.map(|opacity| {
+                div()
+                    .absolute()
+                    .inset_0()
+                    .rounded(ThemeRadius::CONTROL)
+                    .bg(theme.accent().opacity(opacity))
+            }))
             .children(lead)
             .children(cover)
             .child(texts)
@@ -478,30 +482,6 @@ impl GpuiTrackRow {
             }
         }
     }
-}
-
-/// How long a flash takes to fade out.
-const FLASH: Duration = Duration::from_secs(3);
-
-/// The accent fill that flashes over a row a reveal arrives at: it shows at the
-/// strong tint and fades out, easing out, and asks for a frame while it shows.
-/// A click passes through it to the row.
-fn flash_fill(began: Instant, theme: GpuiTheme) -> impl IntoElement {
-    canvas(
-        |_, _, _| (),
-        move |bounds, (), window, cx| {
-            let elapsed = cx.background_executor().now().saturating_duration_since(began);
-            let left = 1. - (elapsed.as_secs_f32() / FLASH.as_secs_f32()).min(1.);
-            if left == 0. {
-                return;
-            }
-            let tint = theme.accent().opacity(ThemeOpacity::TINT_STRONG * left * left);
-            window.paint_quad(fill(bounds, tint).corner_radii(ThemeRadius::CONTROL));
-            window.request_animation_frame();
-        },
-    )
-    .absolute()
-    .inset_0()
 }
 
 /// The credit line and the album joined by a comma, the line under a title in

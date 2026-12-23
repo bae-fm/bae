@@ -5,8 +5,10 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_album_tracks::TrackSaveAs;
 use bae_gpui_bae_kit::{
-    theme::GpuiWindowTheme, BridgeCanCreatePlaylist, BridgeCountLabel, BridgePlaylistCard,
-    BridgePlaylistCover, BridgeSavePreset, BridgeSharing, RecordingBugReporter,
+    theme::GpuiWindowTheme, BridgeCanCreatePlaylist, BridgeCountLabel, BridgeCreditRole,
+    BridgeCreditsSection, BridgeDetailsCredit, BridgeNameLink, BridgePersonLink,
+    BridgePlaylistCard, BridgePlaylistCover, BridgeSavePreset, BridgeSharing, BridgeTermLabel,
+    BridgeTrackCredits, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{Library, LibraryProjectionStore, PlaybackStore};
 use bae_gpui_bae_kit_store::{LatestStream, UnansweredCount};
@@ -104,6 +106,30 @@ impl TrackActionsFixture {
             cx,
         );
         Self { actions, ui, alert, library, playback_store, unanswered, strings, drags }
+    }
+}
+
+/// The Credits of the track `number`, on which `person` plays the piano.
+pub(crate) fn credits(number: usize, person: &str) -> BridgeTrackCredits {
+    BridgeTrackCredits {
+        track_id: format!("track-{number}"),
+        title: format!("Track Title {number}"),
+        position_text: number.to_string(),
+        sections: vec![BridgeCreditsSection::Musicians {
+            credits: vec![BridgeDetailsCredit {
+                role: BridgeCreditRole {
+                    role: BridgeTermLabel::Verbatim { text: "Piano".into() },
+                    qualifiers: Vec::new(),
+                },
+                people: vec![BridgeNameLink {
+                    name: person.into(),
+                    link: BridgePersonLink::Artist { id: "artist-1".into() },
+                    picture: None,
+                }],
+                picture: None,
+                tracks: None,
+            }],
+        }],
     }
 }
 

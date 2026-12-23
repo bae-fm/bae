@@ -350,7 +350,8 @@ where
                 .iter()
                 .map(|group| {
                     let title = group.title.clone().into();
-                    line_width(title, GpuiThemeTextStyle::DETAIL, window)
+                    let style = GpuiThemeTextStyle::DETAIL;
+                    line_width(title, style.font(), style.size, window)
                 })
                 .collect(),
         };

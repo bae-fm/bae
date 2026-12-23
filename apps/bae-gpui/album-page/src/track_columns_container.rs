@@ -35,6 +35,7 @@ struct Shown {
     positions: Vec<String>,
     position_width: Pixels,
     sides: Vec<Side>,
+    /// The place of the request's track, which names a row of `sides`.
     revealed: Option<BridgeRevealedTrackPlace>,
 }
 
@@ -109,11 +110,11 @@ where
         self.follow_rows(tracks(), position_width, cx);
 
         let sides: Vec<Side> = track_list.track_groups.iter().map(Side::new).collect();
-        let revealed = track_list.revealed_place;
-        let arrived = previous.and_then(|shown| shown.revealed) != revealed;
-        if let Some(place) = revealed.filter(|place| arrived && !holds(&sides, place)) {
+        let mut revealed = track_list.revealed_place;
+        if let Some(place) = revealed.filter(|place| !holds(&sides, place)) {
             let detail = format!("core places the revealed track outside the list, at {place:?}");
             self.actions.show_bug("reveal a track", &detail, window, cx);
+            revealed = None;
         }
         self.shown = Some(Shown {
             release_id: release_id.to_owned(),
@@ -150,8 +151,7 @@ where
         let reveal = shown
             .revealed
             .filter(|place| place.group as usize == side && place.column as usize == column)
-            .map(|place| place.row as usize)
-            .filter(|row| *row < tracks.len());
+            .map(|place| place.row as usize);
         let (actions, rows) = (self.actions.clone(), self.rows.clone());
         let (release, width) = (shown.release_id.clone(), shown.position_width);
         let row_tracks = tracks.clone();

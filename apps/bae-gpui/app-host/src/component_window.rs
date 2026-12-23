@@ -6,8 +6,9 @@ use bae_gpui_bae_kit::{
     theme::{AccentChoice, GpuiTheme, SurfaceTone},
 };
 use bae_gpui_fake_core::FakeBridgeHost;
+use bae_gpui_services::app_error_alert::AppErrorAlert;
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{AppContext, Context, Render, Window, WindowAppearance, WindowHandle};
+use gpui::{AppContext, Context, Entity, Render, Window, WindowAppearance, WindowHandle};
 
 use crate::FakeApp;
 
@@ -71,6 +72,34 @@ impl<View: Render> ComponentWindow<View> {
         self.app.counted(WorkBudget::discrete(label), |app| {
             app.cx.update(|cx| window.update(cx, change)).unwrap();
         });
+    }
+
+    /// Move through the open menu with `moves`, then press Enter on the line
+    /// they reach, which may draw once more for each of `answers`.
+    pub fn press_in_menu(&mut self, moves: &str, answers: usize) {
+        for key in moves.split(' ') {
+            self.input("Move through the menu", |window| window.shortcut(key));
+        }
+        let budget = WorkBudget::discrete("Choose a menu line")
+            .allow_draws(2 + answers, "GPUI draws the press, the release and each answer");
+        self.counted(budget, |window| window.shortcut("enter"));
+    }
+
+    /// Whether the window draws the element `id`.
+    pub fn shows(&mut self, id: &'static str) -> bool {
+        self.input.visual.debug_bounds(id).is_some()
+    }
+
+    /// The arguments of each call `name` that the view's core received.
+    pub fn calls(&self, name: &str) -> Vec<String> {
+        let calls = self.app.host.line.calls();
+        calls.into_iter().filter(|call| call.name == name).map(|call| call.arguments).collect()
+    }
+
+    /// The error that `alert` shows in this window.
+    pub fn shown_error(&self, alert: &Entity<AppErrorAlert>) -> Option<String> {
+        let id = self.window.window_id();
+        self.app.cx.read(|cx| alert.read(cx).shown(id).map(|shown| shown.error.line.clone()))
     }
 
     pub fn finish(mut self) {
