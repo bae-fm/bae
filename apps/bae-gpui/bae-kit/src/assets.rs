@@ -36,6 +36,8 @@ static SYMBOLS: &[(&str, &[u8])] = symbols!(
     "refresh.svg",
     "lan.svg",
     "unfold_more.svg",
+    "group_fill.svg",
+    "lock_fill.svg",
     "north_east.svg",
     "speaker.svg",
     "tv.svg",

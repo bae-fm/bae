@@ -112,6 +112,10 @@ mod gpui_placeholder_line;
 #[cfg(target_os = "linux")]
 mod gpui_play_pause;
 #[cfg(target_os = "linux")]
+mod gpui_playlist_header;
+#[cfg(target_os = "linux")]
+mod gpui_playlist_page;
+#[cfg(target_os = "linux")]
 mod gpui_playlist_picture;
 #[cfg(target_os = "linux")]
 mod gpui_pressing_note;
@@ -336,6 +340,8 @@ mod scenes {
             &super::gpui_picture_tile::SCENES,
             &super::gpui_picture_sections::SCENES,
             &super::gpui_picture_viewer::SCENES,
+            &super::gpui_playlist_header::SCENES,
+            &super::gpui_playlist_page::SCENES,
             &super::gpui_playlist_picture::SCENES,
             &super::gpui_site_mark::SCENES,
             &super::gpui_stars::SCENES,
