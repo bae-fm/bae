@@ -13,7 +13,7 @@ use bae_gpui_bae_kit_store::{await_answer, UnansweredCount};
 use bae_gpui_services::{
     candidate_pane_state::{FindOnlineSection, PaneMove},
     candidate_picks::CandidatePicks,
-    commit_fields::CommitFields,
+    commit_fields::{CommitFields, FieldNotStored},
     desktop_subscriptions::{move_pane_of, ImportSelectionObservation},
     importer::Importer,
 };
@@ -106,13 +106,18 @@ impl ImportMappingFlow {
         services: &ImportMappingServices<I, P>,
         cx: &mut App,
     ) {
-        // Committed before the pane leaves the draft, and the field with it.
+        // Stored before the pane leaves the draft, and the field with it.
         let committed = (services.commit)(cx);
-        let pane_move = PaneMove::Open(FindOnlineSection::Automatic);
-        move_pane_of(&services.pane, &key, pane_move, cx);
+        let pane = services.pane.clone();
+        let moved = cx.spawn(async move |cx| {
+            committed.await?;
+            let pane_move = PaneMove::Open(FindOnlineSection::Automatic);
+            cx.update(|cx| move_pane_of(&pane, &key, pane_move, cx));
+            Ok::<_, FieldNotStored>(key)
+        });
         let importer = services.importer.clone();
         let command = async move {
-            await_answer(committed).await;
+            let key = await_answer(moved).await?;
             importer.identify_automatically(key).await
         };
         Self::send(services, command, as_is, cx).detach();
@@ -141,7 +146,7 @@ impl ImportMappingFlow {
         let committed = (services.commit)(cx);
         let importer = services.importer.clone();
         let command = async move {
-            await_answer(committed).await;
+            await_answer(committed).await?;
             importer.clear_candidate_metadata(key).await.map(|_| ())
         };
         Self::send(services, command, could_not_save, cx).detach();
@@ -166,7 +171,7 @@ impl ImportMappingFlow {
         let (writer_services, writer_key) = (services.clone(), key.clone());
         let writer = ReleaseFieldWriter::new(move |change, _, cx| {
             let key = writer_key.clone();
-            Self::change(&writer_services, key, change, Task::ready(()), cx)
+            Self::change(&writer_services, key, change, Task::ready(Ok(())), cx)
         });
         let (images_services, images_key) = (services.clone(), key.clone());
         let preview_services = services.clone();
@@ -216,18 +221,18 @@ impl ImportMappingFlow {
         }
     }
 
-    /// Stores one change to the candidate at `key` once `before` ends.
+    /// Stores one change to the candidate at `key` once `before` stores the field.
     fn change<I: Importer, P: PreviewAudio>(
         services: &ImportMappingServices<I, P>,
         key: Vec<u8>,
         change: ReleaseFormChange,
-        before: Task<()>,
+        before: Task<Result<(), FieldNotStored>>,
         cx: &mut App,
     ) -> Task<()> {
         let say = failure_words(&change);
         let importer = services.importer.clone();
         let command = async move {
-            await_answer(before).await;
+            await_answer(before).await?;
             match change {
                 ReleaseFormChange::Field { field, value } => {
                     importer.set_candidate_edit_field(key, field, value).await

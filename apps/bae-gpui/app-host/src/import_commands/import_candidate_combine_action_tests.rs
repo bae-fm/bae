@@ -65,7 +65,7 @@ impl Combine {
 
     fn run(&self, cx: &mut TestAppContext) {
         cx.update(|cx| {
-            ImportCandidateCombineAction::run(&self.selection, &self.ui, Task::ready(()), cx)
+            ImportCandidateCombineAction::run(&self.selection, &self.ui, Task::ready(Ok(())), cx)
         });
         self.settling.wait(cx, |_| self.count.value()).unwrap();
         assert_eq!(commands_sent(&self.line), ["combine_selection"]);

@@ -9,7 +9,8 @@ use bae_gpui_bae_kit::{BridgeImportCandidateHead, BridgeMetadataPresentation};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{FakeImportCandidateQueries, OwedAnswers};
 use bae_gpui_services::{
-    candidate_pane_state::CandidatePaneState, commit_fields::CommitFields,
+    candidate_pane_state::CandidatePaneState,
+    commit_fields::{CommitFields, FieldNotStored},
     desktop_subscriptions::ImportSelectionObservation,
 };
 use bae_gpui_test_support::Settling;
@@ -20,13 +21,14 @@ use crate::import_stores::candidate_head;
 const KEY: &[u8] = b"candidate";
 const AUDIO: &str = "audio";
 
-/// A commit that records `end_editing` on `line`, and ends once the line answers it.
-fn commit_fields(line: &OwedAnswers) -> CommitFields {
+/// A commit that records `end_editing` on `line`, and answers `stored` once the line answers it.
+fn commit_fields(line: &OwedAnswers, stored: Result<(), FieldNotStored>) -> CommitFields {
     let line = line.clone();
     Rc::new(move |cx| {
         let line = line.clone();
         cx.spawn(async move |_| {
             line.call("end_editing", "", || Ok(())).await.expect("the commit ends");
+            stored
         })
     })
 }

@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
     BridgeTrackList, BridgeTriageTab,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
-use gpui::{App, AppContext, Context, Entity, EventEmitter, WindowId};
+use gpui::{App, AppContext, Context, Entity, EventEmitter, Task, WindowId};
 
 use crate::{
     app_error_alert::AppErrorAlert, held_requests::HeldRequests, picked_tracks::PickedTracks,
@@ -473,6 +473,30 @@ pub fn show_error(
 ) {
     let Some(error) = error.display_error(strings.read(cx)) else { return };
     ui.update(cx, |ui, cx| ui.show_error(window, error, title, cx));
+}
+
+/// Runs a call the person asked for, counted until it ends. `done` takes what it answers, and a
+/// failure shows in `window`. The call ends early when the caller drops the task.
+pub fn run_command<T: 'static>(
+    unanswered: &UnansweredCount,
+    ui: &Entity<UiStore>,
+    strings: &Entity<Strings>,
+    window: WindowId,
+    call: impl Future<Output = Result<T, BridgeError>> + 'static,
+    cx: &mut App,
+    done: impl FnOnce(T, &mut App) + 'static,
+) -> Task<()> {
+    let mut command = unanswered.command();
+    let ui = ui.clone();
+    let strings = strings.clone();
+    cx.spawn(async move |cx| {
+        let answer = command.run(call).await;
+        cx.update(|cx| match answer {
+            Ok(value) => done(value, cx),
+            Err(error) => show_error(&ui, &strings, window, &error, None, cx),
+        });
+        drop(command);
+    })
 }
 
 fn set<T: PartialEq>(value: &mut T, next: T, cx: &mut Context<UiStore>) {

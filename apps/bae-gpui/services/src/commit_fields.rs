@@ -3,8 +3,22 @@
 
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::BridgeError;
 use gpui::{App, Task};
+
+/// Core did not store the text of the field with the focus. The field's own write tells the
+/// person why.
+#[derive(Clone, Copy, Debug)]
+pub struct FieldNotStored;
+
+/// A command that waits for the commit ends as a cancelled one does: it sends nothing and says
+/// nothing of its own.
+impl From<FieldNotStored> for BridgeError {
+    fn from(_: FieldNotStored) -> Self {
+        Self::Cancelled
+    }
+}
 
 /// Stores the text of the field with the focus, and ends once core has answered that write. It
 /// ends at once when no field has the focus.
-pub type CommitFields = Rc<dyn Fn(&mut App) -> Task<()>>;
+pub type CommitFields = Rc<dyn Fn(&mut App) -> Task<Result<(), FieldNotStored>>>;

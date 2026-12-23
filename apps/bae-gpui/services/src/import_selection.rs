@@ -14,7 +14,10 @@ use bae_gpui_bae_kit_store::{
 };
 use gpui::{App, Context, Task};
 
-use crate::import_list_selection_request::{SelectionAnswer, SelectionEdit};
+use crate::{
+    commit_fields::FieldNotStored,
+    import_list_selection_request::{SelectionAnswer, SelectionEdit},
+};
 
 pub struct RunningSelectionAction {
     pub action: BridgeCandidateAction,
@@ -144,17 +147,21 @@ impl ImportSelection {
         self.read.stop()
     }
 
-    pub fn select_only(&mut self, keys: BTreeSet<Vec<u8>>, cx: &mut Context<Self>) {
+    /// Selects `keys` alone, and answers whether the selection took them: core can refuse them,
+    /// which the selection reports.
+    pub fn select_only(&mut self, keys: BTreeSet<Vec<u8>>, cx: &mut Context<Self>) -> bool {
         self.range.cancel();
         let anchor = if keys.len() == 1 { keys.first().cloned() } else { None };
-        self.replace(keys, anchor, cx);
+        self.replace(keys, anchor, cx)
     }
 
     pub fn apply(&mut self, answer: SelectionAnswer, cx: &mut Context<Self>) {
         let SelectionAnswer::Change { edit, anchor } = answer else { return };
         self.range.cancel();
         match edit {
-            SelectionEdit::Only(keys) => self.replace(keys, anchor, cx),
+            SelectionEdit::Only(keys) => {
+                self.replace(keys, anchor, cx);
+            }
             SelectionEdit::Adjust { add, remove, range } => {
                 let mut keys = self.keys.clone();
                 keys.extend(add);
@@ -198,11 +205,11 @@ impl ImportSelection {
         Ok((self.list.selection_source_folders)(self.request()?, self.byte_ordered_keys()))
     }
 
-    /// Reads the selected folders as one release once `before` ends, selects it, and hands its
+    /// Reads the selected folders as one release once `before` stores the field, selects it, and hands its
     /// key to `combined`.
     pub fn combine(
         &mut self,
-        before: Task<()>,
+        before: Task<Result<(), FieldNotStored>>,
         combined: impl FnOnce(Vec<u8>, &mut App) + 'static,
         cx: &mut Context<Self>,
     ) {
@@ -212,9 +219,9 @@ impl ImportSelection {
         });
     }
 
-    /// Reads the selected release as the releases it is made of once `before` ends, and selects
+    /// Reads the selected release as the releases it is made of once `before` stores the field, and selects
     /// them.
-    pub fn separate(&mut self, before: Task<()>, cx: &mut Context<Self>) {
+    pub fn separate(&mut self, before: Task<Result<(), FieldNotStored>>, cx: &mut Context<Self>) {
         self.start(
             None,
             before,
@@ -227,8 +234,13 @@ impl ImportSelection {
         );
     }
 
-    /// Runs `action` over the selected rows that offer it once `before` ends.
-    pub fn run(&mut self, action: BridgeCandidateAction, before: Task<()>, cx: &mut Context<Self>) {
+    /// Runs `action` over the selected rows that offer it once `before` stores the field.
+    pub fn run(
+        &mut self,
+        action: BridgeCandidateAction,
+        before: Task<Result<(), FieldNotStored>>,
+        cx: &mut Context<Self>,
+    ) {
         self.start(
             Some(action),
             before,
@@ -271,21 +283,22 @@ impl ImportSelection {
         keys: BTreeSet<Vec<u8>>,
         anchor: Option<Vec<u8>>,
         cx: &mut Context<Self>,
-    ) {
+    ) -> bool {
         if keys == self.keys {
             self.anchor = anchor;
-            return;
+            return true;
         }
         if let Some(query) = &self.query {
             if let Err(error) = (query.set_selected)(keys.iter().cloned().collect()) {
                 (self.report)(error, cx);
-                return;
+                return false;
             }
             self.read.expect_answer(&self.count);
         }
         self.keys = keys;
         self.anchor = anchor;
         cx.notify();
+        true
     }
 
     fn request(&self) -> Result<BridgeImportListRequest, BridgeError> {
@@ -299,7 +312,7 @@ impl ImportSelection {
     fn start(
         &mut self,
         action: Option<BridgeCandidateAction>,
-        before: Task<()>,
+        before: Task<Result<(), FieldNotStored>>,
         combined: impl FnOnce(Vec<u8>, &mut App) + 'static,
         cx: &mut Context<Self>,
         run: impl FnOnce(
@@ -326,8 +339,10 @@ impl ImportSelection {
         let task = answer_command(
             &self.count,
             async move {
-                await_answer(before).await;
-                Ok(command.await)
+                Ok(match await_answer(before).await {
+                    Ok(()) => command.await,
+                    Err(not_stored) => Err(not_stored.into()),
+                })
             },
             cx,
             move |selection, answer, cx| {

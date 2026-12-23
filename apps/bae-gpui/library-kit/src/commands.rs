@@ -51,17 +51,9 @@ impl Commands {
         cx: &mut App,
         done: impl FnOnce(T, &mut App) + 'static,
     ) {
-        let report = self.report(window);
-        let mut command = self.unanswered.command();
-        cx.spawn(async move |cx| {
-            let answer = command.run(call).await;
-            cx.update(|cx| match answer {
-                Ok(value) => done(value, cx),
-                Err(error) => report(&error, cx),
-            });
-            drop(command);
-        })
-        .detach();
+        let window = window.window_handle().window_id();
+        ui_store::run_command(&self.unanswered, &self.ui, &self.strings, window, call, cx, done)
+            .detach();
     }
 
     /// A play that left something out, or did not start, says so.

@@ -6,6 +6,7 @@ use bae_gpui_release_editing::{ImportMappingFlow, ImportMappingServices};
 use bae_gpui_services::{
     candidate_pane_state::{FindOnlineSection, PaneMove},
     candidate_picks::{follow_picks, CandidatePicks},
+    commit_fields::FieldNotStored,
 };
 use gpui::{AppContext, Subscription, TestAppContext};
 
@@ -25,6 +26,11 @@ struct Sources {
 
 impl Sources {
     fn new(cx: &mut TestAppContext) -> Self {
+        Self::committing(Ok(()), cx)
+    }
+
+    /// The flow over a commit of the focused field that answers `stored`.
+    fn committing(stored: Result<(), FieldNotStored>, cx: &mut TestAppContext) -> Self {
         let pane = Pane::showing(cx);
         let importer = FakeImporter::new(pane.line.clone());
         let strings = cx.new(|_| english());
@@ -44,7 +50,7 @@ impl Sources {
             importer.clone(),
             pane.pane.clone(),
             picks,
-            commit_fields(&pane.line),
+            commit_fields(&pane.line, stored),
             Arc::new(FakePreviewAudio::default()),
             Rc::new(|_, _, _, _, _| panic!("no document opens")),
             Rc::new(|_, _, _, _| panic!("no image opens")),
@@ -143,6 +149,17 @@ fn automatic_asks_core(cx: &mut TestAppContext) {
     assert_eq!(test.pane.presentation(cx), BridgeMetadataPresentation::FindOnline);
     let state = test.pane.state(cx);
     state.read_with(cx, |state, _| assert_eq!(state.section(), FindOnlineSection::Automatic));
+    test.assert_no_errors();
+}
+
+#[gpui::test]
+fn identifying_with_a_field_that_is_not_stored_stays_on_the_draft(cx: &mut TestAppContext) {
+    let test = Sources::committing(Err(FieldNotStored), cx);
+
+    cx.update(|cx| ImportMappingFlow::identify(KEY.to_vec(), &test.services, cx));
+
+    test.assert_sent(&["end_editing"], cx);
+    assert_eq!(test.pane.presentation(cx), BridgeMetadataPresentation::Draft);
     test.assert_no_errors();
 }
 

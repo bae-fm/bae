@@ -12,6 +12,7 @@ use gpui::{App, Context, Entity, EventEmitter, Subscription, Task};
 
 use crate::{
     candidate_pane_state::PaneMove,
+    commit_fields::FieldNotStored,
     desktop_subscriptions::{move_pane_of, CandidateHeadArrived, ImportSelectionObservation},
     importer::Importer,
 };
@@ -116,19 +117,19 @@ impl<I: Importer> CandidatePicks<I> {
         self.apply(key, audio, Some(release), steps, command, cx);
     }
 
-    /// Read the candidate's files' own tags into its draft, once `before` ends. The candidate
-    /// counts as applying from now on.
+    /// Read the candidate's files' own tags into its draft, once `before` stores the field. The
+    /// candidate counts as applying from now on.
     pub fn read_file_tags(
         &mut self,
         key: Vec<u8>,
         audio: String,
-        before: Task<()>,
+        before: Task<Result<(), FieldNotStored>>,
         cx: &mut Context<Self>,
     ) {
         let importer = self.importer.clone();
         let asked = key.clone();
         let command = Box::pin(async move {
-            before.await;
+            before.await?;
             importer.apply_candidate_file_metadata(asked).await
         });
         self.apply(key, audio, None, ScreenSubscription::default(), command, cx);

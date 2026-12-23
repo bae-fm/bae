@@ -5,8 +5,9 @@ use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{FakeImportList, FakeImportListFixtures, FakeImporter, OwedAnswers};
 use bae_gpui_import_window::ImportCandidateCommands;
 use bae_gpui_services::{
-    app_error_alert::AppErrorAlert, import_candidate_action_offer::ImportCandidateActionOffer,
-    import_selection::ImportSelection, ui_store::UiStore,
+    app_error_alert::AppErrorAlert, commit_fields::FieldNotStored,
+    import_candidate_action_offer::ImportCandidateActionOffer, import_selection::ImportSelection,
+    ui_store::UiStore,
 };
 use bae_gpui_test_support::Settling;
 use gpui::{App, AppContext, Empty, Entity, TestAppContext, Window, WindowHandle};
@@ -30,6 +31,15 @@ struct Screen {
 
 impl Screen {
     fn new(fixtures: FakeImportListFixtures, cx: &mut TestAppContext) -> Self {
+        Self::committing(fixtures, Ok(()), cx)
+    }
+
+    /// A screen whose commit of the focused field answers `stored`.
+    fn committing(
+        fixtures: FakeImportListFixtures,
+        stored: Result<(), FieldNotStored>,
+        cx: &mut TestAppContext,
+    ) -> Self {
         let line = OwedAnswers::default();
         let count = UnansweredCount::default();
         let settling = cx.update(|cx| Settling::install(cx, line.clone()));
@@ -55,7 +65,7 @@ impl Screen {
             selection.clone(),
             ui,
             strings,
-            commit_fields(&line),
+            commit_fields(&line, stored),
             Rc::new(move |folder, _| show.borrow_mut().push(folder.to_owned())),
             count.clone(),
         );
@@ -156,4 +166,28 @@ fn leaving_the_view_ends_a_reveal_and_no_write(cx: &mut TestAppContext) {
 
     assert!(commands_sent(&line).contains(&"start_import".to_string()));
     assert!(revealed.borrow().is_empty());
+}
+
+#[gpui::test]
+fn an_import_whose_field_is_not_stored_sends_nothing(cx: &mut TestAppContext) {
+    let mut test = Screen::committing(Default::default(), Err(FieldNotStored), cx);
+
+    test.run(cx, |commands, window, cx| commands.start_import(FIRST.to_vec(), window, cx));
+    test.settle(cx);
+
+    assert_eq!(commands_sent(&test.line), ["end_editing"]);
+}
+
+#[gpui::test]
+fn a_selection_action_whose_field_is_not_stored_sends_nothing(cx: &mut TestAppContext) {
+    let skip = BridgeCandidateAction::Skip;
+    let mut test = Screen::committing(runs(skip, FIRST), Err(FieldNotStored), cx);
+
+    let question =
+        test.run(cx, |commands, window, cx| commands.request(row_offer(skip, FIRST), window, cx));
+    test.settle(cx);
+
+    assert_eq!(question, None);
+    assert_eq!(commands_sent(&test.line), ["end_editing"]);
+    test.selection.read_with(cx, |selection, _| assert!(!selection.is_running()));
 }

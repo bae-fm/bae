@@ -152,12 +152,8 @@ impl Importer for FakeImporter {
         self: Arc<Self>,
         candidate_key: Vec<u8>,
     ) -> impl Future<Output = Result<Vec<Vec<u8>>, BridgeError>> + Send + 'static {
-        let answer = self
-            .source_folders
-            .lock()
-            .unwrap()
-            .get("candidate_source_folders", &candidate_key)
-            .and_then(|answers| crate::import_list::first_of(answers, "candidate_source_folders"));
+        let answer =
+            self.source_folders.lock().unwrap().first("candidate_source_folders", &candidate_key);
         let line = self.settings.line.clone();
         let arguments = format!("{candidate_key:?}");
         async move { line.call("candidate_source_folders", &arguments, || answer).await }

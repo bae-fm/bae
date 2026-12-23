@@ -2493,12 +2493,13 @@ folded as it was. With nothing selected, the pane shows nothing selected. A
 bulk action, combining, keeping separate and showing the folders run over the
 selected rows the list shows that offer them, in the order the list shows
 them, and a bulk action names the rows it failed on. While a bulk action runs,
-bae reports how many rows it has processed and what share that represents.
-Until bae knows the total, it reports progress without a count, and it starts no
-second action over the selection. A broken folder offers no action, so selected among others it counts toward the selection but
-holds back combining it. Combining selects the release it makes, and keeping a
-release as separate releases selects the releases it returns. A combine that
-ends after the person left Import leaves them where they are. Shift-click
+bae reports how many rows it has processed and what share that represents, and
+it starts no second action over the selection. Until bae knows the total, it
+reports progress without a count. A broken folder offers no action, so selected
+among others it counts toward the selection but holds back combining it.
+Combining selects the release it makes, and keeping a release as separate
+releases selects the releases it returns. A combine that ends after the person
+left Import leaves them where they are. Shift-click
 selects every release the list shows from one release to another in its order,
 and Select All every release it shows, including releases not yet on screen.
 Command-click on macOS and Ctrl-click on Windows and Linux toggle a row.
@@ -3432,10 +3433,12 @@ imported those files, naming the release they became, as a second Import is
 text of the field with the focus: *Reset to file metadata*, *Clear metadata*,
 *Unlink*, a CUE sheet's place or audio, combining, keeping as separate releases
 and the actions over a selection. On Windows and Linux, *Identify
-automatically* and *Import* do too. Since each edit is written as it is made,
-the pane has no reset and no undo: to start over, the person applies a source again (a catalog release, or
-the files' tags) or clears the metadata, and the file decisions stay as they
-are. The release editor offers the same two commands in both places (§3.8).
+automatically* and *Import* do too. There, when bae cannot store that text, bae
+says why and the command does nothing. Since each edit is written as it is made,
+the pane has no reset and no undo: to start over, the person applies a source
+again (a catalog release, or the files' tags) or clears the metadata, and the
+file decisions stay as they are. The release editor offers the same two
+commands in both places (§3.8).
 
 The import pane shows the draft in the release editor (§3.8), with Import as
 its action row.

@@ -3,6 +3,7 @@
 
 use std::{
     collections::{BTreeSet, HashMap},
+    future::Future,
     path::{Path, PathBuf},
     rc::Rc,
     sync::Arc,
@@ -19,9 +20,9 @@ use bae_gpui_services::{
     import_candidate_combine_action::ImportCandidateCombineAction,
     import_selection::ImportSelection,
     importer::Importer,
-    ui_store::{show_error, UiStore},
+    ui_store::{run_command, show_error, UiStore},
 };
-use gpui::{App, AsyncApp, Entity, Task, Window};
+use gpui::{App, Entity, Task, Window};
 
 /// Shows the folder at a path in the system's file manager.
 pub type RevealFolder = Rc<dyn Fn(&Path, &mut App)>;
@@ -104,9 +105,7 @@ impl<I: Importer> ImportCandidateCommands<I> {
         }
         if let Some(key) = offer.row_key {
             let row = BTreeSet::from([key]);
-            self.selection.update(cx, |selection, cx| selection.select_only(row.clone(), cx));
-            // The selection keeps its rows when core refuses the new ones, and reports why.
-            if *self.selection.read(cx).keys() != row {
+            if !self.selection.update(cx, |selection, cx| selection.select_only(row, cx)) {
                 return;
             }
         }
@@ -154,23 +153,19 @@ impl<I: Importer> ImportCandidateCommands<I> {
     fn reveal_folders(
         &mut self,
         task: ImportTaskKey,
-        folders: impl std::future::Future<Output = Result<Vec<Vec<u8>>, BridgeError>> + 'static,
+        folders: impl Future<Output = Result<Vec<Vec<u8>>, BridgeError>> + 'static,
         window: &Window,
         cx: &mut App,
     ) {
         let reveal = self.reveal.clone();
-        self.start(task, window, cx, async move |cx: &mut AsyncApp| {
-            let folders = folders
-                .await?
-                .into_iter()
-                .map(path_from_bytes)
-                .collect::<Result<Vec<PathBuf>, _>>()?;
-            cx.update(|cx| {
-                for folder in &folders {
-                    reveal(folder, cx);
-                }
-            });
-            Ok(())
+        let paths = async move {
+            let paths = folders.await?.into_iter().map(path_from_bytes);
+            paths.collect::<Result<Vec<PathBuf>, _>>()
+        };
+        self.start(task, window, cx, paths, move |folders, cx| {
+            for folder in &folders {
+                reveal(folder, cx);
+            }
         });
     }
 
@@ -180,10 +175,11 @@ impl<I: Importer> ImportCandidateCommands<I> {
         let committed = (self.commit)(cx);
         let importer = self.importer.clone();
         let candidate = key.clone();
-        self.start(ImportTaskKey::Candidate(key), window, cx, async move |_| {
-            await_answer(committed).await;
+        let separate = async move {
+            await_answer(committed).await?;
             importer.separate_candidate(candidate).await
-        });
+        };
+        self.start(ImportTaskKey::Candidate(key), window, cx, separate, |(), _| {});
     }
 
     /// Reads the selected release as the folders it is made of: the pane's *Keep as separate
@@ -206,13 +202,12 @@ impl<I: Importer> ImportCandidateCommands<I> {
         let ui = self.ui.clone();
         let folder = key.clone();
         let task = ImportTaskKey::CombineFolder(key);
-        self.start(task, window, cx, async move |cx: &mut AsyncApp| {
-            await_answer(committed).await;
-            let release = importer.combine_folder(folder).await?;
-            cx.update(|cx| {
-                ui.update(cx, |ui, cx| ui.reveal_import_candidate_if_importing(release, cx));
-            });
-            Ok(())
+        let combine = async move {
+            await_answer(committed).await?;
+            importer.combine_folder(folder).await
+        };
+        self.start(task, window, cx, combine, move |release, cx| {
+            ui.update(cx, |ui, cx| ui.reveal_import_candidate_if_importing(release, cx));
         });
     }
 
@@ -222,30 +217,25 @@ impl<I: Importer> ImportCandidateCommands<I> {
         let committed = (self.commit)(cx);
         let importer = self.importer.clone();
         let candidate = key.clone();
-        self.start(ImportTaskKey::Candidate(key), window, cx, async move |_| {
-            await_answer(committed).await;
-            importer.start_import(candidate).await.map(|_| ())
-        });
+        let import = async move {
+            await_answer(committed).await?;
+            importer.start_import(candidate).await
+        };
+        self.start(ImportTaskKey::Candidate(key), window, cx, import, |_, _| {});
     }
 
-    /// Runs `work` under `task`, counted until it ends, and shows its failure in `window`.
-    fn start(
+    /// Runs `call` under `task`, which [`run_command`] counts and reports.
+    fn start<T: 'static>(
         &mut self,
         task: ImportTaskKey,
         window: &Window,
         cx: &mut App,
-        work: impl AsyncFnOnce(&mut AsyncApp) -> Result<(), BridgeError> + 'static,
+        call: impl Future<Output = Result<T, BridgeError>> + 'static,
+        done: impl FnOnce(T, &mut App) + 'static,
     ) {
-        let mut sent = self.unanswered.command();
-        let ui = self.ui.clone();
-        let strings = self.strings.clone();
         let window = window.window_handle().window_id();
-        let running = cx.spawn(async move |cx| match sent.run(work(cx)).await {
-            Ok(()) | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {}
-            Err(error) => {
-                cx.update(|cx| show_error(&ui, &strings, window, &error, None, cx));
-            }
-        });
+        let running =
+            run_command(&self.unanswered, &self.ui, &self.strings, window, call, cx, done);
         self.tasks.insert(task, running);
     }
 }

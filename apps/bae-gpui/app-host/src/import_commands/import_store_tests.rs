@@ -75,11 +75,11 @@ fn the_pane_keeps_where_the_person_moved_it(cx: &mut TestAppContext) {
     });
 }
 
-#[gpui::test]
-fn a_pane_move_lands_the_same_whatever_the_read_opens_on(cx: &mut TestAppContext) {
+/// Moves the pane to the draft and then online, over a read that opens on `opens_on`.
+fn assert_pane_moves_land(opens_on: BridgeMetadataPresentation, cx: &mut TestAppContext) {
     let test = Pane::showing(cx);
     let state = test.state(cx);
-    let stands = |opens_on, cx: &TestAppContext| {
+    let stands = |cx: &TestAppContext| {
         state.read_with(cx, |state, _| (state.presentation(Some(opens_on)), state.section()))
     };
 
@@ -87,16 +87,20 @@ fn a_pane_move_lands_the_same_whatever_the_read_opens_on(cx: &mut TestAppContext
         state.move_pane(PaneMove::Open(FindOnlineSection::Search), cx);
         state.move_pane(PaneMove::Draft, cx);
     });
-    for opens_on in [BridgeMetadataPresentation::Draft, BridgeMetadataPresentation::FindOnline] {
-        let draft = (BridgeMetadataPresentation::Draft, FindOnlineSection::Search);
-        assert_eq!(stands(opens_on, cx), draft);
-    }
+    assert_eq!(stands(cx), (BridgeMetadataPresentation::Draft, FindOnlineSection::Search));
 
     state.update(cx, |state, cx| state.move_pane(PaneMove::FindOnline, cx));
-    for opens_on in [BridgeMetadataPresentation::Draft, BridgeMetadataPresentation::FindOnline] {
-        let online = (BridgeMetadataPresentation::FindOnline, FindOnlineSection::Search);
-        assert_eq!(stands(opens_on, cx), online);
-    }
+    assert_eq!(stands(cx), (BridgeMetadataPresentation::FindOnline, FindOnlineSection::Search));
+}
+
+#[gpui::test]
+fn a_pane_move_lands_over_a_read_that_opens_on_the_draft(cx: &mut TestAppContext) {
+    assert_pane_moves_land(BridgeMetadataPresentation::Draft, cx);
+}
+
+#[gpui::test]
+fn a_pane_move_lands_over_a_read_that_opens_online(cx: &mut TestAppContext) {
+    assert_pane_moves_land(BridgeMetadataPresentation::FindOnline, cx);
 }
 
 #[gpui::test]
