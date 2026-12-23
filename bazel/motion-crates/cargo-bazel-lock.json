@@ -1,5 +1,5 @@
 {
-  "checksum": "a21da9a4c7aef8b3f85f9eeabcec77f718e0865a2bcccc59b72929436183ea26",
+  "checksum": "35d093719560ccc9fa008f9ffc76511a6fc2b1835ca0780ce3969cff49301d3f",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -53333,6 +53333,10 @@
         "build_script_env": {
           "common": {},
           "selects": {
+            "aarch64-unknown-linux-gnu": {
+              "BINDGEN_EXTRA_CLANG_ARGS": "--target=aarch64-unknown-linux-gnu --sysroot=$${pwd}/external/+debian_sysroots+linux_aarch64_sysroot -resource-dir=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib/clang/22",
+              "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib"
+            },
             "x86_64-unknown-linux-gnu": {
               "BINDGEN_EXTRA_CLANG_ARGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -resource-dir=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib/clang/22",
               "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib"
@@ -53342,6 +53346,11 @@
         "data": {
           "common": [],
           "selects": {
+            "aarch64-unknown-linux-gnu": [
+              "@@+debian_sysroots+linux_aarch64_sysroot//:sysroot",
+              "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:include",
+              "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:libclang"
+            ],
             "x86_64-unknown-linux-gnu": [
               "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
               "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:include",
