@@ -135,6 +135,8 @@ extension WorkBudgets {
         .leaving(.leavePeoplePaneWhileInviting): 241,
         .leaving(.leavePeoplePaneWhileRenaming): 241,
         .leaving(.failARoleChangeAfterLeavingThePeoplePane): 0,
+        // The welcome chooser that replaces the closing screen lays out.
+        .leaving(.failARoleChangeAsTheLibraryCloses): 456,
         .leaving(.answerPictureChangesInTurn): 9,
         .leaving(.refuseACutOffAfterLeavingThePeoplePane): 0,
         .leaving(.removeADeviceAfterLeavingThePeoplePane): 0,
@@ -548,6 +550,8 @@ extension WorkBudgets {
         .openRenameLibrary: 111,
         .renameLibrary: 7,
         .cancelLibraryRename: 0,
+        // The other library's shell lays out in place of the loading screen.
+        .openALibraryUnderRenameLibrary: 834,
         .cancelPlaylistEdit: 0,
         // The window lays out its persistent stack as it switches to
         // MacWelcomeLibraries and resizes to fit it.

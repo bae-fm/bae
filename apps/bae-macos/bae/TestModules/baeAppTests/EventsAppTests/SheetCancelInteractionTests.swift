@@ -108,15 +108,22 @@ struct SheetCancelInteractionTests {
                     try await run.settled("the sheet to open") {
                         run.window.attachedSheet != nil
                     }
-                    delegate.openLocalLibrary(id: "another-library")
-                    try await run.settled("the other library to open") {
-                        delegate.appService !== app.service
-                            && delegate.appService != nil
+                    let over = try await run.overBudget(
+                        .openALibraryUnderRenameLibrary
+                    ) {
+                        delegate.openLocalLibrary(id: "another-library")
+                        try await run.settled("the other library to open") {
+                            delegate.appService !== app.service
+                                && delegate.appService != nil
+                        }
                     }
+                    #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
                     #expect(
-                        delegate.renameLibrarySheet == nil,
+                        run.window.attachedSheet == nil,
                         "The replaced library's Rename Library stayed up"
                     )
+                    #expect(delegate.renameLibrarySheet == nil)
+                    #expect(run.calls("closeLibrary").count == 1)
                 }
             }
         }

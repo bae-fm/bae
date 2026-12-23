@@ -12,6 +12,8 @@ enum Interaction: Hashable, Sendable {
     case closeLibrary
     /// Escape closes Rename Library.
     case cancelLibraryRename
+    /// Another library opens in place of the one Rename Library names.
+    case openALibraryUnderRenameLibrary
     /// Escape closes Edit playlist.
     case cancelPlaylistEdit
     /// Create new library opens the creator's name step.
@@ -630,6 +632,12 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
         + cloudHomeSetupTurnExceptions
         + menuChoiceTurns + [
             TurnException(
+                interaction: .openALibraryUnderRenameLibrary,
+                turns: 4,
+                reason:
+                    "The sheet closes, the window shows the loading screen, then the other library's shell, whose grid places its cards."
+            ),
+            TurnException(
                 interaction: .closeLibrary,
                 turns: 3,
                 reason:
@@ -792,6 +800,24 @@ extension WorkBudgets {
                         "ModalHosted": [.body: 9],
                     ]
                 )
+            ]
+        ),
+        exceptions(
+            of: .openALibraryUnderRenameLibrary,
+            [
+                (
+                    "As the loading screen replaces the open library's shell, the window builds that shell's title bar and grid again. The other library's shell then builds its own, whose grid draws again as its rows arrive.",
+                    [
+                        "MacLibraryAlbums": [.body: 3],
+                        "MacTitleBar": [.body: 3],
+                        "MainWindowChrome": [.body: 2],
+                        "MainWindowRoot": [.body: 2],
+                    ]
+                ),
+                (
+                    "The name field ends editing as AppKit dismisses the sheet.",
+                    ["BoxedField": [.body: 2]]
+                ),
             ]
         ),
         exceptions(

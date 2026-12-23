@@ -156,22 +156,33 @@ extension PeoplePageLeavingTests {
                 try await settings.settled("the change to be asked for") {
                     !settings.screen.calls("setMemberRole").isEmpty
                 }
-                delegate.closeLibrary()
-                #expect(
-                    await SnapshotTestSupport.windowsHold {
-                        (try? settings.nodes())?
-                            .contains { $0.textWords == "No library loaded" }
-                            == true
-                    },
-                    "The closing library's page stayed up"
-                )
-                #expect(settings.app.line.handOnHeld(call: "setMemberRole"))
-                #expect(
-                    await SnapshotTestSupport.windowsHold {
-                        settings.window.attachedSheet != nil
-                    },
-                    "The refusal showed no alert"
-                )
+                let over = try await settings.screen.overBudget(
+                    .leaving(.failARoleChangeAsTheLibraryCloses)
+                ) {
+                    delegate.closeLibrary()
+                    #expect(
+                        await SnapshotTestSupport.windowsHold {
+                            (try? settings.nodes())?
+                                .contains {
+                                    $0.textWords == "No library loaded"
+                                } == true
+                        },
+                        "The closing library's page stayed up"
+                    )
+                    #expect(
+                        settings.app.line.handOnHeld(call: "setMemberRole")
+                    )
+                    #expect(
+                        await SnapshotTestSupport.windowsHold {
+                            settings.window.attachedSheet != nil
+                        },
+                        "The refusal showed no alert"
+                    )
+                    // The count ends once the library has closed.
+                    close.signal()
+                }
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                #expect(settings.screen.calls("closeLibrary").count == 1)
                 try Self.expectRefusalAlert(settings)
                 try settings.expectLabel(
                     containing: "Role change failed",

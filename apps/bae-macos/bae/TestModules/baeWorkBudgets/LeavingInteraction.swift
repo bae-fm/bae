@@ -33,6 +33,8 @@ enum LeavingInteraction: Hashable, Sendable {
     /// Core refuses a role change once the person went back to the Library
     /// page.
     case failARoleChangeAfterLeavingThePeoplePane
+    /// Core refuses a role change while the library it was for closes.
+    case failARoleChangeAsTheLibraryCloses
     /// Core answers a picture change, and the one made after it, which waited
     /// for that answer.
     case answerPictureChangesInTurn
@@ -69,6 +71,31 @@ extension WorkBudgets {
                     "SettingsFormSection": [.body: 9],
                 ]
             )
+        ]
+    )
+
+    static let failARoleChangeAsTheLibraryClosesExceptions = exceptions(
+        of: .leaving(.failARoleChangeAsTheLibraryCloses),
+        [
+            (
+                "The main window shows the closing screen and then the welcome chooser, and the Settings window shows that no library is open and then takes the app's new UI store.",
+                [
+                    "MacTitleBar": [.body: 2],
+                    "MainWindowRoot": [.body: 2],
+                    "SettingsWindowRoot": [.body: 2],
+                ]
+            ),
+            (
+                "The chooser shows the first-run actions after the library and restore-code listings arrive.",
+                ["Logo": [.body: 2], "MacWelcomeHome": [.body: 3]]
+            ),
+            (
+                "The Settings window builds its alerts again with its content, each window's error alert reads the refusal as it arrives, and each window's alerts take the app's new UI store as the session ends.",
+                [
+                    "CutOffQuestionAlert": [.body: 3],
+                    "ErrorAlert": [.body: 5],
+                ]
+            ),
         ]
     )
 
@@ -253,6 +280,7 @@ extension WorkBudgets {
         leavePeoplePaneWhileInvitingExceptions,
         leavePeoplePaneWhileRenamingExceptions,
         answerPictureChangesInTurnExceptions,
+        failARoleChangeAsTheLibraryClosesExceptions,
     ]
 
     static let leavingTurnExceptions: [TurnException] = [
@@ -261,6 +289,12 @@ extension WorkBudgets {
             turns: 3,
             reason:
                 "the switch draws its new value, the token's write adds the line that says it was copied, and the save's status read answers"
-        )
+        ),
+        TurnException(
+            interaction: .leaving(.failARoleChangeAsTheLibraryCloses),
+            turns: 4,
+            reason:
+                "The window shows the closing screen, the alert shows the refusal, the welcome chooser replaces the closing screen and fits the chooser's size."
+        ),
     ]
 }
