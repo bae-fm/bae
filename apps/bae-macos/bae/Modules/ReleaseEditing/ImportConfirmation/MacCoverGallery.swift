@@ -257,8 +257,7 @@ extension MacCoverGallery {
                     role: .body,
                     color: NSColor(Theme.textSecondary),
                     alignment: .natural,
-                    maxWidth: .infinity,
-                    balances: true
+                    maxWidth: .infinity
                 )
                 if let onFindRelease {
                     MacButton("Find release…", action: onFindRelease)

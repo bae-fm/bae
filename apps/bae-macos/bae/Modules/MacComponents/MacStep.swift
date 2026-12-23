@@ -37,8 +37,7 @@ public struct MacStep<Content: View>: View {
                     role: .title,
                     color: NSColor(Theme.textPrimary),
                     alignment: .center,
-                    maxWidth: Self.headWidth,
-                    balances: true
+                    maxWidth: Self.headWidth
                 )
                 if let text {
                     MacBalancedText(
@@ -46,8 +45,7 @@ public struct MacStep<Content: View>: View {
                         role: .body,
                         color: NSColor(Theme.textSecondary),
                         alignment: .center,
-                        maxWidth: Self.headWidth,
-                        balances: false
+                        maxWidth: Self.headWidth
                     )
                 }
             }

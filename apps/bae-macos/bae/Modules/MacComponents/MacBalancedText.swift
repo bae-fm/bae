@@ -3,32 +3,28 @@ import BaeKit
 import SwiftUI
 
 /// Wrapping text in an AppKit text view, since SwiftUI's `Text` has
-/// neither a line break strategy nor line balancing to set. A balanced text
-/// takes the narrowest width that keeps its number of lines, so the lines
-/// come out near equal. Other text keeps its last line from holding one word
-/// alone.
+/// neither a line break strategy nor line balancing to set. The text takes
+/// the narrowest width that keeps its number of lines, so the lines come out
+/// near equal.
 public struct MacBalancedText: NSViewRepresentable {
     private let text: String
     private let role: ThemeText
     private let color: NSColor
     private let alignment: NSTextAlignment
     private let maxWidth: CGFloat
-    private let balances: Bool
 
     public init(
         text: String,
         role: ThemeText,
         color: NSColor,
         alignment: NSTextAlignment,
-        maxWidth: CGFloat,
-        balances: Bool
+        maxWidth: CGFloat
     ) {
         self.text = text
         self.role = role
         self.color = color
         self.alignment = alignment
         self.maxWidth = maxWidth
-        self.balances = balances
     }
 
     public func makeNSView(context: Context) -> NSTextField {
@@ -79,17 +75,15 @@ public struct MacBalancedText: NSViewRepresentable {
         // No wider than the text on one line, which also bounds the search
         // below when neither the parent nor the caller sets a width.
         width = min(width, ceil(size(at: .greatestFiniteMagnitude).width))
-        if balances {
-            let height = size(at: width).height
-            var narrow: CGFloat = 0
-            while width - narrow > 0.5 {
-                let middle = (narrow + width) / 2
-                if size(at: middle).height > height {
-                    narrow = middle
-                }
-                else {
-                    width = middle
-                }
+        let height = size(at: width).height
+        var narrow: CGFloat = 0
+        while width - narrow > 0.5 {
+            let middle = (narrow + width) / 2
+            if size(at: middle).height > height {
+                narrow = middle
+            }
+            else {
+                width = middle
             }
         }
         let fitted = size(at: width)

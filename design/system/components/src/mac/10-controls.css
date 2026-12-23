@@ -259,7 +259,7 @@
 .bae-m-step { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-section); padding: calc(var(--space-page) + var(--space-section)) var(--space-page) var(--space-page); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-primary); }
 .bae-m-step-head { display: flex; flex-direction: column; align-items: center; gap: var(--space-compact); max-width: 440px; text-align: center; }
 .bae-m-step-title { margin: 0; font: var(--type-title-weight) var(--type-title-size)/var(--type-title-line-height) var(--font-sans); color: var(--text-primary); letter-spacing: -0.3px; text-wrap: balance; }
-.bae-m-step-text { margin: 0; font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-secondary); text-wrap: pretty; }
+.bae-m-step-text { margin: 0; font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-secondary); text-wrap: balance; }
 .bae-m-step-actions { display: flex; justify-content: center; gap: var(--space-related); }
 .bae-m-code { display: flex; flex-direction: column; align-items: center; gap: var(--space-edge); text-align: center; }
 .bae-m-code-digits { font: var(--type-figure-weight) var(--type-figure-size)/var(--type-figure-line-height) var(--font-sans); letter-spacing: 3px; color: var(--text-primary); }
