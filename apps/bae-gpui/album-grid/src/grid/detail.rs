@@ -78,6 +78,9 @@ impl MeasuredDetail {
             .rounded(ThemeRadius::PANEL)
             .bg(theme.surfaces().elevated)
             .shadow(vec![shadow])
+            // The panel covers the pinned strip, which takes no press under it.
+            .cursor_default()
+            .on_any_mouse_down(|_, _, cx| cx.stop_propagation())
             .into_any_element();
         let border = div()
             .size_full()
@@ -85,7 +88,7 @@ impl MeasuredDetail {
             .border_1()
             .border_color(theme.color(GpuiThemeColor::HAIRLINE))
             .into_any_element();
-        [back, self.content, border].map(|element| Placed { bounds, element, under_pinned: true })
+        [back, self.content, border].map(|element| Placed { bounds, element, under_pinned: false })
     }
 }
 

@@ -1,6 +1,6 @@
 use gpui::{px, size, Pixels, TestAppContext};
 
-use crate::grid_fixture::{opening_budget, scroll_budget, Albums, GridFixture};
+use crate::grid_fixture::{opening_budget, press_budget, scroll_budget, Albums, GridFixture};
 
 const FIRST: &str = "artist-group-pinned-artist-1";
 const SECOND: &str = "artist-group-pinned-artist-2";
@@ -40,6 +40,22 @@ async fn stays_through_a_detail(_cx: &mut TestAppContext) {
     fixture.within(press, |fixture| fixture.click("album-card-album-4-artist-1"));
     assert_eq!(fixture.bounds(FIRST).expect("the strip stays").origin.y, Pixels::ZERO);
     assert!(fixture.bounds("album-detail").is_some());
+    fixture.finish();
+}
+
+/// An open album's detail scrolled to the top covers the strip, which takes no
+/// press under it.
+#[gpui::test]
+async fn an_open_detail_covers_the_strip(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::grouped(&[9, 9])).await;
+    fixture.group_by_artist(true);
+    fixture.click("album-card-album-1-artist-1");
+    let top = fixture.bounds("album-detail").expect("a detail shows").origin.y;
+    fixture.scroll(f32::from(top));
+    let detail = fixture.bounds("album-detail").expect("the detail is on top");
+    assert_eq!(detail.origin.y, Pixels::ZERO);
+    fixture.within(press_budget("Press the covered strip"), |fixture| fixture.click(FIRST));
+    assert!(fixture.read(|cx| fixture.ui.read(cx).library_pages().is_empty()));
     fixture.finish();
 }
 
