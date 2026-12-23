@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     BridgeInviteInfo, BridgeS3Credentials, BridgeStorageFailure, BugReporter, CancellableTaskSlot,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
-use gpui::{Context, Entity, Subscription};
+use gpui::{Context, Entity, EventEmitter, Subscription};
 
 use crate::{
     BootstrapOutcome, BootstrapRun, JoinLibrary, LibraryBootstrap, LibraryBootstrapHost,
@@ -33,8 +33,6 @@ pub enum CodeStep {
     Running(RunningCode),
     InviteEnded(BridgeInviteInfo),
     PairingEnded,
-    JoinRequestSent,
-    CallUnderWay,
     Damaged(String),
     Ready,
 }
@@ -46,26 +44,12 @@ pub enum RunningCode {
     Restore,
 }
 
-#[derive(Clone, Copy)]
-enum PendingInstallation {
-    JoinRequestSent,
-    CallUnderWay,
-}
-
-impl PendingInstallation {
-    fn step(self) -> CodeStep {
-        match self {
-            Self::JoinRequestSent => CodeStep::JoinRequestSent,
-            Self::CallUnderWay => CodeStep::CallUnderWay,
-        }
-    }
-}
-
 enum Unfinished<J, R> {
     Join(J),
     Restore(R),
 }
 
+/// The library a finished setup made, which the form emits once.
 pub struct PreparedSetup<P> {
     pub library: Arc<P>,
     pub warning: Option<BridgeError>,
@@ -86,9 +70,9 @@ pub struct BootstrapCodeForm<H: LibraryBootstrapHost> {
     error: Option<BridgeError>,
     /// The invite of the join this device had under way, until a code is typed over it.
     resumed_join: Option<BridgeInviteInfo>,
-    ready: Option<PreparedSetup<H::Prepared>>,
-    resumed: bool,
 }
+
+impl<H: LibraryBootstrapHost> EventEmitter<PreparedSetup<H::Prepared>> for BootstrapCodeForm<H> {}
 
 impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
     pub fn new(
@@ -120,8 +104,6 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
             step: CodeStep::Entering,
             error: None,
             resumed_join: None,
-            ready: None,
-            resumed: false,
         }
     }
 
@@ -142,8 +124,9 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
         self.resumed_join.as_ref()
     }
 
-    fn is_running(&self) -> bool {
-        matches!(self.step, CodeStep::Running(_))
+    /// Whether a setup runs or has made its library, which no edit or new start changes.
+    fn is_under_way(&self) -> bool {
+        matches!(self.step, CodeStep::Running(_) | CodeStep::Ready)
     }
 
     pub fn can_continue(&self) -> bool {
@@ -151,7 +134,7 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
     }
 
     pub fn edit(&mut self, code: String, cx: &mut Context<Self>) {
-        if !self.is_running() && self.ready.is_none() {
+        if !self.is_under_way() {
             self.code = code_in_groups(code);
             self.resumed_join = None;
             self.clear_reading(cx);
@@ -159,11 +142,10 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
     }
 
     pub fn clear_reading(&mut self, cx: &mut Context<Self>) {
-        if !self.is_running() && self.ready.is_none() {
+        if !self.is_under_way() {
             self.routing.cancel();
             self.error = None;
             self.step = CodeStep::Entering;
-            self.resumed = false;
             cx.notify();
         }
     }
@@ -176,7 +158,7 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
     }
 
     pub fn accept_scan(&mut self, code: String, cx: &mut Context<Self>) -> bool {
-        if self.is_running() || self.ready.is_some() {
+        if self.is_under_way() {
             return false;
         }
         self.edit(code, cx);
@@ -214,8 +196,18 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
     }
 
     pub fn resume_unfinished(&mut self, cx: &mut Context<Self>) {
-        if !self.is_running() && self.ready.is_none() {
-            self.find_unfinished(None, cx);
+        if !self.is_under_way() {
+            self.find_unfinished(cx);
+        }
+    }
+
+    /// Continue on Enter code: go on with the resumed join while nothing is typed over it, and
+    /// submit the code otherwise.
+    pub fn confirm(&mut self, cx: &mut Context<Self>) {
+        if self.resumed_join.is_some() && self.code.is_empty() {
+            self.resume_unfinished(cx);
+        } else {
+            self.submit(cx);
         }
     }
 
@@ -248,29 +240,11 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
         }
     }
 
-    pub fn set_waiting_screen_shown(&mut self, shown: bool, cx: &mut Context<Self>) {
-        self.bootstrap.update(cx, |bootstrap, _| bootstrap.set_waiting_screen_shown(shown));
-    }
-
     pub fn cancel(&mut self, cx: &mut Context<Self>) {
         self.bootstrap.update(cx, |bootstrap, _| bootstrap.cancel());
     }
 
-    pub fn leave(&mut self, cx: &mut Context<Self>) {
-        self.bootstrap.update(cx, LibraryBootstrap::leave);
-        if self.is_running() {
-            self.step = CodeStep::Entering;
-        }
-        self.ready.take();
-        self.clear_reading(cx);
-    }
-
-    pub fn take_ready(&mut self) -> Option<PreparedSetup<H::Prepared>> {
-        self.ready.take()
-    }
-
     fn decode(&mut self, cx: &mut Context<Self>) -> bool {
-        self.resumed = false;
         let code = code_as_entered(self.code.clone());
         let info = match self.host.decode(code) {
             Ok(info) => info,
@@ -376,7 +350,7 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
         self.start(run, running, cx);
     }
 
-    fn find_unfinished(&mut self, pending: Option<PendingInstallation>, cx: &mut Context<Self>) {
+    fn find_unfinished(&mut self, cx: &mut Context<Self>) {
         let host = self.host.clone();
         self.check(
             async move {
@@ -388,28 +362,26 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
             move |form, unfinished, cx| match unfinished {
                 Some(Unfinished::Join(join)) => form.start_join(join, cx),
                 Some(Unfinished::Restore(restore)) => {
-                    form.resumed = true;
                     form.start(
                         BootstrapRun::Restore(RestoreLibrary::Resume(restore)),
                         RunningCode::Restore,
                         cx,
                     );
                 }
-                None => form.step = pending.map_or(CodeStep::Entering, PendingInstallation::step),
+                None => form.step = CodeStep::Entering,
             },
             cx,
         );
     }
 
     fn start_join(&mut self, join: H::Join, cx: &mut Context<Self>) {
-        self.resumed = true;
         let invite = H::join_info(&join);
         self.resumed_join = Some(invite.clone());
         self.start(BootstrapRun::Join(JoinLibrary::Resume(join)), RunningCode::Invite(invite), cx);
     }
 
     fn start(&mut self, run: BootstrapRun<H>, running: RunningCode, cx: &mut Context<Self>) {
-        if self.is_running() || self.ready.is_some() {
+        if self.is_under_way() {
             return;
         }
         self.error = None;
@@ -442,7 +414,7 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
         };
         self.step = match answer {
             Ok(BootstrapOutcome::Prepared { library, warning }) => {
-                self.ready = Some(PreparedSetup { library, warning });
+                cx.emit(PreparedSetup { library, warning });
                 CodeStep::Ready
             }
             Ok(BootstrapOutcome::Declined) => match running {
@@ -456,12 +428,9 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
                     return;
                 }
             },
-            Ok(BootstrapOutcome::JoinRequestSent) => {
-                self.continue_pending(PendingInstallation::JoinRequestSent, cx);
-                return;
-            }
-            Ok(BootstrapOutcome::CallUnderWay) => {
-                self.continue_pending(PendingInstallation::CallUnderWay, cx);
+            // The installation is kept, so go on with it.
+            Ok(BootstrapOutcome::JoinRequestSent | BootstrapOutcome::CallUnderWay) => {
+                self.find_unfinished(cx);
                 return;
             }
             Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => CodeStep::Entering,
@@ -471,15 +440,6 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
             }
         };
         cx.notify();
-    }
-
-    fn continue_pending(&mut self, reason: PendingInstallation, cx: &mut Context<Self>) {
-        if self.resumed {
-            self.step = reason.step();
-            cx.notify();
-        } else {
-            self.find_unfinished(Some(reason), cx);
-        }
     }
 
     fn check<T: 'static>(
@@ -512,7 +472,10 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
 
     fn show_error(&mut self, error: BridgeError, cx: &mut Context<Self>) {
         self.step = match error.unreadable_installation_library_id() {
-            Some(id) => CodeStep::Damaged(id.to_owned()),
+            Some(id) => {
+                tracing::error!(?error, "Could not read an unfinished join or restore");
+                CodeStep::Damaged(id.to_owned())
+            }
             None => CodeStep::Entering,
         };
         self.error = Some(error);

@@ -1,11 +1,10 @@
 use bae_gpui_bae_kit::{strings::Strings, text, theme::GpuiTheme};
 use bae_gpui_bae_kit_views::{
-    control::Control, ButtonAction, ButtonKind, GpuiButton, WindowAction,
+    control::{kept_focus, Control},
+    ButtonAction, ButtonKind, GpuiButton, WindowAction,
 };
 use bae_gpui_components::{GpuiSheet, GpuiSheetFooter, SheetHeading, SheetLayout};
 use gpui::{px, AnyElement, App, Entity, IntoElement, RenderOnce, Window};
-
-use crate::failure_notice::focus_of;
 
 /// The sheet that asks for the S3 key a restore needs when its code holds none.
 #[derive(IntoElement)]
@@ -30,8 +29,8 @@ impl RenderOnce for GpuiWelcomeAddCodeS3Key {
             text!(strings, Localizable, "Enter your credentials for your S3 storage.").into_owned();
         let cancel_label = text!(strings, Localizable, "Cancel").into_owned();
         let add_label = text!(strings, Localizable, "Add").into_owned();
-        let cancel_focus = focus_of("welcome-s3-cancel", window, cx);
-        let add_focus = focus_of("welcome-s3-add", window, cx);
+        let cancel_focus = kept_focus("welcome-s3-cancel", window, cx);
+        let add_focus = kept_focus("welcome-s3-add", window, cx);
         let (cancel, add) = (self.cancel, self.add);
         let cancel = GpuiButton::default().element(
             Control::new("welcome-s3-cancel", cancel_label, &cancel_focus),

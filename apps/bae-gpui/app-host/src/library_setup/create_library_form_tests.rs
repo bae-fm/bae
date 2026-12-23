@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::RecordingBugReporter;
 use bae_gpui_bae_kit_services::CreateLibraryForm;
@@ -27,6 +27,14 @@ fn create_sends_the_trimmed_name(cx: &mut TestAppContext) {
     host.queue_creation(Ok(Arc::new(FakeLibrary::new("library-1"))));
     let unanswered = UnansweredCount::default();
     let form = cx.new(|_| CreateLibraryForm::default());
+    let created = Rc::new(RefCell::new(Vec::new()));
+    cx.update(|cx| {
+        let created = created.clone();
+        cx.subscribe(&form, move |_, library: &Arc<FakePreparedLibrary>, _| {
+            created.borrow_mut().push(library.clone());
+        })
+        .detach();
+    });
     let (settling, work) =
         cx.update(|cx| (Settling::install(cx, host.line.clone()), ViewWorkCounter::install(cx)));
     form.update(cx, |form, cx| {
@@ -42,10 +50,7 @@ fn create_sends_the_trimmed_name(cx: &mut TestAppContext) {
         assert!(!form.can_create());
     });
     settling.wait(cx, |_| 0).unwrap();
-    form.update(cx, |form, _| {
-        assert!(form.take_prepared().is_some());
-        assert!(form.take_prepared().is_none());
-    });
+    assert_eq!(created.borrow().len(), 1);
     assert_eq!(unanswered.value(), 0);
     let calls = host.line.calls();
     assert_eq!(

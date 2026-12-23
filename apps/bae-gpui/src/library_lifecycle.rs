@@ -26,7 +26,7 @@ use bae_gpui_services::{
     file_panels::{FilePanel, FilePanelError, FilePanelResult},
     import_folder_entry::open_targets,
     load_error::{LoadAction, LoadError, LoadStep},
-    scanner_camera::ScannerCamera,
+    this_computer::ThisComputer,
     user_defaults_codable::BrowseSortPreferences,
 };
 use bae_gpui_settings_window::GpuiSettingsWindow;
@@ -90,12 +90,10 @@ pub(super) struct HostServices<H: LibraryBootstrapHost<Handle: DesktopServices>>
     library_listing: Entity<WelcomeListings>,
     library_removals: Entity<LibraryRemovals<H>>,
     launch_problems: LaunchProblems,
-    /// The name this computer goes by among the person's devices.
-    device_name: String,
+    computer: ThisComputer,
     sorts: BrowseSortPreferences,
     /// Reports a screen the person opened to telemetry.
     report_screen: Rc<dyn Fn(BridgeScreen)>,
-    scanner_camera: ScannerCamera,
 }
 
 impl<H: LibraryBootstrapHost<Handle: DesktopServices>> HostServices<H> {
@@ -105,23 +103,21 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> HostServices<H> {
         launch_problems: LaunchProblems,
         sorts: BrowseSortPreferences,
         report_screen: Rc<dyn Fn(BridgeScreen)>,
-        scanner_camera: ScannerCamera,
+        computer: ThisComputer,
         cx: &mut App,
     ) -> Self {
         let wiring = HostWiring::new(host.clone(), reporter, UnansweredCount::default());
         let library_listing = cx.new(|_| WelcomeListings::default());
         let library_removals = cx.new(|_| LibraryRemovals::new(wiring.clone(), log_feed_failure));
-        let device_name = gethostname::gethostname().to_string_lossy().into_owned();
         Self {
             host,
             wiring,
             library_listing,
             library_removals,
             launch_problems,
-            device_name,
+            computer,
             sorts,
             report_screen,
-            scanner_camera,
         }
     }
 }
@@ -134,10 +130,9 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Clone for HostServices<H>
             library_listing: self.library_listing.clone(),
             library_removals: self.library_removals.clone(),
             launch_problems: self.launch_problems.clone(),
-            device_name: self.device_name.clone(),
+            computer: self.computer.clone(),
             sorts: self.sorts.clone(),
             report_screen: self.report_screen.clone(),
-            scanner_camera: self.scanner_camera.clone(),
         }
     }
 }
@@ -391,20 +386,13 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         host: Arc<H>,
         sorts: BrowseSortPreferences,
         report_screen: Rc<dyn Fn(BridgeScreen)>,
-        scanner_camera: ScannerCamera,
+        computer: ThisComputer,
         cx: &mut Context<Self>,
     ) {
         let reporter = Arc::new(self.reporter.clone());
         let problems = LaunchProblems::default();
-        let services = HostServices::new(
-            host,
-            reporter,
-            problems,
-            sorts,
-            report_screen,
-            scanner_camera,
-            cx,
-        );
+        let services =
+            HostServices::new(host, reporter, problems, sorts, report_screen, computer, cx);
         self.load_services(services, cx);
     }
 
@@ -433,8 +421,9 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let context = GpuiWelcomeContext {
             listings: services.library_listing.clone(),
             launch_problems: services.launch_problems.clone(),
-            device_name: services.device_name.clone(),
-            scanner_camera: services.scanner_camera.clone(),
+            device_name: services.computer.name.clone(),
+            scanner_camera: services.computer.scanner_camera.clone(),
+            now: services.computer.now.clone(),
             load_error: self.lifecycle.load_error.clone(),
             feed_failed: log_feed_failure,
             theme: self.theme.clone(),

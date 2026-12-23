@@ -3,11 +3,12 @@ use bae_gpui_bae_kit::{
     text,
     theme::{GpuiTheme, ThemeSpace},
 };
-use bae_gpui_bae_kit_views::{control::Control, ButtonAction, GpuiButton, WindowAction};
+use bae_gpui_bae_kit_views::{
+    control::{kept_focus, Control},
+    ButtonAction, GpuiButton, WindowAction,
+};
 use bae_gpui_components::GpuiProgressContainer;
 use gpui::{div, px, App, Entity, IntoElement, ParentElement, Pixels, RenderOnce, Styled, Window};
-
-use crate::failure_notice::focus_of;
 
 const PROGRESS_WIDTH: Pixels = px(360.);
 
@@ -16,23 +17,25 @@ const PROGRESS_WIDTH: Pixels = px(360.);
 #[derive(IntoElement)]
 pub(crate) struct GpuiWelcomeAddCodeAdding {
     pub progress: Option<Entity<GpuiProgressContainer>>,
-    pub cancel: WindowAction,
+    /// Cancel, while the run can still be cancelled.
+    pub cancel: Option<WindowAction>,
     pub theme: GpuiTheme,
     pub strings: Entity<Strings>,
 }
 
 impl RenderOnce for GpuiWelcomeAddCodeAdding {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let label = text!(self.strings.read(cx), Localizable, "Cancel").into_owned();
-        let focus = focus_of("welcome-setup-cancel", window, cx);
-        let cancel = self.cancel;
-        let cancel = GpuiButton::default().element(
-            Control::new("welcome-setup-cancel", label, &focus),
-            self.theme,
-            ButtonAction::Press,
-            move |window, cx| cancel(window, cx),
-            cx,
-        );
+        let cancel = self.cancel.map(|cancel| {
+            let label = text!(self.strings.read(cx), Localizable, "Cancel").into_owned();
+            let focus = kept_focus("welcome-setup-cancel", window, cx);
+            GpuiButton::default().element(
+                Control::new("welcome-setup-cancel", label, &focus),
+                self.theme,
+                ButtonAction::Press,
+                move |window, cx| cancel(window, cx),
+                cx,
+            )
+        });
         div()
             .size_full()
             .flex()
@@ -41,6 +44,6 @@ impl RenderOnce for GpuiWelcomeAddCodeAdding {
             .justify_center()
             .gap(ThemeSpace::SECTION)
             .children(self.progress.map(|progress| div().w(PROGRESS_WIDTH).child(progress)))
-            .child(cancel)
+            .children(cancel)
     }
 }

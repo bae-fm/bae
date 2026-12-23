@@ -6,8 +6,10 @@ use bae_gpui_bae_kit::{
     BridgeError,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, ButtonAction, ButtonKind, ButtonTone, GpuiButton, Presentations, WindowAction,
+    control::{kept_focus, Control},
+    ButtonAction, ButtonKind, ButtonTone, GpuiButton, Presentations, WindowAction,
 };
+use bae_gpui_bae_kit_views::{NoticeLook, NoticeRow};
 use bae_gpui_components::{
     FieldColumn, GpuiProgressContainer, GpuiStep, GpuiStepActions, GpuiTextField,
 };
@@ -17,7 +19,7 @@ use gpui::{
     Styled, Window,
 };
 
-use crate::failure_notice::{focus_of, FailureNotice};
+use crate::failure_notice::FailureNotice;
 
 /// The width of the name's field column.
 const FIELD_WIDTH: Pixels = px(400.);
@@ -95,11 +97,12 @@ impl RenderOnce for GpuiWelcomeNameStep {
                 advice: None,
                 error: &error,
                 retry: None,
+                look: NoticeLook::Filled(NoticeRow::default()),
             }
             .element(&self.stack, theme, &self.strings, window, cx)
         });
-        let cancel_focus = focus_of("welcome-cancel", window, cx);
-        let confirm_focus = focus_of(self.confirm_id, window, cx);
+        let cancel_focus = kept_focus("welcome-cancel", window, cx);
+        let confirm_focus = kept_focus(self.confirm_id, window, cx);
         let (cancel, confirm) = (self.cancel, self.confirm);
         let actions = GpuiStepActions::element([
             GpuiButton {

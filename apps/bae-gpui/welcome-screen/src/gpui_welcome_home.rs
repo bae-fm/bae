@@ -7,17 +7,19 @@ use bae_gpui_bae_kit::{
     BridgeError, BridgeLibrary,
 };
 use bae_gpui_bae_kit_services::AppProblem;
-use bae_gpui_bae_kit_views::{shot_elements::shot_text, Logo, Presentations, WindowAction};
+use bae_gpui_bae_kit_views::{
+    shot_elements::shot_text, Logo, NoticeLook, NoticeRow, Presentations, WindowAction,
+};
 use bae_gpui_components::GpuiProgressContainer;
-use bae_gpui_services::load_error::{LoadAction, LoadError, LoadStep};
+use bae_gpui_services::load_error::{LoadError, LoadStep};
 use gpui::{
     div, px, AnyElement, App, Entity, InteractiveElement, IntoElement, ParentElement, Pixels,
     RenderOnce, StatefulInteractiveElement, Styled, Window,
 };
 
 use crate::{
-    failure_notice::FailureNotice, GpuiWelcomeActions, GpuiWelcomeLibraryList, WelcomeChoice,
-    WelcomeChoose,
+    failure_notice::{load_error_notice, FailureNotice},
+    GpuiWelcomeActions, GpuiWelcomeLibraryList, WelcomeChoice, WelcomeChoose,
 };
 
 /// The width of the column the notices and libraries share.
@@ -83,6 +85,8 @@ impl RenderOnce for GpuiWelcomeHome {
             Some(LoadError { step: LoadStep::Open { library_id }, .. })
                 if libraries.iter().any(|library| library.id == *library_id)
         );
+        // The load error states the failed read where the launch's read failed.
+        let stated = matches!(&self.load_error, Some(LoadError { step: LoadStep::List, .. }));
         let load_error = if in_list { None } else { self.load_error.take() };
         let tagline =
             text!(self.strings.read(cx), Localizable, "Your music, everywhere").into_owned();
@@ -108,7 +112,18 @@ impl RenderOnce for GpuiWelcomeHome {
         let mut column = Vec::new();
         column.extend(self.launch_problem_notice(window, cx));
         column.extend(self.setup_error_notice(window, cx));
-        column.extend(load_error.and_then(|error| self.load_error_notice(&error, window, cx)));
+        column.extend(load_error.and_then(|error| {
+            load_error_notice(
+                &error,
+                NoticeLook::Filled(NoticeRow::default()),
+                &self.choose,
+                &self.stack,
+                self.theme,
+                &self.strings,
+                window,
+                cx,
+            )
+        }));
         column.extend(
             self.unfinished
                 .take()
@@ -116,10 +131,7 @@ impl RenderOnce for GpuiWelcomeHome {
         );
         match self.listing {
             HomeListing::Loading => {}
-            // The load error states the failed read where the launch's read failed.
             HomeListing::Failed(error) => {
-                let stated =
-                    matches!(&self.load_error, Some(LoadError { step: LoadStep::List, .. }));
                 if !stated {
                     column.extend(listing_failure(
                         &error,
@@ -194,6 +206,7 @@ impl GpuiWelcomeHome {
             advice: problem.advice.clone(),
             error: &problem.error,
             retry: None,
+            look: NoticeLook::Filled(NoticeRow::default()),
         }
         .element(&self.stack, self.theme, &self.strings, window, cx)
     }
@@ -205,30 +218,7 @@ impl GpuiWelcomeHome {
             advice: None,
             error: self.setup_error.as_ref()?,
             retry: None,
-        }
-        .element(&self.stack, self.theme, &self.strings, window, cx)
-    }
-
-    fn load_error_notice(
-        &self,
-        failure: &LoadError,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> Option<AnyElement> {
-        let title = failure.step.title(self.strings.read(cx)).into_owned();
-        let retry = (failure.action == Some(LoadAction::Retry)).then(|| {
-            let (choose, failure) = (self.choose.clone(), failure.clone());
-            let press: WindowAction = Rc::new(move |window, cx| {
-                choose(WelcomeChoice::Retry(failure.clone()), window, cx)
-            });
-            ("retry-library", press)
-        });
-        FailureNotice {
-            id: "library",
-            title: Some(title.into()),
-            advice: None,
-            error: &failure.error,
-            retry,
+            look: NoticeLook::Filled(NoticeRow::default()),
         }
         .element(&self.stack, self.theme, &self.strings, window, cx)
     }
@@ -253,6 +243,7 @@ impl GpuiWelcomeHome {
             advice: None,
             error: &unfinished.error,
             retry,
+            look: NoticeLook::Filled(NoticeRow::default()),
         }
         .element(&self.stack, self.theme, &self.strings, window, cx)?;
         Some(
@@ -288,6 +279,7 @@ fn listing_failure(
         advice: None,
         error,
         retry: Some(("retry-listing", press)),
+        look: NoticeLook::Filled(NoticeRow::default()),
     }
     .element(stack, theme, strings, window, cx)
 }

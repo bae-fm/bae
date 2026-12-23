@@ -4,11 +4,12 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, ThemeSpace},
     BridgeInviteInfo,
 };
-use bae_gpui_bae_kit_views::{control::Control, ButtonAction, GpuiButton, WindowAction};
+use bae_gpui_bae_kit_views::{
+    control::{kept_focus, Control},
+    ButtonAction, GpuiButton, WindowAction,
+};
 use bae_gpui_components::{GpuiMatchCode, GpuiProgressContainer, GpuiStep, GpuiStepActions};
 use gpui::{div, App, Entity, IntoElement, ParentElement, RenderOnce, Styled, Window};
-
-use crate::failure_notice::focus_of;
 
 /// A join running: the code to tell the inviter while it waits for approval, else the library's
 /// name over what the join is doing.
@@ -40,7 +41,7 @@ impl RenderOnce for GpuiWelcomeJoin {
                 .element("welcome-join-title", [code.into_any_element()]);
         }
         let cancel_label = text!(strings, Localizable, "Cancel").into_owned();
-        let focus = focus_of("welcome-setup-cancel", window, cx);
+        let focus = kept_focus("welcome-setup-cancel", window, cx);
         let cancel = self.cancel.map(|cancel| {
             GpuiStepActions::element([GpuiButton::default().element(
                 Control::new("welcome-setup-cancel", cancel_label, &focus),

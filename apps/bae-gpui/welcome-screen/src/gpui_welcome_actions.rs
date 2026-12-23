@@ -3,13 +3,16 @@ use bae_gpui_bae_kit::{
     text,
     theme::{GpuiTheme, ThemeSpace},
 };
-use bae_gpui_bae_kit_views::{control::Control, ButtonAction, ButtonKind, ButtonSize, GpuiButton};
+use bae_gpui_bae_kit_views::{
+    control::{kept_focus, Control},
+    ButtonAction, ButtonKind, ButtonSize, GpuiButton,
+};
 use gpui::{
     div, px, AnyElement, App, Entity, IntoElement, ParentElement, Pixels, RenderOnce, Styled,
     Window,
 };
 
-use crate::{failure_notice::focus_of, WelcomeChoice, WelcomeChoose};
+use crate::{WelcomeChoice, WelcomeChoose};
 
 /// The width the buttons share.
 const WIDTH: Pixels = px(240.);
@@ -71,7 +74,7 @@ struct ActionButton {
 impl GpuiWelcomeActions {
     fn button(&self, button: ActionButton, window: &mut Window, cx: &mut App) -> AnyElement {
         let ActionButton { id, label, choice, kind, action } = button;
-        let focus = focus_of(id, window, cx);
+        let focus = kept_focus(id, window, cx);
         let choose = self.choose.clone();
         GpuiButton { kind, size: ButtonSize::Large, fills_width: true, ..Default::default() }
             .element(

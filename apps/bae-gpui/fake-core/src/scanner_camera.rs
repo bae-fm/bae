@@ -1,10 +1,22 @@
-use std::{cell::RefCell, rc::Rc};
+use std::{
+    cell::RefCell,
+    rc::Rc,
+    time::{Duration, SystemTime},
+};
 
-use bae_gpui_services::scanner_camera::{CameraFailure, CameraFrame, ScannerCamera};
+use bae_gpui_services::{
+    scanner_camera::{CameraFailure, CameraFrame, ScannerCamera},
+    this_computer::ThisComputer,
+};
 use image::{Rgb, RgbImage};
 use qrcode::{Color, EcLevel, QrCode};
 
 type Answer = Result<CameraFrame, CameraFailure>;
+
+/// What the fake computer's clock reads.
+pub fn fake_now() -> SystemTime {
+    SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000)
+}
 
 /// A camera that sends what a test hands it, for each time it is opened.
 #[derive(Clone, Default)]
@@ -20,6 +32,15 @@ impl FakeScannerCamera {
             opened.borrow_mut().push(sender);
             frames
         })
+    }
+
+    /// A computer named "Test computer" with this camera, whose clock reads [`fake_now`].
+    pub fn computer(&self) -> ThisComputer {
+        ThisComputer {
+            name: "Test computer".into(),
+            scanner_camera: self.source(),
+            now: Rc::new(fake_now),
+        }
     }
 
     pub fn openings(&self) -> usize {

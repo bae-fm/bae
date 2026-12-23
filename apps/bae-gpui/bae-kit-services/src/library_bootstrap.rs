@@ -44,7 +44,6 @@ type Command<H> = Pin<Box<dyn Future<Output = Answer<H>>>>;
 pub struct LibraryBootstrap<H: LibraryBootstrapHost> {
     running: Option<Running<H>>,
     answer: Option<Answer<H>>,
-    waiting_screen_shown: bool,
 }
 
 pub struct BootstrapFinished;
@@ -53,7 +52,7 @@ impl<H: LibraryBootstrapHost> EventEmitter<BootstrapFinished> for LibraryBootstr
 
 impl<H: LibraryBootstrapHost> Default for LibraryBootstrap<H> {
     fn default() -> Self {
-        Self { running: None, answer: None, waiting_screen_shown: false }
+        Self { running: None, answer: None }
     }
 }
 
@@ -100,22 +99,6 @@ impl<H: LibraryBootstrapHost> LibraryBootstrap<H> {
         }
     }
 
-    pub fn set_waiting_screen_shown(&mut self, shown: bool) {
-        if self.waiting_screen_shown != shown {
-            self.waiting_screen_shown = shown;
-            if let Some(Running { control: Control::Join(control), .. }) = &self.running {
-                control.set_screen_shown(shown);
-            }
-        }
-    }
-
-    pub fn leave(&mut self, cx: &mut Context<Self>) {
-        self.running.take();
-        self.answer.take();
-        self.waiting_screen_shown = false;
-        cx.notify();
-    }
-
     pub fn take_answer(&mut self) -> Option<Answer<H>> {
         self.answer.take()
     }
@@ -156,7 +139,9 @@ impl<H: LibraryBootstrapHost> LibraryBootstrap<H> {
         let (control, command): (Control<H::JoinControl>, Command<H>) = match run {
             BootstrapRun::Join(request) => {
                 let control = host.join_control();
-                control.set_screen_shown(self.waiting_screen_shown);
+                // Core checks for the approval often while the waiting screen shows, which it
+                // does from the join's start until the flow drops the run.
+                control.set_screen_shown(true);
                 let command = host.join(request, setup.clone(), control.clone());
                 (Control::Join(control), Box::pin(command))
             }

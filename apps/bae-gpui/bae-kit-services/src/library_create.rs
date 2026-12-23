@@ -1,8 +1,8 @@
-use std::{future::Future, sync::Arc};
+use std::{future::Future, marker::PhantomData, sync::Arc};
 
 use bae_gpui_bae_kit::{BridgeError, BridgeHost, BridgeLibrarySetup, BugReporter, OpenedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
-use gpui::{Context, Task};
+use gpui::{Context, EventEmitter, Task};
 
 use crate::{LibraryRemovalHost, LibrarySetupSteps, PreparedLibrary};
 
@@ -30,21 +30,25 @@ impl LibrarySetup for BridgeHost {
     }
 }
 
-enum CreateState<P> {
+enum CreateState {
     Editing,
     Creating { progress: LibrarySetupSteps, _task: Task<()> },
     Failed(BridgeError),
-    Created(Option<Arc<P>>),
+    Created,
 }
 
 pub struct CreateLibraryForm<P: PreparedLibrary> {
     name: String,
-    state: CreateState<P>,
+    state: CreateState,
+    _emits: PhantomData<fn() -> P>,
 }
+
+/// The form emits the library it created, once.
+impl<P: PreparedLibrary> EventEmitter<Arc<P>> for CreateLibraryForm<P> {}
 
 impl<P: PreparedLibrary> Default for CreateLibraryForm<P> {
     fn default() -> Self {
-        Self { name: String::new(), state: CreateState::Editing }
+        Self { name: String::new(), state: CreateState::Editing, _emits: PhantomData }
     }
 }
 
@@ -106,7 +110,10 @@ impl<P: PreparedLibrary> CreateLibraryForm<P> {
             let answer = command.run(host.create_library(creator, device_name, setup)).await;
             drop(form.update(cx, |form, cx| {
                 form.state = match answer {
-                    Ok(prepared) => CreateState::Created(Some(prepared)),
+                    Ok(prepared) => {
+                        cx.emit(prepared);
+                        CreateState::Created
+                    }
                     Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => CreateState::Editing,
                     Err(error) => CreateState::Failed(error),
                 };
@@ -116,13 +123,6 @@ impl<P: PreparedLibrary> CreateLibraryForm<P> {
         });
         self.state = CreateState::Creating { progress, _task: task };
         cx.notify();
-    }
-
-    pub fn take_prepared(&mut self) -> Option<Arc<P>> {
-        match &mut self.state {
-            CreateState::Created(prepared) => prepared.take(),
-            _ => None,
-        }
     }
 
     pub fn cancel(&mut self, cx: &mut Context<Self>) {

@@ -6,10 +6,12 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{
     BootstrapCodeForm, CodeStep, CodeTarget, HostWiring, LibraryBootstrap, LibraryBootstrapHost,
-    RunningCode,
+    PreparedSetup, RunningCode,
 };
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use bae_gpui_bae_kit_views::{PresentationId, SheetFace, SheetRequest, WindowAction};
+use bae_gpui_bae_kit_views::{
+    NoticeLook, NoticeRow, PresentationId, SheetFace, SheetRequest, WindowAction,
+};
 use bae_gpui_components::{GpuiProgressContainer, GpuiS3KeyFields};
 use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, InputKind, TextEditor};
 use bae_gpui_settings_window::{GpuiWelcomeAddCodeScanning, ScanCode};
@@ -23,9 +25,10 @@ use crate::{
     gpui_welcome_add_code_entering::GpuiWelcomeAddCodeEntering,
     gpui_welcome_add_code_s3_key::GpuiWelcomeAddCodeS3Key,
     gpui_welcome_add_this_device::GpuiWelcomeAddThisDevice,
+    gpui_welcome_add_this_device_ended::GpuiWelcomeAddThisDeviceEnded,
     gpui_welcome_bootstrap_status::GpuiWelcomeBootstrapStatus,
-    gpui_welcome_ended::GpuiWelcomeEnded,
     gpui_welcome_join::GpuiWelcomeJoin,
+    gpui_welcome_join_ended::GpuiWelcomeJoinEnded,
     gpui_welcome_name_step::{name_editor, GpuiWelcomeNameStep},
     GpuiWelcomeContext,
 };
@@ -57,6 +60,14 @@ struct S3Key {
     _subscriptions: [Subscription; 2],
 }
 
+/// What the flow's step holds to take its input or show its progress.
+enum StepView {
+    None,
+    Name { editor: Entity<TextEditor>, _events: Subscription },
+    Key(S3Key),
+    Progress(Entity<GpuiProgressContainer>),
+}
+
 /// A code being entered, scanned or resumed, up to the library it sets up. Enter code and the S3
 /// key are sheets over the first screen; a name, a running setup and an ended request take the
 /// window.
@@ -66,11 +77,12 @@ pub(crate) struct GpuiWelcomeAddCode<H: LibraryBootstrapHost> {
     form: Entity<BootstrapCodeForm<H>>,
     bootstrap: Entity<LibraryBootstrap<H>>,
     code: Entity<TextEditor>,
-    name: Option<(Entity<TextEditor>, Subscription)>,
-    key: Option<S3Key>,
-    progress: Option<Entity<GpuiProgressContainer>>,
+    step_view: StepView,
     status: Entity<GpuiWelcomeBootstrapStatus<H>>,
     sheet: Option<PresentationId>,
+    /// Whether the flow started by looking for what this computer had under way, so an ended join
+    /// has no code to return to.
+    resumed_at_launch: bool,
     /// Whether the scanner shows in place of Enter code.
     scanning: bool,
     /// While the flow looks for unfinished setups, what it has found.
@@ -101,8 +113,6 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
                 cx,
             )
         });
-        // A join asks for its approval every few seconds while its step shows.
-        form.update(cx, |form, cx| form.set_waiting_screen_shown(true, cx));
         let strings = context.strings.read(cx);
         let options = EditorOptions {
             id: "welcome-code".into(),
@@ -137,6 +147,10 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
                 EditorEvent::Blurred => {}
             }),
             cx.observe_in(&form, window, |view, _, window, cx| view.sync(window, cx)),
+            cx.subscribe_in(&form, window, |view, _, setup: &PreparedSetup<_>, window, cx| {
+                view.withdraw_sheet(window, cx);
+                cx.emit(AddCodeEvent::Ready(setup.library.clone(), setup.warning.clone()));
+            }),
             cx.observe(&bootstrap, |_, _, cx| cx.notify()),
             cx.observe(&context.theme, |_, _, cx| cx.notify()),
             cx.observe(&context.strings, |_, _, cx| cx.notify()),
@@ -148,18 +162,18 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
             }),
         ];
         let scanning = matches!(start, AddCodeStart::Scan);
-        let looking = matches!(start, AddCodeStart::Resume).then(UnfinishedSetupShown::default);
+        let resumed_at_launch = matches!(start, AddCodeStart::Resume);
+        let looking = resumed_at_launch.then(UnfinishedSetupShown::default);
         let mut view = Self {
             wiring,
             context,
             form,
             bootstrap,
             code,
-            name: None,
-            key: None,
-            progress: None,
+            step_view: StepView::None,
             status,
             sheet: None,
+            resumed_at_launch,
             scanning,
             looking,
             _subscriptions: subscriptions,
@@ -194,11 +208,6 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
     }
 
     fn sync(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(ready) = self.form.update(cx, |form, _| form.take_ready()) {
-            self.withdraw_sheet(window, cx);
-            cx.emit(AddCodeEvent::Ready(ready.library, ready.warning));
-            return;
-        }
         if let Some(shown) = &mut self.looking {
             let form = self.form.read(cx);
             if !matches!(form.step(), CodeStep::Running(_)) {
@@ -208,7 +217,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
                         CodeStep::Damaged(library_id) => Some(library_id.clone()),
                         _ => None,
                     },
-                    // The unreadable installation's row says why it is unreadable.
+                    // The unreadable installation has its own row, and the form logs why.
                     error: form
                         .error()
                         .filter(|error| error.unreadable_installation_library_id().is_none())
@@ -225,37 +234,28 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
         match self.form.read(cx).step() {
             CodeStep::Running(_) => {
                 self.withdraw_sheet(window, cx);
-                self.key = None;
-                self.name = None;
                 self.follow_steps(cx);
             }
             CodeStep::Name(_) => {
                 self.withdraw_sheet(window, cx);
-                self.key = None;
-                self.progress = None;
                 self.ask_name(window, cx);
             }
             CodeStep::InviteEnded(_) | CodeStep::PairingEnded => {
                 self.withdraw_sheet(window, cx);
-                self.progress = None;
+                self.step_view = StepView::None;
             }
             CodeStep::S3Key(_) => {
-                self.name = None;
-                self.progress = None;
                 self.present_sheet(window, cx);
                 self.ask_key(window, cx);
             }
-            CodeStep::Entering
-            | CodeStep::Checking
-            | CodeStep::JoinRequestSent
-            | CodeStep::CallUnderWay
-            | CodeStep::Damaged(_)
-            | CodeStep::Ready => {
-                let returned = self.key.take().is_some() || self.progress.take().is_some();
-                self.name = None;
+            // The app opens the library, and the last step's view stays until it does.
+            CodeStep::Ready => self.withdraw_sheet(window, cx),
+            CodeStep::Entering | CodeStep::Checking | CodeStep::Damaged(_) => {
+                let left = std::mem::replace(&mut self.step_view, StepView::None);
+                let returned = matches!(left, StepView::Key(_) | StepView::Progress(_));
                 let entered = self.form.read(cx).code().to_owned();
                 self.code.update(cx, |code, cx| code.set_text(entered, window, cx));
-                if !self.scanning && !matches!(self.form.read(cx).step(), CodeStep::Ready) {
+                if !self.scanning {
                     let presented = self.sheet.is_some();
                     self.present_sheet(window, cx);
                     if returned && presented {
@@ -268,13 +268,13 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
     }
 
     fn follow_steps(&mut self, cx: &mut Context<Self>) {
-        if self.progress.is_some() {
+        if matches!(self.step_view, StepView::Progress(_)) {
             return;
         }
         let status = self.status.clone();
         let strings = self.context.strings.clone();
         let theme = self.context.theme.clone();
-        self.progress = self.bootstrap.update(cx, |bootstrap, cx| {
+        let progress = self.bootstrap.update(cx, |bootstrap, cx| {
             let steps = bootstrap.steps()?;
             Some(GpuiProgressContainer::following_steps(
                 move |_, _| status.clone().into_any_element(),
@@ -284,10 +284,11 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
                 cx,
             ))
         });
+        self.step_view = progress.map_or(StepView::None, StepView::Progress);
     }
 
     fn ask_name(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.name.is_some() {
+        if matches!(self.step_view, StepView::Name { .. }) {
             return;
         }
         let theme = self.context.theme.read(cx).theme();
@@ -298,11 +299,11 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
             EditorEvent::Escaped => view.close(window, cx),
             EditorEvent::Blurred => {}
         });
-        self.name = Some((name, events));
+        self.step_view = StepView::Name { editor: name, _events: events };
     }
 
     fn ask_key(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.key.is_some() {
+        if matches!(self.step_view, StepView::Key(_)) {
             return;
         }
         let theme = self.context.theme.read(cx).theme();
@@ -321,7 +322,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
                 EditorEvent::Blurred => {}
             })
         });
-        self.key = Some(S3Key { fields, _subscriptions: subscriptions });
+        self.step_view = StepView::Key(S3Key { fields, _subscriptions: subscriptions });
     }
 
     fn present_sheet(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -399,17 +400,11 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
     }
 
     fn confirm(&mut self, cx: &mut Context<Self>) {
-        self.form.update(cx, |form, cx| {
-            if form.resumed_join().is_some() && form.code().is_empty() {
-                form.resume_unfinished(cx);
-            } else {
-                form.submit(cx);
-            }
-        });
+        self.form.update(cx, |form, cx| form.confirm(cx));
     }
 
     fn submit_key(&mut self, cx: &mut Context<Self>) {
-        let Some(key) = &self.key else { return };
+        let StepView::Key(key) = &self.step_view else { return };
         let credentials = BridgeS3Credentials {
             access_key_id: key.fields.access_key.read(cx).text().to_owned(),
             secret_access_key: key.fields.secret_key.read(cx).text().to_owned(),
@@ -418,7 +413,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
     }
 
     fn join(&mut self, cx: &mut Context<Self>) {
-        let Some((name, _)) = &self.name else { return };
+        let StepView::Name { editor: name, .. } = &self.step_view else { return };
         let name = name.read(cx).text().to_owned();
         self.form.update(cx, |form, cx| form.submit_name(&name, cx));
     }
@@ -440,7 +435,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
     /// OK on an ended request: Enter code again, or the first screen after a resumed join, which
     /// has no code to return to.
     fn acknowledge_end(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.form.read(cx).resumed_join().is_some() {
+        if self.resumed_at_launch {
             self.close(window, cx);
         } else {
             self.form.update(cx, |form, cx| form.acknowledge_end(cx));
@@ -467,7 +462,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
         let strings = self.context.strings.clone();
         let cancel = Self::action(cx, Self::escape);
         let form = self.form.read(cx);
-        if let (CodeStep::S3Key(_), Some(key)) = (form.step(), &self.key) {
+        if let (CodeStep::S3Key(_), StepView::Key(key)) = (form.step(), &self.step_view) {
             let error = form.error().cloned();
             let can_add = !key.fields.access_key.read(cx).text().trim().is_empty()
                 && !key.fields.secret_key.read(cx).text().is_empty();
@@ -478,6 +473,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
                     advice: None,
                     error: &error,
                     retry: None,
+                    look: NoticeLook::Quiet(NoticeRow::default()),
                 }
                 .element(&self.context.stack, theme, &strings, window, cx)
             });
@@ -517,7 +513,9 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
     }
 
     fn name_step(&mut self, invite: BridgeInviteInfo, cx: &mut Context<Self>) -> AnyElement {
-        let Some((name, _)) = &self.name else { return div().into_any_element() };
+        let StepView::Name { editor: name, .. } = &self.step_view else {
+            return div().into_any_element();
+        };
         let name = name.clone();
         let strings = self.context.strings.read(cx);
         let title =
@@ -542,22 +540,18 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
         .into_any_element()
     }
 
-    fn ended(&self, inviter: Option<&str>, cx: &Context<Self>) -> AnyElement {
-        let strings = self.context.strings.read(cx);
-        let (title, text) = match inviter {
-            Some(inviter) => (
-                text!(strings, Localizable, "This invite has ended").into_owned(),
-                text!(strings, Localizable, "Ask %@ for a new one.", inviter).into_owned(),
-            ),
-            None => (
-                text!(strings, Localizable, "This code has ended").into_owned(),
-                text!(strings, Localizable, "Open Add device on your other device for a new one.")
-                    .into_owned(),
-            ),
-        };
-        GpuiWelcomeEnded {
-            title: title.into(),
-            text: text.into(),
+    fn join_ended(&self, inviter: String, cx: &Context<Self>) -> AnyElement {
+        GpuiWelcomeJoinEnded {
+            inviter,
+            ok: Self::action(cx, Self::acknowledge_end),
+            theme: self.context.theme.read(cx).theme(),
+            strings: self.context.strings.clone(),
+        }
+        .into_any_element()
+    }
+
+    fn pairing_ended(&self, cx: &Context<Self>) -> AnyElement {
+        GpuiWelcomeAddThisDeviceEnded {
             ok: Self::action(cx, Self::acknowledge_end),
             theme: self.context.theme.read(cx).theme(),
             strings: self.context.strings.clone(),
@@ -569,6 +563,10 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
         let theme = self.context.theme.read(cx).theme();
         let strings = self.context.strings.clone();
         let bootstrap = self.bootstrap.read(cx);
+        let progress = match &self.step_view {
+            StepView::Progress(progress) => Some(progress.clone()),
+            StepView::None | StepView::Name { .. } | StepView::Key(_) => None,
+        };
         let confirmation = match bootstrap.status() {
             Some(BridgeBootstrapStatus::WaitingForApproval { confirmation }) => {
                 Some(confirmation.clone())
@@ -582,7 +580,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
             (RunningCode::Invite(invite), confirmation) => GpuiWelcomeJoin {
                 invite: invite.clone(),
                 confirmation,
-                progress: self.progress.clone(),
+                progress,
                 cancel: bootstrap.cancellable().then_some(stop),
                 theme,
                 strings,
@@ -592,8 +590,8 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
                 GpuiWelcomeAddThisDevice { confirmation, theme, strings }.into_any_element()
             }
             (RunningCode::Pairing, None) | (RunningCode::Restore, _) => GpuiWelcomeAddCodeAdding {
-                progress: self.progress.clone(),
-                cancel: stop,
+                progress,
+                cancel: bootstrap.cancellable().then_some(stop),
                 theme,
                 strings,
             }
@@ -608,8 +606,8 @@ impl<H: LibraryBootstrapHost> Render for GpuiWelcomeAddCode<H> {
         let form = self.form.read(cx);
         let content = match form.step() {
             CodeStep::Running(running) => self.running(running, cx),
-            CodeStep::InviteEnded(invite) => self.ended(Some(&invite.inviter), cx),
-            CodeStep::PairingEnded => self.ended(None, cx),
+            CodeStep::InviteEnded(invite) => self.join_ended(invite.inviter.clone(), cx),
+            CodeStep::PairingEnded => self.pairing_ended(cx),
             CodeStep::Name(invite) => {
                 let invite = invite.clone();
                 self.name_step(invite, cx)
@@ -617,8 +615,6 @@ impl<H: LibraryBootstrapHost> Render for GpuiWelcomeAddCode<H> {
             CodeStep::Entering
             | CodeStep::Checking
             | CodeStep::S3Key(_)
-            | CodeStep::JoinRequestSent
-            | CodeStep::CallUnderWay
             | CodeStep::Damaged(_)
             | CodeStep::Ready => div().into_any_element(),
         };

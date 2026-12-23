@@ -1,12 +1,13 @@
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
-    theme::{GpuiTheme, GpuiThemeColor, ThemeSpace},
+    theme::{GpuiTheme, ThemeSpace},
     BridgeError,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shot_text, ButtonAction, ButtonKind, GpuiButton,
-    Presentations, WindowAction,
+    control::{kept_focus, Control},
+    ButtonAction, ButtonKind, GpuiButton, GpuiRow, NoticeLook, NoticeRow, Presentations, RowText,
+    RowValue, WindowAction,
 };
 use bae_gpui_components::{GpuiSheet, GpuiSheetFooter, SheetHeading, SheetLayout};
 use bae_gpui_form_fields::TextEditor;
@@ -14,7 +15,7 @@ use gpui::{
     div, px, App, Entity, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window,
 };
 
-use crate::failure_notice::{focus_of, FailureNotice};
+use crate::failure_notice::FailureNotice;
 
 /// The sheet that asks for a restore code or an invite to a library.
 #[derive(IntoElement)]
@@ -51,16 +52,11 @@ impl RenderOnce for GpuiWelcomeAddCodeEntering {
             ("welcome-code-continue", label, self.can_continue)
         };
         let library = self.resumed_join.map(|name| {
-            div()
-                .flex()
-                .justify_between()
-                .gap(ThemeSpace::GROUP)
-                .child(shot_text(library_label, cx))
-                .child(
-                    div()
-                        .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                        .child(shot_text(name, cx)),
-                )
+            let row = GpuiRow {
+                value: Some(RowValue::Line(RowText { text: name, tone: None })),
+                ..GpuiRow::new(library_label)
+            };
+            row.element(theme, self.strings.read(cx), cx)
         });
         let error = self.error.and_then(|error| {
             FailureNotice {
@@ -69,11 +65,12 @@ impl RenderOnce for GpuiWelcomeAddCodeEntering {
                 advice: None,
                 error: &error,
                 retry: None,
+                look: NoticeLook::Quiet(NoticeRow::default()),
             }
             .element(&self.stack, theme, &self.strings, window, cx)
         });
-        let cancel_focus = focus_of("welcome-code-cancel", window, cx);
-        let confirm_focus = focus_of(confirm_id, window, cx);
+        let cancel_focus = kept_focus("welcome-code-cancel", window, cx);
+        let confirm_focus = kept_focus(confirm_id, window, cx);
         let (cancel, confirm) = (self.cancel, self.confirm);
         let cancel = GpuiButton::default().element(
             Control::new("welcome-code-cancel", cancel_label, &cancel_focus),

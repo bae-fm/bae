@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{BaeHost, HostStartError, LaunchProblems};
 use bae_gpui_services::{
-    oauth_linking::OAuthLinking, scanner_camera::system_camera,
+    oauth_linking::OAuthLinking, scanner_camera::system_camera, this_computer::ThisComputer,
     user_defaults_codable::BrowseSortPreferences,
 };
 use gpui::{App, BackgroundExecutor, Task};
@@ -93,7 +93,11 @@ impl ApplicationServices {
                     launch_problems,
                     self.sorts.clone(),
                     report_screen,
-                    Rc::new(system_camera),
+                    ThisComputer {
+                        name: gethostname::gethostname().to_string_lossy().into_owned(),
+                        scanner_camera: Rc::new(system_camera),
+                        now: Rc::new(std::time::SystemTime::now),
+                    },
                     cx,
                 )
             })

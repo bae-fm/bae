@@ -1608,7 +1608,7 @@ task_types = [
 # store to the app's service, which it composes.
 "apps/bae-gpui/bae-kit-services/src/app_service.rs" = ["AppService::new", "AppService::membership_store"]
 # The code form connects the process host to its setup attempt, and hands the opened store on once.
-"apps/bae-gpui/bae-kit-services/src/bootstrap_code_form.rs" = ["BootstrapCodeForm::new", "BootstrapCodeForm::take_ready"]
+"apps/bae-gpui/bae-kit-services/src/bootstrap_code_form.rs" = ["BootstrapCodeForm::new", "BootstrapCodeForm::finish"]
 # The welcome screen builds each flow that adds a library, with the form and setup the flow runs,
 # and drops them when the flow ends. A code flow takes the library its setup made.
 "apps/bae-gpui/welcome-screen/src/gpui_welcome.rs" = ["GpuiWelcome::new", "GpuiWelcome::code_flow", "GpuiWelcome::show_code", "GpuiWelcome::show_create", "GpuiWelcome::resume_unfinished"]

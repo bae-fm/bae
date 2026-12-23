@@ -92,8 +92,10 @@ fn type_code(app: &mut FakeApp, code: &str) {
 }
 
 fn press(app: &mut FakeApp, id: &'static str) {
-    app.window.click(id);
-    app.settle().unwrap();
+    app.interaction(
+        WorkBudget::discrete(id).allow_draws(8, "A step, its sheet or its progress takes over"),
+        |window| window.click(id),
+    );
 }
 
 /// The join's name step, with a name typed.
@@ -252,8 +254,7 @@ async fn cancel_stops_a_running_restore(_cx: &mut TestAppContext) {
     app.host.line.hold("restore_from_code");
     type_code(&mut app, RESTORE);
     press(&mut app, "welcome-code-continue");
-    app.host.bootstrap.answer(Err(bae_gpui_bae_kit::BridgeError::Cancelled));
-    app.settle().unwrap();
+    answer_with_library(&mut app);
     press(&mut app, "welcome-setup-cancel");
     app.host.line.release("restore_from_code");
     app.settle().unwrap();

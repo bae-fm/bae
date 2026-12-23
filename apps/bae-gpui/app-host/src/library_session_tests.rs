@@ -3,7 +3,9 @@ use std::{cell::RefCell, future::Future, rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeOpenError, RecordingBugReporter};
 use bae_gpui_bae_kit_services::{CreateLibraryForm, HostWiring, LibrarySessionOpener, Outcome};
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_fake_core::{FakeAppHandle, FakeBridgeHost, FakeLibrary, OwedAnswers, RecordedCall};
+use bae_gpui_fake_core::{
+    FakeAppHandle, FakeBridgeHost, FakeLibrary, FakePreparedLibrary, OwedAnswers, RecordedCall,
+};
 use bae_gpui_services::{
     file_panels::FilePanel,
     load_error::{LoadAction, LoadStep},
@@ -278,7 +280,13 @@ async fn library_session_opens_a_created_library_before_closing_the_open_one(
 
     let unanswered = UnansweredCount::default();
     let form = app.cx.update(|cx| cx.new(|_| CreateLibraryForm::default()));
+    let created = Rc::new(RefCell::new(Vec::new()));
     app.cx.update(|cx| {
+        let created = created.clone();
+        cx.subscribe(&form, move |_, library: &Arc<FakePreparedLibrary>, _| {
+            created.borrow_mut().push(library.clone());
+        })
+        .detach();
         form.update(cx, |form, cx| {
             form.set_name("Robin".into(), cx);
             form.create(
@@ -293,11 +301,8 @@ async fn library_session_opens_a_created_library_before_closing_the_open_one(
     });
     app.settle().unwrap();
     app.cx.update(|cx| {
-        let prepared = form.update(cx, |form, _| {
-            let prepared = form.take_prepared().expect("the library was created");
-            assert!(form.take_prepared().is_none());
-            prepared
-        });
+        assert_eq!(created.borrow().len(), 1, "the form emits the library once");
+        let prepared = created.borrow_mut().remove(0);
         app.root
             .update(cx, |root, _, cx| root.open_prepared_library(prepared, None, cx))
             .unwrap()

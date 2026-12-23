@@ -105,7 +105,7 @@ pub use {
 
 #[cfg(any(test, feature = "test-utils"))]
 pub use pull_queue::FakeStream;
-pub use scanner_camera::{code_picture, FakeScannerCamera};
+pub use scanner_camera::{code_picture, fake_now, FakeScannerCamera};
 
 #[cfg(any(test, feature = "test-utils"))]
 mod config_settings;

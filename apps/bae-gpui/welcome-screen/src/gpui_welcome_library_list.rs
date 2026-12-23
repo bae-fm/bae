@@ -8,26 +8,25 @@ use bae_gpui_bae_kit::{
     BridgeLibrary, BridgeLibraryState,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shot_text, AnchorBounds, ButtonAction, ContextMenu,
-    GpuiButton, GpuiMenuItem, GpuiRow, GpuiSpinner, MenuEntry, MenuKind, MenuLines, MenuOpener,
-    MenuPlacement, MenuRequest, Presentations, RowPress, RowPressKind, RowText, WindowAction,
+    control::{kept_focus, Control},
+    shot_elements::shot_text,
+    AnchorBounds, ButtonAction, ButtonKind, ButtonTone, ContextMenu, GpuiButton, GpuiMenuItem,
+    GpuiRow, GpuiSpinner, MenuEntry, MenuKind, MenuLines, MenuOpener, MenuPlacement, MenuRequest,
+    NoticeButtons, NoticeLook, NoticeRow, Presentations, RowPress, RowPressKind, RowText,
 };
 use bae_gpui_components::{
     BoxRow, GpuiBox, GpuiMoreMenu, GpuiProgressContainer, GpuiSheetFooter, MoreMenuLook,
 };
 use bae_gpui_services::{
     library_removal_confirmation::RemovalEnding,
-    load_error::{LoadAction, LoadError, LoadStep},
+    load_error::{LoadError, LoadStep},
 };
 use gpui::{
     div, AnyElement, App, ElementId, Entity, FocusHandle, IntoElement, ParentElement, RenderOnce,
     Styled, Window,
 };
 
-use crate::{
-    failure_notice::{focus_of, FailureNotice},
-    WelcomeChoice, WelcomeChoose,
-};
+use crate::{failure_notice::load_error_notice, WelcomeChoice, WelcomeChoose};
 
 /// The libraries on this computer in a box of rows: a click opens one, and its ⋯ menu, or a right
 /// click, holds what finishes a removal that stopped partway, then Details for one that opens,
@@ -61,7 +60,21 @@ impl RenderOnce for GpuiWelcomeLibraryList {
                     LoadStep::Open { library_id } if *library_id == library.id)
             });
             if let Some(failure) = failure {
-                if let Some(notice) = self.open_failure_notice(failure, window, cx) {
+                let look = NoticeLook::Filled(NoticeRow {
+                    buttons: NoticeButtons::Below,
+                    ..Default::default()
+                });
+                let notice = load_error_notice(
+                    failure,
+                    look,
+                    &self.choose,
+                    &self.stack,
+                    self.theme,
+                    &self.strings,
+                    window,
+                    cx,
+                );
+                if let Some(notice) = notice {
                     rows.push(BoxRow::JoinedNotice(notice));
                 }
             }
@@ -105,14 +118,14 @@ impl GpuiWelcomeLibraryList {
         let line = library.state_line(strings).map(|line| line.into_owned());
         let unreadable = matches!(library.state, BridgeLibraryState::Unreadable { .. });
         let more_id = row_id("library-more", &library.id);
-        let more_focus = focus_of(more_id.clone(), window, cx);
+        let more_focus = kept_focus(more_id.clone(), window, cx);
         let anchor = window
             .use_keyed_state(row_id("library-row", &library.id), cx, |_, _| AnchorBounds::default())
             .read(cx)
             .clone();
         let press = (library.is_openable() && running.is_none()).then(|| {
             let id = row_id("open-library", &library.id);
-            let focus = focus_of(id.clone(), window, cx);
+            let focus = kept_focus(id.clone(), window, cx);
             let (choose, library_id) = (self.choose.clone(), library.id.clone());
             RowPress {
                 kind: RowPressKind::Label,
@@ -240,9 +253,14 @@ impl GpuiWelcomeLibraryList {
     ) -> AnyElement {
         let label = RemovalEnding::of(library).menu_item(self.strings.read(cx));
         let id = row_id("library-remove", &library.id);
-        let focus = focus_of(id.clone(), window, cx);
+        let focus = kept_focus(id.clone(), window, cx);
         let (choose, library) = (self.choose.clone(), library.clone());
-        GpuiButton::default().element(
+        let look = GpuiButton {
+            kind: ButtonKind::Borderless,
+            tone: ButtonTone::Destructive,
+            ..Default::default()
+        };
+        look.element(
             Control::new(id, label, &focus).enabled(!self.disabled),
             self.theme,
             ButtonAction::Press,
@@ -254,7 +272,7 @@ impl GpuiWelcomeLibraryList {
     fn add_library(&self, window: &mut Window, cx: &mut App) -> AnyElement {
         let label = text!(self.strings.read(cx), Localizable, "Add library…").into_owned();
         let id = ElementId::from("welcome-add-library");
-        let focus = focus_of(id.clone(), window, cx);
+        let focus = kept_focus(id.clone(), window, cx);
         let opener = MenuOpener::of(&id, &self.stack, window, cx);
         let expanded = opener.is_open(cx);
         let record = opener.anchor().record();
@@ -285,7 +303,7 @@ impl GpuiWelcomeLibraryList {
         let strings = self.strings.read(cx);
         let title = text!(strings, Localizable, "Unfinished join that cannot be read").into_owned();
         let label = text!(strings, Localizable, "Discard…").into_owned();
-        let focus = focus_of("welcome-discard", window, cx);
+        let focus = kept_focus("welcome-discard", window, cx);
         let choose = self.choose.clone();
         let discard = GpuiButton::default().element(
             Control::new("welcome-discard", label, &focus).enabled(!self.disabled),
@@ -301,30 +319,6 @@ impl GpuiWelcomeLibraryList {
             controls: vec![discard],
             ..GpuiRow::new(title)
         }
-    }
-
-    fn open_failure_notice(
-        &self,
-        failure: &LoadError,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> Option<AnyElement> {
-        let title = failure.step.title(self.strings.read(cx)).into_owned();
-        let retry = (failure.action == Some(LoadAction::Retry)).then(|| {
-            let (choose, failure) = (self.choose.clone(), failure.clone());
-            let press: WindowAction = Rc::new(move |window, cx| {
-                choose(WelcomeChoice::Retry(failure.clone()), window, cx)
-            });
-            ("retry-library", press)
-        });
-        FailureNotice {
-            id: "library",
-            title: Some(title.into()),
-            advice: None,
-            error: &failure.error,
-            retry,
-        }
-        .element(&self.stack, self.theme, &self.strings, window, cx)
     }
 }
 

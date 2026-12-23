@@ -77,7 +77,7 @@ impl FakeApp {
                 host.clone(),
                 sorts,
                 report_screen,
-                camera.source(),
+                camera.computer(),
             );
             (counter, settling, opening)
         });
@@ -129,7 +129,7 @@ impl FakeApp {
                 Arc::new(fixture),
                 sorts,
                 Rc::new(|_| {}),
-                FakeScannerCamera::default().source(),
+                FakeScannerCamera::default().computer(),
             )
         });
         let window = cx.open_window(board.viewport(), root)?;
@@ -185,6 +185,7 @@ impl FakeApp {
                 Arc::new(fixture),
                 sorts,
                 Rc::new(|_| {}),
+                FakeScannerCamera::default().computer(),
             )
         });
         let main = cx.open_window(board.viewport(), root)?;

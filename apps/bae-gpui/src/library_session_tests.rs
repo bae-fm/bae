@@ -13,8 +13,8 @@ use bae_gpui_bae_kit_services::{
     close_library, LibrarySessionOpener, Outcome, PreparedLibrary, Sync as _,
 };
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use bae_gpui_services::scanner_camera::ScannerCamera;
 use bae_gpui_services::user_defaults_codable::BrowseSortPreferences;
+use bae_gpui_services::{scanner_camera::ScannerCamera, this_computer::ThisComputer};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{TestAppContext, VisualTestContext};
 
@@ -199,8 +199,13 @@ async fn library_session_follows_a_profile_and_switches_in_the_same_window(
     let root = window.root(&mut visual).unwrap();
     let settings = settings_directory();
     let sorts = BrowseSortPreferences::new(settings.path());
-    let camera: ScannerCamera = Rc::new(|| panic!("no test of a session scans a code"));
-    root.update(cx, |root, cx| root.load_host(host.clone(), sorts, Rc::new(|_| {}), camera, cx));
+    let scanner_camera: ScannerCamera = Rc::new(|| panic!("no test of a session scans a code"));
+    let computer = ThisComputer {
+        name: "Test computer".into(),
+        scanner_camera,
+        now: Rc::new(std::time::SystemTime::now),
+    };
+    root.update(cx, |root, cx| root.load_host(host.clone(), sorts, Rc::new(|_| {}), computer, cx));
     let first_profile = profile(&root, None, cx).await;
     expect_profile(&first_profile, "First fixture", &mut visual, cx).await;
 

@@ -48,6 +48,7 @@ pub mod sort_criterion_representable;
 pub mod sort_language;
 pub mod subsonic_server;
 pub mod subsonic_store;
+pub mod this_computer;
 pub mod track_save;
 pub mod ui_store;
 pub mod user_defaults_codable;

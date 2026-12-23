@@ -1,4 +1,4 @@
-use std::{rc::Rc, sync::Arc};
+use std::{rc::Rc, sync::Arc, time::SystemTime};
 
 use bae_gpui_bae_kit::{
     bridge_words::LibraryStateWords,
@@ -39,6 +39,8 @@ pub struct GpuiWelcomeContext {
     pub device_name: String,
     /// The camera that reads codes.
     pub scanner_camera: ScannerCamera,
+    /// The time by this computer's clock.
+    pub now: Rc<dyn Fn() -> SystemTime>,
     /// A failed step the app ran for a library.
     pub load_error: Option<LoadError>,
     /// Where a setup step's progress that can't be read is logged.
@@ -115,13 +117,8 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
         let subscriptions = vec![
             cx.on_release(move |_, cx| {
                 listings.update(cx, |listings, _| listings.deactivate());
-                // Leaving the screen withdraws a removal not yet confirmed. A failed one stays
-                // to be said.
-                asked.update(cx, |removals, cx| {
-                    if removals.failure().is_none() {
-                        removals.dismiss(cx);
-                    }
-                });
+                // Leaving the screen withdraws a removal not yet confirmed.
+                asked.update(cx, LibraryRemovals::withdraw);
             }),
             cx.observe(&context.listings, |_, _, cx| cx.notify()),
             cx.observe(&removals, |view, _, cx| view.removals_changed(cx)),
@@ -175,32 +172,21 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
     /// Make the view of the step the running count or removal is on, once for each.
     fn follow_running(&mut self, cx: &mut Context<Self>) {
         let running = match self.removals.read(cx).progress() {
-            Some(LibraryRemovalProgress::Counting { library_id, .. }) => {
-                Some((library_id.clone(), false))
+            Some(LibraryRemovalProgress::Counting { library, .. }) => {
+                Some((library.clone(), false))
             }
-            Some(LibraryRemovalProgress::Removing { library_id, .. }) => {
-                Some((library_id.clone(), true))
-            }
+            Some(LibraryRemovalProgress::Removing { library, .. }) => Some((library.clone(), true)),
             Some(LibraryRemovalProgress::FinishingFiles(_)) | None => None,
         };
-        let shown = self.running.as_ref().map(|run| (run.library_id.clone(), run.removing));
-        if running == shown {
+        let shown = self.running.as_ref().map(|run| (&run.library_id, run.removing));
+        if running.as_ref().map(|(library, removing)| (&library.id, *removing)) == shown {
             return;
         }
-        self.running = running.and_then(|(library_id, removing)| {
-            let library = self.listed(&library_id, cx)?;
+        self.running = running.and_then(|(library, removing)| {
+            let library_id = library.id.clone();
             let view = self.removal_steps(library, cx)?;
             Some(RunningRemoval { library_id, removing, view })
         });
-    }
-
-    fn listed(&self, library_id: &str, cx: &App) -> Option<BridgeLibrary> {
-        match self.context.listings.read(cx).state() {
-            LibraryListing::Listed(listing) => {
-                listing.libraries.iter().find(|library| library.id == library_id).cloned()
-            }
-            LibraryListing::Loading | LibraryListing::Failed(_) => None,
-        }
     }
 
     /// The steps of the count or removal of `library` that runs, over the line its row shows
@@ -407,6 +393,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
                     &context.stack,
                     &context.theme,
                     &context.strings,
+                    context.now.clone(),
                     window,
                     cx,
                 );

@@ -204,8 +204,9 @@ impl LibraryBootstrapHost for FakeBridgeHost {
         self: Arc<Self>,
         request: RestoreLibrary<Self::Restore, FakeOpening>,
         _setup: Arc<FakeLibrarySetup>,
-        _cancellation: Arc<BridgeCancellation>,
+        cancellation: Arc<BridgeCancellation>,
     ) -> Outcome {
+        let (cancelled, _guard) = cancellation.watched();
         let (op, arguments) = match request {
             RestoreLibrary::Code { code, credentials, device_name } => {
                 self.bootstrap.submitted.lock().unwrap().push(code);
@@ -221,7 +222,12 @@ impl LibraryBootstrapHost for FakeBridgeHost {
             RestoreLibrary::Resume(id) => ("resume_restore", id),
             RestoreLibrary::ResumeReplacement { library_id } => ("resume_replacement", library_id),
         };
-        self.bootstrap.run(&self.line, op, &arguments).await
+        let outcome = self.bootstrap.run(&self.line, op, &arguments).await;
+        // A cancelled restore ends as cancelled, whatever answer it was owed.
+        if *cancelled.borrow() {
+            return Err(BridgeError::Cancelled);
+        }
+        outcome
     }
 
     async fn reset(

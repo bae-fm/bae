@@ -9,6 +9,7 @@ use bae_gpui_bae_kit::{
     theme::GpuiTheme,
 };
 use bae_gpui_fixtures::RealLibraryFixture;
+use bae_gpui_services::this_computer::ThisComputer;
 use bae_gpui_services::user_defaults_codable::BrowseSortPreferences;
 use gpui::{QuitMode, TestAppContext, VisualTestContext, WindowAppearance};
 
@@ -37,7 +38,13 @@ async fn real_library_settles_with_its_first_profile(cx: &mut TestAppContext) {
                 fixture.host.clone(),
                 BrowseSortPreferences::new(settings.path()),
                 std::rc::Rc::new(|_| {}),
-                std::rc::Rc::new(|| panic!("no test of a real library scans a code")),
+                ThisComputer {
+                    name: "Test computer".into(),
+                    scanner_camera: std::rc::Rc::new(|| {
+                        panic!("no test of a real library scans a code")
+                    }),
+                    now: std::rc::Rc::new(std::time::SystemTime::now),
+                },
             )
         })
         .await

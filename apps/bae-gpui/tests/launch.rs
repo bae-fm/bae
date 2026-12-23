@@ -14,6 +14,7 @@ use bae_gpui_bae_kit::{
     theme::GpuiTheme,
 };
 use bae_gpui_fixtures::RealLibraryFixture;
+use bae_gpui_services::this_computer::ThisComputer;
 use bae_gpui_services::user_defaults_codable::BrowseSortPreferences;
 use gpui::{
     App, Application, Entity, GraphicalEnvironment, QuitMode, WindowAppearance, WindowHandle,
@@ -66,7 +67,11 @@ fn native_app_child() {
                 host,
                 sorts,
                 Rc::new(|_| {}),
-                std::rc::Rc::new(|| panic!("the launch test scans no code")),
+                ThisComputer {
+                    name: "Test computer".into(),
+                    scanner_camera: std::rc::Rc::new(|| panic!("the launch test scans no code")),
+                    now: std::rc::Rc::new(std::time::SystemTime::now),
+                },
             );
 
             let ready_pipe = ready_pipe.clone();

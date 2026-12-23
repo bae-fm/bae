@@ -1,4 +1,4 @@
-use std::time::SystemTime;
+use std::{rc::Rc, time::SystemTime};
 
 use bae_gpui_bae_kit::{
     bridge_words::{LastSyncedWords, StatusWords, Title},
@@ -12,6 +12,7 @@ use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter, GpuiRow, GpuiSection, GpuiSpinner, PopoverPlacement,
     PopoverRequest, Presentations, RowText, RowValue,
 };
+use bae_gpui_bae_kit_views::{NoticeLook, NoticeRow};
 use bae_gpui_components::{BoxRow, GpuiBox};
 use bae_gpui_settings_window::GpuiCloudHome;
 use gpui::{
@@ -35,6 +36,7 @@ pub(crate) struct GpuiWelcomeLibraryDetails {
     stack: Entity<Presentations>,
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
+    now: Rc<dyn Fn() -> SystemTime>,
     /// The details have no control of their own, so the view takes the keys.
     focus: FocusHandle,
 }
@@ -48,6 +50,7 @@ impl GpuiWelcomeLibraryDetails {
         stack: &Entity<Presentations>,
         theme: &Entity<GpuiWindowTheme>,
         strings: &Entity<Strings>,
+        now: Rc<dyn Fn() -> SystemTime>,
         window: &mut Window,
         cx: &mut App,
     ) {
@@ -68,6 +71,7 @@ impl GpuiWelcomeLibraryDetails {
                 stack: stack.clone(),
                 theme: theme.clone(),
                 strings: strings.clone(),
+                now,
                 focus: cx.focus_handle(),
             }
         });
@@ -101,6 +105,7 @@ impl GpuiWelcomeLibraryDetails {
                     advice: None,
                     error: &error,
                     retry: None,
+                    look: NoticeLook::Filled(NoticeRow::default()),
                 }
                 .element(&self.stack, theme, &self.strings, window, cx);
                 notice.map(BoxRow::Notice).into_iter().collect()
@@ -113,7 +118,7 @@ impl GpuiWelcomeLibraryDetails {
                     tone: Some(standing.status_tone()),
                 }));
                 let mut rows = vec![BoxRow::Row(Box::new(row))];
-                if let Some(synced) = standing.last_synced_line(SystemTime::now(), strings) {
+                if let Some(synced) = standing.last_synced_line((self.now)(), strings) {
                     let label = text!(strings, Localizable, "Last synced").into_owned();
                     let mut row = GpuiRow::new(label);
                     row.value = Some(synced.into());

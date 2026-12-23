@@ -259,11 +259,11 @@ fn uncounted_removal_writes_its_steps(cx: &mut TestAppContext) {
     test.model.update(cx, |model, cx| model.confirm(cx));
     test.settling.wait(cx, |_| 0).unwrap();
     test.model.read_with(cx, |model, _| {
-        let Some(LibraryRemovalProgress::Removing { library_id, opening, .. }) = model.progress()
+        let Some(LibraryRemovalProgress::Removing { library, opening, .. }) = model.progress()
         else {
             panic!("The removal is running");
         };
-        assert_eq!(library_id, "library-1");
+        assert_eq!(library.id, "library-1");
         assert!(opening.is_none());
     });
     assert!(test.host.line.calls().iter().any(|call| call.name == "feed_closing_steps"));

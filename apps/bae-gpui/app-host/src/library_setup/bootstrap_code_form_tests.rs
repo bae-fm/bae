@@ -9,7 +9,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use bae_gpui_fake_core::{FakeBridgeHost, RecordedCall};
+use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Context, Entity, TestAppContext};
@@ -372,26 +372,4 @@ fn a_pairing_that_ended_says_so(cx: &mut TestAppContext) {
         form.acknowledge_end(cx);
         assert!(matches!(form.step(), CodeStep::Entering));
     });
-}
-
-#[gpui::test]
-fn leaving_cancels_the_attempt(cx: &mut TestAppContext) {
-    let test = CodeTest::restore(cx, true);
-    test.host.line.hold("restore_from_code");
-    test.scan(cx);
-    test.settle_running(cx);
-    test.edit(cx, Form::leave);
-    test.settle(cx);
-    assert!(test.host.line.snapshot().pending_calls.is_empty());
-    assert!(test.host.line.snapshot().open_reads.is_empty());
-}
-
-impl CodeTest {
-    fn settle_running(&self, cx: &TestAppContext) {
-        self.settling.wait(cx, |_| 0).unwrap();
-        assert_eq!(
-            self.host.line.snapshot().pending_calls,
-            [RecordedCall::new("restore_from_code", "Test computer, credentials=false")]
-        );
-    }
 }

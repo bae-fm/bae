@@ -29,7 +29,7 @@ pub(crate) struct GpuiWelcomeCreate<H: LibraryBootstrapHost> {
     form: Entity<CreateLibraryForm<H::Prepared>>,
     name: Entity<TextEditor>,
     progress: Option<Entity<GpuiProgressContainer>>,
-    _subscriptions: [Subscription; 4],
+    _subscriptions: [Subscription; 5],
 }
 
 impl<H: LibraryBootstrapHost> EventEmitter<CreateEvent<H::Prepared>> for GpuiWelcomeCreate<H> {}
@@ -54,6 +54,9 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeCreate<H> {
             EditorEvent::Blurred => {}
         });
         let changes = cx.observe_in(&form, window, Self::form_changed);
+        let created = cx.subscribe(&form, |_, _, prepared: &Arc<_>, cx| {
+            cx.emit(CreateEvent::Created(prepared.clone()));
+        });
         let themes = cx.observe(&context.theme, |_, _, cx| cx.notify());
         let languages = cx.observe(&context.strings, |_, _, cx| cx.notify());
         Self {
@@ -62,7 +65,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeCreate<H> {
             form,
             name,
             progress: None,
-            _subscriptions: [events, changes, themes, languages],
+            _subscriptions: [events, changes, created, themes, languages],
         }
     }
 
@@ -109,9 +112,6 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeCreate<H> {
             self.progress = None;
         }
         self.name.update(cx, |name, cx| name.set_enabled(!running, window, cx));
-        if let Some(prepared) = form.update(cx, |form, _| form.take_prepared()) {
-            cx.emit(CreateEvent::Created(prepared));
-        }
         cx.notify();
     }
 }

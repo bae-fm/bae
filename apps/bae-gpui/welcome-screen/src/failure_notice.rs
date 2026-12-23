@@ -1,16 +1,19 @@
 use std::{borrow::Cow, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::{LocalizedFailure, StatusTone},
+    bridge_words::{DisplayError, LocalizedFailure, StatusTone},
     strings::Strings,
     theme::GpuiTheme,
     BridgeError,
 };
 use bae_gpui_bae_kit_views::{
-    error_details_alert, GpuiErrorDetailsText, GpuiNotice, NoticeAction, NoticeDetails,
-    NoticeHeading, NoticeLook, NoticeOpening, NoticeRow, Presentations, WindowAction,
+    control::kept_focus, error_details_alert, GpuiErrorDetailsText, GpuiNotice, NoticeAction,
+    NoticeDetails, NoticeHeading, NoticeLook, NoticeOpening, Presentations, WindowAction,
 };
-use gpui::{AnyElement, App, ElementId, Entity, FocusHandle, SharedString, Window};
+use bae_gpui_services::load_error::{LoadAction, LoadError};
+use gpui::{AnyElement, App, ElementId, Entity, SharedString, Window};
+
+use crate::{WelcomeChoice, WelcomeChoose};
 
 /// A failed call on the welcome screen, with Details for its causes.
 pub(crate) struct FailureNotice<'a> {
@@ -22,6 +25,7 @@ pub(crate) struct FailureNotice<'a> {
     pub(crate) error: &'a BridgeError,
     /// The Retry button's id and what it does, for a failure the same call can get past.
     pub(crate) retry: Option<(&'static str, WindowAction)>,
+    pub(crate) look: NoticeLook,
 }
 
 impl FailureNotice<'_> {
@@ -51,35 +55,18 @@ impl FailureNotice<'_> {
                 (line.clone(), None, NoticeHeading::Line(line))
             }
         };
-        let mut notice = GpuiNotice::new(
-            self.id,
-            heading,
-            StatusTone::Danger,
-            NoticeLook::Filled(NoticeRow::default()),
-        );
+        let mut notice = GpuiNotice::new(self.id, heading, StatusTone::Danger, self.look);
         let said = advice.as_ref().unwrap_or(&title);
         if GpuiErrorDetailsText::from_failure(&shown, said).is_some() {
-            let (stack, strings) = (stack.clone(), strings.clone());
-            let shown = shown.clone();
             notice.details = Some(NoticeDetails {
                 opening: NoticeOpening::Button,
-                focus: focus_of((ElementId::from(self.id), "details"), window, cx),
+                focus: kept_focus((ElementId::from(self.id), "details"), window, cx),
                 tab_stop: true,
-                open: Rc::new(move |window, cx| {
-                    let ask = error_details_alert(
-                        &shown,
-                        title.clone(),
-                        advice.clone(),
-                        strings.read(cx),
-                    );
-                    if let Some(ask) = ask {
-                        stack.update(cx, |stack, cx| stack.open_alert(ask, window, cx));
-                    }
-                }),
+                open: details_opener(shown.clone(), title, advice, stack, strings),
             });
         }
         notice.action = self.retry.and_then(|(id, press)| {
-            let focus = focus_of(id, window, cx);
+            let focus = kept_focus(id, window, cx);
             let strings = strings.read(cx);
             NoticeAction::retry(&shown, id, &focus, strings, move |window, cx| press(window, cx))
         });
@@ -87,7 +74,48 @@ impl FailureNotice<'_> {
     }
 }
 
-/// The focus of a control, kept while the window draws it.
-pub(crate) fn focus_of(id: impl Into<ElementId>, window: &mut Window, cx: &mut App) -> FocusHandle {
-    window.use_keyed_state((id.into(), "focus"), cx, |_, cx| cx.focus_handle()).read(cx).clone()
+/// Open the alert with the causes of the failure `title` and `advice` tell of.
+pub(crate) fn details_opener(
+    shown: DisplayError,
+    title: SharedString,
+    advice: Option<SharedString>,
+    stack: &Entity<Presentations>,
+    strings: &Entity<Strings>,
+) -> WindowAction {
+    let (stack, strings) = (stack.clone(), strings.clone());
+    Rc::new(move |window, cx| {
+        let ask = error_details_alert(&shown, title.clone(), advice.clone(), strings.read(cx));
+        if let Some(ask) = ask {
+            stack.update(cx, |stack, cx| stack.open_alert(ask, window, cx));
+        }
+    })
+}
+
+/// A failed step the app ran for a library, with Retry when the same step can get past it.
+pub(crate) fn load_error_notice(
+    failure: &LoadError,
+    look: NoticeLook,
+    choose: &WelcomeChoose,
+    stack: &Entity<Presentations>,
+    theme: GpuiTheme,
+    strings: &Entity<Strings>,
+    window: &mut Window,
+    cx: &mut App,
+) -> Option<AnyElement> {
+    let title = failure.step.title(strings.read(cx)).into_owned();
+    let retry = (failure.action == Some(LoadAction::Retry)).then(|| {
+        let (choose, failure) = (choose.clone(), failure.clone());
+        let press: WindowAction =
+            Rc::new(move |window, cx| choose(WelcomeChoice::Retry(failure.clone()), window, cx));
+        ("retry-library", press)
+    });
+    FailureNotice {
+        id: "library",
+        title: Some(title.into()),
+        advice: None,
+        error: &failure.error,
+        retry,
+        look,
+    }
+    .element(stack, theme, strings, window, cx)
 }

@@ -111,11 +111,11 @@ impl FailedRemoval {
 
 pub enum LibraryRemovalProgress {
     Counting {
-        library_id: String,
+        library: BridgeLibrary,
         opening: LibraryOpenProgress,
     },
     Removing {
-        library_id: String,
+        library: BridgeLibrary,
         opening: Option<LibraryOpenProgress>,
         closing: LibraryClosingSteps,
     },
@@ -195,6 +195,14 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
         }
     }
 
+    /// Drop a removal not yet confirmed, as the screen that asked goes away. A failed one stays
+    /// to be said.
+    pub fn withdraw(&mut self, cx: &mut Context<Self>) {
+        if self.failure().is_none() {
+            self.dismiss(cx);
+        }
+    }
+
     pub fn ask(&mut self, library: BridgeLibrary, cx: &mut Context<Self>) {
         if self.removing() {
             return;
@@ -209,7 +217,7 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
         let (opening, steps) = self.wiring.open_progress(self.progress_error(), cx);
         let count = host.unsent_before_removal(library.id.clone(), opening);
         let progress =
-            LibraryRemovalProgress::Counting { library_id: library.id.clone(), opening: steps };
+            LibraryRemovalProgress::Counting { library: library.clone(), opening: steps };
         self.run(
             progress,
             count,
@@ -221,6 +229,7 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
                     }),
                     Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => RemovalState::Idle,
                     Err(error) => {
+                        tracing::error!(?error, "Could not count what a removal would lose");
                         RemovalState::Failed(FailedRemoval { library, error, retry: Retry::Ask })
                     }
                 };
@@ -289,7 +298,7 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
         let id = library.id.clone();
         self.run(
             LibraryRemovalProgress::Removing {
-                library_id: id.clone(),
+                library: library.clone(),
                 opening: opening_progress,
                 closing: closing_progress,
             },
@@ -323,11 +332,14 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
                         model.leftover = Some(removal);
                         RemovalState::Idle
                     }
-                    Err(error) => RemovalState::Failed(FailedRemoval {
-                        library,
-                        error,
-                        retry: Retry::Run(action),
-                    }),
+                    Err(error) => {
+                        tracing::error!(?error, "Could not remove the library");
+                        RemovalState::Failed(FailedRemoval {
+                            library,
+                            error,
+                            retry: Retry::Run(action),
+                        })
+                    }
                 };
                 cx.emit(LibraryRemovalFinished);
             },

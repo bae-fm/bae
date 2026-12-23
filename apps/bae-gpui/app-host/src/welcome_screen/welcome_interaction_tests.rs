@@ -1,14 +1,11 @@
-use std::{
-    sync::Arc,
-    time::{Duration, SystemTime},
-};
+use std::{sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{
     BridgeClosingProgress, BridgeClosingStep, BridgeError, BridgeErrorCategory,
     BridgeLibraryStanding, BridgeLibraryState, BridgeOpenError, BridgeStandingState,
     BridgeStorageLocation,
 };
-use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
+use bae_gpui_fake_core::{fake_now, FakeBridgeHost, FakeLibrary};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{Modifiers, TestAppContext};
 
@@ -98,7 +95,7 @@ async fn create_opens_the_new_library(_cx: &mut TestAppContext) {
             .allow_draws(8, "The create and the open each show their steps"),
         |window| window.click("welcome-create-confirm"),
     );
-    assert!(calls(&app, "create_library")[0].contains("Nora, "));
+    assert!(calls(&app, "create_library")[0].contains("Nora, Test computer"));
     assert!(app.window.visual.debug_bounds("welcome-create-title").is_none());
     assert!(app.window.visual.debug_bounds("welcome-create").is_none());
     app.finish();
@@ -231,7 +228,7 @@ async fn add_library_shows_three_actions(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn details_shows_standing_and_storage(_cx: &mut TestAppContext) {
     let mut library = synced_library();
-    let last_synced = SystemTime::now() - Duration::from_secs(7_200);
+    let last_synced = fake_now() - Duration::from_secs(7_200);
     library.standing = Ok(BridgeLibraryStanding {
         state: BridgeStandingState::UnsentChanges,
         last_synced: Some(last_synced),
@@ -290,8 +287,11 @@ async fn confirming_removal_shows_progress_and_removes_the_library(_cx: &mut Tes
     let mut app = welcome(unreadable_then(library)).await;
     ask_to_remove(&mut app, "Remove…");
     app.host.line.hold("remove_library");
-    app.window.click("alert-answer-0");
-    app.settle().unwrap();
+    app.interaction(
+        WorkBudget::discrete("Confirm the removal")
+            .allow_draws(8, "The alert closes and the row shows the removal's steps"),
+        |window| window.click("alert-answer-0"),
+    );
     assert!(shows(&mut app, "Deleting this device’s files…"), "{:?}", texts(&mut app));
     // The other rows and Add library wait, and the row that runs has no menu.
     assert!(app.window.visual.debug_bounds("library-more-library-2").is_none());

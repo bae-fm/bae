@@ -8,15 +8,16 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{LibraryBootstrap, LibraryBootstrapHost};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_bae_kit_views::{
-    control::Control, error_details_alert, shot_elements::shot_text, ButtonAction, GpuiButton,
-    GpuiSpinner, Presentations,
+    control::{kept_focus, Control},
+    shot_elements::shot_text,
+    ButtonAction, GpuiButton, GpuiSpinner, Presentations,
 };
 use gpui::{
     div, AnyElement, App, Context, Entity, IntoElement, ParentElement, Render, SharedString,
     Styled, Subscription, Window,
 };
 
-use crate::failure_notice::focus_of;
+use crate::failure_notice::details_opener;
 
 /// Where a restore or a join stands while it counts no step, and what it waits on.
 pub(crate) struct GpuiWelcomeBootstrapStatus<H: LibraryBootstrapHost> {
@@ -68,25 +69,19 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeBootstrapStatus<H> {
                 offers_retry: false,
                 is_bug: false,
             };
-            let focus = focus_of(("welcome-pending-details", index), window, cx);
-            let (stack, strings, title) =
-                (self.stack.clone(), self.strings.clone(), subject.clone());
-            let advice = reason.clone();
+            let focus = kept_focus(("welcome-pending-details", index), window, cx);
+            let open = details_opener(
+                shown,
+                subject.clone(),
+                Some(reason.clone()),
+                &self.stack,
+                &self.strings,
+            );
             GpuiButton::default().element(
                 Control::new(("welcome-pending-details", index), details_label, &focus),
                 theme,
                 ButtonAction::Press,
-                move |window, cx| {
-                    let ask = error_details_alert(
-                        &shown,
-                        title.clone(),
-                        Some(advice.clone()),
-                        strings.read(cx),
-                    );
-                    if let Some(ask) = ask {
-                        stack.update(cx, |stack, cx| stack.open_alert(ask, window, cx));
-                    }
-                },
+                move |window, cx| open(window, cx),
                 cx,
             )
         });

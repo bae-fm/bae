@@ -20,7 +20,6 @@ fn each_state_reaches_the_screen(cx: &mut TestAppContext) {
     let (settling, work) =
         cx.update(|cx| (Settling::install(cx, host.line.clone()), ViewWorkCounter::install(cx)));
     model.update(cx, |model, cx| {
-        model.set_waiting_screen_shown(true);
         model.start(
             host.clone(),
             BootstrapRun::Join(JoinLibrary::Invite {
