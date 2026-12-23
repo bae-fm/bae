@@ -12,11 +12,13 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{
     ImportAnswer, ImportKeys, ImportListHandle, ImportListQueries, ImportSelectionQuery,
-    LibraryListCount, ListViewDelivery, ListViewQuery,
+    LibraryListCount,
 };
 use bae_gpui_bae_kit_store::{LatestStream, PulledValues};
 
-use crate::{FakeAnswers, FakeStream, OwedAnswers, PullQueue, RecordedCall};
+use crate::{
+    list_reads::list_reads, FakeAnswers, FakeStream, OwedAnswers, PullQueue, RecordedCall,
+};
 
 #[derive(Clone)]
 pub struct FakeImportListPage {
@@ -167,56 +169,14 @@ impl FakeImportList {
 
     fn queries(&self, request: BridgeImportListRequest) -> ImportListQueries {
         let page = first(&self.fixtures.pages, "subscribe_list_view", &request);
-        let rows = page
-            .as_ref()
-            .map(|page| Arc::<[BridgeImportListItem]>::from(page.rows.clone()))
-            .map_err(Clone::clone);
+        let rows = page.as_ref().map(|page| page.rows.clone()).map_err(Clone::clone);
         let count = page.map(|page| LibraryListCount {
             rows: page.count.rows as usize,
             items: page.count.rows as usize,
             extra: page.count,
         });
-        let view_line = self.line.clone();
-        let count_line = self.line.clone();
-        let arguments = format!("{request:?}");
-        let count_args = arguments.clone();
-        ImportListQueries {
-            view: Box::new(move |first, last| {
-                let source = PullQueue::with_arguments(
-                    &view_line,
-                    "subscribe_list_view",
-                    &format!("{arguments}, {first}, {last}"),
-                );
-                let window = source.clone();
-                let rows = rows.clone();
-                let deliver = move |first: u64, last: u64| {
-                    window.owe(rows.as_ref().map_err(Clone::clone).map(|rows| {
-                        let start = (first as usize).min(rows.len());
-                        let end = (last as usize).saturating_add(1).min(rows.len());
-                        ListViewDelivery { start, rows: rows[start..end].to_vec() }
-                    }));
-                };
-                deliver(first, last);
-                let line = view_line.clone();
-                Ok(ListViewQuery {
-                    set_visible: Box::new(move |first, last| {
-                        line.record_infallible_with(
-                            "import_list_view.set_visible",
-                            &format!("{first}, {last}"),
-                        );
-                        deliver(first, last);
-                    }),
-                    values: PulledValues::map(source, std::convert::identity),
-                })
-            }),
-            count: Box::new(move || {
-                let source =
-                    PullQueue::with_arguments(&count_line, "subscribe_list_count", &count_args);
-                source.owe(count.clone());
-                Ok(PulledValues::map(source, std::convert::identity))
-            }),
-            sections: None,
-        }
+        let key = format!("{request:?}");
+        list_reads(&self.line, "import_list_view", key, rows, count, None)
     }
 }
 
