@@ -185,6 +185,7 @@ deny = [
         "bae-gpui-import-confirmation",
         "bae-gpui-album-grid",
         "bae-gpui-library-kit",
+        "bae-gpui-page-heading",
         "bae-gpui-release-editing",
         "bae-gpui-storage-manager",
         "bae-gpui-import-window",
@@ -423,6 +424,7 @@ deny = [
     { crate = "bae-gpui-page-heading", wrappers = [
         "bae-gpui-library-browse",
         "bae-gpui-library-screen",
+        "bae-gpui-app-host",
     ] },
     { crate = "bae-gpui-release-editing", wrappers = [
         "bae-gpui-storage-manager",

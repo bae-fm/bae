@@ -1,13 +1,14 @@
 use std::{
+    borrow::Cow,
     collections::{BTreeSet, HashMap},
     future::Future,
 };
 
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, LocalizedFailure},
+    bridge_words::{DisplayError, DisplayName, LocalizedFailure},
     strings::Strings,
-    BridgeAlbumDetailRequest, BridgeError, BridgeFolderReleaseDecisionKey, BridgePendingFilter,
-    BridgeTrackList, BridgeTriageTab,
+    text, BridgeAlbumDetailRequest, BridgeError, BridgeFolderReleaseDecisionKey,
+    BridgePendingFilter, BridgeTrackList, BridgeTriageTab,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{App, AppContext, Context, Entity, EventEmitter, WindowId};
@@ -29,6 +30,16 @@ pub enum LibraryBrowserMode {
     Albums,
     Artists,
     Composers,
+}
+
+impl DisplayName for LibraryBrowserMode {
+    fn display_name(&self, strings: &Strings) -> Cow<'_, str> {
+        match self {
+            Self::Albums => text!(strings, Localizable, "Albums"),
+            Self::Artists => text!(strings, Localizable, "Artists"),
+            Self::Composers => text!(strings, Localizable, "Composers"),
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

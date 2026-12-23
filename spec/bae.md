@@ -645,8 +645,11 @@ the list. The list shows beside a page only while the person browses the
 artists or composers list. A person's or a work's page opened from anywhere
 else (an album's Details, the album page, search or another page) opens in the
 Library in place of what it showed, at full width, as the same card with no
-list beside it. On a Mac, Back is in the Library's content, at the start of
-the heading above the page, and never in the title bar. Beside a list, Back comes before
+list beside it. On macOS, Windows and Linux, Back is in the Library's content,
+at the start of the heading above the page, and never in the title bar. On those
+systems the heading collapses as far as the scroll view the person moved last
+has scrolled. A list leads the heading as it appears, and a detail beside it
+once the person scrolls it. Beside a list, Back comes before
 the view's name. Over a page opened in place, Back is alone in the heading and
 returns to what the Library showed before the page opened, named *Back to* and the
 open album's title, the page's title or the view's name. A heading that shows Back alone
@@ -1322,7 +1325,8 @@ section opens that album in the Library's album grid, with its detail open.
 When a section lists more, **See all** in its heading
 opens the whole list: on a phone a screen
 pushed over the page, on a Mac the card, in the page's place, titled with the section's name and
-the person's name and listing the section's rows. Its Back returns to the person's page. On Android and
+the person's name and listing the section's rows. Its Back returns to the person's page, and on
+macOS, Windows and Linux it is named *Back to* and the person's name. On Android and
 macOS, the back button of a person's page opened from the artists or composers
 list is named *Back to artists* or *Back to composers*, and on a Mac it clears the selected artist or composer; on iOS it shows the
 list's title. A page opened from an album, a credit, search or another page
@@ -10104,7 +10108,8 @@ saving settings, recorded storage, uploads, downloads, watched folders, imports,
 exports or Subsonic server status fails, the window that opened the library also
 shows the error in its alert. The window does the same when the album list fails
 to read after its first answer. The album grid shows a failed first read in its
-own place, with no alert.
+own place, with no alert. On macOS, Windows and Linux the window also shows in
+its alert a failed read of the name Back shows, and Back then says only *Back*.
 
 The host reports opening and closing progress through separate streams.
 The view receives changes for its key on the UI thread without notifying

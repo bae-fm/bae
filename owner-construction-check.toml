@@ -958,6 +958,10 @@ task_types = [
     "bae_gpui_album_grid::place_reads::PlaceRead",
     # A library view reads the open library's browse session and stores while it shows.
     "bae_gpui_library_kit::library_empty_state::LibraryEmptyState",
+    # The Library's Back button reads the title of the place it goes back to while it shows.
+    "bae_gpui_page_heading::library_back::GpuiLibraryBack",
+    "bae_gpui_page_heading::back_title_reader::BackTitleReader",
+    "bae_gpui_page_heading::back_title_reader::HeadRead",
     # Each import pane follows its selected folder while the screen shows it.
     "bae_gpui_services::desktop_subscriptions::ImportSelectionObservation",
     "bae_gpui_services::desktop_subscriptions::InvalidCandidateSelectionObservation",

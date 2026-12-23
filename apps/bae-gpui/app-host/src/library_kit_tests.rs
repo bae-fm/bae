@@ -1,4 +1,6 @@
+mod library_back_tests;
 mod library_empty_state_tests;
+mod library_page_scrolls_tests;
 mod library_subscription_ownership_tests;
 mod person_page_back_tests;
 mod picture_gallery_tests;
@@ -12,7 +14,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{AlbumCard, Library, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{
-    FakeAlbumListing, FakeBridgeHost, FakeLibrary, OwedAnswers, RecordedCall,
+    FakeAlbumListing, FakeAppHandle, FakeBridgeHost, FakeLibrary, OwedAnswers, RecordedCall,
 };
 use bae_gpui_library_kit::{BrowseLists, LibraryBrowseSession};
 use bae_gpui_services::{
@@ -53,6 +55,8 @@ struct Browse {
     listing: FakeAlbumListing,
     ui: Entity<UiStore>,
     session: Option<Entity<LibraryBrowseSession>>,
+    handle: Arc<FakeAppHandle>,
+    library: Rc<Library<FakeAppHandle>>,
     settling: Settling,
     count: UnansweredCount,
     /// The operations whose failures the session showed and no test has taken.
@@ -62,19 +66,30 @@ struct Browse {
 
 impl Browse {
     fn new(albums: &[&str], cx: &mut TestAppContext) -> Self {
+        Self::configured(albums, |_| {}, cx)
+    }
+
+    fn configured(
+        albums: &[&str],
+        configure: impl FnOnce(&mut FakeLibrary),
+        cx: &mut TestAppContext,
+    ) -> Self {
         let host = FakeBridgeHost::empty_device();
         let line = host.line.clone();
         let mut fake = FakeLibrary::new("library-1");
         fake.browse.listing.change(rows(albums), Vec::new());
         fake.browse.selection = albums.iter().map(|id| id.to_string()).collect::<BTreeSet<_>>();
         let listing = fake.browse.listing.clone();
+        configure(&mut fake);
         let handle = host.prepared(Arc::new(fake)).open(false).unwrap();
-        let library = Rc::new(Library::new(handle, Arc::new(RecordingBugReporter::default())));
+        let library =
+            Rc::new(Library::new(handle.clone(), Arc::new(RecordingBugReporter::default())));
         let count = UnansweredCount::default();
         let settings = crate::settings_directory();
         let settling = cx.update(|cx| Settling::install(cx, line.clone()));
         let reports = Rc::new(RefCell::new(Vec::new()));
         let shown = reports.clone();
+        let read = library.clone();
         let (ui, session) = cx.update(|cx| {
             let alert = cx.new(AppErrorAlert::new);
             let ui = cx.new(|cx| UiStore::new(alert, cx));
@@ -82,7 +97,7 @@ impl Browse {
                 move |operation, _: &BridgeError, _: &mut App| shown.borrow_mut().push(operation);
             let cancel_failed = |operation, error: &BridgeError| panic!("{operation}: {error}");
             let lists = BrowseLists::new(
-                library.clone(),
+                read.clone(),
                 BrowseSortPreferences::new(settings.path()),
                 &count,
                 report.clone(),
@@ -90,7 +105,7 @@ impl Browse {
                 cx,
             );
             let session = LibraryBrowseSession::new(
-                library,
+                read,
                 lists,
                 ui.clone(),
                 count.clone(),
@@ -101,7 +116,18 @@ impl Browse {
             (ui, session)
         });
         let session = Some(session);
-        Self { line, listing, ui, session, settling, count, reports, _settings: settings }
+        Self {
+            line,
+            listing,
+            ui,
+            session,
+            handle,
+            library,
+            settling,
+            count,
+            reports,
+            _settings: settings,
+        }
     }
 
     fn session(&self) -> &Entity<LibraryBrowseSession> {
