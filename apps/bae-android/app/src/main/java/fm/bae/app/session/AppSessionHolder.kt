@@ -277,8 +277,7 @@ object AppSessionHolder {
                 }
             }
         } catch (e: BridgeException) {
-            // The library opened, and reading its first values or closing the library it replaces failed: the open
-            // failed with nothing to recover.
+            // The library opened, and reading its first values failed: the open failed with nothing to recover.
             logger.error("opening library $libraryId failed", e)
             showFailedOpen(context, libraryId, e, OpenFailureOffer.NOTHING, onScreen)
         }
@@ -377,7 +376,7 @@ object AppSessionHolder {
                 showFailedBootstrappedOpen(context, library.libraryId(), e.failure, onScreen)
                 return
             } catch (e: BridgeException) {
-                // The library opened, and reading its first values or closing the library it replaces failed.
+                // The library opened, and reading its first values failed.
                 logger.error("opening the restored library failed", e)
                 showFailedBootstrappedOpen(context, library.libraryId(), e, onScreen)
                 return
@@ -420,6 +419,24 @@ object AppSessionHolder {
             }
         return installSession(library.libraryId(), handle, diagnostics, context, onScreen)
     }
+
+    /**
+     * Close [open], the library a newly opened one replaces, and return what to show over the new one when the close
+     * fails. Core closes the library either way, so the open goes on.
+     */
+    private suspend fun closeReplaced(
+        open: OpenLibrary,
+        context: Context,
+        onScreen: (AppScreen) -> Unit,
+    ): DisplayError? =
+        try {
+            closeShowing(open, context, onScreen)
+            null
+        } catch (e: BridgeException) {
+            logger.error("closing library ${open.libraryId} failed", e)
+            currentCoroutineContext().ensureActive()
+            context.displayError(e)
+        }
 
     /**
      * Close [open], showing its steps as [AppScreen.Closing] until it has closed. A caller cancelled meanwhile
@@ -688,8 +705,8 @@ object AppSessionHolder {
      * session's calls on [opened] and its undelivered changes in the app's [fm.bae.app.CoreWaits], until the session
      * closes its handle; it counts no wait for a copy reset, which lasts while the library is open.
      *
-     * A failure or a cancel before the session is installed, the close of the replaced library and a cancel that came
-     * while the library opened included, closes [opened]'s library.
+     * A failure or a cancel before the session is installed, a cancel that came while the library opened included,
+     * closes [opened]'s library. A failed close of the replaced library shows over the new session.
      */
     private suspend fun installSession(
         libraryId: String,
@@ -700,6 +717,7 @@ object AppSessionHolder {
     ): OpenLibrary {
         val appContext = context.applicationContext as BaeApp
         val counted = opened.forSession()
+        var replacedCloseFailure: DisplayError? = null
         val started =
             try {
                 currentCoroutineContext().ensureActive()
@@ -709,7 +727,7 @@ object AppSessionHolder {
                 val subscriptions = SessionStartSubscriptions.start(counted)
                 current?.let { previous ->
                     current = null
-                    closeShowing(previous, context, onScreen)
+                    replacedCloseFailure = closeReplaced(previous, context, onScreen)
                 }
                 subscriptions
             } catch (e: Exception) {
@@ -723,6 +741,7 @@ object AppSessionHolder {
         val sessionScope = CoroutineScope(sessionContext + SupervisorJob(appScope.coroutineContext.job))
         val errors = LocaleErrorDisplays(appContext)
         val messages = SessionMessages(sessionScope, errors)
+        replacedCloseFailure?.let(messages::show)
         val session =
             OpenLibrary(
                 libraryId = libraryId,

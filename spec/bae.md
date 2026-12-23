@@ -8234,10 +8234,9 @@ library, the close before restoring or resetting this device's copy, and, on
 Android, the close of the library a newly opened one replaces. Quitting the
 Mac app, and the close after a removal or a failed open, show nothing. On
 Android, when an open fails or is cancelled, a cancel while core is still
-opening the library included, the app closes the library that core opened. A
-failed close of the library it replaces fails the open in this way. Once the
-Android app starts to close an open library, a cancel of the action that asked
-for the close doesn't stop it. A step
+opening the library included, the app closes the library that core opened. Once
+the Android app starts to close an open library, a cancel of the action that
+asked for the close doesn't stop it. A step
 of the close that breaks on a bug is reported as one and fails the close, and
 the steps after it still run. Core reports as a bug each close that fails,
 including a close of a library that is already closed. The library is closed
@@ -8248,7 +8247,8 @@ the failure, such as *Something went wrong.*, and the cause behind Details. A
 failed close from Quit stops the quit to show the alert on the welcome
 screen, and the next Quit quits. A failed close of the library that a newly
 opened one replaced shows the alert over the new library, titled *Could not
-close the previous library*.
+close the previous library*. The Android app shows core's line for that failure
+over the new library, with no title.
 
 On Windows and Linux, a switch keeps the current library open until the
 requested one has opened, and the window shows how far that open has come.
