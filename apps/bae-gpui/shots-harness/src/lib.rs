@@ -7,5 +7,8 @@ mod elements;
 mod selection;
 
 #[cfg(target_os = "linux")]
-pub use capture::{component_settle, BaeShotLook, CapturedShot, ShotRenderer};
+pub use capture::{
+    bundled_text_system, component_settle, headless_context, BaeShotLook, CapturedShot,
+    ShotRenderer,
+};
 pub use selection::{BoardSize, CapturePlan, Scene, Shard};

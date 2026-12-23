@@ -9,8 +9,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{shot_elements::ShotPaint, MotionSettings};
 use gpui::{
-    point, px, size, AnyWindowHandle, App, Entity, HeadlessAppContext, QuitMode, Render, Window,
-    WindowAppearance,
+    point, px, size, AnyWindowHandle, App, Entity, HeadlessAppContext, PlatformHeadlessRenderer,
+    QuitMode, Render, Window, WindowAppearance,
 };
 use gpui_renderer_wgpu::{wgpu, CosmicTextSystem, WgpuContext};
 use image::{codecs::png::PngEncoder, ExtendedColorType, ImageEncoder, RgbaImage};
@@ -94,6 +94,27 @@ pub fn component_settle(cx: &mut HeadlessAppContext, window: AnyWindowHandle) ->
     })
 }
 
+/// Text set in the fonts the app ships, with no system font.
+pub fn bundled_text_system() -> gpui::Result<Arc<CosmicTextSystem>> {
+    let text = Arc::new(CosmicTextSystem::new_without_system_fonts(TEXT_FAMILY));
+    load_bundled_fonts(text.as_ref())?;
+    Ok(text)
+}
+
+/// A headless app with the shipped assets and reduced motion, which draws through the renderer
+/// that `renderer` makes.
+pub fn headless_context(
+    text: Arc<CosmicTextSystem>,
+    renderer: impl Fn() -> gpui::Result<Option<Box<dyn PlatformHeadlessRenderer>>> + 'static,
+) -> HeadlessAppContext {
+    let mut cx = HeadlessAppContext::with_platform(text, Arc::new(GpuiAssets), renderer);
+    cx.update(|cx| {
+        cx.set_quit_mode(QuitMode::Explicit);
+        cx.set_reduce_motion(true);
+    });
+    cx
+}
+
 pub struct ShotRenderer {
     text: Arc<CosmicTextSystem>,
 }
@@ -101,9 +122,7 @@ pub struct ShotRenderer {
 impl ShotRenderer {
     pub fn new() -> gpui::Result<Self> {
         check_adapter()?;
-        let text = Arc::new(CosmicTextSystem::new_without_system_fonts(TEXT_FAMILY));
-        load_bundled_fonts(text.as_ref())?;
-        Ok(Self { text })
+        Ok(Self { text: bundled_text_system()? })
     }
 
     pub fn capture<V: Render>(
@@ -122,14 +141,8 @@ impl ShotRenderer {
     }
 
     pub fn context(&self) -> HeadlessAppContext {
-        let mut cx = HeadlessAppContext::with_platform(
-            self.text.clone(),
-            Arc::new(GpuiAssets),
-            gpui_platform::current_headless_renderer,
-        );
+        let mut cx = headless_context(self.text.clone(), gpui_platform::current_headless_renderer);
         cx.update(|cx| {
-            cx.set_quit_mode(QuitMode::Explicit);
-            cx.set_reduce_motion(true);
             let motion = MotionSettings::default();
             motion.set_fixed(true, cx);
             cx.set_global(motion);

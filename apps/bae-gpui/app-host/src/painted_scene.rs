@@ -4,20 +4,21 @@
 
 use std::{
     io,
-    sync::{Arc, Mutex},
+    sync::{Arc, LazyLock, Mutex},
 };
 
-use bae_gpui_bae_kit::{
-    assets::GpuiAssets,
-    fonts::{load_bundled_fonts, TEXT_FAMILY},
-};
+use bae_gpui_shots_harness::{bundled_text_system, component_settle, headless_context};
 use gpui::{
     px, size, AnyWindowHandle, App, Background, Bounds, DevicePixels, Entity, HeadlessAppContext,
-    HeadlessAtlas, Hsla, PlatformAtlas, PlatformHeadlessRenderer, QuitMode, Render, ScaledPixels,
-    Scene, Size, SpriteAnimationId, Window,
+    HeadlessAtlas, Hsla, PlatformAtlas, PlatformHeadlessRenderer, Render, ScaledPixels, Scene,
+    Size, SpriteAnimationId, Window,
 };
 use gpui_renderer_wgpu::CosmicTextSystem;
 use image::RgbaImage;
+
+/// The text system the tests' painters share, so the shipped fonts load once.
+static TEXT: LazyLock<Arc<CosmicTextSystem>> =
+    LazyLock::new(|| bundled_text_system().expect("the test uses the shipped fonts"));
 
 /// The pixels the window has for each point.
 pub(crate) const SCALE: f32 = 2.;
@@ -91,18 +92,12 @@ pub(crate) struct Painter {
 
 impl Painter {
     pub(crate) fn new() -> Self {
-        let text = Arc::new(CosmicTextSystem::new_without_system_fonts(TEXT_FAMILY));
-        load_bundled_fonts(text.as_ref()).expect("the test uses the shipped fonts");
         let painted = Arc::new(Mutex::new(Painted::default()));
-        let mut cx = HeadlessAppContext::with_platform(text, Arc::new(GpuiAssets), {
+        let cx = headless_context(TEXT.clone(), {
             let painted = painted.clone();
             move || {
                 Ok(Some(Box::new(Renderer { atlas: Default::default(), painted: painted.clone() })))
             }
-        });
-        cx.update(|cx| {
-            cx.set_quit_mode(QuitMode::Explicit);
-            cx.set_reduce_motion(true);
         });
         Self { cx, painted }
     }
@@ -114,13 +109,7 @@ impl Painter {
         let window: AnyWindowHandle =
             self.cx.open_window(size(px(400.), px(300.)), build).expect("the window opens").into();
         self.cx.simulate_window_scale_factor_change(window, SCALE);
-        self.cx.run_until_parked();
-        self.cx
-            .update_window(window, |_, window, cx| {
-                window.refresh();
-                window.draw(cx).clear(cx);
-            })
-            .expect("the window draws");
+        component_settle(&mut self.cx, window).expect("the window draws");
         self.cx.capture_screenshot(window).expect("the renderer keeps the scene");
         let painted = std::mem::take(&mut *self.painted.lock().expect("no renderer call panicked"));
         self.cx
