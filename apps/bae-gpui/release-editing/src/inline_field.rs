@@ -1,10 +1,10 @@
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle};
 use bae_gpui_components::{CommittedTextField, EditingCommitCommands};
-use bae_gpui_form_fields::{EditorOptions, FieldChrome, InputKind};
+use bae_gpui_form_fields::{EditorOptions, FieldChrome};
 use futures_util::future::Shared;
 use gpui::{
-    div, px, App, AppContext, Context, Entity, IntoElement, ParentElement, Pixels, Render,
-    SharedString, Styled, Task, Window,
+    div, px, App, AppContext, Context, Entity, IntoElement, ParentElement, Pixels, Render, Styled,
+    Task, Window,
 };
 
 /// The width of a field that fits its value while it has none, so there is something to click.
@@ -12,10 +12,9 @@ const EMPTY_WIDTH: Pixels = px(96.);
 
 /// What one inline field is called and how it looks.
 pub struct InlineFieldOptions {
-    pub id: SharedString,
-    /// What a screen reader calls the field.
-    pub label: SharedString,
-    pub placeholder: SharedString,
+    /// The editor's id, the name a screen reader calls the field, its placeholder and what it
+    /// takes.
+    pub editor: EditorOptions,
     /// The album title's size.
     pub large: bool,
     /// The value in the tertiary color.
@@ -43,11 +42,10 @@ impl GpuiInlineField {
         window: &mut Window,
         cx: &mut App,
     ) -> Self {
-        let InlineFieldOptions { id, label, placeholder, large, quiet, fits_value, empty_mark } =
-            options;
-        let editor = EditorOptions { id, label, placeholder, input: InputKind::Text };
+        let InlineFieldOptions { editor, large, quiet, fits_value, empty_mark } = options;
         let field = cx.new(|cx| {
-            let field = CommittedTextField::queued(editor, value, theme, save, window, cx);
+            let mut field = CommittedTextField::queued(editor, value, theme, save, window, cx);
+            field.follow(commands, window, cx);
             field.editor().update(cx, |editor, _| {
                 editor.set_chrome(FieldChrome::Inline);
                 if large {
@@ -65,7 +63,6 @@ impl GpuiInlineField {
             });
             field
         });
-        commands.include(&field);
         Self { field }
     }
 
@@ -73,7 +70,8 @@ impl GpuiInlineField {
         &self.field
     }
 
-    /// Takes the stored value, which the field shows once it is left.
+    /// Takes the stored value, which the field shows once it is left and its writes have
+    /// answered.
     pub fn set_value(&self, value: String, window: &Window, cx: &mut App) {
         self.field.update(cx, |field, cx| field.update_stored(value, window, cx));
     }

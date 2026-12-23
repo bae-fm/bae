@@ -1,4 +1,5 @@
 use bae_gpui_components::{EditingCommitCommands, WriteQueue};
+use bae_gpui_form_fields::{EditorOptions, InputKind};
 use bae_gpui_release_editing::{GpuiInlineField, InlineFieldOptions};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, px, AnyElement, App, IntoElement, ParentElement, Styled, Task, Window};
@@ -54,10 +55,14 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 11] = [
 
 fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
     let field = window.use_keyed_state("inline-field", cx, |window, cx| {
-        let options = InlineFieldOptions {
+        let editor = EditorOptions {
             id: "label".into(),
             label: "Label".into(),
             placeholder: "\u{2014}".into(),
+            input: InputKind::Text,
+        };
+        let options = InlineFieldOptions {
+            editor,
             large: row.large,
             quiet: row.quiet,
             fits_value: row.fits_value,
@@ -68,7 +73,7 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
             options,
             row.value.into(),
             BaeShotLook::COMPONENT.theme(),
-            &EditingCommitCommands::default(),
+            &EditingCommitCommands::new(cx),
             move |_, window, cx| writes.push(|_, _| Task::ready(()), window, cx),
             window,
             cx,

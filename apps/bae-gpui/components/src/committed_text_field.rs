@@ -1,11 +1,11 @@
 use std::{rc::Rc, time::Duration};
 
-use bae_gpui_bae_kit::theme::GpuiTheme;
+use bae_gpui_bae_kit::{diagnostics::debug_answered_field_gone, theme::GpuiTheme};
 use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, TextEditor};
 use futures_util::future::Shared;
 use gpui::{App, Context, Entity, Focusable, IntoElement, Render, Subscription, Task, Window};
 
-use crate::WriteQueue;
+use crate::{EditingCommitCommands, WriteQueue};
 
 type Save = dyn Fn(String, &mut Window, &mut App) -> Shared<Task<()>>;
 
@@ -16,9 +16,13 @@ pub struct CommittedTextField {
     sent: String,
     edited: bool,
     suppress_blur: bool,
-    stored_changed_in_focus: bool,
+    /// The stored value changed while the field could not show it: it had the focus, or its
+    /// latest write had not answered.
+    stored_unshown: bool,
     timer: Option<Task<()>>,
     write: Option<Shared<Task<()>>>,
+    /// Shows the stored value once the latest write has answered.
+    answered: Option<Task<()>>,
     save: Rc<Save>,
     _edits: Subscription,
 }
@@ -64,9 +68,7 @@ impl CommittedTextField {
         editor.update(cx, |editor, _| editor.set_submit_handler());
         let edits = cx.subscribe_in(&editor, window, |field, _, event, window, cx| match event {
             EditorEvent::Edited => field.schedule(window, cx),
-            EditorEvent::Submitted => {
-                field.commit(window, cx);
-            }
+            EditorEvent::Submitted => field.commit(window, cx),
             EditorEvent::Blurred => field.on_blur(window, cx),
             EditorEvent::Escaped => {}
         });
@@ -77,9 +79,10 @@ impl CommittedTextField {
             sent,
             edited: false,
             suppress_blur: false,
-            stored_changed_in_focus: false,
+            stored_unshown: false,
             timer: None,
             write: None,
+            answered: None,
             save: Rc::new(save),
             _edits: edits,
         }
@@ -89,16 +92,28 @@ impl CommittedTextField {
         &self.editor
     }
 
+    /// Has the field commit when `commands` asks the fields of its form to.
+    pub fn follow(
+        &mut self,
+        commands: &EditingCommitCommands,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        cx.subscribe_in(commands.requests(), window, |field, _, request, window, cx| {
+            request.add(field.drain(window, cx));
+        })
+        .detach();
+    }
+
+    /// Takes the stored value, which the field shows once it is left and its writes have
+    /// answered.
     pub fn update_stored(&mut self, text: String, window: &Window, cx: &mut Context<Self>) {
         if self.stored == text {
             return;
         }
         self.stored = text;
-        if self.editor.read(cx).focus_handle(cx).is_focused(window) {
-            self.stored_changed_in_focus = true;
-        } else {
-            self.restore_stored(window, cx);
-        }
+        self.stored_unshown = true;
+        self.show_stored(window, cx);
     }
 
     pub fn drain(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Task<()> {
@@ -115,13 +130,19 @@ impl CommittedTextField {
     }
 
     fn on_blur(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let stored_changed = std::mem::take(&mut self.stored_changed_in_focus);
         if std::mem::take(&mut self.suppress_blur) {
+            self.stored_unshown = false;
             return;
         }
-        let submitted = self.commit(window, cx);
-        if stored_changed
-            && !submitted
+        self.commit(window, cx);
+        self.show_stored(window, cx);
+    }
+
+    /// Shows a stored value that the field held back, once nothing is in its way. An answer
+    /// that arrives while a later write waits is older than what the field shows.
+    fn show_stored(&mut self, window: &Window, cx: &mut Context<Self>) {
+        if self.stored_unshown
+            && !self.editor.read(cx).focus_handle(cx).is_focused(window)
             && self.write.as_ref().is_none_or(|write| write.peek().is_some())
         {
             self.restore_stored(window, cx);
@@ -129,6 +150,7 @@ impl CommittedTextField {
     }
 
     fn restore_stored(&mut self, window: &Window, cx: &mut Context<Self>) {
+        self.stored_unshown = false;
         self.edited = false;
         self.editor.update(cx, |editor, cx| editor.set_text(self.stored.clone(), window, cx));
         self.sent = self.editor.read(cx).text().to_owned();
@@ -154,17 +176,27 @@ impl CommittedTextField {
         }));
     }
 
-    fn commit(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+    fn commit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.timer = None;
         let draft = self.editor.read(cx).text();
         if !std::mem::take(&mut self.edited) || draft == self.sent {
-            return false;
+            return;
         }
         let next = draft.to_owned();
         self.sent.clone_from(&next);
+        // What this write sends replaces a value stored before it.
+        self.stored_unshown = false;
         let save = self.save.clone();
-        self.write = Some(save(next, window, cx));
-        true
+        let write = save(next, window, cx);
+        self.write = Some(write.clone());
+        self.answered = Some(cx.spawn_in(window, async move |field, cx| {
+            write.await;
+            if let Err(error) =
+                field.update_in(cx, |field, window, cx| field.show_stored(window, cx))
+            {
+                debug_answered_field_gone(&error);
+            }
+        }));
     }
 }
 

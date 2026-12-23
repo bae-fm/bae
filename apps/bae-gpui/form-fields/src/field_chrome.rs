@@ -32,7 +32,7 @@ impl FieldChrome {
                 field
                     .min_h(px(22.))
                     .px(ThemeSpace::COMPACT - px(1.))
-                    .py(ThemeSpace::LINE)
+                    .py(ThemeSpace::LINE - px(1.))
                     .rounded(ThemeRadius::CHIP)
                     .border_1()
                     .border_color(if focused { edge } else { gpui::rgba(0) })

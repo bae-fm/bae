@@ -96,7 +96,7 @@ impl<Part: Render> EditorHost<Part> {
                     .expect("the host's window is open");
                 })
             });
-            let commands = EditingCommitCommands::default();
+            let commands = EditingCommitCommands::new(cx);
             let setup = PartSetup {
                 values: form.edit(),
                 writer,

@@ -4,6 +4,7 @@
 use bae_gpui_bae_kit::theme::AccentChoice;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_components::{EditingCommitCommands, WriteQueue};
+use bae_gpui_form_fields::{EditorOptions, InputKind};
 use bae_gpui_release_editing::{GpuiInlineField, InlineFieldOptions};
 use gpui::{
     div, px, AppContext, Bounds, Context, Entity, EntityInputHandler, FocusHandle,
@@ -25,10 +26,14 @@ impl FittedField {
             let root = cx.focus_handle();
             root.focus(window, cx);
             let field = cx.new(|cx| {
-                let options = InlineFieldOptions {
+                let editor = EditorOptions {
                     id: "label".into(),
                     label: "Label".into(),
                     placeholder: "\u{2014}".into(),
+                    input: InputKind::Text,
+                };
+                let options = InlineFieldOptions {
+                    editor,
                     large: false,
                     quiet: false,
                     fits_value: true,
@@ -39,7 +44,7 @@ impl FittedField {
                     options,
                     value.into(),
                     dark_theme(AccentChoice::Orchid),
-                    &EditingCommitCommands::default(),
+                    &EditingCommitCommands::new(cx),
                     move |_, window, cx| writes.push(|_, _| Task::ready(()), window, cx),
                     window,
                     cx,

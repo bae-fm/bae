@@ -1,31 +1,47 @@
 use std::{cell::RefCell, rc::Rc};
 
-use gpui::{App, Entity, Task, WeakEntity, Window};
+use gpui::{App, AppContext, Entity, EventEmitter, Task};
 
-use crate::CommittedTextField;
+/// One request to finish the active field edits of a form. Each field that takes it adds the
+/// wait for its writes.
+#[derive(Clone, Default)]
+pub(crate) struct CommitRequest {
+    writes: Rc<RefCell<Vec<Task<()>>>>,
+}
+
+impl CommitRequest {
+    pub(crate) fn add(&self, write: Task<()>) {
+        self.writes.borrow_mut().push(write);
+    }
+}
+
+pub(crate) struct CommitRequests;
+
+impl EventEmitter<CommitRequest> for CommitRequests {}
 
 /// Commits and unfocuses the fields of one form, before its host saves or replaces the values
-/// they show. Clones share the fields.
-#[derive(Clone, Default)]
+/// they show. Clones share the requests, which each field subscribes to.
+#[derive(Clone)]
 pub struct EditingCommitCommands {
-    fields: Rc<RefCell<Vec<WeakEntity<CommittedTextField>>>>,
+    requests: Entity<CommitRequests>,
 }
 
 impl EditingCommitCommands {
-    pub fn include(&self, field: &Entity<CommittedTextField>) {
-        let mut fields = self.fields.borrow_mut();
-        fields.retain(|field| field.upgrade().is_some());
-        fields.push(field.downgrade());
+    pub fn new(cx: &mut App) -> Self {
+        Self { requests: cx.new(|_| CommitRequests) }
+    }
+
+    pub(crate) fn requests(&self) -> &Entity<CommitRequests> {
+        &self.requests
     }
 
     /// Sends the text of the field with the focus, and answers once the fields' writes have.
-    pub fn commit_active_edits(&self, window: &mut Window, cx: &mut App) -> Task<()> {
-        let fields: Vec<_> = self.fields.borrow().iter().filter_map(WeakEntity::upgrade).collect();
-        let writes: Vec<_> = fields
-            .into_iter()
-            .map(|field| field.update(cx, |field, cx| field.drain(window, cx)))
-            .collect();
+    pub fn commit_active_edits(&self, cx: &mut App) -> Task<()> {
+        let request = CommitRequest::default();
+        self.requests.update(cx, |_, cx| cx.emit(request.clone()));
+        // The fields take the request before this task first runs.
         cx.spawn(async move |_| {
+            let writes = std::mem::take(&mut *request.writes.borrow_mut());
             for write in writes {
                 write.await;
             }

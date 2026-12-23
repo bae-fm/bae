@@ -1,5 +1,6 @@
 use std::{cell::RefCell, rc::Rc};
 
+use bae_gpui_bae_kit::diagnostics::warn_unsent_write;
 use futures_util::future::{FutureExt, Shared};
 use gpui::{App, Task, Window};
 
@@ -24,8 +25,9 @@ impl WriteQueue {
                 if let Some(previous) = previous {
                     previous.await;
                 }
-                if let Ok(write) = cx.update(write) {
-                    write.await;
+                match cx.update(write) {
+                    Ok(write) => write.await,
+                    Err(error) => warn_unsent_write(&error),
                 }
             })
             .shared();

@@ -23,6 +23,16 @@ pub fn warn_save_formats(detail: &str) {
     tracing::warn!(detail, "Save formats");
 }
 
+/// A write that waited for the one before it until its window closed, so it was never sent.
+pub fn warn_unsent_write(error: &dyn Display) {
+    tracing::warn!(%error, "The window closed before an edit was sent");
+}
+
+/// A field whose write was answered after it or its window had gone, with nothing left to show.
+pub fn debug_answered_field_gone(error: &dyn Display) {
+    tracing::debug!(%error, "A write was answered after its field had gone");
+}
+
 pub fn warn_file_picker(detail: &str) {
     tracing::warn!(detail, "Desktop file picker");
 }

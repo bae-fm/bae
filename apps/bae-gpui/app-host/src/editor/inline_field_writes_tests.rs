@@ -4,7 +4,9 @@ use bae_gpui_bae_kit::BridgeCandidateEditField;
 use bae_gpui_bae_kit_services::{ReleaseEditForm, ReleaseFormChange};
 use bae_gpui_components::CommittedTextField;
 use bae_gpui_fake_core::FakeReleaseEditSnapshot;
+use bae_gpui_form_fields::{EditorOptions, InputKind};
 use bae_gpui_release_editing::{GpuiInlineField, InlineFieldOptions, ReleaseFieldWriter};
+use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, TestAppContext,
     Window,
@@ -27,10 +29,14 @@ fn field(
     window: &mut Window,
     cx: &mut Context<TwoFields>,
 ) -> Entity<GpuiInlineField> {
-    let options = InlineFieldOptions {
+    let editor = EditorOptions {
         id: id.into(),
         label: id.into(),
         placeholder: "\u{2014}".into(),
+        input: InputKind::Text,
+    };
+    let options = InlineFieldOptions {
+        editor,
         large: false,
         quiet: false,
         fits_value: false,
@@ -120,36 +126,60 @@ fn sent(field: BridgeCandidateEditField, value: &str) -> String {
     format!("{:?}", ReleaseFormChange::Field { field, value: value.into() })
 }
 
-fn retype(
-    fixture: &mut ComponentWindow<EditorHost<TwoFields>>,
-    field: &'static str,
-    value: &'static str,
-) {
-    fixture.input.click(field);
-    fixture.input.shortcut("ctrl-a");
-    fixture.input.type_text(value);
-    fixture.input.shortcut("enter");
-    fixture.app.cx.run_until_parked();
+fn type_text(fixture: &mut ComponentWindow<EditorHost<TwoFields>>, value: &str) {
+    for character in value.chars() {
+        fixture.input("Type a character", |window| window.type_text(&character.to_string()));
+    }
 }
 
-#[gpui::test]
-async fn an_answer_that_is_late_holds_the_edit_after_it(_cx: &mut TestAppContext) {
-    let mut fixture = open().await;
+/// Clicks into a field and types `value` over what it shows.
+fn retype(fixture: &mut ComponentWindow<EditorHost<TwoFields>>, field: &'static str, value: &str) {
+    fixture.input("Focus the field", |window| window.click(field));
+    fixture.input("Select the field's text", |window| window.shortcut("ctrl-a"));
+    type_text(fixture, value);
+}
+
+/// Has the form answer its next changes only when the test sends on the returned channels.
+fn hold_answers(
+    fixture: &mut ComponentWindow<EditorHost<TwoFields>>,
+) -> [async_channel::Sender<()>; 2] {
     let (first, first_held) = async_channel::unbounded();
     let (second, second_held) = async_channel::unbounded();
     let view = fixture.window;
     fixture.app.cx.update(|cx| {
         view.update(cx, |host, _, _| host.held.extend([first_held, second_held])).unwrap();
     });
+    [first, second]
+}
+
+fn answer(fixture: &mut ComponentWindow<EditorHost<TwoFields>>, held: &async_channel::Sender<()>) {
+    fixture.app.counted(WorkBudget::discrete("The form answers"), |_| {
+        held.send_blocking(()).unwrap();
+    });
+}
+
+/// What the title's and the year's fields show.
+fn shown(fixture: &ComponentWindow<EditorHost<TwoFields>>) -> [String; 2] {
+    let view = fixture.window;
+    fixture.app.cx.read(|cx| {
+        let fields = view.read(cx).unwrap().part.read(cx);
+        [&fields.title, &fields.year]
+            .map(|field| field.read(cx).field().read(cx).editor().read(cx).text().to_owned())
+    })
+}
+
+#[gpui::test]
+async fn an_answer_that_is_late_holds_the_edit_after_it(_cx: &mut TestAppContext) {
+    let mut fixture = open().await;
+    let [first, second] = hold_answers(&mut fixture);
 
     retype(&mut fixture, "title", "Open Water");
     retype(&mut fixture, "year", "2001");
-    second.send_blocking(()).unwrap();
-    fixture.app.cx.run_until_parked();
+    fixture.input("Press Return", |window| window.shortcut("enter"));
+    answer(&mut fixture, &second);
     assert!(changes(&fixture).is_empty(), "the second edit waits for the first one's answer");
 
-    first.send_blocking(()).unwrap();
-    fixture.app.cx.run_until_parked();
+    answer(&mut fixture, &first);
     assert_eq!(
         changes(&fixture),
         [
@@ -157,10 +187,38 @@ async fn an_answer_that_is_late_holds_the_edit_after_it(_cx: &mut TestAppContext
             sent(BridgeCandidateEditField::PressingYear, "2001"),
         ]
     );
+    let view = fixture.window;
     let values = fixture.app.cx.read(|cx| view.read(cx).unwrap().form.edit());
     assert_eq!(
         (values.album_title.as_str(), values.pressing.year.as_str()),
         ("Open Water", "2001")
+    );
+    assert_eq!(shown(&fixture), ["Open Water", "2001"]);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn an_older_answer_leaves_the_newer_text_in_its_field(_cx: &mut TestAppContext) {
+    let mut fixture = open().await;
+    let [first, second] = hold_answers(&mut fixture);
+
+    retype(&mut fixture, "title", "Open");
+    fixture.app.counted(WorkBudget::discrete("Stop typing"), |app| {
+        app.cx.executor().advance_clock(CommittedTextField::DELAY);
+    });
+    type_text(&mut fixture, " Water");
+    fixture.input("Leave for the year", |window| window.click("year"));
+    answer(&mut fixture, &first);
+    assert_eq!(shown(&fixture), ["Open Water", "1997"]);
+
+    answer(&mut fixture, &second);
+    assert_eq!(shown(&fixture), ["Open Water", "1997"]);
+    assert_eq!(
+        changes(&fixture),
+        [
+            sent(BridgeCandidateEditField::AlbumTitle, "Open"),
+            sent(BridgeCandidateEditField::AlbumTitle, "Open Water"),
+        ]
     );
     fixture.finish();
 }
@@ -168,17 +226,21 @@ async fn an_answer_that_is_late_holds_the_edit_after_it(_cx: &mut TestAppContext
 #[gpui::test]
 async fn a_commit_of_the_focused_field_sends_its_text_once(_cx: &mut TestAppContext) {
     let mut fixture = open().await;
-    fixture.input.click("year");
-    fixture.input.shortcut("ctrl-a");
-    fixture.input.type_text("2001");
+    retype(&mut fixture, "year", "2001");
     let view = fixture.window;
-    let committed = fixture.app.cx.update(|cx| {
-        view.update(cx, |host, window, cx| host.commands.commit_active_edits(window, cx)).unwrap()
+    let mut committed = None;
+    fixture.app.counted(WorkBudget::discrete("Commit the field with the focus"), |app| {
+        committed = Some(app.cx.update(|cx| {
+            view.update(cx, |host, _, cx| host.commands.commit_active_edits(cx)).unwrap()
+        }));
     });
-    fixture.app.cx.run_until_parked();
-    committed.await;
-    fixture.app.cx.executor().advance_clock(CommittedTextField::DELAY);
-    fixture.app.cx.run_until_parked();
+    committed.expect("the form's host asked for a commit").await;
+    fixture.app.counted(
+        WorkBudget::discrete("Wait past the typing pause")
+            .allow_draws(0, "The committed field has no pending visible work"),
+        |app| app.cx.executor().advance_clock(CommittedTextField::DELAY),
+    );
     assert_eq!(changes(&fixture), [sent(BridgeCandidateEditField::PressingYear, "2001")]);
+    assert_eq!(shown(&fixture), ["Northern Sound", "2001"]);
     fixture.finish();
 }
