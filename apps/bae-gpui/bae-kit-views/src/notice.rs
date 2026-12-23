@@ -276,16 +276,7 @@ impl GpuiNotice {
             .row(div())
             .items_start()
             .gap(ThemeSpace::GROUP)
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .flex()
-                    .flex_col()
-                    .gap(ThemeSpace::INLINE)
-                    .child(words)
-                    .children(under.map(|under| direction.row(div()).pt(under_gap).child(under))),
-            )
+            .child(div().flex_1().min_w_0().flex().flex_col().child(words))
             .when(beside.is_some() || dismiss.is_some(), |line| {
                 line.child(
                     direction
@@ -300,13 +291,19 @@ impl GpuiNotice {
                         .children(dismiss),
                 )
             });
+        // The buttons below come after the whole title line in the tree, so a
+        // screen reader and Tab reach Dismiss before them.
+        let body = div()
+            .flex()
+            .flex_col()
+            .gap(ThemeSpace::INLINE)
+            .child(title_line)
+            .children(under.map(|under| direction.row(div()).pt(under_gap).child(under)));
         let content = match glyph {
-            Some(glyph) => {
-                GpuiItem { lead: Some(glyph), ..GpuiItem::new(title_line.into_any_element()) }
-                    .element(theme, direction)
-                    .into_any_element()
-            }
-            None => title_line.into_any_element(),
+            Some(glyph) => GpuiItem { lead: Some(glyph), ..GpuiItem::new(body.into_any_element()) }
+                .element(theme, direction)
+                .into_any_element(),
+            None => body.into_any_element(),
         };
         let view = self
             .text_style(GpuiThemeTextStyle::BODY)
