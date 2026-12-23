@@ -20,12 +20,20 @@ const STEP: Duration = Duration::from_millis(100);
 const REDUCED_STEP: Duration = Duration::from_millis(300);
 const SIDE: Pixels = px(16.);
 
+/// Who the spinner's words reach.
+enum SpinnerLabel {
+    /// Drawn after the spokes and read by a screen reader.
+    Shown(SharedString),
+    /// Read by a screen reader and not drawn.
+    Spoken(SharedString),
+    /// No words: the spokes are neither named nor read.
+    Unread,
+}
+
 /// The indeterminate spinner and the label that says what the app is doing.
 #[derive(IntoElement)]
 pub struct GpuiSpinner {
-    /// `None` for a spinner a screen reader doesn't read.
-    label: Option<SharedString>,
-    shows_label: bool,
+    label: SpinnerLabel,
     theme: GpuiTheme,
     motion: Option<MotionSettings>,
     side: Pixels,
@@ -33,12 +41,13 @@ pub struct GpuiSpinner {
 
 impl GpuiSpinner {
     pub fn new(label: impl Into<SharedString>, theme: GpuiTheme) -> Self {
-        Self { label: Some(label.into()), shows_label: true, theme, motion: None, side: SIDE }
+        Self::labelled(SpinnerLabel::Shown(label.into()), theme)
     }
 
     pub fn named_only(label: impl Into<SharedString>, theme: GpuiTheme) -> Self {
-        Self { label: Some(label.into()), shows_label: false, theme, motion: None, side: SIDE }
+        Self::labelled(SpinnerLabel::Spoken(label.into()), theme)
     }
+
     pub fn unnamed(strings: &Strings, theme: GpuiTheme) -> Self {
         Self::named_only(text!(strings, Controls, "Loading"), theme)
     }
@@ -46,7 +55,11 @@ impl GpuiSpinner {
     /// The spokes alone, for a place whose own name already says what the app is waiting on, as a
     /// row that is one button does.
     pub fn unread(theme: GpuiTheme) -> Self {
-        Self { label: None, shows_label: false, theme, motion: None, side: SIDE }
+        Self::labelled(SpinnerLabel::Unread, theme)
+    }
+
+    fn labelled(label: SpinnerLabel, theme: GpuiTheme) -> Self {
+        Self { label, theme, motion: None, side: SIDE }
     }
 
     /// Draw the spokes in a square `side` wide.
@@ -97,23 +110,25 @@ impl RenderOnce for GpuiSpinner {
         });
         let color = self.theme.color(GpuiThemeColor::TEXT_PRIMARY);
         let spokes = Spokes { step, color, side: self.side };
-        let Some(name) = self.label else {
-            return spokes.into_any_element();
+        let (name, shown) = match self.label {
+            SpinnerLabel::Shown(name) => {
+                let words = GpuiThemeTextStyle::DETAIL
+                    .styled_div(true)
+                    .min_w_0()
+                    .text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY))
+                    .child(shot_text(name.clone(), cx));
+                (name, Some(words))
+            }
+            SpinnerLabel::Spoken(name) => (name, None),
+            SpinnerLabel::Unread => return spokes.into_any_element(),
         };
-        let label = self.shows_label.then(|| {
-            GpuiThemeTextStyle::DETAIL
-                .styled_div(true)
-                .min_w_0()
-                .text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                .child(shot_text(name.clone(), cx))
-        });
 
         div()
             .flex()
             .items_center()
             .gap(ThemeSpace::RELATED)
             .child(progress_indicator("spinner-indicator", name, None, spokes, cx))
-            .children(label)
+            .children(shown)
             .into_any_element()
     }
 }
