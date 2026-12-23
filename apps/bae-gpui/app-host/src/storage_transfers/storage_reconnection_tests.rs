@@ -140,10 +140,11 @@ fn steps_while_running(cx: &mut TestAppContext) {
 fn counts_from_the_press(cx: &mut TestAppContext) {
     let test = ReconnectionTest::new(cx);
     test.run(Err(BridgeError::diagnostic(BridgeErrorCategory::Network, "offline")), cx);
-    assert_eq!(test.count.commands_running(), 1);
+    // The command, and the first answer of the run's finishing read.
+    assert_eq!(test.count.value(), 2);
     // While the sign-in waits for core, nothing counts.
     test.settling.wait(cx, |_| test.count.value()).unwrap();
-    assert_eq!(test.count.commands_running(), 0);
+    assert_eq!(test.count.value(), 0);
     test.line.release("sign_in_again");
     assert!(test.line.hand_on_next());
     test.settling.wait(cx, |_| test.count.value()).unwrap();

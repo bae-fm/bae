@@ -137,7 +137,7 @@ fn closing_while_starting_stays_closed(cx: &mut TestAppContext) {
 fn counts_from_the_press(cx: &mut TestAppContext) {
     let test = PairingTest::new(cx);
     test.open(cx);
-    assert_eq!(test.count.commands_running(), 1);
+    assert_eq!(test.count.value(), 1);
     test.settling.wait(cx, |_| test.count.value()).unwrap();
     test.model.read_with(cx, |model, _| {
         assert!(matches!(model.phase(), AddDevicePhase::Started(_)));
@@ -145,7 +145,7 @@ fn counts_from_the_press(cx: &mut TestAppContext) {
     // While the sheet follows the pairing, nothing counts.
     assert_eq!(test.count.value(), 0);
     test.close(cx);
-    assert_eq!(test.count.commands_running(), 1);
+    assert_eq!(test.count.value(), 1);
     test.settling.wait(cx, |_| test.count.value()).unwrap();
     assert_eq!(test.count.value(), 0);
     assert!(test.line.calls().contains(&RecordedCall::new("end_add_device", PAIRING)));

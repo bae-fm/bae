@@ -65,9 +65,9 @@ fn code_request() -> (BridgeAirPlayCodeRequest, String) {
 fn counts_from_the_press(cx: &mut TestAppContext) {
     let test = Fixture::new(cx);
     let attempt = test.start("Kitchen", test.fake(), cx);
-    assert_eq!(test.count.commands_running(), 1);
+    assert_eq!(test.count.value(), 1);
     test.settle(cx);
-    assert_eq!(test.count.commands_running(), 0);
+    assert_eq!(test.count.value(), 0);
     test.store.read_with(cx, |store, _| assert!(store.did_start(attempt)));
 }
 

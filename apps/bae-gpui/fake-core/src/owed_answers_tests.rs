@@ -101,16 +101,16 @@ fn a_command_counts_while_it_runs(cx: &mut TestAppContext) {
     let count = UnansweredCount::default();
     line.hold("play");
     let _play = press(cx, &count, &line, "play");
-    assert_eq!(count.commands_running(), 1);
+    assert_eq!(count.value(), 1);
 
     // Its call waits in the fake, so the command doesn't count.
     cx.run_until_parked();
-    assert_eq!(count.commands_running(), 0);
+    assert_eq!(count.value(), 0);
 
     line.release("play");
     assert!(line.hand_on_next());
     cx.run_until_parked();
-    assert_eq!(count.commands_running(), 0);
+    assert_eq!(count.value(), 0);
     assert_eq!(line.snapshot(), Default::default());
 }
 
@@ -140,12 +140,12 @@ fn neither_of_two_nested_commands_counts_while_a_call_waits(cx: &mut TestAppCont
                 .await;
         });
         cx.run_until_parked();
-        assert_eq!(count.commands_running(), 0, "in a new task: {in_a_new_task}");
+        assert_eq!(count.value(), 0, "in a new task: {in_a_new_task}");
 
         line.release("play");
         assert!(line.hand_on_next());
         cx.run_until_parked();
-        assert_eq!(count.commands_running(), 0, "in a new task: {in_a_new_task}");
+        assert_eq!(count.value(), 0, "in a new task: {in_a_new_task}");
     }
 }
 
@@ -174,7 +174,7 @@ fn a_subscription_a_command_opens_is_no_part_of_it(cx: &mut TestAppContext) {
     .detach();
     cx.run_until_parked();
     // The read still waits for its first answer, and counts it by itself.
-    assert_eq!((count.commands_running(), count.value()), (0, 1));
+    assert_eq!(count.value(), 1);
 }
 
 #[gpui::test]

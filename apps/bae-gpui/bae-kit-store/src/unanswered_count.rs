@@ -9,25 +9,13 @@ use std::{
 
 use crate::recorded::Recorded;
 
-#[derive(Clone, Copy, Default)]
-struct Unanswered {
-    answers: usize,
-    commands: usize,
-}
-
-impl Unanswered {
-    fn total(self) -> usize {
-        self.answers + self.commands
-    }
-}
-
 /// The outstanding first answers, changed requests and commands of one session.
 #[derive(Clone)]
-pub struct UnansweredCount(Recorded<Unanswered>);
+pub struct UnansweredCount(Recorded<usize>);
 
 impl Default for UnansweredCount {
     fn default() -> Self {
-        Self(Recorded::new(Unanswered::default()))
+        Self(Recorded::new(0))
     }
 }
 
@@ -36,41 +24,32 @@ impl UnansweredCount {
         self.snapshot().1
     }
 
-    /// The commands that run in the app now, each also counted in
-    /// [`value`](Self::value).
-    pub fn commands_running(&self) -> usize {
-        self.0.snapshot().1.commands
-    }
-
     pub fn snapshot(&self) -> (u64, usize) {
-        let (revision, unanswered) = self.0.snapshot();
-        (revision, unanswered.total())
+        self.0.snapshot()
     }
 
     pub async fn changed_since(&self, revision: u64) -> (u64, usize) {
-        let (revision, unanswered) = self.0.changed_since(revision).await;
-        (revision, unanswered.total())
+        self.0.changed_since(revision).await
     }
 
     /// An answer that counts from now until the returned value drops.
     pub fn begin(&self) -> PendingAnswer {
-        self.0.change(|count| count.answers += 1);
+        self.0.change(|count| *count += 1);
         PendingAnswer(self.0.clone())
     }
 
-    /// A command that counts from now until the returned value drops.
+    /// A command that counts from now until it ends.
     pub fn command(&self) -> UnansweredCommand {
-        self.0.change(|count| count.commands += 1);
-        UnansweredCommand { count: self.0.clone(), waiting: false }
+        UnansweredCommand { count: self.clone(), counted: Some(self.begin()) }
     }
 }
 
 /// The operation stops counting when it finishes or its owner abandons it.
-pub struct PendingAnswer(Recorded<Unanswered>);
+pub struct PendingAnswer(Recorded<usize>);
 
 impl Drop for PendingAnswer {
     fn drop(&mut self) {
-        self.0.change(|count| count.answers -= 1);
+        self.0.change(|count| *count -= 1);
     }
 }
 
@@ -99,8 +78,9 @@ pub async fn await_answer<F: Future>(answer: F) -> F::Output {
 /// from the press until it ends, except while its work waits for an answer
 /// ([`await_answer`]).
 pub struct UnansweredCommand {
-    count: Recorded<Unanswered>,
-    waiting: bool,
+    count: UnansweredCount,
+    /// Absent while the command waits for an answer.
+    counted: Option<PendingAnswer>,
 }
 
 impl UnansweredCommand {
@@ -121,23 +101,10 @@ impl UnansweredCommand {
     }
 
     fn set_waiting(&mut self, waiting: bool) {
-        if self.waiting != waiting {
-            self.waiting = waiting;
-            self.count.change(|count| {
-                if waiting {
-                    count.commands -= 1;
-                } else {
-                    count.commands += 1;
-                }
-            });
-        }
-    }
-}
-
-impl Drop for UnansweredCommand {
-    fn drop(&mut self) {
-        if !self.waiting {
-            self.count.change(|count| count.commands -= 1);
+        if waiting {
+            self.counted = None;
+        } else if self.counted.is_none() {
+            self.counted = Some(self.count.begin());
         }
     }
 }

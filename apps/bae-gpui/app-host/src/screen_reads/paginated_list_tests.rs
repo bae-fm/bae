@@ -483,13 +483,13 @@ fn a_command_waiting_for_answers_counts_nothing(cx: &mut TestAppContext) {
             *record.borrow_mut() = true;
         })
         .detach();
-    assert_eq!(commands.commands_running(), 1);
+    assert_eq!(commands.value(), 1);
     cx.run_until_parked();
-    assert_eq!(commands.commands_running(), 0);
+    assert_eq!(commands.value(), 0);
     assert!(!*ended.borrow());
 
     probe.deliver(vec!["first"], 1);
     settled.wait(cx, |_| count.value()).unwrap();
     assert!(*ended.borrow());
-    assert_eq!(commands.commands_running(), 0);
+    assert_eq!(commands.value(), 0);
 }
