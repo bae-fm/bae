@@ -65,27 +65,26 @@ diff --git a/src/window/a11y.rs b/src/window/a11y.rs
  use std::sync::{
      Arc,
      atomic::{AtomicBool, Ordering},
-@@ -151,6 +160,7 @@
+@@ -151,6 +160,11 @@
      pub(crate) focus_ids: FxHashMap<NodeId, FocusId>,
      pub(crate) node_bounds: FxHashMap<NodeId, Bounds<Pixels>>,
      pub(crate) action_listeners: FxHashMap<NodeId, Vec<(Action, A11yActionListener)>>,
-+    rendered: RenderedTree,
++    /// The nodes of the last frame that built a tree, in the order the frame
++    /// finished them, which puts a node after its descendants.
++    last_nodes: Vec<(NodeId, accesskit::Node)>,
++    /// The last tree, while a frame builds the next one.
++    rendered: Option<RenderedTree>,
      /// The window's title, used to label the root node so assistive
      /// technology can tell windows apart.
      window_title: Option<SharedString>,
-@@ -163,6 +173,23 @@
-     /// Maps a view's [`EntityId`] to its `Render` type name
-     #[cfg(debug_assertions)]
+@@ -165,6 +179,20 @@
      pub(crate) view_type_names: FxHashMap<EntityId, &'static str>,
-+}
-+
-+/// What the last frame with a tree produced, which [`A11y::reuse_nodes`] reads.
-+/// Between frames it has the nodes alone: a frame moves the rest here when it
-+/// starts and drops it when it ends.
-+#[derive(Default)]
+ }
+ 
++/// The tree of the last frame that built one, which [`A11y::reuse_nodes`] reads
++/// while a frame builds the next tree.
 +struct RenderedTree {
-+    /// In the order the frame finished them, which puts a node after its
-+    /// descendants. The nodes that a view finished are one range.
++    /// [`A11y::last_nodes`]. The nodes that a view finished are one range.
 +    nodes: Vec<(NodeId, accesskit::Node)>,
 +    focus_ids: FxHashMap<NodeId, FocusId>,
 +    node_bounds: FxHashMap<NodeId, Bounds<Pixels>>,
@@ -94,18 +93,21 @@ diff --git a/src/window/a11y.rs b/src/window/a11y.rs
 +    active_descendant: Option<NodeId>,
 +    #[cfg(debug_assertions)]
 +    node_info: FxHashMap<NodeId, debug::NodeDebugInfo>,
- }
- 
++}
++
  impl A11y {
-@@ -179,6 +206,7 @@
+     pub(crate) fn new(
+         active_flag: Arc<AtomicBool>,
+@@ -179,6 +207,8 @@
              focus_ids: FxHashMap::default(),
              node_bounds: FxHashMap::default(),
              action_listeners: FxHashMap::default(),
-+            rendered: RenderedTree::default(),
++            last_nodes: Vec::new(),
++            rendered: None,
              window_title,
              last_focus_without_node: None,
              debug: debug::A11yDebug::default(),
-@@ -273,11 +301,78 @@
+@@ -273,11 +303,81 @@
          }
      }
  
@@ -114,11 +116,13 @@ diff --git a/src/window/a11y.rs b/src/window/a11y.rs
 +    /// view whose prepaint is reused, into this frame's tree as descendants of
 +    /// the current node. `window_focus` is the window's focus in this frame.
 +    pub(crate) fn reuse_nodes(&mut self, range: Range<usize>, window_focus: Option<FocusId>) {
-+        if !self.is_active() {
++        // A frame that builds no tree has none to copy into.
++        let Some(rendered) = &mut self.rendered else {
 +            return;
-+        }
++        };
 +
-+        let nodes = &self.rendered.nodes[range];
++        let rendered_focus = rendered.focus;
++        let nodes = &rendered.nodes[range];
 +        let nested: FxHashSet<NodeId> = nodes
 +            .iter()
 +            .flat_map(|(_, node)| node.children())
@@ -137,23 +141,23 @@ diff --git a/src/window/a11y.rs b/src/window/a11y.rs
 +                continue;
 +            }
 +
-+            if let Some(focus_id) = self.rendered.focus_ids.get(&id).copied() {
++            if let Some(focus_id) = rendered.focus_ids.get(&id).copied() {
 +                self.focus_ids.insert(id, focus_id);
 +                if window_focus == Some(focus_id) {
 +                    focused = Some(id);
 +                }
 +            }
-+            if let Some(bounds) = self.rendered.node_bounds.get(&id).copied() {
++            if let Some(bounds) = rendered.node_bounds.get(&id).copied() {
 +                self.node_bounds.insert(id, bounds);
 +            }
-+            if let Some(listeners) = self.rendered.action_listeners.remove(&id) {
++            if let Some(listeners) = rendered.action_listeners.remove(&id) {
 +                self.action_listeners.insert(id, listeners);
 +            }
-+            if self.rendered.active_descendant == Some(id) {
++            if rendered.active_descendant == Some(id) {
 +                active_descendant = Some(id);
 +            }
 +            #[cfg(debug_assertions)]
-+            if let Some(info) = self.rendered.node_info.remove(&id) {
++            if let Some(info) = rendered.node_info.remove(&id) {
 +                self.nodes.record_node_info(id, info);
 +            }
 +        }
@@ -164,7 +168,7 @@ diff --git a/src/window/a11y.rs b/src/window/a11y.rs
 +        // The last frame checked that the focused node is an ancestor of the
 +        // active descendant, which holds while that node keeps the focus.
 +        if let Some(id) = active_descendant
-+            && self.nodes.focus == self.rendered.focus
++            && self.nodes.focus == rendered_focus
 +        {
 +            self.nodes.set_active_descendant(id);
 +        }
@@ -176,30 +180,29 @@ diff --git a/src/window/a11y.rs b/src/window/a11y.rs
 -        self.focus_ids.clear();
 -        self.node_bounds.clear();
 -        self.action_listeners.clear();
-+        self.rendered.focus_ids = std::mem::take(&mut self.focus_ids);
-+        self.rendered.node_bounds = std::mem::take(&mut self.node_bounds);
-+        self.rendered.action_listeners = std::mem::take(&mut self.action_listeners);
-+        self.rendered.focus = self.nodes.focus;
-+        self.rendered.active_descendant = self.nodes.active_descendant;
-+        #[cfg(debug_assertions)]
-+        {
-+            self.rendered.node_info = std::mem::take(&mut self.nodes.node_info);
-+        }
++        self.rendered = Some(RenderedTree {
++            nodes: std::mem::take(&mut self.last_nodes),
++            focus_ids: std::mem::take(&mut self.focus_ids),
++            node_bounds: std::mem::take(&mut self.node_bounds),
++            action_listeners: std::mem::take(&mut self.action_listeners),
++            focus: self.nodes.focus,
++            active_descendant: self.nodes.active_descendant,
++            #[cfg(debug_assertions)]
++            node_info: std::mem::take(&mut self.nodes.node_info),
++        });
          self.nodes.begin_frame(self.window_title.as_ref());
      }
  
-@@ -293,6 +388,10 @@
+@@ -293,6 +393,8 @@
          );
          #[cfg(debug_assertions)]
          self.debug.capture_node_info(&self.nodes.node_info);
-+        self.rendered = RenderedTree {
-+            nodes: update.nodes.clone(),
-+            ..Default::default()
-+        };
++        self.last_nodes = update.nodes.clone();
++        self.rendered = None;
          update
      }
  
-@@ -447,17 +546,34 @@
+@@ -447,17 +549,34 @@
      ///
      /// Returns `true` if the node was successfully pushed.
      pub(crate) fn push_leaf(&mut self, id: NodeId, node: accesskit::Node) -> bool {
@@ -210,7 +213,7 @@ diff --git a/src/window/a11y.rs b/src/window/a11y.rs
  
          if let Some(parent) = self.nodes_stack.last_mut() {
              parent.push_child(id);
-         }
++        }
 +        true
 +    }
 +
@@ -220,7 +223,7 @@ diff --git a/src/window/a11y.rs b/src/window/a11y.rs
 +    fn push_finished(&mut self, id: NodeId, node: accesskit::Node) -> bool {
 +        if !self.can_push(id) {
 +            return false;
-+        }
+         }
 +
          self.all_nodes.push((id, node));
          true

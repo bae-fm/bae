@@ -1,5 +1,5 @@
 {
-  "checksum": "425ee55b1a691efa783a73f69287b29b397cf3de512cac22f1d847811e9b8b64",
+  "checksum": "c0c1b7ed498bf610a016d0676b59643a24295bb762c848f80ed53f8694b9581d",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -25725,6 +25725,7 @@
           ],
           "patches": [
             "@@//bazel/patches:gpui-motion.patch",
+            "@@//bazel/patches:gpui-reused-view-accessibility.patch",
             "@@//bazel/patches:gpui-text-baseline.patch",
             "@@//bazel/patches:gpui-text-wrap.patch"
           ],
