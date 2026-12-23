@@ -55,7 +55,7 @@ extension SystemAlertTests {
     }
 
     @Test(
-        "an error whose window closed while it waited shows on another",
+        "an error whose window has closed shows on another",
         AppHost.foreground
     )
     func anErrorOfAClosedWindowMoves() async throws {
@@ -91,6 +91,16 @@ extension SystemAlertTests {
                     )
                     try await answerAlert(
                         saying: "The folder is gone.",
+                        on: main
+                    )
+                    // One that arrives for a window already closed, with no
+                    // error ahead of it, does too.
+                    uiStore.showError(
+                        DisplayError(line: "The disk is full."),
+                        in: .settings
+                    )
+                    try await answerAlert(
+                        saying: "The disk is full.",
                         on: main
                     )
                 }

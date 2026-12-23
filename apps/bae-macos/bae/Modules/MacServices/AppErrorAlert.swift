@@ -87,6 +87,8 @@ final class AppErrorAlert: @unchecked Sendable {
             return
         }
         errors.append(error)
+        // With no error ahead of it, this one's turn is now.
+        if errors.count == 1 { moveFirstOffClosedWindow() }
     }
 
     /// The error `window`'s alert shows now.
@@ -113,9 +115,16 @@ final class AppErrorAlert: @unchecked Sendable {
     func dismiss(_ id: UUID) {
         guard errors.first?.id == id else { return }
         errors.removeFirst()
-        // The next error's window can have closed while the error waited.
-        if let next = errors.first, next.window?.isOpen != true {
-            errors[0].window = ErrorAlertWindow.frontmost()
+        moveFirstOffClosedWindow()
+    }
+
+    /// Run as an error's turn comes: when its window isn't open, it moves to
+    /// the frontmost window, and while no window is open it waits for one.
+    @MainActor
+    private func moveFirstOffClosedWindow() {
+        guard let first = errors.first, first.window?.isOpen != true else {
+            return
         }
+        errors[0].window = ErrorAlertWindow.frontmost()
     }
 }

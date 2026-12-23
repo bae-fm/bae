@@ -25,6 +25,7 @@ struct SettingsWindowButtonsPlacerTests {
                 .environment(uiStore),
             size: NSSize(width: 300, height: 100)
         ) { window, host in
+            window.identifier = ErrorAlertWindow.settings.identifier
             try #require(window.standardWindowButton(.closeButton) == nil)
             NotificationCenter.default.post(
                 name: NSWindow.didUpdateNotification,
