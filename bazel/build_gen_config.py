@@ -96,7 +96,7 @@ def _bridge(name, triples, features, script, profile="debug", **more):
 _WINDOWS = ["aarch64-pc-windows-msvc", "x86_64-pc-windows-msvc"]
 
 # The Macs the release ships for: this one's CPU first, and Intel's.
-MACS = [HOST, "x86_64-apple-darwin"]  # noqa: F821
+_MACS = [HOST, "x86_64-apple-darwin"]  # noqa: F821
 
 _LINUX = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
 
@@ -188,7 +188,7 @@ CONFIGS = [
             **_SHIPPING,
         )
         for name, edition, features in [
-            ("gpui_linux_release", "bae", "bae-gpui-bae-kit-services/oauth-providers,bae-bridge/cast"),
+            ("gpui_linux_release", "bae", "bae-gpui-services/oauth-providers,bae-bridge/cast"),
             ("gpui_linux_baeium_release", "baeium", "bae-gpui/baeium,bae-bridge/cast"),
         ]
     ],
@@ -218,7 +218,7 @@ CONFIGS = [
     # (//apps/bae-macos/bae:bae_release_prod and :baeium_release_prod, and the
     # quick _local targets).
     *[
-        _bridge(name, MACS, features, "build-macos.sh", "release", **_SHIPPING)  # noqa: F821
+        _bridge(name, _MACS, features, "build-macos.sh", "release", **_SHIPPING)  # noqa: F821
         for name, features in _MAC_RELEASES.items()
     ],
     # The same features in an unoptimized build, whose exports and strings
@@ -528,22 +528,30 @@ _LLVM_CLANG = "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:bin/clang"
 _CURL_HEADER = "@gpui_crash_curl_headers//:include/curl/curl.h"
 _NINJA = "@gpui_crash_ninja_linux//:ninja"
 
+# An x86-64 worker builds the crash reporter for either CPU.
+_LINUX_CRASH_SYSROOT = select({
+    "//bazel/platforms:is_linux_aarch64": "aarch64 external/+debian_sysroots+linux_aarch64_sysroot",
+    "//conditions:default": "x86_64 external/+debian_sysroots+linux_x86_64_sysroot",
+})
+
 genrule(
     name = "crash_runtime_linux",
     srcs = _CAPTURE_INPUTS + [
         _CURL_HEADER,
         "@gpui_crash_curl_headers//:headers",
-        "@linux_x86_64_sysroot//:sysroot",
-    ],
+    ] + select({
+        "//bazel/platforms:is_linux_aarch64": ["@linux_aarch64_sysroot//:sysroot"],
+        "//conditions:default": ["@linux_x86_64_sysroot//:sysroot"],
+    }),
     outs = ["libbae_crash_capture.so", "crashpad_handler"],
-    cmd = '"$(execpath //apps/bae-gpui/native:build_capture)"' + _CAPTURE_ARGS + ' linux "$(execpath %s)" "$(execpath %s)" "external/+debian_sysroots+linux_x86_64_sysroot" "$(execpath %s)" "$(execpath %s)"' % (
+    cmd = '"$(execpath //apps/bae-gpui/native:build_capture)"' + _CAPTURE_ARGS + " linux " + _LINUX_CRASH_SYSROOT + ' "$(execpath %s)" "$(execpath %s)" "$(execpath %s)" "$(execpath %s)"' % (
         _CMAKE_LINUX,
         _LLVM_CLANG,
         _CURL_HEADER,
         _NINJA,
     ),
     exec_compatible_with = ["@platforms//os:linux", "@platforms//cpu:x86_64"],
-    target_compatible_with = ["@platforms//os:linux", "@platforms//cpu:x86_64"],
+    target_compatible_with = ["@platforms//os:linux"],
     tools = [
         "//apps/bae-gpui/native:build_capture",
         _CMAKE_LINUX,
@@ -551,8 +559,10 @@ genrule(
         _NINJA,
         "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:ranlib",
         "@gpui_crash_cmake_linux//:share",
-        "@llvm_linux_x86_64//:all-files-x86_64-linux",
-    ],
+    ] + select({
+        "//bazel/platforms:is_linux_aarch64": ["@llvm_linux_x86_64//:all-files-aarch64-linux"],
+        "//conditions:default": ["@llvm_linux_x86_64//:all-files-x86_64-linux"],
+    }),
 )
 
 _WINDOWS_CRASH_RUNTIME = ["bae_crash_capture.dll", "crashpad_handler.exe"]
@@ -577,37 +587,62 @@ filegroup(
     name = "crash_runtime",
     srcs = select({
         "//apps/bae-gpui/native:is_windows": [":crash_runtime_windows"],
-        "//bazel/platforms:is_linux_x86_64": [":crash_runtime_linux"],
+        "@platforms//os:linux": [":crash_runtime_linux"],
         "//conditions:default": [],
     }),
 )
 
-# The release program compiles the sources of `bae` with that program's
-# dependencies, and libloading, which loads the crash runtime.
+# The program that a release ships, which the release targets
+# (//apps/bae-gpui/release) build in the configuration of their edition. bae has
+# the crash reporter, and baeium sends no crash reports. The program compiles
+# the sources of `bae` with that program's dependencies, and libloading, which
+# loads the crash runtime.
 _APP = existing_rule("bae")
+
+_BAEIUM_RELEASES = [
+    "//bazel/config:gpui_linux_baeium_release",
+    "//bazel/config:windows_baeium",
+]
 
 rust_binary(
     name = "bae_release",
     srcs = glob(["src/**/*.rs"]),
+    crate_features = select({
+        config: ["baeium"]
+        for config in _BAEIUM_RELEASES
+    } | {"//conditions:default": []}),
     crate_root = "src/main.rs",
     edition = "2021",
     stamp = 1,
     rustc_env = MEMBER_RUSTC_ENV,
     rustc_env_files = ["//apps/bae-gpui/native:release.env"],
-    rustc_flags = ["--cfg=bae_native_crashes", "--cfg=bae_release"] + MEMBER_RUSTC_FLAGS,
-    # The Windows compile check runs on Linux, where MSVC, which builds the
-    # crash runtime, does not run.
-    data = select({
-        "//bazel/config:gpui_windows": [],
-        "//conditions:default": [":crash_runtime"],
+    rustc_flags = ["--cfg=bae_release"] + select({
+        config: []
+        for config in _BAEIUM_RELEASES
+    } | {"//conditions:default": ["--cfg=bae_native_crashes"]}) + select({
+        # Crash reports match the program to its symbols by the build ID, and
+        # the release's folder has the libraries in lib/.
+        "@platforms//os:linux": [
+            "-Clink-arg=-Wl,--build-id",
+            "-Clink-arg=-Wl,-rpath,$$ORIGIN/../lib",
+        ],
+        "//conditions:default": [],
+    }) + MEMBER_RUSTC_FLAGS,
+    deps = _APP["deps"] + select({
+        "//bazel/config:gpui_windows": ["@crates//:libloading-0.8.9"],
+        "//conditions:default": ["@crates_bridge//:libloading-0.8.9"],
     }),
-    deps = _APP["deps"] + ["@crates//:libloading-0.8.9"],
     proc_macro_deps = _APP["proc_macro_deps"],
     aliases = _APP["aliases"],
     tags = ["manual"],
+    # A release takes its crates from `crates_bridge`. The Windows compile check
+    # (//apps/bae-gpui/windows) compiles the program with those of `crates`.
     target_compatible_with = select({
-        "//bazel/platforms:is_linux_x86_64": [],
-        "//apps/bae-gpui/native:is_windows": [],
+        "//bazel/config:gpui_linux_baeium_release": [],
+        "//bazel/config:gpui_linux_release": [],
+        "//bazel/config:gpui_windows": [],
+        "//bazel/config:windows": [],
+        "//bazel/config:windows_baeium": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),
 )

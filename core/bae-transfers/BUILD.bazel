@@ -63,6 +63,12 @@ cargo_build_script(
         "//bazel/config:windows_baeium": [
             "default",
         ],
+        "//bazel/config:gpui_linux_release": [
+            "default",
+        ],
+        "//bazel/config:gpui_linux_baeium_release": [
+            "default",
+        ],
         "//bazel/config:gpui_motion_linux": [
             "default",
         ],
@@ -97,6 +103,9 @@ cargo_build_script(
             "default",
         ],
         "//bazel/config:android_opt": [
+            "default",
+        ],
+        "//bazel/config:android_baeium_opt": [
             "default",
         ],
         "//bazel/config:phone_host": [
@@ -135,6 +144,8 @@ cargo_build_script(
         "//bazel/config:dev_windows_baeium": {},
         "//bazel/config:windows": {},
         "//bazel/config:windows_baeium": {},
+        "//bazel/config:gpui_linux_release": {},
+        "//bazel/config:gpui_linux_baeium_release": {},
         "//bazel/config:gpui_motion_linux": {},
         "//bazel/config:gpui_motion_windows": {},
         "//bazel/config:macos": {},
@@ -147,6 +158,7 @@ cargo_build_script(
         "//bazel/config:ios_opt": {},
         "//bazel/config:android": {},
         "//bazel/config:android_opt": {},
+        "//bazel/config:android_baeium_opt": {},
         "//bazel/config:phone_host": {"CARGO_CFG_BAE_PHONE": ""},
         "//bazel/config:phone_host_linux": {"CARGO_CFG_BAE_PHONE": ""},
         "//bazel/config:app_lint": {},
@@ -163,6 +175,8 @@ cargo_build_script(
         "//bazel/config:dev_windows_baeium": [],
         "//bazel/config:windows": [],
         "//bazel/config:windows_baeium": [],
+        "//bazel/config:gpui_linux_release": [],
+        "//bazel/config:gpui_linux_baeium_release": [],
         "//bazel/config:gpui_motion_linux": [],
         "//bazel/config:gpui_motion_windows": [],
         "//bazel/config:macos": [],
@@ -175,6 +189,7 @@ cargo_build_script(
         "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
         "//bazel/config:android_opt": [],
+        "//bazel/config:android_baeium_opt": [],
         "//bazel/config:phone_host": [
             "--cfg",
             "bae_phone",
@@ -208,6 +223,8 @@ rust_library(
         "//bazel/config:dev_windows_baeium": [],
         "//bazel/config:windows": [],
         "//bazel/config:windows_baeium": [],
+        "//bazel/config:gpui_linux_release": [],
+        "//bazel/config:gpui_linux_baeium_release": [],
         "//bazel/config:gpui_motion_linux": [],
         "//bazel/config:gpui_motion_windows": [],
         "//bazel/config:macos": [],
@@ -220,6 +237,7 @@ rust_library(
         "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
         "//bazel/config:android_opt": [],
+        "//bazel/config:android_baeium_opt": [],
         "//bazel/config:phone_host": [
             "--cfg",
             "bae_phone",
@@ -261,6 +279,12 @@ rust_library(
         "//bazel/config:windows_baeium": [
             "default",
         ],
+        "//bazel/config:gpui_linux_release": [
+            "default",
+        ],
+        "//bazel/config:gpui_linux_baeium_release": [
+            "default",
+        ],
         "//bazel/config:gpui_motion_linux": [
             "default",
         ],
@@ -295,6 +319,9 @@ rust_library(
             "default",
         ],
         "//bazel/config:android_opt": [
+            "default",
+        ],
+        "//bazel/config:android_baeium_opt": [
             "default",
         ],
         "//bazel/config:phone_host": [
@@ -462,6 +489,44 @@ rust_library(
             "@crates_bridge//:tokio-util-0.7.18",
             "@crates_bridge//:tracing-0.1.44",
         ],
+        "//bazel/config:gpui_linux_release": [
+            "//core/bae-audio:bae-audio",
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-playback:bae-playback",
+            "//core/bae-preferences:bae-preferences",
+            "//core/bae-records:bae-records",
+            "//core/bae-store:bae-store",
+            "//core/bae-track-audio:bae-track-audio",
+            "//core/bae-types:bae-types",
+            "//core/bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:lofty-0.25.4",
+            "@crates_bridge//:rusqlite-0.42.0",
+            "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tokio-util-0.7.18",
+            "@crates_bridge//:tracing-0.1.44",
+        ],
+        "//bazel/config:gpui_linux_baeium_release": [
+            "//core/bae-audio:bae-audio",
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-playback:bae-playback",
+            "//core/bae-preferences:bae-preferences",
+            "//core/bae-records:bae-records",
+            "//core/bae-store:bae-store",
+            "//core/bae-track-audio:bae-track-audio",
+            "//core/bae-types:bae-types",
+            "//core/bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:lofty-0.25.4",
+            "@crates_bridge//:rusqlite-0.42.0",
+            "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tokio-util-0.7.18",
+            "@crates_bridge//:tracing-0.1.44",
+        ],
         "//bazel/config:gpui_motion_linux": [
             "//core/bae-audio:bae-audio",
             "//core/bae-diagnostics:bae-diagnostics",
@@ -669,6 +734,24 @@ rust_library(
             "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:android_opt": [
+            "//core/bae-audio:bae-audio",
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-playback:bae-playback",
+            "//core/bae-preferences:bae-preferences",
+            "//core/bae-records:bae-records",
+            "//core/bae-store:bae-store",
+            "//core/bae-track-audio:bae-track-audio",
+            "//core/bae-types:bae-types",
+            "//core/bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:rusqlite-0.42.0",
+            "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tokio-util-0.7.18",
+            "@crates_bridge//:tracing-0.1.44",
+        ],
+        "//bazel/config:android_baeium_opt": [
             "//core/bae-audio:bae-audio",
             "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-playback:bae-playback",

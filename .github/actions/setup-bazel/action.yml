@@ -14,23 +14,40 @@ runs:
         sudo xcode-select -s /Applications/Xcode_27.3.app
         echo "DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer" >> "$GITHUB_ENV"
 
-    - name: Install bazelisk
-      if: runner.os == 'macOS'
+    # Bazel downloads the Android SDK and the compilers that it builds with, so
+    # the image's copies make room for the build.
+    - name: Free disk space
+      if: runner.os == 'Linux'
+      uses: ./.github/actions/free-ubuntu-runner-disk
+
+    - name: Install Bazelisk
+      if: runner.os != 'Windows'
       shell: bash
-      run: command -v bazelisk >/dev/null || brew install bazelisk
+      run: |
+        mkdir -p "$RUNNER_TEMP/bae-bazel/bin"
+        case "$RUNNER_OS-$RUNNER_ARCH" in
+          macOS-ARM64) file=bazelisk-darwin-arm64 sha=c3e737c6728970d967a9b0a06d1314fe1b829224f13ffc2360b9b97dae8db0d8 ;;
+          Linux-X64) file=bazelisk-linux-amd64 sha=37c6c243a5a0d2cb6a16a74012c108c47ae9eb5c0455251881e66e7f393a4ce1 ;;
+          *) echo "bae-bazel does not support $RUNNER_OS on $RUNNER_ARCH." >&2; exit 1 ;;
+        esac
+        program="$RUNNER_TEMP/bae-bazel/bin/bazelisk"
+        curl --fail --silent --show-error --location --retry 5 --output "$program" \
+          "https://github.com/bazelbuild/bazelisk/releases/download/v1.31.0/$file"
+        echo "$sha  $program" | shasum --algorithm 256 --check
+        chmod +x "$program"
 
     # bazel/standalone.bazelrc replaces .bazelrc: every action runs on this
     # runner, with no remote cache and no remote executor (the release builds
     # from source and touches none of our machines). The command carries the
     # startup flags, so no workflow names them.
     - name: Put bae-bazel on PATH
-      if: runner.os == 'macOS'
+      if: runner.os != 'Windows'
       shell: bash
       run: |
-        mkdir -p "$RUNNER_TEMP/bae-bazel/bin"
         {
           echo '#!/bin/sh'
-          printf 'exec bazelisk --noworkspace_rc --bazelrc=%q/bazel/standalone.bazelrc "$@"\n' "$GITHUB_WORKSPACE"
+          printf 'exec %q --noworkspace_rc --bazelrc=%q/bazel/standalone.bazelrc "$@"\n' \
+            "$RUNNER_TEMP/bae-bazel/bin/bazelisk" "$GITHUB_WORKSPACE"
         } > "$RUNNER_TEMP/bae-bazel/bin/bae-bazel"
         chmod +x "$RUNNER_TEMP/bae-bazel/bin/bae-bazel"
         echo "$RUNNER_TEMP/bae-bazel/bin" >> "$GITHUB_PATH"

@@ -68,6 +68,13 @@ cargo_build_script(
         "//bazel/config:windows_baeium": [
             "default",
         ],
+        "//bazel/config:gpui_linux_release": [
+            "default",
+            "oauth-providers",
+        ],
+        "//bazel/config:gpui_linux_baeium_release": [
+            "default",
+        ],
         "//bazel/config:gpui_motion_linux": [
             "default",
         ],
@@ -112,6 +119,9 @@ cargo_build_script(
             "default",
             "oauth-providers",
         ],
+        "//bazel/config:android_baeium_opt": [
+            "default",
+        ],
         "//bazel/config:phone_host": [
             "default",
             "oauth-providers",
@@ -146,6 +156,8 @@ cargo_build_script(
         "//bazel/config:dev_windows_baeium": {},
         "//bazel/config:windows": {},
         "//bazel/config:windows_baeium": {},
+        "//bazel/config:gpui_linux_release": {},
+        "//bazel/config:gpui_linux_baeium_release": {},
         "//bazel/config:gpui_motion_linux": {},
         "//bazel/config:gpui_motion_windows": {},
         "//bazel/config:macos": {},
@@ -158,6 +170,7 @@ cargo_build_script(
         "//bazel/config:ios_opt": {},
         "//bazel/config:android": {},
         "//bazel/config:android_opt": {},
+        "//bazel/config:android_baeium_opt": {},
         "//bazel/config:phone_host": {"CARGO_CFG_BAE_PHONE": ""},
         "//bazel/config:phone_host_linux": {"CARGO_CFG_BAE_PHONE": ""},
         "//bazel/config:app_lint": {},
@@ -174,6 +187,8 @@ cargo_build_script(
         "//bazel/config:dev_windows_baeium": [],
         "//bazel/config:windows": [],
         "//bazel/config:windows_baeium": [],
+        "//bazel/config:gpui_linux_release": [],
+        "//bazel/config:gpui_linux_baeium_release": [],
         "//bazel/config:gpui_motion_linux": [],
         "//bazel/config:gpui_motion_windows": [],
         "//bazel/config:macos": [],
@@ -186,6 +201,7 @@ cargo_build_script(
         "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
         "//bazel/config:android_opt": [],
+        "//bazel/config:android_baeium_opt": [],
         "//bazel/config:phone_host": [
             "--cfg",
             "bae_phone",
@@ -219,6 +235,8 @@ rust_library(
         "//bazel/config:dev_windows_baeium": [],
         "//bazel/config:windows": [],
         "//bazel/config:windows_baeium": [],
+        "//bazel/config:gpui_linux_release": [],
+        "//bazel/config:gpui_linux_baeium_release": [],
         "//bazel/config:gpui_motion_linux": [],
         "//bazel/config:gpui_motion_windows": [],
         "//bazel/config:macos": [],
@@ -231,6 +249,7 @@ rust_library(
         "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
         "//bazel/config:android_opt": [],
+        "//bazel/config:android_baeium_opt": [],
         "//bazel/config:phone_host": [
             "--cfg",
             "bae_phone",
@@ -277,6 +296,13 @@ rust_library(
         "//bazel/config:windows_baeium": [
             "default",
         ],
+        "//bazel/config:gpui_linux_release": [
+            "default",
+            "oauth-providers",
+        ],
+        "//bazel/config:gpui_linux_baeium_release": [
+            "default",
+        ],
         "//bazel/config:gpui_motion_linux": [
             "default",
         ],
@@ -320,6 +346,9 @@ rust_library(
         "//bazel/config:android_opt": [
             "default",
             "oauth-providers",
+        ],
+        "//bazel/config:android_baeium_opt": [
+            "default",
         ],
         "//bazel/config:phone_host": [
             "default",
@@ -448,6 +477,30 @@ rust_library(
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:tokio-util-0.7.18",
         ],
+        "//bazel/config:gpui_linux_release": [
+            "//core/bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:hex-0.4.3",
+            "@crates_bridge//:rusqlite-0.42.0",
+            "@crates_bridge//:serde-1.0.230",
+            "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:time-0.3.55",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tokio-util-0.7.18",
+        ],
+        "//bazel/config:gpui_linux_baeium_release": [
+            "//core/bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:hex-0.4.3",
+            "@crates_bridge//:rusqlite-0.42.0",
+            "@crates_bridge//:serde-1.0.230",
+            "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:time-0.3.55",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tokio-util-0.7.18",
+        ],
         "//bazel/config:gpui_motion_linux": [
             "//core/bae-util:bae-util",
             "@crates_motion//:coven-0.1.0",
@@ -581,6 +634,18 @@ rust_library(
             "@crates_bridge//:tokio-util-0.7.18",
         ],
         "//bazel/config:android_opt": [
+            "//core/bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:hex-0.4.3",
+            "@crates_bridge//:rusqlite-0.42.0",
+            "@crates_bridge//:serde-1.0.230",
+            "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:time-0.3.55",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tokio-util-0.7.18",
+        ],
+        "//bazel/config:android_baeium_opt": [
             "//core/bae-util:bae-util",
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:hex-0.4.3",

@@ -42,6 +42,8 @@ rust_library(
         "//bazel/config:dev_windows_baeium": [],
         "//bazel/config:windows": [],
         "//bazel/config:windows_baeium": [],
+        "//bazel/config:gpui_linux_release": [],
+        "//bazel/config:gpui_linux_baeium_release": [],
         "//bazel/config:gpui_motion_linux": [],
         "//bazel/config:gpui_motion_windows": [],
         "//bazel/config:macos": [],
@@ -54,6 +56,7 @@ rust_library(
         "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
         "//bazel/config:android_opt": [],
+        "//bazel/config:android_baeium_opt": [],
         "//bazel/config:phone_host": [
             "--cfg",
             "bae_phone",

@@ -371,6 +371,14 @@ rust.repository_set(
         extra_rustc_flags = ["-Ctarget-feature=+crt-static"],
         rustfmt_version = "1.100.1",
         sha256s = RUST_SHA256S,
+        # rules_rust declares a program's PDB for `none` alone, and strips
+        # `opt` by default. MSVC writes a program's symbols to its PDB and
+        # none to the program.
+        strip_level = {
+            "dbg": "none",
+            "fastbuild": "none",
+            "opt": "none",
+        },
         target_compatible_with = [
             "@platforms//os:windows",
             "@platforms//cpu:" + cpu,
@@ -639,7 +647,12 @@ LIBCLANG_PATH = "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefa
 # libclang and its headers, and the Debian sysroot that toolchain links with.
 LLVM_LINUX = "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm"
 
-LINUX_SYSROOT = "$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot"
+LINUX_SYSROOTS = {
+    cpu: "$${pwd}/external/+debian_sysroots+linux_%s_sysroot" % cpu
+    for cpu in ["aarch64", "x86_64"]
+}
+
+LINUX_SYSROOT = LINUX_SYSROOTS["x86_64"]
 
 XCODE_SDKS = "/Applications/Xcode.app/Contents/Developer/Platforms"
 
@@ -725,9 +738,10 @@ WINDOWS_C = {"CFLAGS_x86_64_pc_windows_gnu": WINDOWS_CFLAGS}
 LINUX_HOST_C = dict(
     # The program a build script compiles and runs for the host (the lemon
     # parser generator) links through clang alone, which has no linker of
-    # its own here: the toolchain's lld, against the sysroot.
+    # its own here: the toolchain's lld, against the sysroot. The target
+    # overrides the one of an arm64 build's flags.
     host_c = {
-        "HOST_CFLAGS": "--sysroot=" + LINUX_SYSROOT + " -fuse-ld=lld --ld-path=" + LLVM_LINUX + "/bin/ld.lld -Wno-unused-command-line-argument",
+        "HOST_CFLAGS": "--target=x86_64-unknown-linux-gnu --sysroot=" + LINUX_SYSROOT + " -fuse-ld=lld --ld-path=" + LLVM_LINUX + "/bin/ld.lld -Wno-unused-command-line-argument",
     },
     host_data = [
         "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
@@ -902,29 +916,26 @@ crate.annotation(
     repositories = ["crates_motion"],
 )
 
-# The C libraries that crates link on Linux come from the sysroot (bazel/deps/
-# debian_sysroot.bzl): cpal's ALSA bindings, and the fontconfig and FreeType of
-# the GPUI app's font loader. Each build script's pkg-config reads the
-# sysroot's .pc files, from both folders Debian keeps them in (bzip2's is in
-# /usr/share), and prefixes their paths with the sysroot. The build
-# host's own libraries, if it has them, are built against a newer glibc than
-# the sysroot's, and FreeType's script builds its bundled copy when it finds
-# none.
+# The C libraries that crates link on Linux come from the target CPU's sysroot
+# (bazel/deps/debian_sysroot.bzl): cpal's ALSA bindings, and the fontconfig and
+# FreeType of the GPUI app's font loader. Each build script's pkg-config reads
+# the sysroot's .pc files, from both folders Debian keeps them in (bzip2's is in
+# /usr/share), and prefixes their paths with the sysroot. The build host's own
+# libraries, if it has them, are built against another glibc than the
+# sysroot's, and FreeType's script builds its bundled copy when it finds none.
 [
-    crate.annotation(
-        build_script_data = ["@@+debian_sysroots+linux_x86_64_sysroot//:sysroot"],
+    crate.annotation_select(
+        build_script_data = ["@@+debian_sysroots+linux_%s_sysroot//:sysroot" % cpu],
         build_script_env = {
-            "PKG_CONFIG_LIBDIR": LINUX_SYSROOT + "/usr/lib/x86_64-linux-gnu/pkgconfig:" + LINUX_SYSROOT + "/usr/share/pkgconfig",
-            "PKG_CONFIG_SYSROOT_DIR": LINUX_SYSROOT,
+            "PKG_CONFIG_LIBDIR": "%s/usr/lib/%s-linux-gnu/pkgconfig:%s/usr/share/pkgconfig" % (sysroot, cpu, sysroot),
+            "PKG_CONFIG_SYSROOT_DIR": sysroot,
         },
         crate = name,
-        repositories = repositories,
+        repositories = ["crates", "crates_bridge", "crates_motion"],
+        triples = [cpu + "-unknown-linux-gnu"],
     )
-    for name, repositories in [
-        ("alsa-sys", ["crates", "crates_bridge", "crates_motion"]),
-        ("freetype-sys", ["crates", "crates_motion"]),
-        ("yeslogic-fontconfig-sys", ["crates", "crates_motion"]),
-    ]
+    for name in ["alsa-sys", "freetype-sys", "yeslogic-fontconfig-sys"]
+    for cpu, sysroot in LINUX_SYSROOTS.items()
 ]
 
 # GPUI calls its inspector's derive macro in a build with debug assertions,
@@ -945,7 +956,7 @@ crate.annotation(
 crate.annotation(
     crate = "wgpu",
     disable_pipelining = True,
-    repositories = ["crates", "crates_motion"],
+    repositories = ["crates", "crates_bridge", "crates_motion"],
 )
 
 # Bazel bounds GPUI test runs that park without a caller deadline.
@@ -969,7 +980,7 @@ crate.annotation(
 crate.annotation(
     crate = "exr",
     disable_pipelining = True,
-    repositories = ["crates"],
+    repositories = ["crates", "crates_bridge"],
     version = "1.74.3",
 )
 
@@ -981,7 +992,7 @@ crate.annotation(
         "//bazel/patches:gpui-headless-transparent.patch",
         "//bazel/patches:gpui-variable-font-weight.patch",
     ],
-    repositories = ["crates"],
+    repositories = ["crates", "crates_bridge"],
 )
 
 # The manual recorder traces the same GPUI paths as the windowed app.
@@ -1015,7 +1026,7 @@ crate.annotation(
 # give ahash a new hash on each compile, and its .rmeta and .rlib would differ.
 crate.annotation(
     crate = "const-random-macro",
-    repositories = ["crates", "crates_motion"],
+    repositories = ["crates", "crates_bridge", "crates_motion"],
     rustc_env = {"CONST_RANDOM_SEED": "bae"},
 )
 

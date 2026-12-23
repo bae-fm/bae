@@ -1,0 +1,118 @@
+"""The GPUI app as a release for Linux or Windows ships it.
+
+A release target is a folder with the program of one edition, the libraries it
+loads and the notices it carries, built in the release's compiler settings
+(bazel/release.bzl) for the platform of the command (`--platforms`). An
+installer packs this folder.
+"""
+
+load("@bazel_tools//tools/cpp:toolchain_utils.bzl", "find_cpp_toolchain", "use_cpp_toolchain")
+load("//bazel:release.bzl", "RELEASE_INPUTS", "RELEASE_OUTPUTS", "release_settings")
+
+_BRIDGE = "//bazel/config:bridge"
+
+def _release_transition_impl(settings, attr):
+    return release_settings(settings) | {_BRIDGE: attr.config}
+
+_release_transition = transition(
+    implementation = _release_transition_impl,
+    inputs = RELEASE_INPUTS,
+    outputs = RELEASE_OUTPUTS + [_BRIDGE],
+)
+
+def _gpui_release_impl(ctx):
+    windows = ctx.target_platform_has_constraint(ctx.attr._windows[platform_common.ConstraintValueInfo])
+    program = ctx.attr.program[0]
+    app = ctx.actions.declare_directory(ctx.label.name)
+    symbols = ctx.actions.declare_directory(ctx.label.name + "_symbols")
+
+    args = ctx.actions.args()
+    args.add(ctx.file._stage)
+    args.add("--checker", ctx.file._checker)
+    args.add("--name", ctx.attr.edition)
+    args.add("--program", program[DefaultInfo].files_to_run.executable)
+    args.add_all("--libraries", ctx.files.libraries, expand_directories = False)
+    args.add_all("--beside", ctx.files.crash_runtime)
+    args.add_all("--notices", ctx.files.notices)
+    args.add("--app", app.path)
+    args.add("--symbols", symbols.path)
+
+    tools = []
+    inputs = [ctx.file._stage, ctx.file._checker]
+    if windows:
+        pdbs = program[OutputGroupInfo].pdb_file.to_list()
+        inputs += pdbs
+        args.add("--windows", ctx.attr.cpu)
+        args.add_all("--pdb", pdbs)
+    else:
+        cc_toolchain = find_cpp_toolchain(ctx)
+        tools.append(cc_toolchain.all_files)
+        args.add("--objcopy", cc_toolchain.objcopy_executable)
+
+    python = ctx.attr._python[platform_common.TemplateVariableInfo].variables["PYTHON3"]
+    ctx.actions.run(
+        executable = python,
+        arguments = [args],
+        inputs = depset(
+            inputs + ctx.files.program + ctx.files.libraries + ctx.files.crash_runtime + ctx.files.notices,
+            transitive = tools + [ctx.attr._python[DefaultInfo].default_runfiles.files],
+        ),
+        outputs = [app, symbols],
+        mnemonic = "GpuiRelease",
+        progress_message = "Assembling %{label}",
+    )
+    return [
+        DefaultInfo(files = depset([app])),
+        OutputGroupInfo(symbols = depset([symbols])),
+    ]
+
+gpui_release = rule(
+    doc = """The folder of the app that a release ships for `edition`. The
+`symbols` output group has the program's symbols, which the shipped program
+lacks.""",
+    implementation = _gpui_release_impl,
+    attrs = {
+        "config": attr.string(
+            doc = "The //bazel/config:bridge configuration of the edition on the platform.",
+            mandatory = True,
+        ),
+        "cpu": attr.string(mandatory = True, values = ["aarch64", "x86_64"]),
+        "crash_runtime": attr.label(
+            doc = "The crash reporter, which the program loads from beside itself.",
+            cfg = _release_transition,
+        ),
+        "edition": attr.string(mandatory = True, values = ["bae", "baeium"]),
+        "libraries": attr.label_list(
+            doc = "The archives of the shared libraries that the program loads.",
+            cfg = _release_transition,
+            mandatory = True,
+        ),
+        "notices": attr.label_list(
+            doc = "The licence notices that each copy of the app carries.",
+            allow_files = True,
+            mandatory = True,
+        ),
+        "program": attr.label(
+            cfg = _release_transition,
+            executable = True,
+            mandatory = True,
+        ),
+        "_allowlist_function_transition": attr.label(
+            default = "@bazel_tools//tools/allowlists/function_transition_allowlist",
+        ),
+        "_checker": attr.label(
+            default = "//scripts:check-bundled-libraries.py",
+            allow_single_file = True,
+        ),
+        "_python": attr.label(
+            default = "@rules_python//python:current_py_toolchain",
+            cfg = "exec",
+        ),
+        "_stage": attr.label(
+            default = "//apps/bae-gpui/release:stage_release.py",
+            allow_single_file = True,
+        ),
+        "_windows": attr.label(default = "@platforms//os:windows"),
+    },
+    toolchains = use_cpp_toolchain(),
+)

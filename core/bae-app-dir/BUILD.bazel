@@ -43,6 +43,8 @@ rust_library(
         "//bazel/config:dev_windows_baeium": [],
         "//bazel/config:windows": [],
         "//bazel/config:windows_baeium": [],
+        "//bazel/config:gpui_linux_release": [],
+        "//bazel/config:gpui_linux_baeium_release": [],
         "//bazel/config:gpui_motion_linux": [],
         "//bazel/config:gpui_motion_windows": [],
         "//bazel/config:macos": [],
@@ -55,6 +57,7 @@ rust_library(
         "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
         "//bazel/config:android_opt": [],
+        "//bazel/config:android_baeium_opt": [],
         "//bazel/config:phone_host": [
             "--cfg",
             "bae_phone",
@@ -99,6 +102,12 @@ rust_library(
         "//bazel/config:windows_baeium": [
             "default",
         ],
+        "//bazel/config:gpui_linux_release": [
+            "default",
+        ],
+        "//bazel/config:gpui_linux_baeium_release": [
+            "default",
+        ],
         "//bazel/config:gpui_motion_linux": [
             "default",
             "test-utils",
@@ -139,6 +148,9 @@ rust_library(
             "default",
         ],
         "//bazel/config:android_opt": [
+            "default",
+        ],
+        "//bazel/config:android_baeium_opt": [
             "default",
         ],
         "//bazel/config:phone_host": [
@@ -223,6 +235,24 @@ rust_library(
             "@crates_bridge//:uuid-1.28.0",
         ],
         "//bazel/config:windows_baeium": [
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:tempfile-3.27.0",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:uuid-1.28.0",
+        ],
+        "//bazel/config:gpui_linux_release": [
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:tempfile-3.27.0",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:uuid-1.28.0",
+        ],
+        "//bazel/config:gpui_linux_baeium_release": [
             "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-util:bae-util",
             "@crates_bridge//:coven-0.1.0",
@@ -335,6 +365,15 @@ rust_library(
             "@crates_bridge//:uuid-1.28.0",
         ],
         "//bazel/config:android_opt": [
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:tempfile-3.27.0",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:uuid-1.28.0",
+        ],
+        "//bazel/config:android_baeium_opt": [
             "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-util:bae-util",
             "@crates_bridge//:coven-0.1.0",

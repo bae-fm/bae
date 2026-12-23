@@ -19,6 +19,8 @@ string_flag(
         "dev_windows_baeium",
         "windows",
         "windows_baeium",
+        "gpui_linux_release",
+        "gpui_linux_baeium_release",
         "gpui_motion_linux",
         "gpui_motion_windows",
         "macos",
@@ -31,6 +33,7 @@ string_flag(
         "ios_opt",
         "android",
         "android_opt",
+        "android_baeium_opt",
         "phone_host",
         "phone_host_linux",
         "app_lint",
@@ -83,6 +86,18 @@ config_setting(
 config_setting(
     name = "windows_baeium",
     flag_values = {":bridge": "windows_baeium"},
+)
+
+# the GPUI program that a Linux release ships, bae
+config_setting(
+    name = "gpui_linux_release",
+    flag_values = {":bridge": "gpui_linux_release"},
+)
+
+# the GPUI program that a Linux release ships, baeium
+config_setting(
+    name = "gpui_linux_baeium_release",
+    flag_values = {":bridge": "gpui_linux_baeium_release"},
 )
 
 # the GPUI motion recorder for linux
@@ -155,6 +170,12 @@ config_setting(
 config_setting(
     name = "android_opt",
     flag_values = {":bridge": "android_opt"},
+)
+
+# bae-bridge/build-android.sh, release
+config_setting(
+    name = "android_baeium_opt",
+    flag_values = {":bridge": "android_baeium_opt"},
 )
 
 # bae-bridge/build-android-host.sh, debug

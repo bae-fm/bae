@@ -1,0 +1,46 @@
+# The GPUI app as a release for Linux or Windows ships it (release.bzl).
+
+load("//bazel:check_srcs.bzl", "check_srcs")
+load(":release.bzl", "gpui_release")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["stage_release.py"])
+
+# Each edition's folder, for the platform of the command (--platforms). baeium
+# sends no crash reports, so it has no crash reporter.
+[
+    gpui_release(
+        name = edition + "_release_prod",
+        config = select({
+            "@platforms//os:linux": linux,
+            "@platforms//os:windows": windows,
+            "//conditions:default": "",
+        }),
+        cpu = select({
+            "@platforms//cpu:aarch64": "aarch64",
+            "@platforms//cpu:x86_64": "x86_64",
+        }),
+        crash_runtime = crash_runtime,
+        edition = edition,
+        libraries = select({
+            "@platforms//os:windows": ["//bazel/deps:ffmpeg_dlls"],
+            "//conditions:default": ["//bazel/deps:ffmpeg"],
+        }) + ["//bazel/deps:libvips"],
+        notices = ["//apps/bae-gpui/services:artwork_model_notices"],
+        program = "//apps/bae-gpui:bae_release",
+        tags = ["manual"],
+        target_compatible_with = select({
+            "@platforms//os:linux": [],
+            "@platforms//os:windows": [],
+            "//conditions:default": ["@platforms//:incompatible"],
+        }),
+    )
+    for edition, linux, windows, crash_runtime in [
+        ("bae", "gpui_linux_release", "windows", "//apps/bae-gpui:crash_runtime"),
+        ("baeium", "gpui_linux_baeium_release", "windows_baeium", None),
+    ]
+]
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

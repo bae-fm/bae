@@ -12,6 +12,7 @@ BRIDGE_FEATURES = {
     "ios_opt": "oauth-providers,cloudkit,cast",
     "android": "oauth-providers,cast,test-hooks",
     "android_opt": "oauth-providers,cast",
+    "android_baeium_opt": "cast",
     "phone_host": "oauth-providers,cast,memory-storage,test-hooks",
     "phone_host_linux": "oauth-providers,cast,memory-storage,test-hooks",
 }

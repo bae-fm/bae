@@ -1,0 +1,263 @@
+name: Release Windows
+
+# Builds the Windows app that bae distributes, with
+# //apps/bae-gpui/release:<edition>_release_prod (bazel/release.bzl has its
+# compiler settings and why each is set). A person starts it.
+#
+# Both editions, bae and baeium (S3 alone), have a build for x64 and one for
+# ARM64: a zip of the app's folder, with the program beside the libraries it
+# carries.
+#
+# With `publish` off, as it is unless the person sets it, a run builds the app,
+# starts it and keeps it as the run's artifacts. It sends nothing to Sentry and
+# makes no release and no tag.
+#
+# With `publish` on, a run also runs the Windows tests first, sends the symbols
+# to Sentry and makes the GitHub release with the zips and their checksums. The
+# release's tag starts with gpui-windows-v: the website and the app's updater
+# read the newest windows-v release for its installers, and these zips have none.
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: 'Commit SHA to release (leave blank for HEAD)'
+        required: false
+        default: ''
+      version:
+        description: 'Version, e.g. 0.2 (blank = auto-increment from gpui-windows-v* tags)'
+        required: false
+        default: ''
+      publish:
+        description: 'Publish the release (off: build the app and start it, and publish nothing)'
+        required: true
+        type: boolean
+        default: false
+
+concurrency:
+  group: release-windows
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # A publishing run names each secret it lacks before it builds.
+  secrets:
+    name: Check the secrets
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v6
+    - name: Name each missing secret
+      env:
+        BAE_SENTRY_DSN: ${{ secrets.BAE_SENTRY_DSN }}
+        SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+        SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+      run: scripts/require-secrets.sh BAE_SENTRY_DSN SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT
+
+  calculate-version:
+    name: Calculate Version
+    uses: ./.github/workflows/calculate-version.yml
+    with:
+      prefix: gpui-windows-v
+      label: Windows
+      version: ${{ inputs.version }}
+      ref: ${{ inputs.commit || github.sha }}
+
+  test:
+    name: Test
+    if: inputs.publish
+    needs: secrets
+    uses: ./.github/workflows/test-windows.yml
+    with:
+      ref: ${{ inputs.commit || github.sha }}
+
+  build:
+    name: Build Windows (${{ matrix.edition }}, ${{ matrix.cpu }})
+    # Microsoft's compiler builds for the CPU of the machine it runs on.
+    runs-on: ${{ matrix.cpu == 'x64' && 'windows-latest' || 'windows-11-arm' }}
+    needs: [calculate-version, secrets, test]
+    # The checks and the tests run for a publishing run alone.
+    if: ${{ !cancelled() && !failure() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [bae, baeium]
+        cpu: [x64, arm64]
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      TARGET: //apps/bae-gpui/release:${{ matrix.edition }}_release_prod
+      PLATFORM: //bazel/platforms:${{ matrix.cpu == 'x64' && 'windows_x86_64' || 'windows_aarch64' }}
+      PRODUCT: ${{ matrix.edition }}-windows-${{ matrix.cpu }}
+      # The program's stamps, which bazel/workspace_status.sh reads from the
+      # environment.
+      BAE_VERSION: ${{ needs.calculate-version.outputs.version }}
+      BAE_SENTRY_DSN: ${{ secrets.BAE_SENTRY_DSN }}
+
+    steps:
+    # Git Bash reads the build scripts with their original LF endings.
+    - name: Preserve line endings
+      run: git config --global core.autocrlf false
+
+    - uses: actions/checkout@v6
+      with:
+        ref: ${{ inputs.commit || github.sha }}
+        persist-credentials: false
+
+    - uses: ./.github/actions/setup-bazel
+
+    - uses: actions/setup-python@v7
+      with:
+        python-version: '3.x'
+
+    - name: Build the app and package it with its symbols
+      run: |
+        $env:BAE_GIT_COMMIT = git rev-parse --short HEAD
+        # Bazel starts the status command through cmd, whose `bash` must be Git's.
+        $env:PATH = "$(Split-Path $env:BAZEL_SH);$env:PATH"
+        # Bazel also registers a host platform without a compiler constraint.
+        # Prefer the MSVC platform for tools that run during the build.
+        $flags = @(
+          "--host_platform=$env:PLATFORM", "--platforms=$env:PLATFORM",
+          "--extra_execution_platforms=$env:PLATFORM",
+          '--stamp', '--workspace_status_command=bash bazel/workspace_status.sh'
+        )
+        bae-bazel build @flags --output_groups=+symbols $env:TARGET
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        # cquery prints each output's path in Bazel's execution root.
+        $root = bae-bazel info execution_root
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        $app = bae-bazel cquery @flags --output=files $env:TARGET
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        $symbols = bae-bazel cquery @flags --output_groups=symbols --output=files $env:TARGET
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        New-Item -ItemType Directory dist | Out-Null
+        Copy-Item -Recurse "$root/$app" "dist/$env:PRODUCT"
+        Copy-Item -Recurse "$root/$symbols" "dist/$env:PRODUCT-symbols"
+        Get-ChildItem -Recurse -File dist | Sort-Object Length -Descending | Format-Table Length, FullName
+        7z a -tzip -mx=9 "$env:PRODUCT.zip" "./dist/$env:PRODUCT"
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        7z a -tzip "$env:PRODUCT-symbols.zip" "./dist/$env:PRODUCT-symbols/*"
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        Get-ChildItem *.zip
+
+    - uses: actions/upload-artifact@v7
+      with:
+        name: ${{ env.PRODUCT }}
+        path: ${{ env.PRODUCT }}.zip
+        retention-days: 30
+
+    - uses: actions/upload-artifact@v7
+      with:
+        name: ${{ env.PRODUCT }}-symbols
+        path: ${{ env.PRODUCT }}-symbols.zip
+        retention-days: 90
+
+  start:
+    name: Start Windows (${{ matrix.edition }}, ${{ matrix.cpu }})
+    # A runner that built nothing, so that no library of the build's stands in
+    # for one that the app lacks.
+    runs-on: ${{ matrix.cpu == 'x64' && 'windows-latest' || 'windows-11-arm' }}
+    needs: build
+    if: ${{ !cancelled() && !failure() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [bae, baeium]
+        cpu: [x64, arm64]
+    env:
+      PRODUCT: ${{ matrix.edition }}-windows-${{ matrix.cpu }}
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        ref: ${{ inputs.commit || github.sha }}
+
+    - uses: actions/download-artifact@v8
+      with:
+        name: ${{ env.PRODUCT }}
+
+    - name: Start the app
+      shell: pwsh
+      run: |
+        Expand-Archive "$env:PRODUCT.zip" -DestinationPath .
+        ./scripts/start-windows-app.ps1 "$env:PRODUCT/${{ matrix.edition }}.exe" "$env:PRODUCT.png"
+
+    - uses: actions/upload-artifact@v7
+      if: ${{ !cancelled() }}
+      with:
+        name: ${{ env.PRODUCT }}-started
+        path: ${{ env.PRODUCT }}.png
+        if-no-files-found: ignore
+        retention-days: 7
+
+  publish:
+    name: Publish release
+    if: ${{ !cancelled() && !failure() && inputs.publish }}
+    needs: [calculate-version, start]
+    runs-on: ubuntu-latest
+    permissions:
+      # Reading the run's jobs and their logs.
+      actions: read
+      contents: write
+    steps:
+    - name: Checkout the built commit
+      uses: actions/checkout@v6
+      with:
+        ref: ${{ inputs.commit || github.sha }}
+
+    - uses: actions/download-artifact@v8
+      with:
+        pattern: '*-windows-*'
+        path: dist
+        merge-multiple: true
+
+    - name: Upload the symbols to Sentry
+      # The program goes with them: on Windows it has the tables that Sentry
+      # reads a crash's frames by. baeium reports no crash.
+      env:
+        SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+        SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+      run: |
+        for product in bae-windows-x64 bae-windows-arm64; do
+          unzip -q "dist/$product.zip" -d "crashes/$product"
+          unzip -q "dist/$product-symbols.zip" -d "crashes/$product"
+        done
+        scripts/upload-symbols.sh crashes
+
+    - uses: ./.github/actions/release-log
+      with:
+        file: dist/bae-windows-build.log
+
+    - name: Write the checksums
+      working-directory: dist
+      run: |
+        sha256sum bae-windows-x64.zip bae-windows-arm64.zip \
+          baeium-windows-x64.zip baeium-windows-arm64.zip | tee SHA256SUMS
+
+    # The Releases API creates the tag: the workflow token may not push a tag
+    # whose commit touches workflow files.
+    - name: Create GitHub Release
+      uses: softprops/action-gh-release@v2
+      with:
+        tag_name: gpui-windows-v${{ needs.calculate-version.outputs.version }}
+        target_commitish: ${{ inputs.commit || github.sha }}
+        files: |
+          dist/bae-windows-x64.zip
+          dist/bae-windows-arm64.zip
+          dist/baeium-windows-x64.zip
+          dist/baeium-windows-arm64.zip
+          dist/bae-windows-x64-symbols.zip
+          dist/bae-windows-arm64-symbols.zip
+          dist/bae-windows-build.log
+          dist/SHA256SUMS
+        body: |
+          Unpack the zip for your CPU and run bae.exe or baeium.exe. Windows asks
+          before it runs a program that has no signature.
+        generate_release_notes: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

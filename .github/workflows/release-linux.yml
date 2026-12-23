@@ -1,0 +1,245 @@
+name: Release Linux
+
+# Builds the Linux app that bae distributes, with
+# //apps/bae-gpui/release:<edition>_release_prod (bazel/release.bzl has its
+# compiler settings and why each is set). A person starts it.
+#
+# Both editions, bae and baeium (S3 alone), have a build for x86-64 and one for
+# arm64: an archive of the app's folder, whose bin/ has the program and lib/ the
+# libraries it carries.
+#
+# With `publish` off, as it is unless the person sets it, a run builds the app,
+# starts it on a runner of each CPU and keeps it as the run's artifacts. It
+# sends nothing to Sentry and makes no release and no tag.
+#
+# With `publish` on, a run also sends the symbols to Sentry and makes the GitHub
+# release with the archives and their checksums. The release's tag starts with
+# gpui-linux-v: the app's updater reads the feed of the newest linux-v release,
+# and these archives have none.
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: 'Commit SHA to release (leave blank for HEAD)'
+        required: false
+        default: ''
+      version:
+        description: 'Version, e.g. 0.2 (blank = auto-increment from gpui-linux-v* tags)'
+        required: false
+        default: ''
+      publish:
+        description: 'Publish the release (off: build the app and start it, and publish nothing)'
+        required: true
+        type: boolean
+        default: false
+
+concurrency:
+  group: release-linux
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # A publishing run names each secret it lacks before it builds.
+  secrets:
+    name: Check the secrets
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v6
+    - name: Name each missing secret
+      env:
+        BAE_SENTRY_DSN: ${{ secrets.BAE_SENTRY_DSN }}
+        SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+        SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+      run: scripts/require-secrets.sh BAE_SENTRY_DSN SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT
+
+  calculate-version:
+    name: Calculate Version
+    uses: ./.github/workflows/calculate-version.yml
+    with:
+      prefix: gpui-linux-v
+      label: Linux
+      version: ${{ inputs.version }}
+      ref: ${{ inputs.commit || github.sha }}
+
+  build:
+    name: Build Linux (${{ matrix.edition }}, ${{ matrix.cpu }})
+    # One x86-64 runner builds for both CPUs: Bazel's compilers run on it alone.
+    runs-on: ubuntu-latest
+    needs: [calculate-version, secrets]
+    # The check of the secrets runs for a publishing run alone.
+    if: ${{ !cancelled() && !failure() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [bae, baeium]
+        cpu: [x64, arm64]
+    env:
+      TARGET: //apps/bae-gpui/release:${{ matrix.edition }}_release_prod
+      PLATFORM: //bazel/platforms:${{ matrix.cpu == 'x64' && 'linux_x86_64' || 'linux_aarch64' }}
+      PRODUCT: ${{ matrix.edition }}-linux-${{ matrix.cpu }}
+      # The program's stamps, which bazel/workspace_status.sh reads from the
+      # environment.
+      BAE_VERSION: ${{ needs.calculate-version.outputs.version }}
+      BAE_SENTRY_DSN: ${{ secrets.BAE_SENTRY_DSN }}
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v6
+      with:
+        ref: ${{ inputs.commit || github.sha }}
+
+    - uses: ./.github/actions/setup-bazel
+
+    - name: Set the release's stamps
+      run: |
+        {
+          echo "BAE_GIT_COMMIT=$(git rev-parse --short HEAD)"
+          echo "BAZEL_FLAGS=--platforms=$PLATFORM --stamp --workspace_status_command=bazel/workspace_status.sh"
+        } >> "$GITHUB_ENV"
+
+    - name: Build the app
+      # shellcheck disable=SC2086
+      run: bae-bazel build $BAZEL_FLAGS --output_groups=+symbols "$TARGET"
+
+    - name: Package the app and its symbols
+      run: |
+        # cquery prints each output's path in Bazel's execution root.
+        EXECROOT="$(bae-bazel info execution_root)"
+        # shellcheck disable=SC2086
+        APP="$EXECROOT/$(bae-bazel cquery $BAZEL_FLAGS --output=files "$TARGET")"
+        # shellcheck disable=SC2086
+        SYMBOLS="$EXECROOT/$(bae-bazel cquery $BAZEL_FLAGS --output_groups=symbols --output=files "$TARGET")"
+        mkdir -p "dist/$PRODUCT"
+        cp -RL "$APP/." "dist/$PRODUCT/"
+        chmod -R u+w "dist/$PRODUCT"
+        python3 scripts/check-bundled-libraries.py --platform linux "dist/$PRODUCT"
+        find "dist/$PRODUCT" -type f -printf '%s %P\n' | sort -rn
+        XZ_OPT=-9e tar -C dist --owner=0 --group=0 -cJf "$PRODUCT.tar.xz" "$PRODUCT"
+        XZ_OPT=-6 tar -C "$SYMBOLS" -cJhf "$PRODUCT-symbols.tar.xz" .
+        ls -l ./*.tar.xz
+
+    - uses: actions/upload-artifact@v7
+      with:
+        name: ${{ env.PRODUCT }}
+        path: ${{ env.PRODUCT }}.tar.xz
+        retention-days: 30
+
+    - uses: actions/upload-artifact@v7
+      with:
+        name: ${{ env.PRODUCT }}-symbols
+        path: ${{ env.PRODUCT }}-symbols.tar.xz
+        retention-days: 90
+
+  start:
+    name: Start Linux (${{ matrix.edition }}, ${{ matrix.cpu }})
+    needs: build
+    if: ${{ !cancelled() && !failure() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [bae, baeium]
+        cpu: [x64, arm64]
+    runs-on: ${{ matrix.cpu == 'x64' && 'ubuntu-latest' || 'ubuntu-24.04-arm' }}
+    # The app runs on Debian 13 and newer (spec §11.10), and the runner is older.
+    container: debian:13
+    env:
+      PRODUCT: ${{ matrix.edition }}-linux-${{ matrix.cpu }}
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        ref: ${{ inputs.commit || github.sha }}
+
+    - uses: actions/download-artifact@v8
+      with:
+        name: ${{ env.PRODUCT }}
+
+    - name: Start the app
+      run: |
+        apt-get update
+        apt-get install --yes --no-install-recommends xz-utils xvfb xauth x11-utils imagemagick \
+          dbus dbus-x11 gnome-keyring mesa-vulkan-drivers libvulkan1 libasound2t64 libfontconfig1 fonts-dejavu-core \
+          libxkbcommon-x11-0 libxcb1 libx11-xcb1 libwayland-client0
+        tar -xf "$PRODUCT.tar.xz"
+        scripts/start-linux-app.sh "$PRODUCT/bin/${{ matrix.edition }}" "$PRODUCT.png"
+
+    - uses: actions/upload-artifact@v7
+      if: ${{ !cancelled() }}
+      with:
+        name: ${{ env.PRODUCT }}-started
+        path: ${{ env.PRODUCT }}.png
+        if-no-files-found: ignore
+        retention-days: 7
+
+  publish:
+    name: Publish release
+    if: ${{ !cancelled() && !failure() && inputs.publish }}
+    needs: [calculate-version, start]
+    runs-on: ubuntu-latest
+    permissions:
+      # Reading the run's jobs and their logs.
+      actions: read
+      contents: write
+    steps:
+    - name: Checkout the built commit
+      uses: actions/checkout@v6
+      with:
+        ref: ${{ inputs.commit || github.sha }}
+
+    - uses: actions/download-artifact@v8
+      with:
+        pattern: '*-linux-*'
+        path: dist
+        merge-multiple: true
+
+    - name: Upload the symbols to Sentry
+      # The program goes with them: Sentry reads its frames from the tables that
+      # stay in it. baeium reports no crash.
+      env:
+        SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+        SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+      run: |
+        for product in bae-linux-x64 bae-linux-arm64; do
+          mkdir -p "crashes/$product"
+          tar -C "crashes/$product" -xf "dist/$product.tar.xz"
+          tar -C "crashes/$product" -xf "dist/$product-symbols.tar.xz"
+        done
+        scripts/upload-symbols.sh crashes
+
+    - uses: ./.github/actions/release-log
+      with:
+        file: dist/bae-linux-build.log
+
+    - name: Write the checksums
+      working-directory: dist
+      run: |
+        sha256sum bae-linux-x64.tar.xz bae-linux-arm64.tar.xz \
+          baeium-linux-x64.tar.xz baeium-linux-arm64.tar.xz | tee SHA256SUMS
+
+    # The Releases API creates the tag: the workflow token may not push a tag
+    # whose commit touches workflow files.
+    - name: Create GitHub Release
+      uses: softprops/action-gh-release@v2
+      with:
+        tag_name: gpui-linux-v${{ needs.calculate-version.outputs.version }}
+        target_commitish: ${{ inputs.commit || github.sha }}
+        files: |
+          dist/bae-linux-x64.tar.xz
+          dist/bae-linux-arm64.tar.xz
+          dist/baeium-linux-x64.tar.xz
+          dist/baeium-linux-arm64.tar.xz
+          dist/bae-linux-x64-symbols.tar.xz
+          dist/bae-linux-arm64-symbols.tar.xz
+          dist/bae-linux-build.log
+          dist/SHA256SUMS
+        body: |
+          Unpack the archive for your CPU and run bin/bae or bin/baeium. The app
+          needs Debian 13, Ubuntu 25.04 or a newer system, and a Vulkan driver.
+        generate_release_notes: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

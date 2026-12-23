@@ -26,8 +26,9 @@ def main():
             ]
             names = ("bae_crash_capture.dll", "crashpad_handler.exe")
         else:
-            cmake, clang, sysroot, curl_header, ninja = map(
-                lambda path: pathlib.Path(path).absolute(), tools
+            target_cpu, *paths = tools
+            sysroot, cmake, clang, curl_header, ninja = map(
+                lambda path: pathlib.Path(path).absolute(), paths
             )
             if platform.machine() != "x86_64":
                 sys.exit("The Linux crash reporter needs an x86_64 build worker")
@@ -43,6 +44,15 @@ def main():
                 "-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld",
                 "-DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld",
             ]
+            if target_cpu != "x86_64":
+                triple = f"{target_cpu}-linux-gnu"
+                generator += [
+                    "-DCMAKE_SYSTEM_NAME=Linux",
+                    f"-DCMAKE_SYSTEM_PROCESSOR={target_cpu}",
+                    f"-DCMAKE_C_COMPILER_TARGET={triple}",
+                    f"-DCMAKE_CXX_COMPILER_TARGET={triple}",
+                    f"-DCMAKE_ASM_COMPILER_TARGET={triple}",
+                ]
             names = ("libbae_crash_capture.so", "crashpad_handler")
         subprocess.run(
             [

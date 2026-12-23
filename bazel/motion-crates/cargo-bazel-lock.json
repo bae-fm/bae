@@ -1,5 +1,5 @@
 {
-  "checksum": "e9fd58152484bbbe84f9264c88086079c7808add758eb3875b46f1fb1f871e23",
+  "checksum": "a21da9a4c7aef8b3f85f9eeabcec77f718e0865a2bcccc59b72929436183ea26",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -1275,12 +1275,29 @@
     "alsa-sys 0.4.0": {
       "build_script_attrs": {
         "build_script_env": {
-          "PKG_CONFIG_LIBDIR": "$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot/usr/lib/x86_64-linux-gnu/pkgconfig:$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot/usr/share/pkgconfig",
-          "PKG_CONFIG_SYSROOT_DIR": "$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot"
+          "common": {},
+          "selects": {
+            "aarch64-unknown-linux-gnu": {
+              "PKG_CONFIG_LIBDIR": "$${pwd}/external/+debian_sysroots+linux_aarch64_sysroot/usr/lib/aarch64-linux-gnu/pkgconfig:$${pwd}/external/+debian_sysroots+linux_aarch64_sysroot/usr/share/pkgconfig",
+              "PKG_CONFIG_SYSROOT_DIR": "$${pwd}/external/+debian_sysroots+linux_aarch64_sysroot"
+            },
+            "x86_64-unknown-linux-gnu": {
+              "PKG_CONFIG_LIBDIR": "$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot/usr/lib/x86_64-linux-gnu/pkgconfig:$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot/usr/share/pkgconfig",
+              "PKG_CONFIG_SYSROOT_DIR": "$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot"
+            }
+          }
         },
-        "data": [
-          "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot"
-        ],
+        "data": {
+          "common": [],
+          "selects": {
+            "aarch64-unknown-linux-gnu": [
+              "@@+debian_sysroots+linux_aarch64_sysroot//:sysroot"
+            ],
+            "x86_64-unknown-linux-gnu": [
+              "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot"
+            ]
+          }
+        },
         "deps": [
           {
             "id": "pkg-config 0.3.33",
@@ -3376,6 +3393,18 @@
               "CFLAGS": "/O2 /MT /UDEBUG",
               "CFLAGS_aarch64_pc_windows_msvc": "/clang:-resource-dir=$${pwd}/external/+windows_tools+windows_tools/resource",
               "CXXFLAGS": "/O2 /MT /UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
+            "aarch64-unknown-linux-gnu": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
+            "x86_64-apple-darwin": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
               "DEBUG": "false",
               "OPT_LEVEL": "3"
             },
@@ -22715,6 +22744,27 @@
               "LIBCLANG_PATH": "$(execpath @@+windows_tools+windows_tools//:libclang.dll)",
               "OPT_LEVEL": "3"
             },
+            "aarch64-unknown-linux-gnu": {
+              "BINDGEN_EXTRA_CLANG_ARGS": "--target=aarch64-unknown-linux-gnu --sysroot=$${pwd}/external/+debian_sysroots+linux_aarch64_sysroot -resource-dir=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib/clang/22 -I$${pwd}/external/+native_dists+ffmpeg_linux_aarch64/include",
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_linux_aarch64",
+              "HOST_CFLAGS": "--target=x86_64-unknown-linux-gnu --sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/bin/ld.lld -Wno-unused-command-line-argument",
+              "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib",
+              "OPT_LEVEL": "3"
+            },
+            "x86_64-apple-darwin": {
+              "BINDGEN_EXTRA_CLANG_ARGS": "--target=x86_64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk -I$${pwd}/external/+native_dists+ffmpeg_macos_x86_64/include",
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_macos_x86_64",
+              "HOST_CC": "/usr/bin/clang",
+              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib",
+              "OPT_LEVEL": "3"
+            },
             "x86_64-linux-android": {
               "BINDGEN_EXTRA_CLANG_ARGS": "--target=x86_64-linux-android26 --sysroot=$${pwd}/$(ANDROID_NDK_CLANG)/sysroot -resource-dir=$${pwd}/$(ANDROID_NDK_CLANG)/lib/clang/21 -I$(execpath @@//bazel/deps:ffmpeg_android_x86_64)/include",
               "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
@@ -22731,7 +22781,7 @@
               "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
               "DEBUG": "false",
               "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_windows_x86_64",
-              "HOST_CFLAGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/bin/ld.lld -Wno-unused-command-line-argument",
+              "HOST_CFLAGS": "--target=x86_64-unknown-linux-gnu --sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/bin/ld.lld -Wno-unused-command-line-argument",
               "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib",
               "OPT_LEVEL": "3"
             },
@@ -22750,7 +22800,7 @@
               "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
               "DEBUG": "false",
               "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_linux_x86_64",
-              "HOST_CFLAGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/bin/ld.lld -Wno-unused-command-line-argument",
+              "HOST_CFLAGS": "--target=x86_64-unknown-linux-gnu --sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/bin/ld.lld -Wno-unused-command-line-argument",
               "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib",
               "OPT_LEVEL": "3"
             }
@@ -22780,6 +22830,17 @@
               "@@+native_dists+ffmpeg_windows_aarch64//:all",
               "@@+windows_tools+windows_tools//:headers",
               "@@+windows_tools+windows_tools//:libclang.dll"
+            ],
+            "aarch64-unknown-linux-gnu": [
+              "@@+debian_sysroots+linux_aarch64_sysroot//:sysroot",
+              "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
+              "@@+native_dists+ffmpeg_linux_aarch64//:all",
+              "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:include",
+              "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:ld",
+              "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:libclang"
+            ],
+            "x86_64-apple-darwin": [
+              "@@+native_dists+ffmpeg_macos_x86_64//:all"
             ],
             "x86_64-linux-android": [
               "@@//bazel/android:host_cc",
@@ -23743,12 +23804,29 @@
     "freetype-sys 0.20.1": {
       "build_script_attrs": {
         "build_script_env": {
-          "PKG_CONFIG_LIBDIR": "$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot/usr/lib/x86_64-linux-gnu/pkgconfig:$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot/usr/share/pkgconfig",
-          "PKG_CONFIG_SYSROOT_DIR": "$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot"
+          "common": {},
+          "selects": {
+            "aarch64-unknown-linux-gnu": {
+              "PKG_CONFIG_LIBDIR": "$${pwd}/external/+debian_sysroots+linux_aarch64_sysroot/usr/lib/aarch64-linux-gnu/pkgconfig:$${pwd}/external/+debian_sysroots+linux_aarch64_sysroot/usr/share/pkgconfig",
+              "PKG_CONFIG_SYSROOT_DIR": "$${pwd}/external/+debian_sysroots+linux_aarch64_sysroot"
+            },
+            "x86_64-unknown-linux-gnu": {
+              "PKG_CONFIG_LIBDIR": "$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot/usr/lib/x86_64-linux-gnu/pkgconfig:$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot/usr/share/pkgconfig",
+              "PKG_CONFIG_SYSROOT_DIR": "$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot"
+            }
+          }
         },
-        "data": [
-          "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot"
-        ],
+        "data": {
+          "common": [],
+          "selects": {
+            "aarch64-unknown-linux-gnu": [
+              "@@+debian_sysroots+linux_aarch64_sysroot//:sysroot"
+            ],
+            "x86_64-unknown-linux-gnu": [
+              "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot"
+            ]
+          }
+        },
         "deps": [
           {
             "id": "cc 1.2.56",
@@ -33146,6 +33224,22 @@
               "LIBCLANG_PATH": "$(execpath @@+windows_tools+windows_tools//:libclang.dll)",
               "OPT_LEVEL": "3"
             },
+            "aarch64-unknown-linux-gnu": {
+              "BINDGEN_EXTRA_CLANG_ARGS": "--target=aarch64-unknown-linux-gnu --sysroot=$${pwd}/external/+debian_sysroots+linux_aarch64_sysroot -resource-dir=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib/clang/22",
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib",
+              "OPT_LEVEL": "3"
+            },
+            "x86_64-apple-darwin": {
+              "BINDGEN_EXTRA_CLANG_ARGS": "--target=x86_64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "LIBCLANG_PATH": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib",
+              "OPT_LEVEL": "3"
+            },
             "x86_64-linux-android": {
               "BINDGEN_EXTRA_CLANG_ARGS": "--target=x86_64-linux-android26 --sysroot=$${pwd}/$(ANDROID_NDK_CLANG)/sysroot -resource-dir=$${pwd}/$(ANDROID_NDK_CLANG)/lib/clang/21",
               "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
@@ -33192,6 +33286,11 @@
             "aarch64-pc-windows-msvc": [
               "@@+windows_tools+windows_tools//:headers",
               "@@+windows_tools+windows_tools//:libclang.dll"
+            ],
+            "aarch64-unknown-linux-gnu": [
+              "@@+debian_sysroots+linux_aarch64_sysroot//:sysroot",
+              "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:include",
+              "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:libclang"
             ],
             "x86_64-linux-android": [
               "@@//bazel/android:ndk_bindgen_headers",
@@ -43076,6 +43175,18 @@
               "DEBUG": "false",
               "OPT_LEVEL": "3"
             },
+            "aarch64-unknown-linux-gnu": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
+            "x86_64-apple-darwin": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
             "x86_64-linux-android": {
               "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
               "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
@@ -47821,6 +47932,21 @@
               "DEBUG": "false",
               "OPT_LEVEL": "3"
             },
+            "aarch64-unknown-linux-gnu": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "HOST_CFLAGS": "--target=x86_64-unknown-linux-gnu --sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/bin/ld.lld -Wno-unused-command-line-argument",
+              "OPT_LEVEL": "3"
+            },
+            "x86_64-apple-darwin": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "HOST_CC": "/usr/bin/clang",
+              "HOST_CFLAGS": "-target arm64-apple-macos15.0 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+              "OPT_LEVEL": "3"
+            },
             "x86_64-linux-android": {
               "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
               "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
@@ -47832,7 +47958,7 @@
               "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
               "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
               "DEBUG": "false",
-              "HOST_CFLAGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/bin/ld.lld -Wno-unused-command-line-argument",
+              "HOST_CFLAGS": "--target=x86_64-unknown-linux-gnu --sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/bin/ld.lld -Wno-unused-command-line-argument",
               "OPT_LEVEL": "3"
             },
             "x86_64-pc-windows-msvc": {
@@ -47845,7 +47971,7 @@
               "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
               "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
               "DEBUG": "false",
-              "HOST_CFLAGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/bin/ld.lld -Wno-unused-command-line-argument",
+              "HOST_CFLAGS": "--target=x86_64-unknown-linux-gnu --sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/bin/ld.lld -Wno-unused-command-line-argument",
               "OPT_LEVEL": "3"
             }
           }
@@ -47856,6 +47982,10 @@
             "aarch64-linux-android": [
               "@@//bazel/android:host_cc",
               "@@//bazel/android:host_cc_files"
+            ],
+            "aarch64-unknown-linux-gnu": [
+              "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
+              "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:ld"
             ],
             "x86_64-linux-android": [
               "@@//bazel/android:host_cc",
@@ -59304,12 +59434,29 @@
     "yeslogic-fontconfig-sys 6.0.2": {
       "build_script_attrs": {
         "build_script_env": {
-          "PKG_CONFIG_LIBDIR": "$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot/usr/lib/x86_64-linux-gnu/pkgconfig:$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot/usr/share/pkgconfig",
-          "PKG_CONFIG_SYSROOT_DIR": "$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot"
+          "common": {},
+          "selects": {
+            "aarch64-unknown-linux-gnu": {
+              "PKG_CONFIG_LIBDIR": "$${pwd}/external/+debian_sysroots+linux_aarch64_sysroot/usr/lib/aarch64-linux-gnu/pkgconfig:$${pwd}/external/+debian_sysroots+linux_aarch64_sysroot/usr/share/pkgconfig",
+              "PKG_CONFIG_SYSROOT_DIR": "$${pwd}/external/+debian_sysroots+linux_aarch64_sysroot"
+            },
+            "x86_64-unknown-linux-gnu": {
+              "PKG_CONFIG_LIBDIR": "$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot/usr/lib/x86_64-linux-gnu/pkgconfig:$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot/usr/share/pkgconfig",
+              "PKG_CONFIG_SYSROOT_DIR": "$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot"
+            }
+          }
         },
-        "data": [
-          "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot"
-        ],
+        "data": {
+          "common": [],
+          "selects": {
+            "aarch64-unknown-linux-gnu": [
+              "@@+debian_sysroots+linux_aarch64_sysroot//:sysroot"
+            ],
+            "x86_64-unknown-linux-gnu": [
+              "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot"
+            ]
+          }
+        },
         "deps": [
           {
             "id": "pkg-config 0.3.33",
@@ -61436,6 +61583,18 @@
             "aarch64-pc-windows-msvc": {
               "CFLAGS": "/O2 /MT /UDEBUG",
               "CXXFLAGS": "/O2 /MT /UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
+            "aarch64-unknown-linux-gnu": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "DEBUG": "false",
+              "OPT_LEVEL": "3"
+            },
+            "x86_64-apple-darwin": {
+              "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+              "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
               "DEBUG": "false",
               "OPT_LEVEL": "3"
             },

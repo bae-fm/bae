@@ -364,9 +364,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b60a01f4fbcba6a522ec4d285893bd0ce36f5987a8b3bf636e6aeb2d2acdf8ac"
 dependencies = [
  "bitflags 2.13.2",
+ "futures-channel",
  "futures-util",
  "getrandom 0.4.3",
+ "raw-window-handle",
  "serde",
+ "serde_repr",
+ "wayland-backend",
+ "wayland-client",
+ "wayland-protocols",
  "zbus 6.3.0",
 ]
 
@@ -498,7 +504,7 @@ dependencies = [
  "futures-lite",
  "parking",
  "polling",
- "rustix",
+ "rustix 1.1.5",
  "slab",
  "windows-sys 0.61.2",
 ]
@@ -540,7 +546,7 @@ dependencies = [
  "cfg-if",
  "event-listener",
  "futures-lite",
- "rustix",
+ "rustix 1.1.5",
 ]
 
 [[package]]
@@ -566,7 +572,7 @@ dependencies = [
  "cfg-if",
  "futures-core",
  "futures-io",
- "rustix",
+ "rustix 1.1.5",
  "signal-hook-registry",
  "slab",
  "windows-sys 0.61.2",
@@ -797,6 +803,29 @@ dependencies = [
 
 [[package]]
 name = "bindgen"
+version = "0.65.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cfdf7b466f9a4903edc73f95d6d2bcd5baf8ae620638762244d3f60143643cc5"
+dependencies = [
+ "bitflags 1.3.2",
+ "cexpr",
+ "clang-sys",
+ "lazy_static",
+ "lazycell",
+ "log",
+ "peeking_take_while",
+ "prettyplease",
+ "proc-macro2",
+ "quote",
+ "regex",
+ "rustc-hash 1.1.0",
+ "shlex 1.3.0",
+ "syn 2.0.117",
+ "which 4.4.2",
+]
+
+[[package]]
+name = "bindgen"
 version = "0.72.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "993776b509cfb49c750f11b8f07a46fa23e0a1386ffc01fb1e7d343efc387895"
@@ -1017,7 +1046,7 @@ checksum = "43b32313e937c8721c9d17ee9bf60699a6402b4b7c2cb6ac1bee0ffcaa4b4e5e"
 dependencies = [
  "bitflags 2.13.2",
  "polling",
- "rustix",
+ "rustix 1.1.5",
  "tracing",
 ]
 
@@ -1028,7 +1057,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7a880c6498e560cfad23e5a13ef48fcbc3a30839df17a421c5d265c4d9458e26"
 dependencies = [
  "calloop",
- "rustix",
+ "rustix 1.1.5",
  "wayland-backend",
  "wayland-client",
 ]
@@ -1685,7 +1714,7 @@ dependencies = [
  "ndk-context",
  "panic-as-error",
  "rusqlite",
- "rustix",
+ "rustix 1.1.5",
  "serde",
  "serde_json",
  "tempfile",
@@ -2066,15 +2095,22 @@ name = "crates-bridge-universe"
 version = "0.0.0"
 dependencies = [
  "accesskit",
+ "accesskit_atspi_common",
  "accesskit_consumer",
+ "accesskit_unix",
  "accesskit_windows",
+ "addr2line",
  "adler2",
  "aead 0.5.2",
  "aead 0.6.1",
  "aes 0.8.4",
+ "aes 0.9.4",
  "aes-gcm",
+ "ahash",
  "aho-corasick",
  "allocator-api2",
+ "alsa",
+ "alsa-sys",
  "android-native-keyring-store",
  "android_log-sys",
  "android_system_properties",
@@ -2083,11 +2119,27 @@ dependencies = [
  "argon2",
  "arrayref",
  "arrayvec",
+ "as-raw-xcb-connection",
+ "ash",
+ "ashpd 0.13.13",
+ "ashpd 0.14.3",
+ "async-broadcast",
  "async-channel",
  "async-compat",
+ "async-executor",
+ "async-fs",
+ "async-io",
+ "async-lock",
+ "async-net",
+ "async-process",
+ "async-recursion",
+ "async-signal",
  "async-task",
  "async-trait",
  "atomic-waker",
+ "atspi",
+ "atspi-common",
+ "atspi-proxies",
  "autocfg",
  "aws-lc-rs",
  "aws-lc-sys",
@@ -2097,8 +2149,11 @@ dependencies = [
  "base64 0.22.1",
  "base64 0.23.1",
  "base64ct",
+ "bindgen 0.65.1",
  "bindgen 0.72.1",
  "bindgen 0.73.2",
+ "bit-set",
+ "bit-vec",
  "bit_field",
  "bitflags 1.3.2",
  "bitflags 2.13.2",
@@ -2106,7 +2161,9 @@ dependencies = [
  "block-buffer 0.10.4",
  "block-buffer 0.12.1",
  "block-padding 0.3.3",
+ "block-padding 0.4.2",
  "block2 0.6.2",
+ "blocking",
  "bumpalo",
  "bytemuck",
  "bytemuck_derive",
@@ -2114,14 +2171,18 @@ dependencies = [
  "byteorder-lite",
  "bytes",
  "calendrical_calculations",
+ "calloop",
+ "calloop-wayland-source",
  "camino",
  "cargo-platform",
  "cargo_metadata",
  "cbc 0.1.2",
+ "cbc 0.2.1",
  "cc",
  "cesu8",
  "cexpr",
  "cfg-if",
+ "cfg_aliases",
  "chacha20 0.10.2",
  "chacha20 0.9.1",
  "chacha20poly1305 0.10.1",
@@ -2134,17 +2195,21 @@ dependencies = [
  "cmake",
  "cmov",
  "codepage-437",
+ "codespan-reporting",
  "color_quant",
  "combine",
  "concurrent-queue",
  "const-oid 0.10.2",
  "const-oid 0.9.6",
+ "const-random",
+ "const-random-macro",
  "convert_case",
  "core-foundation 0.10.1",
  "core-foundation 0.9.4",
  "core-foundation-sys",
  "core_maths",
  "coreaudio-rs",
+ "cosmic-text",
  "coven",
  "coven-base",
  "coven-builder",
@@ -2172,6 +2237,7 @@ dependencies = [
  "coven-sync-retention",
  "coven-sync-sequence",
  "cpal",
+ "cpubits",
  "cpufeatures 0.2.17",
  "cpufeatures 0.3.0",
  "crc-fast",
@@ -2179,6 +2245,7 @@ dependencies = [
  "crossbeam-deque",
  "crossbeam-epoch",
  "crossbeam-utils",
+ "crunchy",
  "crypto-common 0.1.7",
  "crypto-common 0.2.2",
  "csv",
@@ -2187,8 +2254,11 @@ dependencies = [
  "ctutils",
  "curve25519-dalek",
  "curve25519-dalek-derive",
+ "darling 0.20.11",
  "darling 0.24.1",
+ "darling_core 0.20.11",
  "darling_core 0.24.1",
+ "darling_macro 0.20.11",
  "darling_macro 0.24.1",
  "dasp_frame",
  "dasp_sample",
@@ -2197,12 +2267,20 @@ dependencies = [
  "der",
  "deranged",
  "derivative",
+ "derive_builder",
+ "derive_builder_core",
+ "derive_builder_macro",
  "derive_more",
  "derive_more-impl",
  "digest 0.10.7",
  "digest 0.11.3",
+ "dirs",
+ "dirs-sys",
  "dispatch2",
  "displaydoc",
+ "dlib",
+ "document-features",
+ "downcast-rs",
  "dunce",
  "dyn-clone",
  "ebur128",
@@ -2211,6 +2289,9 @@ dependencies = [
  "either",
  "embed-resource",
  "encoding_rs",
+ "endi",
+ "enumflags2",
+ "enumflags2_derive",
  "enumn",
  "equivalent",
  "errno",
@@ -2226,18 +2307,24 @@ dependencies = [
  "fdeflate",
  "ffmpeg-next",
  "ffmpeg-sys-next",
+ "filedescriptor",
  "find-msvc-tools",
  "fixed_decimal",
  "flate2",
  "float-cmp",
+ "float-ord",
  "flume 0.11.1",
  "flume 0.12.0",
  "fnv",
  "foldhash 0.1.5",
  "foldhash 0.2.0",
+ "font-types 0.11.3",
  "font-types 0.12.7",
+ "fontconfig-parser",
+ "fontdb 0.23.0",
  "fontdb 0.24.0",
  "form_urlencoded",
+ "freetype-sys",
  "fs-err",
  "fs_extra",
  "fsevent-sys",
@@ -2253,27 +2340,36 @@ dependencies = [
  "futures-util",
  "fxhash",
  "generic-array",
+ "gethostname",
  "getrandom 0.2.17",
  "getrandom 0.3.4",
  "getrandom 0.4.3",
+ "getset",
  "ghash",
  "gif",
+ "gimli",
  "glob",
+ "glow",
+ "gpu-allocator",
  "gpui",
  "gpui-macros",
  "gpui_derive_refineable",
  "gpui_http_client",
  "gpui_platform",
+ "gpui_platform_linux",
  "gpui_platform_windows",
  "gpui_refineable",
  "gpui_renderer_d3d11",
+ "gpui_renderer_wgpu",
  "gpui_scheduler",
  "gpui_shared_string",
  "gpui_sum_tree",
  "gpui_util",
  "half",
  "harfrust 0.12.0",
+ "harfrust 0.5.2",
  "hash32",
+ "hashbrown 0.14.5",
  "hashbrown 0.15.5",
  "hashbrown 0.16.1",
  "hashbrown 0.17.0",
@@ -2286,6 +2382,7 @@ dependencies = [
  "hkdf 0.13.0",
  "hmac 0.12.1",
  "hmac 0.13.0",
+ "home",
  "http",
  "http-body",
  "http-body-util",
@@ -2337,11 +2434,15 @@ dependencies = [
  "image-webp",
  "imagesize",
  "indexmap",
+ "inotify",
+ "inotify-sys",
  "inout 0.1.4",
  "inout 0.2.4",
  "inventory",
  "ipnet",
  "iri-string",
+ "is-docker",
+ "is-wsl",
  "itertools 0.13.0",
  "itertools 0.14.0",
  "itoa",
@@ -2359,15 +2460,19 @@ dependencies = [
  "jobserver",
  "jpeg-decoder",
  "keyring-core",
+ "khronos-egl",
  "kurbo",
  "lazy_static",
+ "lazycell",
  "lebe",
  "libc",
  "libloading",
  "libm",
  "libsqlite3-sys",
- "linux-raw-sys",
+ "linebender_resource_handle",
+ "linux-raw-sys 0.12.1",
  "litemap",
+ "litrs",
  "local-ip-address",
  "lock_api",
  "lofty",
@@ -2377,9 +2482,12 @@ dependencies = [
  "lyon_geom",
  "lyon_path",
  "mach2",
+ "macro_rules_attribute",
+ "macro_rules_attribute-proc_macro",
  "matchers",
  "matchit",
  "md-5 0.10.6",
+ "md-5 0.11.0",
  "mdns-sd",
  "memchr",
  "memmap2",
@@ -2389,24 +2497,37 @@ dependencies = [
  "miniz_oxide 0.9.1",
  "mio",
  "moxcms",
+ "mpris-server",
  "multiversion",
  "multiversion-macros",
+ "naga",
+ "naga-types",
  "nanorand",
  "natord",
  "ndk",
  "ndk-context",
  "ndk-sys",
+ "neli",
+ "neli-proc-macros",
+ "netlink-packet-core",
+ "netlink-packet-route",
+ "netlink-proto",
+ "netlink-sys",
+ "nix",
  "nokhwa",
+ "nokhwa-bindings-linux",
  "nokhwa-bindings-windows",
  "nokhwa-core",
  "nom 7.1.3",
  "normpath",
  "notify",
+ "notify-rust",
  "notify-types",
  "nu-ansi-term",
  "num",
  "num-bigint",
  "num-bigint-dig 0.8.6",
+ "num-bigint-dig 0.9.1",
  "num-complex",
  "num-conv",
  "num-integer",
@@ -2426,27 +2547,43 @@ dependencies = [
  "objc2-core-foundation",
  "objc2-encode",
  "objc2-foundation 0.3.2",
+ "object",
  "ocrs",
  "ogg_pager",
  "once_cell",
+ "oo7",
  "opaque-debug",
  "open",
+ "openssl-probe",
+ "option-ext",
+ "ordered-float",
+ "ordered-stream",
  "panic-as-error",
  "parking",
  "parking_lot",
  "parking_lot_core",
  "paste",
  "pastey 0.2.3",
+ "pathfinder_geometry",
+ "pathfinder_simd",
+ "pbkdf2",
+ "peeking_take_while",
  "pem-rfc7468",
  "percent-encoding",
+ "phf",
+ "phf_generator",
+ "phf_macros",
+ "phf_shared",
  "pico-args",
  "pin-project",
  "pin-project-internal",
  "pin-project-lite",
+ "piper",
  "pkcs1",
  "pkcs8",
  "pkg-config",
  "png",
+ "polling",
  "pollster",
  "poly1305 0.8.0",
  "poly1305 0.9.1",
@@ -2455,6 +2592,8 @@ dependencies = [
  "potential_utf",
  "powerfmt",
  "ppv-lite86",
+ "presser",
+ "prettyplease",
  "proc-macro-crate",
  "proc-macro2",
  "profiling",
@@ -2465,6 +2604,7 @@ dependencies = [
  "qoi",
  "qrcode",
  "quick-error",
+ "quick-xml",
  "quote",
  "rand 0.10.1",
  "rand 0.8.7",
@@ -2474,15 +2614,19 @@ dependencies = [
  "rand_core 0.10.1",
  "rand_core 0.6.4",
  "rand_core 0.9.5",
+ "rangemap",
  "raw-window-handle",
  "rayon",
  "rayon-core",
+ "read-fonts 0.37.0",
  "read-fonts 0.41.0",
+ "read-fonts 0.47.0",
  "ref-cast",
  "ref-cast-impl",
  "regex",
  "regex-automata",
  "regex-syntax",
+ "renderdoc-sys",
  "reqwest",
  "resvg",
  "rgb",
@@ -2502,13 +2646,17 @@ dependencies = [
  "rten-simd",
  "rten-tensor",
  "rten-vecmath",
+ "rtnetlink",
  "rtrb",
  "rusqlite",
  "rustc-demangle",
+ "rustc-hash 1.1.0",
  "rustc-hash 2.1.5",
  "rustc_version",
- "rustix",
+ "rustix 0.38.44",
+ "rustix 1.1.5",
  "rustls",
+ "rustls-native-certs",
  "rustls-pki-types",
  "rustls-platform-verifier",
  "rustls-platform-verifier-android",
@@ -2520,17 +2668,22 @@ dependencies = [
  "same-file",
  "schemars",
  "schemars_derive",
+ "scoped-tls",
  "scopeguard",
  "seahash",
+ "secret-service",
  "security-framework",
  "security-framework-sys",
+ "self_cell",
  "semver",
  "serde",
+ "serde_bytes",
  "serde_core",
  "serde_derive",
  "serde_derive_internals",
  "serde_json",
  "serde_path_to_error",
+ "serde_repr",
  "serde_spanned 1.1.2",
  "serde_urlencoded",
  "sha1 0.10.6",
@@ -2549,15 +2702,19 @@ dependencies = [
  "simdutf8",
  "simplecss",
  "siphasher",
+ "skrifa 0.40.0",
  "skrifa 0.44.0",
+ "skrifa 0.50.0",
  "slab",
  "slotmap",
  "smallvec",
+ "smol",
  "smol_str",
  "socket-pktinfo",
  "socket2",
  "spin 0.10.1",
  "spin 0.9.9",
+ "spirv",
  "spki",
  "sqlite3-parser",
  "sqlive",
@@ -2574,12 +2731,14 @@ dependencies = [
  "subtle",
  "svg_fmt",
  "svgtypes",
+ "swash",
  "syn 1.0.109",
  "syn 2.0.117",
  "syn 3.0.3",
  "sync_wrapper",
  "synstructure 0.13.2",
  "synstructure 0.14.0",
+ "sys-locale",
  "system-configuration",
  "system-configuration-sys",
  "taffy",
@@ -2593,6 +2752,7 @@ dependencies = [
  "tiff",
  "time",
  "time-core",
+ "tiny-keccak",
  "tiny-skia",
  "tiny-skia-path",
  "tinystr",
@@ -2620,9 +2780,11 @@ dependencies = [
  "tracing-attributes",
  "tracing-core",
  "tracing-etw",
+ "tracing-journald",
  "tracing-log",
  "tracing-oslog",
  "tracing-subscriber",
+ "trait-variant",
  "try-lock",
  "ttf-parser",
  "typed-path",
@@ -2630,10 +2792,12 @@ dependencies = [
  "typenum",
  "unicode-bidi",
  "unicode-ident",
+ "unicode-linebreak",
  "unicode-normalization",
  "unicode-script",
  "unicode-segmentation",
  "unicode-vo",
+ "unicode-width",
  "uniffi",
  "uniffi_core",
  "uniffi_internal_macros",
@@ -2652,16 +2816,36 @@ dependencies = [
  "utf8_iter",
  "utf_types",
  "uuid",
+ "v4l",
+ "v4l2-sys-mit",
  "vcpkg",
  "velopack",
  "version_check",
+ "wait-timeout",
+ "waitpid-any",
  "waker-fn",
  "walkdir",
  "want",
+ "wayland-backend",
+ "wayland-client",
+ "wayland-cursor",
+ "wayland-protocols",
+ "wayland-protocols-plasma",
+ "wayland-protocols-wlr",
+ "wayland-scanner",
+ "wayland-sys",
  "web-time",
  "webpki-roots",
  "weezl",
- "which",
+ "wgpu",
+ "wgpu-core",
+ "wgpu-core-deps-linux-android-bsd",
+ "wgpu-hal",
+ "wgpu-naga-bridge",
+ "wgpu-sync",
+ "wgpu-types",
+ "which 4.4.2",
+ "which 8.0.7",
  "winapi-util",
  "windows 0.62.2",
  "windows-collections 0.3.2",
@@ -2686,29 +2870,60 @@ dependencies = [
  "winnow 1.0.3",
  "write16",
  "writeable",
+ "x11rb",
+ "x11rb-protocol",
  "x25519-dalek",
+ "xcursor",
+ "xkbcommon",
+ "xkeysym",
  "xml",
  "xmlwriter",
+ "yazi",
+ "yeslogic-fontconfig-sys",
  "yoke",
  "yoke-derive",
+ "zbus 5.19.0",
+ "zbus 6.3.0",
+ "zbus-lockstep",
+ "zbus-lockstep-macros",
+ "zbus-secret-service-keyring-store",
+ "zbus_macros 5.19.0",
+ "zbus_macros 6.8.0",
+ "zbus_names",
+ "zbus_utils",
+ "zbus_xml",
+ "zcheapstr",
+ "zed-font-kit",
+ "zed-xim",
+ "zed-xim-ctext",
+ "zed-xim-parser",
+ "zeno",
  "zerocopy",
  "zerocopy-derive",
  "zerofrom",
  "zerofrom-derive",
  "zeroize",
+ "zeroize_derive",
  "zerotrie",
  "zerovec",
  "zerovec-derive",
+ "zgvariant",
+ "zgvariant_derive",
  "zip",
  "zlib-rs",
  "zmij",
+ "zocket",
  "zopfli",
+ "zruntime",
  "zstd",
  "zstd-safe",
  "zstd-sys",
  "zune-core",
  "zune-inflate",
  "zune-jpeg",
+ "zvariant",
+ "zvariant_derive",
+ "zvariant_utils",
 ]
 
 [[package]]
@@ -3782,7 +3997,7 @@ version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1bd49230192a3797a9a4d6abe9b3eed6f7fa4c8a8a4947977c6f80025f92cbd8"
 dependencies = [
- "rustix",
+ "rustix 1.1.5",
  "windows-link 0.2.1",
 ]
 
@@ -4354,7 +4569,7 @@ dependencies = [
  "anyhow",
  "log",
  "rustc-hash 2.1.5",
- "which",
+ "which 8.0.7",
 ]
 
 [[package]]
@@ -4528,6 +4743,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6303bc9732ae41b04cb554b844a762b4115a61bfaa81e3e83050991eeb56863f"
 dependencies = [
  "digest 0.11.3",
+]
+
+[[package]]
+name = "home"
+version = "0.5.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cc627f471c528ff0c4a49e1d5e60450c8f6461dd6d10ba9dcd3a61d3dff7728d"
+dependencies = [
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -5527,6 +5751,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "lazycell"
+version = "1.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "830d08ce1d1d941e6b30645f1a0eb5643013d835ce3779a5fc208261dbe10f55"
+
+[[package]]
 name = "lebe"
 version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5602,6 +5832,12 @@ name = "linktime-proc-macro"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7e57c38c1e860fd37c604281cdfb1dd2216977fd76a50f85ba2f388ef3219616"
+
+[[package]]
+name = "linux-raw-sys"
+version = "0.4.15"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d26c52dbd32dccf2d10cac7725f8eae5296885fb5703b261f7d0a0739ec807ab"
 
 [[package]]
 name = "linux-raw-sys"
@@ -5896,6 +6132,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "mpris-server"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0b8bd72df87f89d5c791fa8a8155fce408596ae20c34fefce84c17168c5d304a"
+dependencies = [
+ "async-channel",
+ "futures-channel",
+ "serde",
+ "trait-variant",
+ "zbus 6.3.0",
+]
+
+[[package]]
 name = "multiversion"
 version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6113,10 +6362,22 @@ checksum = "9d63f10b450319a0ace7aa8e0e25477d1fdb345313a97e220e886175539a1dbb"
 dependencies = [
  "flume 0.11.1",
  "image",
+ "nokhwa-bindings-linux",
  "nokhwa-bindings-windows",
  "nokhwa-core",
  "paste",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "nokhwa-bindings-linux"
+version = "0.1.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bb67e22201a53322291740ca064b20eaaade7222ef0349f312d9b37b004e1984"
+dependencies = [
+ "libc",
+ "nokhwa-core",
+ "v4l",
 ]
 
 [[package]]
@@ -6937,6 +7198,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "peeking_take_while"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "19b17cddbe7ec3f8bc800887bab5e717348c95ea2ca0b1bf0837fb964dc67099"
+
+[[package]]
 name = "pem-rfc7468"
 version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7093,7 +7360,7 @@ dependencies = [
  "concurrent-queue",
  "hermit-abi",
  "pin-project-lite",
- "rustix",
+ "rustix 1.1.5",
  "windows-sys 0.61.2",
 ]
 
@@ -7191,6 +7458,16 @@ name = "presser"
 version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e8cf8e6a8aa66ce33f63993ffc4ea4271eb5b0530a9002db8455ea6050c77bfa"
+
+[[package]]
+name = "prettyplease"
+version = "0.2.37"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "479ca8adacdd7ce8f1fb39ce9ecccbfe93a3f1344b3d0d97f20bc0196208f62b"
+dependencies = [
+ "proc-macro2",
+ "syn 2.0.117",
+]
 
 [[package]]
 name = "proc-macro-crate"
@@ -8006,6 +8283,19 @@ dependencies = [
 
 [[package]]
 name = "rustix"
+version = "0.38.44"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fdb5bc1ae2baa591800df16c9ca78619bf65c0488b41b96ccec5d11220d8c154"
+dependencies = [
+ "bitflags 2.13.2",
+ "errno",
+ "libc",
+ "linux-raw-sys 0.4.15",
+ "windows-sys 0.52.0",
+]
+
+[[package]]
+name = "rustix"
 version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "891efababe418670775f199f0d233d84843c227a0949a883ce15b37c78d6629d"
@@ -8013,7 +8303,7 @@ dependencies = [
  "bitflags 2.13.2",
  "errno",
  "libc",
- "linux-raw-sys",
+ "linux-raw-sys 0.12.1",
  "windows-sys 0.61.2",
 ]
 
@@ -9000,7 +9290,7 @@ dependencies = [
  "fastrand",
  "getrandom 0.4.3",
  "once_cell",
- "rustix",
+ "rustix 1.1.5",
  "windows-sys 0.61.2",
 ]
 
@@ -9475,6 +9765,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "tracing-journald"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2d3a81ed245bfb62592b1e2bc153e77656d94ee6a0497683a65a12ccaf2438d0"
+dependencies = [
+ "libc",
+ "tracing-core",
+ "tracing-subscriber",
+]
+
+[[package]]
 name = "tracing-log"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -9513,6 +9814,17 @@ dependencies = [
  "tracing",
  "tracing-core",
  "tracing-log",
+]
+
+[[package]]
+name = "trait-variant"
+version = "0.1.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b19a4867a870f6edc4c283f2b455804b1879c0baf0e642f26b03ed8ee262d9d3"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.117",
 ]
 
 [[package]]
@@ -9886,6 +10198,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "v4l"
+version = "0.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d8fbfea44a46799d62c55323f3c55d06df722fbe577851d848d328a1041c3403"
+dependencies = [
+ "bitflags 1.3.2",
+ "libc",
+ "v4l2-sys-mit",
+]
+
+[[package]]
+name = "v4l2-sys-mit"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6779878362b9bacadc7893eac76abe69612e8837ef746573c4a5239daf11990b"
+dependencies = [
+ "bindgen 0.65.1",
+]
+
+[[package]]
 name = "v_frame"
 version = "0.3.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -9981,7 +10313,7 @@ version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a685d44caf6a303c7b19eb5783fc11c984e5c21b8de7fef4685898e1e4329030"
 dependencies = [
- "rustix",
+ "rustix 1.1.5",
  "windows-sys 0.61.2",
 ]
 
@@ -10089,7 +10421,7 @@ dependencies = [
  "cc",
  "downcast-rs",
  "log",
- "rustix",
+ "rustix 1.1.5",
  "scoped-tls",
  "smallvec",
  "wayland-sys",
@@ -10102,7 +10434,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e3c36a0f861ad76d0901f2800b46321410d9f73f2ea88aac0650d86c32688073"
 dependencies = [
  "bitflags 2.13.2",
- "rustix",
+ "rustix 1.1.5",
  "wayland-backend",
  "wayland-scanner",
 ]
@@ -10113,7 +10445,7 @@ version = "0.31.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4a52d18780be9b1314328a3de5f930b73d2200112e3849ca6cb11822793fb34d"
 dependencies = [
- "rustix",
+ "rustix 1.1.5",
  "wayland-client",
  "xcursor",
 ]
@@ -10435,6 +10767,18 @@ dependencies = [
  "raw-window-handle",
  "static_assertions",
  "web-sys",
+]
+
+[[package]]
+name = "which"
+version = "4.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "87ba24419a2078cd2b0f2ede2691b6c66d8e47836da3b6db8265ebad47afbfc7"
+dependencies = [
+ "either",
+ "home",
+ "once_cell",
+ "rustix 0.38.44",
 ]
 
 [[package]]
@@ -11079,7 +11423,7 @@ dependencies = [
  "as-raw-xcb-connection",
  "gethostname",
  "libc",
- "rustix",
+ "rustix 1.1.5",
  "x11rb-protocol",
  "xcursor",
 ]
@@ -11223,7 +11567,7 @@ dependencies = [
  "hex",
  "libc",
  "ordered-stream",
- "rustix",
+ "rustix 1.1.5",
  "serde",
  "serde_repr",
  "tracing",
@@ -11249,7 +11593,7 @@ dependencies = [
  "hex",
  "libc",
  "ordered-stream",
- "rustix",
+ "rustix 1.1.5",
  "serde",
  "serde_repr",
  "socket2",

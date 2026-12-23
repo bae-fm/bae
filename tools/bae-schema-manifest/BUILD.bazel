@@ -43,6 +43,8 @@ rust_library(
         "//bazel/config:dev_windows_baeium": [],
         "//bazel/config:windows": [],
         "//bazel/config:windows_baeium": [],
+        "//bazel/config:gpui_linux_release": [],
+        "//bazel/config:gpui_linux_baeium_release": [],
         "//bazel/config:gpui_motion_linux": [],
         "//bazel/config:gpui_motion_windows": [],
         "//bazel/config:macos": [],
@@ -55,6 +57,7 @@ rust_library(
         "//bazel/config:ios_opt": [],
         "//bazel/config:android": [],
         "//bazel/config:android_opt": [],
+        "//bazel/config:android_baeium_opt": [],
         "//bazel/config:phone_host": [
             "--cfg",
             "bae_phone",
@@ -97,6 +100,14 @@ rust_library(
             "@crates_bridge//:toml-1.1.8+spec-1.1.0",
         ],
         "//bazel/config:windows_baeium": [
+            "@crates_bridge//:serde-1.0.230",
+            "@crates_bridge//:toml-1.1.8+spec-1.1.0",
+        ],
+        "//bazel/config:gpui_linux_release": [
+            "@crates_bridge//:serde-1.0.230",
+            "@crates_bridge//:toml-1.1.8+spec-1.1.0",
+        ],
+        "//bazel/config:gpui_linux_baeium_release": [
             "@crates_bridge//:serde-1.0.230",
             "@crates_bridge//:toml-1.1.8+spec-1.1.0",
         ],
@@ -145,6 +156,10 @@ rust_library(
             "@crates_bridge//:toml-1.1.8+spec-1.1.0",
         ],
         "//bazel/config:android_opt": [
+            "@crates_bridge//:serde-1.0.230",
+            "@crates_bridge//:toml-1.1.8+spec-1.1.0",
+        ],
+        "//bazel/config:android_baeium_opt": [
             "@crates_bridge//:serde-1.0.230",
             "@crates_bridge//:toml-1.1.8+spec-1.1.0",
         ],
