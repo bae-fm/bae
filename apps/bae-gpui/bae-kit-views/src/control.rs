@@ -14,14 +14,14 @@ use gpui::{
 };
 
 use crate::{
-    focus::ConfirmControl,
+    focus::{kept_focus, ConfirmControl},
     ring::{focus_color, Ring, Ringed},
     shot_elements::{self, Semantics},
 };
 
 /// The focus of the control `id`, kept between draws.
 pub fn focus_of(id: &ElementId, window: &mut Window, cx: &mut App) -> FocusHandle {
-    window.use_keyed_state((id.clone(), "focus"), cx, |_, cx| cx.focus_handle()).read(cx).clone()
+    kept_focus((id.clone(), "focus"), window, cx)
 }
 
 /// The identity and availability of a control supplied by its view.
