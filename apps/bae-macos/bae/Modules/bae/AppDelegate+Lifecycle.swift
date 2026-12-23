@@ -181,16 +181,14 @@ extension AppDelegate {
         if folders.isEmpty { return }
         openedFolders = []
         guard let entry = appService?.importFolderEntry else {
-            // With no window to show the alert, open the primary one.
-            if ErrorAlertWindow.frontmost() == nil {
+            baeAppLogger.warning(
+                "Took in none of \(folders.count) opened folders: no library is open"
+            )
+            // The primary window shows the notice.
+            if ErrorAlertWindow.frontmost() != .main {
                 showMainWindow()
             }
-            uiStore.showError(
-                DisplayError(
-                    line: localizedCoreString("ui.folder_open.no_library")
-                ),
-                title: localizedCoreString("ui.folder_open.no_library.title")
-            )
+            reportsFolderWithoutLibrary = true
             return
         }
         for folder in folders {

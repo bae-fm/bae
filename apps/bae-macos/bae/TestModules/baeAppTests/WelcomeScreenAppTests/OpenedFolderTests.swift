@@ -86,6 +86,34 @@ struct OpenedFolderTests {
         }
     }
 
+    @Test("a failed close and a folder opened during it are both reported")
+    func folderOfAFailedCloseIsReported() async throws {
+        let busy = BridgeError.Diagnostic(
+            category: .databaseBusy,
+            detail: "database busy"
+        )
+        try await Self.withFolder { folder in
+            try await Welcome.with(libraries: [Self.library]) { welcome in
+                let delegate = welcome.app.delegate
+                delegate.openLocalLibrary(id: Self.library.id)
+                try await welcome.settle { welcome.app.libraryIsOpen }
+                let handle = try #require(welcome.host.openedHandle.value)
+                handle.closeError.change { $0 = busy }
+
+                try await welcome.withKeyFocus {
+                    delegate.closeLibrary()
+                    delegate.application(NSApp, open: [folder])
+                    try await welcome.settle {
+                        let words = try Self.words(of: welcome)
+                        return words.contains("No library open")
+                            && words.contains("Error")
+                    }
+                }
+                #expect(welcome.calls("import.addWatchedFolder").isEmpty)
+            }
+        }
+    }
+
     /// Runs `open`, which leaves no library open for the folders it hands
     /// the app, and expects the alert that says so.
     private static func expectNoLibraryReported(
@@ -95,10 +123,7 @@ struct OpenedFolderTests {
         try await welcome.withKeyFocus {
             open()
             try await welcome.settle { welcome.window.attachedSheet != nil }
-            // The alert keeps its last two words on one line, with a no-break
-            // space between them.
-            let words = try welcome.words()
-                .map { $0.replacingOccurrences(of: "\u{00A0}", with: " ") }
+            let words = try Self.words(of: welcome)
             #expect(words.contains("No library open"))
             #expect(
                 words.contains("Open a library, then add the folder again.")
@@ -106,6 +131,13 @@ struct OpenedFolderTests {
         }
         #expect(!welcome.app.libraryIsOpen)
         #expect(welcome.calls("import.addWatchedFolder").isEmpty)
+    }
+
+    /// The words the welcome window and its alerts show. An alert keeps its
+    /// last two words on one line, with a no-break space between them.
+    private static func words(of welcome: Welcome) throws -> [String] {
+        try welcome.words()
+            .map { $0.replacingOccurrences(of: "\u{00A0}", with: " ") }
     }
 
     private static func withFolder(

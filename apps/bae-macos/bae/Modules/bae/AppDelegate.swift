@@ -39,6 +39,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// wait while the screen is loading.
     @ObservationIgnored
     var openedFolders: [URL] = []
+    /// Set while bae says that it took in no folder because no library is
+    /// open. This notice has an alert of its own, not the shared error alert,
+    /// which shows one error at a time: a failure reported in the same turn,
+    /// such as a failed close, would replace one of the two.
+    var reportsFolderWithoutLibrary = false
     /// The library open in flight by id, whose steps the loading screen
     /// shows; nil while nothing opens one.
     var openProgress: LibraryOpenProgress?

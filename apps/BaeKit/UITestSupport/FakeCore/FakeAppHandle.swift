@@ -213,11 +213,15 @@
             ) {}
         #endif
 
+        /// What `closeLibrary` fails with, none for a close that succeeds.
+        public let closeError = Recorded<BridgeError?>(nil)
+
         /// A fake core has no store or runtime to close.
         public override func closeLibrary(
             closing: BridgeLibraryClosing?
         ) throws {
             line.record("closeLibrary")
+            if let error = closeError.value { throw error }
         }
 
         /// The closing the last `removeLibrary` call received.

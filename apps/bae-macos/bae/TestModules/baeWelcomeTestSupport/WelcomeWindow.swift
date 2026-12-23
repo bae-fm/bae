@@ -14,6 +14,8 @@ import Testing
 
 final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
     let openError = Recorded<BridgeOpenError?>(nil)
+    /// The handle of the library opened last from this Mac's list.
+    let openedHandle = Recorded<FakeAppHandle?>(nil)
     private let closing = Recorded<FakeLibraryClosing?>(nil)
     private let opening = Recorded<BridgeLibraryOpening?>(nil)
     private let removalHandle = Recorded<FakeAppHandle?>(nil)
@@ -148,7 +150,9 @@ final class WelcomeWindow {
                 "\(id), \(restore), \(host.progressArgument(opening))"
             )
             if let error = host.openError.value { throw error }
-            return try openHandle(id, restore, opening)
+            let handle = try openHandle(id, restore, opening)
+            host.openedHandle.change { $0 = handle as? FakeAppHandle }
+            return handle
         }
         try await FakeWelcomeApp.with(
             host: host,
