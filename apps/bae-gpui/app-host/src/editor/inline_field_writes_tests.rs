@@ -265,12 +265,9 @@ async fn a_stored_update_that_arrives_as_the_focus_leaves_keeps_the_unsent_text(
 async fn a_commit_of_the_focused_field_sends_its_text_once(_cx: &mut TestAppContext) {
     let mut fixture = open().await;
     retype(&mut fixture, "year", "2001");
-    let view = fixture.window;
     let mut committed = None;
-    fixture.app.counted(WorkBudget::discrete("Commit the field with the focus"), |app| {
-        committed = Some(app.cx.update(|cx| {
-            view.update(cx, |host, _, cx| host.commands.commit_active_edits(cx)).unwrap()
-        }));
+    fixture.update("Commit the field with the focus", |host, _, cx| {
+        committed = Some(host.commands.commit_active_edits(cx));
     });
     committed.expect("the form's host asked for a commit").await;
     fixture.app.counted(
