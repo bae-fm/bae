@@ -212,8 +212,9 @@ impl<V: Clone + PartialEq + 'static> LatestStream<V> {
 
     /// Fill a stream from changes whose values come in several kinds. `split` divides a change
     /// into its key and value, and `read` takes this stream's kind out of the value or gives the
-    /// value back. A value of another kind is a bug in the bridge: its key holds nothing, and the
-    /// first such value goes to `reporter` and, as an internal error, to `on_error`.
+    /// value back. A value of another kind is a bug in the bridge: its key holds nothing, the
+    /// first such value goes to `reporter`, and `other_kind` answers what that internal error is
+    /// to the feed.
     fn fill_kind<S: FastStream, K: Debug + 'static>(
         &self,
         source: Arc<S>,
@@ -221,6 +222,7 @@ impl<V: Clone + PartialEq + 'static> LatestStream<V> {
         read: fn(K) -> Result<V, K>,
         name: &'static str,
         reporter: Arc<dyn BugReporter>,
+        other_kind: fn(BridgeError) -> Result<Option<V>, BridgeError>,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> LatestFeed<V> {
@@ -232,7 +234,7 @@ impl<V: Clone + PartialEq + 'static> LatestStream<V> {
                 Err(other) if !reported.replace(true) => {
                     let detail = format!("The {name} feed delivered {other:?}");
                     report_bug(reporter.as_ref(), "Read a fast value", &detail, &detail);
-                    Err(BridgeError::diagnostic(BridgeErrorCategory::Internal, detail))
+                    other_kind(BridgeError::diagnostic(BridgeErrorCategory::Internal, detail))
                 }
                 Err(_) => Ok(None),
             };
@@ -252,7 +254,7 @@ impl<V: Clone + PartialEq + 'static> LatestStream<V> {
         cx: &App,
     ) -> (Self, LatestFeed<V>) {
         let stream = Self::default();
-        let feed = stream.fill_kind(source, split, read, name, reporter, on_error, cx);
+        let feed = stream.fill_kind(source, split, read, name, reporter, Err, on_error, cx);
         (stream, feed)
     }
 
@@ -267,7 +269,7 @@ impl<V: Clone + PartialEq + 'static> LatestStream<V> {
         cx: &App,
     ) -> LatestFeed<V> {
         let split = |change: BridgeTransfersFastValueChange| (change.key, change.value);
-        self.fill_kind(source, split, read, name, reporter, on_error, cx)
+        self.fill_kind(source, split, read, name, reporter, Err, on_error, cx)
     }
 
     fn take(&self, key: Vec<u8>, value: Option<V>, cx: &mut App) {
@@ -386,6 +388,7 @@ impl LatestStream<f64> {
             },
             "Activity bar",
             reporter,
+            Err,
             on_error,
             cx,
         )
@@ -393,23 +396,30 @@ impl LatestStream<f64> {
 }
 
 impl LatestStream<BridgeDownloadTransferProgress> {
-    /// Fill with each downloading release's bytes and rate, by release id.
+    /// Fill with each downloading release's bytes and rate, by release id. The feed has no
+    /// failed reads, so a pulled failure of it is the bridge's bug, which goes to `reporter`.
     pub fn fed(
         &self,
         source: Arc<impl FastStream<Change = BridgeTransfersFastValueChange>>,
         reporter: Arc<dyn BugReporter>,
-        on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> LatestFeed<BridgeDownloadTransferProgress> {
-        self.fill_transfers(
+        let pulled = reporter.clone();
+        self.fill_kind(
             source,
+            |change: BridgeTransfersFastValueChange| (change.key, change.value),
             |value| match value {
                 BridgeTransfersFastValue::Download { progress } => Ok(progress),
                 other => Err(other),
             },
             "download",
             reporter,
-            on_error,
+            // The reporter has heard of the value, and no read failed.
+            |_| Ok(None),
+            move |error, _| {
+                let detail = format!("The download feed answered {error:?}");
+                report_bug(pulled.as_ref(), "Read download progress", &detail, &detail);
+            },
             cx,
         )
     }

@@ -6,10 +6,10 @@ use bae_bridge_playback::{
     BridgeTrackBuffered,
 };
 use bae_gpui_bae_kit::{
-    diagnostics::report_bug, AppHandle, BridgeConfig, BridgeDownloadCounts,
-    BridgeDownloadTransferProgress, BridgeError, BridgeFastValueChange, BridgeOutboxFeeds,
-    BridgeQueueWait, BridgeRecordedStorage, BridgeReleaseUploadTransfer, BridgeSaving,
-    BridgeTransfersFastValueChange, BridgeUploadTransfer, BugReporter, TransfersFastValueStream,
+    AppHandle, BridgeConfig, BridgeDownloadCounts, BridgeDownloadTransferProgress, BridgeError,
+    BridgeFastValueChange, BridgeOutboxFeeds, BridgeQueueWait, BridgeRecordedStorage,
+    BridgeReleaseUploadTransfer, BridgeSaving, BridgeTransfersFastValueChange,
+    BridgeUploadTransfer, BugReporter, TransfersFastValueStream,
 };
 use bae_gpui_bae_kit_store::{
     Delivery, DownloadStore, FastStream, LatestFeed, OutboxStore, PulledValues, ScreenSubscription,
@@ -328,8 +328,7 @@ impl CommonSubscriptions {
         );
         let download_releases = download_store.read(cx).release_progress().fed(
             transfers.download_releases,
-            reporter.clone(),
-            download_feed_bug(reporter),
+            reporter,
             cx,
         );
         let sync = SyncSubscriptions::start(
@@ -363,14 +362,6 @@ impl CommonSubscriptions {
     pub fn stop(&mut self) -> Vec<SubscriptionEnd> {
         drop(self.feeds.take());
         self.reads.iter_mut().map(ScreenSubscription::stop).chain(self.sync.stop()).collect()
-    }
-}
-
-/// The download feed has no failed reads, so a pulled failure of it is the bridge's bug.
-fn download_feed_bug(reporter: Arc<dyn BugReporter>) -> impl FnMut(BridgeError, &mut App) {
-    move |error, _| {
-        let detail = format!("The download feed answered {error:?}");
-        report_bug(reporter.as_ref(), "Read download progress", &detail, &detail);
     }
 }
 

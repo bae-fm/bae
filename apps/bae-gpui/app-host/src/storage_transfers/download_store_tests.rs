@@ -38,13 +38,9 @@ fn release_view_is_shown_its_progress(cx: &mut TestAppContext) {
         },
     ]));
     let store = cx.new(|_| DownloadStore::default());
+    let reporter = Arc::new(RecordingBugReporter::default());
     let _feed = store.read_with(cx, |store, cx| {
-        store.release_progress().fed(
-            fake.releases.clone(),
-            Arc::new(RecordingBugReporter::default()),
-            |error, _| panic!("{error}"),
-            cx,
-        )
+        store.release_progress().fed(fake.releases.clone(), reporter.clone(), cx)
     });
     settling.wait(cx, |_| count.value()).unwrap();
     store.read_with(cx, |store, _| {
@@ -58,4 +54,26 @@ fn release_view_is_shown_its_progress(cx: &mut TestAppContext) {
         .allow_draws(0, "The model opens no window")
         .check(&work.take())
         .unwrap();
+    assert!(reporter.reports().is_empty());
+}
+
+#[gpui::test]
+fn a_value_of_another_kind_on_the_download_feed_is_reported_once(cx: &mut TestAppContext) {
+    // No work budget: the store opens no window and no view follows it.
+    let line = OwedAnswers::default();
+    let fake = FakeDownloads::new(&line);
+    let settling = cx.update(|cx| Settling::install(cx, line));
+    let count = UnansweredCount::default();
+    let other = || BridgeTransfersFastValueChange {
+        key: b"release-a".to_vec(),
+        value: Some(BridgeTransfersFastValue::FileShare { fraction: 0.5 }),
+    };
+    fake.releases.owe(Ok(vec![other(), other()]));
+    let store = cx.new(|_| DownloadStore::default());
+    let reporter = Arc::new(RecordingBugReporter::default());
+    let _feed = store.read_with(cx, |store, cx| {
+        store.release_progress().fed(fake.releases.clone(), reporter.clone(), cx)
+    });
+    settling.wait(cx, |_| count.value()).unwrap();
+    assert_eq!(reporter.reports().len(), 1);
 }
