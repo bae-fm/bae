@@ -233,7 +233,8 @@ impl<S: PersonSources, H: ImageCore> GpuiReleaseEditor<S, H> {
 impl<S: PersonSources, H: ImageCore> GpuiReleaseEditor<S, H> {
     /// The card, which GPUI keeps as it drew it while another part changes.
     fn card(&self, cx: &App) -> AnyElement {
-        self.card.read(cx).height().cached(&self.card)
+        let room = StyleRefinement::default().w_full();
+        self.card.read(cx).height().cached(&self.card, room)
     }
 }
 

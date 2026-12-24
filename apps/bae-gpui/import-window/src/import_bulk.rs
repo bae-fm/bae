@@ -1,7 +1,5 @@
 //! The pane for several folders: one card of the actions the selection offers.
 
-use std::{cell::Cell, rc::Rc};
-
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
@@ -14,7 +12,7 @@ use bae_gpui_bae_kit_store::LatestStream;
 use bae_gpui_bae_kit_views::{
     control::Control, focus::kept_focus, shot_elements::shot_text,
     view_work_counter::ViewWorkCounter, ButtonAction, GpuiButton, GpuiDivider, GpuiEyebrow,
-    PopUpChoose, Presentations,
+    MeasuredHeight, PopUpChoose, Presentations,
 };
 use bae_gpui_components::{
     GpuiProgressContainer, ProgressFill, ProgressLook, ProgressStep, StepLabel,
@@ -24,7 +22,7 @@ use bae_gpui_services::{
     import_candidate_action_offer::ImportCandidateActionOffer, import_selection::ImportSelection,
 };
 use gpui::{
-    canvas, div, prelude::FluentBuilder, px, AnyElement, App, AppContext, Context, Empty, Entity,
+    div, prelude::FluentBuilder, px, AnyElement, App, AppContext, Context, Empty, Entity,
     InteractiveElement, IntoElement, ParentElement, Pixels, Render, SharedString,
     StatefulInteractiveElement, StyleRefinement, Styled, Window,
 };
@@ -180,9 +178,7 @@ struct GpuiImportBulkCard {
     perform: PerformOffer,
     /// Where an import goes, as the preferences say.
     destination: BridgeImportDestination,
-    /// The height the card laid out at since what it shows last changed, which the pane gives
-    /// the reused view.
-    height: Rc<Cell<Option<Pixels>>>,
+    height: MeasuredHeight,
 }
 
 impl GpuiImportBulkCard {
@@ -196,18 +192,18 @@ impl GpuiImportBulkCard {
         perform: PerformOffer,
         cx: &mut Context<Self>,
     ) -> Self {
-        cx.observe(&selection, |card, _, cx| card.changed(cx)).detach();
+        cx.observe(&selection, |_, _, cx| cx.notify()).detach();
         cx.observe(config.config(), |card, config, cx| {
             let destination = config.read(cx).import_destination;
             if card.destination != destination {
                 card.destination = destination;
-                card.changed(cx);
+                cx.notify();
             }
         })
         .detach();
-        cx.observe(config.recorded(), |card, _, cx| card.changed(cx)).detach();
-        cx.observe(&strings, |card, _, cx| card.changed(cx)).detach();
-        cx.observe(&theme, |card, _, cx| card.changed(cx)).detach();
+        cx.observe(config.recorded(), |_, _, cx| cx.notify()).detach();
+        cx.observe(&strings, |_, _, cx| cx.notify()).detach();
+        cx.observe(&theme, |_, _, cx| cx.notify()).detach();
         let destination = config.config().read(cx).import_destination;
         Self {
             selection,
@@ -218,14 +214,8 @@ impl GpuiImportBulkCard {
             select_destination,
             perform,
             destination,
-            height: Rc::default(),
+            height: MeasuredHeight::default(),
         }
-    }
-
-    /// What the card shows changed, so it lays out at a height of its own again.
-    fn changed(&mut self, cx: &mut Context<Self>) {
-        self.height.set(None);
-        cx.notify();
     }
 
     /// The card, once core has said what the selection is.
@@ -260,7 +250,6 @@ impl GpuiImportBulkCard {
                 list.push(self.row(offer.clone(), running, destination, window, cx));
             }
         }
-        let height = self.height.clone();
         let card = div()
             .id("bulk-card")
             .debug_selector(|| "bulk-card".into())
@@ -305,11 +294,7 @@ impl GpuiImportBulkCard {
                     )
                     .when(running, |list| list.child(div().absolute().inset_0().occlude())),
             )
-            .child(
-                canvas(move |bounds, _, _| height.set(Some(bounds.size.height)), |_, _, _, _| {})
-                    .absolute()
-                    .inset_0(),
-            );
+            .child(self.height.measure(cx).absolute().inset_0());
         Some(card.into_any_element())
     }
 
@@ -375,13 +360,8 @@ impl Render for GpuiImportBulkCard {
 impl Render for GpuiImportBulk {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let card = match self.card.read(cx).height.get() {
-            Some(height) => {
-                let room = StyleRefinement::default().flex_none().w(WIDTH).h(height);
-                self.card.clone().cached(room).into_any_element()
-            }
-            None => self.card.clone().into_any_element(),
-        };
+        let room = StyleRefinement::default().w(WIDTH);
+        let card = self.card.read(cx).height.cached(&self.card, room);
         let running = self.running_row(window, cx);
         // The auto margins center the column in a pane taller than it, and give way to the
         // scroll in a shorter one.

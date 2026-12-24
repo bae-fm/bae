@@ -8,24 +8,28 @@ use bae_gpui_bae_kit::{
     BridgeCandidateImages, BridgeInvalidCandidate, BridgeInvalidCandidateFiles, BridgeTriageTab,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore, PreviewAudio};
-use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, Presentations};
+use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, MeasuredHeight, Presentations};
 use bae_gpui_services::{
     desktop_subscriptions::{InvalidCandidateSelectionObservation, InvalidFolder},
     importer::Importer,
 };
 use gpui::{
     div, AnyElement, App, AppContext, Context, Empty, Entity, IntoElement, ParentElement, Render,
-    Styled, Subscription, Task, Window,
+    StyleRefinement, Styled, Subscription, Task, Window,
 };
 
 use crate::{
     import_folder_pane::{folder_pane, ImportFolderPlaces},
     import_mapping_actions::OpenDocument,
-    measured_height::MeasuredHeight,
     AuditionActions, GpuiImportFolderLine, GpuiImportImages, GpuiInvalidCandidateCard,
     GpuiReleaseFiles, ImportImageList, ImportMappingFlow, ImportMappingServices, OpenFile,
     ReleaseFileList,
 };
+
+/// The room of a card that fills the pane's width.
+fn full_width() -> StyleRefinement {
+    StyleRefinement::default().w_full()
+}
 
 /// What the pane is built from.
 pub struct ImportFolderSkippedParts<I: Importer, P: PreviewAudio, H: ImageCore> {
@@ -233,9 +237,9 @@ impl<I: Importer, P: PreviewAudio, H: ImageCore> Render for GpuiImportFolderSkip
             return Empty.into_any_element();
         }
         let parts = [
-            shown.line.read(cx).height.cached(&shown.line),
-            shown.pictures.read(cx).height.cached(&shown.pictures),
-            shown.files.read(cx).height.cached(&shown.files),
+            shown.line.read(cx).height.cached(&shown.line, full_width()),
+            shown.pictures.read(cx).height.cached(&shown.pictures, full_width()),
+            shown.files.read(cx).height.cached(&shown.files, full_width()),
         ];
         // Each part keeps its own space above it, so one with nothing to show takes none.
         let column = div().w_full().flex().flex_col().children(parts);

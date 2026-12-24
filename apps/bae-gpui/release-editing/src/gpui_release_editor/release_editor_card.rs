@@ -21,8 +21,8 @@ use bae_gpui_bae_kit_views::{
     control::{help_tip, Control},
     shot_elements::shot_text,
     view_work_counter::ViewWorkCounter,
-    AlertButtonRole, AlertRequest, FailureNotice, GpuiDivider, GpuiNotice, NoticeAction,
-    NoticeHeading, NoticeLook, NoticeRow,
+    AlertButtonRole, AlertRequest, FailureNotice, GpuiDivider, GpuiNotice, MeasuredHeight,
+    NoticeAction, NoticeHeading, NoticeLook, NoticeRow,
 };
 use bae_gpui_components::{GpuiProgressContainer, GpuiRecordLinks, ProgressLook, ProgressStep};
 use gpui::{
@@ -33,7 +33,7 @@ use gpui::{
 
 use super::ReleaseEditorSetup;
 use crate::{
-    measured_height::MeasuredHeight, CoverWellActions, CoverWellCommands, GpuiAlbumPicker,
+    CoverWellActions, CoverWellCommands, GpuiAlbumPicker,
     GpuiIdentifyBar, GpuiImportDestination, GpuiReleaseMetadataHeader, IdentifyBarEnd,
     ImportAction, ImportCommit, ImportCommitControls, LinkedRecords, MetadataAction,
     ReleaseCoverWell, ReleaseEditorActionRow, ReleaseEditorCommands, ReleaseEditorContent,

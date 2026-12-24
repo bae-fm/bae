@@ -26,6 +26,7 @@ mod item;
 mod list_splice;
 mod logo;
 mod logo_motion;
+mod measured_height;
 mod measured_leaf;
 mod menu;
 mod menu_line;
@@ -84,6 +85,7 @@ pub use item::GpuiItem;
 pub use list_splice::{resize_run, splice_changed};
 pub use logo::Logo;
 pub use logo_motion::LogoPose;
+pub use measured_height::MeasuredHeight;
 pub use measured_leaf::leaf;
 pub use menu::{
     pop_up_entries, GpuiMenuItem, MenuAccessory, MenuDetail, MenuEntry, MenuLines, MenuSubmenu,

@@ -11,11 +11,11 @@ use gpui::{
 
 /// The height a view last laid out at.
 #[derive(Clone, Default)]
-pub(crate) struct MeasuredHeight(Rc<Cell<Option<Pixels>>>);
+pub struct MeasuredHeight(Rc<Cell<Option<Pixels>>>);
 
 impl MeasuredHeight {
     /// What measures the view, which the view lays over its content.
-    pub(crate) fn measure<V: 'static>(&self, cx: &Context<V>) -> impl IntoElement + Styled {
+    pub fn measure<V: 'static>(&self, cx: &Context<V>) -> impl IntoElement + Styled {
         let (height, view) = (self.0.clone(), cx.entity_id());
         canvas(
             move |bounds, window, cx| {
@@ -27,11 +27,12 @@ impl MeasuredHeight {
         )
     }
 
-    /// `view`, which GPUI draws again only when it changes; uncached before its first layout.
-    pub(crate) fn cached<V: Render>(&self, view: &Entity<V>) -> AnyElement {
+    /// `view` at the width `room` gives it, which GPUI draws again only when it changes;
+    /// uncached before its first layout.
+    pub fn cached<V: Render>(&self, view: &Entity<V>, room: StyleRefinement) -> AnyElement {
         match self.0.get() {
             Some(height) => {
-                let room = StyleRefinement::default().w_full().flex_none().h(height);
+                let room = room.flex_none().h(height);
                 AnyView::from(view.clone()).cached(room).into_any_element()
             }
             None => view.clone().into_any_element(),
