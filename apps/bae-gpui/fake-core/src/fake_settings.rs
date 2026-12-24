@@ -57,6 +57,11 @@ impl FakeSettings {
         }
     }
 
+    /// Records that the library is stored as `storage` says, as core does when that changes.
+    pub fn publish_recorded_storage(&self, storage: BridgeRecordedStorage) {
+        self.recorded_storage.lock().unwrap().publish(storage);
+    }
+
     /// The library's sync, made on the first call, so a library nobody asks for its sync opens
     /// none of the sync's reads.
     pub(super) fn sync(&self) -> Arc<crate::FakeSync> {

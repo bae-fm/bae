@@ -2,7 +2,7 @@
 
 use bae_gpui_bae_kit::{
     BridgeAdminChange, BridgeAdminChangeKind, BridgeAdminChangePlace, BridgeAdminChangeState,
-    BridgeAdminChanges, BridgeError, BridgeErrorCategory,
+    BridgeAdminChanges, BridgeError, BridgeErrorCategory, BridgeRecordedStorage,
 };
 use bae_gpui_fixtures::settings::people;
 use bae_gpui_services::settings_navigation::SettingsPage;
@@ -54,5 +54,19 @@ async fn a_failed_read_of_the_people_shows_on_the_reopened_page(_cx: &mut TestAp
     let texts = settings.texts();
     assert!(texts.contains(&"Retry".to_string()), "{texts:?}");
     assert!(!texts.contains(&"People".to_string()), "{texts:?}");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn invite_with_no_recorded_storage_says_something_went_wrong(_cx: &mut TestAppContext) {
+    let mut settings = SettingsPeople::open(people::library()).await;
+    let nowhere = BridgeRecordedStorage { location: None, access: None };
+    settings.app.host.opened_settings().publish_recorded_storage(nowhere);
+    settings.settle();
+
+    settings.click("people-invite");
+
+    let texts = settings.texts();
+    assert!(texts.contains(&"Something went wrong.".to_string()), "{texts:?}");
     settings.finish();
 }

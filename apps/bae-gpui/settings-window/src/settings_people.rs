@@ -12,6 +12,7 @@ use bae_gpui_bae_kit::{
         DisplayError, FactList, Label, LocalizedFailure, MemberAccessWords, PendingReasonFailure,
         StatusTone,
     },
+    diagnostics::report_bug,
     strings::Strings,
     text,
     theme::GpuiTheme,
@@ -319,10 +320,25 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
         }
     }
 
+    /// Where the library is stored, which an invite shares. Only a library with storage opens
+    /// this page, so finding none is a bug.
+    fn invite_location(&mut self, cx: &mut Context<Self>) -> Option<BridgeStorageLocation> {
+        let location = self.stores.config.storage(cx).cloned();
+        if location.is_none() {
+            let detail = "People and devices found no recorded storage to invite to";
+            report_bug(self.library.reporter().as_ref(), "Open an invite", detail, detail);
+            let strings = self.parts.strings.read(cx);
+            let line = text!(strings, Core, "core.error.category.internal").into_owned();
+            self.failure = Some(DisplayError::new(line));
+            cx.notify();
+        }
+        location
+    }
+
     /// Opens the form of a new invite, whose code shows once it is made.
     fn invite(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(location) = self.stores.config.storage(cx) else { return };
-        let storage = match InviteStorage::try_from(location) {
+        let Some(location) = self.invite_location(cx) else { return };
+        let storage = match InviteStorage::try_from(&location) {
             Ok(storage) => storage,
             Err(error) => {
                 self.failure = error.display_error(self.parts.strings.read(cx));
@@ -335,7 +351,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
 
     /// Opens the sheet of the invite `invite_id`: its code, or its request to decide.
     fn open_code(&mut self, invite_id: String, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(location) = self.stores.config.storage(cx).cloned() else { return };
+        let Some(location) = self.invite_location(cx) else { return };
         self.sheet_invite = Some(invite_id.clone());
         self.open_sheet(Sheet::Code { invite_id, location }, window, cx);
     }
