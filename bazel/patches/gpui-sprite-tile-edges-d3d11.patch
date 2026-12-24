@@ -1,0 +1,72 @@
+A sprite is sampled between the centres of its tile's first and last texels.
+The atlas packs tiles with no space between them, so a linear sample at the edge
+of a sprite drawn off its tile's pixel grid read the neighbouring tile.
+
+--- a/src/shaders.hlsl
++++ b/src/shaders.hlsl
+@@ -255,6 +255,16 @@
+     float2 atlas_size;
+     t_sprite.GetDimensions(atlas_size.x, atlas_size.y);
+     return (float2(tile.bounds.origin) + unit_vertex * float2(tile.bounds.size)) / atlas_size;
++}
++
++// The centres of the tile's first and last texels. A linear sample between them reads no other tile.
++float4 tile_sample_bounds(AtlasTile tile) {
++    float2 atlas_size;
++    t_sprite.GetDimensions(atlas_size.x, atlas_size.y);
++    float2 inset = min(float2(tile.bounds.size), 1.0) * 0.5;
++    float2 first = float2(tile.bounds.origin) + inset;
++    float2 last = float2(tile.bounds.origin + tile.bounds.size) - inset;
++    return float4(first, last) / atlas_size.xyxy;
+ }
+ 
+ // Selects corner radius based on quadrant.
+@@ -1265,6 +1275,7 @@
+     float4 position: SV_Position;
+     float2 tile_position: POSITION;
+     nointerpolation float4 color: COLOR;
++    nointerpolation float4 sample_bounds: TEXCOORD0;
+     float4 clip_distance: SV_ClipDistance;
+ };
+ 
+@@ -1284,6 +1295,7 @@
+     output.position = device_position;
+     output.tile_position = tile_position;
+     output.color = color;
++    output.sample_bounds = tile_sample_bounds(sprite.tile);
+     output.clip_distance = clip_distance;
+     return output;
+ }
+@@ -1339,7 +1351,8 @@
+ }
+ 
+ float4 monochrome_sprite_fragment(MonochromeSpriteFragmentInput input): SV_Target {
+-    float sample = t_sprite.Sample(s_sprite, input.tile_position).r;
++    float2 position = clamp(input.tile_position, input.sample_bounds.xy, input.sample_bounds.zw);
++    float sample = t_sprite.Sample(s_sprite, position).r;
+     float alpha_corrected = apply_contrast_and_gamma_correction(sample, input.color.rgb, grayscale_enhanced_contrast, gamma_ratios);
+     return float4(input.color.rgb, input.color.a * alpha_corrected);
+ }
+@@ -1383,6 +1396,7 @@
+     float4 position: SV_Position;
+     float2 tile_position: POSITION;
+     nointerpolation float opacity: TEXCOORD1;
++    nointerpolation float4 sample_bounds: TEXCOORD2;
+ };
+ 
+ StructuredBuffer<PolychromeSprite> poly_sprites: register(t1);
+@@ -1401,11 +1415,13 @@
+     bool simple = !has_rounded_corners(sprite.corner_radii) && sprite.grayscale == 0u;
+     output.sprite_id = sprite_id | (simple ? SIMPLE_PRIMITIVE_FLAG : 0u);
+     output.opacity = sprite.opacity;
++    output.sample_bounds = tile_sample_bounds(sprite.tile);
+     return output;
+ }
+ 
+ float4 polychrome_sprite_fragment(PolychromeSpriteFragmentInput input): SV_Target {
+-    float4 color = t_sprite.Sample(s_sprite, input.tile_position);
++    float2 position = clamp(input.tile_position, input.sample_bounds.xy, input.sample_bounds.zw);
++    float4 color = t_sprite.Sample(s_sprite, position);
+     if ((input.sprite_id & SIMPLE_PRIMITIVE_FLAG) != 0u) {
+         return float4(color.rgb, color.a * input.opacity);
+     }

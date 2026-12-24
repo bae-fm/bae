@@ -919,12 +919,24 @@ crate.annotation_select(
     triples = ["aarch64-pc-windows-msvc", "x86_64-pc-windows-msvc"],
 )
 
+# GPUI's Direct3D renderer samples each sprite within its own atlas tile. Each
+# repository takes one annotation for a crate, so each has the patch in its own.
+crate.annotation(
+    crate = "gpui_renderer_d3d11",
+    patch_args = ["-p1"],
+    patches = ["//bazel/patches:gpui-sprite-tile-edges-d3d11.patch"],
+    repositories = ["crates"],
+)
+
 # The launch check requests WARP explicitly. The desktop adapter on the
 # runner has the same name as WARP but lacks DXGI's software flag.
 crate.annotation(
     crate = "gpui_renderer_d3d11",
     patch_args = ["-p1"],
-    patches = ["//bazel/patches:gpui-test-warp.patch"],
+    patches = [
+        "//bazel/patches:gpui-sprite-tile-edges-d3d11.patch",
+        "//bazel/patches:gpui-test-warp.patch",
+    ],
     repositories = ["crates_bridge"],
 )
 
@@ -932,7 +944,10 @@ crate.annotation(
     build_script_env = {"CARGO_CFG_DEBUG_ASSERTIONS": "1"},
     crate = "gpui_renderer_d3d11",
     patch_args = ["-p1"],
-    patches = ["//bazel/patches:gpui-motion-d3d11.patch"],
+    patches = [
+        "//bazel/patches:gpui-motion-d3d11.patch",
+        "//bazel/patches:gpui-sprite-tile-edges-d3d11.patch",
+    ],
     repositories = ["crates_motion"],
 )
 
@@ -1004,12 +1019,14 @@ crate.annotation(
     version = "1.74.3",
 )
 
-# GPUI preserves variable font weights and the alpha at offscreen window corners.
+# GPUI preserves variable font weights and the alpha at offscreen window corners, and samples each
+# sprite within its own atlas tile.
 crate.annotation(
     crate = "gpui_renderer_wgpu",
     patch_args = ["-p1"],
     patches = [
         "//bazel/patches:gpui-headless-transparent.patch",
+        "//bazel/patches:gpui-sprite-tile-edges-wgpu.patch",
         "//bazel/patches:gpui-variable-font-weight.patch",
     ],
     repositories = ["crates", "crates_bridge"],
@@ -1045,6 +1062,7 @@ crate.annotation(
         ("gpui_renderer_wgpu", [
             "//bazel/patches:gpui-headless-transparent.patch",
             "//bazel/patches:gpui-motion-wgpu.patch",
+            "//bazel/patches:gpui-sprite-tile-edges-wgpu.patch",
             "//bazel/patches:gpui-variable-font-weight.patch",
         ]),
     ]

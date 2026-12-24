@@ -1,5 +1,5 @@
 {
-  "checksum": "30d07e1e0beb14cd972feb558223c5abc02cc3931a803ec03d9451ad4b59c42d",
+  "checksum": "e414c3a32c3e42a172f77d7459c086e899b20361b5369f386441427ef88114e1",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -27076,7 +27076,8 @@
             "-p1"
           ],
           "patches": [
-            "@@//bazel/patches:gpui-motion-d3d11.patch"
+            "@@//bazel/patches:gpui-motion-d3d11.patch",
+            "@@//bazel/patches:gpui-sprite-tile-edges-d3d11.patch"
           ],
           "sha256": "45d177a9bb51b2ce8ec40209b89bee463d9571e4cb6844546ee8455512e07447",
           "url": "https://static.crates.io/crates/gpui_renderer_d3d11/0.3.0/download"
@@ -27223,6 +27224,7 @@
           "patches": [
             "@@//bazel/patches:gpui-headless-transparent.patch",
             "@@//bazel/patches:gpui-motion-wgpu.patch",
+            "@@//bazel/patches:gpui-sprite-tile-edges-wgpu.patch",
             "@@//bazel/patches:gpui-variable-font-weight.patch"
           ],
           "sha256": "4e18c61ed6fc8c58788a14d847138a601f80e35298c7a51c03e5063624ab1a60",

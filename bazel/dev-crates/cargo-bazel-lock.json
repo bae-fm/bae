@@ -1,5 +1,5 @@
 {
-  "checksum": "132839e621105bb1ec1a2cb78e647183964e0db153974e3e83753242cbe9f929",
+  "checksum": "4948d7ffa2cd32cb17736827fb3b75eb1fabe2ede6d182f13d52693798797513",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -38499,6 +38499,12 @@
       "package_url": "https://github.com/zed-industries/gpui",
       "repository": {
         "Http": {
+          "patch_args": [
+            "-p1"
+          ],
+          "patches": [
+            "@@//bazel/patches:gpui-sprite-tile-edges-d3d11.patch"
+          ],
           "sha256": "45d177a9bb51b2ce8ec40209b89bee463d9571e4cb6844546ee8455512e07447",
           "url": "https://static.crates.io/crates/gpui_renderer_d3d11/0.3.0/download"
         }
@@ -38648,6 +38654,7 @@
           ],
           "patches": [
             "@@//bazel/patches:gpui-headless-transparent.patch",
+            "@@//bazel/patches:gpui-sprite-tile-edges-wgpu.patch",
             "@@//bazel/patches:gpui-variable-font-weight.patch"
           ],
           "sha256": "4e18c61ed6fc8c58788a14d847138a601f80e35298c7a51c03e5063624ab1a60",

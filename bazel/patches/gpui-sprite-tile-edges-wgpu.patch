@@ -1,0 +1,74 @@
+A sprite is sampled between the centres of its tile's first and last texels.
+The atlas packs tiles with no space between them, so a linear sample at the edge
+of a sprite drawn off its tile's pixel grid read the neighbouring tile.
+
+--- a/src/shaders.wgsl
++++ b/src/shaders.wgsl
+@@ -193,6 +193,15 @@
+ fn to_tile_position(unit_vertex: vec2<f32>, tile: AtlasTile) -> vec2<f32> {
+   let atlas_size = vec2<f32>(textureDimensions(t_sprite, 0));
+   return (vec2<f32>(tile.bounds.origin) + unit_vertex * vec2<f32>(tile.bounds.size)) / atlas_size;
++}
++
++// The centres of the tile's first and last texels. A linear sample between them reads no other tile.
++fn tile_sample_bounds(tile: AtlasTile) -> vec4<f32> {
++  let atlas_size = vec2<f32>(textureDimensions(t_sprite, 0));
++  let inset = min(vec2<f32>(tile.bounds.size), vec2<f32>(1.0)) * 0.5;
++  let first = vec2<f32>(tile.bounds.origin) + inset;
++  let last = vec2<f32>(tile.bounds.origin + tile.bounds.size) - inset;
++  return vec4<f32>(first, last) / atlas_size.xyxy;
+ }
+ 
+ fn distance_from_clip_rect_impl(position: vec2<f32>, clip_bounds: Bounds) -> vec4<f32> {
+@@ -1379,6 +1388,7 @@
+     @builtin(position) position: vec4<f32>,
+     @location(0) tile_position: vec2<f32>,
+     @location(1) @interpolate(flat) color: vec4<f32>,
++    @location(2) @interpolate(flat) sample_bounds: vec4<f32>,
+     @location(3) clip_distances: vec4<f32>,
+ }
+ 
+@@ -1391,6 +1401,7 @@
+     out.position = to_device_position_transformed(unit_vertex, sprite.bounds, sprite.transformation);
+ 
+     out.tile_position = to_tile_position(unit_vertex, sprite.tile);
++    out.sample_bounds = tile_sample_bounds(sprite.tile);
+     out.color = hsla_to_rgba(sprite.color);
+     out.clip_distances = distance_from_clip_rect_transformed(unit_vertex, sprite.bounds, sprite.content_mask, sprite.transformation);
+     return out;
+@@ -1398,7 +1409,8 @@
+ 
+ @fragment
+ fn fs_mono_sprite(input: MonoSpriteVarying) -> @location(0) vec4<f32> {
+-    let sample = textureSample(t_sprite, s_sprite, input.tile_position).r;
++    let position = clamp(input.tile_position, input.sample_bounds.xy, input.sample_bounds.zw);
++    let sample = textureSample(t_sprite, s_sprite, position).r;
+     let alpha_corrected = apply_contrast_and_gamma_correction(sample, input.color.rgb, gamma_params.grayscale_enhanced_contrast, gamma_params.gamma_ratios);
+ 
+     // Alpha clip after using the derivatives.
+@@ -1428,6 +1440,7 @@
+     @location(0) tile_position: vec2<f32>,
+     @location(1) @interpolate(flat) sprite_id: u32,
+     @location(2) @interpolate(flat) opacity: f32,
++    @location(3) @interpolate(flat) sample_bounds: vec4<f32>,
+ }
+ 
+ @vertex
+@@ -1439,6 +1452,7 @@
+     let clipped = clip_to_mask(unit_vertex, sprite.bounds, sprite.content_mask);
+     out.position = to_device_position_impl(clipped.position);
+     out.tile_position = to_tile_position(clipped.unit_vertex, sprite.tile);
++    out.sample_bounds = tile_sample_bounds(sprite.tile);
+     let simple = !has_rounded_corners(sprite.corner_radii) && sprite.grayscale == 0u;
+     out.sprite_id = instance_id | select(0u, SIMPLE_PRIMITIVE_FLAG, simple);
+     out.opacity = sprite.opacity;
+@@ -1447,7 +1461,8 @@
+ 
+ @fragment
+ fn fs_poly_sprite(input: PolySpriteVarying) -> @location(0) vec4<f32> {
+-    var color = textureSample(t_sprite, s_sprite, input.tile_position);
++    let position = clamp(input.tile_position, input.sample_bounds.xy, input.sample_bounds.zw);
++    var color = textureSample(t_sprite, s_sprite, position);
+     if ((input.sprite_id & SIMPLE_PRIMITIVE_FLAG) != 0u) {
+         return blend_color(color, input.opacity);
+     }

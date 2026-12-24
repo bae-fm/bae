@@ -5,6 +5,8 @@ mod capture;
 #[cfg(target_os = "linux")]
 mod elements;
 mod selection;
+#[cfg(all(test, target_os = "linux"))]
+mod sprite_edge_tests;
 
 #[cfg(target_os = "linux")]
 pub use capture::{
