@@ -175,7 +175,10 @@ dev-reset = ["bae-app-base/dev-reset"]
 # host's state into another, and the checks of the album grid's motion frames.
 # Development bridge configurations turn it on, and no optimized or release
 # configuration does.
-test-hooks = ["bae-bridge-album-grid/test-hooks"]
+test-hooks = [
+    "bae-bridge-album-grid/test-hooks",
+    "bae-bridge-shared/test-hooks",
+]
 # The bug reporter that the tests of an app written in Rust read back. Apart
 # from test-hooks, so that the builds of the other apps compile none of it.
 recording-bug-reporter = ["bae-diagnostics/recording-bug-reporter"]

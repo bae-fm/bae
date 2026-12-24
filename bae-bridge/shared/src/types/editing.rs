@@ -122,7 +122,7 @@ pub enum BridgeTrackChange {
 
 /// `credits` with `edit` made to them, as core makes it to the credits it
 /// stores. An app's fake of core answers an edit with this.
-#[cfg(desktop)]
+#[cfg(all(desktop, feature = "test-hooks"))]
 #[uniffi::export]
 pub fn bridge_credits_after(
     credits: Vec<BridgeCredited>,

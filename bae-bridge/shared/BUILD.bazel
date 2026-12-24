@@ -38,17 +38,20 @@ cargo_build_script(
             "cast",
             "default",
             "oauth-providers",
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:dev_baeium": [
             "cast",
             "default",
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
             "cast",
             "default",
             "oauth-providers",
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:gpui_windows": [
@@ -60,11 +63,13 @@ cargo_build_script(
             "cast",
             "default",
             "oauth-providers",
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:dev_windows_baeium": [
             "cast",
             "default",
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:windows": [
@@ -88,15 +93,18 @@ cargo_build_script(
         "//bazel/config:gpui_motion_linux": [
             "cast",
             "default",
+            "test-hooks",
         ],
         "//bazel/config:gpui_motion_windows": [
             "cast",
             "default",
+            "test-hooks",
         ],
         "//bazel/config:macos": [
             "cast",
             "default",
             "oauth-providers",
+            "test-hooks",
         ],
         "//bazel/config:macos_opt": [
             "cast",
@@ -125,6 +133,7 @@ cargo_build_script(
             "cast",
             "default",
             "oauth-providers",
+            "test-hooks",
         ],
         "//bazel/config:ios_opt": [
             "cast",
@@ -135,6 +144,7 @@ cargo_build_script(
             "cast",
             "default",
             "oauth-providers",
+            "test-hooks",
         ],
         "//bazel/config:android_opt": [
             "cast",
@@ -149,16 +159,19 @@ cargo_build_script(
             "cast",
             "default",
             "oauth-providers",
+            "test-hooks",
         ],
         "//bazel/config:phone_host_linux": [
             "cast",
             "default",
             "oauth-providers",
+            "test-hooks",
         ],
         "//bazel/config:app_lint": [
             "cast",
             "default",
             "oauth-providers",
+            "test-hooks",
             "test-utils",
         ],
         "//conditions:default": [],
@@ -301,17 +314,20 @@ rust_library(
             "cast",
             "default",
             "oauth-providers",
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:dev_baeium": [
             "cast",
             "default",
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
             "cast",
             "default",
             "oauth-providers",
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:gpui_windows": [
@@ -323,11 +339,13 @@ rust_library(
             "cast",
             "default",
             "oauth-providers",
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:dev_windows_baeium": [
             "cast",
             "default",
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:windows": [
@@ -351,15 +369,18 @@ rust_library(
         "//bazel/config:gpui_motion_linux": [
             "cast",
             "default",
+            "test-hooks",
         ],
         "//bazel/config:gpui_motion_windows": [
             "cast",
             "default",
+            "test-hooks",
         ],
         "//bazel/config:macos": [
             "cast",
             "default",
             "oauth-providers",
+            "test-hooks",
         ],
         "//bazel/config:macos_opt": [
             "cast",
@@ -388,6 +409,7 @@ rust_library(
             "cast",
             "default",
             "oauth-providers",
+            "test-hooks",
         ],
         "//bazel/config:ios_opt": [
             "cast",
@@ -398,6 +420,7 @@ rust_library(
             "cast",
             "default",
             "oauth-providers",
+            "test-hooks",
         ],
         "//bazel/config:android_opt": [
             "cast",
@@ -412,16 +435,19 @@ rust_library(
             "cast",
             "default",
             "oauth-providers",
+            "test-hooks",
         ],
         "//bazel/config:phone_host_linux": [
             "cast",
             "default",
             "oauth-providers",
+            "test-hooks",
         ],
         "//bazel/config:app_lint": [
             "cast",
             "default",
             "oauth-providers",
+            "test-hooks",
             "test-utils",
         ],
         "//conditions:default": [],
@@ -1132,28 +1158,33 @@ rust_test(
             "cast",
             "default",
             "oauth-providers",
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:dev_baeium": [
             "cast",
             "default",
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
             "cast",
             "default",
             "oauth-providers",
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:dev_windows": [
             "cast",
             "default",
             "oauth-providers",
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:dev_windows_baeium": [
             "cast",
             "default",
+            "test-hooks",
             "test-utils",
         ],
         "//conditions:default": [],

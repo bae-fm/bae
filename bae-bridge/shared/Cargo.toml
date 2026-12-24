@@ -62,6 +62,9 @@ oauth-providers = ["bae-app-base/oauth-providers"]
 cast = []
 # What bae-bridge's tests read of a stream, beside what its callers read.
 test-utils = ["bae-app-base/test-utils"]
+# Mirrors bae-bridge's: the calls that a test of a development app makes and
+# no release exports, such as core's credits edit for an app's fake of core.
+test-hooks = []
 
 [lints]
 workspace = true

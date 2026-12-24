@@ -208,19 +208,21 @@ pub use bae_bridge_import::{
     BridgeTextSignal, BridgeTextStatement, BridgeTypedSearchHead, BridgeYearStatement,
 };
 pub use bae_bridge_search::BridgeAlbumSearchResult;
+#[cfg(feature = "test-utils")]
+pub use bae_bridge_shared::bridge_credits_after;
 pub use bae_bridge_shared::{bridge_credit_line, BridgeTrackArtistDisplay};
-pub use bae_bridge_shared::{
-    bridge_credits_after, BridgeAlbumPick, BridgeAudioFile, BridgeCandidateEditField,
-    BridgeCatalogApply, BridgeCoverChoice, BridgeCoverImageType, BridgeCoverKey,
-    BridgeCoverSelection, BridgeCreditPlace, BridgeCredited, BridgeCreditsEdit,
-    BridgeGalleryGroupKind, BridgeGalleryNeighbours, BridgeLookupRef, BridgeMappingFileRow,
-    BridgeMappingImage, BridgePressingFactEdit, BridgePressingLink, BridgePressingOffers,
-    BridgeRawLabelEdit, BridgeRawReleaseEdit, BridgeRawTrackEdit, BridgeSheetPlace,
-    BridgeTrackChange, BridgeTrackPersonAssignments, BridgeTrackTableSide,
-};
 pub use bae_bridge_shared::{
     BridgeAlbumLine, BridgeSourceAudioDescriptor, BridgeSourceAudioDifference,
     BridgeSourceAudioLayout, BridgeSourceAudioSummary,
+};
+pub use bae_bridge_shared::{
+    BridgeAlbumPick, BridgeAudioFile, BridgeCandidateEditField, BridgeCatalogApply,
+    BridgeCoverChoice, BridgeCoverImageType, BridgeCoverKey, BridgeCoverSelection,
+    BridgeCreditPlace, BridgeCredited, BridgeCreditsEdit, BridgeGalleryGroupKind,
+    BridgeGalleryNeighbours, BridgeLookupRef, BridgeMappingFileRow, BridgeMappingImage,
+    BridgePressingFactEdit, BridgePressingLink, BridgePressingOffers, BridgeRawLabelEdit,
+    BridgeRawReleaseEdit, BridgeRawTrackEdit, BridgeSheetPlace, BridgeTrackChange,
+    BridgeTrackPersonAssignments, BridgeTrackTableSide,
 };
 pub use bae_bridge_shared::{
     BridgeArtistCredit, BridgeOtherName, BridgePeopleStanding, BridgePersonAssignment,
