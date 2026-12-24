@@ -94,33 +94,35 @@ fn select(
     });
 }
 
-#[gpui::test]
-async fn an_arrow_selects_the_next_file(_cx: &mut TestAppContext) {
-    let mut test = InspectorTest::open(inspector(Vec::new(), vec![file("one"), file("two")])).await;
-    let selected = test.inspector.clone();
-    let shown = |test: &InspectorTest| {
-        selected.read_with(&test.view.app.cx, |inspector, _| {
-            inspector.file().map(|file| file.id.clone())
-        })
-    };
-    select(&mut test, "Click the first file", |input| input.click("file:one"), "one");
-    select(&mut test, "Press the down arrow", |input| input.shortcut("down"), "two");
-    assert_eq!(shown(&test).as_deref(), Some("two"));
-    select(&mut test, "Press the up arrow", |input| input.shortcut("up"), "one");
-    assert_eq!(shown(&test).as_deref(), Some("one"));
-
+/// The names of the file rows the window shows picked. The read activates the window's
+/// accessibility tree, so a test asks after its measured work.
+fn picked_files(test: &mut InspectorTest) -> Vec<String> {
     test.view.input.activate_accessibility();
+    test.view.app.settle().unwrap();
     let tree = test.view.input.tree();
     let nodes = tree["nodes"].as_object().expect("GPUI reports nodes");
-    for name in ["one.flac, 34.1 MB", "two.flac, 34.1 MB"] {
-        assert!(
-            nodes
-                .values()
-                .any(|node| node["aria"]["role"] == "Button" && node["aria"]["label"] == name),
-            "no row named {name} in {tree}"
-        );
-    }
-    drop(selected);
+    nodes
+        .values()
+        .filter(|node| node["aria"]["role"] == "Button" && node["aria"]["selected"] == true)
+        .map(|node| node["aria"]["label"].as_str().expect("a file row has a name").to_owned())
+        .collect()
+}
+
+#[gpui::test]
+async fn a_down_arrow_picks_the_next_file(_cx: &mut TestAppContext) {
+    let mut test = InspectorTest::open(inspector(Vec::new(), vec![file("one"), file("two")])).await;
+    select(&mut test, "Click the first file", |input| input.click("file:one"), "one");
+    select(&mut test, "Press the down arrow", |input| input.shortcut("down"), "two");
+    assert_eq!(picked_files(&mut test), ["two.flac, 34.1 MB"]);
+    test.finish();
+}
+
+#[gpui::test]
+async fn an_up_arrow_picks_the_file_before(_cx: &mut TestAppContext) {
+    let mut test = InspectorTest::open(inspector(Vec::new(), vec![file("one"), file("two")])).await;
+    select(&mut test, "Click the second file", |input| input.click("file:two"), "two");
+    select(&mut test, "Press the up arrow", |input| input.shortcut("up"), "one");
+    assert_eq!(picked_files(&mut test), ["one.flac, 34.1 MB"]);
     test.finish();
 }
 
