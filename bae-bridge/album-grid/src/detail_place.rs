@@ -1,8 +1,6 @@
 //! Where the rows have the card of a detail, from the list window's answer and
 //! core's place of the card.
 
-use crate::BridgeAlbumGridGroup;
-
 /// What core says of where a card stands in the order about to be drawn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeAlbumGridPlaced {
@@ -29,22 +27,25 @@ pub struct BridgeAlbumGridWindowMark {
 }
 
 /// What says how many list positions the rows about to be drawn have.
-#[derive(Clone, Debug, uniffi::Enum)]
+#[derive(Clone, Copy, Debug, uniffi::Enum)]
 pub enum BridgeAlbumGridPositions {
     /// The flat grid, with as many as the list's count says.
     Flat { count: u64 },
     /// The grid by artist, whose positions end where its last artist's group
-    /// does. No group before the groups arrive.
-    ByArtist { last: Option<BridgeAlbumGridGroup> },
+    /// does.
+    ByArtist { last_first_position: u64, last_album_count: u64 },
+    /// The grid by artist before its groups arrive, which has none.
+    ByArtistBeforeGroups,
 }
 
 impl BridgeAlbumGridPositions {
     fn count(&self) -> u64 {
         match self {
             Self::Flat { count } => *count,
-            Self::ByArtist { last } => {
-                last.as_ref().map_or(0, |group| group.first_position + group.album_count)
+            Self::ByArtist { last_first_position, last_album_count } => {
+                last_first_position + last_album_count
             }
+            Self::ByArtistBeforeGroups => 0,
         }
     }
 }

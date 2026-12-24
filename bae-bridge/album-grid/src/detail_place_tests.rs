@@ -1,7 +1,6 @@
 use crate::{
     bridge_album_grid_detail_place, BridgeAlbumGridDetailCard, BridgeAlbumGridDetailPlace,
-    BridgeAlbumGridGroup, BridgeAlbumGridPlaced, BridgeAlbumGridPositions,
-    BridgeAlbumGridWindowMark,
+    BridgeAlbumGridPlaced, BridgeAlbumGridPositions, BridgeAlbumGridWindowMark,
 };
 
 /// The window over the first eight positions, with the card in `row` of it.
@@ -22,20 +21,15 @@ fn place_of(
     BridgeAlbumGridDetailPlace::of(card, another_order, 13, list_failed)
 }
 
-/// The place by artist of the card in the window's row `row`, with `last` as
-/// the last artist's group.
-fn place_by_artist(row: u64, last: Option<(u64, u64)>) -> BridgeAlbumGridDetailPlace {
+/// The place by artist of the card in the window's row `row`, with the
+/// positions `positions` says.
+fn place_by_artist(row: u64, positions: BridgeAlbumGridPositions) -> BridgeAlbumGridDetailPlace {
     let card = BridgeAlbumGridDetailCard {
         place: BridgeAlbumGridPlaced::Unanswered,
         window: window(Some(row)),
         has_drawn_detail: false,
     };
-    let last = last.map(|(first_position, album_count)| BridgeAlbumGridGroup {
-        first_position,
-        album_count,
-        artist_lines: vec![false; album_count as usize],
-    });
-    bridge_album_grid_detail_place(card, false, BridgeAlbumGridPositions::ByArtist { last }, false)
+    bridge_album_grid_detail_place(card, false, positions, false)
 }
 
 #[test]
@@ -133,11 +127,14 @@ fn an_unmarked_card_that_left_the_list_is_unplaced() {
 
 #[test]
 fn by_artist_the_positions_end_where_the_last_group_does() {
-    assert_eq!(place_by_artist(3, Some((3, 1))), BridgeAlbumGridDetailPlace::At(3));
-    assert_eq!(place_by_artist(4, Some((3, 1))), BridgeAlbumGridDetailPlace::Wait);
+    let positions =
+        BridgeAlbumGridPositions::ByArtist { last_first_position: 3, last_album_count: 1 };
+    assert_eq!(place_by_artist(3, positions), BridgeAlbumGridDetailPlace::At(3));
+    assert_eq!(place_by_artist(4, positions), BridgeAlbumGridDetailPlace::Wait);
 }
 
 #[test]
 fn by_artist_a_card_waits_for_the_groups() {
-    assert_eq!(place_by_artist(0, None), BridgeAlbumGridDetailPlace::Wait);
+    let positions = BridgeAlbumGridPositions::ByArtistBeforeGroups;
+    assert_eq!(place_by_artist(0, positions), BridgeAlbumGridDetailPlace::Wait);
 }

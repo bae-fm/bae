@@ -242,15 +242,12 @@ struct AlbumGridDetails {
         case .flat:
             .flat(count: UInt64(source.list.positionCount))
         case .byArtist(let sections):
-            .byArtist(
-                last: sections.last.map {
-                    BridgeAlbumGridGroup(
-                        firstPosition: $0.firstPosition,
-                        albumCount: $0.albumCount,
-                        artistLines: $0.artistLines
-                    )
-                }
-            )
+            sections.last.map {
+                .byArtist(
+                    lastFirstPosition: $0.firstPosition,
+                    lastAlbumCount: $0.albumCount
+                )
+            } ?? .byArtistBeforeGroups
         }
     }
 

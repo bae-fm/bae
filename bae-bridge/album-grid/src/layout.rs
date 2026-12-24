@@ -76,7 +76,7 @@ impl BridgeAlbumGridPlacedRow {
 }
 
 /// An artist's group of the grid grouped by artist.
-#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct BridgeAlbumGridGroup {
     pub first_position: u64,
     pub album_count: u64,
