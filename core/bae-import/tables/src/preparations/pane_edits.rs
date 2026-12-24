@@ -213,8 +213,9 @@ impl ImportTables {
     }
 }
 
-/// Replace one row's title and artists. Its audio is the folder's, so a row
-/// edit that changes it is refused; its place is not in the edit at all.
+/// Make `change`, to the title or to the artists, to the row `id`. A row's
+/// audio is the folder's, so the change is refused when the row no longer
+/// plays `file`.
 fn apply_track_change(
     draft: &mut CandidateDraft,
     id: &str,
