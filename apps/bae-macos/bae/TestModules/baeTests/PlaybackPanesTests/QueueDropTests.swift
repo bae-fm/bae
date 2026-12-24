@@ -21,7 +21,7 @@ struct QueueDropTests {
     ) -> (drop: QueueDrop, line: Int)? {
         layout.drop(
             .entry(lane: lane, entryId: "e\(from)", trackId: "t\(from)"),
-            from: from,
+            from: .at(from),
             before: proposed
         )
     }
@@ -85,6 +85,19 @@ struct QueueDropTests {
             result.drop
                 == .reorder(lane: .manual, to: 2)
         )
+    }
+
+    @Test("a row the table removed under the drag goes to the gap")
+    func removedRow() throws {
+        let row = QueuePayload.entry(
+            lane: .context,
+            entryId: "e0",
+            trackId: "t0"
+        )
+        let result = try #require(
+            Self.layout.drop(row, from: .removed, before: 7)
+        )
+        #expect(result.drop == .reorder(lane: .context, to: 2))
     }
 
     @Test("a queue row dragged from another table moves no row")

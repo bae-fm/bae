@@ -198,7 +198,6 @@ struct QueueTableTests {
             let table = try #require(
                 host.firstDescendant(ofType: QueueNSTableView.self)
             )
-            let dragPasteboard = NSPasteboard(name: .drag)
             // Remove the first entry and hold its write, then drag the
             // second, which is table row 1 now.
             let rect = table.rect(ofRow: 1)
@@ -215,9 +214,7 @@ struct QueueTableTests {
             let shownBefore = try Self.shownEntries(of: table, rows: 1...2)
             #expect(shownBefore == [items[1].id, items[2].id])
             let before = try Self.bodies(recorder)
-            dragPasteboard.clearContents()
-            try Self.beginDrag(of: table, row: 1)
-            #expect(dragPasteboard.string(forType: .queueEntry) == nil)
+            #expect(try Self.startDrag(of: table, row: 1) == nil)
             try await SnapshotTestSupport.settle(host)
             // The refused drag changes nothing on screen: the rows still
             // show the remaining entries in place, and no body ran again.

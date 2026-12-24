@@ -338,8 +338,6 @@ struct QueueRowShown: Hashable {
         case failure(line: String?)
     }
 
-    // periphery:ignore - compared by the synthesized Hashable to tell a changed
-    // row, never read.
     let content: Content
     // periphery:ignore - compared by the synthesized Hashable to tell a changed
     // row, never read.

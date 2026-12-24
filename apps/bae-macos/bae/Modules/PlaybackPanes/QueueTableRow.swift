@@ -61,6 +61,13 @@ enum QueueDrop: Equatable {
     case stay
 }
 
+/// Where the row that this table's drag moves is among its lane's rows.
+enum QueueDraggedRow: Equatable {
+    case at(Int)
+    /// The table removed the row under the drag.
+    case removed
+}
+
 /// What the table's rows are made of: where each lane's entries start.
 struct QueueTableLayout: Equatable {
     /// The first manual row, and how many there are.
@@ -76,13 +83,22 @@ struct QueueTableLayout: Equatable {
             && a.context?.count == b.context?.count
     }
 
+    /// Where `lane`'s entry rows start, and how many there are; nil without
+    /// the lane.
+    func entries(of lane: BridgeQueueLane) -> (start: Int, count: Int)? {
+        switch lane {
+        case .manual: (manualStart, manualCount)
+        case .context: context
+        }
+    }
+
     /// What `payload` dropped over the gap before table row `proposed` does,
     /// and the table row the drop line is drawn before; nil when the drop
-    /// goes nowhere. `from` is the dragged row's index in its lane, nil for
-    /// a drag that did not start in this table, which moves no row.
+    /// goes nowhere. `from` is where the dragged row is, nil for a drag that
+    /// did not start in this table, which moves no row.
     func drop(
         _ payload: QueuePayload,
-        from: Int?,
+        from: QueueDraggedRow?,
         before proposed: Int
     ) -> (drop: QueueDrop, line: Int)? {
         let manualGap = min(max(proposed - manualStart, 0), manualCount)
@@ -94,20 +110,21 @@ struct QueueTableLayout: Equatable {
             if lane == .context, proposed <= manualStart + manualCount {
                 return (.insert(gap: manualGap), manualStart + manualGap)
             }
-            let start: Int
-            let count: Int
-            switch lane {
-            case .manual:
-                (start, count) = (manualStart, manualCount)
-            case .context:
-                guard let context else { return nil }
-                (start, count) = context
-            }
+            guard let (start, count) = entries(of: lane) else { return nil }
             guard let from else { return nil }
             let gap = min(max(proposed - start, 0), count)
             let line = start + gap
-            guard gap != from, gap != from + 1 else { return (.stay, line) }
-            return (.reorder(lane: lane, to: gap > from ? gap - 1 : gap), line)
+            switch from {
+            case .at(let index):
+                guard gap != index, gap != index + 1 else {
+                    return (.stay, line)
+                }
+                let to = gap > index ? gap - 1 : gap
+                return (.reorder(lane: lane, to: to), line)
+            case .removed:
+                // No row's place shifts for a row that is not among them.
+                return (.reorder(lane: lane, to: gap), line)
+            }
         }
     }
 }

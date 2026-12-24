@@ -119,7 +119,29 @@ extension QueueTableTests {
     @Observable
     final class Lane {
         var items: [BridgeQueueEntry]
+        /// The places whose entries the lane's list has not read.
+        var unread: Set<Int> = []
         init(_ items: [BridgeQueueEntry]) { self.items = items }
+    }
+
+    /// The context lane of `lane`, which reads each entry as the table asks
+    /// for it, as the upcoming list's lane does.
+    @MainActor
+    static func contextLane(_ lane: Lane) -> QueueLane {
+        QueueLane(
+            id: .context,
+            title: nil,
+            shuffled: false,
+            count: lane.items.count,
+            itemAt: {
+                lane.items.indices.contains($0) && !lane.unread.contains($0)
+                    ? lane.items[$0] : nil
+            },
+            loadEpoch: nil,
+            holdRow: nil,
+            onClear: {},
+            onSetShuffle: nil
+        )
     }
 
     /// The table of the manual lane `lane`, over the context lane `context`.
@@ -132,58 +154,38 @@ extension QueueTableTests {
         var body: some View {
             QueueTableTests.table(
                 lane.items,
-                context: context.map {
-                    QueueTableTests.lane(.context, $0.items)
-                },
+                context: context.map { QueueTableTests.contextLane($0) },
                 calls: calls,
                 recorder: recorder
             )
         }
     }
 
-    /// Hands the row the drag event that its host passes on once the pointer
-    /// has moved: the press itself runs AppKit's own tracking loop, which a
-    /// test cannot leave.
-    @MainActor
-    static func beginDrag(of table: NSTableView, row: Int) throws {
-        let window = try #require(table.window)
-        let rect = table.rect(ofRow: row)
-        let start = table.convert(NSPoint(x: 100, y: rect.midY), to: nil)
-        let event = try #require(
-            NSEvent.mouseEvent(
-                with: .leftMouseDragged,
-                location: NSPoint(x: 120, y: start.y),
-                modifierFlags: [],
-                timestamp: 0,
-                windowNumber: window.windowNumber,
-                context: nil,
-                eventNumber: 0,
-                clickCount: 1,
-                pressure: 1
-            )
-        )
-        let cell = try #require(
-            table.view(atColumn: 0, row: row, makeIfNecessary: false)
-                as? QueueRowCell
-        )
-        let begin = try #require(cell.host.beginsDrag)
-        begin(event)
-    }
-
-    /// Starts the drag of the row at `row` as the person does, and returns
-    /// what it carries.
+    /// Presses the row at `row` and moves the pointer, as the person drags
+    /// it, and returns what the drag carries, nil when the row starts none.
     @MainActor
     static func startDrag(
         of table: QueueNSTableView,
         row: Int
-    ) throws -> String {
+    ) throws -> String? {
         var payload: String?
         table.startRowDrag = { item, _, _ in
             payload = (item.item as? NSPasteboardItem)?
                 .string(forType: .queueEntry)
         }
-        try beginDrag(of: table, row: row)
-        return try #require(payload, "the row started a drag of its entry")
+        let window = try #require(table.window)
+        let rect = table.rect(ofRow: row)
+        let start = table.convert(
+            NSPoint(x: rect.midX, y: rect.midY),
+            to: nil
+        )
+        let moved = NSPoint(x: start.x + 20, y: start.y)
+        // The press queues its release, which AppKit's tracking loop takes
+        // when the table runs one, so the loop does not block the test.
+        try HostedInput.click(row: row, in: table)
+        try HostedInput.sendPointer(.leftMouseDragged, at: moved, in: window)
+        try HostedInput.sendPointer(.leftMouseUp, at: moved, in: window)
+        return payload
     }
 
     /// Drops the drag that carries `payload` at `y` in the table's own
