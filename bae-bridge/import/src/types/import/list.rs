@@ -315,8 +315,8 @@ pub struct BridgeCandidateDraftSummary {
     pub release_link: Option<crate::types::BridgeReleaseLink>,
     /// The picture of the cover this candidate commits with.
     pub cover: Option<BridgeCoverImageSource>,
-    /// Whether the folder has an image the cover picker offers.
-    pub has_cover_files: bool,
+    /// Whether there is artwork to pick from.
+    pub has_cover_options: bool,
     /// What the folder's audio is, summarized over its audio files.
     pub source_audio: Option<bae_bridge_shared::BridgeSourceAudioSummary>,
     /// How many tracks the draft holds.

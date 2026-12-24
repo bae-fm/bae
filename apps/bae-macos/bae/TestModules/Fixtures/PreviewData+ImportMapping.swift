@@ -398,6 +398,7 @@ extension PreviewData {
         live: BridgeCandidateLiveState? = nil,
         importStatus: BridgeCandidateImportStatus? = nil,
         takesPicks: Bool = true,
+        hasCoverOptions: Bool = true,
         libraryStatus: BridgeLibraryStatus? = nil,
         album: BridgeDraftAlbum = .new,
         albumPeople: BridgeArtistField? = nil
@@ -441,7 +442,7 @@ extension PreviewData {
                 leftOutAudio: leftOutAudio,
                 cover: cover,
                 records: records,
-                hasCoverFiles: files.map { !$0.coverFiles.isEmpty } ?? false,
+                hasCoverOptions: hasCoverOptions,
                 sourceAudio: files?.sourceAudio
             ),
             session: session

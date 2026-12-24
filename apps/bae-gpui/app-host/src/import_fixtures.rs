@@ -64,7 +64,7 @@ pub fn candidate_summary(title: &str, year: &str) -> BridgeCandidateDraftSummary
         metadata_provenance: None,
         release_link: None,
         cover: None,
-        has_cover_files: true,
+        has_cover_options: true,
         source_audio: None,
         track_count: 0,
         untitled_track_count: 0,

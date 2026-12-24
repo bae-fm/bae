@@ -2788,10 +2788,11 @@ as they come:
 - Summary: one row with the draft's album values and pressing, whether the
   draft is blank, where it was read from, the candidate's link to a pressing or
   to an album without a pressing, the picked release's
-  status in the library, the cover choice, whether the folder has artwork
-  the cover picker offers, the audio line over the folder's
-  audio files, how many tracks the draft holds, how many of them nobody has
-  named, and how long they play together, and, while the candidate can be acted
+  status in the library, the cover choice, whether the folder has an image or
+  its audio an embedded picture that the cover picker offers, the audio line
+  over the folder's audio files, how many tracks the draft holds, how many of
+  them nobody has named, and how long they play together, and, while the
+  candidate can be acted
   on and is linked, the catalogs that describe the linked release. The
   statement for the records and the covers returns none unless the candidate's
   state is current for the scan. The core words the pressing's offers and the
@@ -4127,7 +4128,10 @@ release's stored audio.
 **The cover.** The editor shows no text or invitation when the cover is
 missing. Clicking the cover or its placeholder opens the *Change cover*
 sheet (§3.7). A Found folder's pane opens the picker only when there is
-artwork to pick from, and bae writes a pick there at once. Dropping one of a Found folder's images on its pane's
+artwork to pick from, and bae writes a pick there at once. There is artwork to
+pick from when the candidate is linked to a pressing or an album, whose catalog
+covers the picker offers, or its folder has an image or its audio an embedded
+picture that the picker offers. Dropping one of a Found folder's images on its pane's
 cover makes it the cover, or bae refuses it (§3.7).
 
 **The album.** The album picker shows *Album* and a

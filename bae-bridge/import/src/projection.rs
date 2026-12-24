@@ -640,7 +640,7 @@ impl crate::types::BridgeCandidateDraftSummary {
             metadata_provenance,
             release_link,
             cover,
-            has_cover_files,
+            has_cover_options,
             source_audio,
             track_count,
             untitled_track_count,
@@ -660,7 +660,7 @@ impl crate::types::BridgeCandidateDraftSummary {
             cover: cover.map(|cover| {
                 bae_bridge_shared::BridgeCoverImageSource::from_core(cover.into_image())
             }),
-            has_cover_files,
+            has_cover_options,
             source_audio: source_audio.map(bae_bridge_shared::BridgeSourceAudioSummary::from_core),
             track_count,
             untitled_track_count,

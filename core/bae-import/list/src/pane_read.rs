@@ -117,13 +117,14 @@ coven::fragment!(
 // holds one: the draft's album values, pressing and provenance, the release it
 // is linked to and the catalogs that describe it (while the candidate is
 // actionable and linked), the status of the release it picked in the library,
-// its cover choice, whether the folder has artwork the cover picker offers,
-// the summary of the folder's audio, and the tallies of the draft's tracks.
+// its cover choice, whether the scan found pictures the cover picker offers (the
+// folder's images and the audio tags' embedded pictures), the summary of the
+// folder's audio, and the tallies of the draft's tracks.
 coven::fragment!(
     PaneSummaryRows with keys(candidate_key BLOB) {
         summary_key: bae_import_base::CandidateKey,
         linked_records: Option<String>,
-        has_cover_files: bool,
+        has_scanned_pictures: bool,
         source_audio: Option<String>,
         track_count: Option<i64>,
         untitled_track_count: Option<i64>,
@@ -136,7 +137,11 @@ coven::fragment!(
                 THEN link.link_records END AS linked_records,
            EXISTS (SELECT 1
                    FROM @bae_import_tables::folder_scans::row_fragments::ShowableArtwork AS shown
-                   WHERE shown.candidate_key = drafting.drafting_key) AS has_cover_files,
+                   WHERE shown.candidate_key = drafting.drafting_key)
+           OR EXISTS (SELECT 1
+                   FROM @bae_import_tables::folder_scans::row_fragments::CandidateEmbeddedPictures
+                       AS embedded
+                   WHERE embedded.candidate_key = drafting.drafting_key) AS has_scanned_pictures,
            audio.audio_summary AS source_audio,
            tally.tally_tracks AS track_count, tally.tally_untitled AS untitled_track_count,
            tally.tally_length_ms AS track_length_ms,

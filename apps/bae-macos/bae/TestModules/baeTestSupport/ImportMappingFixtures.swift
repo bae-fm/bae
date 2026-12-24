@@ -421,7 +421,8 @@ extension MappingFixtures {
                     files: [],
                     untitledTrackCount: 0
                 ),
-            records: records
+            records: records,
+            hasCoverOptions: true
         )
         return CandidateReads(head: head, draft: draft)
     }

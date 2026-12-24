@@ -135,7 +135,7 @@ struct MacImportIdentifyMetadataTests {
         let after = try #require(
             store.candidate(forKey: MappingFixtures.candidateKey)
         )
-        #expect(after.releaseLink == nil)
+        #expect(after.draft.summary?.releaseLink == nil)
         #expect(after.error == nil)
         #expect(
             store.releaseSelectionFailure(

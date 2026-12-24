@@ -400,7 +400,8 @@ extension PreviewData {
                 files: [],
                 untitledTrackCount: UInt32(untitledTracks.count)
             ),
-            live: needsYou(.nothingToLookUp).paneFixtureState
+            live: needsYou(.nothingToLookUp).paneFixtureState,
+            hasCoverOptions: false
         )
     }
 

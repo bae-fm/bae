@@ -33,8 +33,15 @@ async fn linked(
     db: &Store,
     root: &std::path::Path,
 ) -> bae_import_base::folder_scanner::FolderCandidate {
-    let tables = bae_import_tables::ImportTables::new(db.clone());
     let candidate = scanned(db, root, "Album").await;
+    link(db, &candidate).await;
+    candidate
+}
+
+/// Reads `candidate`'s draft from a release the linked release is, and links
+/// the candidate to it.
+async fn link(db: &Store, candidate: &bae_import_base::folder_scanner::FolderCandidate) {
+    let tables = bae_import_tables::ImportTables::new(db.clone());
     let hash = candidate.files.content_hash();
     tables.save_source_release(&linked_release()).await.unwrap();
     let record = LookupRef::new(LookupCatalog::MusicBrainz, "mb-linked");
@@ -60,7 +67,6 @@ async fn linked(
         )
         .await
         .unwrap();
-    candidate
 }
 
 /// A library album titled `title`, made at `created_at`, holding one release
@@ -116,6 +122,93 @@ async fn pane_draft(
         .draft()
         .expect("a candidate not imported holds a draft")
         .clone()
+}
+
+/// A candidate has artwork to pick from when it is linked to a release, when
+/// its folder has an image, or when its audio embeds a picture.
+#[tokio::test]
+async fn the_pane_says_whether_there_is_artwork_to_pick_from() {
+    use bae_import_base::file_tag_snapshot::{
+        EmbeddedPictureFact, FileObservation, FilePictureFact, FileTagFact, FileTagSnapshot,
+        FileTags, TagReading,
+    };
+    use bae_import_base::folder_scanner::{CandidateFile, CategorizedFiles, FileRole, ScannedFile};
+    let (db, _tmp, root) = watched_root_over(crate::TEST_SCHEMA).await;
+    let tables = bae_import_tables::ImportTables::new(db.clone());
+    // Each folder's audio has a name of its own, so no two share a draft.
+    let folder = |name: &str, image: Option<&str>| {
+        let path = folder_below(&root, name);
+        let audio = format!("{name}.flac");
+        let mut files = vec![CandidateFile {
+            file: ScannedFile::new(path.join(&audio), audio, 1_000, 1).with_test_flac_audio(),
+            role: FileRole::Audio,
+        }];
+        files.extend(image.map(|image| CandidateFile {
+            file: ScannedFile::new(path.join(image), image.to_string(), 1_000, 1),
+            role: FileRole::Artwork,
+        }));
+        candidate_with(
+            &root,
+            name,
+            CategorizedFiles { files, parts: Vec::new() },
+            bae_import_base::folder_scanner::ReleaseFileScope::Recursive,
+        )
+    };
+    let bare = folder("Bare", None);
+    let linked = folder("Linked", None);
+    let pictured = folder("Pictured", Some("cover.jpg"));
+    let embedded = folder("Embedded", None);
+    tables.add_watched_import_folder(&root).await.unwrap();
+    let generation =
+        tables.begin_folder_scan(&root, bae_import_base::VolumeKind::Local).await.unwrap();
+    for candidate in [&bare, &linked, &pictured, &embedded] {
+        tables
+            .save_folder_scan_item(&root, generation, &ScanItem::Valid(candidate.clone()))
+            .await
+            .unwrap();
+    }
+    tables.finish_folder_scan(&root, generation, None).await.unwrap();
+
+    link(&db, &linked).await;
+    let hash = embedded.files.content_hash();
+    let picture = EmbeddedPictureFact::test_jpeg(vec![1, 2, 3, 4]);
+    let snapshot = FileTagSnapshot {
+        scan_generation: generation,
+        file_edit_revision: 0,
+        files: vec![FileTagFact {
+            pictures: vec![FilePictureFact {
+                hash: picture.hash.clone(),
+                picture_type: bae_catalogs::remote_image::CoverImageType::Front,
+            }],
+            observation: FileObservation {
+                relative_path: "Embedded.flac".to_string(),
+                size: 1_000,
+                modified_at_ns: 1,
+            },
+            tags: TagReading::Stated(FileTags::untagged()),
+        }],
+        pictures: vec![picture],
+    };
+    let draft = tables.load_import_candidate_pane_rows(&hash).await.unwrap().draft;
+    tables
+        .apply_file_metadata(
+            &embedded.key(),
+            &bae_import_tables::preparations::CandidateAsRead {
+                content_hash: hash,
+                file_edit_revision: 0,
+                metadata_revision: 0,
+            },
+            &snapshot,
+            &draft,
+            None,
+        )
+        .await
+        .unwrap();
+
+    assert!(!pane_draft(&db, &bare).await.has_cover_options);
+    assert!(pane_draft(&db, &linked).await.has_cover_options);
+    assert!(pane_draft(&db, &pictured).await.has_cover_options);
+    assert!(pane_draft(&db, &embedded).await.has_cover_options);
 }
 
 /// The pane counts the tracks, totals their length and summarizes the audio
@@ -191,8 +284,7 @@ async fn the_pane_counts_and_summarizes_the_folder_s_files() {
             },
         })
     );
-    // The folder has images the cover picker can show.
-    assert!(draft.has_cover_files);
+    assert!(draft.has_cover_options);
     assert_eq!(
         draft
             .mapping

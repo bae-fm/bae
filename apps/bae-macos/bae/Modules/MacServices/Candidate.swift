@@ -498,11 +498,4 @@ public struct Candidate: Equatable, Identifiable, Sendable {
     public var metadataDraftIsBlank: Bool {
         draft.summary?.metadataDraftIsBlank ?? true
     }
-
-    /// What the candidate is linked to in the catalogs: the pressing picked,
-    /// or the album whose pressing is unknown, whatever its draft was read
-    /// from since.
-    public var releaseLink: BridgeReleaseLink? {
-        draft.summary?.releaseLink
-    }
 }

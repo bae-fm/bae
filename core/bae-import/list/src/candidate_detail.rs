@@ -242,8 +242,9 @@ pub struct CandidateDraftSummary {
     /// What the candidate is linked to in the catalogs, which Unlink clears.
     pub release_link: Option<ReleaseLink>,
     pub cover: Option<CoverChoice>,
-    /// Whether the folder has an image the cover picker offers.
-    pub has_cover_files: bool,
+    /// Whether there is artwork to pick from: the catalog art of a linked
+    /// release, an image of the folder, or an embedded picture of its audio.
+    pub has_cover_options: bool,
     /// What the folder's audio is, summarized over its audio files; `None`
     /// for a folder with none.
     pub source_audio: Option<bae_records::source_audio::SourceAudioSummary>,

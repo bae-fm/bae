@@ -123,7 +123,8 @@ private func reads(
                 files: [],
                 untitledTrackCount: 0
             ),
-            cover: cover
+            cover: cover,
+            hasCoverOptions: true
         )
     )
 }

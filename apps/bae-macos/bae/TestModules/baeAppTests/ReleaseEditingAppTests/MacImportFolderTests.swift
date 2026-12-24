@@ -564,7 +564,8 @@ extension MacImportFolderTests {
         #expect(candidate.draft.summary?.metadataProvenance == .fileMetadata)
         #expect(candidate.draft.mapping.trackRows.count == 2)
         #expect(
-            candidate.releaseLink == MappingFixtures.releaseLink,
+            candidate.draft.summary?.releaseLink
+                == MappingFixtures.releaseLink,
             "reading the tags leaves the link as it is"
         )
 
@@ -592,7 +593,8 @@ extension MacImportFolderTests {
                 == MappingFixtures.provenance
         )
         #expect(candidate.draft.mapping.trackRows.count == 13)
-        guard case .pressing(let link) = candidate.releaseLink else {
+        guard case .pressing(let link) = candidate.draft.summary?.releaseLink
+        else {
             Issue.record("the candidate links a pressing")
             return
         }

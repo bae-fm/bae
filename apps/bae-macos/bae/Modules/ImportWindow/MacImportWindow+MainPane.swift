@@ -100,7 +100,7 @@ extension MacImportWindow {
                 forKey: candidate.key
             ),
             libraryStatus: candidate.pickedLibraryStatus,
-            hasCoverOptions: hasCoverOptions(candidate),
+            hasCoverOptions: candidate.draft.summary?.hasCoverOptions == true,
             coverContent: candidate.cover,
             editActions: editActions(for: candidate),
             editingCommands: editingCommands,
@@ -217,13 +217,6 @@ extension MacImportWindow {
                 uiStore.showError(failure)
             }
         }
-    }
-
-    /// Whether the cover is worth opening a picker for: the linked pressing's
-    /// or album's remote art, or artwork found in the folder.
-    private func hasCoverOptions(_ candidate: Candidate) -> Bool {
-        candidate.releaseLink != nil
-            || candidate.draft.summary?.hasCoverFiles == true
     }
 
     /// Open Change cover on the candidate at `key`.

@@ -165,6 +165,8 @@ pub fn summary_of(
         metadata_draft,
         metadata_draft_is_blank: flags.draft_blank(),
         metadata_provenance,
+        // The picker offers a linked release's catalog art beside the scan's pictures.
+        has_cover_options: release_link.is_some() || row.has_scanned_pictures,
         release_link,
         cover: row.cover.map(|cover| folder_scans::cover_choice_of(cover, &key)).transpose()?,
         records: row
@@ -172,7 +174,6 @@ pub fn summary_of(
             .as_deref()
             .map(import_state::claimed_records_of_json)
             .transpose()?,
-        has_cover_files: row.has_cover_files,
         source_audio: folder_scans::fragments::source_audio_of(row.source_audio.as_deref())?,
         track_count: count(row.track_count, "the track count")?,
         untitled_track_count: count(row.untitled_track_count, "the untitled track count")?,

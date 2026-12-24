@@ -65,7 +65,7 @@ extension CandidateDraft {
         leftOutAudio: BridgeLeftOutAudio? = nil,
         cover: BridgeCoverImageSource? = nil,
         records: [BridgeReleaseRecord]? = nil,
-        hasCoverFiles: Bool = false,
+        hasCoverOptions: Bool = false,
         sourceAudio: BridgeSourceAudioSummary? = nil
     ) -> CandidateDraft {
         CandidateDraft(
@@ -79,7 +79,7 @@ extension CandidateDraft {
                 metadataProvenance: metadataProvenance,
                 releaseLink: releaseLink,
                 cover: cover,
-                hasCoverFiles: hasCoverFiles,
+                hasCoverOptions: hasCoverOptions,
                 sourceAudio: sourceAudio,
                 trackCount: mapping.trackCount,
                 untitledTrackCount: mapping.untitledTrackCount,

@@ -418,7 +418,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
     /// A click on the cover opens its sheet, and a picture of this folder dropped on it becomes
     /// the cover; `None` where there is no artwork to pick from.
     fn cover_commands(&self, summary: &BridgeCandidateDraftSummary) -> Option<CoverWellCommands> {
-        if summary.release_link.is_none() && !summary.has_cover_files {
+        if !summary.has_cover_options {
             return None;
         }
         let key = self.shown.as_ref()?.reads.key.clone();
