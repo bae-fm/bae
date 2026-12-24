@@ -38,7 +38,13 @@ impl GpuiTextField {
             .gap(ThemeSpace::INLINE)
             .child(self.editor)
             .when_some(note, |view, note| {
-                view.child(div().px(ThemeSpace::FIELD_INSET).child(note))
+                // The note starts where the field's text does and runs to the field's end.
+                let inset = ThemeSpace::FIELD_INSET;
+                let note = match direction.is_rtl() {
+                    true => div().pr(inset).child(note),
+                    false => div().pl(inset).child(note),
+                };
+                view.child(note)
             });
         direction
             .row(div())
