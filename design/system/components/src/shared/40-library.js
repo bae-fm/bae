@@ -56,6 +56,7 @@
 
   // A Mac glyph (`set: 'mac'`) is the SF Symbol `name` (SF) at `size`, an icon role or a number of points, in `weight` where the app draws it in a weight the table names after a colon, or the weight its own entry is traced in. It takes the room of the frame SwiftUI lays the image out in at that size (SF's `frames`), the symbol where SwiftUI draws it in that frame, and its own box is the symbol's ink, as VoiceOver and the shots measure an image.
   // `frame` ([width, height] in points, null for the symbol's own), or `square` (the size both ways): the frame the app sets around the symbol, which is then its room, the symbol's own frame centred in it with its corner on a device pixel, as SwiftUI places it. `text`: the symbol sits in a run of text, as Text(Image) sets it, and takes its ink's room alone.
+  // `laid`: another platform's entry for this symbol and size, in SF's `frames` form, in place of the Mac's (iosGlyph).
   // `point: 'forward'` or `point: 'backward'` turns the `down` chevron to point that way (chevron.forward, chevron.backward). `button`: the glyph is a plain button by that name, whose box is the glyph's room, the symbol's frame at its size or the frame the caller sets, as a control's box is its layout box; `className` then styles the button. `label`: the glyph's name for a screen reader, as an image; without one, a screen reader skips it. `turn`: the degrees the glyph turns about its frame's centre, as SwiftUI's rotationEffect turns an image, with its room and box left as they are. Any other set draws the Material symbol (MSymbol).
   // A Windows and Linux glyph (`set: 'gpui'`) is the Material Symbol that GPUI_SYMBOL names for the Mac glyph `name` (gpuiGlyph).
   function Glyph(props) {
@@ -70,7 +71,7 @@
     var points = iconPoints(props.size), k = points / 24;
     // SF's entry for this size: the frame SwiftUI lays the symbol out in, and how far off its centre it draws the symbol.
     var laid = function () {
-      var at = sf.frames[Math.round(points * 100) / 100];
+      var at = props.laid || sf.frames[Math.round(points * 100) / 100];
       if (!at) throw new Error('SF has no frame for `' + key + '` at ' + points + ' points: add the frame SwiftUI lays it out in at that size, and how far off its centre SwiftUI draws the symbol');
       return at;
     };

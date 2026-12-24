@@ -2,9 +2,13 @@
   var IosSpinner = Spinner('bae-i', 20);
   var IosProgress = Progress('bae-i');
 
-  // A glyph at an iOS icon token's size (`icon-small`, `icon-large`): the SF Symbol the app draws, at the token's iOS length.
+  // The symbols SwiftUI on iPhone lays out in frames narrow or wide enough, against the Mac's, to move what is beside them: by name and size, in SF's `frames` form, measured at 3 pixels a point.
+  var IOS_FRAMES = { forward: { 13: [29 / 3, 41 / 3, -0.03, 0.14] } };
+
+  // A glyph at an iOS icon token's size (`icon-small`, `icon-large`): the SF Symbol the app draws, at the token's iOS length, in the iPhone's own frame for it where IOS_FRAMES gives one.
   function iosGlyph(name, size, extra) {
-    return h(Glyph, Object.assign({ set: 'mac', name: name, size: tokenPoints(size + '-ios') }, extra));
+    var points = tokenPoints(size + '-ios');
+    return h(Glyph, Object.assign({ set: 'mac', name: name, size: points, laid: (IOS_FRAMES[name] || {})[points] }, extra));
   }
 
   // Dialogs and sheets among a screen's children (each component marked `iosOverlay`) draw over the whole screen, the bars included.
