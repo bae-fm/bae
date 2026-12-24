@@ -8,12 +8,13 @@ load(
     "third_party_notices_test",
     "third_party_package",
 )
-load(":release.bzl", "gpui_release")
+load(":release.bzl", "gpui_appdir", "gpui_release")
 
 package(default_visibility = ["//visibility:public"])
 
 exports_files([
     "BUILD.bazel",
+    "stage_appdir.py",
     "stage_release.py",
 ])
 
@@ -144,6 +145,24 @@ third_party_notices_test(
     ],
     tags = ["check"],
 )
+
+# Each edition's folder as its AppImage packs it on Linux, with the app ID of
+# Edition::app_id (src/instance.rs).
+[
+    gpui_appdir(
+        name = edition + ".AppDir",
+        app_id = app_id,
+        edition = edition,
+        icons = [":linux_icons"],
+        release = ":" + edition + "_release_prod",
+        tags = ["manual"],
+        target_compatible_with = ["@platforms//os:linux"],
+    )
+    for edition, app_id in [
+        ("bae", "fm.bae.desktop"),
+        ("baeium", "fm.bae.desktop.baeium"),
+    ]
+]
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
 check_srcs()

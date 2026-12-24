@@ -3,7 +3,8 @@
 A release target is a folder with the program of one edition, the libraries it
 loads and the notices it carries, built in the release's compiler settings
 (bazel/release.bzl) for the platform of the command (`--platforms`). An
-installer packs this folder.
+installer packs this folder. On Linux an AppImage packs the AppDir that
+`gpui_appdir` lays it out in.
 """
 
 load("@bazel_tools//tools/cpp:toolchain_utils.bzl", "find_cpp_toolchain", "use_cpp_toolchain")
@@ -126,4 +127,64 @@ lacks.""",
         "_windows": attr.label(default = "@platforms//os:windows"),
     },
     toolchains = use_cpp_toolchain(),
+)
+
+def _gpui_appdir_impl(ctx):
+    appdir = ctx.actions.declare_directory(ctx.label.name)
+
+    args = ctx.actions.args()
+    args.add(ctx.file._stage)
+    args.add("--release", ctx.file.release.path)
+    args.add_all("--icons", ctx.files.icons)
+    args.add("--name", ctx.attr.edition)
+    args.add("--app-id", ctx.attr.app_id)
+    args.add("--appdir", appdir.path)
+
+    python = ctx.attr._python[platform_common.TemplateVariableInfo].variables["PYTHON3"]
+    ctx.actions.run(
+        executable = python,
+        arguments = [args],
+        inputs = depset(
+            [ctx.file._stage, ctx.file._release_stage, ctx.file.release] + ctx.files.icons,
+            transitive = [ctx.attr._python[DefaultInfo].default_runfiles.files],
+        ),
+        outputs = [appdir],
+        mnemonic = "GpuiAppDir",
+        progress_message = "Laying out %{label}",
+    )
+    return [DefaultInfo(files = depset([appdir]))]
+
+gpui_appdir = rule(
+    doc = """The AppDir of `edition` on Linux, from its release folder. The
+target's name ends in `.AppDir`, which makes vpk keep the folder's layout.""",
+    implementation = _gpui_appdir_impl,
+    attrs = {
+        "app_id": attr.string(
+            doc = "The app's ID, Edition::app_id of src/instance.rs, which names its desktop entry and icons.",
+            mandatory = True,
+        ),
+        "edition": attr.string(mandatory = True, values = ["bae", "baeium"]),
+        "icons": attr.label_list(
+            doc = "The app's icons, each a PNG named by its size.",
+            allow_files = [".png"],
+            mandatory = True,
+        ),
+        "release": attr.label(
+            doc = "The edition's gpui_release folder.",
+            allow_single_file = True,
+            mandatory = True,
+        ),
+        "_python": attr.label(
+            default = "@rules_python//python:current_py_toolchain",
+            cfg = "exec",
+        ),
+        "_release_stage": attr.label(
+            default = "//apps/bae-gpui/release:stage_release.py",
+            allow_single_file = True,
+        ),
+        "_stage": attr.label(
+            default = "//apps/bae-gpui/release:stage_appdir.py",
+            allow_single_file = True,
+        ),
+    },
 )
