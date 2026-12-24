@@ -35,4 +35,11 @@ impl<V: PartialEq> HeldWhileWriting<V> {
             _ => held.take().is_some(),
         }
     }
+
+    /// Ends one write's hold, and answers whether the view has to draw again: that was the last
+    /// write, and `stored` isn't the value the view presented.
+    pub fn release(held: &mut Option<Self>, stored: &V) -> bool {
+        let presented_another = held.as_ref().is_some_and(|held| held.value != *stored);
+        Self::end(held) && presented_another
+    }
 }

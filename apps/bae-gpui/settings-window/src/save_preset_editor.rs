@@ -26,13 +26,16 @@ use bae_gpui_components::{
     GpuiTextField, SheetLayout,
 };
 use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, InputKind, TextEditor};
-use bae_gpui_services::outputs::{OutputCalls, Outputs};
+use bae_gpui_services::{
+    outputs::{OutputCalls, Outputs},
+    ui_store::UiStore,
+};
 use gpui::{
     div, px, AnyElement, AnyWindowHandle, App, AppContext, Context, Entity, FocusHandle,
-    IntoElement, ParentElement, Render, SharedString, Styled, Window,
+    IntoElement, ParentElement, Render, SharedString, Styled, Window, WindowId,
 };
 
-use crate::settings_pane_parts::SettingsPaneParts;
+use crate::{row_pop_up::row_pop_up, settings_pane_parts::SettingsPaneParts};
 
 /// The width of the name row's label column.
 const LABEL_WIDTH: f32 = 90.;
@@ -244,8 +247,7 @@ impl<C: OutputCalls> SavePresetEditor<C> {
                     if taken && !marked {
                         cx.update(|cx| {
                             let line = name_taken_line(strings.read(cx));
-                            let error = DisplayError::new(line);
-                            ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx));
+                            show_refused_name(&ui, window, line, cx);
                         });
                     }
                 }
@@ -302,6 +304,11 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         cx.notify();
     }
 
+    /// The format as the read last answered it, which a chosen setting was written over.
+    fn read_preset(&self) -> &BridgeSavePreset {
+        self.preset.as_ref().expect("a setting is chosen once the format has been read")
+    }
+
     fn choose_format(&mut self, format: BridgeSaveFormat, cx: &mut Context<Self>) {
         let Some(preset) = &self.preset else { return };
         let shown = self
@@ -326,11 +333,9 @@ impl<C: OutputCalls> SavePresetEditor<C> {
             }
             // A closed sheet has no choice left to release.
             drop(editor.update(cx, |editor, cx| {
-                let chosen = editor.chosen_format.as_ref().map(|held| *held.value());
-                let stored =
-                    editor.preset.as_ref().map(|preset| bridge_save_codec_format(&preset.codec));
+                let stored = bridge_save_codec_format(&editor.read_preset().codec);
                 // The pop-up already shows a choice that the read has answered.
-                if HeldWhileWriting::end(&mut editor.chosen_format) && chosen != stored {
+                if HeldWhileWriting::release(&mut editor.chosen_format, &stored) {
                     cx.notify();
                 }
             }));
@@ -358,17 +363,15 @@ impl<C: OutputCalls> SavePresetEditor<C> {
                 Ok(BridgeSavePresetWrite::Saved) => {}
                 Ok(BridgeSavePresetWrite::NameTaken) => cx.update(|cx| {
                     let line = named_taken_line(strings.read(cx), &name);
-                    let error = DisplayError::new(line);
-                    ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx));
+                    show_refused_name(&ui, window, line, cx);
                 }),
                 Err(error) => cx.update(|cx| report("Change a save format", &error, cx)),
             }
             // A closed sheet has no choice left to release.
             drop(editor.update(cx, |editor, cx| {
-                let chosen = editor.chosen_quality.as_ref().map(|held| held.value().clone());
-                let stored = editor.preset.as_ref().map(|preset| preset.codec.clone());
+                let stored = editor.read_preset().codec.clone();
                 // The pop-up already shows a choice that the read has answered.
-                if HeldWhileWriting::end(&mut editor.chosen_quality) && chosen != stored {
+                if HeldWhileWriting::release(&mut editor.chosen_quality, &stored) {
                     cx.notify();
                 }
             }));
@@ -397,31 +400,6 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         !name.trim().is_empty() && !self.name_refused(cx)
     }
 
-    /// A pop-up of one of the format's settings, which hands the picked value to `choose`.
-    #[expect(clippy::too_many_arguments, reason = "each names one part of the pop-up")]
-    fn pop_up<V: Clone + PartialEq + 'static>(
-        &self,
-        id: &'static str,
-        label: SharedString,
-        focus: &FocusHandle,
-        value: SharedString,
-        choices: impl Fn() -> Vec<PopUpEntry<V>> + 'static,
-        selected: V,
-        choose: PopUpChoose<V>,
-        theme: GpuiTheme,
-    ) -> AnyElement {
-        GpuiPopUpButton {
-            control: Control::new(id, label, focus),
-            value,
-            entries: Rc::new(move |_| pop_up_entries(choices(), &selected, choose.clone())),
-            native: false,
-            width: None,
-            stack: self.parts.presentations.clone(),
-            theme,
-        }
-        .into_any_element()
-    }
-
     fn format_row(&self, preset: &BridgeSavePreset, editor: &Entity<Self>, cx: &App) -> BoxRow {
         let strings = self.parts.strings.read(cx);
         let theme = self.parts.theme.read(cx).theme();
@@ -436,16 +414,17 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         });
         let label: SharedString = text!(strings, Localizable, "Format").into_owned().into();
         let mut row = GpuiRow::new(label.clone());
-        row.controls.push(self.pop_up(
-            "save-format-format",
-            label,
-            &self.format_focus,
-            bridge_save_format_name(format).into(),
-            format_choices,
-            format,
-            choose,
+        // Its lines fall into core's groups, which a settings row's pop-up has no dividers for.
+        let pop_up = GpuiPopUpButton {
+            control: Control::new("save-format-format", label, &self.format_focus),
+            value: bridge_save_format_name(format).into(),
+            entries: Rc::new(move |_| pop_up_entries(format_choices(), &format, choose.clone())),
+            native: false,
+            width: None,
+            stack: self.parts.presentations.clone(),
             theme,
-        ));
+        };
+        row.controls.push(pop_up.into_any_element());
         BoxRow::Row(Box::new(row))
     }
 
@@ -466,14 +445,12 @@ impl<C: OutputCalls> SavePresetEditor<C> {
                     .map(|depth| (depth, bit_depth_title(depth, strings)));
                 let choose: PopUpChoose<BridgeSaveBitDepth> =
                     Rc::new(move |&depth, _, cx| choose(codec_at(depth), cx));
-                let control = self.pop_up(
-                    "save-format-bit-depth",
-                    label.clone(),
-                    &self.quality_focus,
-                    bit_depth_title(depth, strings),
-                    move || options(&titles),
+                let control = row_pop_up(
+                    Control::new("save-format-bit-depth", label.clone(), &self.quality_focus),
+                    titles.into(),
                     depth,
                     choose,
+                    self.parts.presentations.clone(),
                     theme,
                 );
                 (label, control)
@@ -489,14 +466,12 @@ impl<C: OutputCalls> SavePresetEditor<C> {
                     .collect::<Vec<_>>();
                 let choose: PopUpChoose<u32> =
                     Rc::new(move |&kbps, _, cx| choose(codec_at(kbps), cx));
-                let control = self.pop_up(
-                    "save-format-bitrate",
-                    label.clone(),
-                    &self.quality_focus,
-                    bitrate_title(kbps, strings),
-                    move || options(&titles),
+                let control = row_pop_up(
+                    Control::new("save-format-bitrate", label.clone(), &self.quality_focus),
+                    titles,
                     kbps,
                     choose,
+                    self.parts.presentations.clone(),
                     theme,
                 );
                 (label, control)
@@ -609,16 +584,6 @@ impl<C: OutputCalls> Render for SavePresetEditor<C> {
     }
 }
 
-/// The pop-up's lines for `titles`.
-fn options<V: Copy>(titles: &[(V, SharedString)]) -> Vec<PopUpEntry<V>> {
-    titles
-        .iter()
-        .map(|(value, title)| {
-            PopUpEntry::Option(PopUpOption { title: title.clone(), value: *value, detail: None })
-        })
-        .collect()
-}
-
 /// The pop-up's lines for the formats, in core's order and groups.
 fn format_choices() -> Vec<PopUpEntry<BridgeSaveFormat>> {
     let mut entries = Vec::new();
@@ -655,7 +620,13 @@ fn name_taken_line(strings: &Strings) -> String {
     text!(strings, Localizable, "Another format has this name.").into_owned()
 }
 
+/// Shows in the window's alert why a name was refused, where no field can say so.
+fn show_refused_name(ui: &Entity<UiStore>, window: WindowId, line: String, cx: &mut App) {
+    let error = DisplayError::new(line);
+    ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx));
+}
+
 /// Why a write that no field shows the refusal of was refused.
-pub(crate) fn named_taken_line(strings: &Strings, name: &str) -> String {
+fn named_taken_line(strings: &Strings, name: &str) -> String {
     text!(strings, Localizable, "Another format is named %@.", name).into_owned()
 }
