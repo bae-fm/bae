@@ -1653,7 +1653,7 @@ task_types = [
 # The desktop startup election starts the local listener before opening a library.
 "apps/bae-gpui/src/instance.rs" = ["launch", "launch_in", "elect"]
 # The elected release process constructs its updater before opening the window.
-"apps/bae-gpui/src/updates.rs" = ["UpdateService::prepare"]
+"apps/bae-gpui/src/updates.rs" = ["UpdateService::prepare", "UpdateService::new"]
 "apps/bae-gpui/src/updates/transport.rs" = ["Github::new"]
 # The restore code's screenshot scene opens its own reveal, so it counts that
 # reveal's answer itself.

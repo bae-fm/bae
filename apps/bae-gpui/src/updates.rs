@@ -152,15 +152,20 @@ impl UpdateService {
         let Location::Automatic(installation) = Installation::locate(build)? else {
             return Ok(None);
         };
-        Ok(Some(Self(Rc::new(RefCell::new(Service {
+        Ok(Some(Self::new(installation, transport::Github::new()?)))
+    }
+
+    /// The service before its first update check.
+    fn new(installation: Installation, github: transport::Github) -> Self {
+        Self(Rc::new(RefCell::new(Service {
             installation,
-            github: transport::Github::new()?,
+            github,
             failed_attempt: None,
             staged: None,
             active: None,
             quitting: false,
             apply_on_exit: false,
-        })))))
+        })))
     }
 
     /// The service of an installed release for the test of a quit, which checks for no update.
@@ -185,15 +190,7 @@ impl UpdateService {
             #[cfg(windows)]
             application_id: String::new(),
         };
-        Self(Rc::new(RefCell::new(Service {
-            installation,
-            github: transport::Github::new().expect("the client of the tests starts"),
-            failed_attempt: None,
-            staged: None,
-            active: None,
-            quitting: false,
-            apply_on_exit: false,
-        })))
+        Self::new(installation, transport::Github::new().expect("the client of the tests starts"))
     }
 
     /// Use the installer’s taskbar identity for this process.

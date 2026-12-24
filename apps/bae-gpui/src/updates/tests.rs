@@ -1,10 +1,8 @@
 use std::{
-    cell::RefCell,
     ffi::OsString,
     fs::{self, File},
     io::{self, Cursor, Read, Write},
     path::{Path, PathBuf},
-    rc::Rc,
     sync::atomic::{AtomicBool, Ordering},
 };
 
@@ -19,7 +17,7 @@ use super::{
     release::{Distribution, GithubAsset, Release, Target, VerifiedFeed},
     stage::{self, Check},
     transport::ReleaseSource,
-    ReleaseBuild, Service, UpdateError, UpdateService,
+    ReleaseBuild, UpdateError, UpdateService,
 };
 use crate::instance::Edition;
 
@@ -297,15 +295,9 @@ fn update_service(
     installation: Installation,
     staged: Option<stage::StagedUpdate>,
 ) -> UpdateService {
-    UpdateService(Rc::new(RefCell::new(Service {
-        installation,
-        github: super::transport::Github::new().unwrap(),
-        failed_attempt: None,
-        staged,
-        active: None,
-        quitting: false,
-        apply_on_exit: false,
-    })))
+    let service = UpdateService::new(installation, super::transport::Github::new().unwrap());
+    service.0.borrow_mut().staged = staged;
+    service
 }
 
 #[test]
