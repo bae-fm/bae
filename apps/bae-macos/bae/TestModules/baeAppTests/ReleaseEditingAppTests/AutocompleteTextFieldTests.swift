@@ -15,8 +15,8 @@ struct AutocompleteTextFieldTests {
         let harness = AutocompleteHarness(
             suggestions: ["abcd"]
         )
-        try await withField(harness) { field in
-            complete("ab", in: field)
+        try await withField(harness) { field, _ in
+            try type("ab", in: field)
 
             #expect(field.stringValue == "abcd")
             #expect(
@@ -32,8 +32,8 @@ struct AutocompleteTextFieldTests {
         let harness = AutocompleteHarness(
             suggestions: ["\u{1EAD}x"]
         )
-        try await withField(harness) { field in
-            complete("a\u{0323}\u{0302}", in: field)
+        try await withField(harness) { field, _ in
+            try type("a\u{0323}\u{0302}", in: field)
 
             #expect(field.stringValue == "\u{1EAD}x")
         }
@@ -48,6 +48,70 @@ struct AutocompleteTextFieldTests {
         )
 
         #expect(range == NSRange(location: 2, length: 0))
+    }
+
+    @MainActor
+    @Test("deleting part of a completion completes nothing")
+    func deletingPartOfACompletionCompletesNothing() async throws {
+        let harness = AutocompleteHarness(
+            suggestions: ["abcde"]
+        )
+        try await withField(harness) { field, window in
+            try type("ab", in: field)
+            let editor = try editor(of: field)
+            editor.moveToEndOfDocument(nil)
+            try HostedInput.keyDown(.delete, in: window)
+
+            #expect(field.stringValue == "abcd")
+            #expect(editor.selectedRange == NSRange(location: 4, length: 0))
+            #expect(harness.text == "abcd")
+
+            try HostedInput.keyDown(.delete, in: window)
+            try type("d", in: field)
+
+            #expect(field.stringValue == "abcde")
+            #expect(editor.selectedRange == NSRange(location: 4, length: 1))
+            #expect(harness.text == "abcde")
+        }
+    }
+
+    @MainActor
+    @Test("typing over a completion completes again")
+    func typingOverACompletionCompletesAgain() async throws {
+        let harness = AutocompleteHarness(
+            suggestions: ["abcd"]
+        )
+        try await withField(harness) { field, _ in
+            try type("ab", in: field)
+            try type("c", in: field)
+
+            #expect(field.stringValue == "abcd")
+            #expect(
+                field.currentEditor()?.selectedRange
+                    == NSRange(location: 3, length: 1)
+            )
+        }
+    }
+
+    /// The undo puts a letter back, and the field leaves it at that.
+    @MainActor
+    @Test("undoing a deletion completes nothing")
+    func undoingADeletionCompletesNothing() async throws {
+        let harness = AutocompleteHarness(
+            suggestions: ["abcd"]
+        )
+        harness.take("abc")
+        try await withField(harness) { field, window in
+            let editor = try editor(of: field)
+            editor.moveToEndOfDocument(nil)
+            try HostedInput.keyDown(.delete, in: window)
+            #expect(field.stringValue == "ab")
+
+            let undoManager = try #require(editor.undoManager)
+            undoManager.undo()
+
+            #expect(field.stringValue == "abc")
+        }
     }
 
     /// A field that is off looks like one that is on and dimmed as a whole, as
@@ -120,7 +184,7 @@ struct AutocompleteTextFieldTests {
     @MainActor
     private func withField(
         _ harness: AutocompleteHarness,
-        _ body: (NSTextField) throws -> Void
+        _ body: (NSTextField, NSWindow) throws -> Void
     ) async throws {
         try await SnapshotTestSupport.withHostedWindow(
             AutocompleteTextField(
@@ -137,19 +201,20 @@ struct AutocompleteTextFieldTests {
             )
             HostedInput.focus(field, in: window)
             _ = try #require(field.currentEditor())
-            try body(field)
+            try body(field, window)
         }
     }
 
     @MainActor
-    private func complete(_ text: String, in field: NSTextField) {
-        field.stringValue = text
-        field.delegate?.controlTextDidChange?(
-            Notification(
-                name: NSControl.textDidChangeNotification,
-                object: field
-            )
-        )
+    private func editor(of field: NSTextField) throws -> NSTextView {
+        try #require(field.currentEditor() as? NSTextView)
+    }
+
+    /// Puts `text` in over the selection, as typing it does.
+    @MainActor
+    private func type(_ text: String, in field: NSTextField) throws {
+        let editor = try editor(of: field)
+        editor.insertText(text, replacementRange: editor.selectedRange())
     }
 }
 

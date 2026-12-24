@@ -10,7 +10,8 @@ import SwiftUI
 /// prefix-matching suggestion is inserted after the cursor with the
 /// auto-filled tail selected. Tab / Enter / losing focus commits the
 /// field value as-is (the selection just deselects — the text is
-/// already there). Deleting never re-triggers completion.
+/// already there). Only an edit that puts text in completes: a deletion, an
+/// undo and a redo complete nothing.
 struct AutocompleteTextField: View, @MainActor Equatable {
     @CountsBody(AutocompleteTextField.self)
     private var countsBody
@@ -119,7 +120,7 @@ private struct InlineCompletionTextFieldNS: NSViewRepresentable {
     var onEditingEnded: (() -> Void)?
 
     func makeNSView(context: Context) -> NSTextField {
-        let field = UndimmedTextField()
+        let field = CompletingTextField()
         field.onEditingChange = { [coordinator = context.coordinator] editing in
             if coordinator.parent.focused != editing {
                 coordinator.parent.focused = editing
@@ -180,7 +181,7 @@ private struct InlineCompletionTextFieldNS: NSViewRepresentable {
 
         func controlTextDidChange(_ notification: Notification) {
             guard
-                let field = notification.object as? NSTextField,
+                let field = notification.object as? CompletingTextField,
                 let editor = field.currentEditor() as? NSTextView
             else {
                 return
@@ -189,16 +190,17 @@ private struct InlineCompletionTextFieldNS: NSViewRepresentable {
             let currentText = field.stringValue
             parent.onTextChange(currentText)
 
+            // The text alone doesn't say: "abc" is what typing "c" over the
+            // selected "cd" of "abcd" leaves, and what Backspace after its
+            // "d" leaves.
             let extended =
-                currentText.hasPrefixIgnoringCase(userTypedPrefix)
+                field.lastEditPutTextIn
+                && currentText.hasPrefixIgnoringCase(userTypedPrefix)
                 && currentText.count > userTypedPrefix.count
-
-            if !extended {
-                userTypedPrefix = currentText
+            userTypedPrefix = currentText
+            guard extended else {
                 return
             }
-
-            userTypedPrefix = currentText
 
             let match = parent.suggestions.first {
                 $0.count > currentText.count
@@ -226,6 +228,27 @@ private struct InlineCompletionTextFieldNS: NSViewRepresentable {
         func controlTextDidEndEditing(_: Notification) {
             parent.onEditingEnded?()
         }
+    }
+}
+
+/// A field that knows whether the person's last edit put text in. The field
+/// is its field editor's delegate, which the editor asks before an edit; it
+/// doesn't ask before an undo or a redo, and posts no change for them.
+/// `NSTextField` answers this from its cell's formatter, and this field has
+/// none.
+private final class CompletingTextField: UndimmedTextField,
+    NSTextViewDelegate
+{
+    /// False after a deletion.
+    private(set) var lastEditPutTextIn = false
+
+    func textView(
+        _: NSTextView,
+        shouldChangeTextIn _: NSRange,
+        replacementString: String?
+    ) -> Bool {
+        lastEditPutTextIn = replacementString?.isEmpty == false
+        return true
     }
 }
 

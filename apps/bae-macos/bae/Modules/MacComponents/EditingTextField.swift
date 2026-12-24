@@ -19,7 +19,7 @@ extension EditingField {
 /// A secure field (`NSSecureTextField`) says the same with overrides of its
 /// own: its class is AppKit's, and Swift adds overrides to a class only
 /// through a subclass of it.
-public class EditingTextField: FocusingTextField, EditingField {
+open class EditingTextField: FocusingTextField, EditingField {
     /// Called with `true` when the field takes its editor and `false` when
     /// the editing ends.
     public var onEditingChange: ((Bool) -> Void)?
@@ -38,7 +38,7 @@ public class EditingTextField: FocusingTextField, EditingField {
 
 /// Keeps AppKit from dimming the text when SwiftUI propagates a disabled
 /// environment. The caller disables focus and dims the text and chrome together.
-public final class UndimmedTextField: EditingTextField {
+open class UndimmedTextField: EditingTextField {
     public override var isEnabled: Bool {
         didSet {
             if !isEnabled { isEnabled = true }

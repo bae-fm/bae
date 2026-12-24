@@ -46,7 +46,7 @@ public final class FieldFocus {
 /// A text field that serves its focus's request as soon as it is put in a
 /// window: SwiftUI installs a representable's field before the field has
 /// one.
-public class FocusingTextField: NSTextField {
+open class FocusingTextField: NSTextField {
     public var focus: FieldFocus? {
         didSet { focus?.attach(self) }
     }
