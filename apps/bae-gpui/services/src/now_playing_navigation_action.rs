@@ -3,13 +3,11 @@
 
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{
-    bridge_words::DisplayError, strings::Strings, text, BridgeListedTrack, LibraryTrack,
-};
+use bae_gpui_bae_kit::{strings::Strings, BridgeError, BridgeListedTrack, LibraryTrack};
 use bae_gpui_bae_kit_services::{NowPlaying, PlaybackStore};
 use gpui::{App, Entity, Window};
 
-use crate::ui_store::UiStore;
+use crate::ui_store::{self, UiStore};
 
 #[derive(Clone)]
 pub struct NowPlayingNavigationAction {
@@ -60,9 +58,10 @@ impl NowPlayingNavigationAction {
     /// The state names no track in the library: core's value that removed the track or stopped
     /// playback can arrive after the view drew the action enabled and before the person chose it.
     fn report_no_target(&self, window: &mut Window, cx: &mut App) {
-        (self.report_bug)("Go to Now Playing ran with no library track");
-        let line = text!(self.strings.read(cx), Core, "core.error.category.internal").into_owned();
+        const DETAIL: &str = "Go to Now Playing ran with no library track";
+        (self.report_bug)(DETAIL);
         let window = window.window_handle().window_id();
-        self.ui.update(cx, |ui, cx| ui.show_error(window, DisplayError::new(line), None, cx));
+        let error = BridgeError::internal(DETAIL);
+        ui_store::show_error(&self.ui, &self.strings, window, &error, None, cx);
     }
 }
