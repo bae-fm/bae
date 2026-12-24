@@ -63,3 +63,20 @@ async fn a_refused_cast_shows_its_alert(_cx: &mut TestAppContext) {
     assert!(!says(&mut app, "Could not play on Kitchen"));
     app.finish();
 }
+
+#[gpui::test]
+async fn a_playback_failure_with_no_line_says_something_went_wrong(_cx: &mut TestAppContext) {
+    let mut app = open(|library| library.playback_write = Some(Ok(()))).await;
+    let library = app.host.libraries[0].clone();
+    app.counted(show_playback_failure(), |_| {
+        library.publish_playback_failure(Some(BridgePlaybackErrorReason::Diagnostic {
+            error: BridgeError::Cancelled,
+        }));
+    });
+    assert!(says(&mut app, "Something went wrong."));
+    let ok = at(&mut app, "OK");
+    app.interaction(answer_playback_alert(), |window| click(window, ok));
+    assert!(!says(&mut app, "Something went wrong."));
+    assert_eq!(called(&app, "dismiss_failure").len(), 1);
+    app.finish();
+}

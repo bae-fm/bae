@@ -4,9 +4,9 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, LocalizedFailure},
+    bridge_words::{BridgeText, DisplayError, LocalizedFailure},
     strings::Strings,
-    text, BridgeAudioOutputProblem, BridgeCastReceiver,
+    text, BridgeAudioOutputProblem, BridgeCastReceiver, BridgeErrorCategory,
     BridgePlaybackErrorReason,
 };
 use bae_gpui_bae_kit_services::{ImageCore, LibraryCalls, Playback};
@@ -65,6 +65,13 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiMainWindow<H> {
         self.views.stack.update(cx, |stack, cx| stack.withdraw(message, window, cx));
     }
 
+    /// Reports `bug`, a failure that came with no line, and words it as any other bug, so that
+    /// its alert still says that playback failed.
+    fn bug_line(&self, bug: &str, strings: &Strings) -> DisplayError {
+        (self.views.report_bug)(bug);
+        DisplayError::new(BridgeErrorCategory::Internal.text(strings))
+    }
+
     fn follow_side_pause(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let store = self.views.playback_store.clone();
         let prompt = store.read(cx).presented_side_pause_prompt(cx).cloned();
@@ -120,9 +127,9 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiMainWindow<H> {
         }
         let Some(failure) = failure else { return };
         let strings = self.views.strings.read(cx);
-        let Some(error) = failure.display_error(strings) else {
-            (self.views.report_bug)(&format!("Playback failed with no line: {failure:?}"));
-            return;
+        let error = match failure.display_error(strings) {
+            Some(error) => error,
+            None => self.bug_line(&format!("Playback failed with no line: {failure:?}"), strings),
         };
         let (playback, ui) = (self.views.playback.clone(), self.views.ui.clone());
         let (unanswered, shown) = (self.views.unanswered.clone(), self.views.strings.clone());
@@ -192,11 +199,11 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiMainWindow<H> {
             self.withdraw(alert, window, cx);
         }
         let Some((receiver, error)) = refusal else { return };
-        let Some(error) = error else {
-            (self.views.report_bug)(&format!("{receiver} refused a cast with no line"));
-            return;
-        };
         let strings = self.views.strings.read(cx);
+        let error = match error {
+            Some(error) => error,
+            None => self.bug_line(&format!("{receiver} refused a cast with no line"), strings),
+        };
         let name = receiver.as_str();
         let start = self.views.cast_start.clone();
         let dismiss: WindowAction = Rc::new(move |_, cx| {
