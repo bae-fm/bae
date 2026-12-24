@@ -210,6 +210,42 @@ async fn refused_password_keeps_the_keyboard(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn undo_and_redo_change_the_pin(_cx: &mut TestAppContext) {
+    let answer = RecordedCall::new("cast_answer", "kitchen");
+    let mut sheet = Sheet::open(vec![asks(BridgeAirPlayCode::Pin, "4821")]).await;
+    sheet.cast();
+    sheet.type_text("482");
+    // Moving the caret away and back ends the run of typing.
+    sheet.press("Move the caret left", "left");
+    sheet.press("Move the caret right", "right");
+    sheet.type_text("1");
+
+    sheet.press("Undo the last digit", "ctrl-z");
+    assert_eq!(sheet.field("PIN"), "482");
+    sheet.press("Press Enter with a digit short", "enter");
+    assert!(!sheet.calls.calls().contains(&answer), "Pair is off with a digit short");
+
+    sheet.press("Redo the last digit", "ctrl-shift-z");
+    sheet.press("Press Enter to pair", "enter");
+    assert!(sheet.calls.calls().contains(&answer));
+    sheet.layers.close();
+}
+
+#[gpui::test]
+async fn undo_after_a_dropped_letter(_cx: &mut TestAppContext) {
+    let mut sheet = Sheet::open(vec![asks(BridgeAirPlayCode::Pin, "4821")]).await;
+    sheet.cast();
+    sheet.type_text("4x8");
+    assert_eq!(sheet.field("PIN"), "48");
+    sheet.press("Undo the typing", "ctrl-z");
+    assert_eq!(sheet.field("PIN"), "");
+    sheet.press("Redo the typing", "ctrl-shift-z");
+    assert_eq!(sheet.field("PIN"), "48");
+    sheet.press("Press Escape", "escape");
+    sheet.layers.close();
+}
+
+#[gpui::test]
 async fn a_password_asked_after_the_pin_gets_its_own_field(_cx: &mut TestAppContext) {
     let both =
         vec![asks(BridgeAirPlayCode::Pin, "4821"), asks(BridgeAirPlayCode::Password, "gardenwall")];

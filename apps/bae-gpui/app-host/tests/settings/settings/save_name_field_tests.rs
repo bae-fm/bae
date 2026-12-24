@@ -3,12 +3,14 @@ use std::{cell::RefCell, collections::VecDeque, rc::Rc};
 use async_channel::{Receiver, Sender};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::theme::GpuiWindowTheme;
-use bae_gpui_bae_kit_views::shot_elements::Role;
+use bae_gpui_bae_kit_views::{shot_elements::Role, view_work_counter::ViewWorkCounter};
 use bae_gpui_components::SaveNameField;
 use bae_gpui_form_fields::{ChipValue, FieldPiece};
+use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    Bounds, ClipboardItem, Entity, EntityInputHandler, Focusable, Modifiers, MouseButton, Pixels,
-    TestAppContext,
+    div, AppContext, Bounds, ClipboardItem, Context, Entity, EntityInputHandler, Focusable,
+    IntoElement, Modifiers, MouseButton, ParentElement, Pixels, Render, Styled, TestAppContext,
+    Window,
 };
 
 use crate::stage::theme;
@@ -17,6 +19,18 @@ const TRACK_NUMBER: usize = 0;
 const TITLE: usize = 1;
 const ARTIST: usize = 2;
 
+/// The root of the window, which counts the window's draws.
+struct Root {
+    field: Entity<SaveNameField>,
+}
+
+impl Render for Root {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        ViewWorkCounter::root(div().size_full().child(self.field.clone()), cx)
+    }
+}
+
 /// A name pattern's field alone in a window, with each pattern it sends.
 struct Bench {
     window: HarnessWindow,
@@ -24,6 +38,7 @@ struct Bench {
     stored: Rc<RefCell<Vec<Vec<FieldPiece>>>>,
     /// What the next writes wait for before they answer.
     held: Rc<RefCell<VecDeque<Receiver<()>>>>,
+    counter: ViewWorkCounter,
 }
 
 fn chip(index: usize) -> FieldPiece {
@@ -55,6 +70,7 @@ impl Bench {
         let values = [("trackNumber", "Track №"), ("title", "Title"), ("artist", "Artist")]
             .map(|(kind, name)| ChipValue { kind, name: name.into() })
             .to_vec();
+        let counter = cx.update(ViewWorkCounter::install);
         let window = cx.add_window(|window, cx| {
             let theme = GpuiWindowTheme::fixed(theme(), cx);
             let save = move |pieces, cx: &mut gpui::App| {
@@ -67,13 +83,29 @@ impl Bench {
                     }
                 })
             };
-            SaveNameField::new("name", "File name".into(), values, pieces, theme, save, window, cx)
+            let field = cx.new(|cx| {
+                let label = "File name".into();
+                SaveNameField::new("name", label, values, pieces, theme, save, window, cx)
+            });
+            Root { field }
         });
-        let field = window.root(cx).expect("the window has the field");
+        let field = window
+            .root(cx)
+            .expect("the window has its root")
+            .read_with(cx, |root, _| root.field.clone());
         let mut window = HarnessWindow::new(window.into(), cx);
         window.set_viewport();
         cx.run_until_parked();
-        Self { window, field, stored, held }
+        Self { window, field, stored, held, counter }
+    }
+
+    /// Send the person's input and hold the work it causes to a discrete input's budget.
+    fn counted(&mut self, label: &'static str, input: impl FnOnce(&mut HarnessWindow)) {
+        self.counter.take();
+        input(&mut self.window);
+        self.window.visual.run_until_parked();
+        let work = self.counter.take();
+        WorkBudget::discrete(label).check(&work).unwrap_or_else(|error| panic!("{error}"));
     }
 
     fn hold_next_write(&self) -> Sender<()> {
@@ -297,6 +329,39 @@ fn delete_keys_remove_a_chip_at_each_end_of_a_line(cx: &mut TestAppContext) {
     bench.window.shortcut("home delete");
     bench.window.visual.run_until_parked();
     assert_eq!(bench.pieces(), [text(" ")]);
+}
+
+#[gpui::test]
+fn undo_and_redo_store_the_pattern_they_show(cx: &mut TestAppContext) {
+    let mut bench = Bench::open(cx, default_pieces());
+    let shortened = vec![chip(TRACK_NUMBER), text(" ")];
+    bench.edit();
+    for (label, keys, shown) in [
+        ("Delete a chip", "backspace", shortened.clone()),
+        ("Undo the deletion", "ctrl-z", default_pieces()),
+        ("Redo the deletion", "ctrl-shift-z", shortened.clone()),
+    ] {
+        bench.counted(label, |window| window.shortcut(keys));
+        assert_eq!(bench.pieces(), shown);
+        // The store shows each pattern it takes.
+        bench.update_stored(bench.last_stored());
+    }
+    assert_eq!(*bench.stored.borrow(), [shortened.clone(), default_pieces(), shortened]);
+}
+
+#[gpui::test]
+fn undo_after_a_redraw_leaves_the_drawn_pattern(cx: &mut TestAppContext) {
+    let mut bench = Bench::open(cx, default_pieces());
+    bench.edit();
+    bench.window.type_text("x");
+    bench.leave();
+    let changed = vec![chip(ARTIST), text(" - "), chip(TITLE)];
+    bench.update_stored(changed.clone());
+    bench.edit();
+    let stored = bench.stored.borrow().len();
+    bench.counted("Undo after the redraw", |window| window.shortcut("ctrl-z"));
+    assert_eq!(bench.pieces(), changed);
+    assert_eq!(bench.stored.borrow().len(), stored);
 }
 
 #[gpui::test]

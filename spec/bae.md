@@ -214,6 +214,12 @@ screens with the same layout, colours and controls, with these differences:
   replaces the field's note and wraps below the editor. A disabled field
   leaves keyboard traversal. A password field masks its text and disables cut
   and copy from the selection.
+- One Undo in a field takes back a run of typing, with the completion or the
+  grouping that the typing brought. A deletion, a paste, a cut, a drop, an
+  added chip and a move of the caret each start a new step, and consecutive
+  deletions are one step of their own. A pause that sends the draft does not
+  end a run. A password field keeps no earlier text, so Undo does nothing
+  there.
 - A field for a stored setting keeps its accepted draft while focused.
   Outside focus, the field follows stored updates once it has sent what the
   person typed and that write has answered. An empty field keeps its

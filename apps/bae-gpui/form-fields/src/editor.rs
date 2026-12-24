@@ -16,7 +16,7 @@ use unicode_segmentation::UnicodeSegmentation;
 use crate::{
     chips::{self, ChipValue, FieldPiece},
     editor_layout::EditorLayout,
-    text_buffer::{from_utf16, to_utf16, InputKind, Selection, TextBuffer},
+    text_buffer::{to_utf16, InputKind, Selection, TextBuffer},
     FieldChrome,
 };
 
@@ -176,9 +176,18 @@ impl TextEditor {
     /// Puts the chip of the value at `index` at the end, as an edit the person made.
     pub fn append_chip(&mut self, index: usize, window: &Window, cx: &mut Context<Self>) {
         let end = self.display_text().encode_utf16().count();
-        let edited = self.buffer.replace(Some(end..end), &chips::chip_char(index).to_string());
+        let chip = chips::chip_char(index).to_string();
+        let edited = self.in_own_step(|editor| editor.buffer.replace(Some(end..end), &chip));
         let event = edited.then_some(EditorEvent::Edited { inserted: true });
         self.changed(event, window, cx);
+    }
+
+    /// Makes `edit`, such as a paste, a cut, a drop or an added chip, a step of Undo of its own.
+    fn in_own_step<T>(&mut self, edit: impl FnOnce(&mut Self) -> T) -> T {
+        self.buffer.end_run();
+        let made = edit(self);
+        self.buffer.end_run();
+        made
     }
 
     /// The words the field holds, each chip by its name.
@@ -204,8 +213,9 @@ impl TextEditor {
         }
     }
 
-    /// Puts `completion` in place of the text, as an edit the person can undo, with `selected`
-    /// selected, in UTF-16 units. No [`EditorEvent::Edited`] follows: the caller made the edit.
+    /// Puts `completion` in place of the text the person just edited, with `selected` selected,
+    /// in UTF-16 units. One Undo takes back the completion with that edit. No
+    /// [`EditorEvent::Edited`] follows: the caller made the edit.
     pub fn complete(
         &mut self,
         completion: &str,
@@ -213,11 +223,9 @@ impl TextEditor {
         window: &Window,
         cx: &mut Context<Self>,
     ) {
-        let all = 0..self.display_text().encode_utf16().count();
-        self.buffer.replace(Some(all), completion);
+        self.buffer.complete(completion, selected);
         self.changed(None, window, cx);
-        let range = from_utf16(self.display_text(), selected);
-        self.select(Selection { anchor: range.start, head: range.end }, window, cx);
+        window.notify_text_selection_changed(&self.focus);
     }
 
     pub fn set_enabled(&mut self, enabled: bool, window: &mut Window, cx: &mut Context<Self>) {
@@ -636,7 +644,7 @@ impl TextEditor {
             None => Pasteboard::copy(&self.text()[range], cx),
         }
         if cut {
-            self.delete(false, window, cx);
+            self.in_own_step(|editor| editor.delete(false, window, cx));
         }
     }
 
@@ -647,20 +655,20 @@ impl TextEditor {
             return;
         }
         let Some(item) = cx.read_from_clipboard() else { return };
-        match self.chips.clone() {
+        self.in_own_step(|editor| match editor.chips.clone() {
             Some(values) if !plain => {
                 if let Some(text) = chips::pasted(&item, &values) {
-                    let edited = self.buffer.replace(None, &text);
+                    let edited = editor.buffer.replace(None, &text);
                     let event = edited.then_some(EditorEvent::Edited { inserted: true });
-                    self.changed(event, window, cx);
+                    editor.changed(event, window, cx);
                 }
             }
             _ => {
                 if let Some(text) = item.text() {
-                    self.replace_text_in_range(None, &text, window, cx);
+                    editor.replace_text_in_range(None, &text, window, cx);
                 }
             }
-        }
+        });
     }
 
     fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -753,7 +761,7 @@ impl TextEditor {
             (at..to, format!("{}{chip}", &text[end..to]), to)
         };
         let range = to_utf16(text, range);
-        let edited = self.buffer.replace(Some(range), &moved);
+        let edited = self.in_own_step(|editor| editor.buffer.replace(Some(range), &moved));
         let event = edited.then_some(EditorEvent::Edited { inserted: false });
         self.changed(event, window, cx);
         self.select(Selection::caret(caret), window, cx);

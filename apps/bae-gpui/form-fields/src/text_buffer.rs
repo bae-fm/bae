@@ -38,12 +38,21 @@ struct Preedit {
     marked: Range<usize>,
 }
 
+/// Edits of one kind made one after another, which one step of Undo takes back.
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum Run {
+    Typing,
+    Deleting,
+}
+
 pub(super) struct TextBuffer {
     kind: InputKind,
     accepted: Draft,
     preedit: Option<Preedit>,
     undo: Vec<Draft>,
     redo: Vec<Draft>,
+    /// The run that the next edit of its kind joins, in place of adding a step.
+    run: Option<Run>,
 }
 
 impl TextBuffer {
@@ -54,6 +63,7 @@ impl TextBuffer {
             preedit: None,
             undo: Vec::new(),
             redo: Vec::new(),
+            run: None,
         };
         buffer.set_text(text);
         buffer
@@ -81,9 +91,17 @@ impl TextBuffer {
         self.preedit = None;
         self.undo.clear();
         self.redo.clear();
+        self.end_run();
     }
 
+    /// Has the next edit start a step of Undo of its own.
+    pub(super) fn end_run(&mut self) {
+        self.run = None;
+    }
+
+    /// Moves the caret or the selection for the person, which ends the run of edits.
     pub(super) fn select(&mut self, selection: Selection) {
+        self.end_run();
         match &mut self.preedit {
             Some(preedit) => preedit.draft.selection = selection,
             None => self.accepted.selection = selection,
@@ -98,10 +116,11 @@ impl TextBuffer {
         let Some(Preedit { draft, .. }) = self.preedit.take() else {
             return false;
         };
-        self.accept(&draft.text, draft.selection.head)
+        self.accept(&draft.text, draft.selection.head, Run::Typing)
     }
 
     pub(super) fn replace(&mut self, range: Option<Range<usize>>, text: &str) -> bool {
+        let run = if text.is_empty() { Run::Deleting } else { Run::Typing };
         let range = self.replacement_range(range);
         let mut next = self.visible().text.clone();
         let insert;
@@ -123,7 +142,17 @@ impl TextBuffer {
         let caret = range.start + text.len();
         next.replace_range(range, text);
         self.preedit = None;
-        self.accept(&next, caret)
+        self.accept(&next, caret, run)
+    }
+
+    /// Puts `completion` in place of the text, with `selected` selected in UTF-16 units, as part
+    /// of the step of Undo of the edit that it completes.
+    pub(super) fn complete(&mut self, completion: &str, selected: Range<usize>) {
+        let (text, _) = self.normalized(completion, completion.len());
+        let selected = from_utf16(&text, selected);
+        let selection = Selection { anchor: selected.start, head: selected.end };
+        self.accepted = Draft { text, selection };
+        self.preedit = None;
     }
 
     pub(super) fn mark(
@@ -162,6 +191,7 @@ impl TextBuffer {
             return false;
         };
         to.push(std::mem::replace(&mut self.accepted, draft));
+        self.end_run();
         true
     }
 
@@ -172,7 +202,7 @@ impl TextBuffer {
             .unwrap_or_else(|| self.visible().selection.range())
     }
 
-    fn accept(&mut self, text: &str, cursor: usize) -> bool {
+    fn accept(&mut self, text: &str, cursor: usize, run: Run) -> bool {
         let (text, cursor) = self.normalized(text, cursor);
         let selection = Selection::caret(cursor);
         if text == self.accepted.text {
@@ -181,9 +211,10 @@ impl TextBuffer {
         }
         let previous = std::mem::replace(&mut self.accepted, Draft { text, selection });
         // Avoid retaining previous passwords in the edit history.
-        if self.kind != InputKind::Secret {
+        if self.kind != InputKind::Secret && self.run != Some(run) {
             self.undo.push(previous);
         }
+        self.run = Some(run);
         self.redo.clear();
         true
     }

@@ -123,6 +123,13 @@ impl Fixture {
         Self { base, commits }
     }
 
+    /// Type `text` a key at a time.
+    fn type_keys(&mut self, label: &'static str, text: &str) {
+        for character in text.chars() {
+            self.input(label, |window| window.type_text(&character.to_string()));
+        }
+    }
+
     fn blur(&mut self) {
         self.update("Leave the name field", |view, window, cx| view.root.focus(window, cx));
     }
@@ -399,6 +406,61 @@ async fn a_drain_waits_for_a_turned_off_text_field(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn a_drain_waits_for_a_turned_off_secret_field(_cx: &mut TestAppContext) {
     assert_a_drain_waits_for_a_turned_off_field(InputKind::Secret).await;
+}
+
+/// Waits out the pause after an edit, and shows the field what the store then has.
+fn pause(fixture: &mut Fixture) {
+    fixture.advance(400);
+    let sent = fixture.commits.borrow().last().cloned().expect("the field sent its text");
+    fixture.update_stored(&sent);
+}
+
+#[gpui::test]
+async fn an_undo_is_sent_as_typing_is(_cx: &mut TestAppContext) {
+    let mut fixture = Fixture::open("ab".into(), None, AccentChoice::Mint).await;
+    fixture.input("Focus the name field", |window| window.click("name"));
+    fixture.input("Move to the end of the name", |window| window.shortcut("end"));
+    fixture.input("Type a letter", |window| window.type_text("c"));
+    pause(&mut fixture);
+    fixture.input("Undo the typing", |window| window.shortcut("ctrl-z"));
+    assert_eq!(fixture.text(), "ab");
+    pause(&mut fixture);
+    fixture.input("Redo the typing", |window| window.shortcut("ctrl-shift-z"));
+    pause(&mut fixture);
+    assert_eq!(&*fixture.commits.borrow(), &["abc", "ab", "abc"]);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn a_password_field_keeps_no_undo(_cx: &mut TestAppContext) {
+    let mut fixture =
+        Fixture::open_saving("".into(), None, AccentChoice::Mint, InputKind::Secret, None).await;
+    fixture.update("Save the password when finished", |view, _, cx| {
+        view.field.update(cx, |field, _| field.save_only_when_finished());
+    });
+    fixture.input("Focus the password field", |window| window.click("name"));
+    fixture.type_keys("Type a password", "secret");
+    fixture.input("Press Ctrl+Z", |window| window.shortcut("ctrl-z"));
+    assert_eq!(fixture.text(), "secret");
+    fixture.advance(400);
+    assert!(fixture.commits.borrow().is_empty());
+    fixture.input("Press Return", |window| window.shortcut("enter"));
+    assert_eq!(&*fixture.commits.borrow(), &["secret"]);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn an_undo_after_a_dropped_character_takes_the_typing_back(_cx: &mut TestAppContext) {
+    let mut fixture =
+        Fixture::open_saving("".into(), None, AccentChoice::Mint, InputKind::Digits(5), None).await;
+    fixture.input("Focus the port field", |window| window.click("name"));
+    fixture.type_keys("Type digits around a letter", "1a2");
+    assert_eq!(fixture.text(), "12");
+    fixture.input("Undo the typing", |window| window.shortcut("ctrl-z"));
+    assert_eq!(fixture.text(), "");
+    fixture.input("Redo the typing", |window| window.shortcut("ctrl-shift-z"));
+    assert_eq!(fixture.text(), "12");
+    fixture.finish();
 }
 
 /// A boxed field that is off, or one that is on under a view at the off opacity.

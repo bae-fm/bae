@@ -42,6 +42,31 @@ fn digit_replacement_preserves_the_suffix_and_leading_zero() {
 }
 
 #[test]
+fn a_step_of_undo_is_a_run_of_typing_or_deletions_or_one_whole_edit() {
+    let mut buffer = TextBuffer::new(InputKind::Text, String::new());
+    for typed in ["a", "b", "c"] {
+        buffer.replace(None, typed);
+    }
+    buffer.replace(Some(2..3), "");
+    buffer.replace(Some(1..2), "");
+    buffer.replace(None, "d");
+    buffer.select(Selection::caret(0));
+    buffer.replace(None, "e");
+    // A paste, which the editor makes a step of its own.
+    buffer.end_run();
+    buffer.replace(None, "XY");
+    buffer.end_run();
+    buffer.replace(None, "f");
+
+    assert_eq!(buffer.accepted().text, "eXYfad");
+    for undone in ["eXYad", "ead", "ad", "a", "abc", ""] {
+        assert!(buffer.undo());
+        assert_eq!(buffer.accepted().text, undone);
+    }
+    assert!(!buffer.undo());
+}
+
+#[test]
 fn utf16_offsets_stay_on_scalar_boundaries() {
     assert_eq!(from_utf16("a😀b", 2..2), 1..1);
     assert_eq!(from_utf16("a😀b", 2..3), 1..5);

@@ -2,8 +2,9 @@
 //! switch.
 
 use bae_gpui_app_host::component_window::enabled;
-use bae_gpui_bae_kit::BridgeSourceAvailability;
+use bae_gpui_bae_kit::{BridgeDiscogsTokenStatus, BridgeSourceAvailability};
 use bae_gpui_fixtures::settings::import as fixture;
+use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
 use super::mac_settings_import_tests::{open_import, writes_once};
@@ -42,5 +43,29 @@ async fn the_key_field_follows_the_search_switch(_cx: &mut TestAppContext) {
     assert!(!enabled(&mut settings.window, "API key"));
     assert_ne!(settings.window.focused_aria()["label"], "API key");
     assert_eq!(settings.node("TextInput", "API key")["aria"]["value"], "typed-key");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn undo_and_redo_reach_the_draft(_cx: &mut TestAppContext) {
+    // A refused key shows in the field, which takes the keyboard.
+    let mut settings = open_import(fixture::saved_key(BridgeDiscogsTokenStatus::Rejected)).await;
+    settings.read_aloud();
+    assert_eq!(settings.window.focused_aria()["label"], "API key");
+    let draft = |settings: &mut super::Settings| {
+        settings.node("TextInput", "API key")["aria"]["value"].clone()
+    };
+    assert_eq!(draft(&mut settings), fixture::SAVED_KEY);
+
+    settings.window.shortcut("ctrl-a");
+    settings.window.type_text("typed-key");
+    settings.app.settle().expect("the key is typed");
+
+    settings.interaction(WorkBudget::discrete("Undo the key"), |window| window.shortcut("ctrl-z"));
+    assert_eq!(draft(&mut settings), fixture::SAVED_KEY);
+    settings.interaction(WorkBudget::discrete("Redo the key"), |window| {
+        window.shortcut("ctrl-shift-z")
+    });
+    assert_eq!(draft(&mut settings), "typed-key");
     settings.finish();
 }

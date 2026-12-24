@@ -62,6 +62,8 @@ trait FieldTests {
     fn editor(&self) -> Entity<TextEditor>;
     /// Focus the field and give it `text` at once, as the input method commits it.
     fn complete(&mut self, text: &str);
+    /// Focus the field and type `text` a key at a time.
+    fn type_keys(&mut self, text: &str);
     /// The field's text and its selection in UTF-16 units.
     fn contents(&self) -> (String, std::ops::Range<usize>);
     fn focused(&self) -> bool;
@@ -97,6 +99,13 @@ impl FieldTests for ComponentWindow<FieldWindow> {
         self.update("Type into the album field", move |_, window, cx| {
             editor.update(cx, |editor, cx| editor.replace_text_in_range(None, text, window, cx));
         });
+    }
+
+    fn type_keys(&mut self, text: &str) {
+        self.input("Focus the album field", |window| window.click("album"));
+        for character in text.chars() {
+            self.input("Type a character", |window| window.type_text(&character.to_string()));
+        }
     }
 
     fn contents(&self) -> (String, std::ops::Range<usize>) {
@@ -151,6 +160,54 @@ async fn deleting_part_of_a_completion_completes_nothing(_cx: &mut TestAppContex
     fixture.input("Move to the end of the field", |window| window.shortcut("end"));
     fixture.input("Delete the last letter", |window| window.shortcut("backspace"));
     assert_eq!(fixture.contents(), ("Copper Sk".to_owned(), 9..9));
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn typing_over_a_completion_completes_again(_cx: &mut TestAppContext) {
+    let mut fixture = ComponentWindow::with_field("", &["abcd"]).await;
+    fixture.type_keys("abc");
+    assert_eq!(fixture.contents(), ("abcd".to_owned(), 3..4));
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn undoing_a_deletion_completes_nothing(_cx: &mut TestAppContext) {
+    let mut fixture = ComponentWindow::with_field("abc", &["abcd"]).await;
+    fixture.input("Focus the album field", |window| window.click("album"));
+    fixture.input("Move to the end of the field", |window| window.shortcut("end"));
+    fixture.input("Delete the last letter", |window| window.shortcut("backspace"));
+    assert_eq!(fixture.contents(), ("ab".to_owned(), 2..2));
+    fixture.input("Undo the deletion", |window| window.shortcut("ctrl-z"));
+    assert_eq!(fixture.contents(), ("abc".to_owned(), 3..3));
+    fixture.input("Redo the deletion", |window| window.shortcut("ctrl-shift-z"));
+    assert_eq!(fixture.contents(), ("ab".to_owned(), 2..2));
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn undoing_a_completed_word_empties_the_field(_cx: &mut TestAppContext) {
+    let mut fixture = ComponentWindow::with_field("", &["abcd"]).await;
+    fixture.type_keys("ab");
+    assert_eq!(fixture.contents(), ("abcd".to_owned(), 2..4));
+    fixture.input("Undo the typing", |window| window.shortcut("ctrl-z"));
+    assert_eq!(fixture.contents().0, "");
+    fixture.input("Redo the typing", |window| window.shortcut("ctrl-shift-z"));
+    assert_eq!(fixture.contents().0, "abcd");
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn redoing_typed_text_completes_nothing(_cx: &mut TestAppContext) {
+    let mut fixture = ComponentWindow::with_field("", &[]).await;
+    fixture.type_keys("ab");
+    fixture.input("Undo the typing", |window| window.shortcut("ctrl-z"));
+    assert_eq!(fixture.contents().0, "");
+    fixture.update("A suggestion arrives", |view, _, cx| {
+        view.field.update(cx, |field, _| field.set_suggestions(vec!["abcd".to_owned()]));
+    });
+    fixture.input("Redo the typing", |window| window.shortcut("ctrl-shift-z"));
+    assert_eq!(fixture.contents(), ("ab".to_owned(), 2..2));
     fixture.finish();
 }
 
