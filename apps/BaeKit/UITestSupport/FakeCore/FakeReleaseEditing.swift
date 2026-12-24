@@ -338,26 +338,8 @@
         public override func withTrack(track: BridgeRawTrackEdit) throws
             -> BridgeReleaseEditForm
         {
-            // Core can refuse a track's row, so a `BridgeError` the test
-            // throws for the change is its refusal.
-            line.record("releaseEdit.withTrack", "\(track)")
-            do {
-                return FakeReleaseEditForm(
-                    line: line,
-                    releaseId: id,
-                    snapshot: try change(snapshot, .track(track)),
-                    change: change
-                )
-            }
-            catch let refusal as BridgeError {
-                throw refusal
-            }
-            catch {
-                line.fail(
-                    "The fake editor could not answer withTrack: \(error)"
-                )
-                return self
-            }
+            // Core can refuse a track's row.
+            try refusable("withTrack", "\(track)", .track(track))
         }
 
         public override func withSheetPlace(
@@ -388,6 +370,22 @@
             _ arguments: String,
             _ edit: Edit
         ) -> BridgeReleaseEditForm {
+            do {
+                return try refusable(name, arguments, edit)
+            }
+            catch {
+                line.fail("The fake editor could not answer \(name): \(error)")
+                return self
+            }
+        }
+
+        /// The form after `edit`, as the test's `change` makes it. A
+        /// `BridgeError` the test throws for the change is core's refusal.
+        private func refusable(
+            _ name: String,
+            _ arguments: String,
+            _ edit: Edit
+        ) throws -> BridgeReleaseEditForm {
             line.record("releaseEdit.\(name)", arguments)
             do {
                 return FakeReleaseEditForm(
@@ -396,6 +394,9 @@
                     snapshot: try change(snapshot, edit),
                     change: change
                 )
+            }
+            catch let refusal as BridgeError {
+                throw refusal
             }
             catch {
                 line.fail("The fake editor could not answer \(name): \(error)")
