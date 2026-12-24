@@ -319,13 +319,13 @@ impl SyncStatusSnapshot {
         }
     }
 
-    /// Whether the status line offers Reconnect: a start failed and left
-    /// sync not running with storage set up on this device, and starting it
-    /// again is what retries it.
-    /// A loop that runs retries a failed pass by itself, and Retry now ends
-    /// its wait; with no storage set up on this device there is no sync to
-    /// start, and signing in to the recorded storage again is the way back.
-    pub fn reconnect_offered(&self) -> bool {
+    /// Whether a failed start offers Reconnect: it left sync not running with
+    /// storage set up on this device, and starting it again is what retries
+    /// it. With a loop running, the start's error offers Retry now, which
+    /// ends the loop's wait; with no storage set up on this device there is no
+    /// sync to start, and signing in to the recorded storage again is the way
+    /// back.
+    pub fn failed_start_offers_reconnect(&self) -> bool {
         self.error.is_some() && self.storage_set_up() && !self.running()
     }
 

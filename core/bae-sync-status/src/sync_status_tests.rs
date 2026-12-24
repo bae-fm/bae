@@ -133,18 +133,18 @@ fn a_moving_pass_shows_no_earlier_failure() {
     assert_eq!(status.failure(), None);
 }
 
-/// Reconnect is offered where a failed start left sync not running with
+/// A failed start offers Reconnect where it left sync not running with
 /// storage set up, and nowhere else: not without a failed start, not while
 /// a loop runs, and not with no storage on this device to start sync with.
 #[test]
-fn only_a_failed_start_with_storage_set_up_offers_reconnect() {
+fn a_failed_start_offers_reconnect_only_with_storage_set_up() {
     let start_failed = || {
         Some(UiError::diagnostic(
             bae_diagnostics::UiErrorCategory::Internal,
             "the store key is missing",
         ))
     };
-    let offered = |state, effect, error| read(state, effect, error).reconnect_offered();
+    let offered = |state, effect, error| read(state, effect, error).failed_start_offers_reconnect();
     let stopped = coven::RetryEffect::NotSyncing;
     assert!(offered(synced(), stopped, start_failed()));
     assert!(offered(offline(), stopped, start_failed()));

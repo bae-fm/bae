@@ -203,7 +203,7 @@ async fn reconnect_sync_clears_the_failure_it_retries() {
 /// when its credentials are gone, a failed start offers no Reconnect: there
 /// is no sync to start, and signing in again is the way back.
 #[tokio::test]
-async fn only_a_failed_start_with_storage_set_up_offers_reconnect() {
+async fn a_failed_start_offers_reconnect_only_with_storage_set_up() {
     let (test, temp) = setup_test_manager().await;
     let manager = test.library.manager();
     connect_test_cloud(&test).await;
@@ -216,7 +216,7 @@ async fn only_a_failed_start_with_storage_set_up_offers_reconnect() {
         "{status:?}"
     );
     assert!(status.error.is_some(), "the failed start is recorded: {status:?}");
-    assert!(status.reconnect_offered(), "{status:?}");
+    assert!(status.failed_start_offers_reconnect(), "{status:?}");
 
     let manager = reopen_without_credentials(test, &temp).await;
     manager.library.manager().start().unwrap();
@@ -224,7 +224,7 @@ async fn only_a_failed_start_with_storage_set_up_offers_reconnect() {
     manager.library.manager().attach_and_start_sync_at_startup().await;
     let status = manager.library.manager().sync_status().await.unwrap();
     assert!(status.error.is_some(), "the failed start is recorded: {status:?}");
-    assert!(!status.reconnect_offered(), "{status:?}");
+    assert!(!status.failed_start_offers_reconnect(), "{status:?}");
     manager.library.manager().close().await.unwrap();
 }
 

@@ -48,7 +48,8 @@ pub enum BridgeSyncCause {
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeSyncFix {
     RetryNow,
-    /// Start sync again after a start that failed.
+    /// Start sync again: after a start that failed, or to try again a
+    /// failure sync holds until the person has fixed its cause.
     Reconnect,
     CheckForUpdates,
     /// Dropbox and OneDrive sign in from bae.

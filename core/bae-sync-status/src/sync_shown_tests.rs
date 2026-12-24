@@ -187,7 +187,7 @@ fn every_state_shows_its_words_color_cause_and_fix() {
         W::NoAccess,
         T::Danger,
         Some(C::AskForAccess),
-        None,
+        Some(F::Reconnect),
     );
     check(
         by_pass(
@@ -197,7 +197,7 @@ fn every_state_shows_its_words_color_cause_and_fix() {
         W::FolderMissing,
         T::Danger,
         None,
-        None,
+        Some(F::Reconnect),
     );
     check(
         by_pass(
@@ -207,7 +207,7 @@ fn every_state_shows_its_words_color_cause_and_fix() {
         W::ClockWrong,
         T::Danger,
         Some(C::CheckTheClock),
-        None,
+        Some(F::Reconnect),
     );
     check(
         dropbox(removed_state()),
@@ -255,7 +255,21 @@ fn every_state_shows_its_words_color_cause_and_fix() {
     check(app_folder(full), W::StorageFull, T::Danger, Some(C::FreeStorageSpace), None);
 }
 
-/// Sync failed always offers Retry now, and says why in the words of its
+/// Sync failed offers Reconnect while sync holds the failure until the person
+/// has fixed its cause, since a retry then runs no pass, and Retry now
+/// otherwise.
+#[test]
+fn sync_failed_offers_reconnect_for_a_held_failure() {
+    let refused = coven::StatusFailure::Storage(coven::StorageFailure::Protocol);
+    let fix = |effect| {
+        let state = failed_status(refused.clone(), coven::SyncState::Failed);
+        read(state, effect, None).shown().fix
+    };
+    assert_eq!(fix(coven::RetryEffect::Failed), Some(SyncFix::Reconnect));
+    assert_eq!(fix(coven::RetryEffect::Pass), Some(SyncFix::RetryNow));
+}
+
+/// Sync failed always offers a button, and says why in the words of its
 /// cause: a file that can't be uploaded is named, and a provider's error is
 /// told as the provider told it.
 #[test]

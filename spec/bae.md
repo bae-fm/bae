@@ -7211,15 +7211,16 @@ storage* where the line names the place the library is kept.
     changes.* / *Reset to reload the library from the cloud.*, with *Reset from
     cloud…*.
   - No access to the cloud: *This Mac can no longer reach the library in
-    Dropbox.* / *Ask the person who shared it to give you access again.*
+    Dropbox.* / *Ask the person who shared it to give you access again.*, with
+    *Reconnect*.
   - Cloud folder missing: *The library’s folder is gone from Dropbox.* /
     *Restore it from Dropbox’s deleted files to keep syncing.*, and for
     OneDrive *from OneDrive’s recycle bin*. An iCloud or S3 library says only
     *The library is gone from iCloud.* or *The library is gone from S3
-    storage.*
+    storage.* Each has *Reconnect*.
   - Clock is wrong, for S3 only: *The storage service refuses this Mac’s
     requests because its clock is off.* / *Set the date and time automatically
-    in System Settings.*; on Android, *in Settings*.
+    in System Settings.*; on Android, *in Settings*. With *Reconnect*.
   - Cloud full: *Changes, new music and covers cannot upload until there is
     space in Dropbox.*, with *Open in browser* for a Dropbox or OneDrive library whose folder has a
     label to open, and *Open System Settings…* for iCloud. *Open in browser*
@@ -7228,7 +7229,10 @@ storage* where the line names the place the library is kept.
     has no space left for this library.* / *Ask whoever manages it for more.*,
     with no button.
   - Sync failed, for any failure with no state of its own, always with a
-    button, *Retry now* unless named otherwise, and bae retries by itself too:
+    button. Sync holds some failures until the person has fixed their cause,
+    such as a request the provider refused: their button is *Reconnect*, which
+    starts sync again and tries at once. Every other failure has *Retry now*
+    unless named otherwise, and bae retries it by itself too:
     - the device has no space: *There is no space left on this Mac. Free some
       space and bae will try again.*; on Android and iOS *This device is out of
       space. Free some up and bae will try again.*
@@ -7239,7 +7243,7 @@ storage* where the line names the place the library is kept.
       bae.*
     - the provider refused a request and retrying won't clear it, told as the
       provider told it: *Dropbox refused bae’s request (Invalid request).* /
-      *If retrying does not help, restart bae.*
+      *If retrying does not help, restart bae.*, with *Reconnect*
     - the library's database, the device's disk, decryption, an operation of
       coven's own, coven's copy of an image bae made (a cover, an artist
       image or an avatar) failing its check, or a bug in bae: *bae ran into a
@@ -7376,8 +7380,10 @@ it has. While Android removes a release's download, its control says so.
   which starts sync again. A reconnect runs to its end when the person leaves
   the page, and on iOS one that fails after they left shows in an alert,
   *Could not reconnect sync:* followed by why. Core offers it while a failed
-  start leaves sync stopped with storage set up on this device, and the apps
-  show it where core offers it: a running loop retries a failed pass by itself,
+  start leaves sync stopped with storage set up on this device, and while sync
+  runs and a failure waits for the person to fix its cause: No access, Folder
+  missing, Clock is wrong, and a Sync failed that sync holds. The apps show it
+  where core offers it. A running loop retries any other failed pass by itself,
   and with no storage set up on this device there is nothing to start, so signing
   in again to the recorded storage is the way back instead. A start that breaks on a
   bug is reported as one and shows on the line the same way. Why the start

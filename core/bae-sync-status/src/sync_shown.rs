@@ -6,7 +6,8 @@
 use crate::sync_status::{StorageSetupState, SyncStatusSnapshot};
 use bae_diagnostics::UiError;
 use coven::{
-    CloudProvider, LocalFailure, PendingReason, ResetReason, SyncCause, SyncState, SyncWait,
+    CloudProvider, LocalFailure, PendingReason, ResetReason, RetryEffect, SyncCause, SyncState,
+    SyncWait,
 };
 use std::time::SystemTime;
 
@@ -107,7 +108,8 @@ pub enum SyncCauseLine {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SyncFix {
     RetryNow,
-    /// Start sync again after a start that failed.
+    /// Start sync again: after a start that failed, or to try again a
+    /// failure sync holds until the person has fixed its cause.
     Reconnect,
     CheckForUpdates,
     /// Dropbox and OneDrive sign in from bae.
@@ -196,9 +198,9 @@ impl SyncStatusSnapshot {
                 SyncShown::new(W::OfflineWithUnsentChanges, T::Warning)
             }
             SyncState::SignedOut { provider, .. } => self.signed_out(*provider),
-            SyncState::NoAccess(_) => {
-                SyncShown::new(W::NoAccess, T::Danger).because(SyncCauseLine::AskForAccess)
-            }
+            SyncState::NoAccess(_) => SyncShown::new(W::NoAccess, T::Danger)
+                .because(SyncCauseLine::AskForAccess)
+                .fixed_by(SyncFix::Reconnect),
             SyncState::StorageFull(_) => {
                 let shown = SyncShown::new(W::StorageFull, T::Danger)
                     .because(SyncCauseLine::FreeStorageSpace);
@@ -208,10 +210,12 @@ impl SyncStatusSnapshot {
                     shown
                 }
             }
-            SyncState::FolderMissing(_) => SyncShown::new(W::FolderMissing, T::Danger),
-            SyncState::ClockWrong(_) => {
-                SyncShown::new(W::ClockWrong, T::Danger).because(SyncCauseLine::CheckTheClock)
+            SyncState::FolderMissing(_) => {
+                SyncShown::new(W::FolderMissing, T::Danger).fixed_by(SyncFix::Reconnect)
             }
+            SyncState::ClockWrong(_) => SyncShown::new(W::ClockWrong, T::Danger)
+                .because(SyncCauseLine::CheckTheClock)
+                .fixed_by(SyncFix::Reconnect),
             SyncState::UpdateNeeded(_) => SyncShown::new(W::UpdateNeeded, T::Warning)
                 .because(SyncCauseLine::UpdateBae)
                 .fixed_by(SyncFix::CheckForUpdates),
@@ -236,7 +240,18 @@ impl SyncStatusSnapshot {
             } => SyncShown::new(W::DeviceNeedsReset, T::Danger).fixed_by(SyncFix::ResetDevice),
             SyncState::Failed(cause) => SyncShown::new(W::SyncFailed, T::Danger)
                 .because(self.failure_cause(cause))
-                .fixed_by(SyncFix::RetryNow),
+                .fixed_by(self.failed_pass_fix()),
+        }
+    }
+
+    /// The fix of a failure no state of its own names. A retry runs no pass
+    /// while sync holds the failure until the person has fixed its cause, and
+    /// starting sync tries it again.
+    fn failed_pass_fix(&self) -> SyncFix {
+        if self.retry_effect == RetryEffect::Failed {
+            SyncFix::Reconnect
+        } else {
+            SyncFix::RetryNow
         }
     }
 
@@ -245,7 +260,7 @@ impl SyncStatusSnapshot {
     fn start_failed(&self, error: UiError) -> SyncShown {
         let shown = SyncShown::new(SyncStatusWord::SyncFailed, SyncTone::Danger)
             .because(SyncCauseLine::Failure(error));
-        if self.reconnect_offered() {
+        if self.failed_start_offers_reconnect() {
             shown.fixed_by(SyncFix::Reconnect)
         } else {
             shown.fixed_by(SyncFix::RetryNow)
