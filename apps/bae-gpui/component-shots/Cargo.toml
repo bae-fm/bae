@@ -61,5 +61,4 @@ ignored = [
     "bae-gpui-import-window",
     "bae-gpui-sort-pills",
     "bae-gpui-test-support",
-    "bae-gpui-welcome-screen",
 ]

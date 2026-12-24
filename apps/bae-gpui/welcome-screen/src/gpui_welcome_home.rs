@@ -23,7 +23,7 @@ use crate::{
 };
 
 /// The width of the column the notices and libraries share.
-const COLUMN_WIDTH: Pixels = px(420.);
+pub(crate) const COLUMN_WIDTH: Pixels = px(420.);
 
 /// A removal that left files on this computer, and why.
 pub struct UnfinishedRemovalShown {

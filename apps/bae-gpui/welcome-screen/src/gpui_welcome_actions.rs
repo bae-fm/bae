@@ -48,7 +48,8 @@ impl RenderOnce for GpuiWelcomeActions {
         };
         let scan = code("welcome-scan-code", scan, WelcomeChoice::ScanCode);
         let enter = code("welcome-enter-code", enter, WelcomeChoice::EnterCode);
-        let create = self.button(create, window, cx);
+        // A block around it, since a button that fills its width also grows along a column.
+        let create = div().child(self.button(create, window, cx));
         let scan = div().flex_1().child(self.button(scan, window, cx));
         let enter = div().flex_1().child(self.button(enter, window, cx));
         div()

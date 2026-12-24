@@ -292,7 +292,17 @@ mod gpui_transport;
 #[cfg(target_os = "linux")]
 mod gpui_volume_slider;
 #[cfg(target_os = "linux")]
+mod gpui_welcome_actions;
+#[cfg(target_os = "linux")]
+mod gpui_welcome_home;
+#[cfg(target_os = "linux")]
+mod gpui_welcome_library_list;
+#[cfg(target_os = "linux")]
+mod gpui_welcome_window;
+#[cfg(target_os = "linux")]
 mod gpui_window;
+#[cfg(target_os = "linux")]
+mod welcome_stage;
 
 #[cfg(target_os = "linux")]
 mod gpui_error_line;
@@ -353,6 +363,10 @@ mod scenes {
             &super::gpui_storage_toolbar::SCENES,
             &super::gpui_transfer_queue_rate::SCENES,
             &super::gpui_window::SCENES,
+            &super::gpui_welcome_actions::SCENES,
+            &super::gpui_welcome_home::SCENES,
+            &super::gpui_welcome_library_list::SCENES,
+            &super::gpui_welcome_window::SCENES,
             &super::gpui_album_tile::SCENES,
             &super::gpui_artist_group_heading::SCENES,
             &super::gpui_library_heading::SCENES,

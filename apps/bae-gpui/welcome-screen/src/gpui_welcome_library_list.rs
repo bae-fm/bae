@@ -25,7 +25,10 @@ use gpui::{
     Styled, Window,
 };
 
-use crate::{failure_notice::load_error_notice, WelcomeChoice, WelcomeChoose};
+use crate::{
+    failure_notice::load_error_notice, gpui_welcome_home::COLUMN_WIDTH, WelcomeChoice,
+    WelcomeChoose,
+};
 
 /// The libraries on this computer in a box of rows: a click opens one, and its ⋯ menu, or a right
 /// click, holds what finishes a removal that stopped partway, then Details for one that opens,
@@ -88,6 +91,7 @@ impl RenderOnce for GpuiWelcomeLibraryList {
         let list = GpuiBox { rows, empty: None }.element(self.theme, strings, window, cx);
         div()
             .w_full()
+            .max_w(COLUMN_WIDTH)
             // The space above a section.
             .pt(ThemeSpace::GROUP + ThemeSpace::LINE)
             .flex()
