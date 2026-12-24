@@ -770,14 +770,21 @@ impl GridFixture {
         self.counter.take()
     }
 
-    /// Run `input` and hold the work it took to `budget`.
-    pub(crate) fn within(&mut self, budget: WorkBudget, input: impl FnOnce(&mut Self)) {
+    /// Run `input` and hold the work it took to `budget`, at each draw and at
+    /// the end. Gives that work.
+    pub(crate) fn within(
+        &mut self,
+        budget: WorkBudget,
+        input: impl FnOnce(&mut Self),
+    ) -> HashMap<gpui::WindowId, WindowWork> {
         self.counter.take();
         let budget = Rc::new(budget);
         let checked = budget.clone();
         self.counter.check_each_draw(move |work| checked.check(work).unwrap());
         input(self);
-        budget.check(&self.counter.take()).unwrap();
+        let work = self.counter.take();
+        budget.check(&work).unwrap();
+        work
     }
 
     /// Scroll `points` down the grid with the wheel.

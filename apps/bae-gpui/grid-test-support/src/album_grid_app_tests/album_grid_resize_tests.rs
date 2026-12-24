@@ -35,12 +35,11 @@ async fn column_change_moves_the_cards_on_the_spring(_cx: &mut TestAppContext) {
     let before = fixture.bounds(CARD).unwrap().origin;
     let budget = WorkBudget::discrete("Change the grid's columns on the spring")
         .allow_draws(34, "the resize, the list's rows and a draw on each frame of the spring");
-    fixture.work();
-    fixture.resize_to_first_draw(560.);
-    assert_eq!(fixture.bounds(CARD).unwrap().origin, before);
-    fixture.settle();
-    let work = fixture.work();
-    budget.check(&work).unwrap();
+    let work = fixture.within(budget, |fixture| {
+        fixture.resize_to_first_draw(560.);
+        assert_eq!(fixture.bounds(CARD).unwrap().origin, before);
+        fixture.settle();
+    });
     let shaped = shaped_cards(&work);
     assert!(shaped <= NEAR, "the grid shaped {shaped} cards' words");
     assert_ne!(fixture.bounds(CARD).unwrap().origin, before);
@@ -61,19 +60,18 @@ async fn scroll_during_a_motion_keeps_the_cards_together(_cx: &mut TestAppContex
     let row = fixture.top_of("album-card-album-4-") - first;
     assert!(fixture.bounds(LATE).is_none());
     fixture.resize_to_first_draw(560.);
-    fixture.work();
     let budget = WorkBudget::discrete("Turn the wheel while the cards move").allow_draws(
         34,
         "the wheel's draw, the list's rows at the new window and a draw on each frame of the spring",
     );
-    fixture.scroll_before_answers(SCROLL);
-    fixture.answer_before_any_frame();
-    let late = fixture.top_of(LATE);
-    let expected = first + row * 3. - px(SCROLL);
-    assert!((late - expected).abs() <= px(1.), "the card stands at {late}, not {expected}");
-    fixture.settle();
-    let work = fixture.work();
-    budget.check(&work).unwrap();
+    let work = fixture.within(budget, |fixture| {
+        fixture.scroll_before_answers(SCROLL);
+        fixture.answer_before_any_frame();
+        let late = fixture.top_of(LATE);
+        let expected = first + row * 3. - px(SCROLL);
+        assert!((late - expected).abs() <= px(1.), "the card stands at {late}, not {expected}");
+        fixture.settle();
+    });
     let shaped = shaped_cards(&work);
     assert!(shaped <= NEAR, "the grid shaped {shaped} cards' words");
     fixture.finish();

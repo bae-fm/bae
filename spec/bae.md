@@ -10433,10 +10433,11 @@ model's frame record, and the model's checks judge the frames: the scroll stays
 inside the content, cards follow their path as the side pane or a spring moves
 them, the rows under a detail follow it, the detail stays through a switch, a
 closing detail shrinks frame by frame, and a regroup keeps the old grid until
-core answers and then lands in one frame. A test that gives the grid a budget
-checks it after each draw, so that a grid that draws without end fails the test
-at its first draw over the limit. The tests also limit the draws of each motion
-on displays of 60 and 120 Hz. Opening a detail, or switching it to
+core answers and then lands in one frame. An album grid test that holds one
+input to a budget checks the budget after each draw, so that a grid that draws
+without end fails the test at its first draw over the limit. The tests that
+count the frames of a motion also limit its draws on displays of 60 and 120 Hz.
+Opening a detail, or switching it to
 another row, takes at most 38 and 69 draws, switching it within its row 5 and
 5, closing it 34 and 65, a change of columns from a window resize 35 and 66,
 one from the full-width setting 34 and 65, and opening or closing the side pane
