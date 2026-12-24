@@ -14,7 +14,7 @@ use bae_gpui_bae_kit::{
     format_report_stack,
     strings::{LocaleReadError, MessageBugs},
     BridgeAppDiagnosticMetadata, BridgeDatadogDiagnosticsConfig, BridgeDiagnostics,
-    BridgeDiagnosticsConfig, BugReporter, CauseChain, PanicDetails,
+    BridgeDiagnosticsConfig, BridgeError, BugReporter, CauseChain, PanicDetails,
 };
 
 use crate::{instance::Edition, release_stamps};
@@ -139,9 +139,25 @@ impl BugReporter for Reporter {
     }
 }
 
+/// What sends the telemetry and the panic reports that the process still has at quit.
+trait PendingReports {
+    fn flush_telemetry(&self) -> Result<(), BridgeError>;
+    fn flush_panics(&self, timeout: Duration) -> io::Result<()>;
+}
+
+impl PendingReports for BridgeDiagnostics {
+    fn flush_telemetry(&self) -> Result<(), BridgeError> {
+        BridgeDiagnostics::flush_telemetry(self)
+    }
+
+    fn flush_panics(&self, timeout: Duration) -> io::Result<()> {
+        BridgeDiagnostics::flush_panics(self, timeout)
+    }
+}
+
 /// Keeps diagnostics active through application shutdown.
 pub struct ProcessDiagnostics {
-    bridge: Arc<BridgeDiagnostics>,
+    pending: Arc<dyn PendingReports>,
     reporter: Reporter,
     capturing: bool,
 }
@@ -155,11 +171,11 @@ impl ProcessDiagnostics {
 
 impl Drop for ProcessDiagnostics {
     fn drop(&mut self) {
-        if let Err(error) = self.bridge.flush_telemetry() {
+        if let Err(error) = self.pending.flush_telemetry() {
             log_failure("Send pending telemetry", &error);
         }
         if self.capturing {
-            if let Err(error) = self.bridge.flush_panics(Duration::from_secs(1)) {
+            if let Err(error) = self.pending.flush_panics(Duration::from_secs(1)) {
                 log_failure("Drain pending panic reports", &error);
             }
         }
@@ -193,7 +209,7 @@ pub fn start(
     }
     tracing::info!(target: "bae_gpui", "Starting bae");
     let guard =
-        ProcessDiagnostics { bridge: bridge.clone(), reporter: reporter.clone(), capturing };
+        ProcessDiagnostics { pending: bridge.clone(), reporter: reporter.clone(), capturing };
     (guard, bridge, reporter)
 }
 

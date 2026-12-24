@@ -6,9 +6,14 @@ use std::{
     process::{Command, Stdio},
     ptr::null_mut,
     rc::Rc,
+    sync::{
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+        Arc,
+    },
+    time::Duration,
 };
 
-use bae_gpui_bae_kit::BridgeDiagnosticsConfig;
+use bae_gpui_bae_kit::{BridgeDiagnosticsConfig, BridgeError, BridgeErrorCategory};
 
 const CHILD: &str = "BAE_TEST_STARTUP_LOGS";
 const STARTUP: &str = "Starting bae";
@@ -347,7 +352,7 @@ fn bug_reports_preserve_operation_and_privacy() {
 #[test]
 fn crash_close_waits_for_the_active_callback() {
     use std::{
-        sync::{mpsc, Arc, Mutex},
+        sync::{mpsc, Mutex},
         thread,
     };
 
@@ -397,4 +402,57 @@ fn crash_close_waits_for_the_active_callback() {
     });
     reporter.capture(BugEvent { operation: "Read", detail: "After shutdown", stack: "" });
     assert_eq!(*actions.lock().unwrap(), ["capture", "close"]);
+}
+
+/// Counts the telemetry flushes a quit asks for, and answers each as `send` says.
+struct QuitReports {
+    send: fn() -> Result<(), BridgeError>,
+    telemetry_flushes: AtomicUsize,
+}
+
+impl super::PendingReports for QuitReports {
+    fn flush_telemetry(&self) -> Result<(), BridgeError> {
+        self.telemetry_flushes.fetch_add(1, Ordering::Relaxed);
+        (self.send)()
+    }
+
+    fn flush_panics(&self, _: Duration) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+/// A crash reporter's capture that says when it is closed.
+struct ClosingCapture(Arc<AtomicBool>);
+
+impl super::CrashCapture for ClosingCapture {
+    fn capture(&mut self, _: super::BugEvent<'_>) {}
+
+    fn close(self: Box<Self>) -> io::Result<()> {
+        self.0.store(true, Ordering::Relaxed);
+        Ok(())
+    }
+}
+
+/// Quits with `reports` pending, and answers whether the crash reporter was closed.
+fn quit_with(reports: Arc<QuitReports>) -> bool {
+    let closed = Arc::new(AtomicBool::new(false));
+    let reporter = super::Reporter::new(Some(Box::new(ClosingCapture(closed.clone()))));
+    super::ProcessDiagnostics { pending: reports, reporter, capturing: true }.finish();
+    closed.load(Ordering::Relaxed)
+}
+
+#[test]
+fn a_quit_sends_the_buffered_telemetry() {
+    let reports = Arc::new(QuitReports { send: || Ok(()), telemetry_flushes: AtomicUsize::new(0) });
+    quit_with(reports.clone());
+    assert_eq!(reports.telemetry_flushes.load(Ordering::Relaxed), 1);
+}
+
+#[test]
+fn a_quit_goes_on_when_the_telemetry_does_not_go_out() {
+    let reports = Arc::new(QuitReports {
+        send: || Err(BridgeError::diagnostic(BridgeErrorCategory::Network, "The send failed")),
+        telemetry_flushes: AtomicUsize::new(0),
+    });
+    assert!(quit_with(reports), "the crash reporter closes");
 }
