@@ -1,6 +1,11 @@
 import BaeKitViews
 
 extension WorkBudgets {
+    /// Why the format editor's Name field runs its body twice when the person
+    /// types a name in it.
+    static let typedFormatNameReason =
+        "The Name field draws its focus ring as typing focuses it, then the typed name."
+
     static let renameSettingsSaveFormatTurns = TurnException(
         interaction: .renameSettingsSaveFormat,
         turns: 4,
@@ -10,10 +15,10 @@ extension WorkBudgets {
     static let renameSettingsSaveFormatExceptions = exceptions(
         of: .renameSettingsSaveFormat,
         [
+            (typedFormatNameReason, ["BoxedField": [.body: 2]]),
             (
                 "The editor redraws for the draft and field focus, and the two saving reads redraw the list and editor with the stored name.",
                 [
-                    "BoxedField": [.body: 2],
                     "MacBox": [.body: 3],
                     "MacBoxRows": [.body: 6],
                     "MacButton": [.body: 4],
@@ -25,7 +30,7 @@ extension WorkBudgets {
                     "MacTextField": [.body: 3],
                     "SavePresetEditor": [.body: 3],
                 ]
-            )
+            ),
         ]
     )
 }

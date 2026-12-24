@@ -11,9 +11,12 @@ extension WorkBudgets {
         of: .refuseSettingsSaveFormatName,
         [
             (
+                "The Name field draws its focus ring as typing focuses it, then the typed name, then the red edge of a refused name.",
+                ["BoxedField": [.body: 3]]
+            ),
+            (
                 "Focusing and editing Name redraws the sheet. The refused write redraws it again to show the error and disable Done.",
                 [
-                    "BoxedField": [.body: 3],
                     "MacBox": [.body: 3],
                     "MacBoxRows": [.body: 3],
                     "MacButton": [.body: 3],
@@ -25,7 +28,7 @@ extension WorkBudgets {
                     "MacTextField": [.body: 3],
                     "SavePresetEditor": [.body: 3],
                 ]
-            )
+            ),
         ]
     )
 }

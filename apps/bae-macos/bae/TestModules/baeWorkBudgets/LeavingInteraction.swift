@@ -149,11 +149,10 @@ extension WorkBudgets {
     static let closeSaveFormatWhileRenamingExceptions = exceptions(
         of: .leaving(.closeSaveFormatWhileRenaming),
         [
+            (typedFormatNameReason, ["BoxedField": [.body: 2]]),
             (
                 "Typing the name and pressing Return redraws the editor as the name's write starts, and Done closes the sheet, which returns focus to the form's controls.",
                 [
-                    // Repeats count 1 or 2.
-                    "BoxedField": [.body: 2],
                     "MacBox": [.body: 2],
                     "MacBoxRows": [.body: 2],
                     "MacButton": [.body: 2],
@@ -165,17 +164,17 @@ extension WorkBudgets {
                     "MacTextField": [.body: 2],
                     "SavePresetEditor": [.body: 2],
                 ]
-            )
+            ),
         ]
     )
 
     static let closeSaveFormatAsTheNameIsRefusedExceptions = exceptions(
         of: .leaving(.closeSaveFormatAsTheNameIsRefused),
         [
+            (typedFormatNameReason, ["BoxedField": [.body: 2]]),
             (
                 "Typing the name and pressing Return redraws the editor, and Done closes its sheet while the alert shows on it and then again on the window, so the window under them takes and loses the keys each time.",
                 [
-                    "BoxedField": [.body: 2],
                     "MacBox": [.body: 2],
                     "MacBoxRows": [.body: 2],
                     "MacButton": [.body: 2],
@@ -187,17 +186,17 @@ extension WorkBudgets {
                     "MacTextField": [.body: 2],
                     "SavePresetEditor": [.body: 2],
                 ]
-            )
+            ),
         ]
     )
 
     static let openSettingsPageWhileRenamingExceptions = exceptions(
         of: .leaving(.openSettingsPageWhileRenaming),
         [
+            (typedFormatNameReason, ["BoxedField": [.body: 2]]),
             (
                 "Typing the name and pressing Return redraws the editor, and the Library page that opens draws its rows again as its reads answer and as the editor's sheet and the alert take and leave the window's keys.",
                 [
-                    "BoxedField": [.body: 2],
                     "MacBox": [.body: 2],
                     "MacBoxRows": [.body: 7],
                     "MacButton": [.body: 5],
@@ -211,7 +210,7 @@ extension WorkBudgets {
                     "SavePresetEditor": [.body: 2],
                     "SettingsFormSection": [.body: 5],
                 ]
-            )
+            ),
         ]
     )
 

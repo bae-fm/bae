@@ -56,14 +56,17 @@ extension WorkBudgets {
             of: .syncPage(.openS3KeySheet),
             [
                 (
+                    "the access key ID field draws its focus ring as the keyboard focus moves into it; the secret field runs too and shows nothing different, because each field keeps the sheet's one focus binding, whose value the move changes",
+                    ["BoxedField": [.body: 4]]
+                ),
+                (
                     "the sheet's key fields draw again as the keyboard focus moves into the first field",
                     [
-                        "BoxedField": [.body: 4],
                         "FieldColumn": [.body: 2],
                         "MacS3KeyFields": [.body: 2],
                         "MacTextField": [.body: 4],
                     ]
-                )
+                ),
             ]
         ),
         exceptions(
@@ -96,15 +99,18 @@ extension WorkBudgets {
             of: .peoplePage(.openInviteSheet),
             [
                 (
+                    "the access key ID field draws its focus ring as the keyboard focus moves into it",
+                    ["BoxedField": [.body: 3]]
+                ),
+                (
                     "the sheet's rows and fields draw again as the keyboard focus moves into the sheet",
                     [
-                        "BoxedField": [.body: 3],
                         "FieldBox": [.body: 4],
                         "FieldBoxRow": [.body: 8],
                         "MacInviteFields": [.body: 2],
                         "MacSegmentedControl": [.body: 4],
                     ]
-                )
+                ),
             ]
         ),
         exceptions(

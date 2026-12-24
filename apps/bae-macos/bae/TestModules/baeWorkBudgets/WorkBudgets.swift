@@ -806,7 +806,6 @@ extension WorkBudgets {
                 (
                     "The name field ends editing as AppKit dismisses the sheet and returns focus to the window.",
                     [
-                        "BoxedField": [.body: 2],
                         "FieldColumn": [.body: 2],
                         "MacSheet": [.body: 2],
                         "MacTextField": [.body: 2],

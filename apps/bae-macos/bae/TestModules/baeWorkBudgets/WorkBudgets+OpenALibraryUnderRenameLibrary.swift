@@ -22,10 +22,6 @@ extension WorkBudgets {
                 "The other library's albums view shows nothing while the album list's first read runs, then the empty library's notice when it answers.",
                 ["MacLibraryAlbums": [.body: 2]]
             ),
-            (
-                "The name field ends editing as AppKit dismisses the sheet.",
-                ["BoxedField": [.body: 2]]
-            ),
         ]
     )
 }
