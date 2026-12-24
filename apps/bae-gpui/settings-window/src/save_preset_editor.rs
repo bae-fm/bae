@@ -35,7 +35,9 @@ use gpui::{
     IntoElement, ParentElement, Render, SharedString, Styled, Window, WindowId,
 };
 
-use crate::{row_pop_up::row_pop_up, settings_pane_parts::SettingsPaneParts};
+use crate::{
+    row_pop_up::row_pop_up, setting_write::SettingWrite, settings_pane_parts::SettingsPaneParts,
+};
 
 /// The width of the name row's label column.
 const LABEL_WIDTH: f32 = 90.;
@@ -319,30 +321,25 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         if format == shown {
             return;
         }
-        HeldWhileWriting::start(&mut self.chosen_format, format);
+        let setting = SettingWrite {
+            held: |editor: &mut Self| &mut editor.chosen_format,
+            stored: |editor: &Self, _| bridge_save_codec_format(&editor.read_preset().codec),
+        };
         let write = self.outputs.read(cx).change_save_preset_format(
             self.id.clone(),
             format,
             self.parts.strings.read(cx),
         );
-        let mut sent = self.parts.command();
+        let sent = self.parts.command();
         let report = self.parts.report.clone();
-        cx.spawn(async move |editor, cx| {
-            if let Err(error) = sent.run(write).await {
-                cx.update(|cx| report("Change a save format", &error, cx));
-            }
-            // A closed sheet has no choice left to release.
-            drop(editor.update(cx, |editor, cx| {
-                let stored = bridge_save_codec_format(&editor.read_preset().codec);
-                // The pop-up already shows a choice that the read has answered.
-                if HeldWhileWriting::release(&mut editor.chosen_format, &stored) {
-                    cx.notify();
-                }
-            }));
-            drop(sent);
-        })
-        .detach();
-        cx.notify();
+        setting.send(
+            self,
+            format,
+            sent,
+            write,
+            move |error, cx| report("Change a save format", error, cx),
+            cx,
+        );
     }
 
     fn choose_quality(&mut self, codec: BridgeSaveCodec, cx: &mut Context<Self>) {
@@ -352,33 +349,37 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         }
         let changed = BridgeSavePreset { codec: codec.clone(), ..preset.clone() };
         let name = changed.name.clone();
-        HeldWhileWriting::start(&mut self.chosen_quality, codec);
+        let setting = SettingWrite {
+            held: |editor: &mut Self| &mut editor.chosen_quality,
+            stored: |editor: &Self, _| editor.read_preset().codec.clone(),
+        };
         let write = self.outputs.read(cx).replace_save_preset(changed);
-        let mut sent = self.parts.command();
+        // No error means that another format has the name.
+        let write = async move {
+            match write.await {
+                Ok(BridgeSavePresetWrite::Saved) => Ok(()),
+                Ok(BridgeSavePresetWrite::NameTaken) => Err(None),
+                Err(error) => Err(Some(error)),
+            }
+        };
+        let sent = self.parts.command();
         let (report, ui, strings) =
             (self.parts.report.clone(), self.parts.ui.clone(), self.parts.strings.clone());
         let window = self.window.window_id();
-        cx.spawn(async move |editor, cx| {
-            match sent.run(write).await {
-                Ok(BridgeSavePresetWrite::Saved) => {}
-                Ok(BridgeSavePresetWrite::NameTaken) => cx.update(|cx| {
+        setting.send(
+            self,
+            codec,
+            sent,
+            write,
+            move |error, cx| match error {
+                Some(error) => report("Change a save format", error, cx),
+                None => {
                     let line = named_taken_line(strings.read(cx), &name);
                     show_refused_name(&ui, window, line, cx);
-                }),
-                Err(error) => cx.update(|cx| report("Change a save format", &error, cx)),
-            }
-            // A closed sheet has no choice left to release.
-            drop(editor.update(cx, |editor, cx| {
-                let stored = editor.read_preset().codec.clone();
-                // The pop-up already shows a choice that the read has answered.
-                if HeldWhileWriting::release(&mut editor.chosen_quality, &stored) {
-                    cx.notify();
                 }
-            }));
-            drop(sent);
-        })
-        .detach();
-        cx.notify();
+            },
+            cx,
+        );
     }
 
     /// Writes a typed name and closes the sheet, as *Done* and Escape do and as leaving the pane

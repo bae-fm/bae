@@ -38,13 +38,13 @@ impl<P: 'static, V: Clone + PartialEq + 'static> SettingWrite<P, V> {
     /// Sends `write`, which saves `chosen`. The pane shows `chosen` until each write of the
     /// setting has returned, then what the setting's read shows. A write runs, and hands its
     /// failure to `failed`, also after the pane has closed.
-    pub(crate) fn send(
+    pub(crate) fn send<E: 'static>(
         self,
         pane: &mut P,
         chosen: V,
         mut sent: UnansweredCommand,
-        write: impl Future<Output = Result<(), BridgeError>> + 'static,
-        failed: impl FnOnce(&BridgeError, &mut App) + 'static,
+        write: impl Future<Output = Result<(), E>> + 'static,
+        failed: impl FnOnce(&E, &mut App) + 'static,
         cx: &mut Context<P>,
     ) {
         let Self { held, stored } = self;
@@ -55,9 +55,9 @@ impl<P: 'static, V: Clone + PartialEq + 'static> SettingWrite<P, V> {
             }
             // A closed pane has no choice left to release.
             drop(pane.update(cx, |pane, cx| {
-                let shown = held(pane).as_ref().map(|held| held.value().clone());
+                let stored = stored(pane, cx);
                 // The control already shows a choice that the read has answered.
-                if HeldWhileWriting::end(held(pane)) && shown != Some(stored(pane, cx)) {
+                if HeldWhileWriting::release(held(pane), &stored) {
                     cx.notify();
                 }
             }));

@@ -4,9 +4,8 @@
 use std::{future::Future, pin::Pin, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    text, text_direction::TextDirection, theme::GpuiTheme, BridgeError, BridgeSaveExtras,
-    BridgeSaveFilenamePiece, BridgeSaveFolderPiece, BridgeSaveNameNote, BridgeSavePreset,
-    HeldWhileWriting,
+    text, text_direction::TextDirection, theme::GpuiTheme, BridgeError, BridgeSaveFilenamePiece,
+    BridgeSaveFolderPiece, BridgeSaveNameNote, BridgeSavePreset, HeldWhileWriting,
 };
 use bae_gpui_bae_kit_services::ConfigStore;
 use bae_gpui_bae_kit_views::{
@@ -29,26 +28,9 @@ use crate::{
     pane_column::pane_column,
     save_preset_editor::SavePresetEditor,
     setting_toggle_row::SettingToggleRow,
+    setting_write::{held_or, SettingWrite},
     settings_pane_parts::SettingsPaneParts,
 };
-
-/// One of the switches that say what bae adds to saved files.
-#[derive(Clone, Copy)]
-enum Extra {
-    EmbedCover,
-    CoverFile,
-    LoudnessTags,
-}
-
-impl Extra {
-    fn stored(self, extras: &BridgeSaveExtras) -> bool {
-        match self {
-            Self::EmbedCover => extras.embed_cover,
-            Self::CoverFile => extras.cover_file,
-            Self::LoudnessTags => extras.loudness_tags,
-        }
-    }
-}
 
 /// The write of one of the name patterns.
 type SavePattern<C, P> = fn(&Outputs<C>, Vec<P>) -> PatternWrite;
@@ -62,7 +44,9 @@ pub(crate) struct GpuiSettingsSaveAs<C: OutputCalls> {
     store: ConfigStore,
     outputs: Entity<Outputs<C>>,
     /// The switches' positions while their writes have not returned.
-    extras: [Option<HeldWhileWriting<bool>>; 3],
+    chosen_embed_cover: Option<HeldWhileWriting<bool>>,
+    chosen_cover_file: Option<HeldWhileWriting<bool>>,
+    chosen_loudness_tags: Option<HeldWhileWriting<bool>>,
     add: FocusHandle,
     /// The sheet of the format being edited, which the window's stack keeps.
     editor: Option<WeakEntity<SavePresetEditor<C>>>,
@@ -122,7 +106,9 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
             parts,
             store,
             outputs,
-            extras: Default::default(),
+            chosen_embed_cover: None,
+            chosen_cover_file: None,
+            chosen_loudness_tags: None,
             add: cx.focus_handle(),
             editor: None,
             _subscriptions: subscriptions,
@@ -262,32 +248,51 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
         .detach();
     }
 
-    fn set_extra(&mut self, extra: Extra, on: bool, cx: &mut Context<Self>) {
-        let held = &mut self.extras[extra as usize];
-        HeldWhileWriting::start(held, on);
-        let outputs = self.outputs.read(cx);
-        let write: std::pin::Pin<Box<dyn Future<Output = Result<(), BridgeError>>>> = match extra {
-            Extra::EmbedCover => Box::pin(outputs.set_save_embed_cover(on)),
-            Extra::CoverFile => Box::pin(outputs.set_save_cover_file(on)),
-            Extra::LoudnessTags => Box::pin(outputs.set_save_loudness_tags(on)),
+    fn set_embed_cover(&mut self, on: bool, cx: &mut Context<Self>) {
+        let setting = SettingWrite {
+            held: |pane: &mut Self| &mut pane.chosen_embed_cover,
+            stored: |pane: &Self, cx| pane.store.save_extras().read(cx).embed_cover,
         };
-        let mut sent = self.parts.command();
+        let write = self.outputs.read(cx).set_save_embed_cover(on);
+        self.write_extra(setting, on, write, cx);
+    }
+
+    fn set_cover_file(&mut self, on: bool, cx: &mut Context<Self>) {
+        let setting = SettingWrite {
+            held: |pane: &mut Self| &mut pane.chosen_cover_file,
+            stored: |pane: &Self, cx| pane.store.save_extras().read(cx).cover_file,
+        };
+        let write = self.outputs.read(cx).set_save_cover_file(on);
+        self.write_extra(setting, on, write, cx);
+    }
+
+    fn set_loudness_tags(&mut self, on: bool, cx: &mut Context<Self>) {
+        let setting = SettingWrite {
+            held: |pane: &mut Self| &mut pane.chosen_loudness_tags,
+            stored: |pane: &Self, cx| pane.store.save_extras().read(cx).loudness_tags,
+        };
+        let write = self.outputs.read(cx).set_save_loudness_tags(on);
+        self.write_extra(setting, on, write, cx);
+    }
+
+    /// Sends the write of one of the switches that say what bae adds to saved files.
+    fn write_extra(
+        &mut self,
+        setting: SettingWrite<Self, bool>,
+        on: bool,
+        write: impl Future<Output = Result<(), BridgeError>> + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        let sent = self.parts.command();
         let report = self.parts.report.clone();
-        cx.spawn(async move |pane, cx| {
-            if let Err(error) = sent.run(write).await {
-                cx.update(|cx| report("Save an extra of saved files", &error, cx));
-            }
-            // A closed pane has no switch left to release.
-            drop(pane.update(cx, |pane, cx| {
-                let stored = extra.stored(pane.store.save_extras().read(cx));
-                if HeldWhileWriting::release(&mut pane.extras[extra as usize], &stored) {
-                    cx.notify();
-                }
-            }));
-            drop(sent);
-        })
-        .detach();
-        cx.notify();
+        setting.send(
+            self,
+            on,
+            sent,
+            write,
+            move |error, cx| report("Save an extra of saved files", error, cx),
+            cx,
+        );
     }
 
     fn format_row(
@@ -483,32 +488,32 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
         let strings = self.parts.strings.read(cx);
         let direction = TextDirection::translated(strings);
         let extras = self.store.save_extras().read(cx).clone();
-        let switches = [
+        type Choose<C> = fn(&mut GpuiSettingsSaveAs<C>, bool, &mut Context<GpuiSettingsSaveAs<C>>);
+        let switches: [(_, _, _, _, Choose<C>); 3] = [
             (
-                Extra::EmbedCover,
                 "save-embed-cover",
                 text!(strings, Localizable, "Embed cover art").into_owned(),
                 None,
-                Extra::EmbedCover.stored(&extras),
+                held_or(&self.chosen_embed_cover, extras.embed_cover),
+                Self::set_embed_cover,
             ),
             (
-                Extra::CoverFile,
                 "save-cover-file",
                 text!(strings, Localizable, "Cover image in the folder").into_owned(),
                 Some(text!(strings, Core, "ui.gpui.settings.save_as.cover_file_note").into_owned()),
-                Extra::CoverFile.stored(&extras),
+                held_or(&self.chosen_cover_file, extras.cover_file),
+                Self::set_cover_file,
             ),
             (
-                Extra::LoudnessTags,
                 "save-loudness-tags",
                 text!(strings, Localizable, "Loudness tags").into_owned(),
                 Some(text!(strings, Core, "ui.gpui.settings.save_as.loudness_note").into_owned()),
-                Extra::LoudnessTags.stored(&extras),
+                held_or(&self.chosen_loudness_tags, extras.loudness_tags),
+                Self::set_loudness_tags,
             ),
         ];
-        let rows = switches.map(|(extra, id, title, note, stored)| {
+        let rows = switches.map(|(id, title, note, on, choose)| {
             let focus = kept_focus(id, window, cx);
-            let on = self.extras[extra as usize].as_ref().map_or(stored, |held| *held.value());
             let pane = cx.weak_entity();
             let row = SettingToggleRow {
                 control: Control::new(id, title, &focus),
@@ -519,7 +524,7 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
             .row(
                 move |on, _, cx| {
                     // A pane that was left switches nothing.
-                    drop(pane.update(cx, |pane, cx| pane.set_extra(extra, on, cx)));
+                    drop(pane.update(cx, |pane, cx| choose(pane, on, cx)));
                 },
                 direction,
                 theme,
