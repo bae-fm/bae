@@ -37,7 +37,7 @@ extension ShotScene {
             width: 440,
             height: height
         ) {
-            OutputRow(
+            MacOutputRow(
                 op: BridgeOutputOp(
                     releaseId: "rel-glass-harbor",
                     targetDir: "/Music/Exports",

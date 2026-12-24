@@ -6,8 +6,8 @@ import SwiftUI
 /// One output-queue row: album title, file count, size, the preset name for a
 /// save, what the entry waits to do or does, and a cancel button. A failed
 /// entry has a notice under it in place of the state.
-struct OutputRow: View {
-    @CountsBody(OutputRow.self)
+struct MacOutputRow: View {
+    @CountsBody(MacOutputRow.self)
     private var countsBody
 
     let op: BridgeOutputOp

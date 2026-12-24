@@ -66,7 +66,7 @@ struct StorageTransferControls: View {
         case .output(let operation):
             // The row's native label alone follows the percent the export
             // reaches.
-            OutputRow(
+            MacOutputRow(
                 op: operation,
                 now: now,
                 percent: outputStore.exportProgress(
