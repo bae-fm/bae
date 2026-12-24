@@ -18,7 +18,7 @@ use bae_gpui_bae_kit_views::{
     resize_run,
     ring::{focus_color, Ringed},
     view_work_counter::ViewWorkCounter,
-    VisiblePositions,
+    ArrowPress, KeyStep, VisiblePositions,
 };
 use bae_gpui_form_fields::edit_actions;
 use bae_gpui_services::{
@@ -61,22 +61,6 @@ struct DrawnRelease {
     imported: Option<BridgeImportedRelease>,
 }
 
-/// A press of the Up or Down arrow key.
-#[derive(Clone, Copy)]
-struct ArrowPress {
-    down: bool,
-    /// Whether Shift extends the selection to the release it picks.
-    extend: bool,
-}
-
-/// The arrow key's step whose read has no answer yet.
-struct Step {
-    /// The read of where the step goes.
-    _read: Task<()>,
-    /// The newest press that arrived while the read ran, which steps next.
-    waiting: Option<ArrowPress>,
-}
-
 /// What the person picks in the table.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ImportListGesture {
@@ -108,7 +92,7 @@ pub struct ImportCandidateTable<H> {
     /// Until it answers, the table reports that place and not the row now on top.
     keeping: Option<Task<()>>,
     /// The arrow key's step on its way, one at a time: a held key moves as fast as core answers.
-    stepping: Option<Step>,
+    stepping: Option<KeyStep<ArrowPress>>,
     /// What has the keys while no row on screen does.
     focus: FocusHandle,
 }
@@ -393,7 +377,7 @@ impl<H: ImageCore> ImportCandidateTable<H> {
     /// reads, `press` waits for it, in place of any press that waited already.
     fn step(&mut self, press: ArrowPress, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(step) = &mut self.stepping {
-            step.waiting = Some(press);
+            step.wait(press);
             return;
         }
         let top = self.list.logical_scroll_top().item_ix;
@@ -412,7 +396,7 @@ impl<H: ImageCore> ImportCandidateTable<H> {
                     table.finish_step(found, gesture, window, cx)
                 }));
             });
-        self.stepping = Some(Step { _read: read, waiting: None });
+        self.stepping = Some(KeyStep::new(read));
     }
 
     /// Take the answer to the step's read: pick its release, then step from there for the press
@@ -424,7 +408,7 @@ impl<H: ImageCore> ImportCandidateTable<H> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let waiting = self.stepping.take().and_then(|step| step.waiting);
+        let waiting = self.stepping.take().and_then(KeyStep::into_waiting);
         let Some(release) = found else { return };
         self.step_to(release, gesture, window, cx);
         if let Some(press) = waiting {
