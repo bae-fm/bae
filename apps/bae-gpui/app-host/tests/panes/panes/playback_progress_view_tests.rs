@@ -89,7 +89,7 @@ fn follow(window: &mut ComponentWindow<Strip>, position_ms: i64, moving: bool, s
 
 /// The elapsed time the strip paints.
 pub(super) fn elapsed(window: &mut ComponentWindow<Strip>) -> Vec<String> {
-    window.input.painted_texts().into_iter().map(|(words, _)| words).collect()
+    window.input.painted_words()
 }
 
 /// The percent of the track the strip's bar says it has filled.
@@ -125,10 +125,5 @@ async fn strip_follows_the_line(_cx: &mut TestAppContext) {
     window
         .counted(standing, |input| input.visual.executor().advance_clock(Duration::from_secs(60)));
     assert_eq!(filled(&mut window).as_deref(), Some("51"));
-    close(window);
-}
-
-pub(super) fn close(mut window: ComponentWindow<Strip>) {
-    window.input.visual.update(|window, _| window.remove_window());
-    window.app.finish();
+    window.finish();
 }

@@ -5,7 +5,7 @@ use std::{cell::Cell, rc::Rc, time::Duration};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
-use super::playback_progress_view_tests::{close, elapsed, filled, open};
+use super::playback_progress_view_tests::{elapsed, filled, open};
 
 #[gpui::test]
 async fn playback_strip_starts_empty(_cx: &mut TestAppContext) {
@@ -14,5 +14,5 @@ async fn playback_strip_starts_empty(_cx: &mut TestAppContext) {
     window.counted(still, |input| input.visual.executor().advance_clock(Duration::from_secs(60)));
     assert_eq!(elapsed(&mut window), [""]);
     assert_eq!(filled(&mut window), None);
-    close(window);
+    window.finish();
 }

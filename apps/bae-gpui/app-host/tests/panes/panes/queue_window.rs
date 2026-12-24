@@ -414,8 +414,7 @@ impl QueueWindow {
         self.settle();
     }
 
-    pub(super) fn finish(mut self) {
-        self.window.input.visual.update(|window, _| window.remove_window());
-        self.window.app.finish();
+    pub(super) fn finish(self) {
+        self.window.finish();
     }
 }
