@@ -49,7 +49,7 @@ pub struct BridgeListQueries<Row, Extra = (), Sections = (), Mark = ()> {
 
 use bae_bridge::{AppHandle, BridgeList, BridgeListRows};
 use bae_bridge_albums::{
-    AlbumsListViewSubscription, BridgeAlbumCard, BridgeAlbumDetailRow, BridgeAlbums,
+    AlbumsListViewSubscription, BridgeAlbumCard, BridgeAlbumMarkedRow, BridgeAlbums,
     BridgeAlbumsList, BridgeAlbumsListCountExtra, BridgeAlbumsListRows, BridgeAlbumsListView,
     BridgeLibraryBrowseSection,
 };
@@ -128,21 +128,21 @@ fn unmarked<View>(_: &mut View) -> Vec<((), Option<usize>)> {
 fn mark_nothing<View>(_: &View, _: Vec<()>) {}
 
 /// The rows an album list's window says for the cards it was asked about.
-fn detail_rows(view: &mut BridgeAlbumsListView) -> Vec<(AlbumCard, Option<usize>)> {
-    std::mem::take(&mut view.detail_rows)
+fn marked_rows(view: &mut BridgeAlbumsListView) -> Vec<(AlbumCard, Option<usize>)> {
+    std::mem::take(&mut view.marked_rows)
         .into_iter()
-        .map(|BridgeAlbumDetailRow { card: BridgeAlbumCard { album_id, section_id }, row }| {
+        .map(|BridgeAlbumMarkedRow { card: BridgeAlbumCard { album_id, section_id }, row }| {
             (AlbumCard { album_id, section_id }, row.map(|row| row as usize))
         })
         .collect()
 }
 
 /// Have the album list's window say which of its rows are `cards`.
-fn set_detail_cards(view: &Arc<AlbumsListViewSubscription>, cards: Vec<AlbumCard>) {
+fn set_marked_cards(view: &Arc<AlbumsListViewSubscription>, cards: Vec<AlbumCard>) {
     let cards = cards
         .into_iter()
         .map(|AlbumCard { album_id, section_id }| BridgeAlbumCard { album_id, section_id });
-    view.set_detail_cards(cards.collect());
+    view.set_marked_cards(cards.collect());
 }
 
 impl<Row: 'static> BridgeListQueries<Row, HistoryCountExtra> {
@@ -226,8 +226,8 @@ impl<Row: 'static, Extra: 'static>
                     albums.subscribe_list_view(list.clone(), first, last),
                     BridgeAlbumsListView,
                     move |value| own_answer(rows(value), operation, reporter.as_ref()),
-                    detail_rows,
-                    set_detail_cards
+                    marked_rows,
+                    set_marked_cards
                 ))
             }),
             count: Box::new(move || {

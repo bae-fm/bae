@@ -1,8 +1,8 @@
 import BaeKit
 import Observation
 
-/// Which row of the album list's window each card whose detail a screen shows
-/// is: the list's views are told the cards, and their answers say the rows. A
+/// Which row of the album list's window each card a screen follows is: the
+/// list's views are told the cards, and their answers say the rows. A
 /// view observes each card's mark apart from the list's rows and from the
 /// other cards' marks, so that an answer that marks another card draws
 /// nothing again.
@@ -13,9 +13,9 @@ public final class AlbumCardMarks {
     final class Mark {
         /// What the view's last answer says of the card, nil when it doesn't
         /// name it.
-        var row: BridgeAlbumDetailRow?
+        var row: BridgeAlbumMarkedRow?
 
-        init(_ row: BridgeAlbumDetailRow?) {
+        init(_ row: BridgeAlbumMarkedRow?) {
             self.row = row
         }
     }
@@ -24,7 +24,7 @@ public final class AlbumCardMarks {
     private var asked: [BridgeAlbumCard] = []
     /// What the view's last answer says of the cards, nil before a view
     /// answers.
-    private var answered: [BridgeAlbumDetailRow]?
+    private var answered: [BridgeAlbumMarkedRow]?
     /// The mark of each card a view read.
     private var marks: [BridgeAlbumCard: Mark] = [:]
     /// Tells the list's open view the cards; nil while the list has none.
@@ -57,7 +57,7 @@ public final class AlbumCardMarks {
 
     /// What an answer of the view says of the cards, nil before the view was
     /// given any.
-    public func take(_ rows: [BridgeAlbumDetailRow]?) {
+    public func take(_ rows: [BridgeAlbumMarkedRow]?) {
         answered = rows
         for (card, mark) in marks {
             let row = answer(for: card)
@@ -69,14 +69,14 @@ public final class AlbumCardMarks {
 
     /// What the last answer says of `card`. Observation tracks each card's
     /// mark apart.
-    func row(of card: BridgeAlbumCard) -> BridgeAlbumDetailRow? {
+    func row(of card: BridgeAlbumCard) -> BridgeAlbumMarkedRow? {
         if let mark = marks[card] { return mark.row }
         let mark = Mark(answer(for: card))
         marks[card] = mark
         return mark.row
     }
 
-    private func answer(for card: BridgeAlbumCard) -> BridgeAlbumDetailRow? {
+    private func answer(for card: BridgeAlbumCard) -> BridgeAlbumMarkedRow? {
         answered?.first { $0.card == card }
     }
 }

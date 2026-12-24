@@ -23,8 +23,8 @@ use bae_store::{ListWindow, WindowRead};
 use bae_util::test_channels::HANG_GUARD;
 use std::collections::BTreeSet;
 
-#[path = "list_tests/detail_rows.rs"]
-mod detail_rows;
+#[path = "list_tests/marked_rows.rs"]
+mod marked_rows;
 #[path = "list_tests/reruns.rs"]
 mod reruns;
 

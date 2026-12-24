@@ -349,7 +349,7 @@ extension MacAlbumGrid {
                     await grid.followDrawnPlace()
                 }
                 .onChange(of: grid.listMarks, initial: true) {
-                    grid.list.setDetailCards($1.cards)
+                    grid.list.setMarkedCards($1.cards)
                 }
                 .modifier(AlbumGridPageChoice(read: grid.readPage))
                 .onChange(of: grid.uiStore.selectedAlbumId, initial: true) {

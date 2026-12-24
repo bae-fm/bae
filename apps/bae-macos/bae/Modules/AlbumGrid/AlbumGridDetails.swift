@@ -208,7 +208,7 @@ struct AlbumGridDetails {
         of asked: BridgeAlbumCard
     ) -> BridgeAlbumGridWindowMark? {
         guard let window = source.list.delivered,
-            let marked = source.list.detailRow(of: asked)
+            let marked = source.list.markedRow(of: asked)
         else { return nil }
         return BridgeAlbumGridWindowMark(
             start: UInt64(window.start),

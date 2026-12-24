@@ -8,8 +8,8 @@ fn card(index: u32, section_id: Option<&str>) -> BridgeAlbumCard {
     BridgeAlbumCard { album_id: grouped_album(index), section_id: section_id.map(str::to_string) }
 }
 
-fn marked(card: BridgeAlbumCard, row: Option<u64>) -> BridgeAlbumDetailRow {
-    BridgeAlbumDetailRow { card, row }
+fn marked(card: BridgeAlbumCard, row: Option<u64>) -> BridgeAlbumMarkedRow {
+    BridgeAlbumMarkedRow { card, row }
 }
 
 fn by_title() -> [BridgeSortCriterion; 1] {
@@ -20,19 +20,19 @@ fn by_title() -> [BridgeSortCriterion; 1] {
 }
 
 /// What the window of `window` under the title order says of `cards`.
-async fn detail_rows(
+async fn marked_rows(
     db: &Store,
     group_by_artist: bool,
     window: ListWindow,
     cards: Vec<BridgeAlbumCard>,
-) -> Vec<BridgeAlbumDetailRow> {
+) -> Vec<BridgeAlbumMarkedRow> {
     subscribe_album_window(db, &by_title(), group_by_artist, window, cards)
         .next_inline()
         .await
         .expect("the query stays open")
         .result
         .unwrap()
-        .detail_rows
+        .marked_rows
 }
 
 /// A card's row is its place in the window, from the top or from a key.
@@ -42,12 +42,12 @@ async fn a_window_marks_the_row_of_a_card() {
     // Albums A to E: Album C is third.
     let c = card(2, None);
     assert_eq!(
-        detail_rows(&db, false, top(10), vec![c.clone()]).await,
+        marked_rows(&db, false, top(10), vec![c.clone()]).await,
         [marked(c.clone(), Some(2))]
     );
     let second = key_of_row(&db, &by_title(), false, 1).await;
     assert_eq!(
-        detail_rows(&db, false, from_key(second, 3), vec![c.clone()]).await,
+        marked_rows(&db, false, from_key(second, 3), vec![c.clone()]).await,
         [marked(c, Some(1))]
     );
 }
@@ -59,16 +59,16 @@ async fn a_grouped_window_marks_the_card_in_its_section() {
     let (db, _dir) = library_with_a_shared_album().await;
     let (under_b, under_a) = (card(5, Some(PERSON_B)), card(5, Some(PERSON_A)));
     assert_eq!(
-        detail_rows(&db, true, top(10), vec![under_a.clone()]).await,
+        marked_rows(&db, true, top(10), vec![under_a.clone()]).await,
         [marked(under_a, Some(6))]
     );
     assert_eq!(
-        detail_rows(&db, true, top(10), vec![under_b.clone()]).await,
+        marked_rows(&db, true, top(10), vec![under_b.clone()]).await,
         [marked(under_b.clone(), Some(3))]
     );
     let second = key_of_row(&db, &by_title(), true, 1).await;
     assert_eq!(
-        detail_rows(&db, true, from_key(second, 3), vec![under_b.clone()]).await,
+        marked_rows(&db, true, from_key(second, 3), vec![under_b.clone()]).await,
         [marked(under_b, Some(2))]
     );
 }
@@ -80,11 +80,11 @@ async fn a_grouped_window_marks_the_first_card_without_the_cards_section() {
     let (db, _dir) = library_with_a_shared_album().await;
     let (no_section, elsewhere) = (card(5, None), card(5, Some(PERSON_C)));
     assert_eq!(
-        detail_rows(&db, true, top(10), vec![no_section.clone()]).await,
+        marked_rows(&db, true, top(10), vec![no_section.clone()]).await,
         [marked(no_section, Some(3))]
     );
     assert_eq!(
-        detail_rows(&db, true, top(10), vec![elsewhere.clone()]).await,
+        marked_rows(&db, true, top(10), vec![elsewhere.clone()]).await,
         [marked(elsewhere, Some(3))]
     );
 }
@@ -94,7 +94,7 @@ async fn a_grouped_window_marks_the_first_card_without_the_cards_section() {
 async fn a_flat_window_marks_the_albums_card_for_any_section() {
     let (db, _dir) = grouped_library().await;
     let c = card(2, Some(PERSON_A));
-    assert_eq!(detail_rows(&db, false, top(10), vec![c.clone()]).await, [marked(c, Some(2))]);
+    assert_eq!(marked_rows(&db, false, top(10), vec![c.clone()]).await, [marked(c, Some(2))]);
 }
 
 /// Two cards that the grid has as one each say its row.
@@ -103,7 +103,7 @@ async fn cards_that_are_one_row_each_say_it() {
     let (db, _dir) = library_with_a_shared_album().await;
     let (no_section, under_b) = (card(5, None), card(5, Some(PERSON_B)));
     assert_eq!(
-        detail_rows(&db, true, top(10), vec![no_section.clone(), under_b.clone()]).await,
+        marked_rows(&db, true, top(10), vec![no_section.clone(), under_b.clone()]).await,
         [marked(no_section, Some(3)), marked(under_b, Some(3))]
     );
 }
@@ -124,7 +124,7 @@ async fn library_with_a_shared_album() -> (Store, bae_util::test_files::TestFold
 async fn a_card_outside_the_window_has_no_row() {
     let (db, _dir) = grouped_library().await;
     let d = card(3, None);
-    assert_eq!(detail_rows(&db, false, top(2), vec![d.clone()]).await, [marked(d, None)]);
+    assert_eq!(marked_rows(&db, false, top(2), vec![d.clone()]).await, [marked(d, None)]);
 }
 
 /// Each card has its own entry, in the order asked, a card asked about twice
@@ -134,7 +134,7 @@ async fn the_cards_keep_the_order_they_were_asked_in() {
     let (db, _dir) = grouped_library().await;
     let (a, d) = (card(0, None), card(3, None));
     assert_eq!(
-        detail_rows(&db, false, top(10), vec![d.clone(), a.clone(), d.clone()]).await,
+        marked_rows(&db, false, top(10), vec![d.clone(), a.clone(), d.clone()]).await,
         [marked(d.clone(), Some(3)), marked(a, Some(0)), marked(d, Some(3))]
     );
 }
@@ -142,7 +142,7 @@ async fn the_cards_keep_the_order_they_were_asked_in() {
 #[tokio::test]
 async fn a_window_asked_about_no_card_marks_none() {
     let (db, _dir) = grouped_library().await;
-    assert_eq!(detail_rows(&db, false, top(10), Vec::new()).await, []);
+    assert_eq!(marked_rows(&db, false, top(10), Vec::new()).await, []);
 }
 
 /// A new set of cards runs the same query again, whether or not its rows
@@ -159,12 +159,12 @@ async fn new_cards_alone_rerun_the_window() {
     let d = card(3, None);
     requests.set(MarkedWindow { window: top(2), marks: vec![d.clone()] }).unwrap();
     let outside = live.next_inline().await.expect("the query stays open").result.unwrap();
-    assert_eq!(outside.detail_rows, [marked(d, None)]);
+    assert_eq!(outside.marked_rows, [marked(d, None)]);
     assert_eq!(outside.read, first.read);
 
     let b = card(1, None);
     requests.set(MarkedWindow { window: top(2), marks: vec![b.clone()] }).unwrap();
     let inside = live.next_inline().await.expect("the query stays open").result.unwrap();
-    assert_eq!(inside.detail_rows, [marked(b, Some(1))]);
+    assert_eq!(inside.marked_rows, [marked(b, Some(1))]);
     assert_eq!(inside.read, first.read);
 }

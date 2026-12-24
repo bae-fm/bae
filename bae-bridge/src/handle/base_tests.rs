@@ -86,7 +86,7 @@ fn delete_album_takes_the_album_out_of_the_grid() {
 /// Setting the cards of the grid's open details marks their rows in the list's
 /// view, which keeps its window where it was.
 #[test]
-fn setting_detail_cards_marks_their_rows_in_the_same_window() {
+fn setting_marked_cards_marks_their_rows_in_the_same_window() {
     let albums = ('A'..='L')
         .map(|letter| bae_app_base::FixtureAlbum {
             title: format!("Album {letter}"),
@@ -120,14 +120,14 @@ fn setting_detail_cards_marks_their_rows_in_the_same_window() {
         panic!("the album grid's window holds albums");
     };
     assert_eq!((before.start, rows[1].album.title.as_str()), (4, "Album F"));
-    assert_eq!(before.detail_rows, []);
+    assert_eq!(before.marked_rows, []);
 
     let card =
         bae_bridge_albums::BridgeAlbumCard { album_id: rows[1].album.id.clone(), section_id: None };
-    view.set_detail_cards(vec![card.clone()]);
+    view.set_marked_cards(vec![card.clone()]);
 
     let after = runtime.block_on(view.clone().next()).expect("album window value");
-    assert_eq!(after.detail_rows, [bae_bridge_albums::BridgeAlbumDetailRow { card, row: Some(1) }]);
+    assert_eq!(after.marked_rows, [bae_bridge_albums::BridgeAlbumMarkedRow { card, row: Some(1) }]);
     assert_eq!((after.start, after.rows), (before.start, before.rows));
 }
 

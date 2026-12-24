@@ -78,7 +78,7 @@
                         BridgeAlbumsListView(
                             start: 0,
                             rows: rows,
-                            detailRows: []
+                            markedRows: []
                         )
                     )
                 )
@@ -91,8 +91,8 @@
                     BridgeAlbumsListView(
                         start: UInt64(delivery.start),
                         rows: .albums(rows: delivery.rows),
-                        detailRows:
-                            AlbumListQueries.detailRows(
+                        markedRows:
+                            AlbumListQueries.markedRows(
                                 for: cards,
                                 of: albums,
                                 in: delivery,
@@ -103,8 +103,8 @@
             )
         }
 
-        override func setDetailCards(cards: [BridgeAlbumCard]) {
-            line.record("listView.setDetailCards", "\(cards)")
+        override func setMarkedCards(cards: [BridgeAlbumCard]) {
+            line.record("listView.setMarkedCards", "\(cards)")
             state.change {
                 $0.detailCards = cards
                 guard let rows = $0.rows else { return }

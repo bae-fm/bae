@@ -170,10 +170,10 @@ impl AlbumsServices {
                 window,
                 cards,
             ),
-            |crate::reads::album_grid::AlbumWindowRead { read, detail_rows }| {
+            |crate::reads::album_grid::AlbumWindowRead { read, marked_rows }| {
                 crate::lists::ListWindowValue::of(read, |rows| ViewRows {
                     rows: crate::lists::ListRows::Albums { rows },
-                    detail_rows,
+                    marked_rows,
                 })
             },
         )

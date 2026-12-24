@@ -1,7 +1,7 @@
 import BaeKit
 
 /// The library's album list: a list of albums whose views also say which row
-/// of their window each detail card is.
+/// of their window each marked card is.
 public final class AlbumList: PaginatedList<BridgeAlbumAppearance> {
     private let marks: AlbumCardMarks
 
@@ -15,15 +15,15 @@ public final class AlbumList: PaginatedList<BridgeAlbumAppearance> {
     }
 
     /// Mark the rows of `cards` in each answer of the view: the cards whose
-    /// details the album grid shows.
-    public func setDetailCards(_ cards: [BridgeAlbumCard]) {
+    /// details the album grid shows and the card it keeps on top.
+    public func setMarkedCards(_ cards: [BridgeAlbumCard]) {
         marks.ask(cards)
     }
 
     /// Which row of `delivered` the view's last answer says `card` is, nil
     /// when the answer doesn't name the card. Observation tracks each card's
     /// mark apart.
-    public func detailRow(of card: BridgeAlbumCard) -> BridgeAlbumDetailRow? {
+    public func markedRow(of card: BridgeAlbumCard) -> BridgeAlbumMarkedRow? {
         marks.row(of: card)
     }
 }

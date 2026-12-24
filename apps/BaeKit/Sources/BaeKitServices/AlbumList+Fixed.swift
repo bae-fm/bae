@@ -13,7 +13,7 @@ import BaeKitStore
 
         /// An album list over fixed, already-sorted rows, for shots and tests:
         /// as `BridgeListQueries.fixed`, with a view that also marks the
-        /// detail cards' rows as core's album window does. Each set of cards
+        /// marked cards' rows as core's album window does. Each set of cards
         /// counts in `answers` until the list answers it.
         public static func fixed(
             _ rows: [BridgeAlbumAppearance],
@@ -88,8 +88,8 @@ import BaeKitStore
                                     last: request.shown.upperBound,
                                     rows: rows
                                 )
-                            let detailRows = request.cards.map {
-                                detailRows(
+                            let markedRows = request.cards.map {
+                                markedRows(
                                     for: $0,
                                     of: rows,
                                     in: window,
@@ -98,7 +98,7 @@ import BaeKitStore
                             }
                             return ListViewAnswer(
                                 window: window,
-                                taken: { marks.take(detailRows) }
+                                taken: { marks.take(markedRows) }
                             )
                         },
                         cancel: { requests.close() }
@@ -114,12 +114,12 @@ import BaeKitStore
         /// window marks them, over all of the list's `rows`: the album's card
         /// in the card's section when `sections` groups the rows and that
         /// section has the album, else the album's first card.
-        public static func detailRows(
+        public static func markedRows(
             for cards: [BridgeAlbumCard],
             of rows: [BridgeAlbumAppearance],
             in window: ListViewDelivery<BridgeAlbumAppearance>,
             sections: [BridgeLibraryBrowseSection]
-        ) -> [BridgeAlbumDetailRow] {
+        ) -> [BridgeAlbumMarkedRow] {
             cards.map { card in
                 let positions = rows.indices.filter {
                     rows[$0].album.id == card.albumId
@@ -132,7 +132,7 @@ import BaeKitStore
                     )
                     .map { $0 - window.start }
                     .flatMap { window.rows.indices.contains($0) ? $0 : nil }
-                return BridgeAlbumDetailRow(
+                return BridgeAlbumMarkedRow(
                     card: card,
                     row: row.map(UInt64.init)
                 )

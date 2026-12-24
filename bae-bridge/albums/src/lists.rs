@@ -4,7 +4,7 @@ use bae_bridge_shared::lists::{values, view};
 
 pub(crate) type ListRows = BridgeAlbumsListRows;
 /// What a screen marks among the rows of a list's window: the cards of the
-/// albums whose details the album grid shows.
+/// albums the album grid marks.
 pub(crate) type ListMarks = Vec<BridgeAlbumCard>;
 pub(crate) type ListReads = view::ListReads<ViewRows, ListMarks>;
 pub(crate) type ListViewHandle = view::ListViewHandle<ViewRows, ListMarks>;
@@ -18,13 +18,13 @@ pub(crate) struct ViewRows {
     pub(crate) rows: ListRows,
     /// Which of `rows` are the cards the screen set, which only the album
     /// grid's window says.
-    pub(crate) detail_rows: Vec<BridgeAlbumDetailRow>,
+    pub(crate) marked_rows: Vec<BridgeAlbumMarkedRow>,
 }
 
 impl ViewRows {
     /// The rows of a list whose window marks none.
     pub(crate) fn unmarked(rows: ListRows) -> Self {
-        Self { rows, detail_rows: Vec::new() }
+        Self { rows, marked_rows: Vec::new() }
     }
 }
 
@@ -41,7 +41,7 @@ pub struct BridgeAlbumCard {
 /// A card the screen set, with the index of its row among the window's rows:
 /// `None` when the window doesn't contain the card.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
-pub struct BridgeAlbumDetailRow {
+pub struct BridgeAlbumMarkedRow {
     pub card: BridgeAlbumCard,
     pub row: Option<u64>,
 }

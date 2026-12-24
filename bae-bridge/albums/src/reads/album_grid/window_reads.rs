@@ -33,7 +33,7 @@ coven::read!(
         key_5: bae_store::list_windows::SortValue,
         key_6: bae_store::list_windows::SortValue,
         key_7: bae_store::list_windows::SortValue,
-        detail_cards: json<Vec<usize>>
+        marked_cards: json<Vec<usize>>
     },
     r#"
     SELECT entry.{sort} AS key_0, entry.second AS key_1,
@@ -44,7 +44,7 @@ coven::read!(
            (SELECT json_group_array(requested.place)
             FROM @crate::reads::album_grid::order_fragments::RequestedCards(cards: :cards)
                  AS requested
-            WHERE requested.album_id = entry.album_id) AS detail_cards
+            WHERE requested.album_id = entry.album_id) AS marked_cards
     FROM @crate::reads::album_grid::order_fragments::FlatAlbumOrder(
              first: :first, second: :second, third: :third, fourth: :fourth) AS entry
     CROSS JOIN @bae_bridge_shared::reads::album_card::AlbumGridCard AS shown
@@ -89,7 +89,7 @@ coven::read!(
         key_5: bae_store::list_windows::SortValue,
         key_6: bae_store::list_windows::SortValue,
         key_7: bae_store::list_windows::SortValue,
-        detail_cards: json<Vec<usize>>
+        marked_cards: json<Vec<usize>>
     },
     r#"
     SELECT entry.{sort} AS key_0, entry.second AS key_1,
@@ -103,7 +103,7 @@ coven::read!(
                      cards: :cards, first: :first, second: :second, third: :third,
                      fourth: :fourth) AS requested
             WHERE requested.album_id = entry.album_id
-              AND requested.section_id = entry.person_id) AS detail_cards
+              AND requested.section_id = entry.person_id) AS marked_cards
     FROM @crate::reads::album_grid::order_fragments::GroupedAlbumOrder(
              first: :first, second: :second, third: :third, fourth: :fourth) AS entry
     CROSS JOIN @bae_bridge_shared::reads::album_card::AlbumGridCard AS shown

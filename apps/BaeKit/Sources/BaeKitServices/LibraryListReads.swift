@@ -77,9 +77,9 @@ struct LibraryListReads {
                         ),
                         sections: sections,
                         opened: { view in
-                            marks.opened { view.setDetailCards(cards: $0) }
+                            marks.opened { view.setMarkedCards(cards: $0) }
                         },
-                        taken: { marks.take($0.detailRows) },
+                        taken: { marks.take($0.markedRows) },
                         rows: Self.albumRows
                     )
                 }

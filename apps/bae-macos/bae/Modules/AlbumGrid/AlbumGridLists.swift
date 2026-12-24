@@ -200,7 +200,7 @@ final class AlbumGridLists {
     /// Opens `incoming`'s list at `opening`, and returns once every read of
     /// the list has answered there.
     func open(_ incoming: AlbumGridSource, at opening: AlbumGridOpening) async {
-        incoming.list.setDetailCards(opening.detailCard.map { [$0] } ?? [])
+        incoming.list.setMarkedCards(opening.detailCard.map { [$0] } ?? [])
         await incoming.list.reopen(at: opening.position)
         await incoming.list.waitForAnswers()
     }

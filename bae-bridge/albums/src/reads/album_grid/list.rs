@@ -10,7 +10,7 @@
 use super::order::{AlbumLead, AlbumOrder, GroupedSort, SortCode};
 use super::place::{cards_parameter, AlbumCard};
 use super::*;
-use crate::{BridgeAlbumCard, BridgeAlbumDetailRow};
+use crate::{BridgeAlbumCard, BridgeAlbumMarkedRow};
 use bae_bridge_shared::lists::values::MarkedWindow;
 use bae_store::list_windows::sql_bound;
 use bae_store::{statement_optional, statement_rows, WindowRead};
@@ -259,7 +259,7 @@ pub struct AlbumWindowRead {
     pub read: WindowRead<BridgeAlbumAppearance>,
     /// Each card asked about, in the order asked, with its row among the
     /// window's rows.
-    pub detail_rows: Vec<BridgeAlbumDetailRow>,
+    pub marked_rows: Vec<BridgeAlbumMarkedRow>,
 }
 
 /// The read of the grid's rows in `window` under `order`, each with its key
@@ -276,7 +276,7 @@ pub(crate) fn album_window_read(
     macro_rules! rows {
         ($statement:expr, |$row:ident| $beside:expr) => {
             coven::ReadAs::new($statement, |$row| {
-                (key_of!($row), $row.shown, $beside, $row.detail_cards)
+                (key_of!($row), $row.shown, $beside, $row.marked_cards)
             })
         };
     }
@@ -333,13 +333,13 @@ pub(crate) fn album_window_of(
     request: &MarkedWindow<Vec<BridgeAlbumCard>>,
     rows: Vec<WindowRow>,
 ) -> Result<AlbumWindowRead, DbError> {
-    let detail_rows = request
+    let marked_rows = request
         .marks
         .iter()
         .enumerate()
         .map(|(place, card)| {
             let row = rows.iter().position(|(.., places)| places.contains(&place));
-            BridgeAlbumDetailRow { card: card.clone(), row: row.map(|row| row as u64) }
+            BridgeAlbumMarkedRow { card: card.clone(), row: row.map(|row| row as u64) }
         })
         .collect();
     let rows = rows
@@ -353,7 +353,7 @@ pub(crate) fn album_window_of(
         })
         .collect::<Result<_, DbError>>()?;
     let read = WindowRead { window: request.window.clone(), rows };
-    Ok(AlbumWindowRead { read, detail_rows })
+    Ok(AlbumWindowRead { read, marked_rows })
 }
 
 /// The read of the cards of the flat grid sorted first by `first` under

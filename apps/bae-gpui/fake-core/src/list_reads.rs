@@ -131,7 +131,7 @@ where
                 }),
                 set_marks: Box::new(move |asked| {
                     marks_line.record_infallible_with(
-                        &format!("{list_view}.set_detail_cards"),
+                        &format!("{list_view}.set_marked_cards"),
                         &format!("{asked:?}"),
                     );
                     *marks.lock().unwrap() = asked;
