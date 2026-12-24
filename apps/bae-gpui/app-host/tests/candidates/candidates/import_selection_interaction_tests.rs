@@ -212,6 +212,8 @@ async fn a_shift_arrow_selects_the_range_its_own_read_answered(_cx: &mut TestApp
     });
     let selected = [1, 2, 3].map(|index| String::from_utf8(release_key(index)).unwrap());
     assert_eq!(stage.selected(), selected);
+    // The list no longer shows the third release, so the range's two other rows show selected.
+    assert_eq!(stage.highlighted(), ["Release 1", "Release 2"]);
     assert_eq!(stage.calls(EXTENSION).len(), 2);
     assert_eq!(stage.calls(BESIDE), Vec::<String>::new());
     assert_eq!(stage.calls("keys_between"), Vec::<String>::new());

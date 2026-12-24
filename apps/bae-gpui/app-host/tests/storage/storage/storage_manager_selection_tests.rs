@@ -542,6 +542,8 @@ async fn a_shift_arrow_selects_the_range_its_own_read_answered(_cx: &mut TestApp
     answer_one(&mut stage, EXTENSION, &[1, 2, 3]);
 
     assert_eq!(selected(&stage), r#"["rel-row-1", "rel-row-2", "rel-row-3"]"#);
+    // The list no longer shows the third release, so the range's two other rows show selected.
+    assert_eq!(stage.selected_rows(), [0, 1]);
     assert_eq!(stage.calls(EXTENSION).len(), 2);
     assert_eq!(stage.calls(BESIDE), Vec::<String>::new());
     assert_eq!(stage.calls(RANGE), Vec::<String>::new());
