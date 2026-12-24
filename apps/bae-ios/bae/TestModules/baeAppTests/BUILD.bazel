@@ -79,7 +79,6 @@ bae_ios_swift_test_library(
         "WorkBudgets+DeletePlaylist.swift",
         "WorkBudgets+ExpandPersonBio.swift",
         "WorkBudgets+FindPersonToMerge.swift",
-        "WorkBudgets+FinishAlbumDeleteUnderArtistPage.swift",
         "WorkBudgets+GroupAlbumsByArtist.swift",
         "WorkBudgets+HeartAlbumOnIphone.swift",
         "WorkBudgets+LayoutQuestions.swift",

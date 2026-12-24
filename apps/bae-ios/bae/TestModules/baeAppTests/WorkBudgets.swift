@@ -529,7 +529,6 @@ enum WorkBudgets: WorkBudgetTable {
             confirmPersonMergeExceptions,
             deleteAlbumOnIphoneExceptions,
             expandPersonBioExceptions,
-            finishAlbumDeleteUnderArtistPageExceptions,
             findPersonToMergeExceptions,
             groupAlbumsByArtistExceptions,
             heartAlbumOnIphoneExceptions,
