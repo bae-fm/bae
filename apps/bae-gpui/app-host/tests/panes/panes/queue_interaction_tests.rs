@@ -191,11 +191,7 @@ async fn drag_queued_entry_moves_it_to_the_drop_gap(_cx: &mut TestAppContext) {
     queue.window.app.host.line.hold("reorder_entry");
     let end = queue.drag(1, 3);
     assert!(queue.window.calls("reorder_entry").is_empty());
-    queue.counted(
-        answered_input("reorder_queued_entry", 0),
-        |window| window.visual.simulate_mouse_up(end, MouseButton::Left, Modifiers::none()),
-        |_, _| {},
-    );
+    queue.drop_counted("reorder_queued_entry", 0, end);
     let moved = ["Track m2", "Track m1", "Track m3"];
     assert_eq!(queue.titles(), moved);
     assert_eq!(queue.window.calls("reorder_entry"), ["m1, Manual, 1"]);
@@ -244,12 +240,8 @@ async fn drag_upcoming_entry_past_the_read_rows_moves_it_to_the_drop_gap(_cx: &m
     queue.window.input.visual.simulate_mouse_move(end, MouseButton::Left, Modifiers::none());
     queue.settle();
     let before = queue.titles();
-    queue.counted(
-        // Core answers the read of the rows that the drop brings on screen.
-        answered_input("reorder_upcoming_entry_past_the_read_rows", 1),
-        |window| window.visual.simulate_mouse_up(end, MouseButton::Left, Modifiers::none()),
-        |_, _| {},
-    );
+    // Core answers the read of the rows that the drop brings on screen.
+    queue.drop_counted("reorder_upcoming_entry_past_the_read_rows", 1, end);
     let calls = queue.window.calls("reorder_entry");
     let [call] = calls.as_slice() else { panic!("one move: {calls:?}") };
     let to: usize = call.rsplit(", ").next().and_then(|to| to.parse().ok()).expect("an index");
