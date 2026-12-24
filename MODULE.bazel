@@ -1009,6 +1009,7 @@ crate.annotation(
             "//bazel/patches:gpui-motion.patch",
             "//bazel/patches:gpui-reused-view-accessibility.patch",
             "//bazel/patches:gpui-text-baseline.patch",
+            "//bazel/patches:gpui-text-width.patch",
             "//bazel/patches:gpui-text-wrap.patch",
         ]),
         ("gpui_platform_linux", ["//bazel/patches:gpui-motion-linux.patch"]),
@@ -1050,6 +1051,7 @@ filegroup(name = "rust_sources", srcs = glob(["src/**/*.rs"]), visibility = ["//
         "//bazel/patches:gpui-reused-view-accessibility.patch",
         "//bazel/patches:gpui-test-accessibility-action.patch",
         "//bazel/patches:gpui-text-baseline.patch",
+        "//bazel/patches:gpui-text-width.patch",
         "//bazel/patches:gpui-text-wrap.patch",
     ],
     repositories = ["crates"],
@@ -1062,6 +1064,7 @@ crate.annotation(
     patches = [
         "//bazel/patches:gpui-reused-view-accessibility.patch",
         "//bazel/patches:gpui-text-baseline.patch",
+        "//bazel/patches:gpui-text-width.patch",
         "//bazel/patches:gpui-text-wrap.patch",
     ],
     repositories = ["crates_bridge"],

@@ -1,0 +1,112 @@
+Give a text the width of its glyphs, as Chrome does, so texts side by side stand where the boards put them.
+
+GPUI rounded each text's width up to a whole point. Layout still rounds the width up to the next
+device pixel, as it does for each element that measures itself: that is the least that keeps boxes
+on the pixel grid and no text narrower than its glyphs. Two places relied on the wider box. Dividing
+a layout's pixels by a fractional scale could give a text a hair less than the width it asked for,
+and a clamped text was cut by the sum of its letters' widths, which kerning makes too large.
+
+diff --git a/src/elements/text.rs b/src/elements/text.rs
+--- a/src/elements/text.rs
++++ b/src/elements/text.rs
+@@ -711,24 +711,17 @@
+             // Taking a wrapper from the pool locks it twice and moves its
+             // character width cache around, so only do it when truncating.
+             let mut line_wrapper = cx.text_system().line_wrapper(text_style.font(), font_size);
+-            if let Some(max_lines) = text_style.line_clamp
+-                && let Some(wrap_width) = wrap_width
+-            {
+-                line_wrapper.truncate_wrapped_line(
+-                    text.clone(),
+-                    wrap_width,
+-                    max_lines,
+-                    &truncation_affix,
+-                    &runs,
+-                    truncate_from,
+-                )
+-            } else if let Some(unclipped) = window
++            // Clamped text that wraps has the wrap width for each of its lines.
++            let clamp = text_style.line_clamp.zip(wrap_width);
++            let (max_lines, line_width) = clamp.unwrap_or((usize::MAX, truncate_width));
++            if let Some(unclipped) = window
+                 .text_system()
+                 .shape_text(text.clone(), font_size, &runs, None, None)
+                 .log_err()
++                && unclipped.len() <= max_lines
+                 && unclipped
+                     .iter()
+-                    .all(|line| line.size(line_height).width <= truncate_width)
++                    .all(|line| line.size(line_height).width <= line_width)
+             {
+                 // The truncation decision below sums per-character advances,
+                 // which overestimates the shaped width (no kerning), truncating
+@@ -737,6 +730,15 @@
+                 // comes from the line layout cache when the same text was
+                 // already measured untruncated this frame.
+                 (text.clone(), Cow::Borrowed(runs.as_slice()))
++            } else if let Some((max_lines, wrap_width)) = clamp {
++                line_wrapper.truncate_wrapped_line(
++                    text.clone(),
++                    wrap_width,
++                    max_lines,
++                    &truncation_affix,
++                    &runs,
++                    truncate_from,
++                )
+             } else {
+                 line_wrapper.truncate_line(
+                     text.clone(),
+@@ -769,7 +771,7 @@
+         for line in &lines {
+             let line_size = line.size(line_height);
+             size.height += line_size.height;
+-            size.width = size.width.max(line_size.width).ceil();
++            size.width = size.width.max(line_size.width);
+         }
+         if final_layout || element_state.0.borrow().is_none() {
+             element_state.0.borrow_mut().replace(TextLayoutInner {
+diff --git a/src/taffy.rs b/src/taffy.rs
+--- a/src/taffy.rs
++++ b/src/taffy.rs
+@@ -528,14 +528,18 @@
+                             };
+ 
+                             let known_dimensions = Size {
+-                                width: known_dimensions.width.map(|e| Pixels(e / scale_factor)),
+-                                height: known_dimensions.height.map(|e| Pixels(e / scale_factor)),
++                                width: known_dimensions
++                                    .width
++                                    .map(|e| longest_within(e, scale_factor)),
++                                height: known_dimensions
++                                    .height
++                                    .map(|e| longest_within(e, scale_factor)),
+                             };
+ 
+                             let available_space: Size<AvailableSpace> = available_space.into();
+                             let untransform = |ev: AvailableSpace| match ev {
+                                 AvailableSpace::Definite(pixels) => {
+-                                    AvailableSpace::Definite(Pixels(pixels.0 / scale_factor))
++                                    AvailableSpace::Definite(longest_within(pixels.0, scale_factor))
+                                 }
+                                 AvailableSpace::MinContent => AvailableSpace::MinContent,
+                                 AvailableSpace::MaxContent => AvailableSpace::MaxContent,
+@@ -741,6 +745,19 @@
+     size.map(|d| ceil_to_device_pixel(d.0.max(0.0), scale_factor))
+ }
+ 
++/// The longest length that fits in `device_pixels`. Layout gives a measured length back as the
++/// device pixels it was rounded up to, and dividing those by the scale factor can give one `f32`
++/// step less than the length, which would wrap or truncate a text that fits.
++fn longest_within(device_pixels: f32, scale_factor: f32) -> Pixels {
++    let quotient = device_pixels / scale_factor;
++    let next = quotient.next_up();
++    Pixels(if next * scale_factor <= device_pixels {
++        next
++    } else {
++        quotient
++    })
++}
++
+ fn border_widths_to_taffy(
+     widths: &Edges<AbsoluteLength>,
+     rem_size: Pixels,

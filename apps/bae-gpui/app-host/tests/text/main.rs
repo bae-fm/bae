@@ -1,6 +1,7 @@
 #![cfg(all(debug_assertions, target_os = "linux"))]
 
 mod text_fields;
+mod text_width;
 mod theme_text;
 mod wrapped_text;
 

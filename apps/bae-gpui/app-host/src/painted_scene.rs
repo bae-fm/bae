@@ -20,7 +20,7 @@ use image::RgbaImage;
 static TEXT: LazyLock<Arc<CosmicTextSystem>> =
     LazyLock::new(|| bundled_text_system().expect("the test uses the shipped fonts"));
 
-/// The pixels the window has for each point.
+/// The pixels the window has for each point, unless [`Painter::at_scale`] gives it others.
 pub const SCALE: f32 = 2.;
 
 #[derive(Debug, PartialEq)]
@@ -95,10 +95,16 @@ impl PlatformHeadlessRenderer for Renderer {
 pub struct Painter {
     pub cx: HeadlessAppContext,
     painted: Arc<Mutex<Painted>>,
+    scale: f32,
 }
 
 impl Painter {
     pub fn new() -> Self {
+        Self::at_scale(SCALE)
+    }
+
+    /// A painter whose windows have `scale` pixels for each point.
+    pub fn at_scale(scale: f32) -> Self {
         let painted = Arc::new(Mutex::new(Painted::default()));
         let cx = headless_context(TEXT.clone(), {
             let painted = painted.clone();
@@ -106,7 +112,7 @@ impl Painter {
                 Ok(Some(Box::new(Renderer { atlas: Default::default(), painted: painted.clone() })))
             }
         });
-        Self { cx, painted }
+        Self { cx, painted, scale }
     }
 
     pub fn paint<V: Render>(
@@ -134,7 +140,7 @@ impl Painter {
     ) -> Painted {
         let window: AnyWindowHandle =
             self.cx.open_window(window_size, build).expect("the window opens").into();
-        self.cx.simulate_window_scale_factor_change(window, SCALE);
+        self.cx.simulate_window_scale_factor_change(window, self.scale);
         component_settle(&mut self.cx, window).expect("the window draws");
         self.cx.update(change);
         component_settle(&mut self.cx, window).expect("the window draws the change");

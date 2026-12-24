@@ -35,7 +35,7 @@ fn paint(text: &'static str, column: Option<(Pixels, TextAlign)>) -> Painted {
     Painter::new().paint(|_, cx| cx.new(|_| Paragraph { text, column }))
 }
 
-/// The width of two of the words, to the next whole point: less than a space more than their width.
+/// The width of two of the words, to the next pixel: less than a space more than their width.
 fn two_words() -> Pixels {
     gpui::px(paint("word word", None).quads[0].bounds.size.width.as_f32() / SCALE)
 }
@@ -52,9 +52,9 @@ fn a_centred_line_centres_its_words_without_the_space_after_them() {
     let width = two_words();
     let left = paint(WORDS, Some((width, TextAlign::Left)));
     let centred = paint(WORDS, Some((width, TextAlign::Center)));
-    // The words leave less than a point of the line, half of which is before them.
+    // The words leave less than a pixel of the line, half of which is before them.
     let moved = centred.sprites[0].bounds.origin.x - left.sprites[0].bounds.origin.x;
-    assert!((0.0..=SCALE).contains(&moved.as_f32()), "the first line moved {moved:?}");
+    assert!((0.0..=1.0).contains(&moved.as_f32()), "the first line moved {moved:?}");
 }
 
 /// A step whose line under the headline has `words` words.
