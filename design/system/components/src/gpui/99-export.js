@@ -53,7 +53,7 @@
   var GpuiReleaseCell = GPUI.ReleaseCell, GpuiStorageCell = GPUI.StorageCell, GpuiStorageChip = GPUI.StorageChip;
   var GpuiStorageFooter = GPUI.StorageFooter, GpuiTransferQueueRate = GPUI.TransferQueueRate;
   var GpuiTransferSummary = GPUI.TransferSummary, GpuiTransferReadout = GPUI.TransferReadout;
-  var GpuiFileRow = GPUI.FileRow, GpuiFileDetails = GPUI.FileDetails, GpuiFailedTransferRow = GPUI.FailedTransferRow, GpuiProgressRing = GPUI.ProgressRing;
+  var GpuiFileRow = GPUI.FileRow, GpuiFileDetails = GPUI.FileDetails, GpuiFailedTransferRow = GPUI.FailedTransferRow, GpuiOutputRow = GPUI.OutputRow, GpuiProgressRing = GPUI.ProgressRing;
   var GpuiSettingsWindow = GPUI.SettingsWindow, GpuiSettingsSidebar = GPUI.SettingsSidebar, GpuiPageHeading = GPUI.PageHeading;
   var GpuiNested = GPUI.Nested, GpuiFieldRow = GPUI.FieldRow, GpuiFileNameField = GPUI.FileNameField;
   var GpuiWelcomeWindow = GPUI.WelcomeWindow, GpuiWelcomeHome = GPUI.WelcomeHome, GpuiWelcomeLibraryList = GPUI.WelcomeLibraryList;
@@ -119,7 +119,7 @@
     GpuiReleaseCell: GpuiReleaseCell, GpuiStorageCell: GpuiStorageCell, GpuiStorageChip: GpuiStorageChip,
     GpuiStorageFooter: GpuiStorageFooter, GpuiTransferQueueRate: GpuiTransferQueueRate,
     GpuiTransferSummary: GpuiTransferSummary, GpuiTransferReadout: GpuiTransferReadout,
-    GpuiFileRow: GpuiFileRow, GpuiFileDetails: GpuiFileDetails, GpuiFailedTransferRow: GpuiFailedTransferRow,
+    GpuiFileRow: GpuiFileRow, GpuiFileDetails: GpuiFileDetails, GpuiFailedTransferRow: GpuiFailedTransferRow, GpuiOutputRow: GpuiOutputRow,
     GpuiAlbumArtistField: GpuiAlbumArtistField, GpuiAlbumPicker: GpuiAlbumPicker, GpuiAnswerAction: GpuiAnswerAction,
     GpuiFindOnline: GpuiFindOnline, GpuiFormHeading: GpuiFormHeading, GpuiIdentifierBand: GpuiIdentifierBand,
     GpuiIdentifierChip: GpuiIdentifierChip, GpuiIdentifyBar: GpuiIdentifyBar, GpuiImportDestination: GpuiImportDestination,

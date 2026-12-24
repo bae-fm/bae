@@ -13,9 +13,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{SelectedFile, StorageInspector};
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
-use bae_gpui_bae_kit_views::{
-    view_work_counter::ViewWorkCounter, GpuiDivider, Presentations, WindowAction,
-};
+use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, Presentations, WindowAction};
 use bae_gpui_components::GpuiContentUnavailable;
 use bae_gpui_services::{
     output_store::OutputStore,
@@ -32,8 +30,8 @@ use selected_file_details::SelectedFileDetails;
 
 use crate::{
     file_row::file_row_height, ExportPercentLabel, FailedTransfer, FailedTransferFocus, FilePlace,
-    FileShares, GpuiFailedTransferRow, GpuiFileRow, GpuiTransferReadout, GpuiTransferSummary,
-    OutputRow, ReleaseCommand, ReleaseTransferSource, StorageInspectorCommands,
+    FileShares, GpuiFailedTransferRow, GpuiFileRow, GpuiOutputRow, GpuiTransferReadout,
+    GpuiTransferSummary, ReleaseCommand, ReleaseTransferSource, StorageInspectorCommands,
     StorageTransferKind,
 };
 
@@ -385,24 +383,18 @@ impl GpuiStorageInspector {
                     (_, None) => div().into_any_element(),
                 }
             }
-            BridgeStorageInspectorTransfer::Output { operation } => {
-                let row = OutputRow {
-                    op: operation,
-                    now: (self.services.clock)(),
-                    percent: shown.export_percent.clone(),
-                    cancel_focus: self.focus.output_cancel.clone(),
-                    details_focus: self.focus.output_details.clone(),
-                    failure_cancel_focus: self.focus.output_failure_cancel.clone(),
-                    on_cancel: self.send(&commands.cancel_output, &operation.release_id),
-                    presentations: self.services.presentations.clone(),
-                }
-                .element(theme, &self.services.strings, cx);
-                div()
-                    .w_full()
-                    .child(row)
-                    .child(GpuiDivider::horizontal().element(theme, window))
-                    .into_any_element()
+            BridgeStorageInspectorTransfer::Output { operation } => GpuiOutputRow {
+                op: operation,
+                now: (self.services.clock)(),
+                percent: shown.export_percent.clone(),
+                cancel_focus: self.focus.output_cancel.clone(),
+                details_focus: self.focus.output_details.clone(),
+                failure_cancel_focus: self.focus.output_failure_cancel.clone(),
+                on_cancel: self.send(&commands.cancel_output, &operation.release_id),
+                presentations: self.services.presentations.clone(),
             }
+            .element(theme, &self.services.strings, window, cx)
+            .into_any_element(),
             BridgeStorageInspectorTransfer::Upload { release, upload } => {
                 let cancel = self.send(&commands.cancel_release_transition, &release.id);
                 let BridgeUploadStep::WaitingForFile { file_name: missing } = upload.step.clone()

@@ -1,0 +1,17 @@
+<!-- @dsCard section="Windows and Linux" group="Storage and transfers" height=360 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiOutputRow</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell', style: { width: 440 } }, c)); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Queued', h(B.GpuiOutputRow, { state: 'queued', title: 'Glass Harbor', detail: '9 files · 356 MB' })),
+    W('Exporting', h(B.GpuiOutputRow, { state: 'active', title: 'Glass Harbor', detail: '9 files · 356 MB', percent: '62%' })),
+    W('Failed', h(B.GpuiOutputRow, { state: 'failed', title: 'Glass Harbor', detail: '9 files · 356 MB' })),
+    W('Save', h(B.GpuiOutputRow, { state: 'queued', save: true, title: 'Glass Harbor', detail: '9 files · 356 MB · FLAC' }))));
+</script>
+</body>
+</html>

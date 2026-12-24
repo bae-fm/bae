@@ -178,6 +178,8 @@ mod gpui_now_playing_bar;
 #[cfg(target_os = "linux")]
 mod gpui_other_names;
 #[cfg(target_os = "linux")]
+mod gpui_output_row;
+#[cfg(target_os = "linux")]
 mod gpui_page_heading;
 #[cfg(target_os = "linux")]
 mod gpui_people_picker;
@@ -614,6 +616,7 @@ mod scenes {
             &super::gpui_file_row::SCENES,
             &super::gpui_file_details::SCENES,
             &super::gpui_failed_transfer_row::SCENES,
+            &super::gpui_output_row::SCENES,
             &super::gpui_progress_ring::SCENES,
             &super::gpui_transfer_readout::SCENES,
             &super::gpui_transfer_summary::SCENES,

@@ -114,7 +114,7 @@ impl<C: Send + 'static> FastStream for Answered<C> {
     fn cancel(&self) {}
 }
 
-fn answered(
+pub(super) fn answered(
     key: &str,
     value: BridgeTransfersFastValue,
 ) -> Arc<Answered<BridgeTransfersFastValueChange>> {

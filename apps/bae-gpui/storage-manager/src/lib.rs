@@ -8,6 +8,7 @@ mod file_row;
 mod inspector;
 mod move_to_cloud_confirmation;
 mod output_folder_file;
+mod output_row;
 mod progress_ring;
 mod queue_pause_button;
 mod queue_row;
@@ -32,11 +33,12 @@ pub use file_row::{FilePlace, FileShares, GpuiFileRow};
 pub use inspector::{GpuiStorageInspector, StorageInspectorServices};
 pub use move_to_cloud_confirmation::move_to_cloud_confirmation;
 pub use output_folder_file::OutputFolderFile;
+pub use output_row::{ExportPercentLabel, GpuiOutputRow};
 pub use progress_ring::GpuiProgressRing;
 pub use queue_pause_button::{
     QueuePauseButton, QueuePausePlacement, QueuePauses, StorageQueueKind,
 };
-pub use queue_row::{ExportPercentLabel, OutputRow, QueueRow};
+pub use queue_row::QueueRow;
 pub use storage_action_runner::{ChooseFolder, StorageActionRunner};
 pub use storage_action_targets::StorageActionTargets;
 pub use storage_bar_look::StorageBarLook;
