@@ -71,6 +71,7 @@ struct StorageContentsInspector: View {
                 VStack(spacing: 0) {
                     StorageTransferControls(
                         items: inspector.transfers,
+                        waitingFile: inspector.waitingFile,
                         restoring: $restoring
                     )
                     fileList(inspector)

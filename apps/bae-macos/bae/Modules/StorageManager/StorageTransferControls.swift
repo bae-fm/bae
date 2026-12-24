@@ -27,6 +27,9 @@ struct StorageTransferControls: View {
     private var clockNow
 
     let items: [BridgeStorageInspectorTransfer]
+    /// The file that the release's upload waits for, whose original is gone;
+    /// `nil` while the upload waits for none.
+    let waitingFile: String?
     /// The inspector's Restore source file… sheet, which a waiting upload's
     /// row opens.
     @Binding
@@ -131,7 +134,7 @@ struct StorageTransferControls: View {
         _ release: BridgeInspectedRelease,
         _ upload: BridgeReleaseUpload
     ) -> some View {
-        if case .waitingForFile(let missing) = upload.step {
+        if let missing = waitingFile {
             MacFailedTransferRow(
                 entry: .uploadWaiting(
                     title: release.title,

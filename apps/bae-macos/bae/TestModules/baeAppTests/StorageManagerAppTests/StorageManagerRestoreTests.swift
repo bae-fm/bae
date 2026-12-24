@@ -84,15 +84,42 @@ struct StorageManagerRestoreTests {
         }
     }
 
-    /// Selects the release, whose upload then waits for a file, and opens its
-    /// restore sheet.
-    private static func openRestoreSheet(
+    @Test("The waiting upload's notice names the file that the read names")
+    func noticeNamesTheReadsWaitingFile() async throws {
+        try await StorageManagerFixture.open { run, table in
+            try await run.withKeyFocus {
+                try await Self.selectRelease(in: run, table: table)
+                // The upload's step names no file, so only the read's own
+                // field does.
+                run.app.handle.fakeTransfers.deliverStorageInspector(
+                    Self.inspector(waitingFor: "Track.flac", step: .queued),
+                    of: StorageManagerFixture.local.id
+                )
+                try await run.settled("the notice to name the file") {
+                    try run.lists(
+                        "Track.flac is no longer where you imported it from."
+                    )
+                }
+            }
+        }
+    }
+
+    private static func selectRelease(
         in run: HarnessWindow,
         table: StorageTable
     ) async throws {
         try #require(HostedInput.focus(table, in: run.window))
         try HostedInput.click(row: 0, in: table)
         try await run.settled()
+    }
+
+    /// Selects the release, whose upload then waits for a file, and opens its
+    /// restore sheet.
+    private static func openRestoreSheet(
+        in run: HarnessWindow,
+        table: StorageTable
+    ) async throws {
+        try await selectRelease(in: run, table: table)
         run.app.handle.fakeTransfers.deliverStorageInspector(
             inspector(waitingFor: "Track.flac"),
             of: StorageManagerFixture.local.id
@@ -136,10 +163,12 @@ struct StorageManagerRestoreTests {
     }
 
     /// The inspector of the release whose upload waits for `missing`, or of
-    /// the release once no upload of it remains.
-    private static func inspector(waitingFor missing: String?)
-        -> BridgeStorageInspector
-    {
+    /// the release once no upload of it remains. The upload's step is `step`,
+    /// or waits for `missing` when the test names none.
+    private static func inspector(
+        waitingFor missing: String?,
+        step: BridgeUploadStep? = nil
+    ) -> BridgeStorageInspector {
         let release = StorageManagerFixture.local
         let upload = missing.map { missing in
             BridgeStorageInspectorTransfer.upload(
@@ -151,7 +180,7 @@ struct StorageManagerRestoreTests {
                 ),
                 upload: BridgeReleaseUpload(
                     summary: [],
-                    step: .waitingForFile(fileName: missing)
+                    step: step ?? .waitingForFile(fileName: missing)
                 )
             )
         }
