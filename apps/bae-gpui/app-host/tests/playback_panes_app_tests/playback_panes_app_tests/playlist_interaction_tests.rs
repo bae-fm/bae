@@ -5,14 +5,14 @@ use std::{collections::HashMap, rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeCanCreatePlaylist, BridgeCountLabel, BridgeCreditLine, BridgeCreditedName,
-    BridgeDurationClock, BridgeDurationUnits, BridgeListedTrack, BridgeMemberRef,
-    BridgePlayOutcome, BridgePlaylistCard, BridgePlaylistCover, BridgePlaylistEntryRow,
-    BridgePlaylistHead, BridgePlaylistListRow, BridgePlaylistSummary, BridgeSharing,
-    BridgeTrackDisplay, BridgeTrackRating, BridgeTrackRow,
+    BridgeDurationClock, BridgeDurationUnits, BridgeError, BridgeErrorCategory, BridgeListedTrack,
+    BridgeMemberRef, BridgePlayOutcome, BridgePlaylistCard, BridgePlaylistCover,
+    BridgePlaylistEntryRow, BridgePlaylistHead, BridgePlaylistListRow, BridgePlaylistSummary,
+    BridgeSharing, BridgeTrackDisplay, BridgeTrackRating, BridgeTrackRow,
 };
-use bae_gpui_bae_kit_services::{ImageStore, PreparedLibrary};
+use bae_gpui_bae_kit_services::{ImageStore, LibrarySessionHandle, PreparedLibrary};
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
-use bae_gpui_fake_core::{FakeImages, FakeLibrary, FakePlaylistPage};
+use bae_gpui_fake_core::{FakeImages, FakeLibrary, FakePlaylistPage, FakePlaylists};
 use bae_gpui_library_kit::Commands;
 use bae_gpui_playlists::{GpuiPlaylistsList, GpuiPlaylistsPaneLeadContainer, PlaylistParts};
 use bae_gpui_services::ui_store::{SheetRequest, UiStore};
@@ -150,6 +150,8 @@ fn household(library: &mut FakeLibrary) {
 struct Stage {
     window: ComponentWindow<Pane>,
     ui: Entity<UiStore>,
+    /// The session's reads, which a test answers again as core does.
+    reads: Arc<FakePlaylists>,
 }
 
 impl Stage {
@@ -174,6 +176,7 @@ impl Stage {
         let preset = fake.seed.as_ref().unwrap().saving.last_save_preset.clone();
         let handle = window.app.host.prepared(Arc::new(fake)).open(false).unwrap();
         let host = window.app.host.clone();
+        let reads = handle.playlist_reads();
         let view = window.window;
         let ui = window
             .app
@@ -227,7 +230,7 @@ impl Stage {
             })
             .unwrap();
         window.app.settle().unwrap();
-        Self { window, ui }
+        Self { window, ui, reads }
     }
 
     /// The same window with the page of the playlist whose row is `row` open.
@@ -262,6 +265,11 @@ impl Stage {
         self.window.app.cx.read(|cx| {
             self.ui.read(cx).sheets().iter().map(|sheet| sheet.request.clone()).collect()
         })
+    }
+
+    /// Deliver what the reads were given since the last settle.
+    fn settle(&mut self) {
+        self.window.app.settle().unwrap();
     }
 
     fn finish(self) {
@@ -378,6 +386,57 @@ async fn removing_takes_the_entry_off(_cx: &mut TestAppContext) {
         window.screen_reader_click("MenuItemRadio", "Remove from playlist")
     });
     assert_eq!(stage.calls("remove_entry"), ["playlist-1, position-2"]);
+    stage.reads.answer_entries("playlist-1", vec![entry(1), entry(3)]);
+    stage.settle();
+    assert!(!stage.shows("entry-position-2"), "{:?}", stage.words());
+    assert!(stage.shows("entry-position-1") && stage.shows("entry-position-3"));
+    stage.finish();
+}
+
+fn busy() -> BridgeError {
+    BridgeError::Diagnostic {
+        category: BridgeErrorCategory::DatabaseBusy,
+        detail: "Test read failure".into(),
+    }
+}
+
+#[gpui::test]
+async fn retry_reads_a_failed_list_again(_cx: &mut TestAppContext) {
+    let mut stage = Stage::list().await;
+    stage.reads.answer_rows(Err(busy()));
+    stage.settle();
+    assert!(!stage.shows(OWN), "{:?}", stage.words());
+    stage.window.input.activate_accessibility();
+    stage.settle();
+    stage
+        .window
+        .counted(playlist_command("Retry"), |window| window.screen_reader_click("Button", "Retry"));
+    assert!(stage.shows(OWN) && stage.shows(THEIRS), "{:?}", stage.words());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn retry_reads_a_failed_page_again(_cx: &mut TestAppContext) {
+    let mut stage = Stage::page(OWN).await;
+    stage.reads.fail_entries("playlist-1", busy());
+    stage.settle();
+    assert!(!stage.shows("entry-position-1"), "{:?}", stage.words());
+    stage.window.input.activate_accessibility();
+    stage.settle();
+    stage
+        .window
+        .counted(playlist_open("Retry"), |window| window.screen_reader_click("Button", "Retry"));
+    assert!(stage.shows("entry-position-1"), "{:?}", stage.words());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_playlist_deleted_elsewhere_returns_to_the_list(_cx: &mut TestAppContext) {
+    let mut stage = Stage::page(OWN).await;
+    stage.reads.answer_head("playlist-1", None);
+    stage.settle();
+    assert_eq!(stage.open_playlist(), None);
+    assert!(stage.shows(THEIRS), "{:?}", stage.words());
     stage.finish();
 }
 

@@ -267,20 +267,42 @@ macro_rules! playlist_states {
                 if std::mem::replace(&mut self.playlists.active, true) {
                     return;
                 }
+                let every = self.playlists.reads.each_ref().map(|_| true);
+                self.open_playlist_lists(&every, reads, cx);
+            }
+
+            /// Open a new read in place of each list read that failed.
+            pub fn retry_playlists(&mut self, reads: &impl PlaylistReads, cx: &mut Context<Self>) {
+                let failed = [$( self.playlists.$field.error().is_some() ),+];
+                self.open_playlist_lists(&failed, reads, cx);
+                cx.notify();
+            }
+
+            /// Open the list reads that `wanted` names by their slot.
+            fn open_playlist_lists(
+                &mut self,
+                wanted: &[bool],
+                reads: &impl PlaylistReads,
+                cx: &mut Context<Self>,
+            ) {
                 $(
-                    let cancel_error = self.on_cancel_error.clone();
-                    self.playlists.reads[$slot].start_filtered(
-                        ($read)(reads),
-                        &self.count,
-                        cx,
-                        |store, value| {
-                            if let Err(error) = &value {
-                                tracing::error!(?error, "a playlists read failed");
-                            }
-                            apply(&mut store.playlists.$field, value.map(Some), &store.strings)
-                        },
-                        move |error| cancel_error(error),
-                    );
+                    if wanted[$slot] {
+                        drop(self.playlists.reads[$slot].stop());
+                        self.playlists.$field = LibraryProjectionState::default();
+                        let cancel_error = self.on_cancel_error.clone();
+                        self.playlists.reads[$slot].start_filtered(
+                            ($read)(reads),
+                            &self.count,
+                            cx,
+                            |store, value| {
+                                if let Err(error) = &value {
+                                    tracing::error!(?error, "a playlists read failed");
+                                }
+                                apply(&mut store.playlists.$field, value.map(Some), &store.strings)
+                            },
+                            move |error| cancel_error(error),
+                        );
+                    }
                 )+
             }
         }
@@ -321,6 +343,13 @@ impl LibraryProjectionStore {
         cx.notify();
     }
 
+    /// Open new reads of the shown playlist's page, after one of them failed.
+    pub fn retry_playlist(&mut self, reads: &impl PlaylistReads, cx: &mut Context<Self>) {
+        let Some(id) = self.playlists.shown.clone() else { return };
+        drop(self.dismiss_playlist(cx));
+        self.show_playlist(id, reads, cx);
+    }
+
     pub fn dismiss_playlist(&mut self, cx: &mut Context<Self>) -> [SubscriptionEnd; 2] {
         if self.playlists.shown.take().is_some() {
             self.playlists.head = LibraryProjectionState::default();
@@ -346,10 +375,16 @@ macro_rules! playlist_page_read {
                     |id| open(id.clone()),
                     &self.count,
                     cx,
-                    |store, _, value| apply(&mut store.playlists.$state, value, &store.strings),
+                    |store, _, value| {
+                        if let Err(error) = &value {
+                            tracing::error!(?error, "a playlist page read failed");
+                        }
+                        apply(&mut store.playlists.$state, value, &store.strings)
+                    },
                     move |error| cancel_error(error),
                 );
                 if let Err(error) = opened {
+                    tracing::error!(?error, "a playlist page read did not open");
                     apply(&mut self.playlists.$state, Err(error), &self.strings);
                 }
             }

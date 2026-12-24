@@ -1,7 +1,5 @@
 //! A playlist read that failed, said where its rows would be.
 
-use std::rc::Rc;
-
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, StatusTone},
     strings::Strings,
@@ -9,41 +7,48 @@ use bae_gpui_bae_kit::{
     theme::GpuiTheme,
 };
 use bae_gpui_bae_kit_views::{
-    error_details_alert, GpuiErrorDetailsText, GpuiNotice, NoticeDetails, NoticeHeading,
-    NoticeLook, NoticeOpening, Presentations,
+    error_details_opener, focus::kept_focus, GpuiNotice, NoticeAction, NoticeDetails,
+    NoticeHeading, NoticeLook, NoticeOpening, Presentations, WindowAction,
 };
-use gpui::{AnyElement, App, Entity, FocusHandle, SharedString};
+use gpui::{AnyElement, App, ElementId, Entity, SharedString, Window};
 
-/// The notice for `error`, with a button that shows its causes where it has
-/// any.
+/// Names the notice and keeps its buttons' focus.
+const ID: &str = "playlist-read-failure";
+
+/// The notice for `error`, with Details for its causes and, where reading
+/// again can get past it, Retry, which runs `retry`.
 pub(crate) fn read_failure(
     error: &DisplayError,
-    focus: &FocusHandle,
+    retry: WindowAction,
     stack: &Entity<Presentations>,
     strings: &Entity<Strings>,
     theme: GpuiTheme,
-    cx: &App,
+    window: &mut Window,
+    cx: &mut App,
 ) -> AnyElement {
     let title: SharedString =
         text!(strings.read(cx), Localizable, "Could not read your library").into_owned().into();
     let mut notice = GpuiNotice::new(
-        "playlist-read-failure",
+        ID,
         NoticeHeading::Titled { title: title.clone(), advice: None, listed: Vec::new() },
         StatusTone::Danger,
         NoticeLook::Centered(Default::default()),
     );
-    notice.details = GpuiErrorDetailsText::from_failure(error, &title).map(|causes| {
-        let (stack, strings) = (stack.clone(), strings.clone());
-        NoticeDetails {
+    let retry_focus = kept_focus((ElementId::from(ID), "retry-focus"), window, cx);
+    notice.action = NoticeAction::retry(
+        error,
+        (ElementId::from(ID), "retry"),
+        &retry_focus,
+        strings.read(cx),
+        move |window, cx| retry(window, cx),
+    );
+    if let Some(open) = error_details_opener(error, title, None, stack.downgrade(), strings) {
+        notice.details = Some(NoticeDetails {
             opening: NoticeOpening::Button,
-            focus: focus.clone(),
+            focus: kept_focus((ElementId::from(ID), "details-focus"), window, cx),
             tab_stop: true,
-            open: Rc::new(move |window, cx| {
-                let alert =
-                    error_details_alert(causes.clone(), title.clone(), None, strings.read(cx));
-                stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx));
-            }),
-        }
-    });
+            open,
+        });
+    }
     notice.element(theme, strings.read(cx), cx)
 }

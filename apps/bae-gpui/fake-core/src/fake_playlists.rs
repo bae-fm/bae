@@ -1,6 +1,6 @@
 use std::{
     collections::HashMap,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, Weak},
 };
 
 use bae_gpui_bae_kit::{
@@ -10,14 +10,27 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{KeyedDetailDelivery, KeyedDetailQuery, PlaylistReads};
 use bae_gpui_bae_kit_store::PulledValues;
 
-use crate::{pull_queue::detail_values, OwedAnswers, PullQueue, RecordedCall};
+use crate::{
+    keyed_readers::KeyedReaders, pull_queue::detail_values, OwedAnswers, PullQueue, RecordedCall,
+};
 
 pub struct FakePlaylistPage {
     pub head: BridgePlaylistHead,
     pub entries: Vec<BridgePlaylistEntryRow>,
 }
 
+/// The open reads that a fixture can answer again, as core does after a write.
+#[derive(Default)]
+pub struct FakePlaylistReaders {
+    rows: Mutex<Weak<PullQueue<Vec<BridgePlaylistListRow>>>>,
+    heads: Arc<Mutex<DetailReaders<BridgePlaylistHead>>>,
+    entries: Arc<Mutex<DetailReaders<Vec<BridgePlaylistEntryRow>>>>,
+}
+
+type DetailReaders<V> = KeyedReaders<String, KeyedDetailDelivery<String, V>>;
+
 pub struct FakePlaylists {
+    pub readers: FakePlaylistReaders,
     pub line: OwedAnswers,
     pub rows: Vec<BridgePlaylistListRow>,
     pub add_targets: Vec<BridgePlaylistCard>,
@@ -29,6 +42,7 @@ impl FakePlaylists {
     /// The same playlists and answers, over `line`.
     pub(super) fn for_session(&self, line: OwedAnswers) -> Arc<Self> {
         Arc::new(Self {
+            readers: FakePlaylistReaders::default(),
             line,
             rows: self.rows.clone(),
             add_targets: self.add_targets.clone(),
@@ -38,9 +52,38 @@ impl FakePlaylists {
     }
 }
 
+impl FakePlaylists {
+    /// Answer the list's open read again.
+    pub fn answer_rows(&self, answer: Result<Vec<BridgePlaylistListRow>, BridgeError>) {
+        let read = self.readers.rows.lock().unwrap().upgrade();
+        read.expect("the list is being read").owe(answer);
+    }
+
+    /// Answer the open head read of the playlist `id` again, with no head once
+    /// the library holds it no longer.
+    pub fn answer_head(&self, id: &str, head: Option<BridgePlaylistHead>) {
+        let answer = KeyedDetailDelivery { id: Some(id.to_owned()), value: head };
+        self.readers.heads.lock().unwrap().owe(&id.to_owned(), answer);
+    }
+
+    /// Fail the open entries read of the playlist `id`.
+    pub fn fail_entries(&self, id: &str, error: BridgeError) {
+        self.readers.entries.lock().unwrap().fail(&id.to_owned(), error);
+    }
+
+    /// Answer the open entries read of the playlist `id` again.
+    pub fn answer_entries(&self, id: &str, entries: Vec<BridgePlaylistEntryRow>) {
+        let answer = KeyedDetailDelivery { id: Some(id.to_owned()), value: Some(entries) };
+        self.readers.entries.lock().unwrap().owe(&id.to_owned(), answer);
+    }
+}
+
 impl PlaylistReads for FakePlaylists {
     fn playlist_rows(&self) -> Arc<PulledValues<Vec<BridgePlaylistListRow>>> {
-        self.read("subscribe_playlists", self.rows.clone())
+        let read = PullQueue::new(&self.line, "subscribe_playlists");
+        read.owe(Ok(self.rows.clone()));
+        *self.readers.rows.lock().unwrap() = Arc::downgrade(&read);
+        PulledValues::map(read, std::convert::identity)
     }
 
     fn playlist_add_targets(&self) -> Arc<PulledValues<Vec<BridgePlaylistCard>>> {
@@ -65,7 +108,8 @@ impl PlaylistReads for FakePlaylists {
         id: String,
     ) -> Result<KeyedDetailQuery<String, BridgePlaylistHead>, BridgeError> {
         let pages = self.pages.clone();
-        self.detail("subscribe_playlist_head", id, move |id| {
+        let readers = self.readers.heads.clone();
+        self.detail("subscribe_playlist_head", id, readers, move |id| {
             pages.get(id).map(|page| page.head.clone())
         })
     }
@@ -75,7 +119,8 @@ impl PlaylistReads for FakePlaylists {
         id: String,
     ) -> Result<KeyedDetailQuery<String, Vec<BridgePlaylistEntryRow>>, BridgeError> {
         let pages = self.pages.clone();
-        self.detail("subscribe_playlist_entries", id, move |id| {
+        let readers = self.readers.entries.clone();
+        self.detail("subscribe_playlist_entries", id, readers, move |id| {
             pages.get(id).map(|page| page.entries.clone())
         })
     }
@@ -88,10 +133,11 @@ impl FakePlaylists {
         PulledValues::map(read, std::convert::identity)
     }
 
-    fn detail<V: Send + 'static>(
+    fn detail<V: Clone + Send + 'static>(
         &self,
         name: &'static str,
         id: String,
+        readers: Arc<Mutex<DetailReaders<V>>>,
         lookup: impl Fn(&str) -> Option<V> + 'static,
     ) -> Result<KeyedDetailQuery<String, V>, BridgeError> {
         let read = PullQueue::new(&self.line, name);
@@ -103,6 +149,7 @@ impl FakePlaylists {
             line.record(&RecordedCall::new(&format!("{name}.set_id"), &id))?;
             let value = lookup(&id);
             target.lock().unwrap().replace(id.clone());
+            readers.lock().unwrap().point(id.clone(), &change);
             change.expect_answer();
             change.owe(Ok(KeyedDetailDelivery { id: Some(id), value }));
             Ok(())

@@ -161,6 +161,7 @@ fn clearing_the_field_is_no_query(cx: &mut TestAppContext) {
 fn playlists_are_read_once_and_the_page_moves_one_read(cx: &mut TestAppContext) {
     let page = Projection::new(cx);
     let reads = FakePlaylists {
+        readers: Default::default(),
         line: page.line.clone(),
         rows: Vec::new(),
         add_targets: Vec::new(),

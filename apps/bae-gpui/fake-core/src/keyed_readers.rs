@@ -1,5 +1,7 @@
 use std::sync::{Arc, Weak};
 
+use bae_gpui_bae_kit::BridgeError;
+
 use crate::PullQueue;
 
 /// The live reads a fixture can answer again, by what each asked.
@@ -21,10 +23,19 @@ impl<K: PartialEq, V: Clone> KeyedReaders<K, V> {
 
     /// Owe `answer` to each live read of `key`.
     pub(crate) fn owe(&mut self, key: &K, answer: V) {
+        self.owe_each(key, || Ok(answer.clone()));
+    }
+
+    /// Fail each live read of `key` with `error`.
+    pub(crate) fn fail(&mut self, key: &K, error: BridgeError) {
+        self.owe_each(key, || Err(error.clone()));
+    }
+
+    fn owe_each(&mut self, key: &K, answer: impl Fn() -> Result<V, BridgeError>) {
         self.0.retain(|(asked, read)| {
             let Some(read) = read.upgrade() else { return false };
             if asked == key {
-                read.owe(Ok(answer.clone()));
+                read.owe(answer());
             }
             true
         });

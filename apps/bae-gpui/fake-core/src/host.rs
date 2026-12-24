@@ -256,6 +256,7 @@ impl FakeLibrary {
                 suggested_name: None,
             },
             playlists: FakePlaylists {
+                readers: Default::default(),
                 line: OwedAnswers::default(),
                 rows: Vec::new(),
                 add_targets: Vec::new(),

@@ -2,35 +2,30 @@
 
 use std::{collections::HashMap, rc::Rc};
 
-use bae_gpui_album_tracks::{
-    GpuiTrackRow, TrackRemoval, TrackRowLead, TrackRowLift, TrackRowListed,
-};
+use bae_gpui_album_tracks::GpuiTrackRow;
 use bae_gpui_bae_kit::{
-    bridge_words::{BridgeText, FactList},
+    bridge_words::{BridgeText, DisplayError, FactList},
     text,
     text_direction::TextDirection,
     theme::{ThemeRadius, ThemeSpace},
-    BridgePlaylistEntryRow, BridgePlaylistHead, BridgeTrackList, ImageTurn,
+    BridgePlaylistHead, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{
     ImageCore, LibraryCalls, LibrarySessionHandle, Playback, PlaylistWrites,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, view_work_counter::ViewWorkCounter, AnchorBounds, WindowAction,
+    control::Control, splice_changed, view_work_counter::ViewWorkCounter, WindowAction,
 };
 use bae_gpui_components::{GpuiMoreMenu, GpuiPersonTag, MoreMenuLook, PlaylistPicture};
-use bae_gpui_library_kit::{
-    clear_picks_while_shown, delete_playlist_confirmation, ListedTrackRow, TrackListing,
-};
+use bae_gpui_library_kit::{clear_picks_while_shown, delete_playlist_confirmation};
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave, ui_store::SheetRequest};
 use gpui::{
-    div, px, AnyElement, ClickEvent, Context, ElementId, FocusHandle, InteractiveElement,
-    IntoElement, ListAlignment, ListState, ParentElement, Render, Role, SharedString,
-    StatefulInteractiveElement, Styled, Window,
+    div, px, AnyElement, AnyView, AppContext, Context, Entity, FocusHandle, IntoElement,
+    ListAlignment, ListState, ParentElement, Render, SharedString, StyleRefinement, Styled, Window,
 };
 
 use crate::{
-    list_items::splice_items,
+    playlist_entry_view::PlaylistEntryView,
     playlists_menu::{GpuiPlaylistsMenu, PlaylistOwnerActions},
     read_failure::read_failure,
     GpuiPlaylistHeader, GpuiPlaylistPage, PlaylistParts,
@@ -53,13 +48,10 @@ pub(crate) struct GpuiPlaylistsPlaylist<
     list: ListState,
     /// The position ids of the entries, in the playlist's order.
     entries: Vec<String>,
-    /// Each entry's focus and where it was drawn, by position id.
-    rows: HashMap<String, (FocusHandle, AnchorBounds)>,
-    /// The position id of the entry under the pointer.
-    hovered: Option<String>,
+    /// The views of the entries that have been drawn, by position id.
+    rows: HashMap<String, Entity<PlaylistEntryView<H, C, E, I>>>,
     play_focus: FocusHandle,
     options_focus: FocusHandle,
-    details_focus: FocusHandle,
 }
 
 impl<H, C, E, I> GpuiPlaylistsPlaylist<H, C, E, I>
@@ -76,12 +68,10 @@ where
     ) -> Self {
         clear_picks_while_shown(&parts.ui, cx);
         cx.observe(&parts.projections, |this, _, cx| {
-            this.follow_entries(cx);
+            this.follow_page(cx);
             cx.notify();
         })
         .detach();
-        // The picked tracks.
-        cx.observe(&parts.ui, |_, _, cx| cx.notify()).detach();
         cx.observe(&parts.strings, |_, _, cx| cx.notify()).detach();
         cx.observe(&parts.theme, |_, _, cx| cx.notify()).detach();
         let mut this = Self {
@@ -90,58 +80,76 @@ where
             list: ListState::new(1, ListAlignment::Top, OVERDRAW),
             entries: Vec::new(),
             rows: HashMap::new(),
-            hovered: None,
             play_focus: cx.focus_handle(),
             options_focus: cx.focus_handle(),
-            details_focus: cx.focus_handle(),
         };
-        this.follow_entries(cx);
+        this.follow_page(cx);
         this
     }
 
-    /// The entries show under the head, which says whether the person's
-    /// entries move, so none show before it.
-    fn follow_entries(&mut self, cx: &mut Context<Self>) {
-        let projections = self.parts.projections.read(cx);
-        let entries = match projections.playlist_head().answer().flatten() {
-            Some(_) => projections.playlist_entries().answer().flatten(),
-            None => None,
-        };
-        let ids: Vec<String> =
-            entries.into_iter().flatten().map(|entry| entry.position_id.clone()).collect();
-        if ids == self.entries {
+    /// Follow the two reads of the page. The entries show under the head, which
+    /// says whether the person's entries move, so none show before it, and none
+    /// show in place of a read that failed. A playlist the library no longer
+    /// holds returns the pane to the list.
+    fn follow_page(&mut self, cx: &mut Context<Self>) {
+        let head = self.parts.projections.read(cx).playlist_head();
+        if head.error().is_none() && head.answer() == Some(None) {
+            let playlist = &self.playlist_id;
+            self.parts.ui.update(cx, |ui, cx| ui.playlist_deleted(playlist, cx));
             return;
         }
-        splice_items(&self.list, 1, &self.entries, &ids);
-        self.rows.retain(|id, _| ids.contains(id));
-        for id in &ids {
-            self.rows
-                .entry(id.clone())
-                .or_insert_with(|| (cx.focus_handle(), AnchorBounds::default()));
+        let projections = self.parts.projections.read(cx);
+        let (head, entries) = (projections.playlist_head(), projections.playlist_entries());
+        let failed = head.error().is_some() || entries.error().is_some();
+        let (yours, entries) = match (head.answer().flatten(), entries.answer().flatten()) {
+            (Some(head), Some(entries)) if !failed => (head.summary.yours, entries.as_slice()),
+            _ => (false, [].as_slice()),
+        };
+        let ids: Vec<String> = entries.iter().map(|entry| entry.position_id.clone()).collect();
+        if ids != self.entries {
+            splice_changed(&self.list, 1, &self.entries, &ids);
+            self.rows.retain(|id, _| ids.contains(id));
+            self.entries = ids;
         }
-        self.entries = ids;
+        let drawn: Vec<_> = entries
+            .iter()
+            .filter_map(|entry| Some((self.rows.get(&entry.position_id)?.clone(), entry.clone())))
+            .collect();
+        for (row, entry) in drawn {
+            row.update(cx, |row, cx| row.show(&entry, yours, cx));
+        }
     }
 
-    /// Play the playlist from the entry `position` names, or from its first.
-    fn play(&self, position: Option<String>, shuffle: bool) -> WindowAction {
+    /// Play the playlist from its first entry.
+    fn play(&self, shuffle: bool) -> WindowAction {
         let library = self.parts.library.clone();
         let commands = self.parts.commands.clone();
         let playlist = self.playlist_id.clone();
         Rc::new(move |window, cx| {
-            let play =
-                library.playback().play_playlist(playlist.clone(), position.clone(), shuffle);
+            let play = library.playback().play_playlist(playlist.clone(), None, shuffle);
             commands.play(play, window, cx);
         })
     }
 
-    fn remove(&self, position: String) -> WindowAction {
+    /// Read the page again after one of its reads failed.
+    fn retry(&self) -> WindowAction {
         let library = self.parts.library.clone();
-        let commands = self.parts.commands.clone();
-        let playlist = self.playlist_id.clone();
-        Rc::new(move |window, cx| {
-            let write = library.playlist_writes().remove_entry(playlist.clone(), position.clone());
-            commands.run(write, window, cx, |(), _| {});
+        let projections = self.parts.projections.clone();
+        Rc::new(move |_, cx| {
+            let reads = library.playlist_reads();
+            projections.update(cx, |store, cx| store.retry_playlist(&*reads, cx));
         })
+    }
+
+    fn failure(
+        &self,
+        error: &DisplayError,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let theme = self.parts.theme.read(cx).theme();
+        let retry = self.retry();
+        read_failure(error, retry, &self.parts.stack, &self.parts.strings, theme, window, cx)
     }
 
     /// Ask before the playlist is deleted, and go back to the list once it is.
@@ -165,22 +173,15 @@ where
     }
 
     fn head(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let theme = self.parts.theme.read(cx).theme();
         let read = self.parts.projections.read(cx).playlist_head();
-        let Some(head) = read.answer().flatten() else {
-            // The read is local: nothing shows until it arrives.
-            return match read.error() {
-                Some(error) => read_failure(
-                    error,
-                    &self.details_focus,
-                    &self.parts.stack,
-                    &self.parts.strings,
-                    theme,
-                    cx,
-                ),
-                None => div().into_any_element(),
-            };
+        if let Some(error) = read.error().cloned() {
+            return self.failure(&error, window, cx);
+        }
+        // The read is local: nothing shows until it arrives.
+        let Some(head) = read.answer().flatten().cloned() else {
+            return div().into_any_element();
         };
+        let theme = self.parts.theme.read(cx).theme();
         let BridgePlaylistHead { summary, .. } = head;
         let strings = self.parts.strings.read(cx);
         let direction = TextDirection::translated(strings);
@@ -209,7 +210,7 @@ where
                 text!(strings, Localizable, "Play"),
                 &self.play_focus,
             ),
-            on_play: self.play(None, false),
+            on_play: self.play(false),
             options: GpuiMoreMenu {
                 control: Control::new(
                     "playlist-options",
@@ -218,7 +219,7 @@ where
                 ),
                 look: MoreMenuLook::Boxed,
                 concealed: false,
-                entries: GpuiPlaylistsMenu { shuffle: self.play(None, true), owner }
+                entries: GpuiPlaylistsMenu { shuffle: self.play(true), owner }
                     .lines(self.parts.strings.clone()),
                 stack: self.parts.stack.clone(),
                 theme,
@@ -245,16 +246,8 @@ where
         let header = header.element(picture, owner, theme, self.parts.strings.read(cx), cx);
         // Entries that could not be read are said under the head, where their
         // rows would be.
-        let failed = self.parts.projections.read(cx).playlist_entries().error().map(|error| {
-            read_failure(
-                error,
-                &self.details_focus,
-                &self.parts.stack,
-                &self.parts.strings,
-                theme,
-                cx,
-            )
-        });
+        let error = self.parts.projections.read(cx).playlist_entries().error().cloned();
+        let failed = error.map(|error| self.failure(&error, window, cx));
         div()
             .flex()
             .flex_col()
@@ -264,83 +257,25 @@ where
             .into_any_element()
     }
 
-    fn entry(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let projections = self.parts.projections.read(cx);
-        let yours = projections
-            .playlist_head()
-            .answer()
-            .flatten()
-            .expect("entries show under a read head")
-            .summary
-            .yours;
-        let entry: &BridgePlaylistEntryRow =
-            &projections.playlist_entries().answer().flatten().expect("a listed entry was read")
-                [index];
-        let position = entry.position_id.clone();
-        let track = entry.track_row.track.clone();
-        let strings = self.parts.strings.read(cx);
-        let theme = self.parts.theme.read(cx).theme();
-        let mut row = GpuiTrackRow::listed(
-            (ElementId::from("playlist-entry"), SharedString::from(position.clone())),
-            &track,
-            entry.track_row.current,
-            TrackRowListed { who: None, lift: TrackRowLift::Resting, bleed: false, remove: None },
-            strings,
-        );
-        row.lead = TrackRowLead::Hanging {
-            text: Some(entry.number.to_string().into()),
-            width: GpuiPlaylistPage::NUMBER_WIDTH,
+    /// The view of the entry at `index`, made when the list first draws it.
+    fn entry(&mut self, index: usize, cx: &mut Context<Self>) -> AnyElement {
+        let position = &self.entries[index];
+        let row = match self.rows.get(position) {
+            Some(row) => row.clone(),
+            None => {
+                let projections = self.parts.projections.read(cx);
+                let head = projections.playlist_head().answer().flatten();
+                let yours = head.expect("entries show under a read head").summary.yours;
+                let entries = projections.playlist_entries().answer().flatten();
+                let entry = entries.expect("a listed entry was read")[index].clone();
+                let (parts, playlist) = (self.parts.clone(), self.playlist_id.clone());
+                let row = cx.new(|cx| PlaylistEntryView::new(parts, playlist, entry, yours, cx));
+                self.rows.insert(position.clone(), row.clone());
+                row
+            }
         };
-        row.picked = self.parts.ui.read(cx).picked_tracks(cx).contains(&track.track_id);
-        row.hover = self.hovered.as_ref() == Some(&position);
-        row.rating = self.parts.actions.shown_rating(&track.track_id, track.rating, cx);
-        let title = row.title.clone();
-        let images = &self.parts.images;
-        let drawn = self.parts.strings.update(cx, |strings, cx| {
-            row.load(ImageTurn::Visible, images, theme, strings, window, cx)
-        });
-        let (focus, anchor) = self.rows[&position].clone();
-        let play = self.play(Some(position.clone()), false);
-        let removal = yours.then(|| TrackRemoval::FromPlaylist(self.remove(position.clone())));
-        let list = BridgeTrackList::Playlist { playlist_id: self.playlist_id.clone() };
-        let hovered = position.clone();
-        let double_click = play.clone();
-        let selector = format!("entry-{position}");
-        let view = div()
-            .id((ElementId::from("entry"), SharedString::from(position)))
-            .debug_selector(|| selector)
-            .track_focus(&focus.clone().tab_stop(true))
-            .role(Role::ListItem)
-            .aria_label(title)
-            .on_hover(cx.listener(move |this, over: &bool, _, cx| {
-                if *over {
-                    this.hovered = Some(hovered.clone());
-                } else if this.hovered.as_ref() == Some(&hovered) {
-                    this.hovered = None;
-                }
-                cx.notify();
-            }))
-            .on_click(move |event: &ClickEvent, window, cx| {
-                if event.click_count() == 2 {
-                    double_click(window, cx);
-                }
-            })
-            .child(drawn);
-        // The owner's drag of a row moves it, so only another person's entries
-        // drag their tracks out.
-        let view = self.parts.actions.attach_picks(
-            view,
-            track.track_id.clone(),
-            list.clone(),
-            !yours,
-            window,
-            cx,
-        );
-        let listing = TrackListing { list, play: Some(play), removal };
-        self.parts
-            .actions
-            .attach_menu(view, ListedTrackRow::Listed { track, listing }, focus, anchor)
-            .into_any_element()
+        let size = StyleRefinement::default().w_full().h(GpuiTrackRow::LISTED_HEIGHT);
+        AnyView::from(row).cached(size).into_any_element()
     }
 }
 
@@ -354,8 +289,7 @@ where
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let head = cx.processor(|this: &mut Self, (), window, cx| this.head(window, cx));
-        let entry =
-            cx.processor(|this: &mut Self, index, window, cx| this.entry(index, window, cx));
+        let entry = cx.processor(|this: &mut Self, index, _, cx| this.entry(index, cx));
         GpuiPlaylistPage { list: self.list.clone() }.element(
             move |window, cx| head((), window, cx),
             move |index, window, cx| entry(index, window, cx),

@@ -5485,9 +5485,13 @@ The page shows the playlist's picture and name, its owner, its count and
 length, Play, the options menu, then its tracks. The menu offers *Shuffle* to
 everyone, then *Edit playlist…* and *Delete playlist…* to the owner. *Delete
 playlist…* asks first, and says that bae deletes the playlist from every device
-and keeps its tracks in the library. A failed read of the list or of a page's
+and keeps its tracks in the library. On macOS, Windows and Linux a pane with no
+playlist shows *No playlists*, or *Playlists appear once you have a profile.* to
+a person without a profile. A failed read of the list or of a page's
 tracks shows *Could not read your library*, with its causes, where the rows
-would be, and on Windows and Linux so does a failed read of the page's head. On the person's own playlist the page shows who sees it,
+would be, and on Windows and Linux so does a failed read of the page's head.
+On Windows and Linux the rows read before the failure go, and the message offers
+*Retry*, which reads again, where reading again can help. On the person's own playlist the page shows who sees it,
 *Only me* or *Everyone*, and screen readers read that choice. A playlist
 someone else shared says nothing about sharing. The pane's tabs stay
 switchable while a playlist is open. The Playlists tab shows the open

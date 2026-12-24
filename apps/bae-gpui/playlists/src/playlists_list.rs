@@ -3,13 +3,13 @@
 use std::{collections::HashMap, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::{FactList, Label},
+    bridge_words::{DisplayError, FactList, Label},
     text,
     theme::ThemeSpace,
     ImageTurn,
 };
 use bae_gpui_bae_kit_services::{ImageCore, LibraryCalls, LibrarySessionHandle};
-use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_bae_kit_views::{splice_changed, view_work_counter::ViewWorkCounter, WindowAction};
 use bae_gpui_components::GpuiContentUnavailable;
 use bae_gpui_library_kit::{
     GpuiLibraryRow, LibraryRowAction, LibraryRowFace, LibraryRowPicture, LibraryRowPlace,
@@ -21,10 +21,7 @@ use gpui::{
     ListAlignment, ListState, ParentElement, Render, Styled, Window,
 };
 
-use crate::{
-    list_items::splice_items, playlists_playlist::GpuiPlaylistsPlaylist,
-    read_failure::read_failure, PlaylistParts,
-};
+use crate::{playlists_playlist::GpuiPlaylistsPlaylist, read_failure::read_failure, PlaylistParts};
 
 /// How far past the view the list draws rows.
 const OVERDRAW: gpui::Pixels = px(200.);
@@ -40,7 +37,6 @@ pub struct GpuiPlaylistsList<H: LibrarySessionHandle, C: OutputCalls, E: TrackSa
     /// The playlists' ids, in the list's order.
     ids: Vec<String>,
     focus: HashMap<String, FocusHandle>,
-    details_focus: FocusHandle,
     /// The open playlist's page, which each other playlist opened replaces.
     page: Option<OpenPage<H, C, E, I>>,
 }
@@ -72,7 +68,6 @@ where
             list: ListState::new(0, ListAlignment::Top, OVERDRAW),
             ids: Vec::new(),
             focus: HashMap::new(),
-            details_focus: cx.focus_handle(),
             page: None,
         };
         this.follow_rows(cx);
@@ -88,7 +83,7 @@ where
         if ids == self.ids {
             return;
         }
-        splice_items(&self.list, 0, &self.ids, &ids);
+        splice_changed(&self.list, 0, &self.ids, &ids);
         self.focus.retain(|id, _| ids.contains(id));
         for id in &ids {
             self.focus.entry(id.clone()).or_insert_with(|| cx.focus_handle());
@@ -159,29 +154,38 @@ where
 
     /// What the list says with no playlist: nothing until core says whether
     /// the person can make one.
-    fn empty(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let strings = self.parts.strings.read(cx);
-        let theme = self.parts.theme.read(cx).theme();
+    fn empty(&self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let permission = self.parts.projections.read(cx).can_create_playlist();
-        if let Some(permission) = permission.answer().flatten() {
-            let title = if permission.can_create {
-                text!(strings, Localizable, "No playlists")
-            } else {
-                text!(strings, Localizable, "Playlists appear once you have a profile.")
-            };
-            let title = title.into_owned().into();
-            let pane = GpuiContentUnavailable { title, description: None, actions: Vec::new() };
-            return Some(pane.element(theme, cx).into_any_element());
+        if let Some(error) = permission.error().cloned() {
+            return Some(self.failure(&error, window, cx));
         }
-        let error = permission.error()?;
-        Some(read_failure(
-            error,
-            &self.details_focus,
-            &self.parts.stack,
-            &self.parts.strings,
-            theme,
-            cx,
-        ))
+        let can_create = permission.answer().flatten()?.can_create;
+        let strings = self.parts.strings.read(cx);
+        let title = if can_create {
+            text!(strings, Localizable, "No playlists")
+        } else {
+            text!(strings, Localizable, "Playlists appear once you have a profile.")
+        };
+        let title = title.into_owned().into();
+        let pane = GpuiContentUnavailable { title, description: None, actions: Vec::new() };
+        let theme = self.parts.theme.read(cx).theme();
+        Some(pane.element(theme, cx).into_any_element())
+    }
+
+    fn failure(
+        &self,
+        error: &DisplayError,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let library = self.parts.library.clone();
+        let projections = self.parts.projections.clone();
+        let retry: WindowAction = Rc::new(move |_, cx| {
+            let reads = library.playlist_reads();
+            projections.update(cx, |store, cx| store.retry_playlists(&*reads, cx));
+        });
+        let theme = self.parts.theme.read(cx).theme();
+        read_failure(error, retry, &self.parts.stack, &self.parts.strings, theme, window, cx)
     }
 }
 
@@ -200,9 +204,12 @@ where
         }
         let projections = self.parts.projections.read(cx);
         let (rows, count) = (projections.playlists(), projections.playlist_count());
-        let content = match (rows.answer().flatten(), count.answer().flatten()) {
-            (Some(_), Some(0)) => self.empty(cx),
-            (Some(_), Some(_)) => Some(
+        let error = rows.error().or(count.error()).cloned();
+        let answers = (rows.answer().flatten().is_some(), count.answer().flatten().copied());
+        let content = match (error, answers) {
+            (Some(error), _) => Some(self.failure(&error, window, cx)),
+            (None, (true, Some(0))) => self.empty(window, cx),
+            (None, (true, Some(_))) => Some(
                 list(
                     self.list.clone(),
                     cx.processor(|this: &mut Self, index, window, cx| this.row(index, window, cx)),
@@ -211,17 +218,7 @@ where
                 .into_any_element(),
             ),
             // The first value is a local read; nothing shows until it arrives.
-            _ => rows.error().or(count.error()).cloned().map(|error| {
-                let theme = self.parts.theme.read(cx).theme();
-                read_failure(
-                    &error,
-                    &self.details_focus,
-                    &self.parts.stack,
-                    &self.parts.strings,
-                    theme,
-                    cx,
-                )
-            }),
+            _ => None,
         };
         div().size_full().children(content)
     }

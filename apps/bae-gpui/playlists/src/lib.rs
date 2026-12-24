@@ -1,6 +1,6 @@
 //! Playlist views in the side pane.
 
-mod list_items;
+mod playlist_entry_view;
 mod playlist_header;
 mod playlist_page;
 mod playlists_list;
