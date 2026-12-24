@@ -5548,8 +5548,10 @@ The page's options menu offers the owner *Edit playlist…*, which changes
 its name and who sees it, and
 *Delete playlist…*, which asks first ("bae will delete this playlist from every
 device. Its tracks stay in the library.") and then deletes it on every device.
-On iOS, a delete that fails leaves the page open with the error and Retry
-under the bar, where they stay in view however far the list has scrolled.
+A delete that succeeds closes the playlist's page, and on iOS also the screens
+that the person opened over it meanwhile. On iOS, a delete that fails leaves the
+page open with the error and Retry under the bar, where they stay in view however
+far the list has scrolled.
 Saving an edit writes the name and who sees it in one write, so a failure changes
 neither and leaves the dialog open with its error. A track's menu on a playlist's page is the track menu
 (§9.7), with *Remove from playlist* added for the owner; *Play* plays the playlist

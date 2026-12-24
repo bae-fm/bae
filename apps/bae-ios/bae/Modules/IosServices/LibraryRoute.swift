@@ -90,18 +90,19 @@ public struct OpenLibraryRoute: Equatable {
     public static func == (_: Self, _: Self) -> Bool { true }
 }
 
-/// What closes the page of an album that a delete removed, with the screens
-/// opened over it, and nothing when the person already left the page. Two are
-/// equal for the reason two `OpenLibraryRoute`s are.
-public struct CloseAlbumPage: Equatable {
-    private let close: (String) -> Void
+/// What closes the page of what a delete removed, with the screens opened over
+/// it, and nothing when the person already left the page. Two are equal for the
+/// reason two `OpenLibraryRoute`s are.
+public struct CloseDeletedPage: Equatable {
+    private let close: ((LibraryRoute) -> Bool) -> Void
 
-    public init(_ close: @escaping (String) -> Void) {
+    public init(_ close: @escaping ((LibraryRoute) -> Bool) -> Void) {
         self.close = close
     }
 
-    public func callAsFunction(_ albumId: String) {
-        close(albumId)
+    /// Close the first screen that `isDeletedPage` accepts, and those over it.
+    public func callAsFunction(where isDeletedPage: (LibraryRoute) -> Bool) {
+        close(isDeletedPage)
     }
 
     public static func == (_: Self, _: Self) -> Bool { true }
@@ -114,9 +115,9 @@ extension EnvironmentValues {
         preconditionFailure("a library's screens run inside its navigation")
     }
 
-    /// Close the page of a deleted album.
+    /// Close the page of what a delete removed.
     @Entry
-    public var closeAlbumPage = CloseAlbumPage { _ in
+    public var closeDeletedPage = CloseDeletedPage { _ in
         preconditionFailure("a library's screens run inside its navigation")
     }
 }

@@ -9,7 +9,7 @@ private let logger = Logger.bae("IosPageScrollAnchor")
 
 enum IosNavBarContent<Trailing: View> {
     case fixed(IosBarSubject?, Trailing)
-    case reading(@MainActor (DismissAction) -> (IosBarSubject?, Trailing))
+    case reading(@MainActor () -> (IosBarSubject?, Trailing))
 }
 
 /// A screen's navigation bar, 44 points tall: the back button in the accent,
@@ -73,7 +73,7 @@ struct IosNavBar<Trailing: View>: View {
         let (subject, trailing) =
             switch content {
             case .fixed(let subject, let trailing): (subject, trailing)
-            case .reading(let read): read(dismiss)
+            case .reading(let read): read()
             }
         return IosNavBarLayout {
             HStack {

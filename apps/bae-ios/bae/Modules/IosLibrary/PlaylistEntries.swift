@@ -182,23 +182,25 @@ struct PlaylistDeleteFailureNotice: View {
     private var messages
     @Environment(\.commandCount)
     private var commandCount
+    @Environment(\.closeDeletedPage)
+    private var closeDeletedPage
 
     var body: some View {
         Group {
             if let failure = options.deleteFailure {
                 IosNotice(
-                    Text(verbatim: failure.error.line),
+                    Text(verbatim: failure.line),
                     tone: .danger,
                     primary: IosNoticeButton(label: Text("Retry")) {
                         options.delete(
                             playlistId,
                             writes: library.playlistWrites,
-                            dismiss: failure.dismiss,
+                            closing: closeDeletedPage,
                             counting: commandCount
                         )
                     },
                     secondary: IosNoticeButton(label: Text("Details")) {
-                        messages.show(failure.error)
+                        messages.show(failure)
                     }
                 )
                 .padding(.top, ThemeSpace.related)

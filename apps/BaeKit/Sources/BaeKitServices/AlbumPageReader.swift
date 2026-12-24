@@ -14,6 +14,10 @@ import Observation
 @MainActor
 @Observable
 public final class AlbumPageReader {
+    private enum PageRead: Hashable {
+        case page
+    }
+
     /// What the page shows, once all four reads answered it; `nil` before, and
     /// while the album is missing. Another release of the album keeps the last
     /// page until the new one is read.
@@ -46,10 +50,10 @@ public final class AlbumPageReader {
     /// Why a read failed, until the next `show` or `retry`.
     @ObservationIgnored
     private var failure: DisplayError?
-    /// How many deletes that the page asked for are unanswered. The page
-    /// keeps its delete commands while one is, so two can overlap.
+    /// The deletes that the page asked for. The page's state is one value
+    /// worked out from all four answers, so the reader shows it as one read.
     @ObservationIgnored
-    private var unansweredDeletes = 0
+    private let deletes = PageDeletes<PageRead>()
     @ObservationIgnored
     private var headReader: DetailReader<BridgeAlbumHead>?
     @ObservationIgnored
@@ -143,27 +147,17 @@ public final class AlbumPageReader {
     }
 
     /// Runs `write`, which deletes the album or the release that the page
-    /// shows. The reads answer with what the delete leaves before `write`
-    /// returns, so the page keeps what it showed until then. A delete that
-    /// succeeds ends the reads and calls `closePage`, which closes the page
-    /// if it is still open. One that fails throws, and the page shows what
-    /// the reads answered once no delete is unanswered.
+    /// shows. A delete that succeeds ends the reads and calls `closePage`,
+    /// which closes the page if it is still open. One that fails throws, and
+    /// the page shows what the reads answered once no delete is unanswered.
     public func delete(
         _ write: @Sendable () async throws -> Void,
         closingPage closePage: () -> Void
     ) async throws {
-        unansweredDeletes += 1
-        do {
-            try await write()
+        try await deletes.delete(write) {
+            close()
+            closePage()
         }
-        catch {
-            unansweredDeletes -= 1
-            refresh()
-            throw error
-        }
-        unansweredDeletes -= 1
-        close()
-        closePage()
     }
 
     /// Ends the live reads. The last answer can still draw a closing detail.
@@ -211,11 +205,16 @@ public final class AlbumPageReader {
         )
     }
 
+    /// Show what the four answers and the failure say, which waits while a
+    /// delete is unanswered.
+    private func refresh() {
+        deletes.show(.page) { [weak self] in self?.settle() }
+    }
+
     /// Work out the state from the four answers and the failure. A state
     /// equal to the one the page shows, as reads opened again answer after a
     /// cover closes, leaves the page as it is.
-    private func refresh() {
-        guard unansweredDeletes == 0 else { return }
+    private func settle() {
         if let next = LibraryProjectionState.settled(
             failure: failure,
             answered: answeredPage()

@@ -76,9 +76,9 @@ public struct LibraryOpenScreen: View {
                 }
                 .environment(\.openLibraryRoute, OpenLibraryRoute { path.append(contentsOf: $0) })
                 .environment(
-                    \.closeAlbumPage,
-                    CloseAlbumPage { id in
-                        if let page = path.firstIndex(where: { $0.isPage(ofAlbum: id) }) {
+                    \.closeDeletedPage,
+                    CloseDeletedPage { isDeletedPage in
+                        if let page = path.firstIndex(where: isDeletedPage) {
                             path.removeSubrange(page...)
                         }
                     }

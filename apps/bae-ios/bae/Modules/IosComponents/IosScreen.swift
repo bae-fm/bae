@@ -40,7 +40,7 @@ public struct IosScreen<Trailing: View, Content: View>: View {
     /// Read the bar's subject and controls where SwiftUI draws the bar.
     public init(
         back: Text,
-        reading bar: @escaping @MainActor (DismissAction) -> (IosBarSubject?, Trailing),
+        reading bar: @escaping @MainActor () -> (IosBarSubject?, Trailing),
         @ViewBuilder content: () -> Content
     ) {
         self.init(nil, large: false, back: back, bar: .reading(bar), content: content)

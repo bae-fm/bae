@@ -25,6 +25,9 @@ public struct IosPlaylistsPlaylist: View {
     private var entries = PlaylistEntryList()
     @State
     private var headRetry = DetailReadRetry()
+    /// Also has the page's delete, which holds what the reads answer.
+    @State
+    private var options = PlaylistOptions()
 
     public init(playlistId: String, back: Text) {
         self.playlistId = playlistId
@@ -34,24 +37,26 @@ public struct IosPlaylistsPlaylist: View {
     public var body: some View {
         let head = head
         let entries = entries
+        let options = options
         PlaylistScreen(
             playlistId: playlistId,
             back: back,
             head: head,
             entries: entries,
-            retryHead: headRetry
+            retryHead: headRetry,
+            options: options
         )
         .detailReading(
             id: playlistId,
             open: library.playlistReads.playlistHead,
             retry: headRetry,
-            receive: head.receive
+            receive: { answer in options.deletes.show(.head) { head.receive(answer) } }
         )
         .detailReading(
             id: playlistId,
             open: library.playlistReads.playlistEntries,
             retry: entries.retry,
-            receive: entries.receive
+            receive: { answer in options.deletes.show(.entries) { entries.receive(answer) } }
         )
         .countsLayout(countsBody)
     }
@@ -68,6 +73,7 @@ private struct PlaylistScreen: View {
     let head: PlaylistPageHead
     let entries: PlaylistEntryList
     let retryHead: DetailReadRetry
+    let options: PlaylistOptions
 
     @Environment(Library.self)
     private var library
@@ -75,16 +81,19 @@ private struct PlaylistScreen: View {
     private var playback
     @Environment(\.commandCount)
     private var commandCount
+    @Environment(\.closeDeletedPage)
+    private var closeDeletedPage
     @State
     private var scroll = IosPageScroll()
-    @State
-    private var options = PlaylistOptions()
 
     var body: some View {
-        IosScreen(back: back) { dismiss in
-            let navigation = head.navigation
-            return (barSubject(navigation), menu(navigation, dismiss: dismiss))
-        } content: {
+        IosScreen(
+            back: back,
+            reading: {
+                let navigation = head.navigation
+                return (barSubject(navigation), menu(navigation))
+            }
+        ) {
             VStack(spacing: 0) {
                 PlaylistDeleteFailureNotice(playlistId: playlistId, options: options)
                 TrackMenuOpenerHost { opener in
@@ -177,9 +186,7 @@ private struct PlaylistScreen: View {
     }
 
     @ViewBuilder
-    private func menu(_ navigation: BridgePlaylistSummary?, dismiss: DismissAction)
-        -> some View
-    {
+    private func menu(_ navigation: BridgePlaylistSummary?) -> some View {
         if let navigation {
             @Bindable
             var options = options
@@ -203,7 +210,7 @@ private struct PlaylistScreen: View {
                     options.delete(
                         playlistId,
                         writes: library.playlistWrites,
-                        dismiss: dismiss,
+                        closing: closeDeletedPage,
                         counting: commandCount
                     )
                 }
@@ -294,32 +301,34 @@ final class PlaylistPageHead {
 @MainActor
 @Observable
 final class PlaylistOptions {
+    enum Read: Hashable {
+        case head, entries
+    }
+
     var editing = false
     var asksToDelete = false
-    private(set) var deleteFailure: DeleteFailure?
-
-    struct DeleteFailure {
-        let error: DisplayError
-        let dismiss: DismissAction
-    }
+    private(set) var deleteFailure: DisplayError?
+    let deletes = PageDeletes<Read>()
 
     /// Delete the playlist and return to Playlists, or offer to retry.
     func delete(
         _ playlistId: String,
         writes: PlaylistWrites,
-        dismiss: DismissAction,
+        closing closeDeletedPage: CloseDeletedPage,
         counting commandCount: UnansweredCount?
     ) {
         if deleteFailure != nil { deleteFailure = nil }
+        let deletePlaylist = writes.delete
         UnansweredCommand.task(counting: commandCount) { [self] in
             do {
-                try await writes.delete(playlistId)
-                dismiss()
+                try await deletes.delete({ try await deletePlaylist(playlistId) }) {
+                    closeDeletedPage { $0 == .playlist(id: playlistId) }
+                }
             }
             catch {
                 logger.error("delete playlist \(playlistId) failed: \(String(reflecting: error))")
                 if let shown = DisplayError(error) {
-                    deleteFailure = DeleteFailure(error: shown, dismiss: dismiss)
+                    deleteFailure = shown
                 }
             }
         }

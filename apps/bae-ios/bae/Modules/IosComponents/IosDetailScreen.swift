@@ -65,7 +65,7 @@ extension IosDetailScreen where Trailing == EmptyView {
         @ViewBuilder nowPlaying: () -> NowPlaying
     ) {
         self.back = back
-        bar = .reading { _ in (readingSubject(), EmptyView()) }
+        bar = .reading { (readingSubject(), EmptyView()) }
         self.content = content()
         self.scroll = scroll
         self.nowPlaying = nowPlaying()

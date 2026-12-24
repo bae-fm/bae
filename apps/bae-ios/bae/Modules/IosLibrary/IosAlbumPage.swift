@@ -128,8 +128,8 @@ private struct AlbumScreen: View {
     private var commandCount
     // The page closes through the path, so this view reads no dismiss action,
     // which every push and pop changes.
-    @Environment(\.closeAlbumPage)
-    private var closeAlbumPage
+    @Environment(\.closeDeletedPage)
+    private var closeDeletedPage
     /// A heart the person chose, shown until its write returns. The menu
     /// and the page's head read it, so a choice redraws only them.
     @State
@@ -357,14 +357,14 @@ private struct AlbumScreen: View {
         let deleteAlbum = library.albumWrites.deleteAlbum
         let reader = reader
         let albumId = albumId
-        let closeAlbumPage = closeAlbumPage
+        let closeDeletedPage = closeDeletedPage
         if deleteFailure != nil {
             deleteFailure = nil
         }
         UnansweredCommand.task(counting: commandCount) {
             do {
                 try await reader.delete({ try await deleteAlbum(albumId) }) {
-                    closeAlbumPage(albumId)
+                    closeDeletedPage { $0.isPage(ofAlbum: albumId) }
                 }
             }
             catch {
