@@ -334,10 +334,12 @@ async fn return_presses_the_sheets_default_button_alone(_cx: &mut TestAppContext
 
     stage.input("Press Return on another button", |window| window.shortcut("enter"));
     assert_eq!(stage.answers(), ["done"]);
+    stage.bounds("open-sheet");
 
     stage.keys("shift-tab");
     stage.input("Press Return in a field", |window| window.shortcut("enter"));
     assert_eq!(stage.answers(), ["done", "done"]);
+    stage.bounds("open-sheet");
 
     stage.update(|_, _, cx| {
         content.update(cx, |content, cx| {
@@ -347,6 +349,21 @@ async fn return_presses_the_sheets_default_button_alone(_cx: &mut TestAppContext
     });
     stage.input("Press Return while the default is off", |window| window.shortcut("enter"));
     assert_eq!(stage.answers(), ["done", "done"]);
+    stage.bounds("open-sheet");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn return_presses_the_default_from_cancel(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    open_alert(&mut stage, "Remove Home music?");
+    stage.layers.component.input.activate_accessibility();
+    stage.keys("tab");
+    assert_eq!(stage.layers.component.input.focused_aria()["label"], "Cancel");
+
+    stage.input("Press Return on Cancel", |window| window.shortcut("enter"));
+    assert_eq!(stage.answers(), ["remove"]);
+    assert!(stage.layers.component.input.visual.debug_bounds("alert").is_none());
     stage.finish();
 }
 
