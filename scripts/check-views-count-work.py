@@ -154,6 +154,9 @@ BODY_ONLY = {
         "its body sets the inset of its row in the settings box"
     ),
     f"{APP}SettingsWindow/MacSettingsPeople.swift:InviteRow": OWN_ROW,
+    f"{APP}SettingsWindow/MacSettingsPeople.swift:MembershipFailureSection": (
+        SECTION
+    ),
     f"{APP}SettingsWindow/MacSettingsPeople.swift:PageLinkRow": OWN_ROW,
     f"{APP}SettingsWindow/MacSettingsPeople.swift:RefusedInviteRow": (
         OWN_ROW

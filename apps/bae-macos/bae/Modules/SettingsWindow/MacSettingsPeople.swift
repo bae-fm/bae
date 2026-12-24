@@ -93,9 +93,7 @@ struct MacSettingsPeople: View {
             )
             .placedInPane()
             Form {
-                if let error = store.error {
-                    MacSection { MacNotice(error: error) }
-                }
+                MembershipFailureSection()
                 if let actionError {
                     MacSection { MacNotice(error: actionError) }
                 }
@@ -649,6 +647,25 @@ extension MacSettingsPeople {
                     actionError = $0
                 }
             }
+        }
+    }
+}
+
+/// Why one of the store's reads failed, while one has. The section reads the
+/// failure itself, so opening or closing an invite's code, which changes the
+/// reads the store looks through for one, does not run the page's body.
+private struct MembershipFailureSection: View {
+    @CountsBody(MembershipFailureSection.self)
+    private var countsBody
+
+    @Environment(MembershipStore.self)
+    private var store
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        if let error = store.error {
+            MacSection { MacNotice(error: error) }
         }
     }
 }
