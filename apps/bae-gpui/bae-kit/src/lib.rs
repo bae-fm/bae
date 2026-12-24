@@ -45,8 +45,6 @@ pub use image_loader::ImageLoader;
 pub use image_turn::ImageTurn;
 pub use site_mark_kind::SiteMarkKind;
 
-#[cfg(feature = "test-utils")]
-pub use bae_bridge::RecordingBugReporter;
 pub use bae_bridge::{
     available_cloud_providers, bridge_code_editor_text, code_as_entered, code_in_groups,
     decode_code_info, BridgeBootstrapResult, BridgeCodeInfo, BridgeCodeMetadata, BridgeInviteInfo,
@@ -55,6 +53,8 @@ pub use bae_bridge::{
 pub use bae_bridge::{
     bridge_country_codes, BridgeActivityBar, BridgeActivityLine, BridgeTrackChoice,
 };
+#[cfg(feature = "test-utils")]
+pub use bae_bridge::{capture_warn_logs, RecordingBugReporter};
 pub use bae_bridge::{
     configure_local_logging, configure_rust_diagnostics, format_report_stack, AppHandle,
     ArtworkAnalyzerCallback, BridgeAppDir, BridgeArtworkAnalysis, BridgeArtworkUnreadable,

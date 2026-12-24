@@ -10,6 +10,9 @@ use bae_diagnostics::{
 };
 pub use bae_util::error_text::CauseChain;
 use bae_util::logging::LogSink;
+/// The capture an app's tests read log lines back from.
+#[cfg(feature = "test-log-capture")]
+pub use bae_util::test_logs::capture_warn_logs;
 
 use tracing_subscriber::filter::LevelFilter;
 

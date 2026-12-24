@@ -36,7 +36,7 @@ pub mod test_files;
 pub mod test_host;
 #[cfg(any(test, feature = "test-utils"))]
 pub mod test_ids;
-#[cfg(any(test, feature = "test-utils"))]
+#[cfg(any(test, feature = "test-logs"))]
 pub mod test_logs;
 #[cfg(any(test, feature = "test-utils"))]
 pub mod test_spawn;

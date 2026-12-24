@@ -88,6 +88,9 @@ bae-schema-manifest = { workspace = true }
 
 [features]
 default = []
+# The test log capture (src/test_logs.rs) alone, for a test build that takes
+# nothing else of test-utils.
+test-logs = []
 # The test transport (`Http::for_test`, `serve`, its clock whose waits pass
 # as they are armed, and the local servers and canned errors tests answer
 # with), a local host that answers, records and holds a test's requests, and
@@ -95,7 +98,7 @@ default = []
 # take their places from, and the temporary folder a test's files go in, for
 # the tests of every crate that builds on this one. Dev/test-only: a
 # production build never enables it.
-test-utils = ["tokio/net", "tokio/fs", "tokio/io-util", "coven/test-utils", "dep:tempfile", "dep:bae-schema-manifest"]
+test-utils = ["test-logs", "tokio/net", "tokio/fs", "tokio/io-util", "coven/test-utils", "dep:tempfile", "dep:bae-schema-manifest"]
 
 [lints]
 workspace = true

@@ -10,6 +10,7 @@ publish = false
 test-utils = [
     "bae-bridge-album-grid/test-hooks",
     "bae-bridge/recording-bug-reporter",
+    "bae-bridge/test-log-capture",
     "bae-bridge/test-hooks",
     "bae-bridge/test-keyring",
 ]
