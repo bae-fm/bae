@@ -342,9 +342,10 @@ takes it first. With no enabled default button, Return does nothing. Escape
 dismisses the top menu or sheet. When it closes, bae returns focus to the
 control that opened it. If that control is gone, focus moves to the next
 control, or to the scope underneath when no next control is left. On Windows
-and Linux, when the focused control of an open sheet or alert turns off, the
-sheet or alert keeps the keyboard, so that Tab, Return and Escape go on
-working.
+and Linux, a focused control that turns off keeps the keyboard and its place in
+Tab's order: Tab moves to the control after it and Shift-Tab to the one before
+it. A text field that turns off gives the keyboard to the sheet, alert or window
+around it. In both cases Tab, Return and Escape go on working.
 
 Outside an editor, slash focuses Library search when the Library has the
 keyboard. An outside click dismisses a menu and stops there. An outside click

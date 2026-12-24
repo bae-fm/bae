@@ -273,8 +273,9 @@ impl Presentations {
             }
         });
         let bounds = cx.observe_window_bounds(window, Self::dismiss_transient);
-        // The control with the keys can stop taking them, as when it leaves the window or turns
-        // off, and keys reach a window, a sheet or an alert only while something in it has them.
+        // The control with the keys can stop taking them, as when it leaves the window or is a
+        // field that turns off, and keys reach a window, a sheet or an alert only while something
+        // in it has them.
         let lost = cx.on_focus_lost(window, |stack, window, cx| {
             let lost = window.focused(cx);
             match stack.fallback.take().filter(|(returned, _)| lost.as_ref() == Some(returned)) {
@@ -586,7 +587,7 @@ impl Presentations {
         let survivor = candidates.into_iter().flatten().find(|handle| {
             within.contains(handle, window) && !focus::is_leaving(handle, window, cx)
         });
-        // A control that is off takes no keys, so its entry's layer does.
+        // A control that turned off without the keys takes none, so its entry's layer does.
         let under = top.map_or(&self.root, |presented| {
             if presented.scope.contains(&presented.keys, window) {
                 &presented.keys

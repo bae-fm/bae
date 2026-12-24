@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::theme::GpuiTheme;
 use gpui::{
     accesskit::Node, px, quad, transparent_black, App, BorderStyle, Bounds, Edges, Element,
     ElementId, FocusHandle, GlobalElementId, Hitbox, InspectorElementId, InteractiveElement,
-    LayoutId, Pixels, Rgba, Role, Style, Window,
+    Interactivity, LayoutId, Pixels, Rgba, Role, Style, Window,
 };
 
 /// The ring's width, which is also how far it reaches past the outline it follows.
@@ -51,6 +51,12 @@ impl<E> Ringed<E> {
 
     pub(crate) fn show(&mut self, color: Option<Rgba>) {
         self.ring = color.map(Ring::Shown);
+    }
+}
+
+impl<E: InteractiveElement> Ringed<E> {
+    pub(crate) fn interactivity(&mut self) -> &mut Interactivity {
+        self.view.interactivity()
     }
 }
 

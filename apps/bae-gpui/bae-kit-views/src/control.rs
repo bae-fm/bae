@@ -41,7 +41,6 @@ pub struct Control {
     pub label: SharedString,
     pub focus: FocusHandle,
     pub enabled: bool,
-    keeps_focus: bool,
     /// Takes no press for now, and looks and reads as it otherwise does.
     pub held: bool,
 }
@@ -57,20 +56,12 @@ impl Control {
             label: label.into(),
             focus: focus.clone().tab_stop(true),
             enabled: true,
-            keeps_focus: false,
             held: false,
         }
     }
 
     pub fn enabled(mut self, enabled: bool) -> Self {
         self.enabled = enabled;
-        self
-    }
-
-    /// Go on tracking the focus while off, out of Tab's order, so that a control with the
-    /// keyboard keeps it until it is on again.
-    pub fn keeps_focus(mut self) -> Self {
-        self.keeps_focus = true;
         self
     }
 
@@ -93,13 +84,11 @@ impl Control {
             .debug_selector(|| debug_id)
             .role(role)
             .aria_label(self.label.clone())
-            .when(self.enabled, |view| view.track_focus(&self.focus).cursor_pointer())
-            .when(!self.enabled && self.keeps_focus, |view| {
-                view.track_focus(&self.focus.clone().tab_stop(false))
-            });
+            .when(self.enabled, |view| view.track_focus(&self.focus).cursor_pointer());
         let ring =
             self.enabled.then(|| Ring::KeyboardFocus(self.focus.clone(), focus_color(theme)));
-        ControlView { view, ring }
+        let off_focus = (!self.enabled).then(|| self.focus.clone().tab_stop(false));
+        ControlView { view, ring, off_focus }
     }
 
     /// The element of a control that handles its input itself, as the stepper
@@ -107,6 +96,7 @@ impl Control {
     pub fn state(&self, view: ControlView) -> ControlElement {
         ControlElement {
             view: Ringed::with(view.view, view.ring),
+            off_focus: view.off_focus,
             enabled: self.enabled,
             press: None,
             menu: false,
@@ -213,6 +203,7 @@ impl Control {
         });
         ControlElement {
             view: Ringed::with(view.view, view.ring),
+            off_focus: view.off_focus,
             enabled: self.enabled,
             press: Some(press),
             menu: false,
@@ -227,6 +218,7 @@ impl Control {
 pub struct ControlView {
     view: Stateful<Div>,
     ring: Option<Ring>,
+    off_focus: Option<FocusHandle>,
 }
 
 impl Styled for ControlView {
@@ -260,6 +252,10 @@ struct Press {
 /// A div whose AccessKit node reports its disabled state.
 pub struct ControlElement {
     view: Ringed<Stateful<Div>>,
+    /// The focus of a control that is off, which is no tab stop. The element tracks it only
+    /// while it has the keyboard, so the control keeps the keyboard and its place in Tab's
+    /// order, and a press on the control does not give it the keyboard.
+    off_focus: Option<FocusHandle>,
     enabled: bool,
     press: Option<Rc<OnceCell<Rc<Press>>>>,
     menu: bool,
@@ -268,7 +264,14 @@ pub struct ControlElement {
 
 impl ControlElement {
     pub fn state(view: Stateful<Div>, enabled: bool) -> Self {
-        Self { view: Ringed::new(view, None), enabled, press: None, menu: false, modal: false }
+        Self {
+            view: Ringed::new(view, None),
+            off_focus: None,
+            enabled,
+            press: None,
+            menu: false,
+            modal: false,
+        }
     }
 
     /// Rings the element in `color`, when there is one.
@@ -289,6 +292,15 @@ impl ControlElement {
 
     pub fn observed(self, semantics: Semantics, cx: &App) -> AnyElement {
         shot_elements::observed(self, semantics, cx)
+    }
+}
+
+/// An element whose focus is set once its window is at hand.
+struct Tracking<'a>(&'a mut Interactivity);
+
+impl InteractiveElement for Tracking<'_> {
+    fn interactivity(&mut self) -> &mut Interactivity {
+        self.0
     }
 }
 
@@ -328,6 +340,9 @@ impl Element for ControlElement {
         window: &mut Window,
         cx: &mut App,
     ) -> (LayoutId, Self::RequestLayoutState) {
+        if let Some(focus) = self.off_focus.take_if(|focus| focus.is_focused(window)) {
+            Tracking(self.view.interactivity()).track_focus(&focus);
+        }
         self.view.request_layout(id, inspector, window, cx)
     }
 

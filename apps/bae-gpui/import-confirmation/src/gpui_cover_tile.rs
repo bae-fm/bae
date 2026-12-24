@@ -68,9 +68,7 @@ impl GpuiCoverTile {
         } else {
             name.clone()
         };
-        // A save turns the tiles off. The one with the keyboard keeps it, and the list goes on
-        // drawing its row.
-        let control = Control::new(id, label, focus).enabled(enabled).keeps_focus();
+        let control = Control::new(id, label, focus).enabled(enabled);
         let ring = ThemeSpace::LINE + RING;
         let ring = div()
             .absolute()
