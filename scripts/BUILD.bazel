@@ -915,6 +915,21 @@ checker_py_test(
     main = "tests/check-bundled-licenses-test.py",
 )
 
+# The writer of the third-party notices, and its table's rows against the pins
+# of what they name.
+checker_py_test(
+    name = "write_third_party_notices_test",
+    data = [
+        "//:Cargo.toml",
+        "//:MODULE.bazel",
+        "//apps/bae-gpui/release:BUILD.bazel",
+        "//bazel/deps:third_party_texts.bzl",
+        "//bazel/deps:write_bundled_licenses.py",
+        "//bazel/deps:write_third_party_notices.py",
+    ],
+    main = "tests/write-third-party-notices-test.py",
+)
+
 checker_py_test(
     name = "xcframework_test",
     data = ["//bae-bridge:check_srcs_py"],

@@ -1,11 +1,71 @@
 # The GPUI app as a release for Linux or Windows ships it (release.bzl).
 
 load("//bazel:check_srcs.bzl", "check_srcs")
+load(
+    "//bazel/deps:third_party_notices.bzl",
+    "third_party_notices",
+    "third_party_package",
+)
 load(":release.bzl", "gpui_release")
 
 package(default_visibility = ["//visibility:public"])
 
-exports_files(["stage_release.py"])
+exports_files([
+    "BUILD.bazel",
+    "stage_release.py",
+])
+
+_BAEIUM = [
+    "//bazel/config:gpui_linux_baeium_release",
+    "//bazel/config:windows_baeium",
+]
+
+# The crash reporter that bae's program loads, and what it compiles in.
+third_party_package(
+    name = "sentry_native_notice",
+    comments = {
+        "@sentry_native//:vendor/jsmn.h": "Copyright (c) 2010 Serge Zaitsev",
+        "@sentry_native//:vendor/mpack.c": "The MIT License",
+    } | select({
+        "@platforms//os:linux": {
+            "@sentry_native//:vendor/stb_sprintf.h": "This software is available under 2 licenses",
+        },
+        "//conditions:default": {},
+    }),
+    licence = "MIT AND Apache-2.0 AND BSD-3-Clause AND Zlib",
+    package = "sentry-native",
+    source = "https://github.com/getsentry/sentry-native",
+    texts = [
+        "@sentry_native//:LICENSE",
+        "@sentry_native//:external/crashpad/LICENSE",
+        "@sentry_native//:external/crashpad/third_party/mini_chromium/mini_chromium/LICENSE",
+        "@sentry_native//:external/crashpad/third_party/mpack/LICENSE",
+        "@sentry_native//:external/crashpad/third_party/zlib/zlib/LICENSE",
+        "@sentry_native//:vendor/jsmn.h",
+        "@sentry_native//:vendor/mpack.c",
+    ] + select({
+        "@platforms//os:linux": [
+            "@sentry_native//:external/crashpad/third_party/lss/lss/LICENSE",
+            "@sentry_native//:vendor/libunwind/COPYING",
+            "@sentry_native//:vendor/stb_sprintf.h",
+        ],
+        "@platforms//os:windows": ["@sentry_native//:external/crashpad/third_party/getopt/LICENSE"],
+    }),
+    version = "0.17.8",
+)
+
+# The notices of the third-party code, fonts and glyphs in an edition's folder.
+third_party_notices(
+    name = "third_party_notices",
+    libraries = [
+        "//:gpui_font_notices",
+        "//apps/bae-gpui:bae_release",
+        "//bazel/deps:material_symbols_notice",
+    ] + select({config: [] for config in _BAEIUM} | {
+        "//conditions:default": [":sentry_native_notice"],
+    }),
+    tags = ["manual"],
+)
 
 # Each edition's folder, for the platform of the command (--platforms). baeium
 # sends no crash reports, so it has no crash reporter.
@@ -30,6 +90,7 @@ exports_files(["stage_release.py"])
         notices = [
             "//apps/bae-gpui/services:artwork_model_notices",
             "//bazel/deps:bundled_licenses",
+            ":third_party_notices",
         ],
         program = "//apps/bae-gpui:bae_release",
         tags = ["manual"],

@@ -8,8 +8,10 @@ which .github/workflows/release-libvips.yml builds from source.
 Windows builds libvips with the same pinned sources as Android.
 For Android, Bazel builds both from the source archives that
 `android_sources` downloads (bazel/deps/android_dists.bzl), and libvips for
-Intel Macs too (bazel/deps/macos_dists.bzl). Each app's licence texts come from
-those archives too (bazel/deps/bundled_licenses.bzl).
+Intel Macs too (bazel/deps/macos_dists.bzl). Each app's licence texts of these
+libraries come from those archives too (bazel/deps/bundled_licenses.bzl).
+`android_sources` also downloads the licence texts that other third-party
+packages lack (bazel/deps/third_party_notices.bzl).
 """
 
 load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
@@ -148,6 +150,73 @@ def _dist_archives(mctx, pin, release, archives, url):
             url = url % (release, archive),
         )
 
+# The licence texts that third_party_texts.bzl adds to the packages whose own
+# files have none, by the name of each download.
+_GITHUB_FILES = "https://raw.githubusercontent.com/"
+THIRD_PARTY_TEXT_SOURCES = {
+    "third_party_texts/accesskit-chromium-c88605b9.txt": (
+        _GITHUB_FILES + "AccessKit/accesskit/c88605b96d04431f9c3c792464a0f2f253480e94/LICENSE.chromium",
+        "845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308",
+    ),
+    "third_party_texts/apache-2.0.txt": (
+        "https://www.apache.org/licenses/LICENSE-2.0.txt",
+        "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    ),
+    "third_party_texts/harfrust-efdae314.txt": (
+        _GITHUB_FILES + "harfbuzz/harfrust/efdae3142ab76a2f1524d72cff9e3dfdc5afd7ca/LICENSE",
+        "3a7c3f0b887abb7c638faf022d29257418458614c6724b120ceeffb279f9c7d2",
+    ),
+    "third_party_texts/libffi-jna-5.15.0.txt": (
+        _GITHUB_FILES + "java-native-access/jna/5.15.0/native/libffi/LICENSE",
+        "2c9c2acb9743e6b007b91350475308aee44691d96aa20eacef8e199988c8c388",
+    ),
+    "third_party_texts/objc2-ee9a7ada.txt": (
+        _GITHUB_FILES + "madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-MIT.txt",
+        "f6a2e783669a0dd7a2c3b8a4f76db40ae49033e66e1bdc30f3aa25fe5577b070",
+    ),
+    "third_party_texts/libyuv-df421b2d.txt": (
+        _GITHUB_FILES + "lemenkov/libyuv/df421b2dbd71fc5705182bcb066590ee47f5f9be/LICENSE",
+        "2b2cc1180c7e6988328ad2033b04b80117419db9c4c584918bbb3cfec7e9364f",
+    ),
+    "third_party_texts/protobuf-v3.22.3.txt": (
+        _GITHUB_FILES + "protocolbuffers/protobuf/v3.22.3/LICENSE",
+        "6e5e117324afd944dcf67f36cf329843bc1a92229a8cd9bb573d7a83130fea7d",
+    ),
+    "third_party_texts/sentry-java-8.16.0.txt": (
+        _GITHUB_FILES + "getsentry/sentry-java/8.16.0/LICENSE",
+        "c90147c075a17f4aecfea27a56510ddf7c76508c8488df533623402008b9d052",
+    ),
+    "third_party_texts/sentry-native-0.8.4.txt": (
+        _GITHUB_FILES + "getsentry/sentry-native/0.8.4/LICENSE",
+        "5ef07a3d95f1f779c1597c0fbaecbb7ba242128ff0587ed1e3214c7ac6154523",
+    ),
+    "third_party_texts/spdx-mit.txt": (
+        _GITHUB_FILES + "spdx/license-list-data/v3.27.0/text/MIT.txt",
+        "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5",
+    ),
+    "third_party_texts/taffy-d0ab9cf7.txt": (
+        _GITHUB_FILES + "DioxusLabs/taffy/d0ab9cf7344d702d2d24774d31e5237bde989c14/LICENSE",
+        "f97daf1a0124413dccf399a4e6626b4b74acd05282f80b6d64ac82225650b77a",
+    ),
+    "third_party_texts/tracelogging-bdd914bd.txt": (
+        _GITHUB_FILES + "microsoft/tracelogging/bdd914bd827ff6b9d6d65972d622834fdf04518a/LICENSE",
+        "7dc541691bf807a74bf7c1090662712af131571f9be8fb8a6f6c1e6dbfbe2fbb",
+    ),
+    "third_party_texts/uniffi-af18e4eb.txt": (
+        _GITHUB_FILES + "bae-fm/uniffi-rs/af18e4eb66b864e5069ba90363ecdc3764bb7c7a/LICENSE",
+        "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
+    ),
+    "third_party_texts/velopack-1.2.161.txt": (
+        _GITHUB_FILES + "velopack/velopack/1.2.161/LICENSE",
+        "91845db83551c877ebbb1118e0fb92e4e527290d23b995c55dcd438b3293943f",
+    ),
+    "third_party_texts/xim-79288e8e.txt": (
+        _GITHUB_FILES + "Riey/xim-rs/79288e8e39c58620da46eb2be632b304e81b05bb/LICENSE",
+        "efa1224931b98468f5005f77285457f8d2eab0a77a15941aa10abbab1ae9a74e",
+    ),
+}
+
+
 def _native_dists_impl(mctx):
     _dist_archives(
         mctx,
@@ -234,6 +303,11 @@ filegroup(
     name = "libvips",
     srcs = glob(["libvips/**"]),
 )
+
+filegroup(
+    name = "third_party_texts",
+    srcs = glob(["third_party_texts/*"], allow_empty = True),
+)
 """)
 
     # Every file is a download pinned by its checksum, so Bazel's shared
@@ -254,7 +328,7 @@ def _android_sources_impl(mctx):
     _check_pin(mctx, "//scripts:bae-ffmpeg-release", FFMPEG_RELEASE)
     files = {
         path: "%s %s" % (sha256, url)
-        for path, (url, sha256) in (FFMPEG_ANDROID_SOURCES | FFMPEG_LIBRARY_SOURCES).items()
+        for path, (url, sha256) in (FFMPEG_ANDROID_SOURCES | FFMPEG_LIBRARY_SOURCES | THIRD_PARTY_TEXT_SOURCES).items()
     }
     files.update(_libvips_downloads(mctx, ["ninja-mac", "ninja-linux"]))
     _sources_repository(name = "android_dist_sources", files = files)

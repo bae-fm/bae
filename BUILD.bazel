@@ -8,6 +8,7 @@ load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//bazel:check_packages.bzl", "PACKAGES")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:gpui_theme_assets.bzl", "gpui_theme_assets")
+load("//bazel/deps:third_party_notices.bzl", "third_party_fonts")
 load("//bazel:mac.bzl", "mac_sh_binary")
 
 # The Maven lock that Gazelle resolves the Android app's imports against
@@ -35,11 +36,21 @@ exports_files([
     "design/system/tokens.json",
 ])
 
+_GPUI_FONTS = glob(["design/system/assets/Fonts/*.ttf"])
+
+# The fonts that the GPUI app embeds, with their licences.
+third_party_fonts(
+    name = "gpui_font_notices",
+    fonts = _GPUI_FONTS,
+    licences = glob(["design/system/assets/Fonts/*-LICENSE"]),
+    visibility = ["//apps/bae-gpui:__subpackages__"],
+)
+
 # The GPUI kit embeds the fonts and symbols.
 gpui_theme_assets(
     name = "gpui_theme_assets",
     app_icon = "icon-source.svg",
-    assets = glob(["design/system/assets/Fonts/*.ttf"]) + [
+    assets = _GPUI_FONTS + [
         "//apps/BaeKit:site_mark_drawings",
         "design/system/assets/Logos/bae-word.svg",
         "design/system/assets/Symbols/check_circle.svg",

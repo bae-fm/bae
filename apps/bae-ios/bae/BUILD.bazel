@@ -15,6 +15,7 @@ load("//bazel/macos:release.bzl", "release_info_plist")
 load("//bazel/test_cases:test_cases.bzl", "swift_test_case_lists")
 load("//bazel:swift_library.bzl", "SEVERAL_FILES", "parallel_swift_library")
 load("//bazel:test_host.bzl", "TEST_HOST_LINKOPTS")
+load("//bazel/deps:third_party_notices.bzl", "third_party_notices")
 
 # The iPhone app, the shots host and the bundles of tests.
 #
@@ -149,6 +150,19 @@ release_info_plist(
     template = "bae/Info.plist",
 )
 
+# The notices of the third-party code in the app, in its licenses folder.
+third_party_notices(
+    name = "third_party_notices",
+    libraries = ["//apps/bae-ios/bae/Modules/bae"],
+    tags = ["manual"],
+)
+
+apple_resource_group(
+    name = "third_party_notices_resources",
+    structured_resources = [":third_party_notices"],
+    strip_structured_resources_prefixes = ["bundled"],
+)
+
 # The app the release ships, for a device and unsigned: the release workflow
 # signs it as it sends it to TestFlight. Its icon is the Mac app's, since App
 # Store Connect refuses an app with none.
@@ -166,6 +180,7 @@ ios_application(
     resources = [
         ":app_resources",
         "//apps/bae-macos/bae:bundled_licenses",
+        ":third_party_notices_resources",
     ],
     tags = ["manual"],
     version = ":release_version",

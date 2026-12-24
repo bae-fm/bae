@@ -1,0 +1,11 @@
+--- a/rust/private/repository_utils.bzl
++++ b/rust/private/repository_utils.bzl
+@@ -70,6 +70,8 @@
+     srcs = ["bin/rustdoc{binary_ext}"],
+     visibility = ["//visibility:public"],
+ )
++
++exports_files(["share/doc/rust/COPYRIGHT-library.html"])
+ """
+ 
+ _build_file_for_linker_template = """\

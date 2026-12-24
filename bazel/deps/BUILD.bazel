@@ -7,6 +7,7 @@ load(":android_dists.bzl", "android_dist", "android_ffmpeg", "android_libvips")
 load(":bundled_licenses.bzl", "bundled_library_sources", "bundled_licenses")
 load(":gpui_display.bzl", "gpui_display_launcher_test")
 load(":macos_dists.bzl", "macos_libvips")
+load(":third_party_notices.bzl", "third_party_package")
 load(":windows_dists.bzl", "windows_libvips")
 
 exports_files([
@@ -15,15 +16,26 @@ exports_files([
     "android_libvips.sh",
     "bundled_libraries.bzl",
     "macos_libvips.sh",
+    "third_party_texts.bzl",
     "windows_libvips.cmd",
     "windows_libvips.sh",
     "write_bundled_licenses.py",
     "write_library_sources.py",
+    "write_third_party_notices.py",
 ])
 
 # The licenses folder of the app of the target platform.
 bundled_licenses(
     name = "bundled_licenses",
+    visibility = ["//visibility:public"],
+)
+
+# The Material Symbols glyphs, which the Android and GPUI apps draw.
+third_party_package(
+    name = "material_symbols_notice",
+    licence = "Apache-2.0",
+    package = "Material Symbols",
+    source = "https://github.com/google/material-design-icons",
     visibility = ["//visibility:public"],
 )
 

@@ -137,6 +137,9 @@ bazel_dep(name = "rules_rust", version = "0.75.0")
 # A build script gets a program that fails in place of each C tool that it has no
 # toolchain for: one program under three names, which are links to it and need no
 # copying step.
+#
+# A toolchain's repository exports Rust's notices for its standard library, which
+# each app carries (bazel/deps/third_party_notices.bzl).
 single_version_override(
     module_name = "rules_rust",
     patch_strip = 1,
@@ -149,12 +152,16 @@ single_version_override(
         "//bazel/patches:rules_rust-platform-independent-steps.patch",
         "//bazel/patches:rules_rust-one-toolchain-for-each-platform.patch",
         "//bazel/patches:rules_rust-link-missing-tool-stubs.patch",
+        "//bazel/patches:rules_rust-export-library-copyright.patch",
     ],
 )
 
 bazel_dep(name = "platforms", version = "1.1.0")
 bazel_dep(name = "rules_cc", version = "0.2.29")
 bazel_dep(name = "bazel_skylib", version = "1.9.2")
+# The licence and package information of each Swift package, which the
+# third-party notices read.
+bazel_dep(name = "rules_license", version = "1.0.0")
 # The rules of the tests that only a Mac runs (bazel/mac.bzl).
 bazel_dep(name = "with_cfg.bzl", version = "1.1.0")
 bazel_dep(name = "rules_python", version = "2.5.2")
@@ -538,6 +545,10 @@ use_repo(
     "rust_linux_x86_64__x86_64-unknown-linux-gnu__stable_tools",
     "rust_macos_aarch64__aarch64-apple-darwin__stable_tools",
     "rust_toolchains",
+    # The toolchains of the sets rust_windows_aarch64 and rust_windows_x86_64,
+    # whose names rules_rust shortens to a hash to keep Windows paths short.
+    "rw-1704990954_tools",
+    "rw-852503484_tools",
 )
 
 register_toolchains("@rust_toolchains//:all")
@@ -1254,8 +1265,24 @@ TOOL_BUILD = """exports_files(glob(["**"]), visibility = ["//visibility:public"]
 # Sentry's release archive contains its matching Crashpad and submodules.
 http_archive(
     name = "sentry_native",
+    # The licence texts are those of the parts that
+    # apps/bae-gpui/native/CMakeLists.txt compiles
+    # (//apps/bae-gpui/release:sentry_native_notice).
     build_file_content = """
-exports_files(["CMakeLists.txt"])
+exports_files([
+    "CMakeLists.txt",
+    "LICENSE",
+    "external/crashpad/LICENSE",
+    "external/crashpad/third_party/getopt/LICENSE",
+    "external/crashpad/third_party/lss/lss/LICENSE",
+    "external/crashpad/third_party/mini_chromium/mini_chromium/LICENSE",
+    "external/crashpad/third_party/mpack/LICENSE",
+    "external/crashpad/third_party/zlib/zlib/LICENSE",
+    "vendor/jsmn.h",
+    "vendor/libunwind/COPYING",
+    "vendor/mpack.c",
+    "vendor/stb_sprintf.h",
+])
 filegroup(name = "sources", srcs = glob(["**"]), visibility = ["//visibility:public"])
 """,
     patch_args = ["-p1"],

@@ -91,6 +91,7 @@ lacks.""",
         "notices": attr.label_list(
             doc = "The licence notices that each copy of the app carries.",
             allow_files = True,
+            cfg = _release_transition,
             mandatory = True,
         ),
         "program": attr.label(

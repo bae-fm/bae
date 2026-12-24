@@ -10,7 +10,11 @@ load("//bazel:check_srcs.bzl", "check_srcs")
 aar_import(
     name = "jna",
     aar = "@jna_aar//file",
-    tags = ["incomplete-deps-this-may-cause-runtime-errors"],
+    tags = [
+        "incomplete-deps-this-may-cause-runtime-errors",
+        # third_party_notices.bzl names the library by these.
+        "maven_coordinates=net.java.dev.jna:jna:5.15.0",
+    ],
 )
 
 # The bindings come from the host tests' library, which the Android shots and

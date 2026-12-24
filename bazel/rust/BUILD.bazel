@@ -56,6 +56,33 @@ alias(
     }),
 )
 
+# Rust's notices for its standard library, which each app's licenses folder has
+# (bazel/deps/third_party_notices.bzl). The toolchain of the platform that runs
+# the build has them, so the build downloads no other toolchain.
+alias(
+    name = "copyright_library",
+    actual = select({
+        "@platforms//os:linux": "@rust_linux_x86_64__x86_64-unknown-linux-gnu__stable_tools//:share/doc/rust/COPYRIGHT-library.html",
+        "@platforms//os:macos": "@rust_macos_aarch64__aarch64-apple-darwin__stable_tools//:share/doc/rust/COPYRIGHT-library.html",
+        ":windows_aarch64": "@rw-852503484_tools//:share/doc/rust/COPYRIGHT-library.html",
+        ":windows_x86_64": "@rw-1704990954_tools//:share/doc/rust/COPYRIGHT-library.html",
+    }),
+)
+
+[
+    config_setting(
+        name = "windows_" + cpu,
+        constraint_values = [
+            "@platforms//os:windows",
+            "@platforms//cpu:" + cpu,
+        ],
+    )
+    for cpu in [
+        "aarch64",
+        "x86_64",
+    ]
+]
+
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
 check_srcs()
 

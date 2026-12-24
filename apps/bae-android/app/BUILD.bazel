@@ -11,6 +11,7 @@ load("//bazel/android:app_identity.bzl", "app_identity")
 load("//bazel/android:release.bzl", "release_apk")
 load("//bazel/android:unit_test.bzl", "android_unit_tests")
 load("//bazel/deps:bundled_licenses.bzl", "bundled_licenses")
+load("//bazel/deps:third_party_notices.bzl", "third_party_notices")
 
 # The manifest's placeholders and versions, as build.gradle.kts sets them for
 # the full edition's local builds.
@@ -128,7 +129,10 @@ genrule(
 
 android_library(
     name = "licenses_assets",
-    assets = [":licenses"],
+    assets = [
+        ":licenses",
+        ":third_party_notices",
+    ],
     assets_dir = "bundled",
     custom_package = "fm.bae.licenses",
     manifest = ":licenses_manifest",
@@ -145,6 +149,8 @@ aar_import(
 aar_import(
     name = "rustls_platform_verifier",
     aar = "@rustls_platform_verifier_aar//:rustls-platform-verifier-0.2.0.aar",
+    # third_party_notices.bzl names the library by these.
+    tags = ["maven_coordinates=org.rustls:rustls-platform-verifier:0.2.0"],
     deps = ["@maven//:org_jetbrains_kotlin_kotlin_stdlib"],
 )
 
@@ -294,6 +300,20 @@ android_binary(
         ":jni_libs",
         ":res",
     ],
+)
+
+# The notices of the other third-party code in an edition's APK. The APK gets the
+# bridge through :jni_libs, which hides its crates, so the bridge is named here.
+third_party_notices(
+    name = "third_party_notices",
+    libraries = ENTRY_LIBRARIES + RUNTIME_LIBRARIES + select({
+        "//bazel:baeium": [],
+        "//conditions:default": FULL_LIBRARIES,
+    }) + [
+        "//bazel/bridge:android_shared",
+        "//bazel/deps:material_symbols_notice",
+    ],
+    tags = ["manual"],
 )
 
 # Each edition's app as the release builds it. The two install side by side, as
