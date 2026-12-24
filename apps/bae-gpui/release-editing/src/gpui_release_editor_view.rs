@@ -1,12 +1,11 @@
 //! The editor of a saved release: the shared editor over the release's session, with the
 //! catalog search, the change of its cover and its documents.
 
-use std::rc::Rc;
+use std::{future::Future, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    theme::{GpuiWindowTheme, ThemeSpace},
-    BridgeAlbumPick, BridgeCoverImageSource, BridgeCoverKey, BridgeError, BridgePressingLink,
-    BridgeReleaseEditHead, BridgeReleaseGallery, BridgeReleaseGalleryRequest,
+    theme::GpuiWindowTheme, BridgeAlbumPick, BridgeCoverImageSource, BridgeCoverKey, BridgeError,
+    BridgePressingLink, BridgeReleaseEditHead, BridgeReleaseGallery, BridgeReleaseGalleryRequest,
     BridgeSourceAudioSummary,
 };
 use bae_gpui_bae_kit_services::{
@@ -60,11 +59,49 @@ type PlayFromTrack = Rc<dyn Fn(String, String, &mut App)>;
 /// Reads a document of a release: the release, then the file.
 type ReadDocument = Rc<dyn Fn(String, String) -> ImportAnswer<String>>;
 
+/// Which pictures the editor lists under the release.
+pub enum EditorPictures {
+    /// The release's own, which a click opens in *Change cover*.
+    Release,
+    /// The pictures of the folder the release was imported from, as its scan read them; none
+    /// where the folder holds no picture.
+    Folder(Option<ImportImageList>),
+}
+
 /// What a saved release's editor draws with, reads and calls.
 pub struct SavedReleaseEditorParts<E, I: Importer, S, H: ImageCore> {
     editing: Rc<E>,
     services: ReleaseEditServices,
     view: ViewParts<I, S, H>,
+}
+
+impl<E, I: Importer, S, H: ImageCore> Clone for SavedReleaseEditorParts<E, I, S, H> {
+    fn clone(&self) -> Self {
+        Self {
+            editing: self.editing.clone(),
+            services: self.services.clone(),
+            view: self.view.clone(),
+        }
+    }
+}
+
+impl<I: Importer, S, H: ImageCore> Clone for ViewParts<I, S, H> {
+    fn clone(&self) -> Self {
+        Self {
+            search: self.search.clone(),
+            stack: self.stack.clone(),
+            theme: self.theme.clone(),
+            people: self.people.clone(),
+            albums: self.albums.clone(),
+            images: self.images.clone(),
+            covers: self.covers.clone(),
+            gallery: self.gallery.clone(),
+            cover_writes: self.cover_writes.clone(),
+            read_document: self.read_document.clone(),
+            open_record: self.open_record.clone(),
+            play_track: self.play_track.clone(),
+        }
+    }
 }
 
 /// What the view of an editor keeps beside its session.
@@ -121,6 +158,20 @@ impl<E, I: Importer, S, H: ImageCore> SavedReleaseEditorParts<E, I, S, H> {
         };
         Self { editing, services, view }
     }
+
+    /// Reads the editable form of `release`, counted among the reads that have not answered
+    /// until it does. Dropping the read cancels it.
+    pub(crate) fn read_form(
+        &self,
+        release: String,
+    ) -> impl Future<Output = Result<E::Form, BridgeError>>
+    where
+        E: ReleaseEditing,
+    {
+        let mut command = self.services.unanswered().command();
+        let read = self.editing.open(release);
+        async move { command.run(read).await }
+    }
 }
 
 /// What became of the release its editor shows.
@@ -138,6 +189,7 @@ pub struct GpuiReleaseEditorView<E: ReleaseEditing, I: Importer, S, H: ImageCore
     services: ReleaseEditServices,
     parts: ViewParts<I, S, H>,
     writer: ReleaseFieldWriter,
+    pictures: EditorPictures,
     /// The editor, built once the session has its parts.
     built: Option<BuiltEditor<I, S, H>>,
     /// The *Details* button of the notice for a read that failed before the editor could show.
@@ -166,11 +218,12 @@ where
     S: PersonSources,
     H: ImageCore,
 {
-    /// The editor of `release`, whose form `editing` has opened.
+    /// The editor of `release`, whose form `editing` has opened, with `pictures` under it.
     pub fn new(
         parts: SavedReleaseEditorParts<E, I, S, H>,
         release: String,
         form: E::Form,
+        pictures: EditorPictures,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -196,8 +249,23 @@ where
             services,
             parts: view,
             writer,
+            pictures,
             built: None,
             details_focus: cx.focus_handle(),
+        }
+    }
+
+    /// Lists the folder's pictures as its scan reads them now, in an editor that lists a
+    /// folder's.
+    pub(crate) fn set_folder_pictures(
+        &mut self,
+        pictures: Option<ImportImageList>,
+        cx: &mut Context<Self>,
+    ) {
+        self.pictures = EditorPictures::Folder(pictures);
+        if let Some(editor) = self.built.as_ref().map(|built| built.editor.clone()) {
+            let images = self.images(cx);
+            editor.update(cx, |editor, cx| editor.set_images(images, cx));
         }
     }
 
@@ -317,6 +385,9 @@ where
     }
 
     fn images(&self, cx: &mut Context<Self>) -> Option<ImportImageList> {
+        if let EditorPictures::Folder(pictures) = &self.pictures {
+            return pictures.clone();
+        }
         let view = cx.weak_entity();
         let session = self.session.read(cx);
         let images = session.images()?.as_slice().into();
@@ -636,7 +707,7 @@ where
 {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let content = div().w_full().p(ThemeSpace::SECTION);
+        let content = div().w_full();
         if let Some(built) = &self.built {
             return content.child(built.editor.clone());
         }

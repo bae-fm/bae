@@ -23,7 +23,7 @@ use bae_gpui_fake_core::{
 use bae_gpui_import_confirmation::CoverServices;
 use bae_gpui_picture_gallery::PictureServices;
 use bae_gpui_release_editing::{
-    AlbumSearchServices, CatalogSearchParts, FindOnlineWindow, GpuiAlbumEdit,
+    AlbumSearchServices, CatalogSearchParts, EditorPictures, FindOnlineWindow, GpuiAlbumEdit,
     GpuiReleaseEditorView, PeoplePickerServices, ReleaseCoverWrites, ReleaseEditServices,
     SavedReleaseEditorParts,
 };
@@ -371,7 +371,15 @@ impl SavedEditor {
                 let (opening, pane) = match opened {
                     Some(form) => {
                         let view = cx.new(|cx| {
-                            GpuiReleaseEditorView::new(parts, RELEASE.into(), form, window, cx)
+                            let pictures = EditorPictures::Release;
+                            GpuiReleaseEditorView::new(
+                                parts,
+                                RELEASE.into(),
+                                form,
+                                pictures,
+                                window,
+                                cx,
+                            )
                         });
                         (None, Some(AnyView::from(view)))
                     }

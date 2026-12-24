@@ -24,6 +24,8 @@ mod form_heading;
 mod gpui_answer_action;
 mod gpui_find_online;
 mod gpui_import_folder;
+mod gpui_import_folder_imported;
+mod gpui_import_folder_importing;
 mod gpui_import_folder_skipped;
 mod gpui_release_editor;
 mod gpui_release_editor_view;
@@ -103,11 +105,13 @@ pub use gpui_find_online::{
     ShownFindOnline,
 };
 pub use gpui_import_folder::{GpuiImportFolder, ImportFolderHost, ImportFolderParts};
+pub use gpui_import_folder_imported::{GpuiImportFolderImported, ImportFolderImportedParts};
+pub use gpui_import_folder_importing::{GpuiImportFolderImporting, ImportFolderImportingParts};
 pub use gpui_import_folder_skipped::{GpuiImportFolderSkipped, ImportFolderSkippedParts};
 pub use gpui_release_editor::{GpuiReleaseEditor, ReleaseEditorSetup};
 pub use gpui_release_editor_view::{
-    GpuiAlbumEdit, GpuiReleaseEditorView, ReleaseGalleryOpen, SavedReleaseEditorEvent,
-    SavedReleaseEditorParts,
+    EditorPictures, GpuiAlbumEdit, GpuiReleaseEditorView, ReleaseGalleryOpen,
+    SavedReleaseEditorEvent, SavedReleaseEditorParts,
 };
 pub use gpui_search_source_line::{GpuiSearchSourceLine, SearchSourceStatus};
 pub use identifier_band::{

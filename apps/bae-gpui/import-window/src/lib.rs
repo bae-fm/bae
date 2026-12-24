@@ -17,6 +17,7 @@ mod import_candidate_commands;
 mod import_candidate_list_switch;
 mod import_candidate_table;
 mod import_candidate_table_layout;
+mod import_combined_source_view;
 mod import_list_controls;
 mod import_list_entry_actions;
 mod import_list_pinned_header;
@@ -44,6 +45,7 @@ pub use import_candidate_commands::{ImportCandidateCommands, RevealFolder};
 pub use import_candidate_list_switch::{ImportCandidateListSwitch, ImportListContent};
 pub use import_candidate_table::{ImportCandidateTable, ImportListGesture};
 pub use import_candidate_table_layout::ImportCandidateTableLayout;
+pub use import_combined_source_view::ImportCombinedSourceView;
 pub use import_list_controls::{
     ImportListControls, ImportListControlsActions, ImportListControlsState, ReportBug,
 };

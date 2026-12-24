@@ -1,6 +1,10 @@
 //! The editor of a saved release in a sheet over its window.
 
-use bae_gpui_bae_kit::{strings::Strings, text, theme::GpuiWindowTheme};
+use bae_gpui_bae_kit::{
+    strings::Strings,
+    text,
+    theme::{GpuiWindowTheme, ThemeSpace},
+};
 use bae_gpui_bae_kit_services::{ImageCore, PersonSources, ReleaseEditing};
 use bae_gpui_bae_kit_views::{
     control::Control, view_work_counter::ViewWorkCounter, ButtonAction, EntitySheet, GpuiButton,
@@ -14,7 +18,9 @@ use gpui::{
     Window,
 };
 
-use super::{GpuiReleaseEditorView, SavedReleaseEditorEvent, SavedReleaseEditorParts};
+use super::{
+    EditorPictures, GpuiReleaseEditorView, SavedReleaseEditorEvent, SavedReleaseEditorParts,
+};
 
 /// The sheet's header over the editor, which scrolls under it.
 pub struct GpuiAlbumEdit<E: ReleaseEditing, I: Importer, S, H: ImageCore> {
@@ -55,10 +61,9 @@ where
         window: &mut Window,
         cx: &mut App,
     ) -> Task<()> {
-        let mut command = parts.services.unanswered().command();
-        let read = parts.editing.open(release.clone());
+        let read = parts.read_form(release.clone());
         window.spawn(cx, async move |cx| {
-            let answer = command.run(read).await;
+            let answer = read.await;
             let shown = cx.update(|window, cx| match answer {
                 Ok(form) => Self::present(parts, release, name, album, form, window, cx),
                 Err(error) => {
@@ -88,7 +93,8 @@ where
         let sheet = cx.new(|cx| {
             let editor = {
                 let release = release.clone();
-                cx.new(|cx| GpuiReleaseEditorView::new(parts, release, form, window, cx))
+                let pictures = EditorPictures::Release;
+                cx.new(|cx| GpuiReleaseEditorView::new(parts, release, form, pictures, window, cx))
             };
             cx.subscribe_in(&editor, window, move |sheet: &mut Self, _, event, window, cx| {
                 sheet.close(window, cx);
@@ -183,7 +189,7 @@ where
                 .flex_1()
                 .min_h_0()
                 .overflow_y_scroll()
-                .child(self.editor.clone()),
+                .child(div().w_full().p(ThemeSpace::SECTION).child(self.editor.clone())),
         )
     }
 }

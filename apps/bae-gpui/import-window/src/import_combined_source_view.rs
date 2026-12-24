@@ -1,0 +1,198 @@
+//! Above the pane of a release read from several folders: the folders it is made of, and the
+//! action that reads them as releases of their own.
+
+use bae_gpui_bae_kit::{
+    strings::Strings,
+    text,
+    text_direction::TextDirection,
+    theme::{GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
+    BridgeCandidateAction, BridgeImportCandidateHead, BridgeReleasePart,
+};
+use bae_gpui_bae_kit_views::{
+    control::symbol, control::Control, shot_elements::shot_text,
+    view_work_counter::ViewWorkCounter, AnchorBounds, ButtonAction, GpuiButton, GpuiMenuItem,
+    MenuEntry, MenuKind, MenuPlacement, MenuRequest, PresentationId, Presentations,
+};
+use bae_gpui_services::{desktop_subscriptions::ImportSelectionObservation, importer::Importer};
+use gpui::{
+    div, App, Context, Empty, Entity, EntityId, FocusHandle, IntoElement, ParentElement, Render,
+    SharedString, Styled, Subscription, Window,
+};
+
+use crate::ImportCandidateCommands;
+
+/// What the view draws of the head of a release read from several folders.
+#[derive(PartialEq)]
+struct Combined {
+    parts: Vec<BridgeReleasePart>,
+    can_separate: bool,
+}
+
+fn combined(head: Option<&BridgeImportCandidateHead>) -> Option<Combined> {
+    let head = head.filter(|head| !head.candidate.parts.is_empty())?;
+    let separate = BridgeCandidateAction::Separate;
+    Some(Combined {
+        parts: head.candidate.parts.clone(),
+        can_separate: head.live.offers.iter().any(|offer| offer.action == separate),
+    })
+}
+
+/// The shown candidate's folders, where it is read from several. It draws nothing for a release
+/// read from one folder.
+pub struct ImportCombinedSourceView<I: Importer> {
+    observation: Entity<ImportSelectionObservation>,
+    commands: Entity<ImportCandidateCommands<I>>,
+    stack: Entity<Presentations>,
+    strings: Entity<Strings>,
+    theme: Entity<GpuiWindowTheme>,
+    shown: Option<Combined>,
+    /// The read of the shown candidate's head, which its changes are heard on.
+    head: Option<(EntityId, Subscription)>,
+    folders_focus: FocusHandle,
+    folders_anchor: AnchorBounds,
+    separate_focus: FocusHandle,
+    menu: Option<PresentationId>,
+    _subscriptions: [Subscription; 3],
+}
+
+impl<I: Importer> ImportCombinedSourceView<I> {
+    pub fn new(
+        observation: Entity<ImportSelectionObservation>,
+        commands: Entity<ImportCandidateCommands<I>>,
+        stack: Entity<Presentations>,
+        strings: Entity<Strings>,
+        theme: Entity<GpuiWindowTheme>,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let subscriptions = [
+            cx.observe(&observation, |view, _, cx| view.follow(cx)),
+            cx.observe(&strings, |_, _, cx| cx.notify()),
+            cx.observe(&theme, |_, _, cx| cx.notify()),
+        ];
+        let mut view = Self {
+            observation,
+            commands,
+            stack,
+            strings,
+            theme,
+            shown: None,
+            head: None,
+            folders_focus: cx.focus_handle(),
+            folders_anchor: AnchorBounds::default(),
+            separate_focus: cx.focus_handle(),
+            menu: None,
+            _subscriptions: subscriptions,
+        };
+        view.follow(cx);
+        view
+    }
+
+    fn follow(&mut self, cx: &mut Context<Self>) {
+        let reads = self.observation.read(cx).shown(cx).cloned();
+        let Some(reads) = reads else {
+            self.head = None;
+            self.show(None, cx);
+            return;
+        };
+        let head = reads.head.entity_id();
+        if self.head.as_ref().is_none_or(|(shown, _)| *shown != head) {
+            let changed = cx.observe(&reads.head, |view, head, cx| {
+                view.show(combined(head.read(cx).as_ref()), cx)
+            });
+            self.head = Some((head, changed));
+        }
+        self.show(combined(reads.head.read(cx).as_ref()), cx);
+    }
+
+    fn show(&mut self, next: Option<Combined>, cx: &mut Context<Self>) {
+        if self.shown != next {
+            self.shown = next;
+            cx.notify();
+        }
+    }
+
+    /// Opens the menu of the folders, each line of which shows its folder.
+    fn open_folders(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let shown = self.shown.as_ref().expect("the folders' button is a combined release's");
+        let entries = shown
+            .parts
+            .iter()
+            .map(|part| {
+                let (commands, path) = (self.commands.clone(), part.folder_path.clone());
+                MenuEntry::Item(GpuiMenuItem::new(
+                    SharedString::from(part.name.clone()),
+                    move |window, cx: &mut App| {
+                        commands.update(cx, |commands, cx| commands.show_folder(&path, window, cx))
+                    },
+                ))
+            })
+            .collect();
+        let request = MenuRequest {
+            entries,
+            kind: MenuKind::Menu,
+            placement: MenuPlacement::Below(self.folders_anchor.get()),
+            highlighted: None,
+        };
+        self.menu = self.stack.update(cx, |stack, cx| stack.open_menu(request, window, cx));
+        cx.notify();
+    }
+}
+
+impl<I: Importer> Render for ImportCombinedSourceView<I> {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let Some(shown) = &self.shown else { return Empty.into_any_element() };
+        let theme = self.theme.read(cx).theme();
+        let strings = self.strings.read(cx);
+        let direction = TextDirection::translated(strings);
+        let title = text!(strings, Localizable, "Combined folders").into_owned();
+        let folders = text!(strings, Localizable, "Source folders").into_owned();
+        let keep = text!(strings, Localizable, "Keep as separate releases").into_owned();
+        let expanded = self.menu.is_some_and(|id| self.stack.read(cx).is_open(id));
+        let view = cx.weak_entity();
+        let folders = GpuiButton::default().element(
+            Control::new("import-combined-folders", folders, &self.folders_focus),
+            theme,
+            ButtonAction::Menu { expanded },
+            move |window, cx| {
+                view.update(cx, |view, cx| view.open_folders(window, cx))
+                    .expect("a drawn button's view lives");
+            },
+            cx,
+        );
+        let commands = self.commands.clone();
+        let keep = GpuiButton::default().element(
+            Control::new("import-combined-separate", keep, &self.separate_focus)
+                .enabled(shown.can_separate),
+            theme,
+            ButtonAction::Press,
+            move |_, cx| {
+                commands.update(cx, |commands, cx| commands.separate_selected_candidate(cx))
+            },
+            cx,
+        );
+        let glyph = symbol(
+            "folder.svg",
+            GpuiThemeIcon::MEDIUM.symbol_size(),
+            theme.color(GpuiThemeColor::TEXT_PRIMARY),
+        );
+        let heading = direction
+            .row(div())
+            .flex_1()
+            .min_w_0()
+            .items_center()
+            .gap(ThemeSpace::INLINE)
+            .child(glyph)
+            .child(GpuiThemeTextStyle::HEADING.styled_div(true).child(shot_text(title, cx)));
+        direction
+            .row(div().w_full())
+            .items_start()
+            .gap(ThemeSpace::EDGE)
+            .p(ThemeSpace::EDGE)
+            .bg(theme.surfaces().elevated)
+            .child(heading)
+            .child(div().relative().flex().child(folders).child(self.folders_anchor.record()))
+            .child(keep)
+            .into_any_element()
+    }
+}

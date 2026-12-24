@@ -1,14 +1,23 @@
-//! What the two panes of a folder share: where their line takes the person, and their column.
+//! What the panes of a folder share: where their line takes the person, the line of a scanned
+//! folder, and their column.
 
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::theme::ThemeSpace;
+use bae_gpui_bae_kit::{
+    theme::{GpuiTheme, ThemeSpace},
+    BridgeCandidatePanePlacement, BridgeImportCandidateHead, BridgeTriageTab,
+};
+use bae_gpui_bae_kit_services::PreviewAudio;
+use bae_gpui_services::importer::Importer;
 use gpui::{
     div, AnyElement, App, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, Window,
 };
 
-use crate::{ReportFileManagerError, ShowFolder};
+use crate::{
+    FolderPaths, GpuiImportFolderLine, ImportMappingFlow, ImportMappingServices,
+    ReportFileManagerError, ShowFolder,
+};
 
 /// What the window does with the folder that has this key.
 pub(crate) type FolderKeyAction = Rc<dyn Fn(Vec<u8>, &mut Window, &mut App)>;
@@ -20,6 +29,36 @@ pub struct ImportFolderPlaces {
     pub show_in_queue: FolderKeyAction,
     pub show_folder: ShowFolder,
     pub report: ReportFileManagerError,
+}
+
+/// The line of the scanned folder `head` is about, on the tab the queue places it on.
+pub(crate) fn candidate_line<I: Importer, P: PreviewAudio>(
+    head: &BridgeImportCandidateHead,
+    places: &ImportFolderPlaces,
+    mapping: &Rc<ImportMappingServices<I, P>>,
+    theme: GpuiTheme,
+) -> GpuiImportFolderLine {
+    let candidate = &head.candidate;
+    let tab = match head.placement {
+        BridgeCandidatePanePlacement::Pending { .. } => BridgeTriageTab::Pending,
+        BridgeCandidatePanePlacement::Skipped => BridgeTriageTab::Skipped,
+        BridgeCandidatePanePlacement::Done => BridgeTriageTab::Done,
+    };
+    let (show_in_queue, key) = (places.show_in_queue.clone(), candidate.candidate_key.clone());
+    let folder_paths: FolderPaths = {
+        let (services, key) = (mapping.clone(), key.clone());
+        Rc::new(move |cx| ImportMappingFlow::source_folders(key.clone(), &services, cx))
+    };
+    GpuiImportFolderLine {
+        id: "import-folder-line".into(),
+        tab: Some(tab),
+        folder_name: candidate.source_folder_name.clone().into(),
+        folder_paths,
+        navigate: Rc::new(move |window, cx| show_in_queue(key.clone(), window, cx)),
+        show_folder: places.show_folder.clone(),
+        report: places.report.clone(),
+        theme,
+    }
 }
 
 /// A folder pane's parts, one under another, scrolling up and down.

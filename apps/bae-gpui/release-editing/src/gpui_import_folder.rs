@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, strings::Strings, theme::GpuiWindowTheme,
     BridgeCandidateDraftSummary, BridgeCandidatePanePlacement, BridgeCandidateStage,
     BridgeDraftAlbum, BridgeImportCandidateHead, BridgeImportDestination, BridgeMappingFileRow,
-    BridgeMetadataPresentation, BridgeReleaseLink, BridgeTriageTab,
+    BridgeMetadataPresentation, BridgeReleaseLink,
 };
 use bae_gpui_bae_kit_services::{
     ConfigStore, ImageCore, ImageStore, ImportPictureReads, PersonSources, PreviewAudio,
@@ -34,13 +34,13 @@ use gpui::{
 };
 
 use crate::{
-    import_folder_pane::{folder_pane, FolderKeyAction, ImportFolderPlaces},
-    AlbumSearchServices, CoverWellCommands, DropPicture, FindOnlineBrowserParts, FolderPaths,
-    GpuiImportFolderLine, GpuiReleaseEditor, ImportCommitControls, ImportDestinationChoice,
-    ImportImageList, ImportMappingActions, ImportMappingFlow, ImportMappingServices,
-    ImportOnlineMetadataBrowser, LinkedRecords, PeoplePickerServices, PictureOrigin,
-    ReleaseEditorActionRow, ReleaseEditorCommands, ReleaseEditorContent, ReleaseEditorSetup,
-    ReleaseFieldsSetup, ReleaseMetadataCommand, ReleaseTrackTableActions,
+    import_folder_pane::{candidate_line, folder_pane, FolderKeyAction, ImportFolderPlaces},
+    AlbumSearchServices, CoverWellCommands, DropPicture, FindOnlineBrowserParts, GpuiReleaseEditor,
+    ImportCommitControls, ImportDestinationChoice, ImportImageList, ImportMappingActions,
+    ImportMappingFlow, ImportMappingServices, ImportOnlineMetadataBrowser, LinkedRecords,
+    PeoplePickerServices, PictureOrigin, ReleaseEditorActionRow, ReleaseEditorCommands,
+    ReleaseEditorContent, ReleaseEditorSetup, ReleaseFieldsSetup, ReleaseMetadataCommand,
+    ReleaseTrackTableActions,
 };
 
 /// What the pane asks of its window.
@@ -632,32 +632,6 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
         cx.notify();
     }
 
-    /// The folder's line, as the queue places it.
-    fn line(&self, head: &BridgeImportCandidateHead, cx: &App) -> GpuiImportFolderLine {
-        let candidate = &head.candidate;
-        let tab = match head.placement {
-            BridgeCandidatePanePlacement::Pending { .. } => BridgeTriageTab::Pending,
-            BridgeCandidatePanePlacement::Skipped => BridgeTriageTab::Skipped,
-            BridgeCandidatePanePlacement::Done => BridgeTriageTab::Done,
-        };
-        let places = &self.parts.host.places;
-        let (show_in_queue, key) = (places.show_in_queue.clone(), candidate.candidate_key.clone());
-        let folder_paths: FolderPaths = {
-            let (services, key) = (self.parts.mapping.clone(), key.clone());
-            Rc::new(move |cx| ImportMappingFlow::source_folders(key.clone(), &services, cx))
-        };
-        GpuiImportFolderLine {
-            id: "import-folder-line".into(),
-            tab: Some(tab),
-            folder_name: candidate.source_folder_name.clone().into(),
-            folder_paths,
-            navigate: Rc::new(move |window, cx| show_in_queue(key.clone(), window, cx)),
-            show_folder: places.show_folder.clone(),
-            report: places.report.clone(),
-            theme: self.parts.theme.read(cx).theme(),
-        }
-    }
-
     /// What the library holds of the release, why the import failed and why the last command did.
     fn banners(&self, head: &BridgeImportCandidateHead, cx: &Context<Self>) -> Vec<AnyElement> {
         let (failure, pane_failure) = match &head.stage {
@@ -698,7 +672,8 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> Render
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let Some(head) = self.head(cx) else { return Empty.into_any_element() };
-        let line = self.line(&head, cx);
+        let theme = self.parts.theme.read(cx).theme();
+        let line = candidate_line(&head, &self.parts.host.places, &self.parts.mapping, theme);
         let banners = self.banners(&head, cx);
         let line = self.parts.strings.update(cx, |strings, cx| line.element(strings, window, cx));
         let editor = self.shown.as_ref().and_then(|shown| shown.editor.clone());
