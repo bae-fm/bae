@@ -371,12 +371,12 @@ extension DisplayErrorTests {
 }
 
 extension DisplayErrorTests {
-    /// A diagnostic playback failure crosses the bridge as its category and
-    /// detail, and shows as any diagnostic of them does.
+    /// A diagnostic playback failure crosses the bridge as whose it is and its
+    /// detail, and shows as the diagnostic of its category does.
     @Test("a diagnostic playback failure shows as its diagnostic does")
     func playbackDiagnosticShowsAsItsDiagnosticDoes() throws {
         let failure = BridgePlaybackErrorReason.diagnostic(
-            category: .internal,
+            failure: .internal,
             detail: "the decoder stopped"
         )
         let error = BridgeError.Diagnostic(

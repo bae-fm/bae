@@ -16,7 +16,7 @@ use bae_bridge_playback::{
 };
 use bae_bridge_playback::{
     bridge_playback_error_reason_line, side_pause_countdown_key, BridgeAudioOutputProblem,
-    BridgeCastReceiver, BridgePlaybackErrorReason, BridgeRendererKind,
+    BridgeCastReceiver, BridgePlaybackDiagnostic, BridgePlaybackErrorReason, BridgeRendererKind,
 };
 use bae_bridge_settings::{bridge_provider_sign_out_key, BridgeProviderSignOut};
 use bae_bridge_sync::{bridge_sync_retry_outcome_key, BridgeSyncRetryOutcome};
@@ -526,7 +526,7 @@ fn produced_keys() -> Vec<String> {
     // bridge_playback_error_reason_line — Diagnostic's line is its category's.
     keys.extend(playback_error_reason_lines().into_iter().map(|message| message.key));
     let diagnostic = BridgePlaybackErrorReason::Diagnostic {
-        category: BridgeErrorCategory::Renderer,
+        failure: BridgePlaybackDiagnostic::Renderer,
         detail: String::new(),
     };
     assert_eq!(

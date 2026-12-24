@@ -133,7 +133,8 @@ public struct DisplayError: Equatable, Sendable {
     /// as a diagnostic `BridgeError` of its category and detail does.
     public init(_ failure: BridgePlaybackErrorReason) {
         switch failure {
-        case .diagnostic(let category, let detail):
+        case .diagnostic(let diagnostic, let detail):
+            let category = bridgePlaybackDiagnosticCategory(failure: diagnostic)
             self.init(
                 failure: BridgeError.Diagnostic(
                     category: category,

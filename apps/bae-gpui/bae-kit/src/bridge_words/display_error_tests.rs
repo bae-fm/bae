@@ -1,4 +1,4 @@
-use bae_bridge_playback::BridgePlaybackErrorReason;
+use bae_bridge_playback::{BridgePlaybackDiagnostic, BridgePlaybackErrorReason};
 use bae_bridge_shared::{
     BridgeEntityKind, BridgeError, BridgeErrorCategory as Category, BridgeLookupFailure,
     BridgeOpenError,
@@ -230,7 +230,7 @@ fn opening_and_playback_preserve_the_diagnostic() {
     let error = diagnostic(Category::Internal, "service stopped");
     let open = BridgeOpenError::Failed { error: error.clone() };
     let playback = BridgePlaybackErrorReason::Diagnostic {
-        category: Category::Internal,
+        failure: BridgePlaybackDiagnostic::Internal,
         detail: "service stopped".into(),
     };
     assert_eq!(DisplayError::from_error(&open, &strings), error.display_error(&strings));

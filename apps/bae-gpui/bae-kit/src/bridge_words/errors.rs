@@ -2,7 +2,10 @@ use std::error::Error;
 use std::time::SystemTime;
 
 use bae_bridge_import::{BridgePaneCommand, BridgePaneFailure};
-use bae_bridge_playback::{bridge_playback_error_reason_line, BridgePlaybackErrorReason};
+use bae_bridge_playback::{
+    bridge_playback_diagnostic_category, bridge_playback_error_reason_line,
+    BridgePlaybackErrorReason,
+};
 use bae_bridge_shared::{
     bridge_airplay_refusal_line_key, bridge_entity_not_found_key,
     bridge_error_category_airplay_refusal, bridge_error_category_key, bridge_error_line_key,
@@ -231,8 +234,8 @@ impl LocalizedFailure for BridgeOpenError {
     }
 }
 
-/// A diagnostic failure that crosses the bridge as its category and detail. Each
-/// category has a line.
+/// The words of a diagnostic known by its category and detail. Each category has
+/// a line.
 pub trait DiagnosticWords {
     fn diagnostic_error(&self, detail: &str, strings: &Strings) -> DisplayError;
 }
@@ -256,7 +259,9 @@ pub trait PlaybackFailureWords {
 impl PlaybackFailureWords for BridgePlaybackErrorReason {
     fn display_error(&self, strings: &Strings) -> DisplayError {
         match self {
-            Self::Diagnostic { category, detail } => category.diagnostic_error(detail, strings),
+            Self::Diagnostic { failure, detail } => {
+                bridge_playback_diagnostic_category(*failure).diagnostic_error(detail, strings)
+            }
             _ => {
                 let line = strings.message(&bridge_playback_error_reason_line(self));
                 DisplayError::new(line.into_owned())

@@ -4,7 +4,7 @@
 use bae_gpui_app_host::FakeApp;
 use bae_gpui_bae_kit::{
     BridgeAudioOutputProblem, BridgeCastReceiver, BridgeError, BridgeErrorCategory,
-    BridgePlaybackErrorReason, BridgeRendererKind,
+    BridgePlaybackDiagnostic, BridgePlaybackErrorReason, BridgeRendererKind,
 };
 use bae_gpui_work_budgets::{answer_playback_alert, pair_again_refused, show_playback_failure};
 use gpui::TestAppContext;
@@ -72,7 +72,7 @@ async fn a_diagnostic_playback_failure_shows_its_categorys_line_and_causes(
     let library = app.host.libraries[0].clone();
     app.counted(show_playback_failure(), |_| {
         library.publish_playback_failure(Some(BridgePlaybackErrorReason::Diagnostic {
-            category: BridgeErrorCategory::Internal,
+            failure: BridgePlaybackDiagnostic::Internal,
             detail: "the decoder stopped".into(),
         }));
     });

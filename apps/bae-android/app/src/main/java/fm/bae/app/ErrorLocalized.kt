@@ -8,6 +8,7 @@ import android.icu.util.MeasureUnit
 import androidx.compose.runtime.staticCompositionLocalOf
 import kotlinx.coroutines.CancellationException
 import uniffi.bae_bridge_playback.BridgePlaybackErrorReason
+import uniffi.bae_bridge_playback.bridgePlaybackDiagnosticCategory
 import uniffi.bae_bridge_playback.bridgePlaybackErrorReasonLine
 import uniffi.bae_bridge_shared.BridgeAirPlayRefusalLine
 import uniffi.bae_bridge_shared.BridgeErrorCategory
@@ -157,10 +158,10 @@ val BridgeException.retryRuledOut: Boolean
     get() = !bridgeErrorRetryCanHelp(this)
 
 /** A [BridgeException] ready to show, or null when core says it has nothing to show — a cancellation. */
-fun Context.displayError(error: BridgeException): DisplayError? =
-    localizedError(error)?.let { localized ->
-        DisplayError(localized.line, error.shownDetail, !error.retryRuledOut, localized.refusingReceiver)
-    }
+fun Context.displayError(error: BridgeException): DisplayError? = localizedError(error)?.let { error.displayedAs(it) }
+
+private fun BridgeException.displayedAs(localized: LocalizedError): DisplayError =
+    DisplayError(localized.line, shownDetail, !retryRuledOut, localized.refusingReceiver)
 
 /**
  * The error inside a failed open, whichever case it is, for a surface that only shows it. `BridgeOpenException` is
@@ -184,8 +185,8 @@ val BridgeOpenException.failure: BridgeException
 fun Context.displayError(reason: BridgePlaybackErrorReason): DisplayError =
     when (reason) {
         is BridgePlaybackErrorReason.Diagnostic -> {
-            val error = BridgeException.Diagnostic(reason.category, reason.detail)
-            DisplayError(localizedCategory(reason.category).line, error.shownDetail, !error.retryRuledOut)
+            val category = bridgePlaybackDiagnosticCategory(reason.failure)
+            BridgeException.Diagnostic(category, reason.detail).displayedAs(localizedCategory(category))
         }
 
         is BridgePlaybackErrorReason.SyncDisconnected,
