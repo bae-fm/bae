@@ -946,7 +946,8 @@ with the cards.
 The slot on top is the first card of the top row, or of the row below when more
 than half of the top row is scrolled past, or the open detail while any of it
 covers the top of the view. Once the person scrolls, the grid keeps the slot on
-top where it stands through the next change. A row of cards is as tall as its
+top where it stands through the next change, except that a grid at its top stays
+there when its list changes (below). A row of cards is as tall as its
 tallest card, and the grid takes that from its count and the groups' read
 (*Browsing*), so a row stands as tall before its albums load as after, and the
 rows on screen do not change height as the list reads or drops the rows around
@@ -988,18 +989,22 @@ what it shows.
 When the open detail lays out at another height after it has opened, its row
 moves to the new height on the detail's spring.
 
-When the person picks another order for the album grid, or turns grouping by
-artist on or off, the grid keeps the album on top where it stands on screen,
-also before the person has scrolled.
-Grouped by artist, the grid keeps that album's card in the same artist's group,
-or else its first card. When the open album's detail is on top, the grid keeps
-the detail where it stands. The grid keeps drawing the old order until it can
-draw the new one this way, and then draws the new order in one frame. When the
-new order doesn't hold the album on top, the grid stays at the same scroll
-offset. When core can't place the album on top in the new order, the grid
-shows the failure and keeps that album's place in the list. When albums come
-or go above the album on top, the grid keeps that album's card where it stands
-on screen. The grid keeps drawing the rows it had until it has read that
+A desktop album grid at its top stays at its top when the person picks another
+order or turns grouping by artist on or off, and when albums come or go, and
+shows the new rows from their first, also after the person has scrolled away and
+back. An open album stays open under its card, wherever the card goes.
+
+On a grid scrolled away from its top, when the person picks another order, or
+turns grouping by artist on or off, the grid keeps the album on top where it
+stands on screen. Grouped by artist, the grid keeps that album's card in the
+same artist's group, or else its first card. When the open album's detail is on
+top, the grid keeps the detail where it stands. The grid keeps drawing the old
+order until it can draw the new one this way, and then draws the new order in
+one frame. When the new order doesn't hold the album on top, the grid stays at
+the same scroll offset. When core can't place the album on top in the new order,
+the grid shows the failure and keeps that album's place in the list. When albums
+come or go above the album on top, the grid keeps that album's card where it
+stands on screen. The grid keeps drawing the rows it had until it has read that
 album's row at its new place, and then draws the new rows in one frame. While a
 read of the list has failed and hasn't answered since, the grid doesn't wait for
 that row, and draws the rows it has. When the album on top leaves the list, the

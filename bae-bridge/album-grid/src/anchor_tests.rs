@@ -15,6 +15,13 @@ fn scroll_sets_anchor() {
 }
 
 #[test]
+fn the_top_has_no_slot_on_top() {
+    assert_eq!(BridgeAlbumGridAnchor::on_top(&flat(80), 0.), None);
+    // The scroll view bounces past the top.
+    assert_eq!(BridgeAlbumGridAnchor::on_top(&flat(80), -5.), None);
+}
+
+#[test]
 fn half_scrolled_row_gives_way() {
     let anchor = BridgeAlbumGridAnchor::on_top(&flat(80), PITCH * 3.6).unwrap();
     assert_eq!(anchor.slot, BridgeAlbumGridSlot::Card(16));

@@ -242,19 +242,23 @@ fn rows_of_one_list_are_the_same_until_a_measure_differs() {
     assert!(!pass.laid.same_rows(twenty_rows(Some((5, 300.)), AREA, at_rest(0.)).laid));
 }
 
-/// How high on screen the rows' first point stands, under `HEADING_AREA`'s
-/// heading, when a list change at `offset` puts the card at `position` on top.
-fn carried_on_screen(position: u64, offset: f64) -> (f64, f64) {
-    let on_card =
-        |position| BridgeAlbumGridAnchor { slot: BridgeAlbumGridSlot::Card(position), delta: 0. };
+/// What a change to another order does with the first card, which stands on
+/// top of the rows drawn at `offset` under `HEADING_AREA`'s heading, when the
+/// order has it at `position`.
+fn carried(position: u64, offset: f64) -> BridgeAlbumGridCarry {
     let kept = BridgeAlbumGridKeptCard {
-        anchor: on_card(0),
+        anchor: BridgeAlbumGridAnchor { slot: BridgeAlbumGridSlot::Card(0), delta: offset },
         placed: BridgeAlbumGridPlaced::At(position),
-        window: Some(BridgeAlbumGridWindowMark { start: position, row_count: 1, row: Some(0) }),
+        window: Some(BridgeAlbumGridWindowMark { start: 0, row_count: 80, row: Some(position) }),
         offset,
     };
-    let measured = measures(None, HEADING_AREA);
-    let carried = flat(80).carry(kept, BridgeAlbumGridChange::Order, measured);
+    flat(80).carry(kept, BridgeAlbumGridChange::Order, measures(None, HEADING_AREA))
+}
+
+/// How high on screen the card at `position` stands, and how far the heading
+/// is collapsed, once that change has carried the anchor to it.
+fn carried_on_screen(position: u64, offset: f64) -> (f64, f64) {
+    let carried = carried(position, offset);
     let BridgeAlbumGridCarry::Move(anchor) = carried else {
         panic!("the carried card moves the anchor, and it gave {carried:?}");
     };
@@ -265,9 +269,17 @@ fn carried_on_screen(position: u64, offset: f64) -> (f64, f64) {
 }
 
 #[test]
-fn a_carried_card_keeps_its_height_under_the_open_heading() {
-    // Its row is far down, so the heading collapses.
-    assert_eq!(carried_on_screen(40, 0.), (100., 1.));
-    // Its row is the first, so nothing scrolls.
-    assert_eq!(carried_on_screen(0, 0.), (100., 0.));
+fn a_carried_card_keeps_its_height_under_the_heading() {
+    // 16 points down, the heading is 87.5 tall and the first card stands
+    // 71.5 down the screen. Its new row is far down, so the heading collapses.
+    assert_eq!(carried_on_screen(40, 16.), (71.5, 1.));
+    // Its new row is the first, so the grid stays where it is.
+    let (on_screen, collapse) = carried_on_screen(0, 16.);
+    assert!((on_screen - 71.5).abs() < 1e-6);
+    assert!((collapse - 0.25).abs() < 1e-6);
+}
+
+#[test]
+fn a_grid_at_its_top_keeps_no_card_through_a_change() {
+    assert_eq!(carried(40, 0.), BridgeAlbumGridCarry::Release);
 }

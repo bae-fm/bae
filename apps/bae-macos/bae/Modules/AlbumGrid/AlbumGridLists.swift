@@ -154,9 +154,10 @@ enum AlbumGridListCarry: Equatable {
     case waits
 }
 
-/// Where a list that replaces the drawn one opens: at the position of the
-/// card the grid keeps on top, or else of the open album's card, or else of
-/// the drawn list's first row on screen.
+/// Where a list that replaces the drawn one opens: at its first row for a
+/// grid at its top, else at the position of the card the grid keeps on top,
+/// or else of the open album's card, or else of the drawn list's first row on
+/// screen.
 struct AlbumGridOpening: Equatable {
     // periphery:ignore - part of what makes two openings equal: compared, never read.
     let epoch: LoadEpoch
@@ -174,10 +175,10 @@ struct AlbumGridOpening: Equatable {
 /// replaces it.
 ///
 /// The grid keeps drawing a list until it can draw the library's next one
-/// with the kept card where it stands on screen: core has placed the kept
-/// and open cards in the new list, or could not, the new list's reads have
-/// answered at the kept card, and its window marks the kept card there. Then
-/// it draws the new list in one step.
+/// with the kept card, if any, where it stands on screen: core has placed the
+/// kept and open cards in the new list, or could not, the new list's reads
+/// have answered where it opens, and its window marks the kept card there.
+/// Then it draws the new list in one step.
 @MainActor
 @Observable
 final class AlbumGridLists {
@@ -234,11 +235,13 @@ final class AlbumGridLists {
 
     /// Where `change`'s next list opens, once a layout pass has measured the
     /// screen and core has placed `kept`, the card to keep on top, and `open`
-    /// in the list, or could not; nil before then.
+    /// in the list, or could not; nil before then. `atTop` says the grid
+    /// stands at its top, where it shows the next list from its first row.
     func opening(
         of change: AlbumGridListChange,
         keeping kept: BridgeAlbumCard?,
-        open: BridgeAlbumCard?
+        open: BridgeAlbumCard?,
+        atTop: Bool
     ) -> AlbumGridOpening? {
         guard let screen else { return nil }
         let incoming = change.next
@@ -259,7 +262,7 @@ final class AlbumGridLists {
             .first
         return AlbumGridOpening(
             epoch: incoming.list.loadEpoch,
-            position: position ?? change.drawn.list.topPosition,
+            position: atTop ? 0 : position ?? change.drawn.list.topPosition,
             screen: screen,
             detailCard: open,
             keptCard: kept
@@ -285,7 +288,6 @@ final class AlbumGridLists {
         in viewport: AlbumGridViewport,
         models: AlbumGridModels
     ) -> AlbumGridListCarry {
-        // A change keeps the slot on top also before the person has scrolled.
         guard let held = viewport.held else { return .keeps }
         switch held.shows {
         // A slot whose row had not loaded has no card for core to place.
@@ -387,7 +389,7 @@ final class AlbumGridLists {
             viewport.carryAnchor(to: anchor.shows, delta: anchor.delta)
         case .releases:
             albumGridListsLogger.info(
-                "The new list holds no slot for what the grid keeps on top, \(String(describing: viewport.anchor?.slot)); the grid keeps no slot on top"
+                "The grid stands at its top, or the new list holds no slot for \(String(describing: viewport.anchor?.slot)); the grid keeps no slot on top"
             )
             viewport.release()
         case .keeps, .waits:

@@ -100,6 +100,7 @@ pub struct BridgeAlbumGridKeptCard {
     /// none when its read didn't answer for it.
     pub window: Option<BridgeAlbumGridWindowMark>,
     /// The drawn rows' scroll offset, which collapses the heading over them.
+    /// At 0 or less the grid stands at its top.
     pub offset: f64,
 }
 
@@ -108,13 +109,17 @@ impl BridgeAlbumGridList {
     /// Carry the anchor on `kept`'s card into this list's rows as `measures`
     /// lay them out, which differ from the drawn ones by `change`, as
     /// `BridgeAlbumGridAnchor::carry` does. An anchor that moves keeps its
-    /// height on screen, as `keep_height` says.
+    /// height on screen, as `keep_height` says. A grid at its top releases
+    /// the anchor, so that the new rows show from their first.
     pub fn carry(
         &self,
         kept: BridgeAlbumGridKeptCard,
         change: BridgeAlbumGridChange,
         measures: BridgeAlbumGridMeasures,
     ) -> BridgeAlbumGridCarry {
+        if kept.offset <= 0. {
+            return BridgeAlbumGridCarry::Release;
+        }
         let place = BridgeAlbumGridKeptPlace::of(kept.placed, kept.window);
         let rows = measures.rows(self);
         match kept.anchor.carry(change, &rows, place) {
@@ -157,8 +162,12 @@ pub enum BridgeAlbumGridCarry {
 impl BridgeAlbumGridAnchor {
     /// The slot on top at `offset`: the first card of the top row, or of the
     /// row below when more than half of the top row is scrolled past, or the
-    /// open album's detail while any of it covers the top.
+    /// open album's detail while any of it covers the top. None at the grid's
+    /// top, which the grid stays at as its list changes.
     pub fn on_top(rows: &BridgeAlbumGridRows, offset: f64) -> Option<Self> {
+        if offset <= 0. {
+            return None;
+        }
         let mut index = rows.visible_rows(offset..f64::INFINITY).start;
         let mut passed_half = false;
         loop {

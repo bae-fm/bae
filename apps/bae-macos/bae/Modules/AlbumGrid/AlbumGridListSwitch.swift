@@ -30,13 +30,23 @@ struct AlbumGridListSwitch: ViewModifier {
     private var change: AlbumGridListChange? { lists.change(to: source) }
 
     /// The card the next list keeps on top: the one the grid keeps, and
-    /// before there is one, the one on top.
+    /// before there is one, the one on top. A grid at its top keeps none.
     private var kept: BridgeAlbumCard? {
-        lists.kept ?? viewport.held?.shows.card
+        // Read first, so that the body follows it also at the top.
+        let followed = lists.kept
+        return viewport.isAtTop
+            ? nil : followed ?? viewport.held?.shows.card
     }
 
     private var opening: AlbumGridOpening? {
-        change.flatMap { lists.opening(of: $0, keeping: kept, open: open) }
+        change.flatMap {
+            lists.opening(
+                of: $0,
+                keeping: kept,
+                open: open,
+                atTop: viewport.isAtTop
+            )
+        }
     }
 
     /// Where the anchor goes in the next list, once its reads have answered

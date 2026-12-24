@@ -14,17 +14,20 @@ import Testing
 /// from the app's own recording of its grid (`MotionRecording`). At each
 /// scroll place, with no album open and with one open in view:
 /// - the scroll stays inside the content and no two cards overlap;
-/// - the card on top before the change keeps its height on screen on every
-///   pass, unless the scroll comes to rest at the content's start or end,
-///   where the scroll cannot keep it there.
+/// - a grid at its top stays at its top on every pass;
+/// - below the top, the card on top before the change keeps its height on
+///   screen on every pass, unless the scroll comes to rest at the content's
+///   start or end, where the scroll cannot keep it there.
 ///
 /// A test with an album open makes the first change only, and the tests with
 /// none open make both.
 ///
-/// Spec, §2.1, *How the album grid moves*: "When the person picks another
-/// order for the album grid, or turns grouping by artist on or off, the grid
-/// keeps the album on top where it stands on screen." and "When the open
-/// album's detail is on top, the grid keeps the detail where it stands."
+/// Spec, §2.1, *How the album grid moves*: "A desktop album grid at its top
+/// stays at its top when the person picks another order or turns grouping by
+/// artist on or off", "On a grid scrolled away from its top, when the person
+/// picks another order, or turns grouping by artist on or off, the grid keeps
+/// the album on top where it stands on screen." and "When the open album's
+/// detail is on top, the grid keeps the detail where it stands."
 @MainActor
 @Suite("Grouping and sorting the list")
 struct LibraryListChangeTests {
@@ -51,6 +54,11 @@ struct LibraryListChangeTests {
         try await resort(at: .top, open: false, in: size)
     }
 
+    @Test("Sorting at the top with a detail open")
+    func sortingAtTheTopWithADetailOpen() async throws {
+        try await resort(at: .top, open: true, in: .landscape)
+    }
+
     @Test("Sorting in the middle", arguments: GridWindowSize.allCases)
     func sortingInTheMiddle(size: GridWindowSize) async throws {
         try await resort(at: .middle, open: false, in: size)
@@ -64,12 +72,20 @@ struct LibraryListChangeTests {
         try await resort(at: .middle, open: true, in: size)
     }
 
-    @Test("Grouping before the first scroll keeps the first card where it is")
-    func groupingBeforeTheFirstScroll() async throws {
+    @Test("Sorting at the top after scrolling back stays at the top")
+    func sortingAtTheTopAfterScrollingBack() async throws {
         try await GridWindow.openFake(.landscape, hosting: .library) { run in
-            let title = try #require(run.recording.cardRows().first?.first)
-                .title
-            try await Self.expectTheCardToStayThroughGrouping(title, in: run)
+            try await run.scroll(by: 400)
+            try await run.scroll(by: -400)
+            let before = try #require(run.recording.passes().last)
+            try #require(before.offset == 0)
+            let change = try await run.change(
+                until: { _ in
+                    run.recording.cardRows().first?.first?.title == "Album 00"
+                },
+                perform: { try run.press("Descending") }
+            )
+            #expect(change.passes.map(\.offset).allSatisfy { $0 == 0 })
         }
     }
 
@@ -233,6 +249,10 @@ struct LibraryListChangeTests {
         var found =
             bridgeAlbumGridScrollInsideContent(frames: frames)
             + bridgeAlbumGridCardsInOwnRows(frames: frames)
+        let offsets = change.passes.map(\.offset)
+        if before.offset == 0, offsets.contains(where: { $0 != 0 }) {
+            found.append("left the top for the offsets \(offsets)")
+        }
         if let end = change.passes.last, end.offset > 0.5,
             end.offset < end.content - end.visible.height - 0.5
         {

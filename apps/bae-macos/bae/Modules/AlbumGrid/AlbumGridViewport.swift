@@ -188,6 +188,10 @@ final class AlbumGridViewport {
 
     var anchor: AlbumGridAnchor? { state.anchor }
 
+    /// Whether the grid stands at its top, where a change of the list keeps
+    /// it.
+    var isAtTop: Bool { state.offset <= 0 }
+
     /// What a change keeps where it is: the slot the grid keeps on top, and
     /// before there is one, the slot on top.
     var held: AlbumGridAnchor? { state.anchor ?? topSlot() }
@@ -281,7 +285,8 @@ final class AlbumGridViewport {
     /// `sectionId`, where the rows of `names` have the card. An album's card
     /// in one artist's group is another card than its card in the next, so an
     /// anchor on that one stays. The card keeps its height on screen in the
-    /// rows as `measures` lay them out, none while the grid lays out none.
+    /// rows as `measures` lay them out, none while the grid lays out none. At
+    /// its top the grid follows no card to another place: it keeps none.
     private func moveAnchor(
         on card: BridgeAlbumCard,
         to position: Int,
@@ -292,6 +297,11 @@ final class AlbumGridViewport {
         guard let anchor,
             case .album(card.albumId, let from, card.sectionId) = anchor.shows
         else { return }
+        if position != from, isAtTop {
+            state.anchor = nil
+            onAnchor()
+            return
+        }
         var delta = anchor.delta
         if position != from, let measures {
             delta =
@@ -592,20 +602,20 @@ extension AlbumGridViewport {
 /// The grid's scroll view: its layout pass and what it reports.
 extension AlbumGridViewport {
     /// The content's ends stop the scroll short of the anchor: the slot on top
-    /// where it stopped is the anchor now, so that the next change keeps what
-    /// the screen shows, not a place the content cannot reach. A reveal's
-    /// scroll to its album keeps the album's card the anchor: the album's
-    /// detail opens under the card and gives the content the room that
-    /// brings the card to the top, on the opening's spring.
+    /// where it stopped is the anchor now, none where it stopped at the top,
+    /// so that the next change keeps what the screen shows, not a place the
+    /// content cannot reach. A reveal's scroll to its album keeps the album's
+    /// card the anchor: the album's detail opens under the card and gives the
+    /// content the room that brings the card to the top, on the opening's
+    /// spring.
     private func anchorAtStop() {
         if case .toAlbum = revealScroll { return }
         guard let drawn, let anchor = state.anchor,
             !awaitsAnchoredAlbum(in: drawn),
             let frame = drawn.frame(of: anchor.slot),
-            abs(frame.minY + anchor.delta - state.offset) >= 0.5,
-            let top = topSlot()
+            abs(frame.minY + anchor.delta - state.offset) >= 0.5
         else { return }
-        state.anchor = top
+        state.anchor = topSlot()
     }
 
     /// Whether the grid keeps an album on top that `drawn`'s rows have no
@@ -757,9 +767,9 @@ extension AlbumGridViewport {
     }
 
     /// The scroll stands at `offset` and the person put it there: the slot on
-    /// top is the anchor from now on. The grid lays out again once the scroll
-    /// collapses the heading to another place, or has gone far enough to
-    /// change the span of rows it builds.
+    /// top is the anchor from now on, none at the grid's top. The grid lays
+    /// out again once the scroll collapses the heading to another place, or
+    /// has gone far enough to change the span of rows it builds.
     func scrolled(to offset: CGFloat) {
         state.offset = offset
         guard let drawn else {
@@ -767,9 +777,7 @@ extension AlbumGridViewport {
             return
         }
         let scrolled = drawn.laid.scrolled(offset: offset)
-        if let anchor = scrolled.anchor {
-            state.anchor = drawn.names.anchor(anchor)
-        }
+        state.anchor = scrolled.anchor.map(drawn.names.anchor)
         if scrolled.collapse != drawnHeading.collapse
             || scrolled.built != builtSpan
         {

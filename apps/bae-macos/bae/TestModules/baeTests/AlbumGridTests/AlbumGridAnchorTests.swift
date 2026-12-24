@@ -161,6 +161,32 @@ struct AlbumGridAnchorTests {
         #expect(viewport.anchor?.delta == 10)
     }
 
+    @Test("scrolled back to its top, the grid keeps no slot on top")
+    func theTopKeepsNoSlot() {
+        let viewport = viewport(offset: pitch * 3 + 10)
+        viewport.scrolled(to: 0)
+        #expect(viewport.anchor == nil)
+        #expect(viewport.held == nil)
+    }
+
+    @Test("at the top, the grid follows no card to another place")
+    func theTopFollowsNoCard() {
+        let viewport = viewport()
+        viewport.anchorCard(albumId: "a1", position: 1, sectionId: nil)
+        let card = BridgeAlbumCard(albumId: "a1", sectionId: nil)
+        lay(
+            viewport,
+            albumPlace: (
+                card,
+                BridgeAlbumPlace(
+                    position: UInt64(4 * columns),
+                    sectionId: nil
+                )
+            )
+        )
+        #expect(viewport.anchor == nil)
+    }
+
     @Test("a new list ends the anchor")
     func releaseEndsAnchor() {
         let viewport = viewport()
