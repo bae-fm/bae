@@ -241,6 +241,22 @@ fn a_dragged_chip_comes_back_as_the_chip(cx: &mut TestAppContext) {
     assert_eq!(bench.last_stored(), [chip(TITLE), chip(TRACK_NUMBER), text(" ")]);
 }
 
+/// A key pressed while a chip is dragged edits the text, and the release then moves nothing.
+#[gpui::test]
+fn an_edit_during_a_chip_drag_ends_the_drag(cx: &mut TestAppContext) {
+    let mut bench = Bench::open(cx, default_pieces());
+    let first = bench.chip_box("Track №");
+    let title = bench.chip_box("Title");
+    let end = gpui::point(title.right(), title.center().y);
+    bench.window.visual.simulate_mouse_down(first.center(), MouseButton::Left, Modifiers::none());
+    bench.window.shortcut("backspace");
+    bench.window.visual.simulate_mouse_move(end, MouseButton::Left, Modifiers::none());
+    bench.window.visual.simulate_mouse_up(end, MouseButton::Left, Modifiers::none());
+    bench.window.visual.run_until_parked();
+
+    assert_eq!(bench.last_stored(), [text(" "), chip(TITLE)]);
+}
+
 #[gpui::test]
 fn a_copied_chip_pastes_as_the_chip(cx: &mut TestAppContext) {
     let mut bench = Bench::open(cx, default_pieces());

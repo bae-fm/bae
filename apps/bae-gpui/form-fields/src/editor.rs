@@ -55,25 +55,29 @@ struct ParentInks {
     off: gpui::Rgba,
 }
 
-/// A chip the pointer holds, from the press on it to the release.
-struct HeldChip {
-    /// Where the chip starts in the text.
-    at: usize,
-    /// Where the pointer has dragged it to, once it has moved.
-    drop: Option<usize>,
+/// What the pointer does between a press on the field and its release.
+enum Press {
+    /// Selects the text it is dragged over.
+    Select,
+    /// Holds a chip, until the text changes.
+    Chip {
+        /// Where the chip starts in the text.
+        at: usize,
+        /// Where the pointer has dragged it to, once it has moved.
+        drop: Option<usize>,
+    },
 }
 
 pub struct TextEditor {
     options: EditorOptions,
     /// The values the field draws as chips. None for a field of typed text alone.
     chips: Option<Rc<[ChipValue]>>,
-    held: Option<HeldChip>,
+    press: Option<Press>,
     buffer: TextBuffer,
     focus: FocusHandle,
     enabled: bool,
     escape: bool,
     submit: bool,
-    dragging: bool,
     chrome: FieldChrome,
     invalid: bool,
     search: bool,
@@ -111,14 +115,13 @@ impl TextEditor {
             buffer: TextBuffer::new(options.input, text),
             options,
             chips: None,
-            held: None,
+            press: None,
             theme,
             style: GpuiThemeTextStyle::BODY,
             focus,
             enabled: true,
             escape: false,
             submit: false,
-            dragging: false,
             chrome: FieldChrome::Bare,
             invalid: false,
             search: false,
@@ -143,6 +146,7 @@ impl TextEditor {
 
     pub fn set_text(&mut self, text: String, window: &Window, cx: &mut Context<Self>) {
         if self.text() != text {
+            self.let_go_of_chip();
             self.buffer.set_text(text);
             window.notify_text_input_changed(&self.focus);
             cx.notify();
@@ -187,7 +191,17 @@ impl TextEditor {
 
     /// Where a dragged chip would land.
     pub(super) fn drop_offset(&self) -> Option<usize> {
-        self.held.as_ref().and_then(|held| held.drop)
+        match self.press {
+            Some(Press::Chip { drop, .. }) => drop,
+            Some(Press::Select) | None => None,
+        }
+    }
+
+    /// Ends the hold of a chip, whose place in the text a change of the text moves.
+    fn let_go_of_chip(&mut self) {
+        if matches!(self.press, Some(Press::Chip { .. })) {
+            self.press = None;
+        }
     }
 
     /// Puts `completion` in place of the text, as an edit the person can undo, with `selected`
@@ -406,8 +420,7 @@ impl TextEditor {
     }
 
     fn blur(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.dragging = false;
-        self.held = None;
+        self.press = None;
         self.blink = None;
         self.cancel_preedit(window, cx);
         cx.emit(EditorEvent::Blurred);
@@ -469,6 +482,7 @@ impl TextEditor {
     }
 
     fn changed(&mut self, event: Option<EditorEvent>, window: &Window, cx: &mut Context<Self>) {
+        self.let_go_of_chip();
         self.restart_caret(window, cx);
         window.notify_text_input_changed(&self.focus);
         if let Some(event) = event {
@@ -673,11 +687,11 @@ impl TextEditor {
             {
                 let end = self.adjacent(at, true);
                 self.select(Selection { anchor: at, head: end }, window, cx);
-                self.held = Some(HeldChip { at, drop: None });
+                self.press = Some(Press::Chip { at, drop: None });
                 return;
             }
         }
-        self.dragging = true;
+        self.press = Some(Press::Select);
         if event.click_count >= 3 {
             self.select_all(window, cx);
         } else {
@@ -686,21 +700,25 @@ impl TextEditor {
     }
 
     fn mouse_move(&mut self, event: &MouseMoveEvent, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(held) = self.held.as_mut().filter(|_| event.dragging()) {
-            let drop = self.layout.as_ref().map(|layout| layout.index_at(event.position));
-            if held.drop != drop {
-                held.drop = drop;
-                cx.notify();
+        if !event.dragging() {
+            return;
+        }
+        match &mut self.press {
+            Some(Press::Chip { drop, .. }) => {
+                let to = self.layout.as_ref().map(|layout| layout.index_at(event.position));
+                if *drop != to {
+                    *drop = to;
+                    cx.notify();
+                }
             }
-        } else if self.dragging && event.dragging() {
-            self.mouse_select(event.position, true, window, cx);
+            Some(Press::Select) => self.mouse_select(event.position, true, window, cx),
+            None => {}
         }
     }
 
     /// Ends a press: a dragged chip moves to where the pointer let it go.
     fn mouse_up(&mut self, window: &Window, cx: &mut Context<Self>) {
-        self.dragging = false;
-        if let Some(HeldChip { at, drop: Some(drop) }) = self.held.take() {
+        if let Some(Press::Chip { at, drop: Some(drop) }) = self.press.take() {
             self.move_chip(at, drop, window, cx);
             cx.notify();
         }
@@ -708,8 +726,7 @@ impl TextEditor {
 
     /// Ends a press outside the field, which moves nothing.
     fn mouse_up_out(&mut self, cx: &mut Context<Self>) {
-        self.dragging = false;
-        if self.held.take().is_some_and(|held| held.drop.is_some()) {
+        if matches!(self.press.take(), Some(Press::Chip { drop: Some(_), .. })) {
             cx.notify();
         }
     }
