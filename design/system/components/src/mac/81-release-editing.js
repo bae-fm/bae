@@ -91,7 +91,7 @@
       var note = props.catalogs === 'unreachable' ? 'bae cannot reach ' + list(props.unreachable || 'MusicBrainz,Discogs').join(' or ') + '.' : null;
       return h(P.PickList, { picked: group(props.credits, 'credit'), suggested: group(props.suggested, 'suggested'), placeholder: 'Find a person, or type a new name', query: props.query, fieldLabel: 'Person', found: found, note: note, add: props.query ? 'Add \u201c' + props.query + '\u201d as a new person' : null });
     }
-    // An artist field, a button that opens the artist picker, drawn as its value until the pointer is over it, like MacInlineField: the artists (`artist`) and their chip (`chip`), New for an artist the import adds, or a count of them (1 new), in the accent, and none when every artist is in the library; `placeholder` in the tertiary colour while it names none (Album artist outside track columns unless given). `inherited`: a track that takes the album's artists shows Album artist in the tertiary colour. `secondary` draws the artists in secondary text, as the album identity does; `column` fills its column, as a track row's does.
+    // An artist field, a button that opens the artist picker, drawn as its value until the pointer is over it, like MacInlineField: the artists (`artist`) and their chip (`chip`), New for an artist the import adds, or a count of them (1 new), in the accent, and none when every artist is in the library; `placeholder` in the tertiary colour while it names none (Album artist outside track columns unless given). `inherited`: a track that takes the album's artists shows Album artist in the tertiary colour. `secondary` draws the artists in secondary text, as the album identity does; `column` fills its column, as a track row's does. `off`: the field turned off, which shows its artists and opens no picker.
     // `picker`: the field open, with its `MacPeoplePicker` hanging from the middle of the field's bottom: the people's props as a JSON object ({"credits": "Mara Quill,Juno Vale:New", "suggested": …, "query": …, "found": …, "catalog": …, "catalogs": …}). The field then names the credits, and its chip counts the ones that carry New.
     function AlbumArtistField(props) {
       var picker = typeof props.picker === 'string' ? JSON.parse(props.picker) : props.picker;
@@ -101,7 +101,7 @@
       var chip = credits ? (added === 0 ? null : credits.length === 1 ? 'New' : added + ' new') : props.chip;
       var none = props.inherited || !artist;
       var emptyLabel = props.inherited ? 'Album artist' : props.placeholder ?? (props.column ? null : 'Album artist');
-      var field = h('button', { type: 'button', 'aria-label': none && !emptyLabel ? 'Artist' : null, className: cx('bae-plainbtn', 'bae-m-iartist', picker && 'bae-m-iartist-on', props.column && 'bae-m-iartist-column', props.secondary && 'bae-muted') },
+      var field = h('button', { type: 'button', disabled: props.off, 'aria-label': none && !emptyLabel ? 'Artist' : null, className: cx('bae-plainbtn', 'bae-m-iartist', picker && 'bae-m-iartist-on', props.column && 'bae-m-iartist-column', props.secondary && 'bae-muted') },
         none ? h('span', { className: 'bae-m-tertiary' }, emptyLabel)
           : [h('span', { key: 'a', className: 'bae-ellipsis' }, artist), chip ? h(StatusChip, { key: 'c', tone: 'accent' }, chip) : null]);
       return picker ? h('span', { className: cx('bae-m-iartist-open', props.column && 'bae-m-iartist-open-column') }, field, h(P.PeoplePicker, picker)) : field;
@@ -242,14 +242,14 @@
       return h('div', { className: 'bae-m-itable-scroll' }, h('div', { className: 'bae-m-itable' }, h('div', { className: 'bae-m-itable-row bae-m-itable-head' }, ['Source', 'Track', 'Title', 'Artist', 'Length'].map(function (t) { return h('span', { key: t, className: 'bae-m-eyebrowtxt' }, t); })), rows));
     }
     // `start`: a CUE image's track, its source cell where the track starts in the image (the sheet's caption names the image once). `listed`: the length the source lists, after the measured `length` in the warning colour, when the two are over 3 s apart, so the row says what disagrees. The title and the artist are fields; an artist the track inherits from the album leaves its field empty, showing Album artist.
-    // `added`: a track a save adds and has not made yet, which plays nothing, so it has no Play button. Its column stays, empty, so the source keeps the other rows' edge.
+    // `added`: a track a save adds and has not made yet, which plays nothing, so it has no Play button. Its column stays, empty, so the source keeps the other rows' edge. The save keeps only such a track's title, so its artist field is turned off.
     function ImportTrackRow(props) {
       var source = useStackFit();
       return h('div', { className: cx('bae-m-itable-row', 'bae-m-itable-track', props.playing && 'bae-m-itable-playing') },
         h('span', { ref: source.ref, 'data-stack': true, className: 'bae-m-isrc' }, props.added ? h('span', { className: 'bae-m-isrc-noplay', 'aria-hidden': true }) : h(Glyph, { set: P.glyphs, name: props.playing ? 'stop' : 'play', size: 'chip', weight: 'bold', frame: [10, 16], className: props.playing ? 'bae-accent' : 'bae-muted', button: props.playing ? 'Stop' : 'Play' }), props.start != null ? h('span', { className: 'bae-num bae-muted' }, props.start) : middleName(source, props.file, 'bae-mono')),
         h('span', { className: 'bae-num' }, props.position),
         h('span', { className: 'bae-m-itable-cell' }, h(P.InlineField, { label: 'Title', value: props.title, placeholder: 'Untitled' })),
-        h('span', { className: 'bae-m-itable-cell' }, h(P.AlbumArtistField, { artist: props.artist, chip: props.artistChip, picker: props.artistPicker, inherited: props.inherited, placeholder: 'Artist', column: true })),
+        h('span', { className: 'bae-m-itable-cell' }, h(P.AlbumArtistField, { artist: props.artist, chip: props.artistChip, picker: props.artistPicker, inherited: props.inherited, placeholder: 'Artist', column: true, off: props.added })),
         h('span', { className: 'bae-num', style: { justifySelf: 'end', textAlign: 'right' } }, props.length, props.listed ? h('span', { className: 'bae-warning', title: 'Listed length' }, ' ' + props.listed) : null));
     }
     function OmittedFileName(props) {

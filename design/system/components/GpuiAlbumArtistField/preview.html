@@ -18,7 +18,8 @@
     N('Secondary', h(B.GpuiAlbumArtistField, { artist: 'Mara Quill', secondary: true })),
     W('Column', box(240, h(B.GpuiAlbumArtistField, { artist: 'Mara Quill', column: true }))),
     W('Inherited', box(240, h(B.GpuiAlbumArtistField, { inherited: true, column: true }))),
-    W('Column with no artist', box(240, h(B.GpuiAlbumArtistField, { placeholder: 'Artist', column: true })))));
+    W('Column with no artist', box(240, h(B.GpuiAlbumArtistField, { placeholder: 'Artist', column: true }))),
+    W('Turned off', box(240, h(B.GpuiAlbumArtistField, { inherited: true, column: true, off: true })))));
 </script>
 </body>
 </html>

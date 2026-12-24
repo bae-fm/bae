@@ -11,5 +11,6 @@ An artist field: a button that opens the artist picker, drawn as its value until
 | `inherited` | A track that takes the album's artists: Album artist in the tertiary colour. |
 | `secondary` | The artists in secondary text, as the album identity draws them. |
 | `column` | Fills its column, as a track row's artist does; otherwise the field is as wide as its value. |
+| `off` | Turned off: the field shows its artists and opens no picker. |
 
 **In the code:** macOS: `MacAlbumArtistField` (`apps/bae-macos/bae/Modules/ReleaseEditing/MacAlbumArtistField.swift`), in `MacReleaseIdentity` and `ReleaseMetadataTrackRow`. It opens `MacPeoplePicker`.
