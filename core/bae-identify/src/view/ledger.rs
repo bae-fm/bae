@@ -119,14 +119,23 @@ pub(super) fn barcode_step(
         cells,
     };
     match progress {
-        // The codes are asked once they settle, so every cell waits.
+        // The codes are asked once they settle, so their cells wait, but for the codes the
+        // person left out.
         BarcodeProgress::Scanning => BarcodeStepView::Rows {
             scanning: true,
             rows: context
                 .barcode
                 .code_values()
                 .into_iter()
-                .map(|code| row(code, false, uniform_cells(context, LookupView::Queued)))
+                .map(|code| {
+                    let excluded = context.barcode.excluded.contains(&code);
+                    let lookup = if excluded {
+                        LookupView::NotAsked { reason: NotAskedReason::LeftOut }
+                    } else {
+                        LookupView::Queued
+                    };
+                    row(code, excluded, uniform_cells(context, lookup))
+                })
                 .collect(),
         },
         BarcodeProgress::NoCodes => BarcodeStepView::NoCodes,

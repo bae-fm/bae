@@ -116,6 +116,21 @@ fn a_run_that_leaves_the_disc_id_out_never_asks_about_it() {
     }
 }
 
+#[test]
+fn a_barcode_left_out_shows_left_out_while_the_artwork_is_read() {
+    let (state, _) = started_with_choices(vec![MB], excluding(false, &["A"]));
+    let (state, _) = update(
+        state,
+        signals(
+            DiscIdSignal::Absent,
+            BarcodeSignal::Scanning { codes: artwork_codes(&["A", "B"]) },
+            &[],
+        ),
+    );
+
+    assert_eq!(left_out(&barcode_rows(&state)), [("A", true), ("B", false)]);
+}
+
 /// A barcode left out is never asked about, and the answer is the disc ID's
 /// alone.
 #[test]
