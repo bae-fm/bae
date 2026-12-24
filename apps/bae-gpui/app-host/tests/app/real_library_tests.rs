@@ -15,6 +15,7 @@ use bae_gpui_bae_kit::{
     theme::GpuiTheme,
     BridgeAppDir, BridgeDiagnosticsConfig, BridgeHost, RecordingBugReporter,
 };
+use bae_gpui_bae_kit_services::PlaybackStore;
 use bae_gpui_fixtures::RealLibraryFixture;
 use bae_gpui_services::this_computer::ThisComputer;
 use bae_gpui_services::user_defaults_codable::BrowseSortPreferences;
@@ -204,6 +205,69 @@ async fn real_library_settles_with_its_first_reads(cx: &mut TestAppContext) {
         })
         .await;
     assert_eq!(root.read_with(cx, |root, _| root.unanswered_reads()), 0, "{}", fixture.log_tail());
+
+    close_window(cx, window).await;
+}
+
+#[gpui::test]
+async fn play_starts_the_playing_track(cx: &mut TestAppContext) {
+    cx.executor().allow_parking();
+    report_step("Prepare the fixture");
+    let fixture = RealLibraryFixture::six_albums().await.expect("prepare the real library");
+    // What plays arrives from core's playback thread, and changes an entity of the playback
+    // store alone, so the test waits on that entity.
+    let (changed, playback_changes) = async_channel::unbounded();
+    let _playback = cx.update(|cx| {
+        cx.observe_new::<PlaybackStore>(move |store, _, cx| {
+            let changed = changed.clone();
+            cx.observe(store.now_playing(), move |_, _, _| {
+                changed.try_send(()).expect("the test receives playback's changes");
+            })
+            .detach();
+            cx.observe(store.failure(), |_, failure, cx| {
+                if let Some(failure) = failure.read(cx) {
+                    panic!("playback failed: {failure:?}");
+                }
+            })
+            .detach();
+        })
+    });
+    report_step("Open the window");
+    let settings = crate::settings_directory();
+    let window = open_app(cx, fixture.host.clone(), settings.path())
+        .await
+        .unwrap_or_else(|error| panic!("{error}\n{}", fixture.log_tail()));
+    let root = window.entity(cx).unwrap();
+    let mut library = HarnessWindow::new(window.into(), cx);
+    let words = settled_words(&root, &mut library, || fixture.log_tail(), cx).await;
+    let card = library
+        .painted_texts()
+        .into_iter()
+        .find(|(said, _)| said == "Album 05")
+        .unwrap_or_else(|| panic!("{words:?}\n{}", fixture.log_tail()));
+
+    report_step("Play the album from its page");
+    library.visual.simulate_click(card.1.center(), Modifiers::none());
+    library.visual.run_until_parked();
+    let page_read = root
+        .read_with(cx, |root, _| root.smoke_first_reads_settled())
+        .expect("the library is open");
+    page_read.await;
+    library.visual.run_until_parked();
+    library.click("album-header-play");
+    report_step("Wait for the playing track in the bar");
+    loop {
+        library.visual.run_until_parked();
+        // A view drawn again from its cache records no words.
+        library.visual.update(|window, _| window.refresh());
+        library.visual.run_until_parked();
+        let painted: Vec<_> =
+            library.painted_elements().into_iter().map(|(_, said, _)| said).collect();
+        if painted.iter().any(|said| said == "Now playing, Track 1 by Artist") {
+            break;
+        }
+        playback_changes.recv().await.expect("the playback store is open");
+    }
 
     close_window(cx, window).await;
 }
