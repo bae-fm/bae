@@ -1,4 +1,5 @@
-//! The view of the Library's heading, apart from what the Library shows under it.
+//! The view of the Library's heading, apart from what the Library shows under it. The Library
+//! caches it at its height until it changes.
 
 use std::{cell::RefCell, rc::Rc};
 
@@ -9,7 +10,7 @@ use bae_gpui_bae_kit::{
     BridgeConfig,
 };
 use bae_gpui_bae_kit_services::{ImageCore, LibraryCalls, LibrarySessionHandle};
-use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, Presentations};
+use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, MeasuredHeight, Presentations};
 use bae_gpui_components::SidePaneMotion;
 use bae_gpui_library_kit::LibraryBrowseSession;
 use bae_gpui_page_heading::{GpuiLibraryBack, LibraryPageScrolls};
@@ -19,8 +20,8 @@ use bae_gpui_services::{
     ui_store::{LibraryBrowserMode, UiStore},
 };
 use gpui::{
-    div, AnyElement, Context, Entity, FocusHandle, IntoElement, ParentElement, Render, Styled,
-    Window,
+    div, AnyElement, App, Context, Entity, FocusHandle, IntoElement, ParentElement, Render,
+    StyleRefinement, Styled, Window,
 };
 
 use crate::{
@@ -78,6 +79,8 @@ pub(crate) struct GpuiLibraryHeadingContainer<H: LibrarySessionHandle, I: ImageC
     over: HeadingOver,
     title_focus: FocusHandle,
     group_focus: FocusHandle,
+    /// What the heading last laid out at, forgotten when it changes.
+    height: MeasuredHeight,
 }
 
 impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryHeadingContainer<H, I> {
@@ -109,6 +112,10 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryHeadingCon
         }
         cx.subscribe(&albums, |_, _, _: &HeadingCollapsed, cx| cx.notify()).detach();
         cx.observe(&scrolls, |_, _, cx| cx.notify()).detach();
+        // The view's name says whether its menu, which the stack keeps, is open.
+        cx.observe(&stack, |_, _, cx| cx.notify()).detach();
+        // A change can move the heading's height, such as a step of its collapse.
+        cx.observe_self(|heading, _| heading.height.forget()).detach();
         cx.observe(&strings, |_, _, cx| cx.notify()).detach();
         cx.observe(&theme, |_, _, cx| cx.notify()).detach();
         cx.observe(&config, |_, _, cx| cx.notify()).detach();
@@ -126,6 +133,25 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryHeadingCon
             over: HeadingOver::View(LibraryBrowserMode::Albums),
             title_focus: cx.focus_handle(),
             group_focus: cx.focus_handle(),
+            height: MeasuredHeight::default(),
+        }
+    }
+
+    /// `heading` as the Library embeds it: cached until it changes, and over the albums moved
+    /// as the side pane moves.
+    pub(crate) fn embedded(heading: &Entity<Self>, cx: &App) -> AnyElement {
+        let this = heading.read(cx);
+        let cached = this.height.cached(heading, StyleRefinement::default().w_full());
+        match this.over {
+            // The albums move to their new places as the side pane does, and the heading
+            // stays in line with the first column.
+            HeadingOver::View(LibraryBrowserMode::Albums) => {
+                let side_pane = this.side_pane.clone();
+                let full_width = this.config.read(cx).library_full_width;
+                GpuiHeadingBesidePane { side_pane, full_width, heading: cached }.into_any_element()
+            }
+            HeadingOver::View(LibraryBrowserMode::Artists | LibraryBrowserMode::Composers)
+            | HeadingOver::Page => cached,
         }
     }
 
@@ -171,13 +197,9 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryHeadingCon
         }
         .into_any_element()
     }
-}
 
-impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> Render
-    for GpuiLibraryHeadingContainer<H, I>
-{
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        ViewWorkCounter::render(window, cx);
+    /// The heading's row.
+    fn row(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let theme = self.theme.read(cx).theme();
         let HeadingOver::View(mode) = self.over else {
             return GpuiLibraryHeading::Back(self.back.clone().into_any_element()).element(theme);
@@ -194,16 +216,17 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> Render
             }
         };
         let full_width = self.config.read(cx).library_full_width;
-        let heading = GpuiLibraryHeading::Titled { back, title, controls, full_width, collapse }
-            .element(theme);
-        match mode {
-            // The albums move to their new places as the side pane does, and the heading
-            // stays in line with the first column.
-            LibraryBrowserMode::Albums => {
-                let side_pane = self.side_pane.clone();
-                GpuiHeadingBesidePane { side_pane, full_width, heading }.into_any_element()
-            }
-            LibraryBrowserMode::Artists | LibraryBrowserMode::Composers => heading,
-        }
+        GpuiLibraryHeading::Titled { back, title, controls, full_width, collapse }.element(theme)
+    }
+}
+
+impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> Render
+    for GpuiLibraryHeadingContainer<H, I>
+{
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let row = self.row(window, cx);
+        let measure = self.height.measure_for_the_next_draw(cx).absolute().size_full();
+        div().relative().w_full().child(row).child(measure)
     }
 }

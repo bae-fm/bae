@@ -457,13 +457,14 @@ fn person_page<P: PersonPageCore, I: ImageCore>(
 impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> Render for LibraryView<H, I> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        // Cached, so that another draw of the window renders nothing under the heading.
+        // Cached, as the heading is, so that another draw of the window renders neither.
         let content = match &self.shown {
             Shown::Albums => AnyView::from(self.albums.clone()),
             Shown::People(_, view) => view.clone(),
             Shown::Page(_, page) => page.view.clone(),
         };
-        div().size_full().flex().flex_col().child(self.heading.clone()).child(
+        let heading = GpuiLibraryHeadingContainer::embedded(&self.heading, cx);
+        div().size_full().flex().flex_col().child(heading).child(
             div().flex_1().min_h_0().child(content.cached(StyleRefinement::default().size_full())),
         )
     }

@@ -14,12 +14,33 @@ use gpui::{
 pub struct MeasuredHeight(Rc<Cell<Option<Pixels>>>);
 
 impl MeasuredHeight {
-    /// What measures the view, which the view lays over its content.
+    /// What measures the view, which the view lays over its content. A new height, the first
+    /// one included, draws the view again, so that its parent caches it at that height.
     pub fn measure<V: 'static>(&self, cx: &Context<V>) -> impl IntoElement + Styled {
+        self.canvas(true, cx)
+    }
+
+    /// Like [`Self::measure`], but the first layout asks for no draw: the parent caches the
+    /// view at whatever draw comes next. For a view that [`Self::forget`]s its height at each
+    /// of its changes, which would otherwise never stop drawing.
+    pub fn measure_for_the_next_draw<V: 'static>(
+        &self,
+        cx: &Context<V>,
+    ) -> impl IntoElement + Styled {
+        self.canvas(false, cx)
+    }
+
+    /// Lay the view out at the height of its content again, until it has been measured.
+    pub fn forget(&self) {
+        self.0.set(None);
+    }
+
+    fn canvas<V: 'static>(&self, draw_first: bool, cx: &Context<V>) -> impl IntoElement + Styled {
         let (height, view) = (self.0.clone(), cx.entity_id());
         canvas(
             move |bounds, window, cx| {
-                if height.replace(Some(bounds.size.height)) != Some(bounds.size.height) {
+                let before = height.replace(Some(bounds.size.height));
+                if before.map_or(draw_first, |before| before != bounds.size.height) {
                     window.defer(cx, move |_, cx| cx.notify(view));
                 }
             },

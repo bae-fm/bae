@@ -1,7 +1,7 @@
 //! A switch between the Library's views: each keeps its scroll, and the heading matches it.
 
 use bae_gpui_services::ui_store::LibraryBrowserMode::{Albums, Artists, Composers};
-use bae_gpui_work_budgets::{library_press, scroll_person_list};
+use bae_gpui_work_budgets::{library_press, scroll_person_list, scroll_under_collapsed_heading};
 use gpui::TestAppContext;
 
 use super::stage::{Fixture, LibraryStage};
@@ -151,5 +151,39 @@ async fn scroll_gives_the_heading_no_input(cx: &mut TestAppContext) {
     }
 
     assert!(stage.heading() < expanded);
+    stage.close();
+}
+
+/// Once the albums have taken the heading through its collapse, it stays as it is while they
+/// scroll on.
+#[gpui::test]
+async fn a_scroll_past_the_collapse_renders_no_heading(cx: &mut TestAppContext) {
+    let mut stage = LibraryStage::open(Fixture { albums: 80, ..Fixture::default() }, cx).await;
+    scroll_down(&mut stage);
+    let collapsed = stage.heading();
+
+    stage.within(scroll_under_collapsed_heading(), |stage| stage.wheel(-1.));
+
+    assert_eq!(stage.heading(), collapsed);
+    stage.close();
+}
+
+/// The view's name says so once Escape closes its menu.
+#[gpui::test]
+async fn the_views_name_says_its_menu_closed(cx: &mut TestAppContext) {
+    let mut stage = LibraryStage::open(Fixture::default(), cx).await;
+    stage.window.activate_accessibility();
+    stage.click("library-view");
+    let expanded = |stage: &mut LibraryStage| {
+        stage.window.accessible_node("Button", "Albums")["aria"]["expanded"] == true
+    };
+    assert!(expanded(&mut stage));
+
+    stage.within(library_press("Close the view's menu", 0), |stage| {
+        stage.window.visual.simulate_keystrokes("escape");
+        stage.settle();
+    });
+
+    assert!(!expanded(&mut stage));
     stage.close();
 }

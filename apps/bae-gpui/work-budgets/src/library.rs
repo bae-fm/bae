@@ -14,3 +14,15 @@ pub fn library_press(interaction: &'static str, answers: usize) -> WorkBudget {
 pub fn library_unshown_sort_saved() -> WorkBudget {
     WorkBudget::discrete("library-unshown-sort-saved").allow_draws(1, "GPUI draws the heading once")
 }
+
+/// A turn of the wheel over the albums once the Library's heading has collapsed, which changes
+/// nothing the heading shows.
+pub fn scroll_under_collapsed_heading() -> WorkBudget {
+    WorkBudget::discrete("library-scroll-under-collapsed-heading")
+        .allow_draws(2, "GPUI draws the turn of the wheel and the cards it brings into view")
+        .allow_renders(
+            "bae_gpui_library_screen::library_heading_container::GpuiLibraryHeadingContainer",
+            0,
+            "the collapsed heading stays as it is",
+        )
+}
