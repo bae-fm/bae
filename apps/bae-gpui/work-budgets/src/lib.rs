@@ -197,6 +197,42 @@ pub fn person_retry() -> WorkBudget {
     )
 }
 
+/// *Merge…* in the page's menu: the sheet opens and the finder's count and rows answer.
+#[cfg(debug_assertions)]
+pub fn person_merge_open() -> WorkBudget {
+    WorkBudget::discrete("person-merge-open")
+        .allow_draws(4, "GPUI draws the press, the release, the count and the rows")
+}
+
+/// The `keys` typed into the merge finder's field, whose list's count and rows answer once
+/// typing pauses.
+#[cfg(debug_assertions)]
+pub fn person_merge_find(keys: usize) -> WorkBudget {
+    WorkBudget::discrete("person-merge-find")
+        .allow_draws(2 * keys + 2, "Two draws for each key, then the count and the rows")
+}
+
+/// A press in the merge sheet that no read answers: a found person, or one of the two names.
+#[cfg(debug_assertions)]
+pub fn person_merge_press(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction).allow_draws(2, "GPUI draws the press and the release")
+}
+
+/// A press on the merge sheet's *Merge…*, which the read of the preview answers.
+#[cfg(debug_assertions)]
+pub fn person_merge_preview() -> WorkBudget {
+    WorkBudget::discrete("person-merge-preview")
+        .allow_draws(3, "GPUI draws the press, the release and the preview")
+}
+
+/// A press on the merge sheet's *Merge*: the write closes the sheet, and the page's read of its
+/// person answers.
+#[cfg(debug_assertions)]
+pub fn person_merge_commit() -> WorkBudget {
+    WorkBudget::discrete("person-merge-commit")
+        .allow_draws(4, "GPUI draws the press, the release, the closed sheet and the merged person")
+}
+
 /// One turn of the wheel over a person's page, which brings no new section into view.
 #[cfg(debug_assertions)]
 pub fn person_scroll() -> WorkBudget {

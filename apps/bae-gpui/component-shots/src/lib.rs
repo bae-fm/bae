@@ -137,6 +137,8 @@ mod gpui_menu;
 #[cfg(target_os = "linux")]
 mod gpui_menu_bar;
 #[cfg(target_os = "linux")]
+mod gpui_merge_preview;
+#[cfg(target_os = "linux")]
 mod gpui_modal_header;
 #[cfg(target_os = "linux")]
 mod gpui_more_menu;
@@ -386,6 +388,7 @@ mod scenes {
             &super::gpui_library_row::SCENES,
             &super::gpui_list_heading::SCENES,
             &super::gpui_person_page::SCENES,
+            &super::gpui_merge_preview::SCENES,
             &super::gpui_artist_album_grid::SCENES,
             &super::gpui_artist_album_tile::SCENES,
             &super::gpui_button::SCENES,
@@ -668,6 +671,8 @@ mod scenes {
             super::gpui_album_picker::settle_open
         } else if scene.name.starts_with("gpui.component.person-page.") {
             super::gpui_person_page::settle
+        } else if scene.name.starts_with("gpui.component.merge-preview.") {
+            super::gpui_picture_sections::settle
         } else if scene.name.starts_with("gpui.component.import-images.") {
             super::gpui_import_images::settle
         } else if scene.name.starts_with("gpui.component.import-row.") {

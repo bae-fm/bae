@@ -1,4 +1,4 @@
-//! The artists and composers lists, and the person and work pages.
+//! The artists and composers lists, the person and work pages, and the merge of two people.
 
 use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_library_kit::LibraryBrowseSession;
@@ -15,7 +15,9 @@ mod cut_text;
 mod library_page;
 mod library_people;
 mod list_heading;
+mod merge_preview;
 mod page_parts;
+mod person_merge;
 mod person_page;
 mod person_page_reader;
 mod person_section_list;
@@ -30,6 +32,8 @@ pub use library_people::{
     LibraryPeopleStores,
 };
 pub use list_heading::{GpuiListHeading, ListHeadingSeeAll};
+pub use merge_preview::GpuiMergePreview;
+pub use person_merge::GpuiLibraryPersonMerge;
 pub use person_page::{GpuiPersonPage, PersonPageActions, PersonToMerge};
 pub use person_page_reader::PersonHeadReader;
 pub use work_page::GpuiWorkPage;

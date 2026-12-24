@@ -1068,6 +1068,10 @@ task_types = [
     "bae_gpui_library_browse::library_people::GpuiLibraryPeople",
     "bae_gpui_library_browse::browse_list::BrowseList",
     "bae_gpui_library_browse::browse_list::LaidOut",
+    # The merge sheet is built over the open library's reads and writes as Merge… opens it and
+    # goes as it closes, and its preview is built for each draw of its question.
+    "bae_gpui_library_browse::person_merge::GpuiLibraryPersonMerge",
+    "bae_gpui_library_browse::merge_preview::GpuiMergePreview",
     # The open playlist's page builds a view for each entry it draws, which runs the track
     # actions and the playlist's writes while the page keeps it.
     "bae_gpui_playlists::playlist_entry_view::PlaylistEntryView",
@@ -1649,6 +1653,9 @@ task_types = [
 # The image grid's screenshot scenes read their pictures through the image store they build over
 # fake pictures.
 "apps/bae-gpui/component-shots/src/gpui_import_images.rs" = ["draw"]
+# The merge preview's screenshot scene reads its pictures through the image store it builds over
+# a fake picture.
+"apps/bae-gpui/component-shots/src/gpui_merge_preview.rs" = ["draw"]
 # The import list's row and group header shots build the image store their environment reads
 # covers through, over fake covers.
 "apps/bae-gpui/component-shots/src/gpui_import_row.rs" = ["draw", "stores"]

@@ -1586,23 +1586,29 @@ Editing an artist deleted or merged away meanwhile is refused, and so is an
 edit that renames or removes another name that is no longer there.
 On Android, the editor centers a read failure in place of its fields and
 offers **Details** and **Retry** when available.
-**Merge…** opens a sheet on a Mac and on iOS and a screen on Android, whose
-field finds the other person among everyone bae knows, not only the artists on
-the list, but not the page's own person. On iOS the field has the focus as the sheet
-opens, and the sheet opens above the keyboard, as tall as what it shows. On a Mac
-the list of found people is as tall as its rows, up to a height past which it
-scrolls. Each found person shows the sections
+**Merge…** opens a sheet on a Mac, Windows, Linux and iOS and a screen on
+Android, whose field finds the other person among everyone bae knows, not only
+the artists on the list, but not the page's own person. On iOS the field has the
+focus as the sheet opens, and the sheet opens above the keyboard, as tall as what
+it shows. On a Mac, Windows and Linux the list of found people is as tall as its
+rows, up to a height past which it scrolls. Each found person shows the sections
 their page has in place of a count. While the field finds anew, the screen
-keeps showing the people it found last until the new ones arrive. Picking one
-shows, before anything merges, both people, each with the sections their page
-has and how many tiles or rows each lists, the one page they become with its
-main picture (the survivor's, else the other's) and the sections of both, each
-counted once for what both list, and asks which of the two names the page keeps: on a Mac a
-sheet, on iOS a sheet (not an alert) and on Android a dialog, each with the
-page's own name chosen first and **Merge**. On the Mac, VoiceOver reads the two
-names as radio buttons and reads the chosen one as selected. On Android the
-merge dialog offers **Retry** when reading the preview fails and another read
-can help. After the merge, the page shows the merged person and lists every
+keeps showing the people it found last until the new ones arrive. On Windows and
+Linux a new text in the field drops the picked person, and a failed search says
+why in the list's place, with **Retry** and **Details**. Picking one shows,
+before anything merges, both people, each with the sections their page has and
+how many tiles or rows each lists, the one page they become with its main picture
+(the survivor's, else the other's) and the sections of both, each counted once
+for what both list, and asks which of the two names the page keeps: on a Mac,
+Windows and Linux a sheet, on iOS a sheet (not an alert) and on Android a dialog,
+each with the page's own name chosen first and **Merge**. On a Mac, Windows and
+Linux, a screen reader reads the two names as radio buttons and reads the chosen
+one as selected, and the sheet closes when one of the two people leaves the
+library. On Windows and Linux a failed read of what the merge gives shows why and
+keeps the field and its list, whose **Merge…** reads again. On Android the merge
+dialog offers **Retry** when reading the preview fails and another read can help.
+A merge that fails on a Mac, Windows or Linux keeps the sheet and the chosen name
+and shows why. After the merge, the page shows the merged person and lists every
 credit of both. When an edit or a merge gives an artist a
 name that one of its other names, or another name of an artist merged into it,
 folds to, that name is no other name any more, and its credits print the

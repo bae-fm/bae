@@ -1,8 +1,11 @@
 mod browse_list_kept_scroll_tests;
 mod library_page_tiles_tests;
+mod merge_stage;
 mod person_list_interaction_tests;
+mod person_merge_interaction_tests;
 mod person_page_interaction_tests;
 mod person_page_resize_tests;
+mod person_save_interaction_tests;
 mod person_see_all_read_failure_tests;
 mod person_see_all_virtualization_tests;
 mod person_stage;

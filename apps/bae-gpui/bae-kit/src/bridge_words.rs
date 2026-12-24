@@ -17,8 +17,8 @@ mod subsonic;
 mod transfers;
 
 pub use catalog_labels::{
-    person_picture_from_computer, CatalogSaysLine, DisplayName, SourceNamed, SourceNames,
-    StarsNumber, Title,
+    comma_line, person_picture_from_computer, CatalogSaysLine, DisplayName, SourceNamed,
+    SourceNames, StarsNumber, Title,
 };
 pub use credits::{CreditLineText, NameRun, NameSentence};
 pub use errors::{

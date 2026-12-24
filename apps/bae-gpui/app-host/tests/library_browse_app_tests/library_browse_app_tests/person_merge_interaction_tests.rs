@@ -1,0 +1,222 @@
+use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory};
+use bae_gpui_bae_kit_views::shot_elements::Role;
+use bae_gpui_work_budgets::{
+    person_merge_find, person_merge_open, person_merge_press, person_merge_preview,
+};
+use gpui::TestAppContext;
+
+use super::{
+    merge_stage::{
+        find, found_row, merge_fixtures, merge_key, open_merge, open_picked, open_question, rows,
+        semantics, shows, type_name, OTHER, QUESTION, WHICH_NAME,
+    },
+    person_stage::{PersonStage, PERSON},
+};
+
+#[gpui::test]
+fn merge_opens_the_finder(cx: &mut TestAppContext) {
+    let mut stage = PersonStage::open_merging(merge_fixtures(), cx);
+    stage.press(Role::Popup, "More", cx);
+    stage.click_within(Role::Text, "Merge…", person_merge_open(), cx);
+    assert!(shows(&mut stage, "Merge Person Name with"), "{:?}", stage.words());
+    stage.close();
+}
+
+#[gpui::test]
+fn typing_lists_the_people_found(cx: &mut TestAppContext) {
+    let mut stage = open_merge(merge_fixtures(), cx);
+    stage.work.take();
+    type_name(&mut stage, "Composer 0", cx);
+    person_merge_find("Composer 0".len()).check(&stage.work.take()).unwrap();
+    for name in ["Composer 01", "Composer 02"] {
+        assert!(shows(&mut stage, name), "{name} is not in {:?}", stage.words());
+    }
+    // Core leaves out the person the finder names: the page's own.
+    let asked = stage.calls("subscribe_people_list_view").pop().unwrap();
+    assert!(asked.starts_with(&merge_key("Composer 0")), "{asked}");
+    stage.close();
+}
+
+#[gpui::test]
+fn click_picks_the_person(cx: &mut TestAppContext) {
+    let mut stage = open_merge(merge_fixtures(), cx);
+    type_name(&mut stage, "Composer 0", cx);
+    assert!(!semantics(&mut stage, Role::Button, "Merge…").enabled);
+    let budget = person_merge_press("person-merge-pick");
+    stage.click_within(Role::Button, &found_row("Composer 01"), budget, cx);
+    assert!(semantics(&mut stage, Role::Button, "Merge…").enabled);
+    stage.close();
+}
+
+#[gpui::test]
+fn merge_shows_the_preview(cx: &mut TestAppContext) {
+    let mut stage = open_picked(merge_fixtures(), cx);
+    stage.click_within(Role::Button, "Merge…", person_merge_preview(), cx);
+    // The two people's counts, then the merged page's, as core returned them.
+    for words in [QUESTION, WHICH_NAME, "24", "31", "2", "6", "25", "36"] {
+        assert!(shows(&mut stage, words), "{words} is not in {:?}", stage.words());
+    }
+    stage.close();
+}
+
+#[gpui::test]
+fn the_question_reads_both_people_then_the_names(cx: &mut TestAppContext) {
+    let mut stage = open_picked(merge_fixtures(), cx);
+    stage.window.activate_accessibility();
+    stage.settle(cx);
+    stage.press(Role::Button, "Merge…", cx);
+    let read: Vec<_> = stage
+        .window
+        .read_aria()
+        .into_iter()
+        .filter_map(|aria| {
+            let role = aria["role"].as_str()?.to_owned();
+            let label = aria["label"].as_str()?.to_owned();
+            matches!(role.as_str(), "Group" | "RadioButton").then_some((role, label))
+        })
+        .collect();
+    let group = |name: &str| ("Group".to_owned(), name.to_owned());
+    let radio = |name: &str| ("RadioButton".to_owned(), name.to_owned());
+    let expected = [
+        group("Person Name"),
+        group("Composer 01"),
+        group("Person Name"),
+        radio("Person Name"),
+        radio("Composer 01"),
+    ];
+    assert!(read.windows(expected.len()).any(|run| run == expected), "{read:?}");
+    let chosen = stage.window.accessible_node("RadioButton", "Person Name");
+    assert_eq!(chosen["aria"]["toggled"], "True", "{chosen}");
+    assert_eq!(stage.window.focused_aria()["label"], "Merge");
+    stage.close();
+}
+
+/// The name the merged card shows, which is painted before the last card's sections.
+fn merged_name(stage: &mut PersonStage) -> String {
+    let words = stage.words();
+    let albums = words.iter().rposition(|word| word == "Albums").expect("the preview has albums");
+    words[albums - 1].clone()
+}
+
+#[gpui::test]
+fn choosing_the_other_name_renames_the_merged_page(cx: &mut TestAppContext) {
+    let mut stage = open_question(merge_fixtures(), cx);
+    assert_eq!(merged_name(&mut stage), "Person Name");
+    let budget = person_merge_press("person-merge-keep");
+    stage.click_within(Role::Radio, "Composer 01", budget, cx);
+    assert_eq!(merged_name(&mut stage), "Composer 01");
+    assert_eq!(semantics(&mut stage, Role::Radio, "Composer 01").selected, Some(true));
+    stage.press(Role::Button, "Merge", cx);
+    assert_eq!(stage.calls("merge_people"), [format!("{:?}", (PERSON, OTHER, "Other"))]);
+    stage.close();
+}
+
+#[gpui::test]
+fn enter_goes_on_and_merges(cx: &mut TestAppContext) {
+    let mut stage = open_picked(merge_fixtures(), cx);
+    stage.window.shortcut("enter");
+    stage.settle(cx);
+    assert!(shows(&mut stage, QUESTION), "{:?}", stage.words());
+    stage.window.shortcut("enter");
+    stage.settle(cx);
+    assert_eq!(stage.calls("merge_people").len(), 1);
+    assert!(!shows(&mut stage, WHICH_NAME));
+    stage.close();
+}
+
+#[gpui::test]
+fn cancel_closes_the_sheet(cx: &mut TestAppContext) {
+    let mut stage = open_question(merge_fixtures(), cx);
+    let budget = person_merge_press("person-merge-cancel");
+    stage.click_within(Role::Button, "Cancel", budget, cx);
+    assert!(!shows(&mut stage, WHICH_NAME), "{:?}", stage.words());
+    assert!(stage.calls("merge_people").is_empty());
+    stage.close();
+}
+
+#[gpui::test]
+fn a_late_answer_for_an_earlier_text_changes_no_row(cx: &mut TestAppContext) {
+    let mut fixtures = merge_fixtures();
+    find(&mut fixtures, "a", &[(OTHER, "Earlier Find")]);
+    find(&mut fixtures, "ab", &[("person-3", "Later Find")]);
+    let mut stage = open_merge(fixtures, cx);
+    let line = stage.browse.line.clone();
+    let reads = ["subscribe_people_list_view", "subscribe_people_list_count"];
+    reads.iter().for_each(|read| line.hold(read));
+    for text in ["a", "b"] {
+        stage.window.type_text(text);
+        cx.executor().advance_clock(std::time::Duration::from_millis(200));
+        stage.window.visual.run_until_parked();
+    }
+    reads.iter().for_each(|read| line.release(read));
+    stage.settle(cx);
+    assert!(shows(&mut stage, "Later Find"), "{:?}", stage.words());
+    assert!(!shows(&mut stage, "Earlier Find"), "{:?}", stage.words());
+    stage.close();
+}
+
+#[gpui::test]
+fn two_presses_on_merge_send_one_call(cx: &mut TestAppContext) {
+    let mut stage = open_question(merge_fixtures(), cx);
+    let at = stage.control(Role::Button, "Merge");
+    stage.browse.line.hold("merge_people");
+    for _ in 0..2 {
+        stage.window.visual.simulate_click(at, Default::default());
+        stage.window.visual.run_until_parked();
+    }
+    stage.browse.line.release("merge_people");
+    stage.settle(cx);
+    assert_eq!(stage.calls("merge_people").len(), 1);
+    stage.close();
+}
+
+#[gpui::test]
+fn a_person_who_leaves_closes_the_question(cx: &mut TestAppContext) {
+    let mut stage = open_question(merge_fixtures(), cx);
+    stage.people.answer_preview(PERSON, OTHER, None);
+    stage.settle(cx);
+    assert!(!shows(&mut stage, WHICH_NAME), "{:?}", stage.words());
+    stage.close();
+}
+
+#[gpui::test]
+fn a_failed_merge_keeps_the_sheet_and_the_choice(cx: &mut TestAppContext) {
+    let mut fixtures = merge_fixtures();
+    let failed = BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "the merge failed");
+    fixtures.editor.merge.set((PERSON.into(), OTHER.into(), "Other".into()), vec![Err(failed)]);
+    let mut stage = open_question(fixtures, cx);
+    stage.press(Role::Radio, "Composer 01", cx);
+    stage.press(Role::Button, "Merge", cx);
+    assert!(stage.take_error().is_some());
+    stage.settle(cx);
+    assert_eq!(semantics(&mut stage, Role::Radio, "Composer 01").selected, Some(true));
+    assert!(semantics(&mut stage, Role::Button, "Merge").enabled);
+    stage.close();
+}
+
+#[gpui::test]
+fn a_failed_preview_keeps_the_finder_and_merge_reads_again(cx: &mut TestAppContext) {
+    let mut fixtures = merge_fixtures();
+    let failed = BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "the read failed");
+    fixtures.editor.preview.set((PERSON.into(), OTHER.into()), vec![Err(failed)]);
+    let mut stage = open_question(fixtures, cx);
+    assert!(stage.take_error().is_some());
+    stage.settle(cx);
+    assert!(shows(&mut stage, "Merge Person Name with"), "{:?}", stage.words());
+    stage.press(Role::Button, "Merge…", cx);
+    assert_eq!(stage.calls("subscribe_merge_preview").len(), 2);
+    stage.close();
+}
+
+#[gpui::test]
+fn a_failed_finder_read_offers_retry(cx: &mut TestAppContext) {
+    let mut fixtures = merge_fixtures();
+    let failed = BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "the read failed");
+    fixtures.lists.set(merge_key("x"), vec![Err(failed)]);
+    let mut stage = open_merge(fixtures, cx);
+    type_name(&mut stage, "x", cx);
+    stage.people.set_list(merge_key("x"), vec![Ok(rows(&[(OTHER, "Composer 01")]))]);
+    stage.press(Role::Button, "Retry", cx);
+    assert!(shows(&mut stage, "Composer 01"), "{:?}", stage.words());
+    stage.close();
+}

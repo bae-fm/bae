@@ -131,6 +131,7 @@ pub struct FakePeople {
     pictures: Mutex<KeyedReaders<String, BridgePersonPictures>>,
     picture: Mutex<KeyedReaders<(String, String), Option<BridgePersonPicture>>>,
     kept: Mutex<KeyedReaders<(String, String), bool>>,
+    previews: Mutex<KeyedReaders<(String, String), Option<BridgeMergePreview>>>,
     fixtures: Arc<FakePeopleFixtures>,
     works: FakeWorkReads,
     heads: Arc<Mutex<PersonHeads>>,
@@ -151,6 +152,7 @@ impl FakePeople {
             pictures: Mutex::default(),
             picture: Mutex::default(),
             kept: Mutex::default(),
+            previews: Mutex::default(),
             fixtures,
             works,
             heads: Arc::default(),
@@ -186,6 +188,17 @@ impl FakePeople {
     /// Answer the live reads of whether the library keeps the source picture at `url` again.
     pub fn answer_kept(&self, person_id: &str, url: &str, kept: bool) {
         self.kept.lock().unwrap().owe(&(person_id.to_owned(), url.to_owned()), kept);
+    }
+
+    /// Answer the live reads of the preview of a merge of the two again.
+    pub fn answer_preview(
+        &self,
+        person_id: &str,
+        other_id: &str,
+        preview: Option<BridgeMergePreview>,
+    ) {
+        let key = (person_id.to_owned(), other_id.to_owned());
+        self.previews.lock().unwrap().owe(&key, preview);
     }
 
     pub fn edits(&self) -> Vec<BridgePersonEdit> {
@@ -340,7 +353,8 @@ fn slice(rows: &BridgePeopleListRows, first: u64, last: u64) -> BridgePeopleList
         BridgePeopleListRows::Albums { rows } => part!(rows, Albums),
         BridgePeopleListRows::PersonWorks { rows } => part!(rows, PersonWorks),
         BridgePeopleListRows::PersonMembers { rows } => part!(rows, PersonMembers),
-        _ => panic!("a test gives whole rows only for a person's sections"),
+        BridgePeopleListRows::PersonMerge { rows } => part!(rows, PersonMerge),
+        _ => panic!("a test gives whole rows only for a person's sections and merge finder"),
     };
     BridgePeopleListView { start: start as u64, rows }
 }
@@ -350,7 +364,8 @@ fn length(rows: &BridgePeopleListRows) -> u64 {
         BridgePeopleListRows::Albums { rows } => rows.len() as u64,
         BridgePeopleListRows::PersonWorks { rows } => rows.len() as u64,
         BridgePeopleListRows::PersonMembers { rows } => rows.len() as u64,
-        _ => panic!("a test gives whole rows only for a person's sections"),
+        BridgePeopleListRows::PersonMerge { rows } => rows.len() as u64,
+        _ => panic!("a test gives whole rows only for a person's sections and merge finder"),
     }
 }
 
@@ -505,7 +520,11 @@ impl PersonEditorReads for FakePeople {
         person_id: String,
         other_id: String,
     ) -> Result<Arc<PulledValues<Option<BridgeMergePreview>>>, BridgeError> {
-        self.read("subscribe_merge_preview", (person_id, other_id), &self.fixtures.editor.preview)
+        let name = "subscribe_merge_preview";
+        let key = (person_id, other_id);
+        let read = self.queue(name, &key, &self.fixtures.editor.preview)?;
+        self.previews.lock().unwrap().point(key, &read);
+        Ok(PulledValues::map(read, std::convert::identity))
     }
 }
 

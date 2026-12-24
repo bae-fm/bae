@@ -305,13 +305,18 @@ impl CatalogSaysLine for BridgeCatalogSays {
             (Some(date), None) | (None, Some(date)) => Some(Cow::Borrowed(date.as_str())),
             (None, None) => None,
         };
-        let mut parts =
+        let parts =
             [disambiguation.as_deref(), country.as_deref(), years.as_deref()].into_iter().flatten();
-        let first = Cow::Borrowed(parts.next()?);
-        Some(
-            parts
-                .fold(first, |line, part| text!(strings, Person, "%@, %@", line, part))
-                .into_owned(),
-        )
+        comma_line(parts.map(Cow::Borrowed), strings)
     }
+}
+
+/// `parts` in one line with the reader's comma between them, or none without a part.
+pub fn comma_line<'a>(
+    parts: impl IntoIterator<Item = Cow<'a, str>>,
+    strings: &Strings,
+) -> Option<String> {
+    let mut parts = parts.into_iter();
+    let first = parts.next()?;
+    Some(parts.fold(first, |line, part| text!(strings, Person, "%@, %@", line, part)).into_owned())
 }

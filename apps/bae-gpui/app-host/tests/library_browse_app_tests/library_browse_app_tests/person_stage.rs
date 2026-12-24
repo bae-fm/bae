@@ -25,8 +25,8 @@ use bae_gpui_fake_core::{
     FakePeople, FakePeopleFixtures,
 };
 use bae_gpui_library_browse::{
-    GpuiPersonPage, GpuiWorkPage, LibraryPagePlace, LibraryPageServices, PersonHeadReader,
-    PersonPageActions,
+    GpuiLibraryPersonMerge, GpuiPersonPage, GpuiWorkPage, LibraryPagePlace, LibraryPageServices,
+    PersonHeadReader, PersonPageActions, PersonToMerge,
 };
 use bae_gpui_page_heading::{GpuiLibraryBack, LibraryPageScrolls};
 use bae_gpui_picture_gallery::PictureServices;
@@ -146,7 +146,12 @@ impl PersonStage {
         pictures: impl FnOnce(&FakeImages),
         cx: &mut TestAppContext,
     ) -> Self {
-        Self::build(fixtures, pictures, None, cx)
+        Self::build(fixtures, pictures, None, false, cx)
+    }
+
+    /// [`PersonStage::open`], whose *Merge…* opens the merge sheet.
+    pub(super) fn open_merging(fixtures: FakePeopleFixtures, cx: &mut TestAppContext) -> Self {
+        Self::build(fixtures, |_| {}, None, true, cx)
     }
 
     /// [`PersonStage::open`], which shows the page of each work the Library opens.
@@ -155,13 +160,14 @@ impl PersonStage {
         credits: Credits,
         cx: &mut TestAppContext,
     ) -> Self {
-        Self::build(fixtures, |_| {}, Some(credits), cx)
+        Self::build(fixtures, |_| {}, Some(credits), false, cx)
     }
 
     fn build(
         fixtures: FakePeopleFixtures,
         pictures: impl FnOnce(&FakeImages),
         works: Option<Credits>,
+        opens_merge: bool,
         cx: &mut TestAppContext,
     ) -> Self {
         let fixtures = Arc::new(fixtures);
@@ -236,6 +242,8 @@ impl PersonStage {
                 Rc::new(|error| panic!("a read did not cancel: {error}")),
                 count.clone(),
             );
+            let merge_pictures = opens_merge.then(|| pictures.clone());
+            let merge_stack = stack.clone();
             let services = LibraryPageServices::new(
                 pictures,
                 session.clone(),
@@ -259,10 +267,16 @@ impl PersonStage {
             );
             let actions = PersonPageActions {
                 edit: Box::new(move |head, _, _| edits.borrow_mut().push(Asked::Edit(head))),
-                merge: Box::new(move |person, _, _| {
+                merge: Box::new(move |person, window, cx| {
+                    let PersonToMerge { person_id, name } = person;
                     merges
                         .borrow_mut()
-                        .push(Asked::Merge { person_id: person.person_id, name: person.name })
+                        .push(Asked::Merge { person_id: person_id.clone(), name: name.clone() });
+                    if let Some(pictures) = &merge_pictures {
+                        let person = PersonToMerge { person_id, name };
+                        let (pictures, stack) = (pictures.clone(), merge_stack.clone());
+                        GpuiLibraryPersonMerge::open(person, pictures, stack, window, cx);
+                    }
                 }),
             };
             let works = preset.map(|preset| {
