@@ -7601,9 +7601,9 @@ While nothing is to play after the playing track, the queue says so under the
 track's card in place of its two parts: a Mac says *Queue is empty*, with *Drag
 tracks here or play an album* under it, and Windows and Linux say *No tracks in
 the queue*. Tracks and albums dropped there go into Up next.
-Before bae reads the queue's status, Windows and Linux show nothing under the
-track's card. When that read fails, they say *Could not read your library*
-there, with *Details*, until a later read succeeds.
+Before bae reads the queue's status, a Mac, Windows and Linux show nothing
+under the track's card. When that read fails, they say *Could not read your
+library* there, with *Details*, until a later read succeeds.
 
 The queue screens keep a row dragged to a new place there until its move
 returns. During the move, the iPhone keeps the lifted track in the gap

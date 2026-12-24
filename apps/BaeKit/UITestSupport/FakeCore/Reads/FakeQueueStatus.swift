@@ -33,6 +33,9 @@
 
         public func owe(_ value: BridgeQueueStatus) { values.owe(value) }
 
+        /// The next pull answers that the read failed with `error`.
+        public func owe(failure error: any Error) { values.owe(failure: error) }
+
         public override func next() async throws -> BridgeQueueStatus {
             try await values.next()
         }

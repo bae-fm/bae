@@ -16,7 +16,9 @@ import Testing
 enum PlaybackInteractionWindow {
     /// Opens the playback panes alone (`PlaybackPanesScreen`) over a fake
     /// core that plays `current`, with the side pane on `pane` when one is
-    /// given, and runs `body` once the window has settled.
+    /// given, and runs `body` once the window has settled. Without
+    /// `owesQueueStatus`, the fake owes no queue status, so the app has not
+    /// read one until the test owes it.
     static func open(
         playing: Bool = false,
         positionMs: Int64 = 5_000,
@@ -26,6 +28,7 @@ enum PlaybackInteractionWindow {
         castEnabled: Bool = false,
         upNext: [BridgeQueueEntry] = [],
         upcoming: [BridgeQueueEntry] = [],
+        owesQueueStatus: Bool = true,
         pane: SidePaneTab? = nil,
         history: FakeHistory? = nil,
         _ body: (FakePlayback, HarnessWindow, OwedAnswers) async throws -> Void
@@ -40,6 +43,7 @@ enum PlaybackInteractionWindow {
             castEnabled: castEnabled,
             upNext: upNext,
             upcoming: upcoming,
+            owesQueueStatus: owesQueueStatus,
             history: history
         ) { app in
             try await HarnessWindow.open(on: app) {
@@ -83,6 +87,7 @@ enum PlaybackInteractionWindow {
         castEnabled: Bool = false,
         upNext: [BridgeQueueEntry] = [],
         upcoming: [BridgeQueueEntry] = [],
+        owesQueueStatus: Bool = true,
         history: FakeHistory? = nil,
         playlists: FakePlaylistState = FakePlaylistState(),
         _ body: (FakeApp) async throws -> Void
@@ -106,14 +111,16 @@ enum PlaybackInteractionWindow {
                 muted: muted
             )
             playback.timeline.owe(line(for: current, at: positionMs))
-            playback.queueStatus.owe(
-                status(
-                    repeatMode: repeatMode,
-                    shuffled: shuffled,
-                    upNext: upNext,
-                    hasContext: !upcoming.isEmpty
+            if owesQueueStatus {
+                playback.queueStatus.owe(
+                    status(
+                        repeatMode: repeatMode,
+                        shuffled: shuffled,
+                        upNext: upNext,
+                        hasContext: !upcoming.isEmpty
+                    )
                 )
-            )
+            }
             playback.upNext.owe(upNext)
             playback.upcoming = shuffled ? Array(upcoming.reversed()) : upcoming
             try await body(app)

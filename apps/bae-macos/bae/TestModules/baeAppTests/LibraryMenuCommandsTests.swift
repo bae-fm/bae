@@ -58,7 +58,7 @@ struct LibraryMenuCommandsTests {
         let delegate = AppDelegate(runtime: .testHost)
         // The fake library starts with idle playback.
         let store = target.playbackStore
-        #expect(store.queueContext == nil && store.queueIsEmpty)
+        #expect(store.queueContext == nil)
         #expect(store.upNextCount == 0 && !store.shuffled)
         let controller = MainWindowController(
             appDelegate: delegate,

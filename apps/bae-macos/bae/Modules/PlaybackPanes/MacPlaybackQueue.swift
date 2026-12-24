@@ -73,8 +73,12 @@ struct MacPlaybackQueue: View {
     let manual: [BridgeQueueEntry]
     /// How many entries the "Up next" lane holds, as core counts them.
     let upNextCount: UInt32
-    /// Whether nothing is to play after the playing track, as core says.
-    let isEmpty: Bool
+    /// Whether nothing is to play after the playing track, as core says;
+    /// `nil` until the app has read it.
+    let isEmpty: Bool?
+    /// Why the last read of core's queue status failed, which shows in place
+    /// of what plays next until a read succeeds.
+    let statusReadFailure: DisplayError?
     /// What's playing from, or `nil`; its tracks come from `upcoming`.
     let context: QueuePlaybackContext?
     /// Whether shuffle is on, which the context section's toggle shows.
@@ -121,74 +125,27 @@ struct MacPlaybackQueue: View {
                 nowPlayingCard(nowPlaying)
             }
 
-            if isEmpty {
-                MacContentUnavailable(
-                    title: "Queue is empty",
-                    description: "Drag tracks here or play an album"
+            if let statusReadFailure {
+                MacNotice(
+                    title: String(localized: "Could not read your library"),
+                    advice: nil,
+                    error: statusReadFailure,
+                    look: .centered,
+                    action: nil
                 )
                 .frame(maxHeight: .infinity)
-                .dropDestination(for: String.self) { dropped, _ in
-                    guard !dropped.isEmpty else {
-                        return false
-                    }
-                    onInsertTracks(dropped, 0)
-                    return true
+            }
+            else if let isEmpty {
+                if isEmpty {
+                    emptyQueue
+                }
+                else {
+                    queueTable
                 }
             }
             else {
-                QueueTable(
-                    content: QueueTableContent(
-                        // The manual lane plays first, and only it accepts
-                        // external track drops.
-                        manual: QueueLane(
-                            id: .manual,
-                            // Labelled only when it has rows.
-                            title: upNextCount == 0
-                                ? nil : String(localized: "Up next"),
-                            shuffled: false,
-                            count: Int(upNextCount),
-                            // Core's count and the rows are reads of their
-                            // own, so the count can answer before a row does.
-                            itemAt: {
-                                manual.indices.contains($0) ? manual[$0] : nil
-                            },
-                            loadEpoch: nil,
-                            holdRow: nil,
-                            onClear: onClearUpNext,
-                            onSetShuffle: nil
-                        ),
-                        // Partly read: `itemAt` returns `nil` for rows not
-                        // yet read.
-                        context: context.flatMap { context in
-                            upcoming.total > 0
-                                ? QueueLane(
-                                    id: .context,
-                                    title: context.heading,
-                                    shuffled: shuffled,
-                                    count: upcoming.total,
-                                    itemAt: upcoming.itemAt,
-                                    loadEpoch: upcoming.epoch,
-                                    holdRow: upcoming.holdRow,
-                                    onClear: onClearPlayingFrom,
-                                    onSetShuffle: onSetShuffle
-                                ) : nil
-                        },
-                        failure: upcoming.failure.map {
-                            ($0, upcoming.onRetry)
-                        }
-                    ),
-                    actions: QueueTableActions(
-                        onSkipTo: onSkipTo,
-                        onRemove: onRemove,
-                        onReorder: onReorder,
-                        onWriteFailed: onWriteFailed,
-                        onInsertTracks: onInsertTracks,
-                        onDropFailed: onDropFailed
-                    ),
-                    // The upcoming list sizes its window from the rows the
-                    // table fits.
-                    fit: upcoming.fit
-                )
+                // Nothing shows under the card until the first status.
+                Color.clear
             }
         }
         .readTask(
@@ -197,6 +154,80 @@ struct MacPlaybackQueue: View {
             await onShowUpcoming()
         }
         .countsLayout(countsBody)
+    }
+
+    /// The message of a queue with nothing to play next, which takes the
+    /// tracks dropped on it.
+    private var emptyQueue: some View {
+        MacContentUnavailable(
+            title: "Queue is empty",
+            description: "Drag tracks here or play an album"
+        )
+        .frame(maxHeight: .infinity)
+        .dropDestination(for: String.self) { dropped, _ in
+            guard !dropped.isEmpty else {
+                return false
+            }
+            onInsertTracks(dropped, 0)
+            return true
+        }
+    }
+
+    /// Up next and what's playing from.
+    private var queueTable: some View {
+        QueueTable(
+            content: QueueTableContent(
+                // The manual lane plays first, and only it accepts
+                // external track drops.
+                manual: QueueLane(
+                    id: .manual,
+                    // Labelled only when it has rows.
+                    title: upNextCount == 0
+                        ? nil : String(localized: "Up next"),
+                    shuffled: false,
+                    count: Int(upNextCount),
+                    // Core's count and the rows are reads of their
+                    // own, so the count can answer before a row does.
+                    itemAt: {
+                        manual.indices.contains($0) ? manual[$0] : nil
+                    },
+                    loadEpoch: nil,
+                    holdRow: nil,
+                    onClear: onClearUpNext,
+                    onSetShuffle: nil
+                ),
+                // Partly read: `itemAt` returns `nil` for rows not
+                // yet read.
+                context: context.flatMap { context in
+                    upcoming.total > 0
+                        ? QueueLane(
+                            id: .context,
+                            title: context.heading,
+                            shuffled: shuffled,
+                            count: upcoming.total,
+                            itemAt: upcoming.itemAt,
+                            loadEpoch: upcoming.epoch,
+                            holdRow: upcoming.holdRow,
+                            onClear: onClearPlayingFrom,
+                            onSetShuffle: onSetShuffle
+                        ) : nil
+                },
+                failure: upcoming.failure.map {
+                    ($0, upcoming.onRetry)
+                }
+            ),
+            actions: QueueTableActions(
+                onSkipTo: onSkipTo,
+                onRemove: onRemove,
+                onReorder: onReorder,
+                onWriteFailed: onWriteFailed,
+                onInsertTracks: onInsertTracks,
+                onDropFailed: onDropFailed
+            ),
+            // The upcoming list sizes its window from the rows the
+            // table fits.
+            fit: upcoming.fit
+        )
     }
 
     // MARK: - Now Playing

@@ -84,8 +84,8 @@ public class PlaybackStore {
     /// How many entries Up Next holds, as core's queue status counts them.
     public private(set) var upNextCount: UInt32 = 0
     /// Whether nothing is to play after the playing track, as core's queue
-    /// status says.
-    public private(set) var queueIsEmpty = true
+    /// status says; `nil` until the first one.
+    public private(set) var queueIsEmpty: Bool?
     /// What's playing from, or `nil`. Its tracks are the `upcoming` list.
     public var queueContext: QueuePlaybackContext?
     /// Whether shuffle is on, which holds with nothing playing: the next play
