@@ -44,6 +44,12 @@ impl<T> PullQueue<T> {
         });
     }
 
+    /// Drops the answers not yet pulled, as a list's view does with a value
+    /// the screen has not taken once a later one arrives.
+    pub(super) fn drop_untaken(&self) {
+        self.buffer.lock().unwrap().clear();
+    }
+
     pub(super) fn expect_answer(&self) {
         self.line.read(self.id, |read| read.first = true);
     }

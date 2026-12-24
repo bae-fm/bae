@@ -70,6 +70,16 @@ final class AlbumGridNSScrollView: NSScrollView {
         viewport.armMotion = { [weak self] in
             self?.document?.armMotion()
         }
+        viewport.reportBug = { [weak self] operation, detail in
+            guard let document = self?.document else { return }
+            let error = document.reportBug(
+                operation: operation,
+                detail: detail
+            )
+            // The grid can find the bug while SwiftUI draws it, where the
+            // store that shows errors can't change.
+            Task { @MainActor in document.input?.showError(error) }
+        }
         let center = NotificationCenter.default
         observers.tokens = [
             center.addObserver(

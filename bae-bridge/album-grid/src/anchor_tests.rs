@@ -1,7 +1,7 @@
 use crate::{
     layout_tests::{flat, PITCH},
     BridgeAlbumGridAnchor, BridgeAlbumGridCarry, BridgeAlbumGridChange, BridgeAlbumGridKeptPlace,
-    BridgeAlbumGridRows, BridgeAlbumGridSlot,
+    BridgeAlbumGridRows, BridgeAlbumGridSlot, BridgeAlbumGridWindowMark,
 };
 
 fn on_card(position: usize, delta: f64) -> BridgeAlbumGridAnchor {
@@ -134,13 +134,17 @@ fn carried_album_takes_row_start() {
 }
 
 #[test]
-fn a_loaded_row_with_the_card_gives_its_place() {
+fn the_windows_mark_gives_the_place() {
     use crate::{BridgeAlbumGridKeptPlace as Place, BridgeAlbumGridPlaced as Placed};
-    let at = |loaded| Place::of(Placed::At(40), |_| loaded);
-    assert_eq!(at(None), Place::Unloaded(40));
-    assert_eq!(at(Some(false)), Place::AnotherAlbum);
-    assert_eq!(at(Some(true)), Place::Loaded(40));
-    assert_eq!(Place::of(Placed::Unread, |_| Some(true)), Place::Unread);
+    let window = |start, row| Some(BridgeAlbumGridWindowMark { start, row_count: 8, row });
+    let at = |mark| Place::of(Placed::At(40), mark);
+    assert_eq!(at(None), Place::Unanswered);
+    assert_eq!(at(window(0, None)), Place::Unloaded(40));
+    assert_eq!(at(window(36, None)), Place::AnotherAlbum);
+    assert_eq!(at(window(36, Some(2))), Place::Loaded(38));
+    assert_eq!(Place::of(Placed::Unanswered, window(36, Some(4))), Place::Loaded(40));
+    assert_eq!(Place::of(Placed::Gone, window(36, None)), Place::Gone);
+    assert_eq!(Place::of(Placed::Unread, window(36, Some(4))), Place::Unread);
 }
 
 #[test]

@@ -288,7 +288,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     /// Follow core's places in the order about to be drawn, of the card on top,
     /// of the open album's card and of the card under the drawn detail, and in
     /// the order drawn now of the open album's card, and have the list's window
-    /// mark the detail cards' rows.
+    /// mark the rows of the detail cards and of the card on top.
     fn follow_places(&mut self, order: &AlbumOrder, cx: &mut Context<Self>) {
         let anchored = self
             .anchor
@@ -306,8 +306,9 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         .flatten()
         .collect();
         self.places.update(cx, |places, cx| places.follow(&wanted, cx));
-        let cards = self.detail_cards();
-        self.stores.list.update(cx, |list, _| list.set_marks(cards));
+        let details = self.detail_cards();
+        let kept = self.anchor.as_ref().and_then(|kept| kept.card.clone());
+        self.stores.list.update(cx, |list, _| list.set_marks(details, kept));
     }
 
     /// Carry the anchor into the rows of `listed`, which have the detail cards
@@ -327,9 +328,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let list = self.stores.list.read(cx);
         let card_at = |position: usize| Some(listed.card(position, list.row(position)?));
         let placed = place_in_rows(self.places.read(cx), &listed.order, details, card);
-        let place = BridgeAlbumGridKeptPlace::of(placed, |position| {
-            card_at(position).map(|found| found.album_id == card.album_id)
-        });
+        let place = BridgeAlbumGridKeptPlace::of(placed, list.window_mark(card));
         let carried = at.carry(change, rows, place);
         match carried {
             BridgeAlbumGridCarry::Move(at) => {

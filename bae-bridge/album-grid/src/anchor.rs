@@ -4,8 +4,9 @@
 use tracing::warn;
 
 use crate::{
-    layout::SIDE_INSET, BridgeAlbumGridList, BridgeAlbumGridMeasures, BridgeAlbumGridPlaced,
-    BridgeAlbumGridPlacedRow, BridgeAlbumGridRow, BridgeAlbumGridRows,
+    layout::SIDE_INSET, BridgeAlbumGridArea, BridgeAlbumGridList, BridgeAlbumGridMeasures,
+    BridgeAlbumGridPlaced, BridgeAlbumGridPlacedRow, BridgeAlbumGridRow, BridgeAlbumGridRows,
+    BridgeAlbumGridWindowMark,
 };
 
 /// A slot the grid can keep on top, never a heading.
@@ -46,44 +47,44 @@ pub enum BridgeAlbumGridChange {
     Order,
 }
 
-/// Where the order about to be drawn has the card the anchor keeps, from core's
-/// answer and the row loaded at that place.
+/// Where the order about to be drawn has the card the anchor keeps, from the
+/// list window's mark and core's place of the card.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BridgeAlbumGridKeptPlace {
-    /// Core has not answered.
+    /// Core has not answered, or the list's window says nothing of the card
+    /// yet.
     Unanswered,
     /// The read failed, and the app has shown the failure.
     Unread,
     /// The order holds no such card.
     Gone,
-    /// Core's place is this position, whose row has not loaded.
+    /// Core's place is this position, outside the list's window.
     Unloaded(usize),
-    /// The row loaded at core's place has another album.
+    /// The list's window has another album's row at core's place.
     AnotherAlbum,
-    /// The row loaded at this position, core's place, has the card.
+    /// The list's window has the card at this position.
     Loaded(usize),
 }
 
 impl BridgeAlbumGridKeptPlace {
-    /// The place of a card that core has `placed`. `loaded_at_place` says
-    /// whether the row the app has loaded at a position has the card, none
-    /// while that row has not loaded.
-    pub fn of(
-        placed: BridgeAlbumGridPlaced,
-        loaded_at_place: impl FnOnce(usize) -> Option<bool>,
-    ) -> Self {
-        match placed {
-            BridgeAlbumGridPlaced::Unanswered => Self::Unanswered,
-            BridgeAlbumGridPlaced::Unread => Self::Unread,
-            BridgeAlbumGridPlaced::Gone => Self::Gone,
-            BridgeAlbumGridPlaced::At(position) => {
-                let position = position as usize;
-                match loaded_at_place(position) {
-                    None => Self::Unloaded(position),
-                    Some(false) => Self::AnotherAlbum,
-                    Some(true) => Self::Loaded(position),
-                }
+    /// The place of a card that core has `placed` and that the list's latest
+    /// window marks as `window` says, none when its read didn't answer for
+    /// the card.
+    pub fn of(placed: BridgeAlbumGridPlaced, window: Option<BridgeAlbumGridWindowMark>) -> Self {
+        match (placed, window) {
+            (BridgeAlbumGridPlaced::Unread, _) => Self::Unread,
+            // The window's own row, which the grid draws at this position.
+            (_, Some(BridgeAlbumGridWindowMark { start, row: Some(row), .. })) => {
+                Self::Loaded((start + row) as usize)
             }
+            (BridgeAlbumGridPlaced::Gone, _) => Self::Gone,
+            (BridgeAlbumGridPlaced::Unanswered, _) | (BridgeAlbumGridPlaced::At(_), None) => {
+                Self::Unanswered
+            }
+            (BridgeAlbumGridPlaced::At(position), Some(window)) if window.covers(position) => {
+                Self::AnotherAlbum
+            }
+            (BridgeAlbumGridPlaced::At(position), Some(_)) => Self::Unloaded(position as usize),
         }
     }
 }
@@ -95,9 +96,9 @@ pub struct BridgeAlbumGridKeptCard {
     pub anchor: BridgeAlbumGridAnchor,
     /// What core says of where the card is in the order about to be drawn.
     pub placed: BridgeAlbumGridPlaced,
-    /// Whether the row the app has loaded at the card's place has the card,
-    /// none when that row has not loaded or core gives no place.
-    pub loaded_at_place: Option<bool>,
+    /// What the latest window of the list about to be drawn says of the card,
+    /// none when its read didn't answer for it.
+    pub window: Option<BridgeAlbumGridWindowMark>,
     /// The drawn rows' scroll offset, which collapses the heading over them.
     pub offset: f64,
 }
@@ -107,22 +108,34 @@ impl BridgeAlbumGridList {
     /// Carry the anchor on `kept`'s card into this list's rows as `measures`
     /// lay them out, which differ from the drawn ones by `change`, as
     /// `BridgeAlbumGridAnchor::carry` does. An anchor that moves keeps its
-    /// height on screen, also where the new offset collapses the heading
-    /// further or less than the drawn one.
+    /// height on screen, as `keep_height` says.
     pub fn carry(
         &self,
         kept: BridgeAlbumGridKeptCard,
         change: BridgeAlbumGridChange,
         measures: BridgeAlbumGridMeasures,
     ) -> BridgeAlbumGridCarry {
-        let place = BridgeAlbumGridKeptPlace::of(kept.placed, |_| kept.loaded_at_place);
+        let place = BridgeAlbumGridKeptPlace::of(kept.placed, kept.window);
         let rows = measures.rows(self);
-        let carried = kept.anchor.carry(change, &rows, place);
-        let BridgeAlbumGridCarry::Move(anchor) = carried else { return carried };
-        // Rows with no place for the anchor's slot keep it as it is.
-        let Some(offset) = anchor.offset(&rows) else { return carried };
-        let delta = anchor.delta + measures.area.holding(offset, kept.offset) - offset;
-        BridgeAlbumGridCarry::Move(BridgeAlbumGridAnchor { delta, ..anchor })
+        match kept.anchor.carry(change, &rows, place) {
+            BridgeAlbumGridCarry::Move(anchor) => BridgeAlbumGridCarry::Move(
+                anchor.keeping_height(&rows, &measures.area, kept.offset),
+            ),
+            carried => carried,
+        }
+    }
+
+    /// `anchor`, moved to another card of this list's rows as `measures` lay
+    /// them out, with its delta such that the card stands as high on screen as
+    /// under the drawn rows' scroll offset, `drawn_offset`, also where the new
+    /// offset collapses the heading further or less than that one.
+    pub fn keep_height(
+        &self,
+        anchor: BridgeAlbumGridAnchor,
+        drawn_offset: f64,
+        measures: BridgeAlbumGridMeasures,
+    ) -> BridgeAlbumGridAnchor {
+        anchor.keeping_height(&measures.rows(self), &measures.area, drawn_offset)
     }
 }
 
@@ -187,6 +200,20 @@ impl BridgeAlbumGridAnchor {
             warn!("the album grid's rows have no place for the slot on top, {:?}", self.slot);
         }
         Some(row?.top + self.delta)
+    }
+
+    /// This anchor in `rows` under `area`'s heading, as
+    /// `BridgeAlbumGridList::keep_height` says. Rows with no place for the
+    /// anchor's slot keep it as it is.
+    fn keeping_height(
+        self,
+        rows: &BridgeAlbumGridRows,
+        area: &BridgeAlbumGridArea,
+        drawn_offset: f64,
+    ) -> Self {
+        let Some(offset) = self.offset(rows) else { return self };
+        let delta = self.delta + area.holding(offset, drawn_offset) - offset;
+        Self { delta, ..self }
     }
 
     /// This anchor for `rows` that don't have its detail: an anchor on a detail

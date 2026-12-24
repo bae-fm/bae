@@ -134,6 +134,9 @@ final class AlbumGridViewport {
     /// Makes the scroll view take the keys, so that Esc works right after a
     /// click on a card.
     var focus: () -> Void = {}
+    /// Reports a bug in the grid's own bookkeeping and shows the person that
+    /// something went wrong.
+    var reportBug: (_ operation: String, _ detail: String) -> Void = { _, _ in }
     /// Tells the grid that the change that began an animated change has
     /// reached the grid's rows already.
     var armMotion: () -> Void = {}
@@ -223,17 +226,19 @@ final class AlbumGridViewport {
         let laid = drawn
         var changed = false
         takeLoaded(names)
+        let measures = measures(of: names, at: metrics)
         if let albumPlace {
             let before = state
             moveAnchor(
                 on: albumPlace.card,
                 to: Int(albumPlace.place.position),
                 sectionId: albumPlace.place.sectionId,
-                into: names
+                into: names,
+                by: measures
             )
             changed = state != before
         }
-        if let measures = measures(of: names, at: metrics) {
+        if let measures {
             let pass = names.model.list.pass(
                 measures: measures,
                 state: BridgeAlbumGridState(
@@ -273,31 +278,33 @@ final class AlbumGridViewport {
     }
 
     /// Moves an anchor on `card` to `position`, in the group of the artist
-    /// `sectionId`, where core places the card in the rows of `names`. An
-    /// album's card in one artist's group is another card than its card in
-    /// the next, so an anchor on that one stays. The card keeps its height on
-    /// screen, also where the new offset collapses the heading further or
-    /// less than the drawn one.
+    /// `sectionId`, where the rows of `names` have the card. An album's card
+    /// in one artist's group is another card than its card in the next, so an
+    /// anchor on that one stays. The card keeps its height on screen in the
+    /// rows as `measures` lay them out, none while the grid lays out none.
     private func moveAnchor(
         on card: BridgeAlbumCard,
         to position: Int,
         sectionId: String?,
-        into names: AlbumGridNames
+        into names: AlbumGridNames,
+        by measures: BridgeAlbumGridMeasures?
     ) {
         guard let anchor,
             case .album(card.albumId, let from, card.sectionId) = anchor.shows
         else { return }
         var delta = anchor.delta
-        if position != from,
-            case .move(let moved) = carried(
-                BridgeAlbumCard(albumId: card.albumId, sectionId: sectionId),
-                from: from,
-                into: names,
-                placed: .at(UInt64(position)),
-                change: .albums
-            )
-        {
-            delta = moved.delta
+        if position != from, let measures {
+            delta =
+                names.model.list
+                .keepHeight(
+                    anchor: BridgeAlbumGridAnchor(
+                        slot: .card(UInt64(position)),
+                        delta: delta
+                    ),
+                    drawnOffset: state.offset,
+                    measures: measures
+                )
+                .delta
         }
         state.anchor = AlbumGridAnchor(
             shows: .album(
@@ -337,7 +344,7 @@ final class AlbumGridViewport {
     func topSlot() -> AlbumGridAnchor? {
         guard let drawn else { return nil }
         return drawn.laid.scrolled(offset: state.offset).anchor
-            .map(drawn.anchor)
+            .map(drawn.names.anchor)
     }
 
     /// Keeps `shows` where it is on screen from now on, `delta` points past
@@ -465,37 +472,34 @@ extension AlbumGridViewport {
         return BridgeAlbumGridAnchor(slot: slot, delta: anchor.delta)
     }
 
-    /// How the anchor on `card`, at `position`, goes into the rows of
-    /// `names`, which differ from the drawn ones by `change` and where core
-    /// has `placed` the card. `card` names the group core was asked to place
-    /// it in. Nil when the grid lacks an anchor, drawn rows or a height to
-    /// lay those rows out with.
+    /// How the anchor on `start`'s card goes into the rows of `names`, which
+    /// differ from the drawn ones by `change`. Core has `placed` the card, and
+    /// the latest window of the list those rows come from says `window` of
+    /// it. The grid lets go of its slot when it lacks a height to lay those
+    /// rows out with, which is a bug: it drew rows from the same heights.
     func carried(
-        _ card: BridgeAlbumCard,
-        from position: Int,
+        from start: AlbumGridCarryStart,
         into names: AlbumGridNames,
         placed: BridgeAlbumGridPlaced,
+        window: BridgeAlbumGridWindowMark?,
         change: BridgeAlbumGridChange
-    ) -> BridgeAlbumGridCarry? {
-        guard let anchor = held, let drawn,
-            let measures = measures(of: names, at: drawn.metrics)
-        else { return nil }
-        var loaded: Bool?
-        if case .at(let found) = placed {
-            loaded = names.has(
-                albumId: card.albumId,
-                sectionId: card.sectionId,
-                at: Int(found)
+    ) -> BridgeAlbumGridCarry {
+        guard let measures = measures(of: names, at: start.drawn.metrics)
+        else {
+            reportBug(
+                "carry the album on top into other rows",
+                "the grid has drawn rows and lacks a height to lay other rows out with"
             )
+            return .release
         }
         return names.model.list.carry(
             kept: BridgeAlbumGridKeptCard(
                 anchor: BridgeAlbumGridAnchor(
-                    slot: .card(UInt64(position)),
-                    delta: anchor.delta
+                    slot: .card(UInt64(start.position)),
+                    delta: start.delta
                 ),
                 placed: placed,
-                loadedAtPlace: loaded,
+                window: window,
                 offset: state.offset
             ),
             change: change,
@@ -764,7 +768,7 @@ extension AlbumGridViewport {
         }
         let scrolled = drawn.laid.scrolled(offset: offset)
         if let anchor = scrolled.anchor {
-            state.anchor = drawn.anchor(anchor)
+            state.anchor = drawn.names.anchor(anchor)
         }
         if scrolled.collapse != drawnHeading.collapse
             || scrolled.built != builtSpan

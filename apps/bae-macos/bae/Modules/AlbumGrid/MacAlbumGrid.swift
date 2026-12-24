@@ -139,11 +139,7 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
                 fullWidth: fullWidth,
                 heading: heading,
                 albumPlace: {
-                    lists.keptPlace(
-                        among: shown.places,
-                        of: drawn,
-                        in: delivered
-                    )
+                    lists.keptPlace(among: shown.places, of: drawn)
                 },
                 card: { cell in card(cell, in: delivered) },
                 slot: { cell in
@@ -367,7 +363,11 @@ extension MacAlbumGrid {
     }
 
     private var listMarks: ListMarks {
-        ListMarks(epoch: list.loadEpoch, cards: details.listCards)
+        var cards = details.listCards
+        if let kept = lists.kept, !cards.contains(kept) {
+            cards.append(kept)
+        }
+        return ListMarks(epoch: list.loadEpoch, cards: cards)
     }
 
     /// Follows the place of the drawn detail's card, which stays drawn while

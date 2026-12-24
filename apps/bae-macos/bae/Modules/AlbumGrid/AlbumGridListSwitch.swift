@@ -41,7 +41,7 @@ struct AlbumGridListSwitch: ViewModifier {
 
     /// Where the anchor goes in the next list, once its reads have answered
     /// where it opens.
-    private var carried: BridgeAlbumGridCarry? {
+    private var carried: AlbumGridListCarry? {
         guard let change, let opening, opening == opened else { return nil }
         return lists.carried(
             change,

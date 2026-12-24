@@ -59,7 +59,7 @@ struct AlbumGridDetails {
         }
     }
 
-    /// The cards whose rows the list marks.
+    /// The details' cards, whose rows the list marks.
     var listCards: [BridgeAlbumCard] {
         var asked: [BridgeAlbumCard] = []
         if let openCard { asked.append(openCard) }
@@ -128,7 +128,12 @@ struct AlbumGridDetails {
         switch place(of: asked) {
         case .at(let found):
             let position = Int(found)
-            let sectionId = sectionId(ofPosition: position)
+            guard let section = source.place(at: position) else {
+                preconditionFailure(
+                    "no artist's group has position \(position), which is before the last group's end"
+                )
+            }
+            let sectionId = section.sectionId
             return .placed(
                 AlbumGridState.PlacedDetail(
                     card: AlbumGridOpenCard(
@@ -188,7 +193,7 @@ struct AlbumGridDetails {
     ) -> BridgeAlbumGridDetailPlace {
         let list = source.list
         let drawn = held.placedDetail
-        let window = windowMark(of: asked)
+        let window = source.windowMark(of: asked)
         return bridgeAlbumGridDetailPlace(
             card: BridgeAlbumGridDetailCard(
                 place: placed(asked, windowHasRow: window?.row != nil),
@@ -199,21 +204,6 @@ struct AlbumGridDetails {
                 ?? false,
             positions: positions,
             listFailed: list.readFailed
-        )
-    }
-
-    /// What the list's last answer says of the card, none when it doesn't
-    /// name the card.
-    private func windowMark(
-        of asked: BridgeAlbumCard
-    ) -> BridgeAlbumGridWindowMark? {
-        guard let window = source.list.delivered,
-            let marked = source.list.markedRow(of: asked)
-        else { return nil }
-        return BridgeAlbumGridWindowMark(
-            start: UInt64(window.start),
-            rowCount: UInt64(window.rows.count),
-            row: marked.row
         )
     }
 
@@ -245,30 +235,6 @@ struct AlbumGridDetails {
                 )
             } ?? .byArtistBeforeGroups
         }
-    }
-
-    /// The group of the rows about to be drawn that has `position`, which
-    /// they have; none in the flat grid.
-    private func sectionId(ofPosition position: Int) -> String? {
-        guard case .byArtist(let sections) = source.grouping else { return nil }
-        // The grid places the detail before it has measured its columns, so
-        // core finds the section from the groups, with no list of rows.
-        guard
-            let group = bridgeAlbumGridSectionOf(
-                position: UInt64(position),
-                groups: sections.map {
-                    BridgeAlbumGridGroupPositions(
-                        firstPosition: $0.firstPosition,
-                        albumCount: $0.albumCount
-                    )
-                }
-            )
-        else {
-            preconditionFailure(
-                "no artist's group has position \(position), which is before the last group's end"
-            )
-        }
-        return sections[Int(group)].id
     }
 }
 

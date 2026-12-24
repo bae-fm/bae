@@ -26,6 +26,13 @@ pub struct BridgeAlbumGridWindowMark {
     pub row: Option<u64>,
 }
 
+impl BridgeAlbumGridWindowMark {
+    /// Whether `position` is among the window's positions.
+    pub(crate) fn covers(&self, position: u64) -> bool {
+        (self.start..self.start + self.row_count).contains(&position)
+    }
+}
+
 /// What says how many list positions the rows about to be drawn have.
 #[derive(Clone, Copy, Debug, uniffi::Enum)]
 pub enum BridgeAlbumGridPositions {
@@ -100,7 +107,7 @@ impl BridgeAlbumGridDetailPlace {
             // positions exactly when the window has its row, so a place among
             // them is from another state than the window.
             (BridgeAlbumGridPlaced::At(position), Some(window)) => {
-                if (window.start..window.start + window.row_count).contains(&position) {
+                if window.covers(position) {
                     Self::Wait
                 } else {
                     Self::At(position)

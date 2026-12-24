@@ -64,6 +64,12 @@ final class AlbumGridPlaces {
         failures.contains(request)
     }
 
+    /// What core says of where the card of `request` stands.
+    func placed(_ request: AlbumPlaceRequest) -> BridgeAlbumGridPlaced {
+        failed(request)
+            ? .unread : BridgeAlbumGridPlaced(answer: answer(request))
+    }
+
     /// Core's answer for `request`, or until it answers, its latest answer
     /// when that was for the same album under the same order, such as for the
     /// card in another group of the album the person opens next.

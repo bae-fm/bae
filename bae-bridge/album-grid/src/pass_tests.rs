@@ -7,6 +7,7 @@ use crate::{
     BridgeAlbumGridMeasures, BridgeAlbumGridMetrics, BridgeAlbumGridOpenDetail,
     BridgeAlbumGridPass, BridgeAlbumGridPinned, BridgeAlbumGridPlaced, BridgeAlbumGridReach,
     BridgeAlbumGridRect, BridgeAlbumGridSlot, BridgeAlbumGridSpan, BridgeAlbumGridState,
+    BridgeAlbumGridWindowMark,
 };
 
 /// An area that shows 700 points of the rows, under no heading.
@@ -249,7 +250,7 @@ fn carried_on_screen(position: u64, offset: f64) -> (f64, f64) {
     let kept = BridgeAlbumGridKeptCard {
         anchor: on_card(0),
         placed: BridgeAlbumGridPlaced::At(position),
-        loaded_at_place: Some(true),
+        window: Some(BridgeAlbumGridWindowMark { start: position, row_count: 1, row: Some(0) }),
         offset,
     };
     let measured = measures(None, HEADING_AREA);

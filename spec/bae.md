@@ -853,7 +853,8 @@ on or off, and albums coming or going above it. It keeps drawing the old order
 until core has placed that album in the new one and the rows at that place have
 loaded, and until the new order's reads have also placed the open album's card.
 The list's rows say which of them is the open album's card, and the grid draws
-the detail under that row. While the rows, their count and core's place for the
+the detail under that row. They say the same of the card of the album on top,
+which is how the grid knows where that card stands. While the rows, their count and core's place for the
 card come from different states of the library and can't yet place the card,
 the grid keeps drawing the old rows, so that the detail moves together with its
 rows. An album that the person opens in that time shows its detail with the new
@@ -997,8 +998,10 @@ offset. When core can't place the album on top in the new order, the grid
 shows the failure and keeps that album's place in the list. When albums come
 or go above the album on top, the grid keeps that album's card where it stands
 on screen. The grid keeps drawing the rows it had until it has read that
-album's row at its new place, and then draws the new rows in one frame. When
-the album on top leaves the list, the grid stays at the same scroll offset.
+album's row at its new place, and then draws the new rows in one frame. While a
+read of the list has failed and hasn't answered since, the grid doesn't wait for
+that row, and draws the rows it has. When the album on top leaves the list, the
+grid stays at the same scroll offset.
 
 When the person resizes the window, the grid changes its columns as the width
 crosses each column's threshold. Every card moves from where it stands to its
@@ -1057,7 +1060,8 @@ opened. When the grid groups by artist, the association uses that artist's
 group. The grid uses the album's first entry if there is no grouping or the
 group no longer holds the album. Each window of the grid's rows also says which
 of those rows is the card of that entry, and on macOS the grid draws the detail
-under that row. While the rows, their count, the artists' groups and core's
+under that row. The window says the same of the card of the album on top, which
+is how the grid knows where that card stands. While the rows, their count, the artists' groups and core's
 place for the card come from different states of the library, the Mac grid keeps
 drawing the rows it has, so that the detail moves together with its rows, and an
 album that the person opens in that time shows its detail with the new rows.

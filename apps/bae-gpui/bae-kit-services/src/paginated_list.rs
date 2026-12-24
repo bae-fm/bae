@@ -17,6 +17,7 @@ pub struct ListAnchor<Id> {
 }
 
 type RowId<Row, Id> = Box<dyn Fn(&Row) -> Id>;
+type SameRows<Row> = fn(&[Row], &[Row]) -> bool;
 
 enum ListWait {
     Rows,
@@ -39,12 +40,27 @@ impl<Row: 'static, Id: 'static, Extra: 'static, Sections: 'static, Mark: 'static
 {
 }
 
+/// An answer of the window's read that has the rows the window had, and
+/// differs only in what it says of followed marks. The list says this instead
+/// of notifying, since those rows draw as before.
+pub struct ListFollowedMarkAnswered;
+
+impl<Row: 'static, Id: 'static, Extra: 'static, Sections: 'static, Mark: 'static>
+    EventEmitter<ListFollowedMarkAnswered> for PaginatedList<Row, Id, Extra, Sections, Mark>
+{
+}
+
 /// One live window and independent count and section reads.
 pub struct PaginatedList<Row, Id, Extra = (), Sections = (), Mark = ()> {
     queries: BridgeListQueries<Row, Extra, Sections, Mark>,
     view: Option<ListViewQuery<Row, Mark>>,
     /// The rows the window's read is to mark.
     marks: Vec<Mark>,
+    /// The marks whose rows the list's observers draw from. The other marks
+    /// are followed ones.
+    drawn_marks: Vec<Mark>,
+    /// How two windows' rows compare, once the list has followed marks.
+    same_rows: Option<SameRows<Row>>,
     rows_read: ScreenSubscription,
     count_read: ScreenSubscription,
     sections_read: ScreenSubscription,
@@ -87,6 +103,8 @@ where
             queries,
             view: None,
             marks: Vec::new(),
+            drawn_marks: Vec::new(),
+            same_rows: None,
             rows_read: ScreenSubscription::default(),
             count_read: ScreenSubscription::default(),
             sections_read: ScreenSubscription::default(),
@@ -327,13 +345,33 @@ where
                     }
                     None => {}
                 }
-                self.publish_rows(next)
+                let only_followed = self.answers_only_followed_marks(&next);
+                let delivery = self.publish_rows(next);
+                if only_followed {
+                    cx.emit(ListFollowedMarkAnswered);
+                    return Delivery::Unchanged;
+                }
+                delivery
             }
             Err(error) => {
                 self.failed(error, cx);
                 Delivery::Changed
             }
         }
+    }
+
+    /// Whether `next` differs from the window only in what it says of
+    /// followed marks.
+    fn answers_only_followed_marks(&self, next: &ListViewDelivery<Row, Mark>) -> bool {
+        let (true, Some(window), Some(same_rows)) =
+            (self.fresh_window, &self.window, self.same_rows)
+        else {
+            return false;
+        };
+        window.start == next.start
+            && window.marked != next.marked
+            && same_rows(&window.rows, &next.rows)
+            && self.drawn_marks.iter().all(|mark| window.answer(mark) == next.answer(mark))
     }
 
     fn publish_rows(&mut self, next: ListViewDelivery<Row, Mark>) -> Delivery {
@@ -450,11 +488,21 @@ where
         })
     }
 
-    /// Have the window's read mark the rows of `marks`, in this view of the
-    /// list and in the ones that replace it. While the read marks each of
-    /// them already, it keeps what it marks, so that dropping a mark reads
-    /// nothing again.
-    pub fn set_marks(&mut self, marks: Vec<Mark>) {
+    /// Have the window's read mark the rows of `drawn` and of `followed`, in
+    /// this view of the list and in the ones that replace it. The list's
+    /// observers draw from where the `drawn` rows are, and nothing from where
+    /// the `followed` one is while the rows stay, so an answer that says only
+    /// that emits [`ListFollowedMarkAnswered`] and notifies nobody. While the
+    /// read marks each of them already, it keeps what it marks, so that
+    /// dropping a mark reads nothing again.
+    pub fn set_marks(&mut self, drawn: Vec<Mark>, followed: Option<Mark>)
+    where
+        Row: PartialEq,
+    {
+        self.same_rows = Some(|a, b| a == b);
+        let mut marks = drawn.clone();
+        marks.extend(followed.filter(|followed| !drawn.contains(followed)));
+        self.drawn_marks = drawn;
         if marks.iter().all(|mark| self.marks.contains(mark)) {
             return;
         }
@@ -468,7 +516,7 @@ where
     /// for it.
     pub fn window_mark(&self, mark: &Mark) -> Option<BridgeAlbumGridWindowMark> {
         let window = self.window.as_ref()?;
-        let (_, row) = window.marked.iter().find(|(marked, _)| marked == mark)?;
+        let row = window.answer(mark)?;
         Some(BridgeAlbumGridWindowMark {
             start: window.start as u64,
             row_count: window.rows.len() as u64,

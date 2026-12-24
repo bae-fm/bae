@@ -21,7 +21,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{
     AlbumCard, AlbumGridFacts, AlbumGrouping, ImageCore, ImageStore, Library, LibraryCalls,
-    LibrarySessionHandle, PaginatedList,
+    LibrarySessionHandle, ListFollowedMarkAnswered, PaginatedList,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{track_row_bounds::TrackRowBounds, Presentations};
@@ -235,6 +235,14 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             Box::pin(library.album_ids_between(sort, grouping, from, to))
         });
         cx.observe(&stores.list, |_, _, cx| cx.notify()).detach();
+        // A grid that keeps the rows of the list before may wait for where
+        // the list's window has the card on top.
+        cx.subscribe(&stores.list, |grid: &mut Self, _, _: &ListFollowedMarkAnswered, cx| {
+            if grid.waiting {
+                cx.notify();
+            }
+        })
+        .detach();
         cx.observe(&stores.slot, |_, _, cx| cx.notify()).detach();
         cx.observe(&stores.selection, |_, _, cx| cx.notify()).detach();
         cx.observe(&look.theme, |grid: &mut Self, _, cx| grid.redraw_words(cx)).detach();

@@ -120,6 +120,7 @@ where
             view_changes.follow(move || changed());
             let (line, marks_line) = (view_line.clone(), view_line.clone());
             let marked_again = deliver.clone();
+            let superseded = Arc::downgrade(&read);
             Ok(ListViewQuery {
                 set_visible: Box::new(move |first, last| {
                     line.record_infallible_with(
@@ -135,6 +136,9 @@ where
                         &format!("{asked:?}"),
                     );
                     *marks.lock().unwrap() = asked;
+                    if let Some(read) = superseded.upgrade() {
+                        read.drop_untaken();
+                    }
                     marked_again();
                 }),
                 values: PulledValues::map(read, std::convert::identity),

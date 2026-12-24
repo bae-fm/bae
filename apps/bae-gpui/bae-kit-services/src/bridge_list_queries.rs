@@ -16,6 +16,15 @@ impl<Row, Mark> ListViewDelivery<Row, Mark> {
     pub fn row(&self, position: usize) -> Option<&Row> {
         self.rows.get(position.checked_sub(self.start)?)
     }
+
+    /// The index in `rows` this delivery gives `mark`, none within when the
+    /// rows don't contain it, and none at all when it doesn't answer for it.
+    pub(crate) fn answer(&self, mark: &Mark) -> Option<Option<usize>>
+    where
+        Mark: PartialEq,
+    {
+        self.marked.iter().find(|(marked, _)| marked == mark).map(|(_, row)| *row)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
