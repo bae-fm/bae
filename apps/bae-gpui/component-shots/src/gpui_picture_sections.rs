@@ -267,9 +267,17 @@ fn grayscale(color: [f32; 3], amount: f32) -> [f32; 3] {
     saturate(color, 1. - amount)
 }
 
+/// CSS's `sepia` is one matrix, part way from the identity to the full tone, so a bright colour
+/// clips only after the blend.
 fn sepia(color: [f32; 3], amount: f32) -> [f32; 3] {
-    let toned = mixed(color, [[0.393, 0.769, 0.189], [0.349, 0.686, 0.168], [0.272, 0.534, 0.131]]);
-    std::array::from_fn(|channel| color[channel] + (toned[channel] - color[channel]) * amount)
+    let full = [[0.393, 0.769, 0.189], [0.349, 0.686, 0.168], [0.272, 0.534, 0.131]];
+    let rows = std::array::from_fn(|row| {
+        std::array::from_fn(|channel| {
+            let kept = if row == channel { 1. } else { 0. };
+            kept + (full[row][channel] - kept) * amount
+        })
+    });
+    mixed(color, rows)
 }
 
 fn contrast(color: [f32; 3], by: f32) -> [f32; 3] {
