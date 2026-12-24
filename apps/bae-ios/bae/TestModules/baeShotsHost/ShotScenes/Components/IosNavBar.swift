@@ -16,7 +16,8 @@ extension ShotScene {
                 Text("Storage"),
                 large: false,
                 back: Text("Settings"),
-                content: .fixed(nil, EmptyView())
+                content: .fixed(nil, EmptyView()),
+                goBack: IosBack()
             )
         },
         component("ios.component.nav-bar.large-title") {
@@ -24,7 +25,8 @@ extension ShotScene {
                 Text("Storage"),
                 large: true,
                 back: Text("Settings"),
-                content: .fixed(nil, EmptyView())
+                content: .fixed(nil, EmptyView()),
+                goBack: IosBack()
             )
         },
         pictured("ios.component.nav-bar.person") {
@@ -53,7 +55,8 @@ extension ShotScene {
                 Text("Storage"),
                 large: false,
                 back: Text("Settings"),
-                content: .fixed(nil, IosButton(Text("Edit"), kind: .plain) {})
+                content: .fixed(nil, IosButton(Text("Edit"), kind: .plain) {}),
+                goBack: IosBack()
             )
         },
     ]
@@ -69,7 +72,8 @@ extension ShotScene {
             content: .fixed(
                 barSubject("Juno Vale", picture: picture, offset: 50),
                 EmptyView()
-            )
+            ),
+            goBack: IosBack()
         )
     }
 }

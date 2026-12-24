@@ -21,6 +21,10 @@ public struct IosScreen<Trailing: View, Content: View>: View {
     private let bar: IosNavBarContent<Trailing>
     private let content: Content
 
+    /// What the back button runs, which the swipe back sets.
+    @State
+    private var goBack = IosBack()
+
     public init(
         _ title: Text? = nil,
         large: Bool = false,
@@ -67,7 +71,8 @@ public struct IosScreen<Trailing: View, Content: View>: View {
                     title,
                     large: isLarge,
                     back: back,
-                    content: bar
+                    content: bar,
+                    goBack: goBack
                 )
             }
             // One stack from the top: a frame on several views would give each
@@ -84,7 +89,7 @@ public struct IosScreen<Trailing: View, Content: View>: View {
         .foregroundStyle(Theme.textPrimary)
         .background(Theme.background)
         .toolbar(.hidden, for: .navigationBar)
-        .iosSwipeBack()
+        .iosSwipeBack(goBack)
         .countsLayout(countsBody)
     }
 }

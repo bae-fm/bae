@@ -8,9 +8,10 @@ extension View {
     /// navigation stack whose system bar is hidden, as iOS does for a screen
     /// with the system's bar, or run `iosBack` on a screen that sets it: the
     /// screen follows the finger, and goes back when the swipe ends past a
-    /// third of its width or is thrown past half.
-    func iosSwipeBack() -> some View {
-        modifier(IosSwipeBack())
+    /// third of its width or is thrown past half. Sets `goBack` to run what
+    /// the swipe runs, for the screen's back button.
+    func iosSwipeBack(_ goBack: IosBack) -> some View {
+        modifier(IosSwipeBack(goBack: goBack))
     }
 }
 
@@ -23,10 +24,9 @@ extension View {
     }
 }
 
-/// What going back runs. The environment carries this one object for as long
-/// as the screen shows: SwiftUI cannot compare closures, so a closure in the
-/// environment would rerun the bar and the swipe back each time the
-/// environment changed.
+/// What going back runs. One object for as long as the screen shows:
+/// SwiftUI cannot compare closures, so a closure in the environment or in the
+/// bar would rerun the views that read it each time it was made again.
 @MainActor
 final class IosBack {
     var run: () -> Void = {}
@@ -58,6 +58,8 @@ private struct IosSwipeBack: ViewModifier {
     @CountsBody(IosSwipeBack.self)
     private var countsBody
 
+    let goBack: IosBack
+
     @Environment(\.isPresented)
     private var isPresented
     @Environment(\.dismiss)
@@ -68,15 +70,16 @@ private struct IosSwipeBack: ViewModifier {
     func body(content: Content) -> some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
-        return content.background {
-            IosSwipeBackView(isEnabled: isPresented || iosBack != nil) {
-                if let iosBack {
-                    iosBack.run()
-                }
-                else {
-                    dismiss()
-                }
+        goBack.run = {
+            if let iosBack {
+                iosBack.run()
             }
+            else {
+                dismiss()
+            }
+        }
+        return content.background {
+            IosSwipeBackView(isEnabled: isPresented || iosBack != nil, back: goBack.run)
         }
     }
 }

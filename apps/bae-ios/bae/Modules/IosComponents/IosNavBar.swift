@@ -16,9 +16,9 @@ enum IosNavBarContent<Trailing: View> {
 /// named by where it goes (`back`, such as Settings), the `title` centred, or under the
 /// bar at the large title's size (`large`) on a screen at the top of its
 /// stack, and the screen's own actions at the end (`trailing`). The back
-/// button closes the screen, or runs the environment's `iosBack` on a screen
-/// no navigation stack pushed. `IosScreen` draws it when the screen has a
-/// title or a back button.
+/// button runs `goBack`, which the screen sets to what its swipe back runs.
+/// The bar reads no dismiss action itself, whose changes would rerun its body.
+/// `IosScreen` draws it when the screen has a title or a back button.
 ///
 /// A page about one thing shows its subject (`subject`) in the bar in the
 /// title's place: its small picture, in the shape the page's header draws it,
@@ -35,22 +35,20 @@ struct IosNavBar<Trailing: View>: View {
     private let isLarge: Bool
     private let back: Text?
     private let content: IosNavBarContent<Trailing>
-
-    @Environment(\.dismiss)
-    private var dismiss
-    @Environment(\.iosBack)
-    private var iosBack
+    private let goBack: IosBack
 
     init(
         _ title: Text?,
         large: Bool,
         back: Text?,
-        content: IosNavBarContent<Trailing>
+        content: IosNavBarContent<Trailing>,
+        goBack: IosBack
     ) {
         self.title = title
         self.isLarge = large
         self.back = back
         self.content = content
+        self.goBack = goBack
     }
 
     var body: some View {
@@ -79,12 +77,7 @@ struct IosNavBar<Trailing: View>: View {
             HStack {
                 if let back {
                     Button {
-                        if let iosBack {
-                            iosBack.run()
-                        }
-                        else {
-                            dismiss()
-                        }
+                        goBack.run()
                     } label: {
                         HStack(spacing: ThemeSpace.inline) {
                             Image(systemName: "chevron.backward")

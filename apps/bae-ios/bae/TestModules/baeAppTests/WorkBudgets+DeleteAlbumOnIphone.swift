@@ -9,11 +9,7 @@ extension WorkBudgets {
                     "IosDetailScreen": [.body: 2],
                     "IosScreen": [.body: 2],
                 ]
-            ),
-            (
-                "The confirmation dismisses and updates the bar that carries it, then the closing page changes the dismiss action that the bar's back button calls.",
-                ["IosNavBar": [.body: 2]]
-            ),
+            )
         ]
     )
 }
