@@ -749,10 +749,10 @@ mod scenes {
             || scene.name.starts_with("gpui.component.find-online.")
         {
             super::gpui_cover_tile::settle
-        } else if scene.name.starts_with("gpui.component.now-playing-bar.")
-            || scene.name.starts_with("gpui.component.main-window.")
-        {
+        } else if scene.name.starts_with("gpui.component.now-playing-bar.") {
             super::gpui_now_playing_bar::settle
+        } else if scene.name.starts_with("gpui.component.main-window.") {
+            super::gpui_main_window::settle
         } else if scene.name.starts_with("gpui.component.thumbnail-strip.") {
             super::gpui_thumbnail_strip::settle
         } else if scene.name.starts_with("gpui.component.picture-sections.")

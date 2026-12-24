@@ -1,9 +1,11 @@
 //! The docked playback strip's layout: the Mac's `MacNowPlayingBar`.
 
-use bae_gpui_bae_kit::theme::{GpuiTheme, ThemeSpace};
+use bae_gpui_bae_kit::theme::{GpuiTheme, ThemeRadius, ThemeSpace};
 use bae_gpui_bae_kit_views::GpuiDivider;
+use bae_gpui_components::WindowFrame;
 use gpui::{
-    div, px, AnyElement, App, IntoElement, ParentElement, Pixels, RenderOnce, Styled, Window,
+    div, prelude::FluentBuilder, px, AnyElement, App, IntoElement, ParentElement, Pixels,
+    RenderOnce, Styled, Window,
 };
 
 /// The width of the transport and the seek bar in the middle.
@@ -57,6 +59,9 @@ impl RenderOnce for GpuiNowPlayingBar {
             );
         // Docked in the window's bottom row, so a flat surface with a hairline along its top.
         div()
+            .when(WindowFrame::for_window(window).rounds_corners(), |bar| {
+                bar.rounded_b(ThemeRadius::WINDOW)
+            })
             .w_full()
             .flex_none()
             .flex()

@@ -384,6 +384,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> Render for GpuiMainWindow<H>
         let title_bar = div()
             .flex()
             .flex_col()
+            .w_full()
             .child(self.views.title_bar.element(
                 &self.buttons,
                 frame,

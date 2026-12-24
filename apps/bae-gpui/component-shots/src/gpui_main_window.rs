@@ -4,18 +4,19 @@
 use std::rc::Rc;
 
 use bae_gpui::{GpuiMainWindowLayout, MainWindowLayoutState, MainWindowSection};
-use bae_gpui_bae_kit::theme::ThemeSpace;
+use bae_gpui_bae_kit::theme::{GpuiThemeColor, ThemeSpace};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_components::{GpuiWindow, WindowFrame};
 use bae_gpui_services::ui_store::MainSection;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{
-    div, px, AnyElement, App, AppContext, Context, Entity, IntoElement, ParentElement, Render,
-    Styled, Window,
+    div, px, AnyElement, AnyWindowHandle, App, AppContext, Context, Decorations, Entity,
+    HeadlessAppContext, IntoElement, ParentElement, Render, Styled, Tiling, Window,
 };
 
 use crate::{
     gpui_menu_bar, gpui_now_playing_bar as playback_bar, gpui_title_bar as title_bar,
-    scenes::{component, preview, preview_slot, ComponentDraw},
+    scenes::{component, preview_slot, ComponentDraw},
 };
 
 #[derive(Clone, Copy)]
@@ -70,6 +71,15 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 11] = [
     }),
 ];
 
+/// Settle the window of a shot, which draws its frame as on a desktop with client decorations.
+pub(super) fn settle(cx: &mut HeadlessAppContext, window: AnyWindowHandle) -> gpui::Result<()> {
+    cx.simulate_window_decorations_change(
+        window,
+        Decorations::Client { tiling: Tiling::default() },
+    );
+    super::gpui_now_playing_bar::settle(cx, window)
+}
+
 /// What stands where the section's content shows.
 struct Slot;
 
@@ -93,6 +103,7 @@ fn draw(shown: Shown, window: &mut Window, cx: &mut App) -> AnyElement {
         title_bar: div()
             .flex()
             .flex_col()
+            .w_full()
             .child(title)
             .child(gpui_menu_bar::element(None))
             .into_any_element(),
@@ -101,5 +112,23 @@ fn draw(shown: Shown, window: &mut Window, cx: &mut App) -> AnyElement {
         playback_bar: playback_bar::view(shown.bar, window, cx).into_any_element(),
         theme: BaeShotLook::COMPONENT.theme(),
     };
-    preview(div().w(px(1100.)).h(px(520.)).child(layout))
+    let theme = BaeShotLook::COMPONENT.theme();
+    let frame = GpuiWindow::new(cx).bare_frame(
+        WindowFrame::Client {
+            maximized: false,
+            tiling: Tiling::default(),
+            resizable: true,
+            minimizable: true,
+        },
+        div().size_full().child(layout),
+        theme,
+    );
+    // No background goes behind the window, so its corners show the window's
+    // own shape.
+    div()
+        .w(px(1100.))
+        .h(px(520.))
+        .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
+        .child(frame)
+        .into_any_element()
 }

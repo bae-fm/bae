@@ -7,8 +7,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-use bae_gpui_bae_kit::theme::GpuiTheme;
-use bae_gpui_components::{SidePaneMotion, SIDE_PANE_WIDTH};
+use bae_gpui_bae_kit::theme::{GpuiTheme, ThemeRadius};
+use bae_gpui_components::{SidePaneMotion, WindowFrame, SIDE_PANE_WIDTH};
 use gpui::{
     div, ease_in_out, fill, point, px, size, AnyElement, AnyView, App, AvailableSpace, Bounds,
     Element, ElementId, GlobalElementId, HitboxBehavior, InspectorElementId, IntoElement, LayoutId,
@@ -239,8 +239,13 @@ impl Element for GpuiMainWindowLayout {
         cx: &mut App,
     ) {
         let surfaces = self.theme.surfaces();
-        // The page shows in the space the pane has yet to cover.
-        window.paint_quad(fill(bounds, surfaces.background));
+        // The page shows in the space the pane has yet to cover. It reaches the window's four
+        // corners.
+        let corner = match WindowFrame::for_window(window).rounds_corners() {
+            true => ThemeRadius::WINDOW,
+            false => px(0.),
+        };
+        window.paint_quad(fill(bounds, surfaces.background).corner_radii(corner));
         self.title_bar.paint(window, cx);
         laid.section.paint(window, cx);
         if let Some(leaving) = &mut laid.leaving {

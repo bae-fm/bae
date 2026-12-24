@@ -41,6 +41,12 @@ impl WindowFrame {
             minimizable: window.is_minimizable(),
         }
     }
+
+    /// Whether the app rounds the window's corners: it draws the frame, and the window is not
+    /// maximized. A part that paints into a corner rounds that corner of what it paints.
+    pub fn rounds_corners(self) -> bool {
+        matches!(self, Self::Client { maximized: false, .. })
+    }
 }
 
 /// The frame and keyboard focus for one window.
@@ -228,10 +234,12 @@ impl GpuiWindow {
         let WindowFrame::Client { maximized, tiling, resizable, .. } = frame else {
             return body;
         };
-        body.when(!maximized, |body| body.rounded(ThemeRadius::WINDOW).child(hairline(theme)))
-            .when(cfg!(target_os = "linux") && resizable && !maximized, |body| {
-                body.children(resize_handles(tiling))
-            })
+        body.when(frame.rounds_corners(), |body| {
+            body.rounded(ThemeRadius::WINDOW).child(hairline(theme))
+        })
+        .when(cfg!(target_os = "linux") && resizable && !maximized, |body| {
+            body.children(resize_handles(tiling))
+        })
     }
 
     /// Minimize, Maximize and Close, as `frame` has them, or none where the system draws the

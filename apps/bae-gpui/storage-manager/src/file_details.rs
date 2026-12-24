@@ -66,8 +66,7 @@ impl GpuiFileDetails {
         let facts = folder.into_iter().chain([kind]).chain(format).chain([size]).collect();
         // The panel reaches the window's bottom corner on its trailing side, which a frame that
         // bae draws rounds while the window is not maximized.
-        let rounded =
-            matches!(WindowFrame::for_window(window), WindowFrame::Client { maximized: false, .. });
+        let rounded = WindowFrame::for_window(window).rounds_corners();
         let body = div()
             .w_full()
             .flex()
