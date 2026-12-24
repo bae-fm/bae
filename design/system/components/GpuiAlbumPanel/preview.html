@@ -17,7 +17,7 @@
     W('Heart system', h(B.GpuiAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, { rating: 4, ratingSystem: 'heart' }), slot('Tracks'))),
     W('None system', h(B.GpuiAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, { rating: 4, ratingSystem: 'none' }), slot('Tracks'))),
     W('Unplayable', h(B.GpuiAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, { unplayable: 'On Ana’s Mac' }), slot('Tracks'))),
-    W('Unplayable, hovered', h('div', { style: { paddingBottom: 28 } }, h(B.GpuiAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, { unplayable: 'On Ana’s Mac', unplayableHover: true }), slot('Tracks')))),
+    W('Unplayable, hovered', h('div', { style: { position: 'relative', paddingBottom: 28 } }, h(B.GpuiAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, { unplayable: 'On Ana’s Mac' }), slot('Tracks')), h('div', { style: { position: 'absolute', left: 404, top: 126, display: 'flex' } }, h(B.GpuiHelpTag, { text: 'On Ana’s Mac' }, h('span', { style: { width: 200 } }))))),
     W('No cover', h(B.GpuiAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, { noCover: true }), slot('Tracks')))));
 </script>
 </body>
