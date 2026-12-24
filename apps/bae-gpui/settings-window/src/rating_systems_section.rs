@@ -12,8 +12,8 @@ use bae_gpui_bae_kit::{
     BridgeRatedItems, BridgeRatingSystem,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::kept_focus, FailedReadNotice, GpuiRow, GpuiSection, NoticeLook,
-    PopUpChoose, RowValue,
+    control::Control, focus::kept_focus, FailedReadNotice, GpuiRow, GpuiSection, PopUpChoose,
+    RowValue,
 };
 use bae_gpui_components::{BoxRow, GpuiBox, GpuiNote};
 use bae_gpui_services::rating_systems_store::{RatingSystemsCalls, RatingSystemsStore};
@@ -65,8 +65,6 @@ pub(crate) fn rating_systems_section<C: RatingSystemsCalls>(
         let (store, calls, parts_again) = (store.clone(), calls.clone(), parts.clone());
         let notice = FailedReadNotice {
             id: "rating-systems-failed",
-            title: None,
-            look: NoticeLook::Filled(Default::default()),
             error,
             retry: Rc::new(move |_, cx| {
                 drop(store.update(cx, |store, cx| store.suspend(cx)));

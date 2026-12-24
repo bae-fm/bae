@@ -13,13 +13,11 @@ use crate::{
     NoticeHeading, NoticeLook, NoticeOpening, Presentations, WindowAction,
 };
 
-/// Why a read failed. *Details* opens the causes, and *Retry* shows when reading again can help.
+/// Why a read failed, in part of a screen. *Details* opens the causes, and *Retry* shows when
+/// reading again can help.
 pub struct FailedReadNotice {
     /// Names the notice in its window, and keeps its buttons' focus.
     pub id: &'static str,
-    /// What heads the notice, or none for the failure's own line.
-    pub title: Option<SharedString>,
-    pub look: NoticeLook,
     pub error: DisplayError,
     /// Reads again.
     pub retry: WindowAction,
@@ -35,14 +33,14 @@ impl FailedReadNotice {
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
-        let Self { id, title, look, error, retry } = self;
+        let Self { id, error, retry } = self;
         let retry_focus = kept_focus((ElementId::from(id), "retry-focus"), window, cx);
         let details_focus = kept_focus((ElementId::from(id), "details-focus"), window, cx);
         FailureNotice {
             id,
-            title,
+            title: None,
             error: &error,
-            look,
+            look: NoticeLook::Filled(Default::default()),
             retry: Some((retry, &retry_focus)),
             details_focus,
         }

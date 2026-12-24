@@ -109,8 +109,6 @@ impl<H: LibrarySessionHandle + LibraryCalls> AdminChangesSection<H> {
             rows.push(BoxRow::Notice(
                 FailedReadNotice {
                     id: "admin-changes-failed",
-                    title: None,
-                    look: NoticeLook::Filled(Default::default()),
                     error,
                     retry: Rc::new(move |_, cx| {
                         membership.update(cx, |membership, cx| membership.retry(cx))

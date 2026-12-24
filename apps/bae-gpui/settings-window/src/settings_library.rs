@@ -17,8 +17,7 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
     control::Control, view_work_counter::ViewWorkCounter, ButtonAction, FailedReadNotice,
-    GpuiButton, GpuiRow, GpuiSection, NoticeLook, RowPress, RowPressKind, RowText, RowValue,
-    WindowAction,
+    GpuiButton, GpuiRow, GpuiSection, RowPress, RowPressKind, RowText, RowValue, WindowAction,
 };
 use bae_gpui_components::{BoxRow, GpuiBox};
 use bae_gpui_services::{
@@ -386,8 +385,6 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
             rows.push(BoxRow::Notice(
                 FailedReadNotice {
                     id: "library-name-failed",
-                    title: None,
-                    look: NoticeLook::Filled(Default::default()),
                     error,
                     retry: Rc::new(move |_, cx| {
                         // A released pane has closed.
@@ -546,13 +543,7 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
         let membership = self.stores.membership.clone();
         let retry: WindowAction =
             Rc::new(move |_, cx| membership.update(cx, |membership, cx| membership.retry(cx)));
-        let notice = FailedReadNotice {
-            id,
-            title: None,
-            look: NoticeLook::Filled(Default::default()),
-            error,
-            retry,
-        };
+        let notice = FailedReadNotice { id, error, retry };
         BoxRow::Notice(notice.element(
             &self.parts.presentations,
             &self.parts.strings,
