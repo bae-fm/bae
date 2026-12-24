@@ -44,9 +44,11 @@ impl ReleaseCopy {
         }
     }
 
-    /// The releases of this system's folders.
+    /// The releases of this system.
     pub(super) fn release_page(self) -> Url {
-        Url::parse(&format!("{RELEASES}?q=gpui-{}-v", self.os))
+        // Each system's release workflow writes its tags so.
+        let tags = if self.os == "windows" { "gpui-windows-v" } else { "linux-v" };
+        Url::parse(&format!("{RELEASES}?q={tags}"))
             .expect("the address of a system's releases is well formed")
     }
 }

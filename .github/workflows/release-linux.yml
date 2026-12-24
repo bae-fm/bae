@@ -21,10 +21,10 @@ name: Release Linux
 # as the run's artifacts. It sends nothing to Sentry and makes no release and no
 # tag.
 #
-# With `publish` on, a run also sends the symbols to Sentry and makes the GitHub
-# release with the archives and their checksums. The release's tag starts with
-# gpui-linux-v: the app's updater reads the feed of the newest linux-v release,
-# and these archives have none.
+# With `publish` on, a run first runs the Linux app's tests and the Rust tests,
+# then sends the symbols to Sentry, signs the feeds and makes the GitHub release
+# with the AppImages, what they update themselves from and the checksums. The
+# release's tag starts with linux-v, which the app's updater reads.
 
 on:
   workflow_dispatch:
@@ -34,7 +34,7 @@ on:
         required: false
         default: ''
       version:
-        description: 'Version, e.g. 0.2 (blank = auto-increment from gpui-linux-v* tags)'
+        description: 'Version, e.g. 0.2 (blank = auto-increment from linux-v* tags)'
         required: false
         default: ''
       publish:
@@ -117,9 +117,25 @@ jobs:
     name: Calculate Version
     uses: ./.github/workflows/calculate-version.yml
     with:
-      prefix: gpui-linux-v
+      prefix: linux-v
       label: Linux
       version: ${{ inputs.version }}
+      ref: ${{ inputs.commit || github.sha }}
+
+  test-app:
+    name: Test the app
+    if: inputs.publish
+    needs: secrets
+    uses: ./.github/workflows/test-gpui.yml
+    with:
+      ref: ${{ inputs.commit || github.sha }}
+
+  test-rust:
+    name: Test the Rust crates
+    if: inputs.publish
+    needs: secrets
+    uses: ./.github/workflows/test-rust.yml
+    with:
       ref: ${{ inputs.commit || github.sha }}
 
   build:
@@ -127,8 +143,8 @@ jobs:
     # One x86-64 runner builds for both CPUs: Bazel's compilers run on it alone.
     # The pinned linker loads libxml2.so.2, which Ubuntu 26.04 does not have.
     runs-on: ubuntu-24.04
-    needs: [calculate-version, secrets, update-key]
-    # The check of the secrets runs for a publishing run alone, and the run's own
+    needs: [calculate-version, secrets, update-key, test-app, test-rust]
+    # The checks and the tests run for a publishing run alone, and the run's own
     # key is made for the other runs alone.
     if: ${{ !cancelled() && !failure() }}
     strategy:
@@ -320,6 +336,7 @@ jobs:
           unsquashfs -quiet -no-progress -offset "$offset" -dest squashfs-root "$image"
         fi
         python3 scripts/check-bundled-libraries.py --platform linux-desktop squashfs-root
+        python3 scripts/check-bundled-licenses.py linux squashfs-root/usr
         for file in usr/licenses/NOTICE.md usr/bin/UpdateNix usr/bin/sq.version; do
           if [[ ! -f "squashfs-root/$file" ]]; then
             echo "::error::The AppImage lacks $file."
@@ -459,21 +476,36 @@ jobs:
       # Reading the run's jobs and their logs.
       actions: read
       contents: write
+    env:
+      VERSION: ${{ needs.calculate-version.outputs.version }}
     steps:
     - name: Checkout the built commit
       uses: actions/checkout@v6
       with:
         ref: ${{ inputs.commit || github.sha }}
 
+    # The AppImages, their full packages and their feeds.
     - uses: actions/download-artifact@v8
       with:
-        pattern: '*-linux-*'
+        pattern: '*-appimage'
         path: dist
+        merge-multiple: true
+
+    - uses: actions/download-artifact@v8
+      with:
+        name: bae-linux-library-sources
+        path: dist
+
+    # bae's programs and symbols. baeium reports no crash.
+    - uses: actions/download-artifact@v8
+      with:
+        pattern: 'bae-linux-{x64,arm64,x64-symbols,arm64-symbols}'
+        path: programs
         merge-multiple: true
 
     - name: Upload the symbols to Sentry
       # The program goes with them: Sentry reads its frames from the tables that
-      # stay in it. baeium reports no crash.
+      # stay in it.
       env:
         SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
@@ -481,10 +513,22 @@ jobs:
       run: |
         for product in bae-linux-x64 bae-linux-arm64; do
           mkdir -p "crashes/$product"
-          tar -C "crashes/$product" -xf "dist/$product.tar.xz"
-          tar -C "crashes/$product" -xf "dist/$product-symbols.tar.xz"
+          tar -C "crashes/$product" -xf "programs/$product.tar.xz"
+          tar -C "crashes/$product" -xf "programs/$product-symbols.tar.xz"
+          cp "programs/$product-symbols.tar.xz" dist/
         done
         scripts/upload-symbols.sh crashes
+
+    - name: Sign the update feeds
+      env:
+        BAE_UPDATE_PRIVATE_KEY: ${{ secrets.BAE_UPDATE_PRIVATE_KEY }}
+      run: |
+        (umask 077 && printf '%s\n' "$BAE_UPDATE_PRIVATE_KEY" > "$RUNNER_TEMP/update.pem")
+        for feed in dist/releases.*.json; do
+          channel=${feed#dist/releases.}
+          scripts/sign-update-feed.sh "linux-v$VERSION" "${channel%.json}" "$feed" "$RUNNER_TEMP/update.pem"
+        done
+        rm "$RUNNER_TEMP/update.pem"
 
     - uses: ./.github/actions/release-log
       with:
@@ -493,30 +537,36 @@ jobs:
     - name: Write the checksums
       working-directory: dist
       run: |
-        sha256sum bae-linux-x64.tar.xz bae-linux-arm64.tar.xz \
-          baeium-linux-x64.tar.xz baeium-linux-arm64.tar.xz bae-linux-library-sources.tar |
-          tee SHA256SUMS
+        sha256sum -- *.AppImage *.nupkg releases.*.json releases.*.json.sig \
+          bae-linux-library-sources.tar | tee SHA256SUMS
 
     # The Releases API creates the tag: the workflow token may not push a tag
     # whose commit touches workflow files.
     - name: Create GitHub Release
       uses: softprops/action-gh-release@v2
       with:
-        tag_name: gpui-linux-v${{ needs.calculate-version.outputs.version }}
+        tag_name: linux-v${{ needs.calculate-version.outputs.version }}
         target_commitish: ${{ inputs.commit || github.sha }}
         files: |
-          dist/bae-linux-x64.tar.xz
-          dist/bae-linux-arm64.tar.xz
-          dist/baeium-linux-x64.tar.xz
-          dist/baeium-linux-arm64.tar.xz
+          dist/*.AppImage
+          dist/*.nupkg
+          dist/releases.*.json
+          dist/releases.*.json.sig
           dist/bae-linux-x64-symbols.tar.xz
           dist/bae-linux-arm64-symbols.tar.xz
           dist/bae-linux-build.log
           dist/bae-linux-library-sources.tar
           dist/SHA256SUMS
         body: |
-          Unpack the archive for your CPU and run bin/bae or bin/baeium. The app
-          needs Debian 13, Ubuntu 25.04 or a newer system, and a Vulkan driver.
+          Download the AppImage for your computer's CPU, x64 or arm64. The bae
+          files are bae, and the baeium files are baeium, which syncs through S3
+          alone. Make the file executable, as with
+          `chmod +x bae-linux-x64.AppImage`, and run it. It needs Debian 13,
+          Ubuntu 25.04 or a newer system, fuse3, a Vulkan driver and a keyring
+          that answers as the Secret Service.
+
+          The app updates itself to a newer release as you quit it. The .nupkg
+          and releases.* files are what it updates from.
 
           This app uses FFmpeg and libvips under the GNU LGPL. Their licences are in
           the app's licenses folder, and their source is attached.

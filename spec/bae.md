@@ -11405,8 +11405,10 @@ receipt supplies delivery evidence.
 
 GitHub builds each release of a bae app from the source that it shows. A person
 starts the release of one platform by hand and chooses whether the run
-publishes. A run that does not publish keeps the apps as its own files. A run
-that publishes makes a release on GitHub with the apps and their checksums.
+publishes. The person may give the release's version, which the run takes when
+it has the form 0.N and is above the platform's newest release. A run that does
+not publish keeps the apps as its own files. A run that publishes makes a
+release on GitHub with the apps and their checksums.
 
 | App | A release has |
 |---|---|
@@ -11414,7 +11416,11 @@ that publishes makes a release on GitHub with the apps and their checksums.
 | iPhone | a build in TestFlight, and the same app without a signature, which a person can sign with their own Apple ID |
 | Android | a signed APK for arm64, which phones have, and one for x86_64 |
 | Windows | a zip of the app's folder for x64 and one for ARM64, with no signature |
-| Linux | an archive of the app's folder for x86-64 and one for arm64, for systems with glibc 2.41 or later, such as Debian 13 |
+| Linux | an AppImage for x86-64 and one for arm64, for systems with glibc 2.41 or later, such as Debian 13, and FUSE 3 |
+
+A Linux release has a signed update feed for each edition and CPU, through which
+the AppImage updates itself. The AppImage has a desktop entry through which a
+file manager can open a folder with bae.
 
 Each release has both editions (§1.2), except the iPhone's, which has bae
 alone. An app has the code of one CPU, so that nobody downloads another CPU's.
@@ -11424,8 +11430,9 @@ to the crash reporter, and baeium sends no crash reports.
 Each released app has the licence text of each library it bundles (FFmpeg,
 libvips, the libraries they link and the code compiled into them) and a list of
 those libraries: in `Contents/Resources/licenses` on the Mac, in `licenses` in
-the iPhone app and the Windows and Linux folders, and in `assets/licenses` in
-the APK. The iPhone app bundles FFmpeg and no libvips.
+the iPhone app and the Windows folder, in `usr/licenses` in the Linux AppImage,
+and in `assets/licenses` in the APK. The iPhone app bundles FFmpeg and no
+libvips.
 
 The same folder has `third-party-notices.txt`, which lists the app's other
 third-party code (its Rust crates, Swift packages, Android libraries and crash
@@ -11437,10 +11444,10 @@ standard library. These files are in English in each language of the app.
 A release whose app lacks one of these files or one of the libraries' texts
 fails, and bae's checks fail when a package of an app has no licence text.
 
-bae publishes a Mac, iPhone, Android or Windows release once the platform's
-tests pass. Each release has its build log attached, which shows what GitHub
-built and which tests ran and passed. A published release also has the source of
-the libraries that the LGPL covers, with the scripts that build them.
+bae publishes a Mac, iPhone, Android, Windows or Linux release once the
+platform's tests pass. Each release has its build log attached, which shows what
+GitHub built and which tests ran and passed. A published release also has the
+source of the libraries that the LGPL covers, with the scripts that build them.
 
 ### 11.11 GitHub's check of main
 
@@ -12121,11 +12128,11 @@ notice leaves a check or a download running. When the notice's window does not
 open, the window that asked says *Something went wrong.* in its alert. The check
 at launch shows no notice.
 
-GitHub's release for Windows or Linux (§11.10) is a folder with no installer,
-no update feed and no update key. bae checks for no update in such a copy, and
-the person updates it by downloading a newer release. A request in such a copy
-opens the release page, as in the portable copies below, and the notice names
-the edition, the system and the CPU to download.
+GitHub's release for Windows (§11.10) is a folder with no installer, no update
+feed and no update key. bae checks for no update in such a copy, and the person
+updates it by downloading a newer release. A request in such a copy opens the
+release page, as in the portable copies below, and the notice names the edition,
+the system and the CPU to download.
 
 When the person requests an update for a portable Windows copy or a Linux
 AppImage that bae cannot replace, bae opens the release page for that platform,

@@ -906,7 +906,7 @@ fn a_copy_bae_cannot_replace_opens_its_release_page_and_names_the_download(
     let app = asking(move |open_page| RunningCopy::release_page(copy, open_page), cx);
     app.request(cx);
     cx.run_until_parked();
-    assert_eq!(*app.opened.borrow(), ["https://github.com/bae-fm/bae/releases?q=gpui-linux-v"]);
+    assert_eq!(*app.opened.borrow(), ["https://github.com/bae-fm/bae/releases?q=linux-v"]);
     assert_eq!(
         heard(&mut app.notice(cx)),
         (
@@ -944,8 +944,5 @@ fn each_system_release_page_has_its_own_tag() {
         windows.release_page().as_str(),
         "https://github.com/bae-fm/bae/releases?q=gpui-windows-v"
     );
-    assert_eq!(
-        linux.release_page().as_str(),
-        "https://github.com/bae-fm/bae/releases?q=gpui-linux-v"
-    );
+    assert_eq!(linux.release_page().as_str(), "https://github.com/bae-fm/bae/releases?q=linux-v");
 }

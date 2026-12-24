@@ -52,10 +52,20 @@ jobs:
       run: |
         # Explicit input wins; otherwise auto-increment the last component of
         # the latest tag on this platform's line. First release → 0.1.
+        LATEST=$(git tag -l "$PREFIX*" | sed "s/^$PREFIX//" | sort -V | tail -1)
         if [[ -n "$REQUESTED" ]]; then
+          # The desktop app's updater reads versions of the form 0.N alone, and
+          # takes a release only above the one it runs.
+          if [[ ! "$REQUESTED" =~ ^0\.[1-9][0-9]*$ ]]; then
+            echo "::error::Version $REQUESTED is not 0.N with no leading zero."
+            exit 1
+          fi
+          if [[ -n "$LATEST" ]] && (( ${REQUESTED#0.} <= ${LATEST#0.} )); then
+            echo "::error::Version $REQUESTED is not above $LATEST, the newest $LABEL release."
+            exit 1
+          fi
           VERSION="$REQUESTED"
         else
-          LATEST=$(git tag -l "$PREFIX*" | sed "s/^$PREFIX//" | sort -V | tail -1)
           if [[ -z "$LATEST" ]]; then
             VERSION="0.1"
           else
