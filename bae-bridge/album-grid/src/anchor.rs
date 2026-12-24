@@ -117,7 +117,7 @@ impl BridgeAlbumGridList {
         change: BridgeAlbumGridChange,
         measures: BridgeAlbumGridMeasures,
     ) -> BridgeAlbumGridCarry {
-        if kept.offset <= 0. {
+        if BridgeAlbumGridAnchor::released_at_top(change, kept.offset) {
             return BridgeAlbumGridCarry::Release;
         }
         let place = BridgeAlbumGridKeptPlace::of(kept.placed, kept.window);
@@ -223,6 +223,13 @@ impl BridgeAlbumGridAnchor {
         let Some(offset) = self.offset(rows) else { return self };
         let delta = self.delta + area.holding(offset, drawn_offset) - offset;
         Self { delta, ..self }
+    }
+
+    /// Whether a grid at `offset` releases its anchor as its list changes by `change`: at its
+    /// top it keeps no slot through a change of its list, so that the new rows show from their
+    /// first.
+    pub fn released_at_top(change: BridgeAlbumGridChange, offset: f64) -> bool {
+        change != BridgeAlbumGridChange::Same && offset <= 0.
     }
 
     /// This anchor for `rows` that don't have its detail: an anchor on a detail

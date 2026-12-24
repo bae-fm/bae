@@ -1,7 +1,7 @@
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
-use crate::grid_fixture::{grouping_budget, Albums, GridFixture};
+use crate::grid_fixture::{album, grouping_budget, Albums, GridFixture};
 
 /// Album 7 starts a row in three columns, and another order puts it in a row
 /// further down.
@@ -151,5 +151,26 @@ async fn sorting_in_the_middle_with_a_detail_open(_cx: &mut TestAppContext) {
     assert!(leads(&mut fixture, NEXT, TOP));
     assert_eq!(fixture.top_of(TOP), before);
     assert_eq!(fixture.top_of("test-detail-album-7") - before, under);
+    fixture.finish();
+}
+
+/// Three albums arrive ahead of the first while the grid is at its top with that album open:
+/// the grid stays at its top and shows the new albums, and the open album's row moves down.
+#[gpui::test]
+async fn albums_arriving_at_the_top_show_first(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::flat(30)).await;
+    fixture.click("album-card-album-1-");
+    let top = fixture.top_of("album-card-album-1-");
+    let mut added = Albums::flat(30);
+    added.flat.splice(0..0, (31..=33).map(|number| album(number, "Mara Quill")));
+    let budget = WorkBudget::discrete("Three albums arrive").allow_draws(
+        3,
+        "the list's new rows, core's places of the cards the grid follows and the open detail \
+         under its card's new place",
+    );
+    fixture.within(budget, |fixture| fixture.change(added));
+    assert_eq!(fixture.top_of("album-card-album-31-"), top);
+    assert!(fixture.top_of("album-card-album-1-") > top);
+    assert_eq!(fixture.open_album().as_deref(), Some("album-1"));
     fixture.finish();
 }

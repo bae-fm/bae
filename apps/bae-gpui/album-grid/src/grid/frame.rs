@@ -4,10 +4,10 @@
 use std::{collections::BTreeMap, ops::Range, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    BridgeAlbumAppearance, BridgeAlbumGridCarry, BridgeAlbumGridChange, BridgeAlbumGridDetailCard,
-    BridgeAlbumGridDetailPlace, BridgeAlbumGridGroup, BridgeAlbumGridKeptPlace,
-    BridgeAlbumGridMetrics, BridgeAlbumGridPlaced, BridgeAlbumGridRows, BridgeAlbumPlace,
-    BridgeLibraryBrowseSection, ALBUM_GRID_ROW_GAP,
+    BridgeAlbumAppearance, BridgeAlbumGridAnchor, BridgeAlbumGridCarry, BridgeAlbumGridChange,
+    BridgeAlbumGridDetailCard, BridgeAlbumGridDetailPlace, BridgeAlbumGridGroup,
+    BridgeAlbumGridKeptPlace, BridgeAlbumGridMetrics, BridgeAlbumGridPlaced, BridgeAlbumGridRows,
+    BridgeAlbumPlace, BridgeLibraryBrowseSection, ALBUM_GRID_ROW_GAP,
 };
 use bae_gpui_bae_kit_services::{AlbumCard, AlbumGridFacts, AlbumGrouping, ImageCore};
 use gpui::{Context, Pixels, Size, Window};
@@ -371,14 +371,14 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             .map(|(listed, _)| &listed.order)
             .or_else(|| self.frame.as_ref().map(|frame| &frame.listed.order))
             .cloned();
-        // A grid at its top stays there through a new order, so that the new order's first
-        // albums show. Otherwise a change keeps the slot on top, also before the person first
-        // scrolls.
-        let reordered = next.as_ref().is_some_and(|(listed, _)| {
-            let drawn = self.frame.as_ref().map(|frame| &frame.listed);
-            listed.change_from(drawn) == BridgeAlbumGridChange::Order
-        });
-        if reordered && self.offset == 0. {
+        // A change keeps the slot on top, also before the person first scrolls, except where
+        // the grid releases it at its top.
+        let released =
+            next.as_ref().zip(self.frame.as_ref()).is_some_and(|((listed, _), drawn)| {
+                let change = listed.change_from(Some(&drawn.listed));
+                BridgeAlbumGridAnchor::released_at_top(change, self.offset)
+            });
+        if released {
             self.anchor = None;
         } else if self.anchor.is_none() {
             self.anchor = self.top_slot();
