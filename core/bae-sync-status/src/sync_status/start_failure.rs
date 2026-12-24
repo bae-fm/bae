@@ -106,6 +106,8 @@ impl FailureColumns {
             | K::NoCatalogAsked
             | K::FilesAlreadyImported
             | K::AlbumGone
+            | K::PlaylistGone
+            | K::PlaylistEntryGone
             | K::MetadataTrackCount
             | K::TiedMediums
             | K::ReleaseChangedSinceOpened

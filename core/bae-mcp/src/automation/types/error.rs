@@ -150,6 +150,9 @@ impl From<bae_diagnostics::UiError> for AutomationError {
             | UiErrorCategory::TrackDataWouldBeLost
             | UiErrorCategory::ChangedMeanwhile
             | UiErrorCategory::GroupingBlocked(_) => Self::Import(detail),
+            UiErrorCategory::PlaylistGone | UiErrorCategory::PlaylistEntryGone => {
+                Self::NotFound(detail)
+            }
             UiErrorCategory::Config
             | UiErrorCategory::NoCatalogAsked
             | UiErrorCategory::UnreadablePicture

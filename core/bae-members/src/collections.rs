@@ -77,8 +77,10 @@ pub struct PlaylistEntry {
 pub enum CollectionError {
     #[error("a playlist's name cannot be empty")]
     EmptyName,
-    #[error("the playlist or entry no longer exists")]
-    Missing,
+    #[error("the playlist no longer exists")]
+    PlaylistGone,
+    #[error("the playlist no longer holds the entry")]
+    PlaylistEntryGone,
     #[error("only the playlist's author can change it")]
     NotOwner,
     #[error(transparent)]
@@ -97,7 +99,9 @@ impl CollectionError {
     pub fn category(&self) -> bae_diagnostics::UiErrorCategory {
         use bae_diagnostics::UiErrorCategory as C;
         match self {
-            Self::EmptyName | Self::Missing => C::Config,
+            Self::EmptyName => C::Config,
+            Self::PlaylistGone => C::PlaylistGone,
+            Self::PlaylistEntryGone => C::PlaylistEntryGone,
             Self::NotOwner => C::Membership,
             Self::Profile(error) => error.category(),
             Self::Database(error) => bae_diagnostics::database_category(error),

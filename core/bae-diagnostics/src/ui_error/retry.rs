@@ -83,6 +83,8 @@ impl UiErrorCategory {
             | Self::CandidateImportInProgress
             | Self::FilesAlreadyImported
             | Self::AlbumGone
+            | Self::PlaylistGone
+            | Self::PlaylistEntryGone
             | Self::MetadataTrackCount { .. }
             | Self::TiedMediums { .. }
             | Self::ReleaseChangedSinceOpened

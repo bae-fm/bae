@@ -49,6 +49,11 @@ pub enum BridgeErrorCategory {
     /// The album an import files its release under was deleted after the
     /// import was prepared.
     AlbumGone,
+    /// A change named a playlist that was deleted, and wrote nothing.
+    PlaylistGone,
+    /// A change named an entry its playlist no longer holds, and wrote
+    /// nothing.
+    PlaylistEntryGone,
     /// The release's tracks cannot be laid on the audio by their number
     /// (`ImportError::MetadataTrackCount` in bae-import says when); the line
     /// takes both counts.
@@ -290,6 +295,8 @@ fn category_line(category: BridgeErrorCategory) -> CategoryLine {
         BridgeErrorCategory::NoCatalogAsked => "core.import.error.no_catalog_asked",
         BridgeErrorCategory::FilesAlreadyImported => "core.import.error.files_already_imported",
         BridgeErrorCategory::AlbumGone => "core.import.error.album_gone",
+        BridgeErrorCategory::PlaylistGone => "core.error.playlist_gone",
+        BridgeErrorCategory::PlaylistEntryGone => "core.error.playlist_entry_gone",
         BridgeErrorCategory::MetadataTrackCount { .. } => "core.import.error.metadata_track_count",
         BridgeErrorCategory::TiedMediums { .. } => "core.import.error.tied_mediums",
         BridgeErrorCategory::ReleaseChangedSinceOpened => {
@@ -469,6 +476,8 @@ mirror_enum! {
         NoCatalogAsked,
         FilesAlreadyImported,
         AlbumGone,
+        PlaylistGone,
+        PlaylistEntryGone,
         MetadataTrackCount { folder_tracks, release_tracks },
         TiedMediums { sides: (each crate::BridgeSideHeading) },
         ReleaseChangedSinceOpened,

@@ -334,7 +334,9 @@ async fn picked_tracks_go_into_a_playlist_at_the_place_they_are_dropped() {
             InsertPlace::Beside(BesideEntry::Before(uuid::Uuid::nil())),
         )
         .await;
-    assert!(matches!(missing_place, Err(bae_members::collections::CollectionError::Missing)));
+    let missing_place = missing_place.unwrap_err();
+    assert!(matches!(missing_place, bae_members::collections::CollectionError::PlaylistEntryGone));
+    assert_eq!(missing_place.category(), bae_diagnostics::UiErrorCategory::PlaylistEntryGone);
     let missing_track = library
         .insert_playlist_entries(
             id,
@@ -355,6 +357,13 @@ async fn picked_tracks_go_into_a_playlist_at_the_place_they_are_dropped() {
     let after = entries().await;
     assert_eq!(after[5].position_id, bottom);
     assert_eq!(after[4].track_id, third);
+    profiles.delete_playlist(id).await.unwrap();
+    let gone = profiles
+        .move_playlist_entry(id, top, bae_members::collections::EntryPlace::Down)
+        .await
+        .unwrap_err();
+    assert!(matches!(gone, bae_members::collections::CollectionError::PlaylistGone));
+    assert_eq!(gone.category(), bae_diagnostics::UiErrorCategory::PlaylistGone);
     library.manager().close().await.unwrap();
 }
 

@@ -82,3 +82,10 @@ fn a_failed_catalog_lookup_is_worth_retrying() {
     }
     .retry_can_help());
 }
+
+/// The same change to a playlist or an entry that is gone fails again.
+#[test]
+fn a_change_to_a_gone_playlist_or_entry_is_not_worth_retrying() {
+    assert!(!UiErrorCategory::PlaylistGone.retry_can_help());
+    assert!(!UiErrorCategory::PlaylistEntryGone.retry_can_help());
+}

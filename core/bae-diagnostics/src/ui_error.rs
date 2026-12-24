@@ -65,6 +65,11 @@ pub enum UiErrorCategory {
     /// The album an import files its release under was deleted after the
     /// import was prepared; the person picks another album, or New album.
     AlbumGone,
+    /// A change named a playlist that was deleted, and wrote nothing.
+    PlaylistGone,
+    /// A change named an entry its playlist no longer holds, and wrote
+    /// nothing.
+    PlaylistEntryGone,
     /// The release's tracks cannot be laid on the audio by their number
     /// (`ImportError::MetadataTrackCount` in bae-import says when); the line
     /// names both counts.

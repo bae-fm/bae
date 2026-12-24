@@ -285,14 +285,14 @@ impl Profiles {
                 playlist: &playlist.to_string(),
                 entry: &position.to_string(),
             })?;
-            Ok(if changed == 1 { Ok(()) } else { Err(CollectionError::Missing) })
+            Ok(if changed == 1 { Ok(()) } else { Err(CollectionError::PlaylistEntryGone) })
         })
         .await
     }
 
     /// Moves the entry `position` to `place` in the playlist, and renumbers
-    /// every entry from 0 in the resulting order. Fails as missing when the
-    /// playlist holds no such entry, or no entry `place` names.
+    /// every entry from 0 in the resulting order. Fails with the entry gone
+    /// when the playlist holds no such entry, or no entry `place` names.
     pub async fn move_playlist_entry(
         &self,
         playlist: uuid::Uuid,
@@ -301,7 +301,7 @@ impl Profiles {
     ) -> Result<(), CollectionError> {
         self.change_playlist(playlist, move |sql, _| {
             let Some(to) = place_among_others_on(sql, playlist, position, place)? else {
-                return Ok(Err(CollectionError::Missing));
+                return Ok(Err(CollectionError::PlaylistEntryGone));
             };
             sql.run(&MovePlaylistEntryParams {
                 playlist: &playlist.to_string(),
@@ -316,8 +316,8 @@ impl Profiles {
     /// Adds an entry for each of `tracks` at `place` in the playlist, in the
     /// list's order, with the fresh position ids `positions` (one per track),
     /// and renumbers every entry from 0 in the resulting order, in one write.
-    /// Fails as missing when `place` is beside an entry the playlist does not
-    /// hold; a track the library lacks fails the write.
+    /// Fails with the entry gone when `place` is beside an entry the playlist
+    /// does not hold; a track the library lacks fails the write.
     pub async fn insert_playlist_entries(
         &self,
         playlist: uuid::Uuid,
@@ -331,7 +331,7 @@ impl Profiles {
                 InsertPlace::Beside(beside) => entries_before_on(sql, playlist, beside, None)?,
             };
             let Some(at) = at else {
-                return Ok(Err(CollectionError::Missing));
+                return Ok(Err(CollectionError::PlaylistEntryGone));
             };
             let track_ids = tracks.ordered_on(sql, bae_records::TrackReading::Named)?;
             assert_eq!(positions.len(), track_ids.len(), "a playlist entry for each track");
@@ -373,7 +373,7 @@ impl Profiles {
             )?
             .map(|row| row.profile_id);
             match owner {
-                None => Ok(Err(CollectionError::Missing)),
+                None => Ok(Err(CollectionError::PlaylistGone)),
                 Some(owner) if owner != profile.id.to_string() => {
                     Ok(Err(CollectionError::NotOwner))
                 }

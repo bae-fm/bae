@@ -25,6 +25,8 @@ pub enum UiErrorClass {
     NoCatalogAsked,
     FilesAlreadyImported,
     AlbumGone,
+    PlaylistGone,
+    PlaylistEntryGone,
     MetadataTrackCount,
     TiedMediums,
     ReleaseChangedSinceOpened,
@@ -78,7 +80,7 @@ pub enum UiErrorClass {
 
 impl UiErrorClass {
     /// Every class, each once.
-    const ALL: [Self; 67] = [
+    const ALL: [Self; 69] = [
         Self::Database,
         Self::DatabaseBusy,
         Self::DatabaseDamaged,
@@ -97,6 +99,8 @@ impl UiErrorClass {
         Self::NoCatalogAsked,
         Self::FilesAlreadyImported,
         Self::AlbumGone,
+        Self::PlaylistGone,
+        Self::PlaylistEntryGone,
         Self::MetadataTrackCount,
         Self::TiedMediums,
         Self::ReleaseChangedSinceOpened,
@@ -169,6 +173,8 @@ impl UiErrorClass {
             Self::NoCatalogAsked => "no_catalog_asked",
             Self::FilesAlreadyImported => "files_already_imported",
             Self::AlbumGone => "album_gone",
+            Self::PlaylistGone => "playlist_gone",
+            Self::PlaylistEntryGone => "playlist_entry_gone",
             Self::MetadataTrackCount => "metadata_track_count",
             Self::TiedMediums => "tied_mediums",
             Self::ReleaseChangedSinceOpened => "release_changed_since_opened",
@@ -303,6 +309,8 @@ impl UiErrorClass {
             | Self::NoCatalogAsked
             | Self::FilesAlreadyImported
             | Self::AlbumGone
+            | Self::PlaylistGone
+            | Self::PlaylistEntryGone
             | Self::MetadataTrackCount
             | Self::TiedMediums
             | Self::ReleaseChangedSinceOpened
@@ -355,6 +363,8 @@ impl UiErrorCategory {
             Self::NoCatalogAsked => K::NoCatalogAsked,
             Self::FilesAlreadyImported => K::FilesAlreadyImported,
             Self::AlbumGone => K::AlbumGone,
+            Self::PlaylistGone => K::PlaylistGone,
+            Self::PlaylistEntryGone => K::PlaylistEntryGone,
             Self::MetadataTrackCount { .. } => K::MetadataTrackCount,
             Self::TiedMediums { .. } => K::TiedMediums,
             Self::ReleaseChangedSinceOpened => K::ReleaseChangedSinceOpened,
@@ -428,6 +438,8 @@ impl UiErrorCategory {
             K::NoCatalogAsked => Self::NoCatalogAsked,
             K::FilesAlreadyImported => Self::FilesAlreadyImported,
             K::AlbumGone => Self::AlbumGone,
+            K::PlaylistGone => Self::PlaylistGone,
+            K::PlaylistEntryGone => Self::PlaylistEntryGone,
             K::ReleaseChangedSinceOpened => Self::ReleaseChangedSinceOpened,
             K::TrackDataWouldBeLost => Self::TrackDataWouldBeLost,
             K::ChangedMeanwhile => Self::ChangedMeanwhile,
