@@ -93,9 +93,6 @@ struct FindOnlineSearchResults: View {
                         status: .failed(reason: failure.detail),
                         onRetry: onRetry
                     )
-                // Answered sources and sources never asked add no line.
-                case .done, .notConfigured, .off:
-                    EmptyView()
                 }
             }
         }

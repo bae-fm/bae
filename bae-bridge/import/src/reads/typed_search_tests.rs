@@ -75,17 +75,14 @@ async fn one_source_s_answer_reaches_its_part_and_the_cards() {
 
     assert_eq!(
         next_of(&mut sources, "the sources after the answer").await,
-        [
-            (LookupCatalog::MusicBrainz, SourceSearch::Done { found: 1 }),
-            (LookupCatalog::Discogs, SourceSearch::Searching),
-        ],
-        "the other source's part still waits"
+        [(LookupCatalog::Discogs, SourceSearch::Searching)],
+        "the source that answered has no line, and the other still waits"
     );
     let found = next_of(&mut cards, "the cards after the answer").await;
     assert_eq!(found.iter().flat_map(|group| group.pressings()).count(), 1);
 }
 
-/// The sources come in the library's order whichever answers first, and the
+/// The sources come in the library's order, and the
 /// cards in the order the pane draws them: the cards as the answer lists their
 /// releases, and a card's rows by year.
 #[tokio::test]
@@ -93,6 +90,7 @@ async fn the_sources_and_cards_come_in_the_order_the_pane_draws_them() {
     let (store, key, _temp) = scanned().await;
     let tables = ImportTables::new(store.clone());
     let search = start_typed_search(&tables, &key).await;
+    let sources = subscribe_search_sources(&store, &key).next_inline().await.unwrap().unwrap();
     search.land(&tables, LookupCatalog::Discogs, Vec::new()).await;
     search
         .land(
@@ -106,14 +104,13 @@ async fn the_sources_and_cards_come_in_the_order_the_pane_draws_them() {
         )
         .await;
 
-    let sources = subscribe_search_sources(&store, &key).next_inline().await.unwrap().unwrap();
     let cards = subscribe_search_cards(&store, &key).next_inline().await.unwrap().unwrap();
 
     assert_eq!(
         sources,
         [
-            (LookupCatalog::MusicBrainz, SourceSearch::Done { found: 3 }),
-            (LookupCatalog::Discogs, SourceSearch::Done { found: 0 }),
+            (LookupCatalog::MusicBrainz, SourceSearch::Searching),
+            (LookupCatalog::Discogs, SourceSearch::Searching),
         ]
     );
     let rows: Vec<Vec<&str>> = cards

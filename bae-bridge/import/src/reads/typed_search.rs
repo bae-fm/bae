@@ -1,5 +1,5 @@
 //! A candidate's typed search as the pane reads it, in three live queries: its
-//! head, each source's part and its match cards.
+//! head, the part of each source that has not answered and its match cards.
 
 use bae_catalogs::catalog::LookupCatalog;
 use bae_identify::release_group::ReleaseGroup;
@@ -22,6 +22,7 @@ coven::read!(
     r#"
     SELECT part.*
     FROM @bae_import_tables::import_state::search_reads::SearchSourceParts(key: :key) AS part
+    WHERE part.state IN ('searching', 'failed')
     ORDER BY part.position
 "#
 );
@@ -46,8 +47,8 @@ pub(crate) fn subscribe_search_head(
     })
 }
 
-/// Each catalog's part of `key`'s typed search, live, in the catalogs' order;
-/// none while it holds no search.
+/// The part of each catalog still searching `key`'s typed search or failed at it, live,
+/// in the catalogs' order; none while it holds no search.
 pub(crate) fn subscribe_search_sources(
     store: &Store,
     key: &CandidateKey,

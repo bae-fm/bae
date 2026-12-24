@@ -224,21 +224,12 @@ pub struct BridgeTermsStatement {
     pub catalogs: Vec<BridgeLookupCatalog>,
 }
 
-/// One provider's part of a candidate's manual search. Mirrors
-/// `bae_import::SourceSearch`; the results themselves reach a surface
-/// through the search's `groups`, so a source reports only how many it found,
-/// which the search's read counts.
+/// A source a candidate's typed search has no releases from yet, as its line
+/// states it. The results of a source that answered reach a surface through the
+/// search's `groups`, and a source that was not asked has no line.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeSourceSearch {
-    /// Switched off: the person is not asking this source.
-    Off,
-    /// The source needs a credential this library does not hold, so it was
-    /// never asked.
-    NotConfigured,
     Searching,
-    Done {
-        count: u32,
-    },
     /// The source could not answer.
     Failed {
         failure: BridgeLookupFailure,
@@ -254,10 +245,10 @@ impl BridgeSourceSearch {
     fn from_core(search: bae_import::SourceSearch) -> Self {
         use bae_import::SourceSearch;
         match search {
-            SourceSearch::Off => Self::Off,
-            SourceSearch::NotConfigured => Self::NotConfigured,
+            SourceSearch::Off | SourceSearch::NotConfigured | SourceSearch::Done { .. } => {
+                unreachable!("the pane's read keeps the sources searching and failed")
+            }
             SourceSearch::Searching => Self::Searching,
-            SourceSearch::Done { found } => Self::Done { count: found },
             SourceSearch::Failed(bae_catalogs::Failure::Lookup(failure)) => {
                 Self::Failed { failure: BridgeLookupFailure::from_core(failure) }
             }
@@ -360,11 +351,11 @@ impl BridgeTypedSearchHead {
     }
 }
 
-/// Each source's part of a candidate's typed search, in core's order.
+/// The sources of a candidate's typed search that have a line, in core's order.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeSearchSources {
-    /// One entry per metadata source. A surface iterates this; no source is
-    /// the main one.
+    /// One entry per source that has a line. A surface iterates this; no
+    /// source is the main one.
     pub sources: Vec<BridgeSourceSearchEntry>,
 }
 

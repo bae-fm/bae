@@ -876,10 +876,7 @@ extension PreviewData {
                 unusableBarcode: nil,
                 status: .searching
             ),
-            sources: searchSources(
-                musicbrainz: .done(count: 2),
-                discogs: .searching
-            ),
+            sources: searchSources(discogs: .searching),
             groups: [try copperSkyGroup()]
         )
     }

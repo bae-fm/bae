@@ -72,7 +72,6 @@ unread = [
     "BridgeSetupProgress.done",
     "BridgeSetupProgress.step",
     "BridgeSetupProgress.total",
-    "BridgeSourceSearch::Done.count",
     "BridgeStorageSetupProgress.done",
     "BridgeStorageSetupProgress.total",
     "BridgeStorageSetupStep::Loading.step",

@@ -2754,9 +2754,8 @@ same key: its head, which is one row for every key and holds the query, where
 the search stands as a whole and the clues the search form suggests (the
 signals the run reading the folder last read, else the signals stored for the
 candidate), and holds no query while the candidate has no typed search; one row
-for each source's part in the catalogs' order, with the number of releases the
-source returned; and one row per pressing row of its cards, which Rust groups
-as it does the match cards. The pane draws the key once all five of these
+for each source still searching or failed, in the catalogs' order; and one row
+per pressing row of its cards, which Rust groups as it does the match cards. The pane draws the key once all five of these
 reads have answered for it, and keeps drawing the previous key until then. The
 candidate's preparation reads its state from the same fragments.
 The candidate's preparation is one composed statement, given the candidate's

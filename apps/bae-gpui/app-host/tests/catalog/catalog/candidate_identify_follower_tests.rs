@@ -5,8 +5,9 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     BridgeCandidateCards, BridgeCandidateRuntimeSnapshot, BridgeError, BridgeIdentifyState,
-    BridgeLookupCatalog, BridgeSearchCards, BridgeSearchHead, BridgeSearchQuery,
-    BridgeSearchSources, BridgeShownIdentifyState, BridgeSourceSearch, BridgeSourceSearchEntry,
+    BridgeLookupCatalog, BridgeLookupFailure, BridgeSearchCards, BridgeSearchHead,
+    BridgeSearchQuery, BridgeSearchSources, BridgeShownIdentifyState, BridgeSourceSearch,
+    BridgeSourceSearchEntry,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{FakeCandidateSearch, FakeImporter, OwedAnswers, RecordedCall};
@@ -248,21 +249,22 @@ fn a_previous_candidates_buttons_send_no_call(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn a_retry_keeps_what_the_other_catalog_returned(cx: &mut TestAppContext) {
-    let entry = |source, state| BridgeSourceSearchEntry { source, state };
-    let answered = entry(BridgeLookupCatalog::MusicBrainz, BridgeSourceSearch::Done { count: 2 });
-    let off = entry(BridgeLookupCatalog::Discogs, BridgeSourceSearch::Off);
+fn a_retry_keeps_what_shows_until_the_reads_answer(cx: &mut TestAppContext) {
+    let failed = BridgeSourceSearchEntry {
+        source: BridgeLookupCatalog::Discogs,
+        state: BridgeSourceSearch::Failed { failure: BridgeLookupFailure::Network },
+    };
     let mut pane = Pane::new(cx);
     pane.show(KEY_A, "a", cx);
     pane.runtime(BridgeIdentifyState::Idle, cx);
     pane.cards(cx);
     pane.search_head(cx);
-    pane.search_sources(vec![answered.clone(), off], cx);
+    pane.search_sources(vec![failed.clone()], cx);
     pane.search_cards(cx);
 
     pane.send(KEY_A, SearchCall::RetryCatalogs, cx);
 
     assert_eq!(pane.calls("retry_candidate_search").len(), 1);
     let read = pane.drawn(cx).unwrap().shown.unwrap().read;
-    assert_eq!(read.search.sources.unwrap().sources[0], answered);
+    assert_eq!(read.search.sources.unwrap().sources, [failed]);
 }

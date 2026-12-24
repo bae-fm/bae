@@ -41,10 +41,7 @@ async fn searching_catalog_spins(_cx: &mut TestAppContext) {
     assert_eq!(stage.spinners(), 1);
     assert_eq!(stage.times_painted("Searching MusicBrainz…"), 1);
 
-    stage.answer_search(
-        asked(BridgeSearchStatus::NoMatches),
-        vec![source(BridgeSourceSearch::Done { count: 0 })],
-    );
+    stage.answer_search(asked(BridgeSearchStatus::NoMatches), Vec::new());
 
     assert_eq!(stage.spinners(), 0);
     assert_eq!(stage.times_painted("Searching MusicBrainz…"), 0);

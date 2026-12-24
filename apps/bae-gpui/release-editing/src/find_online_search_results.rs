@@ -161,19 +161,10 @@ impl<H: ImageCore> FindOnlineSearchResults<H> {
             keys.push("no-matches".into());
         }
         for (source, entry) in self.search.sources.iter().enumerate() {
-            match entry.state {
-                BridgeSourceSearch::Searching
-                | BridgeSourceSearch::Failed { .. }
-                | BridgeSourceSearch::Error { .. } => {
-                    lines.push(Line::Source(source));
-                    keys.push(format!("source:{:?}", entry.source).into());
-                    if self.retry_focus(entry.source).is_none() {
-                        self.retry_focus.push((entry.source, cx.focus_handle()));
-                    }
-                }
-                BridgeSourceSearch::Done { .. }
-                | BridgeSourceSearch::NotConfigured
-                | BridgeSourceSearch::Off => {}
+            lines.push(Line::Source(source));
+            keys.push(format!("source:{:?}", entry.source).into());
+            if self.retry_focus(entry.source).is_none() {
+                self.retry_focus.push((entry.source, cx.focus_handle()));
             }
         }
         splice_changed(&self.list, 0, &self.keys, &keys);
@@ -241,7 +232,7 @@ impl<H: ImageCore> FindOnlineSearchResults<H> {
                 let entry = &self.search.sources[source];
                 let strings = self.strings.read(cx);
                 let catalog = entry.source.name(strings);
-                let focus = self.retry_focus(entry.source).expect("a failed source has a focus");
+                let focus = self.retry_focus(entry.source).expect("a source line has a focus");
                 let status = match &entry.state {
                     BridgeSourceSearch::Searching => SearchSourceStatus::Searching,
                     BridgeSourceSearch::Failed { failure } => SearchSourceStatus::Failed {
@@ -252,9 +243,6 @@ impl<H: ImageCore> FindOnlineSearchResults<H> {
                         reason: failure.detail.clone().into(),
                         retry_focus: focus,
                     },
-                    BridgeSourceSearch::Done { .. }
-                    | BridgeSourceSearch::NotConfigured
-                    | BridgeSourceSearch::Off => unreachable!("only these sources have a line"),
                 };
                 let retry = self.retry.clone();
                 space = ThemeSpace::INLINE;
