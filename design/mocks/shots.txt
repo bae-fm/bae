@@ -198,6 +198,7 @@ gpui.album.lightbox.catalogs-loading
 gpui.album.lightbox.failed
 gpui.album.lightbox.no-stored-list
 gpui.album.lightbox.zoom-failed
+gpui.album.menu
 gpui.album.record-sides
 gpui.album.save-as
 gpui.album.save-as.edit-formats

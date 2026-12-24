@@ -14,7 +14,7 @@ use gpui::{point, px};
 
 use crate::{shot, Draw};
 
-pub(super) const SCENES: [Scene<Draw>; 18] = [
+pub(super) const SCENES: [Scene<Draw>; 19] = [
     shot("gpui.album.change-cover", change_cover),
     shot("gpui.album.change-cover.no-linked-release", change_cover_no_linked_release),
     shot("gpui.album.delete-album", delete_album),
@@ -27,6 +27,7 @@ pub(super) const SCENES: [Scene<Draw>; 18] = [
     shot("gpui.album.lightbox.failed", lightbox_failed),
     shot("gpui.album.lightbox.no-stored-list", lightbox_no_stored_list),
     shot("gpui.album.lightbox.zoom-failed", lightbox_zoom_failed),
+    shot("gpui.album.menu", menu),
     shot("gpui.album.record-sides", record_sides),
     shot("gpui.album.storage", storage_in_the_cloud),
     shot("gpui.album.storage.on-another-mac", storage_on_another_device),
@@ -64,11 +65,23 @@ fn open_editor(
     })
 }
 
-/// Chooses `item` in the menu of the open album's page, whose button paints after the one
-/// on each of the grid's four cards.
+/// Opens the menu of the open album's page, whose button paints after the one on each of the
+/// grid's four cards.
+fn open_album_menu(hands: &mut SceneHands<'_>) -> gpui::Result<()> {
+    hands.press_nth("Album options", 4)
+}
+
+/// Chooses `item` in the menu of the open album's page.
 fn choose_in_album_menu(hands: &mut SceneHands<'_>, item: &str) -> gpui::Result<()> {
-    hands.press_nth("Album options", 4)?;
+    open_album_menu(hands)?;
     hands.press(item)
+}
+
+fn menu(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    open_album(renderer, name, board, fixture::library(), |hands| {
+        open_album_menu(hands)?;
+        hands.hover("Manage storage…")
+    })
 }
 
 fn delete_album(
