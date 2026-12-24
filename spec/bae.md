@@ -1048,9 +1048,11 @@ album they scrolled to the top. After the pane opens and closes, the grid shows
 the same albums in the same places as before. As the pane starts to move, the
 grid scrolls to the place of the album it keeps on top in the new columns. When
 the grid finds no place for that album, it logs a warning that names its slot
-and leaves the scroll where it is. While the pane moves, the library's heading
-above the grid keeps its left edge in line with the cards of the first column on
-every frame.
+and leaves the scroll where it is. When a change to the library has already moved
+that album in the list and the grid has yet to learn its new place, the grid
+also leaves the scroll where it is, and logs no warning. While the pane moves,
+the library's heading above the grid keeps its left edge in line with the cards
+of the first column on every frame.
 
 **The side pane's slide.** When the person opens or closes the side pane, the
 window lays itself out once, for where the pane ends, and the pane's motion is a
