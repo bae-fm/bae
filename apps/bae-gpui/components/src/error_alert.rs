@@ -2,14 +2,37 @@
 
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{strings::Strings, text};
+use bae_gpui_bae_kit::{bridge_words::DisplayError, strings::Strings, text};
 use bae_gpui_bae_kit_views::{
     AlertAnswer, AlertButtonRole, AlertRequest, GpuiErrorDetailsText, Presentations, WindowAction,
 };
 use bae_gpui_services::app_error_alert::{AppAlert, AppErrorAlert, ErrorFix, WindowAlertId};
-use gpui::{Context, Entity, Subscription, Window};
+use gpui::{Context, Entity, SharedString, Subscription, Window};
 
 use crate::cut_off_alert::cut_off_alert;
+
+/// The alert titled `title` that says why something failed, as `error` words it, with `answers`.
+pub fn failure_alert(
+    title: SharedString,
+    error: &DisplayError,
+    answers: Vec<AlertAnswer>,
+) -> AlertRequest {
+    AlertRequest {
+        title,
+        message: Some(error.line.clone().into()),
+        details: GpuiErrorDetailsText::from_failure(error, &error.line),
+        suppression: None,
+        answers,
+        states_failure: true,
+        scrim: true,
+    }
+}
+
+/// An alert's *OK*, which runs `choose`.
+pub fn ok_answer(role: AlertButtonRole, choose: WindowAction, strings: &Strings) -> AlertAnswer {
+    let label = text!(strings, Localizable, "OK").into_owned().into();
+    AlertAnswer { label, role, choose }
+}
 
 /// Opens an alert over its window for what `AppErrorAlert` gives the window. It draws nothing:
 /// the window's `Presentations` draws the alert.
@@ -78,13 +101,8 @@ impl ErrorAlert {
                     Some(title) => title.clone().into(),
                     None => text!(strings, Localizable, "Error").into_owned().into(),
                 };
-                let ok = text!(strings, Localizable, "OK").into_owned().into();
                 let answers = match fix.clone() {
-                    None => vec![AlertAnswer {
-                        label: ok,
-                        role: AlertButtonRole::Action,
-                        choose: dismiss,
-                    }],
+                    None => vec![ok_answer(AlertButtonRole::Action, dismiss, strings)],
                     // The fix is the default, and OK leaves things as they are.
                     Some(ErrorFix { label, run }) => {
                         let dismissed = dismiss.clone();
@@ -97,23 +115,11 @@ impl ErrorAlert {
                                     run(window, cx);
                                 }),
                             },
-                            AlertAnswer {
-                                label: ok,
-                                role: AlertButtonRole::Cancel,
-                                choose: dismiss,
-                            },
+                            ok_answer(AlertButtonRole::Cancel, dismiss, strings),
                         ]
                     }
                 };
-                AlertRequest {
-                    title,
-                    message: Some(error.line.clone().into()),
-                    details: GpuiErrorDetailsText::from_failure(error, &error.line),
-                    suppression: None,
-                    answers,
-                    states_failure: true,
-                    scrim: true,
-                }
+                failure_alert(title, error, answers)
             }
             AppAlert::CutOff { step, confirm } => {
                 cut_off_alert(step, confirm.clone(), strings, dismiss)

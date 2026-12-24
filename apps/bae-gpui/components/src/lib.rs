@@ -97,7 +97,7 @@ pub use content_unavailable::GpuiContentUnavailable;
 pub use copy_text::GpuiCopyText;
 pub use disclosure::GpuiDisclosure;
 pub use editing_commit_commands::EditingCommitCommands;
-pub use error_alert::ErrorAlert;
+pub use error_alert::{failure_alert, ok_answer, ErrorAlert};
 pub use facts_grid::{GpuiFact, GpuiFactsGrid};
 pub use field_column::FieldColumn;
 pub use field_note::FieldNote;

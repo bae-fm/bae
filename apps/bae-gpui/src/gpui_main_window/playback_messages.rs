@@ -6,13 +6,15 @@ use std::{rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
     strings::Strings,
-    text, BridgeAudioOutputProblem, BridgeCastReceiver, BridgePlaybackErrorReason,
+    text, BridgeAudioOutputProblem, BridgeCastReceiver,
+    BridgePlaybackErrorReason,
 };
 use bae_gpui_bae_kit_services::{ImageCore, LibraryCalls, Playback};
 use bae_gpui_bae_kit_views::{
-    AlertAnswer, AlertButtonRole, AlertRequest, GpuiErrorDetailsText, GpuiSidePause,
-    PresentationId, SidePauseAnswer, WindowAction,
+    AlertAnswer, AlertButtonRole, AlertRequest, GpuiSidePause, PresentationId, SidePauseAnswer,
+    WindowAction,
 };
+use bae_gpui_components::{failure_alert, ok_answer};
 use bae_gpui_services::{desktop_services::DesktopServices, ui_store};
 use gpui::{AppContext, Context, Window};
 
@@ -156,10 +158,9 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiMainWindow<H> {
                 scrim: true,
             },
             _ => failure_alert(
-                text!(strings, Localizable, "Error").into_owned(),
+                text!(strings, Localizable, "Error").into_owned().into(),
                 &error,
-                dismiss,
-                strings,
+                vec![ok_answer(AlertButtonRole::Action, dismiss, strings)],
             ),
         };
         let alert = self.views.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));
@@ -202,30 +203,9 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiMainWindow<H> {
             start.update(cx, |start, cx| start.dismiss_refusal(cx));
         });
         let title = text!(strings, Localizable, "Could not play on %@", name).into_owned();
-        let request = failure_alert(title, &error, dismiss, strings);
+        let answers = vec![ok_answer(AlertButtonRole::Action, dismiss, strings)];
+        let request = failure_alert(title.into(), &error, answers);
         let alert = self.views.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));
         self.messages.refusal = alert.map(|alert| (receiver, alert));
-    }
-}
-
-/// The alert titled `title` that says why `error` stopped playback, whose *OK* runs `dismiss`.
-fn failure_alert(
-    title: String,
-    error: &DisplayError,
-    dismiss: WindowAction,
-    strings: &Strings,
-) -> AlertRequest {
-    AlertRequest {
-        title: title.into(),
-        message: Some(error.line.clone().into()),
-        details: GpuiErrorDetailsText::from_failure(error, &error.line),
-        suppression: None,
-        answers: vec![AlertAnswer {
-            label: text!(strings, Localizable, "OK").into_owned().into(),
-            role: AlertButtonRole::Action,
-            choose: dismiss,
-        }],
-        states_failure: true,
-        scrim: true,
     }
 }
