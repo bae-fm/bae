@@ -19,7 +19,7 @@ use gpui::{
     Styled, Window,
 };
 
-use crate::failure_notice::FailureNotice;
+use crate::failure_notice::{FailureNotice, UnderTitle};
 
 /// The width of the name's field column.
 const FIELD_WIDTH: Pixels = px(400.);
@@ -94,7 +94,7 @@ impl RenderOnce for GpuiWelcomeNameStep {
             FailureNotice {
                 id: "welcome-name-failure",
                 title: None,
-                advice: None,
+                under: UnderTitle::ErrorLine,
                 error: &error,
                 button: None,
                 look: NoticeLook::Filled(NoticeRow::default()),

@@ -8548,17 +8548,21 @@ the apps show Cancel only while it can.
 
 On Windows and Linux, a failed open offers *Reset from cloud…* under its
 library's row, with "Something is wrong with this library’s data.", when core
-reports that reset can recover the copy. It opens the reset screen the Mac
-shows, whose button asks before it resets. A confirmed reset that the network
-stops offers *Retry*. A busy database offers *Retry*. An open that fails because
-a reset stopped partway finishes it at once, and one that fails because a
-restore did goes on with it at once from what core kept, on the screen that
-shows how far it has come and offers *Cancel*. If that restore fails or is
-cancelled, the sheet that asks for the person's current restore code, titled
-"Finish restoring this library", with *Scan code…*, *Cancel* and *Finish
-restoring*, shows over the library list. When finishing a reset fails because
-Dropbox or OneDrive refused the saved sign-in, the screen offers *Sign in
-again…*, and after any other failure it offers *Finish reset from cloud* again.
+reports that reset can recover the copy. It opens the reset screen, titled
+"Could not open", with the same line, *Cancel* and *Reset from cloud…*, which
+asks before it resets: "You will lose edits on this computer that have not
+synced." A confirmed reset that fails says "Could not reset from cloud" and
+offers *Retry* after a network failure, or *Sign in again…* when Dropbox or
+OneDrive refused the saved sign-in, which signs in and then resets. A busy
+database offers *Retry*. An open that fails because a reset stopped partway
+finishes it at once, and one that fails because a restore did goes on with it
+at once from what core kept, on the screen that shows how far it has come and
+offers *Cancel*. If that restore fails or is cancelled, the sheet that asks for
+the person's current restore code, titled "Finish restoring this library", with
+*Scan code…*, *Cancel* and *Finish restoring*, shows over the library list.
+When finishing a reset fails because Dropbox or OneDrive refused the saved
+sign-in, the screen offers *Sign in again…*, and after any other failure it
+offers *Finish reset from cloud* again.
 
 **Closing a library** stops the desktop's servers, then playback, saving where
 it was, then identification, import and sync, and then the library's store. A

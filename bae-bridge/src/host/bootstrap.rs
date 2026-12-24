@@ -551,3 +551,38 @@ impl BridgeDeviceReset {
             .await
     }
 }
+
+impl BridgeDeviceReset {
+    /// `confirm` once the provider refused the Dropbox or OneDrive sign-in coven kept: sign in
+    /// again to the provider of the library's location, then reset. `cancellation` stops only
+    /// the sign-in.
+    pub async fn confirm_signed_in(
+        self: Arc<Self>,
+        setup: Arc<crate::BridgeLibrarySetup>,
+        cancellation: Arc<BridgeCancellation>,
+    ) -> Result<BridgeBootstrapResult, BridgeError> {
+        let (cancel, _cancel_on_drop) = cancellation.watched();
+        let steps = crate::screens::SetupFeed::new(Some(setup.clone())).steps();
+        self.host
+            .operations
+            .clone()
+            .run_to_completion(self.clone(), "sign in again and reset device", move || async move {
+                self.host.closed(self.store).await?;
+                match bae_app_base::reset_device_signed_in(
+                    &self.host.coven,
+                    self.host.library_builder(),
+                    self.store,
+                    &self.device_name,
+                    |status| steps.bootstrap(status, false),
+                    &cancel,
+                    &self.host.diagnostics,
+                )
+                .await
+                {
+                    Ok(handle) => Ok(BridgeBootstrapResult::opened(handle, self.host.clone())),
+                    Err(error) => BridgeBootstrapResult::failure(error, self.host.clone()),
+                }
+            })
+            .await
+    }
+}

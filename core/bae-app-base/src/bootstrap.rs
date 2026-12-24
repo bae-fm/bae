@@ -556,12 +556,40 @@ pub async fn finish_reset_signed_in(
     cancel: &watch::Receiver<bool>,
     diagnostics: &bae_diagnostics::Diagnostics,
 ) -> Result<coven::CovenHandle, RestoreFromCodeError> {
+    sign_in_to_location(installation, &mut builder, store, cancel, diagnostics).await?;
+    resume_replacement(builder, store, on_status, cancel, diagnostics).await
+}
+
+/// `reset_device` once the provider refused the Dropbox or OneDrive sign-in coven kept for
+/// `store`: sign in to the provider of the library's location, then reset through the new
+/// sign-in, which coven keeps. A cancel stops only the sign-in.
+pub async fn reset_device_signed_in(
+    installation: &coven::Coven,
+    mut builder: coven::CovenBuilder,
+    store: coven::StoreId,
+    device_name: &str,
+    on_status: impl Fn(coven::BootstrapStatus),
+    cancel: &watch::Receiver<bool>,
+    diagnostics: &bae_diagnostics::Diagnostics,
+) -> Result<coven::CovenHandle, RestoreFromCodeError> {
+    sign_in_to_location(installation, &mut builder, store, cancel, diagnostics).await?;
+    reset_device(builder, store, device_name, on_status, diagnostics).await
+}
+
+/// Sign `builder` in to the provider of the location `store`'s library syncs to, with the
+/// access that location needs. A location with no sign-in leaves `builder` as it is.
+async fn sign_in_to_location(
+    installation: &coven::Coven,
+    builder: &mut coven::CovenBuilder,
+    store: coven::StoreId,
+    cancel: &watch::Receiver<bool>,
+    diagnostics: &bae_diagnostics::Diagnostics,
+) -> Result<(), RestoreFromCodeError> {
     let location = coven::Coven::storage_config(&installation.store_dir(&store))
         .await
         .map_err(|error| reported_restore_error(diagnostics, coven::BootstrapError::Sync(error)))?;
     let access = location.and_then(|location| location.oauth_access());
-    auth::authenticate(&mut builder, access, cancel, diagnostics).await?;
-    resume_replacement(builder, store, on_status, cancel, diagnostics).await
+    auth::authenticate(builder, access, cancel, diagnostics).await
 }
 
 /// Whether a cancel can stop the call finishing a replacement that `by`

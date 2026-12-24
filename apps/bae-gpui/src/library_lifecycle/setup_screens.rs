@@ -132,17 +132,24 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         cx: &mut Context<Self>,
     ) {
         let library_id = library_id.to_owned();
+        let device_name = || {
+            let services = self.lifecycle.services.as_ref().expect("a reset runs on the host");
+            services.computer.name.clone()
+        };
         let reset = match (choice, prompt) {
             (ResetChoice::Leave, _) => {
                 self.lifecycle.load_error = None;
                 self.show_home(cx);
                 return;
             }
-            (ResetChoice::SignIn, _) => ResetLibrary::ResumeSignedIn { library_id },
+            (ResetChoice::SignIn, ResetPrompt::Offered) => {
+                ResetLibrary::ConfirmSignedIn { library_id, device_name: device_name() }
+            }
+            (ResetChoice::SignIn, ResetPrompt::Unfinished) => {
+                ResetLibrary::ResumeSignedIn { library_id }
+            }
             (ResetChoice::Reset, ResetPrompt::Offered) => {
-                let services = self.lifecycle.services.as_ref().expect("a reset runs on the host");
-                let device_name = services.computer.name.clone();
-                ResetLibrary::Confirm { library_id, device_name }
+                ResetLibrary::Confirm { library_id, device_name: device_name() }
             }
             (ResetChoice::Reset, ResetPrompt::Unfinished) => ResetLibrary::Resume { library_id },
         };
@@ -214,7 +221,9 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let library_id = reset.library_id().to_owned();
         self.lifecycle.load_error = LoadError::reset(library_id.clone(), error);
         let screen = match reset {
-            ResetLibrary::Confirm { .. } => AppScreen::ResetRequired { library_id },
+            ResetLibrary::Confirm { .. } | ResetLibrary::ConfirmSignedIn { .. } => {
+                AppScreen::ResetRequired { library_id }
+            }
             ResetLibrary::Resume { .. } | ResetLibrary::ResumeSignedIn { .. } => {
                 AppScreen::ResetUnfinished { library_id }
             }

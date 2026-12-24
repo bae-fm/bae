@@ -9,8 +9,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::Control, error_details_opener, focus::kept_focus, GpuiNotice, NoticeAction,
-    NoticeDetails,
-    NoticeHeading, NoticeLook, NoticeOpening, Presentations, WindowAction,
+    NoticeDetails, NoticeHeading, NoticeLook, NoticeOpening, Presentations, WindowAction,
 };
 use bae_gpui_services::load_error::{LoadAction, LoadError, LoadStep};
 use gpui::{AnyElement, App, ElementId, Entity, SharedString, Window};
@@ -22,12 +21,21 @@ pub(crate) struct FailureNotice<'a> {
     pub(crate) id: &'static str,
     /// What failed. Without one the error's line stands alone.
     pub(crate) title: Option<Cow<'a, str>>,
-    /// What the person can do, in place of the error's line under the title.
-    pub(crate) advice: Option<String>,
+    pub(crate) under: UnderTitle,
     pub(crate) error: &'a BridgeError,
     /// The button that does something about the failure.
     pub(crate) button: Option<FailureButton>,
     pub(crate) look: NoticeLook,
+}
+
+/// What stands under a failure notice's title.
+pub(crate) enum UnderTitle {
+    /// The error's line.
+    ErrorLine,
+    /// What the person can do, in place of the error's line.
+    Advice(String),
+    /// Nothing: Details says what failed.
+    Nothing,
 }
 
 /// A failure notice's button: its id and what it does.
@@ -52,13 +60,17 @@ impl FailureNotice<'_> {
         let (title, advice, heading) = match self.title {
             Some(title) => {
                 let title: SharedString = title.into_owned().into();
-                let advice: SharedString = self.advice.unwrap_or_else(|| shown.line.clone()).into();
+                let advice: Option<SharedString> = match self.under {
+                    UnderTitle::ErrorLine => Some(shown.line.clone().into()),
+                    UnderTitle::Advice(advice) => Some(advice.into()),
+                    UnderTitle::Nothing => None,
+                };
                 let heading = NoticeHeading::Titled {
                     title: title.clone(),
-                    advice: Some(advice.clone()),
+                    advice: advice.clone(),
                     listed: Vec::new(),
                 };
-                (title, Some(advice), heading)
+                (title, advice, heading)
             }
             None => {
                 let line: SharedString = shown.line.clone().into();
@@ -108,34 +120,39 @@ pub(crate) fn load_error_notice(
 ) -> Option<AnyElement> {
     let words = strings.read(cx);
     let title = failure.step.title(words).into_owned();
-    let (advice, button) = match (&failure.action, &failure.step) {
+    let (under, button) = match (&failure.action, &failure.step) {
         (Some(LoadAction::Retry), _) => {
             let (choose, failure) = (choose.clone(), failure.clone());
             let press: WindowAction = Rc::new(move |window, cx| {
                 choose(WelcomeChoice::Retry(failure.clone()), window, cx)
             });
-            (None, Some(FailureButton::Retry("retry-library", press)))
+            (UnderTitle::ErrorLine, Some(FailureButton::Retry("retry-library", press)))
         }
         (Some(LoadAction::ResetFromCloud), LoadStep::Open { library_id }) => {
-            let advice = text!(words, Localizable, "Something is wrong with this library’s data.");
+            let advice = damaged_library_line(words);
             let label = text!(words, Localizable, "Reset from cloud…").into_owned();
             let (choose, library_id) = (choose.clone(), library_id.clone());
             let press: WindowAction = Rc::new(move |window, cx| {
                 choose(WelcomeChoice::ResetFromCloud(library_id.clone()), window, cx)
             });
-            (Some(advice.into_owned()), Some(FailureButton::Offer("reset-library", label, press)))
+            (UnderTitle::Advice(advice), Some(FailureButton::Offer("reset-library", label, press)))
         }
         // The app finishes a reset or restore under way itself, and records an unfinished
         // removal in its own notice.
-        _ => (None, None),
+        _ => (UnderTitle::ErrorLine, None),
     };
     FailureNotice {
         id: "library",
         title: Some(title.into()),
-        advice,
+        under,
         error: &failure.error,
         button,
         look,
     }
     .element(stack, theme, strings, window, cx)
+}
+
+/// What is wrong with a library whose copy on this computer Reset from cloud makes again.
+pub(crate) fn damaged_library_line(strings: &Strings) -> String {
+    text!(strings, Localizable, "Something is wrong with this library’s data.").into_owned()
 }

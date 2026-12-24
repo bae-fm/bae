@@ -36,9 +36,21 @@ pub enum RestoreLibrary<R, O> {
 
 #[derive(Clone)]
 pub enum ResetLibrary {
-    Confirm { library_id: String, device_name: String },
-    Resume { library_id: String },
-    ResumeSignedIn { library_id: String },
+    Confirm {
+        library_id: String,
+        device_name: String,
+    },
+    /// A confirmed reset whose kept sign-in the provider refused, run after signing in again.
+    ConfirmSignedIn {
+        library_id: String,
+        device_name: String,
+    },
+    Resume {
+        library_id: String,
+    },
+    ResumeSignedIn {
+        library_id: String,
+    },
 }
 
 impl ResetLibrary {
@@ -46,6 +58,7 @@ impl ResetLibrary {
     pub fn library_id(&self) -> &str {
         match self {
             Self::Confirm { library_id, .. }
+            | Self::ConfirmSignedIn { library_id, .. }
             | Self::Resume { library_id }
             | Self::ResumeSignedIn { library_id } => library_id,
         }
@@ -235,6 +248,11 @@ impl LibraryBootstrapHost for BridgeHost {
         live_outcome(match request {
             ResetLibrary::Confirm { library_id, device_name } => {
                 self.prepare_device_reset(library_id, device_name)?.confirm(setup).await?
+            }
+            ResetLibrary::ConfirmSignedIn { library_id, device_name } => {
+                self.prepare_device_reset(library_id, device_name)?
+                    .confirm_signed_in(setup, BridgeCancellation::new())
+                    .await?
             }
             ResetLibrary::Resume { library_id } => {
                 self.resume_replacement(

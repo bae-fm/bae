@@ -1,24 +1,19 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    bridge_recovery_lines,
-    bridge_words::{DisplayError, LocalizedFailure, StatusTone},
-    strings::Strings,
-    text,
-    theme::GpuiTheme,
+    bridge_recovery_lines, bridge_words::StatusTone, strings::Strings, text, theme::GpuiTheme,
     BridgeMessage,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, error_details_opener, focus::kept_focus,
-    AlertAnswer, AlertButtonRole, AlertRequest, ButtonAction, ButtonKind, ButtonTone, GpuiButton,
-    GpuiNotice, NoticeAction, NoticeButtons, NoticeCentered, NoticeDetails, NoticeHeading,
-    NoticeLook, NoticeOpening, NoticeRow, Presentations,
+    control::Control, focus::kept_focus, AlertAnswer, AlertButtonRole, AlertRequest, ButtonAction,
+    ButtonKind, ButtonTone, GpuiButton, GpuiNotice, NoticeAction, NoticeButtons, NoticeCentered,
+    NoticeHeading, NoticeLook, NoticeRow, Presentations,
 };
 use bae_gpui_components::{GpuiStep, GpuiStepActions};
 use bae_gpui_services::load_error::{LoadAction, LoadError};
 use gpui::{div, px, App, Entity, IntoElement, ParentElement, RenderOnce, Styled, Window};
 
-use crate::failure_notice::{FailureButton, FailureNotice};
+use crate::failure_notice::{damaged_library_line, FailureButton, FailureNotice, UnderTitle};
 
 /// Why the screen asks for a reset.
 #[derive(Clone, Copy)]
@@ -65,8 +60,8 @@ impl RenderOnce for GpuiWelcomeReset {
 }
 
 impl GpuiWelcomeReset {
-    /// The notice shows the reset's line, or after a failed reset the step that failed as its
-    /// title, with the error behind Details.
+    /// The notice says what is wrong with the library and offers the reset. After a failed reset
+    /// it shows the step that failed as its title, with the error behind Details.
     fn offered(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let strings = self.strings.read(cx);
         let cancel_label = text!(strings, Localizable, "Cancel").into_owned();
@@ -86,17 +81,19 @@ impl GpuiWelcomeReset {
 
     fn offer(&self, look: NoticeLook, window: &mut Window, cx: &mut App) -> gpui::AnyElement {
         let strings = self.strings.read(cx);
-        let line = strings.message(&BridgeMessage {
-            key: bridge_recovery_lines().device_reset_required,
-            args: Vec::new(),
-        });
+        let title = text!(strings, Localizable, "Could not open").into_owned();
+        let line = damaged_library_line(strings);
         let label = text!(strings, Localizable, "Reset from cloud…").into_owned();
         let focus = kept_focus("reset-from-cloud", window, cx);
         let (stack, strings, choose) =
             (self.stack.clone(), self.strings.clone(), self.choose.clone());
         let mut notice = GpuiNotice::new(
             "device-reset",
-            NoticeHeading::Line(line.into_owned().into()),
+            NoticeHeading::Titled {
+                title: title.into(),
+                advice: Some(line.into()),
+                listed: Vec::new(),
+            },
             StatusTone::Danger,
             look,
         );
@@ -115,33 +112,29 @@ impl GpuiWelcomeReset {
         cx: &mut App,
     ) -> Option<gpui::AnyElement> {
         let strings = self.strings.read(cx);
-        let shown: DisplayError = failure.error.display_error(strings)?;
         let title = failure.step.title(strings).into_owned();
-        let retry_label = text!(strings, Localizable, "Retry").into_owned();
-        let retry = (failure.action == Some(LoadAction::Retry)).then(|| {
-            let focus = kept_focus("reset-retry", window, cx);
-            let choose = self.choose.clone();
-            NoticeAction::new(
-                Control::new("reset-retry", retry_label, &focus),
-                move |window, cx| choose(ResetChoice::Reset, window, cx),
-            )
-        });
-        let mut notice = GpuiNotice::new(
-            "device-reset",
-            NoticeHeading::Titled { title: title.clone().into(), advice: None, listed: Vec::new() },
-            StatusTone::Danger,
+        let choose = self.choose.clone();
+        let button = match failure.action {
+            Some(LoadAction::Retry) => Some(FailureButton::Retry(
+                "reset-retry",
+                Rc::new(move |window, cx| choose(ResetChoice::Reset, window, cx)),
+            )),
+            Some(LoadAction::SignIn(_)) => Some(FailureButton::Offer(
+                "reset-sign-in",
+                text!(strings, Localizable, "Sign in again…").into_owned(),
+                Rc::new(move |window, cx| choose(ResetChoice::SignIn, window, cx)),
+            )),
+            _ => None,
+        };
+        FailureNotice {
+            id: "device-reset",
+            title: Some(title.into()),
+            under: UnderTitle::Nothing,
+            error: &failure.error,
+            button,
             look,
-        );
-        if let Some(open) = error_details_opener(&shown, title.into(), None, self.stack.downgrade(), &self.strings) {
-            notice.details = Some(NoticeDetails {
-                opening: NoticeOpening::Button,
-                focus: kept_focus("reset-details", window, cx),
-                tab_stop: true,
-                open,
-            });
         }
-        notice.action = retry;
-        Some(notice.element(self.theme, self.strings.read(cx), cx))
+        .element(&self.stack, self.theme, &self.strings, window, cx)
     }
 
     /// The step that finishes a reset, with why the last try failed.
@@ -166,9 +159,9 @@ impl GpuiWelcomeReset {
             FailureNotice {
                 id: "reset-failure",
                 title: None,
-                advice: None,
+                under: UnderTitle::ErrorLine,
                 error: &failure.error,
-                button: None::<FailureButton>,
+                button: None,
                 look: NoticeLook::Filled(NoticeRow {
                     buttons: NoticeButtons::Below,
                     ..Default::default()
@@ -222,9 +215,7 @@ fn confirm(
 ) {
     let words = strings.read(cx);
     let title = text!(words, Localizable, "Reset from cloud?").into_owned();
-    let message = words
-        .message(&BridgeMessage { key: bridge_recovery_lines().reset_warning, args: Vec::new() })
-        .into_owned();
+    let message = text!(words, Core, "ui.gpui.device_reset.warning").into_owned();
     let reset_label = text!(words, Localizable, "Reset").into_owned();
     let cancel_label = text!(words, Localizable, "Cancel").into_owned();
     let choose = choose.clone();

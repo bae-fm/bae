@@ -103,6 +103,17 @@ impl JoinControl for FakeJoinControl {
     }
 }
 
+impl FakeBridgeHost {
+    /// Record that a reset of `library_id` was prepared, and give back the id.
+    fn prepare_device_reset(&self, library_id: String, device_name: &str) -> String {
+        self.line.record_infallible_with(
+            "prepare_device_reset",
+            &format!("{library_id}, {device_name}"),
+        );
+        library_id
+    }
+}
+
 impl LibraryBootstrapHost for FakeBridgeHost {
     type Join = BridgeInviteInfo;
     type Restore = String;
@@ -237,11 +248,10 @@ impl LibraryBootstrapHost for FakeBridgeHost {
     ) -> Outcome {
         let (op, id) = match request {
             ResetLibrary::Confirm { library_id, device_name } => {
-                self.line.record_infallible_with(
-                    "prepare_device_reset",
-                    &format!("{library_id}, {device_name}"),
-                );
-                ("confirm_reset", library_id)
+                ("confirm_reset", self.prepare_device_reset(library_id, &device_name))
+            }
+            ResetLibrary::ConfirmSignedIn { library_id, device_name } => {
+                ("confirm_reset_signed_in", self.prepare_device_reset(library_id, &device_name))
             }
             ResetLibrary::Resume { library_id } => ("resume_replacement", library_id),
             ResetLibrary::ResumeSignedIn { library_id } => ("finish_reset_signed_in", library_id),

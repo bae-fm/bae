@@ -18,7 +18,7 @@ use gpui::{
 };
 
 use crate::{
-    failure_notice::{load_error_notice, FailureButton, FailureNotice},
+    failure_notice::{load_error_notice, FailureButton, FailureNotice, UnderTitle},
     GpuiWelcomeActions, GpuiWelcomeLibraryList, WelcomeChoice, WelcomeChoose,
 };
 
@@ -204,7 +204,7 @@ impl GpuiWelcomeHome {
         FailureNotice {
             id: "sign-in-settings",
             title: Some(problem.title.as_str().into()),
-            advice: problem.advice.clone(),
+            under: problem.advice.clone().map_or(UnderTitle::ErrorLine, UnderTitle::Advice),
             error: &problem.error,
             button: None,
             look: NoticeLook::Filled(NoticeRow::default()),
@@ -216,7 +216,7 @@ impl GpuiWelcomeHome {
         FailureNotice {
             id: "unfinished-setup",
             title: None,
-            advice: None,
+            under: UnderTitle::ErrorLine,
             error: self.setup_error.as_ref()?,
             button: None,
             look: NoticeLook::Filled(NoticeRow::default()),
@@ -241,7 +241,7 @@ impl GpuiWelcomeHome {
         let notice = FailureNotice {
             id: "removal",
             title: Some(title.into()),
-            advice: None,
+            under: UnderTitle::ErrorLine,
             error: &unfinished.error,
             button: retry.map(|(id, press)| FailureButton::Retry(id, press)),
             look: NoticeLook::Filled(NoticeRow::default()),
@@ -277,7 +277,7 @@ fn listing_failure(
     FailureNotice {
         id: "library-list",
         title: Some(title.into()),
-        advice: None,
+        under: UnderTitle::ErrorLine,
         error,
         button: Some(FailureButton::Retry("retry-listing", press)),
         look: NoticeLook::Filled(NoticeRow::default()),

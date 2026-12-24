@@ -20,7 +20,7 @@ use gpui::{
     IntoElement, ParentElement, Pixels, Render, Styled, Window,
 };
 
-use crate::failure_notice::FailureNotice;
+use crate::failure_notice::{FailureNotice, UnderTitle};
 
 /// The popover's inset at its sides and bottom.
 const INSET: Pixels = px(14.);
@@ -102,7 +102,7 @@ impl GpuiWelcomeLibraryDetails {
                 let notice = FailureNotice {
                     id: "library-standing",
                     title: None,
-                    advice: None,
+                    under: UnderTitle::ErrorLine,
                     error: &error,
                     button: None,
                     look: NoticeLook::Filled(NoticeRow::default()),

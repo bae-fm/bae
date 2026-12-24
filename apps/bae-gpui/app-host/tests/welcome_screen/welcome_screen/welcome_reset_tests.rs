@@ -90,10 +90,11 @@ async fn a_failed_open_offers_reset_from_cloud(_cx: &mut TestAppContext) {
     assert!(shows(&mut app, "Something is wrong with this library’s data."));
     assert!(!has(&mut app, "retry-library"));
     press(&mut app, "reset-library");
-    assert!(shows(&mut app, "This device cannot sync"));
+    assert!(shows(&mut app, "Could not open"));
+    assert!(shows(&mut app, "Something is wrong with this library’s data."));
     assert_eq!(calls(&app, "confirm_reset"), 0);
     press(&mut app, "reset-from-cloud");
-    assert!(shows(&mut app, "Resetting will discard edits on this device that have not synced."));
+    assert!(shows(&mut app, "You will lose edits on this computer that have not synced."));
     answer_with_library(&app.host, "library-1");
     press(&mut app, "alert-answer-0");
     assert_eq!(calls(&app, "prepare_device_reset"), 1);
@@ -124,6 +125,25 @@ async fn a_failed_reset_retries_without_the_warning(_cx: &mut TestAppContext) {
     press(&mut app, "reset-retry");
     assert_eq!(calls(&app, "confirm_reset"), 2);
     assert!(!has(&mut app, "reset-retry"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_confirmed_reset_refused_its_sign_in_signs_in_and_resets(_cx: &mut TestAppContext) {
+    let mut app = welcome(resettable()).await;
+    press(&mut app, "reset-library");
+    press(&mut app, "reset-from-cloud");
+    app.host.bootstrap.answer(Err(diagnostic(BridgeErrorCategory::SignedOut {
+        provider: BridgeCloudProvider::Dropbox,
+    })));
+    press(&mut app, "alert-answer-0");
+    assert!(shows(&mut app, "Could not reset from cloud"));
+    assert!(!has(&mut app, "reset-retry"));
+    answer_with_library(&app.host, "library-1");
+    press(&mut app, "reset-sign-in");
+    assert_eq!(calls(&app, "confirm_reset_signed_in"), 1);
+    assert_eq!(calls(&app, "confirm_reset"), 1);
+    assert!(!has(&mut app, "reset-sign-in"));
     app.finish();
 }
 
