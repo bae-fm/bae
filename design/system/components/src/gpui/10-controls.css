@@ -21,14 +21,14 @@
 }
 .bae-g-field-with-caret-boxed .bae-g-field-caret-line { inset-inline: var(--space-field-inset); }
 .bae-g-field-with-caret:focus-within .bae-g-field-caret-line { visibility: hidden; }
-.bae-g-field-caret-value { position: relative; display: inline-block; height: 100%; vertical-align: top; }
+/* The caret follows the value in the line of text, at the end of the text's advance, where the app's field places it. A box that shrinks to the value is no measure: Chrome on Linux widens it to a whole device pixel. */
 .bae-g-field-caret-value::after {
   content: '';
-  position: absolute;
-  inset-inline-end: -1px;
-  inset-block-start: 0;
+  display: inline-block;
+  vertical-align: top;
   width: 2px;
   height: var(--type-body-line-height);
+  margin-inline: calc(-1 * var(--space-hairline));
   border-radius: 999px;
   background: var(--accent);
 }
