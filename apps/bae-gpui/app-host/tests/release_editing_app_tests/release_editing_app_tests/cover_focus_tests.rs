@@ -65,7 +65,7 @@ async fn a_press_beside_the_tiles_keeps_the_keys(_cx: &mut TestAppContext) {
     let second = samples[1].picture.key.clone();
     sheet.press_tile(cover_browse("a_press_focuses_the_second_tile"), second.clone());
 
-    let tile = tile_bounds(&mut sheet, &second);
+    let tile = sheet.tile_bounds(&second);
     let beside = point(tile.right() + px(100.), tile.center().y);
     let window = &mut sheet.window;
     sheet.app.counted(cover_press("a_press_beside_the_tiles_does_nothing"), |_| {
@@ -166,6 +166,82 @@ async fn a_read_that_recovers_under_its_causes_keeps_the_keys(_cx: &mut TestAppC
     sheet.finish();
 }
 
+/// A release that leaves the library takes a failed read's Retry with it, and the gallery takes
+/// the keys from it.
+#[gpui::test]
+async fn a_removed_release_takes_the_keys_from_retry(_cx: &mut TestAppContext) {
+    let mut sheet = CoverSheet::open(vec![file("front", true), file("back", false)]).await;
+    sheet.reads.fail(offline());
+    sheet.app.settle().expect("the failure shows");
+    tab_to(&mut sheet, "Retry");
+
+    remove_the_release_and_close(&mut sheet, None);
+    sheet.finish();
+}
+
+/// A release that leaves the library takes its tiles with it, and the gallery takes the keys
+/// from the one that had them.
+#[gpui::test]
+async fn a_removed_release_takes_the_keys_from_a_tile(_cx: &mut TestAppContext) {
+    let samples = vec![file("front", true), file("back", false)];
+    let second = samples[1].picture.key.clone();
+    let mut sheet = CoverSheet::open(samples).await;
+    sheet.press_tile(cover_browse("a_press_focuses_the_second_tile"), second.clone());
+
+    remove_the_release_and_close(&mut sheet, Some(second));
+    sheet.finish();
+}
+
+/// Use as cover turns off while its picture saves, and the gallery takes the keys from it.
+#[gpui::test]
+async fn a_save_from_use_as_cover_keeps_the_keys(_cx: &mut TestAppContext) {
+    let samples = vec![file("front", true), file("back", false), file("disc", false)];
+    let second = samples[1].picture.key.clone();
+    let mut sheet = CoverSheet::open(samples.clone()).await;
+    sheet.browse(cover_browse("right_arrow_shows_the_second_picture"), "right", second);
+    tab_to(&mut sheet, "Use as cover");
+
+    let window = &mut sheet.window;
+    sheet.app.counted(cover_press("return_on_use_as_cover_starts_a_save"), |_| {
+        window.shortcut("enter")
+    });
+    assert!(sheet.shows("Saving the cover…"));
+    sheet.answer_save(Err(offline()));
+
+    keys_reach_the_sheet(&mut sheet, &samples[2], 0);
+    sheet.finish();
+}
+
+/// The read of the picture `focus` names finds the release gone, and Esc closes the sheet.
+fn remove_the_release_and_close(sheet: &mut CoverSheet, focus: Option<BridgeCoverKey>) {
+    let reads = sheet.reads.clone();
+    sheet.app.counted(cover_press("the_release_leaves_the_library"), |app| {
+        reads.answer(request(focus), None);
+        app.settle().expect("the sheet says the release is gone");
+    });
+    assert!(sheet.says("This release"));
+
+    let window = &mut sheet.window;
+    sheet.app.counted(cover_press("escape_reaches_the_sheet"), |_| window.shortcut("escape"));
+    assert!(!sheet.shows("Change cover"), "Esc closes the sheet");
+}
+
+/// Press Tab until the button `label` names has the keyboard.
+fn tab_to(sheet: &mut CoverSheet, label: &str) {
+    sheet.window.activate_accessibility();
+    sheet.app.settle().expect("the tree draws");
+    for _ in 0..12 {
+        sheet.window.shortcut("tab");
+        sheet.app.settle().expect("the focus moves");
+        let tree = sheet.window.tree();
+        let focused = tree["gpui_focus"].as_str().expect("a control takes the keyboard");
+        if tree["nodes"][focused]["aria"]["label"] == label {
+            return;
+        }
+    }
+    panic!("Tab reaches no button {label}");
+}
+
 /// A sheet whose read failed after its gallery arrived, with the alert of the causes open, and
 /// its pictures.
 async fn with_the_causes_of_a_failed_read() -> (CoverSheet, Vec<Sample>) {
@@ -183,10 +259,4 @@ async fn with_the_causes_of_a_failed_read() -> (CoverSheet, Vec<Sample>) {
 fn close_the_causes(sheet: &mut CoverSheet) {
     let window = &mut sheet.window;
     sheet.app.counted(cover_press("return_closes_the_causes"), |_| window.shortcut("enter"));
-}
-
-/// Where the sheet draws the tile of the picture `key` names.
-fn tile_bounds(sheet: &mut CoverSheet, key: &BridgeCoverKey) -> gpui::Bounds<gpui::Pixels> {
-    let id = format!("cover-tile:{key:?}").leak();
-    sheet.window.visual.debug_bounds(id).expect("the tile is drawn")
 }

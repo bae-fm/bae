@@ -393,6 +393,12 @@ impl CoverSheet {
         self.app.host.line.calls().into_iter().map(|call| call.name.to_string()).collect()
     }
 
+    /// Where the sheet draws the tile of the picture `key` names.
+    pub(super) fn tile_bounds(&mut self, key: &BridgeCoverKey) -> gpui::Bounds<gpui::Pixels> {
+        let id = format!("cover-tile:{key:?}").leak();
+        self.window.visual.debug_bounds(id).expect("the tile is drawn")
+    }
+
     /// The image reads of the release's files, in the order they started.
     pub(super) fn image_reads(&self) -> Vec<RecordedCall> {
         let calls = self.app.host.line.calls();

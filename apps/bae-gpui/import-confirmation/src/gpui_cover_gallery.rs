@@ -145,21 +145,17 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        cx.observe_in(&covers, window, |gallery, covers, window, cx| {
-            // A failure that goes takes its notice away, whatever made it go, and the gallery
-            // takes the keyboard from the notice's controls.
-            let covers = covers.read(cx);
-            let had_keys = |controls: [&FocusHandle; 2]| {
-                controls.into_iter().any(|control| control.is_focused(window))
-            };
-            let read_gone = covers.read_failure().is_none()
-                && had_keys([&gallery.read_retry_focus, &gallery.read_details_focus]);
-            let lookup_gone = covers.failure().is_none()
-                && had_keys([&gallery.retry_focus, &gallery.lookup_focus]);
-            if read_gone || lookup_gone {
+        cx.observe(&covers, |_, _, cx| cx.notify()).detach();
+        // The control with the keyboard can go, as when a failure's notice goes or the release
+        // leaves the library, or turn off, as Use as cover does while its picture saves. The
+        // gallery then takes the keyboard from it.
+        cx.on_focus_lost(window, |gallery, window, cx| {
+            let from_gallery = window
+                .focus_lost_restore_target(cx)
+                .is_some_and(|under| gallery.focus.contains(&under, window));
+            if from_gallery {
                 window.focus(&gallery.focus, cx);
             }
-            cx.notify();
         })
         .detach();
         cx.observe(&picker, |_, _, cx| cx.notify()).detach();
