@@ -8,8 +8,8 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{control::Control, focus::kept_focus, shot_elements::shot_text};
 use bae_gpui_components::{Artwork, ArtworkMask, EditingCommitCommands};
 use bae_gpui_release_editing::{
-    GpuiReleaseIdentity, ReleaseFieldWriter, ReleaseFieldsSetup, ReleaseIdentitySlots,
-    ReleaseMetadataLayout, ReleaseSlot,
+    GpuiReleaseIdentity, OptionalReleaseSlot, ReleaseFieldWriter, ReleaseFieldsSetup,
+    ReleaseIdentitySlots, ReleaseMetadataLayout, ReleaseSlot,
 };
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, px, AnyElement, App, IntoElement, ParentElement, Role, Styled, Task, Window};
@@ -114,19 +114,18 @@ fn slots(row: Row) -> ReleaseIdentitySlots {
         let view = control.element(face, Role::Button, look.theme());
         control.pressed_button(view, false, |_, _| {}, cx).into_any_element()
     });
-    let audio_facts: ReleaseSlot = Rc::new(move |_, cx| {
-        GpuiThemeTextStyle::DETAIL
-            .styled_div(true)
-            .text_color(look.theme().color(GpuiThemeColor::TEXT_TERTIARY))
-            .child(shot_text("FLAC · 44.1 kHz · 16-bit · Stereo", cx))
-            .into_any_element()
+    let audio_facts: OptionalReleaseSlot = Rc::new(move |_, cx| {
+        row.details.then(|| {
+            GpuiThemeTextStyle::DETAIL
+                .styled_div(true)
+                .text_color(look.theme().color(GpuiThemeColor::TEXT_TERTIARY))
+                .child(shot_text("FLAC · 44.1 kHz · 16-bit · Stereo", cx))
+                .into_any_element()
+        })
     });
-    let album_row: ReleaseSlot = Rc::new(library_album_picker);
-    ReleaseIdentitySlots {
-        cover,
-        audio_facts: row.details.then_some(audio_facts),
-        album_row: row.details.then_some(album_row),
-    }
+    let album_row: OptionalReleaseSlot =
+        Rc::new(move |window, cx| row.details.then(|| library_album_picker(window, cx)));
+    ReleaseIdentitySlots { cover, audio_facts, album_row }
 }
 
 fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {

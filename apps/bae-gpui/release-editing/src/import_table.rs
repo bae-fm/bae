@@ -35,6 +35,8 @@ pub struct GpuiImportTable<S, H> {
     sides: Vec<BridgeTrackTableSide>,
     /// Each track's row, by the track's id, so that an answer keeps the field a person is in.
     rows: HashMap<String, Entity<GpuiImportTrackRow<S, H>>>,
+    /// Off while the release takes no change.
+    enabled: bool,
     _observe: [Subscription; 2],
 }
 
@@ -49,7 +51,13 @@ impl<S: PersonSources, H: ImageCore> GpuiImportTable<S, H> {
             cx.observe(setup.theme(), |_, _, cx| cx.notify()),
             cx.observe(setup.strings(), |_, _, cx| cx.notify()),
         ];
-        let mut table = Self { setup, sides: Vec::new(), rows: HashMap::new(), _observe: observe };
+        let mut table = Self {
+            setup,
+            sides: Vec::new(),
+            rows: HashMap::new(),
+            enabled: true,
+            _observe: observe,
+        };
         table.set_sides(sides, window, cx);
         table
     }
@@ -72,7 +80,12 @@ impl<S: PersonSources, H: ImageCore> GpuiImportTable<S, H> {
                 }
                 None => {
                     let (setup, row) = (self.setup.clone(), row.clone());
-                    cx.new(|cx| GpuiImportTrackRow::new(setup, row, window, cx))
+                    let enabled = self.enabled;
+                    cx.new(|cx| {
+                        let mut row = GpuiImportTrackRow::new(setup, row, window, cx);
+                        row.set_enabled(enabled, window, cx);
+                        row
+                    })
                 }
             };
             self.rows.insert(id, kept);
@@ -84,6 +97,19 @@ impl<S: PersonSources, H: ImageCore> GpuiImportTable<S, H> {
             }
         }
         self.sides = sides;
+        cx.notify();
+    }
+
+    /// Turns the rows' fields and buttons and the sheets' menus off while the release takes no
+    /// change.
+    pub fn set_enabled(&mut self, enabled: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if self.enabled == enabled {
+            return;
+        }
+        self.enabled = enabled;
+        for row in self.rows.values() {
+            row.update(cx, |row, cx| row.set_enabled(enabled, window, cx));
+        }
         cx.notify();
     }
 
@@ -210,6 +236,7 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiImportTable<S, H> {
         let direction = stack.read(cx).direction(cx);
         let lines = Rc::new(self.lines(strings.read(cx)));
         let actions = self.setup.actions().clone();
+        let enabled = self.enabled;
         let kinds = lines.clone();
         let rows = ClippedRows::new(
             "import-table-rows",
@@ -229,6 +256,7 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiImportTable<S, H> {
                     stack: stack.clone(),
                     strings: strings.clone(),
                     theme,
+                    enabled,
                 }
                 .into_any_element(),
                 Line::Track(row) => {

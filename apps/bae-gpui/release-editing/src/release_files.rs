@@ -40,6 +40,8 @@ pub struct GpuiReleaseFiles {
     pub stack: Entity<Presentations>,
     pub strings: Entity<Strings>,
     pub theme: GpuiTheme,
+    /// Off while the release takes no change.
+    pub enabled: bool,
 }
 
 impl RenderOnce for GpuiReleaseFiles {
@@ -119,6 +121,7 @@ impl RenderOnce for LineView {
                     stack: files.stack.clone(),
                     strings: files.strings.clone(),
                     theme: files.theme,
+                    enabled: files.enabled,
                 }
                 .into_any_element(),
             },
@@ -150,6 +153,7 @@ impl GpuiReleaseFiles {
             action,
             strings: self.strings.clone(),
             theme: self.theme,
+            enabled: self.enabled,
         }
     }
 }

@@ -156,6 +156,14 @@ impl<S: PersonSources, H: ImageCore> GpuiAlbumArtistField<S, H> {
         self
     }
 
+    /// Turns the field off while the form takes no change.
+    pub fn set_enabled(&mut self, enabled: bool, cx: &mut Context<Self>) {
+        if self.enabled != enabled {
+            self.enabled = enabled;
+            cx.notify();
+        }
+    }
+
     /// Takes what the field shows after a change, which its open picker shows too.
     pub fn set_shown(&mut self, shown: BridgeTrackArtistDisplay, cx: &mut Context<Self>) {
         self.shown = shown;

@@ -66,6 +66,7 @@ fn files(list: ReleaseFileList, window: &mut Window, cx: &mut App) -> AnyElement
         stack: stack(window, cx),
         strings: strings(window, cx),
         theme: BaeShotLook::COMPONENT.theme(),
+        enabled: true,
     };
     preview(div().w(px(520.)).child(files)).into_any_element()
 }

@@ -165,6 +165,7 @@ impl Render for Documents {
             stack: self.stack.clone(),
             strings: self.strings.clone(),
             theme,
+            enabled: true,
         };
         div().id("documents").size_full().overflow_y_scroll().children(images).child(files)
     }

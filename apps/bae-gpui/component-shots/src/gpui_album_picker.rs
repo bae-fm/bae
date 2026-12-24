@@ -11,7 +11,7 @@ use bae_gpui_shots_harness::{component_settle, BaeShotLook, Scene};
 use gpui::{
     div, point, px, AnyElement, AnyWindowHandle, App, AppContext, Entity, HeadlessAppContext,
     IntoElement, Keystroke, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, ParentElement,
-    Pixels, PlatformInput, Styled, Window,
+    Pixels, PlatformInput, Point, Styled, Window,
 };
 
 use crate::{
@@ -55,9 +55,17 @@ pub(super) fn settle_open(
     window: AnyWindowHandle,
 ) -> gpui::Result<()> {
     component_settle(cx, window)?;
+    // Past the *Album* label, on the pop-up's value.
+    press_open(cx, window, point(px(80.), TOP + px(12.)))
+}
+
+/// Press at `position`, on a settled album pop-up, and highlight the album as it stands.
+pub(super) fn press_open(
+    cx: &mut HeadlessAppContext,
+    window: AnyWindowHandle,
+    position: Point<Pixels>,
+) -> gpui::Result<()> {
     cx.update_window(window, |_, window, cx| {
-        // Past the *Album* label, on the pop-up's value.
-        let position = point(px(80.), TOP + px(12.));
         let down = MouseDownEvent {
             button: MouseButton::Left,
             position,

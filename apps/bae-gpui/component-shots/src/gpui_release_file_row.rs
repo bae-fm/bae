@@ -64,6 +64,7 @@ fn row(
         action,
         strings,
         theme: BaeShotLook::COMPONENT.theme(),
+        enabled: true,
     };
     preview(div().w(px(480.)).child(row)).into_any_element()
 }

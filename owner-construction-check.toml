@@ -1164,6 +1164,12 @@ task_types = [
     "bae_gpui_release_editing::import_table::GpuiImportTable",
     "bae_gpui_release_editing::import_track_row::GpuiImportTrackRow",
     "bae_gpui_release_editing::import_track_row::TrackTableSetup",
+    # The release editor is built over the open library's services for as long as its host
+    # shows it, its card with it, and the header's slots over the card's pictures.
+    "bae_gpui_release_editing::gpui_release_editor::ReleaseEditorSetup",
+    "bae_gpui_release_editing::gpui_release_editor::GpuiReleaseEditor",
+    "bae_gpui_release_editing::gpui_release_editor::release_editor_card::ReleaseEditorCard",
+    "bae_gpui_release_editing::gpui_release_editor::release_editor_card::Slots",
     # A cover picker and a folder's lightbox keep their reads while they show.
     "bae_gpui_services::cover_gallery_state::CoverGalleryState",
     "bae_gpui_services::cover_gallery_state::Reading",
@@ -1666,7 +1672,10 @@ task_types = [
 # The restore code's screenshot scene opens its own reveal, so it counts that
 # reveal's answer itself.
 "apps/bae-gpui/component-shots/src/gpui_restore_code.rs" = ["draw"]
-"apps/bae-gpui/component-shots/src/gpui_find_online.rs" = ["draw"]
+"apps/bae-gpui/component-shots/src/gpui_find_online.rs" = ["draw", "pane", "release_search"]
+# The release editor's screenshot scenes build the editor over the image store that answers its
+# pictures.
+"apps/bae-gpui/component-shots/src/gpui_release_editor.rs" = ["draw", "pictures"]
 # The side pane's queue scenes build the parts of an open library that the card and the empty queue
 # read.
 "apps/bae-gpui/component-shots/src/gpui_side_pane.rs" = ["parts", "queue", "empty_queue"]
@@ -1983,6 +1992,9 @@ task_types = [
 ]
 "apps/bae-gpui/release-editing/src/gpui_find_online/gpui_find_online_container.rs" = ["GpuiFindOnlineContainer::new"]
 "apps/bae-gpui/release-editing/src/find_online_automatic_section.rs" = ["FindOnlineAutomaticSection::new"]
+# The release editor builds its card, and the card the slots its header reads.
+"apps/bae-gpui/release-editing/src/gpui_release_editor.rs" = ["GpuiReleaseEditor::new"]
+"apps/bae-gpui/release-editing/src/gpui_release_editor/release_editor_card.rs" = ["ReleaseEditorCard::new"]
 "apps/bae-gpui/release-editing/src/find_online_search_results.rs" = ["FindOnlineSearchResults::new"]
 # A window's browser builds its reader of identification, and a pane for each folder it shows.
 "apps/bae-gpui/release-editing/src/import_online_metadata_browser.rs" = [

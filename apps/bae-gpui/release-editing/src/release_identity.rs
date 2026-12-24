@@ -25,16 +25,19 @@ use crate::{
 /// A part of the identity that its host shows.
 pub type ReleaseSlot = Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>;
 
+/// A part of the identity that its host shows while the release has it.
+pub type OptionalReleaseSlot = Rc<dyn Fn(&mut Window, &mut App) -> Option<AnyElement>>;
+
 /// What the host puts in the identity.
 pub struct ReleaseIdentitySlots {
     /// The cover, in a square of [`ReleaseMetadataLayout::COVER_SIZE`].
     pub cover: ReleaseSlot,
     /// The audio's codec, rate and depth, under the year; `None` where nothing has read the
     /// files.
-    pub audio_facts: Option<ReleaseSlot>,
-    /// The album the release files under, the identity's last row; `None` where the host shows
-    /// it elsewhere.
-    pub album_row: Option<ReleaseSlot>,
+    pub audio_facts: OptionalReleaseSlot,
+    /// The album the release files under, the identity's last row; `None` where the release
+    /// files under none or the host shows it elsewhere.
+    pub album_row: OptionalReleaseSlot,
 }
 
 pub struct GpuiReleaseIdentity<S, H> {
@@ -79,6 +82,13 @@ impl<S: PersonSources, H: ImageCore> GpuiReleaseIdentity<S, H> {
         let artists = album_artists(&setup, people, &album_people, shown, cx);
         cx.observe(&setup.theme, |_, _, cx| cx.notify()).detach();
         Self { setup, slots, title, album_people, artists, year }
+    }
+
+    /// Turns the title, the artists and the year off while the form takes no change.
+    pub fn set_enabled(&mut self, enabled: bool, window: &mut Window, cx: &mut Context<Self>) {
+        self.title.update(cx, |field, cx| field.set_enabled(enabled, window, cx));
+        self.year.update(cx, |field, cx| field.set_enabled(enabled, window, cx));
+        self.artists.update(cx, |field, cx| field.set_enabled(enabled, cx));
     }
 
     /// Takes the title, the year and the artists of the form.
@@ -175,12 +185,9 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiReleaseIdentity<S, H> {
         ViewWorkCounter::render(window, cx);
         let direction = self.setup.stack.read(cx).direction(cx);
         let cover = (self.slots.cover)(window, cx);
-        let audio_facts = self.slots.audio_facts.as_ref().map(|facts| facts(window, cx));
-        let album_row = self
-            .slots
-            .album_row
-            .as_ref()
-            .map(|row| div().pt(ThemeSpace::COMPACT).child(row(window, cx)));
+        let audio_facts = (self.slots.audio_facts)(window, cx);
+        let album_row =
+            (self.slots.album_row)(window, cx).map(|row| div().pt(ThemeSpace::COMPACT).child(row));
         // A cover that is not square stays out of the identity's column.
         let cover = div()
             .flex_none()

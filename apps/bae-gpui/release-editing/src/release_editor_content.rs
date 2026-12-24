@@ -1,0 +1,106 @@
+//! What a release editor shows, and what its controls do, as its host gives them.
+
+use std::rc::Rc;
+
+use bae_gpui_bae_kit::{
+    bridge_words::DisplayError, BridgeArtistField, BridgeCandidateImportStatus,
+    BridgeCatalogApplyStep, BridgeDraftAlbum, BridgeFolderCheck, BridgeImageRef,
+    BridgeImportDestination, BridgeLeftOutAudio, BridgeMappingFileRow, BridgePressingOffers,
+    BridgeRawReleaseEdit, BridgeReleaseRecord, BridgeSourceAudioSummary, BridgeTrackTableSide,
+};
+use bae_gpui_bae_kit_views::{PopUpChoose, WindowAction};
+use bae_gpui_components::OpenRecord;
+use gpui::SharedString;
+
+use crate::{
+    AlbumPickAction, DropPicture, ImportImageList, MetadataAction, ReleaseTrackTableActions,
+};
+
+/// What the editor's own controls do, beside the fields.
+pub struct ReleaseEditorCommands {
+    /// Identifies the release from its files and shows the results.
+    pub identify_automatically: WindowAction,
+    /// Shows the typed search, starting nothing.
+    pub search: WindowAction,
+    /// Runs a command of the Metadata menu, which the person has confirmed.
+    pub metadata: MetadataAction,
+    /// Drops the release's link and its records.
+    pub unlink: WindowAction,
+    pub pick_album: AlbumPickAction,
+    /// Opens a catalog record's page.
+    pub open_record: OpenRecord,
+    /// Opens the change of the cover; `None` where there is no artwork to pick from.
+    pub edit_cover: Option<WindowAction>,
+    /// Makes a picture dropped on the cover the cover; `None` where the cover takes no drop.
+    pub drop_cover: Option<DropPicture>,
+    /// What the track table's and the files' controls do.
+    pub tracks: Rc<ReleaseTrackTableActions>,
+}
+
+/// What the editor shows. Each field is one read's or the form's.
+pub struct ReleaseEditorContent {
+    pub values: BridgeRawReleaseEdit,
+    pub offers: BridgePressingOffers,
+    /// The album's artists; `None` while the album names none.
+    pub album_artists: Option<BridgeArtistField>,
+    pub cover: Option<BridgeImageRef>,
+    /// The audio's codec, rate and depth; `None` where nothing has read the files.
+    pub source_audio: Option<BridgeSourceAudioSummary>,
+    /// Every catalog record that describes the release; `None` while none does.
+    pub records: Option<Vec<BridgeReleaseRecord>>,
+    /// The catalog link names an album and no pressing of it.
+    pub pressing_unknown: bool,
+    /// The album the release files under; `None` while the draft is blank.
+    pub album: Option<BridgeDraftAlbum>,
+    pub images: Option<ImportImageList>,
+    /// `None` while the release has no track.
+    pub tracks: Option<Vec<BridgeTrackTableSide>>,
+    /// The files no track plays from; `None` while there are none.
+    pub files: Option<Rc<[BridgeMappingFileRow]>>,
+    pub actions: ReleaseEditorActionRow,
+}
+
+/// The editor's action row, the one part its two hosts show differently.
+pub enum ReleaseEditorActionRow {
+    /// `None` while the draft is blank, which leaves nothing to import.
+    Importing(Option<ImportCommitControls>),
+    Saving(ReleaseSaveRow),
+}
+
+impl ReleaseEditorActionRow {
+    pub(crate) fn importing(&self) -> bool {
+        matches!(self, Self::Importing(_))
+    }
+}
+
+/// An import's commit: how many rows nobody has named, the folder's check, where the import goes
+/// and *Import*.
+pub struct ImportCommitControls {
+    pub untitled_tracks: u32,
+    /// Why a bulk import keeps the folder back, which leaves *Import* on.
+    pub folder_check: Option<BridgeFolderCheck>,
+    /// The audio the import leaves out; `None` where it takes all the folder's audio.
+    pub left_out_audio: Option<BridgeLeftOutAudio>,
+    /// What the last import left, which decides whether the button retries it.
+    pub import_status: Option<BridgeCandidateImportStatus>,
+    /// `None` where the library does not sync.
+    pub destination: Option<BridgeImportDestination>,
+    pub select_destination: PopUpChoose<BridgeImportDestination>,
+    pub import: WindowAction,
+}
+
+/// A saved release's *Cancel* and *Save*, with what the last command says under them.
+pub struct ReleaseSaveRow {
+    /// Whether the form differs from the saved release. *Cancel* is off until it does.
+    pub changed: bool,
+    /// Whether a command on the form is running.
+    pub busy: bool,
+    /// The line a save shows while it reads audio files.
+    pub reading: Option<SharedString>,
+    /// The catalog apply's current step, while one runs.
+    pub applying: Option<BridgeCatalogApplyStep>,
+    /// Why the form can't be saved, or why the last command failed.
+    pub notice: Option<DisplayError>,
+    pub cancel: WindowAction,
+    pub save: WindowAction,
+}

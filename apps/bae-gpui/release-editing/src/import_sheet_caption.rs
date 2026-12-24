@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     bridge_words::BridgeText,
     strings::Strings,
     text,
-    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeOpacity, ThemeRadius, ThemeSpace},
     BridgeSheetBound, BridgeSheetGroup, BridgeSheetLines,
 };
 use bae_gpui_bae_kit_views::{
@@ -18,8 +18,8 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::{cut_words, line_width, GpuiMenuPopUp, GpuiSheetPlaceMenu, LineCut};
 use gpui::{
-    div, px, App, Div, ElementId, Entity, InteractiveElement, IntoElement, ParentElement,
-    RenderOnce, Role, SharedString, StatefulInteractiveElement, Styled, Window,
+    div, prelude::FluentBuilder, px, App, Div, ElementId, Entity, InteractiveElement, IntoElement,
+    ParentElement, RenderOnce, Role, SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
 use crate::{
@@ -34,11 +34,13 @@ pub struct GpuiImportSheetCaption {
     pub stack: Entity<Presentations>,
     pub strings: Entity<Strings>,
     pub theme: GpuiTheme,
+    /// Off while the release takes no change, when its name and menus take no press.
+    pub enabled: bool,
 }
 
 impl RenderOnce for GpuiImportSheetCaption {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let Self { sheet, actions, stack, strings, theme } = self;
+        let Self { sheet, actions, stack, strings, theme, enabled } = self;
         let id = |part: &str| {
             ElementId::from(SharedString::from(format!("sheet-{part}-{}", sheet.sheet_id)))
         };
@@ -53,12 +55,14 @@ impl RenderOnce for GpuiImportSheetCaption {
                 stack: stack.clone(),
                 strings: strings.clone(),
                 theme,
+                enabled,
             }
         };
         let name = {
             let (open, name, file) =
                 (actions.open.clone(), sheet.name.clone(), sheet.sheet_id.clone());
-            sheet_name(id("name"), sheet.name.clone(), theme, window, cx, move |window, cx| {
+            let control = SheetName { id: id("name"), theme, enabled };
+            sheet_name(control, sheet.name.clone(), window, cx, move |window, cx| {
                 open(name.clone(), file.clone(), window, cx)
             })
         };
@@ -80,7 +84,7 @@ impl RenderOnce for GpuiImportSheetCaption {
             .text_color(theme.color(GpuiThemeColor::TEXT_TERTIARY))
             // It joins the two for the eye, and a screen reader skips it.
             .child(if direction.is_rtl() { "\u{2190}" } else { "\u{2192}" });
-        let audio = SheetAudio { id: id("audio"), stack: stack.clone(), strings, theme };
+        let audio = SheetAudio { id: id("audio"), stack: stack.clone(), strings, theme, enabled };
         let bound = match audio.entries(&sheet.bound_audio, bind.clone()) {
             Some(entries) => Some(audio.bound(&sheet.bound, entries, window, cx)),
             // Where no line is left to bind either, the caption says what the sheet describes.
@@ -111,22 +115,30 @@ impl RenderOnce for GpuiImportSheetCaption {
     }
 }
 
+/// How the sheet's name button is drawn.
+struct SheetName {
+    id: ElementId,
+    theme: GpuiTheme,
+    enabled: bool,
+}
+
 /// The sheet's name, which opens it in the viewer. A long name and a long audio name share a
 /// narrow caption's room.
 fn sheet_name(
-    id: ElementId,
+    SheetName { id, theme, enabled }: SheetName,
     name: String,
-    theme: GpuiTheme,
     window: &mut Window,
     cx: &mut App,
     open: impl Fn(&mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
     let focus = kept_focus(id.clone(), window, cx);
-    let control = Control::new(id, name.clone(), &focus);
+    let control = Control::new(id, name.clone(), &focus).enabled(enabled);
     let share = shares_room(&name.clone().into(), window);
     let words = cut_words(name.into(), LineCut::FileName, theme, GpuiThemeColor::TEXT_PRIMARY, cx)
         .hover(|style| style.underline());
-    let view = control.element(words, Role::Button, theme);
+    let view = control
+        .element(words, Role::Button, theme)
+        .when(!enabled, |view| view.opacity(ThemeOpacity::OFF));
     share.child(control.pressed_button(view, false, open, cx))
 }
 
@@ -144,6 +156,7 @@ struct SheetAudio {
     stack: Entity<Presentations>,
     strings: Entity<Strings>,
     theme: GpuiTheme,
+    enabled: bool,
 }
 
 impl SheetAudio {
@@ -228,6 +241,7 @@ impl SheetAudio {
             entries,
             stack: self.stack.clone(),
             theme: self.theme,
+            enabled: self.enabled,
         }
     }
 }

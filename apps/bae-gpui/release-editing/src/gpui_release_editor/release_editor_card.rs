@@ -1,0 +1,552 @@
+//! The editor's card: the identify bar with the action row, their notices, the release's header
+//! and the catalog records with *Unlink*.
+
+use std::rc::Rc;
+
+use bae_gpui_bae_kit::{
+    bridge_words::{DisplayError, FolderCheckWords, StatusTone},
+    strings::Strings,
+    text,
+    text_direction::TextDirection,
+    theme::{
+        GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeOpacity, ThemeRadius,
+        ThemeSpace,
+    },
+    BridgeArtistField, BridgeCoverImageSource, BridgeDraftAlbum, BridgeImageRef,
+    BridgePressingOffers, BridgeRawReleaseEdit, BridgeReleaseRecord, BridgeSourceAudioSummary,
+};
+use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore, PersonSources};
+use bae_gpui_bae_kit_store::FastValueArrival;
+use bae_gpui_bae_kit_views::{
+    control::{help_tip, Control},
+    error_details_opener,
+    shot_elements::shot_text,
+    view_work_counter::ViewWorkCounter,
+    AlertButtonRole, AlertRequest, GpuiDivider, GpuiNotice, NoticeAction, NoticeDetails,
+    NoticeHeading, NoticeLook, NoticeOpening, NoticeRow, Presentations,
+};
+use bae_gpui_components::{GpuiProgressContainer, GpuiRecordLinks, ProgressLook, ProgressStep};
+use gpui::{
+    div, prelude::FluentBuilder, AnyElement, App, AppContext, Context, Empty, Entity, FocusHandle,
+    IntoElement, ParentElement, Render, Role, SharedString, StatefulInteractiveElement, Styled,
+    Window,
+};
+
+use super::ReleaseEditorSetup;
+use crate::{
+    CoverWellActions, GpuiAlbumPicker, GpuiIdentifyBar, GpuiImportDestination,
+    GpuiReleaseMetadataHeader, IdentifyBarEnd, ImportAction, ImportCommit, ImportCommitControls,
+    MetadataAction, ReleaseCoverWell, ReleaseEditorActionRow, ReleaseEditorCommands,
+    ReleaseEditorContent, ReleaseIdentitySlots, ReleaseMetadataCommand, ReleaseMetadataLayout,
+    ReleaseSave, ReleaseSaveRow, SourceAudioLine,
+};
+
+/// What the header's slots read, apart from the form's values.
+struct Slots<H> {
+    cover: Option<BridgeImageRef>,
+    source_audio: Option<BridgeSourceAudioSummary>,
+    picker: Option<Entity<GpuiAlbumPicker>>,
+    editable: bool,
+    images: ImageStore<H>,
+    commands: Rc<ReleaseEditorCommands>,
+}
+
+pub(crate) struct ReleaseEditorCard<S, H> {
+    setup: Rc<ReleaseEditorSetup<S, H>>,
+    commands: Rc<ReleaseEditorCommands>,
+    theme: Entity<GpuiWindowTheme>,
+    strings: Entity<Strings>,
+    slots: Entity<Slots<H>>,
+    header: Entity<GpuiReleaseMetadataHeader<S, H>>,
+    records: Option<Vec<BridgeReleaseRecord>>,
+    pressing_unknown: bool,
+    actions: ReleaseEditorActionRow,
+    /// The step of the catalog apply that runs.
+    applying: Entity<GpuiProgressContainer>,
+    editable: bool,
+    unlink_focus: FocusHandle,
+    destination_focus: FocusHandle,
+    notice_focus: FocusHandle,
+    details_focus: FocusHandle,
+}
+
+impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
+    pub(crate) fn new(
+        setup: Rc<ReleaseEditorSetup<S, H>>,
+        commands: Rc<ReleaseEditorCommands>,
+        content: ReleaseEditorContent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let theme = setup.fields.theme.clone();
+        let strings = setup.people.strings().clone();
+        cx.observe(&theme, |_, _, cx| cx.notify()).detach();
+        cx.observe(&strings, |_, _, cx| cx.notify()).detach();
+        let picker = content.album.map(|album| album_picker(&setup, &commands, album, cx));
+        let slots = cx.new(|_| Slots {
+            cover: content.cover,
+            source_audio: content.source_audio,
+            picker,
+            editable: true,
+            images: setup.images.clone(),
+            commands: commands.clone(),
+        });
+        let header = {
+            let (fields, people) = (setup.fields.clone(), setup.people.clone());
+            let slots = header_slots(&slots, fields.strings.clone(), theme.clone());
+            let (values, offers, artists) = (content.values, content.offers, content.album_artists);
+            cx.new(|cx| {
+                GpuiReleaseMetadataHeader::new(
+                    fields, people, slots, values, offers, artists, window, cx,
+                )
+            })
+        };
+        let applying = cx.new(|cx| {
+            let (strings, theme) = (strings.clone(), theme.clone());
+            let idle = |_: &Strings, _: &App| Empty.into_any_element();
+            GpuiProgressContainer::new(strings, theme, ProgressLook::Line, idle, cx)
+        });
+        let mut card = Self {
+            setup,
+            commands,
+            theme,
+            strings,
+            slots,
+            header,
+            records: content.records,
+            pressing_unknown: content.pressing_unknown,
+            actions: content.actions,
+            applying,
+            editable: true,
+            unlink_focus: cx.focus_handle(),
+            destination_focus: cx.focus_handle(),
+            notice_focus: cx.focus_handle(),
+            details_focus: cx.focus_handle(),
+        };
+        card.show_step(FastValueArrival::Current, cx);
+        card
+    }
+
+    pub(crate) fn set_values(
+        &mut self,
+        values: BridgeRawReleaseEdit,
+        offers: BridgePressingOffers,
+        album_artists: Option<BridgeArtistField>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.header
+            .update(cx, |header, cx| header.set_values(values, offers, album_artists, window, cx));
+    }
+
+    pub(crate) fn set_head(
+        &mut self,
+        cover: Option<BridgeImageRef>,
+        source_audio: Option<BridgeSourceAudioSummary>,
+        records: Option<Vec<BridgeReleaseRecord>>,
+        pressing_unknown: bool,
+        cx: &mut Context<Self>,
+    ) {
+        self.slots.update(cx, |slots, cx| {
+            slots.cover = cover;
+            slots.source_audio = source_audio;
+            cx.notify();
+        });
+        self.records = records;
+        self.pressing_unknown = pressing_unknown;
+        cx.notify();
+    }
+
+    pub(crate) fn set_album(&mut self, album: Option<BridgeDraftAlbum>, cx: &mut Context<Self>) {
+        let shown = self.slots.read(cx).picker.clone();
+        let picker = match (shown, album) {
+            (Some(picker), Some(album)) => {
+                picker.update(cx, |picker, cx| picker.set_album(album, cx));
+                return;
+            }
+            (None, None) => return,
+            (Some(_), None) => None,
+            (None, Some(album)) => {
+                let picker = album_picker(&self.setup, &self.commands, album, cx);
+                let editable = self.editable;
+                picker.update(cx, |picker, cx| picker.set_enabled(editable, cx));
+                Some(picker)
+            }
+        };
+        self.slots.update(cx, |slots, cx| {
+            slots.picker = picker;
+            cx.notify();
+        });
+        cx.notify();
+    }
+
+    pub(crate) fn set_actions(&mut self, actions: ReleaseEditorActionRow, cx: &mut Context<Self>) {
+        self.actions = actions;
+        self.show_step(FastValueArrival::Pushed, cx);
+        cx.notify();
+    }
+
+    pub(crate) fn set_editable(
+        &mut self,
+        editable: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.editable == editable {
+            return;
+        }
+        self.editable = editable;
+        self.header.update(cx, |header, cx| header.set_enabled(editable, window, cx));
+        if let Some(picker) = self.slots.read(cx).picker.clone() {
+            picker.update(cx, |picker, cx| picker.set_enabled(editable, cx));
+        }
+        self.slots.update(cx, |slots, cx| {
+            slots.editable = editable;
+            cx.notify();
+        });
+        cx.notify();
+    }
+
+    fn show_step(&mut self, arrival: FastValueArrival, cx: &mut Context<Self>) {
+        let step = match &self.actions {
+            ReleaseEditorActionRow::Saving(row) => row.applying.map(ProgressStep::catalog),
+            ReleaseEditorActionRow::Importing(_) => None,
+        };
+        self.applying.update(cx, |applying, cx| applying.show(step, arrival, cx));
+    }
+
+    fn identify_bar(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let strings = self.strings.read(cx);
+        let theme = self.theme.read(cx).theme();
+        let stack = self.setup.fields.stack.clone();
+        let (reading, end) = match &self.actions {
+            ReleaseEditorActionRow::Importing(commit) => {
+                let commit = match commit {
+                    Some(commit) => self.commit(commit, strings),
+                    None => ImportCommit { untitled_tracks: 0, destination: None, action: None },
+                };
+                (None, IdentifyBarEnd::Import(commit))
+            }
+            ReleaseEditorActionRow::Saving(row) => {
+                (row.reading.clone(), IdentifyBarEnd::Save(save(row)))
+            }
+        };
+        let importing = self.actions.importing();
+        let metadata = {
+            let (run, stack, strings) =
+                (self.commands.metadata.clone(), stack.clone(), self.strings.clone());
+            Rc::new(move |command: ReleaseMetadataCommand, window: &mut Window, cx: &mut App| {
+                let request = confirmation(command, importing, run.clone(), strings.read(cx));
+                stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));
+            })
+        };
+        let bar = GpuiIdentifyBar {
+            id: "release-editor-identify".into(),
+            identify_enabled: self.editable,
+            reading,
+            automatic: self.commands.identify_automatically.clone(),
+            search: self.commands.search.clone(),
+            metadata,
+            stack,
+            end,
+            theme,
+        };
+        let strings = self.setup.fields.strings.clone();
+        bar.element(&strings, window, cx)
+    }
+
+    fn commit(&self, commit: &ImportCommitControls, strings: &Strings) -> ImportCommit {
+        let destination = commit.destination.map(|destination| GpuiImportDestination {
+            control: GpuiImportDestination::control(
+                "release-editor-destination",
+                &self.destination_focus,
+                strings,
+            )
+            .enabled(self.editable),
+            destination,
+            stack: self.setup.fields.stack.clone(),
+            select: commit.select_destination.clone(),
+        });
+        let retry = matches!(
+            commit.import_status,
+            Some(bae_gpui_bae_kit::BridgeCandidateImportStatus::Error { .. })
+        );
+        ImportCommit {
+            untitled_tracks: commit.untitled_tracks,
+            destination,
+            action: Some(ImportAction { retry, import: commit.import.clone() }),
+        }
+    }
+
+    /// What stops or qualifies the last command or the import, under the action row.
+    fn notices(&self, cx: &App) -> Vec<AnyElement> {
+        let theme = self.theme.read(cx).theme();
+        let strings = self.strings.read(cx);
+        match &self.actions {
+            ReleaseEditorActionRow::Importing(commit) => {
+                commit.iter().flat_map(|commit| self.import_notices(commit, theme, cx)).collect()
+            }
+            ReleaseEditorActionRow::Saving(row) => {
+                let applying = row.applying.map(|_| self.applying.clone().into_any_element());
+                let notice =
+                    row.notice.as_ref().map(|failure| self.failure(failure, theme, strings, cx));
+                applying.into_iter().chain(notice).collect()
+            }
+        }
+    }
+
+    fn import_notices(
+        &self,
+        commit: &ImportCommitControls,
+        theme: GpuiTheme,
+        cx: &App,
+    ) -> Vec<AnyElement> {
+        let strings = self.strings.read(cx);
+        let check =
+            commit.folder_check.as_ref().and_then(|check| check.line(strings)).map(|line| {
+                GpuiNotice::new(
+                    "release-editor-folder-check",
+                    NoticeHeading::Line(line.into()),
+                    StatusTone::Warning,
+                    NoticeLook::Filled(NoticeRow::default()),
+                )
+                .element(theme, strings, cx)
+            });
+        let left_out = commit.left_out_audio.as_ref().map(|left_out| {
+            let heading = NoticeHeading::Titled {
+                title: text!(strings, Localizable, "Audio left out").into_owned().into(),
+                advice: Some(
+                    text!(
+                        strings,
+                        Core,
+                        "ui.gpui.editor.audio_left_out_advice",
+                        left_out.file_count
+                    )
+                    .into_owned()
+                    .into(),
+                ),
+                listed: left_out.files.iter().map(|file| file.clone().into()).collect(),
+            };
+            let mut notice = GpuiNotice::new(
+                "release-editor-left-out",
+                heading,
+                StatusTone::Warning,
+                NoticeLook::Filled(NoticeRow::default()),
+            );
+            let label = text!(strings, Localizable, "Pick another release…").into_owned();
+            let control = Control::new("release-editor-pick-another", label, &self.notice_focus);
+            let search = self.commands.search.clone();
+            notice.action = Some(
+                NoticeAction::new(control, move |window, cx| search(window, cx))
+                    .enabled(self.editable),
+            );
+            notice.element(theme, strings, cx)
+        });
+        check.into_iter().chain(left_out).collect()
+    }
+
+    fn failure(
+        &self,
+        failure: &DisplayError,
+        theme: GpuiTheme,
+        strings: &Strings,
+        cx: &App,
+    ) -> AnyElement {
+        let line: SharedString = failure.line.clone().into();
+        let mut notice = GpuiNotice::new(
+            "release-editor-failure",
+            NoticeHeading::Line(line.clone()),
+            StatusTone::Danger,
+            NoticeLook::Quiet(NoticeRow::default()),
+        );
+        let stack: &Entity<Presentations> = &self.setup.fields.stack;
+        if let Some(open) =
+            error_details_opener(failure, line, None, stack.downgrade(), &self.strings)
+        {
+            notice.details = Some(NoticeDetails {
+                opening: NoticeOpening::Button,
+                focus: self.details_focus.clone(),
+                tab_stop: true,
+                open,
+            });
+        }
+        notice.element(theme, strings, cx)
+    }
+
+    fn records_line(&self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let records = self.records.clone()?;
+        let strings = self.strings.read(cx);
+        let theme = self.theme.read(cx).theme();
+        let direction = TextDirection::translated(strings);
+        let unknown = self.pressing_unknown.then(|| {
+            GpuiThemeTextStyle::DETAIL
+                .styled_div(true)
+                .flex_none()
+                .whitespace_nowrap()
+                .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
+                .child(shot_text(text!(strings, Localizable, "Pressing unknown").into_owned(), cx))
+        });
+        let label = text!(strings, Localizable, "Unlink").into_owned();
+        let help: SharedString = text!(
+            strings,
+            Localizable,
+            "Stop linking the release to these catalog records. The metadata stays as it is."
+        )
+        .into_owned()
+        .into();
+        let control = Control::new("release-editor-unlink", label.clone(), &self.unlink_focus)
+            .enabled(self.editable);
+        let words = GpuiThemeTextStyle::BODY
+            .styled_div(true)
+            .whitespace_nowrap()
+            .text_color(theme.accent())
+            .when(!self.editable, |words| words.opacity(ThemeOpacity::OFF))
+            .child(shot_text(label, cx));
+        let unlink = self.commands.unlink.clone();
+        let view = control.element(words, Role::Button, theme).tooltip(help_tip(help, theme));
+        let button = control.pressed_button(view, false, move |window, cx| unlink(window, cx), cx);
+        let links = GpuiRecordLinks { records, theme, open: self.commands.open_record.clone() };
+        let row = direction
+            .row(div())
+            .w_full()
+            .items_center()
+            .gap(ThemeSpace::RELATED + ThemeSpace::LINE)
+            .child(links)
+            .children(unknown)
+            .child(div().flex_1().min_w(ThemeSpace::GROUP))
+            .child(button);
+        Some(
+            div()
+                .flex()
+                .flex_col()
+                .gap(ThemeSpace::RELATED + ThemeSpace::HAIRLINE)
+                .child(GpuiDivider::horizontal().element(theme, window))
+                .child(row)
+                .into_any_element(),
+        )
+    }
+}
+
+impl<S: PersonSources, H: ImageCore> Render for ReleaseEditorCard<S, H> {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let bar = self.identify_bar(window, cx);
+        let notices = self.notices(cx);
+        let records = self.records_line(window, cx);
+        let theme = self.theme.read(cx).theme();
+        div()
+            .w_full()
+            .flex()
+            .flex_col()
+            .gap(ReleaseMetadataLayout::BLOCK_SPACING)
+            .py(ThemeSpace::EDGE)
+            .px(ThemeSpace::SECTION)
+            .rounded(ThemeRadius::CARD)
+            .bg(theme.surfaces().surface)
+            .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
+            .child(bar)
+            .children(notices)
+            .child(self.header.clone())
+            .when_some(records, |card, records| card.child(records))
+    }
+}
+
+fn album_picker<S: PersonSources, H: ImageCore>(
+    setup: &ReleaseEditorSetup<S, H>,
+    commands: &ReleaseEditorCommands,
+    album: BridgeDraftAlbum,
+    cx: &mut Context<ReleaseEditorCard<S, H>>,
+) -> Entity<GpuiAlbumPicker> {
+    let (services, stack) = (setup.albums.clone(), setup.fields.stack.clone());
+    let pick = commands.pick_album.clone();
+    cx.new(|cx| GpuiAlbumPicker::new(album, services, stack, pick, cx))
+}
+
+fn header_slots<H: ImageCore>(
+    slots: &Entity<Slots<H>>,
+    strings: Rc<Strings>,
+    theme: Entity<GpuiWindowTheme>,
+) -> ReleaseIdentitySlots {
+    let cover = {
+        let (slots, strings, theme) = (slots.clone(), strings.clone(), theme.clone());
+        Rc::new(move |window: &mut Window, cx: &mut App| {
+            let theme = theme.read(cx).theme();
+            let slots = slots.read(cx);
+            let actions = slots.commands.edit_cover.clone().map(|open| CoverWellActions {
+                open,
+                drop_picture: slots.commands.drop_cover.clone(),
+                enabled: slots.editable,
+            });
+            let well = ReleaseCoverWell {
+                id: "release-editor-cover".into(),
+                cover: slots
+                    .cover
+                    .clone()
+                    .map(|image| ImageContent::from(BridgeCoverImageSource::Library { image })),
+                actions,
+                theme,
+            };
+            let images = slots.images.clone();
+            well.element(&images, &strings, window, cx)
+        })
+    };
+    let audio_facts = {
+        let (slots, strings, theme) = (slots.clone(), strings, theme);
+        Rc::new(move |_: &mut Window, cx: &mut App| {
+            let source_audio = slots.read(cx).source_audio.clone()?;
+            let theme = theme.read(cx).theme();
+            let line = SourceAudioLine { id: "release-editor-audio".into(), source_audio, theme };
+            Some(line.element(&strings, cx))
+        })
+    };
+    let album_row = {
+        let slots = slots.clone();
+        Rc::new(move |_: &mut Window, cx: &mut App| {
+            slots.read(cx).picker.clone().map(IntoElement::into_any_element)
+        })
+    };
+    ReleaseIdentitySlots { cover, audio_facts, album_row }
+}
+
+/// *Cancel* and *Save* at the identify bar's end.
+fn save(row: &ReleaseSaveRow) -> ReleaseSave {
+    ReleaseSave {
+        changed: row.changed,
+        busy: row.busy,
+        cancel: row.cancel.clone(),
+        save: row.save.clone(),
+    }
+}
+
+/// The question a Metadata command asks before it replaces values the person has. An import's
+/// draft has nothing to go back to, so its answer is destructive there.
+fn confirmation(
+    command: ReleaseMetadataCommand,
+    importing: bool,
+    run: MetadataAction,
+    strings: &Strings,
+) -> AlertRequest {
+    let (title, message) = match command {
+        ReleaseMetadataCommand::ResetToFileMetadata => (
+            text!(strings, Localizable, "Reset to file metadata?"),
+            text!(
+                strings,
+                Localizable,
+                "Replace metadata with what the files, sheets and folder say about the release. Tracks and audio assignments will remain unchanged."
+            ),
+        ),
+        ReleaseMetadataCommand::ClearMetadata => (
+            text!(strings, Localizable, "Clear metadata?"),
+            text!(strings, Localizable, "The tracks and their audio files stay as they are."),
+        ),
+    };
+    let role = if importing { AlertButtonRole::Destructive } else { AlertButtonRole::Action };
+    AlertRequest::confirmation(
+        title.into_owned().into(),
+        Some(message.into_owned().into()),
+        command.title(strings),
+        role,
+        strings,
+        Rc::new(move |window, cx| run(command, window, cx)),
+    )
+}

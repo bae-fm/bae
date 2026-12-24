@@ -4,7 +4,9 @@
 use bae_gpui_bae_kit::{
     bridge_words::StatusTone,
     strings::Strings,
-    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSpace},
+    theme::{
+        GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeOpacity, ThemeSpace,
+    },
 };
 use bae_gpui_bae_kit_views::{
     control::Control, focus::kept_focus, shot_elements::shot_text, StatusGlyph, WindowAction,
@@ -35,11 +37,14 @@ pub struct GpuiReleaseFileRow {
     pub action: Option<ReleaseFileAction>,
     pub strings: Entity<Strings>,
     pub theme: GpuiTheme,
+    /// Off while the release takes no change, when the row and its button take no press.
+    pub enabled: bool,
 }
 
 impl RenderOnce for GpuiReleaseFileRow {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let theme = self.theme;
+        let enabled = self.enabled;
         let direction =
             bae_gpui_bae_kit::text_direction::TextDirection::translated(self.strings.read(cx));
         let (open, audition) = match self.action {
@@ -75,6 +80,7 @@ impl RenderOnce for GpuiReleaseFileRow {
             audition,
             strings: self.strings.clone(),
             theme,
+            enabled,
         });
         let size = GpuiThemeTextStyle::CELL
             .styled_div(true)
@@ -103,8 +109,10 @@ impl RenderOnce for GpuiReleaseFileRow {
             None => content.into_any_element(),
             Some(open) => {
                 let focus = kept_focus(self.id.clone(), window, cx);
-                let control = Control::new(self.id, self.name, &focus);
-                let view = control.element(content, Role::Button, theme);
+                let control = Control::new(self.id, self.name, &focus).enabled(enabled);
+                let view = control
+                    .element(content, Role::Button, theme)
+                    .when(!enabled, |view| view.opacity(ThemeOpacity::OFF));
                 control.pressed_button(view, false, move |window, cx| open(window, cx), cx)
             }
         }

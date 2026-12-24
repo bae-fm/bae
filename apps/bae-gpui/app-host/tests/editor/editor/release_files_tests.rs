@@ -95,6 +95,7 @@ impl Render for Files {
             stack: self.stack.clone(),
             strings: self.strings.clone(),
             theme: self.theme,
+            enabled: true,
         };
         div().id("files").w(self.width).h(px(400.)).overflow_y_scroll().child(files)
     }

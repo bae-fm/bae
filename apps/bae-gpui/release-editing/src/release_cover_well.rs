@@ -1,13 +1,22 @@
 //! The cover beside a release's identity, and the header's sizes.
 
+use std::rc::Rc;
+
 use bae_gpui_bae_kit::{
     strings::Strings,
+    text,
     theme::{GpuiTheme, ThemeRadius, ThemeSpace},
     ImageTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
+use bae_gpui_bae_kit_views::{control::Control, focus::kept_focus, WindowAction};
 use bae_gpui_components::{Artwork, ArtworkMask};
-use gpui::{px, AnyElement, App, ElementId, Pixels, Window};
+use gpui::{
+    div, px, AnyElement, App, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels,
+    Role, Styled, Window,
+};
+
+use crate::PictureDrag;
 
 /// The release header's sizes, shared with the surfaces that show it.
 pub struct ReleaseMetadataLayout;
@@ -19,10 +28,25 @@ impl ReleaseMetadataLayout {
     pub const BLOCK_SPACING: Pixels = ThemeSpace::GROUP;
 }
 
+/// What a click on a card's cover, and a picture dropped on it, do.
+pub struct CoverWellActions {
+    /// Opens the change of the cover.
+    pub open: WindowAction,
+    /// Makes a dropped picture, named by its file id, the cover; `None` where the well takes no
+    /// drop.
+    pub drop_picture: Option<DropPicture>,
+    /// Off while the release takes no change.
+    pub enabled: bool,
+}
+
+pub type DropPicture = Rc<dyn Fn(String, &mut Window, &mut App)>;
+
 /// A card's cover, or a plain tile where the release has none.
 pub struct ReleaseCoverWell {
     pub id: ElementId,
     pub cover: Option<ImageContent>,
+    /// `None` where the well takes neither a click nor a drop.
+    pub actions: Option<CoverWellActions>,
     pub theme: GpuiTheme,
 }
 
@@ -38,11 +62,39 @@ impl ReleaseCoverWell {
             mask: ArtworkMask::Rounded(ThemeRadius::ARTWORK),
             ..Artwork::square(ReleaseMetadataLayout::COVER_SIZE, self.theme)
         };
-        // A well that takes no action says nothing about a cover that is not there.
-        if self.cover.is_none() {
-            return artwork.face(None, None, cx);
-        }
         // The cover is shown large over the release's other pictures.
-        artwork.load(self.id, self.cover, ImageTurn::Focused, images, strings, window, cx)
+        let face = match self.cover {
+            None => artwork.face(None, None, cx),
+            Some(cover) => artwork.load(
+                self.id.clone(),
+                Some(cover),
+                ImageTurn::Focused,
+                images,
+                strings,
+                window,
+                cx,
+            ),
+        };
+        // A well that takes no action says nothing about a cover that is not there.
+        let Some(CoverWellActions { open, drop_picture, enabled }) = self.actions else {
+            return face;
+        };
+        let name = text!(strings, Localizable, "Change cover").into_owned();
+        let focus = kept_focus(self.id.clone(), window, cx);
+        let control = Control::new(self.id, name, &focus).enabled(enabled);
+        let view = control.element(div().child(face), Role::Button, self.theme);
+        let button = control.pressed_button(view, false, move |window, cx| open(window, cx), cx);
+        let Some(drop_picture) = drop_picture else {
+            return button.into_any_element();
+        };
+        let ring = self.theme.accent();
+        div()
+            .rounded(ThemeRadius::ARTWORK)
+            .drag_over::<PictureDrag>(move |style, _, _, _| style.border_2().border_color(ring))
+            .on_drop(move |drag: &PictureDrag, window, cx| {
+                drop_picture(drag.file_id.clone(), window, cx)
+            })
+            .child(button)
+            .into_any_element()
     }
 }

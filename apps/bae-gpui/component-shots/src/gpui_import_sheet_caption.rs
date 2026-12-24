@@ -64,11 +64,12 @@ fn caption(sheet: BridgeSheetGroup, window: &mut Window, cx: &mut App) -> GpuiIm
         stack,
         strings,
         theme: look.theme(),
+        enabled: true,
     }
 }
 
 /// A sheet on disc `disc` whose one FILE line plays `audio`, or none.
-fn sheet(disc: u32, name: &str, audio: Option<&str>) -> BridgeSheetGroup {
+pub(super) fn sheet(disc: u32, name: &str, audio: Option<&str>) -> BridgeSheetGroup {
     let line = BridgeSheetReferenceOptions {
         file_reference: "disc.wav".into(),
         bound: audio

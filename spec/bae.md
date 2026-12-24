@@ -4126,8 +4126,8 @@ it names the catalog it reads from, as an import's pick does (§3.5).
 
 **Starting over.** The Metadata menu holds two commands for starting over:
 applying the files' tags and clearing the metadata. Each asks before it runs,
-and each keeps the CUE sheets' places and files. On the Mac the Found
-folder's pane marks both confirmations as destructive. The library release
+and each keeps the CUE sheets' places and files. On macOS, Windows and Linux
+the Found folder's pane marks both confirmations as destructive. The library release
 editor uses regular confirmations, and *Cancel* can discard the changes
 before *Save*. Clearing keeps the release's records. In a library release's
 editor, applying the files' tags keeps them too. Both commands keep the

@@ -363,6 +363,7 @@ mod gpui_port_field;
 #[cfg(target_os = "linux")]
 mod gpui_presentations;
 #[cfg(target_os = "linux")]
+mod gpui_release_editor;
 mod gpui_release_fields;
 mod gpui_release_identity;
 #[cfg(target_os = "linux")]
@@ -471,6 +472,7 @@ mod scenes {
             &super::gpui_form_heading::SCENES,
             &super::gpui_identifier_band::SCENES,
             &super::gpui_identifier_chip::SCENES,
+            &super::gpui_release_editor::SCENES,
             &super::gpui_release_fields::SCENES,
             &super::gpui_release_identity::SCENES,
             &super::gpui_import_track_row::SCENES,
@@ -733,6 +735,10 @@ mod scenes {
             super::gpui_invalid_candidate_card::settle
         } else if scene.name.starts_with("gpui.component.people-picker.") {
             super::gpui_people_picker::settle
+        } else if scene.name == "gpui.component.release-editor.save-album-picker-open" {
+            super::gpui_release_editor::settle_album_picker
+        } else if scene.name.starts_with("gpui.component.release-editor.") {
+            super::gpui_release_editor::settle
         } else if scene.name.starts_with("gpui.component.album-picker.open-") {
             super::gpui_album_picker::settle_open
         } else if scene.name.starts_with("gpui.component.person-page.") {

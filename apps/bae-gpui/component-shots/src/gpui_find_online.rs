@@ -13,6 +13,8 @@ use bae_gpui_bae_kit::{
     BridgeSearchHead, BridgeSearchSources, BridgeSearchStep, BridgeShownIdentifyState,
     BridgeSignals, BridgeTextSignal,
 };
+use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_fake_core::FakeImages;
 use bae_gpui_fixtures::pressings;
 use bae_gpui_release_editing::{
     CandidateIdentifyRead, CandidateSearchRead, FindOnlineHost, FindOnlineWindow, GpuiFindOnline,
@@ -25,7 +27,10 @@ use bae_gpui_services::{
     ui_store::UiStore,
 };
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{div, AnyElement, App, AppContext, ParentElement, Styled, Window};
+use gpui::{
+    div, AnyElement, AnyView, App, AppContext, Context, Entity, IntoElement, ParentElement, Render,
+    Styled, Window,
+};
 
 use crate::{
     gpui_cover_tile::Pictures,
@@ -463,8 +468,73 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 22] = [
 ];
 
 fn draw(key: &'static str, build: fn() -> Board, window: &mut Window, cx: &mut App) -> AnyElement {
+    let view = pane(key, build, host, window, cx);
+    let surface = BaeShotLook::COMPONENT.theme().surfaces().surface;
+    preview(div().w_full().overflow_hidden().rounded(ThemeRadius::CARD).bg(surface).child(view))
+}
+
+/// The search of a saved release as its editor shows it: nothing found, the release's Disc ID,
+/// title and catalog number, and no folder to keep a draft of or link to an album.
+pub(super) fn release_search(window: &mut Window, cx: &mut App) -> AnyView {
+    let build = || {
+        let look = BridgeChipLook::On;
+        let mut run = silent();
+        run.disc_id = BridgeDiscIdStep::Read {
+            discs: vec![BridgeDiscIdRow {
+                disc_id: "Xx0Yy1Zz2Aa3Bb4Cc5Dd6Ee7-".into(),
+                lookup: BridgeLookupState::NoMatch,
+                chip: chip(look),
+            }],
+        };
+        run.search = BridgeSearchStep::Searched {
+            album: "Northbound".into(),
+            artist: "Mara Quill".into(),
+            chip: chip(look),
+        };
+        run.catalog = BridgeCatalogStep::Numbers {
+            rows: Vec::new(),
+            candidates: vec![BridgeCatalogCandidate { value: "HR-0412".into() }],
+            candidate_count: 1,
+        };
+        board(Some(BridgeIdentifyState::NotFoundAnywhere { run: Some(run) }), Vec::new())
+    };
+    let host =
+        |_| FindOnlineHost { cancel_identification: None, link_shared_album: None, ..host(false) };
+    let view = pane("release-editor-search", build, host, window, cx);
+    let surface = BaeShotLook::COMPONENT.theme().surfaces().surface;
+    AnyView::from(
+        window
+            .use_keyed_state("release-editor-search-card", cx, |_, _| SearchCard { view, surface }),
+    )
+}
+
+/// The pane in the card an editor shows it in.
+struct SearchCard {
+    view: Entity<GpuiFindOnline<FakeImages>>,
+    surface: gpui::Rgba,
+}
+
+impl Render for SearchCard {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        div()
+            .w_full()
+            .overflow_hidden()
+            .rounded(ThemeRadius::CARD)
+            .bg(self.surface)
+            .child(self.view.clone())
+    }
+}
+
+fn pane(
+    key: &'static str,
+    build: fn() -> Board,
+    host: fn(bool) -> FindOnlineHost,
+    window: &mut Window,
+    cx: &mut App,
+) -> Entity<GpuiFindOnline<FakeImages>> {
     let parts = band_window(window, cx);
-    let view = window.use_keyed_state(key, cx, |window, cx| {
+    window.use_keyed_state(key, cx, |window, cx| {
         let Board { shown, section, set_aside_shown, keeps_draft } = build();
         let pane = cx.new(|_| CandidatePaneState::default());
         pane.update(cx, |pane, cx| {
@@ -485,9 +555,7 @@ fn draw(key: &'static str, build: fn() -> Board, window: &mut Window, cx: &mut A
             cx.new(|cx| UiStore::new(alert, cx)),
         );
         GpuiFindOnline::new(pane, host(keeps_draft), window_parts, shown, window, cx)
-    });
-    let surface = BaeShotLook::COMPONENT.theme().surfaces().surface;
-    preview(div().w_full().overflow_hidden().rounded(ThemeRadius::CARD).bg(surface).child(view))
+    })
 }
 
 /// A host whose controls go nowhere, as a shot takes no press.

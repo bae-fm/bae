@@ -65,6 +65,7 @@ fn import(
 fn save(changed: bool) -> IdentifyBarEnd {
     IdentifyBarEnd::Save(ReleaseSave {
         changed,
+        busy: false,
         cancel: Rc::new(|_, _| {}),
         save: Rc::new(|_, _| {}),
     })

@@ -60,12 +60,14 @@ pub struct ImportAction {
 }
 
 /// What picking a command of the Metadata menu runs.
-type MetadataAction = Rc<dyn Fn(ReleaseMetadataCommand, &mut Window, &mut App)>;
+pub type MetadataAction = Rc<dyn Fn(ReleaseMetadataCommand, &mut Window, &mut App)>;
 
 /// What a saved release's end of the bar offers.
 pub struct ReleaseSave {
     /// Whether the form differs from the saved release. Cancel is off until it does.
     pub changed: bool,
+    /// Whether a command on the form is running, which turns both buttons off.
+    pub busy: bool,
     pub cancel: WindowAction,
     pub save: WindowAction,
 }
@@ -214,7 +216,7 @@ impl GpuiIdentifyBar {
                         name: "cancel",
                         label: text!(strings, Localizable, "Cancel").into_owned(),
                         kind: ButtonKind::Secondary,
-                        enabled: save.changed && idle,
+                        enabled: save.changed && idle && !save.busy,
                         press: save.cancel,
                     },
                     window,
@@ -225,7 +227,7 @@ impl GpuiIdentifyBar {
                         name: "save",
                         label: text!(strings, Localizable, "Save").into_owned(),
                         kind: ButtonKind::Primary,
-                        enabled: idle,
+                        enabled: idle && !save.busy,
                         press: save.save,
                     },
                     window,

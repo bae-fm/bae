@@ -21,6 +21,8 @@ mod release_editor_interaction_tests_cue;
 mod release_editor_interaction_tests_form;
 mod release_editor_interaction_tests_media;
 mod release_editor_interaction_tests_pressing;
+mod release_editor_stage;
+mod release_editor_tests;
 mod release_files_tests;
 mod release_table_fixtures;
 mod sheet_caption_part;

@@ -1,6 +1,6 @@
 //! A face that shows what is chosen and opens the choices in a menu under it.
 
-use bae_gpui_bae_kit::theme::GpuiTheme;
+use bae_gpui_bae_kit::theme::{GpuiTheme, ThemeOpacity};
 use bae_gpui_bae_kit_views::{
     control::{help_tip, Control},
     focus::kept_focus,
@@ -28,24 +28,29 @@ pub struct GpuiMenuPopUp {
     pub entries: MenuLines,
     pub stack: Entity<Presentations>,
     pub theme: GpuiTheme,
+    /// A pop-up that is off dims and opens no menu.
+    pub enabled: bool,
 }
 
 impl RenderOnce for GpuiMenuPopUp {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let focus = kept_focus(self.id.clone(), window, cx);
-        let control = Control::new(self.id, self.label, &focus);
+        let enabled = self.enabled;
+        let control = Control::new(self.id, self.label, &focus).enabled(enabled);
         let opener = MenuOpener::of(&control.id, &self.stack, window, cx);
         let expanded = opener.is_open(cx);
         let lit = self.lit;
         let view = control
             .element(self.face, Role::ComboBox, self.theme)
-            .hover(move |style| style.bg(lit))
+            .when(enabled, |view| view.hover(move |style| style.bg(lit)))
             .when(expanded, |view| view.bg(lit))
+            .when(!enabled, |view| view.opacity(ThemeOpacity::OFF))
             .tooltip(help_tip(self.help, self.theme))
             .aria_value(self.value.clone())
             .aria_expanded(expanded);
         let mut semantics = Semantics::new(ShotRole::Popup, "combobox");
         semantics.label = Some(control.label.to_string());
+        semantics.enabled = enabled;
         semantics.value = Some(self.value.to_string());
         let (entries, record) = (self.entries, opener.anchor().record());
         let button = control.action(view, false, move |window, cx| {

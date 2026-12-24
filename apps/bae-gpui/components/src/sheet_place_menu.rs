@@ -37,6 +37,7 @@ pub struct GpuiSheetPlaceMenu {
     pub stack: Entity<Presentations>,
     pub strings: Entity<Strings>,
     pub theme: GpuiTheme,
+    pub enabled: bool,
 }
 
 impl RenderOnce for GpuiSheetPlaceMenu {
@@ -76,6 +77,7 @@ impl RenderOnce for GpuiSheetPlaceMenu {
             entries: Rc::new(move |cx| lines.entries(assign.clone(), strings.read(cx))),
             stack: self.stack,
             theme,
+            enabled: self.enabled,
         };
         div().flex_none().child(pop_up)
     }

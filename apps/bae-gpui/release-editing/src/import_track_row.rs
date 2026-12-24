@@ -70,11 +70,11 @@ impl<S, H> TrackTableSetup<S, H> {
     pub fn new(
         writer: ReleaseFieldWriter,
         commands: EditingCommitCommands,
-        actions: ReleaseTrackTableActions,
+        actions: impl Into<Rc<ReleaseTrackTableActions>>,
         people: PeoplePickerServices<S, H>,
         stack: Entity<Presentations>,
     ) -> Self {
-        Self { writer, commands, actions: Rc::new(actions), people, stack }
+        Self { writer, commands, actions: actions.into(), people, stack }
     }
 
     pub(crate) fn actions(&self) -> &Rc<ReleaseTrackTableActions> {
@@ -116,6 +116,8 @@ pub struct GpuiImportTrackRow<S, H> {
     shown: Entity<BridgeTrackTableRow>,
     title: Entity<GpuiInlineField>,
     artist: Entity<GpuiAlbumArtistField<S, H>>,
+    /// Off while the release takes no change.
+    enabled: bool,
     _observe: [Subscription; 2],
 }
 
@@ -135,7 +137,23 @@ impl<S: PersonSources, H: ImageCore> GpuiImportTrackRow<S, H> {
         let shown = cx.new(|_| row);
         let title = title_field(&setup, &shown, &id, value, window, cx);
         let artist = artist_field(&setup, &shown, artist, cx);
-        Self { setup, shown, title, artist, _observe: observe }
+        Self { setup, shown, title, artist, enabled: true, _observe: observe }
+    }
+
+    pub(crate) fn set_enabled(
+        &mut self,
+        enabled: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.enabled == enabled {
+            return;
+        }
+        self.enabled = enabled;
+        let added = matches!(self.shown.read(cx).audition, BridgeTrackAudition::Unsaved);
+        self.title.update(cx, |title, cx| title.set_enabled(enabled, window, cx));
+        self.artist.update(cx, |field, cx| field.set_enabled(enabled && !added, cx));
+        cx.notify();
     }
 
     /// Takes the row of a new answer.
@@ -170,6 +188,7 @@ impl<S: PersonSources, H: ImageCore> GpuiImportTrackRow<S, H> {
         let id = SharedString::from(row.track.id.clone());
         let strings = self.setup.people.strings().clone();
         let actions = &self.setup.actions;
+        let enabled = self.enabled;
         let button = |audition: SourceAudition| {
             div()
                 .flex()
@@ -181,6 +200,7 @@ impl<S: PersonSources, H: ImageCore> GpuiImportTrackRow<S, H> {
                     audition,
                     strings: strings.clone(),
                     theme,
+                    enabled,
                 })
                 .into_any_element()
         };

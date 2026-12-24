@@ -49,6 +49,7 @@ impl GpuiInvalidCandidateCard {
         let cover = ReleaseCoverWell {
             id: (id.clone(), "cover").into(),
             cover: candidate.cover.map(ImageContent::from),
+            actions: None,
             theme,
         }
         .element(images, strings, window, cx);

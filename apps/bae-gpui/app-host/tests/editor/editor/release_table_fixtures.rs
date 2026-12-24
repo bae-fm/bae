@@ -225,8 +225,8 @@ pub(super) async fn open_header() -> HeaderWindow {
         let fields = ReleaseFieldsSetup { writer, commands, stack, strings, theme };
         let slots = ReleaseIdentitySlots {
             cover: Rc::new(|_, _| div().size_full().into_any_element()),
-            audio_facts: None,
-            album_row: None,
+            audio_facts: Rc::new(|_, _| None),
+            album_row: Rc::new(|_, _| None),
         };
         GpuiReleaseMetadataHeader::new(fields, people, slots, values, offers, None, window, cx)
     };

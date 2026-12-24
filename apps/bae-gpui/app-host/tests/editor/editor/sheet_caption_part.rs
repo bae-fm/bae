@@ -45,6 +45,7 @@ impl Render for Caption {
             stack: self.stack.clone(),
             strings: self.strings.clone(),
             theme: self.theme,
+            enabled: true,
         }
     }
 }

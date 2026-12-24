@@ -6,7 +6,7 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
-    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon},
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon, ThemeOpacity},
     BridgeFileAudition, BridgePreviewTarget,
 };
 use bae_gpui_bae_kit_views::{
@@ -15,8 +15,8 @@ use bae_gpui_bae_kit_views::{
     WindowAction,
 };
 use gpui::{
-    div, App, ElementId, Entity, IntoElement, ParentElement, RenderOnce, Role,
-    StatefulInteractiveElement, Styled, Window,
+    div, prelude::FluentBuilder, App, ElementId, Entity, IntoElement, ParentElement, RenderOnce,
+    Role, StatefulInteractiveElement, Styled, Window,
 };
 
 /// What the second player's button for one source does.
@@ -58,6 +58,7 @@ pub struct SourceAuditionButton {
     pub audition: SourceAudition,
     pub strings: Entity<Strings>,
     pub theme: GpuiTheme,
+    pub enabled: bool,
 }
 
 impl RenderOnce for SourceAuditionButton {
@@ -76,11 +77,13 @@ impl RenderOnce for SourceAuditionButton {
         } else {
             ("play_arrow.svg", self.theme.color(GpuiThemeColor::TEXT_SECONDARY))
         };
-        let control = Control::new(self.id, label.clone(), &focus);
+        let enabled = self.enabled;
+        let control = Control::new(self.id, label.clone(), &focus).enabled(enabled);
         let face =
             div().flex().flex_none().child(symbol(icon, GpuiThemeIcon::CHIP.symbol_size(), color));
         let view = control
             .element(face, Role::Button, self.theme)
+            .when(!enabled, |view| view.opacity(ThemeOpacity::OFF))
             .tooltip(help_tip(label.into(), self.theme));
         let perform = self.audition.perform;
         control.pressed_button(view, false, move |window, cx| perform(window, cx), cx)

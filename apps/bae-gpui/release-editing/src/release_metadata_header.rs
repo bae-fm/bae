@@ -45,6 +45,12 @@ impl<S: PersonSources, H: ImageCore> GpuiReleaseMetadataHeader<S, H> {
         Self { identity, fields }
     }
 
+    /// Turns the header's controls off while the form takes no change.
+    pub fn set_enabled(&mut self, enabled: bool, window: &mut Window, cx: &mut Context<Self>) {
+        self.identity.update(cx, |identity, cx| identity.set_enabled(enabled, window, cx));
+        self.fields.update(cx, |fields, cx| fields.set_enabled(enabled, window, cx));
+    }
+
     /// Takes what the form holds after a change.
     pub fn set_values(
         &mut self,
