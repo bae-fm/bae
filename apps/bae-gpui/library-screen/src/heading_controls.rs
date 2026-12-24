@@ -169,18 +169,17 @@ fn edit<F, Row, Extra, Sections>(
     Sections: 'static,
 {
     let window = window.window_handle().window_id();
-    let mut sort = slot.read(cx).sort().clone();
-    if let Err(error) = change(&mut sort) {
-        return failures.show(window, &error, cx);
-    }
-    let failures = failures.clone();
-    slot.update(cx, |slot, cx| {
-        slot.set_sort(
-            sort,
+    let save_failures = failures.clone();
+    let changed = slot.update(cx, |slot, cx| {
+        slot.edit_sort(
+            change,
             move |error, cx| {
-                failures.show(window, &BridgeError::internal(error.to_string()), cx);
+                save_failures.show(window, &BridgeError::internal(error.to_string()), cx);
             },
             cx,
-        );
+        )
     });
+    if let Err(error) = changed {
+        failures.show(window, &error, cx);
+    }
 }

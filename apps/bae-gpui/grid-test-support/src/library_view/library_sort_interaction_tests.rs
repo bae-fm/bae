@@ -21,6 +21,26 @@ fn top_left(stage: &mut LibraryStage) -> String {
     stage.painted("Album ").first().cloned().unwrap_or_default()
 }
 
+/// Sort the albums by artist and then by each of `then`, the date added newest first.
+fn sort_by_artist_then(stage: &mut LibraryStage, then: &[BridgeSortField]) {
+    let session = stage.browse.session().clone();
+    stage.update(|cx| {
+        let slot = session.read(cx).albums().0.clone();
+        slot.update(cx, |slot, cx| {
+            slot.edit_sort(
+                |sort| {
+                    sort.replace(BridgeSortField::DateAdded, BridgeSortField::Artist)?;
+                    then.iter().for_each(|&field| sort.add(field));
+                    sort.set_direction(BridgeSortField::DateAdded, BridgeSortDirection::Descending)
+                },
+                |error, _| panic!("{error}"),
+                cx,
+            )
+        })
+        .expect("the albums are sorted by date added");
+    });
+}
+
 #[gpui::test]
 async fn field_menu_sorts_by_artist(cx: &mut TestAppContext) {
     let mut stage = LibraryStage::open(Fixture::default(), cx).await;
@@ -41,15 +61,7 @@ async fn field_menu_sorts_by_artist(cx: &mut TestAppContext) {
 #[gpui::test]
 async fn remove_drops_the_criterion(cx: &mut TestAppContext) {
     let mut stage = LibraryStage::open(Fixture::default(), cx).await;
-    let slot = stage.browse.session().clone();
-    stage.update(|cx| {
-        let slot = slot.read(cx).albums().0.clone();
-        let mut sort = slot.read(cx).sort().clone();
-        sort.replace(BridgeSortField::DateAdded, BridgeSortField::Artist).unwrap();
-        sort.add(BridgeSortField::DateAdded);
-        sort.set_direction(BridgeSortField::DateAdded, BridgeSortDirection::Descending).unwrap();
-        slot.update(cx, |slot, cx| slot.set_sort(sort, |error, _| panic!("{error}"), cx));
-    });
+    sort_by_artist_then(&mut stage, &[BridgeSortField::DateAdded]);
     stage.wheel(1000.);
     assert_eq!(top_left(&mut stage), "Album 04");
 
@@ -70,6 +82,40 @@ async fn remove_drops_the_criterion(cx: &mut TestAppContext) {
     stage.wheel(1000.);
     assert_eq!(top_left(&mut stage), "Album 40");
     assert!(!stage.paints("Artist"), "{:?}", stage.words());
+    stage.close();
+}
+
+/// A person removes a second pill while the first removal is still being saved.
+#[gpui::test]
+async fn a_second_removal_during_a_save_keeps_the_first(cx: &mut TestAppContext) {
+    let mut stage = LibraryStage::open(Fixture::default(), cx).await;
+    sort_by_artist_then(&mut stage, &[BridgeSortField::Title, BridgeSortField::DateAdded]);
+
+    stage.within(library_press("Remove two sort criteria", 11), |stage| {
+        // The artist's pill and the title's, both pressed before the first save returns.
+        let painted = stage.window.painted_elements();
+        let removals: Vec<_> = painted
+            .iter()
+            .filter(|(_, name, _)| name == "Remove sort criterion")
+            .map(|(_, _, bounds)| bounds.center())
+            .collect();
+        stage.window.visual.update(|window, cx| {
+            for &position in &removals[..2] {
+                let button = gpui::MouseButton::Left;
+                let down =
+                    gpui::MouseDownEvent { button, position, click_count: 1, ..Default::default() };
+                let up =
+                    gpui::MouseUpEvent { button, position, click_count: 1, ..Default::default() };
+                window.dispatch_event(gpui::PlatformInput::MouseDown(down), cx);
+                window.dispatch_event(gpui::PlatformInput::MouseUp(up), cx);
+            }
+        });
+        stage.settle();
+    });
+
+    assert!(!stage.paints("Artist") && !stage.paints("Title"), "{:?}", stage.words());
+    stage.wheel(1000.);
+    assert_eq!(top_left(&mut stage), "Album 40");
     stage.close();
 }
 

@@ -19,6 +19,10 @@ type Open<F, Row, Extra, Sections> =
 pub struct BrowseListSlot<F: SortCriterionField, Row: 'static, Extra: 'static, Sections: 'static> {
     preferences: BrowseSortPreferences,
     sort: SortCriteria<F>,
+    /// The sort that the person asked for last, which `sort` becomes once its save returns.
+    asked_sort: SortCriteria<F>,
+    /// How many saves of the sort have started.
+    saves: usize,
     opened_sort: SortCriteria<F>,
     shown_sort: Option<SortCriteria<F>>,
     write: Option<Task<()>>,
@@ -56,6 +60,8 @@ impl<F: SortCriterionField, Row: 'static, Extra: 'static, Sections: 'static>
                 preferences,
                 opened_sort: sort.clone(),
                 shown_sort: None,
+                asked_sort: sort.clone(),
+                saves: 0,
                 sort,
                 write: None,
                 open: Box::new(open),
@@ -75,18 +81,26 @@ impl<F: SortCriterionField, Row: 'static, Extra: 'static, Sections: 'static>
         self.shown_sort.as_ref()
     }
 
-    pub fn set_sort(
+    /// Apply `change` to the sort that the person asked for last, which may still be saving, and
+    /// save the result.
+    pub fn edit_sort(
         &mut self,
-        sort: SortCriteria<F>,
+        change: impl FnOnce(&mut SortCriteria<F>) -> Result<(), BridgeError>,
         on_error: impl FnOnce(io::Error, &mut Context<Self>) + 'static,
         cx: &mut Context<Self>,
-    ) where
+    ) -> Result<(), BridgeError>
+    where
         F: Send,
     {
-        let preceding = self.write.take();
-        if preceding.is_none() && self.sort == sort {
-            return;
+        let mut sort = self.asked_sort.clone();
+        change(&mut sort)?;
+        if sort == self.asked_sort {
+            return Ok(());
         }
+        self.asked_sort = sort.clone();
+        self.saves += 1;
+        let save_number = self.saves;
+        let preceding = self.write.take();
         let preferences = self.preferences.clone();
         self.write = Some(cx.spawn(async move |slot, cx| {
             if let Some(preceding) = preceding {
@@ -97,16 +111,23 @@ impl<F: SortCriterionField, Row: 'static, Extra: 'static, Sections: 'static>
                 cx.background_spawn(async move { preferences.write(&sort) })
             };
             let result = save.await;
-            drop(slot.update(cx, |slot, cx| match result {
-                Ok(()) if slot.sort != sort => {
-                    slot.sort = sort;
-                    slot.reload(cx);
-                    cx.notify();
+            drop(slot.update(cx, |slot, cx| {
+                match result {
+                    Ok(()) if slot.sort != sort => {
+                        slot.sort = sort;
+                        slot.reload(cx);
+                        cx.notify();
+                    }
+                    Ok(()) => {}
+                    Err(error) => on_error(error, cx),
                 }
-                Ok(()) => {}
-                Err(error) => on_error(error, cx),
+                // With no later save to come, the next edit starts from the saved sort.
+                if slot.saves == save_number {
+                    slot.asked_sort.clone_from(&slot.sort);
+                }
             }));
         }));
+        Ok(())
     }
 
     /// A grouping change uses the same replacement path as a sort change.

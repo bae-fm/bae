@@ -5,7 +5,6 @@ use bae_gpui_bae_kit::{
     BridgeError, BridgeErrorCategory, BridgeSortDirection,
 };
 use bae_gpui_library_kit::GpuiLibraryRow;
-use bae_gpui_services::sort_criterion_representable::SortCriteria;
 use bae_gpui_work_budgets::{retry_person_list, scroll_person_list};
 use gpui::{px, Pixels, TestAppContext};
 
@@ -31,13 +30,19 @@ fn collapse(window: &PeopleWindow) -> f32 {
 
 /// Sort the artists by name from the last, without waiting for the rows.
 fn reverse_artists(window: &mut PeopleWindow) {
-    let mut sort = SortCriteria::<BridgeArtistSortField>::default();
-    sort.set_direction(BridgeArtistSortField::Name, BridgeSortDirection::Descending)
-        .expect("the default sort is by name");
     let session = window.session.clone();
     window.begin(|cx| {
         let slot = session.read(cx).artists().0.clone();
-        slot.update(cx, |slot, cx| slot.set_sort(sort, |error, _| panic!("{error}"), cx));
+        slot.update(cx, |slot, cx| {
+            slot.edit_sort(
+                |sort| {
+                    sort.set_direction(BridgeArtistSortField::Name, BridgeSortDirection::Descending)
+                },
+                |error, _| panic!("{error}"),
+                cx,
+            )
+        })
+        .expect("the default sort is by name");
     });
 }
 

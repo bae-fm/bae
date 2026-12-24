@@ -720,10 +720,17 @@ impl GridFixture {
         let slot = self.slot.clone();
         self.app.cx.update(|cx| {
             slot.update(cx, |slot, cx| {
-                let mut sort = slot.sort().clone();
-                sort.set_direction(BridgeSortField::DateAdded, BridgeSortDirection::Ascending)
-                    .expect("the grid sorts by date added");
-                slot.set_sort(sort, |error, _| panic!("{error}"), cx);
+                slot.edit_sort(
+                    |sort| {
+                        sort.set_direction(
+                            BridgeSortField::DateAdded,
+                            BridgeSortDirection::Ascending,
+                        )
+                    },
+                    |error, _| panic!("{error}"),
+                    cx,
+                )
+                .expect("the grid sorts by date added");
             })
         });
         self.settle();
