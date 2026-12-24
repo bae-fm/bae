@@ -799,14 +799,16 @@ or goes leaves its width alone.
 On macOS, Windows and Linux the main window opens with no field holding the
 keyboard. The title bar's search field takes it when the person chooses *Search*
 in the View menu or clicks the field. Escape takes it out. Its results show in a
-card under the field as the answer for the field's text arrives. Escape, in the
-field or in the card, hides the card and keeps the text, and the card shows again
-when the field takes the keyboard back. A result opens in the Library: an album
-or a track opens in the album grid, and a person or a work opens its page in
-place, with Back. Choosing a result empties the field and takes the keyboard out
-of it. On Windows and Linux, Return on a focused result chooses it. Search never
-switches the Library to the artists or composers view. A search that fails says
-why in an alert, *Search failed:* before the reason.
+card under the field as the answer for the field's text arrives. While the
+person changes the text, the card keeps the last results until those for the new
+text arrive. Escape in the field hides the card and keeps the text, as Escape in
+the card does on Windows and Linux, and the card shows again when the field takes
+the keyboard back. A result opens in the Library: an album or a track opens in
+the album grid, and a person or a work opens its page in place, with Back.
+Choosing a result empties the field and takes the keyboard out of it. On Windows
+and Linux, Return on a focused result chooses it. Search never switches the
+Library to the artists or composers view. A search that fails says why in an
+alert, *Search failed:* before the reason.
 
 On Android, the library offers Search, Activity (§6.4), and a menu named
 *More options* for screen readers. The menu offers *Sort by* (the fields, the
@@ -9194,14 +9196,14 @@ A failed read shows its error and Retry in the page's place, also when the
 page showed the release before it, and Retry starts fresh reads for the current
 request.
 
-On Windows and Linux, the library search clears the previous results when the
-trimmed text changes. One live read follows the new text after 300 milliseconds
-without typing. The search shows answers for the latest request and clears
-immediately when the field is blank. The library starts the playlist list, the
-add targets, their counts and the create permission together when a screen or
-menu first needs them. Those reads continue until the library closes. The
-playlist page moves its head and entries reads to the selected playlist and
-stops them on dismissal.
+On Windows and Linux, the library search keeps the previous results while the
+trimmed text changes, until core answers the new text. One live read follows the
+new text after 300 milliseconds without typing. The search shows answers for the
+latest request and clears immediately when the field is blank. The library
+starts the playlist list, the add targets, their counts and the create
+permission together when a screen or menu first needs them. Those reads continue
+until the library closes. The playlist page moves its head and entries reads to
+the selected playlist and stops them on dismissal.
 
 On Android, moving progress bars, the logo on the welcome screen and About, a
 downloading picture's pulsing tile in the gallery's strip and the arc that

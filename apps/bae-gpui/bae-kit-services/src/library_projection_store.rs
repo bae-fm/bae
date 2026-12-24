@@ -156,6 +156,8 @@ impl LibraryProjectionStore {
         self.work.update(cx, |work, cx| work.show(reads, id, cx));
     }
 
+    /// The search's last answer or failure while the field has text. As the text changes, the
+    /// answer stays until core answers the new text.
     pub fn search(&self) -> Option<&LibraryProjectionState<SearchResults>> {
         self.search.visible.then_some(&self.search.state)
     }
@@ -173,11 +175,12 @@ impl LibraryProjectionStore {
         }
         self.search.debounce.take();
         self.search.query = query.clone();
-        if std::mem::take(&mut self.search.visible) {
-            cx.notify();
-        }
 
         if query.is_none() {
+            self.search.state = LibraryProjectionState::default();
+            if std::mem::take(&mut self.search.visible) {
+                cx.notify();
+            }
             if self.search.live.is_some() {
                 self.retarget_search(None, cx);
             }
@@ -196,7 +199,6 @@ impl LibraryProjectionStore {
             );
             self.search.live = Some(live);
             self.search.target = None;
-            self.search.state = LibraryProjectionState::default();
         }
         let timer = cx.background_executor().timer(Duration::from_millis(300));
         self.search.debounce = Some(cx.spawn(async move |owner, cx| {
@@ -215,12 +217,12 @@ impl LibraryProjectionStore {
                 // Core keeps its revision in that case and the same answer still applies.
                 if self.search.target != target {
                     self.search.target = target;
-                    self.search.state = LibraryProjectionState::default();
+                    // A failure was the last request's own, so the next one says its own.
+                    if self.search.state.error().is_some() {
+                        self.search.state = LibraryProjectionState::default();
+                        cx.notify();
+                    }
                     self.search.read.expect_answer(&self.count);
-                } else if self.search.visible
-                    && self.search.state != LibraryProjectionState::default()
-                {
-                    cx.notify();
                 }
             }
             Err(error) => {

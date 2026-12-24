@@ -4,18 +4,20 @@
 mod face;
 mod placement;
 mod results;
+mod track_row;
 
 use std::{cell::Cell, rc::Rc};
 
 use bae_gpui_bae_kit::{bridge_words::DisplayError, text};
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore, LibraryCalls, LibraryProjectionStore};
-use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, AnchorBounds};
+use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, AnchorBounds, WindowAction};
 use bae_gpui_components::{GpuiSearchField, SearchEvent, SearchFieldPlace};
 use bae_gpui_library_kit::ListedTrackActions;
 use bae_gpui_services::{desktop_services::DesktopServices, ui_store::UiStore};
 use gpui::{
     div, App, AppContext, Context, Entity, EventEmitter, FocusHandle, Focusable,
-    InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Render, Subscription, Window,
+    InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Render, Subscription, WeakEntity,
+    Window,
 };
 
 pub use face::{search_card_face, search_card_no_matches, search_card_results};
@@ -70,8 +72,20 @@ impl SearchPick {
     }
 }
 
+/// What pressing a result of `card` does.
+fn pressing<H: DesktopServices + LibraryCalls + ImageCore>(
+    card: WeakEntity<GpuiSearchCard<H>>,
+    pick: impl Fn() -> SearchPick + 'static,
+) -> WindowAction {
+    Rc::new(move |window, cx| {
+        // A released card has no result to open.
+        drop(card.update(cx, |card, cx| card.pick(pick(), window, cx)));
+    })
+}
+
 /// The card, which shows as the search answers for the text in the field, until the person
-/// dismisses it, chooses a result or changes the text.
+/// dismisses it, chooses a result or empties the field. As the text changes, the card keeps
+/// the last results until the new ones arrive.
 pub(crate) struct GpuiSearchCard<H: DesktopServices + LibraryCalls + ImageCore> {
     parts: Rc<SearchCardParts<H>>,
     /// The results, while the card shows.
@@ -79,10 +93,10 @@ pub(crate) struct GpuiSearchCard<H: DesktopServices + LibraryCalls + ImageCore> 
     /// Where the menu bar's titles are painted, which count as inside the card: the Mac's
     /// menu bar is outside its window, and a press there leaves the card and the field.
     menu_titles: Vec<AnchorBounds>,
-    /// Whether the search has an answer for the text in the field.
-    answered: bool,
+    /// The query of the answer that the search has to show.
+    answered: Option<String>,
     /// The failure of the search that the window's alert last said.
-    failure: Option<String>,
+    failure: Option<DisplayError>,
     _subscriptions: [Subscription; 3],
 }
 
@@ -105,7 +119,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiSearchCard<H> {
                 }
             }),
             cx.on_focus(&field_focus, window, |card, _, cx| {
-                if card.answered {
+                if card.answered.is_some() {
                     card.show(cx);
                 }
             }),
@@ -114,7 +128,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiSearchCard<H> {
             parts: Rc::new(parts),
             shown: None,
             menu_titles: Vec::new(),
-            answered: false,
+            answered: None,
             failure: None,
             _subscriptions: subscriptions,
         }
@@ -125,33 +139,41 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiSearchCard<H> {
         self.menu_titles = titles;
     }
 
-    /// Show the card as an answer arrives, hide it as the answer goes, and say a failure.
+    /// Show the card as the answer for new text arrives, hide it as the answer goes, and say a
+    /// failure.
     fn follow_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let search = self.parts.projections.read(cx).search();
-        let failure = search.and_then(|search| search.error()).map(|error| error.line.clone());
+        let failure = search.and_then(|search| search.error()).cloned();
         let answered = search
-            .is_some_and(|search| search.error().is_none() && search.answer().flatten().is_some());
+            .filter(|search| search.error().is_none())
+            .and_then(|search| search.answer().flatten())
+            .map(|answer| answer.query.clone());
         if failure != self.failure {
-            if let Some(line) = &failure {
-                self.report_failure(line, window, cx);
+            if let Some(error) = &failure {
+                self.report_failure(error.clone(), window, cx);
             }
             self.failure = failure;
         }
-        if !answered {
+        if answered.is_none() {
             self.hide(cx);
-        } else if !self.answered {
+        } else if answered != self.answered {
+            // Each query's answer is a list of its own, with its own picks and place.
+            self.shown = None;
             self.show(cx);
+        } else if let Some(results) = &self.shown {
+            results.update(cx, |results, cx| results.follow_answer(cx));
         }
         self.answered = answered;
     }
 
-    fn report_failure(&self, line: &str, window: &Window, cx: &mut Context<Self>) {
+    fn report_failure(&self, error: DisplayError, window: &Window, cx: &mut Context<Self>) {
         let actions = &self.parts.actions;
         let strings = actions.strings().read(cx);
-        let message = text!(strings, Localizable, "Search failed: %@", line).into_owned();
+        let error = error
+            .rewording(|line| text!(strings, Localizable, "Search failed: %@", line).into_owned());
         let window_id = window.window_handle().window_id();
         actions.ui().clone().update(cx, |ui, cx| {
-            ui.show_error(window_id, DisplayError::new(message), None, cx);
+            ui.show_error(window_id, error, None, cx);
         });
     }
 
@@ -170,10 +192,10 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiSearchCard<H> {
         }
     }
 
-    /// A press or a turn of the wheel outside the card and the field. A menu or popover over
-    /// the window takes it first.
+    /// A press or a turn of the wheel outside the card and the field. While a menu, popover,
+    /// sheet or alert is open over the window, the press or the turn is that one's.
     fn outside(&mut self, outside: Outside, window: &mut Window, cx: &mut Context<Self>) {
-        if self.parts.actions.stack().read(cx).is_transient_open() {
+        if self.parts.actions.stack().read(cx).is_presenting() {
             return;
         }
         if outside == Outside::Press {

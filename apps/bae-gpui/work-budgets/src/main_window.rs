@@ -231,6 +231,38 @@ pub fn open_search_page() -> WorkBudget {
     )
 }
 
+/// A Ctrl press on a found track, which picks it.
+pub fn pick_search_track() -> WorkBudget {
+    WorkBudget::discrete("pick_search_track")
+}
+
+/// A Shift press on a found track, which picks the run of tracks up to it.
+pub fn extend_search_picks() -> WorkBudget {
+    WorkBudget::discrete("extend_search_picks")
+        .allow_draws(3, "GPUI draws the press, the release and the run that core reads")
+}
+
+/// A right press on a found track, which opens its menu.
+pub fn open_search_track_menu() -> WorkBudget {
+    WorkBudget::discrete("open_search_track_menu")
+        .allow_draws(3, "GPUI draws the press, the release and the menu")
+}
+
+/// *Add to queue* in a found track's menu.
+pub fn add_search_picks_to_queue() -> WorkBudget {
+    WorkBudget::discrete("add_search_picks_to_queue").allow_draws(
+        4,
+        "GPUI draws the press, the release, the closed menu and the queue's badge with core's \
+         answer",
+    )
+}
+
+/// *OK* in an alert that stands over the search's card or its field.
+pub fn close_search_alert() -> WorkBudget {
+    WorkBudget::discrete("close_search_alert")
+        .allow_draws(3, "GPUI draws the press, the release and the window without the alert")
+}
+
 /// A press or a turn of the wheel outside the search's results, which hides them.
 pub fn dismiss_search() -> WorkBudget {
     WorkBudget::discrete("dismiss_search")

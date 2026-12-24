@@ -91,7 +91,7 @@ pub(super) fn called(app: &FakeApp, name: &str) -> Vec<String> {
 }
 
 /// Draws the window again, so that the words of its cached views are recorded.
-fn redraw(app: &mut FakeApp) {
+pub(super) fn redraw(app: &mut FakeApp) {
     app.window.visual.update(|window, _| window.refresh());
     app.settle().unwrap();
 }

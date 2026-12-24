@@ -89,7 +89,7 @@ impl Projection {
 }
 
 #[gpui::test]
-fn query_change_clears_previous_state(cx: &mut TestAppContext) {
+fn query_change_keeps_the_answer_until_the_next(cx: &mut TestAppContext) {
     let page = Projection::new(cx);
     page.type_query(" first ", cx);
     Projection::advance(cx, 299);
@@ -101,11 +101,12 @@ fn query_change_clears_previous_state(cx: &mut TestAppContext) {
     assert_eq!(page.shown(cx), Some(("first".into(), true)));
 
     page.type_query("second", cx);
-    assert_eq!(page.shown(cx), None);
+    assert_eq!(page.shown(cx), Some(("first".into(), true)));
     page.answer("first", 1, false);
     page.wait(cx);
-    assert_eq!(page.shown(cx), None);
+    assert_eq!(page.shown(cx), Some(("first".into(), false)));
     Projection::advance(cx, 300);
+    assert_eq!(page.shown(cx), Some(("first".into(), false)));
     page.answer("second", 2, true);
     page.wait(cx);
     assert_eq!(page.shown(cx), Some(("second".into(), true)));
@@ -215,7 +216,7 @@ fn restoring_the_standing_query_keeps_its_answer(cx: &mut TestAppContext) {
     page.type_query("second", cx);
     Projection::advance(cx, 299);
     page.type_query("first", cx);
-    assert_eq!(page.shown(cx), None);
+    assert_eq!(page.shown(cx), Some(("first".into(), true)));
     Projection::advance(cx, 300);
     page.wait(cx);
     assert_eq!(page.shown(cx), Some(("first".into(), true)));

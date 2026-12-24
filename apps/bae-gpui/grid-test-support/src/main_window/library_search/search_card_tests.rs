@@ -6,7 +6,9 @@ use std::num::NonZeroU32;
 use bae_gpui_app_host::FakeApp;
 use bae_gpui_bae_kit::{BridgeError, BridgeTrackList};
 use bae_gpui_work_budgets::{
-    dismiss_search, focus_search_by_click, open_search_album, search_typed,
+    add_search_picks_to_queue, close_search_alert, dismiss_search, extend_search_picks,
+    focus_search_by_click, open_search_album, open_search_track_menu, pick_search_track,
+    search_typed,
 };
 use gpui::{point, px, Modifiers, MouseButton, Pixels, Point, TestAppContext};
 
@@ -14,7 +16,7 @@ use super::{
     album, answer_album_page, draws, field_text, focus_field, open, pause_typing, search, searches,
     shows_open_album, track, type_and_answer, Found,
 };
-use crate::main_window::app_stage::{at, called, click, paints, FIRST_ALBUM};
+use crate::main_window::app_stage::{at, called, click, paints, redraw, FIRST_ALBUM};
 
 const QUERY: &str = "Album 40";
 const ROW: &str = "search-album-album-40";
@@ -69,6 +71,22 @@ async fn wheel_outside_scrolls_the_grid_and_leaves_the_keys(_cx: &mut TestAppCon
     app.finish();
 }
 
+#[gpui::test]
+async fn typing_on_keeps_the_results_until_the_new_ones_arrive(_cx: &mut TestAppContext) {
+    let mut app = open(|_| {}).await;
+    search(&mut app, QUERY, album_found().results());
+    app.counted(search_typed(1), |app| app.window.type_text("0"));
+    assert!(draws(&mut app, ROW), "the last results stay while the text waits");
+    app.counted(search_typed(0), |app| {
+        pause_typing(app);
+        let next = Found { albums: vec![album(39)], ..Found::default() };
+        app.host.opened_library().search().answer("Album 400", 2, next.results());
+    });
+    assert!(!draws(&mut app, ROW));
+    assert!(draws(&mut app, "search-album-album-39"));
+    app.finish();
+}
+
 /// Where the middle of the control `id` is.
 fn middle(app: &mut FakeApp, id: &'static str) -> Point<Pixels> {
     app.window
@@ -90,7 +108,7 @@ async fn press_outside_a_tracks_menu_closes_the_menu_alone(_cx: &mut TestAppCont
     let mut app = open(|_| {}).await;
     search(&mut app, QUERY, Found { tracks: vec![track(40, 1)], ..Found::default() }.results());
     let row = middle(&mut app, "search-track-track-40-1-1");
-    right_click(&mut app, row);
+    app.counted(open_search_track_menu(), |app| right_click(app, row));
     assert!(paints(&mut app, "Play next"));
     app.counted(dismiss_search(), |app| click(&mut app.window, IN_GRID));
     assert!(!paints(&mut app, "Play next"), "the menu closed");
@@ -110,19 +128,38 @@ async fn ctrl_and_shift_pick_tracks_that_the_menu_acts_on(_cx: &mut TestAppConte
     search(&mut app, QUERY, Found { tracks, ..Found::default() }.results());
     let first = middle(&mut app, "search-track-track-40-1-1");
     let last = middle(&mut app, "search-track-track-40-1-3");
-    app.window.visual.simulate_click(first, Modifiers::control());
-    app.window.visual.simulate_click(last, Modifiers::shift());
-    app.settle().unwrap();
+    app.counted(pick_search_track(), |app| {
+        app.window.visual.simulate_click(first, Modifiers::control())
+    });
+    app.counted(extend_search_picks(), |app| {
+        app.window.visual.simulate_click(last, Modifiers::shift())
+    });
     assert!(draws(&mut app, "search-track-track-40-1-3"), "a pick opens no result");
-    right_click(&mut app, last);
+    app.counted(open_search_track_menu(), |app| right_click(app, last));
     assert!(paints(&mut app, "Play 3 tracks"));
     let queue = at(&mut app, "Add to queue");
-    click(&mut app.window, queue);
-    app.settle().unwrap();
+    app.counted(add_search_picks_to_queue(), |app| click(&mut app.window, queue));
     let added = called(&app, "add_picked_to_queue");
     let list = BridgeTrackList::Search { query: QUERY.into() };
     assert_eq!(added, [format!("{list:?}, {picked:?}")]);
     assert_eq!(searches(&app), [QUERY]);
+    app.finish();
+}
+
+#[gpui::test]
+async fn press_in_an_alert_leaves_the_card(_cx: &mut TestAppContext) {
+    let mut app = open(|library| {
+        library.queue_add = Some(Err(BridgeError::internal("The queue is unwritable")));
+    })
+    .await;
+    search(&mut app, QUERY, Found { tracks: vec![track(40, 1)], ..Found::default() }.results());
+    let row = middle(&mut app, "search-track-track-40-1-1");
+    app.counted(open_search_track_menu(), |app| right_click(app, row));
+    let queue = at(&mut app, "Add to queue");
+    app.counted(add_search_picks_to_queue(), |app| click(&mut app.window, queue));
+    let ok = at(&mut app, "OK");
+    app.counted(close_search_alert(), |app| click(&mut app.window, ok));
+    assert!(draws(&mut app, "search-track-track-40-1-1"), "the card stays under the alert");
     app.finish();
 }
 
@@ -136,16 +173,14 @@ async fn a_failed_search_says_why_once_and_shows_no_card(_cx: &mut TestAppContex
         app.host.opened_library().search().fail(BridgeError::internal("The index is unreadable"));
     });
     let alerts = |app: &mut FakeApp| {
-        app.window.visual.update(|window, _| window.refresh());
-        app.settle().unwrap();
+        redraw(app);
         let painted = app.window.painted_elements().into_iter();
         painted.filter(|(_, said, _)| said.starts_with("Search failed:")).count()
     };
     assert_eq!(alerts(&mut app), 1);
     assert!(!paints(&mut app, "No matches") && !draws(&mut app, ROW));
     let ok = at(&mut app, "OK");
-    click(&mut app.window, ok);
-    app.settle().unwrap();
+    app.counted(close_search_alert(), |app| click(&mut app.window, ok));
     assert_eq!(alerts(&mut app), 0, "the alert does not come back");
     app.finish();
 }

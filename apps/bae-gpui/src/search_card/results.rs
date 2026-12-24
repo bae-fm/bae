@@ -1,42 +1,43 @@
-//! The list of what the search found, a view for each time the card shows.
+//! The list of what the search found, a view for each query whose answer the card shows.
 
-use std::rc::Rc;
+use std::{collections::HashMap, rc::Rc};
 
-use bae_gpui_album_tracks::{GpuiTrackRow, TrackRowLift, TrackRowListed};
 use bae_gpui_bae_kit::{
     bridge_words::BridgeText, text, theme::ThemeSpace, BridgeAlbumSearchResult,
     BridgeArtistSummary, BridgeComposerSummary, BridgeImageRef, BridgeSearchResults,
-    BridgeTrackList, BridgeTrackRow, BridgeWorkSummary, ImageTurn,
+    BridgeTrackRow, BridgeWorkSummary, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{ImageCore, LibraryCalls};
 use bae_gpui_bae_kit_store::SearchResults;
 use bae_gpui_bae_kit_views::{
-    control::{Control, OnReturn},
     focus::{kept_focus, ConfirmControl},
     resize_run,
     view_work_counter::ViewWorkCounter,
-    AnchorBounds, WindowAction,
+    WindowAction,
 };
 use bae_gpui_components::GpuiSearchSection;
 use bae_gpui_library_kit::{
     clear_picks_while_shown, GpuiLibraryRow, LibraryRowAction, LibraryRowFace, LibraryRowPicture,
-    LibraryRowPlace, LibraryRowPress, LibraryRowShown, ListedTrackRow, PointerRest, TrackListing,
+    LibraryRowPlace, LibraryRowPress, LibraryRowShown,
 };
 use bae_gpui_services::desktop_services::DesktopServices;
 use gpui::{
-    div, list, AnyElement, Context, ElementId, InteractiveElement, IntoElement, ListAlignment,
-    ListSizingBehavior, ListState, ParentElement, Render, Role, SharedString,
-    StatefulInteractiveElement, Styled, Subscription, WeakEntity, Window,
+    div, list, AnyElement, AppContext, Context, ElementId, Entity, InteractiveElement, IntoElement,
+    ListAlignment, ListSizingBehavior, ListState, ParentElement, Render, SharedString, Styled,
+    WeakEntity, Window,
 };
 
-use super::{face, GpuiSearchCard, SearchCardParts, SearchPick};
+use super::{
+    face, pressing, track_row::SearchTrackRow, GpuiSearchCard, SearchCardParts, SearchPick,
+};
 
 /// The card's face around the rows of the answer the store has.
 pub(super) struct SearchResultsCard<H: DesktopServices + LibraryCalls + ImageCore> {
     card: WeakEntity<GpuiSearchCard<H>>,
     parts: Rc<SearchCardParts<H>>,
     list: ListState,
-    _subscriptions: [Subscription; 3],
+    /// The view of each track found, by the track's id.
+    tracks: HashMap<String, Entity<SearchTrackRow<H>>>,
 }
 
 /// One row of the list.
@@ -119,32 +120,43 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> SearchResultsCard<H> {
         cx: &mut Context<Self>,
     ) -> Self {
         clear_picks_while_shown(parts.actions.ui(), cx);
-        let subscriptions = [
-            cx.observe(&parts.projections, |_, _, cx| cx.notify()),
-            cx.observe(parts.actions.ui(), |_, _, cx| cx.notify()),
-            parts.actions.observe_hearts(cx, |_, cx| cx.notify()),
-        ];
         let list = ListState::new(0, ListAlignment::Top, face::list_height());
-        Self { card, parts, list, _subscriptions: subscriptions }
+        let mut results = Self { card, parts, list, tracks: HashMap::new() };
+        results.follow_answer(cx);
+        results
+    }
+
+    /// Draw what the query's read answered, keeping the views of the tracks it still finds.
+    pub(super) fn follow_answer(&mut self, cx: &mut Context<Self>) {
+        let answer = self.answer(cx).expect("the card shows results while it has an answer");
+        let (query, found) = (answer.query.clone(), answer.results.tracks.clone());
+        let mut kept = std::mem::take(&mut self.tracks);
+        for row in found {
+            let id = row.track.track_id.clone();
+            let view = match kept.remove(&id) {
+                Some(view) => {
+                    view.update(cx, |view, cx| view.show(&row, cx));
+                    view
+                }
+                None => {
+                    let (card, parts, query) =
+                        (self.card.clone(), self.parts.clone(), query.clone());
+                    cx.new(|cx| SearchTrackRow::new(card, parts, query, row, cx))
+                }
+            };
+            self.tracks.insert(id, view);
+        }
+        cx.notify();
     }
 
     /// What pressing a result does.
     fn choose(&self, pick: impl Fn() -> SearchPick + 'static) -> WindowAction {
-        let card = self.card.clone();
-        Rc::new(move |window, cx| {
-            // A released card has no result to open.
-            drop(card.update(cx, |card, cx| card.pick(pick(), window, cx)));
-        })
+        pressing(self.card.clone(), pick)
     }
 
     fn row(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let answer = self.answer(cx).and_then(|answer| {
-            item(&answer.results, index).map(|item| (item, answer.query.clone()))
-        });
-        let Some((item, query)) = answer else {
-            // The list asks for no row past the count it was given.
-            return div().into_any_element();
-        };
+        let answer = self.answer(cx).expect("the card shows results while it has an answer");
+        let item = item(&answer.results, index).expect("the list asks for no row past its count");
         let row = match item {
             Item::Heading(section) => self.heading(section, cx),
             Item::Album(album) => {
@@ -180,7 +192,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> SearchResultsCard<H> {
                     cx,
                 )
             }
-            Item::Track(track) => self.track_row(track, query, window, cx),
+            Item::Track(track) => SearchTrackRow::item(&self.tracks[&track.track.track_id]),
             Item::Composer(composer) => {
                 let id = composer.person_id.clone();
                 self.library_row(
@@ -273,91 +285,14 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> SearchResultsCard<H> {
             .child(row)
             .into_any_element()
     }
-
-    /// A track's row: a plain press opens it, Ctrl or Shift with a press picks it among the
-    /// tracks found, and its menu and drag are a track list's.
-    fn track_row(
-        &self,
-        track: BridgeTrackRow,
-        query: String,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let actions = self.parts.actions.clone();
-        let track_id = track.track.track_id.clone();
-        let id = SharedString::from(format!("search-track-{track_id}"));
-        let focus = kept_focus(ElementId::Name(id.clone()), window, cx);
-        let rest = window.use_keyed_state((ElementId::Name(id.clone()), "rest"), cx, |_, _| {
-            PointerRest::default()
-        });
-        let anchor = window
-            .use_keyed_state((ElementId::Name(id.clone()), "anchor"), cx, |_, _| {
-                AnchorBounds::default()
-            })
-            .read(cx)
-            .clone();
-        let hover = rest.read(cx).fills();
-        let picked = actions.ui().read(cx).picked_tracks(cx).contains(&track_id);
-        let rating = actions.shown_rating(&track_id, track.track.rating, cx);
-        let theme = actions.theme().read(cx).theme();
-        let images = &self.parts.images;
-        let (name, row) = actions.strings().clone().update(cx, |strings, cx| {
-            let listed = TrackRowListed {
-                who: None,
-                lift: TrackRowLift::Resting,
-                bleed: false,
-                remove: None,
-            };
-            let element_id = ElementId::Name(format!("{id}-row").into());
-            let mut row =
-                GpuiTrackRow::listed(element_id, &track.track, track.current, listed, strings);
-            row.hover = hover;
-            row.picked = picked;
-            row.rating = rating;
-            let name = row.spoken_name(strings);
-            (name, row.load(ImageTurn::Visible, images, theme, strings, window, cx))
-        });
-        let list = BridgeTrackList::Search { query };
-        let control = Control::new(ElementId::Name(id), name, &focus);
-        let view = control
-            .element(div().w_full().child(row), Role::Button, theme)
-            .on_hover(move |over, _, cx| rest.update(cx, |rest, cx| rest.follow(*over, cx)));
-        let view = actions.attach_picks(view, track_id.clone(), list.clone(), true, window, cx);
-        let listing = TrackListing { list, play: None, removal: None };
-        let (album, release) =
-            (track.track.display.album_id.clone(), track.track.display.release_id.clone());
-        let menu = ListedTrackRow::Listed { track: track.track, listing };
-        let view = actions.attach_menu(view, menu, control.focus.clone(), anchor);
-        let choose = self.choose(move || SearchPick::Track {
-            album: album.clone(),
-            release: release.clone(),
-            track: track_id.clone(),
-        });
-        control.pressed_button(
-            view,
-            OnReturn::PressItself,
-            move |window, cx| {
-                // A press with Ctrl or Shift picks, which the row's own click did.
-                let modifiers = window.modifiers();
-                if !modifiers.control && !modifiers.shift {
-                    choose(window, cx);
-                }
-            },
-            cx,
-        )
-    }
 }
 
 impl<H: DesktopServices + LibraryCalls + ImageCore> Render for SearchResultsCard<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let theme = self.parts.actions.theme().read(cx).theme();
-        let Some(found) =
-            self.answer(cx).map(|answer| answer.results.found.then(|| item_count(&answer.results)))
-        else {
-            return div().into_any_element();
-        };
-        let Some(count) = found else {
+        let answer = self.answer(cx).expect("the card shows results while it has an answer");
+        let Some(count) = answer.results.found.then(|| item_count(&answer.results)) else {
             let strings = self.parts.actions.strings().read(cx);
             return face::search_card_no_matches(strings, theme, cx).into_any_element();
         };
