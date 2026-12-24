@@ -170,7 +170,7 @@ struct SyncFixButton: View {
         case .reconnect:
             localizedCoreString("core.pending.action.reconnect")
         case .checkForUpdates:
-            String(localized: "Check for updates…")
+            String(localized: "Update…")
         case .signIn(let provider):
             String(localized: "Sign in to \(provider.displayName)…")
         case .enterAccessKey:

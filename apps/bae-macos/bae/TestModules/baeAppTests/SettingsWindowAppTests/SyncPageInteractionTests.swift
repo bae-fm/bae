@@ -117,6 +117,27 @@ struct SyncPageInteractionTests {
         }
     }
 
+    @Test("Sync's page says why an update is needed and offers Update…")
+    func updateNeededNamesTheOtherDeviceAndOffersUpdate() async throws {
+        var shown = BridgeSyncShown.fixtureSynced
+        shown.statusKey = "core.sync.status.update_needed"
+        shown.cause = .message(
+            message: BridgeMessage(
+                key: "core.sync.cause.update_bae",
+                args: []
+            ),
+            countdown: nil
+        )
+        shown.fix = .checkForUpdates
+        try await Self.open(shown: shown) { settings in
+            try settings.expectText(
+                "Another device uses a newer bae. Update this one to keep "
+                    + "syncing with it."
+            )
+            _ = try settings.control("Update…", role: kAXButtonRole)
+        }
+    }
+
     @Test("Replace key… opens the S3 key sheet with Save off")
     func replaceKeyOpensTheKeySheet() async throws {
         try await Self.open { settings in
