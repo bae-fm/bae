@@ -46,39 +46,6 @@ struct WelcomeCodeInteractionTests {
         }
     }
 
-    /// The field groups the code as it is typed, and Undo takes back the
-    /// typing with its grouping.
-    @Test("Undo and Redo change the code that Continue reads")
-    func undoAndRedoChangeTheCode() async throws {
-        try await Self.open { welcome in
-            welcome.host.line.hold(call: "restoreFromCode")
-            try await welcome.withKeyFocus {
-                try await Self.enter(Codes.restoreCode, into: welcome)
-                let sheet = try #require(welcome.window.attachedSheet)
-                let editor = try #require(welcome.codeEditor())
-
-                try HostedInput.undo(in: sheet)
-                try await welcome.settle()
-                #expect(editor.string == "")
-                #expect(try welcome.control("Continue")?.enabled == false)
-
-                try HostedInput.redo(in: sheet)
-                try await welcome.settle()
-                #expect(editor.string == "REST ORE0 001")
-
-                try welcome.press("Continue")
-                try await welcome.settle {
-                    !welcome.calls("restoreFromCode").isEmpty
-                }
-            }
-            #expect(
-                welcome.calls("restoreFromCode") == [
-                    "\(Codes.restoreCode), no key"
-                ]
-            )
-        }
-    }
-
     @Test("Continue on a restore code without a key asks for the S3 key")
     func continueWithoutAKeyAsksForTheS3Key() async throws {
         try await Self.open { welcome in
@@ -298,6 +265,39 @@ struct WelcomeCodeInteractionTests {
 }
 
 extension WelcomeCodeInteractionTests {
+    /// The field groups the code as it is typed, and Undo takes back the
+    /// typing with its grouping.
+    @Test("Undo and Redo change the code that Continue reads")
+    func undoAndRedoChangeTheCode() async throws {
+        try await Self.open { welcome in
+            welcome.host.line.hold(call: "restoreFromCode")
+            try await welcome.withKeyFocus {
+                try await Self.enter(Codes.restoreCode, into: welcome)
+                let sheet = try #require(welcome.window.attachedSheet)
+                let editor = try #require(welcome.codeEditor())
+
+                try HostedInput.undo(in: sheet)
+                try await welcome.settle()
+                #expect(editor.string == "")
+                #expect(try welcome.control("Continue")?.enabled == false)
+
+                try HostedInput.redo(in: sheet)
+                try await welcome.settle()
+                #expect(editor.string == "REST ORE0 001")
+
+                try welcome.press("Continue")
+                try await welcome.settle {
+                    !welcome.calls("restoreFromCode").isEmpty
+                }
+            }
+            #expect(
+                welcome.calls("restoreFromCode") == [
+                    "\(Codes.restoreCode), no key"
+                ]
+            )
+        }
+    }
+
     @Test("Escape in an S3 key field goes back to the code")
     func escapeOnTheS3KeyGoesBackToTheCode() async throws {
         try await Self.open { welcome in
