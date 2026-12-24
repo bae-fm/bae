@@ -84,6 +84,23 @@ struct PanelCheckTests {
         #expect(found.isEmpty)
     }
 
+    @Test("A still change recorded without pictures fails the picture check")
+    func pictureCheckWithoutPictures() {
+        let still = change(frames: nil, samples: [sample(1, 115)])
+        #expect(
+            GridMotionChecks.pictureProblems(still) { _, _ in [] }
+                == [GridMotionChecks.recordedWithoutPictures]
+        )
+    }
+
+    @Test("A change recorded without pictures fails the panel check")
+    func panelCheckWithoutPictures() {
+        #expect(
+            panelProblems(change(frames: nil, samples: [sample(1, 115)]))
+                == [GridMotionChecks.recordedWithoutPictures]
+        )
+    }
+
     /// The grid's own spring begins long after the sample before it, as
     /// when a detail closes a second after it opened, and moves the panel
     /// fast in its first frames.
@@ -141,11 +158,13 @@ struct PanelCheckTests {
         case blank, rounded, square, faint
     }
 
+    private static let slot = CGRect(x: 16, y: 20, width: 128, height: 115)
+
     private func panelProblems(
         pictures: [Picture],
         samples: [MotionRecording.Sample]
     ) throws -> [String] {
-        let slot = CGRect(x: 16, y: 20, width: 128, height: 115)
+        let slot = Self.slot
         let frames = try pictures.enumerated()
             .map { index, picture in
                 var bytes = Data(count: 160 * 160 * 4)
@@ -171,7 +190,14 @@ struct PanelCheckTests {
                     pixels: bytes as NSData
                 )
             }
-        let change = RecordedChange(
+        return panelProblems(change(frames: frames, samples: samples))
+    }
+
+    private func change(
+        frames: [MotionRecording.Frame]?,
+        samples: [MotionRecording.Sample]
+    ) -> RecordedChange {
+        RecordedChange(
             input: 0,
             windowRoots: 0,
             before: nil,
@@ -180,9 +206,12 @@ struct PanelCheckTests {
             passes: [],
             samples: samples
         )
-        return GridMotionChecks.panelProblems(
+    }
+
+    private func panelProblems(_ change: RecordedChange) -> [String] {
+        GridMotionChecks.panelProblems(
             change,
-            slot: slot,
+            slot: Self.slot,
             rest: GridMotionChecks.PanelColours(
                 fill: [80, 80, 80],
                 page: [0, 0, 0]

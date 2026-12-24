@@ -148,7 +148,7 @@ extension GridWindow {
             before: passes.last { $0.time < time },
             sampleBefore: samples.last { $0.time < time },
             frames: pictures
-                ? recording.frames().filter { $0.time >= time } : [],
+                ? recording.frames().filter { $0.time >= time } : nil,
             passes: passes.filter { $0.time >= time },
             samples: samples.filter { $0.time >= time }
         )
@@ -240,9 +240,9 @@ struct RecordedChange {
     let windowRoots: Int
     let before: MotionRecording.Pass?
     let sampleBefore: MotionRecording.Sample?
-    /// The window's pictures from the change on, of a change that the test
-    /// asked the pictures of; a change without them has none.
-    let frames: [MotionRecording.Frame]
+    /// The window's pictures from the change on: empty when the window drew
+    /// none, and nil when the test recorded the change without pictures.
+    let frames: [MotionRecording.Frame]?
     let passes: [MotionRecording.Pass]
     /// What the screen showed of the grid at each display frame from the
     /// change on, through at least two samples after its last pass.
@@ -270,12 +270,16 @@ struct RecordedChange {
         )
     }
 
-    /// Attaches the picture `frame`, named for `problem`, and beside it the
+    /// Attaches the picture `frame` of the change's `frames`, named for `problem`, and beside it the
     /// change's record from 150 ms before the picture to 50 ms after: the
     /// time of each pass and sample, with its detail slots' frames and
     /// opacities, and the times of the pictures, so a failure on another
     /// host shows which pass and sample the picture draws.
-    func attach(_ frame: MotionRecording.Frame, named problem: String) {
+    func attach(
+        _ frame: MotionRecording.Frame,
+        of frames: [MotionRecording.Frame],
+        named problem: String
+    ) {
         frame.attach(named: problem)
         let span = (frame.time - 0.15)...(frame.time + 0.05)
         func rect(_ frame: CGRect) -> String {

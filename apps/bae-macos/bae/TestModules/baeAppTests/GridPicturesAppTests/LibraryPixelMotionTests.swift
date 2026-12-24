@@ -57,7 +57,7 @@ struct LibraryPixelMotionTests {
                 slot.maxY < rest.visible.maxY - 8,
                 "The panel needs eight points below its bottom at \(slot.maxY). The grid ends at \(rest.visible.maxY)."
             )
-            let restPicture = try #require(opened.frames.last).pixels()
+            let restPicture = try #require(opened.frames?.last).pixels()
             let atRest = try #require(
                 GridMotionChecks.PanelColours(in: restPicture, slot: slot),
                 "The last picture of the opening shows no panel in \(slot)."

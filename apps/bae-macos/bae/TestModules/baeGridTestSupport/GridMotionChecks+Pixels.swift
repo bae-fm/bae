@@ -86,6 +86,11 @@ extension GridMotionChecks {
         }
     }
 
+    /// The problem of a picture check on a change that the test recorded
+    /// without pictures.
+    static let recordedWithoutPictures =
+        "the test recorded the change without pictures: record it with pictures: true"
+
     /// The problem of a change that has no picture, with its passes and
     /// how many samples it has, when its samples show the screen change:
     /// the window gives a picture only of a screen that changed.
@@ -119,18 +124,25 @@ extension GridMotionChecks {
     /// pictures judged, and names each picture skipped with the sample it
     /// shows best. The window gives a picture only of a screen that
     /// changed, so a change with no picture is a problem only when its
-    /// samples show the screen change.
+    /// samples show the screen change. A change that the test recorded
+    /// without pictures is a problem.
     static func pictureProblems(
         _ change: RecordedChange,
         _ problems: (MotionRecording.Sample, MotionRecording.Pixels) ->
             [String]?
     ) -> [String] {
-        if change.frames.isEmpty { return noPicture(change) }
+        guard let frames = change.frames else {
+            return [recordedWithoutPictures]
+        }
+        if frames.isEmpty { return noPicture(change) }
         var judged = 0
         var skipped: [SkippedPicture] = []
         let steps = refined(change.shownSamples, spring: change.spring)
         let samples = steps.samples
-        let found = readPictures(change, steps: steps) { frame, pixels, may in
+        let found = readPictures(frames, of: change, steps: steps) {
+            frame,
+            pixels,
+            may in
             guard
                 let best = shownSample(
                     among: samples,
@@ -157,7 +169,7 @@ extension GridMotionChecks {
         return found
             + judgedProblems(
                 judged,
-                of: change,
+                of: frames,
                 skipped: skipped,
                 samples: samples,
                 problems
@@ -167,14 +179,15 @@ extension GridMotionChecks {
     /// The recorder and the display link run on different clocks. Keep
     /// the candidates in display order, including repeats of the last match.
     private static func readPictures(
-        _ change: RecordedChange,
+        _ frames: [MotionRecording.Frame],
+        of change: RecordedChange,
         steps: RefinedSamples,
         judge: (MotionRecording.Frame, MotionRecording.Pixels, ClosedRange<Int>)
             -> (index: Int, problems: [String])?
     ) -> [String] {
         var found: [String] = []
         var shown = 0
-        for frame in change.frames {
+        for frame in frames {
             let time = String(format: "%.3f", frame.time)
             let pixels: MotionRecording.Pixels
             do {
@@ -194,7 +207,7 @@ extension GridMotionChecks {
             guard let best = judge(frame, pixels, may) else { continue }
             shown = best.index
             if !best.problems.isEmpty {
-                change.attach(frame, named: "picture with problems")
+                change.attach(frame, of: frames, named: "picture with problems")
                 found += best.problems.map { "\(time): \($0)" }
             }
         }
@@ -213,7 +226,7 @@ extension GridMotionChecks {
     /// attaches the pictures and returns that problem.
     private static func judgedProblems(
         _ judged: Int,
-        of change: RecordedChange,
+        of frames: [MotionRecording.Frame],
         skipped: [SkippedPicture],
         samples: [MotionRecording.Sample],
         _ problems: (MotionRecording.Sample, MotionRecording.Pixels) ->
@@ -229,14 +242,14 @@ extension GridMotionChecks {
                 ) + ")"
         }
         print(
-            "PICTURES: \(judged) of \(change.frames.count) judged; skipped, each showing a sample not judged or no judged sample in whole: \(named.isEmpty ? "none" : named.joined(separator: " / "))"
+            "PICTURES: \(judged) of \(frames.count) judged; skipped, each showing a sample not judged or no judged sample in whole: \(named.isEmpty ? "none" : named.joined(separator: " / "))"
         )
         if judged > 0 { return [] }
         for picture in skipped {
             picture.frame.attach(named: "unjudged picture")
         }
         return [
-            "none of the change's \(change.frames.count) pictures shows a sample the check can judge"
+            "none of the change's \(frames.count) pictures shows a sample the check can judge"
         ]
     }
 
@@ -335,7 +348,9 @@ extension GridMotionChecks {
                 recording: &covers
             )
         }
-        guard sizes, !change.frames.isEmpty else { return found }
+        guard sizes, let frames = change.frames, !frames.isEmpty else {
+            return found
+        }
         let never = covers.unmeasured.subtracting(covers.measured).sorted()
         print(
             "COVER SIZES: \(covers.measured.count) cards measured; never measured: \(never.isEmpty ? "none" : never.joined(separator: " "))"
@@ -779,9 +794,12 @@ extension GridMotionChecks {
         var corners = 0
         var skipped: [String] = []
 
-        func report(for change: RecordedChange) -> [String] {
+        func report(
+            on frames: [MotionRecording.Frame],
+            of change: RecordedChange
+        ) -> [String] {
             let summary =
-                "Of \(change.frames.count) pictures, the test checked panel bounds in \(panels) and corners in \(corners)."
+                "Of \(frames.count) pictures, the test checked panel bounds in \(panels) and corners in \(corners)."
             let report = ([summary] + skipped).joined(separator: "\n")
             Attachment.record(
                 Data(report.utf8),
@@ -790,7 +808,7 @@ extension GridMotionChecks {
             )
             if panels == 0 {
                 return [
-                    "the test found no panel in \(change.frames.count) pictures"
+                    "the test found no panel in \(frames.count) pictures"
                 ]
             }
             if corners == 0 {
@@ -806,15 +824,22 @@ extension GridMotionChecks {
     /// `slot`, which `rest` shows at rest: a panel below its slot or over
     /// the cards, a square corner, a panel that no sample has a slot for,
     /// and a picture with no panel fill where every sample it may show
-    /// draws the fill apart from the page.
+    /// draws the fill apart from the page. A change that the test recorded
+    /// without pictures is a problem.
     static func panelProblems(
         _ change: RecordedChange,
         slot: CGRect,
         rest: PanelColours
     ) -> [String] {
+        guard let frames = change.frames else {
+            return [recordedWithoutPictures]
+        }
         let steps = refined(change.shownSamples, spring: change.spring)
         var coverage = PanelCoverage()
-        let found = readPictures(change, steps: steps) { frame, pixels, may in
+        let found = readPictures(frames, of: change, steps: steps) {
+            frame,
+            pixels,
+            may in
             let candidates = steps.samples[may]
             let time = String(format: "%.3f", frame.time)
             guard let panel = Panel(in: pixels, slot: slot) else {
@@ -864,7 +889,7 @@ extension GridMotionChecks {
             }
             return (match.index, problems)
         }
-        return found + coverage.report(for: change)
+        return found + coverage.report(on: frames, of: change)
     }
 
     /// The opacity at which `colour` is drawn over `page` to give `seen`:

@@ -154,12 +154,16 @@ struct LibrarySidePaneSpringTests {
             "no sample shows the slide's springs running"
         )
         let time = (slide.lowerBound + slide.upperBound) / 2
+        let pictures = try #require(
+            change.frames,
+            "the test recorded the toggle without pictures"
+        )
         let nearest = try #require(
-            change.frames.filter { slide.contains($0.time) }
+            pictures.filter { slide.contains($0.time) }
                 .min { abs($0.time - time) < abs($1.time - time) },
             "no picture of the slide"
         )
-        let frames = change.frames.filter {
+        let frames = pictures.filter {
             abs($0.time - nearest.time) < 0.025
         }
         let cut = (frames.first ?? nearest).time - 0.05
