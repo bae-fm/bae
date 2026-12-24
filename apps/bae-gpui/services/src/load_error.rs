@@ -126,7 +126,7 @@ impl LoadError {
         AppProblem {
             id: ActivityProblemId::LibraryLoad,
             title: self.step.title(strings).into_owned(),
-            advice: self.step.advice(strings).map(Cow::into_owned),
+            advice: None,
             error: self.error.clone(),
         }
     }
