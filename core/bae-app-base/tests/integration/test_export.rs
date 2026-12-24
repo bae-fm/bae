@@ -770,7 +770,6 @@ async fn export_release_missing_file_is_hard_error() {
     );
 }
 
-/// A release save preset of FLAC at 16 bits.
 /// Adds a format as Settings does, a new one and then its change, and answers it as stored:
 /// `wanted` under the id core gave it.
 async fn add_preset(f: &ExportFixture, wanted: SavePreset) -> SavePreset {
@@ -783,6 +782,7 @@ async fn add_preset(f: &ExportFixture, wanted: SavePreset) -> SavePreset {
     preset
 }
 
+/// A release save preset of FLAC at 16 bits.
 fn flac_save_preset(id: &str) -> SavePreset {
     SavePreset {
         id: id.to_string(),
