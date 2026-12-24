@@ -134,11 +134,15 @@ mod fake_core_contract;
 #[cfg(test)]
 mod owed_answers_tests;
 #[cfg(any(test, feature = "test-utils"))]
+mod servers;
+#[cfg(any(test, feature = "test-utils"))]
 mod session_read;
 #[cfg(any(test, feature = "test-utils"))]
 mod stored_settings;
 #[cfg(any(test, feature = "test-utils"))]
-pub use {config_settings::FakeConfigSettings, stored_settings::FakeStoredSettings};
+pub use {
+    config_settings::FakeConfigSettings, servers::FakeServers, stored_settings::FakeStoredSettings,
+};
 
 #[cfg(any(test, feature = "test-utils"))]
 mod settings_sync;

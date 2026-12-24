@@ -35,6 +35,7 @@ impl FakeSettings {
                 library.config.clone(),
                 library.config_edit.clone(),
                 library.config_refusals.clone(),
+                library.servers.clone(),
             ),
             stored: crate::FakeStoredSettings::new(line.clone(), saving),
             members: Arc::new(crate::FakeMemberSettings::for_library(

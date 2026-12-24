@@ -894,9 +894,11 @@ non_owner_types = [
     # calls, the membership store the code's sheet reads through it, the count
     # of unanswered commands and the failure report. None of it ends with a sheet.
     "bae_gpui_settings_window::gpui_invite_parts::GpuiInviteParts",
-    # What the Settings window takes for its Library pane, what that pane and
-    # the Playback pane are started with, and what one press of Rename… opens
-    # the sheet with.
+    # What the Settings window takes for its Library pane and for its server
+    # panes, what the Library and Playback panes are started with, and what one
+    # press of Rename… opens the sheet with. Each clone shares its parts, and
+    # none ends one.
+    "bae_gpui_settings_window::settings_window::ServerPaneStores",
     "bae_gpui_settings_window::settings_library::LibrarySettingsStores",
     "bae_gpui_settings_window::settings_library::LibraryPaneStores",
     "bae_gpui_settings_window::settings_playback::PlaybackPaneStores",
@@ -1025,6 +1027,7 @@ task_types = [
     "bae_gpui_settings_window::settings_window::GpuiSettingsWindow",
     "bae_gpui_settings_window::settings_library::GpuiSettingsLibrary",
     "bae_gpui_settings_window::settings_playback::GpuiSettingsPlayback",
+    "bae_gpui_settings_window::settings_automation::GpuiSettingsAutomation",
     "bae_gpui_settings_window::admin_changes_section::AdminChangesSection",
     "bae_gpui_settings_window::library_rename::RenameSheet",
     "bae_gpui_settings_window::settings_devices::GpuiSettingsDevices",

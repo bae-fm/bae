@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::session_read::SessionRead;
-use crate::OwedAnswers;
+use crate::{FakeServers, OwedAnswers};
 
 pub struct FakeConfigSettings {
     line: OwedAnswers,
@@ -12,10 +12,8 @@ pub struct FakeConfigSettings {
     edit_result: Result<(), BridgeError>,
     /// The next writes to return are refused with these, one each.
     refusals: Arc<Mutex<Vec<BridgeError>>>,
-    subsonic: Mutex<SessionRead<BridgeSubsonicView>>,
-    password_answer: Mutex<Option<BridgeSubsonicView>>,
+    servers: Arc<FakeServers>,
     mcp_token: Mutex<String>,
-    server_status: Mutex<SessionRead<BridgeServerStatus>>,
     discogs: Mutex<Discogs>,
 }
 
@@ -31,20 +29,15 @@ impl FakeConfigSettings {
         config: Result<BridgeConfig, BridgeError>,
         edit_result: Result<(), BridgeError>,
         refusals: Arc<Mutex<Vec<BridgeError>>>,
+        servers: Arc<FakeServers>,
     ) -> Self {
         Self {
             refusals,
             line,
             config: Mutex::new(SessionRead::new(config)),
             edit_result,
-            subsonic: Mutex::new(SessionRead::new(Ok(BridgeSubsonicView {
-                status: BridgeSubsonicStatus::Off,
-                networks: Vec::new(),
-                password_saved: false,
-            }))),
-            password_answer: Mutex::default(),
+            servers,
             mcp_token: Mutex::new("fixture-token".into()),
-            server_status: Mutex::new(SessionRead::new(Ok(BridgeServerStatus::Disabled))),
             discogs: Mutex::new(Discogs {
                 token: None,
                 save: BridgeDiscogsSaveOutcome::Valid,
@@ -144,32 +137,31 @@ impl FakeConfigSettings {
     }
 
     pub fn subscribe_subsonic(&self) -> Arc<PulledValues<BridgeSubsonicView>> {
-        self.subsonic.lock().unwrap().subscribe(&self.line, "subscribe_subsonic")
-    }
-
-    pub fn publish_subsonic(&self, status: BridgeSubsonicView) {
-        self.subsonic.lock().unwrap().publish(status);
+        self.servers.subsonic.lock().unwrap().subscribe(&self.line, "subscribe_subsonic")
     }
 
     pub fn answer_subsonic_password(&self, status: BridgeSubsonicView) {
-        *self.password_answer.lock().unwrap() = Some(status);
+        self.servers.answer_subsonic_password(status);
     }
 
     pub async fn set_subsonic_password(&self, _password: String) -> Result<(), BridgeError> {
         self.line
             .write("set_subsonic_password", "", || {
                 self.edit_result.clone()?;
-                let answer = self.password_answer.lock().unwrap().clone().ok_or_else(|| {
-                    BridgeError::internal("The test supplied no answer for set_subsonic_password")
-                })?;
-                self.publish_subsonic(answer);
+                let answer =
+                    self.servers.password_answer.lock().unwrap().clone().ok_or_else(|| {
+                        BridgeError::internal(
+                            "The test supplied no answer for set_subsonic_password",
+                        )
+                    })?;
+                self.servers.publish_subsonic(answer);
                 Ok(())
             })
             .await
     }
 
     pub fn subscribe_mcp_server_status(&self) -> Arc<PulledValues<BridgeServerStatus>> {
-        self.server_status.lock().unwrap().subscribe(&self.line, "subscribe_mcp_server_status")
+        self.servers.mcp_status.lock().unwrap().subscribe(&self.line, "subscribe_mcp_server_status")
     }
 
     pub async fn set_mcp_server_config(&self, enabled: bool, port: u16) -> Result<(), BridgeError> {

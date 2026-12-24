@@ -2,6 +2,7 @@
 //! each pane adds.
 
 pub mod appearance;
+pub mod automation;
 pub mod devices;
 pub mod library;
 pub mod playback;

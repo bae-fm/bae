@@ -243,6 +243,7 @@ pub struct FakeLibrary {
     pub album_writes: FakeAlbumCommands,
     pub playlists: FakePlaylists,
     pub history: Arc<crate::FakeHistory>,
+    pub servers: Arc<crate::FakeServers>,
     pub track_lists: FakeTrackLists,
     pub tracks_of_choices: Option<Result<Vec<String>, BridgeError>>,
     /// What each start of playback answers.
@@ -363,6 +364,7 @@ impl FakeLibrary {
             },
             track_lists: FakeTrackLists { line: OwedAnswers::default(), range: None },
             history: Arc::default(),
+            servers: Arc::default(),
             tracks_of_choices: None,
             play: None,
             playback_write: None,

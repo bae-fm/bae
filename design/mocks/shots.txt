@@ -182,6 +182,9 @@ gpui.settings.add-device
 gpui.settings.add-device.added
 gpui.settings.add-device.ended
 gpui.settings.add-device.request
+gpui.settings.automation.off
+gpui.settings.automation.running
+gpui.settings.automation.start-failed
 gpui.settings.devices
 gpui.settings.devices.cut-off
 gpui.settings.devices.cut-off-not-here

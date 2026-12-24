@@ -2,6 +2,7 @@
 
 mod about;
 mod appearance;
+mod automation;
 mod devices;
 mod library;
 mod playback;
@@ -19,6 +20,7 @@ use super::Draw;
 pub(super) const SCENES: &[&[Scene<Draw>]] = &[
     &about::SCENES,
     &appearance::SCENES,
+    &automation::SCENES,
     &devices::SCENES,
     &library::SCENES,
     &playback::SCENES,

@@ -1,13 +1,13 @@
 //! The Settings window: the panes down the side, the chosen one beside them.
 
-use std::rc::Rc;
+use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     restore_preference::GpuiRestorePreference,
     strings::Strings,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
-    BridgeError,
+    BridgeError, BugReporter,
 };
 use bae_gpui_bae_kit_services::{AppService, DeviceStorageStore, Library, LibraryCalls};
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
@@ -35,6 +35,7 @@ use gpui::{
 use crate::{
     settings_about::{BuildStamp, GpuiSettingsAbout},
     settings_appearance::GpuiSettingsAppearance,
+    settings_automation::GpuiSettingsAutomation,
     settings_library::{
         FolderOpener, GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores,
         LibrarySettingsStores, MakeLibraryPage,
@@ -47,6 +48,25 @@ use crate::{
     settings_transfers::GpuiSettingsTransfers,
     GpuiPageHeading, GpuiSettingsSidebar,
 };
+
+/// What the panes of bae's two servers call and read.
+pub struct ServerPaneStores<H: DesktopServices> {
+    automation: Arc<H::Automation>,
+    /// Hears a retry of a read that has stopped.
+    reporter: Arc<dyn BugReporter>,
+}
+
+impl<H: DesktopServices> ServerPaneStores<H> {
+    pub fn new(automation: Arc<H::Automation>, reporter: Arc<dyn BugReporter>) -> Self {
+        Self { automation, reporter }
+    }
+}
+
+impl<H: DesktopServices> Clone for ServerPaneStores<H> {
+    fn clone(&self) -> Self {
+        Self { automation: self.automation.clone(), reporter: self.reporter.clone() }
+    }
+}
 
 /// Logs a failed call and shows it in the window's alert.
 pub type ReportFailure = Rc<dyn Fn(&'static str, &BridgeError, &mut App)>;
@@ -78,6 +98,7 @@ fn pane_maker<H: DesktopServices + LibraryCalls>(
     downloads: Entity<DownloadStore>,
     storage: Entity<DeviceStorageStore>,
     build: BuildStamp,
+    servers: ServerPaneStores<H>,
 ) -> MakePane {
     // A page of the Library pane that is not built shows its heading alone.
     let unbuilt: MakeLibraryPage = Rc::new(|_, cx| cx.new(|_| Empty).into());
@@ -88,7 +109,7 @@ fn pane_maker<H: DesktopServices + LibraryCalls>(
         people_page: unbuilt,
         folders,
     };
-    Box::new(move |page, _window, cx| match page {
+    Box::new(move |page, window, cx| match page {
         SettingsPage::Appearance => {
             let pane = cx.new(|cx| GpuiSettingsAppearance::new(parts.clone(), library.clone(), cx));
             Some(Pane::Titled(pane.into()))
@@ -111,6 +132,18 @@ fn pane_maker<H: DesktopServices + LibraryCalls>(
                     parts.clone(),
                     playback_stores.clone(),
                     library.clone(),
+                    cx,
+                )
+            });
+            Some(Pane::Titled(pane.into()))
+        }
+        SettingsPage::Automation => {
+            let pane = cx.new(|cx| {
+                GpuiSettingsAutomation::new(
+                    parts.clone(),
+                    servers.automation.clone(),
+                    servers.reporter.clone(),
+                    window,
                     cx,
                 )
             });
@@ -141,8 +174,7 @@ fn pane_maker<H: DesktopServices + LibraryCalls>(
         }
         SettingsPage::Import
         | SettingsPage::SaveAs
-        | SettingsPage::Subsonic
-        | SettingsPage::Automation => None,
+        | SettingsPage::Subsonic => None,
     })
 }
 
@@ -221,6 +253,7 @@ impl GpuiSettingsWindow {
         subsonic: Entity<SubsonicStore>,
         restore: Entity<GpuiRestorePreference>,
         build: BuildStamp,
+        servers: ServerPaneStores<H>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -278,6 +311,7 @@ impl GpuiSettingsWindow {
             stores.download_store().clone(),
             device_storage,
             build,
+            servers,
         );
         let page = navigation.read(cx).selected_page();
         let pane = make_pane(page, window, cx);

@@ -24,6 +24,7 @@ mod setting_write;
 mod settings_about;
 mod settings_add_device;
 mod settings_appearance;
+mod settings_automation;
 mod settings_devices;
 mod settings_library;
 mod settings_pane_parts;
@@ -33,6 +34,7 @@ mod settings_sidebar_view;
 mod settings_storage;
 mod settings_transfers;
 mod settings_window;
+mod start_failed_notice;
 
 pub use admin_changes_section::AdminChangesSection;
 pub use cloud_home::{CloudHomeKey, GpuiCloudHome, OpenCauses};
@@ -55,4 +57,6 @@ pub use settings_library::{
 };
 pub use settings_pane_parts::SettingsPaneParts;
 pub use settings_sidebar::{GpuiSettingsSidebar, PaneStatus};
-pub use settings_window::{GpuiSettingsLayout, GpuiSettingsWindow, ReportFailure};
+pub use settings_window::{
+    GpuiSettingsLayout, GpuiSettingsWindow, ReportFailure, ServerPaneStores,
+};

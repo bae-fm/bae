@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
-    BridgeError,
+    BridgeError, BugReporter,
 };
 use bae_gpui_bae_kit_services::{
     DeviceStorageStore, ImageCore, ImageStore, Library, LibraryBootstrapHost, LibraryCalls,
@@ -36,7 +36,9 @@ use bae_gpui_services::{
     ui_store::{self, UiStore},
     user_defaults_codable::BrowseSortPreferences,
 };
-use bae_gpui_settings_window::{BuildStamp, GpuiSettingsWindow, LibrarySettingsStores};
+use bae_gpui_settings_window::{
+    BuildStamp, GpuiSettingsWindow, LibrarySettingsStores, ServerPaneStores,
+};
 use bae_gpui_storage_manager::{ChooseFolder, GpuiStorageWindow, StorageWindowLibrary};
 use gpui::{
     div, AnyElement, App, AppContext, BackgroundExecutor, Context, Entity, InteractiveElement,
@@ -63,6 +65,8 @@ pub(super) struct AppService<H: DesktopServices> {
     rating_calls: Arc<H::RatingSystems>,
     /// What this device keeps for the library, which the Settings window shows.
     device_storage: Entity<DeviceStorageStore>,
+    automation_calls: Arc<H::Automation>,
+    reporter: Arc<dyn BugReporter>,
     unanswered: UnansweredCount,
     discogs_check: Task<()>,
     file_panel_session: FilePanelSession,
@@ -96,7 +100,7 @@ impl<H: DesktopServices> AppService<H> {
         let alert = root.alert.clone();
         let ui_store = cx.new(|cx| UiStore::new(alert, cx));
         let report = failure_report(&ui_store, &root.strings, root.window.window_id());
-        let reporter = Arc::new(root.reporter.clone());
+        let reporter: Arc<dyn BugReporter> = Arc::new(root.reporter.clone());
         let library = Rc::new(Library::new(session.handle.clone(), reporter.clone()));
         let images = ImageStore::new(session.handle.clone(), cx.background_executor().clone());
         let shared = bae_gpui_bae_kit_services::AppService::new(
@@ -105,7 +109,7 @@ impl<H: DesktopServices> AppService<H> {
             images.clone(),
             root.strings.clone(),
             root.reporter.message_bugs(),
-            reporter,
+            reporter.clone(),
             unanswered.clone(),
             report.clone(),
             |operation, error| super::diagnostics::log_failure(operation, error),
@@ -228,6 +232,7 @@ impl<H: DesktopServices> AppService<H> {
                 )
             })
         };
+        let automation_calls = shared.handle().automation();
         Self {
             shared,
             library,
@@ -243,6 +248,8 @@ impl<H: DesktopServices> AppService<H> {
             rating_systems,
             rating_calls,
             device_storage,
+            automation_calls,
+            reporter,
             unanswered,
             discogs_check,
             file_panel_session: FilePanelSession::default(),
@@ -468,6 +475,7 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
             self.rating_systems.clone(),
             self.rating_calls.clone(),
         );
+        let servers = ServerPaneStores::new(self.automation_calls.clone(), self.reporter.clone());
         cx.new(|cx| {
             GpuiSettingsWindow::new(
                 &self.shared,
@@ -485,6 +493,7 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
                 subsonic,
                 restore,
                 build,
+                servers,
                 window,
                 cx,
             )

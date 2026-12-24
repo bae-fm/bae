@@ -8573,10 +8573,12 @@ port that has just come free included, with nothing for the person to press.
 If bae can't read the status, the page shows why, with *Retry* when reading
 again can help.
 Its switch shows the new setting while bae saves it, and the stored setting once
-the save returns, so a save that fails puts the switch back. On the Mac, a save
-and a token rotation run to their end when the person leaves the page, turning
-the switch ends no rotation, and a save or token button that fails after they
-left shows why in an alert.
+the save returns, so a save that fails puts the switch back. *Save*, Return in
+the port field and the switch each save the typed port with the switch's
+setting, and *Save* and the token buttons are off while a save or a token
+button's call runs. A save and a token rotation run to their end when the person
+leaves the page, turning the switch ends no rotation, and a save or token button
+that fails after they left shows why in an alert.
 On Windows and Linux, Automation offers *Details* and *Retry* if the server
 fails to start while the switch is on. *Retry* asks bae to start the
 server with the saved settings.
