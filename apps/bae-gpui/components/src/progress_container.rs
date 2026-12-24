@@ -69,6 +69,19 @@ impl ProgressStep {
         }
     }
 
+    /// A step of an operation that core names and counts.
+    pub fn setup(step: &impl SetupStep) -> Self {
+        Self {
+            label: StepLabel::Message(BridgeMessage {
+                key: step.key().to_owned(),
+                args: Vec::new(),
+            }),
+            fill: step.fraction().map_or(ProgressFill::Indeterminate, |fraction| {
+                ProgressFill::Counted(fraction as f32)
+            }),
+        }
+    }
+
     pub fn closing(progress: &BridgeClosingProgress) -> Self {
         Self {
             label: StepLabel::Message(BridgeMessage {
@@ -166,20 +179,7 @@ impl GpuiProgressContainer {
 
     /// Show in `view` the step a call's `steps` say it is on.
     pub fn follow_steps<S: SetupStep>(view: &Entity<Self>, steps: &LatestSource<S>, cx: &mut App) {
-        Self::follow(
-            view,
-            steps,
-            |step: &S| ProgressStep {
-                label: StepLabel::Message(BridgeMessage {
-                    key: step.key().to_owned(),
-                    args: Vec::new(),
-                }),
-                fill: step.fraction().map_or(ProgressFill::Indeterminate, |fraction| {
-                    ProgressFill::Counted(fraction as f32)
-                }),
-            },
-            cx,
-        );
+        Self::follow(view, steps, |step: &S| ProgressStep::setup(step), cx);
     }
 
     /// Read the source's current step before layout and subscribe to its changes.

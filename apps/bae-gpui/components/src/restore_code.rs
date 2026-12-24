@@ -116,7 +116,7 @@ impl GpuiRestoreCode {
             "restore-code-failure",
             NoticeHeading::Line(error.line.into()),
             StatusTone::Danger,
-            NoticeLook::Filled(Default::default()),
+            NoticeLook::Quiet(Default::default()),
         );
         notice.details = details;
         notice.element(theme, strings, cx)

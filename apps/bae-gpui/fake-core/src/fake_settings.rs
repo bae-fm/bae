@@ -64,7 +64,7 @@ impl FakeSettings {
 
     /// The library's sync, made on the first call, so a library nobody asks for its sync opens
     /// none of the sync's reads.
-    pub(super) fn sync(&self) -> Arc<crate::FakeSync> {
+    pub fn sync(&self) -> Arc<crate::FakeSync> {
         self.sync
             .get_or_init(|| {
                 Arc::new(crate::FakeSync::for_library(

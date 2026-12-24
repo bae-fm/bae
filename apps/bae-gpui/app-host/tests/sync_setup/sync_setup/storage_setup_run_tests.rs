@@ -16,7 +16,7 @@ use gpui::{AppContext, Entity, Subscription, TestAppContext};
 struct RunTest {
     model: Entity<StorageSetupRunner>,
     /// How each run ended, as the view that ran it hears.
-    ends: Rc<RefCell<Vec<&'static str>>>,
+    ends: Rc<RefCell<Vec<Result<(), BridgeError>>>>,
     _ends: Subscription,
     line: OwedAnswers,
     settling: Settling,
@@ -35,8 +35,8 @@ impl RunTest {
         let subscription = cx.update(|cx| {
             cx.subscribe(&model, move |_, end: &StorageSetupEnd, _| {
                 heard.borrow_mut().push(match end {
-                    StorageSetupEnd::Connected(_) => "connected",
-                    StorageSetupEnd::Failed(_) => "failed",
+                    StorageSetupEnd::Connected(_) => Ok(()),
+                    StorageSetupEnd::Failed(error) => Err(error.clone()),
                 });
             })
         });
@@ -143,11 +143,8 @@ fn steps_while_running(cx: &mut TestAppContext) {
     assert_eq!(received.borrow().as_ref(), Some(&recording));
     drop(following);
     test.finish_sign_in(cx);
-    test.model.read_with(cx, |model, _| {
-        assert!(!model.is_running());
-        assert!(model.error().is_none());
-    });
-    assert_eq!(*test.ends.borrow(), ["connected"]);
+    test.model.read_with(cx, |model, _| assert!(!model.is_running()));
+    assert_eq!(*test.ends.borrow(), [Ok(())]);
     test.check("Show steps while storage setup runs");
 }
 
@@ -174,10 +171,8 @@ fn failure_shows(cx: &mut TestAppContext) {
     let error = BridgeError::diagnostic(BridgeErrorCategory::Network, "offline");
     test.run(Err(error.clone()), cx);
     test.finish_sign_in(cx);
-    test.model.read_with(cx, |model, _| {
-        assert!(!model.is_running());
-        assert_eq!(model.error(), Some(&error));
-    });
+    test.model.read_with(cx, |model, _| assert!(!model.is_running()));
+    assert_eq!(*test.ends.borrow(), [Err(error)]);
     test.check("Show a failed storage setup");
 }
 
@@ -187,10 +182,8 @@ fn cancel_shows_nothing(cx: &mut TestAppContext) {
     test.run(Err(BridgeError::Cancelled), cx);
     test.model.update(cx, |model, cx| model.cancel(cx));
     test.settling.wait(cx, |_| test.count.value()).unwrap();
-    test.model.read_with(cx, |model, _| {
-        assert!(!model.is_running());
-        assert!(model.error().is_none());
-    });
+    test.model.read_with(cx, |model, _| assert!(!model.is_running()));
+    assert!(test.ends.borrow().is_empty(), "a cancelled setup reports nothing");
     test.check("Cancel a storage setup");
 }
 
@@ -206,10 +199,8 @@ fn cancel_shows_under_way_until_the_call_ends(cx: &mut TestAppContext) {
     });
 
     test.finish_sign_in(cx);
-    test.model.read_with(cx, |model, _| {
-        assert!(!model.is_running());
-        assert!(model.error().is_none());
-    });
+    test.model.read_with(cx, |model, _| assert!(!model.is_running()));
+    assert!(test.ends.borrow().is_empty(), "a cancelled setup reports nothing");
     test.check("Cancel a storage setup that has to undo its work");
 }
 
@@ -232,7 +223,7 @@ fn finishing_offers_no_cancel(cx: &mut TestAppContext) {
     });
 
     test.finish_sign_in(cx);
-    test.model.read_with(cx, |model, _| assert_eq!(model.error(), Some(&error)));
+    assert_eq!(*test.ends.borrow(), [Err(error)]);
     test.check("Finish a storage setup past its point of no return");
 }
 
@@ -249,7 +240,6 @@ fn leaving_during_a_cancel_reports_no_failure(cx: &mut TestAppContext) {
     test.model.read_with(cx, |model, _| assert!(!model.is_running()));
     test.settling.wait(cx, |_| test.count.value()).unwrap();
     assert_eq!(test.count.value(), 0, "the dropped run is counted no longer");
-    test.model.read_with(cx, |model, _| assert!(model.error().is_none()));
     assert!(test.ends.borrow().is_empty());
     test.check("Leave a storage setup while its cancel is under way");
 }

@@ -7,7 +7,6 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeInvite, BridgeInviteShown,
 };
-use bae_gpui_bae_kit_store::FastValueArrival;
 use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shot_text, ButtonAction, ButtonKind, GpuiButton, WindowAction,
 };
@@ -112,12 +111,15 @@ impl GpuiInvite<'_> {
         let label =
             text!(strings, Localizable, "Sharing the library with %@…", self.invite.label.as_str());
         let label: SharedString = label.into_owned().into();
-        let track = window.use_keyed_state("invite-sharing", cx, |_, cx| {
-            let mut track = GpuiProgressTrack::new("invite-sharing-track", theme, cx);
-            track.show(label.clone(), ProgressFill::Indeterminate, FastValueArrival::Current, cx);
-            track
-        });
-        track.update(cx, |track, cx| track.set_theme(theme, cx));
+        let track = GpuiProgressTrack::kept(
+            "invite-sharing".into(),
+            "invite-sharing-track",
+            &label,
+            ProgressFill::Indeterminate,
+            theme,
+            window,
+            cx,
+        );
         GpuiProgress::labelled(label, track, theme, cx).into_any_element()
     }
 

@@ -14,8 +14,10 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{LibrarySessionHandle, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_components::ErrorAlert;
-use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, FakeSetupReport, RecordedCall};
-use bae_gpui_fixtures::settings::{library::not_synced, sync_setup as fixture};
+use bae_gpui_fake_core::{
+    FakeBridgeHost, FakeLibrary, FakeSetupReport, FakeSyncReplies, RecordedCall,
+};
+use bae_gpui_fixtures::settings::sync_setup as fixture;
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert, desktop_services::DesktopServices,
     restore_code_printing::RestoreCodePrintError, ui_store::UiStore,
@@ -34,8 +36,16 @@ const S3_SUMMARY: &str = "S3 storage you manage.";
 const DROPBOX_SUMMARY: &str = "A shared folder in your Dropbox.";
 
 /// The calls of core that setting up makes.
-const SETUP_CALLS: [&str; 4] =
-    ["sign_in", "new_storage_setup_run", "save_sync_config", "generate_restore_code"];
+const SETUP_CALLS: [&str; 8] = [
+    "sign_in",
+    "dropbox_shared_folders",
+    "create_dropbox_shared_folder",
+    "new_storage_setup_run",
+    "save_sync_config",
+    "setup_oauth_storage",
+    "cancel_storage_setup",
+    "generate_restore_code",
+];
 
 /// The Settings window with the setup sheet open over its Library pane.
 struct Setup {
@@ -46,14 +56,14 @@ struct Setup {
 
 impl Setup {
     async fn open() -> Self {
-        Self::over(not_synced()).await
+        Self::over(fixture::folders()).await
     }
 
-    /// [`Self::open`] over a core whose setup runs report a step and wait while the test holds
+    /// [`Self::open`] over a core whose setup runs report `step` and wait while the test holds
     /// the call that sets up.
-    async fn open_reporting_a_step() -> Self {
+    async fn open_reporting(step: BridgeStorageSetupStep) -> Self {
         let host = fixture::over(|replies| {
-            let progress = fixture::progress(BridgeStorageSetupStep::Connecting);
+            let progress = fixture::progress(step);
             replies.setup_report = Some(FakeSetupReport { progress, past_cancel: false });
         });
         Self::over(host).await
@@ -74,10 +84,28 @@ impl Setup {
     /// Clicks `id` and holds the window's work to `budget`. The calls of core that the click
     /// made of [`SETUP_CALLS`].
     fn press(&mut self, budget: WorkBudget, id: &'static str) -> Vec<RecordedCall> {
+        self.input(budget, |window| window.click(id))
+    }
+
+    /// [`Self::press`] for the Escape key.
+    fn escape(&mut self, budget: WorkBudget) -> Vec<RecordedCall> {
+        self.input(budget, |window| window.shortcut("escape"))
+    }
+
+    fn input(
+        &mut self,
+        budget: WorkBudget,
+        input: impl FnOnce(&mut HarnessWindow),
+    ) -> Vec<RecordedCall> {
         let before = self.app.host.line.calls().len();
         let window = &mut self.window;
-        self.app.counted(budget, |_| window.click(id));
+        self.app.counted(budget, |_| input(window));
         self.calls_since(before)
+    }
+
+    /// Changes what core answers from here on.
+    fn replies(&self, change: impl FnOnce(&mut FakeSyncReplies)) {
+        change(&mut self.app.host.opened_settings().sync().replies.lock().unwrap());
     }
 
     /// Hands on the answer of the held call `name`, and holds the window's work to `budget`.
@@ -249,7 +277,7 @@ async fn cancel_on_the_list_closes_the_sheet(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn set_up_on_s3_shows_the_restore_code(_cx: &mut TestAppContext) {
-    let mut setup = Setup::open_reporting_a_step().await;
+    let mut setup = Setup::open_reporting(BridgeStorageSetupStep::Connecting).await;
     setup.fill_s3();
     setup.app.host.line.hold("save_sync_config");
     setup.app.host.line.hold("generate_restore_code");
@@ -276,13 +304,14 @@ async fn set_up_on_s3_shows_the_restore_code(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn cancel_during_a_setup_brings_the_form_back(_cx: &mut TestAppContext) {
-    let mut setup = Setup::open_reporting_a_step().await;
+    let mut setup = Setup::open_reporting(BridgeStorageSetupStep::Connecting).await;
     setup.fill_s3();
     setup.app.host.line.hold("save_sync_config");
     setup.click("s3-set-up");
 
     let budget = budgets::person_press("cancel_during_a_setup_brings_the_form_back");
-    setup.press(budget, "sync-setup-cancel");
+    let cancelled = setup.press(budget, "sync-setup-cancel");
+    assert_eq!(cancelled, [RecordedCall::new("cancel_storage_setup", "")]);
     assert!(setup.says("Cancelling…"));
     setup.answer(budgets::cloud_home_setup_cancelled(), "save_sync_config");
 
@@ -351,9 +380,130 @@ async fn a_taken_folder_name_says_so(_cx: &mut TestAppContext) {
     setup.window.type_text("Music");
     setup.app.settle().expect("the field takes the name");
 
-    setup.click("folder-create");
+    setup.app.host.line.hold("create_dropbox_shared_folder");
 
+    let budget = budgets::person_press("a_taken_folder_name_says_so");
+    let pressed = setup.press(budget, "folder-create");
+    let refused = setup.answer(budgets::cloud_home_setup_folders(), "create_dropbox_shared_folder");
+
+    assert_eq!(pressed, [RecordedCall::new("create_dropbox_shared_folder", "\"Music\"")]);
+    assert_eq!(refused, []);
     assert!(setup.says("That name is taken"));
+    setup.window.activate_accessibility();
+    assert_eq!(setup.focused(), "Folder name");
+    setup.finish();
+}
+
+#[gpui::test]
+async fn set_up_on_a_chosen_folder_connects_it(_cx: &mut TestAppContext) {
+    let mut setup = Setup::open_reporting(BridgeStorageSetupStep::CheckingLocation).await;
+    setup.click("sync-setup-continue");
+    setup.click("folder-1");
+    setup.app.host.line.hold("setup_oauth_storage");
+    setup.app.host.line.hold("generate_restore_code");
+
+    let budget = budgets::person_press("set_up_on_a_chosen_folder_connects_it");
+    let started = setup.press(budget, "sync-setup-set-up");
+    assert!(setup.says("Checking the folder Music…"));
+    let connected = setup.answer(budgets::cloud_home_setup_connected(), "setup_oauth_storage");
+    setup.answer(budgets::cloud_home_setup_restore_code(), "generate_restore_code");
+
+    let music = format!("{:?}", fixture::dropbox_folder("Music").location);
+    assert_eq!(
+        started,
+        [
+            RecordedCall::new("new_storage_setup_run", ""),
+            RecordedCall::new("setup_oauth_storage", &music),
+        ]
+    );
+    assert_eq!(connected, [RecordedCall::new("generate_restore_code", "")]);
+    assert!(setup.says("Done"));
+    setup.finish();
+}
+
+#[gpui::test]
+async fn sign_in_after_a_refused_sign_in_signs_in_again(_cx: &mut TestAppContext) {
+    let host = fixture::over(|replies| {
+        let refused = fixture::refusal(BridgeStorageFailure::ProviderUnavailable);
+        replies.sign_in.set(BridgeCloudProvider::Dropbox, vec![Err(refused)]);
+    });
+    let mut setup = Setup::over(host).await;
+    setup.click("sync-setup-continue");
+    assert!(!setup.says("Music"));
+    setup.replies(|replies| replies.sign_in.set(BridgeCloudProvider::Dropbox, vec![Ok(())]));
+    setup.app.host.line.hold("sign_in");
+
+    let budget = budgets::person_press("sign_in_after_a_refused_sign_in_signs_in_again");
+    let pressed = setup.press(budget, "sync-setup-sign-in");
+    let signed_in = setup.answer(budgets::cloud_home_setup_signed_in(), "sign_in");
+
+    assert_eq!(pressed, [RecordedCall::new("sign_in", "Dropbox")]);
+    assert_eq!(signed_in, [RecordedCall::new("dropbox_shared_folders", "()")]);
+    assert!(setup.says("Music"));
+    setup.finish();
+}
+
+#[gpui::test]
+async fn look_again_reads_the_folders_again(_cx: &mut TestAppContext) {
+    let mut setup = Setup::open().await;
+    setup.click("sync-setup-continue");
+    setup.replies(|replies| {
+        let folders = vec![fixture::dropbox_folder("Records")];
+        replies.dropbox_folders.set((), vec![Ok(folders)]);
+    });
+    setup.app.host.line.hold("dropbox_shared_folders");
+
+    let budget = budgets::person_press("look_again_reads_the_folders_again");
+    let pressed = setup.press(budget, "sync-setup-look-again");
+    let listed = setup.answer(budgets::cloud_home_setup_folders(), "dropbox_shared_folders");
+
+    assert_eq!(pressed, [RecordedCall::new("dropbox_shared_folders", "()")]);
+    assert_eq!(listed, []);
+    assert!(setup.says("Records"));
+    assert!(!setup.says("Photos"));
+    setup.window.activate_accessibility();
+    assert_eq!(setup.focused(), "Cancel");
+    setup.finish();
+}
+
+#[gpui::test]
+async fn escape_on_a_providers_screen_goes_back_and_then_closes(_cx: &mut TestAppContext) {
+    let mut setup = Setup::open().await;
+    setup.continue_to_s3();
+
+    let back = setup.escape(budgets::person_press("escape_goes_back"));
+    assert!(setup.says(LIST_TITLE));
+    let closed = setup.escape(budgets::person_press("escape_closes"));
+
+    assert_eq!((back, closed), (vec![], vec![]));
+    assert!(!setup.sheet_open());
+    setup.finish();
+}
+
+#[gpui::test]
+async fn escape_after_opening_a_folder_goes_back(_cx: &mut TestAppContext) {
+    let mut setup = Setup::open().await;
+    setup.click("sync-setup-onedrive");
+    setup.click("sync-setup-continue");
+    setup.click("folder-open-0");
+
+    setup.escape(budgets::person_press("escape_after_opening_a_folder_goes_back"));
+
+    assert!(setup.says(LIST_TITLE));
+    setup.finish();
+}
+
+#[gpui::test]
+async fn escape_on_the_restore_code_does_nothing(_cx: &mut TestAppContext) {
+    let mut setup = Setup::open().await;
+    setup.fill_s3();
+    setup.click("s3-set-up");
+
+    let calls = setup.escape(budgets::person_press("escape_on_the_restore_code_does_nothing"));
+
+    assert_eq!(calls, []);
+    assert!(setup.sheet_open());
+    assert!(setup.says("Done"));
     setup.finish();
 }
 

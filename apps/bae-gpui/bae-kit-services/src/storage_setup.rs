@@ -94,6 +94,14 @@ struct Running {
     _finishing: Subscription,
 }
 
+impl Running {
+    /// Whether Cancel can stop the setup: until it is past its point of no return, and not once
+    /// the person has cancelled it.
+    fn cancel_offered(&self, cx: &App) -> bool {
+        !self.cancelling && !self.following.read(cx).finishing()
+    }
+}
+
 /// How a storage setup that a view ran ended. A run that the person cancelled or left ends with
 /// neither.
 pub enum StorageSetupEnd {
@@ -101,13 +109,12 @@ pub enum StorageSetupEnd {
     Failed(BridgeError),
 }
 
-/// One storage setup that a view runs: its steps while it runs, the person's Cancel of it, and
-/// its failure after. Before its point of no return a cancel undoes the setup, and the run goes on
-/// as cancelling until the setup's call ends. Past that point the setup finishes.
+/// One storage setup that a view runs: its steps while it runs and the person's Cancel of it.
+/// The view hears how it ended. Before its point of no return a cancel undoes the setup, and the
+/// run goes on as cancelling until the setup's call ends. Past that point the setup finishes.
 #[derive(Default)]
 pub struct StorageSetupRunner {
     running: Option<Running>,
-    error: Option<BridgeError>,
 }
 
 impl EventEmitter<StorageSetupEnd> for StorageSetupRunner {}
@@ -122,21 +129,14 @@ impl StorageSetupRunner {
         self.running.as_ref().is_some_and(|running| running.cancelling)
     }
 
-    /// Whether Cancel can stop the running setup: until it is past its point of no return, and
-    /// not once the person has cancelled it.
+    /// Whether Cancel can stop the running setup.
     pub fn cancel_offered(&self, cx: &App) -> bool {
-        self.running
-            .as_ref()
-            .is_some_and(|running| !running.cancelling && !running.following.read(cx).finishing())
+        self.running.as_ref().is_some_and(|running| running.cancel_offered(cx))
     }
 
     /// The step the setup runs.
     pub fn steps(&self, cx: &App) -> Option<LatestSource<BridgeStorageSetupProgress>> {
         Some(self.running.as_ref()?.following.read(cx).steps())
-    }
-
-    pub fn error(&self) -> Option<&BridgeError> {
-        self.error.as_ref()
     }
 
     /// Run `operation` on the setup that `make_run` makes, unless a setup already runs.
@@ -155,7 +155,6 @@ impl StorageSetupRunner {
         if self.running.is_some() {
             return;
         }
-        self.error = None;
         let run = make_run();
         let following =
             cx.new(|cx| StorageSetupFollowing::new(run.as_ref(), unanswered, on_read_error, cx));
@@ -188,7 +187,6 @@ impl StorageSetupRunner {
             }
             Err(error) => {
                 error_failed_call("Set up storage", &error);
-                self.error = Some(error.clone());
                 cx.emit(StorageSetupEnd::Failed(error));
             }
         }
@@ -199,10 +197,10 @@ impl StorageSetupRunner {
     /// ends cancelled. A setup that core isn't running yet is dropped with its call. Past the
     /// point the setup finishes.
     pub fn cancel(&mut self, cx: &mut Context<Self>) {
-        if !self.cancel_offered(cx) {
+        let Some(running) = self.running.as_mut().filter(|running| running.cancel_offered(cx))
+        else {
             return;
-        }
-        let Some(running) = &mut self.running else { return };
+        };
         match (running.cancel)() {
             BridgeSetupCancellation::Undoing => running.cancelling = true,
             BridgeSetupCancellation::NoSetup => self.running = None,

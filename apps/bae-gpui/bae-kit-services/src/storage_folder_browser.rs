@@ -76,6 +76,8 @@ pub enum StorageFolderEvent {
     Listed,
     /// The browser made the folder the person named, listed it last and chose it.
     MadeFolder,
+    /// The provider refused the folder the person named.
+    MakeFailed,
 }
 
 pub struct StorageFolderBrowser {
@@ -295,9 +297,15 @@ impl StorageFolderBrowser {
                                 }
                             ) =>
                     {
-                        browser.name_taken = true
+                        browser.name_taken = true;
+                        cx.emit(StorageFolderEvent::MakeFailed);
                     }
-                    Err(error) => browser.error = Some(error),
+                    Err(error) => {
+                        browser.error = Some(error);
+                        if making {
+                            cx.emit(StorageFolderEvent::MakeFailed);
+                        }
+                    }
                 }
                 cx.notify();
             }));

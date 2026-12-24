@@ -16,7 +16,7 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiWindowTheme, ThemeSpace},
-    BridgeCloudProvider, BridgeError, BridgeMessage, BridgeSaveSyncConfig, BridgeStorageLocation,
+    BridgeCloudProvider, BridgeError, BridgeSaveSyncConfig, BridgeStorageLocation,
     BridgeStorageSetup, BridgeStorageSetupProgress, BridgeStorageSetupStep, BugReporter,
 };
 use bae_gpui_bae_kit_services::{
@@ -40,9 +40,9 @@ use bae_gpui_services::{
     ui_store::UiStore,
 };
 use gpui::{
-    div, px, AnyElement, App, AppContext, Context, ElementId, Entity, FocusHandle, Focusable,
-    InteractiveElement, IntoElement, ParentElement, Pixels, Render, SharedString, Styled,
-    Subscription, Task, WeakEntity, Window,
+    div, px, AnyElement, AnyView, App, AppContext, Context, ElementId, Entity, FocusHandle,
+    Focusable, InteractiveElement, IntoElement, ParentElement, Pixels, Render, SharedString,
+    StyleRefinement, Styled, Subscription, Task, WeakEntity, Window,
 };
 
 use crate::{gpui_invite_parts::sheet_failure, GpuiFolderPicker, GpuiS3Form};
@@ -298,7 +298,16 @@ where
         });
         let mut naming = false;
         let changes = [
-            cx.observe(&browser, |_, _, cx| cx.notify()),
+            // While a call runs the step draws Cancel alone, and the control that had the keys
+            // leaves with the folders, so Cancel takes them.
+            cx.observe_in(&browser, window, |sheet, browser, window, cx| {
+                let shown = matches!(&sheet.page.step, Step::Folder { browser: shown, .. }
+                    if *shown == browser);
+                if shown && browser.read(cx).working().is_some() {
+                    window.focus(&sheet.page.focus.cancel, cx);
+                }
+                cx.notify();
+            }),
             // The picker draws its own changes. The sheet's buttons follow whether a folder is
             // being named.
             cx.observe(&picker, move |_, picker, cx| {
@@ -430,7 +439,8 @@ where
                 cx,
             )
         });
-        let Some(steps) = self.run.read(cx).steps(cx) else { return };
+        // A step shows its fields only while no setup runs, so `run` started this one.
+        let steps = self.run.read(cx).steps(cx).expect("the setup just started has its steps");
         let (strings, theme) = (self.parts.strings.clone(), self.parts.theme.clone());
         let progress = cx.new(|cx| {
             let idle = |_: &Strings, _: &App| div().into_any_element();
@@ -500,6 +510,7 @@ where
         let title = text!(strings.read(cx), Localizable, "Restore code").into_owned();
         let needs_s3_key = matches!(stored, BridgeStorageLocation::S3 { .. });
         let (stack, words) = (stack.clone(), strings.clone());
+        let reporter = self.parts.reporter.clone();
         let sheet = cx.weak_entity();
         let code = cx.new(|cx| {
             let mut code = GpuiRestoreCode::new(
@@ -512,9 +523,17 @@ where
                 },
                 move |error: &DisplayError, window, cx| {
                     let title = error.line.clone().into();
-                    let open = error_details_opener(error, title, None, stack.clone(), &words);
-                    if let Some(open) = open {
-                        open(window, cx);
+                    match error_details_opener(error, title, None, stack.clone(), &words) {
+                        Some(open) => open(window, cx),
+                        // Details show only for a failure with causes.
+                        None => {
+                            report_bug(
+                                reporter.as_ref(),
+                                "Open the restore code failure's details",
+                                &error.line,
+                                "The failure has no causes to show",
+                            );
+                        }
                     }
                 },
                 cx,
@@ -774,7 +793,9 @@ where
             let strings = self.parts.strings.read(cx);
             GpuiSpinner::new(text!(strings, Localizable, "Cancelling…"), theme).into_any_element()
         } else {
-            connecting.progress.clone().into_any_element()
+            AnyView::from(connecting.progress.clone())
+                .cached(StyleRefinement::default().w_full().h(GpuiProgressContainer::line_height()))
+                .into_any_element()
         };
         let mut body = vec![line];
         if connecting.cancel != RunCancel::Past {
@@ -898,14 +919,9 @@ fn provider_row(provider: &BridgeCloudProvider, strings: &Strings) -> (&'static 
 
 /// What the sheet shows of `step`: core's words for it, or that the chosen `folder` is checked.
 fn setup_step(step: &BridgeStorageSetupProgress, folder: Option<&str>) -> ProgressStep {
-    let label = match (&step.step, folder) {
-        (BridgeStorageSetupStep::CheckingLocation, Some(folder)) => {
-            StepLabel::CheckingFolder(folder.to_owned())
-        }
-        _ => StepLabel::Message(BridgeMessage { key: step.key.clone(), args: Vec::new() }),
-    };
-    let fill = step
-        .fraction
-        .map_or(ProgressFill::Indeterminate, |fraction| ProgressFill::Counted(fraction as f32));
-    ProgressStep { label, fill }
+    let mut shown = ProgressStep::setup(step);
+    if let (BridgeStorageSetupStep::CheckingLocation, Some(folder)) = (&step.step, folder) {
+        shown.label = StepLabel::CheckingFolder(folder.to_owned());
+    }
+    shown
 }

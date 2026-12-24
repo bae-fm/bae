@@ -293,6 +293,20 @@ pub fn cloud_home_setup_restore_code() -> WorkBudget {
         .allow_draws(1, "GPUI draws the code once")
 }
 
+/// Core answering a sign-in from the setup sheet, which then reads the folders.
+#[cfg(debug_assertions)]
+pub fn cloud_home_setup_signed_in() -> WorkBudget {
+    WorkBudget::discrete("Core answers the sign-in")
+        .allow_draws(2, "GPUI draws the reading of the folders and then the folders")
+}
+
+/// Core answering the setup sheet's read of the folders or its making of one.
+#[cfg(debug_assertions)]
+pub fn cloud_home_setup_folders() -> WorkBudget {
+    WorkBudget::discrete("Core answers with the folders")
+        .allow_draws(1, "GPUI draws the folders once")
+}
+
 /// Core ending a cancelled setup, which brings the step's fields back.
 #[cfg(debug_assertions)]
 pub fn cloud_home_setup_cancelled() -> WorkBudget {

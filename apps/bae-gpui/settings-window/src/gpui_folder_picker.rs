@@ -79,6 +79,12 @@ impl GpuiFolderPicker {
                     picker.scroll.scroll_to_item(made, ScrollStrategy::Bottom);
                     picker.stop_naming(window, cx);
                 }
+                // The name is still the person's to change, so its field takes the keys again.
+                StorageFolderEvent::MakeFailed => {
+                    if let Some(naming) = &picker.naming {
+                        naming.name.focus_handle(cx).focus(window, cx);
+                    }
+                }
             });
         Self {
             browser,
