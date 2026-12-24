@@ -134,6 +134,16 @@ fn carried_album_takes_row_start() {
 }
 
 #[test]
+fn a_loaded_row_with_the_card_gives_its_place() {
+    use crate::{BridgeAlbumGridKeptPlace as Place, BridgeAlbumGridPlaced as Placed};
+    let at = |loaded| Place::of(Placed::At(40), |_| loaded);
+    assert_eq!(at(None), Place::Unloaded(40));
+    assert_eq!(at(Some(false)), Place::AnotherAlbum);
+    assert_eq!(at(Some(true)), Place::Loaded(40));
+    assert_eq!(Place::of(Placed::Unread, |_| Some(true)), Place::Unread);
+}
+
+#[test]
 fn release_ends_anchor() {
     let carried = carry(BridgeAlbumGridChange::Order, BridgeAlbumGridKeptPlace::Gone);
     assert_eq!(carried, BridgeAlbumGridCarry::Release);

@@ -229,11 +229,7 @@ struct AlbumGridDetails {
             return .unread
         }
         if windowHasRow { return .unanswered }
-        return switch corePlace(of: asked) {
-        case nil: .unanswered
-        case .some(nil): .gone
-        case .some(let found?): .at(found.position)
-        }
+        return BridgeAlbumGridPlaced(answer: corePlace(of: asked))
     }
 
     /// What says how many positions the rows about to be drawn have.

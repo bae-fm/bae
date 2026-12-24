@@ -79,7 +79,7 @@ struct AlbumGridNames {
     /// card in either order, so in between the two the anchored album's
     /// position can show another album, which is no place for the anchor.
     func coreSlot(keeping shows: AlbumGridAnchorSlot) -> BridgeAlbumGridSlot? {
-        if case .album(let albumId, let position, _, _) = shows,
+        if case .album(let albumId, let position, _) = shows,
             let there = idAt(position), there != albumId
         {
             return nil

@@ -992,9 +992,11 @@ or else its first card. When the open album's detail is on top, the grid keeps
 the detail where it stands. The grid keeps drawing the old order until it can
 draw the new one this way, and then draws the new order in one frame. When the
 new order doesn't hold the album on top, the grid stays at the same scroll
-offset. When albums come or go above the album on top, the grid keeps that
-album's card where it stands on screen. When the album on top leaves the list,
-the grid stays at the same scroll offset.
+offset. When core can't place the album on top in the new order, the grid
+shows the failure and keeps that album's place in the list. When albums come
+or go above the album on top, the grid keeps that album's card where it stands
+on screen. When the album on top leaves the list, the grid stays at the same
+scroll offset.
 
 When the person resizes the window, the grid changes its columns as the width
 crosses each column's threshold. Every card moves from where it stands to its

@@ -4,7 +4,8 @@
 use tracing::warn;
 
 use crate::{
-    layout::SIDE_INSET, BridgeAlbumGridPlacedRow, BridgeAlbumGridRow, BridgeAlbumGridRows,
+    layout::SIDE_INSET, BridgeAlbumGridList, BridgeAlbumGridMeasures, BridgeAlbumGridPlaced,
+    BridgeAlbumGridPlacedRow, BridgeAlbumGridRow, BridgeAlbumGridRows,
 };
 
 /// A slot the grid can keep on top, never a heading.
@@ -63,8 +64,60 @@ pub enum BridgeAlbumGridKeptPlace {
     Loaded(usize),
 }
 
+impl BridgeAlbumGridKeptPlace {
+    /// The place of a card that core has `placed`. `loaded_at_place` says
+    /// whether the row the app has loaded at a position has the card, none
+    /// while that row has not loaded.
+    pub fn of(
+        placed: BridgeAlbumGridPlaced,
+        loaded_at_place: impl FnOnce(usize) -> Option<bool>,
+    ) -> Self {
+        match placed {
+            BridgeAlbumGridPlaced::Unanswered => Self::Unanswered,
+            BridgeAlbumGridPlaced::Unread => Self::Unread,
+            BridgeAlbumGridPlaced::Gone => Self::Gone,
+            BridgeAlbumGridPlaced::At(position) => {
+                let position = position as usize;
+                match loaded_at_place(position) {
+                    None => Self::Unloaded(position),
+                    Some(false) => Self::AnotherAlbum,
+                    Some(true) => Self::Loaded(position),
+                }
+            }
+        }
+    }
+}
+
+/// The card the grid keeps on top as its rows change.
+#[derive(Clone, Copy, Debug, uniffi::Record)]
+pub struct BridgeAlbumGridKeptCard {
+    /// The anchor on the card in the drawn rows.
+    pub anchor: BridgeAlbumGridAnchor,
+    /// What core says of where the card is in the order about to be drawn.
+    pub placed: BridgeAlbumGridPlaced,
+    /// Whether the row the app has loaded at the card's place has the card,
+    /// none when that row has not loaded or core gives no place.
+    pub loaded_at_place: Option<bool>,
+}
+
+#[uniffi::export]
+impl BridgeAlbumGridList {
+    /// Carry the anchor on `kept`'s card into this list's rows as `measures`
+    /// lay them out, which differ from the drawn ones by `change`, as
+    /// `BridgeAlbumGridAnchor::carry` does.
+    pub fn carry(
+        &self,
+        kept: BridgeAlbumGridKeptCard,
+        change: BridgeAlbumGridChange,
+        measures: BridgeAlbumGridMeasures,
+    ) -> BridgeAlbumGridCarry {
+        let place = BridgeAlbumGridKeptPlace::of(kept.placed, |_| kept.loaded_at_place);
+        kept.anchor.carry(change, &measures.rows(self), place)
+    }
+}
+
 /// Whether the grid can draw the rows with the anchor where it was.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, uniffi::Enum)]
 pub enum BridgeAlbumGridCarry {
     /// Draw the rows with the anchor as it was.
     Keep,
@@ -75,7 +128,7 @@ pub enum BridgeAlbumGridCarry {
     Release,
     /// Keep the rows drawn now, and load the rows around `position` when core
     /// has placed the card there.
-    Wait { position: Option<usize> },
+    Wait { position: Option<u64> },
 }
 
 impl BridgeAlbumGridAnchor {
@@ -170,7 +223,7 @@ impl BridgeAlbumGridAnchor {
             }
             BridgeAlbumGridKeptPlace::Gone => BridgeAlbumGridCarry::Release,
             BridgeAlbumGridKeptPlace::Unloaded(position) => {
-                BridgeAlbumGridCarry::Wait { position: Some(position) }
+                BridgeAlbumGridCarry::Wait { position: Some(position as u64) }
             }
             BridgeAlbumGridKeptPlace::Loaded(position) if on_detail => {
                 moved(BridgeAlbumGridSlot::Detail(position as u64))

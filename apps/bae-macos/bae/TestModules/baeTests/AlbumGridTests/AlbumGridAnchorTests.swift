@@ -44,14 +44,12 @@ struct AlbumGridAnchorTests {
     }
 
     /// Lays `rowCount` rows of cards, the card at each position of album
-    /// "a`position`", or of the album `moved` puts there, with the open
-    /// album's detail `detail` points high.
+    /// "a`position`", with the open album's detail `detail` points high.
     private func lay(
         _ viewport: AlbumGridViewport,
         rowCount: Int = 20,
         open: Int? = nil,
         detail: CGFloat = 400,
-        moved: [Int: String] = [:],
         albumPlace: (card: BridgeAlbumCard, place: BridgeAlbumPlace)? = nil
     ) {
         if let open {
@@ -64,7 +62,7 @@ struct AlbumGridAnchorTests {
                     grouping: .flat(everyCardShowsArtistLine: true),
                     metrics: metrics
                 ),
-                idAt: { moved[$0] ?? "a\($0)" },
+                idAt: { "a\($0)" },
                 detail: open.map {
                     AlbumGridOpenCard(albumId: "a\($0)", position: $0)
                 }
@@ -161,23 +159,6 @@ struct AlbumGridAnchorTests {
         )
         #expect(viewport.anchor?.slot == .position(4 * columns))
         #expect(viewport.anchor?.delta == 10)
-    }
-
-    @Test(
-        "an album carried into a new list takes the first slot of its row once the rows hold it"
-    )
-    func carriedAlbumTakesRowStart() {
-        let viewport = viewport()
-        viewport.anchor(album(at: 3 * columns))
-        viewport.carryAnchoredAlbum(
-            BridgeAlbumCard(albumId: "a\(3 * columns)", sectionId: nil),
-            to: 4 * columns + 2,
-            sectionId: nil
-        )
-        lay(viewport, moved: [4 * columns + 2: "a\(3 * columns)"])
-        #expect(viewport.anchor?.shows == album(at: 4 * columns))
-        #expect(viewport.anchor?.shows.takesTopSlot == false)
-        #expect(viewport.offset(of: .position(4 * columns)) == 4 * pitch)
     }
 
     @Test("a new list ends the anchor")

@@ -224,8 +224,7 @@ final class AlbumGridViewport {
             moveAnchor(
                 on: albumPlace.card,
                 to: Int(albumPlace.place.position),
-                sectionId: albumPlace.place.sectionId,
-                takesTopSlot: false
+                sectionId: albumPlace.place.sectionId
             )
             changed = state != before
         }
@@ -238,15 +237,11 @@ final class AlbumGridViewport {
                 ),
                 before: before
             )
-            let drawn = AlbumGridDrawn(
+            drawn = AlbumGridDrawn(
                 metrics: metrics,
                 pass: pass,
                 names: names
             )
-            self.drawn = drawn
-            if takeRowStart(pass, in: drawn) {
-                changed = true
-            }
         }
         else {
             drawn = nil
@@ -273,46 +268,25 @@ final class AlbumGridViewport {
     }
 
     /// Moves an anchor on `card` to `position`, in the group of the artist
-    /// `sectionId`, where core places the card; it takes the first slot of its
-    /// row once the rows hold it when `takesTopSlot`. An album's card in one
+    /// `sectionId`, where core places the card. An album's card in one
     /// artist's group is another card than its card in the next, so an anchor
     /// on that one stays.
     private func moveAnchor(
         on card: BridgeAlbumCard,
         to position: Int,
-        sectionId: String?,
-        takesTopSlot: Bool
+        sectionId: String?
     ) {
         guard let anchor,
-            case .album(card.albumId, _, card.sectionId, _) = anchor.shows
+            case .album(card.albumId, _, card.sectionId) = anchor.shows
         else { return }
         state.anchor = AlbumGridAnchor(
             shows: .album(
                 albumId: card.albumId,
                 position: position,
-                sectionId: sectionId,
-                takesTopSlot: takesTopSlot || anchor.shows.takesTopSlot
+                sectionId: sectionId
             ),
             delta: anchor.delta
         )
-    }
-
-    /// Names the anchor on an album carried into a new list at the first slot
-    /// of its row, where `pass` put it. Returns whether the anchor waited for
-    /// that.
-    private func takeRowStart(
-        _ pass: BridgeAlbumGridPass,
-        in drawn: AlbumGridDrawn
-    ) -> Bool {
-        guard let anchor, anchor.shows.takesTopSlot, let moved = pass.anchor
-        else { return false }
-        // The rows don't hold the album's position yet.
-        guard drawn.frame(of: moved.slot.cell) != nil else { return true }
-        state.anchor =
-            drawn.names.coreSlot(of: anchor.slot) == moved.slot
-            ? AlbumGridAnchor(shows: anchor.shows.settled, delta: anchor.delta)
-            : drawn.anchor(moved)
-        return true
     }
 
     /// Where the grid stands at rest: where the anchor is while a change waits
@@ -391,21 +365,11 @@ final class AlbumGridViewport {
         state.anchor = nil
     }
 
-    /// The anchored `card`'s album stands at `position`, in the group of the
-    /// artist `sectionId`, in a new list: the anchor follows it there, and
-    /// moves to the first slot of the album's row once the rows hold it.
-    func carryAnchoredAlbum(
-        _ card: BridgeAlbumCard,
-        to position: Int,
-        sectionId: String?
-    ) {
+    /// The grid draws another list: the anchor is on what `shows` names,
+    /// which keeps its distance from the view's top.
+    func carryAnchor(to shows: AlbumGridAnchorSlot, delta: CGFloat) {
         awaitsInput = true
-        moveAnchor(
-            on: card,
-            to: position,
-            sectionId: sectionId,
-            takesTopSlot: true
-        )
+        state.anchor = AlbumGridAnchor(shows: shows, delta: delta)
         applyAndRequestLayout()
     }
 
@@ -469,7 +433,7 @@ extension AlbumGridViewport {
     /// The anchor as core takes it, nil when `names` have no place for what
     /// it keeps, which is logged.
     private func coreAnchor(_ names: AlbumGridNames)
-        -> BridgeAlbumGridStateAnchor?
+        -> BridgeAlbumGridAnchor?
     {
         guard let anchor else { return nil }
         guard let slot = names.coreSlot(keeping: anchor.shows) else {
@@ -478,14 +442,36 @@ extension AlbumGridViewport {
             )
             return nil
         }
-        if case .album(_, let position, _, true) = anchor.shows {
-            return .takesRowStart(
-                position: UInt64(position),
-                delta: anchor.delta
-            )
+        return BridgeAlbumGridAnchor(slot: slot, delta: anchor.delta)
+    }
+
+    /// How the anchor on `card`, at `position`, goes into another list's
+    /// rows, of `names`, where core has `placed` the card. Nil when the grid
+    /// lacks an anchor, drawn rows or a height to lay those rows out with.
+    func carried(
+        _ card: BridgeAlbumCard,
+        from position: Int,
+        into names: AlbumGridNames,
+        placed: BridgeAlbumGridPlaced
+    ) -> BridgeAlbumGridCarry? {
+        guard let anchor, let drawn,
+            let measures = measures(of: names, at: drawn.metrics)
+        else { return nil }
+        var loaded: Bool?
+        if case .at(let found) = placed {
+            loaded = names.idAt(Int(found)).map { $0 == card.albumId }
         }
-        return .stays(
-            BridgeAlbumGridAnchor(slot: slot, delta: anchor.delta)
+        return names.model.list.carry(
+            kept: BridgeAlbumGridKeptCard(
+                anchor: BridgeAlbumGridAnchor(
+                    slot: .card(UInt64(position)),
+                    delta: anchor.delta
+                ),
+                placed: placed,
+                loadedAtPlace: loaded
+            ),
+            change: .order,
+            measures: measures
         )
     }
 }

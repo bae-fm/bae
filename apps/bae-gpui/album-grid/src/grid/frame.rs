@@ -327,7 +327,10 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let list = self.stores.list.read(cx);
         let card_at = |position: usize| Some(listed.card(position, list.row(position)?));
         let placed = place_in_rows(self.places.read(cx), &listed.order, details, card);
-        let carried = at.carry(change, rows, kept_place(placed, card, &card_at));
+        let place = BridgeAlbumGridKeptPlace::of(placed, |position| {
+            card_at(position).map(|found| found.album_id == card.album_id)
+        });
+        let carried = at.carry(change, rows, place);
         match carried {
             BridgeAlbumGridCarry::Move(at) => {
                 let moved = KeptSlot::reading(at, &card_at, Some(card));
@@ -418,7 +421,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 }
                 BridgeAlbumGridCarry::Wait { position } => {
                     self.waiting = true;
-                    wanted_rows = position.and_then(|position| around(&rows, position, height));
+                    wanted_rows =
+                        position.and_then(|position| around(&rows, position as usize, height));
                 }
             }
         }
@@ -515,30 +519,6 @@ pub(super) fn place_in_rows(
         Some((_, BridgeAlbumGridDetailPlace::At(position))) => BridgeAlbumGridPlaced::At(*position),
         Some((_, BridgeAlbumGridDetailPlace::Wait | BridgeAlbumGridDetailPlace::Unplaced))
         | None => placed(places, order, card),
-    }
-}
-
-/// Where the anchor on `card` finds it: at core's place, `placed`, as far as
-/// the row loaded there, which `card_at` names, has it.
-fn kept_place(
-    placed: BridgeAlbumGridPlaced,
-    card: &AlbumCard,
-    card_at: &dyn Fn(usize) -> Option<AlbumCard>,
-) -> BridgeAlbumGridKeptPlace {
-    match placed {
-        BridgeAlbumGridPlaced::Unanswered => BridgeAlbumGridKeptPlace::Unanswered,
-        BridgeAlbumGridPlaced::Unread => BridgeAlbumGridKeptPlace::Unread,
-        BridgeAlbumGridPlaced::Gone => BridgeAlbumGridKeptPlace::Gone,
-        BridgeAlbumGridPlaced::At(position) => {
-            let position = position as usize;
-            match card_at(position) {
-                None => BridgeAlbumGridKeptPlace::Unloaded(position),
-                Some(found) if found.album_id != card.album_id => {
-                    BridgeAlbumGridKeptPlace::AnotherAlbum
-                }
-                Some(_) => BridgeAlbumGridKeptPlace::Loaded(position),
-            }
-        }
     }
 }
 

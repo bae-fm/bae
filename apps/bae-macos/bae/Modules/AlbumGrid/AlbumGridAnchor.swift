@@ -15,15 +15,8 @@ enum AlbumGridAnchorSlot: Equatable {
     /// The card of the album `albumId` at a list position, in the group of
     /// the artist `sectionId` when the grid groups by artist. The grid
     /// follows the album to its new position, as core places it, when rows
-    /// come or go above it. `takesTopSlot` names an album at its place in a
-    /// new list, where the album can stand anywhere in its row: the next keep
-    /// moves the anchor to the first slot of the row on top.
-    case album(
-        albumId: String,
-        position: Int,
-        sectionId: String?,
-        takesTopSlot: Bool = false
-    )
+    /// come or go above it.
+    case album(albumId: String, position: Int, sectionId: String?)
     /// The placeholder at a list position, whose row has not loaded.
     case placeholder(position: Int, sectionId: String?)
     /// The open album's detail.
@@ -48,26 +41,17 @@ enum AlbumGridAnchorSlot: Equatable {
         }
     }
 
-    /// Whether the next keep moves the anchor to the first slot of its row.
-    var takesTopSlot: Bool {
-        if case .album(_, _, _, true) = self { return true }
-        return false
-    }
-
-    /// This slot once its row's first slot is the anchor.
-    var settled: AlbumGridAnchorSlot {
-        guard case .album(let albumId, let position, let sectionId, _) = self
-        else { return self }
-        return .album(
-            albumId: albumId,
-            position: position,
-            sectionId: sectionId
-        )
+    /// The album's card this slot shows, none for a placeholder or the
+    /// detail.
+    var card: BridgeAlbumCard? {
+        guard case .album(let albumId, _, let sectionId) = self
+        else { return nil }
+        return BridgeAlbumCard(albumId: albumId, sectionId: sectionId)
     }
 
     var slot: AlbumGridSlot {
         switch self {
-        case .album(_, let position, let sectionId, _),
+        case .album(_, let position, let sectionId),
             .placeholder(let position, let sectionId):
             .position(position, sectionId: sectionId)
         case .detail(let albumId):

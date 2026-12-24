@@ -4,10 +4,10 @@
 use std::sync::Arc;
 
 use crate::{
-    anchor::first_of_row, BridgeAlbumGridAnchor, BridgeAlbumGridArea, BridgeAlbumGridBefore,
-    BridgeAlbumGridLaid, BridgeAlbumGridList, BridgeAlbumGridMetrics, BridgeAlbumGridMotion,
-    BridgeAlbumGridPlacedCell, BridgeAlbumGridReach, BridgeAlbumGridRowHeights,
-    BridgeAlbumGridSlot, BridgeAlbumGridSpan, BridgeAlbumGridStand,
+    BridgeAlbumGridAnchor, BridgeAlbumGridArea, BridgeAlbumGridBefore, BridgeAlbumGridLaid,
+    BridgeAlbumGridList, BridgeAlbumGridMetrics, BridgeAlbumGridMotion, BridgeAlbumGridPlacedCell,
+    BridgeAlbumGridReach, BridgeAlbumGridRowHeights, BridgeAlbumGridRows, BridgeAlbumGridSpan,
+    BridgeAlbumGridStand,
 };
 
 /// The open album's detail: the list position of its card and the height the
@@ -29,29 +29,25 @@ pub struct BridgeAlbumGridMeasures {
     pub reach: BridgeAlbumGridReach,
 }
 
-/// The slot an app keeps on top, as a layout pass takes it.
-#[derive(Clone, Copy, Debug, uniffi::Enum)]
-pub enum BridgeAlbumGridStateAnchor {
-    /// The anchor stays on its slot.
-    Stays(BridgeAlbumGridAnchor),
-    /// The anchor is on the card at `position`, which has just come into
-    /// another list, and takes the first card of its row, `delta` points past
-    /// the row's top.
-    TakesRowStart { position: u64, delta: f64 },
+impl BridgeAlbumGridMeasures {
+    /// The rows of `list` as the measures lay them out, the open detail among
+    /// them.
+    pub(crate) fn rows(&self, list: &BridgeAlbumGridList) -> BridgeAlbumGridRows {
+        let detail = self.detail.map(|detail| (detail.position as usize, detail.height));
+        list.rows(self.metrics, self.heights).with_detail(detail)
+    }
 }
 
 /// What an app keeps of its grid on screen.
 #[derive(Clone, Copy, Debug, uniffi::Record)]
 pub struct BridgeAlbumGridState {
-    pub anchor: Option<BridgeAlbumGridStateAnchor>,
+    pub anchor: Option<BridgeAlbumGridAnchor>,
     pub offset: f64,
 }
 
 #[derive(uniffi::Record)]
 pub struct BridgeAlbumGridPass {
     pub laid: Arc<BridgeAlbumGridLaid>,
-    /// The state's anchor, on the first card of its row when it takes that.
-    pub anchor: Option<BridgeAlbumGridAnchor>,
     /// The height of the rows with the space under them.
     pub content_height: f64,
     /// Where the grid stands with the anchor where it was on screen, or at the
@@ -76,25 +72,16 @@ impl BridgeAlbumGridList {
         state: BridgeAlbumGridState,
         before: Option<BridgeAlbumGridBefore>,
     ) -> BridgeAlbumGridPass {
-        let detail = measures.detail.map(|detail| (detail.position as usize, detail.height));
-        let rows = self.rows(measures.metrics, measures.heights).with_detail(detail);
-        let anchor = state.anchor.map(|anchor| match anchor {
-            BridgeAlbumGridStateAnchor::Stays(anchor) => anchor,
-            BridgeAlbumGridStateAnchor::TakesRowStart { position, delta } => {
-                let first = first_of_row(&rows, position as usize);
-                BridgeAlbumGridAnchor { slot: BridgeAlbumGridSlot::Card(first as u64), delta }
-            }
-        });
+        let rows = measures.rows(self);
         let content_height = rows.content_height();
         let laid = BridgeAlbumGridLaid { rows, area: measures.area, reach: measures.reach };
-        let anchored_offset = anchor.and_then(|anchor| anchor.offset(&laid.rows));
+        let anchored_offset = state.anchor.and_then(|anchor| anchor.offset(&laid.rows));
         let anchored = laid.stand(anchored_offset.unwrap_or(state.offset));
         let built = laid.area.built_span(anchored, laid.reach);
         let mut cells = laid.cells(built);
         let motion = before.and_then(|before| before.motion(&laid, anchored.offset, &mut cells));
         BridgeAlbumGridPass {
             resting: laid.stand(state.offset),
-            anchor,
             content_height,
             anchored,
             built,

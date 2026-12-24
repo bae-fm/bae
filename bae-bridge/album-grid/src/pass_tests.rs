@@ -5,7 +5,7 @@ use crate::{
     BridgeAlbumGridList, BridgeAlbumGridListed, BridgeAlbumGridListedGroup,
     BridgeAlbumGridMeasures, BridgeAlbumGridMetrics, BridgeAlbumGridOpenDetail,
     BridgeAlbumGridPass, BridgeAlbumGridPinned, BridgeAlbumGridReach, BridgeAlbumGridRect,
-    BridgeAlbumGridSlot, BridgeAlbumGridSpan, BridgeAlbumGridState, BridgeAlbumGridStateAnchor,
+    BridgeAlbumGridSlot, BridgeAlbumGridSpan, BridgeAlbumGridState,
 };
 
 /// An area that shows 700 points of the rows, under no heading.
@@ -68,23 +68,10 @@ fn card(position: u64) -> BridgeAlbumGridCell {
 #[test]
 fn a_pass_stands_at_the_anchor_and_at_the_offset() {
     let anchor = BridgeAlbumGridAnchor { slot: BridgeAlbumGridSlot::Card(12), delta: 10. };
-    let state = BridgeAlbumGridState {
-        anchor: Some(BridgeAlbumGridStateAnchor::Stays(anchor)),
-        offset: 0.,
-    };
+    let state = BridgeAlbumGridState { anchor: Some(anchor), offset: 0. };
     let pass = twenty_rows(None, AREA, state);
     assert_eq!(pass.anchored.offset, 3. * PITCH + 10.);
     assert_eq!(pass.resting.offset, 0.);
-    assert_eq!(pass.anchor, Some(anchor));
-}
-
-#[test]
-fn an_anchor_that_takes_the_row_start_moves_to_its_first_card() {
-    let arrived = BridgeAlbumGridStateAnchor::TakesRowStart { position: 6, delta: 10. };
-    let state = BridgeAlbumGridState { anchor: Some(arrived), offset: 0. };
-    let pass = twenty_rows(None, AREA, state);
-    let first = BridgeAlbumGridAnchor { slot: BridgeAlbumGridSlot::Card(4), delta: 10. };
-    assert_eq!(pass.anchor, Some(first));
 }
 
 #[test]

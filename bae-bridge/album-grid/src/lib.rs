@@ -40,8 +40,8 @@ mod motion_tests;
 mod pass_tests;
 
 pub use anchor::{
-    BridgeAlbumGridAnchor, BridgeAlbumGridCarry, BridgeAlbumGridChange, BridgeAlbumGridKeptPlace,
-    BridgeAlbumGridSlot,
+    BridgeAlbumGridAnchor, BridgeAlbumGridCarry, BridgeAlbumGridChange, BridgeAlbumGridKeptCard,
+    BridgeAlbumGridKeptPlace, BridgeAlbumGridSlot,
 };
 pub use area::{
     BridgeAlbumGridArea, BridgeAlbumGridReach, BridgeAlbumGridSpan, BridgeAlbumGridStand,
@@ -67,7 +67,6 @@ pub use motion::{
 };
 pub use pass::{
     BridgeAlbumGridMeasures, BridgeAlbumGridOpenDetail, BridgeAlbumGridPass, BridgeAlbumGridState,
-    BridgeAlbumGridStateAnchor,
 };
 pub use rect::BridgeAlbumGridRect;
 pub use spring::{

@@ -18,7 +18,7 @@
             // What the grid keeps where it is on screen.
             var anchor = ""
             switch viewport.state.anchor?.shows {
-            case .album(let albumId, _, _, _): anchor = "album \(albumId)"
+            case .album(let albumId, _, _): anchor = "album \(albumId)"
             case .detail: anchor = "detail"
             case .placeholder, nil: break
             }

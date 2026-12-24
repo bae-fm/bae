@@ -1,4 +1,5 @@
 import BaeKit
+import FakeCore
 import Foundation
 import Testing
 
@@ -59,6 +60,56 @@ struct LibraryListChangeTests {
     )
     func sortingInTheMiddleWithADetailOpen(size: GridWindowSize) async throws {
         try await resort(at: .middle, open: true, in: size)
+    }
+
+    @Test("Grouping when core can't place the card on top keeps its position")
+    func groupingWhenThePlaceReadFails() async throws {
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
+            // Few enough rows that the card on top has the same position in
+            // the grouped list: the first artist's albums start both.
+            try await run.scroll(by: 400)
+            let anchor = try #require(run.recording.passes().last).anchor
+            let title = try #require(
+                run.recording.albumIds()
+                    .first { "album \($0.value)" == anchor }
+            )
+            .key
+            let albums = try #require(run.handle.albumArea)
+            albums.placeFailure.change {
+                $0 = BridgeError.Diagnostic(
+                    category: .database,
+                    detail: "Core could not read the album's place."
+                )
+            }
+            try await Self.expectTheCardToStayThroughGrouping(title, in: run)
+        }
+    }
+
+    /// Turns on Group by artist and checks that the card titled `title`
+    /// keeps its height on screen on every pass.
+    private static func expectTheCardToStayThroughGrouping(
+        _ title: String,
+        in run: GridWindow
+    ) async throws {
+        let before = try #require(run.recording.passes().last)
+        let held = try #require(run.recording.key(of: title, in: before))
+        let change = try await run.change(
+            // Headings make the grouped content taller.
+            until: { [content = before.content] pass in
+                abs(pass.content - content) > 1
+            },
+            perform: { try run.press("Group by artist", as: .checkBox) }
+        )
+        let after = try #require(change.passes.last)
+        let height = try run.slot(of: title, in: before).minY
+        let found = GridMotionChecks.steady(
+            held,
+            change.passes,
+            before: before,
+            after: before
+        )
+        #expect(abs(try run.slot(of: title, in: after).minY - height) < 0.5)
+        #expect(found.isEmpty, "\(found.prefix(4).joined(separator: " / "))")
     }
 
     private func prepared(

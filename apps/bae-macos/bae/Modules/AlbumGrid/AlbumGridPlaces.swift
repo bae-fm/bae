@@ -14,6 +14,19 @@ struct AlbumPlaceRequest: Hashable {
     let groupByArtist: Bool
 }
 
+extension BridgeAlbumGridPlaced {
+    /// What core's answer says of where a card stands: nil before it answers,
+    /// and an answer of nil when it places no such card.
+    init(answer: BridgeAlbumPlace??) {
+        self =
+            switch answer {
+            case nil: .unanswered
+            case .some(nil): .gone
+            case .some(let found?): .at(found.position)
+            }
+    }
+}
+
 /// Where core places album cards in the grid, each read live under the
 /// request that names the card and the list's order: each write that moves a
 /// card moves its place.

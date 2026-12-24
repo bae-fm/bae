@@ -415,6 +415,9 @@
         /// Whether the album grid's view delivers a window of its rows around
         /// the rows on screen, as core does, rather than the whole list.
         private let pagesGrid: Bool
+        /// What a read of an album's place fails with, when a test sets it:
+        /// reads that open from then on fail.
+        public let placeFailure = Recorded<BridgeError?>(nil)
         private enum Change {
             case rating(BridgeAlbumRating)
             case trackRating(BridgeTrackRating)
@@ -569,7 +572,10 @@
                 arguments: .of(
                     "\(sortCriteria), \(albumId), \(groupByArtist), \(String(describing: sectionId))"
                 ),
-                result: Result { try place(for: request) }
+                result: Result {
+                    if let failure = placeFailure.value { throw failure }
+                    return try place(for: request)
+                }
             )
             listChange?.placeReads.record((request, read))
             return read

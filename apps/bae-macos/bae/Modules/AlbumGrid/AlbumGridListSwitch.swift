@@ -5,9 +5,9 @@ import MacServices
 import SwiftUI
 
 /// Draws the library's next list in the album grid once the grid can place
-/// it: core has placed the kept card and the open album's card in it, and
-/// the list's reads have answered at the kept card. Until then the grid
-/// draws the list before it.
+/// it: core has placed the kept card and the open album's card in it, the
+/// list's reads have answered at the kept card, and the crate carries the
+/// anchor into its rows. Until then the grid draws the list before it.
 struct AlbumGridListSwitch: ViewModifier {
     @Environment(UiStore.self)
     private var uiStore
@@ -21,11 +21,33 @@ struct AlbumGridListSwitch: ViewModifier {
     let open: BridgeAlbumCard?
     /// The grid's viewport, whose slot on top the next list keeps.
     let viewport: AlbumGridViewport
+    /// The model of the next list's rows.
+    let models: AlbumGridModels
+    /// Where the next list's reads have answered.
+    @State
+    private var opened: AlbumGridOpening?
 
     private var change: AlbumGridListChange? { lists.change(to: source) }
 
     private var opening: AlbumGridOpening? {
         change.flatMap { lists.opening(of: $0, open: open) }
+    }
+
+    /// Where the anchor goes in the next list, once its reads have answered
+    /// where it opens.
+    private var carried: BridgeAlbumGridCarry? {
+        guard let change, let opening, opening == opened else { return nil }
+        return lists.carried(
+            change,
+            open: open,
+            in: viewport,
+            models: models
+        )
+    }
+
+    private func draw() {
+        guard let change else { return }
+        lists.draw(change, open: open, in: viewport, models: models)
     }
 
     func body(content: Content) -> some View {
@@ -36,7 +58,10 @@ struct AlbumGridListSwitch: ViewModifier {
                 opening.screen.fit(change.next.list)
                 await lists.open(change.next, at: opening)
                 guard !Task.isCancelled else { return }
-                lists.draw(change, in: viewport)
+                opened = opening
+            }
+            .readTask(id: carried, reads: carried != nil) {
+                if carried != nil { draw() }
             }
             .readTask(id: placeRequest(of: lists.kept)) {
                 await follow(lists.kept, in: lists.keptPlaces)
@@ -51,17 +76,14 @@ struct AlbumGridListSwitch: ViewModifier {
         return change.next.placeRequest(of: card)
     }
 
-    /// Follows where core places `card` in the next list. When core cannot
-    /// say, the grid draws the next list without keeping the card.
+    /// Follows where core places `card` in the next list, and shows why when
+    /// core cannot say.
     private func follow(_ card: BridgeAlbumCard?, in places: AlbumGridPlaces)
         async
     {
-        guard let change, let request = placeRequest(of: card) else {
-            return
-        }
+        guard let request = placeRequest(of: card) else { return }
         await places.follow(request, in: library) { error in
             uiStore.showError(error)
-            lists.draw(change, in: viewport)
         }
     }
 }

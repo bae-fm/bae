@@ -46,6 +46,13 @@ struct AlbumGridListChange {
     let next: AlbumGridSource
 }
 
+/// Where the anchor goes into the next list's rows, with the names at the
+/// places of those rows when the anchor takes another one.
+private struct AlbumGridListCarry {
+    let carry: BridgeAlbumGridCarry
+    var names: AlbumGridNames?
+}
+
 /// Where a list that replaces the drawn one opens: at the position of the
 /// card the grid keeps on top, or else of the open album's card, or else of
 /// the drawn list's first row on screen.
@@ -65,8 +72,9 @@ struct AlbumGridOpening: Equatable {
 ///
 /// The grid keeps drawing a list until it can draw the library's next one
 /// with the kept card where it stands on screen: core has placed the kept
-/// and open cards in the new list, and the new list's reads have answered
-/// at the kept card. Then it draws the new list in one step.
+/// and open cards in the new list, or could not, the new list's reads have
+/// answered at the kept card, and its row there has the kept card. Then it
+/// draws the new list in one step.
 @MainActor
 @Observable
 final class AlbumGridLists {
@@ -115,18 +123,15 @@ final class AlbumGridLists {
 
     /// Keeps the card that `shows` names on top, or none.
     func keep(_ shows: AlbumGridAnchorSlot?) {
-        var card: BridgeAlbumCard?
-        if case .album(let albumId, _, let sectionId, _) = shows {
-            card = BridgeAlbumCard(albumId: albumId, sectionId: sectionId)
-        }
+        let card = shows?.card
         if card != kept {
             kept = card
         }
     }
 
     /// Where `change`'s next list opens, once a layout pass has measured the
-    /// screen and core has placed the kept card and `open` in the list; nil
-    /// before then.
+    /// screen and core has placed the kept card and `open` in the list, or
+    /// could not; nil before then.
     func opening(
         of change: AlbumGridListChange,
         open: BridgeAlbumCard?
@@ -135,14 +140,22 @@ final class AlbumGridLists {
         let incoming = change.next
         var position: UInt64?
         if let kept {
-            guard let place = keptPlaces.answer(incoming.placeRequest(of: kept))
-            else { return nil }
-            position = place?.position
+            let request = incoming.placeRequest(of: kept)
+            if !keptPlaces.failed(request) {
+                guard let place = keptPlaces.answer(request) else {
+                    return nil
+                }
+                position = place?.position
+            }
         }
         if let open {
-            guard let place = openPlaces.answer(incoming.placeRequest(of: open))
-            else { return nil }
-            position = position ?? place?.position
+            let request = incoming.placeRequest(of: open)
+            if !openPlaces.failed(request) {
+                guard let place = openPlaces.answer(request) else {
+                    return nil
+                }
+                position = position ?? place?.position
+            }
         }
         return AlbumGridOpening(
             epoch: incoming.list.loadEpoch,
@@ -160,38 +173,117 @@ final class AlbumGridLists {
         await incoming.list.waitForAnswers()
     }
 
-    /// Draws `change`'s next list in place of the drawn list, with
-    /// `viewport`'s anchor on the kept card's place in it, so that the card
-    /// stays where it is on screen. An anchor on the open album's detail
-    /// stays, and the detail stands under the open card's place in the next
-    /// list. Nothing changes once the grid draws another list than the one
-    /// `change` replaces.
-    func draw(_ change: AlbumGridListChange, in viewport: AlbumGridViewport) {
-        guard drawn?.list === change.drawn.list else { return }
-        let incoming = change.next
-        drawn = incoming
+    /// Where `viewport`'s anchor goes in the rows of `change`'s next list,
+    /// as the list has them now. The next list's rows have the detail of
+    /// `open` under its card when the drawn rows have it.
+    func carried(
+        _ change: AlbumGridListChange,
+        open: BridgeAlbumCard?,
+        in viewport: AlbumGridViewport,
+        models: AlbumGridModels
+    ) -> BridgeAlbumGridCarry {
+        listCarry(change, open: open, in: viewport, models: models).carry
+    }
+
+    private func listCarry(
+        _ change: AlbumGridListChange,
+        open: BridgeAlbumCard?,
+        in viewport: AlbumGridViewport,
+        models: AlbumGridModels
+    ) -> AlbumGridListCarry {
         switch viewport.anchor?.shows {
-        case .album(let albumId, _, _, _):
-            if let kept,
-                case .some(let place?) = keptPlaces.answer(
-                    incoming.placeRequest(of: kept)
-                )
-            {
-                viewport.carryAnchoredAlbum(
-                    kept,
-                    to: Int(place.position),
-                    sectionId: place.sectionId
-                )
-            }
-            else {
-                albumGridListsLogger.info(
-                    "The new list holds no card of the album on top, \(albumId); the grid keeps no slot on top"
-                )
-                viewport.release()
-            }
+        // A slot whose row had not loaded has no card for core to place.
         case .placeholder:
-            viewport.release()
+            return AlbumGridListCarry(carry: .release)
+        // The detail stands under the open card's place in the next list.
         case .detail, nil:
+            return AlbumGridListCarry(carry: .keep)
+        case .album(let albumId, let position, let sectionId):
+            guard let drawn = viewport.drawn else {
+                return AlbumGridListCarry(carry: .keep)
+            }
+            let incoming = change.next
+            let delivered = incoming.list.delivered
+            let names = AlbumGridNames(
+                model: models.model(
+                    totalCount: incoming.list.positionCount,
+                    grouping: incoming.grouping,
+                    metrics: drawn.metrics
+                ),
+                idAt: { delivered?.row(at: $0)?.id },
+                detail: openDetail(of: open, in: incoming, drawn: drawn)
+            )
+            let card = BridgeAlbumCard(albumId: albumId, sectionId: sectionId)
+            let request = incoming.placeRequest(of: card)
+            let placed =
+                keptPlaces.failed(request)
+                ? .unread
+                : BridgeAlbumGridPlaced(answer: keptPlaces.answer(request))
+            guard
+                let carry = viewport.carried(
+                    card,
+                    from: position,
+                    into: names,
+                    placed: placed
+                )
+            else {
+                albumGridListsLogger.error(
+                    "The grid has drawn rows and lacks a height to lay the next list's rows out with; it keeps no slot on top"
+                )
+                return AlbumGridListCarry(carry: .release)
+            }
+            return AlbumGridListCarry(carry: carry, names: names)
+        }
+    }
+
+    /// The detail `drawn`'s rows have, at the place `source` has its card
+    /// when it is the open one.
+    private func openDetail(
+        of open: BridgeAlbumCard?,
+        in source: AlbumGridSource,
+        drawn: AlbumGridDrawn
+    ) -> AlbumGridOpenCard? {
+        guard let detail = drawn.names.detail, let open,
+            detail.albumId == open.albumId,
+            case .some(let place?) = openPlaces.answer(
+                source.placeRequest(of: open)
+            )
+        else { return nil }
+        return AlbumGridOpenCard(
+            albumId: detail.albumId,
+            position: Int(place.position),
+            key: detail.key
+        )
+    }
+
+    /// Draws `change`'s next list in place of the drawn list, with
+    /// `viewport`'s anchor where core's crate carries it into that list's
+    /// rows. Nothing changes while the crate says to wait, or once the grid
+    /// draws another list than the one `change` replaces.
+    func draw(
+        _ change: AlbumGridListChange,
+        open: BridgeAlbumCard?,
+        in viewport: AlbumGridViewport,
+        models: AlbumGridModels
+    ) {
+        guard drawn?.list === change.drawn.list else { return }
+        let next = listCarry(change, open: open, in: viewport, models: models)
+        if case .wait = next.carry { return }
+        drawn = change.next
+        switch next.carry {
+        case .move(let anchor):
+            guard let names = next.names,
+                let shows = AlbumGridAnchorSlot(names.cell(anchor.slot.cell))
+            else {
+                preconditionFailure("a carry moves the anchor to a card")
+            }
+            viewport.carryAnchor(to: shows, delta: anchor.delta)
+        case .release:
+            albumGridListsLogger.info(
+                "The new list holds no slot for what the grid keeps on top, \(String(describing: viewport.anchor?.slot)); the grid keeps no slot on top"
+            )
+            viewport.release()
+        case .keep, .wait:
             break
         }
         keep(viewport.anchor?.shows)

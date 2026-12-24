@@ -312,7 +312,8 @@ extension MacAlbumGrid {
                         lists: grid.lists,
                         source: grid.source,
                         open: grid.openAlbumCard,
-                        viewport: grid.viewport
+                        viewport: grid.viewport,
+                        models: grid.held.models
                     )
                 )
                 .readTask(id: grid.keptPlaceRequest) {
@@ -366,7 +367,7 @@ extension MacAlbumGrid {
         await lists.keptPlaces.follow(request, in: library) {
             place in
             guard
-                case .album(let id, let position, let section, _) = viewport
+                case .album(let id, let position, let section) = viewport
                     .anchor?
                     .shows,
                 request.albumId == id
