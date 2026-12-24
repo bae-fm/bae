@@ -1,0 +1,186 @@
+//! What the playback boards show: the library of the history, playlist and activity boards
+//! too, and each state of the bar and of casting.
+
+use std::time::Duration;
+
+use bae_gpui_bae_kit::{
+    BridgeCountdown, BridgeDurationClock, BridgeError, BridgeErrorCategory, BridgeListedTrack,
+    BridgeLoadingTrack, BridgeNowPlayingDisplay, BridgePlaybackContext, BridgePlaybackPauseReason,
+    BridgePlaybackSourceKind, BridgePlaybackValueState, BridgeQueueEntry, BridgeRendererKind,
+    BridgeSideHeading, BridgeSidePausePrompt, BridgeStars, BridgeTrackBuffered,
+    BridgeTrackBufferedChange, BridgeTrackDisplay, BridgeTrackRating, BridgeTrackSpan,
+};
+use bae_gpui_fake_core::{fake_now, FakeLibrary};
+
+use crate::{
+    board_picture_bytes,
+    main_window::{
+        self, cover, credit, playing_track, show_grid, GridRow, ALBUM, ALBUM_ID, PLAYING_TRACK_ID,
+        RELEASE_ID,
+    },
+    settings::playback::receiver,
+};
+
+/// The albums of the boards' grid, newest first: the main window's four and four more.
+const MORE: [GridRow; 4] = [
+    ("album-5", "release-5", "Long Weekend", "The Cold Assassins", 1976),
+    ("album-6", "release-6", "Field Recordings", "Mara Quill", 1979),
+    ("album-7", "release-7", "Winter Kitchen", "Odile Fen", 1971),
+    ("album-8", "release-8", "Small Hours", "Tomas Brell", 1965),
+];
+
+/// The main window's library with eight albums in the grid, on a device that plays
+/// [`PLAYING_TRACK_ID`].
+pub fn library() -> FakeLibrary {
+    let mut library = main_window::library();
+    show_grid(&mut library, &[main_window::GRID, MORE].concat());
+    library
+}
+
+/// The library on a device that has played nothing.
+pub fn nothing_played() -> FakeLibrary {
+    let mut library = library();
+    library.playback = BridgePlaybackValueState::Stopped;
+    library.buffered = Vec::new();
+    library
+}
+
+/// The library while the track waits for the cloud, with a little of it downloaded.
+pub fn waiting_on_cloud() -> FakeLibrary {
+    let mut library = library();
+    let track = BridgeLoadingTrack::Prepared { track: playing_track() };
+    library.playback = BridgePlaybackValueState::Loading { track, waits_on_storage: true };
+    library.buffered = vec![BridgeTrackBufferedChange {
+        key: PLAYING_TRACK_ID.into(),
+        value: Some(BridgeTrackBuffered { ranges: vec![BridgeTrackSpan { start: 0., end: 0.04 }] }),
+    }];
+    library
+}
+
+/// The library after side A ended. The next side starts on its own after a countdown of 12
+/// seconds where `counts_down`, and waits for Play where not.
+pub fn side_ended(counts_down: bool) -> FakeLibrary {
+    let mut library = library();
+    let countdown = counts_down.then(|| BridgeCountdown {
+        key: "core.playback.pause.side_ended.countdown".into(),
+        until: fake_now() + Duration::from_millis(11_950),
+    });
+    let prompt = BridgeSidePausePrompt {
+        id: "side-pause".into(),
+        ended: BridgeSideHeading::Sided { side_letter: "A".into() },
+        countdown,
+    };
+    let reason = BridgePlaybackPauseReason::SideEnded { prompt };
+    library.playback = BridgePlaybackValueState::Paused { track: playing_track(), reason };
+    library
+}
+
+/// The library while it plays on the Living Room receiver, which takes a volume from bae
+/// where `takes_volume`, with the two other receivers found.
+pub fn casting(takes_volume: bool) -> FakeLibrary {
+    let library = library();
+    let receivers = [
+        ("Living Room", BridgeRendererKind::Cast, "192.0.2.10", true),
+        ("Den receiver", BridgeRendererKind::Dlna, "192.0.2.11", false),
+        ("Kitchen", BridgeRendererKind::AirPlay, "192.0.2.12", false),
+    ];
+    let listed = receivers.map(|(name, kind, address, is_casting)| {
+        let mut listed = receiver(name, kind, None, address, is_casting);
+        listed.receiver.takes_volume = takes_volume || !is_casting;
+        listed
+    });
+    library.set_receivers(listed.into());
+    library
+}
+
+/// A track of the queue: its title, album, length and rating.
+type Queued = (&'static str, &'static str, u64, BridgeTrackRating);
+
+/// The tracks the person queued.
+const UP_NEXT: [Queued; 2] = [
+    ("Margins", "Northbound", 295_000, BridgeTrackRating::Hidden),
+    ("Night Ferry", "Driftwood", 276_000, BridgeTrackRating::Hidden),
+];
+
+/// The tracks of [`ALBUM`] that follow.
+const UPCOMING: [Queued; 5] = [
+    ("Tin Roof", ALBUM, 341_000, BridgeTrackRating::Hidden),
+    ("Margins", ALBUM, 295_000, BridgeTrackRating::Hidden),
+    (
+        "Weather Report Card",
+        ALBUM,
+        276_000,
+        BridgeTrackRating::Stars { mine: Some(BridgeStars::Three) },
+    ),
+    ("Old Dog", ALBUM, 177_000, BridgeTrackRating::Hidden),
+    ("Night Ferry", ALBUM, 276_000, BridgeTrackRating::Hidden),
+];
+
+/// The queue's entries of `queued`, whose ids start with `id`.
+fn entries(id: &str, queued: &[Queued]) -> Vec<BridgeQueueEntry> {
+    let entry = |(position, (title, album, duration_ms, rating)): (usize, &Queued)| {
+        let display = BridgeTrackDisplay {
+            title: (*title).into(),
+            artist_line: credit("Mara Quill"),
+            album_id: ALBUM_ID.into(),
+            release_id: RELEASE_ID.into(),
+            album_title: (*album).into(),
+            cover_image: Some(cover(album)),
+        };
+        BridgeQueueEntry {
+            entry_id: format!("{id}-{position}"),
+            track: BridgeListedTrack {
+                track_id: format!("{id}-track-{position}"),
+                display,
+                duration_clock: BridgeDurationClock::of_length(*duration_ms),
+                duration_ms: *duration_ms,
+                rating: rating.clone(),
+            },
+        }
+    };
+    queued.iter().enumerate().map(entry).collect()
+}
+
+/// The library while it plays [`ALBUM`], with the tracks the person queued and those that
+/// follow.
+pub fn queue() -> FakeLibrary {
+    let mut library = library();
+    for album in ["Northbound", "Driftwood"] {
+        let picture = board_picture_bytes(album);
+        library.images.answer_library_image_at_every_size(&cover(album), picture);
+    }
+    library.playing_from = Some(BridgePlaybackContext {
+        kind: BridgePlaybackSourceKind::Release,
+        source_title: Some(ALBUM.into()),
+    });
+    library.up_next = Ok(entries("up-next", &UP_NEXT));
+    library.upcoming = Some(Ok(entries("upcoming", &UPCOMING)));
+    library
+}
+
+/// The library on a queue with nothing to come.
+pub fn nothing_up_next() -> FakeLibrary {
+    let mut library = library();
+    library.upcoming = Some(Ok(Vec::new()));
+    library
+}
+
+/// The queue with nothing queued, whose read of what follows failed after two tracks of
+/// three.
+pub fn tail_failed() -> FakeLibrary {
+    let mut library = queue();
+    library.up_next = Ok(Vec::new());
+    library.upcoming = Some(Ok(entries("upcoming", &UPCOMING[..3])));
+    let error = BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "database is locked");
+    library.upcoming_fails_after = Some((2, error));
+    library
+}
+
+/// The queue while the library no longer holds the track that plays.
+pub fn track_removed() -> FakeLibrary {
+    let mut library = queue();
+    let mut track = playing_track();
+    track.display = BridgeNowPlayingDisplay::Removed;
+    library.playback = BridgePlaybackValueState::Playing { track };
+    library
+}

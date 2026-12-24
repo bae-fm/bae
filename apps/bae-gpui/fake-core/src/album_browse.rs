@@ -175,6 +175,7 @@ impl FakeAlbumBrowse {
                 })
             },
             sections,
+            None,
         )
     }
 

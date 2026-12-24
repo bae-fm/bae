@@ -238,6 +238,7 @@ impl FakeStorage {
                         })
                     },
                     None,
+                    None,
                 )
             }),
             selection: Box::new(move |filter, search| {

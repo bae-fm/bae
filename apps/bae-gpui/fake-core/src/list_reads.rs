@@ -45,7 +45,9 @@ impl Changes {
 /// changes. A window move is recorded under `list_view`. The window's answer
 /// says what `beside` says of its marks and groups, from the list's rows and the
 /// positions the window has. The window has `screens_around` times as many rows as are on
-/// screen before them and after them, as core's windows have one screen.
+/// screen before them and after them, as core's windows have one screen. Where
+/// `fails_after` is `Some((read, error))`, a window reads the rows before `read`, and its
+/// read of the rest fails with `error`.
 #[expect(clippy::too_many_arguments, reason = "the parts of one list's reads")]
 pub(super) fn live_list_reads<Row, Extra, Sections, Mark>(
     line: &OwedAnswers,
@@ -57,6 +59,7 @@ pub(super) fn live_list_reads<Row, Extra, Sections, Mark>(
     beside: impl Fn(&[Row], Range<usize>, &[Mark]) -> Beside<Mark> + Send + Sync + 'static,
     count: impl Fn() -> Result<LibraryListCount<Extra>, BridgeError> + Send + Sync + 'static,
     sections: Option<OpenSections<Sections>>,
+    fails_after: Option<(usize, BridgeError)>,
 ) -> BridgeListQueries<Row, Extra, Sections, Mark>
 where
     Row: Clone + Send + Sync + 'static,
@@ -83,16 +86,28 @@ where
             let beside = beside.clone();
             let marks = Arc::new(Mutex::new(Vec::new()));
             let asked = marks.clone();
+            let fails_after = fails_after.clone();
             let deliver: Owe = Arc::new(move || {
                 let Some(window) = window.upgrade() else { return };
                 let (first, last) = *answered.lock().unwrap();
+                let mut unread = None;
                 window.owe(rows().map(|rows| {
                     let around = screens_around * (last - first + 1) as usize;
                     let start = (first as usize).saturating_sub(around).min(rows.len());
-                    let end = (last as usize).saturating_add(1 + around).min(rows.len());
+                    let mut end = (last as usize).saturating_add(1 + around).min(rows.len());
+                    if let Some((read, error)) = &fails_after {
+                        if end > *read {
+                            end = *read;
+                            unread = Some(error.clone());
+                        }
+                    }
+                    let start = start.min(end);
                     let (marked, groups) = beside(&rows, start..end, &asked.lock().unwrap());
                     ListViewDelivery { start, rows: rows[start..end].to_vec(), marked, groups }
                 }));
+                if let Some(error) = unread {
+                    window.owe(Err(error));
+                }
             });
             let changed = deliver.clone();
             view_changes.follow(move || changed());

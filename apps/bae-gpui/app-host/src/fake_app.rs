@@ -27,7 +27,8 @@ use bae_gpui_test_support::{HeldCommand, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     point, px, AnyWindowHandle, App, AppContext, Context, Decorations, Entity, HeadlessAppContext,
-    InputEvent, Keystroke, Modifiers, MouseButton, MouseMoveEvent, QuitMode, Render, Task,
+    InputEvent, Keystroke, Modifiers, MouseButton, MouseMoveEvent, Pixels, Point, QuitMode, Render,
+    Task,
     TestAppContext, TestDispatcher, Tiling, VisualTestContext, Window, WindowAppearance,
     WindowHandle, WindowId,
 };
@@ -134,6 +135,27 @@ impl SceneHands<'_> {
         self.settle_with(Some(&held))
     }
 
+    /// Clicks the secondary button at `position`, as a person does to open the menu of what is
+    /// there, and waits for the app to settle. The menu opens at the pointer.
+    pub fn press_secondary_at(&mut self, position: Point<Pixels>) -> gpui::Result<()> {
+        self.cx.update_window(self.window.into(), |_, window, cx| {
+            window.dispatch_event(moved_to(position).to_platform_input(), cx);
+            click(position, MouseButton::Right, Modifiers::none(), 1, window, cx);
+        })?;
+        self.settle()
+    }
+
+    /// Rests the pointer on the first control or line that says `label`, which the picture
+    /// draws as hovered, and waits for the app to settle.
+    pub fn hover(&mut self, label: &str) -> gpui::Result<()> {
+        self.cx.update_window(self.window.into(), |_, window, cx| {
+            let position = center_of(label, 0, window, cx)?;
+            window.dispatch_event(moved_to(position).to_platform_input(), cx);
+            Ok::<_, std::io::Error>(())
+        })??;
+        self.settle()
+    }
+
     /// Types `text` into the focused field, as the keyboard does.
     pub fn type_text(&mut self, text: &str) -> gpui::Result<()> {
         for typed in text.chars() {
@@ -174,17 +196,8 @@ impl SceneHands<'_> {
 
     fn click(&mut self, label: &str, nth: usize) -> gpui::Result<()> {
         self.cx.update_window(self.window.into(), |_, window, cx| {
-            let painted = painted_elements(window, cx);
-            let found = painted.iter().filter(|(_, said, _)| said == label).nth(nth);
-            let position = found
-                .ok_or_else(|| {
-                    let said: Vec<_> = painted.iter().map(|(_, said, _)| said).collect();
-                    std::io::Error::other(format!("Nothing says {label}: {said:?}"))
-                })?
-                .2
-                .center();
-            let hover = MouseMoveEvent { position, ..Default::default() };
-            window.dispatch_event(hover.to_platform_input(), cx);
+            let position = center_of(label, nth, window, cx)?;
+            window.dispatch_event(moved_to(position).to_platform_input(), cx);
             click(position, MouseButton::Left, Modifiers::none(), 1, window, cx);
             // The pointer leaves, so no control draws as hovered.
             window.simulate_mouse_move(point(px(-1.), px(-1.)), cx);
@@ -192,6 +205,26 @@ impl SceneHands<'_> {
         })??;
         Ok(())
     }
+}
+
+fn moved_to(position: Point<Pixels>) -> MouseMoveEvent {
+    MouseMoveEvent { position, ..Default::default() }
+}
+
+/// The middle of the `nth` element that says `label`, counting from the top of the paint order.
+fn center_of(
+    label: &str,
+    nth: usize,
+    window: &mut Window,
+    cx: &mut App,
+) -> Result<Point<Pixels>, std::io::Error> {
+    let painted = painted_elements(window, cx);
+    let found = painted.iter().filter(|(_, said, _)| said == label).nth(nth);
+    let (_, _, bounds) = found.ok_or_else(|| {
+        let said: Vec<_> = painted.iter().map(|(_, said, _)| said).collect();
+        std::io::Error::other(format!("Nothing says {label}: {said:?}"))
+    })?;
+    Ok(bounds.center())
 }
 
 pub struct FakeApp {

@@ -30,11 +30,13 @@ impl FakeUpcoming {
     }
 
     /// The upcoming list's queries in each order, over `first` until a test
-    /// gives entries.
+    /// gives entries. Where `fails_after` is `Some`, a window reads that many entries, and
+    /// its read of the rest fails.
     pub(super) fn reads(
         &self,
         line: &OwedAnswers,
         first: Result<Vec<BridgeQueueEntry>, BridgeError>,
+        fails_after: Option<(usize, BridgeError)>,
     ) -> Box<dyn Fn(bool) -> UpcomingQueries + Send + Sync> {
         let (given, line) = (self.clone(), line.clone());
         Box::new(move |shuffled| {
@@ -64,6 +66,7 @@ impl FakeUpcoming {
                     Ok(LibraryListCount { rows, items: rows, extra: () })
                 },
                 None,
+                fails_after.clone(),
             )
         })
     }

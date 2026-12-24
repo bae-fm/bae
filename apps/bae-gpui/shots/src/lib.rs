@@ -3,6 +3,8 @@
 #[cfg(all(debug_assertions, target_os = "linux"))]
 mod album;
 #[cfg(all(debug_assertions, target_os = "linux"))]
+mod playback;
+#[cfg(all(debug_assertions, target_os = "linux"))]
 mod settings;
 #[cfg(all(debug_assertions, target_os = "linux"))]
 mod storage;
@@ -63,6 +65,7 @@ pub fn take() -> gpui::Result<()> {
                 .into_iter()
                 .chain(welcome_screen::SCENES)
                 .chain(album::SCENES)
+                .chain(playback::SCENES)
                 .chain(settings::SCENES.iter().copied().flatten().copied())
                 .chain(storage::SCENES)
                 .chain(updates::SCENES)

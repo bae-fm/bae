@@ -289,6 +289,10 @@ pub struct FakeLibrary {
     /// while shuffled, or what its reads fail with; without them opening the
     /// list fails the test.
     pub upcoming: Option<Result<Vec<BridgeQueueEntry>, BridgeError>>,
+    /// How many of `upcoming`'s entries read, and what the read of the rest fails with.
+    pub upcoming_fails_after: Option<(usize, BridgeError)>,
+    /// What playback plays from, `None` for a queue with no context.
+    pub playing_from: Option<BridgePlaybackContext>,
     /// What making a playlist answers: the new playlist's id.
     pub playlist_create: Option<Result<String, BridgeError>>,
     /// The entries that a test gives the upcoming list in place of `upcoming`.
@@ -411,6 +415,8 @@ impl FakeLibrary {
             queue_edit: None,
             queue_move: None,
             upcoming: None,
+            upcoming_fails_after: None,
+            playing_from: None,
             playlist_create: None,
             upcoming_given: FakeUpcoming::default(),
             playlist_write: None,
@@ -672,8 +678,11 @@ impl LibrarySessionHandle for FakeAppHandle {
     fn queue(&self) -> Arc<FakeQueue> {
         let library = &self.settings.library;
         let line = self.settings.line.clone();
-        let upcoming =
-            library.upcoming.clone().map(|rows| library.upcoming_given.reads(&line, rows));
+        let fails_after = library.upcoming_fails_after.clone();
+        let upcoming = library
+            .upcoming
+            .clone()
+            .map(|rows| library.upcoming_given.reads(&line, rows, fails_after));
         Arc::new(FakeQueue {
             line,
             add: library.queue_add.clone(),
@@ -742,6 +751,7 @@ impl LibrarySessionHandle for FakeAppHandle {
             &self.settings.line,
             self.settings.library.playback.clone(),
             self.settings.library.up_next.clone(),
+            self.settings.library.playing_from.clone(),
             self.settings.library.repeat_mode.clone(),
             &mut self.settings.library.receivers.lock().unwrap(),
         )

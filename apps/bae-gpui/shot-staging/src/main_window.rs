@@ -10,12 +10,12 @@ pub struct MainWindowStage<'a> {
     /// The library of [`bae_gpui_fixtures::main_window::library`], with what the scene's
     /// surfaces read.
     pub host: FakeBridgeHost,
-    /// The title of the album whose page is open.
-    pub open_album: &'a str,
+    /// The title of the album whose page is open, `None` for the grid alone.
+    pub open_album: Option<&'a str>,
 }
 
 impl MainWindowStage<'_> {
-    /// Draws the active window with its library's track playing, after `overlay` opened what
+    /// Draws the active window with its library's track at 1:42, after `overlay` opened what
     /// the scene shows over it, as a person does.
     pub fn capture(
         self,
@@ -36,7 +36,9 @@ impl MainWindowStage<'_> {
                 hands.activate_window()?;
                 publish_position(hands.host);
                 hands.settle()?;
-                hands.press(open_album)?;
+                if let Some(title) = open_album {
+                    hands.press(title)?;
+                }
                 overlay(hands)
             },
         )

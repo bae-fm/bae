@@ -89,6 +89,7 @@ impl FakeHistory {
                 Ok(LibraryListCount { rows: answer.plays.len(), items: answer.plays.len(), extra })
             },
             None,
+            None,
         )
     }
 }

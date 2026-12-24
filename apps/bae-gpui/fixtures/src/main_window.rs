@@ -28,8 +28,11 @@ const ARTIST: &str = "Mara Quill";
 const PLAYING_TITLE: &str = "Low Tide Hours";
 const PLAYING_MS: u64 = 303_000;
 
+/// An album of a grid: its id, its release's id, title, artist and year.
+pub(crate) type GridRow = (&'static str, &'static str, &'static str, &'static str, i32);
+
 /// The albums of the boards' grid, newest first.
-const GRID: [(&str, &str, &str, &str, i32); 4] = [
+pub(crate) const GRID: [GridRow; 4] = [
     (ALBUM_ID, RELEASE_ID, ALBUM, ARTIST, 1992),
     ("album-2", "release-2", "Paper Lanterns", "The Cold Assassins", 1971),
     ("album-3", "release-3", "Glass Harbor", "Ines Varga Trio", 1959),
@@ -53,8 +56,10 @@ pub fn cover(title: &str) -> BridgeImageRef {
 
 /// The grid's album `title`, as its card and its page's head show it.
 pub fn grid_album(title: &str) -> BridgeAlbum {
-    let (id, release, title, artist, year) =
-        GRID.into_iter().find(|album| album.2 == title).expect("the grid has the album");
+    listed_album(GRID.into_iter().find(|album| album.2 == title).expect("the grid has the album"))
+}
+
+fn listed_album((id, release, title, artist, year): GridRow) -> BridgeAlbum {
     BridgeAlbum {
         id: id.into(),
         title: title.into(),
@@ -66,15 +71,14 @@ pub fn grid_album(title: &str) -> BridgeAlbum {
     }
 }
 
-/// The library of the boards, on a device that plays [`PLAYING_TRACK_ID`].
-pub fn library() -> FakeLibrary {
-    let mut library = FakeLibrary::new("library-1");
-    let rows: Vec<_> = GRID
+/// Has `library` list `albums` in its grid, each under its cover.
+pub(crate) fn show_grid(library: &mut FakeLibrary, albums: &[GridRow]) {
+    let rows: Vec<_> = albums
         .iter()
-        .map(|album| BridgeAlbumAppearance {
-            album: grid_album(album.2),
+        .map(|&row| BridgeAlbumAppearance {
+            album: listed_album(row),
             primary_release_unplayable: false,
-            display_artist_line: Some(credit(album.3)),
+            display_artist_line: Some(credit(row.3)),
         })
         .collect();
     let listed = move |list| match list {
@@ -83,10 +87,16 @@ pub fn library() -> FakeLibrary {
         BridgeAlbumsList::Composers { .. } => BridgeAlbumsListRows::Composers { rows: Vec::new() },
     };
     library.browse = FakeAlbumBrowse::new(OwedAnswers::default(), listed, Vec::new());
-    for album in GRID {
-        let picture = board_picture_bytes(album.2);
-        library.images.answer_library_image_at_every_size(&cover(album.2), picture);
+    for &(_, _, title, ..) in albums {
+        let picture = board_picture_bytes(title);
+        library.images.answer_library_image_at_every_size(&cover(title), picture);
     }
+}
+
+/// The library of the boards, on a device that plays [`PLAYING_TRACK_ID`].
+pub fn library() -> FakeLibrary {
+    let mut library = FakeLibrary::new("library-1");
+    show_grid(&mut library, &GRID);
     let person = BridgeMemberRef {
         member: "member-1".into(),
         name: "Ana".into(),
@@ -110,10 +120,16 @@ pub fn library() -> FakeLibrary {
 
 /// Has the core of `host`'s first library say where the playing track stands, at 1:42.
 pub fn publish_position(host: &FakeBridgeHost) {
+    publish_position_at(host, 102_000);
+}
+
+/// Has the core of `host`'s first library say where the playing track stands, at
+/// `position_ms`.
+pub fn publish_position_at(host: &FakeBridgeHost, position_ms: i64) {
     let at = fake_now().duration_since(UNIX_EPOCH).expect("a time past 1970");
     let point = BridgeTimelinePoint {
         track_id: PLAYING_TRACK_ID.into(),
-        position_ms: 102_000,
+        position_ms,
         duration_ms: Some(PLAYING_MS),
         moving: false,
         at_ms: i64::try_from(at.as_millis()).expect("milliseconds fit"),
@@ -123,7 +139,8 @@ pub fn publish_position(host: &FakeBridgeHost) {
     host.libraries[0].publish_timeline(timeline);
 }
 
-fn playing_track() -> BridgeNowPlayingTrack {
+/// What core says of [`PLAYING_TRACK_ID`] as it plays.
+pub(crate) fn playing_track() -> BridgeNowPlayingTrack {
     let track = BridgeListedTrack {
         track_id: PLAYING_TRACK_ID.into(),
         display: BridgeTrackDisplay {

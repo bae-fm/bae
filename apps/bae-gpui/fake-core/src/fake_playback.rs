@@ -1,8 +1,8 @@
 use std::{future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeMediaControlPlayback, BridgePlayOutcome, BridgePlaybackValueState,
-    BridgeQueueEntry, BridgeQueueStatus, BridgeRepeatMode,
+    BridgeError, BridgeMediaControlPlayback, BridgePlayOutcome, BridgePlaybackContext,
+    BridgePlaybackValueState, BridgeQueueEntry, BridgeQueueStatus, BridgeRepeatMode,
 };
 use bae_gpui_bae_kit::{BridgeLoudness, BridgeSidePauseCountdown, BridgeTrackList};
 use bae_gpui_bae_kit_services::{Playback, PlaybackSources};
@@ -14,23 +14,26 @@ pub(super) fn opening_sources(
     line: &OwedAnswers,
     state: BridgePlaybackValueState,
     up_next: Result<Vec<BridgeQueueEntry>, BridgeError>,
+    playing_from: Option<BridgePlaybackContext>,
     repeat_mode: BridgeRepeatMode,
     receivers: &mut FakeReceivers,
 ) -> PlaybackSources {
     receivers.set_state(state);
+    let up_next_count = up_next.as_ref().map_or(0, Vec::len);
+    let has_context = playing_from.is_some();
     PlaybackSources {
         values: receivers.values.subscribe(line, "subscribe_playback_values"),
         queue_status: initial_read(
             line,
             "subscribe_queue_status",
             BridgeQueueStatus {
-                context: None,
+                context: playing_from,
                 shuffled: false,
                 repeat_mode,
-                has_next: false,
+                has_next: has_context || up_next_count > 0,
                 has_previous: false,
-                up_next_count: 0,
-                is_empty: true,
+                up_next_count: u32::try_from(up_next_count).expect("a queue of a few entries"),
+                is_empty: !has_context && up_next_count == 0,
             },
         ),
         up_next: first_answer(line, "subscribe_up_next", up_next),

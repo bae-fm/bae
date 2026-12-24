@@ -406,6 +406,7 @@ impl FakeImportList {
             |_, _, _: &[()]| Beside::default(),
             move || counted().map(|(_, count)| count),
             None,
+            None,
         )
     }
 }
