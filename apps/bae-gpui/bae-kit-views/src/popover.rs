@@ -59,12 +59,12 @@ impl GpuiPopover {
 }
 
 impl RenderOnce for GpuiPopover {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let theme = self.theme;
         let arrow = self.arrow;
         let side = ThemeSpace::GROUP + ThemeSpace::LINE;
         let width = if self.flush { self.width } else { self.width + side * 2. };
-        let face = GpuiThemeTextStyle::BODY
+        GpuiThemeTextStyle::BODY
             .styled_div(true)
             .id("popover")
             .debug_selector(|| "popover".into())
@@ -88,8 +88,7 @@ impl RenderOnce for GpuiPopover {
                 )
                 .absolute()
                 .inset_0(),
-            );
-        face
+            )
     }
 }
 

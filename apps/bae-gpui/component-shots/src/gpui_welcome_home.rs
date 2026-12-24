@@ -9,9 +9,10 @@ use bae_gpui_welcome_screen::GpuiWelcomeHome;
 use gpui::{AnyElement, App, IntoElement, Window};
 
 use crate::{
+    gpui_presentations::stack,
     gpui_welcome_library_list::{leaving, open_failure, DAMAGED_JOIN},
     scenes::{component, ComponentDraw},
-    welcome_stage::{libraries, welcome_window, WelcomeParts},
+    welcome_stage::{choose, libraries, strings, welcome_window},
 };
 
 /// What the screen's computer has.
@@ -35,7 +36,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 6] = [
 ];
 
 fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
-    let WelcomeParts { choose, stack, strings } = WelcomeParts::new(window, cx);
+    let (strings, stack) = (strings(window, cx), stack(window, cx));
     let theme = BaeShotLook::COMPONENT.theme();
     let listed = match state {
         State::Empty => Vec::new(),
@@ -66,7 +67,7 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
         setup_error: None,
         unfinished: None,
         busy: removing,
-        choose,
+        choose: choose(),
         stack,
         theme,
         strings,

@@ -4,14 +4,13 @@ use gpui::{AnyElement, App, Window};
 
 use crate::{
     scenes::{component, preview, ComponentDraw},
-    welcome_stage::WelcomeParts,
+    welcome_stage::{choose, strings},
 };
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 1] =
     [component("gpui.component.welcome-actions.resting", draw)];
 
 fn draw(window: &mut Window, cx: &mut App) -> AnyElement {
-    let WelcomeParts { choose, strings, .. } = WelcomeParts::new(window, cx);
-    let theme = BaeShotLook::COMPONENT.theme();
-    preview(GpuiWelcomeActions { disabled: false, choose, theme, strings })
+    let (strings, theme) = (strings(window, cx), BaeShotLook::COMPONENT.theme());
+    preview(GpuiWelcomeActions { disabled: false, choose: choose(), theme, strings })
 }

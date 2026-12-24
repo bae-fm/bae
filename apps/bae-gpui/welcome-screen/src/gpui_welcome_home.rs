@@ -25,6 +25,9 @@ use crate::{
 /// The width of the column the notices and libraries share.
 pub(crate) const COLUMN_WIDTH: Pixels = px(420.);
 
+/// The element that stands for the logo at the width the screen gives it.
+type LogoElement = Rc<dyn Fn(Pixels, &mut App) -> AnyElement>;
+
 /// A removal that left files on this computer, and why.
 pub struct UnfinishedRemovalShown {
     pub error: BridgeError,
@@ -37,8 +40,7 @@ pub struct UnfinishedRemovalShown {
 /// The first screen: open a library on this computer, or create one.
 #[derive(IntoElement)]
 pub struct GpuiWelcomeHome {
-    /// The element that stands for the logo at the width the screen gives it.
-    pub logo: Rc<dyn Fn(Pixels, &mut App) -> AnyElement>,
+    pub logo: LogoElement,
     pub listing: LibraryListing,
     /// What launch found wrong, shown above `load_error` and never replaced by it.
     pub launch_problem: Option<AppProblem>,

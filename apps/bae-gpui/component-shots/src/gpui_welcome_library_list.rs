@@ -11,8 +11,9 @@ use bae_gpui_welcome_screen::GpuiWelcomeLibraryList;
 use gpui::{div, AnyElement, App, AppContext, Entity, IntoElement, ParentElement, Styled, Window};
 
 use crate::{
+    gpui_presentations::stack,
     scenes::{component, preview, ComponentDraw},
-    welcome_stage::{libraries, WelcomeParts},
+    welcome_stage::{choose, libraries, strings},
 };
 
 /// What the list shows beside its two libraries.
@@ -75,7 +76,7 @@ pub(super) fn leaving(window: &mut Window, cx: &mut App) -> Entity<GpuiProgressC
 }
 
 fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
-    let WelcomeParts { choose, stack, strings } = WelcomeParts::new(window, cx);
+    let (strings, stack) = (strings(window, cx), stack(window, cx));
     let listed = libraries(match state {
         State::Unreadable => fixtures::libraries_with_an_unreadable_one(),
         State::Open | State::Removing | State::OpenFailed | State::DamagedJoin => {
@@ -91,7 +92,7 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
         running: removing.then(|| (first, leaving(window, cx))),
         disabled: removing,
         libraries: listed,
-        choose,
+        choose: choose(),
         stack,
         theme: BaeShotLook::COMPONENT.theme(),
         strings,
