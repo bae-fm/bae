@@ -75,6 +75,12 @@ impl FakeBridgeHost {
         self.libraries.iter().find_map(opened).expect("a library is open")
     }
 
+    /// The session of the library that is open, whose reads a test answers.
+    pub fn opened_library(&self) -> Arc<FakeAppHandle> {
+        let opened = |library: &Arc<FakeLibrary>| library.session.lock().unwrap().upgrade();
+        self.libraries.iter().find_map(opened).expect("a library is open")
+    }
+
     pub fn prepared(&self, library: Arc<FakeLibrary>) -> FakePreparedLibrary {
         FakePreparedLibrary { line: self.line.clone(), library }
     }
@@ -255,6 +261,8 @@ pub struct FakeLibrary {
     artwork_analyzers: Mutex<Vec<Arc<dyn ArtworkAnalyzerCallback>>>,
     /// The settings of the session that opened this library last.
     opened: Mutex<Weak<FakeSettings>>,
+    /// The session that opened this library last.
+    session: Mutex<Weak<FakeAppHandle>>,
     pub people: Arc<FakePeopleFixtures>,
     pub images: FakeImages,
     pub membership: Result<BridgeMembership, BridgeError>,
@@ -442,6 +450,7 @@ impl FakeLibrary {
             receiver_owner_decides: false,
             cast_outcome: Ok(()),
             opened: Mutex::default(),
+            session: Mutex::default(),
             members: Arc::new(Mutex::new(MemberView::new(
                 Some(Ok(people)),
                 Ok(BridgeMembership { members: Vec::new(), self_is_admin: false }),
@@ -466,6 +475,11 @@ impl FakeLibrary {
     /// Has core say the preview is in `state`.
     pub fn publish_preview(&self, state: BridgePreviewState) {
         self.receivers.lock().unwrap().set_preview(state);
+    }
+
+    /// Has core say playback is in `state`.
+    pub fn publish_playback(&self, state: BridgePlaybackValueState) {
+        self.receivers.lock().unwrap().set_state(state);
     }
 
     /// Has core say the lines of what plays and previews are `timeline`.
@@ -504,7 +518,7 @@ impl FakeLibrary {
         }
         let settings = Arc::new(FakeSettings::new(session.clone(), self.clone()));
         *self.opened.lock().unwrap() = Arc::downgrade(&settings);
-        Ok(Arc::new(FakeAppHandle {
+        let handle = Arc::new(FakeAppHandle {
             importer: crate::FakeImporter::for_settings(settings.clone()),
             desktop: crate::FakeDesktopReads::new(session.clone()),
             browse: self.browse.for_session(session.clone()),
@@ -518,7 +532,9 @@ impl FakeLibrary {
             history: self.history.clone(),
             storage: crate::FakeStorage::stocked(session.clone(), self.storage.as_ref()),
             settings,
-        }))
+        });
+        *self.session.lock().unwrap() = Arc::downgrade(&handle);
+        Ok(handle)
     }
 }
 
@@ -948,7 +964,7 @@ impl DesktopServices for FakeAppHandle {
     fn change_cover(&self, release: String, selection: BridgeCoverSelection) -> ImportAnswer<()> {
         let line = self.settings.line.clone();
         Box::pin(async move {
-            line.call("change_cover", &format!("{release}, {selection:?}"), || Ok(())).await
+            line.write("change_cover", &format!("{release}, {selection:?}"), || Ok(())).await
         })
     }
 

@@ -1,7 +1,10 @@
 //! The main window's sizes and layout, and what a person does on the app's main window.
 
+mod album_page_track_menu_tests;
 mod app_stage;
+mod document_focus_tests;
 mod drop_tests;
+mod go_to_now_playing_tests;
 mod library_section_switch_tests;
 mod library_side_pane_spring_tests;
 mod library_side_pane_tests;
@@ -13,7 +16,10 @@ mod main_window_chrome_tests;
 mod main_window_size_tests;
 mod playback_bar_tests;
 mod playback_message_tests;
+mod playing_fixture_tests;
 mod preview_focus_tests;
+mod release_editor_leaving_tests;
+mod sheet_cancel_interaction_tests;
 mod title_bar_interaction_tests;
 
 use bae_gpui_bae_kit::BridgeAlbumGridFrame;

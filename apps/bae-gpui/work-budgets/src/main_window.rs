@@ -148,3 +148,45 @@ pub fn failed_switch_from_main_window() -> WorkBudget {
 pub fn playback_position_changes() -> WorkBudget {
     WorkBudget::discrete("playback_position_changes")
 }
+
+/// A press on a sheet's *Cancel* in the main window, which closes the sheet.
+pub fn cancel_sheet_in_main_window() -> WorkBudget {
+    WorkBudget::discrete("cancel_sheet_in_main_window")
+        .allow_draws(3, "GPUI draws the press, the release and the closed sheet")
+}
+
+/// A press on *Previous* in the playback bar, which core answers later.
+pub fn press_previous() -> WorkBudget {
+    WorkBudget::discrete("press_previous")
+}
+
+/// Core saying that another track is paused, and where it stands.
+pub fn playing_track_changes() -> WorkBudget {
+    WorkBudget::discrete("playing_track_changes")
+        .allow_draws(2, "GPUI draws the other track and where it stands")
+}
+
+/// The shortcut of *Go to Now Playing*, which opens the playing track's album at its row.
+pub fn go_to_now_playing_shortcut() -> WorkBudget {
+    WorkBudget::discrete("go_to_now_playing_shortcut").allow_draws(
+        11,
+        "GPUI draws the key and then each answer: where the album stands in the grid, the \
+             page's four reads, and the rows and places the grid reads as it scrolls there",
+    )
+}
+
+/// Core removing the open album, which closes its page and its sheets, and then refusing the
+/// cover change asked for from them.
+pub fn cover_change_fails_after_the_page_closed() -> WorkBudget {
+    WorkBudget::discrete("cover_change_fails_after_the_page_closed").allow_draws(
+        5,
+        "GPUI draws the page closing with its sheets, the grid's two answers as the page goes, \
+             the refused change and the alert",
+    )
+}
+
+/// A press on the document viewer's *Done*, which closes it and gives back the keys.
+pub fn close_document_in_main_window() -> WorkBudget {
+    WorkBudget::discrete("close_document_in_main_window")
+        .allow_draws(3, "GPUI draws the press, the release and the closed viewer")
+}

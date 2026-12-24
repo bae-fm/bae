@@ -88,7 +88,7 @@ fn track(album: usize, disc: usize, number: usize) -> BridgeTrack {
 
 /// The tracks of `discs` discs of album `album`, `count` on each, split into columns as core
 /// splits them.
-pub(super) fn tracks(album: usize, discs: usize, count: usize) -> BridgeAlbumTrackList {
+pub(crate) fn tracks(album: usize, discs: usize, count: usize) -> BridgeAlbumTrackList {
     let group = |disc: usize| BridgeTrackGroup {
         heading: None,
         tracks: (1..=count).map(|number| track(album, disc, number)).collect(),

@@ -5,18 +5,24 @@ use std::sync::Arc;
 
 use bae_gpui_app_host::FakeApp;
 use bae_gpui_bae_kit::{
-    BridgeAlbumsList, BridgeAlbumsListRows, BridgeCanCreatePlaylist, BridgeCountLabel,
-    BridgePlayOutcome, BridgePlaylistCard, BridgePlaylistCover, BridgePlaylistListRow,
+    BridgeAlbumDetailRequest, BridgeAlbumsList, BridgeAlbumsListRows, BridgeCanCreatePlaylist,
+    BridgeCountLabel, BridgeNowPlayingDisplay, BridgePlayOutcome, BridgePlaybackPauseReason,
+    BridgePlaybackValueState, BridgePlaylistCard, BridgePlaylistCover, BridgePlaylistListRow,
     BridgeSharing, BridgeStorageSelection,
 };
-use bae_gpui_fake_core::{FakeAlbumBrowse, FakeBridgeHost, FakeLibrary};
+use bae_gpui_bae_kit_services::LibrarySessionHandle;
+use bae_gpui_bae_kit_store::AlbumDetail;
+use bae_gpui_fake_core::{fake_current_track, FakeAlbumBrowse, FakeBridgeHost, FakeLibrary};
 use bae_gpui_work_budgets::{open_main_window_menu, WorkBudget};
-use gpui::{px, size, Modifiers, Pixels, Point, Size};
+use gpui::{px, size, Modifiers, MouseButton, Pixels, Point, Size};
 
-use crate::grid_fixture::Albums;
+use crate::{album_page::stage::page, grid_fixture::Albums};
 
 /// The window's size, which shows the grid, the bar and the side pane beside each other.
 const WINDOW_SIZE: Size<Pixels> = size(px(1100.), px(700.));
+
+/// The window's size for an album's page, whose card's row and tracks show together.
+const PAGE_WINDOW_SIZE: Size<Pixels> = size(px(1100.), px(1400.));
 
 /// The title of the first album the grid draws, in the order it opens in.
 pub(super) const FIRST_ALBUM: &str = "Album 1";
@@ -24,7 +30,10 @@ pub(super) const FIRST_ALBUM: &str = "Album 1";
 /// The name of the person's own playlist.
 pub(super) const PLAYLIST: &str = "Night Drive";
 
-fn playlist(id: &str, name: &str) -> BridgePlaylistCard {
+/// The id of the person's own playlist.
+pub(super) const PLAYLIST_ID: &str = "night-drive";
+
+pub(super) fn playlist(id: &str, name: &str) -> BridgePlaylistCard {
     BridgePlaylistCard {
         id: id.into(),
         name: name.into(),
@@ -55,7 +64,7 @@ pub(super) async fn open_beside(
     library.browse = FakeAlbumBrowse::new(host.line.clone(), listed, sections);
     library.playlists.line = host.line.clone();
     library.playlists.rows =
-        vec![BridgePlaylistListRow { playlist: playlist("night-drive", PLAYLIST), yours: true }];
+        vec![BridgePlaylistListRow { playlist: playlist(PLAYLIST_ID, PLAYLIST), yours: true }];
     library.playlists.can_create = BridgeCanCreatePlaylist { can_create: true };
     library.play = Some(Ok(BridgePlayOutcome::Playing));
     // The Storage Manager asks what its first, empty selection holds.
@@ -119,4 +128,62 @@ pub(super) fn choose(app: &mut FakeApp, menu: &str, line: &str, budget: WorkBudg
     app.interaction(open_main_window_menu(), |window| click(window, title));
     let line = at(app, line);
     app.interaction(budget, |window| click(window, line));
+}
+
+/// Clicks at `position` with the right button, which opens the menu of what is there.
+pub(super) fn right_click(
+    app: &mut bae_gpui_app_test_support::HarnessWindow,
+    position: Point<Pixels>,
+) {
+    app.visual.simulate_mouse_down(position, MouseButton::Right, Modifiers::none());
+    app.visual.simulate_mouse_up(position, MouseButton::Right, Modifiers::none());
+}
+
+/// Answers the open library's reads of the album page that `request` asks for with `page`.
+pub(super) fn answer_album_page(
+    app: &mut FakeApp,
+    request: &BridgeAlbumDetailRequest,
+    page: &AlbumDetail,
+) {
+    let reads = app.host.opened_library().album_page_reads();
+    reads.answer_head(request.album_id.clone(), Some(page.head.clone()));
+    reads.answer_release(request.clone(), Some(page.release.clone()));
+    reads.answer_choices_and_tracks(request, Some(page));
+    app.settle().unwrap();
+}
+
+/// Makes the window tall, opens the page of the grid's first album and answers its reads with
+/// `page`. The page opens its reads on the click, and the app settles once they are answered.
+pub(super) fn open_first_album(app: &mut FakeApp, page: &AlbumDetail) {
+    app.window.resize(PAGE_WINDOW_SIZE);
+    app.settle().unwrap();
+    let card = at(app, FIRST_ALBUM);
+    click(&mut app.window, card);
+    let request = BridgeAlbumDetailRequest {
+        album_id: "album-1".into(),
+        chosen_release_id: None,
+        track_id: None,
+    };
+    answer_album_page(app, &request, page);
+}
+
+/// Opens the release editor from the page of the grid's first album, whose release is
+/// `release`, the one the fake library's editor opens on.
+pub(super) fn open_release_editor(app: &mut FakeApp, release: &str) {
+    open_first_album(app, &page(1, &[release], release));
+    app.window.click("album-header-options");
+    app.settle().unwrap();
+    let edit = at(app, "Edit…");
+    click(&mut app.window, edit);
+    app.settle().unwrap();
+}
+
+/// Core saying that the track `id` titled `title`, of the first album, is paused by the person.
+pub(super) fn paused_on(id: &str, title: &str) -> BridgePlaybackValueState {
+    let mut track = fake_current_track(id);
+    let BridgeNowPlayingDisplay::Library { track: listed } = &mut track.display else {
+        unreachable!("the fake's current track is one of the library's");
+    };
+    listed.display.title = title.into();
+    BridgePlaybackValueState::Paused { track, reason: BridgePlaybackPauseReason::Manual }
 }
