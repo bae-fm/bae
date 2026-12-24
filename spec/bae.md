@@ -5946,9 +5946,10 @@ On macOS, Windows and Linux a track's menu offers *Add to playlist* when the
 person can make playlists: a submenu of their own playlists by name, which adds the track to the
 end of the one chosen, then *New playlist…*, which opens the sheet holding the
 track. When a read of the playlists, or of whether the person can make one, fails
-before it has answered, the submenu shows *Could not read your library* alone,
-unless the person is known to make no playlists. A read that fails after it
-answered keeps its last answer in the menu.
+before it has answered, the submenu shows *Could not read your library* and
+*Details…*, which shows the causes in the window's alert, unless the person is
+known to make no playlists. A read that fails after it answered keeps its last
+answer in the menu.
 
 A playlist's owner changes it from its page; no one else sees these controls.
 The page's options menu offers the owner *Edit playlist…*, which changes

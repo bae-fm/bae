@@ -84,7 +84,8 @@ public struct TrackMenu: MacMenuPart {
         let playlistMenu = MacPlaylistsAddToPlaylist(
             offer: playlists.offer,
             onAdd: { playlists.onAdd(targets, $0) },
-            onNewPlaylist: { playlists.onNewPlaylist(targets) }
+            onNewPlaylist: { playlists.onNewPlaylist(targets) },
+            onShowDetails: playlists.onShowDetails
         )
         if let picking, targets.count > 1 {
             MacMenuItem("Play \(targets.count) tracks") {

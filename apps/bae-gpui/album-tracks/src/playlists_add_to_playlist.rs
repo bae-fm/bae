@@ -2,7 +2,9 @@
 
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{strings::Strings, text, BridgeCanCreatePlaylist, BridgePlaylistCard};
+use bae_gpui_bae_kit::{
+    bridge_words::DisplayError, strings::Strings, text, BridgeCanCreatePlaylist, BridgePlaylistCard,
+};
 use bae_gpui_bae_kit_services::LibraryProjectionState;
 use bae_gpui_bae_kit_views::{GpuiMenuItem, MenuEntry, MenuSubmenu};
 use gpui::{App, Window};
@@ -14,8 +16,8 @@ pub enum TrackPlaylistChoices {
     /// Nothing: the person can't make playlists, or the reads haven't
     /// answered.
     NotOffered,
-    /// A read failed before it answered.
-    Unread,
+    /// A read failed before it answered, with this error.
+    Unread(DisplayError),
     Offered {
         /// The person's own playlists.
         targets: Vec<BridgePlaylistCard>,
@@ -33,8 +35,8 @@ impl TrackPlaylistChoices {
         targets_empty: &LibraryProjectionState<bool>,
         permission: &LibraryProjectionState<BridgeCanCreatePlaylist>,
     ) -> Self {
-        fn failed<V>(read: &LibraryProjectionState<V>) -> bool {
-            read.answer().is_none() && read.error().is_some()
+        fn failure<V>(read: &LibraryProjectionState<V>) -> Option<&DisplayError> {
+            read.answer().is_none().then(|| read.error()).flatten()
         }
         let can_create = permission.answer().flatten().map(|permission| permission.can_create);
         if can_create == Some(false) {
@@ -44,8 +46,10 @@ impl TrackPlaylistChoices {
             (Some(true), Some(targets), Some(&targets_empty)) => {
                 Self::Offered { targets: targets.clone(), targets_empty }
             }
-            _ if failed(targets) || failed(targets_empty) || failed(permission) => Self::Unread,
-            _ => Self::NotOffered,
+            _ => failure(targets)
+                .or_else(|| failure(targets_empty))
+                .or_else(|| failure(permission))
+                .map_or(Self::NotOffered, |error| Self::Unread(error.clone())),
         }
     }
 }
@@ -56,22 +60,25 @@ pub type AddToPlaylist = Rc<dyn Fn(&str, &mut Window, &mut App)>;
 /// Start a new playlist with the menu's tracks.
 pub type NewPlaylist = Rc<dyn Fn(&mut Window, &mut App)>;
 
+/// Show why the reads failed.
+pub type ShowReadFailure = Rc<dyn Fn(&DisplayError, &mut Window, &mut App)>;
+
 /// The person's own playlists by name, then New playlist…. No entry shows until
 /// the library has read the playlists, or without a profile to make them under.
-/// After a read that failed before it answered, the submenu says so.
+/// After a read that failed before it answered, the submenu says so, with
+/// Details…, which shows why.
 pub struct GpuiPlaylistsAddToPlaylist<'a> {
     pub choices: &'a TrackPlaylistChoices,
     pub add: AddToPlaylist,
     pub new_playlist: NewPlaylist,
+    pub show_details: ShowReadFailure,
 }
 
 impl GpuiPlaylistsAddToPlaylist<'_> {
     pub fn entry(&self, strings: &Strings) -> Option<MenuEntry> {
         let entries = match self.choices {
             TrackPlaylistChoices::NotOffered => return None,
-            TrackPlaylistChoices::Unread => vec![MenuEntry::Note(
-                text!(strings, Localizable, "Could not read your library").into_owned().into(),
-            )],
+            TrackPlaylistChoices::Unread(error) => self.unread(error, strings),
             TrackPlaylistChoices::Offered { targets, targets_empty } => {
                 self.playlists(targets, *targets_empty, strings)
             }
@@ -82,6 +89,20 @@ impl GpuiPlaylistsAddToPlaylist<'_> {
             entries: entries.into(),
             accessory: None,
         }))
+    }
+
+    /// That the library could not be read, then Details….
+    fn unread(&self, error: &DisplayError, strings: &Strings) -> Vec<MenuEntry> {
+        let words = text!(strings, Localizable, "Could not read your library").into_owned();
+        let show_details = self.show_details.clone();
+        let error = error.clone();
+        let title = text!(strings, Localizable, "Details…").into_owned();
+        vec![
+            MenuEntry::Note(words.into()),
+            MenuEntry::Item(GpuiMenuItem::new(title, move |window, cx| {
+                show_details(&error, window, cx)
+            })),
+        ]
     }
 
     /// Each playlist of `targets`, then New playlist….

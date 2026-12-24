@@ -39,6 +39,12 @@ extension TrackPlaylistChoices {
                         picked: DraggedTracks(list: list, trackIds: trackIds)
                     )
                 )
+            },
+            onShowDetails: { error in
+                uiStore.showError(
+                    error,
+                    title: String(localized: "Could not read your library")
+                )
             }
         )
     }
@@ -79,8 +85,10 @@ extension TrackPlaylistChoices.Offer {
         targetsEmpty: LibraryProjectionState<Bool>,
         canCreate: LibraryProjectionState<Bool>
     ) {
-        func failed<Value>(_ read: LibraryProjectionState<Value>) -> Bool {
-            !read.delivered && read.error != nil
+        func failure<Value>(_ read: LibraryProjectionState<Value>)
+            -> DisplayError?
+        {
+            read.delivered ? nil : read.error
         }
         if canCreate.value == false {
             self = .notOffered
@@ -90,8 +98,10 @@ extension TrackPlaylistChoices.Offer {
         {
             self = .offered(playlists, targetsEmpty: none)
         }
-        else if failed(targets) || failed(targetsEmpty) || failed(canCreate) {
-            self = .unread
+        else if let error = failure(targets) ?? failure(targetsEmpty)
+            ?? failure(canCreate)
+        {
+            self = .unread(error)
         }
         else {
             self = .notOffered

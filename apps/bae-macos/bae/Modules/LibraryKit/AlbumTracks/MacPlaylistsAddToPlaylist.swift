@@ -4,18 +4,23 @@ import BaeKitViews
 /// A track menu's Add to playlist submenu: the person's own playlists by
 /// name, then New playlist…, which starts one holding the track or tracks. Nothing
 /// shows until the playlists are read, or without a profile to make them
-/// under. After a read that failed before it answered, the submenu says so.
+/// under. After a read that failed before it answered, the submenu says so, with
+/// Details…, which shows why.
 struct MacPlaylistsAddToPlaylist: MacMenuPart {
     let offer: TrackPlaylistChoices.Offer
     let onAdd: (String) -> Void
     let onNewPlaylist: () -> Void
+    let onShowDetails: (DisplayError) -> Void
 
     var entries: [MacMenuEntry] {
         let items: [MacMenuEntry]
         switch offer {
         case .notOffered: return []
-        case .unread:
-            items = [.note(String(localized: "Could not read your library"))]
+        case .unread(let error):
+            items = [
+                .note(String(localized: "Could not read your library")),
+                .item(MacMenuItem("Details…") { onShowDetails(error) }),
+            ]
         case .offered(let targets, let targetsEmpty):
             items = playlists(targets, targetsEmpty: targetsEmpty)
         }
@@ -52,8 +57,8 @@ public struct TrackPlaylistChoices {
         /// Nothing: the person can't make playlists, or the reads haven't
         /// answered.
         case notOffered
-        /// A read failed before it answered.
-        case unread
+        /// A read failed before it answered, with this error.
+        case unread(DisplayError)
         /// The person's own playlists, and whether they have none.
         case offered([BridgePlaylistCard], targetsEmpty: Bool)
     }
@@ -61,15 +66,19 @@ public struct TrackPlaylistChoices {
     let offer: Offer
     let onAdd: (_ trackIds: [String], _ playlistId: String) -> Void
     let onNewPlaylist: (_ trackIds: [String]) -> Void
+    /// Shows why the reads failed.
+    let onShowDetails: (DisplayError) -> Void
 
     public init(
         offer: Offer,
         onAdd: @escaping (_ trackIds: [String], _ playlistId: String) -> Void,
-        onNewPlaylist: @escaping (_ trackIds: [String]) -> Void
+        onNewPlaylist: @escaping (_ trackIds: [String]) -> Void,
+        onShowDetails: @escaping (DisplayError) -> Void
     ) {
         self.offer = offer
         self.onAdd = onAdd
         self.onNewPlaylist = onNewPlaylist
+        self.onShowDetails = onShowDetails
     }
 
     /// Whether the menu offers what `other`'s offers.
@@ -82,7 +91,8 @@ public struct TrackPlaylistChoices {
         TrackPlaylistChoices(
             offer: .notOffered,
             onAdd: { _, _ in },
-            onNewPlaylist: { _ in }
+            onNewPlaylist: { _ in },
+            onShowDetails: { _ in }
         )
     }
 }

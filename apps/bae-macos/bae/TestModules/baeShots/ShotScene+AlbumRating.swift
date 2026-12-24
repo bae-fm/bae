@@ -317,7 +317,8 @@ extension ShotScene {
         return TrackPlaylistChoices(
             offer: .offered(cards, targetsEmpty: false),
             onAdd: { _, _ in },
-            onNewPlaylist: { _ in }
+            onNewPlaylist: { _ in },
+            onShowDetails: { _ in }
         )
     }
 
@@ -326,7 +327,8 @@ extension ShotScene {
     private static let playlistChoices = TrackPlaylistChoices(
         offer: .offered([], targetsEmpty: true),
         onAdd: { _, _ in },
-        onNewPlaylist: { _ in }
+        onNewPlaylist: { _ in },
+        onShowDetails: { _ in }
     )
 
     /// The board's album as the person and Ana rated it, its tracks rated as

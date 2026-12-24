@@ -155,6 +155,9 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
                     actions.add_to_playlist(playlist, list.clone(), tracks(), window, cx)
                 }
                 TrackCommand::NewPlaylist => actions.new_playlist(list.clone(), tracks(), cx),
+                TrackCommand::ShowReadFailure(error) => {
+                    actions.show_read_failure(error, window, cx)
+                }
                 TrackCommand::Credits => actions.show_credits(id.clone(), anchor.get(), window, cx),
                 TrackCommand::SaveAs => {
                     // The album page's rows are the ones with no album to go to.

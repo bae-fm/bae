@@ -199,6 +199,7 @@ extension ShotScene {
     private static let trackMenuPlaylists = TrackPlaylistChoices(
         offer: .offered([], targetsEmpty: true),
         onAdd: { _, _ in },
-        onNewPlaylist: { _ in }
+        onNewPlaylist: { _ in },
+        onShowDetails: { _ in }
     )
 }

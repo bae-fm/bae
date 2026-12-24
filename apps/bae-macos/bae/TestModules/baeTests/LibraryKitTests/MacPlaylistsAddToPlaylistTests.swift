@@ -57,12 +57,14 @@ struct MacPlaylistsAddToPlaylistTests {
     }
 
     private func entries(
-        _ offer: TrackPlaylistChoices.Offer
+        _ offer: TrackPlaylistChoices.Offer,
+        onShowDetails: @escaping (DisplayError) -> Void = { _ in }
     ) -> [MacMenuEntry] {
         MacPlaylistsAddToPlaylist(
             offer: offer,
             onAdd: { _ in },
-            onNewPlaylist: {}
+            onNewPlaylist: {},
+            onShowDetails: onShowDetails
         )
         .entries
     }
@@ -98,17 +100,24 @@ struct MacPlaylistsAddToPlaylistTests {
     }
 
     @Test(
-        "after a first read fails, the submenu says so",
+        "after a first read fails, the submenu says so and shows why",
         arguments: FailedRead.allCases
     )
     func saysThatAFirstReadFailed(_ read: FailedRead) {
         let failed = DisplayError(line: "database is locked")
-        let menu = entries(offer(failing: read, with: failed))
+        var shown: [DisplayError] = []
+        let menu = entries(offer(failing: read, with: failed)) {
+            shown.append($0)
+        }
         guard case .submenu(_, let items, _) = menu.first else {
             Issue.record("the first entry is the submenu")
             return
         }
-        #expect(titles(items) == ["Could not read your library"])
+        #expect(
+            titles(items) == ["Could not read your library", "Details…"]
+        )
+        if case .item(let item) = items.last { item.action() }
+        #expect(shown == [failed])
     }
 
     @Test("a read that fails after it answered keeps its answer")
@@ -130,7 +139,8 @@ struct MacPlaylistsAddToPlaylistTests {
                 targetsEmpty: false
             ),
             onAdd: { added.append($0) },
-            onNewPlaylist: { started += 1 }
+            onNewPlaylist: { started += 1 },
+            onShowDetails: { _ in }
         )
 
         guard case .submenu(_, let items, _) = menu.entries[0] else {
@@ -154,7 +164,8 @@ struct MacPlaylistsAddToPlaylistTests {
         let menu = MacPlaylistsAddToPlaylist(
             offer: .offered([], targetsEmpty: true),
             onAdd: { _ in },
-            onNewPlaylist: {}
+            onNewPlaylist: {},
+            onShowDetails: { _ in }
         )
         guard case .submenu(_, let items, _) = menu.entries[0] else {
             Issue.record("the first entry is the submenu")

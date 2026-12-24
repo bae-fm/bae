@@ -2,7 +2,9 @@
 
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{strings::Strings, text, BridgeStars, BridgeTrackRating};
+use bae_gpui_bae_kit::{
+    bridge_words::DisplayError, strings::Strings, text, BridgeStars, BridgeTrackRating,
+};
 use bae_gpui_bae_kit_views::{GpuiMenuItem, MenuEntry, WindowAction};
 use gpui::{App, Window};
 
@@ -27,6 +29,8 @@ pub enum TrackCommand {
     SetHearted(bool),
     AddToPlaylist(String),
     NewPlaylist,
+    /// Why the playlists could not be read.
+    ShowReadFailure(DisplayError),
     Credits,
     SaveAs,
     GoToAlbum,
@@ -72,6 +76,7 @@ impl TrackMenu<'_> {
         let playlists = {
             let add = self.choose.clone();
             let new_playlist = self.choose.clone();
+            let show_details = self.choose.clone();
             GpuiPlaylistsAddToPlaylist {
                 choices: self.playlists,
                 add: Rc::new(move |playlist, window, cx| {
@@ -79,6 +84,9 @@ impl TrackMenu<'_> {
                 }),
                 new_playlist: Rc::new(move |window, cx| {
                     new_playlist(TrackCommand::NewPlaylist, window, cx)
+                }),
+                show_details: Rc::new(move |error, window, cx| {
+                    show_details(TrackCommand::ShowReadFailure(error.clone()), window, cx)
                 }),
             }
             .entry(strings)

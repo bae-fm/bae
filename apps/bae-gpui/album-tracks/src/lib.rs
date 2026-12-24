@@ -20,7 +20,7 @@ pub use followed_credits::{
 pub use heart_menu_item::{HeartMenuItem, SetHearted};
 pub use people_text::{GpuiPeopleText, OpenLink};
 pub use playlists_add_to_playlist::{
-    AddToPlaylist, GpuiPlaylistsAddToPlaylist, NewPlaylist, TrackPlaylistChoices,
+    AddToPlaylist, GpuiPlaylistsAddToPlaylist, NewPlaylist, ShowReadFailure, TrackPlaylistChoices,
 };
 pub use rate_menu::{Rate, RateMenu};
 pub use track_credits::{GpuiTrackCredits, GpuiTrackCreditsFace, OpenWork};

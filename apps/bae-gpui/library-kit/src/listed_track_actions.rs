@@ -19,9 +19,13 @@ use bae_gpui_album_tracks::{
     TrackSaveAs,
 };
 use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure, diagnostics::report_bug, strings::Strings,
-    theme::GpuiWindowTheme, BridgeAlbumRating, BridgeError, BridgeRatingTarget, BridgeStars,
-    BridgeTrackList, BridgeTrackRating,
+    bridge_words::{DisplayError, LocalizedFailure},
+    diagnostics::report_bug,
+    strings::Strings,
+    text,
+    theme::GpuiWindowTheme,
+    BridgeAlbumRating, BridgeError, BridgeRatingTarget, BridgeStars, BridgeTrackList,
+    BridgeTrackRating,
 };
 use bae_gpui_bae_kit_services::{
     AlbumWrites, Library, LibraryCalls, LibraryProjectionStore, LibrarySessionHandle, PendingHeart,
@@ -194,6 +198,14 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
             projections.playlist_add_targets_empty(),
             projections.can_create_playlist(),
         )
+    }
+
+    /// Show in the window's alert why the library could not be read.
+    pub fn show_read_failure(&self, error: DisplayError, window: &Window, cx: &mut App) {
+        let words = self.parts.save_as.strings.read(cx);
+        let title = text!(words, Localizable, "Could not read your library").into_owned();
+        let window_id = window.window_handle().window_id();
+        self.parts.ui.update(cx, |ui, cx| ui.show_error(window_id, error, Some(title), cx));
     }
 
     /// Play the release from the track.

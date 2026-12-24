@@ -38,6 +38,7 @@ fn entry(
         choices,
         add: Rc::new(move |playlist, _, _| added.borrow_mut().push(playlist.to_owned())),
         new_playlist: Rc::new(move |_, _| *started.borrow_mut() += 1),
+        show_details: Rc::new(|_, _, _| {}),
     };
     menu.entry(&english())
 }
@@ -76,29 +77,43 @@ fn offers_nothing_without_playlists_or_a_profile(_cx: &mut TestAppContext) {
     assert!(entry(&no_profile, &added, &started).is_none());
 }
 
-/// After a first read fails, which `choices` come of, the submenu says so.
-fn assert_says_a_read_failed(choices: &TrackPlaylistChoices) {
-    let items = items(entry(choices, &Rc::default(), &Rc::default()));
-    let [MenuEntry::Note(words)] = &*items else { panic!("the submenu holds a note alone") };
+/// After a first read fails, which `choices` come of, the submenu says so, and
+/// Details… shows the failure.
+fn assert_says_a_read_failed(choices: &TrackPlaylistChoices, cx: &mut TestAppContext) {
+    let shown = Rc::<RefCell<Vec<DisplayError>>>::default();
+    let told = shown.clone();
+    let menu = GpuiPlaylistsAddToPlaylist {
+        choices,
+        add: Rc::new(|_, _, _| {}),
+        new_playlist: Rc::new(|_, _| {}),
+        show_details: Rc::new(move |error, _, _| told.borrow_mut().push(error.clone())),
+    };
+    let items = items(menu.entry(&english()));
+    let [MenuEntry::Note(words), MenuEntry::Item(details)] = &*items else {
+        panic!("the submenu holds a note and Details…")
+    };
     assert_eq!(words.as_ref(), "Could not read your library");
+    assert_eq!(details.title.as_ref(), "Details…");
+    cx.add_empty_window().update(|window, cx| (details.choose)(window, cx));
+    assert_eq!(*shown.borrow(), [DisplayError::new("database is locked".into())]);
 }
 
 #[gpui::test]
-fn says_that_the_first_read_of_the_playlists_failed(_cx: &mut TestAppContext) {
+fn says_that_the_first_read_of_the_playlists_failed(cx: &mut TestAppContext) {
     let choices = TrackPlaylistChoices::read(&failed(), &answered(true), &permission(true));
-    assert_says_a_read_failed(&choices);
+    assert_says_a_read_failed(&choices, cx);
 }
 
 #[gpui::test]
-fn says_that_the_first_read_of_whether_there_are_playlists_failed(_cx: &mut TestAppContext) {
+fn says_that_the_first_read_of_whether_there_are_playlists_failed(cx: &mut TestAppContext) {
     let choices = TrackPlaylistChoices::read(&answered(Vec::new()), &failed(), &permission(true));
-    assert_says_a_read_failed(&choices);
+    assert_says_a_read_failed(&choices, cx);
 }
 
 #[gpui::test]
-fn says_that_the_first_read_of_the_permission_failed(_cx: &mut TestAppContext) {
+fn says_that_the_first_read_of_the_permission_failed(cx: &mut TestAppContext) {
     let choices = TrackPlaylistChoices::read(&answered(Vec::new()), &answered(true), &failed());
-    assert_says_a_read_failed(&choices);
+    assert_says_a_read_failed(&choices, cx);
 }
 
 #[gpui::test]
