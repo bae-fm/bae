@@ -56,6 +56,16 @@ pub struct ImportListExtension {
     pub range: ImportKeys,
 }
 
+/// What the read of an arrow key was made from.
+#[derive(PartialEq)]
+struct MovedFrom {
+    /// The list the person asked for.
+    asked: BridgeImportListRequest,
+    /// The list the rows were reading.
+    reading: Option<BridgeImportListRequest>,
+    anchor: Option<Vec<u8>>,
+}
+
 /// Where the list's table is to scroll, said once for each list that opens at a place or reveals
 /// a release.
 #[derive(Clone, Debug, PartialEq)]
@@ -286,7 +296,8 @@ impl ImportListSlot {
     /// selection's picked release, going down the list, or up it when `upward`. When the list
     /// does not show the release to move from, the first release at or past the position `top`.
     /// `None` while the rows still answer an earlier request. The read answers `None` when there
-    /// is no such release or the read failed, which the slot reports.
+    /// is no such release, when the list or the selection's anchor changed while it ran, or when
+    /// it failed, which the slot reports.
     pub fn release_beside(
         &mut self,
         top: usize,
@@ -297,7 +308,7 @@ impl ImportListSlot {
         let keys = self.selection.read(cx).keys_to_move_from();
         let top = u64::try_from(top).expect("a position of the list fits in 64 bits");
         let read = (self.handle.release_beside)(request, keys, top, upward);
-        Some(self.counted_read(read, listed_release, cx))
+        Some(self.arrow_read(read, listed_release, cx))
     }
 
     /// Read what a Shift press of an arrow key selects: the release [`Self::release_beside`]
@@ -316,7 +327,7 @@ impl ImportListSlot {
         let anchor = selection.anchor().map(<[u8]>::to_vec);
         let top = u64::try_from(top).expect("a position of the list fits in 64 bits");
         let read = (self.handle.extend_beside)(request, keys, anchor, top, upward);
-        Some(self.counted_read(
+        Some(self.arrow_read(
             read,
             |found| {
                 let release = listed_release(found.release)?;
@@ -346,6 +357,32 @@ impl ImportListSlot {
     ) -> Task<Option<Shown>> {
         let shown = async move { read.await?.map(convert).transpose() };
         counted_find(&self.count, shown, cx, |slot, error, cx| (slot.report)(error, cx))
+    }
+
+    fn moved_from(&self, cx: &App) -> MovedFrom {
+        MovedFrom {
+            asked: self.asked(cx),
+            reading: self.reading.clone(),
+            anchor: self.selection.read(cx).anchor().map(<[u8]>::to_vec),
+        }
+    }
+
+    /// [`Self::counted_read`] for an arrow key. The read also answers `None` once the list the
+    /// person asks for, the list the rows read or the selection's anchor differs from when it
+    /// began, as after they fold a group: what core read can name releases the list has hidden.
+    fn arrow_read<Found: 'static, Shown: 'static>(
+        &mut self,
+        read: ImportAnswer<Option<Found>>,
+        convert: fn(Found) -> Result<Shown, BridgeError>,
+        cx: &mut Context<Self>,
+    ) -> Task<Option<Shown>> {
+        let began = self.moved_from(cx);
+        let found = self.counted_read(read, convert, cx);
+        cx.spawn(async move |slot, cx| {
+            let found = found.await?;
+            let current = slot.read_with(cx, |slot, cx| slot.moved_from(cx) == began);
+            matches!(current, Ok(true)).then_some(found)
+        })
     }
 
     pub fn report_viewport(

@@ -5,11 +5,13 @@ use bae_gpui_bae_kit::{
     BridgeImportGroupMember, BridgeImportListFolds, BridgeImportListItem, BridgeImportListOpening,
     BridgeImportListRequest, BridgeImportListViewChange, BridgeImportQueueSummary,
 };
-use bae_gpui_work_budgets::import_list_view_change;
+use bae_gpui_fake_core::FakeImportListFixtures;
+use bae_gpui_work_budgets::{import_list_shift_arrow, import_list_view_change};
 use gpui::TestAppContext;
 
 use super::{
-    sidebar_stage::{found_releases, page, SidebarStage},
+    import_selection_interaction_tests::EXTENSION,
+    sidebar_stage::{found_releases, page, release_key, selects, SidebarStage},
     table_stage::{group_header, member, release},
 };
 
@@ -45,7 +47,7 @@ fn rows(open: bool) -> Vec<BridgeImportListItem> {
 }
 
 /// A list with the group, under each way of folding it and each change between two of them.
-async fn grouped() -> SidebarStage {
+fn grouped_fixtures() -> FakeImportListFixtures {
     let mut fixtures = found_releases();
     fixtures.summary =
         Some(BridgeImportQueueSummary { has_watched_folders: true, has_groups: true });
@@ -66,7 +68,11 @@ async fn grouped() -> SidebarStage {
             fixtures.change.set((request.clone(), after.clone(), Vec::new()), vec![Ok(change)]);
         }
     }
-    SidebarStage::open(fixtures).await
+    fixtures
+}
+
+async fn grouped() -> SidebarStage {
+    SidebarStage::open(grouped_fixtures()).await
 }
 
 fn shows_members(stage: &mut SidebarStage, open: bool) {
@@ -124,5 +130,38 @@ async fn expands_all_groups(_cx: &mut TestAppContext) {
     stage.counted(import_list_view_change("open every group"), |stage| stage.click("Expand all"));
     shows_members(&mut stage, true);
     changed(&stage, folded(true, false), folded(false, false));
+    stage.finish();
+}
+
+/// A read of a Shift press selects nothing once the person folded a group while core read: its
+/// range is of the list from before the fold.
+#[gpui::test]
+async fn folding_a_group_drops_the_shift_arrow_on_its_way(_cx: &mut TestAppContext) {
+    let keys = |indices: &[usize]| indices.iter().copied().map(release_key).collect::<Vec<_>>();
+    let mut fixtures = grouped_fixtures();
+    for selected in [&[][..], &[2], &[2, 3], &[1, 2, 3]] {
+        selects(&mut fixtures, keys(selected), Vec::new());
+    }
+    let change = BridgeImportListViewChange {
+        opening: BridgeImportListOpening::InPlace,
+        left: keys(&[2, 3]),
+    };
+    let fold = (folded(false, false), folded(false, true), keys(&[2, 3]));
+    fixtures.change.set(fold, vec![Ok(change)]);
+    let mut stage = SidebarStage::open(fixtures).await;
+    stage.click("Release 2");
+    stage.keys("shift-down");
+    stage.app.host.line.hold(EXTENSION);
+    stage.keys("shift-down");
+    stage.click_named("Group 0");
+
+    stage.counted(import_list_shift_arrow("drop the answer of the folded list"), |stage| {
+        stage.app.host.line.release(EXTENSION);
+        stage.app.settle().unwrap();
+    });
+
+    assert_eq!(stage.highlighted(), Vec::<String>::new());
+    assert_eq!(stage.selected(), Vec::<String>::new());
+    assert_eq!(stage.calls(EXTENSION).len(), 2);
     stage.finish();
 }

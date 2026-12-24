@@ -151,7 +151,7 @@ async fn a_held_arrow_moves_one_release_for_each_answered_read(_cx: &mut TestApp
 }
 
 /// Core's answer to each Shift arrow press.
-const EXTENSION: &str = "extend_beside";
+pub(super) const EXTENSION: &str = "extend_beside";
 
 /// With Shift, a held arrow key extends the selection one release for each read core answers:
 /// the presses that arrive while a read runs wait as one.

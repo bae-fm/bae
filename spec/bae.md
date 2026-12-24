@@ -2722,7 +2722,8 @@ release in view. On macOS, Windows and Linux a held arrow key moves the
 selection as fast as the list answers: a press that arrives while the list
 still finds the release for the press before it waits, in place of any press
 that waited already. A click, Select All or a scroll by the person drops the presses that
-have not moved the selection yet. On Windows and Linux a Shift-click moves
+have not moved the selection yet, and on Windows and Linux so does another tab,
+filter or order, or a group folded or opened. On Windows and Linux a Shift-click moves
 the release picked last at once and selects its range once the list has read
 it. A Shift-click made while the list still reads a range does not stop that
 read: the list selects that range, then reads the range to the release picked
