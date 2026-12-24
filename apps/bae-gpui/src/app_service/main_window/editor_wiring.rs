@@ -52,9 +52,9 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> EditorWiring<H> {
         window: &mut Window,
         cx: &mut App,
     ) -> gpui::Task<()> {
-        let EditedRelease { release_id, name, album_id } = release;
+        let EditedRelease { release_id, title, album_id } = release;
         let parts = self.editor_parts(open_settings, window, cx);
-        GpuiAlbumEdit::open(parts, release_id, name, album_id, opened, window, cx)
+        GpuiAlbumEdit::open(parts, release_id, title, album_id, opened, window, cx)
     }
 
     /// The Import section over the open library of `service`.

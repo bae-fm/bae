@@ -4,7 +4,7 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::{BridgeText, DisplayError, LocalizedFailure},
+    bridge_words::{DisplayError, LocalizedFailure},
     diagnostics::report_bug,
     text,
     theme::GpuiTheme,
@@ -48,8 +48,8 @@ use crate::{
 /// The release that Edit opens the release editor on.
 pub struct EditedRelease {
     pub release_id: String,
-    /// The release's name, as the release picker says it.
-    pub name: String,
+    /// The release's title, which the editor's header names it by.
+    pub title: String,
     pub album_id: String,
 }
 
@@ -544,8 +544,6 @@ where
         let page = cx.weak_entity();
         let release = head.release.id.clone();
         let title = head.head.album.title.clone();
-        let strings = self.parts.actions.strings().read(cx);
-        let name = head.release.name.text(strings);
         let act =
             |act: fn(&mut Self, &mut Window, &mut Context<Self>)| Self::action(page.clone(), act);
         let on_release = |act: fn(&mut Self, String, &mut Window, &mut Context<Self>)| {
@@ -555,7 +553,7 @@ where
             })
         };
         let targets = {
-            let release = release.clone();
+            let (release, title) = (release.clone(), title.clone());
             move || StorageActionTargets::Release {
                 release_id: release.clone(),
                 title: title.clone(),
@@ -578,11 +576,12 @@ where
             play_next: act(Self::play_next),
             add_to_queue: act(Self::add_to_queue),
             edit: {
-                let (release, album) = (release.clone(), self.album_id.clone());
+                let (release, title) = (release.clone(), title.clone());
+                let album = self.album_id.clone();
                 Self::action(page.clone(), move |page, window, cx| {
                     let release = EditedRelease {
                         release_id: release.clone(),
-                        name: name.clone(),
+                        title: title.clone(),
                         album_id: album.clone(),
                     };
                     page.edit(release, window, cx);

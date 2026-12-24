@@ -263,8 +263,8 @@ pub(crate) fn page_parts(
     let edit: EditRelease = {
         let asked = wiring.asked.clone();
         Rc::new(move |release: EditedRelease, _, _, cx: &mut App| -> Task<()> {
-            let EditedRelease { release_id, name, album_id } = release;
-            asked.borrow_mut().push(format!("edit {release_id} {name} {album_id}"));
+            let EditedRelease { release_id, title, album_id } = release;
+            asked.borrow_mut().push(format!("edit {release_id} {title} {album_id}"));
             let dropped = Dropped(asked.clone());
             cx.spawn(async move |_| {
                 let _dropped = dropped;

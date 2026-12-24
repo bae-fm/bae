@@ -106,7 +106,7 @@ async fn a_read_that_answers_after_it_failed_shows_the_page_again(_cx: &mut Test
 async fn closing_the_page_drops_the_task_of_edit(_cx: &mut TestAppContext) {
     let mut stage = PageStage::open(Albums::flat(6), |_| {}).await;
     stage.open_page(4, &page(4, &["release-4"], "release-4"));
-    let asked = "edit release-4 Edition release-4 album-4";
+    let asked = "edit release-4 Album 4 album-4";
     // Shuffle, Play next, Add to queue, a divider, Edit….
     stage.choose("menu-line-4", 0);
     assert_eq!(*stage.asked.borrow(), [asked]);
