@@ -52,7 +52,12 @@ impl<C: Copy> CapturePlan<C> {
             for scene in scenes {
                 let matches = match selector.strip_prefix('=') {
                     Some(exact) => scene.name == exact,
-                    None => !selector.is_empty() && scene.name.starts_with(selector),
+                    // A prefix that ends in a dot takes the scene it names too.
+                    None => {
+                        !selector.is_empty()
+                            && (scene.name.starts_with(selector)
+                                || selector.strip_suffix('.') == Some(scene.name))
+                    }
                 };
                 if matches {
                     let size = sizes
@@ -134,6 +139,23 @@ mod tests {
         assert_eq!(names("gpui.component.", 1), ["gpui.component.reader.ready-focus"]);
         assert_eq!(names("=gpui.component.reader.ready", 0), ["gpui.component.reader.ready"]);
         assert!(names("=gpui.component.reader.ready", 1).is_empty());
+    }
+
+    #[test]
+    fn gpui_capture_takes_the_scene_a_dotted_prefix_names() {
+        const SCENES: &[Scene<()>] = &[
+            Scene { name: "gpui.settings.library", draw: () },
+            Scene { name: "gpui.settings.library-rename", draw: () },
+            Scene { name: "gpui.settings.library.empty", draw: () },
+        ];
+        const SIZES: &str = "gpui.settings.library@128x96;gpui.settings.library-rename@128x96;gpui.settings.library.empty@128x96";
+        let names =
+            CapturePlan::new(SCENES, "gpui.settings.library.", SIZES, Shard::new(0, 1).unwrap())
+                .unwrap()
+                .scenes()
+                .map(|(scene, _)| scene.name)
+                .collect::<Vec<_>>();
+        assert_eq!(names, ["gpui.settings.library", "gpui.settings.library.empty"]);
     }
 
     #[test]
