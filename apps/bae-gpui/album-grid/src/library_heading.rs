@@ -1,7 +1,7 @@
 use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_bae_kit::theme::{
-    GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSpace,
+    GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSize, ThemeSpace,
 };
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control, OnReturn},
@@ -158,14 +158,28 @@ impl TitledParts {
         // How far the name's baseline is below the controls' line when both
         // are centered in one row.
         let apart = baseline - below_middle;
+        // The height that holds controls lowered to the name's baseline.
+        let room = controls.as_ref().map(|_| apart + (line + ThemeSize::HIT_TARGET) / 2.);
         // As tall as the row, which tells the name how much taller than its
         // line the row is.
-        let button = div().self_stretch().flex().flex_col().items_start().child(button);
+        let button = div()
+            .self_stretch()
+            .when_some(room, |button, room| button.min_h(room))
+            .flex()
+            .flex_col()
+            .items_start()
+            .child(button);
         let button = MovedDown::new(button, move |row| ((row - line) / 2. - apart).max(px(0.)));
         let controls = controls.map(|GpuiHeadingControls { row, .. }| {
-            let row = div().ml_auto().flex().items_center().gap(ThemeSpace::RELATED).child(row);
-            // Controls taller than the name's line make the row taller, which
-            // already puts their middle lower.
+            let row = div()
+                .ml_auto()
+                .self_stretch()
+                .flex()
+                .items_center()
+                .gap(ThemeSpace::RELATED)
+                .child(row);
+            // As tall as the row too: a row taller than the name's line already
+            // puts the controls' middle lower.
             MovedDown::new(row, move |height| {
                 (apart - (height - line).max(px(0.)) / 2.).max(px(0.))
             })
