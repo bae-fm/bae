@@ -141,14 +141,17 @@ async fn both_windows_say_no_library_as_it_starts_to_close(_cx: &mut TestAppCont
     app.settle().expect("the library opens");
     let mut settings = settings(&mut app);
     let mut storage = storage_manager(&mut app);
-    app.host.line.hold("close_library");
+    // The library closes once its reads have ended.
+    app.host.line.hold("subscribe_members_view.cancel");
 
     close_library(&mut app);
 
+    assert!(app.host.line.calls().iter().all(|call| call.name != "close_library"));
     assert!(says(&mut settings, NO_LIBRARY));
     assert!(says(&mut storage, NO_LIBRARY));
-    app.host.line.release("close_library");
+    app.host.line.release("subscribe_members_view.cancel");
     app.settle().unwrap();
+    assert!(app.host.line.calls().iter().any(|call| call.name == "close_library"));
     app.finish();
 }
 
