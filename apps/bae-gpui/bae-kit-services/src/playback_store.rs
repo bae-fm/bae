@@ -199,9 +199,10 @@ impl PlaybackStore {
         self.queue_status.read(cx).as_ref().map_or(0, |status| status.up_next_count)
     }
 
-    /// Whether nothing is to play after the playing track, as core's queue status says.
-    pub fn queue_is_empty(&self, cx: &App) -> bool {
-        self.queue_status.read(cx).as_ref().is_none_or(|status| status.is_empty)
+    /// Whether nothing is to play after the playing track, as core's queue status says; `None`
+    /// before core's first queue status.
+    pub fn queue_is_empty(&self, cx: &App) -> Option<bool> {
+        self.queue_status.read(cx).as_ref().map(|status| status.is_empty)
     }
 
     /// What's playing from, or `None`. Its tracks are the upcoming list.
@@ -352,7 +353,8 @@ impl PlaybackStore {
         }
     }
 
-    pub(crate) fn fail_queue_status_read(&mut self, error: BridgeError, cx: &mut Context<Self>) {
+    /// Core could not read its queue status.
+    pub fn fail_queue_status_read(&mut self, error: BridgeError, cx: &mut Context<Self>) {
         write(&self.queue_status_read_failure, Some(error), cx);
     }
 

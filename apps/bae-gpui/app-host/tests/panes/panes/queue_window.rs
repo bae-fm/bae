@@ -10,9 +10,9 @@ use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     line_clock::LineNow,
     theme::{GpuiTheme, GpuiWindowTheme},
-    BridgeNowPlayingDisplay, BridgePlayOutcome, BridgePlaybackContext, BridgePlaybackSourceKind,
-    BridgePlaybackValueState, BridgeQueueEntry, BridgeQueueStatus, BridgeRepeatMode,
-    BridgeTrackList,
+    BridgeError, BridgeErrorCategory, BridgeNowPlayingDisplay, BridgePlayOutcome,
+    BridgePlaybackContext, BridgePlaybackSourceKind, BridgePlaybackValueState, BridgeQueueEntry,
+    BridgeQueueStatus, BridgeRepeatMode, BridgeTrackList,
 };
 use bae_gpui_bae_kit_services::{ImageStore, PlaybackStore, PreparedLibrary};
 use bae_gpui_bae_kit_views::{
@@ -142,6 +142,18 @@ impl QueueWindow {
         upcoming: Option<Vec<BridgeQueueEntry>>,
         change: impl FnOnce(&mut FakeLibrary),
     ) -> Self {
+        let has_context = upcoming.is_some();
+        let mut queue = Self::unread(upcoming, change).await;
+        queue.status(up_next, has_context);
+        queue
+    }
+
+    /// The queue before core has given a queue status. `upcoming` and `change`
+    /// are as [`Self::open_with`] takes them.
+    pub(super) async fn unread(
+        upcoming: Option<Vec<BridgeQueueEntry>>,
+        change: impl FnOnce(&mut FakeLibrary),
+    ) -> Self {
         let window = ComponentWindow::open(|window, cx| {
             focus::bind_keys(cx);
             cx.set_reduce_motion(true);
@@ -162,7 +174,6 @@ impl QueueWindow {
         fake.queue_edit = Some(Ok(()));
         fake.queue_move = Some(Ok(true));
         fake.queue_add = Some(Ok(std::num::NonZeroU32::new(1)));
-        let has_context = upcoming.is_some();
         fake.upcoming = upcoming.map(Ok);
         fake.tracks_of_choices = Some(Ok(ELSEWHERE.map(str::to_owned).to_vec()));
         change(&mut fake);
@@ -226,7 +237,7 @@ impl QueueWindow {
             .unwrap();
         let (store, alert) = made.borrow_mut().take().expect("the queue was made");
         let mut queue = Self { window, store, went, alert };
-        queue.status(up_next, has_context);
+        queue.settle();
         queue
     }
 
@@ -236,6 +247,20 @@ impl QueueWindow {
         self.window.app.cx.update(|cx| {
             store.update(cx, |store, cx| answer(store, up_next, has_context, false, cx));
         });
+        self.settle();
+    }
+
+    /// Core could not read its queue status.
+    pub(super) fn fail_status_read(&mut self) {
+        let error = BridgeError::Diagnostic {
+            category: BridgeErrorCategory::DatabaseBusy,
+            detail: "Test read failure".into(),
+        };
+        let store = self.store.clone();
+        self.window
+            .app
+            .cx
+            .update(|cx| store.update(cx, |store, cx| store.fail_queue_status_read(error, cx)));
         self.settle();
     }
 
