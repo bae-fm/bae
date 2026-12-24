@@ -1,6 +1,6 @@
-//! The icon of bae's Linux and Windows apps, as the design system's AppIcon component draws it
-//! there: the sheep centred in a square with no tile, and at 32 px and below the component's
-//! SmallSheep, which is drawn pixel by pixel.
+//! The icon of bae's Linux app, as the design system's AppIcon component draws it there: the sheep
+//! centred in a square with no tile, and at 32 px and below the component's SmallSheep, which is
+//! drawn pixel by pixel.
 
 use resvg::{tiny_skia, usvg};
 
