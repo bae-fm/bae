@@ -68,6 +68,24 @@ fn a_cause_with_no_moment_has_no_countdown() {
     assert!(shown.cause_countdown().is_none());
 }
 
+#[test]
+fn an_update_needed_says_another_device_uses_a_newer_bae() {
+    let shown = BridgeSyncShown {
+        cause: Some(BridgeSyncCause::Message {
+            message: bae_bridge_shared::BridgeMessage {
+                key: "core.sync.cause.update_bae".into(),
+                args: Vec::new(),
+            },
+            countdown: None,
+        }),
+        ..shown("core.sync.status.update_needed")
+    };
+    assert_eq!(
+        shown.cause_line(&strings("en-US")).as_deref(),
+        Some("Another device uses a newer bae. Update this one to keep syncing with it.")
+    );
+}
+
 /// The line of a cause that names this computer.
 fn computer_line(cause: BridgeSyncCause) -> String {
     let shown = BridgeSyncShown { cause: Some(cause), ..shown("core.sync.status.waiting_to_sync") };
