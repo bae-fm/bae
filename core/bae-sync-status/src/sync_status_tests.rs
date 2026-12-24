@@ -354,6 +354,19 @@ fn a_failed_operation_on_damaged_data_shows_as_needing_a_reset() {
     assert_eq!(category(&listed), bae_diagnostics::UiErrorCategory::DeviceResetRequired);
 }
 
+/// A cleanup takes the category of what it waits on, as the status line takes
+/// its words.
+#[test]
+fn a_cleanup_waiting_on_damaged_data_shows_as_needing_a_reset() {
+    let cleanup = coven::PendingReason::Cleanup {
+        operation: Box::new(coven::PendingReason::Failed(coven::LocalFailure::DiskOther)),
+        cleanup: Box::new(damaged()),
+    };
+    let operation = coven::StatusFailure::Operation(record(cleanup));
+    let listed = alone(failed_status(operation, coven::SyncState::Failed));
+    assert_eq!(category(&listed), bae_diagnostics::UiErrorCategory::DeviceResetRequired);
+}
+
 /// The provider's cooldown keeps its end, and sync not running says so.
 #[test]
 fn a_retry_that_could_not_run_says_why() {

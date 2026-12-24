@@ -163,7 +163,9 @@ pub fn pending_reason_category(reason: &coven::PendingReason) -> C {
         | R::FileUnavailable(_)
         | R::Original { .. }
         | R::Paused => C::Internal,
-        R::Cleanup { operation, .. } => pending_reason_category(operation),
+        // As coven names the state: by what the cleanup, which it retries,
+        // waits on.
+        R::Cleanup { cleanup, .. } => pending_reason_category(cleanup),
     }
 }
 
