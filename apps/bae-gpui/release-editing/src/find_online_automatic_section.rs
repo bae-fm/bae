@@ -1,7 +1,5 @@
 //! The Automatic section: the run's band of identifiers with what it matched beneath.
 
-use std::rc::Rc;
-
 use bae_gpui_bae_kit::{
     bridge_catalog_name,
     bridge_words::{FolderCheckWords, LocalizedFailure, NeedsYouWords},
@@ -9,7 +7,7 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-    BridgeIdentifyState, BridgeNeedsYouReason, BridgeShownIdentifyState,
+    BridgeIdentifyState, BridgeShownIdentifyState,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{

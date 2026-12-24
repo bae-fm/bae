@@ -20,7 +20,7 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_services::candidate_picks::ReleaseSelectionFailure;
 use gpui::{
-    div, prelude::FluentBuilder, AnyElement, App, Div, ElementId, Entity, FocusHandle, FontStyle,
+    div, prelude::FluentBuilder, AnyElement, App, Div, ElementId, FocusHandle, FontStyle,
     IntoElement, ParentElement, Role, SharedString, Styled, Window,
 };
 

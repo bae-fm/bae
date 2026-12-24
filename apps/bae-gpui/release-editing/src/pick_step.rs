@@ -10,9 +10,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_store::FastValueArrival;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_components::{GpuiProgress, GpuiProgressTrack, ProgressFill, ProgressStep};
-use gpui::{
-    div, App, Context, ElementId, Entity, IntoElement, ParentElement, Render, SharedString, Window,
-};
+use gpui::{div, App, Context, ElementId, Entity, IntoElement, Render, SharedString, Window};
 
 use crate::pressing_row::under_line;
 
