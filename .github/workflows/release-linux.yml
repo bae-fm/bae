@@ -19,7 +19,8 @@ name: Release Linux
 # starts its AppImage on a runner of each CPU, checks that the AppImage updates
 # itself to the next version at quit (scripts/upgrade-linux-app.sh) and keeps it
 # as the run's artifacts. It sends nothing to Sentry and makes no release and no
-# tag.
+# tag. Publishing runs run one at a time, and a run with `publish` off waits only
+# for another such run of its ref.
 #
 # With `publish` on, a run first runs the Linux app's tests and the Rust tests,
 # then sends the symbols to Sentry, signs the feeds and makes the GitHub release
@@ -44,7 +45,7 @@ on:
         default: false
 
 concurrency:
-  group: release-linux
+  group: ${{ inputs.publish && 'release-linux' || format('release-linux-check-{0}', github.ref) }}
   cancel-in-progress: false
 
 permissions:
