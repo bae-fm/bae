@@ -1,5 +1,7 @@
 import AppKit
 import BaeKit
+import BaeKitServices
+import BaeKitStore
 import SwiftUI
 import Testing
 
@@ -15,7 +17,8 @@ import Testing
 struct QueueTableTests {
     /// A removed row leaves the table at once, with the table's own removal,
     /// and core is asked to remove it. When the write returns and the lane
-    /// still has the entry, the row is back.
+    /// still has the entry, the row is back, its place is held again and the
+    /// removal's command ends.
     @MainActor
     @Test(
         "a removed row leaves the table and is sent to core",
@@ -24,9 +27,18 @@ struct QueueTableTests {
     func removeLeavesAtOnce() async throws {
         let calls = Calls()
         let recorder = MotionRecorder()
+        let holds = HoldRecorder()
+        let commands = UnansweredCount()
         let items = Array(PreviewData.queueEntries.prefix(3))
         try await AppHostedWindow.with(
-            Self.table(items, calls: calls, recorder: recorder),
+            LaneTable(
+                lane: Lane([]),
+                context: Lane(items),
+                holds: holds,
+                calls: calls,
+                recorder: recorder
+            )
+            .environment(\.commandCount, commands),
             in: .stores,
             size: Self.size
         ) { _, host in
@@ -34,6 +46,7 @@ struct QueueTableTests {
             let table = try #require(
                 host.firstDescendant(ofType: QueueNSTableView.self)
             )
+            try await Wait.until { holds.held == [0, 1, 2] }
             // A heading and three rows.
             #expect(table.numberOfRows == 4)
             // Right-click the last row: its menu opens in a panel of its own,
@@ -58,9 +71,13 @@ struct QueueTableTests {
             // The table removes the row on its own layer: no row's body runs
             // again, and no heading's.
             #expect(try Self.bodies(recorder) == before)
+            try await Wait.until { holds.held == [0, 1] }
             calls.releaseWrites()
             try await SnapshotTestSupport.settle(host)
             #expect(table.numberOfRows == 4)
+            try await Wait.until { holds.held == [0, 1, 2] }
+            // The place held again stays held, and the command has ended.
+            try await Wait.until { commands.value == 0 }
         }
     }
 

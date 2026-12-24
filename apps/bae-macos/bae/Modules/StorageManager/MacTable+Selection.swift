@@ -2,7 +2,6 @@ import AppKit
 import BaeKit
 import BaeKitConcurrency
 import BaeKitServices
-import BaeKitStore
 import MacServices
 import OSLog
 
@@ -149,11 +148,7 @@ extension MacTable.Coordinator {
             select { $0.select(release.releaseId) }
             picked = release
         }
-        // The page holds the scroll starts live as long as their rows show,
-        // so they are no part of the press's command.
-        UnansweredCommand.apart {
-            table.scrollRowToVisible(Int(picked.position))
-        }
+        table.scrollRowToVisible(Int(picked.position))
         return true
     }
 

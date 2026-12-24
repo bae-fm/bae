@@ -127,10 +127,18 @@ extension QueueTableTests {
     }
 
     /// The context lane of `lane`, which reads each entry as the table asks
-    /// for it, as the upcoming list's lane does.
+    /// for it, as the upcoming list's lane does, and whose holds `holds`
+    /// records.
     @MainActor
-    static func contextLane(_ lane: Lane) -> QueueLane {
-        QueueLane(
+    static func contextLane(
+        _ lane: Lane,
+        holds: HoldRecorder? = nil
+    ) -> QueueLane {
+        var holdRow: (@MainActor (Int) async -> Void)?
+        if let holds {
+            holdRow = { await holds.hold($0) }
+        }
+        return QueueLane(
             id: .context,
             title: nil,
             shuffled: false,
@@ -140,7 +148,7 @@ extension QueueTableTests {
                     ? lane.items[$0] : nil
             },
             loadEpoch: nil,
-            holdRow: nil,
+            holdRow: holdRow,
             onClear: {},
             onSetShuffle: nil
         )
@@ -150,13 +158,16 @@ extension QueueTableTests {
     struct LaneTable: View {
         let lane: Lane
         var context: Lane?
+        var holds: HoldRecorder?
         let calls: Calls
         let recorder: MotionRecorder
 
         var body: some View {
             QueueTableTests.table(
                 lane.items,
-                context: context.map { QueueTableTests.contextLane($0) },
+                context: context.map {
+                    QueueTableTests.contextLane($0, holds: holds)
+                },
                 calls: calls,
                 recorder: recorder
             )

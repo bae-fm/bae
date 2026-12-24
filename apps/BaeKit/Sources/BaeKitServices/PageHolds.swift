@@ -1,3 +1,5 @@
+import BaeKitStore
+
 /// The pages a view that draws its own rows keeps loaded: each list position
 /// the view shows holds its page from a task that ends when the position
 /// leaves the view.
@@ -20,7 +22,9 @@ public final class PageHolds {
         // The list reports the rows on screen as each hold starts. Started
         // in position order, each report begins at the first of them.
         for position in positions.sorted() where holds[position] == nil {
-            holds[position] = start(position)
+            // The task runs until its position leaves the view, so it is no
+            // part of a command that brought the position into view.
+            holds[position] = UnansweredCommand.apart { start(position) }
         }
     }
 
