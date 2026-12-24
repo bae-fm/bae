@@ -57,7 +57,7 @@ use crate::{
 };
 
 /// What the pane beside the list keeps when the window is at its smallest width.
-const PANE_FLOOR: f32 = 489.;
+pub const IMPORT_PANE_FLOOR: f32 = 489.;
 
 /// What the section asks of the window around it.
 pub struct ImportWindowHost {
@@ -452,7 +452,7 @@ impl<H: ImageCore> GpuiImportWindow<H> {
             ImportListSplit::new(
                 AnyView::from(sidebar.clone()),
                 AnyView::from(pane),
-                px(PANE_FLOOR),
+                px(IMPORT_PANE_FLOOR),
                 theme.clone(),
                 strings.clone(),
                 cx,

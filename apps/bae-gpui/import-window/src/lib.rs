@@ -36,13 +36,16 @@ pub use candidate_list_menu::{CandidateListMenuActions, CandidateListMenuState};
 pub use gpui_import_empty_state::GpuiImportEmptyState;
 pub use gpui_import_filter_row::GpuiImportFilterRow;
 pub use gpui_import_group_header::GpuiImportGroupHeader;
+pub use gpui_import_pane::unselected_pane;
 pub use gpui_import_row::GpuiImportRow;
 pub use gpui_import_sidebar::{
     import_sidebar_column, GpuiImportSidebar, ImportFilePanels, ImportSidebarActions,
     ImportSidebarStores,
 };
 pub use gpui_import_tabs::{tab_name, GpuiImportTabs};
-pub use gpui_import_window::{GpuiImportWindow, GpuiImportWindowParts, ImportWindowHost};
+pub use gpui_import_window::{
+    GpuiImportWindow, GpuiImportWindowParts, ImportWindowHost, IMPORT_PANE_FLOOR,
+};
 pub use import_bulk::GpuiImportBulk;
 pub use import_candidate_commands::{ImportCandidateCommands, RevealFolder};
 pub use import_candidate_list_switch::{ImportCandidateListSwitch, ImportListContent};

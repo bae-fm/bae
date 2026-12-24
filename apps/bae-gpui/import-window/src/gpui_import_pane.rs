@@ -1,8 +1,10 @@
 //! The pane beside the import list: which view shows for what is selected.
 
 use bae_gpui_bae_kit::{
-    strings::Strings, text, theme::GpuiWindowTheme, BridgeCandidateImportStatus,
-    BridgeSingleSelection,
+    strings::Strings,
+    text,
+    theme::{GpuiTheme, GpuiWindowTheme},
+    BridgeCandidateImportStatus, BridgeSingleSelection,
 };
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_components::GpuiContentUnavailable;
@@ -13,8 +15,8 @@ use bae_gpui_services::{
     import_selection::ImportSelection,
 };
 use gpui::{
-    div, AnyView, App, Context, Empty, Entity, IntoElement, ParentElement, Render, Styled,
-    Subscription, Window,
+    div, AnyElement, AnyView, App, Context, Empty, Entity, IntoElement, ParentElement, Render,
+    Styled, Subscription, Window,
 };
 
 /// The views the pane shows. Each follows the selection's reads itself.
@@ -128,7 +130,7 @@ impl GpuiImportPane {
     }
 
     /// The view of one folder, under the folders a combined release is made of.
-    fn folder(&self, view: &AnyView) -> gpui::AnyElement {
+    fn folder(&self, view: &AnyView) -> AnyElement {
         div()
             .size_full()
             .flex()
@@ -139,22 +141,25 @@ impl GpuiImportPane {
     }
 }
 
+/// What the pane shows while no folder is selected.
+pub fn unselected_pane(strings: &Strings, theme: GpuiTheme, cx: &App) -> AnyElement {
+    let title = text!(strings, Localizable, "Select a folder").into_owned();
+    let description =
+        text!(strings, Localizable, "Choose a scanned folder to search for metadata.").into_owned();
+    let unavailable = GpuiContentUnavailable {
+        title: title.into(),
+        description: Some(description.into()),
+        actions: Vec::new(),
+    };
+    unavailable.element(theme, cx).into_any_element()
+}
+
 impl Render for GpuiImportPane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         match self.shows {
             Shows::Unselected => {
-                let strings = self.strings.read(cx);
-                let title = text!(strings, Localizable, "Select a folder").into_owned();
-                let description =
-                    text!(strings, Localizable, "Choose a scanned folder to search for metadata.")
-                        .into_owned();
-                let unavailable = GpuiContentUnavailable {
-                    title: title.into(),
-                    description: Some(description.into()),
-                    actions: Vec::new(),
-                };
-                unavailable.element(self.theme.read(cx).theme(), cx).into_any_element()
+                unselected_pane(self.strings.read(cx), self.theme.read(cx).theme(), cx)
             }
             Shows::Waiting => Empty.into_any_element(),
             Shows::Found => self.folder(&self.views.found),

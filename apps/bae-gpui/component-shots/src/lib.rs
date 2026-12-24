@@ -123,6 +123,7 @@ mod gpui_import_sidebar;
 #[cfg(target_os = "linux")]
 mod gpui_import_tabs;
 mod gpui_import_track_row;
+mod gpui_import_window;
 #[cfg(target_os = "linux")]
 #[cfg(target_os = "linux")]
 mod gpui_info_tip;
@@ -484,6 +485,7 @@ mod scenes {
             &super::gpui_import_destination::SCENES,
             &super::gpui_bulk_action_row::SCENES,
             &super::gpui_import_bulk::SCENES,
+            &super::gpui_import_window::SCENES,
             &super::gpui_import_sheet_caption::SCENES,
             &super::gpui_release_file_row::SCENES,
             &super::gpui_release_files::SCENES,

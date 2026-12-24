@@ -6,4 +6,4 @@ See `MacImportWindow` for props and preview states.
 
 ## App counterpart
 
-The Windows and Linux app has none yet.
+Windows and Linux: `GpuiImportWindow` (`apps/bae-gpui/import-window/src/gpui_import_window.rs`).
