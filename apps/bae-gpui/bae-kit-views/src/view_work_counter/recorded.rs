@@ -45,11 +45,16 @@ impl ViewWorkCounter {
         self.0.borrow_mut().drain().map(|(id, counts)| (id, counts.work)).collect()
     }
 
+    /// The name a view of `V` is counted under, without its type arguments.
+    pub fn view_name<V: 'static>() -> &'static str {
+        type_name::<V>().split('<').next().expect("a type name")
+    }
+
     pub fn render<V: 'static>(window: &Window, cx: &Context<V>) {
         let Some(counter) = cx.try_global::<Self>() else { return };
         let mut windows = counter.0.borrow_mut();
         let counts = windows.entry(window.window_handle().window_id()).or_default();
-        let name = type_name::<V>().split('<').next().unwrap();
+        let name = Self::view_name::<V>();
         let instance = cx.entity_id();
         *counts.work.renders.entry(name).or_default().entry(instance).or_default() += 1;
         let this_draw = counts.current_draw.entry(instance).or_default();

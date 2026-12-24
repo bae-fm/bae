@@ -425,9 +425,8 @@ async fn a_library_with_no_cloud_home_asks_for_one_first(_cx: &mut TestAppContex
 }
 
 /// How often each view of `View` rendered in `work`.
-fn renders_of<View>(work: &HashMap<WindowId, WindowWork>) -> usize {
-    // The counter names a generic view without its type arguments.
-    let view = std::any::type_name::<View>().split('<').next().expect("a type name");
+fn renders_of<View: 'static>(work: &HashMap<WindowId, WindowWork>) -> usize {
+    let view = ViewWorkCounter::view_name::<View>();
     let instances = work.values().filter_map(|window| window.renders.get(view));
     instances.flat_map(|renders| renders.values()).sum()
 }
