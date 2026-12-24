@@ -260,8 +260,8 @@ class BaeCorePlayer(
     /** Core's count of Up Next, from its last queue value. */
     private var upNextCount: UInt = 0u
 
-    /** Whether core's last queue value says nothing is to play after the playing track. */
-    private var queueIsEmpty: Boolean = true
+    /** Whether core's last queue value says nothing is to play after the playing track; null before the first one. */
+    private var queueIsEmpty: Boolean? = null
     private var hasPrevious: Boolean = false
     private var media3RepeatMode: Int = Player.REPEAT_MODE_OFF
 

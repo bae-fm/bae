@@ -186,8 +186,8 @@ internal fun rememberReorderableQueue(
     }
 }
 
-// The queue's lanes, an empty message, or the failure of its last read, below the caller's now-playing header;
-// `onSkipped` runs after a tap-to-skip.
+// The queue's lanes, an empty message, or the failure of its last read, below the caller's now-playing header, and
+// nothing before the first queue status; `onSkipped` runs after a tap-to-skip.
 // A failed queue command shows above the lanes, and a stopped read of the context tail below it, with Retry.
 internal fun LazyListScope.queueContent(
     session: OpenLibrary,
@@ -196,9 +196,7 @@ internal fun LazyListScope.queueContent(
     hasNowPlaying: Boolean,
     onSkipped: (() -> Unit)?,
 ) {
-    val order = queue.order
-    val failures = queue.failures
-    item(key = "command-failure") { QueueCommandFailure(failures) }
+    item(key = "command-failure") { QueueCommandFailure(queue.failures) }
     queue.readFailure?.let { failure ->
         item(key = "read-failure") {
             AndroidNotice(
@@ -211,19 +209,38 @@ internal fun LazyListScope.queueContent(
     }
     // Only show the empty message when nothing follows at all; with a context
     // present, the "Playing from" section below carries the queue.
-    if (queue.value.isEmpty) {
-        item(key = "empty") {
-            Text(
-                text = stringResource(if (hasNowPlaying) R.string.queue_nothing_up_next else R.string.queue_empty),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth().padding(ThemeSpace.page),
-            )
+    when (queue.value.isEmpty) {
+        // Before the first queue status, whether anything follows is not known.
+        null -> {
+            Unit
         }
-        return
-    }
 
+        true -> {
+            item(key = "empty") {
+                Text(
+                    text = stringResource(if (hasNowPlaying) R.string.queue_nothing_up_next else R.string.queue_empty),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(ThemeSpace.page),
+                )
+            }
+        }
+
+        false -> {
+            queueLanes(session, queue, track, onSkipped)
+        }
+    }
+}
+
+// Up next and what's playing from.
+private fun LazyListScope.queueLanes(
+    session: OpenLibrary,
+    queue: ReorderableQueue,
+    track: TrackActions,
+    onSkipped: (() -> Unit)?,
+) {
+    val order = queue.order
     if (queue.value.upNextCount > 0u) {
-        item(key = "uphdr") { UpNextSectionLabel(session, failures) }
+        item(key = "uphdr") { UpNextSectionLabel(session, queue.failures) }
         // Always fully resolved, so no load hook.
         queueRows(
             session,
