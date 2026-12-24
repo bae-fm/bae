@@ -50,6 +50,8 @@ gpui = { workspace = true }
 gpui_platform = { workspace = true, features = ["wayland", "x11", "font-kit", "runtime_shaders"] }
 async-channel = { workspace = true }
 coven = { workspace = true }
+# The result of a library's close, which each request that waits for it reads.
+futures-util = { workspace = true }
 gethostname = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }

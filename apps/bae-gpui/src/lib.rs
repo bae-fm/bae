@@ -9,6 +9,7 @@ mod launch_notice;
 mod launch_window;
 mod library_commands;
 mod library_lifecycle;
+mod library_shutdown_coordinator;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 mod media_session;
 mod menu_bar;
@@ -28,7 +29,7 @@ pub use launch_notice::show_launch_error;
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
 pub use launch_notice::{launch_notice_for_shot, ShotLaunchFailure};
 pub use launch_window::run;
-pub use library_lifecycle::SwitchLibraryError;
+pub use library_lifecycle::{QuitChange, SwitchLibraryError};
 pub use menu_bar::{CommandState, GpuiMenuBar, GpuiMenuBarContainer};
 pub use menu_command::{EditCommand, MenuCommand};
 pub use menu_handlers::MenuHandlers;
@@ -66,8 +67,8 @@ use bae_gpui_services::{
 };
 use bae_gpui_welcome_screen::{welcome_element, GpuiWelcome, GpuiWelcomeWindow, ResetPrompt};
 use gpui::{
-    div, App, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
-    ParentElement, Render, Styled, Subscription, Task, Window, WindowHandle,
+    div, App, AppContext, Context, Entity, EventEmitter, FocusHandle, InteractiveElement,
+    IntoElement, ParentElement, Render, Styled, Subscription, Task, Window, WindowHandle,
 };
 use library_lifecycle::{LibraryLifecycle, PendingOpen};
 use startup_failure::StartupFailure;
@@ -122,6 +123,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         text!(self.strings.read(cx), Localizable, "Finding your libraries…")
     }
 }
+
+impl<H: LibraryBootstrapHost<Handle: DesktopServices>> EventEmitter<QuitChange> for RootView<H> {}
 
 impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Render for RootView<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -489,6 +492,9 @@ mod tests;
 
 #[cfg(test)]
 mod library_session_tests;
+
+#[cfg(test)]
+mod library_shutdown_coordinator_tests;
 
 #[cfg(all(test, target_os = "linux"))]
 mod desktop_picker_result_tests;

@@ -1463,6 +1463,7 @@ dependencies = [
  "bae-gpui-work-budgets",
  "coven",
  "ed25519-dalek",
+ "futures-util",
  "gethostname",
  "gpui",
  "gpui_platform",

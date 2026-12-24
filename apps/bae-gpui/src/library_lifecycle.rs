@@ -12,9 +12,9 @@ use bae_gpui_bae_kit::{
     BridgeOpenError, BridgeScreen, BridgeUnfinishedRemoval, BugReporter, CauseChain,
 };
 use bae_gpui_bae_kit_services::{
-    close_library, HostStartError, HostWiring, LaunchProblems, LibraryBootstrapHost,
-    LibraryRemovals, LibrarySession, LibrarySessionOpener, Outcome, PreparedLibrary, ResetLibrary,
-    WelcomeListings,
+    close_library, HostStartError, HostWiring, LaunchProblems, LibraryBootstrapHost, LibraryCalls,
+    LibraryRemovals, LibrarySession, LibrarySessionHandle, LibrarySessionOpener, Outcome,
+    PreparedLibrary, ResetLibrary, WelcomeListings,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 #[cfg(debug_assertions)]
@@ -40,6 +40,7 @@ use crate::{
     diagnostics::log_failure,
     instance::{Edition, OpenRequest},
     launch_notice::show_folder_without_library,
+    library_shutdown_coordinator::{LibraryShutdown, LibraryShutdownCoordinator},
     startup_failure::StartupFailure,
     RootView,
 };
@@ -52,6 +53,14 @@ mod window_menu_bar;
 #[derive(Debug, thiserror::Error)]
 #[error("The library host has not started")]
 pub struct SwitchLibraryError;
+
+/// What the main window tells the process about a quit that has a library to close first.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum QuitChange {
+    Started,
+    /// The close or the save failed, so bae stays open.
+    Cancelled,
+}
 
 pub(super) struct PendingOpen {
     request: OpenRequest,
@@ -151,6 +160,7 @@ pub(super) struct LibraryLifecycle<H: LibraryBootstrapHost<Handle: DesktopServic
     services: Option<HostServices<H>>,
     service: Option<AppService<H::Handle>>,
     operation: Option<LibraryOperation>,
+    shutdown: LibraryShutdownCoordinator,
     load_error: Option<LoadError>,
     closing_window: bool,
 }
@@ -161,6 +171,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> LibraryLifecycle<H> {
             services: None,
             service: None,
             operation: None,
+            shutdown: LibraryShutdownCoordinator::default(),
             load_error: None,
             closing_window: false,
         }
@@ -453,14 +464,26 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         }
     }
 
+    /// The window's close quits bae on Windows and Linux, the platforms bae ships it on.
+    fn start_closing_window(&mut self, cx: &mut Context<Self>) {
+        self.lifecycle.closing_window = true;
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
+        cx.emit(QuitChange::Started);
+        #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+        let _ = cx;
+    }
+
     /// A close that the window asked for and that did not finish leaves the window open.
     fn stop_closing_window(&mut self, cx: &mut Context<Self>) {
         if !self.lifecycle.closing_window {
             return;
         }
         #[cfg(any(target_os = "linux", target_os = "windows"))]
-        if let Some(updates) = cx.try_global::<crate::updates::UpdateService>() {
-            updates.cancel_quit();
+        {
+            if let Some(updates) = cx.try_global::<crate::updates::UpdateService>() {
+                updates.cancel_quit();
+            }
+            cx.emit(QuitChange::Cancelled);
         }
         #[cfg(not(any(target_os = "linux", target_os = "windows")))]
         let _ = cx;
@@ -569,6 +592,10 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let key = Rc::new(());
         let wanted = Rc::downgrade(&key);
         let prior = self.lifecycle.operation.take().map(LibraryOperation::supersede);
+        // A request that replaces the window's close cancels the quit.
+        if !matches!(request, LibraryRequest::CloseWindow(_)) {
+            self.stop_closing_window(cx);
+        }
         self.lifecycle.load_error = None;
         let open_id =
             self.lifecycle.service.as_ref().map(|service| service.shared().library_id(cx));
@@ -588,9 +615,11 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             LibraryRequest::Reset(_) if !resets_open => None,
             _ => self.lifecycle.service.take(),
         };
+        // A close that runs keeps its steps on screen until it answers.
+        let running = self.lifecycle.shutdown.pending();
         if already_open {
             self.set_screen(AppScreen::Home, cx);
-        } else if self.lifecycle.service.is_none() {
+        } else if self.lifecycle.service.is_none() && running.is_none() {
             self.set_screen(AppScreen::Loading(LoadingWork::FindingLibraries), cx);
         }
         let background = cx.background_executor().clone();
@@ -605,8 +634,9 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             );
             let screen = LoadingWork::Closing(ProgressScreen { view, _read: steps });
             self.set_screen(AppScreen::Loading(screen), cx);
-            service.close(background.clone(), Some(closing), cx)
+            self.close_open_library(service, closing, cx)
         });
+        let closing = closing.or(running);
         // A reset that waits for no close starts at once.
         let resetting = match &request {
             LibraryRequest::Reset(reset) if closing.is_none() => {
@@ -624,15 +654,13 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 prior.await;
             }
             if let Some(closing) = closing {
-                if let Err(error) = closing.await {
-                    log_failure("Close the library", &error);
+                // A failed close ends the library too, so a reset goes on after it. A window
+                // stays open to say why, and the next close quits.
+                if closing.await.is_err() && matches!(request, LibraryRequest::CloseWindow(_)) {
                     if wanted.strong_count() != 0 {
-                        drop(weak.update(cx, |root, cx| {
-                            root.report_close_failure(&error, cx);
-                            root.show_home(cx);
-                        }));
-                        return;
+                        drop(weak.update(cx, |root, cx| root.show_home(cx)));
                     }
+                    return;
                 }
             }
             if wanted.strong_count() == 0 || already_open {
@@ -742,6 +770,26 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             }
         });
         self.lifecycle.operation = Some(LibraryOperation { key, work });
+    }
+
+    /// Closes the open library for this request and each one that comes while it closes. A
+    /// failure shows once, whichever request is the newest when the close gives it.
+    fn close_open_library(
+        &mut self,
+        service: AppService<H::Handle>,
+        progress: Arc<<H::Handle as LibrarySessionHandle>::Closing>,
+        cx: &mut Context<Self>,
+    ) -> LibraryShutdown {
+        let close = service.close(cx.background_executor().clone(), Some(progress), cx);
+        let close = cx.spawn(async move |weak, cx| {
+            let result = close.await;
+            if let Err(error) = &result {
+                log_failure("Close the library", error);
+                drop(weak.update(cx, |root, cx| root.report_close_failure(error, cx)));
+            }
+            result
+        });
+        self.lifecycle.shutdown.begin(close)
     }
 
     /// The service of an opened library, or the session itself when its window has gone.
@@ -904,7 +952,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             updates.begin_quit();
             if let Some(service) = &self.lifecycle.service {
                 let saving = service.save_playback();
-                self.lifecycle.closing_window = true;
+                self.start_closing_window(cx);
                 cx.spawn(async move |weak, cx| {
                     let result = saving.await;
                     drop(weak.update(cx, |root, cx| match result {
@@ -925,7 +973,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             _ => false,
         };
         if self.lifecycle.service.is_some() || working {
-            self.lifecycle.closing_window = true;
+            self.start_closing_window(cx);
             self.request(LibraryRequest::CloseWindow(window), cx);
             return false;
         }

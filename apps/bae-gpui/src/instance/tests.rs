@@ -175,13 +175,16 @@ fn handoff_failure_respects_the_lifetime_lock() {
     assert!(matches!(Reply::read(&mut malformed).unwrap(), Reply::Invalid));
     drop(malformed);
     assert!(matches!(start(path, Edition::Bae, request(path, "forwarded")), Ok(Launch::Forwarded)));
-    primary.stop_accepting();
+    primary.set_accepting(false);
     assert!(matches!(
         start(path, Edition::Bae, request(path, "closing")),
         Err(LaunchError::Rejected("the player is closing"))
     ));
+    primary.set_accepting(true);
+    assert!(matches!(start(path, Edition::Bae, request(path, "cancelled")), Ok(Launch::Forwarded)));
     assert_eq!(primary.requests.try_recv().unwrap(), request(path, "first"));
     assert_eq!(primary.requests.try_recv().unwrap(), request(path, "forwarded"));
+    assert_eq!(primary.requests.try_recv().unwrap(), request(path, "cancelled"));
     assert!(primary.requests.is_empty());
     drop(primary);
 

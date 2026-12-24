@@ -147,9 +147,10 @@ impl Primary {
         }
     }
 
-    /// Refuse new requests once GPUI commits to quit.
-    pub fn stop_accepting(&self) {
-        *self.accepting.lock().expect("the instance worker releases the queue lock") = false;
+    /// Whether later launches get in. A quit refuses them from its start, and a cancelled quit
+    /// takes them again.
+    pub fn set_accepting(&self, accepting: bool) {
+        *self.accepting.lock().expect("the instance worker releases the queue lock") = accepting;
     }
 }
 

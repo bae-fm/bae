@@ -1,5 +1,9 @@
 use std::{cell::RefCell, future::Future, rc::Rc, sync::Arc};
 
+use bae_gpui::{
+    instance::{Edition, OpenRequest},
+    QuitChange,
+};
 use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeOpenError, RecordingBugReporter};
 use bae_gpui_bae_kit_services::{CreateLibraryForm, HostWiring, LibrarySessionOpener, Outcome};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -117,6 +121,95 @@ async fn library_session_retries_discovery(_cx: &mut TestAppContext) {
             "unfinished_restores"
         ]
     );
+    app.finish();
+}
+
+/// An open library whose close fails, with what its window says about each quit.
+async fn unclosable_library() -> (FakeApp, Rc<RefCell<Vec<QuitChange>>>) {
+    let mut library = FakeLibrary::new("unclosable");
+    library.close =
+        Err(BridgeError::diagnostic(BridgeErrorCategory::Internal, "The fixture could not close"));
+    let app = FakeApp::open(FakeBridgeHost::with_library(library)).await;
+    app.settle().unwrap();
+    let changes = Rc::new(RefCell::new(Vec::new()));
+    let heard = changes.clone();
+    let root = app.root.entity(&app.cx).expect("the test window is open");
+    app.cx.update(|cx| {
+        cx.subscribe(&root, move |_, change: &QuitChange, _| heard.borrow_mut().push(*change))
+            .detach();
+    });
+    (app, changes)
+}
+
+#[gpui::test]
+async fn library_session_quits_at_the_second_close_after_a_failed_one(_cx: &mut TestAppContext) {
+    let (mut app, changes) = unclosable_library().await;
+
+    let budget = WorkBudget::discrete("Close the window over a library").allow_draws(
+        5,
+        "The closing screen, its step, the welcome with its alert and the welcome's two reads",
+    );
+    app.interaction(budget, |window| {
+        assert!(!window.visual.simulate_close(), "the library closes before the window");
+    });
+    assert_eq!(app.shown_error_detail().as_deref(), Some("The fixture could not close"));
+    assert!(app.window.visual.debug_bounds("open-library-unclosable").is_some());
+    assert_eq!(*changes.borrow(), [QuitChange::Started, QuitChange::Cancelled]);
+
+    assert!(app.window.visual.simulate_close(), "no library is left to close");
+    let calls = app.host.line.calls();
+    assert_eq!(calls.iter().filter(|call| call.name == "close_library").count(), 1);
+    app.finish();
+}
+
+#[gpui::test]
+#[expect(clippy::disallowed_methods, reason = "a launch names a folder of the computer")]
+async fn library_session_opens_a_launchs_folder_after_a_cancelled_quit(_cx: &mut TestAppContext) {
+    // No work budget: the launch arrives from another process, and no input draws.
+    let (mut app, _changes) = unclosable_library().await;
+    assert!(!app.window.visual.simulate_close(), "the library closes before the window");
+    app.settle().unwrap();
+    app.window.click("alert-answer-0");
+    app.settle().unwrap();
+    app.window.click("open-library-unclosable");
+    app.settle().unwrap();
+
+    let folder = tempfile::tempdir().expect("create a folder to import");
+    app.root
+        .update(&mut app.cx, |root, _, cx| {
+            let request = OpenRequest::from_launch(folder.path().into(), [".".into()]);
+            root.receive_open(request, Edition::Bae, cx);
+        })
+        .expect("the test window is open");
+    app.settle().unwrap();
+
+    let calls = app.host.line.calls();
+    assert_eq!(calls.iter().filter(|call| call.name == "add_watched_folder").count(), 1);
+    // This close fails as the first did, and leaves no library for the last one.
+    assert!(!app.window.visual.simulate_close(), "the library closes before the window");
+    app.settle().unwrap();
+    app.finish();
+}
+
+#[gpui::test]
+async fn library_session_closes_the_window_after_a_switch_replaces_its_close(
+    _cx: &mut TestAppContext,
+) {
+    // No work budget: the switch arrives before the close draws its answer.
+    let host = FakeBridgeHost::with_library(FakeLibrary::new("kept"));
+    let mut app = FakeApp::open(host).await;
+    app.settle().unwrap();
+
+    assert!(!app.window.visual.simulate_close(), "the library closes before the window");
+    app.root
+        .update(&mut app.cx, |root, _, cx| root.switch_library("kept".into(), cx))
+        .expect("the test window is open")
+        .expect("the host has started");
+    app.settle().unwrap();
+
+    assert!(!app.window.visual.simulate_close(), "the library closes before the window");
+    app.settle().unwrap();
+    assert!(app.cx.windows().is_empty());
     app.finish();
 }
 

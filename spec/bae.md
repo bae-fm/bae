@@ -8711,9 +8711,14 @@ the cause allows it. If cancellation or shutdown ends the settings read and
 the close fails, the app shows the close failure.
 
 On Windows and Linux, closing the window shows closing progress before the
-window closes. A failure to close leaves the window open and shows *Could not
-close the library* with the cause. bae finishes closing a replaced library
-before it starts the next open.
+window closes, and quits bae. A failure to close leaves the window open on the
+welcome view and shows *Could not close the library* with the cause, and the
+next close of the window quits. A reset goes on after a failed close. A request
+that comes while a library closes waits for that close and gets its result: bae
+closes a library once. A request to open a library while the window closes
+cancels the quit. bae accepts no later launch from the start of a quit, and
+accepts later launches again when the quit is cancelled or a save or close
+fails. bae finishes closing a replaced library before it starts the next open.
 
 ### 9.2 Reading and watching
 

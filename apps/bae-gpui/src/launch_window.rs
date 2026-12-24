@@ -9,7 +9,7 @@ use crate::{
     diagnostics,
     instance::{Edition, Primary},
     launch_notice::{show_reopen_error, ReopenFailure},
-    open_window, ApplicationServices, RootView,
+    open_window, ApplicationServices, QuitChange, RootView,
 };
 
 /// Run the elected player and retain its launch lock through shutdown.
@@ -40,9 +40,21 @@ pub fn run(
                 if let Some(updates) = _cx.try_global::<crate::updates::UpdateService>() {
                     updates.begin_quit();
                 }
-                primary.stop_accepting();
+                primary.set_accepting(false);
                 tracing::info!(target: "bae_gpui", "Closing bae");
                 future::ready(())
+            }
+        })
+        .detach();
+        // Each main window says when a quit starts and when one is cancelled.
+        cx.observe_new::<RootView>({
+            let primary = Rc::clone(&primary);
+            move |_, _, cx| {
+                let primary = Rc::clone(&primary);
+                cx.subscribe_self(move |_, change: &QuitChange, _| {
+                    primary.set_accepting(*change == QuitChange::Cancelled)
+                })
+                .detach();
             }
         })
         .detach();
