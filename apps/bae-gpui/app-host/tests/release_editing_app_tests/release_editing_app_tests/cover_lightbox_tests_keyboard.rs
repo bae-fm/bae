@@ -10,14 +10,14 @@ async fn closed_tab_stops_are_named(_cx: &mut TestAppContext) {
     let front = discogs("Front", BridgeCoverImageType::Front);
     let back = discogs("Back", BridgeCoverImageType::Back);
     let mut sheet = CoverSheet::open(vec![front, back]).await;
-    sheet.window.activate_accessibility();
+    sheet.opened.window.activate_accessibility();
     sheet.app.settle().expect("the tree draws");
 
     let mut stops = Vec::new();
     for _ in 0..12 {
-        sheet.window.shortcut("tab");
+        sheet.opened.window.shortcut("tab");
         sheet.app.settle().expect("the focus moves");
-        let node = sheet.window.focused_aria();
+        let node = sheet.opened.window.focused_aria();
         let role = node["role"].as_str().expect("a focused node has a role");
         let label = node["label"].as_str().unwrap_or_default().to_owned();
         assert!(role.ends_with("Button") && !label.is_empty(), "{role} {label}: {node}");
@@ -50,14 +50,14 @@ async fn lightbox_takes_the_keyboard(_cx: &mut TestAppContext) {
     let mut sheet = CoverSheet::open(vec![front, back]).await;
     sheet.press(cover_lightbox_open("open_with_space", 3), "space");
 
-    sheet.window.activate_accessibility();
+    sheet.opened.window.activate_accessibility();
     sheet.app.settle().expect("the tree draws");
     assert_eq!(sheet.lightbox_shows().as_deref(), Some("Front"));
     let gallery = ["Use as cover", "Done", "View in lightbox", "Previous image", "Next image"];
     for _ in 0..16 {
-        sheet.window.shortcut("tab");
+        sheet.opened.window.shortcut("tab");
         sheet.app.settle().expect("the focus moves");
-        let node = sheet.window.focused_aria();
+        let node = sheet.opened.window.focused_aria();
         let label = node["label"].as_str().unwrap_or_default();
         assert!(!label.is_empty() && !gallery.contains(&label), "{node}");
     }

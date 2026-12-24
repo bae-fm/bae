@@ -57,7 +57,7 @@ async fn browse(opening: Opening) {
     assert!(sheet.lightbox_is_up(), "{opening:?}");
 
     // Return cannot save through the lightbox.
-    sheet.window.shortcut("enter");
+    sheet.opened.window.shortcut("enter");
     sheet.app.settle().expect("Return is handled");
     assert!(sheet.saved.borrow().is_empty(), "{opening:?}");
 
@@ -70,9 +70,9 @@ async fn browse(opening: Opening) {
     assert!(!sheet.lightbox_is_up(), "{opening:?}");
     assert!(sheet.shows("Change cover") && sheet.saved.borrow().is_empty(), "{opening:?}");
 
-    sheet.window.activate_accessibility();
+    sheet.opened.window.activate_accessibility();
     sheet.app.settle().expect("the tree draws");
-    assert_eq!(sheet.window.focused_aria()["label"], "View in lightbox", "{opening:?}");
+    assert_eq!(sheet.opened.window.focused_aria()["label"], "View in lightbox", "{opening:?}");
 
     sheet.save(cover_save("return_saves_the_picture_browsed_to"), "enter");
     assert_eq!(sheet.saved.borrow()[0], selects(&moved), "{opening:?}");
@@ -143,7 +143,7 @@ async fn opens_on_the_lightbox_once_the_gallery_arrives(_cx: &mut TestAppContext
     sheet.answer(Some(booklet.picture.key.clone()));
 
     assert!(sheet.lightbox_is_up());
-    sheet.window.activate_accessibility();
+    sheet.opened.window.activate_accessibility();
     sheet.app.settle().expect("the tree draws");
     assert_eq!(sheet.lightbox_shows().as_deref(), Some("Booklet"));
     sheet.finish();
@@ -227,7 +227,7 @@ async fn a_picture_that_leaves_under_the_causes_alert(_cx: &mut TestAppContext) 
     let mut sheet = CoverSheet::open(vec![front.clone()]).await;
     let original = ImageContent::from(front.picture.image);
     let offline = BridgeError::diagnostic(BridgeErrorCategory::Network, "offline");
-    sheet.images.answer_image(&original, 1200, BridgePictureFit::Contain, Err(offline));
+    sheet.opened.images.answer_image(&original, 1200, BridgePictureFit::Contain, Err(offline));
     sheet.press(cover_lightbox_open("open_the_only_picture", 1), "space");
     sheet.click(cover_press("details_opens_the_causes"), "lightbox-failure-details");
     assert!(sheet.has("alert-answer-0"));
@@ -302,9 +302,9 @@ async fn a_read_that_fails_under_an_alert_leaves_it_the_keys(_cx: &mut TestAppCo
 
     assert!(!sheet.has("alert-answer-0"));
     assert!(!sheet.lightbox_is_up());
-    sheet.window.activate_accessibility();
+    sheet.opened.window.activate_accessibility();
     sheet.app.settle().expect("the tree draws");
-    assert_eq!(sheet.window.focused_aria()["label"], "View in lightbox");
+    assert_eq!(sheet.opened.window.focused_aria()["label"], "View in lightbox");
     sheet.finish();
 }
 
@@ -356,21 +356,21 @@ async fn a_drag_in_the_lightbox_selects_text_and_copies_it(_cx: &mut TestAppCont
     let [front, ..] = three_pictures();
     let mut sheet = CoverSheet::open(vec![front.clone()]).await;
     let original = ImageContent::from(front.picture.image);
-    sheet.images.answer_image(
+    sheet.opened.images.answer_image(
         &original,
         1200,
         BridgePictureFit::Contain,
         Ok(Some(blank_png(64, 64))),
     );
-    sheet.text.answer(|width, height| Ok(one_line(width, height)));
+    sheet.opened.text.answer(|width, height| Ok(one_line(width, height)));
     sheet.press(cover_lightbox_open("open_the_only_picture", 1), "space");
 
-    let shown = sheet.window.visual.debug_bounds("lightbox-picture").expect("a picture");
+    let shown = sheet.opened.window.visual.debug_bounds("lightbox-picture").expect("a picture");
     let character = |at: f32| {
         let down = shown.size.height * (0.25 + 1. / 16.);
         shown.origin + point(shown.size.width * (at + 1.5) / 10., down)
     };
-    sheet.window.visual.write_to_clipboard(ClipboardItem::new_string("Before".into()));
+    sheet.opened.window.visual.write_to_clipboard(ClipboardItem::new_string("Before".into()));
     sheet.counted(cover_lightbox_select("drag_selects_words"), |window| {
         let none = Modifiers::none();
         window.visual.simulate_mouse_down(character(5.), MouseButton::Left, none);
@@ -379,7 +379,7 @@ async fn a_drag_in_the_lightbox_selects_text_and_copies_it(_cx: &mut TestAppCont
     });
     sheet.press(cover_press("copy_copies_the_words"), "secondary-c");
 
-    let copied = sheet.window.visual.read_from_clipboard().and_then(|item| item.text());
+    let copied = sheet.opened.window.visual.read_from_clipboard().and_then(|item| item.text());
     assert_eq!(copied.as_deref(), Some("ONE"));
     assert!(sheet.lightbox_is_up(), "a drag on text is not a click beside the picture");
     sheet.finish();

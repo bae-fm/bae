@@ -30,7 +30,7 @@ async fn a_quick_change_ends_the_earlier_read(_cx: &mut TestAppContext) {
 
     let earlier = back.picture.key.clone();
     let later = booklet.picture.key.clone();
-    let window = &mut sheet.window;
+    let window = &mut sheet.opened.window;
     sheet.app.counted(cover_press("a_press_on_a_tile_asks_for_its_picture"), |_| {
         window.click(format!("cover-tile:{earlier:?}").leak());
     });
@@ -61,11 +61,11 @@ async fn a_save_holds_the_sheet_until_it_ends(_cx: &mut TestAppContext) {
     let back = discogs("Back", BridgeCoverImageType::Back);
     let mut sheet = CoverSheet::open(vec![back.clone(), file("front", true)]).await;
 
-    let window = &mut sheet.window;
+    let window = &mut sheet.opened.window;
     sheet.app.counted(cover_press("return_starts_a_save"), |_| window.shortcut("enter"));
     assert!(sheet.shows("Saving the cover…"));
 
-    let window = &mut sheet.window;
+    let window = &mut sheet.opened.window;
     let held = WorkBudget::discrete("keys_and_done_do_nothing_during_a_save");
     sheet.app.counted(held, |_| {
         window.shortcut("right");
@@ -95,13 +95,13 @@ async fn a_read_that_fails_after_a_save_can_be_made_again(_cx: &mut TestAppConte
     let back = samples[1].picture.key.clone();
     let mut sheet = CoverSheet::open(samples).await;
     sheet.press_tile(cover_browse("a_press_on_the_back_shows_it"), back.clone());
-    let window = &mut sheet.window;
+    let window = &mut sheet.opened.window;
     sheet.app.counted(cover_press("return_starts_a_save"), |_| window.shortcut("enter"));
     let offline = BridgeError::diagnostic(BridgeErrorCategory::Network, "offline");
     sheet.answer_save(Err(offline.clone()));
 
     let reads = sheet.reads.clone();
-    let window = &mut sheet.window;
+    let window = &mut sheet.opened.window;
     sheet.app.counted(cover_press("right_arrow_asks_for_the_front"), |app| {
         window.shortcut("right");
         reads.fail(offline);
@@ -109,12 +109,16 @@ async fn a_read_that_fails_after_a_save_can_be_made_again(_cx: &mut TestAppConte
     });
     assert!(sheet.says("Could not change the cover"));
     assert!(sheet.says("Could not reach the cloud"));
-    let retry =
-        sheet.window.visual.debug_bounds("cover-read-failure-retry").expect("Retry is drawn");
+    let retry = sheet
+        .opened
+        .window
+        .visual
+        .debug_bounds("cover-read-failure-retry")
+        .expect("Retry is drawn");
 
     // A press that ends off Retry leaves the keyboard on it, and the notice goes with the
     // read that the arrow makes again.
-    let window = &mut sheet.window;
+    let window = &mut sheet.opened.window;
     sheet.app.counted(WorkBudget::discrete("a_press_off_retry_does_nothing"), |_| {
         window.visual.simulate_mouse_down(retry.center(), MouseButton::Left, Modifiers::none());
         window.visual.simulate_mouse_up(
@@ -140,7 +144,7 @@ async fn a_focused_tile_keeps_the_keys_out_of_view(_cx: &mut TestAppContext) {
     let second = samples[1].picture.key.clone();
     let mut sheet = CoverSheet::open(samples).await;
     sheet.press_tile(cover_press("a_press_focuses_the_first_tile"), first);
-    sheet.window.wheel(point(px(200.), px(500.)), point(0., -1200.));
+    sheet.opened.window.wheel(point(px(200.), px(500.)), point(0., -1200.));
     sheet.app.settle().expect("the pictures near the view arrive");
 
     // The step brings the tile's row back into view.
@@ -165,7 +169,7 @@ async fn a_step_brings_a_tile_out_from_under_the_heading(_cx: &mut TestAppContex
     // The second row of four ends up partly under the heading, with a sliver of the first row
     // above it. A line of the wheel scrolls the list 20 pixels.
     let lines = f32::from(row + under_heading) / 20.;
-    sheet.window.wheel(point(px(200.), px(500.)), point(0., -lines));
+    sheet.opened.window.wheel(point(px(200.), px(500.)), point(0., -lines));
     sheet.app.settle().expect("the pictures near the view arrive");
     assert_eq!(sheet.tile_bounds(&fifth).top(), below_heading - under_heading);
 
@@ -189,7 +193,7 @@ async fn the_arrows_go_round_a_long_gallery(_cx: &mut TestAppContext) {
     sheet.browse(cover_step("left_arrow_goes_round_to_the_end", 21), "left", keys[39].clone());
     assert!(sheet.shows("40 of 40"));
     // The tile of the last picture is drawn: its name shows beside the preview's.
-    let names = sheet.window.painted_words();
+    let names = sheet.opened.window.painted_words();
     assert_eq!(names.iter().filter(|name| *name == "scan-39.png").count(), 2, "{names:?}");
     sheet.browse(cover_browse("left_arrow_steps_back_from_the_end"), "left", keys[38].clone());
     assert!(sheet.shows("39 of 40"));
@@ -206,7 +210,7 @@ async fn retry_reads_a_failed_gallery_again(_cx: &mut TestAppContext) {
     assert!(!sheet.shows("Use as cover"));
 
     let (reads, samples) = (sheet.reads.clone(), sheet.samples.clone());
-    let window = &mut sheet.window;
+    let window = &mut sheet.opened.window;
     sheet.app.counted(cover_retry("retry_shows_the_gallery", 1), |app| {
         window.click("cover-read-failure-retry");
         let focus = samples[0].picture.key.clone();
@@ -259,7 +263,7 @@ async fn use_as_cover_is_off_without_a_picture(_cx: &mut TestAppContext) {
     assert!(sheet.shows("No cover art available"));
     assert!(sheet.shows("Use as cover"));
 
-    let window = &mut sheet.window;
+    let window = &mut sheet.opened.window;
     let off = WorkBudget::discrete("use_as_cover_is_off");
     sheet.app.counted(off, |_| window.click("cover-use"));
     assert!(sheet.saved.borrow().is_empty());
@@ -279,7 +283,7 @@ async fn a_scroll_loads_the_pictures_near_the_view(_cx: &mut TestAppContext) {
 
     // The wheel brings one row of four into view, and the list lays out the row after it.
     let budget = cover_scroll("a_scroll_shows_later_pictures", 8);
-    let window = &mut sheet.window;
+    let window = &mut sheet.opened.window;
     sheet.app.counted(budget, |_| window.wheel(point(px(200.), px(500.)), point(0., -200.)));
 
     assert!(asked(&sheet, "scan-24"));
@@ -293,7 +297,7 @@ async fn a_scroll_loads_the_pictures_near_the_view(_cx: &mut TestAppContext) {
 async fn a_narrower_window_keeps_the_top_picture_in_view(_cx: &mut TestAppContext) {
     let samples = (0..40).map(|place| file(&format!("scan-{place:02}"), place == 0)).collect();
     let mut sheet = CoverSheet::open(samples).await;
-    sheet.window.wheel(point(px(200.), px(500.)), point(0., -250.));
+    sheet.opened.window.wheel(point(px(200.), px(500.)), point(0., -250.));
     sheet.app.settle().expect("the pictures near the view arrive");
     // Four tiles to a row: the row of scan-04 is at the top.
     assert!(!sheet.shows("scan-03.png"));
@@ -301,7 +305,7 @@ async fn a_narrower_window_keeps_the_top_picture_in_view(_cx: &mut TestAppContex
 
     let budget = WorkBudget::discrete("a_narrower_window_regroups_the_rows")
         .allow_draws(1, "A resize draws the window once");
-    let window = &mut sheet.window;
+    let window = &mut sheet.opened.window;
     sheet.app.counted(budget, |_| window.resize(size(px(900.), px(900.))));
 
     // Three to a row: scan-04 is in the row that starts with scan-03.
@@ -315,7 +319,7 @@ async fn a_narrower_window_keeps_the_top_picture_in_view(_cx: &mut TestAppContex
 #[gpui::test]
 async fn closing_during_a_refresh_changes_nothing_later(_cx: &mut TestAppContext) {
     let mut sheet = CoverSheet::open_looking_up(vec![file("front", true)]).await;
-    let window = &mut sheet.window;
+    let window = &mut sheet.opened.window;
     sheet.app.counted(cover_press("done_closes_the_sheet"), |_| window.click("cover-done"));
     assert!(!sheet.shows("Change cover"));
 

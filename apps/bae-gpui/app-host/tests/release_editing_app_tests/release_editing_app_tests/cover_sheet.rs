@@ -70,9 +70,9 @@ pub(super) struct OpenSheet {
     alert: Entity<AppErrorAlert>,
     window_id: WindowId,
     /// Reads the text of the pictures the lightbox shows.
-    text: Arc<FakePictureText>,
+    pub(super) text: Arc<FakePictureText>,
     /// Answers the pictures' reads.
-    images: Arc<FakeImages>,
+    pub(super) images: Arc<FakeImages>,
 }
 
 /// The sheet of `parts` in a window of its own, over `app`'s fake core, which answers each of
@@ -119,7 +119,7 @@ pub(super) async fn open_sheet(
 
 pub(super) struct CoverSheet {
     pub(super) app: FakeApp,
-    pub(super) window: HarnessWindow,
+    pub(super) opened: OpenSheet,
     pub(super) reads: Rc<FakeDetailAnswers<BridgeReleaseGalleryRequest, BridgeReleaseGallery>>,
     pub(super) samples: Vec<Sample>,
     pub(super) saved: Rc<RefCell<Vec<BridgeCoverSelection>>>,
@@ -127,13 +127,6 @@ pub(super) struct CoverSheet {
     pub(super) lookups: Calls,
     /// The saves that started, each still to answer.
     saves: Calls,
-    stack: Entity<Presentations>,
-    alert: Entity<AppErrorAlert>,
-    window_id: WindowId,
-    /// Reads the text of the pictures the lightbox shows.
-    pub(super) text: Arc<FakePictureText>,
-    /// Answers the pictures' reads.
-    pub(super) images: Arc<FakeImages>,
 }
 
 impl CoverSheet {
@@ -189,22 +182,8 @@ impl CoverSheet {
             save: Rc::new(save),
         };
         let images = samples.iter().map(|sample| sample.picture.image.clone()).collect();
-        let OpenSheet { window, stack, alert, window_id, text, images } =
-            open_sheet(&mut app, images, parts).await;
-        Self {
-            app,
-            window,
-            reads,
-            samples,
-            saved,
-            lookups,
-            saves,
-            stack,
-            alert,
-            window_id,
-            text,
-            images,
-        }
+        let opened = open_sheet(&mut app, images, parts).await;
+        Self { app, opened, reads, samples, saved, lookups, saves }
     }
 
     /// Answer the gallery asked for `focus`, which shows it, or the first picture.
@@ -221,7 +200,7 @@ impl CoverSheet {
     /// Press `keys`, whose work `budget` bounds, and answer the gallery asked for `focus`.
     pub(super) fn browse(&mut self, budget: WorkBudget, keys: &str, focus: BridgeCoverKey) {
         let (reads, samples) = (self.reads.clone(), self.samples.clone());
-        let window = &mut self.window;
+        let window = &mut self.opened.window;
         self.app.counted(budget, |app| {
             window.shortcut(keys);
             reads.answer(request(Some(focus.clone())), Some(gallery(&samples, &focus)));
@@ -239,7 +218,7 @@ impl CoverSheet {
     /// all of which `budget` bounds.
     pub(super) fn save(&mut self, budget: WorkBudget, keys: &str) {
         let saves = self.saves.clone();
-        let window = &mut self.window;
+        let window = &mut self.opened.window;
         self.app.counted(budget, |app| {
             window.shortcut(keys);
             let answer = saves.borrow_mut().pop().expect("a save runs");
@@ -252,7 +231,7 @@ impl CoverSheet {
     /// which `budget` bounds.
     pub(super) fn press_tile(&mut self, budget: WorkBudget, focus: BridgeCoverKey) {
         let (reads, samples) = (self.reads.clone(), self.samples.clone());
-        let window = &mut self.window;
+        let window = &mut self.opened.window;
         self.app.counted(budget, |app| {
             window.click(format!("cover-tile:{focus:?}").leak());
             reads.answer(request(Some(focus.clone())), Some(gallery(&samples, &focus)));
@@ -264,7 +243,7 @@ impl CoverSheet {
     /// as a double-click does, all of which `budget` bounds.
     pub(super) fn double_press_tile(&mut self, budget: WorkBudget, focus: &BridgeCoverKey) {
         let tile: &'static str = format!("cover-tile:{focus:?}").leak();
-        let window = &mut self.window;
+        let window = &mut self.opened.window;
         let at = window.visual.debug_bounds(tile).expect("the tile is drawn").center();
         self.app.counted(budget, |app| {
             for click_count in [1, 2] {
@@ -289,7 +268,7 @@ impl CoverSheet {
     /// The name of the picture the lightbox shows, or none while it is closed. A screen reader's
     /// tree is active.
     pub(super) fn lightbox_shows(&mut self) -> Option<String> {
-        let tree = self.window.tree();
+        let tree = self.opened.window.tree();
         let nodes = tree["nodes"].as_object().expect("GPUI reports nodes");
         let mut dialogs = nodes.values().filter(|node| {
             node["element_id"].as_str().is_some_and(|id| id.contains("lightbox"))
@@ -304,14 +283,14 @@ impl CoverSheet {
 
     /// Whether the lightbox is up, by its picture or its message.
     pub(super) fn lightbox_is_up(&mut self) -> bool {
-        let window = &mut self.window.visual;
+        let window = &mut self.opened.window.visual;
         window.debug_bounds("lightbox-picture").is_some()
             || window.debug_bounds("cover-lightbox-done").is_some()
     }
 
     /// Do `input` in the sheet's window, whose work `budget` bounds.
     pub(super) fn counted(&mut self, budget: WorkBudget, input: impl FnOnce(&mut HarnessWindow)) {
-        let window = &mut self.window;
+        let window = &mut self.opened.window;
         self.app.counted(budget, |app| {
             input(window);
             app.settle().expect("the input is handled");
@@ -330,7 +309,7 @@ impl CoverSheet {
 
     /// Whether the control `id` names is drawn.
     pub(super) fn has(&mut self, id: &'static str) -> bool {
-        self.window.visual.debug_bounds(id).is_some()
+        self.opened.window.visual.debug_bounds(id).is_some()
     }
 
     /// The image reads of the catalog's pictures, in the order they started.
@@ -356,7 +335,7 @@ impl CoverSheet {
     /// Where the sheet draws the tile of the picture `key` names.
     pub(super) fn tile_bounds(&mut self, key: &BridgeCoverKey) -> gpui::Bounds<gpui::Pixels> {
         let id = format!("cover-tile:{key:?}").leak();
-        self.window.visual.debug_bounds(id).expect("the tile is drawn")
+        self.opened.window.visual.debug_bounds(id).expect("the tile is drawn")
     }
 
     /// The image reads of the release's files, in the order they started.
@@ -366,17 +345,18 @@ impl CoverSheet {
     }
 
     pub(super) fn shows(&mut self, words: &str) -> bool {
-        self.window.painted_words().iter().any(|painted| painted == words)
+        self.opened.window.painted_words().iter().any(|painted| painted == words)
     }
 
     /// Whether a line of the screen starts with `words`.
     pub(super) fn says(&mut self, words: &str) -> bool {
-        self.window.painted_words().iter().any(|painted| painted.starts_with(words))
+        self.opened.window.painted_words().iter().any(|painted| painted.starts_with(words))
     }
 
     pub(super) fn shown_error(&mut self) -> Option<String> {
-        let (alert, window_id) = (self.alert.clone(), self.window_id);
-        self.window
+        let (alert, window_id) = (self.opened.alert.clone(), self.opened.window_id);
+        self.opened
+            .window
             .visual
             .update(|_, cx| alert.read(cx).shown_error(window_id).map(|error| error.line.clone()))
     }
@@ -384,8 +364,9 @@ impl CoverSheet {
     /// Report a failure to the app's alert, which opens over what the window shows. Answers the
     /// view that raises it, which the test keeps while the alert is up.
     pub(super) fn report_error(&mut self, line: &str) -> Entity<ErrorAlert> {
-        let (alert, stack, window_id) = (self.alert.clone(), self.stack.clone(), self.window_id);
-        let raises = self.window.visual.update(|window, cx| {
+        let (alert, stack, window_id) =
+            (self.opened.alert.clone(), self.opened.stack.clone(), self.opened.window_id);
+        let raises = self.opened.window.visual.update(|window, cx| {
             let strings = cx.new(|_| english());
             let raises = cx.new(|cx| ErrorAlert::new(alert.clone(), stack, strings, window, cx));
             let error = DisplayError::new(line.to_owned());
@@ -397,8 +378,8 @@ impl CoverSheet {
     }
 
     pub(super) fn finish(self) {
-        let Self { app, window, .. } = self;
-        close(window);
+        let Self { app, opened, .. } = self;
+        close(opened.window);
         app.finish();
     }
 }

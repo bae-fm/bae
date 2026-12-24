@@ -63,7 +63,12 @@ async fn updated_cover(_cx: &mut TestAppContext) {
     let updated = saved_cover("v2");
     let content = ImageContent::from(updated.picture.image.clone());
     for side in [112, 224, 600, 1200] {
-        sheet.images.answer_image(&content, side, BridgePictureFit::Contain, Ok(Some(png())));
+        sheet.opened.images.answer_image(
+            &content,
+            side,
+            BridgePictureFit::Contain,
+            Ok(Some(png())),
+        );
     }
     let samples = vec![updated, art];
     let answered = gallery(&samples, &samples[0].picture.key);

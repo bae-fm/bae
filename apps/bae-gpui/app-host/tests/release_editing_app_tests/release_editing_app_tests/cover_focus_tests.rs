@@ -18,13 +18,13 @@ fn keys_reach_the_sheet(sheet: &mut CoverSheet, next: &Sample, arriving: usize) 
     sheet.browse(budget, "right", key);
     let saved = sheet.saved.borrow().len();
 
-    let window = &mut sheet.window;
+    let window = &mut sheet.opened.window;
     sheet.app.counted(cover_press("return_reaches_the_sheet"), |_| window.shortcut("enter"));
     assert_eq!(sheet.saved.borrow().len(), saved + 1, "Return saves");
     assert_eq!(sheet.saved.borrow().last(), Some(&selects(next)));
     sheet.answer_save(Err(offline()));
 
-    let window = &mut sheet.window;
+    let window = &mut sheet.opened.window;
     sheet.app.counted(cover_press("escape_reaches_the_sheet"), |_| window.shortcut("escape"));
     assert!(!sheet.shows("Change cover"), "Esc closes the sheet");
 }
@@ -67,7 +67,7 @@ async fn a_press_beside_the_tiles_keeps_the_keys(_cx: &mut TestAppContext) {
 
     let tile = sheet.tile_bounds(&second);
     let beside = point(tile.right() + px(100.), tile.center().y);
-    let window = &mut sheet.window;
+    let window = &mut sheet.opened.window;
     sheet.app.counted(cover_press("a_press_beside_the_tiles_does_nothing"), |_| {
         window.visual.simulate_click(beside, Modifiers::none())
     });
@@ -88,10 +88,10 @@ async fn a_failed_save_out_of_view_keeps_the_keys(_cx: &mut TestAppContext) {
     let mut sheet = CoverSheet::open(samples.clone()).await;
     let second = samples[1].picture.key.clone();
     sheet.press_tile(cover_browse("a_press_focuses_the_second_tile"), second);
-    sheet.window.wheel(point(px(200.), px(500.)), point(0., -1200.));
+    sheet.opened.window.wheel(point(px(200.), px(500.)), point(0., -1200.));
     sheet.app.settle().expect("the pictures near the view arrive");
 
-    let window = &mut sheet.window;
+    let window = &mut sheet.opened.window;
     sheet.app.counted(cover_press("return_starts_a_save"), |_| window.shortcut("enter"));
     assert!(sheet.shows("Saving the cover…"));
     sheet.answer_save(Err(offline()));
@@ -110,7 +110,7 @@ async fn retry_on_a_failed_read_keeps_the_keys(_cx: &mut TestAppContext) {
     sheet.app.settle().expect("the failure shows");
 
     let (reads, shown) = (sheet.reads.clone(), samples.clone());
-    let window = &mut sheet.window;
+    let window = &mut sheet.opened.window;
     sheet.app.counted(cover_retry("retry_shows_the_gallery", 2), |app| {
         window.click("cover-read-failure-retry");
         let focus = shown[0].picture.key.clone();
@@ -132,7 +132,7 @@ async fn retry_on_a_failed_lookup_keeps_the_keys(_cx: &mut TestAppContext) {
     answer.try_send(Err(offline())).expect("the sheet waits for the lookup");
     sheet.app.settle().expect("the lookup ends");
 
-    let window = &mut sheet.window;
+    let window = &mut sheet.opened.window;
     sheet.app.counted(cover_press("retry_looks_the_catalogs_up_again"), |_| {
         window.click("cover-lookup-failure-retry")
     });
@@ -201,7 +201,7 @@ async fn a_save_from_use_as_cover_keeps_the_keys(_cx: &mut TestAppContext) {
     sheet.browse(cover_browse("right_arrow_shows_the_second_picture"), "right", second);
     tab_to(&mut sheet, "Use as cover");
 
-    let window = &mut sheet.window;
+    let window = &mut sheet.opened.window;
     sheet
         .app
         .counted(cover_press("return_on_use_as_cover_starts_a_save"), |_| window.shortcut("enter"));
@@ -222,17 +222,17 @@ fn remove_the_release_and_close(sheet: &mut CoverSheet, focus: Option<BridgeCove
     });
     assert!(sheet.says("This release"));
 
-    let window = &mut sheet.window;
+    let window = &mut sheet.opened.window;
     sheet.app.counted(cover_press("escape_reaches_the_sheet"), |_| window.shortcut("escape"));
     assert!(!sheet.shows("Change cover"), "Esc closes the sheet");
 }
 
 /// Press Tab until the button `label` names has the keyboard.
 fn tab_to(sheet: &mut CoverSheet, label: &str) {
-    sheet.window.activate_accessibility();
+    sheet.opened.window.activate_accessibility();
     sheet.app.settle().expect("the tree draws");
     for _ in 0..12 {
-        sheet.window.shortcut("tab");
+        sheet.opened.window.shortcut("tab");
         sheet.app.settle().expect("the focus moves");
         if focused_button(sheet) == label {
             return;
@@ -243,7 +243,7 @@ fn tab_to(sheet: &mut CoverSheet, label: &str) {
 
 /// The label of the button with the keyboard, once accessibility reads the window.
 fn focused_button(sheet: &mut CoverSheet) -> String {
-    let focused = sheet.window.focused_aria();
+    let focused = sheet.opened.window.focused_aria();
     focused["label"].as_str().expect("a button has a label").to_owned()
 }
 
@@ -254,7 +254,7 @@ async fn with_the_causes_of_a_failed_read() -> (CoverSheet, Vec<Sample>) {
     let mut sheet = CoverSheet::open(samples.clone()).await;
     sheet.reads.fail(offline());
     sheet.app.settle().expect("the failure shows");
-    let window = &mut sheet.window;
+    let window = &mut sheet.opened.window;
     sheet.app.counted(cover_press("details_shows_the_causes"), |_| {
         window.click("cover-read-failure-details")
     });
@@ -262,6 +262,6 @@ async fn with_the_causes_of_a_failed_read() -> (CoverSheet, Vec<Sample>) {
 }
 
 fn close_the_causes(sheet: &mut CoverSheet) {
-    let window = &mut sheet.window;
+    let window = &mut sheet.opened.window;
     sheet.app.counted(cover_press("return_closes_the_causes"), |_| window.shortcut("enter"));
 }
