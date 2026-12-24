@@ -14,7 +14,7 @@ use bae_gpui_bae_kit_views::{
     control::Control, FailureNotice, GpuiMenuItem, GpuiNotice, NoticeAction, NoticeDetails,
     NoticeHeading, NoticeLook, NoticeRow, Presentations, WindowAction,
 };
-use gpui::{AnyElement, App, Entity, FocusHandle, SharedString, Window};
+use gpui::{AnyElement, App, Entity, FocusHandle, Window};
 
 /// What pressing *View in library* does with the album it names.
 pub type ViewInLibrary = Rc<dyn Fn(&str, &mut Window, &mut App)>;
@@ -140,7 +140,9 @@ impl ImportConfirmationBanners {
             (None, _) => return None,
         };
         let error: DisplayError = error.display_error(words)?;
-        let mut notice = self.danger("import-failure", error.line.clone().into());
+        let heading = NoticeHeading::Line(error.line.clone().into());
+        let look = NoticeLook::Filled(NoticeRow::default());
+        let mut notice = GpuiNotice::new("import-failure", heading, StatusTone::Danger, look);
         if stored {
             let retry = self.retry.clone();
             let press = move |window: &mut Window, cx: &mut App| retry(window, cx);
@@ -150,10 +152,5 @@ impl ImportConfirmationBanners {
         let (stack, strings) = (stack.downgrade(), strings.clone());
         notice.details = NoticeDetails::alert(stack, strings, focus.details.clone(), &error);
         Some(notice.element(self.theme, words, cx))
-    }
-
-    fn danger(&self, id: &'static str, line: SharedString) -> GpuiNotice {
-        let look = NoticeLook::Filled(NoticeRow::default());
-        GpuiNotice::new(id, NoticeHeading::Line(line), StatusTone::Danger, look)
     }
 }
