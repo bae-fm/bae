@@ -261,6 +261,8 @@ impl GpuiStorageWindow {
             ));
         let inspector = library.inspector().map(|inspector| {
             div()
+                .id("storage-inspector-pane")
+                .debug_selector(|| "storage-inspector-pane".into())
                 .w(px(440.))
                 .flex_none()
                 .h_full()

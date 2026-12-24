@@ -1,0 +1,309 @@
+//! The Storage Manager window over a fake library, with the Mac fixture's four releases.
+
+use std::{path::PathBuf, rc::Rc, sync::Arc, time::SystemTime};
+
+use bae_gpui_bae_kit::{
+    strings::DesktopTimeZone,
+    theme::{AccentChoice, GpuiWindowTheme},
+    BridgeHeldStorageSelection, BridgeReleaseStorageAction, BridgeStorageInspector,
+    BridgeStorageRow, BridgeStorageRowStatus, BridgeStorageSelection, BridgeStorageSoleRelease,
+    BridgeTransfersFastValueChange, RecordingBugReporter,
+};
+use bae_gpui_bae_kit_services::{
+    ImageStore, KeyedDetailDelivery, LibrarySessionHandle, PreparedLibrary, StorageManagerStore,
+};
+use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
+use bae_gpui_bae_kit_views::focus;
+use bae_gpui_fake_core::{
+    fake_config, fake_storage_row, Answers, FakeLibrary, FakeOutbox, FakeReleaseEditor,
+    FakeStorage, FakeStream,
+};
+use bae_gpui_services::{
+    app_error_alert::AppErrorAlert, desktop_services::DesktopServices, output_store::OutputStore,
+    settings_navigation::SettingsNavigation, ui_store::UiStore,
+};
+use bae_gpui_storage_manager::{
+    ChooseFolder, GpuiStorageWindow, StorageWindowApp, StorageWindowLibrary,
+};
+use gpui::{
+    AppContext, Bounds, Entity, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, Pixels, Point,
+};
+
+use crate::{
+    component_window::{dark_theme, ComponentWindow},
+    test_strings::english,
+};
+use bae_gpui_work_budgets::WorkBudget;
+
+/// The id of the release titled `Album 0<index>`.
+pub(super) fn id(index: usize) -> String {
+    format!("rel-row-{index}")
+}
+
+fn row(
+    index: usize,
+    status: BridgeStorageRowStatus,
+    actions: &[BridgeReleaseStorageAction],
+    files: i64,
+    size: u64,
+) -> BridgeStorageRow {
+    let title = format!("Album 0{index}");
+    let artist = format!("Artist 0{index}");
+    let mut row = fake_storage_row(&id(index), &title, &artist, status);
+    row.release.storage_actions = actions.to_vec();
+    row.release.file_count = files;
+    row.release.total_size = size;
+    row
+}
+
+/// The releases of the Mac's Storage manager fixture, by album title.
+pub(super) fn rows() -> Vec<BridgeStorageRow> {
+    use BridgeReleaseStorageAction::{MoveToThisDevice, Pin, Unpin, Upload};
+    use BridgeStorageRowStatus::{InStorage, OnOneDevice, Pinned};
+    vec![
+        row(1, OnOneDevice, &[Upload], 2, 30_000_000),
+        row(2, InStorage, &[Pin, MoveToThisDevice], 3, 90_000_000),
+        row(3, Pinned, &[Unpin, MoveToThisDevice], 1, 10_000_000),
+        row(4, OnOneDevice, &[Upload], 4, 200_000_000),
+    ]
+}
+
+/// Core's answer to a selection of `releases`, all of which the list has.
+pub(super) fn answered(releases: &[usize]) -> BridgeStorageSelection {
+    let ids: Vec<String> = releases.iter().map(|index| id(*index)).collect();
+    let held = (!ids.is_empty()).then(|| BridgeHeldStorageSelection {
+        release_ids: ids.clone(),
+        release_count: ids.len().try_into().unwrap(),
+        sole: (releases.len() == 1).then(|| BridgeStorageSoleRelease {
+            release_id: ids[0].clone(),
+            album_title: format!("Album 0{}", releases[0]),
+        }),
+        actions: vec![BridgeReleaseStorageAction::Upload],
+        cancel_only: false,
+    });
+    BridgeStorageSelection { asked: ids, held }
+}
+
+pub(super) struct WindowStage {
+    pub window: ComponentWindow<GpuiStorageWindow>,
+    pub storage: FakeStorage,
+    pub manager: Entity<StorageManagerStore>,
+    pub alert: Entity<AppErrorAlert>,
+    /// The releases' upload progress that core pushes.
+    pub uploads: Arc<FakeStream<BridgeTransfersFastValueChange>>,
+    _feeds: Box<dyn std::any::Any>,
+    /// Where the window keeps its columns, deleted with the test.
+    preferences: tempfile::TempDir,
+}
+
+impl WindowStage {
+    pub(super) async fn open() -> Self {
+        Self::answering(None).await
+    }
+
+    /// The window whose list answers each request with what `answers` gives.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the test uses a temporary device preferences directory"
+    )]
+    pub(super) async fn answering(answers: Option<Answers>) -> Self {
+        let (sent, received) = std::sync::mpsc::channel();
+        let mut window = ComponentWindow::open({
+            move |window, cx| {
+                focus::bind_keys(cx);
+                let theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::STANDARD), cx);
+                let strings = cx.new(|_| english());
+                let alert = cx.new(AppErrorAlert::new);
+                let id = window.window_handle().window_id();
+                alert.update(cx, |alert, cx| alert.place_pending(id, cx));
+                sent.send(alert.clone()).expect("the test takes the alert");
+                let app = StorageWindowApp {
+                    strings,
+                    theme,
+                    bundled_fonts: true,
+                    alert,
+                    report_bug: Rc::new(|bug| panic!("{bug}")),
+                };
+                GpuiStorageWindow::new(app, window, cx)
+            }
+        })
+        .await;
+        let alert = received.try_recv().expect("the window made its alert");
+        window.input.resize(GpuiStorageWindow::content_size());
+
+        let line = window.app.host.line.clone();
+        let mut storage = FakeStorage::new(line.clone());
+        storage.rows = rows();
+        storage.total_size = 330_000_000;
+        storage.answers = answers;
+        let library = FakeLibrary::new("storage");
+        let save_preset = library.seed.as_ref().unwrap().saving.last_save_preset.clone();
+        let handle = window.app.host.prepared(Arc::new(library)).open(false).unwrap();
+        let host = window.app.host.clone();
+        let count = UnansweredCount::default();
+        let awaited = count.clone();
+        window.app.also_await(move |_| awaited.value());
+        let preferences = tempfile::tempdir().unwrap();
+        let fake = FakeOutbox::new(&line);
+        let uploads = fake.releases.clone();
+        let outbox = window.app.cx.new(|_| OutboxStore::new(false));
+        let feeds = outbox.read_with(&window.app.cx, |store, cx| {
+            store.feed_transfers(
+                fake.releases.clone(),
+                fake.total.clone(),
+                Arc::new(RecordingBugReporter::default()),
+                |error, _| panic!("{error}"),
+                cx,
+            )
+        });
+        let reads = storage.clone();
+        let inspector_reads = storage.clone();
+        let release_editor = Arc::new(FakeReleaseEditor::new(line));
+        let folder: PathBuf = preferences.path().to_owned();
+        let alerted = alert.clone();
+        let view = window.window;
+        let manager = window
+            .app
+            .cx
+            .update(|cx| {
+                view.update(cx, |view, window, cx| {
+                    let manager = cx.new(|_| {
+                        let reads = reads.manager_reads();
+                        StorageManagerStore::new(reads, count.clone(), |error| panic!("{error}"))
+                    });
+                    let choose_folder: ChooseFolder = Rc::new(|_, _, _, _| Some(Ok(())));
+                    let images = ImageStore::new(handle.clone(), cx.background_executor().clone());
+                    let library = StorageWindowLibrary {
+                        manager: manager.clone(),
+                        inspector_reads: Box::new(move || inspector_reads.reads()),
+                        release_editor,
+                        sync: LibrarySessionHandle::sync(handle.as_ref()),
+                        downloads: handle.downloads(),
+                        outputs: handle.outputs(host),
+                        config: cx.new(|_| fake_config("storage")),
+                        last_save_preset: cx.new(|_| save_preset),
+                        images,
+                        time_zone: DesktopTimeZone::UTC,
+                        outbox,
+                        download_store: cx.new(|_| DownloadStore::default()),
+                        output_store: cx.new(|_| OutputStore::default()),
+                        ui: cx.new(|cx| UiStore::new(alerted, cx)),
+                        unanswered: count,
+                        settings: cx.new(|_| SettingsNavigation::default()),
+                        open_settings: Rc::new(|_, _| {}),
+                        choose_folder,
+                        preferences: folder,
+                        clock: Rc::new(|| SystemTime::UNIX_EPOCH),
+                    };
+                    view.open_library(library, window, cx);
+                    manager
+                })
+            })
+            .unwrap();
+        window.app.cx.run_until_parked();
+        storage.selection_read().owe(Ok(answered(&[])));
+        window.app.settle().unwrap();
+        Self { window, storage, manager, alert, uploads, _feeds: Box::new(feeds), preferences }
+    }
+
+    /// The middle of the painted text `text`.
+    pub(super) fn point_of(&mut self, text: &str) -> Point<Pixels> {
+        self.bounds_of(text).center()
+    }
+
+    pub(super) fn bounds_of(&mut self, text: &str) -> Bounds<Pixels> {
+        let texts = self.window.input.painted_texts();
+        let painted = texts.iter().find(|(painted, _)| painted == text);
+        painted.unwrap_or_else(|| panic!("The window paints no {text:?}: {texts:?}")).1
+    }
+
+    /// The albums' titles the list shows, from the top.
+    pub(super) fn shown_titles(&mut self) -> Vec<String> {
+        let mut titles: Vec<_> = self
+            .window
+            .input
+            .painted_texts()
+            .into_iter()
+            .filter(|(text, _)| text.starts_with("Album "))
+            .collect();
+        titles.sort_by(|(_, a), (_, b)| a.top().partial_cmp(&b.top()).expect("a box has a place"));
+        titles.into_iter().map(|(text, _)| text).collect()
+    }
+
+    /// Press the left button at `at` with `modifiers` held, as the press that is the
+    /// `click_count`th of its run.
+    pub(super) fn press(
+        input: &mut bae_gpui_app_test_support::HarnessWindow,
+        at: Point<Pixels>,
+        modifiers: Modifiers,
+        click_count: usize,
+    ) {
+        let button = MouseButton::Left;
+        input.visual.simulate_event(MouseDownEvent {
+            position: at,
+            button,
+            modifiers,
+            click_count,
+            first_mouse: false,
+        });
+        input.visual.simulate_event(MouseUpEvent { position: at, button, modifiers, click_count });
+    }
+
+    /// Press the menu button on the row of `album` and let the menu open, within a budget of
+    /// `answers` separate visible answers. The row is release `index`, which the press selects
+    /// while it is outside the selection.
+    pub(super) fn open_menu(&mut self, album: &str, index: usize, answers: usize) {
+        let at = self.point_of(album);
+        let storage = self.storage.clone();
+        let budget = WorkBudget::discrete("Open a row's menu")
+            .allow_draws(2 + answers, "GPUI draws the press, the release and each answer");
+        self.window.counted(budget, |input| {
+            input.visual.simulate_mouse_down(at, MouseButton::Right, Modifiers::none());
+            input.visual.simulate_mouse_up(at, MouseButton::Right, Modifiers::none());
+            input.visual.run_until_parked();
+            storage.selection_read().owe(Ok(answered(&[index])));
+        });
+    }
+
+    /// Click the painted `words`, as a menu line, within a budget of `answers` more draws.
+    pub(super) fn choose(&mut self, label: &'static str, words: &str, answers: usize) {
+        let at = self.point_of(words);
+        let budget = WorkBudget::discrete(label)
+            .allow_draws(2 + answers, "GPUI draws the press, the release and each answer");
+        self.window.counted(budget, |input| input.visual.simulate_click(at, Modifiers::none()));
+    }
+
+    /// Click the control `id` of the question the window asks.
+    pub(super) fn answer_question(&mut self, label: &'static str, id: &'static str) {
+        let budget = WorkBudget::discrete(label)
+            .allow_draws(3, "GPUI draws the press, the release and the closed question");
+        self.window.counted(budget, |input| input.click(id));
+    }
+
+    /// Hand on core's answer to the selection's latest read, in which the list has each of
+    /// `releases`.
+    pub(super) fn answer(&self, releases: &[usize]) {
+        self.storage.selection_read().owe(Ok(answered(releases)));
+    }
+
+    /// Owe the inspector's read of release `index`, which has no files.
+    pub(super) fn owe_inspector(storage: &FakeStorage, index: usize) {
+        let value =
+            BridgeStorageInspector { transfers: Vec::new(), has_files: false, files: Vec::new() };
+        let answer = KeyedDetailDelivery { id: Some(id(index)), value: Some(value) };
+        storage.inspector_read().owe(Ok(answer));
+    }
+
+    /// The arguments of each call `name` that core received.
+    pub(super) fn calls(&self, name: &str) -> Vec<String> {
+        self.window.calls(name)
+    }
+
+    pub(super) fn finish(self) {
+        let Self { window, manager, preferences, uploads, _feeds, .. } = self;
+        drop(manager);
+        drop((uploads, _feeds));
+        window.finish();
+        drop(preferences);
+    }
+}

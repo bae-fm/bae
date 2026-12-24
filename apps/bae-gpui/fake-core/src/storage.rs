@@ -6,8 +6,8 @@ use bae_gpui_bae_kit::{
     BridgeTransfersListCountExtra, BridgeUploadQueueRun,
 };
 use bae_gpui_bae_kit_services::{
-    KeyedDetailDelivery, KeyedDetailQuery, LibraryListCount, StorageManagerReads, StorageReads,
-    StorageSelectionQuery,
+    KeyedDetailDelivery, KeyedDetailQuery, LibraryListCount, StorageListRequest,
+    StorageManagerReads, StorageReads, StorageSelectionQuery,
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
@@ -38,7 +38,12 @@ pub struct FakeStorage {
     pub upload_queue: Option<BridgeUploadQueueRun>,
     pub download_queue: Option<BridgeReleaseQueueRun>,
     pub output_queue: Option<BridgeReleaseQueueRun>,
+    /// The rows the list answers a request with, in place of `rows`.
+    pub answers: Option<Answers>,
 }
+
+/// The rows a test has the list answer each request with.
+pub type Answers = Arc<dyn Fn(&StorageListRequest) -> Vec<BridgeStorageRow> + Send + Sync>;
 
 impl FakeStorage {
     pub fn new(line: OwedAnswers) -> Self {
@@ -50,6 +55,7 @@ impl FakeStorage {
             upload_queue: None,
             download_queue: None,
             output_queue: None,
+            answers: None,
         }
     }
 
@@ -83,16 +89,20 @@ impl FakeStorage {
         let outputs = self.clone();
         StorageManagerReads {
             list: Box::new(move |request| {
+                let rows = match &list.answers {
+                    Some(answers) => answers(&request),
+                    None => list.rows.clone(),
+                };
                 let count = LibraryListCount {
-                    rows: list.rows.len(),
-                    items: list.rows.len(),
+                    rows: rows.len(),
+                    items: rows.len(),
                     extra: BridgeTransfersListCountExtra::Storage {
                         total_size: list.total_size,
                         searching: !request.search.is_empty(),
                     },
                 };
                 let key = format!("{request:?}");
-                list_reads(&list.line, "storage_list", key, Ok(list.rows.clone()), Ok(count), None)
+                list_reads(&list.line, "storage_list", key, Ok(rows), Ok(count), None)
             }),
             selection: Box::new(move |filter, search| {
                 let source = PullQueue::with_arguments(
@@ -102,13 +112,17 @@ impl FakeStorage {
                 );
                 selection.reads.lock().unwrap().selection = Some(source.clone());
                 let line = selection.line.clone();
+                let read = source.clone();
                 let values = PulledValues::map(source, std::convert::identity);
                 StorageSelectionQuery {
                     set_selected: Box::new(move |ids| {
                         line.record(&RecordedCall::new(
                             "storage_selection.set_selected",
                             &format!("{ids:?}"),
-                        ))
+                        ))?;
+                        // Core answers each selection it is told of.
+                        read.expect_answer();
+                        Ok(())
                     }),
                     values,
                 }

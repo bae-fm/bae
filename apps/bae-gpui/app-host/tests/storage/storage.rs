@@ -5,9 +5,13 @@ mod inspector_window;
 mod redundant_icons_hidden_tests;
 mod storage_footer_tests;
 mod storage_inspector_tests;
+mod storage_manager_action_tests;
 mod storage_manager_layout_tests;
+mod storage_manager_list_tests;
 mod storage_manager_restore_tests;
+mod storage_manager_selection_tests;
 mod storage_toolbar_tests;
+mod window_stage;
 
 use std::rc::Rc;
 
