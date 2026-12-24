@@ -10462,10 +10462,12 @@ launches as a background-only app, which macOS never activates, so the Mac
 runner's launch takes no turn once a launch of its build has registered on the
 Mac. Until then a window test's launch takes a turn and releases it when the
 host registers, so that macOS scans the host while no other test holds the
-foreground. Once launched, the host becomes an agent app with no Dock icon,
-which a test activates in a turn. On a Mac, the iPhone test host moves its window to the test display
-before it finishes registering. If that move fails, the host ends the run
-before XCTest starts a case. A Mac test that needs the Mac's key focus and an
+foreground. A launch that waited for the turn while another launch of its build
+registered gives the turn back as soon as it gets it. Once launched, the host
+becomes an agent app with no Dock icon, which a test activates in a turn. On a
+Mac, the iPhone test host moves its window to the test display before it
+finishes registering. If that move fails, the host ends the run before XCTest
+starts a case. A Mac test that needs the Mac's key focus and an
 iPhone test that opens a menu on the Mac take turns in the foreground. A Mac
 test's window opens while bae is in the background, takes none of the key focus
 and draws as a window of an inactive app, and the test clicks, scrolls, reads

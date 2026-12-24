@@ -157,10 +157,10 @@ class ForegroundTests(unittest.TestCase):
         with (self.path / name).open("a") as file:
             take(file)
 
-    def runner(self, own_limit=None, hold_limit=None, platform="mac"):
+    def runner(self, own_limit=None, hold_limit=None, platform="mac", launched=None):
         limits = [str(own_limit or ""), str(hold_limit or "")]
         process = subprocess.Popen(
-            [sys.executable, __file__, "runner", str(self.path), *limits, platform],
+            [sys.executable, __file__, "runner", str(self.path), *limits, platform, str(launched or "")],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, bufsize=0,
         )
         self.addCleanup(self.stop, process)
@@ -186,7 +186,10 @@ class ForegroundTests(unittest.TestCase):
                 return line
 
     def register(self, process):
-        port, token = self.notice(process, "host ").split()[1].split(":")
+        return self.connect_host(self.notice(process, "host "))
+
+    def connect_host(self, address_notice):
+        port, token = address_notice.split()[1].split(":")
         client = socket.create_connection(("127.0.0.1", int(port)), timeout=5)
         self.addCleanup(client.close)
         client.sendall((token + "\n").encode())
@@ -344,6 +347,20 @@ class ForegroundTests(unittest.TestCase):
         self.assertNotIn("Foreground launch", output)
         self.assert_available("bae-foreground.lock")
 
+    def test_a_mac_launch_that_waited_while_its_build_registered_gives_its_turn_back(self):
+        launched = self.path / "build.launched"
+        first = self.runner(launched=launched)
+        first_address = self.notice(first, "host ")
+        second = self.runner(launched=launched)
+        self.notice(second, "Foreground launch queued")
+        first_host = self.connect_host(first_address)
+        second_address = self.notice(second, "host ")
+        # The second launch's host starts with the foreground free.
+        self.assert_available("bae-foreground.lock")
+        second_host = self.connect_host(second_address)
+        for host in (first_host, second_host):
+            self.exchange(host, b"E", b"E")
+
     def test_a_ui_run_holds_one_turn_until_its_command_ends(self):
         status, output = self.launch("ui", "ui", own_limit=60.0)
         self.assertEqual(status, 0, output)
@@ -413,7 +430,9 @@ if __name__ == "__main__":
         own_limit, hold_limit = (float(value) if value else None for value in sys.argv[3:5])
         limits = {"hold_limit": hold_limit} if hold_limit else {}
         platform = sys.argv[5]
-        sys.exit(run(Path(sys.argv[2]), platform, [sys.executable, __file__, "address"], RUN_NAME, own_limit, **limits))
+        launched = Path(sys.argv[6]) if sys.argv[6] else None
+        command = [sys.executable, __file__, "address"]
+        sys.exit(run(Path(sys.argv[2]), platform, command, RUN_NAME, own_limit, launched=launched, **limits))
     elif sys.argv[1:2] == ["address"]:
         print("host " + os.environ["TEST_RUNNER_BAE_FOREGROUND"], flush=True)
         sys.stdin.buffer.read(1)

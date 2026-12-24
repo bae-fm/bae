@@ -404,14 +404,20 @@ class Foreground:
                 self.release()
                 client.sendall(b"D")
 
-    def run(self, command, hosted=True, launch_turn=True):
+    def run(self, command, hosted, needs_launch_turn):
         """Runs `command`: a hosted app's run, whose launch takes a turn when
-        `launch_turn` says so and whose host asks for a turn for each case,
-        or, with `hosted` false, a UI test run, which holds one turn until its
-        command ends."""
+        `needs_launch_turn` says so and whose host asks for a turn for each
+        case, or, with `hosted` false, a UI test run, which holds one turn until
+        its command ends. A launch asks `needs_launch_turn` again once it has
+        its turn, and gives the turn back before its command starts when a run
+        it waited behind left it needing none."""
         try:
-            if launch_turn or not hosted:
-                self.take_turn("launch" if hosted else "run")
+            if not hosted:
+                self.take_turn("run")
+            elif needs_launch_turn():
+                self.take_turn("launch")
+                if not needs_launch_turn():
+                    self.release()
             return self.run_command(command, hosted)
         finally:
             self.release(interrupted=True)
@@ -517,7 +523,9 @@ def run(
     test run, which holds one turn throughout, so `own_limit` bounds the turn.
     A Mac run's launch takes no turn once `launched`, the file that says a
     launch of the test host's build registered on this Mac, exists: its test
-    host launches as a background-only app, which macOS never activates.
+    host launches as a background-only app, which macOS never activates. A
+    launch that waited for its turn while the file appeared gives the turn back
+    as soon as it gets it.
     `own_limit` is the limit of one repetition: a command that repeats its
     cases with `-test-iterations N` gets N times it."""
     hosted = platform != "ui"
@@ -528,13 +536,15 @@ def run(
     own = OwnTime(
         None if own_limit is None else own_limit * repetitions(command), clock, repetitions(command)
     )
+
+    def needs_launch_turn():
+        return platform == "iphone" or (platform == "mac" and launched is not None and not launched.exists())
+
     try:
         with launch(folder, platform, own):
             with (folder / "bae-foreground.lock").open("a") as file, socket.socket() as listener:
-                first_mac_launch = platform == "mac" and launched is not None and not launched.exists()
-                return Foreground(listener, file, own, target, hold_limit, launched).run(
-                    command, hosted, launch_turn=platform == "iphone" or first_mac_launch
-                )
+                foreground = Foreground(listener, file, own, target, hold_limit, launched)
+                return foreground.run(command, hosted, needs_launch_turn)
     finally:
         limit = f" of its limit of {own.describe_limit()}" if own.limit is not None else ""
         print(
