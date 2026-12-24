@@ -23,7 +23,8 @@ pub enum BridgeAlbumGridCell {
 pub struct BridgeAlbumGridPlacedCell {
     pub cell: BridgeAlbumGridCell,
     pub frame: BridgeAlbumGridRect,
-    /// The artist's section the cell stands in, none in the flat grid.
+    /// The artist's section a card stands in, none in the flat grid and for a
+    /// heading or the detail.
     pub section: Option<u32>,
     /// Where the cell starts the motion that the pass which built it begins;
     /// none outside such a pass, and for a card or heading that the drawn rows
@@ -72,11 +73,11 @@ impl BridgeAlbumGridLaid {
         let (spanning, positions, section) = match row.kind {
             BridgeAlbumGridRow::Heading { section } => {
                 let cell = BridgeAlbumGridCell::Heading { section: section as u32 };
-                (Some(cell), 0..0, Some(section as u32))
+                (Some(cell), 0..0, None)
             }
             BridgeAlbumGridRow::Detail { position } => {
                 let cell = BridgeAlbumGridCell::Detail { position: position as u64 };
-                (Some(cell), 0..0, self.rows.section_of(position))
+                (Some(cell), 0..0, None)
             }
             BridgeAlbumGridRow::Cards { positions, section, .. } => {
                 (None, positions, section.map(|section| section as u32))

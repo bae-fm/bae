@@ -505,11 +505,6 @@ impl BridgeAlbumGridRows {
         Some(index + usize::from(self.detail.as_ref().is_some_and(|detail| detail.row <= index)))
     }
 
-    /// The section of the card at `position`, as the list's `section_of`.
-    pub(crate) fn section_of(&self, position: usize) -> Option<u32> {
-        self.base.list.section_of(position as u64)
-    }
-
     /// How many list positions the rows have a card at.
     pub fn position_count(&self) -> usize {
         match &self.base.list.order {
