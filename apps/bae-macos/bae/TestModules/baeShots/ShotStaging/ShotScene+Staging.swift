@@ -264,14 +264,37 @@ extension ShotStage {
     /// there.
     @MainActor
     static func caretAfterTypedText(in window: NSWindow?) -> Bool {
-        guard let editor = window?.firstResponder as? NSTextView,
-            !editor.string.isEmpty
-        else { return false }
+        guard let editor = typedFieldEditor(in: window) else { return false }
         editor.selectedRange = NSRange(
             location: editor.string.utf16.count,
             length: 0
         )
         return true
+    }
+
+    /// Whether a field of `window` has the keyboard with all its text
+    /// selected, as AppKit leaves a field that takes the keyboard.
+    @MainActor
+    static func selectsFieldText(in window: NSWindow?) -> Bool {
+        guard let editor = typedFieldEditor(in: window) else { return false }
+        return editor.selectedRange
+            == NSRange(location: 0, length: editor.string.utf16.count)
+    }
+
+    /// The editor of the field of `window` that has the keyboard, once it has
+    /// text and shows that text's whole line. AppKit can lay the editor out
+    /// shorter than its line for a moment, which cuts the letters off. The
+    /// line's height comes from the font: reading the editor's own
+    /// `layoutManager` would move it to TextKit 1, which draws the selection
+    /// another way.
+    @MainActor
+    private static func typedFieldEditor(in window: NSWindow?) -> NSTextView? {
+        guard let editor = window?.firstResponder as? NSTextView,
+            !editor.string.isEmpty,
+            let font = editor.font
+        else { return nil }
+        let line = NSLayoutManager().defaultLineHeight(for: font)
+        return editor.visibleRect.height >= line ? editor : nil
     }
 
     /// This stage, drawn once its sheet's focused field holds the caret after

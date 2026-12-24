@@ -111,8 +111,10 @@ extension ShotScene {
                 width: 480,
                 height: 440,
                 isDrawn: { host in
-                    !isNameTaken
-                        || ShotStage.caretAfterTypedText(in: host.window)
+                    guard isNaming else { return true }
+                    return isNameTaken
+                        ? ShotStage.caretAfterTypedText(in: host.window)
+                        : ShotStage.selectsFieldText(in: host.window)
                 },
                 view: {
                     let named = { (name: String?) in
