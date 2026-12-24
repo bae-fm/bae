@@ -166,7 +166,7 @@
           h(P.Button, { kind: 'borderless', neutral: true, off: naming }, 'Up')),
         h(P.Box, { empty: dropbox ? 'No shared folders yet' : 'No folders here yet' },
           folders.map(function (name) {
-            var row = { key: name, label: name, selected: name === picked, button: P.pickerFoldersAreButtons };
+            var row = { key: name, label: name, selected: name === picked, button: dropbox || P.pickerFoldersAreButtons };
             if (dropbox) return h(P.Row, row);
             if (!P.pickerFoldersAreButtons) return h(P.Row, Object.assign(row, { chevron: 'open-folder' }));
             return h(P.Row, row, h(Glyph, { set: P.glyphs, name: 'down', point: 'forward', size: 'small', button: 'Open folder' }));

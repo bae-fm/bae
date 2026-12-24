@@ -19,24 +19,7 @@
             "VoiceOver reads the Dropbox folder picker heading before the rows"
         )
         func readsHeadingBeforeFolderRows() async throws {
-            let music = BridgeStorageFolder(
-                name: "Music",
-                location: .dropbox(
-                    location: .sharedFolder(namespaceId: "music"),
-                    accountLabel: nil,
-                    folderLabel: nil
-                )
-            )
-            let listing = StorageFolderBrowser.Listing(
-                path: [],
-                folders: [music]
-            )
-            let browser = StorageFolderBrowser(
-                staged: .dropbox,
-                listing: listing,
-                nests: false,
-                selected: music
-            )
+            let (browser, listing) = dropboxBrowser()
             try await SnapshotTestSupport.withHostedWindow(
                 MacFolderPicker(browser: browser, listing: listing),
                 size: NSSize(width: 460, height: 180)
@@ -46,14 +29,109 @@
                     of: window,
                     subject: "the Dropbox folder picker"
                 )
-                let words = tree.nodes.compactMap(\.textWords)
+                let words = tree.nodes.compactMap { node -> String? in
+                    node.role == kAXButtonRole
+                        ? node.controlName.map { "button \($0)" }
+                        : node.textWords
+                }
                 #expect(
                     words == [
                         String(localized: browser.provider.words.heading),
-                        music.name,
+                        "button Music",
                     ]
                 )
             }
+        }
+
+        @Test("one named Dropbox folder button chooses the folder")
+        func choosingADropboxFolder() async throws {
+            let (browser, listing) = dropboxBrowser()
+            try await SnapshotTestSupport.withHostedWindow(
+                MacFolderPicker(browser: browser, listing: listing),
+                size: NSSize(width: 460, height: 180)
+            ) { window, host in
+                try await SnapshotTestSupport.settle(host)
+                let subject = "the Dropbox folder picker"
+                let node = try pressOnlyButton(
+                    named: "Music",
+                    in: window,
+                    subject: subject
+                )
+                try await Wait.until { browser.selected != nil }
+                try await Wait.untilLaidOut(host) {
+                    try isChosen("Music", in: window, subject: subject)
+                }
+                let actions = try customActions(at: node, in: window)
+                #expect(
+                    !actions.contains {
+                        $0.name == String(localized: "Open folder")
+                    }
+                )
+            }
+        }
+
+        /// A Dropbox browser that lists one folder, none chosen.
+        private func dropboxBrowser()
+            -> (StorageFolderBrowser, StorageFolderBrowser.Listing)
+        {
+            let listing = StorageFolderBrowser.Listing(
+                path: [],
+                folders: [
+                    BridgeStorageFolder(
+                        name: "Music",
+                        location: .dropbox(
+                            location: .sharedFolder(namespaceId: "music"),
+                            accountLabel: nil,
+                            folderLabel: nil
+                        )
+                    )
+                ]
+            )
+            let browser = StorageFolderBrowser(
+                staged: .dropbox,
+                listing: listing,
+                nests: false
+            )
+            return (browser, listing)
+        }
+
+        /// Presses the window's only button through the accessibility API,
+        /// after expecting it to be the one named `name`, and returns its
+        /// node.
+        private func pressOnlyButton(
+            named name: String,
+            in window: NSWindow,
+            subject: String
+        ) throws -> AccessibilityTree.Node {
+            let tree = try AccessibilityTree.read(of: window, subject: subject)
+            let nodes = tree.nodes.filter { $0.role == kAXButtonRole }
+            #expect(nodes.map(\.controlName) == [name])
+            let node = try #require(nodes.first)
+            let buttons = try AccessibilityTree.elements(
+                of: window,
+                roles: [kAXButtonRole],
+                subject: subject
+            )
+            let button = try #require(buttons.first)
+            #expect(
+                AXUIElementPerformAction(button, kAXPressAction as CFString)
+                    == .success
+            )
+            return node
+        }
+
+        /// Whether the window has a button named `name` that reads as chosen.
+        private func isChosen(
+            _ name: String,
+            in window: NSWindow,
+            subject: String
+        ) throws -> Bool {
+            try AccessibilityTree.read(of: window, subject: subject)
+                .nodes
+                .contains {
+                    $0.role == kAXButtonRole && $0.controlName == name
+                        && $0.selected == true
+                }
         }
 
         @Test("one named OneDrive folder button chooses and opens the folder")
@@ -89,33 +167,14 @@
             ) { window, host in
                 try await SnapshotTestSupport.settle(host)
                 let subject = "the OneDrive folder picker"
-                let tree = try AccessibilityTree.read(
-                    of: window,
+                let node = try pressOnlyButton(
+                    named: "Music",
+                    in: window,
                     subject: subject
-                )
-                let nodes = tree.nodes.filter { $0.role == kAXButtonRole }
-                #expect(nodes.map(\.controlName) == ["Music"])
-                let node = try #require(nodes.first)
-
-                let buttons = try AccessibilityTree.elements(
-                    of: window,
-                    roles: [kAXButtonRole],
-                    subject: subject
-                )
-                let folder = try #require(buttons.first)
-                #expect(
-                    AXUIElementPerformAction(folder, kAXPressAction as CFString)
-                        == .success
                 )
                 try await Wait.until { browser.selected == music }
                 try await Wait.untilLaidOut(host) {
-                    try AccessibilityTree.read(of: window, subject: subject)
-                        .nodes
-                        .contains {
-                            $0.role == kAXButtonRole
-                                && $0.controlName == "Music"
-                                && $0.selected == true
-                        }
+                    try isChosen("Music", in: window, subject: subject)
                 }
 
                 try openFolder(at: node, in: window)
@@ -127,6 +186,20 @@
             at node: AccessibilityTree.Node,
             in window: NSWindow
         ) throws {
+            let actions = try customActions(at: node, in: window)
+            let action = try #require(
+                actions.first { $0.name == String(localized: "Open folder") }
+            )
+            let perform = try #require(action.handler)
+            #expect(perform())
+        }
+
+        /// The custom actions of the element at `node`, none when it has
+        /// none.
+        private func customActions(
+            at node: AccessibilityTree.Node,
+            in window: NSWindow
+        ) throws -> [NSAccessibilityCustomAction] {
             let point = window.convertPoint(toScreen: node.center(in: window))
             let element = try #require(
                 window.accessibilityHitTest(point) as? NSObject
@@ -137,15 +210,10 @@
                 NSAccessibilityProtocol.accessibilityCustomActions
             )
             try #require(element.responds(to: selector))
-            let actions = try #require(
-                element.perform(selector)?.takeUnretainedValue()
-                    as? [NSAccessibilityCustomAction]
+            guard let actions = element.perform(selector) else { return [] }
+            return try #require(
+                actions.takeUnretainedValue() as? [NSAccessibilityCustomAction]
             )
-            let action = try #require(
-                actions.first { $0.name == String(localized: "Open folder") }
-            )
-            let perform = try #require(action.handler)
-            #expect(perform())
         }
     }
 #endif

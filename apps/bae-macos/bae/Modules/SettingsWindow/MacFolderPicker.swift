@@ -175,17 +175,14 @@ import MacComponents
             .contentShape(Rectangle())
             .onTapGesture(perform: choose)
 
-            if browser.nests {
-                row.accessibilityRepresentation {
-                    Button(action: choose) { Text(verbatim: folder.name) }
-                        .accessibilityAddTraits(chosen ? .isSelected : [])
-                        .accessibilityActions {
+            row.accessibilityRepresentation {
+                Button(action: choose) { Text(verbatim: folder.name) }
+                    .accessibilityAddTraits(chosen ? .isSelected : [])
+                    .accessibilityActions {
+                        if browser.nests {
                             Button("Open folder", action: open)
                         }
-                }
-            }
-            else {
-                row.accessibilityAddTraits(chosen ? .isSelected : [])
+                    }
             }
         }
     }
