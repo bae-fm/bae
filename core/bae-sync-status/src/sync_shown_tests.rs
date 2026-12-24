@@ -271,23 +271,43 @@ fn every_state_shows_its_words_color_cause_and_fix() {
     );
 }
 
-/// Sync failed, and Cloud full with no page or setting to open, offer
-/// Reconnect while sync holds a failure until the person has fixed its cause,
-/// since a retry then runs no pass, and Retry now otherwise.
+/// The fix of the failure `failure`, which coven names `named`, while a retry
+/// has the effect `effect`.
+fn fix_of_a_failure(
+    failure: coven::StorageFailure,
+    named: Names,
+    effect: coven::RetryEffect,
+) -> Option<SyncFix> {
+    let state = failed_status(coven::StatusFailure::Storage(failure), named);
+    read(state, effect, None).shown().fix
+}
+
+/// Sync failed offers Reconnect while sync holds the failure until the person
+/// has fixed its cause, since a retry then runs no pass, and Retry now
+/// otherwise.
 #[test]
-fn a_held_failure_turns_retry_now_into_reconnect() {
-    use coven::StorageFailure as S;
-    for (failure, named) in [
-        (S::Protocol, coven::SyncState::Failed as Names),
-        (S::QuotaExceeded, coven::SyncState::StorageFull),
-    ] {
-        let fix = |effect| {
-            let state = failed_status(coven::StatusFailure::Storage(failure), named);
-            read(state, effect, None).shown().fix
-        };
-        assert_eq!(fix(coven::RetryEffect::Failed), Some(SyncFix::Reconnect), "{failure:?}");
-        assert_eq!(fix(coven::RetryEffect::Pass), Some(SyncFix::RetryNow), "{failure:?}");
-    }
+fn a_held_refusal_turns_retry_now_into_reconnect() {
+    let fix = |effect| {
+        fix_of_a_failure(coven::StorageFailure::Protocol, coven::SyncState::Failed, effect)
+    };
+    assert_eq!(fix(coven::RetryEffect::Failed), Some(SyncFix::Reconnect));
+    assert_eq!(fix(coven::RetryEffect::Pass), Some(SyncFix::RetryNow));
+}
+
+/// Cloud full with no page or setting to open offers Reconnect while sync also
+/// holds a failure until the person has fixed its cause, and Retry now
+/// otherwise.
+#[test]
+fn a_held_failure_turns_retry_now_of_cloud_full_into_reconnect() {
+    let fix = |effect| {
+        fix_of_a_failure(
+            coven::StorageFailure::QuotaExceeded,
+            coven::SyncState::StorageFull,
+            effect,
+        )
+    };
+    assert_eq!(fix(coven::RetryEffect::Failed), Some(SyncFix::Reconnect));
+    assert_eq!(fix(coven::RetryEffect::Pass), Some(SyncFix::RetryNow));
 }
 
 /// Sync failed always offers a button, and says why in the words of its
