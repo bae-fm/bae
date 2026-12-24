@@ -60,7 +60,7 @@ impl GpuiStorageUsage<'_> {
             .iter()
             .map(|(_, _, title, size)| format!("{title} {size}"))
             .collect::<Vec<_>>()
-            .join(", ");
+            .join(&text!(strings, Core, "core.label.list_separator"));
         let segments = direction.row(div()).w_full().h(px(8.)).gap(ThemeSpace::LINE).children(
             parts.iter().map(|&(share, color, ..)| {
                 div()
