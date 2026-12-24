@@ -80,10 +80,10 @@
         h('div', { className: 'bae-m-iempty-line' }, 'Add a folder to import music from'),
         h('div', { className: 'bae-m-iempty-actions' }, h(P.Button, null, 'Import folder…'), props.discogs ? null : h(P.Button, null, 'Add Discogs key…')));
     }
-    // The first child is an ImportSidebar. The pane shows the other children or an empty state when `noSelection` is set.
+    // The first child is an ImportSidebar. A divider line follows it. The pane shows the other children or an empty state when `noSelection` is set.
     function ImportWindow(props) {
       var k = kids(props.children);
-      return h('div', { className: 'bae-m-isplit' }, k[0],
+      return h('div', { className: 'bae-m-isplit' }, k[0], h('div', { className: 'bae-m-isplit-line' }),
         props.noSelection ? h('div', { className: 'bae-m-ipane-empty' }, h(P.ContentUnavailable, { title: 'Select a folder', description: 'Choose a scanned folder to search for metadata.' }))
           : h('div', { className: 'bae-m-ipane' }, k.slice(1)));
     }

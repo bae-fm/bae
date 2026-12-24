@@ -9,7 +9,7 @@
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell bae-preview-cell-fit' }, c)); }
   function win(c) { return h('div', { style: { width: 1000, height: 420, display: 'flex', flexDirection: 'column' } }, c); }
   function slot(label, style) { return h('div', { className: 'bae-preview-slot', style: style }, label); }
-  function sidebar() { return slot('Candidate list', { flex: '0 0 421px', boxSizing: 'border-box' }); }
+  function sidebar() { return slot('Candidate list', { flex: '0 0 420px', boxSizing: 'border-box' }); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Folder picked', win(h(B.GpuiImportWindow, null, sidebar(), slot('Folder details', { flex: 1 })))),
     W('No selection', win(h(B.GpuiImportWindow, { noSelection: true }, sidebar())))));
