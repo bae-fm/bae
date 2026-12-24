@@ -9,6 +9,7 @@ use bae_gpui_services::app_error_alert::AppErrorAlert;
 use bae_gpui_services::desktop_services::DesktopServices;
 use gpui::{App, Entity, Window};
 
+use super::HostServices;
 use crate::{
     diagnostics::log_failure,
     menu_bar::{GpuiMenuBarContainer, MenuBarParts},
@@ -24,9 +25,9 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         self.alert.clone()
     }
 
-    /// A menu bar for `window`, whose menus open over `presentations`, with the commands of the
-    /// library that is open now and the app's `handlers`. `None` until the library host has
-    /// started.
+    /// The menu bar that a test puts in a window of its own, built as the main window's is. `None`
+    /// until the library host has started.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn menu_bar(
         &self,
         handlers: MenuHandlers,
@@ -38,6 +39,22 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         H::Handle: LibraryCalls,
     {
         let services = self.lifecycle.services.as_ref()?;
+        Some(self.menu_bar_over(services, handlers, presentations, window, cx))
+    }
+
+    /// A menu bar for `window`, whose menus open over `presentations`, with the commands of the
+    /// library that is open now and the app's `handlers`.
+    pub(super) fn menu_bar_over(
+        &self,
+        services: &HostServices<H>,
+        handlers: MenuHandlers,
+        presentations: Entity<Presentations>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Entity<GpuiMenuBarContainer<H::Handle>>
+    where
+        H::Handle: LibraryCalls,
+    {
         let listing = services.library_listing.clone();
         let refresh = {
             let (listing, host) = (listing.clone(), services.host.clone());
@@ -68,6 +85,6 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             self.theme.clone(),
             Arc::new(self.reporter.clone()),
         );
-        Some(GpuiMenuBarContainer::new(parts, window, cx))
+        GpuiMenuBarContainer::new(parts, window, cx)
     }
 }

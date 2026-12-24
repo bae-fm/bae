@@ -58,8 +58,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 // A released view has no library to rename.
                 drop(root.update(cx, |root, cx| root.rename_library(window, cx)));
             });
-        let bar = self.menu_bar(handlers, self.presentations.clone(), window, cx);
-        let bar = bar.expect("an open library has a started host");
+        let bar = self.menu_bar_over(services, handlers, self.presentations.clone(), window, cx);
         main.update(cx, |main, _| main.set_menu_bar(bar.clone()));
         let menu_keys = Box::new(move |root: Div, window: &Window| {
             GpuiMenuBarContainer::listen(&bar, root, window)

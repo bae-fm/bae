@@ -1962,7 +1962,7 @@ task_types = [
 "apps/bae-gpui/src/companion_root.rs" = ["CompanionRoot::new", "CompanionRoot::follow_library", "RootView::show_companion", "RootView::open_companion"]
 "apps/bae-gpui/src/library_lifecycle/library_windows.rs" = ["RootView::companion_content", "RootView::storage_window"]
 # A window's menu bar is composed over the library that is open and the app's handlers.
-"apps/bae-gpui/src/library_lifecycle/window_menu_bar.rs" = ["RootView::menu_bar"]
+"apps/bae-gpui/src/library_lifecycle/window_menu_bar.rs" = ["RootView::menu_bar_over"]
 "apps/bae-gpui/src/app_service.rs" = [
     "AppService::new",
     "AppService::open_media",
