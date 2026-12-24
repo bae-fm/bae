@@ -7285,13 +7285,15 @@ card, the full player on Android and iOS and the system's media controls show it
 title, artists and cover, so the app shows a track at every moment of a track
 change.
 The album's track list identifies the track loading, and Go to Now Playing
-opens its album. On a Mac each queued track shows its cover, title, artists,
-album and length, with no number. Remove from queue appears while the pointer is
-over its row. On Android and iOS each queued track, and the track playing, is
+opens its album. On a Mac, Windows and Linux each queued track shows its cover,
+title, artists, album and length, with no number. Remove from queue appears
+while the pointer is over its row, and a double-click on the row skips to its
+entry. On Android and iOS each queued track, and the track playing, is
 the track row with the track menu (§5.3), and *Remove from queue* is in the
-menu of each queued track. On a Mac a queued track's context menu is the track
-menu (§5.3) with *Remove from queue* added; its *Play* skips to the entry, and
-*Play next* and *Add to queue* add the track again as a new entry. Core gives each queue entry its track as every list that shows
+menu of each queued track. On a Mac, Windows and Linux a queued track's context
+menu is the track menu (§5.3) with *Remove from queue* added; its *Play* skips
+to the entry, and *Play next* and *Add to queue* add the track again as a new
+entry. Core gives each queue entry its track as every list that shows
 tracks does (§9.7), beside the entry's id.
 
 What's playing from is a release, several releases in the order chosen, a
@@ -7371,8 +7373,8 @@ On Windows and Linux, the queue opens the upcoming rows and count while the
 pane shows a playing context. The pane closes those reads when the context
 ends or the pane closes.
 
-While a queue entry loads, the Mac shows gray shapes in place of the track
-row's cover and two text lines.
+While a queue entry loads, the Mac and the app on Windows and Linux show gray
+shapes in place of the track row's cover and two text lines.
 
 When the read of what's playing from's tracks fails, the rows it hasn't read
 stay placeholders, and under them the queue says it couldn't read the rest,
@@ -7391,8 +7393,12 @@ Dragging a row in the queue sends nothing until it is dropped: the drop is the
 one reorder, however many rows the held row passed. On Android and iOS a long
 press opens a row's menu and moving the held row moves it, and a tap on a row
 skips to it and closes the sheet. While the person drags,
-the queue indicates where the entry will land. On a Mac it gives no indication
-if the entry would stay where it is.
+the queue indicates where the entry will land. On a Mac, Windows and Linux it
+gives no indication if the entry would stay where it is. There an entry moves
+only within its own part, and an entry of what's playing from dropped on Up next
+adds its track to Up next at that place. Tracks and albums dragged from
+elsewhere go into Up next where they're dropped, and at its start when nothing
+is queued. While a remove is out, no row of the queue starts a drag.
 
 The queue screens keep a row dragged to a new place there until its move
 returns. During the move, the iPhone keeps the lifted track in the gap

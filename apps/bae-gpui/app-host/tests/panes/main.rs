@@ -2,4 +2,7 @@
 
 mod panes;
 
-use bae_gpui_app_host::{painted_scene, stage, test_strings, FakeApp};
+use bae_gpui_app_host::{
+    component_window, followed_stores, painted_scene, settings_directory, stage, test_strings,
+    track_actions, FakeApp,
+};

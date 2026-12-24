@@ -23,6 +23,7 @@ use bae_gpui_bae_kit_services::{
     Playback, PlaybackStore, PlaylistWrites, Queue,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_services::{
     drag_payload::DragSession,
     outputs::OutputCalls,
@@ -103,6 +104,11 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
     /// The window's theme, which the rows and their menus draw in.
     pub fn theme(&self) -> &Entity<GpuiWindowTheme> {
         &self.parts.save_as.theme
+    }
+
+    /// The window's stack, which menus, popovers and alerts open in.
+    pub fn stack(&self) -> &Entity<Presentations> {
+        &self.parts.save_as.stack
     }
 
     /// The window's strings.

@@ -56,6 +56,25 @@ impl Commands {
             .detach();
     }
 
+    /// Run a write the caller already shows as made: a failure shows, and
+    /// `returned` hears the write's end, so the caller goes back to what is
+    /// stored.
+    pub(crate) fn write<T: 'static>(
+        &self,
+        call: impl Future<Output = Result<T, BridgeError>> + 'static,
+        window: &Window,
+        cx: &mut App,
+        returned: impl FnOnce(&mut App) + 'static,
+    ) {
+        let report = self.report(window);
+        self.run(async move { Ok(call.await) }, window, cx, move |result, cx| {
+            if let Err(error) = result {
+                report(&error, cx);
+            }
+            returned(cx);
+        });
+    }
+
     /// A play that left something out, or did not start, says so.
     pub fn play(
         &self,

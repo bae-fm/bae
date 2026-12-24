@@ -6,11 +6,13 @@ use crate::session_read::SessionRead;
 use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::{
     DeviceTimeZone, ImageCore, ImportCandidateQueries, ImportListHandle, InvalidCandidateQueries,
-    LibraryClosing, LibraryHost, LibraryOpening, LibrarySessionHandle, LibrarySessionSeed,
-    LibrarySettings, PlaybackSources, PreparedLibrary, StorageReads, SyncSources, TransferSources,
+    LibraryClosing, LibraryHost, LibraryListCount, LibraryOpening, LibrarySessionHandle,
+    LibrarySessionSeed, LibrarySettings, PlaybackSources, PreparedLibrary, StorageReads,
+    SyncSources, TransferSources, UpcomingQueries,
 };
 use bae_gpui_services::{desktop_services::DesktopServices, desktop_subscriptions::DesktopSources};
 
+use crate::list_reads::list_reads;
 use crate::FakeImages;
 use crate::{
     fake_alone, fake_config, fake_library, fake_seed, FakeAlbumBrowse, FakeAlbumCommands,
@@ -216,6 +218,12 @@ pub struct FakeLibrary {
     pub play: Option<Result<BridgePlayOutcome, BridgeError>>,
     /// What each add to the queue answers.
     pub queue_add: Option<Result<Option<std::num::NonZeroU32>, BridgeError>>,
+    /// What each other write of the queue answers, and what a reorder answers.
+    pub queue_edit: Option<Result<(), BridgeError>>,
+    pub queue_move: Option<Result<bool, BridgeError>>,
+    /// The context's upcoming entries, which the upcoming list reads, reversed
+    /// while shuffled; without them opening the list fails the test.
+    pub upcoming: Option<Vec<BridgeQueueEntry>>,
     /// What each write of a playlist answers.
     pub playlist_write: Option<Result<(), BridgeError>>,
     /// What the Up Next read answers first.
@@ -273,6 +281,9 @@ impl FakeLibrary {
             tracks_of_choices: None,
             play: None,
             queue_add: None,
+            queue_edit: None,
+            queue_move: None,
+            upcoming: None,
             playlist_write: None,
             up_next: Ok(Vec::new()),
             import_list: crate::import_list::FakeImportListFixtures::empty_library(),
@@ -460,8 +471,16 @@ impl LibrarySessionHandle for FakeAppHandle {
     }
 
     fn queue(&self) -> Arc<FakeQueue> {
-        let add = self.settings.library.queue_add.clone();
-        Arc::new(FakeQueue { line: self.settings.line.clone(), add, ..Default::default() })
+        let library = &self.settings.library;
+        let line = self.settings.line.clone();
+        let upcoming = library.upcoming.clone().map(|rows| upcoming_reads(line.clone(), rows));
+        Arc::new(FakeQueue {
+            line,
+            add: library.queue_add.clone(),
+            edit: library.queue_edit.clone(),
+            move_entry: library.queue_move.clone(),
+            upcoming,
+        })
     }
 
     fn playlist_writes(&self) -> Arc<FakePlaylistWrites> {
@@ -871,4 +890,19 @@ fn no_rows(list: BridgeAlbumsList) -> BridgeAlbumsListRows {
         BridgeAlbumsList::Artists { .. } => BridgeAlbumsListRows::Artists { rows: Vec::new() },
         BridgeAlbumsList::Composers { .. } => BridgeAlbumsListRows::Composers { rows: Vec::new() },
     }
+}
+
+/// The upcoming list's queries over `rows`, in each order.
+fn upcoming_reads(
+    line: OwedAnswers,
+    rows: Vec<BridgeQueueEntry>,
+) -> Box<dyn Fn(bool) -> UpcomingQueries + Send + Sync> {
+    Box::new(move |shuffled| {
+        let mut rows = rows.clone();
+        if shuffled {
+            rows.reverse();
+        }
+        let count = LibraryListCount { rows: rows.len(), items: rows.len(), extra: () };
+        list_reads(&line, "upcoming", format!("upcoming {shuffled}"), Ok(rows), Ok(count), None)
+    })
 }

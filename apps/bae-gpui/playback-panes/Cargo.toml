@@ -10,6 +10,7 @@ publish = false
 test = false
 
 [dependencies]
+bae-gpui-album-grid = { workspace = true }
 bae-gpui-album-tracks = { workspace = true }
 bae-gpui-bae-kit = { workspace = true }
 bae-gpui-bae-kit-services = { workspace = true }

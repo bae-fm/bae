@@ -4,12 +4,15 @@
 use std::{future::Future, num::NonZeroU32, pin::Pin, rc::Rc};
 
 use bae_gpui_album_grid::{AlbumDrag, AlbumTargets};
-use bae_gpui_bae_kit::{strings::Strings, BridgeError, BridgeTrackChoice};
+use bae_gpui_bae_kit::{strings::Strings, BridgeError, BridgeQueueLane, BridgeTrackChoice};
 use bae_gpui_bae_kit_services::{
     Library, LibraryCalls, LibrarySessionHandle, Playback, PlaybackStore, Queue,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_services::{drag_payload::DragSession, ui_store::UiStore};
+use bae_gpui_services::{
+    drag_payload::{DragSession, QueueEntryDragPayload},
+    ui_store::UiStore,
+};
 use gpui::{App, Entity, Window};
 
 use crate::{commands::Commands, TrackDrag};
@@ -20,7 +23,7 @@ pub enum Dropped {
     Tracks(TrackDrag),
 }
 
-/// The queue drops and the album grid's commands.
+/// The queue's writes and drops and the album grid's commands.
 pub struct QueueActions<H: LibrarySessionHandle> {
     library: Rc<Library<H>>,
     /// The drags of the open library, which a drop's tracks are read from.
@@ -40,6 +43,88 @@ impl<H: LibrarySessionHandle + LibraryCalls> QueueActions<H> {
     ) -> Self {
         let commands = Commands::new(ui, strings, playback_store, unanswered);
         Self { library, drag, commands }
+    }
+
+    /// Open the context's upcoming tracks in `store`, in the lane's current
+    /// order.
+    pub fn show_upcoming(&self, store: &Entity<PlaybackStore>, cx: &mut App) {
+        let queue = self.library.queue();
+        store.update(cx, |store, cx| store.show_upcoming(queue, cx));
+    }
+
+    /// Open the context's upcoming tracks again after a failure.
+    pub fn retry_upcoming(&self, store: &Entity<PlaybackStore>, cx: &mut App) {
+        let queue = self.library.queue();
+        store.update(cx, |store, cx| store.retry_upcoming(queue, cx));
+    }
+
+    /// Play the queue's entry `entry_id`.
+    pub fn skip_to(&self, entry_id: String, window: &Window, cx: &mut App) {
+        self.commands.run(self.library.queue().skip_to_entry(entry_id), window, cx, |(), _| {});
+    }
+
+    /// Take the entry `entry_id` out of the queue.
+    pub fn remove_entry(
+        &self,
+        entry_id: String,
+        window: &Window,
+        cx: &mut App,
+        returned: impl FnOnce(&mut App) + 'static,
+    ) {
+        self.commands.write(self.library.queue().remove_entry(entry_id), window, cx, returned);
+    }
+
+    /// Move the entry `entry_id` to `position` among `lane`'s entries.
+    pub fn reorder_entry(
+        &self,
+        entry_id: String,
+        lane: BridgeQueueLane,
+        position: u64,
+        window: &Window,
+        cx: &mut App,
+        returned: impl FnOnce(&mut App) + 'static,
+    ) {
+        let reorder = self.library.queue().reorder_entry(entry_id, lane, position);
+        self.commands.write(reorder, window, cx, returned);
+    }
+
+    /// Empty `lane`.
+    pub fn clear(&self, lane: BridgeQueueLane, window: &Window, cx: &mut App) {
+        let queue = self.library.queue();
+        match lane {
+            BridgeQueueLane::Manual => {
+                self.commands.run(queue.clear_up_next(), window, cx, |(), _| {});
+            }
+            BridgeQueueLane::Context => {
+                self.commands.run(queue.clear_playing_from(), window, cx, |(), _| {});
+            }
+        }
+    }
+
+    /// Put the context in shuffled order, or back in its own.
+    pub fn set_shuffle(&self, on: bool, window: &Window, cx: &mut App) {
+        self.commands.run(self.library.queue().set_shuffle(on), window, cx, |(), _| {});
+    }
+
+    /// The drag of a queue entry of the open library.
+    pub fn entry_drag(
+        &self,
+        lane: BridgeQueueLane,
+        entry_id: String,
+        track_id: String,
+        from: usize,
+    ) -> QueueEntryDragPayload {
+        QueueEntryDragPayload::new(&self.drag, lane, entry_id, track_id, from)
+    }
+
+    /// Whether `drag` began in the open library.
+    pub fn takes(&self, drag: &QueueEntryDragPayload) -> bool {
+        drag.began_in(&self.drag)
+    }
+
+    /// Insert `track_ids` at `index` among the queue's added tracks.
+    pub fn insert_tracks(&self, track_ids: Vec<String>, index: u32, window: &Window, cx: &mut App) {
+        self.commands.add(self.library.queue().insert_in_queue(track_ids, index), window, cx);
     }
 
     /// Play the primary releases of the grid's albums, in the grid's order.

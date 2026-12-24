@@ -3,7 +3,9 @@ use std::{
     rc::{Rc, Weak},
 };
 
-use bae_gpui_bae_kit::{BridgeError, BridgeSortCriterion, BridgeTrackChoice, BridgeTrackList};
+use bae_gpui_bae_kit::{
+    BridgeError, BridgeQueueLane, BridgeSortCriterion, BridgeTrackChoice, BridgeTrackList,
+};
 use bae_gpui_bae_kit_services::{Library, LibraryCalls, LibrarySessionHandle};
 
 /// The open library keeps this token. Closing it invalidates the drags it started.
@@ -81,6 +83,34 @@ impl TrackDragPayload {
             .ptr_eq(&Rc::downgrade(&destination.0))
             .then(|| library.track_ids_of_choices(vec![self.choice.clone()], Vec::new(), false));
         resolve(self.session.clone(), query)
+    }
+}
+
+/// A drag of one queue entry, which moves it within its lane or puts its track
+/// in Up next.
+pub struct QueueEntryDragPayload {
+    session: Weak<()>,
+    pub lane: BridgeQueueLane,
+    pub entry_id: String,
+    pub track_id: String,
+    /// The entry's index among its lane's entries as the drag began.
+    pub from: usize,
+}
+
+impl QueueEntryDragPayload {
+    pub fn new(
+        session: &DragSession,
+        lane: BridgeQueueLane,
+        entry_id: String,
+        track_id: String,
+        from: usize,
+    ) -> Self {
+        Self { session: Rc::downgrade(&session.0), lane, entry_id, track_id, from }
+    }
+
+    /// Whether the drag began in `destination`'s open library.
+    pub fn began_in(&self, destination: &DragSession) -> bool {
+        self.session.ptr_eq(&Rc::downgrade(&destination.0))
     }
 }
 
