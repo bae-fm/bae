@@ -9,8 +9,8 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-    BridgeDownloadEntryStep, BridgeMoveToThisDeviceStatus, BridgeReleaseDownloadStatus,
-    BridgeReleaseStorageAction, BridgeReleaseStorageBand, BridgeStorageRowStatus,
+    BridgeMoveToThisDeviceStatus, BridgeReleaseDownloadStatus, BridgeReleaseStorageAction,
+    BridgeReleaseStorageBand, BridgeStorageRowStatus, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shot_text, view_work_counter::ViewWorkCounter, ButtonAction,
@@ -66,36 +66,6 @@ pub struct GpuiStorageBand {
     /// The band's laid out height, until its storage, its words or its look change.
     height: Option<Pixels>,
     _subscriptions: [Subscription; 2],
-}
-
-/// The status of the change on the release's way, as its chip words it. A release at rest, or
-/// one whose pin or move failed, has none.
-fn transfer(storage: &BridgeReleaseStorageBand) -> Option<BridgeStorageRowStatus> {
-    if storage.upload.is_some() {
-        return Some(BridgeStorageRowStatus::Uploading);
-    }
-    match storage.download_status {
-        Some(BridgeReleaseDownloadStatus::Queued) => {
-            return Some(BridgeStorageRowStatus::Pinning { step: BridgeDownloadEntryStep::Queued });
-        }
-        Some(BridgeReleaseDownloadStatus::Downloading) => {
-            return Some(BridgeStorageRowStatus::Pinning {
-                step: BridgeDownloadEntryStep::Running,
-            });
-        }
-        Some(
-            BridgeReleaseDownloadStatus::Downloaded
-            | BridgeReleaseDownloadStatus::Available
-            | BridgeReleaseDownloadStatus::Failed { .. },
-        )
-        | None => {}
-    }
-    let step = match storage.move_to_this_device {
-        Some(BridgeMoveToThisDeviceStatus::Queued) => BridgeDownloadEntryStep::Queued,
-        Some(BridgeMoveToThisDeviceStatus::Making) => BridgeDownloadEntryStep::Running,
-        Some(BridgeMoveToThisDeviceStatus::Failed { .. }) | None => return None,
-    };
-    Some(BridgeStorageRowStatus::MovingToThisDevice { step })
 }
 
 impl GpuiStorageBand {
@@ -169,18 +139,13 @@ impl GpuiStorageBand {
     }
 
     fn follow_transfer(&mut self, cx: &mut Context<Self>) {
-        let Some(status) = transfer(&self.storage) else {
+        let Some(status) = &self.storage.change else {
             self.chip = None;
             return;
         };
         let parts = self.chips.clone();
         let chip = self.chip.get_or_insert_with(|| cx.new(|cx| GpuiStorageChip::new(parts, cx)));
-        let release = StorageChipRelease {
-            release_id: &self.release_id,
-            upload: self.storage.upload.as_ref(),
-            status: &status,
-            long: true,
-        };
+        let release = StorageChipRelease { release_id: &self.release_id, status, long: true };
         chip.update(cx, |chip, cx| chip.bind(release, cx));
     }
 
@@ -211,8 +176,10 @@ impl GpuiStorageBand {
 
     fn notices(&self, theme: GpuiTheme, strings: &Strings, cx: &App) -> Vec<AnyElement> {
         let mut notices = Vec::new();
-        let missing = self.storage.upload.as_ref().and_then(|upload| upload.missing.as_ref());
-        if let Some(missing) = missing {
+        if let Some(BridgeStorageRowStatus::Uploading {
+            step: BridgeUploadStep::WaitingForFile { file_name: missing },
+        }) = &self.storage.change
+        {
             let heading = NoticeHeading::Titled {
                 title: text!(strings, Localizable, "%@ is missing", missing).into_owned().into(),
                 advice: Some(

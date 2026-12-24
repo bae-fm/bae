@@ -2,15 +2,14 @@ use std::rc::Rc;
 
 use bae_gpui_album_page::{GpuiStorageBand, StorageBandActions};
 use bae_gpui_bae_kit::{
-    BridgeMessage, BridgeMessageArg, BridgeMoveToThisDeviceStatus, BridgeReleaseDownloadStatus,
-    BridgeReleaseStorageAction, BridgeReleaseStorageBand, BridgeReleaseStorageState,
-    BridgeReleaseUpload,
+    BridgeDownloadEntryStep, BridgeMessage, BridgeMessageArg, BridgeMoveToThisDeviceStatus,
+    BridgeReleaseDownloadStatus, BridgeReleaseStorageAction, BridgeReleaseStorageBand,
+    BridgeReleaseStorageState, BridgeStorageRowStatus, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_shots_harness::Scene;
 use gpui::{div, AnyElement, App, AppContext, ParentElement, Styled, Window};
 
-use crate::gpui_storage_chip::upload;
 use crate::scenes::{component, preview, ComponentDraw};
 use crate::storage_preview::chip_parts;
 
@@ -25,33 +24,42 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 13] = [
         draw(resting(BridgeReleaseStorageState::InStorage { pinned: true }), window, cx)
     }),
     component("gpui.component.storage-band.uploading", |window, cx| {
-        draw(sending(upload(0, 1, None)), window, cx)
+        draw(sending(BridgeUploadStep::Sending), window, cx)
     }),
     component("gpui.component.storage-band.files-waiting", |window, cx| {
-        draw(sending(upload(3, 0, None)), window, cx)
+        draw(sending(BridgeUploadStep::Queued), window, cx)
     }),
     component("gpui.component.storage-band.original-missing", |window, cx| {
-        draw(sending(upload(3, 0, Some("disc 2.flac"))), window, cx)
+        let step = BridgeUploadStep::WaitingForFile { file_name: "disc 2.flac".to_owned() };
+        draw(sending(step), window, cx)
     }),
     component("gpui.component.storage-band.pin-queued", |window, cx| {
-        draw(downloading(BridgeReleaseDownloadStatus::Queued, false), window, cx)
+        let step = BridgeDownloadEntryStep::Queued;
+        let change = Some(BridgeStorageRowStatus::Pinning { step });
+        draw(downloading(BridgeReleaseDownloadStatus::Queued, change, false), window, cx)
     }),
     component("gpui.component.storage-band.pinning", |window, cx| {
-        draw(downloading(BridgeReleaseDownloadStatus::Downloading, true), window, cx)
+        let step = BridgeDownloadEntryStep::Running;
+        let change = Some(BridgeStorageRowStatus::Pinning { step });
+        draw(downloading(BridgeReleaseDownloadStatus::Downloading, change, true), window, cx)
     }),
     component("gpui.component.storage-band.pin-failed", |window, cx| {
         let failed = BridgeReleaseDownloadStatus::Failed { error: FAILURE.to_owned() };
-        draw(downloading(failed, false), window, cx)
+        draw(downloading(failed, None, false), window, cx)
     }),
     component("gpui.component.storage-band.queued-to-move-to-this-mac", |window, cx| {
-        draw(moving(BridgeMoveToThisDeviceStatus::Queued, true), window, cx)
+        let step = BridgeDownloadEntryStep::Queued;
+        let change = Some(BridgeStorageRowStatus::MovingToThisDevice { step });
+        draw(moving(BridgeMoveToThisDeviceStatus::Queued, change, true), window, cx)
     }),
     component("gpui.component.storage-band.moving-to-this-mac", |window, cx| {
-        draw(moving(BridgeMoveToThisDeviceStatus::Making, true), window, cx)
+        let step = BridgeDownloadEntryStep::Running;
+        let change = Some(BridgeStorageRowStatus::MovingToThisDevice { step });
+        draw(moving(BridgeMoveToThisDeviceStatus::Making, change, true), window, cx)
     }),
     component("gpui.component.storage-band.could-not-move-to-this-mac", |window, cx| {
         let failed = BridgeMoveToThisDeviceStatus::Failed { error: FAILURE.to_owned() };
-        draw(moving(failed, false), window, cx)
+        draw(moving(failed, None, false), window, cx)
     }),
     component("gpui.component.storage-band.why", |window, cx| {
         let line = BridgeMessage {
@@ -71,6 +79,7 @@ fn resting(state: BridgeReleaseStorageState) -> BridgeReleaseStorageBand {
             BridgeReleaseStorageAction::MoveToThisDevice,
         ],
         upload: None,
+        change: None,
         transitioning: false,
         unplayable_line: None,
         shows_transfer_lines: false,
@@ -83,21 +92,29 @@ fn cloud() -> BridgeReleaseStorageBand {
     resting(BridgeReleaseStorageState::InStorage { pinned: false })
 }
 
-/// A local release whose files are on their way to the cloud.
-fn sending(upload: BridgeReleaseUpload) -> BridgeReleaseStorageBand {
+/// A local release whose files are on their way to the cloud, their upload at `step`.
+fn sending(step: BridgeUploadStep) -> BridgeReleaseStorageBand {
+    let change = Some(BridgeStorageRowStatus::Uploading { step });
     let state = BridgeReleaseStorageState::OnOneDevice;
-    BridgeReleaseStorageBand { upload: Some(upload), transitioning: true, ..resting(state) }
+    BridgeReleaseStorageBand { change, transitioning: true, ..resting(state) }
 }
 
 fn downloading(
     status: BridgeReleaseDownloadStatus,
+    change: Option<BridgeStorageRowStatus>,
     transitioning: bool,
 ) -> BridgeReleaseStorageBand {
-    BridgeReleaseStorageBand { download_status: Some(status), transitioning, ..cloud() }
+    let download_status = Some(status);
+    BridgeReleaseStorageBand { download_status, change, transitioning, ..cloud() }
 }
 
-fn moving(status: BridgeMoveToThisDeviceStatus, transitioning: bool) -> BridgeReleaseStorageBand {
-    BridgeReleaseStorageBand { move_to_this_device: Some(status), transitioning, ..cloud() }
+fn moving(
+    status: BridgeMoveToThisDeviceStatus,
+    change: Option<BridgeStorageRowStatus>,
+    transitioning: bool,
+) -> BridgeReleaseStorageBand {
+    let move_to_this_device = Some(status);
+    BridgeReleaseStorageBand { move_to_this_device, change, transitioning, ..cloud() }
 }
 
 /// The band of `storage`, over a pin and a move each 40 percent done and an upload 40 percent

@@ -3,8 +3,8 @@
 use std::path::PathBuf;
 
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeReleaseDownloadStatus, BridgeReleaseStorageAction, BridgeReleaseStorageBand,
-    BridgeReleaseStorageState,
+    BridgeDownloadEntryStep, BridgeError, BridgeReleaseDownloadStatus, BridgeReleaseStorageAction,
+    BridgeReleaseStorageBand, BridgeReleaseStorageState, BridgeStorageRowStatus,
 };
 use bae_gpui_services::file_panels::FilePanel;
 use bae_gpui_work_budgets::{storage_sheet_press, WorkBudget};
@@ -26,12 +26,19 @@ fn pin_standing_at(status: BridgeReleaseDownloadStatus) -> BridgeReleaseStorageB
     }
 }
 
+/// A release in the cloud whose pin waits its turn.
+fn pin_queued() -> BridgeReleaseStorageBand {
+    let step = BridgeDownloadEntryStep::Queued;
+    let change = Some(BridgeStorageRowStatus::Pinning { step });
+    BridgeReleaseStorageBand { change, ..pin_standing_at(BridgeReleaseDownloadStatus::Queued) }
+}
+
 #[gpui::test]
 async fn pin_queues_the_release(_cx: &mut TestAppContext) {
     let mut sheet = Sheet::open(band(CLOUD, &[BridgeReleaseStorageAction::Pin])).await;
     sheet.click("Press Pin", "storage-pin");
     assert_eq!(sheet.arguments("queue_pin_releases"), [RELEASES]);
-    sheet.answer_band(Some(pin_standing_at(BridgeReleaseDownloadStatus::Queued)));
+    sheet.answer_band(Some(pin_queued()));
     assert!(sheet.shows("storage-cancel-pinning"));
     assert!(sheet.words().iter().any(|word| word == "Queued to pin"));
     sheet.finish();
@@ -39,7 +46,7 @@ async fn pin_queues_the_release(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn cancel_pinning_ends_the_queued_pin(_cx: &mut TestAppContext) {
-    let mut sheet = Sheet::open(pin_standing_at(BridgeReleaseDownloadStatus::Queued)).await;
+    let mut sheet = Sheet::open(pin_queued()).await;
     sheet.click("Press Cancel pinning", "storage-cancel-pinning");
     assert_eq!(sheet.arguments("cancel_download"), ["release-1"]);
     sheet.answer_band(Some(band(CLOUD, &[BridgeReleaseStorageAction::Pin])));
@@ -98,7 +105,7 @@ async fn pin_retries_the_failed_pin(_cx: &mut TestAppContext) {
     assert!(sheet.words().iter().any(|word| word == "Could not pin"));
     sheet.click("Press Pin", "storage-pin");
     assert_eq!(sheet.arguments("queue_pin_releases"), [RELEASES]);
-    sheet.answer_band(Some(pin_standing_at(BridgeReleaseDownloadStatus::Queued)));
+    sheet.answer_band(Some(pin_queued()));
     assert!(sheet.shows("storage-cancel-pinning"));
     sheet.finish();
 }

@@ -7,8 +7,9 @@ use bae_gpui_bae_kit::{
     BridgeFile, BridgeFileKind, BridgeReleaseFileColumn, BridgeReleaseFileOrder,
     BridgeReleaseFilesRequest, BridgeReleaseStorageAction, BridgeReleaseStorageBand,
     BridgeReleaseStorageState, BridgeReleaseUpload, BridgeReleaseUploadTransfer,
-    BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeUploadActivity,
-    BridgeUploadBar, BridgeUploadProgress, RecordingBugReporter,
+    BridgeStorageRowStatus, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
+    BridgeUploadActivity, BridgeUploadBar, BridgeUploadProgress, BridgeUploadStep,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::KeyedDetailDelivery;
 use bae_gpui_bae_kit_store::{DownloadStore, LatestFeed, OutboxStore};
@@ -45,6 +46,7 @@ pub(super) fn band(
         storage_state: state,
         storage_actions: actions.to_vec(),
         upload: None,
+        change: None,
         transitioning: false,
         unplayable_line: None,
         shows_transfer_lines: false,
@@ -57,9 +59,12 @@ pub(super) fn band(
 pub(super) fn uploading() -> BridgeReleaseStorageBand {
     let progress =
         BridgeUploadProgress { queued: 0, uploading: 1, activity: BridgeUploadActivity::Uploading };
-    let upload = BridgeReleaseUpload { progress, summary: Vec::new(), missing: None };
+    let step = BridgeUploadStep::Sending;
+    let change = Some(BridgeStorageRowStatus::Uploading { step: step.clone() });
+    let upload = BridgeReleaseUpload { progress, summary: Vec::new(), step };
     BridgeReleaseStorageBand {
         upload: Some(upload),
+        change,
         transitioning: true,
         ..band(BridgeReleaseStorageState::OnOneDevice, &[])
     }
