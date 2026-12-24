@@ -180,6 +180,7 @@ bae_swift_test_library(
         "WorkBudgets+ShowWelcomeLibraryDetails.swift",
         "WorkBudgets+ShowWelcomeOpenFailureDetails.swift",
         "WorkBudgets+ShuffleAlbum.swift",
+        "WorkBudgets+SignInAgain.swift",
         "WorkBudgets+StartNewLibrary.swift",
         "WorkBudgets+StorageManager.swift",
         "WorkBudgets+SwitchAlbumDetailInRow.swift",

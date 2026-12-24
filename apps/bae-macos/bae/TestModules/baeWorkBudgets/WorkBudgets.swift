@@ -59,6 +59,10 @@ enum Interaction: Hashable, Sendable {
     case retryBusyWelcomeLibrary
     /// Details shows why a library's data kept it from opening.
     case showWelcomeOpenFailureDetails
+    /// Sign in again on the reset screen signs in, then resets the library.
+    case signInAgainOnResetScreen
+    /// Sign in again on the welcome screen signs in, then resets the library.
+    case signInAgainOnWelcome
 
     /// A click on an album's card in the grid opens the album's detail.
     case openAlbumDetail

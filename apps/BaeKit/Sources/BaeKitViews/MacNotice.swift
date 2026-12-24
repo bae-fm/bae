@@ -171,18 +171,19 @@ public struct MacNotice: View {
         self.onDismiss = onDismiss
     }
 
-    /// A centred notice that fills a screen, titled in the caller's words,
-    /// whose only way back is `leave`: it comes first in the row, before
-    /// Details, as the board of a failed reset draws it.
+    /// A centred notice that fills a screen, titled in the caller's words
+    /// with `advice` under it, whose only way back is `leave`: it comes first
+    /// in the row, before Details, as the boards of a failed reset draw it.
     public init(
         title: String,
+        advice: String?,
         error: DisplayError?,
         action: ErrorAction?,
         leave: ErrorAction
     ) {
         self.heading = .titled(
             title,
-            advice: nil,
+            advice: advice,
             listed: [],
             error: error
         )

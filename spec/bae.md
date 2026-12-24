@@ -7500,7 +7500,14 @@ from the screen's leading edge on iOS, returns to
 the open library, to the Mac's library list, or on a phone with no library
 open, to onboarding. A reset that fails returns to that screen saying
 "Could not reset from cloud", with *Retry* when its category offers one (§9.6),
-which resets again without the warning the person already accepted. A reset
+which resets again without the warning the person already accepted. On a Mac,
+Windows and Linux, a reset that fails because Dropbox or OneDrive refused the
+saved sign-in instead says that the device is signed out of that provider, such
+as "Signed out of Dropbox", and offers *Sign in again…*: it opens the
+provider's sign-in, then resets, also without a second warning. A sign-in that
+the person declines, or leaves until it times out, fails the reset with
+*Retry*, which resets with the refused sign-in and so offers *Sign in again…*
+once more. A reset
 fails as a busy database when another handle holds the library's copy, and as a
 local file (G.1) when the file system refuses a change to the library's files,
 such as while another process holds a file. Each cause can go away, so bae
@@ -7523,7 +7530,9 @@ language. The counts are the edits and files coven's sync state says this
 copy had not sent, and with none unsent the app shows no notice. A reset
 that fails shows "Could not reset from cloud", with *Retry*, which resets
 again, when its category offers one: a phone shows it on the screen that offers
-Reset from cloud, and a Mac on its welcome screen. When
+Reset from cloud, and a Mac on its welcome screen. A Mac offers
+*Sign in again…* there instead, as above, when the provider refused the saved
+sign-in. When
 another installation replaced this device, or the member's keys changed, bae
 still asks before it resets. The reset starts at most once for each open
 library, and a library that closes first resets nothing and shows nothing.
@@ -8982,9 +8991,10 @@ reports that reset can recover the copy. It opens the reset screen, titled
 asks before it resets: "You will lose edits on this computer that have not
 synced." A confirmed reset that fails says "Could not reset from cloud" and
 offers *Retry* after a network failure, or *Sign in again…* when Dropbox or
-OneDrive refused the saved sign-in, which signs in and then resets. On Windows
-and Linux, that refused sign-in also shows a line under the title that names the
-provider, such as *Signed out of Dropbox*. A busy database offers *Retry*. An
+OneDrive refused the saved sign-in, which signs in and then resets. On a Mac,
+Windows and Linux, that refused sign-in also shows a line under the title that
+names the provider, such as *Signed out of Dropbox*. A Mac does the same on its
+welcome screen for a reset that fails there. A busy database offers *Retry*. An
 open that fails because a reset stopped partway
 finishes it at once, and one that fails because a restore did goes on with it
 at once from what core kept, on the screen that shows how far it has come and

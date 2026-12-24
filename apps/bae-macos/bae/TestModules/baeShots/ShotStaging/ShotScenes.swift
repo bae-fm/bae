@@ -87,7 +87,7 @@ enum ShotScenes {
     static func deviceReset(error: LoadError?) -> some View {
         MacWelcomeWindow {
             MacWelcomeReset(
-                prompt: .offered,
+                prompt: .offered(retry: { _ in }),
                 error: error,
                 onReset: {},
                 onCancel: {}

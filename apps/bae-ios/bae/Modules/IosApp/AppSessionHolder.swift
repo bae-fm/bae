@@ -763,7 +763,7 @@ extension AppSessionHolder {
         notice: DisplayError?,
         reset: (BridgeLibrarySetup) async throws -> BridgeBootstrapResult
     ) async {
-        let steps = DeviceResetSteps(host: host, bugReporter: bugReports)
+        let steps = wiring.resetSteps()
         screen = .resetting(steps)
         let result: BridgeBootstrapResult
         do {

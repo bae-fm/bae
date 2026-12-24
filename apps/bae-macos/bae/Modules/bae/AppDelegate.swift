@@ -423,9 +423,10 @@ extension AppDelegate {
         }
     }
 
-    /// Run again the step whose failure the welcome shows with Retry:
-    /// list this Mac's libraries, as launch does, or open or reset the
-    /// library.
+    /// Run again the step whose failure the welcome shows with Retry or Sign
+    /// in again, or the reset screen after a failed reset: list this Mac's
+    /// libraries, as launch does, or open or reset the library, signing in to
+    /// its provider first where the failure offers that.
     func retry(_ failure: LoadError) {
         switch failure.step {
         case .libraryList:
@@ -433,8 +434,10 @@ extension AppDelegate {
             loadInitialState()
         case .libraryOpen(let libraryId, _):
             openLocalLibrary(id: libraryId)
-        case .deviceReset(let libraryId, let notice, _):
+        case .deviceReset(let libraryId, let notice, offersSignIn: false):
             resetDevice(libraryId: libraryId, notice: notice)
+        case .deviceReset(let libraryId, let notice, offersSignIn: true):
+            signInAndResetDevice(libraryId: libraryId, notice: notice)
         #if BAE_DEV_RESET
             case .devReset:
                 preconditionFailure("a dev reset offers no Retry")
@@ -453,7 +456,36 @@ extension AppDelegate {
     /// before choosing, so nothing is shown after. A failed reset returns to
     /// the screen it was started from, with why.
     func resetDevice(libraryId: String, notice: String? = nil) {
+        resetDevice(libraryId: libraryId, notice: notice) {
+            try await $0.resetDevice(
+                libraryId: libraryId,
+                deviceName: $1,
+                setup: $2
+            )
+        }
+    }
+
+    /// Reset as `resetDevice` does after the provider refused the sign-in core
+    /// kept: sign in again to the library's provider, then reset.
+    private func signInAndResetDevice(libraryId: String, notice: String?) {
+        resetDevice(libraryId: libraryId, notice: notice) {
+            try await $0.resetDeviceSignedIn(
+                libraryId: libraryId,
+                deviceName: $1,
+                setup: $2
+            )
+        }
+    }
+
+    private func resetDevice(
+        libraryId: String,
+        notice: String?,
+        by confirm:
+            @escaping @MainActor (BridgeHost, String, BridgeLibrarySetup)
+            async throws -> (library: OpenedLibrary, warning: BridgeError?)
+    ) {
         let host = requiredApplicationServices.host
+        let wiring = requiredApplicationServices.wiring
         let deviceName = requiredApplicationServices.deviceName
         let startedFrom = screen
         let open = appService.flatMap { $0.libraryId == libraryId ? $0 : nil }
@@ -471,20 +503,13 @@ extension AppDelegate {
                     self.screen = .loading(.resetting)
                     if let failure { self.uiStore.showError(failure) }
                 }
-                let steps = DeviceResetSteps(
-                    host: host,
-                    bugReporter: self.bugReports
-                )
+                let steps = wiring.resetSteps()
                 self.resetSteps = steps
                 defer {
                     steps.stop()
                     self.resetSteps = nil
                 }
-                let reset = try await host.resetDevice(
-                    libraryId: libraryId,
-                    deviceName: deviceName,
-                    setup: steps.setup
-                )
+                let reset = try await confirm(host, deviceName, steps.setup)
                 // What opening the library starts goes on after the
                 // reset's command.
                 UnansweredCommand.apart {
@@ -551,16 +576,14 @@ extension AppDelegate {
             async throws -> (library: OpenedLibrary, warning: BridgeError?)
     ) {
         let host = requiredApplicationServices.host
+        let wiring = requiredApplicationServices.wiring
         loadError = nil
         showAddLibrarySheet = false
         screen = .loading(.resetting)
         resetSlot.replace(
             counting: requiredApplicationServices.wiring.unanswered
         ) {
-            let steps = DeviceResetSteps(
-                host: host,
-                bugReporter: self.bugReports
-            )
+            let steps = wiring.resetSteps()
             self.resetSteps = steps
             defer {
                 steps.stop()

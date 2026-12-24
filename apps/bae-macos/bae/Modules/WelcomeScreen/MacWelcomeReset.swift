@@ -8,10 +8,11 @@ import SwiftUI
 /// device's place. The screen says why in a centred notice and offers the
 /// reset, whose warning an alert shows before the reset runs. When a reset
 /// fails, the screen says so, and Retry runs it again without the warning
-/// the person already accepted. The screen also offers finishing a reset
-/// that stopped partway, once finishing it failed, and signing in again
-/// first when the provider refused the sign-in the reset kept. Cancel
-/// leaves the first without resetting; Close leaves the second waiting.
+/// the person already accepted; Sign in again does so after signing in to
+/// the provider that refused the sign-in. The screen also offers finishing a
+/// reset that stopped partway, once finishing it failed, and signing in again
+/// first when the provider refused the sign-in the reset kept. Cancel leaves
+/// the first without resetting; Close leaves the second waiting.
 public struct MacWelcomeReset: View {
     @CountsBody(MacWelcomeReset.self)
     private var countsBody
@@ -19,8 +20,10 @@ public struct MacWelcomeReset: View {
     /// Why the screen asks for a reset.
     public enum Prompt {
         /// This device's copy can't be used; resetting discards its unsynced
-        /// edits, which the warning says before the person chooses.
-        case offered
+        /// edits, which the warning says before the person chooses. `retry`
+        /// runs a failed reset again, signing in first where the failure
+        /// offers Sign in again.
+        case offered(retry: (LoadError) -> Void)
         /// A reset already under way stopped partway, and finishing it
         /// failed; finishing tries again, or `signIn` signs in to the
         /// provider again and then finishes it.
@@ -51,15 +54,17 @@ public struct MacWelcomeReset: View {
     public var body: some View {
         Group {
             switch prompt {
-            case .offered: offered
+            case .offered(let retry): offered(retry: retry)
             case .unfinished(let signIn): unfinished(signIn: signIn)
             }
         }
         .countsLayout(countsBody)
     }
 
-    private var offered: some View {
-        offeredNotice
+    private func offered(
+        retry: @escaping (LoadError) -> Void
+    ) -> some View {
+        offeredNotice(retry: retry)
             .padding()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .macAlert(isPresented: $confirming) {
@@ -70,7 +75,9 @@ public struct MacWelcomeReset: View {
     /// The notice shows the reset's own line, or after a failed reset, the
     /// step that failed as its title with the error behind Details.
     @ViewBuilder
-    private var offeredNotice: some View {
+    private func offeredNotice(
+        retry: @escaping (LoadError) -> Void
+    ) -> some View {
         let cancel = ErrorAction(
             "Cancel",
             shortcut: .cancelAction,
@@ -80,9 +87,9 @@ public struct MacWelcomeReset: View {
         if let error {
             MacNotice(
                 title: error.step.title,
+                advice: error.noticeLine,
                 error: error.error,
-                action: error.error.offersRetry
-                    ? ErrorAction("Retry", perform: onReset) : nil,
+                action: error.noticeAction(retry),
                 leave: cancel
             )
         }
@@ -111,7 +118,7 @@ public struct MacWelcomeReset: View {
             MacStepActions {
                 MacButton("Close", action: onCancel)
                     .keyboardShortcut(.cancelAction)
-                if case .deviceReset(_, _, offersSignIn: true) = error?.step {
+                if error?.offersSignIn == true {
                     MacButton("Sign in again…", action: signIn)
                         .destructive()
                 }

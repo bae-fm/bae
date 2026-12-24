@@ -23,6 +23,7 @@ every_build = [
     "AppHandle.track_ids_between",
     "AppHandle.track_ids_of_choices",
     "BridgeDeviceReset.confirm",
+    "BridgeDeviceReset.confirm_signed_in",
     "BridgeHost.create_library",
     "BridgeHost.discard_unfinished_installation",
     "BridgeHost.finish_deletion",

@@ -83,6 +83,18 @@ public struct LoadError: Equatable {
         }
     }
 
+    /// Whether the welcome's or the reset screen's notice of this failure
+    /// offers Sign in again: the provider refused the sign-in the reset
+    /// started from.
+    public var offersSignIn: Bool {
+        if case .deviceReset(_, _, offersSignIn: true) = step {
+            true
+        }
+        else {
+            false
+        }
+    }
+
     /// The failure as the Activity panel lists it.
     public var problem: AppProblem {
         AppProblem(

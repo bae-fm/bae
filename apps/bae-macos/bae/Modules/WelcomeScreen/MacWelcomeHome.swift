@@ -150,10 +150,9 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
             if let loadError, openFailureInList == nil {
                 MacNotice(
                     title: loadError.step.title,
-                    advice: loadError.step.advice,
+                    advice: loadError.noticeLine,
                     error: loadError.error,
-                    action: loadError.offersRetry
-                        ? ErrorAction("Retry") { onRetry(loadError) } : nil
+                    action: loadError.noticeAction(onRetry)
                 )
                 .frame(maxWidth: WelcomeLayout.columnWidth)
             }

@@ -8,6 +8,7 @@ bae_swift_library(
         "InstallationDiscardAlert.swift",
         "KeychainRestoreSection.swift",
         "LibraryRemovalAlerts.swift",
+        "LoadError+Notice.swift",
         "MacWelcomeActions.swift",
         "MacWelcomeAddCode.swift",
         "MacWelcomeAddCodeAdding.swift",

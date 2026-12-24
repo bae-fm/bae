@@ -21,6 +21,21 @@ extension BridgeHost {
         return Self.reset(try await reset.confirm(setup: setup))
     }
 
+    /// Reset as `resetDevice` does, once the provider refused the sign-in core
+    /// kept: sign in again to the provider of the library's location, then
+    /// reset through that sign-in. A cancel stops a sign-in that still waits.
+    public func resetDeviceSignedIn(
+        libraryId: String,
+        deviceName: String,
+        setup: BridgeLibrarySetup
+    ) async throws -> (library: OpenedLibrary, warning: BridgeError?) {
+        let reset = try prepareDeviceReset(
+            libraryId: libraryId,
+            deviceName: deviceName
+        )
+        return Self.reset(try await reset.confirmSignedIn(setup: setup))
+    }
+
     /// Finish a reset of a library's copy on this device that stopped
     /// partway, from what core kept: the device name it began with, and no
     /// warning, which the person accepted when it began. A cancel can't stop
@@ -96,9 +111,20 @@ public final class DeviceResetSteps {
     public var setup: BridgeLibrarySetup { following.setup }
     private let following: BootstrapFollowing
 
-    public init(host: BridgeHost, bugReporter: any BridgeBugReporter) {
-        following = BootstrapFollowing(
+    public convenience init(
+        host: BridgeHost,
+        bugReporter: any BridgeBugReporter
+    ) {
+        self.init(
             setup: BridgeLibrarySetup(host: host),
+            bugReporter: bugReporter
+        )
+    }
+
+    /// The steps of `setup`, which a test that has no host makes itself.
+    public init(setup: BridgeLibrarySetup, bugReporter: any BridgeBugReporter) {
+        following = BootstrapFollowing(
+            setup: setup,
             bugReporter: bugReporter
         )
     }

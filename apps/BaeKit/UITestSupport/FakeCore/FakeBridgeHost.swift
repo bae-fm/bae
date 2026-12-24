@@ -22,9 +22,12 @@
         /// What the codes a test types read as. Any other code reads as core
         /// reads it.
         public let codes = Recorded<[String: BridgeCodeInfo]>([:])
-        /// What a restore, a join and a pairing answer once the test hands
-        /// their call on.
+        /// What a restore, a join, a pairing and a reset answer once the test
+        /// hands their call on.
         public let bootstrapResult = Recorded<BridgeBootstrapResult?>(nil)
+        /// What each of those calls fails with in place of `bootstrapResult`,
+        /// when a test sets it.
+        public let bootstrapError = Recorded<BridgeError?>(nil)
         /// Where each restore, join and pairing says it stands, in order.
         public let bootstrapStates = Recorded<[BridgeBootstrapState]>([])
         /// The restore codes saved in the keychain.
@@ -72,13 +75,16 @@
         }
 
         /// The reset of a library on this device, which the caller confirms
-        /// after the person accepted its warning; nothing here confirms it.
+        /// after the person accepted its warning. Each confirmation answers
+        /// as `bootstrapError` and `bootstrapResult` say.
         open override func prepareDeviceReset(
             libraryId: String,
             deviceName: String
         ) throws -> BridgeDeviceReset {
             line.record("prepareDeviceReset", "\(libraryId), \(deviceName)")
-            return FakeDeviceReset()
+            return FakeDeviceReset { [self] call in
+                try await answerBootstrap(call, libraryId)
+            }
         }
 
         // MARK: What the welcome lists
@@ -171,7 +177,8 @@
             try await answerBootstrap("joinWithPairing", code)
         }
 
-        /// The answer `bootstrapResult` gives. A restore, which the app
+        /// The error `bootstrapError` holds, thrown, or else the answer
+        /// `bootstrapResult` gives. A restore, which the app
         /// cancels by cancelling its task, is `cancellable`: it ends as
         /// cancelled once the app cancels it, as core's restore does. A join
         /// takes its cancel through its `BridgeJoinControl`, which the fake
@@ -182,7 +189,8 @@
             cancellable: Bool = false
         ) async throws -> BridgeBootstrapResult {
             let answer: @Sendable () throws -> BridgeBootstrapResult = {
-                [line, bootstrapResult] in
+                [line, bootstrapError, bootstrapResult] in
+                if let error = bootstrapError.value { throw error }
                 guard let result = bootstrapResult.value else {
                     throw line.fail("The test gave no answer for \(name)")
                 }
@@ -309,6 +317,7 @@
                 openProgress: { [self] in openProgress() },
                 closingSteps: { [self] in closingSteps() },
                 setupSteps: { [self] in setupSteps() },
+                resetSteps: { [self] in resetSteps() },
                 unanswered: line.unanswered,
                 openHandle: { [self] libraryId, _, _ in
                     let pages = albums(libraryId)
@@ -330,6 +339,15 @@
             LibrarySetupSteps(
                 setup: FakeLibrarySetup(line: line),
                 bugReporter: bugReporter
+            )
+        }
+
+        /// The steps of a device reset, which no call writes into.
+        @MainActor
+        public func resetSteps() -> DeviceResetSteps {
+            DeviceResetSteps(
+                setup: FakeLibrarySetup(line: line),
+                bugReporter: RecordingBugReporter()
             )
         }
 

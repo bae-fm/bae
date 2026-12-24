@@ -550,9 +550,7 @@ impl BridgeDeviceReset {
             })
             .await
     }
-}
 
-impl BridgeDeviceReset {
     /// `confirm` once the provider refused the Dropbox or OneDrive sign-in coven kept: sign in
     /// again to the provider of the library's location, then reset. Dropping the call stops a
     /// sign-in that still waits.

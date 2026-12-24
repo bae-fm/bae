@@ -27,6 +27,7 @@ struct ResetFailureOfferTests {
                     offersSignIn: true
                 )
         )
+        #expect(failure.offersSignIn)
     }
 
     @Test("a reset that failed another way offers no sign-in")
@@ -49,6 +50,7 @@ struct ResetFailureOfferTests {
                     offersSignIn: false
                 )
         )
+        #expect(!failure.offersSignIn)
     }
 
     @Test("a reset that failed on the network offers Retry")

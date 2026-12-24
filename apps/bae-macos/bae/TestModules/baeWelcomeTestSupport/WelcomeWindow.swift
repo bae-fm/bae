@@ -39,6 +39,7 @@ final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
                 creationSetup.change { $0 = steps.setup }
                 return steps
             },
+            resetSteps: base.resetSteps,
             unanswered: base.unanswered,
             openHandle: { [self] id, restore, progress in
                 line.record(
@@ -50,6 +51,14 @@ final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
                 return handle
             }
         )
+    }
+
+    /// Makes the next confirmation of a reset of `libraryId` open the library.
+    func succeedReset(of libraryId: String) {
+        bootstrapError.change { $0 = nil }
+        bootstrapResult.change { [line] in
+            $0 = .opened(library: CreatedLibrary(id: libraryId, line: line))
+        }
     }
 
     /// Whether `progress` is the one the app made for this open.

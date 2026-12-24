@@ -129,7 +129,7 @@ struct MainWindowRoot: View {
             MacMainWindowContainer()
         case .resetRequired(let libraryId):
             deviceResetView(
-                prompt: .offered,
+                prompt: .offered(retry: appDelegate.retry),
                 onReset: { appDelegate.resetDevice(libraryId: libraryId) }
             )
         case .restoreRequired(let libraryId):
@@ -246,7 +246,7 @@ struct MainWindowRoot: View {
             )
         case .resetRequired(let libraryId):
             deviceResetView(
-                prompt: .offered,
+                prompt: .offered(retry: appDelegate.retry),
                 onReset: { appDelegate.resetDevice(libraryId: libraryId) }
             )
         case .restoreRequired(let libraryId):

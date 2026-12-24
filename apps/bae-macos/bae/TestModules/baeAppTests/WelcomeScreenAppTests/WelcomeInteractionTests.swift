@@ -560,6 +560,97 @@ extension WelcomeInteractionTests {
         }
     }
 
+    private static let signedOutOfDropbox = BridgeError.Diagnostic(
+        category: .signedOut(provider: .dropbox),
+        detail: "Dropbox refused the saved sign-in"
+    )
+
+    @Test("Sign in again on the reset screen signs in, then resets")
+    func signingInAgainOnTheResetScreenResets() async throws {
+        let damaged = BridgeOpenError.ResetFromCloud(
+            error: .Diagnostic(category: .databaseDamaged, detail: "damaged")
+        )
+        try await WelcomeWindow.with(libraries: [Self.syncedLibrary]) {
+            welcome in
+            welcome.host.openError.change { $0 = damaged }
+            welcome.host.bootstrapError.change { $0 = Self.signedOutOfDropbox }
+            try await welcome.withKeyFocus {
+                try welcome.clickLibrary(Self.syncedLibrary.title)
+                try await welcome.settle {
+                    try welcome.control("Reset from cloud…") != nil
+                }
+                try welcome.press("Reset from cloud…")
+                try await welcome.settle {
+                    try welcome.control("Cancel") != nil
+                }
+                try welcome.press("Reset from cloud…")
+                try await welcome.settle {
+                    welcome.window.attachedSheet != nil
+                }
+                try welcome.press("Reset")
+                try await welcome.settle {
+                    try welcome.control("Sign in again…") != nil
+                }
+                #expect(try welcome.shows("Could not reset from cloud"))
+                #expect(try welcome.shows("Signed out of Dropbox"))
+                #expect(try welcome.control("Retry") == nil)
+                welcome.host.succeedReset(of: Self.syncedLibrary.id)
+                try await welcome.countPress(
+                    .signInAgainOnResetScreen,
+                    "Sign in again…"
+                ) {
+                    welcome.app.libraryIsOpen
+                }
+            }
+            #expect(
+                welcome.calls("confirmDeviceResetSignedIn") == [
+                    Self.syncedLibrary.id
+                ]
+            )
+            #expect(welcome.calls("confirmDeviceReset").isEmpty)
+            #expect(welcome.window.attachedSheet == nil)
+            #expect(try welcome.shows("No albums"))
+        }
+    }
+
+    @Test("Sign in again on the welcome screen signs in, then resets")
+    func signingInAgainOnTheWelcomeResets() async throws {
+        try await WelcomeWindow.with(libraries: [Self.syncedLibrary]) {
+            welcome in
+            welcome.host.bootstrapError.change { $0 = Self.signedOutOfDropbox }
+            try await welcome.withKeyFocus {
+                try welcome.clickLibrary(Self.syncedLibrary.title)
+                try await welcome.settle { welcome.app.libraryIsOpen }
+                // Core decides the open copy is behind, which resets it at
+                // once, and the failure lands on the welcome.
+                try #require(welcome.host.openedHandle.value)
+                    .fakeSync.copyResets.continuation
+                    .yield(BridgeCopyReset(notice: nil))
+                try await welcome.settle {
+                    try welcome.control("Sign in again…") != nil
+                }
+                #expect(try welcome.shows("Your libraries"))
+                #expect(try welcome.shows("Could not reset from cloud"))
+                #expect(try welcome.shows("Signed out of Dropbox"))
+                #expect(try welcome.control("Retry") == nil)
+                welcome.host.succeedReset(of: Self.syncedLibrary.id)
+                try await welcome.countPress(
+                    .signInAgainOnWelcome,
+                    "Sign in again…"
+                ) {
+                    welcome.app.libraryIsOpen
+                }
+            }
+            #expect(
+                welcome.calls("confirmDeviceResetSignedIn") == [
+                    Self.syncedLibrary.id
+                ]
+            )
+            #expect(welcome.calls("confirmDeviceReset").isEmpty)
+            #expect(try welcome.shows("No albums"))
+        }
+    }
+
     @Test("Details names the damaged object when the library cannot open")
     func failedOpenDetailsNamesTheDamagedObject() async throws {
         let detail = "Wrong schema for album_title_index"

@@ -24,6 +24,8 @@ extension WorkBudgets {
         readPairingCodeTurns,
         restoreFromCodeTurns,
         restoreSavedCodeTurns,
+        signInAgainOnResetScreenTurns,
+        signInAgainOnWelcomeTurns,
     ]
 
     static let welcomeExceptions: [[Exception]] = [
@@ -50,5 +52,7 @@ extension WorkBudgets {
         readRestoreCodeWithoutKeyExceptions,
         restoreFromCodeExceptions,
         restoreSavedCodeExceptions,
+        signInAgainOnResetScreenExceptions,
+        signInAgainOnWelcomeExceptions,
     ]
 }
