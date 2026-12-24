@@ -104,6 +104,7 @@ android = [
     "BridgeDownloadCounts.has_entries",
     "BridgeDownloadCounts.has_failures",
     "BridgeDownloadCounts.total",
+    "BridgeDownloadCounts.wait",
     "BridgeEditLanguage.selected",
     "BridgeListedTrack.duration_ms",
     "BridgeMessageArg.name",
@@ -135,6 +136,7 @@ android = [
 ios = [
     "BridgeArtistSummary.count_line",
     "BridgeComposerSummary.count_line",
+    "BridgeDownloadCounts.wait",
     "BridgeReleaseHead.phone_edition",
     "BridgeReleaseStorageBand.shows_transfer_lines",
 ]
