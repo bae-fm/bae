@@ -223,11 +223,11 @@ impl BridgePressingFactEdit {
 
 /// Raw edit-metadata form values, exactly as the editor shows them — text
 /// as typed, not yet normalized. Mirrors `bae_import::RawReleaseEdit` without
-/// its tracks, which the apps read from the track table.
+/// its tracks, which the apps read from the track table, and its album artists,
+/// which they read with each artist's standing.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeRawReleaseEdit {
     pub album_title: String,
-    pub album_person_assignments: Vec<BridgeCredited>,
     pub album_year: String,
     pub pressing: BridgeRawPressingEdit,
 }

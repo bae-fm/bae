@@ -606,7 +606,6 @@ extension ShotScene {
                         asked: pinned.sorted(),
                         held: BridgeHeldStorageSelection(
                             releaseIds: selected,
-                            releaseCount: Int64(selected.count),
                             sole: nil,
                             actions: [],
                             cancelOnly: false
@@ -668,7 +667,6 @@ extension ShotScene {
                         asked: selected.sorted(),
                         held: BridgeHeldStorageSelection(
                             releaseIds: selected.sorted(),
-                            releaseCount: Int64(selected.count),
                             sole: nil,
                             actions: [.upload],
                             cancelOnly: false

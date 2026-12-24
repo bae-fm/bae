@@ -577,7 +577,6 @@ extension EditorFixture {
             barcodes: [],
             facts: PreviewData.pressingFacts()
         )
-        answer.values.albumPersonAssignments = []
         answer.albumArtists = nil
         answer.invalid = .emptyAlbumTitle
         answer.tracks = trackTable(
@@ -637,7 +636,6 @@ extension EditorFixture {
         standing: BridgePeopleStanding = .library,
         in snapshot: inout FakeReleaseEditSnapshot
     ) {
-        snapshot.values.albumPersonAssignments = credits.map(\.credited)
         snapshot.albumArtists = BridgeArtistField(
             standing: standing,
             credits: credits
@@ -787,7 +785,9 @@ extension EditorFixture {
         acceptsTrackDataLoss: Bool
     ) throws -> (albumId: String, form: FakeReleaseEditSnapshot) {
         var updated = album.album
-        updated.artistLine = linkedLine(form.values.albumPersonAssignments)
+        updated.artistLine = linkedLine(
+            form.albumArtists?.credits.map(\.credited) ?? []
+        )
         albums.publishAlbum(updated)
         var saved = form
         saved.changed = false

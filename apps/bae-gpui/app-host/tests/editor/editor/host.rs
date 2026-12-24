@@ -29,6 +29,7 @@ use gpui::{
     ParentElement, Render, Styled, Window,
 };
 
+use super::people_fixtures::field_of;
 use crate::{
     component_window::{dark_theme, ComponentWindow},
     test_strings::strings_in,
@@ -37,6 +38,12 @@ use crate::{
 
 /// Reads the album's credits as the form has them.
 pub(super) type AlbumCredits = Rc<dyn Fn(&App) -> Vec<BridgeCredited>>;
+
+/// The album's credits, as `form`'s artist field lists them.
+pub(super) fn album_credits_of(form: &FakeReleaseEditForm) -> Vec<BridgeCredited> {
+    let fields = form.snapshot().album_artists.iter();
+    fields.flat_map(|field| &field.credits).map(|credit| credit.credited.clone()).collect()
+}
 
 /// What a part is built from.
 pub(super) struct PartSetup {
@@ -64,9 +71,7 @@ pub(super) struct PartSetup {
 /// The change that the album's people pickers send, which the form takes.
 pub(super) fn change_album_people(form: &mut FakeReleaseEditSnapshot, change: &ReleaseFormChange) {
     match change {
-        ReleaseFormChange::AlbumPeople(people) => {
-            form.values.album_person_assignments.clone_from(people)
-        }
+        ReleaseFormChange::AlbumPeople(people) => form.album_artists = field_of(people),
         other => panic!("the picker sends the album's people, not {other:?}"),
     }
 }
@@ -200,7 +205,7 @@ impl<Part: Render> EditorHost<Part> {
             let host = cx.weak_entity();
             let credits = Rc::new(move |cx: &App| {
                 let host = host.upgrade().expect("the host's window is open");
-                host.read(cx).form.edit().album_person_assignments
+                album_credits_of(&host.read(cx).form)
             });
             let setup = PartSetup {
                 values: form.edit(),
@@ -278,7 +283,6 @@ pub(super) fn opening() -> FakeReleaseEditSnapshot {
     };
     let values = BridgeRawReleaseEdit {
         album_title: "Northern Sound".into(),
-        album_person_assignments: Vec::new(),
         album_year: "1991".into(),
         pressing: BridgeRawPressingEdit {
             year: "1997".into(),

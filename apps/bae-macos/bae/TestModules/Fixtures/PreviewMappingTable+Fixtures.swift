@@ -72,7 +72,7 @@ extension CandidateDraft {
             summary: BridgeCandidateDraftSummary(
                 pickedLibraryStatus: pickedLibraryStatus,
                 metadataDraft: metadataDraft,
-                albumLine: albumLine(of: metadataDraft),
+                albumLine: albumLine(of: metadataDraft, by: albumPeople),
                 pressingOffers: pressingOffers,
                 releaseLines: releaseLines,
                 metadataDraftIsBlank: metadataDraftIsBlank,
@@ -94,11 +94,13 @@ extension CandidateDraft {
         )
     }
 
-    /// `draft`'s album line, as core's summary read states it.
-    private static func albumLine(of draft: BridgeRawReleaseEdit)
-        -> BridgeAlbumLine
-    {
-        let credits = draft.albumPersonAssignments
+    /// `draft`'s album line by `albumPeople`, as core's summary read states
+    /// it.
+    private static func albumLine(
+        of draft: BridgeRawReleaseEdit,
+        by albumPeople: BridgeArtistField?
+    ) -> BridgeAlbumLine {
+        let credits = albumPeople?.credits.map(\.credited) ?? []
         let artistLine =
             credits.isEmpty ? nil : bridgeCreditLine(credits: credits)
         if draft.albumTitle.isEmpty {

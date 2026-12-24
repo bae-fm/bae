@@ -48,7 +48,7 @@ impl StorageActionTargets {
                 let release_ids = held.release_ids.clone();
                 let unpin = match &held.sole {
                     Some(sole) => PendingUnpin::Release { title: sole.album_title.clone() },
-                    None => PendingUnpin::Releases { count: held.release_count },
+                    None => PendingUnpin::Releases { count: release_ids.len() as i64 },
                 };
                 Some(Asked { release_ids, unpin, selection: Some((manager, pending)) })
             }

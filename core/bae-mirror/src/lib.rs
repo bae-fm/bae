@@ -92,14 +92,14 @@ macro_rules! mirror_into {
 ///
 /// ```ignore
 /// mirror_struct! {
-///     #[cfg(desktop)]
-///     BridgeRawReleaseEdit = bae_import::RawReleaseEdit,
-///     from_core: pub(crate) fn,
-///     into_core: pub(crate) fn,
+///     BridgeRawTrackEdit = bae_import::RawTrackEdit,
+///     from_core: pub fn,
+///     into_core: pub fn,
 ///     fields: {
-///         album_title,
-///         album_person_assignments: (each BridgeCredited),
-///         pressing: (BridgeRawPressingEdit),
+///         id,
+///         title,
+///         person_assignments: (BridgeTrackPersonAssignments),
+///         file: (opt BridgeAudioFile),
 ///     },
 /// }
 /// ```

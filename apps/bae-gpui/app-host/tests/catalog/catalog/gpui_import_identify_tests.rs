@@ -101,7 +101,6 @@ fn summary_with_cover() -> BridgeCandidateDraftSummary {
         picked_library_status: None,
         metadata_draft: BridgeRawReleaseEdit {
             album_title: "Album Title".into(),
-            album_person_assignments: Vec::new(),
             album_year: String::new(),
             pressing: BridgeRawPressingEdit {
                 year: String::new(),

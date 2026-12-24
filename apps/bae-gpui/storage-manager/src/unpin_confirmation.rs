@@ -14,7 +14,7 @@ use gpui::{App, AppContext, Entity, Window};
 pub enum PendingUnpin {
     /// One release, by its album's title.
     Release { title: String },
-    /// Several releases, as many as core counted.
+    /// Several releases, by how many they are.
     Releases { count: i64 },
 }
 

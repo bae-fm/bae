@@ -103,7 +103,6 @@ extension PreviewData {
     private static func longWeekendEdit() -> BridgeRawReleaseEdit {
         boardEdit(
             title: "Long Weekend",
-            artist: "The Cold Assassins",
             year: "1976",
             pressing: BridgeRawPressingEdit(
                 year: "1976",
@@ -253,7 +252,6 @@ extension PreviewData {
     static func lowTideHoursEdit() -> BridgeRawReleaseEdit {
         boardEdit(
             title: "Low Tide Hours",
-            artist: "Mara Quill",
             year: "1992",
             pressing: BridgeRawPressingEdit(
                 year: "1992",
@@ -360,8 +358,7 @@ extension PreviewData {
                         artistLine: .named("Mara Quill")
                     )
                 ) : .new,
-            albumPeople: inLibrary
-                ? boardLibraryArtists("Mara Quill") : nil
+            albumPeople: boardLibraryArtists("Mara Quill")
         )
     }
 
@@ -504,7 +501,6 @@ extension PreviewData {
     static func fieldRecordingsEdit() -> BridgeRawReleaseEdit {
         BridgeRawReleaseEdit(
             albumTitle: "Field Recordings",
-            albumPersonAssignments: [boardArtist("Mara Quill")],
             albumYear: "1979",
             pressing: BridgeRawPressingEdit(
                 year: "1979",
@@ -667,7 +663,6 @@ extension PreviewData {
     ) -> ImportPaneFixture {
         let edit = boardEdit(
             title: found.album,
-            artist: found.artist,
             year: ""
         )
         let notFoundTrackEdits = boardTrackEdits(

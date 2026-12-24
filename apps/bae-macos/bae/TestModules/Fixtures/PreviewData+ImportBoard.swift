@@ -264,16 +264,14 @@ extension PreviewData {
         }
     }
 
-    /// A draft of `title` by `artist`.
+    /// A draft of `title`.
     public static func boardEdit(
         title: String,
-        artist: String,
         year: String,
         pressing: BridgeRawPressingEdit? = nil
     ) -> BridgeRawReleaseEdit {
         BridgeRawReleaseEdit(
             albumTitle: title,
-            albumPersonAssignments: [boardArtist(artist)],
             albumYear: year,
             pressing: pressing
                 ?? BridgeRawPressingEdit(
@@ -289,7 +287,6 @@ extension PreviewData {
     static func northboundEdit() -> BridgeRawReleaseEdit {
         boardEdit(
             title: northboundTitle,
-            artist: northboundArtist,
             year: "1974",
             pressing: BridgeRawPressingEdit(
                 year: "1974",

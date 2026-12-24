@@ -29,6 +29,7 @@ extension ShotScene {
         {
             releaseSummary(
                 PreviewData.blankDraft(),
+                albumPeople: nil,
                 provenance: nil,
                 tracks: [],
                 trackEdits: [],
@@ -73,6 +74,9 @@ extension ShotScene {
         {
             releaseSummary(
                 longEdit(),
+                albumPeople: PreviewData.boardLibraryArtists(
+                    "The Cold Assassins and the Ines Varga Trio"
+                ),
                 provenance: northboundRecord,
                 tracks: longTracks,
                 trackEdits: longTrackEdits()
@@ -88,11 +92,15 @@ extension ShotScene {
     )
 
     /// The summary the import pane draws of Northbound's folder: `edit`'s
-    /// draft, read as `provenance` says, over files whose audio is `audio` and
-    /// whose tracks play `minutes` together, as the board states it.
+    /// draft by `albumPeople`, read as `provenance` says, over files whose
+    /// audio is `audio` and whose tracks play `minutes` together, as the
+    /// board states it.
     @MainActor
     private static func releaseSummary(
         _ edit: BridgeRawReleaseEdit,
+        albumPeople: BridgeArtistField? = PreviewData.boardLibraryArtists(
+            PreviewData.northboundArtist
+        ),
         provenance: BridgeMetadataProvenance?,
         tracks: [PreviewData.BoardTrack] = PreviewData.northboundTracks,
         trackEdits: [BridgeRawTrackEdit] = PreviewData.northboundTrackEdits(),
@@ -119,7 +127,8 @@ extension ShotScene {
                     ),
                     files: [],
                     untitledTrackCount: 0
-                )
+                ),
+                albumPeople: albumPeople
             )
             .candidate
         guard let summary = candidate.draft.summary else {
@@ -163,7 +172,6 @@ extension ShotScene {
         PreviewData.boardEdit(
             title:
                 "Songs for the Cold Assassins, Recorded Live at the Harbor Hall",
-            artist: "The Cold Assassins and the Ines Varga Trio",
             year: "1974",
             pressing: BridgeRawPressingEdit(
                 year: "1974",

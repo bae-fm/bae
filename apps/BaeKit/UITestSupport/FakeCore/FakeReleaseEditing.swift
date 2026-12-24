@@ -64,7 +64,8 @@
                 throw line.fail("The test gave no release edit save answer.")
             }
             let arguments =
-                "\(form.releaseId()), \(acceptsTrackDataLoss), \(form.edit())"
+                "\(form.releaseId()), \(acceptsTrackDataLoss), \(form.edit()), "
+                + "\(String(describing: form.snapshot.albumArtists))"
             return try await line.cancellableWrite("saveReleaseEdit", arguments)
             {
                 let saved = try save(form.snapshot, acceptsTrackDataLoss)

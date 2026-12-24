@@ -4,14 +4,13 @@ use bae_gpui_bae_kit::{
     bridge_words::DisplayError, BridgeCatalogPeopleState, BridgeCredited, BridgeError,
     BridgeErrorCategory, BridgeLookupCatalog,
 };
-use bae_gpui_bae_kit_services::ReleaseEditForm;
 use bae_gpui_fake_core::{FakeImages, FakePeople, FakePeopleFixtures};
 use bae_gpui_release_editing::GpuiPeoplePicker;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Focusable, TestAppContext};
 
 use super::{
-    host::{change_album_people, hold_answers, opening, EditorHost},
+    host::{album_credits_of, change_album_people, hold_answers, opening, EditorHost},
     people_fixtures::{catalogs_answer, catalogs_find, field_of, library_finds, picked},
 };
 use crate::{component_window::ComponentWindow, test_strings::strings_in};
@@ -27,14 +26,14 @@ struct Fixture {
 /// The picker open on the album's `credits`, with the search field focused.
 async fn open(credits: Vec<BridgeCredited>, fixtures: FakePeopleFixtures) -> Fixture {
     let mut form = opening();
-    form.values.album_person_assignments = credits;
+    form.album_artists = field_of(&credits);
     let closes = Rc::new(Cell::new(0));
     let closed = closes.clone();
     let window = EditorHost::open(
         form,
         change_album_people,
         move |setup, window, cx| {
-            let field = field_of(&setup.values.album_person_assignments);
+            let field = setup.form.snapshot().album_artists.clone();
             let services = setup.people_services(fixtures, cx);
             let on_edit = setup.album_credits_edit();
             let on_close = Rc::new(move |_: &mut gpui::Window, _: &mut gpui::App| {
@@ -47,7 +46,7 @@ async fn open(credits: Vec<BridgeCredited>, fixtures: FakePeopleFixtures) -> Fix
             picker.search_field().focus_handle(cx).focus(window, cx);
             picker
         },
-        |picker, form, _, cx| picker.set_field(field_of(&form.edit().album_person_assignments), cx),
+        |picker, form, _, cx| picker.set_field(form.snapshot().album_artists.clone(), cx),
     )
     .await;
     Fixture { window, closes }
@@ -218,8 +217,7 @@ async fn two_removes_before_the_form_answers_keep_both(_cx: &mut TestAppContext)
     second.send_blocking(()).unwrap();
     picker.window.app.settle().unwrap();
 
-    let left =
-        picker.window.app.cx.read(|cx| view.read(cx).unwrap().form.edit().album_person_assignments);
+    let left = picker.window.app.cx.read(|cx| album_credits_of(&view.read(cx).unwrap().form));
     assert_eq!(left, [picked("Tomas Brell")]);
     assert_eq!(picker.closes.get(), 0, "removing a credit keeps the dropdown open");
     assert!(!picker.shows("Juno Vale"));

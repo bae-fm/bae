@@ -37,9 +37,6 @@ extension PreviewData {
     static func editMetadataDraft() -> BridgeRawReleaseEdit {
         BridgeRawReleaseEdit(
             albumTitle: "Album Title",
-            albumPersonAssignments: editMetadataAlbumArtists.credits.map(
-                \.credited
-            ),
             albumYear: "1983",
             pressing: BridgeRawPressingEdit(
                 year: "1997",
@@ -401,7 +398,6 @@ public actor PreviewReleaseLibrary {
     private static func clear(_ release: inout PreviewReleaseEdit) {
         release.values.albumTitle = ""
         release.values.albumYear = ""
-        release.values.albumPersonAssignments = []
         release.tracks = release.tracks.map {
             var track = $0
             track.title = ""
@@ -455,11 +451,7 @@ public actor PreviewReleaseLibrary {
             setPressingFact: { fact in
                 await session.change { Self.apply(fact, to: &$0) }
             },
-            setAlbumPeople: { people in
-                await session.change {
-                    $0.values.albumPersonAssignments = people
-                }
-            },
+            setAlbumPeople: { _ in await session.change { _ in } },
             setTrack: { track in
                 await session.change { release in
                     release.tracks = release.tracks.map {

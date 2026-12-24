@@ -78,7 +78,6 @@ extension ShotScene {
     ) -> BridgeRawReleaseEdit {
         PreviewData.boardEdit(
             title: "Low Tide Hours",
-            artist: "Mara Quill",
             year: "1992",
             pressing: pressing
         )

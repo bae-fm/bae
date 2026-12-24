@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use bae_gpui_bae_kit::{BridgeCredited, BridgeTrackArtistDisplay};
-use bae_gpui_bae_kit_services::{ReleaseEditForm, ReleaseFormChange};
+use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_fake_core::{FakeImages, FakePeople, FakePeopleFixtures};
 use bae_gpui_release_editing::{
     AlbumArtistFieldLook, AlbumArtistFieldWidth, AlbumArtistPlaceholder, GpuiAlbumArtistField,
@@ -12,7 +12,7 @@ use bae_gpui_work_budgets::{credits_edit, WorkBudget};
 use gpui::{point, TestAppContext};
 
 use super::{
-    host::{change_album_people, opening, EditorHost},
+    host::{album_credits_of, change_album_people, opening, EditorHost},
     people_fixtures::{catalogs_find, field_of, library_finds, picked, suggesting, typed},
 };
 use crate::component_window::ComponentWindow;
@@ -51,7 +51,7 @@ async fn open_showing(
     fixtures: FakePeopleFixtures,
 ) -> ComponentWindow<EditorHost<Field>> {
     let mut form = opening();
-    form.values.album_person_assignments = credits;
+    form.album_artists = field_of(&credits);
     let mut window = EditorHost::open(
         form,
         change_album_people,
@@ -70,7 +70,7 @@ async fn open_showing(
                 cx,
             )
         },
-        |field, form, _, cx| field.set_shown(shown(&form.edit().album_person_assignments), cx),
+        |field, form, _, cx| field.set_shown(shown(&album_credits_of(form)), cx),
     )
     .await;
     window.input.click("album-artist-field");

@@ -332,7 +332,6 @@ extension MappingFixtures {
 
     static let albumEdit = BridgeRawReleaseEdit(
         albumTitle: "Album Title",
-        albumPersonAssignments: [artistCredit("Artist Name")],
         albumYear: "1987",
         pressing: BridgeRawPressingEdit(
             year: "1996",
@@ -347,7 +346,6 @@ extension MappingFixtures {
 
     static let blankEdit = BridgeRawReleaseEdit(
         albumTitle: "",
-        albumPersonAssignments: [],
         albumYear: "",
         pressing: BridgeRawPressingEdit(
             year: "",

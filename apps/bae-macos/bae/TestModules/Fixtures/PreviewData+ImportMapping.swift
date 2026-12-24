@@ -553,7 +553,6 @@ extension PreviewData {
     static func blankDraft() -> BridgeRawReleaseEdit {
         BridgeRawReleaseEdit(
             albumTitle: "",
-            albumPersonAssignments: [],
             albumYear: "",
             pressing: BridgeRawPressingEdit(
                 year: "",

@@ -62,7 +62,6 @@ extension ShotScene {
                 PreviewData.boardEdit(
                     title:
                         "Low Tide Hours and Other Songs from the Harbor at Night",
-                    artist: "Mara Quill",
                     year: "1992"
                 ),
                 artists: PreviewData.boardLibraryArtists("Mara Quill"),
@@ -95,7 +94,6 @@ extension ShotScene {
     private static func lowTideEdit() -> BridgeRawReleaseEdit {
         PreviewData.boardEdit(
             title: "Low Tide Hours",
-            artist: "Mara Quill",
             year: "1992",
             pressing: BridgeRawPressingEdit(
                 year: "1992",
