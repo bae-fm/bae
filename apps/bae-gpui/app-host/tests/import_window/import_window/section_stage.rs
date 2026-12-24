@@ -394,12 +394,17 @@ impl SectionStage {
 
     /// Makes `keys` the selected folders.
     pub(super) fn select(&mut self, keys: &[&[u8]]) {
+        self.pick(keys);
+        self.app.settle().unwrap();
+    }
+
+    /// Picks `keys` as the selected folders. core owes what they are until the stage settles.
+    pub(super) fn pick(&mut self, keys: &[&[u8]]) {
         let keys = keys.iter().map(|key| key.to_vec()).collect();
         let selection = self.selection.clone();
         self.app.cx.update(|cx| {
             selection.update(cx, |selection, cx| assert!(selection.select_only(keys, cx)))
         });
-        self.app.settle().unwrap();
     }
 
     /// Answers each read of the selected folder.

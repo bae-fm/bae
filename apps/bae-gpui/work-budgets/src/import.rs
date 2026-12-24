@@ -208,6 +208,13 @@ pub fn import_section_drag_away() -> WorkBudget {
         .allow_draws(3, "GPUI draws the drag's entry, its move over the section and its leaving")
 }
 
+/// Another folder picked, then *Keep as separate releases* on the pane of the folder before,
+/// ahead of core's answer for the pick.
+pub fn import_pane_separate_shown() -> WorkBudget {
+    WorkBudget::discrete("keep the shown folders as separate releases")
+        .allow_draws(6, "GPUI draws the press, the release and each answer")
+}
+
 /// [`import_step_line`] of the folder the Import section's pane shows, which leaves the list and
 /// the combined folders above the pane as they were drawn.
 pub fn import_pane_step() -> WorkBudget {

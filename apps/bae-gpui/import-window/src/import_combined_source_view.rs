@@ -27,16 +27,18 @@ use crate::ImportCandidateCommands;
 /// What the view draws of the head of a release read from several folders.
 #[derive(PartialEq)]
 struct Combined {
+    key: Vec<u8>,
     parts: Vec<BridgeReleasePart>,
     can_separate: bool,
 }
 
-/// What to draw of `head`, whose folder is the one selected where `selected`: separating acts on
-/// the selection, which is another folder while the one before stays shown.
+/// What to draw of `head`, whose folder is the one selected where `selected`. A folder that stays
+/// shown while another is selected takes no change.
 fn combined(head: Option<&BridgeImportCandidateHead>, selected: bool) -> Option<Combined> {
     let head = head.filter(|head| head.part_count > 0)?;
     let separate = BridgeCandidateAction::Separate;
     Some(Combined {
+        key: head.candidate.candidate_key.clone(),
         parts: head.candidate.parts.clone(),
         can_separate: selected && head.live.offers.iter().any(|offer| offer.action == separate),
     })
@@ -171,14 +173,15 @@ impl<I: Importer> Render for ImportCombinedSourceView<I> {
             },
             cx,
         );
-        let commands = self.commands.clone();
+        let (commands, key) = (self.commands.clone(), shown.key.clone());
         let keep = GpuiButton::default().element(
             Control::new("import-combined-separate", keep, &self.separate_focus)
                 .enabled(shown.can_separate),
             theme,
             ButtonAction::Press,
             move |_, cx| {
-                commands.update(cx, |commands, cx| commands.separate_selected_candidate(cx))
+                let key = key.clone();
+                commands.update(cx, |commands, cx| commands.separate_shown_candidate(key, cx))
             },
             cx,
         );

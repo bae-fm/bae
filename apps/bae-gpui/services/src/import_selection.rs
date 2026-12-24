@@ -365,17 +365,24 @@ impl ImportSelection {
         combined: impl FnOnce(Vec<u8>, &mut App) + 'static,
         cx: &mut Context<Self>,
     ) {
-        self.start(None, before, combined, cx, |list, request, keys| {
+        let keys = self.byte_ordered_keys();
+        self.start(None, keys, before, combined, cx, |list, request, keys| {
             let command = (list.combine_selection)(request, keys);
             Box::pin(async move { command.await.map(SelectionResult::Combined) })
         });
     }
 
-    /// Reads the selected release as the releases it is made of once `before` stores the field, and selects
-    /// them.
-    pub fn separate(&mut self, before: Task<Result<(), FieldNotStored>>, cx: &mut Context<Self>) {
+    /// Reads the release at `key` as the releases it is made of once `before` stores the field,
+    /// and selects them.
+    pub fn separate(
+        &mut self,
+        key: Vec<u8>,
+        before: Task<Result<(), FieldNotStored>>,
+        cx: &mut Context<Self>,
+    ) {
         self.start(
             None,
+            vec![key],
             before,
             |_, _| {},
             cx,
@@ -393,8 +400,10 @@ impl ImportSelection {
         before: Task<Result<(), FieldNotStored>>,
         cx: &mut Context<Self>,
     ) {
+        let keys = self.byte_ordered_keys();
         self.start(
             Some(action),
+            keys,
             before,
             |_, _| {},
             cx,
@@ -468,6 +477,7 @@ impl ImportSelection {
     fn start(
         &mut self,
         action: Option<BridgeCandidateAction>,
+        keys: ImportKeys,
         before: Task<Result<(), FieldNotStored>>,
         combined: impl FnOnce(Vec<u8>, &mut App) + 'static,
         cx: &mut Context<Self>,
@@ -491,7 +501,7 @@ impl ImportSelection {
             let (progress, feed) = (self.list.selection_action_progress)(self.report.clone(), cx);
             RunningSelectionAction { action, progress, _feed: feed }
         });
-        let command = run(&self.list, request, self.byte_ordered_keys());
+        let command = run(&self.list, request, keys);
         let task = answer_command(
             &self.count,
             async move {

@@ -189,11 +189,11 @@ impl<I: Importer> ImportCandidateCommands<I> {
         self.start(ImportTaskKey::Candidate(key), window, cx, separate, |(), _| {});
     }
 
-    /// Reads the selected release as the folders it is made of: the pane's *Keep as separate
-    /// releases*. [`ImportSelection`] selects the releases it returns.
-    pub fn separate_selected_candidate(&mut self, cx: &mut App) {
+    /// Reads the release at `key`, which the pane shows, as the folders it is made of: the pane's
+    /// *Keep as separate releases*. [`ImportSelection`] selects the releases it returns.
+    pub fn separate_shown_candidate(&mut self, key: Vec<u8>, cx: &mut App) {
         let committed = (self.commit)(cx);
-        self.selection.update(cx, |selection, cx| selection.separate(committed, cx));
+        self.selection.update(cx, |selection, cx| selection.separate(key, committed, cx));
     }
 
     /// Reads every release below the folder `key` names as one: a group header's *Combine as one
