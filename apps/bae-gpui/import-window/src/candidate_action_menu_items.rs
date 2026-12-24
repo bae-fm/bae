@@ -1,5 +1,4 @@
-//! What a row's menu offers, grouped as the pane for several folders groups it: the same offers,
-//! in the same order, so nothing is on one and missing from the other.
+//! What a row's menu offers: core's offers in its order, with a divider between groups.
 
 use bae_gpui_bae_kit::strings::Strings;
 use bae_gpui_bae_kit_views::{GpuiMenuItem, MenuEntry};
@@ -8,7 +7,7 @@ use bae_gpui_services::{
     import_candidate_action_offer::ImportCandidateActionOffer,
 };
 
-use crate::{import_bulk_action_group::ImportBulkActionGroup, PerformOffer};
+use crate::PerformOffer;
 
 /// What a row's menu acts on: that row alone, or the selection it is part of.
 pub struct CandidateActionMenu {
@@ -25,13 +24,11 @@ pub fn candidate_action_menu_items(
     strings: &Strings,
 ) -> Vec<MenuEntry> {
     let mut entries = Vec::new();
-    for group in ImportBulkActionGroup::ALL {
-        let mut offers =
-            menu.offers.iter().filter(|offer| group.actions().contains(&offer.action)).peekable();
-        if offers.peek().is_some() && !entries.is_empty() {
+    for (index, group) in menu.offers.chunk_by(|a, b| a.group == b.group).enumerate() {
+        if index > 0 {
             entries.push(MenuEntry::Divider);
         }
-        for offer in offers {
+        for offer in group {
             let title = if menu.is_selection {
                 offer.action.label_with_count(offer.applicable, strings)
             } else {

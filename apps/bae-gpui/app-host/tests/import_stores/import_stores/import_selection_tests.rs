@@ -1,9 +1,9 @@
 use std::{cell::RefCell, collections::BTreeSet, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    BridgeCandidateAction, BridgeError, BridgeImportFastValue, BridgeImportFastValueChange,
-    BridgeSelectionActionFailure, BridgeSelectionActionProgress, BridgeSelectionOffer,
-    BridgeSelectionSummary,
+    BridgeCandidateAction, BridgeCandidateActionGroup, BridgeError, BridgeImportFastValue,
+    BridgeImportFastValueChange, BridgeSelectionActionFailure, BridgeSelectionActionProgress,
+    BridgeSelectionOffer, BridgeSelectionSummary,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -263,15 +263,17 @@ fn failures_name_each_row(cx: &mut TestAppContext) {
 #[gpui::test]
 fn selection_pane_renders(cx: &mut TestAppContext) {
     let mut fixtures = FakeImportListFixtures::default();
-    let offer = |action, count, enabled| BridgeSelectionOffer { action, count, enabled };
+    use BridgeCandidateActionGroup::{Folder, Importing, Placement};
+    let offer =
+        |action, count, enabled, group| BridgeSelectionOffer { action, count, enabled, group };
     let summary = BridgeSelectionSummary {
         count: 2,
         single: None,
         offers: vec![
-            offer(BridgeCandidateAction::Import, 1, true),
-            offer(BridgeCandidateAction::Skip, 2, true),
-            offer(BridgeCandidateAction::Combine, 0, false),
-            offer(BridgeCandidateAction::RevealFolder, 2, true),
+            offer(BridgeCandidateAction::Import, 1, true, Importing),
+            offer(BridgeCandidateAction::Skip, 2, true, Placement),
+            offer(BridgeCandidateAction::Combine, 0, false, Importing),
+            offer(BridgeCandidateAction::RevealFolder, 2, true, Folder),
         ],
     };
     fixtures.selection.set(vec![OTHER.to_vec(), SHOWN.to_vec()], vec![Ok(summary.clone())]);

@@ -178,8 +178,8 @@ extension ImportListActionTests {
             count: 2,
             single: nil,
             offers: [
-                .init(action: action, count: 2, enabled: true),
-                .init(action: .revealFolder, count: 2, enabled: true),
+                .fixture(action, count: 2, enabled: true),
+                .fixture(.revealFolder, count: 2, enabled: true),
             ]
         )
     }

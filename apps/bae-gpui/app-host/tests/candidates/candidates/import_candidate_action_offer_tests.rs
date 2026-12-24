@@ -1,4 +1,4 @@
-use bae_gpui_bae_kit::{BridgeCandidateAction, BridgeSelectionOffer};
+use bae_gpui_bae_kit::{BridgeCandidateAction, BridgeCandidateActionGroup, BridgeSelectionOffer};
 use bae_gpui_bae_kit_views::MenuEntry;
 use bae_gpui_import_window::{candidate_action_menu_items, CandidateActionMenu, PerformOffer};
 use bae_gpui_services::import_candidate_action_offer::ImportCandidateActionOffer;
@@ -7,14 +7,14 @@ use std::rc::Rc;
 use crate::test_strings::english;
 
 fn offered() -> Vec<BridgeSelectionOffer> {
+    use BridgeCandidateAction::{Identify, RevealFolder, Skip};
+    use BridgeCandidateActionGroup::{Folder, Metadata, Placement};
+    let offer =
+        |action, count, enabled, group| BridgeSelectionOffer { action, count, enabled, group };
     vec![
-        BridgeSelectionOffer {
-            action: BridgeCandidateAction::RevealFolder,
-            count: 1,
-            enabled: true,
-        },
-        BridgeSelectionOffer { action: BridgeCandidateAction::Skip, count: 1, enabled: true },
-        BridgeSelectionOffer { action: BridgeCandidateAction::Identify, count: 3, enabled: false },
+        offer(RevealFolder, 1, true, Folder),
+        offer(Skip, 1, true, Placement),
+        offer(Identify, 3, false, Metadata),
     ]
 }
 
@@ -35,15 +35,18 @@ fn a_rows_menu_offers_what_core_offers() {
     assert!(offers.iter().all(|offer| offer.row_key.as_ref() == Some(&key)));
 }
 
-/// The menu groups the offers as the pane for several folders does, and a selection's menu
-/// counts the folders.
+/// The menu parts the groups of core's offers, and a selection's menu counts the folders.
 #[test]
-fn a_menu_groups_the_offers() {
+fn a_menu_parts_the_groups() {
     let strings = english();
     let perform: PerformOffer = Rc::new(|_, _, _| ());
     let lines = |is_selection| {
-        let offers =
-            offered().iter().map(|offer| ImportCandidateActionOffer::new(offer, None)).collect();
+        // In core's order, which is the order above backwards.
+        let offers = offered()
+            .iter()
+            .rev()
+            .map(|offer| ImportCandidateActionOffer::new(offer, None))
+            .collect();
         let menu = CandidateActionMenu { offers, is_selection };
         candidate_action_menu_items(menu, &perform, &strings)
             .into_iter()

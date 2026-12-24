@@ -9,7 +9,7 @@ extension PreviewData {
 
     /// The actions a row with a draft offers.
     static let boardDraftActions: [BridgeCandidateAction] = [
-        .import, .resetToFileMetadata, .clearMetadata, .combine, .skip,
+        .import, .combine, .resetToFileMetadata, .clearMetadata, .skip,
         .revealFolder,
     ]
 

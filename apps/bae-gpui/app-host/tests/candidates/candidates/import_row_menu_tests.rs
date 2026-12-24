@@ -1,8 +1,8 @@
 //! What the person does with a row, a group's header and a broken folder's row.
 
 use bae_gpui_bae_kit::{
-    BridgeCandidateAction, BridgeFolderReleaseDecisionKey, BridgeInvalidCandidate,
-    BridgeInvalidReason, BridgeSelectionOffer, BridgeTriageGroup,
+    BridgeCandidateAction, BridgeCandidateActionGroup, BridgeFolderReleaseDecisionKey,
+    BridgeInvalidCandidate, BridgeInvalidReason, BridgeSelectionOffer, BridgeTriageGroup,
 };
 use bae_gpui_services::import_candidate_action_offer::ImportCandidateActionOffer;
 use bae_gpui_work_budgets::import_list_press;
@@ -29,8 +29,12 @@ fn press(rows: &mut ImportRows, keys: &str) {
 async fn a_rows_menu_opens_the_release_and_runs_cores_offers(_cx: &mut TestAppContext) {
     let mut rows = ImportRows::open().await;
     rows.input.activate_accessibility();
-    let skip =
-        BridgeSelectionOffer { action: BridgeCandidateAction::Skip, count: 1, enabled: true };
+    let skip = BridgeSelectionOffer {
+        action: BridgeCandidateAction::Skip,
+        count: 1,
+        enabled: true,
+        group: BridgeCandidateActionGroup::Placement,
+    };
     rows.offers.borrow_mut().push(ImportCandidateActionOffer::new(&skip, Some(b"key".to_vec())));
     rows.row(done_imported_row());
     let row = rows.input.accessible_node("ListItem", "Album Title Sixteen, Artist Name");

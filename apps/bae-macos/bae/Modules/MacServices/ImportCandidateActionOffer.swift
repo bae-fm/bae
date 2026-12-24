@@ -9,6 +9,8 @@ public struct ImportCandidateActionOffer: Identifiable, Sendable {
     /// The number shown beside the action: how many rows it runs on.
     public let applicable: Int
     public let enabled: Bool
+    /// The group the action is listed in.
+    public let group: BridgeCandidateActionGroup
     /// The row a row's menu offers the action for; absent when the selection
     /// offers it.
     public let rowKey: Data?
@@ -20,6 +22,7 @@ public struct ImportCandidateActionOffer: Identifiable, Sendable {
         action = offer.action
         applicable = Int(offer.count)
         enabled = offer.enabled
+        group = offer.group
         self.rowKey = rowKey
     }
 

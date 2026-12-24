@@ -88,9 +88,10 @@ pub use track_table::{
 #[cfg(any(test, feature = "test-utils"))]
 pub use triage::PendingState;
 pub use triage::{
-    BadgeTone, CandidateAction, CandidateActionBasis, CandidateLiveState, IdentificationStatus,
-    IdentifyingStep, ImportedRelease, NeedsYouReason, PendingBadge, PendingStanding, TriageGroup,
-    TriageImportStatus, TriagePlacement, TriageRow, TriageRuntimeFacts, TriageTab, TriageTabCounts,
+    BadgeTone, CandidateAction, CandidateActionBasis, CandidateActionGroup, CandidateLiveState,
+    IdentificationStatus, IdentifyingStep, ImportedRelease, NeedsYouReason, PendingBadge,
+    PendingStanding, TriageGroup, TriageImportStatus, TriagePlacement, TriageRow,
+    TriageRuntimeFacts, TriageTab, TriageTabCounts,
 };
 pub use types::ImportCommand;
 pub use types::ReleaseLink;

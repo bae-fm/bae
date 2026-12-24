@@ -45,11 +45,7 @@ extension ShotScene {
             importStores(
                 MacBulkActionRow(
                     offer: ImportCandidateActionOffer(
-                        BridgeSelectionOffer(
-                            action: action,
-                            count: count,
-                            enabled: count > 0
-                        ),
+                        .fixture(action, count: count, enabled: count > 0),
                         rowKey: nil
                     ),
                     importDestination: destination ? { .thisDevice } : nil,

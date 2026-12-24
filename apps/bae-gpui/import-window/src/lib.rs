@@ -10,7 +10,6 @@ mod gpui_import_list_failed;
 mod gpui_import_row;
 mod gpui_import_tabs;
 mod identification_ring;
-mod import_bulk_action_group;
 mod import_candidate_commands;
 mod import_candidate_list_switch;
 mod import_candidate_table_layout;

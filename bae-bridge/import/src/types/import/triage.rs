@@ -367,6 +367,16 @@ pub enum BridgeBadgeTone {
     Failure,
 }
 
+/// The groups actions are listed in, apart from each other. Mirrors
+/// `bae_import::triage::CandidateActionGroup`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, uniffi::Enum)]
+pub enum BridgeCandidateActionGroup {
+    Importing,
+    Metadata,
+    Placement,
+    Folder,
+}
+
 /// One action a selection offers, how many members it applies to, and whether
 /// it can run now.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -374,6 +384,7 @@ pub struct BridgeSelectionOffer {
     pub action: BridgeCandidateAction,
     pub count: u64,
     pub enabled: bool,
+    pub group: BridgeCandidateActionGroup,
 }
 
 /// What the import list's selection holds and can be told to do. Mirrors
@@ -434,7 +445,12 @@ pub struct BridgeSelectionActionFailure {
 mirror_struct! {
     BridgeSelectionOffer = bae_import::triage::SelectionOffer,
     from_core: pub(crate) fn,
-    fields: { action: (BridgeCandidateAction), count, enabled },
+    fields: {
+        action: (BridgeCandidateAction),
+        count,
+        enabled,
+        group: (BridgeCandidateActionGroup),
+    },
 }
 
 /// What the candidate pane offers while the candidate is idle or importing.

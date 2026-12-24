@@ -93,7 +93,7 @@ pub(super) fn selection_of(rows: Vec<SelectionRow>) -> Result<SelectionSummary, 
                 .and_then(|command| CandidateAction::ALL.get(command).copied())
                 .ok_or_else(|| DbError::unreadable("a selection's command", command))?;
             let count = to_u64(offering, "a selection's count")?;
-            summary.offers.push(SelectionOffer { action, count, enabled });
+            summary.offers.push(SelectionOffer::new(action, count, enabled));
         }
     }
     Ok(summary)

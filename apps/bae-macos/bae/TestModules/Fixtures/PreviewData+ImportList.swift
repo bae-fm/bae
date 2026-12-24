@@ -156,28 +156,16 @@ extension PreviewData {
             count: 2,
             single: nil,
             offers: [
-                BridgeSelectionOffer(action: .import, count: 1, enabled: true),
-                BridgeSelectionOffer(
-                    action: .resetToFileMetadata,
-                    count: 2,
-                    enabled: true
-                ),
-                BridgeSelectionOffer(
-                    action: .clearMetadata,
-                    count: 2,
-                    enabled: true
-                ),
-                BridgeSelectionOffer(
-                    action: .combine,
+                .fixture(.import, count: 1, enabled: true),
+                .fixture(
+                    .combine,
                     count: combinable ? 2 : 0,
                     enabled: combinable
                 ),
-                BridgeSelectionOffer(action: .skip, count: 2, enabled: true),
-                BridgeSelectionOffer(
-                    action: .revealFolder,
-                    count: 2,
-                    enabled: true
-                ),
+                .fixture(.resetToFileMetadata, count: 2, enabled: true),
+                .fixture(.clearMetadata, count: 2, enabled: true),
+                .fixture(.skip, count: 2, enabled: true),
+                .fixture(.revealFolder, count: 2, enabled: true),
             ]
         )
     }

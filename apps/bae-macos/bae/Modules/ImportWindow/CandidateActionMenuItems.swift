@@ -12,10 +12,9 @@ struct CandidateActionMenu {
     static let empty = CandidateActionMenu(offers: [], isSelection: false)
 }
 
-/// What a row's menu offers, grouped as the pane a selection opens groups it:
-/// the same offers, in the same order, so nothing is on one and missing from
-/// the other. One row's menu names its actions for that row; a selection's
-/// names each with how many folders it applies to.
+/// What a row's menu offers, in core's order, with a divider between groups, as
+/// the pane a selection opens lists them. One row's menu names its actions for
+/// that row; a selection's names each with how many folders it applies to.
 ///
 /// `menu` is asked for in this view's body, which a context menu evaluates
 /// when it opens rather than when the row it hangs off is drawn.
@@ -25,25 +24,19 @@ struct CandidateActionMenuItems: MacMenuPart {
 
     var entries: [MacMenuEntry] {
         let menu = menu()
-        let offers = menu.offers
-        let groups = ImportBulkActionGroup.allCases.filter { group in
-            offers.contains { group.actions.contains($0.action) }
-        }
         var entries: [MacMenuEntry] = []
-        for group in groups {
-            if group != groups.first {
+        for (index, offer) in menu.offers.enumerated() {
+            if index > 0, offer.group != menu.offers[index - 1].group {
                 entries.append(.divider)
             }
-            for offer in offers.filter({ group.actions.contains($0.action) }) {
-                entries.append(
-                    .item(
-                        MacMenuItem(
-                            verbatim: title(offer, in: menu),
-                            disabled: !offer.enabled
-                        ) { onPerform(offer) }
-                    )
+            entries.append(
+                .item(
+                    MacMenuItem(
+                        verbatim: title(offer, in: menu),
+                        disabled: !offer.enabled
+                    ) { onPerform(offer) }
                 )
-            }
+            )
         }
         return entries
     }

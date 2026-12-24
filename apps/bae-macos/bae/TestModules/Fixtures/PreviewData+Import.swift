@@ -143,10 +143,10 @@ extension PreviewData {
             actionable: true,
             placement: .pending,
             live: PreviewData.triageLive(
-                [
-                    .import, .identify, .resetToFileMetadata,
-                    .clearMetadata, .skip,
-                ] + (separable ? [.separate] : []) + [.revealFolder]
+                [.import] + (separable ? [.separate] : []) + [
+                    .identify, .resetToFileMetadata, .clearMetadata, .skip,
+                    .revealFolder,
+                ]
             ),
             cover: nil,
             importStatus: nil,

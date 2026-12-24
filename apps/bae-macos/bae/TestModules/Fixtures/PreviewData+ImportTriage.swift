@@ -571,7 +571,32 @@ extension PreviewData {
 private func rowOffers(_ actions: [BridgeCandidateAction])
     -> [BridgeSelectionOffer]
 {
-    actions.map { BridgeSelectionOffer(action: $0, count: 1, enabled: true) }
+    actions.map { .fixture($0, count: 1, enabled: true) }
+}
+
+extension BridgeSelectionOffer {
+    /// An offer of `action` as core sends it, in the action's group.
+    public static func fixture(
+        _ action: BridgeCandidateAction,
+        count: UInt64,
+        enabled: Bool
+    ) -> BridgeSelectionOffer {
+        let group: BridgeCandidateActionGroup =
+            switch action {
+            case .import, .cancelImport, .combine, .separate: .importing
+            case .identify, .cancelIdentification, .retryIdentification,
+                .resetToFileMetadata, .clearMetadata:
+                .metadata
+            case .skip, .restore: .placement
+            case .revealFolder: .folder
+            }
+        return BridgeSelectionOffer(
+            action: action,
+            count: count,
+            enabled: enabled,
+            group: group
+        )
+    }
 }
 
 extension BridgeTriageListLiveState {

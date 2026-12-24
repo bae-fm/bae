@@ -273,8 +273,8 @@ extension PreviewData {
             (.clearMetadata, 5), (.skip, 5), (.restore, 0), (.revealFolder, 5),
         ]
         .map { action, count in
-            BridgeSelectionOffer(
-                action: action,
+            BridgeSelectionOffer.fixture(
+                action,
                 count: count,
                 enabled: count > 0
             )

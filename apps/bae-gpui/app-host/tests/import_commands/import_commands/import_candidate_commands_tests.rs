@@ -1,6 +1,6 @@
 use std::{cell::RefCell, collections::BTreeSet, path::PathBuf, rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::BridgeCandidateAction;
+use bae_gpui_bae_kit::{BridgeCandidateAction, BridgeCandidateActionGroup};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{FakeImportList, FakeImportListFixtures, FakeImporter, OwedAnswers};
 use bae_gpui_import_window::ImportCandidateCommands;
@@ -87,8 +87,11 @@ impl Screen {
     }
 }
 
+/// A row's offer of `action`. The group a menu lists it in changes nothing about running it.
 fn row_offer(action: BridgeCandidateAction, key: &[u8]) -> ImportCandidateActionOffer {
-    ImportCandidateActionOffer { action, applicable: 1, enabled: true, row_key: Some(key.to_vec()) }
+    let group = BridgeCandidateActionGroup::Importing;
+    let row_key = Some(key.to_vec());
+    ImportCandidateActionOffer { action, applicable: 1, enabled: true, group, row_key }
 }
 
 fn runs(action: BridgeCandidateAction, key: &[u8]) -> FakeImportListFixtures {

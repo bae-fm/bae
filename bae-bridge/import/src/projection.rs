@@ -233,6 +233,12 @@ mirror_enum! {
 }
 
 mirror_enum! {
+    crate::types::BridgeCandidateActionGroup = bae_import::triage::CandidateActionGroup,
+    from_core: pub(crate) fn,
+    variants: { Importing, Metadata, Placement, Folder },
+}
+
+mirror_enum! {
     crate::types::BridgeTriageTab = bae_import::TriageTab,
     from_core: pub(super) fn,
     into_core: pub(crate) fn,

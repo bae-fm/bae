@@ -30,17 +30,17 @@ pub enum CandidateAction {
 }
 
 impl CandidateAction {
-    /// Every action, in the order a surface lists them.
+    /// Every action, in the order a surface lists them: each group's together.
     pub const ALL: [CandidateAction; 12] = [
         CandidateAction::Import,
         CandidateAction::CancelImport,
+        CandidateAction::Combine,
+        CandidateAction::Separate,
         CandidateAction::Identify,
         CandidateAction::CancelIdentification,
         CandidateAction::RetryIdentification,
         CandidateAction::ResetToFileMetadata,
         CandidateAction::ClearMetadata,
-        CandidateAction::Combine,
-        CandidateAction::Separate,
         CandidateAction::Skip,
         CandidateAction::Restore,
         CandidateAction::RevealFolder,
@@ -63,6 +63,35 @@ impl CandidateAction {
         assert!(to == row.len(), "ALL holds Combine exactly once");
         row
     };
+
+    /// The group a surface lists the action in.
+    pub fn group(self) -> CandidateActionGroup {
+        match self {
+            Self::Import | Self::CancelImport | Self::Combine | Self::Separate => {
+                CandidateActionGroup::Importing
+            }
+            Self::Identify
+            | Self::CancelIdentification
+            | Self::RetryIdentification
+            | Self::ResetToFileMetadata
+            | Self::ClearMetadata => CandidateActionGroup::Metadata,
+            Self::Skip | Self::Restore => CandidateActionGroup::Placement,
+            Self::RevealFolder => CandidateActionGroup::Folder,
+        }
+    }
+}
+
+/// The groups a surface lists actions in, apart from each other, in their order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum CandidateActionGroup {
+    /// Importing the folders, and which folders each release is read from.
+    Importing,
+    /// Looking releases up, and what their drafts say.
+    Metadata,
+    /// Which tab the folders are on.
+    Placement,
+    /// The folders as the platform keeps them.
+    Folder,
 }
 
 /// What the list's placement (`import_list_placement`) says of a candidate
@@ -98,10 +127,7 @@ impl CandidateRowState {
 
     /// The row's own menu: each command the row offers, able to run.
     pub fn offers(&self) -> Vec<super::SelectionOffer> {
-        self.actions
-            .iter()
-            .map(|&action| super::SelectionOffer { action, count: 1, enabled: true })
-            .collect()
+        self.actions.iter().map(|&action| super::SelectionOffer::new(action, 1, true)).collect()
     }
 }
 

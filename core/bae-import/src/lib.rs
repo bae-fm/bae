@@ -272,9 +272,10 @@ pub use tables::CandidateStanding;
 #[cfg(any(test, feature = "test-utils"))]
 pub use bae_import_base::triage::PendingState;
 pub use bae_import_base::triage::{
-    BadgeTone, CandidateAction, CandidateActionBasis, CandidateLiveState, IdentificationStatus,
-    IdentifyingStep, ImportedRelease, NeedsYouReason, PendingBadge, PendingStanding, TriageGroup,
-    TriageImportStatus, TriagePlacement, TriageRow, TriageRuntimeFacts, TriageTab, TriageTabCounts,
+    BadgeTone, CandidateAction, CandidateActionBasis, CandidateActionGroup, CandidateLiveState,
+    IdentificationStatus, IdentifyingStep, ImportedRelease, NeedsYouReason, PendingBadge,
+    PendingStanding, TriageGroup, TriageImportStatus, TriagePlacement, TriageRow,
+    TriageRuntimeFacts, TriageTab, TriageTabCounts,
 };
 pub use bae_import_base::types::ImportCommand;
 pub use bae_import_base::types::ReleaseLink;

@@ -19,13 +19,20 @@ struct ImportCandidateActionOfferTests {
                 BridgeSelectionOffer(
                     action: .revealFolder,
                     count: 1,
-                    enabled: true
+                    enabled: true,
+                    group: .folder
                 ),
-                BridgeSelectionOffer(action: .skip, count: 1, enabled: true),
+                BridgeSelectionOffer(
+                    action: .skip,
+                    count: 1,
+                    enabled: true,
+                    group: .placement
+                ),
                 BridgeSelectionOffer(
                     action: .identify,
                     count: 3,
-                    enabled: false
+                    enabled: false,
+                    group: .metadata
                 ),
             ],
             needsYou: nil

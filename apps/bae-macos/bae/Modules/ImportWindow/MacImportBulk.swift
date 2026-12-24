@@ -119,7 +119,7 @@ struct MacImportSeveral: View {
     private var groupedList: some View {
         let groups = drawnGroups
         return VStack(spacing: 0) {
-            ForEach(groups) { group in
+            ForEach(groups, id: \.self) { group in
                 if group != groups.first {
                     MacDivider()
                 }
@@ -155,14 +155,18 @@ struct MacImportSeveral: View {
         }
     }
 
-    /// The groups that have at least one row.
-    var drawnGroups: [ImportBulkActionGroup] {
-        ImportBulkActionGroup.allCases.filter { !rows(in: $0).isEmpty }
+    /// The groups of the offers, in the order core sends the offers.
+    var drawnGroups: [BridgeCandidateActionGroup] {
+        offers.reduce(into: []) { groups, offer in
+            if groups.last != offer.group { groups.append(offer.group) }
+        }
     }
 
     /// The group's rows, in the order the selection offers them.
-    func rows(in group: ImportBulkActionGroup) -> [ImportCandidateActionOffer] {
-        offers.filter { group.actions.contains($0.action) }
+    func rows(in group: BridgeCandidateActionGroup)
+        -> [ImportCandidateActionOffer]
+    {
+        offers.filter { $0.group == group }
     }
 }
 
@@ -172,33 +176,14 @@ extension ImportCandidateActionOffer {
     var isConstructive: Bool { action == .import || action == .combine }
 }
 
-/// The groups a selection's actions are listed in, in the order both the card
-/// and a row's menu draw them.
-enum ImportBulkActionGroup: CaseIterable, Identifiable {
-    case importing, metadata, placement, folder
-
-    var id: Self { self }
-
-    /// The label above the group; placement and folder have none, since their
-    /// rows say what they do.
+extension BridgeCandidateActionGroup {
+    /// The label above the group on the card; placement and folder have none,
+    /// since their rows say what they do.
     var title: LocalizedStringKey? {
         switch self {
         case .importing: "Import"
         case .metadata: "Metadata"
         case .placement, .folder: nil
-        }
-    }
-
-    var actions: [BridgeCandidateAction] {
-        switch self {
-        case .importing: [.import, .cancelImport, .combine, .separate]
-        case .metadata:
-            [
-                .identify, .cancelIdentification, .retryIdentification,
-                .resetToFileMetadata, .clearMetadata,
-            ]
-        case .placement: [.skip, .restore]
-        case .folder: [.revealFolder]
         }
     }
 }
