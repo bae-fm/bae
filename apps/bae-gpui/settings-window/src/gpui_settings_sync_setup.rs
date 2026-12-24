@@ -636,10 +636,9 @@ where
                 let strings = self.parts.strings.read(cx);
                 let label = text!(strings, Localizable, "Done").into_owned().into();
                 let done = self.primary(page, "sync-setup-done", label, true, Self::finish, cx);
-                vec![
-                    code.clone().into_any_element(),
-                    footer(Vec::new(), vec![done]).into_any_element(),
-                ]
+                // The code's section keeps a section's space under the sheet's heading.
+                let code = div().mt(ThemeSpace::GROUP + ThemeSpace::LINE).child(code.clone());
+                vec![code.into_any_element(), footer(Vec::new(), vec![done]).into_any_element()]
             }
         };
         div()
