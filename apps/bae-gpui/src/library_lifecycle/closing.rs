@@ -44,8 +44,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         }
         #[cfg(any(target_os = "linux", target_os = "windows"))]
         {
-            if let Some(updates) = cx.try_global::<crate::updates::UpdateService>() {
-                updates.cancel_quit();
+            if let Some(updates) = &self.updates {
+                updates.read(cx).cancel_quit();
             }
             cx.emit(QuitChange::Cancelled);
         }
@@ -85,23 +85,39 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     /// Closes the window as its own close does, then has the installer open bae again.
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     pub(crate) fn restart_for_update(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        // A file panel keeps the window open, and a close that runs has its own end.
-        if !self.file_panels.can_close() || self.lifecycle.closing_window.is_some() {
+        if !self.can_begin_close() {
             return;
         }
-        cx.global::<crate::updates::UpdateService>().request_restart();
-        if self.should_close(window.window_handle(), cx) {
+        let updates = self.updates.as_ref().expect("the update check asked for the restart");
+        updates.read(cx).request_restart();
+        if self.begin_close(window.window_handle(), cx) {
             window.remove_window();
         }
     }
 
-    pub(crate) fn should_close(&mut self, window: AnyWindowHandle, cx: &mut Context<Self>) -> bool {
-        if !self.file_panels.can_close() || self.lifecycle.closing_window.is_some() {
-            return false;
-        }
+    /// A file panel keeps the window open, and a close that runs has its own end.
+    fn can_begin_close(&self) -> bool {
+        self.file_panels.can_close() && self.lifecycle.closing_window.is_none()
+    }
+
+    /// Quit bae for an installed release, whose installer may then run.
+    pub(super) fn finish_app_quit(&self, cx: &mut App) {
         #[cfg(any(target_os = "linux", target_os = "windows"))]
-        if let Some(updates) = cx.try_global::<crate::updates::UpdateService>() {
-            updates.begin_quit();
+        if self.updates.as_ref().is_some_and(|updates| updates.read(cx).finish_quit()) {
+            cx.defer(|cx| cx.quit());
+        }
+        #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+        let _ = cx;
+    }
+
+    pub(crate) fn should_close(&mut self, window: AnyWindowHandle, cx: &mut Context<Self>) -> bool {
+        self.can_begin_close() && self.begin_close(window, cx)
+    }
+
+    /// Close `window`, or start what has to end first. True when it closes now.
+    fn begin_close(&mut self, window: AnyWindowHandle, cx: &mut Context<Self>) -> bool {
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
+        if self.updates.as_ref().is_some_and(|updates| updates.read(cx).begin_quit()) {
             if let Some(service) = &self.lifecycle.service {
                 let saving = service.save_playback();
                 let then_close = cx.spawn(async move |weak, cx| {
@@ -131,7 +147,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             self.request(LibraryRequest::CloseWindow(window), cx);
             return false;
         }
-        finish_app_quit(cx);
+        self.finish_app_quit(cx);
         true
     }
 
@@ -152,16 +168,4 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             }
         })
     }
-}
-
-pub(super) fn finish_app_quit(cx: &mut App) {
-    #[cfg(any(target_os = "linux", target_os = "windows"))]
-    if let Some(updates) = cx.try_global::<crate::updates::UpdateService>() {
-        updates.finish_quit();
-        cx.defer(|cx| cx.quit());
-    }
-    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
-    let () = {
-        let _ = cx;
-    };
 }

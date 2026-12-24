@@ -14,7 +14,7 @@ use std::{fmt, io};
 
 use crate::{diagnostics, instance::Edition, release_stamps};
 
-pub(crate) use app_updates::AppUpdates;
+pub use app_updates::AppUpdates;
 pub(crate) use notice::NoticeLook;
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
 pub use notice::{update_notice_for_shot, ShotUpdateNotice};
@@ -96,29 +96,27 @@ pub struct ReleaseCopy {
     cpu: &'static str,
 }
 
-/// Gives the app the update check of a release that bae cannot replace, as a test's controls find
-/// it. Each release page that the check opens goes to `opened`.
+/// The update check of a release that bae cannot replace, as a test's controls find it. Each
+/// release page that the check opens goes to `opened`.
 #[cfg(all(debug_assertions, feature = "test-utils"))]
-pub fn install_release_page_for_test(opened: Rc<RefCell<Vec<String>>>, cx: &mut App) {
+pub fn release_page_check_for_test(
+    opened: Rc<RefCell<Vec<String>>>,
+    cx: &mut App,
+) -> Entity<AppUpdates> {
     let open_page: OpenPage = Rc::new(move |url, _, _| {
         opened.borrow_mut().push(url.to_string());
         gpui::Task::ready(Ok(()))
     });
-    let copy = RunningCopy::ReleasePage(ReleaseCopy::linux(Edition::Bae));
-    AppUpdates::install(copy, diagnostics::Reporter::new(None), open_page, cx);
+    let copy = RunningCopy::release_page(ReleaseCopy::linux(Edition::Bae), open_page);
+    cx.new(|_| AppUpdates::new(copy))
 }
 
-/// Gives the app the update check of the installed release that `service` is, as a test of a
-/// restart does.
+/// The update check of the installed release that `service` is, as a test of a quit or a restart
+/// makes it.
 #[cfg(all(debug_assertions, feature = "test-utils"))]
-pub fn install_service_for_test(service: UpdateService, cx: &mut App) {
-    UpdateSupport::Installed(service).install(diagnostics::Reporter::new(None), cx);
-}
-
-/// Has the app restart for an update, as *Restart now* does.
-#[cfg(all(debug_assertions, feature = "test-utils"))]
-pub fn restart_for_test(cx: &mut App) {
-    AppUpdates::installed(cx).update(cx, |updates, cx| updates.restart(cx));
+pub fn installed_check_for_test(service: UpdateService, cx: &mut App) -> Entity<AppUpdates> {
+    let copy = RunningCopy::installed(service, diagnostics::Reporter::new(None));
+    cx.new(|_| AppUpdates::new(copy))
 }
 
 #[cfg(all(debug_assertions, feature = "test-utils"))]
@@ -160,17 +158,18 @@ impl UpdateSupport {
         }
     }
 
-    /// Give the app the one check that its update controls run.
-    pub fn install(self, reporter: diagnostics::Reporter, cx: &mut App) {
+    /// The app's one check, which its update controls run; none in a development build.
+    pub fn into_check(
+        self,
+        reporter: diagnostics::Reporter,
+        cx: &mut App,
+    ) -> Option<Entity<AppUpdates>> {
         let copy = match self {
-            Self::Off => return,
-            Self::ReleasePage(copy) => RunningCopy::ReleasePage(copy),
-            Self::Installed(service) => {
-                cx.set_global(service.clone());
-                RunningCopy::Installed(service)
-            }
+            Self::Off => return None,
+            Self::ReleasePage(copy) => RunningCopy::release_page(copy, Rc::new(open_website)),
+            Self::Installed(service) => RunningCopy::installed(service, reporter),
         };
-        AppUpdates::install(copy, reporter, Rc::new(open_website), cx);
+        Some(cx.new(|_| AppUpdates::new(copy)))
     }
 }
 
@@ -232,7 +231,7 @@ use std::{
 use bae_gpui_services::web_links::open_website;
 #[cfg(all(debug_assertions, feature = "test-utils"))]
 use bae_gpui_services::web_links::OpenPage;
-use gpui::{App, Global};
+use gpui::{App, AppContext, Entity};
 use semver::Version;
 
 use self::{
@@ -245,8 +244,6 @@ use self::{
 /// The elected player's update check and staged package.
 #[derive(Clone)]
 pub struct UpdateService(Rc<RefCell<Service>>);
-
-impl Global for UpdateService {}
 
 struct Service {
     installation: Installation,
@@ -299,6 +296,15 @@ impl UpdateService {
         };
         let github = transport::Github::new().expect("the client of the tests starts");
         Self::new(installation, Arc::new(github))
+    }
+
+    /// [`Self::unchecked_for_test`] with an update staged, which a request shows without a
+    /// check.
+    #[cfg(all(debug_assertions, feature = "test-utils"))]
+    pub fn staged_for_test() -> Self {
+        let service = Self::unchecked_for_test();
+        service.0.borrow_mut().staged = Some(StagedUpdate::unverified_for_test());
+        service
     }
 
     /// Whether a quit that is running will open bae again once it has installed the update.

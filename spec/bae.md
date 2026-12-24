@@ -12046,10 +12046,14 @@ no check. The notice says that bae is checking or downloading, that bae is up
 to date, that a version is ready to install, or that the check failed. A ready
 version offers *Restart now* and *Later*. *Restart now* quits as closing the main
 window does, then installs the update and opens bae again. *Later* leaves the
-update for the next quit. A failed check shows the first line of the cause,
-offers *Details*, and offers *Retry* when bae could not reach GitHub or read its
-answer. Closing the notice leaves a check or a download running. The check at
-launch shows no notice.
+update for the next quit. A failed check says that bae could not download from
+GitHub and to check the internet connection, that it could not save the update
+on this computer and to check that the computer has free space, or that
+something is wrong with the update and to try again later. It offers *Details*,
+with the causes, and offers *Retry* when bae could not download. Closing the
+notice leaves a check or a download running. When the notice's window does not
+open, the window that asked says *Something went wrong.* in its alert. The check
+at launch shows no notice.
 
 GitHub's release for Windows or Linux (§11.10) is a folder with no installer,
 no update feed and no update key. bae checks for no update in such a copy, and
@@ -12059,7 +12063,9 @@ the edition, the system and the CPU to download.
 
 When the person requests an update for a portable Windows copy or a Linux
 AppImage that bae cannot replace, bae opens the release page for that platform,
-and the notice names the edition, the system and the CPU to download.
+and the notice names the edition, the system and the CPU to download. When the
+browser does not open the page, the notice says *Could not open the link.* under
+that line.
 Development builds, including optimized development builds, skip the launch
 check and disable the three controls. Tests and screenshot builds skip update
 checks. Windows and Linux release builds ignore `--dev-reset`. A Linux dev

@@ -24,6 +24,15 @@ pub fn dark_theme(accent: AccentChoice) -> GpuiTheme {
     )
 }
 
+/// Whether the control that the window calls `label` takes input.
+pub fn enabled(window: &mut HarnessWindow, label: &str) -> bool {
+    let control = window
+        .painted_semantics()
+        .into_iter()
+        .find(|(semantics, _)| semantics.label.as_deref() == Some(label));
+    control.unwrap_or_else(|| panic!("the window draws {label}")).0.enabled
+}
+
 /// Move the keyboard with Tab to the control that a screen reader names `label`.
 pub fn tab_to(app: &mut FakeApp, window: &mut HarnessWindow, label: &str) {
     window.activate_accessibility();

@@ -19,7 +19,7 @@
     W('Label too wide', over(320, h(B.GpuiAlert, { title: title, message: message }, remove('Remove from this computer'), cancel()))),
     W('Suppression', over(340, h(B.GpuiAlert, { title: title, message: message, suppress: 'Do not show this again' }, remove(), cancel()))),
     W('Details', over(380, h(B.GpuiAlert, { title: title, message: message, details: 'SqliteFailure(DatabaseBusy)\ndatabase is locked' }, remove(), cancel()))),
-    W('Spinner', over(300, h(B.GpuiAlert, { title: 'Checking for updates…', spinner: true }, h(B.GpuiButton, { kind: 'primary', size: 'alert' }, 'Close')))),
+    W('Spinner', over(300, h(B.GpuiAlert, { title: title, message: message, spinner: true }, remove(), cancel()))),
     W('Over a sheet', h(B.previewWindow, { height: 360 }, h(B.GpuiSheet, { overlay: true, dimmed: true, width: 600, height: 280 }), h(B.GpuiAlert, { title: title, message: message, overSheet: true }, remove(), cancel()))),
     W('Undimmed', over(300, h(B.GpuiAlert, { title: title, message: message, undimmed: true }, remove(), cancel())))));
 </script>

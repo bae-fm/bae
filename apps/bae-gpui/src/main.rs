@@ -137,22 +137,28 @@ fn main() -> io::Result<ExitCode> {
     #[cfg(not(all(feature = "dev-reset", unix)))]
     let first = FirstRequest::Discover;
     let primary = Rc::new(primary);
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    let updates = {
+        let reporter = reporter.clone();
+        move |cx: &mut gpui::App| updater.into_check(reporter, cx)
+    };
+    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+    let updates = |_: &mut gpui::App| None;
     let status = bae_gpui::run(
         gpui::Application::with_platform(platform),
         primary.clone(),
         edition,
         services,
         reporter,
-        move |cx, services, reporter, alert| {
+        updates,
+        move |cx, services, reporter, alert, updates| {
             #[cfg(windows)]
             let app_id = installed_id.as_deref().unwrap_or_else(|| edition.app_id());
             #[cfg(not(windows))]
             let app_id = edition.app_id();
             cx.set_app_identity(app_id, edition.name());
             cx.set_global(preferences);
-            #[cfg(any(target_os = "linux", target_os = "windows"))]
-            updater.install(reporter.clone(), cx);
-            bae_gpui::open_window(cx, fonts, reporter, services, alert, first)
+            bae_gpui::open_window(cx, fonts, reporter, services, alert, first, updates)
         },
     );
     process_diagnostics.finish();

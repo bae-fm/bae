@@ -1743,10 +1743,14 @@ task_types = [
     "UpdateSupport::detect",
     "UpdateSupport::detect_on",
     "UpdateSupport::installed_at",
-    "UpdateSupport::install",
+    "UpdateSupport::into_check",
     "UpdateService::new",
 ]
-"apps/bae-gpui/src/updates/app_updates.rs" = ["AppUpdates::install"]
+"apps/bae-gpui/src/updates/app_updates.rs" = [
+    "RunningCopy::release_page",
+    "RunningCopy::installed",
+    "AppUpdates::new",
+]
 "apps/bae-gpui/src/updates/transport.rs" = ["Github::new"]
 # The restore code's screenshot scene opens its own reveal, so it counts that
 # reveal's answer itself.

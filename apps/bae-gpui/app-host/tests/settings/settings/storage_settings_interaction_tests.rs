@@ -1,3 +1,4 @@
+use bae_gpui_app_host::component_window::enabled;
 use bae_gpui_bae_kit::{
     BridgeCacheLimit, BridgeCacheLimitChoice, BridgeDeviceStorage, BridgeError,
     BridgeErrorCategory, BridgeStorageKind, BridgeStoragePart,
@@ -56,7 +57,7 @@ async fn clear_cache_clears_the_cache(_cx: &mut TestAppContext) {
         .allow_draws(3, "The click's press and release, then the measurement without the cache");
     let calls = settings.calls_of(budget, |window| window.click("settings-clear-cache"));
     assert_eq!(calls, [RecordedCall::new("clear_cache", "")]);
-    assert!(!settings.enabled("Clear cache"));
+    assert!(!enabled(&mut settings.window, "Clear cache"));
     settings.finish();
 }
 

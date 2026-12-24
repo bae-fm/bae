@@ -2,8 +2,8 @@
 
 use std::{cell::RefCell, rc::Rc, sync::Arc, time::Duration};
 
-use bae_gpui::{updates::install_release_page_for_test, RootView};
-use bae_gpui_app_host::component_window::tab_to;
+use bae_gpui::{updates::release_page_check_for_test, RootView};
+use bae_gpui_app_host::component_window::{enabled, tab_to};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     BridgeAccessKeyOutcome, BridgeError, BridgeStorageSetupStep, BridgeSyncStatusSnapshot,
@@ -111,14 +111,6 @@ impl Page {
         self.app.window.painted_words().iter().any(|painted| painted == words)
     }
 
-    /// Whether the control named `label` takes input.
-    fn enabled(&mut self, label: &str) -> bool {
-        let painted = self.window.painted_semantics();
-        let control =
-            painted.into_iter().find(|(semantics, _)| semantics.label.as_deref() == Some(label));
-        control.unwrap_or_else(|| panic!("the window draws {label}")).0.enabled
-    }
-
     fn says(&mut self, words: &str) -> bool {
         self.window.painted_words().iter().any(|painted| painted == words)
     }
@@ -223,7 +215,7 @@ async fn update_is_off_in_a_development_build(_cx: &mut TestAppContext) {
     let mut page = Page::open(fixture::newer_library()).await;
 
     assert!(page.says("Another device uses a newer bae. Update this one to keep syncing with it."));
-    assert!(!page.enabled("Update…"));
+    assert!(!enabled(&mut page.window, "Update…"));
     page.finish();
 }
 
@@ -232,7 +224,7 @@ async fn update_checks_for_updates_by_press_and_keyboard(_cx: &mut TestAppContex
     let opened = Rc::new(RefCell::new(Vec::new()));
     let recorded = opened.clone();
     let app = FakeApp::open_updating(fixture::newer_library(), |cx| {
-        install_release_page_for_test(recorded, cx)
+        release_page_check_for_test(recorded, cx)
     })
     .await;
     let mut page = Page::over(app);

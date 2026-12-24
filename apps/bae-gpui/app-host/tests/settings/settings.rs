@@ -2,7 +2,7 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use bae_gpui::{updates::install_release_page_for_test, RootView};
+use bae_gpui::{updates::release_page_check_for_test, RootView};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, RecordedCall};
 use bae_gpui_settings_window::BuildStamp;
@@ -46,7 +46,7 @@ impl Settings {
         let recorded = opened.clone();
         let host = FakeBridgeHost::with_library(library);
         let app =
-            FakeApp::open_updating(host, |cx| install_release_page_for_test(recorded, cx)).await;
+            FakeApp::open_updating(host, |cx| release_page_check_for_test(recorded, cx)).await;
         app.settle().expect("the library opens");
         (Self::over(app), opened)
     }
@@ -110,14 +110,6 @@ impl Settings {
 
     fn switched_on(&mut self, label: &str) -> bool {
         self.node("Switch", label)["aria"]["toggled"] == "True"
-    }
-
-    /// Whether the control that the window calls `label` takes input.
-    fn enabled(&mut self, label: &str) -> bool {
-        let painted = self.window.painted_semantics();
-        let control =
-            painted.into_iter().find(|(semantics, _)| semantics.label.as_deref() == Some(label));
-        control.unwrap_or_else(|| panic!("the window draws {label}")).0.enabled
     }
 
     /// Opens the pop-up `id` and moves its menu's mark by `keys`.

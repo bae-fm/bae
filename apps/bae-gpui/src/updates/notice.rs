@@ -1,8 +1,10 @@
 //! The window that says what the update check finds.
 
-use std::borrow::Cow;
+use std::{borrow::Cow, error::Error};
 
-use bae_gpui_bae_kit::{strings::Strings, text, theme::GpuiWindowTheme};
+use bae_gpui_bae_kit::{
+    bridge_words::DisplayError, strings::Strings, text, theme::GpuiWindowTheme,
+};
 use bae_gpui_bae_kit_views::{
     control::Control,
     focus::{self, CloseWindow},
@@ -10,10 +12,10 @@ use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter,
     AlertButtonRole, GpuiAlert, GpuiAlertButton, GpuiErrorDetails,
 };
+use bae_gpui_services::app_error_alert::AppErrorAlert;
 use gpui::{
-    div, px, size, App, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
-    ParentElement, Render, SharedString, Styled, Task, Window, WindowBounds, WindowHandle,
-    WindowOptions,
+    div, App, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
+    ParentElement, Render, SharedString, Styled, Task, Window, WindowHandle, WindowId,
 };
 use semver::Version;
 
@@ -21,13 +23,28 @@ use super::{
     app_updates::{AppUpdates, UpdateStatus},
     UpdateError,
 };
-use crate::{instance::Edition, launch_notice::error_causes, window_titles};
+use crate::{
+    instance::Edition,
+    launch_notice::{error_causes, notice_window_options},
+    window_titles,
+};
 
-/// What the notice draws with, from the window whose control asked.
+/// What the notice takes from the window whose control asked.
 #[derive(Clone)]
 pub(crate) struct NoticeLook {
     pub strings: Entity<Strings>,
     pub bundled_fonts: bool,
+    pub alert: Entity<AppErrorAlert>,
+}
+
+impl NoticeLook {
+    /// Say in the window `asking` that the notice's window did not open.
+    pub(super) fn report_unopened(&self, asking: WindowId, error: &dyn Error, cx: &mut App) {
+        let line = text!(self.strings.read(cx), Core, "core.error.category.internal").into_owned();
+        let detail = Some(error.to_string());
+        let error = DisplayError { detail, offers_retry: false, ..DisplayError::new(line) };
+        self.alert.update(cx, |alert, cx| alert.report(asking, error, None, cx));
+    }
 }
 
 pub(super) fn open(
@@ -36,12 +53,7 @@ pub(super) fn open(
     look: NoticeLook,
     cx: &mut App,
 ) -> Task<gpui::Result<WindowHandle<UpdateNotice>>> {
-    let options = WindowOptions {
-        window_bounds: Some(WindowBounds::centered(None, size(px(480.), px(360.)), cx)),
-        app_id: Some(edition.app_id().into()),
-        ..WindowOptions::default()
-    };
-    cx.open_window(options, move |window, cx| {
+    cx.open_window(notice_window_options(edition, cx), move |window, cx| {
         let theme = GpuiWindowTheme::observe(window, cx);
         notice_root(updates, edition, look, theme, window, cx)
     })
@@ -91,7 +103,11 @@ pub fn update_notice_for_shot(
         }
     };
     let updates = AppUpdates::showing(status, cx);
-    let look = NoticeLook { strings: cx.new(|_| strings), bundled_fonts: true };
+    let look = NoticeLook {
+        strings: cx.new(|_| strings),
+        bundled_fonts: true,
+        alert: cx.new(AppErrorAlert::new),
+    };
     let theme = GpuiWindowTheme::follow_system(appearance, window, cx);
     notice_root(updates, edition, look, theme, window, cx)
 }
@@ -201,24 +217,34 @@ impl UpdateNotice {
                 vec![(Press::RestartNow, Action), (Press::Later, Cancel)],
             ),
             UpdateStatus::Failed(error) => {
-                // A check that could not reach GitHub may reach it on the next try.
-                let buttons =
-                    if matches!(**error, UpdateError::Network(_) | UpdateError::NetworkBody(_)) {
+                let close_first = vec![(Press::Close, Action), (Press::Details, Action)];
+                let (line, buttons) = match **error {
+                    // A check that could not reach GitHub may reach it on the next try.
+                    UpdateError::Network(_) | UpdateError::NetworkBody(_) => (
+                        text!(strings, Core, "ui.gpui.update.check_failed.network", edition),
                         vec![
                             (Press::Retry, Action),
                             (Press::Details, Action),
                             (Press::Close, Cancel),
-                        ]
-                    } else {
-                        vec![(Press::Close, Action), (Press::Details, Action)]
-                    };
-                let line = error.to_string().lines().next().map(str::to_owned);
-                (
-                    text!(strings, Core, "ui.gpui.update.check_failed"),
-                    line.map(Cow::Owned),
-                    false,
-                    buttons,
-                )
+                        ],
+                    ),
+                    UpdateError::Files(_) => (
+                        text!(strings, Core, "ui.gpui.update.check_failed.files", edition),
+                        close_first,
+                    ),
+                    UpdateError::Configuration(_)
+                    | UpdateError::Listing(_)
+                    | UpdateError::Release(_)
+                    | UpdateError::Signature(_)
+                    | UpdateError::Feed(_)
+                    | UpdateError::Package(_)
+                    | UpdateError::Velopack(_)
+                    | UpdateError::Spawn(_) => {
+                        (text!(strings, Core, "ui.gpui.update.check_failed.release"), close_first)
+                    }
+                    UpdateError::Cancelled => unreachable!("a cancelled check ends with no status"),
+                };
+                (text!(strings, Core, "ui.gpui.update.check_failed"), Some(line), false, buttons)
             }
             UpdateStatus::ReleasePage { copy, failure } => {
                 let mut message = text!(

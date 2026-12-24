@@ -73,12 +73,12 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 10] = [
         preview_window(cx)
             .child(GpuiAlert {
                 theme: BaeShotLook::COMPONENT.theme(),
-                title: "Checking for updates…".into(),
-                message: None,
+                title: TITLE.into(),
+                message: Some(MESSAGE.into()),
                 spinner: true,
                 details: None,
                 suppression: None,
-                actions: vec![button("close", "Close", AlertButtonRole::Action, cx)],
+                actions: choices(cx),
                 bundled_fonts: true,
                 dimmed: true,
             })

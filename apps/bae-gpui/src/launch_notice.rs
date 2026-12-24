@@ -149,6 +149,15 @@ fn notice_strings(reporter: &diagnostics::Reporter) -> Strings {
     Strings::new(preferences.resolve(), reporter.message_bugs())
 }
 
+/// The options of a notice's window.
+pub(crate) fn notice_window_options(edition: Edition, cx: &App) -> WindowOptions {
+    WindowOptions {
+        window_bounds: Some(WindowBounds::centered(None, size(px(480.), px(360.)), cx)),
+        app_id: Some(edition.app_id().into()),
+        ..WindowOptions::default()
+    }
+}
+
 fn open_notice(
     cx: &mut App,
     edition: Edition,
@@ -158,12 +167,7 @@ fn open_notice(
     dismiss: Option<Rc<dyn Fn() -> bool>>,
 ) -> Task<gpui::Result<WindowHandle<LaunchNotice>>> {
     focus::bind_keys(cx);
-    let options = WindowOptions {
-        window_bounds: Some(WindowBounds::centered(None, size(px(480.), px(360.)), cx)),
-        app_id: Some(edition.app_id().into()),
-        ..WindowOptions::default()
-    };
-    cx.open_window(options, move |window, cx| {
+    cx.open_window(notice_window_options(edition, cx), move |window, cx| {
         let theme = window_theme(window, cx);
         notice_root(edition, copy, theme, bundled_fonts, dismiss, window, cx)
     })

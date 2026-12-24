@@ -5,11 +5,13 @@ use bae_gpui_services::app_error_alert::AppErrorAlert;
 use bae_gpui_services::desktop_motion::DesktopMotion;
 use gpui::{App, AppContext, Application, AsyncApp, Entity, Task, WindowHandle};
 
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+use crate::updates::AppUpdates;
 use crate::{
     diagnostics,
     instance::{Edition, Primary},
     launch_notice::{show_reopen_error, ReopenFailure},
-    open_window, ApplicationServices, FirstRequest, QuitChange, RootView,
+    open_window, ApplicationServices, FirstRequest, QuitChange, RootView, Updates,
 };
 
 /// Run the elected player and retain its launch lock through shutdown.
@@ -19,11 +21,13 @@ pub fn run(
     edition: Edition,
     services: ApplicationServices,
     reporter: diagnostics::Reporter,
+    updates: impl FnOnce(&mut App) -> Updates + 'static,
     open: impl FnOnce(
             &mut App,
             ApplicationServices,
             diagnostics::Reporter,
             Entity<AppErrorAlert>,
+            Updates,
         ) -> Task<gpui::Result<WindowHandle<RootView>>>
         + 'static,
 ) -> u8 {
@@ -33,12 +37,15 @@ pub fn run(
     application.run(move |cx| {
         #[cfg(any(target_os = "linux", target_os = "windows"))]
         crate::media_session::DesktopMedia::install(edition, cx);
+        let updates = updates(cx);
         cx.on_app_quit({
             let primary = Rc::clone(&primary);
+            #[cfg(any(target_os = "linux", target_os = "windows"))]
+            let updates = updates.clone();
             move |_cx| {
                 #[cfg(any(target_os = "linux", target_os = "windows"))]
-                if let Some(updates) = _cx.try_global::<crate::updates::UpdateService>() {
-                    updates.begin_quit();
+                if let Some(updates) = &updates {
+                    updates.read(_cx).begin_quit();
                 }
                 primary.set_accepting(false);
                 tracing::info!(target: "bae_gpui", "Closing bae");
@@ -71,7 +78,8 @@ pub fn run(
                 motion.install(cx);
                 #[cfg(target_os = "windows")]
                 DesktopMotion::install(cx);
-                let opening = open(cx, services.clone(), reporter.clone(), alert.clone());
+                let opening =
+                    open(cx, services.clone(), reporter.clone(), alert.clone(), updates.clone());
                 cx.activate(true);
                 finish_opening(cx, opening, launch_status)
             });
@@ -79,9 +87,11 @@ pub fn run(
                 return;
             }
             #[cfg(any(target_os = "linux", target_os = "windows"))]
-            cx.update(crate::updates::AppUpdates::check_at_launch);
+            if let Some(updates) = &updates {
+                cx.update(|cx| updates.update(cx, AppUpdates::check_at_launch));
+            }
             let received =
-                receive_launches(cx, &primary, edition, services, &reporter, alert).await;
+                receive_launches(cx, &primary, edition, services, &reporter, alert, updates).await;
             if let Err(error) = received {
                 diagnostics::log_failure("Handle the desktop launch request", error.as_ref());
                 cx.update(|cx| {
@@ -123,6 +133,7 @@ async fn receive_launches(
     services: ApplicationServices,
     reporter: &diagnostics::Reporter,
     alert: Entity<AppErrorAlert>,
+    updates: Updates,
 ) -> gpui::Result<()> {
     loop {
         let request = primary.next_request().await?;
@@ -134,6 +145,7 @@ async fn receive_launches(
                 services.clone(),
                 alert.clone(),
                 FirstRequest::Discover,
+                updates.clone(),
             )
         })
         .await

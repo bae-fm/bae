@@ -96,18 +96,18 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     }
 
     /// The command of the update controls, none where the app has no update check.
-    pub(crate) fn update_action(&self, cx: &App) -> Option<WindowAction> {
+    pub(crate) fn update_action(&self) -> Option<WindowAction> {
         #[cfg(any(target_os = "linux", target_os = "windows"))]
         {
-            let look =
-                NoticeLook { strings: self.strings.clone(), bundled_fonts: self.bundled_fonts };
-            AppUpdates::command(look, cx)
+            let look = NoticeLook {
+                strings: self.strings.clone(),
+                bundled_fonts: self.bundled_fonts,
+                alert: self.alert.clone(),
+            };
+            self.updates.clone().map(|updates| AppUpdates::command(updates, look))
         }
         #[cfg(not(any(target_os = "linux", target_os = "windows")))]
-        {
-            let _ = cx;
-            None
-        }
+        None
     }
 
     /// What the Sync page's fixes do to the open library, which the main window shows.
@@ -118,7 +118,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         };
         let root = cx.weak_entity();
         SyncFixActions {
-            check_for_updates: self.update_action(cx),
+            check_for_updates: self.update_action(),
             reset_device: Rc::new(move |cause, window, cx| {
                 Self::fix_open_library(&root, window, cx, |root, library_id, cx| {
                     root.set_load_error(None, cx);

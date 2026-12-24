@@ -71,8 +71,15 @@ fn native_app_child() {
     let application = Application::with_platform(platform)
         .with_windowing(WindowingRequest::Windowed(display))
         .with_quit_mode(QuitMode::LastWindowClosed);
-    let status =
-        bae_gpui::run(application, primary, edition, services, reporter, move |cx, _, _, _| {
+    let updates = |_: &mut gpui::App| None;
+    let status = bae_gpui::run(
+        application,
+        primary,
+        edition,
+        services,
+        reporter,
+        updates,
+        move |cx, _, _, _, _| {
             cx.set_global(appearance);
             let opening = open_window_with_host(
                 cx,
@@ -91,6 +98,7 @@ fn native_app_child() {
                 },
                 build,
                 FirstRequest::Discover,
+                None,
             );
 
             let ready_pipe = ready_pipe.clone();
@@ -112,7 +120,8 @@ fn native_app_child() {
                 });
                 Ok(window)
             })
-        });
+        },
+    );
     assert_eq!(status, 0, "{}", fixture.log_tail());
 }
 

@@ -106,6 +106,13 @@ use startup_failure::StartupFailure;
 
 const WINDOW_TITLE: &str = "bae";
 
+/// The app's one update check, which a development build has none of.
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+pub type Updates = Option<Entity<updates::AppUpdates>>;
+/// bae publishes no update of this app for this system.
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
+pub type Updates = Option<std::convert::Infallible>;
+
 /// The opening window observes the app's strings and the window's theme.
 pub struct RootView<H: LibraryBootstrapHost<Handle: DesktopServices> = BridgeHost> {
     focus: FocusHandle,
@@ -127,6 +134,7 @@ pub struct RootView<H: LibraryBootstrapHost<Handle: DesktopServices> = BridgeHos
     artwork_analyzer: GpuiArtworkAnalyzer,
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     media: Option<media_session::OpenMediaSession<H::Handle>>,
+    updates: Updates,
     window: gpui::AnyWindowHandle,
     /// The size limits the window has, none until a library or a setup screen opens.
     limits: Option<MainWindowLimits>,
@@ -257,6 +265,7 @@ pub fn open_window(
     services: ApplicationServices,
     alert: Entity<AppErrorAlert>,
     first: FirstRequest,
+    updates: Updates,
 ) -> Task<gpui::Result<WindowHandle<RootView>>> {
     let bugs = reporter.message_bugs();
     open_themed_window(
@@ -266,6 +275,7 @@ pub fn open_window(
         reporter,
         fonts,
         alert,
+        updates,
         GpuiWindowTheme::observe,
         move |root, window, cx| {
             #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -295,6 +305,7 @@ pub fn open_window_with_locales(
         diagnostics::Reporter::new(None),
         Ok(()),
         alert,
+        None,
         GpuiWindowTheme::observe,
         |_, _, _| {},
     )
@@ -315,6 +326,7 @@ pub fn open_fixed_window(
         diagnostics::Reporter::new(None),
         Ok(()),
         alert,
+        None,
         move |_, cx| GpuiWindowTheme::fixed(theme, cx),
         |_, _, _| {},
     )
@@ -334,6 +346,7 @@ pub fn open_window_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     computer: ThisComputer,
     build: BuildStamp,
     first: FirstRequest,
+    updates: Updates,
 ) -> Task<gpui::Result<WindowHandle<RootView<H>>>> {
     let root = player_root_with_host(
         cx,
@@ -347,6 +360,7 @@ pub fn open_window_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
         computer,
         build,
         first,
+        updates,
     );
     main_window::open(cx, root)
 }
@@ -358,10 +372,12 @@ fn open_themed_window<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     reporter: diagnostics::Reporter,
     fonts: io::Result<()>,
     alert: Entity<AppErrorAlert>,
+    updates: Updates,
     window_theme: impl FnOnce(&mut Window, &mut App) -> Entity<GpuiWindowTheme> + 'static,
     start: impl FnOnce(&mut RootView<H>, &mut Window, &mut Context<RootView<H>>) + 'static,
 ) -> Task<gpui::Result<WindowHandle<RootView<H>>>> {
-    let root = window_root(cx, preferences, bugs, reporter, fonts, alert, window_theme, start);
+    let root =
+        window_root(cx, preferences, bugs, reporter, fonts, alert, updates, window_theme, start);
     main_window::open(cx, root)
 }
 
@@ -378,6 +394,7 @@ pub fn player_root_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     computer: ThisComputer,
     build: BuildStamp,
     first: FirstRequest,
+    updates: Updates,
 ) -> impl FnOnce(&mut Window, &mut App) -> Entity<RootView<H>> {
     let alert = cx.new(AppErrorAlert::new);
     window_root(
@@ -387,6 +404,7 @@ pub fn player_root_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
         diagnostics::Reporter::new(None),
         Ok(()),
         alert,
+        updates,
         move |_, cx| GpuiWindowTheme::fixed(theme, cx),
         move |root, _, cx| {
             root.load_host(host, sorts, restore, report_screen, computer, build, first, cx)
@@ -401,6 +419,7 @@ fn window_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     reporter: diagnostics::Reporter,
     fonts: io::Result<()>,
     alert: Entity<AppErrorAlert>,
+    updates: Updates,
     window_theme: impl FnOnce(&mut Window, &mut App) -> Entity<GpuiWindowTheme> + 'static,
     start: impl FnOnce(&mut RootView<H>, &mut Window, &mut Context<RootView<H>>) + 'static,
 ) -> impl FnOnce(&mut Window, &mut App) -> Entity<RootView<H>> {
@@ -468,7 +487,14 @@ fn window_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
         cx.new(|cx: &mut Context<RootView<H>>| {
             cx.observe(&strings, |_, _, cx| cx.notify()).detach();
             #[cfg(any(target_os = "linux", target_os = "windows"))]
-            updates::AppUpdates::follow_window(window, cx, RootView::restart_for_update);
+            if let Some(updates) = &updates {
+                updates::AppUpdates::follow_window(
+                    updates,
+                    window,
+                    cx,
+                    RootView::restart_for_update,
+                );
+            }
             let library_reporter = reporter.clone();
             cx.observe_window_activation(window, move |view, window, cx| {
                 if window.is_window_active() {
@@ -537,6 +563,7 @@ fn window_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
                 artwork_analyzer: GpuiArtworkAnalyzer::new(),
                 #[cfg(any(target_os = "linux", target_os = "windows"))]
                 media: None,
+                updates,
                 window: window.window_handle(),
                 limits: None,
                 opens: Vec::new(),

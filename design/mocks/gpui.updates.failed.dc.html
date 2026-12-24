@@ -17,7 +17,7 @@ body{margin:0;background:var(--background)}
 </style>
 </helmet>
 <div class="launch-window">
-  <x-import component-from-global-scope="Bae.GpuiAlert" undimmed="{{yes}}" title="Could not check for updates" message="Could not read an update response from GitHub">
+  <x-import component-from-global-scope="Bae.GpuiAlert" undimmed="{{yes}}" title="Could not check for updates" message="bae could not download from GitHub. Check the internet connection.">
     <x-import component-from-global-scope="Bae.GpuiButton" kind="primary" size="alert">Retry</x-import>
     <x-import component-from-global-scope="Bae.GpuiButton" size="alert">Details</x-import>
     <x-import component-from-global-scope="Bae.GpuiButton" size="alert">Close</x-import>

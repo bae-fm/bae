@@ -71,7 +71,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 .detach();
             })
         };
-        let handlers = match self.update_action(cx) {
+        let handlers = match self.update_action() {
             Some(check) => {
                 handlers.on(MenuCommand::CheckForUpdates, move |window, cx| check(window, cx))
             }

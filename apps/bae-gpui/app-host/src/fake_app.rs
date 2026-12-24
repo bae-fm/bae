@@ -2,7 +2,9 @@ use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::Arc, time::Duration
 
 use bae_gpui::{
     instance::{Edition, OpenRequest},
-    open_window_with_host, player_root_with_host, FirstRequest, RootView,
+    open_window_with_host, player_root_with_host,
+    updates::AppUpdates,
+    FirstRequest, RootView, Updates,
 };
 use bae_gpui_app_test_support::{click, painted_elements, HarnessWindow, WindowStep};
 use bae_gpui_bae_kit::{
@@ -204,8 +206,10 @@ impl FakeApp {
     /// [`Self::open`] on a computer whose language is `language`.
     pub async fn open_in(host: FakeBridgeHost, language: &'static str) -> Self {
         let settings = crate::settings_directory();
-        Self::open_over(host, language, settings, DEVELOPMENT_BUILD, FirstRequest::Discover, |_| {})
-            .await
+        Self::open_over(host, language, settings, DEVELOPMENT_BUILD, FirstRequest::Discover, |_| {
+            None
+        })
+        .await
     }
 
     /// [`Self::open_in`] as the build that `build` names.
@@ -215,14 +219,18 @@ impl FakeApp {
         build: BuildStamp,
     ) -> Self {
         let settings = crate::settings_directory();
-        Self::open_over(host, language, settings, build, FirstRequest::Discover, |_| {}).await
+        Self::open_over(host, language, settings, build, FirstRequest::Discover, |_| None).await
     }
 
-    /// [`Self::open`] in an app that `prepare` gave what `main` gives it before its window.
-    pub async fn open_updating(host: FakeBridgeHost, prepare: impl FnOnce(&mut App)) -> Self {
+    /// [`Self::open`] in an app with the update check that `check` makes.
+    pub async fn open_updating(
+        host: FakeBridgeHost,
+        check: impl FnOnce(&mut App) -> Entity<AppUpdates>,
+    ) -> Self {
         let settings = crate::settings_directory();
         let first = FirstRequest::Discover;
-        Self::open_over(host, "en-US", settings, DEVELOPMENT_BUILD, first, prepare).await
+        let updates = |cx: &mut App| Some(check(cx));
+        Self::open_over(host, "en-US", settings, DEVELOPMENT_BUILD, first, updates).await
     }
 
     /// [`Self::open`] as a `--dev-reset <profile>` launch opens.
@@ -230,7 +238,7 @@ impl FakeApp {
     pub async fn open_dev_reset(host: FakeBridgeHost, profile: &str) -> Self {
         let first = FirstRequest::DevReset { profile: profile.into() };
         let settings = crate::settings_directory();
-        Self::open_over(host, "en-US", settings, DEVELOPMENT_BUILD, first, |_| {}).await
+        Self::open_over(host, "en-US", settings, DEVELOPMENT_BUILD, first, |_| None).await
     }
 
     /// [`Self::open`] on a computer whose preferences folder `prepare` has filled.
@@ -240,8 +248,10 @@ impl FakeApp {
     ) -> Self {
         let settings = crate::settings_directory();
         prepare(settings.path());
-        Self::open_over(host, "en-US", settings, DEVELOPMENT_BUILD, FirstRequest::Discover, |_| {})
-            .await
+        Self::open_over(host, "en-US", settings, DEVELOPMENT_BUILD, FirstRequest::Discover, |_| {
+            None
+        })
+        .await
     }
 
     /// The folder this computer keeps the app's preferences in.
@@ -255,7 +265,7 @@ impl FakeApp {
         settings: tempfile::TempDir,
         build: BuildStamp,
         first: FirstRequest,
-        prepare_app: impl FnOnce(&mut App),
+        updates: impl FnOnce(&mut App) -> Updates,
     ) -> Self {
         let fonts = Arc::new(CosmicTextSystem::new_without_system_fonts(TEXT_FAMILY));
         load_bundled_fonts(fonts.as_ref()).expect("the test uses the shipped fonts");
@@ -273,7 +283,7 @@ impl FakeApp {
             cx.set_global(GpuiAppearancePreferences::open(settings.path()));
             let counter = ViewWorkCounter::install(cx);
             let settling = Settling::install(cx, host.line.clone());
-            prepare_app(cx);
+            let updates = updates(cx);
             let theme = GpuiTheme::resolve(GpuiAppearance::default(), WindowAppearance::Light);
             let opening = open_window_with_host(
                 cx,
@@ -289,6 +299,7 @@ impl FakeApp {
                 camera.computer(),
                 build,
                 first,
+                updates,
             );
             (counter, settling, opening)
         });
@@ -365,6 +376,7 @@ impl FakeApp {
                 FakeScannerCamera::default().computer(),
                 DEVELOPMENT_BUILD,
                 FirstRequest::Discover,
+                None,
             )
         });
         let window = cx.open_window(board.viewport(), root)?;
@@ -548,6 +560,7 @@ impl FakeApp {
                 FakeScannerCamera::default().computer(),
                 DEVELOPMENT_BUILD,
                 FirstRequest::Discover,
+                None,
             )
         });
         let main = cx.open_window(board.viewport(), root)?;

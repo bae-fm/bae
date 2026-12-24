@@ -242,6 +242,19 @@ pub(super) struct StagedUpdate {
 }
 
 impl StagedUpdate {
+    /// Version 0.10 with no package, for a test that stops before the installer.
+    #[cfg(all(debug_assertions, feature = "test-utils"))]
+    #[expect(clippy::disallowed_methods, reason = "update packages are outside the music library")]
+    pub(super) fn unverified_for_test() -> Self {
+        Self {
+            packages: tempfile::tempdir().expect("the test has a temporary folder"),
+            version: Version::new(0, 10, 0),
+            tag: String::new(),
+            feed: String::new(),
+            signature: Vec::new(),
+        }
+    }
+
     pub(super) fn version(&self) -> &Version {
         &self.version
     }

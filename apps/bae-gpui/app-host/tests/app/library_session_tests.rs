@@ -2,9 +2,10 @@ use std::{cell::RefCell, future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui::{
     instance::{Edition, OpenRequest},
-    updates::{install_service_for_test, restart_for_test, UpdateService},
-    QuitChange,
+    updates::{installed_check_for_test, UpdateService},
+    QuitChange, RootView,
 };
+use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     BridgeError, BridgeErrorCategory, BridgeOpenError, BridgeReplacedBy, RecordingBugReporter,
 };
@@ -19,7 +20,7 @@ use bae_gpui_services::{
     file_panels::FilePanel,
     load_error::{LoadAction, LoadStep},
 };
-use bae_gpui_work_budgets::WorkBudget;
+use bae_gpui_work_budgets::{check_for_updates, restart_for_update, WorkBudget};
 use gpui::{AppContext, TestAppContext};
 
 use crate::FakeApp;
@@ -218,12 +219,18 @@ async fn library_session_closes_the_window_after_a_switch_replaces_its_close(
     app.finish();
 }
 
+/// The app over `host` as an installed release, which quits as Windows and Linux do.
+async fn installed_app(host: FakeBridgeHost) -> FakeApp {
+    let service = UpdateService::unchecked_for_test();
+    let app = FakeApp::open_updating(host, |cx| installed_check_for_test(service, cx)).await;
+    app.settle().unwrap();
+    app
+}
+
 #[gpui::test]
 async fn library_session_stays_open_when_a_switch_replaces_a_saving_quit(_cx: &mut TestAppContext) {
     let host = FakeBridgeHost::with_library(FakeLibrary::new("kept"));
-    let mut app = FakeApp::open(host).await;
-    app.settle().unwrap();
-    app.cx.update(|cx| cx.set_global(UpdateService::unchecked_for_test()));
+    let mut app = installed_app(host).await;
 
     app.counted(WorkBudget::discrete("Switch libraries while the window closes"), |app| {
         app.host.line.hold("save_playback");
@@ -243,10 +250,7 @@ async fn library_session_stays_open_when_a_switch_replaces_a_saving_quit(_cx: &m
 async fn quitting_app(second: FakeLibrary) -> FakeApp {
     let mut host = FakeBridgeHost::device_with_a_library();
     host.libraries.push(Arc::new(second));
-    let app = FakeApp::open(host).await;
-    app.settle().unwrap();
-    app.cx.update(|cx| cx.set_global(UpdateService::unchecked_for_test()));
-    app
+    installed_app(host).await
 }
 
 /// Asks for library-2, closes the window while its open runs and playback has yet to save, and
@@ -340,9 +344,7 @@ async fn library_session_stays_open_when_the_save_fails_after_a_switch(_cx: &mut
         Err(BridgeError::diagnostic(BridgeErrorCategory::Config, "The fixture could not save"));
     let mut host = FakeBridgeHost::with_library(kept);
     host.libraries.push(Arc::new(FakeLibrary::new("library-2")));
-    let mut app = FakeApp::open(host).await;
-    app.settle().unwrap();
-    app.cx.update(|cx| cx.set_global(UpdateService::unchecked_for_test()));
+    let mut app = installed_app(host).await;
 
     close_during_a_switch(&mut app, 11, |_| {});
 
@@ -722,22 +724,31 @@ async fn library_session_fails_with_the_settings_and_the_close_failures(cx: &mut
 }
 
 #[gpui::test]
-async fn restart_waits_for_playback_and_close(_cx: &mut TestAppContext) {
+async fn restart_now_waits_for_playback_and_close(_cx: &mut TestAppContext) {
     let host = FakeBridgeHost::with_library(FakeLibrary::new("kept"));
-    let service = UpdateService::unchecked_for_test();
+    let service = UpdateService::staged_for_test();
     let installed = service.clone();
-    let mut app = FakeApp::open_updating(host, |cx| install_service_for_test(installed, cx)).await;
+    let mut app = FakeApp::open_updating(host, |cx| installed_check_for_test(installed, cx)).await;
     app.settle().unwrap();
+    let main = app.window.visual.update(|window, _| window.window_handle());
+    let mut settings = app.open_companion(RootView::show_settings);
+    settings.click("settings-pane-9");
+    app.settle().unwrap();
+    let before = app.cx.windows();
+    app.counted(check_for_updates(), |_| settings.click("settings-check-for-updates"));
+    let opened = app.cx.windows();
+    let notice = opened.into_iter().find(|window| !before.contains(window));
+    let mut notice = HarnessWindow::new(notice.expect("the notice opens"), &app.cx);
 
-    app.counted(WorkBudget::discrete("Restart for an update"), |app| {
+    app.counted(restart_for_update(), |app| {
         app.host.line.hold("save_playback");
-        app.cx.update(restart_for_test);
+        notice.click("update-restart");
         app.cx.run_until_parked();
-        assert_eq!(app.cx.windows().len(), 1, "playback saves before the window closes");
+        assert!(app.cx.windows().contains(&main), "playback saves before the window closes");
         app.host.line.release("save_playback");
     });
 
-    assert!(app.cx.windows().is_empty());
+    assert!(!app.cx.windows().contains(&main));
     assert!(service.restarts_after_quit());
     let calls = app.host.line.calls();
     let names: Vec<_> = calls.iter().map(|call| call.name.as_str()).collect();
@@ -745,5 +756,7 @@ async fn restart_waits_for_playback_and_close(_cx: &mut TestAppContext) {
     let closed =
         names.iter().position(|name| *name == "close_library").expect("the library closed");
     assert!(saved < closed, "{names:?}");
+    // The test platform's quit leaves the notice and Settings open.
+    app.close_windows_beside_the_main_one();
     app.finish();
 }

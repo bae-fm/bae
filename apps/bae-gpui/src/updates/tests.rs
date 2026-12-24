@@ -12,7 +12,9 @@ use std::{
 };
 
 use bae_gpui_bae_kit::strings::{LocalePreferences, MessageBugs, Strings};
-use bae_gpui_services::web_links::OpenPage;
+use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_services::{app_error_alert::AppErrorAlert, web_links::OpenPage};
+use bae_gpui_work_budgets::{retry_update_check, update_failure_details, update_later, WorkBudget};
 use gpui::{
     div, AppContext, Context, Entity, IntoElement, Modifiers, QuitMode, Render, Task,
     TestAppContext, VisualTestContext, Window, WindowHandle,
@@ -618,10 +620,16 @@ struct Asking {
     window: WindowHandle<Blank>,
     /// The addresses that the check asked a browser to open.
     opened: Rc<RefCell<Vec<String>>>,
+    counter: ViewWorkCounter,
     _appearance: TempDir,
 }
 
-fn asking(copy: RunningCopy, cx: &mut TestAppContext) -> Asking {
+/// The installed release that `service` updates, as the check has it before anything runs.
+fn installed_copy(service: UpdateService) -> impl FnOnce(OpenPage) -> RunningCopy {
+    |_| RunningCopy::installed(service, diagnostics::Reporter::new(None))
+}
+
+fn asking(copy: impl FnOnce(OpenPage) -> RunningCopy, cx: &mut TestAppContext) -> Asking {
     let appearance = install_test_appearance(cx);
     let opened = Rc::new(RefCell::new(Vec::new()));
     let open_page: OpenPage = Rc::new({
@@ -631,20 +639,23 @@ fn asking(copy: RunningCopy, cx: &mut TestAppContext) -> Asking {
             Task::ready(Ok(()))
         }
     });
+    let copy = copy(open_page);
+    let counter = cx.update(ViewWorkCounter::install);
     let (updates, look, window) = cx.update(|cx| {
         cx.set_quit_mode(QuitMode::Explicit);
         cx.set_reduce_motion(true);
-        AppUpdates::install(copy, diagnostics::Reporter::new(None), open_page, cx);
+        let updates = cx.new(|_| AppUpdates::new(copy));
         let locales = LocalePreferences::default().resolve();
         let bugs = MessageBugs::new(|detail| panic!("{detail}"));
         let strings = cx.new(|_| Strings::new(locales, bugs));
-        let look = NoticeLook { strings, bundled_fonts: false };
+        let alert = cx.new(AppErrorAlert::new);
+        let look = NoticeLook { strings, bundled_fonts: false, alert };
         let window = cx.open_window(Default::default(), |_, cx| cx.new(|_| Blank));
-        (AppUpdates::installed(cx), look, window)
+        (updates, look, window)
     });
     cx.run_until_parked();
     let window = cx.foreground_executor().block_on(window).unwrap();
-    Asking { updates, look, window, opened, _appearance: appearance }
+    Asking { updates, look, window, opened, counter, _appearance: appearance }
 }
 
 impl Asking {
@@ -696,10 +707,15 @@ fn heard(notice: &mut VisualTestContext) -> (String, Option<String>) {
     (text("label").unwrap(), text("description"))
 }
 
-fn press(notice: &mut VisualTestContext, control: &'static str) {
-    let position = notice.debug_bounds(control).expect("the button shows").center();
-    notice.simulate_click(position, Modifiers::none());
-    notice.run_until_parked();
+impl Asking {
+    /// Press the notice's `control`, within `budget`.
+    fn press(&self, notice: &mut VisualTestContext, control: &'static str, budget: WorkBudget) {
+        let position = notice.debug_bounds(control).expect("the button shows").center();
+        self.counter.take();
+        notice.simulate_click(position, Modifiers::none());
+        notice.run_until_parked();
+        budget.check(&self.counter.take()).unwrap_or_else(|error| panic!("{error}"));
+    }
 }
 
 /// An installed copy whose next check reads `source`, and how many checks asked for releases.
@@ -715,8 +731,8 @@ fn installed(
 fn update_commands_share_one_check(cx: &mut TestAppContext) {
     let (_root, installation, source) = fixture();
     let (service, checks) = installed(installation, source);
-    let app = asking(RunningCopy::Installed(service.clone()), cx);
-    cx.update(AppUpdates::check_at_launch);
+    let app = asking(installed_copy(service.clone()), cx);
+    app.updates.update(cx, AppUpdates::check_at_launch);
     app.request(cx);
     app.request(cx);
     cx.run_until_parked();
@@ -742,8 +758,8 @@ fn a_request_retries_the_version_the_launch_check_skips(cx: &mut TestAppContext)
     update.apply_with(&installation, |_| Ok(())).unwrap();
     source.checks.store(0, Ordering::SeqCst);
     let (service, checks) = installed(installation, source);
-    let app = asking(RunningCopy::Installed(service.clone()), cx);
-    cx.update(AppUpdates::check_at_launch);
+    let app = asking(installed_copy(service.clone()), cx);
+    app.updates.update(cx, AppUpdates::check_at_launch);
     app.request(cx);
     cx.run_until_parked();
     assert_eq!(checks.load(Ordering::SeqCst), 2);
@@ -804,7 +820,7 @@ fn a_failed_check_offers_retry_for_a_network_failure(cx: &mut TestAppContext) {
     let (_root, installation, mut source) = fixture();
     source.offline = true;
     let (service, checks) = installed(installation, source);
-    let app = asking(RunningCopy::Installed(service), cx);
+    let app = asking(installed_copy(service), cx);
     app.request(cx);
     cx.run_until_parked();
     let mut notice = app.notice(cx);
@@ -812,10 +828,10 @@ fn a_failed_check_offers_retry_for_a_network_failure(cx: &mut TestAppContext) {
         heard(&mut notice),
         (
             "Could not check for updates".to_owned(),
-            Some("Could not read an update response from GitHub".to_owned()),
+            Some("bae could not download from GitHub. Check the internet connection.".to_owned()),
         )
     );
-    press(&mut notice, "update-retry");
+    app.press(&mut notice, "update-retry", retry_update_check());
     assert_eq!(checks.load(Ordering::SeqCst), 2);
 }
 
@@ -824,13 +840,17 @@ fn a_bad_signature_offers_no_retry(cx: &mut TestAppContext) {
     let (_root, installation, mut source) = fixture();
     source.signature = vec![0; 64];
     let (service, _) = installed(installation, source);
-    let app = asking(RunningCopy::Installed(service), cx);
+    let app = asking(installed_copy(service), cx);
     app.request(cx);
     cx.run_until_parked();
     let mut notice = app.notice(cx);
+    assert_eq!(
+        heard(&mut notice).1.as_deref(),
+        Some("Something is wrong with the update. Try again later.")
+    );
     assert!(notice.debug_bounds("update-retry").is_none());
     assert!(notice.debug_bounds("update-details").is_some());
-    press(&mut notice, "update-details");
+    app.press(&mut notice, "update-details", update_failure_details());
     assert!(notice.debug_bounds("update-details").is_none(), "the causes show");
 }
 
@@ -838,7 +858,7 @@ fn a_bad_signature_offers_no_retry(cx: &mut TestAppContext) {
 fn a_second_request_shows_the_same_notice_and_later_keeps_the_update(cx: &mut TestAppContext) {
     let (_root, installation, source) = fixture();
     let (service, _) = installed(installation, source);
-    let app = asking(RunningCopy::Installed(service.clone()), cx);
+    let app = asking(installed_copy(service.clone()), cx);
     app.request(cx);
     cx.run_until_parked();
     app.request(cx);
@@ -851,7 +871,7 @@ fn a_second_request_shows_the_same_notice_and_later_keeps_the_update(cx: &mut Te
             Some("bae installs it when you quit.".to_owned()),
         )
     );
-    press(&mut notice, "update-later");
+    app.press(&mut notice, "update-later", update_later());
     assert!(app.notices(cx).is_empty());
     assert_eq!(service.staged_version(), Some(Version::new(0, 10, 0)));
 }
@@ -861,7 +881,7 @@ fn a_copy_bae_cannot_replace_opens_its_release_page_and_names_the_download(
     cx: &mut TestAppContext,
 ) {
     let copy = ReleaseCopy { edition: Edition::Baeium, os: "linux", cpu: "aarch64" };
-    let app = asking(RunningCopy::ReleasePage(copy), cx);
+    let app = asking(move |open_page| RunningCopy::release_page(copy, open_page), cx);
     app.request(cx);
     cx.run_until_parked();
     assert_eq!(*app.opened.borrow(), ["https://github.com/bae-fm/bae/releases?q=gpui-linux-v"]);

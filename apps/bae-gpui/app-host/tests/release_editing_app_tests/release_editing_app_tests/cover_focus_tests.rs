@@ -1,5 +1,6 @@
 //! The Change cover sheet keeps its keys whatever the gallery does under them.
 
+use bae_gpui_app_host::component_window::tab_to;
 use bae_gpui_bae_kit::{BridgeCoverImageType, BridgeCoverKey, BridgeError, BridgeErrorCategory};
 use bae_gpui_work_budgets::{cover_browse, cover_press, cover_retry, cover_step};
 use gpui::{point, px, Modifiers, TestAppContext};
@@ -173,7 +174,7 @@ async fn a_removed_release_takes_the_keys_from_retry(_cx: &mut TestAppContext) {
     let mut sheet = CoverSheet::open(vec![file("front", true), file("back", false)]).await;
     sheet.reads.fail(offline());
     sheet.app.settle().expect("the failure shows");
-    tab_to(&mut sheet, "Retry");
+    tab_to(&mut sheet.app, &mut sheet.opened.window, "Retry");
 
     remove_the_release_and_close(&mut sheet, None);
     sheet.finish();
@@ -199,7 +200,7 @@ async fn a_save_from_use_as_cover_keeps_the_keys(_cx: &mut TestAppContext) {
     let second = samples[1].picture.key.clone();
     let mut sheet = CoverSheet::open(samples.clone()).await;
     sheet.browse(cover_browse("right_arrow_shows_the_second_picture"), "right", second);
-    tab_to(&mut sheet, "Use as cover");
+    tab_to(&mut sheet.app, &mut sheet.opened.window, "Use as cover");
 
     let window = &mut sheet.opened.window;
     sheet
@@ -225,20 +226,6 @@ fn remove_the_release_and_close(sheet: &mut CoverSheet, focus: Option<BridgeCove
     let window = &mut sheet.opened.window;
     sheet.app.counted(cover_press("escape_reaches_the_sheet"), |_| window.shortcut("escape"));
     assert!(!sheet.shows("Change cover"), "Esc closes the sheet");
-}
-
-/// Press Tab until the button `label` names has the keyboard.
-fn tab_to(sheet: &mut CoverSheet, label: &str) {
-    sheet.opened.window.activate_accessibility();
-    sheet.app.settle().expect("the tree draws");
-    for _ in 0..12 {
-        sheet.opened.window.shortcut("tab");
-        sheet.app.settle().expect("the focus moves");
-        if focused_button(sheet) == label {
-            return;
-        }
-    }
-    panic!("Tab reaches no button {label}");
 }
 
 /// The label of the button with the keyboard, once accessibility reads the window.

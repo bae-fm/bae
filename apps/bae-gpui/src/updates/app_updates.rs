@@ -11,8 +11,8 @@ use std::{
 use bae_gpui_bae_kit_views::WindowAction;
 use bae_gpui_services::web_links::{OpenPage, WebLinkError};
 use gpui::{
-    App, AppContext, AsyncApp, Context, Entity, EventEmitter, Global, Task, WeakEntity, Window,
-    WindowHandle,
+    AppContext, AsyncApp, Context, Entity, EventEmitter, Task, WeakEntity, Window, WindowHandle,
+    WindowId,
 };
 use reqwest::Url;
 use semver::Version;
@@ -51,10 +51,32 @@ impl ReleaseCopy {
     }
 }
 
-/// Which copy the check is for.
+/// Which copy the check is for, with what its check runs.
 pub(super) enum RunningCopy {
-    ReleasePage(ReleaseCopy),
-    Installed(UpdateService),
+    ReleasePage {
+        copy: ReleaseCopy,
+        open_page: OpenPage,
+        /// Opens the page for the last request.
+        opening: Task<()>,
+    },
+    Installed {
+        service: UpdateService,
+        /// Shows the notice of an install that failed, which the launch's check finds.
+        reporter: diagnostics::Reporter,
+        /// Whether a request waits on the check that runs.
+        requested: bool,
+        check: Task<()>,
+    },
+}
+
+impl RunningCopy {
+    pub(super) fn release_page(copy: ReleaseCopy, open_page: OpenPage) -> Self {
+        Self::ReleasePage { copy, open_page, opening: Task::ready(()) }
+    }
+
+    pub(super) fn installed(service: UpdateService, reporter: diagnostics::Reporter) -> Self {
+        Self::Installed { service, reporter, requested: false, check: Task::ready(()) }
+    }
 }
 
 /// What the notice shows of the check.
@@ -83,69 +105,61 @@ enum Notice {
 }
 
 /// The update check of a release, which the app makes once.
-pub(crate) struct AppUpdates {
+pub struct AppUpdates {
     copy: RunningCopy,
     /// None until a check runs, and again once a quit cancels one.
     status: Option<UpdateStatus>,
-    /// Whether a request waits on the check that runs.
-    requested: bool,
     /// Whether a quit runs, which takes no request.
     quitting: bool,
-    check: Task<()>,
-    page: Task<()>,
     notice: Notice,
-    reporter: diagnostics::Reporter,
-    open_page: OpenPage,
 }
-
-/// The app's one update check, which a development build has none of.
-struct AppUpdatesGlobal(Entity<AppUpdates>);
-
-impl Global for AppUpdatesGlobal {}
 
 impl EventEmitter<RestartForUpdate> for AppUpdates {}
 
 impl AppUpdates {
-    pub(super) fn install(
-        copy: RunningCopy,
-        reporter: diagnostics::Reporter,
-        open_page: OpenPage,
-        cx: &mut App,
-    ) {
-        let updates = cx.new(|_| Self {
-            copy,
-            status: None,
-            requested: false,
-            quitting: false,
-            check: Task::ready(()),
-            page: Task::ready(()),
-            notice: Notice::Closed,
-            reporter,
-            open_page,
-        });
-        cx.set_global(AppUpdatesGlobal(updates));
-    }
-
-    /// The app's check, as a test reads it.
-    #[cfg(any(test, all(debug_assertions, feature = "test-utils")))]
-    pub(super) fn installed(cx: &App) -> Entity<Self> {
-        cx.global::<AppUpdatesGlobal>().0.clone()
+    /// The check of `copy` before anything has run it.
+    pub(super) fn new(copy: RunningCopy) -> Self {
+        Self { copy, status: None, quitting: false, notice: Notice::Closed }
     }
 
     /// A check that has ended in `status`, which a shot draws.
     #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
-    pub(super) fn showing(status: UpdateStatus, cx: &mut App) -> Entity<Self> {
-        cx.new(|_| Self {
-            copy: RunningCopy::ReleasePage(ReleaseCopy::linux(Edition::Bae)),
-            status: Some(status),
-            requested: false,
-            quitting: false,
-            check: Task::ready(()),
-            page: Task::ready(()),
-            notice: Notice::Closed,
-            reporter: diagnostics::Reporter::new(None),
-            open_page: Rc::new(bae_gpui_services::web_links::open_website),
-        })
+    pub(super) fn showing(status: UpdateStatus, cx: &mut gpui::App) -> Entity<Self> {
+        let copy = RunningCopy::release_page(
+            ReleaseCopy::linux(Edition::Bae),
+            Rc::new(bae_gpui_services::web_links::open_website),
+        );
+        cx.new(|_| Self { status: Some(status), ..Self::new(copy) })
+    }
+
+    /// Start a quit, which cancels the check that runs. True for an installed release, whose
+    /// installer the quit may start.
+    pub(crate) fn begin_quit(&self) -> bool {
+        let RunningCopy::Installed { service, .. } = &self.copy else { return false };
+        service.begin_quit();
+        true
+    }
+
+    /// The quit did not go on, so nothing installs.
+    pub(crate) fn cancel_quit(&self) {
+        if let RunningCopy::Installed { service, .. } = &self.copy {
+            service.cancel_quit();
+        }
+    }
+
+    /// The window closed, so the installer may run once bae ends. True for an installed release.
+    pub(crate) fn finish_quit(&self) -> bool {
+        let RunningCopy::Installed { service, .. } = &self.copy else { return false };
+        service.finish_quit();
+        true
+    }
+
+    /// Have the installer open bae again after the quit that is about to start.
+    pub(crate) fn request_restart(&self) {
+        let RunningCopy::Installed { service, .. } = &self.copy else {
+            unreachable!("only the notice of an installed release offers a restart");
+        };
+        service.request_restart();
     }
 
     pub(super) fn status(&self) -> Option<&UpdateStatus> {
@@ -153,32 +167,30 @@ impl AppUpdates {
     }
 
     /// Check after the player's window opened, which shows no notice.
-    pub(crate) fn check_at_launch(cx: &mut App) {
-        let Some(AppUpdatesGlobal(updates)) = cx.try_global() else { return };
-        updates.clone().update(cx, |updates, cx| updates.start_check(true, cx));
+    pub(crate) fn check_at_launch(&mut self, cx: &mut Context<Self>) {
+        self.start_check(true, cx);
     }
 
-    /// The command of the update controls, none where the app has no update check.
-    pub(crate) fn command(look: NoticeLook, cx: &App) -> Option<WindowAction> {
-        let updates = cx.try_global::<AppUpdatesGlobal>()?.0.clone();
-        Some(Rc::new(move |window, cx| {
+    /// The command of the update controls.
+    pub(crate) fn command(updates: Entity<Self>, look: NoticeLook) -> WindowAction {
+        Rc::new(move |window, cx| {
             updates.update(cx, |updates, cx| updates.request(look.clone(), window, cx));
-        }))
+        })
     }
 
     /// Have `window`'s view restart the app when the notice asks, and take no request while that
     /// view's quit runs.
     pub(crate) fn follow_window<V: EventEmitter<QuitChange>>(
+        updates: &Entity<Self>,
         window: &Window,
         cx: &mut Context<V>,
         restart: fn(&mut V, &mut Window, &mut Context<V>),
     ) {
-        let Some(AppUpdatesGlobal(updates)) = cx.try_global() else { return };
-        let updates = updates.clone();
-        cx.subscribe_in(&updates, window, move |view, _, _: &RestartForUpdate, window, cx| {
+        cx.subscribe_in(updates, window, move |view, _, _: &RestartForUpdate, window, cx| {
             restart(view, window, cx)
         })
         .detach();
+        let updates = updates.clone();
         cx.subscribe_self(move |_, change: &QuitChange, cx| {
             updates.update(cx, |updates, _| updates.set_quitting(*change == QuitChange::Started))
         })
@@ -196,14 +208,27 @@ impl AppUpdates {
         if self.quitting {
             return;
         }
-        match &self.copy {
-            RunningCopy::ReleasePage(copy) => self.open_release_page(*copy, window, cx),
-            RunningCopy::Installed(service) => match service.staged_version() {
+        match &mut self.copy {
+            RunningCopy::ReleasePage { copy, open_page, opening } => {
+                let copy = *copy;
+                let page = open_page(copy.release_page(), window, cx);
+                *opening = cx.spawn(async move |updates, cx| {
+                    if let Err(failure) = page.await {
+                        // A released entity has no notice to tell.
+                        drop(updates.update(cx, |updates, cx| {
+                            let status = UpdateStatus::ReleasePage { copy, failure: Some(failure) };
+                            updates.set_status(Some(status), cx)
+                        }));
+                    }
+                });
+                self.set_status(Some(UpdateStatus::ReleasePage { copy, failure: None }), cx);
+            }
+            RunningCopy::Installed { service, .. } => match service.staged_version() {
                 Some(version) => self.set_status(Some(UpdateStatus::Ready(version)), cx),
                 None => self.start_check(false, cx),
             },
         }
-        self.show_notice(look, cx);
+        self.show_notice(look, window.window_handle().window_id(), cx);
     }
 
     fn set_quitting(&mut self, quitting: bool) {
@@ -227,21 +252,28 @@ impl AppUpdates {
     /// Run the launch's check, or one that the person asked for. A request while a check runs
     /// joins it.
     fn start_check(&mut self, launch: bool, cx: &mut Context<Self>) {
-        let RunningCopy::Installed(service) = &self.copy else { return };
-        let Some(token) = service.begin_check() else {
-            self.requested |= !launch;
+        let RunningCopy::Installed { service, reporter, requested, check } = &mut self.copy else {
             return;
         };
-        let service = service.clone();
-        self.requested = !launch;
-        self.set_status(Some(UpdateStatus::Checking), cx);
-        self.check = cx.spawn(async move |updates, cx| {
-            let outcome = check(&service, &token, launch, &updates, cx).await;
+        let Some(token) = service.begin_check() else {
+            *requested |= !launch;
+            return;
+        };
+        *requested = !launch;
+        let (service, reporter) = (service.clone(), reporter.clone());
+        *check = cx.spawn(async move |updates, cx| {
+            let outcome = stage_newest(&service, &reporter, &token, launch, &updates, cx).await;
             // A released entity has no notice to tell.
             drop(
                 updates.update(cx, |updates, cx| updates.end_check(&service, &token, outcome, cx)),
             );
         });
+        self.set_status(Some(UpdateStatus::Checking), cx);
+    }
+
+    /// Whether a request waits on the check that runs.
+    fn requested(&self) -> bool {
+        matches!(self.copy, RunningCopy::Installed { requested: true, .. })
     }
 
     fn end_check(
@@ -281,34 +313,16 @@ impl AppUpdates {
         self.set_status(status, cx);
     }
 
-    fn open_release_page(
-        &mut self,
-        copy: ReleaseCopy,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.set_status(Some(UpdateStatus::ReleasePage { copy, failure: None }), cx);
-        let opening = (self.open_page)(copy.release_page(), window, cx);
-        self.page = cx.spawn(async move |updates, cx| {
-            if let Err(failure) = opening.await {
-                // A released entity has no notice to tell.
-                drop(updates.update(cx, |updates, cx| {
-                    let status = UpdateStatus::ReleasePage { copy, failure: Some(failure) };
-                    updates.set_status(Some(status), cx)
-                }));
-            }
-        });
-    }
-
     fn edition(&self) -> Edition {
         match &self.copy {
-            RunningCopy::ReleasePage(copy) => copy.edition,
-            RunningCopy::Installed(service) => service.edition(),
+            RunningCopy::ReleasePage { copy, .. } => copy.edition,
+            RunningCopy::Installed { service, .. } => service.edition(),
         }
     }
 
-    /// Bring the notice to the front, or open it.
-    fn show_notice(&mut self, look: NoticeLook, cx: &mut Context<Self>) {
+    /// Bring the notice to the front, or open it. The alert of `asking` says when it does not
+    /// open.
+    fn show_notice(&mut self, look: NoticeLook, asking: WindowId, cx: &mut Context<Self>) {
         match &self.notice {
             Notice::Opening { .. } => return,
             Notice::Open(window) => {
@@ -320,15 +334,16 @@ impl AppUpdates {
             }
             Notice::Closed => {}
         }
-        let opening = notice::open(cx.entity(), self.edition(), look, cx);
+        let opening = notice::open(cx.entity(), self.edition(), look.clone(), cx);
         let task = cx.spawn(async move |updates, cx| {
             let opened = opening.await;
             // A released entity has no notice to keep.
-            drop(updates.update(cx, |updates, _| {
+            drop(updates.update(cx, |updates, cx| {
                 updates.notice = match opened {
                     Ok(window) => Notice::Open(window),
                     Err(error) => {
                         diagnostics::window_open_failed(error.as_ref());
+                        look.report_unopened(asking, error.as_ref(), cx);
                         Notice::Closed
                     }
                 };
@@ -340,8 +355,9 @@ impl AppUpdates {
 
 /// Stage the newest release. The launch's check reads how the last install ended first, and
 /// skips the version whose install failed unless a request joined it.
-async fn check(
+async fn stage_newest(
     service: &UpdateService,
+    reporter: &diagnostics::Reporter,
     token: &Arc<AtomicBool>,
     launch: bool,
     updates: &WeakEntity<AppUpdates>,
@@ -368,16 +384,11 @@ async fn check(
         service.keep_failed_attempt(failure);
         if let Some(version) = visible {
             let (service, edition) = (service.clone(), installation.distribution.edition);
-            // A released entity has no reporter to show the notice with.
-            drop(updates.update(cx, |updates, cx| {
-                launch_notice::show_update_failure(
-                    cx,
-                    edition,
-                    &updates.reporter,
-                    version,
-                    move || service.dismiss_failure(),
-                )
-            }));
+            cx.update(|cx| {
+                launch_notice::show_update_failure(cx, edition, reporter, version, move || {
+                    service.dismiss_failure()
+                })
+            });
         }
     }
     loop {
@@ -401,7 +412,7 @@ async fn check(
         }
         let outcome = staging.await;
         let retry = matches!(outcome, Ok(Check::Suppressed(_)))
-            && updates.read_with(cx, |updates, _| updates.requested).unwrap_or(false);
+            && updates.read_with(cx, |updates, _| updates.requested()).unwrap_or(false);
         if !retry {
             return outcome;
         }

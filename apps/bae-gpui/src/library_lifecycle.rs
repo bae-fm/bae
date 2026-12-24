@@ -49,7 +49,7 @@ use crate::{
 };
 
 mod closing;
-use closing::{finish_app_quit, WindowClose};
+use closing::WindowClose;
 #[cfg(all(feature = "dev-reset", unix))]
 mod dev_reset;
 mod discovery;
@@ -801,7 +801,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 LibraryRequest::CloseWindow(window) => {
                     drop(window.update(cx, |_, window, cx| {
                         window.remove_window();
-                        finish_app_quit(cx);
+                        // A released view has no quit left to finish.
+                        drop(weak.update(cx, |root, cx| root.finish_app_quit(cx)));
                     }));
                     return;
                 }
