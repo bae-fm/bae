@@ -141,15 +141,15 @@ impl LibraryManager {
     }
 
     /// Retry sync against the provider this library already has configured, so a
-    /// failure a user has since fixed — an offline launch, an unreachable
-    /// endpoint, a bad object the cloud side no longer serves — clears without
-    /// relaunching the app or re-entering the provider settings.
+    /// failure a user has since fixed, such as an offline launch, a refused
+    /// permission or a wrong clock, clears without relaunching the app or
+    /// re-entering the provider settings.
     ///
-    /// Two failures land here and each needs a different move. A start that
-    /// failed left no loop running, and only starting it again builds one; a
-    /// running loop whose pass failed is backing off, and a retry ends its
-    /// backoff and runs its next pass now instead of when the backoff ends. `is_sync_ready` is what
-    /// separates them: it is true only while a loop is running.
+    /// Sync starts whether or not its loop runs. A start that failed left no
+    /// loop running, and only starting it again builds one. On a running loop
+    /// a start tries again a failure sync holds until the person has fixed its
+    /// cause, which a retry leaves held, and changes nothing else. The retry
+    /// that follows ends the loop's backoff and runs its next pass now.
     ///
     /// A start that fails becomes this retry's recorded sync-status error, so
     /// the status line shows why the retry didn't take; the start clears the
@@ -159,12 +159,10 @@ impl LibraryManager {
     /// point of no return commits its provider only once sync's connection
     /// finishes it, so it starts sync as a provider does.
     pub async fn reconnect_sync(&self) -> Result<(), LibraryError> {
-        if !self.is_sync_ready().await? {
-            if let Err(error) = self.attach_and_start_sync().await {
-                warn!("sync reconnect failed: {error}");
-                self.set_sync_error(&error).await;
-                return Err(error);
-            }
+        if let Err(error) = self.attach_and_start_sync().await {
+            warn!("sync reconnect failed: {error}");
+            self.set_sync_error(&error).await;
+            return Err(error);
         }
         drop(self.retry_now().await?);
         Ok(())

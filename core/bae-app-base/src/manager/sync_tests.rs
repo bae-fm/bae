@@ -488,6 +488,28 @@ async fn a_refused_request_holds_every_pass() {
     a_failure_the_person_clears_holds_every_pass(coven::StorageFailure::Refused, Some(400)).await;
 }
 
+/// Storage refuses permission, the person gives it back, and Reconnect runs a
+/// pass that syncs, though sync runs already and a retry would run none.
+#[tokio::test]
+async fn reconnect_sync_tries_again_a_refused_permission() {
+    let (manager, _temp_dir, _clock) = library_on_a_stopped_clock().await;
+    let failed = fail_a_pass(
+        &manager,
+        next_request_fails(coven::StorageFailure::PermissionDenied, Some(403)),
+        |value| matches!(value.shown_pass(), Some(coven::LastPass::Failed { .. })),
+    )
+    .await;
+    assert_eq!(failed.retry_effect, coven::RetryEffect::Failed);
+    manager.library.manager().reconnect_sync().await.unwrap();
+    tokio::time::timeout(
+        bae_util::test_channels::HANG_GUARD,
+        status_until(&manager, |value| value.coven.state == coven::SyncState::Synced),
+    )
+    .await
+    .expect("reconnect ran a pass");
+    manager.library.manager().close().await.unwrap();
+}
+
 /// A 429 asking every request to wait ten minutes holds every pass while the
 /// wait lasts: a retry only says when it ends. Once it ends a retry runs a
 /// pass that syncs.

@@ -148,10 +148,10 @@ forward! { BridgeSync: save this => {
         ))
     }
 
-    /// Retry sync with the provider this library already has configured: connect
-    /// if a failed startup left no connection, then run a cycle now. The failure
-    /// reaches the caller and is recorded as the sync-status error the failure
-    /// banner reads.
+    /// Retry sync with the provider this library already has configured: start
+    /// sync, which also tries again a failure it holds until the person has
+    /// fixed its cause, then run a pass now. A failed start reaches the caller
+    /// and is recorded as the sync-status error the failure banner reads.
     fn reconnect_sync() -> () {
         this.library
             .manager()
