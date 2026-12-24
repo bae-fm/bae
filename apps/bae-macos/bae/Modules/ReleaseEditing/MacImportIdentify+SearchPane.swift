@@ -245,6 +245,12 @@ extension MacImportIdentify {
         importStore: ImportStore
     ) -> ImportSearchState {
         let candidate = input.candidate
+        let isActionable =
+            switch candidate.source {
+            case .folder: candidate.head?.actionable == true
+            // A library release has no folder to be kept from.
+            case .releaseReIdentify: true
+            }
         // Core's runtime read says which identify state the pane shows;
         // until the read answers, the pane shows none.
         return ImportSearchState(
@@ -261,6 +267,7 @@ extension MacImportIdentify {
                 forKey: input.key
             ),
             isImporting: candidate.head?.takesPicks == false,
+            isActionable: isActionable,
             // The signals the search head carries — the run's while one
             // reads the folder, else the stored ones — feed the form's
             // suggestion pools and its scanning indicator.

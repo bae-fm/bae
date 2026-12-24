@@ -39,6 +39,7 @@ struct ImportOnlineMetadataBrowser: View, Equatable {
             && one.search == other.search
             && one.error == other.error
             && one.head?.takesPicks == other.head?.takesPicks
+            && one.head?.actionable == other.head?.actionable
             && one.live?.needsYou == other.live?.needsYou
     }
 

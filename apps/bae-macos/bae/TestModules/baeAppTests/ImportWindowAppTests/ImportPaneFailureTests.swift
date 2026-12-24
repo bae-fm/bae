@@ -34,6 +34,19 @@ struct ImportPaneFailureTests {
         )
     )
 
+    /// The same folder once a grouping's block keeps it from being worked on,
+    /// with its pane left on Find online.
+    private static let blocked = FakeImportCandidates.Candidate(
+        MappingFixtures.reads(
+            mapping: nil,
+            paneFailure: failure,
+            actionable: false,
+            presentation: .findOnline,
+            candidateKey: ImportPaneFixture.key,
+            folderName: ImportPaneFixture.title
+        )
+    )
+
     @Test("The draft states the failure once, with its cause behind Details")
     func draftStatesTheFailure() async throws {
         try await ImportPaneFixture.open(candidate: Self.failed) { run in
@@ -52,6 +65,19 @@ struct ImportPaneFailureTests {
                 run.calls("import.subscribeCandidateSearchHead").count == 1
             }
             try #require(try run.element(named: "Back", as: .button) != nil)
+            try await Self.checkStatement(
+                in: run,
+                opening: .openFindOnlineFailureDetails
+            )
+        }
+    }
+
+    @Test("A blocked folder's failure still opens its cause on Find online")
+    func blockedFindOnlineStatesTheFailure() async throws {
+        try await ImportPaneFixture.open(candidate: Self.blocked) { run in
+            try await run.settled("Find online to open") {
+                run.calls("import.subscribeCandidateSearchHead").count == 1
+            }
             try await Self.checkStatement(
                 in: run,
                 opening: .openFindOnlineFailureDetails

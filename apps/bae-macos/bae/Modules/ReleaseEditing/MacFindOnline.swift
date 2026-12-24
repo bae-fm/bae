@@ -110,8 +110,18 @@ struct MacFindOnline: View {
     var body: some View {
         VStack(spacing: 0) {
             FindOnlineHeader(onBack: onBack)
+                .disabled(!state.isActionable)
             MacDivider()
             notices
+            sections
+                .disabled(!state.isActionable)
+        }
+        .countsLayout(countsBody)
+    }
+
+    /// Automatic and Search, each with its header.
+    private var sections: some View {
+        Group {
             FindOnlineSectionHeader(
                 section: .automatic,
                 isOpen: openSection == .automatic,
@@ -168,7 +178,6 @@ struct MacFindOnline: View {
                     )
             }
         }
-        .countsLayout(countsBody)
     }
 
     /// Above both sections: the Discogs bar, since neither asked Discogs,
@@ -184,6 +193,7 @@ struct MacFindOnline: View {
                         onDismiss: onDismissDiscogsBar
                     )
                     .equatable()
+                    .disabled(!state.isActionable)
                 }
                 if let error = state.error {
                     MacNotice(error: error)

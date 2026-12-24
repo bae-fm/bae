@@ -26,6 +26,9 @@ public struct ImportSearchState: Sendable {
     let loadingPick: LoadingPick?
     var releaseSelectionFailure: ReleaseSelectionFailure?
     let isImporting: Bool
+    /// Whether the page's controls work: off for a folder that can't be
+    /// worked on. The failed command's Details opens either way.
+    let isActionable: Bool
     let signals: Signals?
     /// Why the folder waits on the person, while it does: the page opens with
     /// the sentence saying so. `nil` otherwise, and for a library release

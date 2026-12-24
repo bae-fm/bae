@@ -760,6 +760,7 @@ extension PreviewData {
             search: search,
             loadingPick: loadingPick,
             isImporting: false,
+            isActionable: true,
             signals: signals,
             needsYou: needsYou,
         )

@@ -202,7 +202,6 @@ public struct MacImportFolder: View {
             onMovePane: onMovePane
         )
         .equatable()
-        .disabled(!actionable)
     }
 
     /// The card's commit row over the draft's `summary`, absent while the

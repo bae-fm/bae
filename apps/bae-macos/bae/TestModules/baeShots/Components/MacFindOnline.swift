@@ -201,6 +201,7 @@ extension ShotScene {
                 search: nil,
                 loadingPick: nil,
                 isImporting: false,
+                isActionable: true,
                 signals: nil,
                 needsYou: nil
             )

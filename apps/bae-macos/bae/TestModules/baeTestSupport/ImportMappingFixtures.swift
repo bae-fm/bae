@@ -374,6 +374,7 @@ extension MappingFixtures {
         releaseLink: BridgeReleaseLink? = releaseLink,
         failure: BridgeError? = nil,
         paneFailure: BridgePaneFailure? = nil,
+        actionable: Bool = true,
         presentation: BridgeMetadataPresentation = .draft,
         candidateKey key: Data = MappingFixtures.candidateKey,
         folderName: String = "Walkthrough",
@@ -388,7 +389,7 @@ extension MappingFixtures {
         let head = BridgeImportCandidateHead(
             candidate: folder,
             partCount: 0,
-            actionable: true,
+            actionable: actionable,
             placement: .pending(folderCheck: nil),
             live: BridgeCandidateLiveState(
                 import: nil,
