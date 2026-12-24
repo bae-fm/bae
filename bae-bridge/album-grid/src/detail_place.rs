@@ -1,12 +1,10 @@
 //! Where the rows have the card of a detail, from the list window's answer and
 //! core's place of the card.
 
-use std::ops::Range;
-
-use crate::{BridgeAlbumGridChange, BridgeAlbumGridRows};
+use crate::BridgeAlbumGridGroup;
 
 /// What core says of where a card stands in the order about to be drawn.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeAlbumGridPlaced {
     /// Core has not answered.
     Unanswered,
@@ -15,22 +13,46 @@ pub enum BridgeAlbumGridPlaced {
     /// The order holds no such card.
     Gone,
     /// The card's list position.
-    At(usize),
+    At(u64),
 }
 
-/// Where the list's latest window has a card.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum BridgeAlbumGridWindowMark {
-    /// The window has the card's row at this position.
-    At(usize),
-    /// The window, which covers these positions, doesn't contain the card.
-    Outside(Range<usize>),
+/// What the list's latest window says of a card that its read answered for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeAlbumGridWindowMark {
+    /// The list position of the window's first row.
+    pub start: u64,
+    /// How many rows the window has.
+    pub row_count: u64,
+    /// Which of those rows is the card, none when the window doesn't contain
+    /// it.
+    pub row: Option<u64>,
+}
+
+/// What says how many list positions the rows about to be drawn have.
+#[derive(Clone, Debug, uniffi::Enum)]
+pub enum BridgeAlbumGridPositions {
+    /// The flat grid, with as many as the list's count says.
+    Flat { count: u64 },
+    /// The grid by artist, whose positions end where its last artist's group
+    /// does. No group before the groups arrive.
+    ByArtist { last: Option<BridgeAlbumGridGroup> },
+}
+
+impl BridgeAlbumGridPositions {
+    fn count(&self) -> u64 {
+        match self {
+            Self::Flat { count } => *count,
+            Self::ByArtist { last } => {
+                last.as_ref().map_or(0, |group| group.first_position + group.album_count)
+            }
+        }
+    }
 }
 
 /// Where the rows about to be drawn have the card of a detail.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeAlbumGridDetailPlace {
-    At(usize),
+    At(u64),
     /// A newer answer is on its way: keep the rows drawn now.
     Wait,
     /// The grid can't say, so the rows have no detail under the card.
@@ -38,31 +60,35 @@ pub enum BridgeAlbumGridDetailPlace {
 }
 
 /// What the grid knows of the card of a detail.
+#[derive(uniffi::Record)]
 pub struct BridgeAlbumGridDetailCard {
     /// Core's place of the card.
     pub place: BridgeAlbumGridPlaced,
-    /// Where the list's latest window has the card, none when its read didn't
-    /// answer for it.
+    /// What the list's latest window says of the card, none when its read
+    /// didn't answer for it.
     pub window: Option<BridgeAlbumGridWindowMark>,
     /// Whether the detail the grid draws now is under this card.
     pub has_drawn_detail: bool,
 }
 
 impl BridgeAlbumGridDetailPlace {
-    /// The place of `card` in `rows`, which differ from the drawn ones by
-    /// `change`. `list_failed` is whether a read of the list has failed, so
-    /// that the grid can't count on another answer from it.
+    /// The place of `card` in the rows about to be drawn, which have
+    /// `position_count` list positions. `another_order` is whether they are of
+    /// another order of the list than the drawn ones. `list_failed` is whether
+    /// a read of the list has failed, so that the grid can't count on another
+    /// answer from it.
     pub fn of(
         card: BridgeAlbumGridDetailCard,
-        change: BridgeAlbumGridChange,
-        rows: &BridgeAlbumGridRows,
+        another_order: bool,
+        position_count: u64,
         list_failed: bool,
     ) -> Self {
-        let another_order = change == BridgeAlbumGridChange::Order;
         let place = match (card.place, card.window) {
             (BridgeAlbumGridPlaced::Unread, _) => Self::Unplaced,
             // The window's own row, which the grid draws at this position.
-            (_, Some(BridgeAlbumGridWindowMark::At(position))) => Self::At(position),
+            (_, Some(BridgeAlbumGridWindowMark { start, row: Some(row), .. })) => {
+                Self::At(start + row)
+            }
             // The album has left the list.
             (BridgeAlbumGridPlaced::Gone, _) => Self::Unplaced,
             (_, None) if card.has_drawn_detail || another_order => Self::Wait,
@@ -72,11 +98,8 @@ impl BridgeAlbumGridDetailPlace {
             // One state of the library has the card among the window's
             // positions exactly when the window has its row, so a place among
             // them is from another state than the window.
-            (
-                BridgeAlbumGridPlaced::At(position),
-                Some(BridgeAlbumGridWindowMark::Outside(window)),
-            ) => {
-                if window.contains(&position) {
+            (BridgeAlbumGridPlaced::At(position), Some(window)) => {
+                if (window.start..window.start + window.row_count).contains(&position) {
                     Self::Wait
                 } else {
                     Self::At(position)
@@ -85,7 +108,7 @@ impl BridgeAlbumGridDetailPlace {
         };
         let in_rows = match place {
             // The count or the groups have yet to answer.
-            Self::At(position) if rows.row_for_position(position).is_none() => Self::Wait,
+            Self::At(position) if position >= position_count => Self::Wait,
             place => place,
         };
         match in_rows {
@@ -93,4 +116,16 @@ impl BridgeAlbumGridDetailPlace {
             place => place,
         }
     }
+}
+
+/// [`BridgeAlbumGridDetailPlace::of`] for an app across the bindings, which
+/// knows the rows about to be drawn by their positions.
+#[uniffi::export]
+pub fn bridge_album_grid_detail_place(
+    card: BridgeAlbumGridDetailCard,
+    another_order: bool,
+    positions: BridgeAlbumGridPositions,
+    list_failed: bool,
+) -> BridgeAlbumGridDetailPlace {
+    BridgeAlbumGridDetailPlace::of(card, another_order, positions.count(), list_failed)
 }

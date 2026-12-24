@@ -31,13 +31,16 @@ enum Replacement<Row, Extra, Mark> {
     Count(LibraryListCount<Extra>),
 }
 
-/// Where a list's latest window has a mark it answers for.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum WindowMark {
-    /// The window has the marked row at this position.
-    At(usize),
-    /// The window, which covers these positions, doesn't contain the row.
-    Outside(Range<usize>),
+/// What a list's latest window says of a mark it answers for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WindowMark {
+    /// The list position of the window's first row.
+    pub start: usize,
+    /// How many rows the window has.
+    pub row_count: usize,
+    /// Which of those rows is the marked one, none when the window doesn't
+    /// contain it.
+    pub row: Option<usize>,
 }
 
 /// A read that failed after the list's rows arrived, said once for each failure.
@@ -451,15 +454,12 @@ where
         self.marks = marks;
     }
 
-    /// Where the latest window has `mark`, none when its read didn't answer
+    /// What the latest window says of `mark`, none when its read didn't answer
     /// for it.
     pub fn window_mark(&self, mark: &Mark) -> Option<WindowMark> {
         let window = self.window.as_ref()?;
         let (_, row) = window.marked.iter().find(|(marked, _)| marked == mark)?;
-        Some(match row {
-            Some(row) => WindowMark::At(window.start + row),
-            None => WindowMark::Outside(window.start..window.start + window.rows.len()),
-        })
+        Some(WindowMark { start: window.start, row_count: window.rows.len(), row: *row })
     }
 
     pub fn count(&self) -> Option<&LibraryListCount<Extra>> {

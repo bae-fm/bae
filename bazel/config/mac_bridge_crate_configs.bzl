@@ -10,6 +10,12 @@ MAC_BRIDGE_CRATE_CONFIGS = {
     "//core/bae-audio-http:bae-audio-http": {
         "macos_release_exports": "macos"
     },
+    "//bae-bridge/album-grid:bae-bridge-album-grid": {
+        "macos": "dev",
+        "macos_baeium_release": "macos_release",
+        "macos_release_exports": "dev",
+        "macos_baeium_release_exports": "dev"
+    },
     "//core/bae-catalogs:bae-catalogs": {
         "macos_release_exports": "macos"
     },

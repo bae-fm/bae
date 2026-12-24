@@ -126,7 +126,9 @@ struct AlbumGridDetails {
         listing: (_ sectionId: String?) -> AlbumGridState.Listing
     ) -> Placement {
         switch place(of: asked) {
-        case .at(let position, let sectionId):
+        case .at(let found):
+            let position = Int(found)
+            let sectionId = sectionId(ofPosition: position)
             return .placed(
                 AlbumGridState.PlacedDetail(
                     card: AlbumGridOpenCard(
@@ -179,23 +181,89 @@ struct AlbumGridDetails {
             }
     }
 
-    private func place(of asked: BridgeAlbumCard) -> AlbumGridDetailPlace {
+    /// Where the rows about to be drawn have the detail of the card opened as
+    /// `asked`.
+    private func place(
+        of asked: BridgeAlbumCard
+    ) -> BridgeAlbumGridDetailPlace {
         let list = source.list
         let drawn = held.placedDetail
-        return AlbumGridDetailPlace(
-            marked: list.detailRow(of: asked),
-            window: list.delivered,
-            place: corePlace(of: asked),
-            placeFailed: held.lists.openPlaces.failed(
-                source.placeRequest(of: asked)
+        let window = windowMark(of: asked)
+        return bridgeAlbumGridDetailPlace(
+            card: BridgeAlbumGridDetailCard(
+                place: placed(asked, windowHasRow: window?.row != nil),
+                window: window,
+                hasDrawnDetail: drawn?.card.albumId == asked.albumId
             ),
-            underDrawnDetail: drawn?.card.albumId == asked.albumId,
             anotherOrder: drawn.map { $0.listing.epoch != list.loadEpoch }
                 ?? false,
-            listFailed: list.readFailed,
-            grouping: source.grouping,
-            totalCount: list.positionCount
+            positions: positions,
+            listFailed: list.readFailed
         )
+    }
+
+    /// What the list's last answer says of the card, none when it doesn't
+    /// name the card.
+    private func windowMark(
+        of asked: BridgeAlbumCard
+    ) -> BridgeAlbumGridWindowMark? {
+        guard let window = source.list.delivered,
+            let marked = source.list.detailRow(of: asked)
+        else { return nil }
+        return BridgeAlbumGridWindowMark(
+            start: UInt64(window.start),
+            rowCount: UInt64(window.rows.count),
+            row: marked.row
+        )
+    }
+
+    /// What core says of where the card stands. The place matters only while
+    /// the window has no row for the card, and the grid reads it only then,
+    /// so that a view whose detail the window places draws nothing again as
+    /// the place arrives.
+    private func placed(
+        _ asked: BridgeAlbumCard,
+        windowHasRow: Bool
+    ) -> BridgeAlbumGridPlaced {
+        if held.lists.openPlaces.failed(source.placeRequest(of: asked)) {
+            return .unread
+        }
+        if windowHasRow { return .unanswered }
+        return switch corePlace(of: asked) {
+        case nil: .unanswered
+        case .some(nil): .gone
+        case .some(let found?): .at(found.position)
+        }
+    }
+
+    /// What says how many positions the rows about to be drawn have.
+    private var positions: BridgeAlbumGridPositions {
+        switch source.grouping {
+        case .flat:
+            .flat(count: UInt64(source.list.positionCount))
+        case .byArtist(let sections):
+            .byArtist(
+                last: sections.last.map {
+                    BridgeAlbumGridGroup(
+                        firstPosition: $0.firstPosition,
+                        albumCount: $0.albumCount,
+                        artistLines: $0.artistLines
+                    )
+                }
+            )
+        }
+    }
+
+    /// The group of the rows about to be drawn that has `position`, which
+    /// they have; none in the flat grid.
+    private func sectionId(ofPosition position: Int) -> String? {
+        guard case .byArtist(let sections) = source.grouping else { return nil }
+        guard let group = sections.group(ofPosition: position) else {
+            preconditionFailure(
+                "no artist's group has position \(position), which is before the last group's end"
+            )
+        }
+        return sections[group].id
     }
 }
 

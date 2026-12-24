@@ -7,6 +7,7 @@ extern crate bae_mirror;
 extern crate bae_bridge_shared;
 
 // The static and shared libraries keep each component's exports.
+bae_bridge_album_grid::uniffi_reexport_scaffolding!();
 bae_bridge_albums::uniffi_reexport_scaffolding!();
 bae_bridge_editing::uniffi_reexport_scaffolding!();
 bae_bridge_import::uniffi_reexport_scaffolding!();

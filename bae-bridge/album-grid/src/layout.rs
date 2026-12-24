@@ -76,7 +76,7 @@ impl BridgeAlbumGridPlacedRow {
 }
 
 /// An artist's group of the grid grouped by artist.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
 pub struct BridgeAlbumGridGroup {
     pub first_position: u64,
     pub album_count: u64,
@@ -356,14 +356,20 @@ impl BridgeAlbumGridRows {
         Some(index + usize::from(self.detail.as_ref().is_some_and(|detail| detail.row <= index)))
     }
 
+    /// How many list positions the rows have a card at.
+    pub fn position_count(&self) -> usize {
+        match &self.base.order {
+            GridOrder::Flat { positions, .. } => *positions,
+            GridOrder::Grouped(sections) => {
+                sections.last().map_or(0, |section| section.positions.end)
+            }
+        }
+    }
+
     /// `position`, or the last position the rows have a card at when they end
     /// before it. None when they have no card.
     pub fn position_within(&self, position: usize) -> Option<usize> {
-        let end = match &self.base.order {
-            GridOrder::Flat { positions, .. } => *positions,
-            GridOrder::Grouped(sections) => sections.last()?.positions.end,
-        };
-        Some(position.min(end.checked_sub(1)?))
+        Some(position.min(self.position_count().checked_sub(1)?))
     }
 
     fn placed_row(&self, index: usize) -> BridgeAlbumGridPlacedRow {

@@ -5,6 +5,8 @@
 //! stands at a position, and the state that exists only on screen: the slot on
 //! top, the scroll offset and the running springs.
 
+uniffi::setup_scaffolding!();
+
 mod anchor;
 mod detail_place;
 mod layout;
@@ -24,8 +26,8 @@ pub use anchor::{
     BridgeAlbumGridSlot,
 };
 pub use detail_place::{
-    BridgeAlbumGridDetailCard, BridgeAlbumGridDetailPlace, BridgeAlbumGridPlaced,
-    BridgeAlbumGridWindowMark,
+    bridge_album_grid_detail_place, BridgeAlbumGridDetailCard, BridgeAlbumGridDetailPlace,
+    BridgeAlbumGridPlaced, BridgeAlbumGridPositions, BridgeAlbumGridWindowMark,
 };
 pub use layout::{
     BridgeAlbumGridGroup, BridgeAlbumGridMetrics, BridgeAlbumGridPlacedRow, BridgeAlbumGridRow,

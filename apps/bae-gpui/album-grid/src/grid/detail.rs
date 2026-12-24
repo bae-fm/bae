@@ -325,7 +325,9 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         // Where the rows about to be drawn have a card.
         let position_of = |card: &AlbumCard| {
             details.iter().find_map(|(detail_card, place)| match place {
-                BridgeAlbumGridDetailPlace::At(position) if detail_card == card => Some(*position),
+                BridgeAlbumGridDetailPlace::At(position) if detail_card == card => {
+                    Some(*position as usize)
+                }
                 _ => None,
             })
         };

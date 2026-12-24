@@ -91,6 +91,7 @@ INSTALLED_IMPORT_BINDINGS="apps/BaeKit/Sources/BaeBridge/bae_bridge_import_macos
 INSTALLED_PEOPLE_BINDINGS="apps/BaeKit/Sources/BaeBridge/bae_bridge_people_macos.swift"
 INSTALLED_PLAYBACK_BINDINGS="apps/BaeKit/Sources/BaeBridge/bae_bridge_playback_macos.swift"
 INSTALLED_PLAYLISTS_BINDINGS="apps/BaeKit/Sources/BaeBridge/bae_bridge_playlists_macos.swift"
+INSTALLED_ALBUM_GRID_BINDINGS="apps/BaeKit/Sources/BaeBridge/bae_bridge_album_grid_macos.swift"
 INSTALLED_ALBUMS_BINDINGS="apps/BaeKit/Sources/BaeBridge/bae_bridge_albums_macos.swift"
 INSTALLED_TRANSFERS_BINDINGS="apps/BaeKit/Sources/BaeBridge/bae_bridge_transfers_macos.swift"
 INSTALLED_SEARCH_BINDINGS="apps/BaeKit/Sources/BaeBridge/bae_bridge_search_macos.swift"
@@ -110,6 +111,7 @@ IMPORT_UNIFFI_CONFIG="bae-bridge/import/uniffi.toml"
 PEOPLE_UNIFFI_CONFIG="bae-bridge/people/uniffi.toml"
 PLAYBACK_UNIFFI_CONFIG="bae-bridge/playback/uniffi.toml"
 PLAYLISTS_UNIFFI_CONFIG="bae-bridge/playlists/uniffi.toml"
+ALBUM_GRID_UNIFFI_CONFIG="bae-bridge/album-grid/uniffi.toml"
 ALBUMS_UNIFFI_CONFIG="bae-bridge/albums/uniffi.toml"
 TRANSFERS_UNIFFI_CONFIG="bae-bridge/transfers/uniffi.toml"
 SEARCH_UNIFFI_CONFIG="bae-bridge/search/uniffi.toml"
@@ -139,6 +141,7 @@ else
        [[ "$PEOPLE_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$PLAYBACK_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$PLAYLISTS_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
+       [[ "$ALBUM_GRID_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$ALBUMS_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$TRANSFERS_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
        [[ "$SEARCH_UNIFFI_CONFIG" -nt "$COMPLETION_STAMP" ]] ||
@@ -157,6 +160,7 @@ else
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_people.swift" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_playback.swift" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_playlists.swift" ]] ||
+       [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_album_grid.swift" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_albums.swift" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_transfers.swift" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_search.swift" ]] ||
@@ -169,6 +173,7 @@ else
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_peopleFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_playbackFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_playlistsFFI.h" ]] ||
+       [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_album_gridFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_albumsFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_transfersFFI.h" ]] ||
        [[ ! -f "$SWIFT_BINDINGS_DIR/bae_bridge_searchFFI.h" ]] ||
@@ -182,6 +187,7 @@ else
        [[ ! -f "$INSTALLED_PEOPLE_BINDINGS" ]] ||
        [[ ! -f "$INSTALLED_PLAYBACK_BINDINGS" ]] ||
        [[ ! -f "$INSTALLED_PLAYLISTS_BINDINGS" ]] ||
+       [[ ! -f "$INSTALLED_ALBUM_GRID_BINDINGS" ]] ||
        [[ ! -f "$INSTALLED_ALBUMS_BINDINGS" ]] ||
        [[ ! -f "$INSTALLED_TRANSFERS_BINDINGS" ]] ||
        [[ ! -f "$INSTALLED_SEARCH_BINDINGS" ]] ||
@@ -222,6 +228,7 @@ if [[ "$NEEDS_GENERATION" -eq 1 ]]; then
         "$GENERATED_BINDINGS/bae_bridge_peopleFFI.h" "$GENERATED_BINDINGS/bae_bridge_playlistsFFI.h" \
         "$GENERATED_BINDINGS/bae_bridge_playbackFFI.h" \
         "$GENERATED_BINDINGS/bae_bridge_searchFFI.h" \
+        "$GENERATED_BINDINGS/bae_bridge_album_gridFFI.h" \
         "$GENERATED_BINDINGS/bae_bridge_albumsFFI.h" \
         "$GENERATED_BINDINGS/bae_bridge_settingsFFI.h" \
         "$GENERATED_BINDINGS/bae_bridge_transfersFFI.h" \

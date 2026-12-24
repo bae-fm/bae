@@ -390,6 +390,7 @@ BINDINGS_PACKAGES = (
     "uniffi/bae_bridge_playback/",
     "uniffi/bae_bridge_playlists/",
     "uniffi/bae_bridge_search/",
+    "uniffi/bae_bridge_album_grid/",
     "uniffi/bae_bridge_albums/",
     "uniffi/bae_bridge_settings/",
     "uniffi/bae_bridge_transfers/",

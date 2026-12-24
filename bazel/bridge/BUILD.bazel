@@ -23,6 +23,7 @@ COMPONENTS = [
     "bae_bridge_people",
     "bae_bridge_playback",
     "bae_bridge_playlists",
+    "bae_bridge_album_grid",
     "bae_bridge_albums",
     "bae_bridge_transfers",
     "bae_bridge_search",
@@ -60,11 +61,11 @@ APPLE_LIBRARY = select({
 })
 
 # The crate of each component: bae-bridge, and bae-bridge-<area> in
-# bae-bridge/<area>.
+# bae-bridge/<area>, whose component spells an area's hyphens as underscores.
 APPLE_COMPONENTS = select({
     ":lto": [],
     "//conditions:default": [
-        "//bae-bridge:bae-bridge" if component == "bae_bridge" else "//bae-bridge/{area}:bae-bridge-{area}".format(area = component[len("bae_bridge_"):])
+        "//bae-bridge:bae-bridge" if component == "bae_bridge" else "//bae-bridge/{area}:bae-bridge-{area}".format(area = component[len("bae_bridge_"):].replace("_", "-"))
         for component in COMPONENTS
     ],
 })
@@ -156,7 +157,7 @@ py_binary(
 # The generator's crate roots: the folder of each component of the library,
 # where it reads that component's uniffi.toml. Each root is relative to the
 # config's own folder, so the config's bytes are the same in every checkout.
-CRATE_ROOTS = "up=$$(echo $(@D) | sed 's|[^/][^/]*|..|g') && printf '\\n[crate-roots]\\nbae_bridge = \"%s/bae-bridge\"\\nbae_bridge_shared = \"%s/bae-bridge/shared\"\\nbae_bridge_editing = \"%s/bae-bridge/editing\"\\nbae_bridge_import = \"%s/bae-bridge/import\"\\nbae_bridge_people = \"%s/bae-bridge/people\"\\nbae_bridge_playback = \"%s/bae-bridge/playback\"\\nbae_bridge_playlists = \"%s/bae-bridge/playlists\"\\nbae_bridge_search = \"%s/bae-bridge/search\"\\nbae_bridge_albums = \"%s/bae-bridge/albums\"\\nbae_bridge_settings = \"%s/bae-bridge/settings\"\\nbae_bridge_transfers = \"%s/bae-bridge/transfers\"\\nbae_bridge_sync = \"%s/bae-bridge/sync\"\\n' $$up $$up $$up $$up $$up $$up $$up $$up $$up $$up $$up $$up >> $@"
+CRATE_ROOTS = "up=$$(echo $(@D) | sed 's|[^/][^/]*|..|g') && printf '\\n[crate-roots]\\nbae_bridge = \"%s/bae-bridge\"\\nbae_bridge_shared = \"%s/bae-bridge/shared\"\\nbae_bridge_editing = \"%s/bae-bridge/editing\"\\nbae_bridge_import = \"%s/bae-bridge/import\"\\nbae_bridge_people = \"%s/bae-bridge/people\"\\nbae_bridge_playback = \"%s/bae-bridge/playback\"\\nbae_bridge_playlists = \"%s/bae-bridge/playlists\"\\nbae_bridge_search = \"%s/bae-bridge/search\"\\nbae_bridge_album_grid = \"%s/bae-bridge/album-grid\"\\nbae_bridge_albums = \"%s/bae-bridge/albums\"\\nbae_bridge_settings = \"%s/bae-bridge/settings\"\\nbae_bridge_transfers = \"%s/bae-bridge/transfers\"\\nbae_bridge_sync = \"%s/bae-bridge/sync\"\\n' $$up $$up $$up $$up $$up $$up $$up $$up $$up $$up $$up $$up $$up >> $@"
 
 generated_files(
     name = "macos_generator_config",
@@ -212,6 +213,7 @@ generated_files(
         "//bae-bridge/people:uniffi.toml",
         "//bae-bridge/playback:uniffi.toml",
         "//bae-bridge/playlists:uniffi.toml",
+        "//bae-bridge/album-grid:uniffi.toml",
         "//bae-bridge/albums:uniffi.toml",
         "//bae-bridge/transfers:uniffi.toml",
         "//bae-bridge/search:uniffi.toml",
@@ -227,6 +229,7 @@ generated_files(
         "bae_bridge_people.swift",
         "bae_bridge_playback.swift",
         "bae_bridge_playlists.swift",
+        "bae_bridge_album_grid.swift",
         "bae_bridge_albums.swift",
         "bae_bridge_transfers.swift",
         "bae_bridge_search.swift",
@@ -239,6 +242,7 @@ generated_files(
         "bae_bridge_peopleFFI.h",
         "bae_bridge_playbackFFI.h",
         "bae_bridge_playlistsFFI.h",
+        "bae_bridge_album_gridFFI.h",
         "bae_bridge_albumsFFI.h",
         "bae_bridge_transfersFFI.h",
         "bae_bridge_searchFFI.h",
@@ -282,6 +286,7 @@ genrule(
         "//bae-bridge/people:uniffi.toml",
         "//bae-bridge/playback:uniffi.toml",
         "//bae-bridge/playlists:uniffi.toml",
+        "//bae-bridge/album-grid:uniffi.toml",
         "//bae-bridge/albums:uniffi.toml",
         "//bae-bridge/transfers:uniffi.toml",
         "//bae-bridge/search:uniffi.toml",
@@ -297,6 +302,7 @@ genrule(
         "ios/bae_bridge_people.swift",
         "ios/bae_bridge_playback.swift",
         "ios/bae_bridge_playlists.swift",
+        "ios/bae_bridge_album_grid.swift",
         "ios/bae_bridge_albums.swift",
         "ios/bae_bridge_transfers.swift",
         "ios/bae_bridge_search.swift",
@@ -309,6 +315,7 @@ genrule(
         "ios/bae_bridge_peopleFFI.h",
         "ios/bae_bridge_playbackFFI.h",
         "ios/bae_bridge_playlistsFFI.h",
+        "ios/bae_bridge_album_gridFFI.h",
         "ios/bae_bridge_albumsFFI.h",
         "ios/bae_bridge_transfersFFI.h",
         "ios/bae_bridge_searchFFI.h",
@@ -350,6 +357,7 @@ generated_files(
         "//bae-bridge/people:uniffi.toml",
         "//bae-bridge/playback:uniffi.toml",
         "//bae-bridge/playlists:uniffi.toml",
+        "//bae-bridge/album-grid:uniffi.toml",
         "//bae-bridge/albums:uniffi.toml",
         "//bae-bridge/transfers:uniffi.toml",
         "//bae-bridge/search:uniffi.toml",
@@ -364,6 +372,7 @@ generated_files(
         "kotlin/uniffi/bae_bridge_people/bae_bridge_people.kt",
         "kotlin/uniffi/bae_bridge_playback/bae_bridge_playback.kt",
         "kotlin/uniffi/bae_bridge_playlists/bae_bridge_playlists.kt",
+        "kotlin/uniffi/bae_bridge_album_grid/bae_bridge_album_grid.kt",
         "kotlin/uniffi/bae_bridge_albums/bae_bridge_albums.kt",
         "kotlin/uniffi/bae_bridge_transfers/bae_bridge_transfers.kt",
         "kotlin/uniffi/bae_bridge_search/bae_bridge_search.kt",
@@ -394,6 +403,7 @@ generated_files(
         "//bae-bridge/people:uniffi.toml",
         "//bae-bridge/playback:uniffi.toml",
         "//bae-bridge/playlists:uniffi.toml",
+        "//bae-bridge/album-grid:uniffi.toml",
         "//bae-bridge/albums:uniffi.toml",
         "//bae-bridge/transfers:uniffi.toml",
         "//bae-bridge/search:uniffi.toml",
@@ -408,6 +418,7 @@ generated_files(
         "phone-host-kotlin/uniffi/bae_bridge_people/bae_bridge_people.kt",
         "phone-host-kotlin/uniffi/bae_bridge_playback/bae_bridge_playback.kt",
         "phone-host-kotlin/uniffi/bae_bridge_playlists/bae_bridge_playlists.kt",
+        "phone-host-kotlin/uniffi/bae_bridge_album_grid/bae_bridge_album_grid.kt",
         "phone-host-kotlin/uniffi/bae_bridge_albums/bae_bridge_albums.kt",
         "phone-host-kotlin/uniffi/bae_bridge_transfers/bae_bridge_transfers.kt",
         "phone-host-kotlin/uniffi/bae_bridge_search/bae_bridge_search.kt",

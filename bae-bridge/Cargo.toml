@@ -37,6 +37,7 @@ bae-bridge-import = { workspace = true }
 bae-bridge-people = { workspace = true }
 bae-bridge-playback = { workspace = true }
 bae-bridge-playlists = { workspace = true }
+bae-bridge-album-grid = { workspace = true }
 bae-bridge-albums = { workspace = true }
 bae-bridge-transfers = { workspace = true }
 bae-bridge-search = { workspace = true }

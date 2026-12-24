@@ -78,7 +78,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let card = self.open_card().expect("a reveal is of the open album");
         match place_in_rows(self.places.read(cx), order, details, &card) {
             BridgeAlbumGridPlaced::At(position) => {
-                let at = BridgeAlbumGridAnchor::on_card(position, 0., 0.);
+                let at = BridgeAlbumGridAnchor::on_card(position as usize, 0., 0.);
                 self.anchor = Some(KeptSlot { at, card: Some(card) });
                 self.reveal = next;
             }

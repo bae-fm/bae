@@ -245,7 +245,12 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             window: list.window_mark(card).map(window_mark),
             has_drawn_detail: self.shown.as_ref().is_some_and(|shown| shown.card() == card),
         };
-        BridgeAlbumGridDetailPlace::of(known, change, rows, list.read_error().is_some())
+        BridgeAlbumGridDetailPlace::of(
+            known,
+            change == BridgeAlbumGridChange::Order,
+            rows.position_count() as u64,
+            list.read_error().is_some(),
+        )
     }
 
     /// Whether core's latest places change what the grid draws.
@@ -275,7 +280,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 shown.card(),
                 cx,
             );
-            place != BridgeAlbumGridDetailPlace::At(shown.position())
+            place != BridgeAlbumGridDetailPlace::At(shown.position() as u64)
         }) {
             return true;
         }
@@ -531,13 +536,16 @@ fn kept_place(
         BridgeAlbumGridPlaced::Unanswered => BridgeAlbumGridKeptPlace::Unanswered,
         BridgeAlbumGridPlaced::Unread => BridgeAlbumGridKeptPlace::Unread,
         BridgeAlbumGridPlaced::Gone => BridgeAlbumGridKeptPlace::Gone,
-        BridgeAlbumGridPlaced::At(position) => match card_at(position) {
-            None => BridgeAlbumGridKeptPlace::Unloaded(position),
-            Some(found) if found.album_id != card.album_id => {
-                BridgeAlbumGridKeptPlace::AnotherAlbum
+        BridgeAlbumGridPlaced::At(position) => {
+            let position = position as usize;
+            match card_at(position) {
+                None => BridgeAlbumGridKeptPlace::Unloaded(position),
+                Some(found) if found.album_id != card.album_id => {
+                    BridgeAlbumGridKeptPlace::AnotherAlbum
+                }
+                Some(_) => BridgeAlbumGridKeptPlace::Loaded(position),
             }
-            Some(_) => BridgeAlbumGridKeptPlace::Loaded(position),
-        },
+        }
     }
 }
 
@@ -548,16 +556,15 @@ fn placed(places: &AlbumPlaceReads, order: &AlbumOrder, card: &AlbumCard) -> Bri
         None => BridgeAlbumGridPlaced::Unanswered,
         Some(Err(_)) => BridgeAlbumGridPlaced::Unread,
         Some(Ok(None)) => BridgeAlbumGridPlaced::Gone,
-        Some(Ok(Some(BridgeAlbumPlace { position, .. }))) => {
-            BridgeAlbumGridPlaced::At(*position as usize)
-        }
+        Some(Ok(Some(BridgeAlbumPlace { position, .. }))) => BridgeAlbumGridPlaced::At(*position),
     }
 }
 
 fn window_mark(mark: WindowMark) -> BridgeAlbumGridWindowMark {
-    match mark {
-        WindowMark::At(position) => BridgeAlbumGridWindowMark::At(position),
-        WindowMark::Outside(window) => BridgeAlbumGridWindowMark::Outside(window),
+    BridgeAlbumGridWindowMark {
+        start: mark.start as u64,
+        row_count: mark.row_count as u64,
+        row: mark.row.map(|row| row as u64),
     }
 }
 

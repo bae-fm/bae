@@ -1,8 +1,13 @@
 use crate::{
-    BridgeAlbumGridChange, BridgeAlbumGridDetailCard, BridgeAlbumGridDetailPlace,
-    BridgeAlbumGridMetrics, BridgeAlbumGridPlaced, BridgeAlbumGridRowHeights, BridgeAlbumGridRows,
+    bridge_album_grid_detail_place, BridgeAlbumGridDetailCard, BridgeAlbumGridDetailPlace,
+    BridgeAlbumGridGroup, BridgeAlbumGridPlaced, BridgeAlbumGridPositions,
     BridgeAlbumGridWindowMark,
 };
+
+/// The window over the first eight positions, with the card in `row` of it.
+fn window(row: Option<u64>) -> Option<BridgeAlbumGridWindowMark> {
+    Some(BridgeAlbumGridWindowMark { start: 0, row_count: 8, row })
+}
 
 /// The place in thirteen albums of a card the grid knows `place` and `window`
 /// of, with the drawn detail under it when `has_drawn_detail`.
@@ -10,115 +15,129 @@ fn place_of(
     place: BridgeAlbumGridPlaced,
     window: Option<BridgeAlbumGridWindowMark>,
     has_drawn_detail: bool,
-    change: BridgeAlbumGridChange,
+    another_order: bool,
     list_failed: bool,
 ) -> BridgeAlbumGridDetailPlace {
-    let heights =
-        BridgeAlbumGridRowHeights { card_text: 60., card_text_without_artists: 44., heading: 50. };
-    let rows =
-        BridgeAlbumGridRows::flat(BridgeAlbumGridMetrics::new(1000., false), heights, 13, true);
     let card = BridgeAlbumGridDetailCard { place, window, has_drawn_detail };
-    BridgeAlbumGridDetailPlace::of(card, change, &rows, list_failed)
+    BridgeAlbumGridDetailPlace::of(card, another_order, 13, list_failed)
+}
+
+/// The place by artist of the card in the window's row `row`, with `last` as
+/// the last artist's group.
+fn place_by_artist(row: u64, last: Option<(u64, u64)>) -> BridgeAlbumGridDetailPlace {
+    let card = BridgeAlbumGridDetailCard {
+        place: BridgeAlbumGridPlaced::Unanswered,
+        window: window(Some(row)),
+        has_drawn_detail: false,
+    };
+    let last = last.map(|(first_position, album_count)| BridgeAlbumGridGroup {
+        first_position,
+        album_count,
+        artist_lines: vec![false; album_count as usize],
+    });
+    bridge_album_grid_detail_place(card, false, BridgeAlbumGridPositions::ByArtist { last }, false)
 }
 
 #[test]
 fn a_failed_place_read_leaves_the_card_unplaced() {
-    let marked = Some(BridgeAlbumGridWindowMark::At(2));
-    let place =
-        place_of(BridgeAlbumGridPlaced::Unread, marked, true, BridgeAlbumGridChange::Same, false);
+    let marked = window(Some(2));
+    let place = place_of(BridgeAlbumGridPlaced::Unread, marked, true, false, false);
     assert_eq!(place, BridgeAlbumGridDetailPlace::Unplaced);
 }
 
 #[test]
 fn the_windows_marked_row_wins_over_the_place() {
-    let marked = Some(BridgeAlbumGridWindowMark::At(2));
-    let place =
-        place_of(BridgeAlbumGridPlaced::At(9), marked, true, BridgeAlbumGridChange::Albums, false);
+    let marked = window(Some(2));
+    let place = place_of(BridgeAlbumGridPlaced::At(9), marked, true, false, false);
     assert_eq!(place, BridgeAlbumGridDetailPlace::At(2));
 }
 
 #[test]
 fn a_card_that_left_the_list_is_unplaced_before_the_window_answers_for_it() {
-    let place =
-        place_of(BridgeAlbumGridPlaced::Gone, None, true, BridgeAlbumGridChange::Order, false);
+    let place = place_of(BridgeAlbumGridPlaced::Gone, None, true, true, false);
     assert_eq!(place, BridgeAlbumGridDetailPlace::Unplaced);
 }
 
 #[test]
 fn the_card_under_the_drawn_detail_waits_for_the_window_to_answer_for_it() {
-    let place =
-        place_of(BridgeAlbumGridPlaced::At(2), None, true, BridgeAlbumGridChange::Same, false);
+    let place = place_of(BridgeAlbumGridPlaced::At(2), None, true, false, false);
     assert_eq!(place, BridgeAlbumGridDetailPlace::Wait);
 }
 
 #[test]
 fn a_card_in_another_order_waits_for_the_window_to_answer_for_it() {
-    let place =
-        place_of(BridgeAlbumGridPlaced::At(2), None, false, BridgeAlbumGridChange::Order, false);
+    let place = place_of(BridgeAlbumGridPlaced::At(2), None, false, true, false);
     assert_eq!(place, BridgeAlbumGridDetailPlace::Wait);
 }
 
 #[test]
 fn a_new_card_is_unplaced_until_the_window_answers_for_it() {
-    let place =
-        place_of(BridgeAlbumGridPlaced::At(2), None, false, BridgeAlbumGridChange::Same, false);
+    let place = place_of(BridgeAlbumGridPlaced::At(2), None, false, false, false);
     assert_eq!(place, BridgeAlbumGridDetailPlace::Unplaced);
 }
 
 #[test]
 fn an_unmarked_card_waits_for_its_place_in_another_order() {
-    let outside = Some(BridgeAlbumGridWindowMark::Outside(0..8));
-    let place = place_of(
-        BridgeAlbumGridPlaced::Unanswered,
-        outside,
-        true,
-        BridgeAlbumGridChange::Order,
-        false,
-    );
+    let outside = window(None);
+    let place = place_of(BridgeAlbumGridPlaced::Unanswered, outside, true, true, false);
     assert_eq!(place, BridgeAlbumGridDetailPlace::Wait);
 }
 
 #[test]
 fn an_unmarked_card_without_a_place_is_unplaced_in_the_same_order() {
-    let outside = Some(BridgeAlbumGridWindowMark::Outside(0..8));
-    let place = place_of(
-        BridgeAlbumGridPlaced::Unanswered,
-        outside,
-        true,
-        BridgeAlbumGridChange::Same,
-        false,
-    );
+    let outside = window(None);
+    let place = place_of(BridgeAlbumGridPlaced::Unanswered, outside, true, false, false);
     assert_eq!(place, BridgeAlbumGridDetailPlace::Unplaced);
 }
 
 #[test]
 fn an_unmarked_card_placed_in_the_window_waits() {
-    let outside = Some(BridgeAlbumGridWindowMark::Outside(0..8));
-    let place =
-        place_of(BridgeAlbumGridPlaced::At(7), outside, true, BridgeAlbumGridChange::Same, false);
+    let outside = window(None);
+    let place = place_of(BridgeAlbumGridPlaced::At(7), outside, true, false, false);
     assert_eq!(place, BridgeAlbumGridDetailPlace::Wait);
 }
 
 #[test]
 fn an_unmarked_card_placed_outside_the_window_takes_its_place() {
-    let outside = Some(BridgeAlbumGridWindowMark::Outside(0..8));
-    let place =
-        place_of(BridgeAlbumGridPlaced::At(8), outside, true, BridgeAlbumGridChange::Same, false);
+    let outside = window(None);
+    let place = place_of(BridgeAlbumGridPlaced::At(8), outside, true, false, false);
     assert_eq!(place, BridgeAlbumGridDetailPlace::At(8));
 }
 
 #[test]
 fn a_position_the_rows_lack_waits() {
-    let marked = Some(BridgeAlbumGridWindowMark::At(13));
-    let place =
-        place_of(BridgeAlbumGridPlaced::At(13), marked, true, BridgeAlbumGridChange::Albums, false);
+    let marked = Some(BridgeAlbumGridWindowMark { start: 13, row_count: 8, row: Some(0) });
+    let place = place_of(BridgeAlbumGridPlaced::At(13), marked, true, false, false);
     assert_eq!(place, BridgeAlbumGridDetailPlace::Wait);
 }
 
 #[test]
 fn nothing_waits_on_a_list_whose_read_failed() {
-    let outside = Some(BridgeAlbumGridWindowMark::Outside(0..8));
-    let place =
-        place_of(BridgeAlbumGridPlaced::At(7), outside, true, BridgeAlbumGridChange::Same, true);
+    let outside = window(None);
+    let place = place_of(BridgeAlbumGridPlaced::At(7), outside, true, false, true);
     assert_eq!(place, BridgeAlbumGridDetailPlace::Unplaced);
+}
+
+#[test]
+fn a_marked_row_counts_from_the_windows_first_position() {
+    let marked = Some(BridgeAlbumGridWindowMark { start: 4, row_count: 8, row: Some(3) });
+    let place = place_of(BridgeAlbumGridPlaced::Unanswered, marked, false, false, false);
+    assert_eq!(place, BridgeAlbumGridDetailPlace::At(7));
+}
+
+#[test]
+fn an_unmarked_card_that_left_the_list_is_unplaced() {
+    let place = place_of(BridgeAlbumGridPlaced::Gone, window(None), true, false, false);
+    assert_eq!(place, BridgeAlbumGridDetailPlace::Unplaced);
+}
+
+#[test]
+fn by_artist_the_positions_end_where_the_last_group_does() {
+    assert_eq!(place_by_artist(3, Some((3, 1))), BridgeAlbumGridDetailPlace::At(3));
+    assert_eq!(place_by_artist(4, Some((3, 1))), BridgeAlbumGridDetailPlace::Wait);
+}
+
+#[test]
+fn by_artist_a_card_waits_for_the_groups() {
+    assert_eq!(place_by_artist(0, None), BridgeAlbumGridDetailPlace::Wait);
 }

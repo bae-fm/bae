@@ -19,7 +19,7 @@ load("//bazel/android:class_jars.bzl", "class_jars")
 # counts as Kotlin's own.
 # gazelle:resolve_regexp kotlin ^android\. @android_sdk//:android_jar
 # gazelle:resolve_regexp kotlin ^org\.json\. @android_sdk//:android_jar
-# gazelle:resolve_regexp kotlin ^uniffi\.bae_bridge(_albums|_editing|_people|_playback|_playlists|_search|_settings|_shared|_transfers|_sync)?\. //apps/bae-android/bridge
+# gazelle:resolve_regexp kotlin ^uniffi\.bae_bridge(_album_grid|_albums|_editing|_people|_playback|_playlists|_search|_settings|_shared|_transfers|_sync)?\. //apps/bae-android/bridge
 # gazelle:resolve kotlin fm.bae.app.R //apps/bae-android/app:res
 # The packages that the debug and release source sets both declare, by the
 # build's (apps/bae-android/app/BUILD.bazel).

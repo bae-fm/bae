@@ -33,6 +33,9 @@ rust_library(
     crate_root = "src/lib.rs",
     edition = "2021",
     version = "0.1.0",
+    compile_data = [
+        "Cargo.toml",
+    ],
     rustc_env = {"CARGO_PKG_NAME": "bae-bridge-album-grid"} | MEMBER_RUSTC_ENV,
     rustc_flags = select({
         "//bazel/config:dev": [],
@@ -47,116 +50,139 @@ rust_library(
         "//bazel/config:gpui_linux_baeium_release": [],
         "//bazel/config:gpui_motion_linux": [],
         "//bazel/config:gpui_motion_windows": [],
+        "//bazel/config:macos": [],
+        "//bazel/config:macos_opt": [],
+        "//bazel/config:macos_release": [],
+        "//bazel/config:macos_baeium_release": [],
+        "//bazel/config:macos_release_exports": [],
+        "//bazel/config:macos_baeium_release_exports": [],
+        "//bazel/config:ios": [],
+        "//bazel/config:ios_opt": [],
+        "//bazel/config:android": [],
+        "//bazel/config:android_opt": [],
+        "//bazel/config:android_baeium_opt": [],
+        "//bazel/config:phone_host": [
+            "--cfg",
+            "bae_phone",
+        ],
+        "//bazel/config:phone_host_linux": [
+            "--cfg",
+            "bae_phone",
+        ],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }) + MEMBER_RUSTC_FLAGS,
-    crate_features = select({
-        "//bazel/config:dev": [],
-        "//bazel/config:dev_baeium": [],
-        "//bazel/config:dev_linux": [],
-        "//bazel/config:gpui_windows": [],
-        "//bazel/config:dev_windows": [],
-        "//bazel/config:dev_windows_baeium": [],
-        "//bazel/config:windows": [],
-        "//bazel/config:windows_baeium": [],
-        "//bazel/config:gpui_linux_release": [],
-        "//bazel/config:gpui_linux_baeium_release": [],
-        "//bazel/config:gpui_motion_linux": [],
-        "//bazel/config:gpui_motion_windows": [],
-        "//bazel/config:app_lint": [],
-        "//conditions:default": [],
-    }),
+    crate_features = [],
     deps = select({
         "//bazel/config:dev": [
             "@crates//:tracing-0.1.44",
+            "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:dev_baeium": [
             "@crates//:tracing-0.1.44",
+            "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:dev_linux": [
             "@crates//:tracing-0.1.44",
+            "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:gpui_windows": [
             "@crates//:tracing-0.1.44",
+            "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:dev_windows": [
             "@crates//:tracing-0.1.44",
+            "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:dev_windows_baeium": [
             "@crates//:tracing-0.1.44",
+            "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:windows": [
             "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:windows_baeium": [
             "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:gpui_linux_release": [
             "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:gpui_linux_baeium_release": [
             "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:uniffi-0.32.2",
         ],
         "//bazel/config:gpui_motion_linux": [
             "@crates_motion//:tracing-0.1.44",
+            "@crates_motion//:uniffi-0.32.2",
         ],
         "//bazel/config:gpui_motion_windows": [
             "@crates_motion//:tracing-0.1.44",
+            "@crates_motion//:uniffi-0.32.2",
+        ],
+        "//bazel/config:macos": [
+            "@crates//:tracing-0.1.44",
+            "@crates//:uniffi-0.32.2",
+        ],
+        "//bazel/config:macos_opt": [
+            "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:uniffi-0.32.2",
+        ],
+        "//bazel/config:macos_release": [
+            "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:uniffi-0.32.2",
+        ],
+        "//bazel/config:macos_baeium_release": [
+            "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:uniffi-0.32.2",
+        ],
+        "//bazel/config:macos_release_exports": [
+            "@crates//:tracing-0.1.44",
+            "@crates//:uniffi-0.32.2",
+        ],
+        "//bazel/config:macos_baeium_release_exports": [
+            "@crates//:tracing-0.1.44",
+            "@crates//:uniffi-0.32.2",
+        ],
+        "//bazel/config:ios": [
+            "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:uniffi-0.32.2",
+        ],
+        "//bazel/config:ios_opt": [
+            "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:uniffi-0.32.2",
+        ],
+        "//bazel/config:android": [
+            "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:uniffi-0.32.2",
+        ],
+        "//bazel/config:android_opt": [
+            "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:uniffi-0.32.2",
+        ],
+        "//bazel/config:android_baeium_opt": [
+            "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:uniffi-0.32.2",
+        ],
+        "//bazel/config:phone_host": [
+            "@crates//:tracing-0.1.44",
+            "@crates//:uniffi-0.32.2",
+        ],
+        "//bazel/config:phone_host_linux": [
+            "@crates//:tracing-0.1.44",
+            "@crates//:uniffi-0.32.2",
         ],
         "//bazel/config:app_lint": [
             "@crates//:tracing-0.1.44",
+            "@crates//:uniffi-0.32.2",
         ],
         "//conditions:default": [],
     }),
-    proc_macro_deps = select({
-        "//bazel/config:dev": [],
-        "//bazel/config:dev_baeium": [],
-        "//bazel/config:dev_linux": [],
-        "//bazel/config:gpui_windows": [],
-        "//bazel/config:dev_windows": [],
-        "//bazel/config:dev_windows_baeium": [],
-        "//bazel/config:windows": [],
-        "//bazel/config:windows_baeium": [],
-        "//bazel/config:gpui_linux_release": [],
-        "//bazel/config:gpui_linux_baeium_release": [],
-        "//bazel/config:gpui_motion_linux": [],
-        "//bazel/config:gpui_motion_windows": [],
-        "//bazel/config:app_lint": [],
-        "//conditions:default": [],
-    }),
-    aliases = select({
-        "//bazel/config:dev": {},
-        "//bazel/config:dev_baeium": {},
-        "//bazel/config:dev_linux": {},
-        "//bazel/config:gpui_windows": {},
-        "//bazel/config:dev_windows": {},
-        "//bazel/config:dev_windows_baeium": {},
-        "//bazel/config:windows": {},
-        "//bazel/config:windows_baeium": {},
-        "//bazel/config:gpui_linux_release": {},
-        "//bazel/config:gpui_linux_baeium_release": {},
-        "//bazel/config:gpui_motion_linux": {},
-        "//bazel/config:gpui_motion_windows": {},
-        "//bazel/config:app_lint": {},
-        "//conditions:default": {},
-    }),
+    proc_macro_deps = [],
+    aliases = {},
     lint_config = ":lints",
-    target_compatible_with = select({
-        "//bazel/config:dev": [],
-        "//bazel/config:dev_baeium": [],
-        "//bazel/config:dev_linux": [],
-        "//bazel/config:gpui_windows": [],
-        "//bazel/config:dev_windows": [],
-        "//bazel/config:dev_windows_baeium": [],
-        "//bazel/config:windows": [],
-        "//bazel/config:windows_baeium": [],
-        "//bazel/config:gpui_linux_release": [],
-        "//bazel/config:gpui_linux_baeium_release": [],
-        "//bazel/config:gpui_motion_linux": [],
-        "//bazel/config:gpui_motion_windows": [],
-        "//bazel/config:app_lint": [],
-        "//conditions:default": ["@platforms//:incompatible"],
-    }),
 )
 
 rust_test(
@@ -212,3 +238,5 @@ rust_test(
         "//conditions:default": ["@platforms//:incompatible"],
     }),
 )
+
+exports_files(["uniffi.toml"])
