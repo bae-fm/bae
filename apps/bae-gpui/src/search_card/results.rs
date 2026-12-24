@@ -17,8 +17,8 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::GpuiSearchSection;
 use bae_gpui_library_kit::{
-    clear_picks_while_shown, GpuiLibraryRow, LibraryRowAction, LibraryRowFace, LibraryRowPicture,
-    LibraryRowPlace, LibraryRowPress, LibraryRowShown,
+    clear_picks_while_shown, listed_track_item, GpuiLibraryRow, LibraryRowAction, LibraryRowFace,
+    LibraryRowPicture, LibraryRowPlace, LibraryRowPress, LibraryRowShown,
 };
 use bae_gpui_services::desktop_services::DesktopServices;
 use gpui::{
@@ -139,9 +139,8 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> SearchResultsCard<H> {
                     view
                 }
                 None => {
-                    let (card, parts, query) =
-                        (self.card.clone(), self.parts.clone(), query.clone());
-                    cx.new(|cx| SearchTrackRow::new(card, parts, query, row, cx))
+                    let (card, query) = (self.card.clone(), query.clone());
+                    cx.new(|cx| SearchTrackRow::new(card, &self.parts, query, row, cx))
                 }
             };
             self.tracks.insert(id, view);
@@ -192,7 +191,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> SearchResultsCard<H> {
                     cx,
                 )
             }
-            Item::Track(track) => SearchTrackRow::item(&self.tracks[&track.track.track_id]),
+            Item::Track(track) => listed_track_item(&self.tracks[&track.track.track_id]),
             Item::Composer(composer) => {
                 let id = composer.person_id.clone();
                 self.library_row(

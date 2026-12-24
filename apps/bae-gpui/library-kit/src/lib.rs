@@ -8,6 +8,7 @@ mod library_empty_state;
 mod library_row;
 mod list_read_failure;
 mod listed_track_actions;
+mod listed_track_state;
 mod page_track_row;
 mod pointer_rest;
 mod queue_actions;
@@ -31,6 +32,7 @@ pub use listed_track_actions::{
     clear_picks_while_shown, DrawnTrack, ListedTrackActions, ListedTrackRow, TrackDrag,
     TrackListing, TrackRowDragCopy,
 };
+pub use listed_track_state::{listed_track_item, ListedTrackState};
 pub use page_track_row::PageTrackRow;
 pub use pointer_rest::PointerRest;
 pub use queue_actions::QueueActions;

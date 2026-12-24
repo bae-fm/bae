@@ -17,8 +17,8 @@ use bae_gpui_bae_kit_views::{
     shot_elements::shot_text, view_work_counter::ViewWorkCounter, VirtualRows,
 };
 use bae_gpui_library_kit::{
-    LibraryRowAction, LibraryRowFace, LibraryRowPicture, LibraryRowPlace, LibraryRowShown,
-    ListedTrackActions, PageTrackRow,
+    listed_track_item, LibraryRowAction, LibraryRowFace, LibraryRowPicture, LibraryRowPlace,
+    LibraryRowShown, ListedTrackActions, PageTrackRow,
 };
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave};
 use gpui::{
@@ -181,7 +181,7 @@ where
             Row::Heading(section) => (ThemeSpace::GROUP, self.heading(section, cx)),
             Row::Part(at) => (gap(at, ThemeSpace::HAIRLINE), self.part(at, window, cx)),
             Row::Release(at) => (gap(at, ThemeSpace::HAIRLINE), self.release(at, window, cx)),
-            Row::Recording(at) => (gap(at, gpui::px(0.)), PageTrackRow::item(&self.recordings[at])),
+            Row::Recording(at) => (gap(at, gpui::px(0.)), listed_track_item(&self.recordings[at])),
         };
         let frame = div().w_full().px(GpuiLibraryPage::INSET).pt(above).child(content);
         let frame = if last { frame.pb(GpuiLibraryPage::INSET) } else { frame };

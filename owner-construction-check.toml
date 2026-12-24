@@ -1125,6 +1125,12 @@ task_types = [
     # A work's page builds a row for each of its recordings, which runs the track actions while
     # the page keeps it.
     "bae_gpui_library_kit::page_track_row::PageTrackRow",
+    # A page's track row and a found track's row each make the state of their listed track,
+    # which runs the track actions while the row keeps it.
+    "bae_gpui_library_kit::listed_track_state::ListedTrackState",
+    # Library search's list of results builds a row for each track it found, which runs the
+    # track actions while the list keeps it.
+    "bae_gpui::search_card::track_row::SearchTrackRow",
     # The side pane's queue, its card of the playing track and its table are built over the
     # open library's stores and writes while the queue shows, and the table builds a view for each
     # entry's row it draws.
