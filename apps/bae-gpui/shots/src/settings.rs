@@ -15,16 +15,15 @@ use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, Scene, ShotRe
 
 use super::Draw;
 
-pub(super) const SCENES: &[&[Scene<Draw>]] =
-    &[
-        &about::SCENES,
-        &appearance::SCENES,
-        &devices::SCENES,
-        &library::SCENES,
-        &playback::SCENES,
-        &storage::SCENES,
-        &transfers::SCENES,
-    ];
+pub(super) const SCENES: &[&[Scene<Draw>]] = &[
+    &about::SCENES,
+    &appearance::SCENES,
+    &devices::SCENES,
+    &library::SCENES,
+    &playback::SCENES,
+    &storage::SCENES,
+    &transfers::SCENES,
+];
 
 /// The Settings window over `host`'s library after `steps`, on a computer that
 /// follows the system's theme.
