@@ -265,10 +265,9 @@ extension HarnessWindow {
             from: nil
         )
         let pixel = NSRect(origin: point, size: NSSize(width: 1, height: 1))
-        let bitmap = try #require(
-            view.bitmapImageRepForCachingDisplay(in: pixel)
+        return try SnapshotTestSupport.colour(
+            in: try SnapshotTestSupport.bitmap(of: view, in: pixel),
+            across: 0
         )
-        view.cacheDisplay(in: pixel, to: bitmap)
-        return try SnapshotTestSupport.colour(in: bitmap, across: 0)
     }
 }
