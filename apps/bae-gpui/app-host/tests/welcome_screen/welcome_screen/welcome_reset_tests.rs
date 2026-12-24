@@ -36,8 +36,10 @@ fn has(app: &mut FakeApp, id: &'static str) -> bool {
 
 fn press(app: &mut FakeApp, id: &'static str) {
     app.interaction(
-        WorkBudget::discrete("Press a reset control")
-            .allow_draws(8, "The reset and the open each show their steps"),
+        WorkBudget::discrete("Press a reset control").allow_draws(
+            13,
+            "The reset and the open show their steps, then each of the library's first answers",
+        ),
         |window| window.click(id),
     );
 }

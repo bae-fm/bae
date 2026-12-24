@@ -19,8 +19,9 @@ async fn playing_on_a_receiver_updates_its_row(_cx: &mut TestAppContext) {
     settings.app.host.line.hold("cast_to");
 
     let budget = WorkBudget::discrete("playing_on_a_receiver_updates_its_row").allow_draws(
-        5,
-        "the press, the release, the connection under way, the connected list and core's answer",
+        8,
+        "the press, the release, the connection under way, the connected list, core's answer, and \
+         three draws of the main window behind, whose bar shows the cast as it connects",
     );
     let window = &mut settings.window;
     settings.app.counted(budget, |app| {

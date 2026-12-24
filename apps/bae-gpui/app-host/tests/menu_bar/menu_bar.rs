@@ -208,12 +208,22 @@ impl MenuWindow {
     /// Open the menu at the title `title` of the bar and choose the line whose words start with
     /// `words`.
     pub(crate) fn choose(&mut self, app: &mut FakeApp, title: &'static str, words: &str) {
+        let budget = WorkBudget::discrete("Choose a command in a menu");
+        self.choose_within(app, title, words, budget);
+    }
+
+    /// [`Self::choose`] for a command whose choice stays within `budget`.
+    pub(crate) fn choose_within(
+        &mut self,
+        app: &mut FakeApp,
+        title: &'static str,
+        words: &str,
+        budget: WorkBudget,
+    ) {
         app.counted(WorkBudget::discrete("Open a menu of the bar"), |_| self.input.click(title));
         self.input.type_text(words);
         app.settle().unwrap();
-        app.counted(WorkBudget::discrete("Choose a command in a menu"), |_| {
-            self.input.shortcut("enter")
-        });
+        app.counted(budget, |_| self.input.shortcut("enter"));
     }
 
     pub(crate) fn state(&self, app: &mut FakeApp, command: MenuCommand) -> CommandState {

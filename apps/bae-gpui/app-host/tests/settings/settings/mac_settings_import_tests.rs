@@ -50,6 +50,13 @@ fn core_answers(interaction: &'static str) -> WorkBudget {
     )
 }
 
+/// [`core_answers`] for an answer that makes Discogs usable: the main window behind the pane then
+/// drops its *Add Discogs key…*.
+fn a_saved_key_answers(interaction: &'static str) -> WorkBudget {
+    core_answers(interaction)
+        .allow_draws(3, "core's answer, and the main window behind without Add Discogs key…")
+}
+
 /// Clicks the words `text`, as the pointer does.
 fn press_words(window: &mut HarnessWindow, text: &'static str) {
     window.visual.update(|window, cx| WindowStep::Press(text).perform(window, cx));
@@ -63,11 +70,12 @@ fn click_holding(
     id: &'static str,
     call: &str,
     while_held: impl FnOnce(&mut Settings),
+    answer: fn(&'static str) -> WorkBudget,
 ) {
     settings.app.host.line.hold(call);
     settings.interaction(writes_once(interaction), |window| window.click(id));
     while_held(settings);
-    settings.app.counted(core_answers(interaction), |app| app.host.line.release(call));
+    settings.app.counted(answer(interaction), |app| app.host.line.release(call));
 }
 
 #[gpui::test]
@@ -87,6 +95,7 @@ async fn saving_a_refused_key_shows_invalid_key(_cx: &mut TestAppContext) {
             assert!(settings.texts().contains(&"Checking the key with Discogs…".to_string()));
             assert!(!enabled(settings, "Save"));
         },
+        core_answers,
     );
     assert!(settings.texts().contains(&"Invalid key".to_string()));
     assert_eq!(settings.writes("save_discogs_token").len(), 1);
@@ -108,6 +117,7 @@ async fn saving_a_valid_key_shows_it_was_saved(_cx: &mut TestAppContext) {
             assert!(settings.texts().contains(&"Checking the key with Discogs…".to_string()));
             assert!(!enabled(settings, "Save"));
         },
+        a_saved_key_answers,
     );
     assert!(settings.texts().contains(&"Key saved".to_string()));
     assert_eq!(settings.writes("save_discogs_token").len(), 1);
@@ -255,7 +265,10 @@ async fn confirming_discogs_off_clears_the_saved_key(_cx: &mut TestAppContext) {
 
     let checks = settings.writes("revalidate_discogs_token").len();
 
-    let budget = writes_once("confirming_discogs_off_clears_the_saved_key");
+    let budget = writes_once("confirming_discogs_off_clears_the_saved_key").allow_draws(
+        4,
+        "the press and release, core's answer, and the main window behind with Add Discogs key…",
+    );
     settings.interaction(budget, |window| press_words(window, "Turn off"));
     assert_eq!(settings.writes("set_metadata_source_enabled"), ["Discogs, false"]);
     // The rows that start to show have no key to check.
@@ -281,6 +294,7 @@ async fn checking_the_key_updates_its_status(_cx: &mut TestAppContext) {
         |settings| {
             assert!(settings.texts().contains(&"Checking the key with Discogs…".to_string()));
         },
+        core_answers,
     );
     assert!(settings.texts().contains(&"Key saved".to_string()));
     assert_eq!(settings.writes("revalidate_discogs_token").len(), checks + 1);

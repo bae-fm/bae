@@ -416,7 +416,11 @@ async fn enabling_subsonic_without_credentials_shows_offline(_cx: &mut TestAppCo
     let servers = settings.app.host.libraries[0].servers.clone();
 
     let budget = WorkBudget::discrete("enabling_subsonic_without_credentials_shows_offline")
-        .allow_draws(4, "the press, the release, the new config and what the server says");
+        .allow_draws(
+            5,
+            "the press, the release, the new config, what the server says, and the main window \
+             behind, whose Activity button shows that the server needs attention",
+        );
     let Settings { app, window, .. } = &mut settings;
     app.counted(budget, |app| {
         window.click("settings-subsonic-enabled");
@@ -627,8 +631,11 @@ async fn retry_sends_the_saved_subsonic_switch_again(_cx: &mut TestAppContext) {
     let servers = settings.app.host.libraries[0].servers.clone();
     let retry = button(&mut settings, "Retry");
 
-    let budget = WorkBudget::discrete("retry_sends_the_saved_subsonic_switch_again")
-        .allow_draws(4, "the press, the release, the write's answer and what the server says");
+    let budget = WorkBudget::discrete("retry_sends_the_saved_subsonic_switch_again").allow_draws(
+        5,
+        "the press, the release, the write's answer, what the server says, and the main window \
+             behind, whose Activity button drops the server's attention",
+    );
     let Settings { app, window, .. } = &mut settings;
     app.counted(budget, |app| {
         window.visual.simulate_click(retry, Modifiers::none());

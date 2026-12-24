@@ -4,7 +4,7 @@ use bae_gpui::{EditCommand, MenuCommand};
 use bae_gpui_bae_kit::{BridgeMemberRef, BridgeMemberRole, BridgeRepeatMode};
 use bae_gpui_fake_core::{fake_alone, FakeBridgeHost};
 use bae_gpui_services::ui_store::LibraryBrowserMode;
-use bae_gpui_work_budgets::WorkBudget;
+use bae_gpui_work_budgets::{artists_from_view_menu, WorkBudget};
 use gpui::TestAppContext;
 
 use super::{handlers, library, open_menu_bar, Handled};
@@ -55,8 +55,8 @@ async fn library_commands_follow_the_library(_cx: &mut TestAppContext) {
         .map(|mode| menu.state(&mut app, Repeat(mode)).checked);
     assert_eq!(repeats, [false, false, true]);
 
-    // Choose *Artists* in the *View* menu.
-    menu.choose(&mut app, "menu-title-3", "art");
+    // Choose *Artists* in the *View* menu, which the app's main window behind the bar shows too.
+    menu.choose_within(&mut app, "menu-title-3", "art", artists_from_view_menu());
     let modes =
         [LibraryBrowserMode::Albums, LibraryBrowserMode::Artists, LibraryBrowserMode::Composers]
             .map(|mode| menu.state(&mut app, Browse(mode)).checked);

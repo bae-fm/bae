@@ -42,8 +42,8 @@ pub fn sync_fix_closes_library() -> WorkBudget {
 /// Another library opens in place of the open one.
 pub fn library_replaced(interaction: &'static str) -> WorkBudget {
     WorkBudget::discrete(interaction).allow_draws(
-        11,
+        17,
         "Each window shows the new library, and draws again as each of its reads answers: the \
-         main window four times, Settings three and the Storage Manager four",
+         main window ten times, Settings three and the Storage Manager four",
     )
 }

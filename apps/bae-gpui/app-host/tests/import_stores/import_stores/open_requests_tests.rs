@@ -38,8 +38,8 @@ async fn incoming_folders_use_current_library(_cx: &mut TestAppContext) {
     assert_eq!(added(&app), 2);
 
     let budget = WorkBudget::discrete("Switch libraries").allow_draws(
-        4,
-        "The window draws as one library closes, as the other opens and as its profile arrives",
+        10,
+        "The window draws as one library closes, as the other opens and as each of its first reads answers",
     );
     app.counted(budget, |app| app.switch_library("replacement"));
     assert_eq!(added(&app), 2);

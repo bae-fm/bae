@@ -122,8 +122,10 @@ async fn create_opens_the_new_library(_cx: &mut TestAppContext) {
         |window| window.type_text("Nora"),
     );
     app.interaction(
-        WorkBudget::discrete("Create the library")
-            .allow_draws(8, "The create and the open each show their steps"),
+        WorkBudget::discrete("Create the library").allow_draws(
+            13,
+            "The create and the open show their steps, then each of the library's first answers",
+        ),
         |window| window.click("welcome-create-confirm"),
     );
     assert!(calls(&app, "create_library")[0].contains("Nora, Test computer"));
@@ -137,7 +139,7 @@ async fn clicking_a_library_opens_it(_cx: &mut TestAppContext) {
     let mut app = welcome(unreadable_then(FakeLibrary::new("library-2"))).await;
     app.interaction(
         WorkBudget::discrete("Open a listed library")
-            .allow_draws(8, "The open shows its steps before the library"),
+            .allow_draws(11, "The open shows its steps, then each of the library's first answers"),
         |window| window.click("open-library-library-2"),
     );
     assert_eq!(calls(&app, "open_library").len(), 1);
@@ -150,7 +152,7 @@ async fn the_keys_reach_the_window_after_the_welcome_opens_a_library(_cx: &mut T
     let mut app = welcome(unreadable_then(FakeLibrary::new("library-2"))).await;
     app.interaction(
         WorkBudget::discrete("Open a listed library")
-            .allow_draws(8, "The open shows its steps before the library"),
+            .allow_draws(11, "The open shows its steps, then each of the library's first answers"),
         |window| window.click("open-library-library-2"),
     );
     app.window.shortcut("ctrl-w");
@@ -173,7 +175,7 @@ async fn trying_again_opens_the_locked_library(_cx: &mut TestAppContext) {
     assert!(shows(&mut app, "Library locked"));
     app.interaction(
         WorkBudget::discrete("Try the locked library again")
-            .allow_draws(8, "The open shows its steps before the library"),
+            .allow_draws(11, "The open shows its steps, then each of the library's first answers"),
         |window| window.click("retry-library"),
     );
     assert_eq!(calls(&app, "open_library").len(), 2);
