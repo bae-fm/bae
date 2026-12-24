@@ -3,6 +3,7 @@ use std::{any::Any, borrow::Cow};
 use bae_gpui_bae_kit::{
     bridge_catalog_apply_step_line,
     strings::Strings,
+    text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme},
     BridgeCatalogApplyStep, BridgeClosingProgress, BridgeMessage,
 };
@@ -14,7 +15,7 @@ use gpui::{
     ParentElement, Render, SharedString, StyleRefinement, Styled, Window,
 };
 
-use crate::{GpuiProgress, GpuiProgressLine, GpuiProgressTrack, ProgressFill};
+use crate::{GpuiProgress, GpuiProgressLine, GpuiProgressTrack, ProgressFill, ProgressLineForm};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ProgressLook {
@@ -230,9 +231,10 @@ impl Render for GpuiProgressContainer {
                 .child(shot_text(self.label(step, cx), cx))
                 .into_any_element(),
             (Some(step), ProgressLook::Inline) => {
-                GpuiProgressLine { phase: self.label(step, cx), count: None, inline: true }
+                let direction = TextDirection::translated(self.strings.read(cx));
+                let form = ProgressLineForm::Row { direction };
+                GpuiProgressLine { phase: self.label(step, cx), form }
                     .element(
-                        None,
                         self.track.clone().cached(StyleRefinement::default().w_full().h(px(4.))),
                         theme,
                         window,

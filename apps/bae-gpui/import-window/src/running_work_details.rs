@@ -16,7 +16,9 @@ use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter,
     ButtonAction, ButtonSize, GpuiButton, TickingLabel, WindowAction,
 };
-use bae_gpui_components::{GpuiProgress, GpuiProgressLine, LineCut, ProgressFill};
+use bae_gpui_components::{
+    GpuiProgress, GpuiProgressLine, LineCut, ProgressFill, ProgressLineForm,
+};
 use gpui::{
     div, AnyElement, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
     IntoElement, ParentElement, Render, Role, SharedString, StatefulInteractiveElement, Styled,
@@ -189,9 +191,9 @@ impl RunningWorkDetails {
             |_, _, _| (),
             cx,
         );
-        let progress =
-            GpuiProgressLine { phase: label.clone(), count: Some(detail.into()), inline: false };
-        let line = progress.element(Some(DETAILS_WIDTH), bar, theme, window, cx);
+        let form = ProgressLineForm::Sized { width: DETAILS_WIDTH, count: Some(detail.into()) };
+        let progress = GpuiProgressLine { phase: label.clone(), form };
+        let line = progress.element(bar, theme, window, cx);
         let go = controls.actions.on_go_to_unidentified.clone();
         let help =
             text!(strings, Localizable, "Go to a candidate still being identified").into_owned();

@@ -120,7 +120,7 @@ pub use playlist_picture::PlaylistPicture;
 pub use port_field::GpuiPortField;
 pub use progress::{GpuiProgress, ProgressFill};
 pub use progress_container::{GpuiProgressContainer, ProgressLook, ProgressStep};
-pub use progress_line::GpuiProgressLine;
+pub use progress_line::{GpuiProgressLine, ProgressLineForm};
 pub use progress_track::GpuiProgressTrack;
 pub use queue_insert_line::GpuiQueueInsertLine;
 pub use radio::GpuiRadio;

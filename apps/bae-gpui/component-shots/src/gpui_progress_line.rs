@@ -1,4 +1,4 @@
-use bae_gpui_components::{GpuiProgress, GpuiProgressLine, ProgressFill};
+use bae_gpui_components::{GpuiProgress, GpuiProgressLine, ProgressFill, ProgressLineForm};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{px, AnyElement, App, Window};
 
@@ -39,7 +39,7 @@ fn line(
 ) -> AnyElement {
     let theme = BaeShotLook::COMPONENT.theme();
     let bar = GpuiProgress::bar("progress-line-track", phase.into(), fill, theme, |_, _, _| (), cx);
-    let line =
-        GpuiProgressLine { phase: phase.into(), count: count.map(Into::into), inline: false };
-    preview(line.element(Some(px(320.)), bar, theme, window, cx))
+    let form = ProgressLineForm::Sized { width: px(320.), count: count.map(Into::into) };
+    let line = GpuiProgressLine { phase: phase.into(), form };
+    preview(line.element(bar, theme, window, cx))
 }
