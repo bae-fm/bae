@@ -455,6 +455,29 @@ extension InvitesSubscriptionTests {
         code.close()
     }
 
+    @Test("a retry that cannot start an invite's read shows why")
+    func retryThatCannotStartAnInviteReadShowsWhy() {
+        let handle = FakeAppHandle()
+        let store = MembershipStore(
+            handle: handle,
+            unanswered: nil,
+            bugReporter: RecordingBugReporter()
+        )
+        store.start()
+        ShownInviteCode().open("11", in: store)
+        #expect(store.error == nil)
+
+        handle.fakeSettings.inviteReadError.change {
+            $0 = BridgeError.Diagnostic(
+                category: .internal,
+                detail: "no invite"
+            )
+        }
+        store.retry()
+
+        #expect(store.error != nil)
+    }
+
     @Test("closing one view's invite code leaves another's read and sync")
     func closingOneCodeLeavesTheOthers() async throws {
         let handle = FakeAppHandle()

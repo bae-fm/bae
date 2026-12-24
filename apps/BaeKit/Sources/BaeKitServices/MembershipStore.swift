@@ -51,7 +51,7 @@ public final class MembershipStore {
     public var error: DisplayError? {
         failures.first
             ?? person.failure ?? waitingRequest.failure
-            ?? inviteCodeFailures.values.first
+            ?? openCodes.values.lazy.compactMap { $0.code.read.failure }.first
             ?? libraryAdminChanges.failure ?? pageAdminChanges.failure
     }
     /// The reads with no key that can fail; each read by key keeps its own
@@ -101,14 +101,10 @@ public final class MembershipStore {
     private let holdFrequentSync: @MainActor () -> () -> Void
     /// The invite codes that show, each with what ends its request to sync
     /// often.
-    @ObservationIgnored
     private var openCodes:
         [ObjectIdentifier: (
             code: ShownInviteCode, releaseSync: () -> Void
         )] = [:]
-    /// Why the reads of those codes failed, each until its read answers
-    /// again or its code closes.
-    private var inviteCodeFailures: [ObjectIdentifier: DisplayError] = [:]
     @ObservationIgnored
     private var membersSubscriptions: [AnyObject]?
     /// What a screen showing the people reads, while one does.
@@ -169,7 +165,7 @@ public final class MembershipStore {
         readAgain(person, subscribeMember)
         readAgain(waitingRequest, subscribeWaitingRequest)
         for (code, _) in openCodes.values {
-            readAgain(code.read, subscribeRead(of: code))
+            readAgain(code.read, subscribeInvite)
         }
         readAgain(libraryAdminChanges, subscribeAdminChanges)
         readAgain(pageAdminChanges, subscribeAdminChanges)
@@ -507,8 +503,7 @@ extension MembershipStore {
         }
         // What an ended read returned was for the sheet that closed.
         if code.read.key == nil { code.read.hide() }
-        show(code.read, inviteId, subscribeRead(of: code))
-        noteFailure(of: code)
+        show(code.read, inviteId, subscribeInvite)
     }
 
     /// End what `open` reads and asks for, once the code's sheet closes. What
@@ -519,38 +514,6 @@ extension MembershipStore {
         else { return }
         open.releaseSync()
         code.read.close()
-        noteFailure(of: code)
-    }
-
-    /// The subscription to the invite that `code` reads, whose failure
-    /// `error` shows.
-    private func subscribeRead(
-        of code: ShownInviteCode
-    ) -> Subscribe<String, BridgeInvite?> {
-        { inviteId, apply, fail in
-            try self.subscribeInvite(
-                inviteId,
-                { [weak self, weak code] invite in
-                    apply(invite)
-                    if let code { self?.noteFailure(of: code) }
-                },
-                { [weak self, weak code] error in
-                    fail(error)
-                    if let code { self?.noteFailure(of: code) }
-                }
-            )
-        }
-    }
-
-    /// Have `error` show why the read of `code` failed, while it has. It
-    /// writes only what changes: a write that changes nothing would still run
-    /// each view that reads `error`.
-    private func noteFailure(of code: ShownInviteCode) {
-        let id = ObjectIdentifier(code)
-        let failure = code.read.failure
-        if inviteCodeFailures[id] != failure {
-            inviteCodeFailures[id] = failure
-        }
     }
 
     #if DEBUG

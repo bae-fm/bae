@@ -18,6 +18,8 @@
         public let inviteError = Recorded<BridgeError?>(nil)
         /// What a cancel of an invite fails with, when a test sets it.
         public let cancelInviteError = Recorded<BridgeError?>(nil)
+        /// What starting a read of an invite fails with, when a test sets it.
+        public let inviteReadError = Recorded<BridgeError?>(nil)
         /// What a rename of the profile fails with, when a test sets it.
         public let renameProfileError = Recorded<BridgeError?>(nil)
         /// What a write of the picture fails with, when a test sets it.
@@ -81,12 +83,7 @@
         public override func subscribeInvite(invite: String) throws
             -> OpenInviteSubscription
         {
-            let read = FakeOpenInvite(line: line, arguments: .of("\(invite)"))
-            if let openInvite, openInvite.id == invite {
-                read.values.owe(openInvite)
-            }
-            inviteReadList.record((invite, read))
-            return read
+            try inviteRead(invite)
         }
 
         public override func subscribeWaitingJoinRequest(closed: [String])
@@ -364,6 +361,18 @@
         /// A read of the pairing's status failed with `error`.
         public func failAddDeviceStatus(_ error: any Error) {
             for read in addDeviceReadList.all { read.values.fail(error) }
+        }
+
+        /// A new read of the invite with the id `invite`, or `inviteReadError`
+        /// when a test sets it.
+        private func inviteRead(_ invite: String) throws -> FakeOpenInvite {
+            if let error = inviteReadError.value { throw error }
+            let read = FakeOpenInvite(line: line, arguments: .of("\(invite)"))
+            if let openInvite, openInvite.id == invite {
+                read.values.owe(openInvite)
+            }
+            inviteReadList.record((invite, read))
+            return read
         }
 
         /// The admin changes changed to `changes`, which the fake owes to each
