@@ -28,11 +28,19 @@ async fn check_press(
     let (calls, reads) = (stage.calls.clone(), stage.reads.clone());
     let queue_status = stage.queue_status.clone();
     let input = &mut stage.window.input;
-    stage.window.app.counted(answered_input(control, 1), move |app| {
+    let made = calls.clone();
+    stage.window.app.counted(answered_input(control, 0), move |app| {
         input.click(control);
         app.cx.run_until_parked();
-        assert_eq!(calls.calls(), [asked]);
+        assert_eq!(made.calls(), [asked]);
+    });
+    let written = WorkBudget::discrete("The write returns")
+        .allow_draws(0, "a write's answer shows nothing apart");
+    stage.window.app.counted(written, move |_| {
         assert!(calls.hand_on_next(), "the write owes its answer");
+    });
+    let shown = WorkBudget::discrete("Core's queue status").allow_draws(1, "the answer draws once");
+    stage.window.app.counted(shown, move |_| {
         queue_status.owe(Ok(answer));
         assert!(reads.hand_on("subscribe_queue_status"));
     });
