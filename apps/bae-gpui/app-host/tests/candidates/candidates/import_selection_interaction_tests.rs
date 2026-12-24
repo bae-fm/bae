@@ -3,6 +3,7 @@
 use bae_gpui_app_host::import_fixtures::request;
 use bae_gpui_bae_kit::{BridgeImportListOpening, BridgeImportListViewChange};
 use bae_gpui_fake_core::FakeImportListFixtures;
+use bae_gpui_import_window::ImportCandidateTableLayout;
 use bae_gpui_work_budgets::{
     import_list_delivery, import_list_selection, import_list_shift_arrow, import_list_tab,
 };
@@ -13,7 +14,7 @@ use super::{
         changes, entries, found_releases, on_tab, page, release_key, releases, selects,
         SidebarStage,
     },
-    table_stage::renders,
+    table_stage::{self, renders},
 };
 
 /// A Found tab of 200 releases, whose first page holds 32, each answered alone and all
@@ -61,7 +62,8 @@ async fn an_arrow_after_the_picked_row_scrolls_away_moves_from_that_row(_cx: &mu
         stage.keys("down");
     });
     assert_eq!(stage.highlighted(), ["Release 2"]);
-    assert_eq!(stage.painted("Release 2").top(), top);
+    let header = ImportCandidateTableLayout::header_row_height();
+    assert_eq!(stage.painted("Release 2").top(), top + header);
     let moved = (request(), vec![release_key(1)], 5_u64, false);
     assert_eq!(stage.calls("release_beside"), [format!("{moved:?}")]);
     stage.finish();
@@ -101,6 +103,26 @@ async fn an_arrow_with_the_picked_release_gone_picks_the_first_in_view(_cx: &mut
     assert_eq!(stage.highlighted(), ["Release 7"]);
     let moved = (request(), vec![release_key(1)], 5_u64, false);
     assert_eq!(stage.calls("release_beside"), [format!("{moved:?}")]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_arrow_up_ends_below_the_pinned_header(_cx: &mut TestAppContext) {
+    let mut fixtures = table_stage::fixtures(table_stage::grouped(61, &[0]));
+    selects(&mut fixtures, vec![release_key(5)], Vec::new());
+    selects(&mut fixtures, vec![release_key(4)], Vec::new());
+    let mut stage = SidebarStage::open(fixtures).await;
+    let below_header = stage.painted("Release 1").top();
+    let pitch = stage.painted("Release 2").top() - below_header;
+    stage.scroll(pitch * 4.);
+    assert_eq!(stage.painted("Release 5").top(), below_header);
+    stage.click("Release 5");
+    stage.counted(import_list_selection("select the release under the pinned header"), |stage| {
+        stage.keys("up");
+    });
+    assert_eq!(stage.highlighted(), ["Release 4"]);
+    assert_eq!(stage.painted("Release 4").top(), below_header);
+    assert_eq!(stage.calls("release_beside").len(), 1);
     stage.finish();
 }
 

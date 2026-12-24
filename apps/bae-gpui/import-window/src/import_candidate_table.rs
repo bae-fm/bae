@@ -221,6 +221,25 @@ impl<H: ImageCore> ImportCandidateTable<H> {
     fn centre(&mut self, position: usize, cx: &App) {
         let view = self.list.viewport_bounds().size.height;
         let room = ((view - self.height(position, cx)) / 2.).max(px(0.));
+        self.put_below(position, room, cx);
+    }
+
+    /// Scroll as far as it takes to show the whole row at `position` below the header pinned
+    /// over the rows.
+    fn show_below_pinned_header(&mut self, position: usize, cx: &App) {
+        self.list.scroll_to_reveal_item(position);
+        let header = ImportCandidateTableLayout::header_row_height();
+        let top = self.list.logical_scroll_top();
+        let above = (top.item_ix..position)
+            .fold(-top.offset_in_item, |above, row| above + self.height(row, cx));
+        if above < header {
+            self.put_below(position, header, cx);
+        }
+    }
+
+    /// Scroll so that the row at `position` starts `room` below the view's top, or as near as
+    /// the list's top lets it.
+    fn put_below(&mut self, position: usize, room: Pixels, cx: &App) {
         let (mut top, mut above) = (position, px(0.));
         while above < room && top > 0 {
             top -= 1;
@@ -439,7 +458,7 @@ impl<H: ImageCore> ImportCandidateTable<H> {
         let ImportListRelease { candidate_key: key, position } = release;
         let focus = self.focus_of(&key, cx);
         window.focus(&focus, cx);
-        self.list.scroll_to_reveal_item(position);
+        self.show_below_pinned_header(position, cx);
         cx.emit(gesture);
         cx.notify();
     }
