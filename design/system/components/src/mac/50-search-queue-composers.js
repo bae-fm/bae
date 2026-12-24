@@ -117,20 +117,20 @@
     function SearchSection(props) { return h('div', { className: 'bae-m-searchsection' }, props.title); }
     function QueueInsertLine() { return h('div', { className: 'bae-m-queue-insert' }); }
     // One row of a library list on desktop: Search's results, the artist and composer lists, the composer and work pages' rows.
-    // A 44pt cover, the title over a second line 2pt below (a row with a cover and no second line centres its title on the cover; a credit's empty second line holds its height), and `chip` (a status after the title, in the accent: New), `chevron` (a › ending, on a row that picks what it names) and `remove` (a ✕ ending that removes the row). `hover` and `selected` fill it;
-    // `loading` is the row before it arrives. `credit` is the text-only row of a credit, which opens nothing. `bleed` lets the fill reach 8pt past
+    // A 44pt cover, the title over a second line 2pt below (a row with no second line centres its title on the cover), and `chip` (a status after the title, in the accent: New), `chevron` (a › ending, on a row that picks what it names) and `remove` (a ✕ ending that removes the row). `hover` and `selected` fill it;
+    // `loading` is the row before it arrives. `bleed` lets the fill reach 8pt past
     // the text, for a row on a page rather than in a list; `part` indents it 16pt under its group's heading work; `top` is the gap above it.
     function LibraryRow(props) {
-      var ml = (props.bleed && !props.credit ? -8 : 0) + (props.part ? 16 : 0);
+      var ml = (props.bleed ? -8 : 0) + (props.part ? 16 : 0);
       var style = { marginTop: props.top ? Number(props.top) : null, marginLeft: ml || null };
-      // A row that opens something is one button, named by its title, chip and second line joined with commas; the row before it arrives is that button, off. A credit opens nothing, so its words stay plain text. A `remove` row opens nothing either: its ✕ is the button, named Remove and the title.
+      // A row that opens something is one button, named by its title, chip and second line joined with commas; the row before it arrives is that button, off. A `remove` row opens nothing: its ✕ is the button, named Remove and the title.
       if (props.loading) return h('div', { className: 'bae-m-librow', style: style, role: 'button', 'aria-disabled': true }, h(P.PlaceholderLine, { width: 44, height: 44, radius: 'radius-artwork', fixed: true }),
         h('div', { className: 'bae-m-librow-text' }, h(P.PlaceholderLine, { width: 140, height: 11 }), h(P.PlaceholderLine, { width: 80, height: 10 })));
       // `dropping`: tracks dragged over the row land in it when let go (a playlist in the side pane).
-      var button = props.credit || props.remove ? null : { role: 'button', 'aria-label': [props.title, props.chip, props.subtitle].filter(Boolean).join(', '), 'aria-current': P === GPUI && props.selected ? 'true' : null };
-      return h('div', Object.assign({ className: cx('bae-m-librow', props.dropping && 'bae-m-librow-drop', props.credit && 'bae-m-librow-credit', props.bleed && !props.credit && 'bae-m-librow-bleed', props.hover && 'bae-m-librow-hover', props.selected && 'bae-m-librow-selected'), style: style }, button),
-        props.credit ? null : props.covers != null ? h(PlaylistPicture, { covers: props.covers, size: 'size-row-artwork' }) : h(Artwork, { title: props.art || props.title, size: 'size-row-artwork', radius: 'radius-artwork', missing: props.missing }),
-        h('div', { className: 'bae-m-librow-text' }, h('div', { className: 'bae-m-librow-titleline' }, h('span', { className: 'bae-m-librow-title' }, props.title), props.chip ? h(StatusChip, { tone: 'accent' }, props.chip) : null), props.subtitle || props.credit ? h('div', { className: 'bae-m-librow-sub' }, props.subtitle || ' ') : null),
+      var button = props.remove ? null : { role: 'button', 'aria-label': [props.title, props.chip, props.subtitle].filter(Boolean).join(', '), 'aria-current': P === GPUI && props.selected ? 'true' : null };
+      return h('div', Object.assign({ className: cx('bae-m-librow', props.dropping && 'bae-m-librow-drop', props.bleed && 'bae-m-librow-bleed', props.hover && 'bae-m-librow-hover', props.selected && 'bae-m-librow-selected'), style: style }, button),
+        props.covers != null ? h(PlaylistPicture, { covers: props.covers, size: 'size-row-artwork' }) : h(Artwork, { title: props.art || props.title, size: 'size-row-artwork', radius: 'radius-artwork', missing: props.missing }),
+        h('div', { className: 'bae-m-librow-text' }, h('div', { className: 'bae-m-librow-titleline' }, h('span', { className: 'bae-m-librow-title' }, props.title), props.chip ? h(StatusChip, { tone: 'accent' }, props.chip) : null), props.subtitle ? h('div', { className: 'bae-m-librow-sub' }, props.subtitle) : null),
         props.chevron ? h(Glyph, { set: P.glyphs, name: 'down', point: 'forward', size: 'small', frame: [11, null], className: 'bae-m-tertiary' }) : null,
         props.remove ? h('button', { type: 'button', className: 'bae-plainbtn bae-muted bae-m-librow-remove', 'aria-label': 'Remove ' + props.title }, h(Glyph, { set: P.glyphs, name: 'close', size: 'badge' })) : null);
     }
