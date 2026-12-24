@@ -416,6 +416,17 @@ fn download(
     BridgeStorageInspectorTransfer::Download { operation, summary }
 }
 
+/// The names of the files of the release `title`.
+fn files_of(title: &str) -> &'static [Named] {
+    match title {
+        "Blue Room Sessions" => &BLUE_ROOM_SESSIONS,
+        "Northbound" => &NORTHBOUND,
+        "Late Arrivals" => &LATE_ARRIVALS,
+        "Glass Harbor" => &GLASS_HARBOR,
+        _ => panic!("the boards list no files of {title}"),
+    }
+}
+
 /// What a storage board shows.
 pub struct StorageBoard {
     releases: Vec<Listed>,
@@ -547,13 +558,7 @@ impl StorageBoard {
 
     /// The inspector of each release at rest, which the boards with a release selected show.
     pub fn at_rest(title: &str) -> Self {
-        let names: &[Named] = match title {
-            "Blue Room Sessions" => &BLUE_ROOM_SESSIONS,
-            "Northbound" => &NORTHBOUND,
-            "Late Arrivals" => &LATE_ARRIVALS,
-            _ => &GLASS_HARBOR,
-        };
-        Self::releases().inspecting(inspector(Vec::new(), files(names, |_| FileAt::Rest)))
+        Self::releases().inspecting(inspector(Vec::new(), files(files_of(title), |_| FileAt::Rest)))
     }
 
     /// Field Recordings on its way to the cloud.
@@ -614,10 +619,7 @@ impl StorageBoard {
     pub fn move_failed(title: &str) -> Self {
         let board = Self::with(title, At::MoveFailed);
         let release = board.listed(title);
-        let names: &[Named] = match title {
-            "Northbound" => &NORTHBOUND,
-            _ => &GLASS_HARBOR,
-        };
+        let names = files_of(title);
         let transfers = vec![BridgeStorageInspectorTransfer::MoveFailed {
             release: inspected_release(&release),
             changed: names[0].0.into(),
