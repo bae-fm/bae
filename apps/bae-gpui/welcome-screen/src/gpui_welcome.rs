@@ -14,7 +14,7 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_bae_kit_views::{
     shot_elements::shot_text, AlertAnswer, AlertButtonRole, AlertRequest, FloatingLogo, LogoSlot,
-    Presentations, WindowAction,
+    PresentationId, Presentations, WindowAction,
 };
 use bae_gpui_components::{GpuiProgressContainer, ProgressLook, ProgressStep};
 use bae_gpui_services::{load_error::LoadError, this_computer::ThisComputer};
@@ -119,6 +119,8 @@ pub struct GpuiWelcome<H: LibraryBootstrapHost> {
     running: Option<RunningRemoval>,
     /// The removal alert that is open or about to open.
     removal_alert: Option<RemovalAlert>,
+    /// Its place in the window's stack, once open.
+    removal_alert_entry: Option<PresentationId>,
     /// Where the screen leaves room for the logo that `logo` draws.
     logo_slot: Rc<LogoSlot>,
     logo: Entity<FloatingLogo>,
@@ -165,6 +167,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
             finishing: None,
             running: None,
             removal_alert: None,
+            removal_alert_entry: None,
             logo_slot,
             logo,
             _subscriptions: subscriptions,
@@ -288,7 +291,8 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
         })
     }
 
-    /// Open the alert the removal now waits on, once the screen has drawn.
+    /// Once the screen has drawn, close the alert of a removal that no longer waits on it, and
+    /// open the one the removal now waits on.
     fn present_removal(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let removals = self.removals.read(cx);
         let wanted = removals
@@ -301,12 +305,14 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
             return;
         }
         self.removal_alert = wanted;
-        if self.removal_alert.is_some() {
-            cx.defer_in(window, Self::open_removal_alert);
-        }
+        cx.defer_in(window, Self::follow_removal_alert);
     }
 
-    fn open_removal_alert(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn follow_removal_alert(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // An answered alert has left the stack already, which withdrawing it again leaves as is.
+        if let Some(entry) = self.removal_alert_entry.take() {
+            self.context.stack.update(cx, |stack, cx| stack.withdraw(entry, window, cx));
+        }
         let view = cx.weak_entity();
         let answer = |answer: fn(&mut LibraryRemovals<H>, &mut Context<LibraryRemovals<H>>)| {
             answer_removal(view.clone(), answer)
@@ -325,7 +331,10 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
         };
         match request {
             Some(request) => {
-                self.context.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));
+                self.removal_alert_entry = self
+                    .context
+                    .stack
+                    .update(cx, |stack, cx| stack.open_alert(request, window, cx));
             }
             None => self.removals.update(cx, LibraryRemovals::dismiss),
         }

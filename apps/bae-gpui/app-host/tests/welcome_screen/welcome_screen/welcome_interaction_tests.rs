@@ -5,8 +5,10 @@ use bae_gpui_bae_kit::{
     BridgeLibraryStanding, BridgeLibraryState, BridgeOpenError, BridgeStandingState,
     BridgeStorageLocation,
 };
+use bae_gpui_bae_kit_services::BootstrapOutcome;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{fake_now, FakeBridgeHost, FakeLibrary};
+use bae_gpui_fixtures::welcome_screen::invite;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{px, size, Modifiers, TestAppContext};
 
@@ -360,6 +362,21 @@ async fn remove_asks_before_removing(_cx: &mut TestAppContext) {
     assert!(app.window.visual.debug_bounds("alert-answer-0").is_some());
     assert_eq!(calls(&app, "unsent_before_removal").len(), 1);
     assert!(calls(&app, "remove_library").is_empty());
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_join_that_resumes_closes_the_removals_question(_cx: &mut TestAppContext) {
+    let host = unreadable_then(synced_library());
+    host.bootstrap.unfinished_join(invite());
+    host.bootstrap.answer(Ok(BootstrapOutcome::Declined));
+    host.line.hold("unfinished_joins");
+    let mut app = welcome(host).await;
+    ask_to_remove(&mut app, "Remove…");
+    app.host.line.release("unfinished_joins");
+    app.settle().unwrap();
+    assert_eq!(calls(&app, "resume_join").len(), 1);
+    assert!(app.window.visual.debug_bounds("alert-answer-0").is_none());
     app.finish();
 }
 

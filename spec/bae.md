@@ -6337,8 +6337,9 @@ way under **Your libraries**: a click on one opens it, and its ⋯ button, or a
 right click, holds **Remove…**, or **Delete…** for one never synced. Before it
 asks, bae counts what the removal would lose; choosing **Remove…** or
 **Delete…** again, or leaving the first screen, stops that count, and no
-question shows for it. A
-library that can't be read, or whose reset, restore or removal stopped
+question shows for it. A question already showing closes when a step that adds
+a library takes the first screen's place, as a join that resumes on its own
+does. A library that can't be read, or whose reset, restore or removal stopped
 partway, says so under its name, and its menu offers to finish it first. A
 store whose name bae cannot read appears in the same list as *Library
 that cannot be read*. The entry shows its store id and offers only **Remove…**, a button on its row in place of the ⋯ button (a right click still holds it). A join or restore that stopped before it finished and whose saved
