@@ -103,7 +103,7 @@ impl From<bae_import::ReleaseEditError> for AutomationError {
             E::Database(e) => Self::Database(e.to_string()),
             // An import step's failure crosses as any import error does.
             E::Import(error) => Self::from(*error),
-            error @ (E::ReleaseMissing { .. } | E::AlbumMissing { .. } | E::RowMissing(_)) => {
+            error @ (E::ReleaseMissing { .. } | E::AlbumMissing { .. }) => {
                 Self::NotFound(error.to_string())
             }
             // An edit of another number of tracks than the release holds is

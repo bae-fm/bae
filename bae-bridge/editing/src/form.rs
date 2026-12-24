@@ -109,17 +109,19 @@ impl BridgeReleaseEditForm {
 
     /// The form with `change` made to one track row, by the row's id: a row
     /// of the release's tracks, or the row of a track a save adds, which
-    /// takes only its title. Refused for a row the form does not hold.
+    /// takes only its title. Refused for a row the form does not have, and
+    /// for a change of the artists of a row a save adds.
     pub fn with_track_change(
         &self,
         track_id: String,
         change: bae_bridge_shared::BridgeTrackChange,
     ) -> Result<std::sync::Arc<Self>, BridgeError> {
-        if !self.inner.holds_row(&track_id) {
-            return Err(bae_import::ReleaseEditError::RowMissing(track_id).into());
-        }
-        let change = change.into_core();
-        Ok(self.changing(|form| *form = form.clone().with_track_change(track_id, change)))
+        let form = self
+            .inner
+            .clone()
+            .with_track_change(track_id, change.into_core())
+            .map_err(bae_app_base::LibraryError::from)?;
+        Ok(Self::of(form))
     }
 
     /// Put a CUE sheet on a side or disc, or ignore it. Saving an ignored

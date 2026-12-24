@@ -25,9 +25,6 @@ pub enum ReleaseEditError {
     /// which every caller's validation refuses first.
     #[error("release {release_id} metadata carries no album artist")]
     NoAlbumArtist { release_id: String },
-    /// A release editor named a track row its form doesn't hold.
-    #[error("release edit has no track row '{0}'")]
-    RowMissing(String),
     /// The release is not in the library: it was deleted, here or on another
     /// device, before the edit read it.
     #[error("release {release_id} is not in the library")]
@@ -79,10 +76,7 @@ impl ReleaseEditError {
             Self::Database(error) => bae_diagnostics::database_category(error),
             Self::Import(error) => error.category(),
             Self::Edit(reason) => C::InvalidEdit(*reason),
-            Self::Load(_)
-            | Self::NoAlbumArtist { .. }
-            | Self::RowMissing(_)
-            | Self::Unfinished(_) => C::Internal,
+            Self::Load(_) | Self::NoAlbumArtist { .. } | Self::Unfinished(_) => C::Internal,
             Self::ReleaseMissing { .. }
             | Self::AlbumMissing { .. }
             | Self::TrackCountChanged { .. }

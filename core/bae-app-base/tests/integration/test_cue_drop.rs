@@ -304,17 +304,16 @@ async fn a_save_that_deletes_a_rated_track_needs_the_person_to_accept_it() {
     assert_eq!(tracks.len(), 1);
 }
 
-/// A title the person types for the track a save adds is the title the
-/// track is saved with.
-#[tokio::test]
-async fn the_added_track_takes_the_title_the_person_types() {
-    let (library, imported) = imported_cue_image().await;
-    let editor = &library.release_editor();
-    let form = editor.open_release_edit(&imported.release_id).await.unwrap();
+/// The release's form with its sheet's audio line unbound, so that a save
+/// adds one track that plays the whole file, and the id of that track's row.
+async fn form_adding_a_track(
+    editor: &bae_import::ReleaseEditor,
+    release_id: &str,
+) -> (bae_import::ReleaseEditForm, String) {
+    let form = editor.open_release_edit(release_id).await.unwrap();
     let sheet = sheet_of(&editor.release_edit_parts(&form).await);
-
-    let mut ignored = form.with_sheet_file(sheet.sheet_id.clone(), line_of(&sheet), None);
-    let draft = editor.release_edit_parts(&ignored).await;
+    let form = form.with_sheet_file(sheet.sheet_id.clone(), line_of(&sheet), None);
+    let draft = editor.release_edit_parts(&form).await;
     let row_id = draft
         .sides
         .iter()
@@ -325,8 +324,35 @@ async fn the_added_track_takes_the_title_the_person_types() {
         .track
         .id
         .clone();
-    ignored = ignored
-        .with_track_change(row_id, bae_import::TrackChange::Title("Whole Album".to_string()));
+    (form, row_id)
+}
+
+/// The track a save adds takes the album's artists, so a change of its own
+/// artists is refused.
+#[tokio::test]
+async fn the_added_track_refuses_a_change_of_its_artists() {
+    let (library, imported) = imported_cue_image().await;
+    let editor = &library.release_editor();
+    let (form, row_id) = form_adding_a_track(editor, &imported.release_id).await;
+    let guest = bae_import::Credited::plain(bae_import::PersonAssignment::named("Guest Artist"));
+    let change = bae_import::TrackChange::Artists(bae_import::CreditsEdit::Add(guest));
+
+    let refused = form.with_track_change(row_id, change).expect_err("an added track's artists");
+
+    assert!(matches!(refused, bae_import::ImportError::TrackEdit(_)), "{refused}");
+}
+
+/// A title the person types for the track a save adds is the title the
+/// track is saved with.
+#[tokio::test]
+async fn the_added_track_takes_the_title_the_person_types() {
+    let (library, imported) = imported_cue_image().await;
+    let editor = &library.release_editor();
+    let (form, row_id) = form_adding_a_track(editor, &imported.release_id).await;
+
+    let ignored = form
+        .with_track_change(row_id, bae_import::TrackChange::Title("Whole Album".to_string()))
+        .unwrap();
     let draft = editor.release_edit_parts(&ignored).await;
     assert_eq!(table_rows(&draft).len(), 1);
 

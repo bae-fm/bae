@@ -46,6 +46,19 @@ async fn a_save_returns_the_form_opened_on_what_it_saved() {
 }
 
 #[tokio::test]
+async fn a_change_to_a_track_row_the_form_lacks_is_refused() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let editor = &test.library.release_editor();
+    let release_id = release_of_two_tracks(test.library.manager()).await;
+    let form = editor.open_release_edit(&release_id).await.unwrap();
+    let change = bae_import::TrackChange::Title("Track Title".to_string());
+
+    let refused = form.with_track_change("no-row".to_string(), change).expect_err("no such row");
+
+    assert!(matches!(refused, bae_import::ImportError::TrackEdit(_)), "{refused}");
+}
+
+#[tokio::test]
 async fn opening_again_reads_the_release_as_it_is() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();

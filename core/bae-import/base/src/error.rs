@@ -191,7 +191,7 @@ pub enum ImportError {
     #[error(transparent)]
     Picture(std::sync::Arc<crate::cover_art::PictureError>),
 
-    /// A pane's edit of a draft's tracks named what the draft doesn't hold.
+    /// An edit of a draft's or a release editor form's tracks was refused.
     #[error(transparent)]
     TrackEdit(#[from] crate::candidate_standing::TrackEditRefusal),
 

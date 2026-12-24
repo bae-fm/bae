@@ -2,6 +2,7 @@
 //! every saved edit holds, and the form a library release's editor holds.
 
 use super::*;
+use crate::candidate_standing::TrackEditRefusal;
 
 /// Every field the edit-metadata sheet may change: what it types, and what
 /// the pressing is.
@@ -338,15 +339,6 @@ impl ReleaseEditForm {
         self
     }
 
-    /// Whether the form has a row `id` names: a row of the release's tracks,
-    /// or the row of the track a save adds for one of the release's audio
-    /// files, which takes that file's id.
-    pub fn holds_row(&self, id: &str) -> bool {
-        self.edit.tracks.iter().any(|track| track.id == id)
-            || self.opened.display.tracks.iter().any(|track| track.source.file_id == id)
-            || self.opened.display.files.iter().any(|file| file.file_id == id)
-    }
-
     /// The form with `edit` made to its album credits, which it keeps as a
     /// stored list is kept (see [`crate::RawReleaseEdit::set_album_people`]).
     pub fn with_album_people_edit(mut self, edit: crate::CreditsEdit) -> Self {
@@ -356,16 +348,36 @@ impl ReleaseEditForm {
         self
     }
 
-    /// The form with `change` made to the row `id` names. A row the form
-    /// holds takes the change. Any other row names the audio file of a track
-    /// that a save adds, which takes only its title.
-    pub fn with_track_change(mut self, id: String, change: crate::TrackChange) -> Self {
+    /// Whether `id` names an audio file of the release, whose id the row of
+    /// the track a save adds for it takes.
+    fn names_audio_file(&self, id: &str) -> bool {
+        self.opened.display.tracks.iter().any(|track| track.source.file_id == id)
+            || self.opened.display.files.iter().any(|file| file.file_id == id)
+    }
+
+    /// The form with `change` made to the row `id` names. A row of the
+    /// release's tracks takes the change. The row of a track a save adds
+    /// takes only its title, so a change of its artists is refused, as is a
+    /// change to a row the form does not have.
+    pub fn with_track_change(
+        mut self,
+        id: String,
+        change: crate::TrackChange,
+    ) -> Result<Self, crate::ImportError> {
         if self.edit.tracks.iter().any(|track| track.id == id) {
             self.edit.change_track(&id, change);
-        } else if let crate::TrackChange::Title(title) = change {
-            self.added_titles.insert(id, title);
+            return Ok(self);
         }
-        self
+        if !self.names_audio_file(&id) {
+            return Err(TrackEditRefusal::NotARow(id).into());
+        }
+        match change {
+            crate::TrackChange::Title(title) => {
+                self.added_titles.insert(id, title);
+                Ok(self)
+            }
+            crate::TrackChange::Artists(_) => Err(TrackEditRefusal::ArtistsOfAddedRow(id).into()),
+        }
     }
 
     pub fn ignored_sheet_ids(&self) -> impl Iterator<Item = &str> {
