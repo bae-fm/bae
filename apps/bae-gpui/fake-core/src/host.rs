@@ -1,4 +1,4 @@
-use std::sync::{Arc, Mutex, OnceLock, Weak};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use crate::membership::MemberView;
 use crate::receivers::FakeReceivers;
@@ -7,19 +7,20 @@ use crate::session_read::SessionRead;
 use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::{
     DeviceTimeZone, ImageCore, ImportCandidateQueries, ImportListHandle, InvalidCandidateQueries,
-    LibraryClosing, LibraryHost, LibraryListCount, LibraryOpening, LibrarySessionHandle,
-    LibrarySessionSeed, LibrarySettings, PlaybackSources, PreparedLibrary, StorageManagerReads,
-    StorageReads, SyncSources, TransferSources, UpcomingQueries,
+    LibraryHost, LibraryListCount, LibrarySessionHandle, LibrarySessionSeed, LibrarySettings,
+    PlaybackSources, PreparedLibrary, StorageManagerReads, StorageReads, SyncSources,
+    TransferSources, UpcomingQueries,
 };
 use bae_gpui_services::{desktop_services::DesktopServices, desktop_subscriptions::DesktopSources};
 
 use crate::list_reads::list_reads;
+use crate::progress::Progress;
 use crate::FakeImages;
 use crate::{
     fake_alone, fake_config, fake_library, fake_seed, FakeAlbumBrowse, FakeAlbumCommands,
-    FakeAlbums, FakeAnswers, FakeCast, FakeCastSettingWrites, FakePeople, FakePeopleFixtures,
-    FakePlayback, FakePlaylistWrites, FakePlaylists, FakePreviewAudio, FakeQueue, FakeSearch,
-    FakeTrackLists, OwedAnswers, RecordedCall,
+    FakeAlbums, FakeAnswers, FakeCast, FakeCastSettingWrites, FakeClosing, FakeOpening, FakePeople,
+    FakePeopleFixtures, FakePlayback, FakePlaylistWrites, FakePlaylists, FakePreviewAudio,
+    FakeQueue, FakeSearch, FakeTrackLists, OwedAnswers, RecordedCall,
 };
 
 use bae_gpui_bae_kit_store::PulledValues;
@@ -920,58 +921,6 @@ impl LibrarySettings for FakeSettings {
     }
     async fn revalidate_discogs_token(self: Arc<Self>) -> Result<(), BridgeError> {
         self.config.revalidate_discogs_token().await
-    }
-}
-
-pub struct FakeOpening(Progress);
-pub struct FakeClosing(Progress);
-pub type FakeSteps = FakeStream<BridgeFastValueChange>;
-
-impl LibraryOpening for FakeOpening {
-    type Steps = FakeSteps;
-
-    fn feed_open_steps(&self) -> Arc<Self::Steps> {
-        self.0.feed("feed_open_steps")
-    }
-}
-
-impl LibraryClosing for FakeClosing {
-    type Steps = FakeSteps;
-
-    fn feed_closing_steps(&self) -> Arc<Self::Steps> {
-        self.0.feed("feed_closing_steps")
-    }
-}
-
-pub(super) struct Progress {
-    line: OwedAnswers,
-    latest: Mutex<Weak<FakeSteps>>,
-}
-
-impl Progress {
-    pub(super) fn new(line: &OwedAnswers, name: &str) -> Self {
-        line.record_infallible(name);
-        Self { line: line.clone(), latest: Mutex::default() }
-    }
-
-    pub(super) fn feed(&self, name: &str) -> Arc<FakeSteps> {
-        let stream = FakeStream::new(&self.line, name);
-        *self.latest.lock().unwrap() = Arc::downgrade(&stream);
-        stream
-    }
-
-    pub(super) fn publish(&self, values: impl Iterator<Item = BridgeFastValue>) {
-        if let Some(stream) = self.latest.lock().unwrap().upgrade() {
-            for value in values {
-                stream.owe(Ok(vec![BridgeFastValueChange { key: Vec::new(), value: Some(value) }]));
-            }
-        }
-    }
-
-    pub(super) fn clear(&self) {
-        if let Some(stream) = self.latest.lock().unwrap().upgrade() {
-            stream.owe(Ok(vec![BridgeFastValueChange { key: Vec::new(), value: None }]));
-        }
     }
 }
 

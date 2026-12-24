@@ -13,7 +13,7 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::{
-    host::Progress, FakeAppHandle, FakeBridgeHost, FakeClosing, FakeLibrary, FakeOpening,
+    progress::Progress, FakeAppHandle, FakeBridgeHost, FakeClosing, FakeLibrary, FakeOpening,
     FakePreparedLibrary, FakeSteps, OwedAnswers, PullQueue,
 };
 

@@ -53,6 +53,8 @@ mod people;
 #[cfg(any(test, feature = "test-utils"))]
 mod picture_text;
 #[cfg(any(test, feature = "test-utils"))]
+mod progress;
+#[cfg(any(test, feature = "test-utils"))]
 mod pull_queue;
 #[cfg(any(test, feature = "test-utils"))]
 mod receivers;
@@ -98,6 +100,7 @@ pub use {
     outputs::FakeOutputs,
     owed_answers::{FakeSettling, OpenFakeRead, OwedAnswers, RecordedCall, SettleStep},
     people::{FakeAnswers, FakePeople, FakePeopleFixtures, FakePersonEditor},
+    progress::{FakeClosing, FakeOpening, FakeSteps},
     pull_queue::PullQueue,
     release_editing::{
         FakeReleaseEdit, FakeReleaseEditForm, FakeReleaseEditSnapshot, FakeReleaseEditing,
