@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeOpacity, ThemeRadius, ThemeSpace},
     BridgeTriageTab, BridgeTriageTabCounts,
 };
-use bae_gpui_bae_kit_views::{control::Control, shot_elements, StatusChip};
+use bae_gpui_bae_kit_views::{control::Control, shot_elements, tab_row_keys, StatusChip};
 use gpui::{
     div, prelude::FluentBuilder, App, InteractiveElement, IntoElement, ParentElement, RenderOnce,
     Role, SharedString, StatefulInteractiveElement, Styled, Window,
@@ -138,25 +138,9 @@ impl RenderOnce for GpuiImportTabs {
             .w_full()
             .gap(ThemeSpace::INLINE)
             .p(ThemeSpace::RELATED)
-            .on_key_down(move |event, window, cx| {
-                if event.keystroke.modifiers.modified() {
-                    return;
-                }
-                let step: isize = match event.keystroke.key.as_str() {
-                    "left" if rtl => 1,
-                    "right" if rtl => -1,
-                    "left" => -1,
-                    "right" => 1,
-                    _ => return,
-                };
-                let Some(index) = stops.iter().position(|focus| focus.is_focused(window)) else {
-                    return;
-                };
-                let next = (index as isize + step).rem_euclid(ORDER.len() as isize) as usize;
-                window.focus(&stops[next], cx);
-                on_select(ORDER[next], window, cx);
-                cx.stop_propagation();
-            })
+            .on_key_down(tab_row_keys(stops.to_vec(), rtl, move |index, window, cx| {
+                on_select(ORDER[index], window, cx)
+            }))
             .children(tabs);
         let semantics = shot_elements::Semantics::new(shot_elements::Role::Other, "TabList");
         shot_elements::observed(list, semantics, cx)
