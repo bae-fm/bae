@@ -4,8 +4,8 @@
 use std::sync::Arc;
 
 use crate::{
-    BridgeAlbumGridAnchor, BridgeAlbumGridArea, BridgeAlbumGridReach, BridgeAlbumGridRow,
-    BridgeAlbumGridRect, BridgeAlbumGridRows, BridgeAlbumGridSpan, BridgeAlbumGridStand,
+    BridgeAlbumGridAnchor, BridgeAlbumGridArea, BridgeAlbumGridReach, BridgeAlbumGridRect,
+    BridgeAlbumGridRow, BridgeAlbumGridRows, BridgeAlbumGridSpan, BridgeAlbumGridStand,
 };
 
 /// What stands in a place of the rows: a card, named by its list position, an

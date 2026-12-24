@@ -3,9 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use crate::{
-    layout::SIDE_INSET, BridgeAlbumGridFrame, BridgeAlbumGridRect, ALBUM_GRID_ROW_GAP,
-};
+use crate::{layout::SIDE_INSET, BridgeAlbumGridFrame, BridgeAlbumGridRect, ALBUM_GRID_ROW_GAP};
 
 /// The grid never scrolls before its content's start or past its end.
 pub fn scroll_inside_content(frames: &[BridgeAlbumGridFrame]) -> Vec<String> {
