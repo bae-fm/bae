@@ -60,17 +60,19 @@ public enum ImportMappingFlow {
         services.importStore.movePane(paneMove, forKey: key)
     }
 
-    /// Show identification's results for this candidate. Core decides what
-    /// that takes: the stored verdict as it stood, picked row and all, when
-    /// there is one, and a run started when there is none.
+    /// Show identification's results for this candidate, once core stored
+    /// the focused field. Core decides what the results take: the stored
+    /// verdict as it stood, picked row and all, when there is one, and a run
+    /// started when there is none.
     @MainActor
     public static func identify(
         _ candidate: Candidate,
         services: ImportMappingServices
     ) {
         let key = candidate.key
-        services.importStore.movePane(.automatic, forKey: key)
         UnansweredCommand.task(counting: services.importer.unanswered) {
+            guard await services.endEditing() == .stored else { return }
+            services.importStore.movePane(.automatic, forKey: key)
             do { try await services.importer.identifyAutomatically(key) }
             catch { services.importStore.reportFailure(error) }
         }

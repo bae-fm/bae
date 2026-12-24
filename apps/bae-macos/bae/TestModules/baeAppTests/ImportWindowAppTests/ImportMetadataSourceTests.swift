@@ -269,6 +269,32 @@ extension ImportMetadataSourceTests {
         )
     }
 
+    @Test("Automatic stays on the draft when the field is not stored")
+    func identifyingWithAFieldThatIsNotStoredStaysOnTheDraft() async throws {
+        let store = MappingFixtures.store(
+            mapping: nil,
+            metadataProvenance: nil,
+            releaseLink: nil,
+            edit: MappingFixtures.blankEdit
+        )
+        let recorder = MetadataSourceRecorder()
+        recorder.fieldAnswer = .notStored
+        let services = recorder.services(store)
+        let candidate = try #require(
+            store.candidate(forKey: MappingFixtures.candidateKey)
+        )
+
+        ImportMappingFlow.identify(candidate, services: services)
+        try await Wait.until { recorder.events == ["end editing"] }
+
+        #expect(recorder.automaticKeys.isEmpty)
+        #expect(
+            store.candidate(forKey: MappingFixtures.candidateKey)?
+                .metadataPresentation == .draft
+        )
+        #expect(recorder.errors.isEmpty)
+    }
+
     @Test("clearing metadata dispatches the candidate command")
     func clearMetadataDispatchesCommand() async throws {
         let store = MappingFixtures.store(mapping: nil)

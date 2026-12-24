@@ -3672,8 +3672,8 @@ imported those files, naming the release they became, as a second Import is
 text of the field with the focus: *Reset to file metadata*, *Clear metadata*,
 *Unlink*, picking a pressing, *Keep my info*, *Not sure*, a CUE sheet's place
 or audio, combining, keeping as separate releases and the actions over a
-selection. A library release's *Save* and *Cancel* do too, and on Windows and
-Linux so do *Identify automatically* and *Import*. When bae cannot store that
+selection. *Identify automatically* and a library release's *Save* and *Cancel*
+do too, and on Windows and Linux so does *Import*. When bae cannot store that
 text, bae says why and the command does nothing. The field keeps that text, also
 after the person leaves it, and the next of these commands stores it again
 first. While *Import* or *Retry import* waits on Windows and Linux for the field
