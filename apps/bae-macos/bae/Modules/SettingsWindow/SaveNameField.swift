@@ -356,6 +356,18 @@ final class SaveNameFieldView: NSTextView {
         return resigned
     }
 
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        observeUndoAndRedo(#selector(undoneOrRedone(_:)))
+    }
+
+    /// The window's fields share its undo manager, so an Undo typed in one
+    /// field can change another: each takes them all.
+    @objc
+    private func undoneOrRedone(_ notification: Notification) {
+        reportUndoOrRedo(notification)
+    }
+
     /// The height the field's text takes wrapped to `width`.
     func height(forWidth width: CGFloat) -> CGFloat {
         guard let container = textContainer, let layout = layoutManager else {

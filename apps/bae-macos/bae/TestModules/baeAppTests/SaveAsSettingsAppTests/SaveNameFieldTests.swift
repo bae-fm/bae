@@ -189,6 +189,37 @@ struct SaveNameFieldTests {
         )
     }
 
+    @Test("Undo and Redo of a removed chip store the pattern they show")
+    func undoAndRedoStoreThePatternTheyShow() async throws {
+        let bench = Bench(Self.defaultPieces)
+        let editor = try bench.edit()
+        /// The store shows each pattern it takes.
+        func echo() async {
+            await bench.settle()
+            if let last = bench.stored.last {
+                bench.coordinator.stored(last)
+            }
+        }
+        let shortened: [BridgeSaveFilenamePiece] = [
+            .value(value: .trackNumber), .text(text: " "),
+        ]
+        editor.setSelectedRange(NSRange(location: 2, length: 1))
+        try HostedInput.keyDown(.delete, in: bench.window)
+        await echo()
+        #expect(bench.coordinator.pieces(in: bench.field) == shortened)
+
+        try HostedInput.undo(in: bench.window)
+        await echo()
+        #expect(
+            bench.coordinator.pieces(in: bench.field) == Self.defaultPieces
+        )
+        try HostedInput.redo(in: bench.window)
+        await echo()
+        #expect(bench.coordinator.pieces(in: bench.field) == shortened)
+
+        #expect(bench.stored == [shortened, Self.defaultPieces, shortened])
+    }
+
     @Test("a dragged chip lands as the chip where it is dropped")
     func aDraggedChipComesBackAsTheChip() async throws {
         let bench = Bench(Self.defaultPieces)

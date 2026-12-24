@@ -211,6 +211,28 @@ enum HostedInput {
         }
     }
 
+    /// The Edit menu's Undo.
+    static func undo(in window: NSWindow) throws {
+        try sendUpTheChain("undo:", in: window)
+    }
+
+    /// The Edit menu's Redo.
+    static func redo(in window: NSWindow) throws {
+        try sendUpTheChain("redo:", in: window)
+    }
+
+    /// Sends `action` up from `window`'s first responder, as a menu command
+    /// does. A hosted window is never key, so the menu can't reach it.
+    private static func sendUpTheChain(
+        _ action: String,
+        in window: NSWindow
+    ) throws {
+        let responder = try #require(window.firstResponder)
+        autoreleasepool {
+            #expect(responder.tryToPerform(Selector(action), with: nil))
+        }
+    }
+
     /// The keyboard focus moved to the next control, as Tab moves it: the
     /// key view loop of `window` stepped once.
     static func selectNextKey(in window: NSWindow) {

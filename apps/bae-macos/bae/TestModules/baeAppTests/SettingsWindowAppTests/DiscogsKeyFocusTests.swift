@@ -51,6 +51,33 @@ struct DiscogsKeyFocusTests {
         }
     }
 
+    @Test("Undo and Redo reach the typed key")
+    func undoAndRedoReachTheDraft() async throws {
+        let size = NSSize(width: 500, height: 200)
+        let search = SearchSwitch()
+        search.isOn = true
+        try await SnapshotTestSupport.withHostedWindow(
+            SwitchedKeyRows(search: search)
+                .frame(width: size.width, height: size.height),
+            size: size
+        ) { window, host in
+            let field = try keyField(in: host)
+            try await Wait.untilLaidOut(host) {
+                field.currentEditor() != nil
+                    && field.currentEditor() === window.firstResponder
+            }
+            // Typing replaces the key, which the focus selected.
+            try HostedInput.type("typed-key", in: window)
+            #expect(search.draft == "typed-key")
+
+            try HostedInput.undo(in: window)
+            #expect(search.draft == "fixture-key")
+
+            try HostedInput.redo(in: window)
+            #expect(search.draft == "typed-key")
+        }
+    }
+
     @Test("the key field follows the Search Discogs switch")
     func theKeyFieldFollowsTheSearchSwitch() async throws {
         let size = NSSize(width: 500, height: 200)

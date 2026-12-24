@@ -4175,7 +4175,8 @@ and no Files list without files.
 
 **Typing in a field.** On macOS, Windows and Linux, a field takes what the
 person typed when they press Return, leave it or stop typing for 400
-milliseconds. Changes reach the form in the order the person made them. A save,
+milliseconds. An undo or a redo changes what the form has, as typing does.
+Changes reach the form in the order the person made them. A save,
 an import and applying metadata first take the text of the field that has the
 focus.
 

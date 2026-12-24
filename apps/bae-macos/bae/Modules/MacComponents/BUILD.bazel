@@ -102,6 +102,7 @@ bae_swift_library(
         "NSAttributedString+AccessibilityWords.swift",
         "NSHostingView+Intrinsic.swift",
         "NSTableView+Presentation.swift",
+        "NSTextView+Undo.swift",
         "OnTurnedOff.swift",
         "OutputTarget.swift",
         "PictureTile.swift",

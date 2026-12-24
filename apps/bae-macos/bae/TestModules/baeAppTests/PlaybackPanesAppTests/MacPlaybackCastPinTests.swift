@@ -48,6 +48,33 @@ struct MacPlaybackCastPinTests {
         }
     }
 
+    @Test("Undo and Redo change the PIN that Pair sends")
+    func undoAndRedoChangeThePin() async throws {
+        var paired: [String] = []
+        let asking = Asking(Self.sheet(.pin, lastTry: nil, pairing: false))
+        try await SnapshotTestSupport.withHostedWindow(
+            AskingSheet(asking: asking, typed: "482") { paired.append($0) }
+                .environment(BugReports.recording()),
+            size: NSSize(width: 420, height: 260)
+        ) { window, host in
+            try await SnapshotTestSupport.settle(host)
+            try HostedInput.keyDown(.rightArrow, in: window)
+            try HostedInput.type("1", in: window)
+            try await SnapshotTestSupport.settle(host)
+
+            try HostedInput.undo(in: window)
+            try await SnapshotTestSupport.settle(host)
+            #expect(Self.editor(in: window)?.string == "482")
+            try HostedInput.keyEquivalent(.return, in: host)
+            #expect(paired.isEmpty, "Pair is off with a digit short")
+
+            try HostedInput.redo(in: window)
+            try await SnapshotTestSupport.settle(host)
+            try HostedInput.keyEquivalent(.return, in: host)
+            #expect(paired == ["4821"])
+        }
+    }
+
     /// Sends `typed`, has the receiver refuse it, and checks that the field
     /// has the keyboard with all of `typed` selected.
     private func expectRefusedCodeSelected(
@@ -132,12 +159,13 @@ private final class Asking {
 private struct AskingSheet: View {
     let asking: Asking
     let typed: String
+    var onPair: (String) -> Void = { _ in }
 
     var body: some View {
         MacPlaybackCastPin(
             sheet: asking.sheet,
             typed: typed,
-            onPair: { _ in },
+            onPair: onPair,
             onCancel: {}
         )
     }
