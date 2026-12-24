@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import BaeKitStore
 import Foundation
 import Testing
@@ -8,27 +9,33 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
-/// The values a test sends to one pulled read.
+/// The values and failures a test sends to one pulled read.
 private final class Feed<Value: Sendable>: @unchecked Sendable {
-    private let continuation: AsyncStream<Value>.Continuation
-    private var iterator: AsyncStream<Value>.Iterator
+    private let continuation: AsyncStream<Result<Value, any Error>>.Continuation
+    private var iterator: AsyncStream<Result<Value, any Error>>.Iterator
 
     init() {
-        let (stream, continuation) = AsyncStream.makeStream(of: Value.self)
+        let (stream, continuation) = AsyncStream.makeStream(
+            of: Result<Value, any Error>.self
+        )
         self.continuation = continuation
         iterator = stream.makeAsyncIterator()
     }
 
     func send(_ value: Value) {
-        continuation.yield(value)
+        continuation.yield(.success(value))
+    }
+
+    func fail(_ error: any Error) {
+        continuation.yield(.failure(error))
     }
 
     var values: PulledValues<Value> {
         PulledValues(read: { [self] in
-            guard let value = await iterator.next() else {
+            guard let answer = await iterator.next() else {
                 throw CancellationError()
             }
-            return value
+            return try answer.get()
         })
     }
 }
@@ -61,12 +68,19 @@ private func runtime(
 
 /// The track count a manual-only state states; `nil` for any other.
 private func trackCount(_ read: CandidateIdentifyRead?) -> UInt32? {
-    guard case .state(.manualOnly(let count, _))? = read?.runtime.identifyState
+    guard
+        case .state(.manualOnly(let count, _))? = read?.runtime.value?
+            .identifyState
     else {
         return nil
     }
     return count
 }
+
+private let failure = BridgeError.Diagnostic(
+    category: .database,
+    detail: "the matches would not read"
+)
 
 private func cards(groups: [BridgeReleaseGroup] = []) -> BridgeCandidateCards {
     BridgeCandidateCards(groups: groups)
@@ -93,11 +107,7 @@ struct CandidateIdentifyFollowerTests {
     func aKeyShowsOnceAllReadsAnswered() async throws {
         let a = KeyFeeds()
         let follower = CandidateIdentifyFollower()
-        follower.follow(
-            key: keyA,
-            opening: opening([keyA: a]),
-            onError: { _ in }
-        )
+        follower.follow(key: keyA, opening: opening([keyA: a]))
         a.runtime.send(runtime(.idle))
         a.cards.send(cards())
         a.sendNoSearch()
@@ -113,14 +123,14 @@ struct CandidateIdentifyFollowerTests {
         let b = KeyFeeds()
         let feeds = [keyA: a, keyB: b]
         let follower = CandidateIdentifyFollower()
-        follower.follow(key: keyA, opening: opening(feeds), onError: { _ in })
+        follower.follow(key: keyA, opening: opening(feeds))
         a.runtime.send(runtime(.idle))
         a.cards.send(cards())
         a.sendNoSearch()
         try await Wait.until("the first key to show") { follower.shown != nil }
         #expect(trackCount(follower.shown) == nil)
 
-        follower.follow(key: keyB, opening: opening(feeds), onError: { _ in })
+        follower.follow(key: keyB, opening: opening(feeds))
         b.runtime.send(runtime(.manualOnly(trackCount: 7, run: nil)))
         b.cards.send(cards())
         b.sendNoSearch()
@@ -133,6 +143,40 @@ struct CandidateIdentifyFollowerTests {
         try await Wait.until("the new key's runtime to redraw alone") {
             trackCount(follower.shown) == 8
         }
+    }
+
+    /// A read that failed counts as answered: the key shows, with that
+    /// failure.
+    @Test
+    func aKeyShowsWithAFailedRead() async throws {
+        let a = KeyFeeds()
+        let follower = CandidateIdentifyFollower()
+        follower.follow(key: keyA, opening: opening([keyA: a]))
+        a.runtime.send(runtime(.idle))
+        a.cards.fail(failure)
+        a.sendNoSearch()
+        try await Wait.until("the key to show") { follower.shown != nil }
+        #expect(follower.shown?.cards.error == DisplayError(failure))
+        #expect(follower.shown?.runtime.error == nil)
+        #expect(follower.shown?.search.error == nil)
+    }
+
+    /// The next value a failed read delivers takes its failure away.
+    @Test
+    func aNewValueClearsAReadsFailure() async throws {
+        let a = KeyFeeds()
+        let follower = CandidateIdentifyFollower()
+        follower.follow(key: keyA, opening: opening([keyA: a]))
+        a.runtime.send(runtime(.idle))
+        a.cards.fail(failure)
+        a.sendNoSearch()
+        try await Wait.until("the key to show") { follower.shown != nil }
+
+        a.cards.send(cards())
+        try await Wait.until("the matches to read again") {
+            follower.shown?.cards.error == nil
+        }
+        #expect(follower.shown?.cards.value == cards())
     }
 }
 

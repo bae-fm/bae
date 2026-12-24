@@ -60,7 +60,10 @@ struct FindOnlineAutomaticSection: View {
     private var configStore
 
     private var area: FindOnlineResultArea {
-        FindOnlineResultArea(
+        if let failure = state.runFailure {
+            return .readFailed(failure)
+        }
+        return FindOnlineResultArea(
             identifyState: state.identifyState,
             hasGroups: state.hasIdentifiedGroups
         )
@@ -71,6 +74,13 @@ struct FindOnlineAutomaticSection: View {
             switch area {
             case .unread:
                 EmptyView()
+            case .readFailed(let failure):
+                readFailure(failure)
+                    // The section's own space round its content, as the
+                    // board's section body sets it.
+                    .padding(.horizontal, ThemeSpace.group)
+                    .padding(.top, ThemeSpace.inline)
+                    .padding(.bottom, ThemeSpace.group)
             case .notStarted:
                 FindOnlineEmptyZone {
                     if configStore.config.hasSourceToSearch {
@@ -90,6 +100,7 @@ struct FindOnlineAutomaticSection: View {
                         .small()
                     }
                 }
+                .disabled(!state.isActionable)
             case .queued:
                 FindOnlineEmptyZone {
                     Text("Queued to be identified")
@@ -99,6 +110,7 @@ struct FindOnlineAutomaticSection: View {
                             .small()
                     }
                 }
+                .disabled(!state.isActionable)
             case .noSignals:
                 FindOnlineEmptyZone {
                     if let needsYou = state.needsYou {
@@ -112,14 +124,17 @@ struct FindOnlineAutomaticSection: View {
                     SearchManuallyButton(action: onSearchManually)
                     keepOwnDraft
                 }
+                .disabled(!state.isActionable)
             case .error(let failure):
                 FindOnlineErrorNotice(failure: failure, onRetry: onRetryFailed)
+                    .disabled(!state.isActionable)
             case .identifying, .groups, .nothingFound, .awaitingCatalog,
                 .failureLines:
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         if let sentence = headerSentence {
                             NeedsYouSentence(text: sentence)
+                                .disabled(!state.isActionable)
                             MacDivider()
                                 .padding(.horizontal, ThemeSpace.group)
                         }
@@ -142,6 +157,7 @@ struct FindOnlineAutomaticSection: View {
                             )
                             .padding(.bottom, ThemeSpace.group)
                             .padding(.horizontal, ThemeSpace.group)
+                            .disabled(!state.isActionable)
                             MacDivider()
                                 .padding(.horizontal, ThemeSpace.group)
                         }
@@ -200,6 +216,7 @@ struct FindOnlineAutomaticSection: View {
                 SearchManuallyButton(action: onSearchManually)
                 keepOwnDraft
             }
+            .disabled(!state.isActionable)
         case .failureLines:
             if let lines = state.failureLines {
                 // No cell shows these, so none offers their retry: the lines
@@ -209,13 +226,15 @@ struct FindOnlineAutomaticSection: View {
                     followsBand: state.run != nil,
                     onRetry: onRetryFailed
                 )
+                .disabled(!state.isActionable)
             }
             else {
                 sectionEnd
             }
         case .awaitingCatalog:
             FindOnlineEmptyZone { keepOwnDraft }
-        case .notStarted, .queued, .noSignals, .error, .unread:
+                .disabled(!state.isActionable)
+        case .notStarted, .queued, .noSignals, .error, .unread, .readFailed:
             EmptyView()
         }
     }
@@ -226,6 +245,80 @@ struct FindOnlineAutomaticSection: View {
         Color.clear.frame(height: ThemeSpace.group)
     }
 
+    /// The sentence heading a page whose folder waits on the person, where
+    /// the page lists what was found or found nothing.
+    private var headerSentence: String? {
+        switch area {
+        case .groups, .awaitingCatalog, .nothingFound:
+            state.needsYou?.sentence
+        case .identifying, .failureLines, .notStarted,
+            .queued, .noSignals, .error, .unread, .readFailed:
+            nil
+        }
+    }
+
+    /// Whether the rows the signals agreed away show on their cards, under
+    /// every card and above what the list says about itself. Nothing narrowed,
+    /// nothing to disclose.
+    @ViewBuilder
+    private var narrowedOut: some View {
+        if state.narrowedOutCount > 0 {
+            MacNarrowedOut(
+                count: state.narrowedOutCount,
+                isExpanded: $narrowedOutExpanded
+            )
+        }
+    }
+
+    /// The matches with the rows that follow them, or in their place why the
+    /// matches could not be read.
+    @ViewBuilder
+    private func identifiedList<Trailing: View>(
+        @ViewBuilder trailing: @escaping () -> Trailing
+    ) -> some View {
+        if let failure = state.matchesFailure {
+            readFailure(failure)
+                .padding(ThemeSpace.group)
+        }
+        else {
+            ReleaseGroupListContent(
+                groups: state.identifiedGroups,
+                showsNarrowedOut: narrowedOutExpanded,
+                isImporting: state.isImporting,
+                kinds: (state.run?.foundKinds ?? []).map(PressingKind.init),
+                loadingPick: state.loadingPick,
+                releaseSelectionFailure: state.releaseSelectionFailure,
+                onRetryUnread: onRetryFailed,
+                onSelect: onSelect,
+                trailing: trailing,
+            )
+            .disabled(!state.isActionable)
+        }
+    }
+
+    /// Why a read of this section failed, where what it reads would show.
+    /// Its Details opens on a folder that takes no work too.
+    private func readFailure(_ failure: DisplayError) -> some View {
+        MacNotice(error: failure)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// The line closing the list for a failed lookup whose results the list
+    /// is missing. The line names the step as well as the source, because
+    /// the source's other steps may have answered, and those results are on
+    /// the list.
+    static func missingText(_ search: BridgeMissingSearch) -> String {
+        let source = bridgeCatalogName(catalog: search.source)
+        let step = SignalBadgeStyle.sentenceLabel(for: search.step)
+        return String(
+            localized: "\(source) \(step) results are missing from this list."
+        )
+    }
+}
+
+// MARK: - Answering a folder that waits on the person
+
+extension FindOnlineAutomaticSection {
     /// The way to answer a folder waiting on the person with its own draft,
     /// worded for whether the page offered releases to pick from.
     @ViewBuilder
@@ -274,59 +367,6 @@ struct FindOnlineAutomaticSection: View {
                 action: onLinkSharedAlbum
             )
         }
-    }
-
-    /// The sentence heading a page whose folder waits on the person, where
-    /// the page lists what was found or found nothing.
-    private var headerSentence: String? {
-        switch area {
-        case .groups, .awaitingCatalog, .nothingFound:
-            state.needsYou?.sentence
-        case .identifying, .failureLines, .notStarted,
-            .queued, .noSignals, .error, .unread:
-            nil
-        }
-    }
-
-    /// Whether the rows the signals agreed away show on their cards, under
-    /// every card and above what the list says about itself. Nothing narrowed,
-    /// nothing to disclose.
-    @ViewBuilder
-    private var narrowedOut: some View {
-        if state.narrowedOutCount > 0 {
-            MacNarrowedOut(
-                count: state.narrowedOutCount,
-                isExpanded: $narrowedOutExpanded
-            )
-        }
-    }
-
-    private func identifiedList<Trailing: View>(
-        @ViewBuilder trailing: @escaping () -> Trailing
-    ) -> some View {
-        ReleaseGroupListContent(
-            groups: state.identifiedGroups,
-            showsNarrowedOut: narrowedOutExpanded,
-            isImporting: state.isImporting,
-            kinds: (state.run?.foundKinds ?? []).map(PressingKind.init),
-            loadingPick: state.loadingPick,
-            releaseSelectionFailure: state.releaseSelectionFailure,
-            onRetryUnread: onRetryFailed,
-            onSelect: onSelect,
-            trailing: trailing,
-        )
-    }
-
-    /// The line closing the list for a failed lookup whose results the list
-    /// is missing. The line names the step as well as the source, because
-    /// the source's other steps may have answered, and those results are on
-    /// the list.
-    static func missingText(_ search: BridgeMissingSearch) -> String {
-        let source = bridgeCatalogName(catalog: search.source)
-        let step = SignalBadgeStyle.sentenceLabel(for: search.step)
-        return String(
-            localized: "\(source) \(step) results are missing from this list."
-        )
     }
 }
 

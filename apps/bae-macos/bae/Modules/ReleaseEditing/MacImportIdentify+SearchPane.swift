@@ -252,16 +252,22 @@ extension MacImportIdentify {
             case .releaseReIdentify: true
             }
         // Core's runtime read says which identify state the pane shows;
-        // until the read answers, the pane shows none.
+        // until the read answers, and while it fails, the pane shows none.
+        let runtime = input.read?.runtime
+        let shownRuntime = runtime?.error == nil ? runtime?.value : nil
+        let search = input.read?.search.value
         return ImportSearchState(
-            identifyState: input.read.map {
-                IdentifyState(shown: $0.runtime.identifyState)
+            identifyState: shownRuntime.map {
+                IdentifyState(shown: $0.identifyState)
             },
-            identifiedGroups: input.read?.cards.groups
+            identifiedGroups: input.read?.cards.value?.groups
                 .map(ReleaseGroup.init(bridge:)) ?? [],
-            hasIdentifiedGroups: input.read?.runtime.hasGroups ?? false,
+            hasIdentifiedGroups: shownRuntime?.hasGroups ?? false,
             error: candidate.error,
-            search: input.read?.search.typed,
+            search: search?.typed,
+            runFailure: runtime?.error,
+            matchesFailure: input.read?.cards.error,
+            searchFailure: input.read?.search.error,
             loadingPick: importStore.loadingPick(forKey: input.key),
             releaseSelectionFailure: importStore.releaseSelectionFailure(
                 forKey: input.key
@@ -271,8 +277,7 @@ extension MacImportIdentify {
             // The signals the search head carries — the run's while one
             // reads the folder, else the stored ones — feed the form's
             // suggestion pools and its scanning indicator.
-            signals: input.read?.search.head.signals
-                .map(Signals.init(bridge:)),
+            signals: search?.head.signals.map(Signals.init(bridge:)),
             needsYou: candidate.live?.needsYou,
         )
     }

@@ -1,8 +1,12 @@
 import BaeKit
+import BaeKitServices
 import BaeKitStore
 import BaeKitViews
 import MacServices
 import SwiftUI
+import os.log
+
+private let logger = Logger.bae("CandidateRuntimeReader")
 
 // MARK: - What a key shows
 
@@ -37,12 +41,16 @@ struct TypedSearch {
 
 /// What one key's pane shows of identification: what is in flight for it,
 /// the match cards of its identify state and its search, which five reads
-/// return. A read that answers with what the pane shows already changes
-/// nothing the pane draws, and equal values notify no view.
+/// return. Each part has the failure over it while a read of it fails. A read
+/// that answers with what the pane shows already changes nothing the pane
+/// draws, and equal values notify no view.
 struct CandidateIdentifyRead: Equatable {
-    let runtime: BridgeCandidateRuntimeSnapshot
-    let cards: BridgeCandidateCards
-    let search: CandidateSearchRead
+    let runtime: LibraryProjectionState<BridgeCandidateRuntimeSnapshot>
+    let cards: LibraryProjectionState<BridgeCandidateCards>
+    /// The typed search's three reads put together: their values once each
+    /// has delivered one, and the head's failure, else the sources', else the
+    /// cards'.
+    let search: LibraryProjectionState<CandidateSearchRead>
 }
 
 // MARK: - Environment key
@@ -57,21 +65,57 @@ extension EnvironmentValues {
 
 // MARK: - Following a key
 
-/// What one followed key's five reads have delivered so far, and the
-/// subscriptions that deliver them.
+/// What one followed key's five reads have answered so far, and the
+/// subscriptions that deliver the answers.
 @MainActor
 private final class FollowedKey {
-    var runtime: BridgeCandidateRuntimeSnapshot?
-    var cards: BridgeCandidateCards?
-    var searchHead: BridgeSearchHead?
-    var searchSources: BridgeSearchSources?
-    var searchCards: BridgeSearchCards?
+    var runtime = LibraryProjectionState<BridgeCandidateRuntimeSnapshot>()
+    var cards = LibraryProjectionState<BridgeCandidateCards>()
+    var searchHead = LibraryProjectionState<BridgeSearchHead>()
+    var searchSources = LibraryProjectionState<BridgeSearchSources>()
+    var searchCards = LibraryProjectionState<BridgeSearchCards>()
     var subscriptions: [any Sendable] = []
     let key: Data
 
     init(key: Data) {
         self.key = key
     }
+
+    /// What the five reads answered together, once each has delivered a value
+    /// or failed; `nil` until then.
+    var answered: CandidateIdentifyRead? {
+        guard runtime.isAnswered, cards.isAnswered, searchHead.isAnswered,
+            searchSources.isAnswered, searchCards.isAnswered
+        else { return nil }
+        return CandidateIdentifyRead(
+            runtime: runtime,
+            cards: cards,
+            search: search
+        )
+    }
+
+    private var search: LibraryProjectionState<CandidateSearchRead> {
+        var value: CandidateSearchRead?
+        if let head = searchHead.value, let sources = searchSources.value,
+            let cards = searchCards.value
+        {
+            value = CandidateSearchRead(
+                head: head,
+                sources: sources,
+                cards: cards
+            )
+        }
+        return LibraryProjectionState(
+            value: value,
+            delivered: value != nil,
+            error: searchHead.error ?? searchSources.error ?? searchCards.error
+        )
+    }
+}
+
+extension LibraryProjectionState {
+    /// Whether the read has delivered a value or failed.
+    fileprivate var isAnswered: Bool { delivered || error != nil }
 }
 
 /// How a follower opens the five reads of a key: through the importer in the
@@ -113,14 +157,15 @@ struct CandidateIdentifyOpening {
 }
 
 /// Follows the five reads of one key. It shows the key's values together once
-/// all five reads have delivered, and the previous key's until then, with the
-/// key they are of in `shownKey`; after that each part redraws as its own read
-/// delivers. A reader draws the candidate of `shownKey` with these values.
+/// each of the five reads has delivered or failed, and the previous key's
+/// until then, with the key they are of in `shownKey`; after that each part
+/// redraws as its own read delivers or fails. A reader draws the candidate of
+/// `shownKey` with these values.
 @MainActor
 @Observable
 final class CandidateIdentifyFollower {
-    /// The followed key's values once all of its reads have delivered, until
-    /// then the previous key's.
+    /// The followed key's values once all of its reads have answered or
+    /// failed, until then the previous key's.
     private(set) var shown: CandidateIdentifyRead?
 
     /// The key `shown` is of; `nil` until a key has shown.
@@ -130,90 +175,79 @@ final class CandidateIdentifyFollower {
     private var following: FollowedKey?
 
     /// Follow `key`'s reads; ends the previous key's.
-    func follow(
-        key: Data,
-        opening: CandidateIdentifyOpening,
-        onError: @escaping @MainActor @Sendable (any Error) -> Void
-    ) {
+    func follow(key: Data, opening: CandidateIdentifyOpening) {
         let next = FollowedKey(key: key)
         following = next
         if let source = opening.runtime(key) {
             next.subscriptions.append(
-                subscribe(source, to: next, onError: onError) {
-                    $0.runtime = $1
-                }
+                subscribe(source, to: next, into: \.runtime)
             )
         }
         if let source = opening.cards(key) {
             next.subscriptions.append(
-                subscribe(source, to: next, onError: onError) { $0.cards = $1 }
+                subscribe(source, to: next, into: \.cards)
             )
         }
         if let source = opening.searchHead(key) {
             next.subscriptions.append(
-                subscribe(source, to: next, onError: onError) {
-                    $0.searchHead = $1
-                }
+                subscribe(source, to: next, into: \.searchHead)
             )
         }
         if let source = opening.searchSources(key) {
             next.subscriptions.append(
-                subscribe(source, to: next, onError: onError) {
-                    $0.searchSources = $1
-                }
+                subscribe(source, to: next, into: \.searchSources)
             )
         }
         if let source = opening.searchCards(key) {
             next.subscriptions.append(
-                subscribe(source, to: next, onError: onError) {
-                    $0.searchCards = $1
-                }
+                subscribe(source, to: next, into: \.searchCards)
             )
         }
     }
 
-    /// One read of `key`, which stores each value it delivers with `store`
-    /// and then shows the key if every read has delivered.
+    /// One read of `key`, which writes each value it delivers, and each
+    /// failure over the value before it, into `state`, and then shows the key
+    /// if every read has answered.
     private func subscribe<Value: Sendable>(
         _ source: PulledValues<Value>,
         to key: FollowedKey,
-        onError: @escaping @MainActor @Sendable (any Error) -> Void,
-        store: @escaping @MainActor (FollowedKey, Value) -> Void
+        into state: ReferenceWritableKeyPath<
+            FollowedKey, LibraryProjectionState<Value>
+        >
     ) -> ScreenSubscription<PulledValues<Value>> {
         ScreenSubscription(
             source,
             onValue: { [weak self, weak key] value in
                 guard let self, let key, following === key else { return }
-                store(key, value)
+                key[keyPath: state] = LibraryProjectionState(
+                    value: value,
+                    delivered: true
+                )
                 show(key)
             },
-            onError: onError
+            onError: { [weak self, weak key] error in
+                logger.error(
+                    "a candidate read failed: \(String(reflecting: error))"
+                )
+                guard let self, let key, following === key else { return }
+                key[keyPath: state] = key[keyPath: state].failed(error)
+                show(key)
+            }
         )
     }
 
     private func show(_ key: FollowedKey) {
-        guard let runtime = key.runtime, let cards = key.cards,
-            let head = key.searchHead, let sources = key.searchSources,
-            let searchCards = key.searchCards
-        else { return }
+        guard let read = key.answered else { return }
         shownKey = key.key
-        shown = CandidateIdentifyRead(
-            runtime: runtime,
-            cards: cards,
-            search: CandidateSearchRead(
-                head: head,
-                sources: sources,
-                cards: searchCards
-            )
-        )
+        shown = read
     }
 }
 
 // MARK: - Reader
 
-/// The last value drawn for a key whose reads had all answered, which the
-/// pane keeps drawing, with that key's values, until the next key's reads have
-/// answered.
+/// The last value drawn for a key whose reads had all answered or failed,
+/// which the pane keeps drawing, with that key's values, until the next key's
+/// reads have too.
 final class HeldValue<Value> {
     private var held: (key: Data, value: Value)?
 
@@ -240,7 +274,8 @@ final class HeldValue<Value> {
 /// state, and the key's search with the clues the form suggests. It follows
 /// the key's own five subscriptions, so it redraws only as that key changes; how
 /// far an import has got is not here but in the import percents' stream,
-/// which only a native bar reads.
+/// which only a native bar reads. A read that failed comes with its failure,
+/// which `content` states where what that read reads would show.
 ///
 /// While the reads of a newly given candidate are out, `content` gets the
 /// previous candidate with its values, so the pane never empties and its
@@ -251,9 +286,9 @@ struct CandidateRuntimeReader<Content: View>: View {
 
     let candidate: Candidate
     /// What to draw: the candidate whose values these are, its values (`nil`
-    /// before the first key's reads have answered), and whether they are the
-    /// previous candidate's, which the store no longer holds, so nothing the
-    /// pane offers can act on it.
+    /// before the first key's reads have answered or failed), and whether
+    /// they are the previous candidate's, which the store no longer holds, so
+    /// nothing the pane offers can act on it.
     @ViewBuilder
     let content: (Candidate, CandidateIdentifyRead?, Bool) -> Content
 
@@ -261,8 +296,6 @@ struct CandidateRuntimeReader<Content: View>: View {
     private var held
     @Environment(Importer.self)
     private var importer: Importer?
-    @Environment(UiStore.self)
-    private var uiStore: UiStore?
 
     @State
     private var follower = CandidateIdentifyFollower()
@@ -290,11 +323,7 @@ struct CandidateRuntimeReader<Content: View>: View {
                     )
                 }
                 .readTask(id: key) {
-                    follower.follow(
-                        key: key,
-                        opening: .through(importer),
-                        onError: { error in uiStore?.showError(error) }
-                    )
+                    follower.follow(key: key, opening: .through(importer))
                 }
             }
         }

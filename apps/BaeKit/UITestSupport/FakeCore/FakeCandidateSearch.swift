@@ -6,7 +6,8 @@
     /// The catalog search of each candidate key, as the five reads a pane
     /// follows answer it: a key starts idle with no typed search, and a typed
     /// search settles in the answer the test gives (`answer`), which its
-    /// head, sources and cards reads deliver.
+    /// head, sources and cards reads deliver. A test changes a key's run state
+    /// and fails its reads.
     public final class FakeCandidateSearch: Sendable {
         /// What a typed search finds.
         public struct Answer: Sendable {
@@ -31,6 +32,8 @@
         >(nil)
 
         private let line: OwedAnswers
+        private let runtimes = CallLog<(Data, FakeCandidateRuntimeRead)>()
+        private let matches = CallLog<(Data, FakeCandidateCardsRead)>()
         private let heads = CallLog<(Data, FakeCandidateSearchHeadRead)>()
         private let sources = CallLog<
             (Data, FakeCandidateSearchSourcesRead)
@@ -44,6 +47,7 @@
         func runtime(_ key: Data) -> CandidateRuntimeSubscription {
             line.record("import.subscribeCandidateRuntime")
             let read = FakeCandidateRuntimeRead(line: line, key: key)
+            runtimes.record((key, read))
             read.values.owe(
                 BridgeCandidateRuntimeSnapshot(
                     identifyState: .state(state: .idle),
@@ -56,6 +60,7 @@
         func identifyCards(_ key: Data) -> CandidateCardsSubscription {
             line.record("import.subscribeCandidateCards")
             let read = FakeCandidateCardsRead(line: line, key: key)
+            matches.record((key, read))
             read.values.owe(BridgeCandidateCards(groups: []))
             return read
         }
@@ -82,6 +87,37 @@
             cards.record((key, read))
             read.values.owe(BridgeSearchCards(groups: []))
             return read
+        }
+
+        /// The run state reads of `key` owe `snapshot`.
+        public func owe(
+            runtime snapshot: BridgeCandidateRuntimeSnapshot,
+            of key: Data
+        ) {
+            for (readKey, read) in runtimes.all where readKey == key {
+                read.values.owe(snapshot)
+            }
+        }
+
+        /// The run state reads of `key` owe `error`.
+        public func failRuntime(of key: Data, _ error: any Error) {
+            for (readKey, read) in runtimes.all where readKey == key {
+                read.values.owe(failure: error)
+            }
+        }
+
+        /// The match cards reads of `key` owe `error`.
+        public func failMatches(of key: Data, _ error: any Error) {
+            for (readKey, read) in matches.all where readKey == key {
+                read.values.owe(failure: error)
+            }
+        }
+
+        /// The typed search's head reads of `key` owe `error`.
+        public func failSearch(of key: Data, _ error: any Error) {
+            for (readKey, read) in heads.all where readKey == key {
+                read.values.owe(failure: error)
+            }
         }
 
         /// Starts a typed search of `key`: its head, sources and cards reads

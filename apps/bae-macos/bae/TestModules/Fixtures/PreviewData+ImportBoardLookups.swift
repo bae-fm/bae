@@ -286,7 +286,7 @@ extension PreviewData {
                     offersSharedAlbum: false
                 )
             }
-        return CandidateIdentifyRead(
+        return CandidateIdentifyRead.delivered(
             runtime: BridgeCandidateRuntimeSnapshot(
                 identifyState: .state(state: state),
                 hasGroups: true

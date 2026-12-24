@@ -114,7 +114,6 @@ struct MacFindOnline: View {
             MacDivider()
             notices
             sections
-                .disabled(!state.isActionable)
         }
         .countsLayout(countsBody)
     }
@@ -132,6 +131,7 @@ struct MacFindOnline: View {
                 onOpen: { onOpenSection(.automatic) }
             )
             .equatable()
+            .disabled(!state.isActionable)
             if openSection == .automatic {
                 FindOnlineAutomaticSection(
                     state: state,
@@ -163,6 +163,7 @@ struct MacFindOnline: View {
                 onOpen: { onOpenSection(.search) }
             )
             .equatable()
+            .disabled(!state.isActionable)
             if openSection == .search {
                 searchContent
                     .frame(
@@ -233,7 +234,14 @@ struct MacFindOnline: View {
                 focusRequest: formFocusRequest,
                 onSearch: onSearch,
             )
-            if let search = state.search {
+            .disabled(!state.isActionable)
+            if let failure = state.searchFailure {
+                MacNotice(error: failure)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, ThemeSpace.group)
+                    .padding(.top, ThemeSpace.group)
+            }
+            else if let search = state.search {
                 FindOnlineSearchResults(
                     search: search,
                     isImporting: state.isImporting,
@@ -242,10 +250,16 @@ struct MacFindOnline: View {
                     onRetry: onRetrySearch,
                     onSelect: onSelect,
                 )
+                .disabled(!state.isActionable)
             }
         }
-        // The results end the section on their own space; a form alone
-        // ends it on a group space, as the board's section body does.
-        .padding(.bottom, state.search == nil ? ThemeSpace.group : 0)
+        // The results end the section on their own space; a form alone, or
+        // with the failure under it, ends it on a group space, as the board's
+        // section body does.
+        .padding(
+            .bottom,
+            state.searchFailure == nil && state.search != nil
+                ? 0 : ThemeSpace.group
+        )
     }
 }

@@ -21,7 +21,7 @@ public struct LibraryProjectionState<Value: Sendable>: Sendable {
 
     /// The state after a read failed: the value already shown stays, with
     /// the failure over it.
-    func failed(_ error: any Error) -> LibraryProjectionState<Value> {
+    public func failed(_ error: any Error) -> LibraryProjectionState<Value> {
         LibraryProjectionState(
             value: value,
             delivered: delivered,

@@ -2910,8 +2910,8 @@ signals the run reading the folder last read, else the signals stored for the
 candidate), and holds no query while the candidate has no typed search; one row
 for each source still searching or failed, in the catalogs' order; and one row
 per pressing row of its cards, which Rust groups as it does the match cards. The pane draws the key once all five of these
-reads have answered for it, and keeps drawing the previous key until then. The
-candidate's preparation reads its state from the same fragments.
+reads have answered or failed for it, and keeps drawing the previous key until
+then. The candidate's preparation reads its state from the same fragments.
 The candidate's preparation is one composed statement, given the candidate's
 content hash: its state, the release this device imported from its files, its
 draft from the same draft fragment, its cover with the bytes fetched for it and
@@ -3797,12 +3797,12 @@ Ana clicks Import. bae:
    place, Find online alone states it, with the same *Details*, in a notice
    above its two sections and below the Discogs notice. The pane states that
    error until its next command starts, and offers no *Retry* for it. On
-   Windows and Linux, a failed read of Find online says why in a notice where
-   what it reads would show, with *Details* where it has causes and no
+   macOS, Windows and Linux, a failed read of Find online says why in a notice
+   where what it reads would show, with *Details* where it has causes and no
    *Retry*. The notice for the run's state replaces the Automatic section's
-   content, the notice for the matches shows under the run's identifiers, and
-   the notice for the typed search shows under its form. Each notice stays
-   until its read answers again.
+   content, the notice for the matches shows under the run's identifiers in
+   place of the list and of what follows it, and the notice for the typed search
+   shows under its form. Each notice stays until its read answers again.
 7. **Writes everything in one transaction**, from the draft as it stands, read
    from no source again: the album; the release, with a fresh random id, and
    this device's record of the folder's hash it read (§2.7); its tracks, files, segments, scrub points, credits, roles, works, records,

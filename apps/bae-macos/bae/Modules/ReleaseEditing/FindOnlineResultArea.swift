@@ -32,6 +32,8 @@ enum FindOnlineResultArea: Equatable {
     /// Core's runtime read has not answered yet, so the pane does not know
     /// what identification is doing: the area draws nothing.
     case unread
+    /// The runtime read failed: the area says why.
+    case readFailed(DisplayError)
 
     /// `hasGroups` is whether the key's cards hold any card.
     init(identifyState: IdentifyState?, hasGroups: Bool) {

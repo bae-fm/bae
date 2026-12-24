@@ -7,7 +7,7 @@ import MacServices
 /// display state.
 public struct ImportSearchState: Sendable {
     /// What identification shows for the candidate, as core's runtime read
-    /// says; `nil` until that read answers.
+    /// says; `nil` until that read answers, and while it fails.
     let identifyState: IdentifyState?
     /// The album cards identification is offering, then the cards all of whose
     /// rows agreement set aside, as the key's cards read says. A run still
@@ -21,13 +21,19 @@ public struct ImportSearchState: Sendable {
     /// The typed search submitted for this candidate, as its providers land.
     /// `nil` before one is submitted and after it is cleared.
     let search: TypedSearch?
+    /// Why the read of the run's state failed, while it does.
+    let runFailure: DisplayError?
+    /// Why the read of the matches failed, while it does.
+    let matchesFailure: DisplayError?
+    /// Why a read of the typed search failed, while one does.
+    let searchFailure: DisplayError?
     /// The release the person picked, while core reads it in full from the
     /// network. Its row shows which lookup core is waiting on.
     let loadingPick: LoadingPick?
     var releaseSelectionFailure: ReleaseSelectionFailure?
     let isImporting: Bool
     /// Whether the page's controls work: off for a folder that can't be
-    /// worked on. The failed command's Details opens either way.
+    /// worked on. The Details of a failed command or read opens either way.
     let isActionable: Bool
     let signals: Signals?
     /// Why the folder waits on the person, while it does: the page opens with

@@ -743,7 +743,7 @@ extension PreviewData {
         providers: [BridgeLookupCatalog],
         search: TypedSearch? = nil
     ) -> CandidateIdentifyRead {
-        CandidateIdentifyRead(
+        CandidateIdentifyRead.delivered(
             runtime: BridgeCandidateRuntimeSnapshot(
                 identifyState: .state(
                     state: .notFoundAnywhere(
