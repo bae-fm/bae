@@ -12,10 +12,12 @@ pub struct MainWindowStage<'a> {
     pub host: FakeBridgeHost,
     /// The title of the album whose page is open, `None` for the grid alone.
     pub open_album: Option<&'a str>,
+    /// Whether the window is the one the person works in.
+    pub active: bool,
 }
 
 impl MainWindowStage<'_> {
-    /// Draws the active window with its library's track at 1:42, after `overlay` opened what
+    /// Draws the window with its library's track at 1:42, after `overlay` opened what
     /// the scene shows over it, as a person does.
     pub fn capture(
         self,
@@ -24,16 +26,18 @@ impl MainWindowStage<'_> {
         board: BoardSize,
         overlay: impl FnOnce(&mut SceneHands<'_>) -> gpui::Result<()>,
     ) -> gpui::Result<CapturedShot> {
-        let open_album = self.open_album;
+        let Self { host, open_album, active } = self;
         FakeApp::capture_after(
             renderer,
             name,
             board,
-            self.host,
+            host,
             None,
             || Ok(BaeShotLook::SCREEN.locale()),
             |hands| {
-                hands.activate_window()?;
+                if active {
+                    hands.activate_window()?;
+                }
                 publish_position(hands.host);
                 hands.settle()?;
                 if let Some(title) = open_album {

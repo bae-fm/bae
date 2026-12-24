@@ -57,16 +57,16 @@ body{margin:0;background:var(--background)}
     </x-import>
   </x-import>
   <div style="position:absolute;left:480px;top:24px;z-index:60;width:690px">
-    <x-import component-from-global-scope="Bae.GpuiSettingsWindow" front="{{yes}}" pane="Save as" title="Save as" height="960">
+    <x-import component-from-global-scope="Bae.GpuiSettingsWindow" pane="Save as" title="Save as" height="960">
       <x-import component-from-global-scope="Bae.GpuiSection" title="Formats">
         <x-import component-from-global-scope="Bae.GpuiBox">
-          <x-import component-from-global-scope="Bae.GpuiRow" label="FLAC">
+          <x-import component-from-global-scope="Bae.GpuiRow" label="FLAC" button="{{ true }}">
             <x-import component-from-global-scope="Bae.GpuiMoreMenu"></x-import>
           </x-import>
-          <x-import component-from-global-scope="Bae.GpuiRow" label="MP3">
+          <x-import component-from-global-scope="Bae.GpuiRow" label="MP3" button="{{ true }}">
             <x-import component-from-global-scope="Bae.GpuiMoreMenu"></x-import>
           </x-import>
-          <x-import component-from-global-scope="Bae.GpuiRow" label="Phone">
+          <x-import component-from-global-scope="Bae.GpuiRow" label="Phone" button="{{ true }}">
             <x-import component-from-global-scope="Bae.GpuiMoreMenu"></x-import>
           </x-import>
         </x-import>
@@ -76,8 +76,8 @@ body{margin:0;background:var(--background)}
       </x-import>
       <x-import component-from-global-scope="Bae.GpuiSection" title="Names">
         <x-import component-from-global-scope="Bae.GpuiBox">
-          <x-import component-from-global-scope="Bae.GpuiFileNameField" label="File name" pattern="[Track №] [Title]" add="Artist,Album,Album year,Release year,Disc №,Track total" preview="04 Low Tide Hours.flac"></x-import>
-          <x-import component-from-global-scope="Bae.GpuiFileNameField" label="Folder name" pattern="[Artist] - [Album]" add="Album year,Release year,Label,Catalog number" preview="Mara Quill - Low Tide Hours"></x-import>
+          <x-import component-from-global-scope="Bae.GpuiFileNameField" label="File name" pattern="[Track №] [Title]" add="Artist,Album,Album year,Release year,Disc №,Track total" preview="04 Track title.flac"></x-import>
+          <x-import component-from-global-scope="Bae.GpuiFileNameField" label="Folder name" pattern="[Artist] - [Album]" add="Album year,Release year,Label,Catalog number" preview="Artist name - Album title"></x-import>
         </x-import>
       </x-import>
       <x-import component-from-global-scope="Bae.GpuiSection" title="Extras">
@@ -85,10 +85,10 @@ body{margin:0;background:var(--background)}
           <x-import component-from-global-scope="Bae.GpuiRow" label="Embed cover art">
             <x-import component-from-global-scope="Bae.GpuiSwitch" on="{{ true }}" label="Embed cover art"></x-import>
           </x-import>
-          <x-import component-from-global-scope="Bae.GpuiRow" label="Cover image in the folder" note="Many car stereos and players show cover.jpg.">
+          <x-import component-from-global-scope="Bae.GpuiRow" label="Cover image in the folder" note="bae adds cover.jpg for car stereos and other players.">
             <x-import component-from-global-scope="Bae.GpuiSwitch" on="{{ true }}" label="Cover image in the folder"></x-import>
           </x-import>
-          <x-import component-from-global-scope="Bae.GpuiRow" label="Loudness tags" note="Other players use ReplayGain to even out the volume.">
+          <x-import component-from-global-scope="Bae.GpuiRow" label="Loudness tags" note="bae writes ReplayGain tags so other players can even out the volume.">
             <x-import component-from-global-scope="Bae.GpuiSwitch" on="{{ true }}" label="Loudness tags"></x-import>
           </x-import>
         </x-import>

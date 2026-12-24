@@ -4,38 +4,60 @@
 use std::time::Duration;
 
 use bae_gpui_bae_kit::{
-    BridgeCountdown, BridgeCoverImageSource, BridgeDurationClock, BridgeError, BridgeErrorCategory,
-    BridgeListedTrack, BridgeLoadingTrack, BridgeNowPlayingDisplay, BridgePlaybackContext,
-    BridgePlaybackPauseReason, BridgePlaybackSourceKind, BridgePlaybackValueState,
-    BridgeQueueEntry, BridgeRendererKind, BridgeSideHeading, BridgeSidePausePrompt, BridgeStars,
-    BridgeTrackBuffered, BridgeTrackBufferedChange, BridgeTrackDisplay, BridgeTrackRating,
-    BridgeTrackSpan,
+    BridgeCountdown, BridgeDurationClock, BridgeError, BridgeErrorCategory, BridgeListedTrack,
+    BridgeLoadingTrack, BridgeNowPlayingDisplay, BridgePlaybackContext, BridgePlaybackPauseReason,
+    BridgePlaybackSourceKind, BridgePlaybackValueState, BridgeQueueEntry, BridgeRendererKind,
+    BridgeSideHeading, BridgeSidePausePrompt, BridgeStars, BridgeTrackBuffered,
+    BridgeTrackBufferedChange, BridgeTrackDisplay, BridgeTrackRating, BridgeTrackSpan,
 };
 use bae_gpui_fake_core::{fake_now, FakeLibrary, FakeUpcomingAnswer};
 
 use crate::{
-    board_picture_bytes,
     main_window::{
-        self, cover, credit, playing_track, show_grid, GridRow, ALBUM, ALBUM_ID, PLAYING_TRACK_ID,
-        RELEASE_ID,
+        self, answer_cover, cover, credit, playing_track, show_grid, GridAlbum, ALBUM, ALBUM_ID,
+        PLAYING_TRACK_ID, RELEASE_ID,
     },
     playlists,
     settings::playback::receiver,
 };
 
 /// The albums of the boards' grid, newest first: the main window's four and four more.
-const MORE: [GridRow; 4] = [
-    ("album-5", "release-5", "Long Weekend", "The Cold Assassins", 1976),
-    ("album-6", "release-6", "Field Recordings", "Mara Quill", 1979),
-    ("album-7", "release-7", "Winter Kitchen", "Odile Fen", 1971),
-    ("album-8", "release-8", "Small Hours", "Tomas Brell", 1965),
+const MORE: [GridAlbum; 4] = [
+    GridAlbum {
+        id: "album-5",
+        release_id: "release-5",
+        title: "Long Weekend",
+        artist: "The Cold Assassins",
+        year: 1976,
+    },
+    GridAlbum {
+        id: "album-6",
+        release_id: "release-6",
+        title: "Field Recordings",
+        artist: "Mara Quill",
+        year: 1979,
+    },
+    GridAlbum {
+        id: "album-7",
+        release_id: "release-7",
+        title: "Winter Kitchen",
+        artist: "Odile Fen",
+        year: 1971,
+    },
+    GridAlbum {
+        id: "album-8",
+        release_id: "release-8",
+        title: "Small Hours",
+        artist: "Tomas Brell",
+        year: 1965,
+    },
 ];
 
 /// The main window's library with eight albums in the grid, on a device that plays
 /// [`PLAYING_TRACK_ID`].
 pub fn library() -> FakeLibrary {
     let mut library = main_window::library();
-    show_grid(&mut library, &[main_window::GRID, MORE].concat());
+    show_grid(&mut library, &[main_window::GRID, MORE].concat(), None);
     playlists::give(&mut library);
     library
 }
@@ -152,9 +174,7 @@ fn entries(id: &str, queued: &[Queued]) -> Vec<BridgeQueueEntry> {
 pub fn queue() -> FakeLibrary {
     let mut library = library();
     for album in ["Northbound", "Driftwood"] {
-        let picture = board_picture_bytes(album);
-        let source = BridgeCoverImageSource::Library { image: cover(album) };
-        library.images.answer_picture_at_every_size(&source, Ok(Some(picture)));
+        answer_cover(&library, album);
     }
     library.playing_from = Some(BridgePlaybackContext {
         kind: BridgePlaybackSourceKind::Release,

@@ -1,0 +1,357 @@
+//! The open album that the editor boards draw behind the release editor, and the release the
+//! editor opens on.
+
+use std::sync::Arc;
+
+use bae_gpui_bae_kit::{
+    BridgeAlbumLine, BridgeArtistField, BridgeBarcodeRow, BridgeCatalog, BridgeCoverChoice,
+    BridgeCoverImageSource, BridgeCoverImageType, BridgeCoverKey, BridgeCoverLabel,
+    BridgeCoverSelection, BridgeCredited, BridgeDiscogsDetail, BridgeDraftAlbum,
+    BridgeDurationClock, BridgeExistingPerson, BridgeFileAudition, BridgeGalleryGroupKind,
+    BridgeGallerySource, BridgeLabelRow, BridgeListPlace, BridgeMappingContainer,
+    BridgeMappingFile, BridgeMappingFileRow, BridgeMappingRole, BridgeMediaCount, BridgeMedium,
+    BridgeMediumSide, BridgePeopleStanding, BridgePersonAssignment, BridgePersonStanding,
+    BridgePictureFit, BridgePictureName, BridgePressingFacts, BridgePressingOffers,
+    BridgePreviewTarget, BridgeRawLabelEdit, BridgeRawPressingEdit, BridgeRawReleaseEdit,
+    BridgeRawTrackEdit, BridgeReleaseArea, BridgeReleaseEditHead, BridgeReleaseGallery,
+    BridgeReleaseImage, BridgeReleasePicture, BridgeReleasePictureGroup, BridgeReleaseRecord,
+    BridgeReleaseStatus, BridgeRemoteCoverSelection, BridgeRemoteImageSet, BridgeSheetBound,
+    BridgeSheetGroup, BridgeSheetLines, BridgeSheetReferenceOptions, BridgeSheetSideChoice,
+    BridgeSourceAudioDescriptor, BridgeSourceAudioLayout, BridgeSourceAudioSummary,
+    BridgeStandingCredit, BridgeTrackArtistDisplay, BridgeTrackAudition,
+    BridgeTrackPersonAssignments, BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRow,
+    BridgeTrackTableRun, BridgeTrackTableSide,
+};
+use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
+use bae_gpui_fake_core::{FakeBridgeHost, FakeImages, FakeLibrary, FakeReleaseEditSnapshot};
+
+use super::{answer_gallery, page_of};
+use crate::{
+    board_picture_bytes, cd_flac,
+    main_window::{self, GridAlbum},
+    release_gallery::show,
+};
+
+/// The album that the editor boards open and edit.
+pub const ALBUM: GridAlbum = GridAlbum {
+    id: "album-northbound",
+    release_id: "release-northbound",
+    title: "Northbound",
+    artist: "Mara Quill",
+    year: 1974,
+};
+
+const COVER_FILE: &str = "cover.jpg";
+/// The artist that the second track has of its own.
+const GUEST: &str = "Odile Fen";
+const TRACKS: [(&str, u64); 4] =
+    [("Northbound", 291), ("Margins", 238), ("Salt Road", 320), ("Winter Light", 247)];
+
+/// [`main_window::library`] with [`ALBUM`] first and open, whose release has a second label, a barcode and two details, each track has a file of its
+/// own, and the second track has an artist of its own.
+pub fn library() -> FakeBridgeHost {
+    FakeBridgeHost::with_library(northbound())
+}
+
+fn northbound() -> FakeLibrary {
+    let mut snapshot = snapshot(vec![
+        label("Harbor Records", "HR-0412", BridgeListPlace { labelled: true, adds_row: false }),
+        label("Tidewater Music", "TW-88", BridgeListPlace { labelled: false, adds_row: true }),
+    ]);
+    let pressing = &mut snapshot.values.pressing;
+    pressing.barcodes = vec![BridgeBarcodeRow {
+        barcode: "0 41234 56789 2".into(),
+        place: BridgeListPlace { labelled: true, adds_row: true },
+    }];
+    pressing.facts.discogs_details =
+        vec![BridgeDiscogsDetail::Reissue, BridgeDiscogsDetail::Remastered];
+    pressing.discogs_details_are_empty = false;
+    let mut rows: Vec<_> = TRACKS
+        .iter()
+        .zip(1..)
+        .map(|(&(title, seconds), number)| {
+            let file = format!("{number:02} {title}.flac");
+            track_row(title, number, seconds, BridgeTrackSource::File { name: file })
+        })
+        .collect();
+    let guest = credit(GUEST, BridgePersonStanding::Library { image: None });
+    rows[1].track.person_assignments =
+        BridgeTrackPersonAssignments::Explicit { assignments: vec![guest.credited.clone()] };
+    rows[1].artist = BridgeTrackArtistDisplay::Own {
+        field: BridgeArtistField { standing: BridgePeopleStanding::Library, credits: vec![guest] },
+    };
+    let runs = rows.into_iter().map(|row| BridgeTrackTableRun::Track { row }).collect();
+    snapshot.tracks = Some(vec![BridgeTrackTableSide { side: BridgeTrackSide::Flat, runs }]);
+    snapshot.files = Some(vec![file("rip.log", 4_000, BridgeMappingRole::Document)]);
+    editing(snapshot)
+}
+
+/// [`library`] with a release that is one image, which a cue sheet divides into the four
+/// tracks.
+pub fn cue_image() -> FakeBridgeHost {
+    let mut snapshot = snapshot(vec![label(
+        "Harbor Records",
+        "HR-0412",
+        BridgeListPlace { labelled: true, adds_row: true },
+    )]);
+    let mut start = 0;
+    let rows = TRACKS
+        .iter()
+        .zip(1..)
+        .map(|(&(title, seconds), number)| {
+            let source = BridgeTrackSource::SheetSlice { start: clock(start) };
+            start += seconds;
+            track_row(title, number, seconds, source)
+        })
+        .collect();
+    let sheet = sheet(1, "Northbound.cue", Some("Northbound.flac"));
+    let run = BridgeTrackTableRun::Sheet { sheet, rows };
+    snapshot.tracks =
+        Some(vec![BridgeTrackTableSide { side: BridgeTrackSide::Flat, runs: vec![run] }]);
+    snapshot.files = Some(vec![
+        file("Northbound (2019 rip).flac", 121_000_000, BridgeMappingRole::Other),
+        file("Northbound.log", 4_000, BridgeMappingRole::Document),
+    ]);
+    FakeBridgeHost::with_library(editing(snapshot))
+}
+
+/// The library of the editor boards, with [`ALBUM`]'s page and an editor that opens on
+/// `snapshot`.
+fn editing(snapshot: FakeReleaseEditSnapshot) -> FakeLibrary {
+    let mut library = main_window::library_beginning_with(ALBUM);
+    library.albums.page = Some(Arc::new(page_of(ALBUM, &TRACKS, None)));
+    let cover_file =
+        release_picture(BridgeGallerySource::ReleaseFile { file_id: COVER_FILE.into() });
+    // The editor's Images tiles are 128 points wide, drawn at two pixels a point.
+    library.images.answer_image(
+        &ImageContent::from(cover_file),
+        ImageStore::<FakeImages>::pixel_width(128., 2.),
+        BridgePictureFit::Cover,
+        Ok(Some(board_picture_bytes(ALBUM.title))),
+    );
+    *library.release_edit.get_mut().expect("the fake library's release editor") =
+        Some((ALBUM.release_id.into(), snapshot));
+    library
+}
+
+/// [`library`] where the Change cover sheet lists the release's cover file and, when
+/// `catalog_linked`, the front of the record that the release is linked to.
+pub fn choosing_a_cover(catalog_linked: bool) -> FakeBridgeHost {
+    let file = picture(
+        BridgeCoverKey::File { file_id: COVER_FILE.into() },
+        release_picture(BridgeGallerySource::ReleaseFile { file_id: COVER_FILE.into() }),
+        BridgePictureName::File { name: COVER_FILE.into() },
+        BridgeCoverChoice::Cover,
+    );
+    let cover = file.key.clone();
+    let mut groups = vec![group(BridgeGalleryGroupKind::ReleaseFiles, file)];
+    if catalog_linked {
+        let url = "https://example.invalid/Discogs/northbound";
+        let image = BridgeRemoteImageSet { url: url.into(), downscaled: Vec::new() };
+        let label = BridgeCoverLabel::Gallery {
+            types: vec![BridgeCoverImageType::Front],
+            comment: String::new(),
+        };
+        let selection =
+            BridgeRemoteCoverSelection { image: image.clone(), source: BridgeCatalog::Discogs };
+        let front = picture(
+            BridgeCoverKey::Remote { url: url.into() },
+            BridgeCoverImageSource::Remote { image },
+            BridgePictureName::Catalog { label },
+            BridgeCoverChoice::Offered {
+                selection: BridgeCoverSelection::RemoteCover { selection },
+            },
+        );
+        let kind = BridgeGalleryGroupKind::Catalog { source_name: "Discogs".into() };
+        groups.push(group(kind, front));
+    }
+    let mut library = northbound();
+    let artwork = board_picture_bytes(ALBUM.title);
+    for group in &groups {
+        for picture in &group.pictures {
+            let answer = Ok(Some(artwork.clone()));
+            library.images.answer_picture_at_every_size(&picture.image, answer);
+        }
+    }
+    let mut gallery = BridgeReleaseGallery {
+        groups,
+        pending: Vec::new(),
+        catalog_linked,
+        waiting: false,
+        cover: Some(cover.clone()),
+        shows_strip: true,
+        shown: None,
+    };
+    show(&mut gallery, &cover);
+    answer_gallery(&mut library, ALBUM.release_id, None, gallery);
+    FakeBridgeHost::with_library(library)
+}
+
+fn release_picture(source: BridgeGallerySource) -> BridgeCoverImageSource {
+    BridgeCoverImageSource::ReleaseImage { release_id: ALBUM.release_id.into(), source }
+}
+
+fn picture(
+    key: BridgeCoverKey,
+    image: BridgeCoverImageSource,
+    name: BridgePictureName,
+    choice: BridgeCoverChoice,
+) -> BridgeReleasePicture {
+    BridgeReleasePicture { key, image, name, choice }
+}
+
+fn group(kind: BridgeGalleryGroupKind, picture: BridgeReleasePicture) -> BridgeReleasePictureGroup {
+    BridgeReleasePictureGroup { kind, count: 1, waiting: false, pictures: vec![picture] }
+}
+
+/// What the editor opens on: the values the boards fill in, changed and not yet saved.
+fn snapshot(labels: Vec<BridgeLabelRow>) -> FakeReleaseEditSnapshot {
+    let values = BridgeRawReleaseEdit {
+        album_title: ALBUM.title.into(),
+        album_year: ALBUM.year.to_string(),
+        pressing: BridgeRawPressingEdit {
+            year: ALBUM.year.to_string(),
+            labels,
+            barcodes: Vec::new(),
+            facts: BridgePressingFacts {
+                area: Some(BridgeReleaseArea::Country { code: "US".into() }),
+                media: vec![BridgeMediaCount { medium: BridgeMedium::Cd, count: 1 }],
+                status: Some(BridgeReleaseStatus::Official),
+                packaging: None,
+                discogs_details: Vec::new(),
+            },
+            media_is_empty: false,
+            discogs_details_are_empty: true,
+        },
+    };
+    let offers = BridgePressingOffers { media: Vec::new(), discogs_details: Vec::new() };
+    let mut snapshot = FakeReleaseEditSnapshot::new(values, offers);
+    snapshot.changed = true;
+    let audio =
+        BridgeSourceAudioDescriptor { layout: BridgeSourceAudioLayout::File, format: cd_flac() };
+    snapshot.head = Some(BridgeReleaseEditHead {
+        cover: Some(main_window::cover(ALBUM.title)),
+        source_audio: Some(BridgeSourceAudioSummary::Uniform { descriptor: audio }),
+        records: Some(vec![BridgeReleaseRecord {
+            catalog: BridgeCatalog::MusicBrainz,
+            url: "https://example.com/release".parse().expect("a valid address"),
+        }]),
+    });
+    let artist = credit(ALBUM.artist, BridgePersonStanding::Library { image: None });
+    snapshot.album_artists =
+        Some(BridgeArtistField { standing: BridgePeopleStanding::Library, credits: vec![artist] });
+    snapshot.images = Some(vec![BridgeReleaseImage {
+        file_id: COVER_FILE.into(),
+        name: COVER_FILE.into(),
+        source: BridgeGallerySource::ReleaseFile { file_id: COVER_FILE.into() },
+        key: BridgeCoverKey::File { file_id: COVER_FILE.into() },
+    }]);
+    let artist_line = main_window::credit(ALBUM.artist);
+    snapshot.filed_album = Some(BridgeDraftAlbum::Named {
+        album_id: ALBUM.id.into(),
+        line: BridgeAlbumLine::TitleAndPeople { title: ALBUM.title.into(), artist_line },
+    });
+    snapshot
+}
+
+fn label(name: &str, catalog_number: &str, place: BridgeListPlace) -> BridgeLabelRow {
+    BridgeLabelRow {
+        label: BridgeRawLabelEdit { name: name.into(), catalog_number: catalog_number.into() },
+        place,
+        removal_name: name.into(),
+    }
+}
+
+fn credit(name: &str, standing: BridgePersonStanding) -> BridgeStandingCredit {
+    let artist = BridgeExistingPerson {
+        person_id: name.into(),
+        name: name.into(),
+        sort_name: None,
+        musicbrainz_artist_id: None,
+        discogs_artist_id: None,
+    };
+    let artist = BridgePersonAssignment::Picked { artist, credit_name: None };
+    BridgeStandingCredit { credited: BridgeCredited { artist, join: None }, standing }
+}
+
+fn clock(seconds: u64) -> BridgeDurationClock {
+    BridgeDurationClock::of_length(seconds * 1000)
+}
+
+fn track_row(
+    title: &str,
+    number: u32,
+    seconds: u64,
+    source: BridgeTrackSource,
+) -> BridgeTrackTableRow {
+    let target = BridgePreviewTarget {
+        path: title.as_bytes().to_vec(),
+        name: title.into(),
+        start_sample: 0,
+        end_sample: None,
+    };
+    BridgeTrackTableRow {
+        track: BridgeRawTrackEdit {
+            id: format!("track-{number}"),
+            title: title.into(),
+            person_assignments: BridgeTrackPersonAssignments::AlbumPeople,
+            file: None,
+        },
+        source,
+        audition: BridgeTrackAudition::Preview {
+            audition: BridgeFileAudition { target, previewing: false },
+        },
+        position: number.to_string(),
+        length: clock(seconds),
+        listed_length: None,
+        artist: BridgeTrackArtistDisplay::AlbumArtist,
+        artist_editable: true,
+    }
+}
+
+fn file(name: &str, size: u64, role: BridgeMappingRole) -> BridgeMappingFileRow {
+    BridgeMappingFileRow::File {
+        file: BridgeMappingFile {
+            file_id: name.into(),
+            name: name.into(),
+            size,
+            audition: None,
+            role,
+        },
+    }
+}
+
+/// A sheet on disc `disc` whose one FILE line plays `audio`, or none.
+pub fn sheet(disc: u32, name: &str, audio: Option<&str>) -> BridgeSheetGroup {
+    let line = BridgeSheetReferenceOptions {
+        file_reference: "disc.wav".into(),
+        bound: audio
+            .map(|audio| BridgeMappingContainer { file_id: audio.into(), name: audio.into() }),
+        options: Vec::new(),
+    };
+    let (bound, bound_audio, unbound_references) = match line.bound.clone() {
+        Some(container) => (
+            BridgeSheetBound::Describes { container },
+            BridgeSheetLines::One { reference: line },
+            BridgeSheetLines::None,
+        ),
+        None => (
+            BridgeSheetBound::Unresolved { requested: vec![line.file_reference.clone()] },
+            BridgeSheetLines::None,
+            BridgeSheetLines::One { reference: line },
+        ),
+    };
+    let choice = BridgeSheetSideChoice {
+        side: BridgeMediumSide { medium: disc, side: 1 },
+        heading: BridgeTrackSide::Disc { disc },
+    };
+    BridgeSheetGroup {
+        sheet_id: name.into(),
+        name: name.into(),
+        bound,
+        bound_audio,
+        unbound_references,
+        assigned: Some(choice.clone()),
+        side_choices: vec![choice],
+    }
+}

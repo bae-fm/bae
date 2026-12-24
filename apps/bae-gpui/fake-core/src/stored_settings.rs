@@ -76,6 +76,7 @@ impl FakeStoredSettings {
                 line.record(&RecordedCall::new("save_choice.select", &id))?;
                 let saving = state.lock().unwrap();
                 *choice.selected.lock().unwrap() = id.clone();
+                choice.rows.expect_answer();
                 choice.rows.owe(saving.read.get().map(|saving| choices(&saving, &id)));
                 Ok(())
             }),

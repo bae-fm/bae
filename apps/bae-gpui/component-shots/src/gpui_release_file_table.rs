@@ -5,6 +5,7 @@ use bae_gpui_bae_kit::{
     theme::GpuiWindowTheme, BridgeAudioFormat, BridgeFile, BridgeFileKind, BridgeReleaseFileColumn,
     BridgeReleaseFileOrder,
 };
+use bae_gpui_fixtures::cd_flac;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, px, AnyElement, App, AppContext, ParentElement, Styled, Window};
 
@@ -51,14 +52,7 @@ fn file(
 }
 
 fn track(name: &str, size: u64) -> BridgeFile {
-    let format = BridgeAudioFormat {
-        codec: "FLAC".to_owned(),
-        sample_rate_hz: 44_100,
-        bits_per_sample: Some(16),
-        bitrate_kbps: None,
-        channels: 2,
-    };
-    file(name, size, "audio/flac", Some(format))
+    file(name, size, "audio/flac", Some(cd_flac()))
 }
 
 /// The cover, then the two text files in the order `extensions` names them.

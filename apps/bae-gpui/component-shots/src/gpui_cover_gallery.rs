@@ -134,7 +134,9 @@ fn lookup(catalogs: SampleCatalogs) -> ImportAnswer<()> {
             };
             Err(BridgeError::diagnostic(unreached, "offline"))
         }),
-        SampleCatalogs::Listed | SampleCatalogs::Unlinked => Box::pin(async { Ok(()) }),
+        SampleCatalogs::Listed | SampleCatalogs::Unstored | SampleCatalogs::Unlinked => {
+            Box::pin(async { Ok(()) })
+        }
     }
 }
 

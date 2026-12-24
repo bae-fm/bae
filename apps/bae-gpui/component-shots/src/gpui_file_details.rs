@@ -1,7 +1,8 @@
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{BridgeAudioFormat, BridgeFile, BridgeFileKind};
+use bae_gpui_bae_kit::{BridgeFile, BridgeFileKind};
 use bae_gpui_bae_kit_views::focus::kept_focus;
+use bae_gpui_fixtures::cd_flac;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use bae_gpui_storage_manager::GpuiFileDetails;
 use gpui::{div, px, AnyElement, App, ParentElement, Styled, Window};
@@ -13,13 +14,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
         let file = BridgeFile {
             folder: Some("Mara Quill/Low Tide Hours".into()),
             kind: BridgeFileKind::Audio { format: "FLAC".into() },
-            audio_format: Some(BridgeAudioFormat {
-                codec: "FLAC".into(),
-                sample_rate_hz: 44_100,
-                bits_per_sample: Some(16),
-                channels: 2,
-                bitrate_kbps: None,
-            }),
+            audio_format: Some(cd_flac()),
             ..file("01 Harbor Lights.flac", 34_100_000)
         };
         draw(file, window, cx)

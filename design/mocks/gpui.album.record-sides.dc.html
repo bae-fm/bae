@@ -14,7 +14,7 @@
 <style>
 body{margin:0;background:var(--background)}
 /* The grid extends 2px into the heading so the open album ring can show at the top. */
-.album-grid-viewport{flex:1;min-height:0;clip-path:inset(-2px 0 0)}
+.album-grid-viewport{flex:1;min-height:0;overflow:hidden}
 
 </style>
 </helmet>
@@ -25,8 +25,8 @@ body{margin:0;background:var(--background)}
         <x-import component-from-global-scope="Bae.GpuiCheckbox" label="Group by artist"></x-import>
         <x-import component-from-global-scope="Bae.GpuiSortCriteria" criteria="Date added:down"></x-import>
       </x-import>
-      <div class="album-grid-viewport">
-        <div style="margin-top:-64px">
+      <div class="album-grid-viewport" style="margin-top:-2px">
+        <div style="margin-top:-62px">
           <x-import component-from-global-scope="Bae.GpuiAlbumGrid">
             <x-import component-from-global-scope="Bae.GpuiAlbumTile" title="Low Tide Hours" artist="Mara Quill" year="1992" open="{{yes}}"></x-import>
             <x-import component-from-global-scope="Bae.GpuiAlbumTile" title="Paper Lanterns" artist="The Cold Assassins" year="1971"></x-import>

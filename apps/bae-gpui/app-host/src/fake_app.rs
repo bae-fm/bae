@@ -16,7 +16,10 @@ use bae_gpui_bae_kit::{
     BridgeScreen,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_bae_kit_views::view_work_counter::{ViewWorkCounter, WindowWork};
+use bae_gpui_bae_kit_views::{
+    shot_elements,
+    view_work_counter::{ViewWorkCounter, WindowWork},
+};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, FakeScannerCamera};
 use bae_gpui_services::{
     settings_navigation::SettingsPage, user_defaults_codable::BrowseSortPreferences,
@@ -26,10 +29,11 @@ use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, ShotRenderer}
 use bae_gpui_test_support::{HeldCommand, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    point, px, AnyWindowHandle, App, AppContext, Context, Decorations, Entity, HeadlessAppContext,
-    InputEvent, Keystroke, Modifiers, MouseButton, MouseMoveEvent, Pixels, Point, QuitMode, Render,
-    Task, TestAppContext, TestDispatcher, Tiling, VisualTestContext, Window, WindowAppearance,
-    WindowHandle, WindowId,
+    div, point, px, AnyWindowHandle, App, AppContext, Bounds, Context, Decorations, Entity,
+    HeadlessAppContext, InputEvent, IntoElement, Keystroke, Modifiers, MouseButton, MouseMoveEvent,
+    ParentElement, Pixels, PlatformInput, Point, QuitMode, Render, ScrollDelta, ScrollEvent,
+    Styled, Task, TestAppContext, TestDispatcher, Tiling, VisualTestContext, Window,
+    WindowAppearance, WindowHandle, WindowId,
 };
 use gpui_renderer_wgpu::CosmicTextSystem;
 
@@ -96,6 +100,30 @@ impl<V: Render> SceneWindow<'_, V> {
     }
 }
 
+/// A scene's window with, over part of it, the content of a second window, for one picture of
+/// both.
+struct TwoWindows {
+    main: Entity<RootView<FakeBridgeHost>>,
+    /// The second window's content and its place, while the picture has one.
+    second: Option<(Entity<GpuiSettingsWindow>, Bounds<Pixels>)>,
+}
+
+impl Render for TwoWindows {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let second = self.second.as_ref().map(|(content, place)| {
+            div()
+                .absolute()
+                .left(place.origin.x)
+                .top(place.origin.y)
+                .w(place.size.width)
+                .h(place.size.height)
+                .child(content.clone())
+        });
+        shot_elements::shot_root(div().size_full().child(self.main.clone()).children(second), cx)
+    }
+}
+
 /// What a person does on a scene's settled window before its picture.
 pub struct SceneHands<'a> {
     cx: &'a mut HeadlessAppContext,
@@ -105,6 +133,8 @@ pub struct SceneHands<'a> {
     pub host: &'a FakeBridgeHost,
     /// The held calls whose commands the picture shows running, released after it.
     running: Vec<String>,
+    /// The window's content once a second window's was drawn over it.
+    two_windows: Option<Entity<TwoWindows>>,
 }
 
 impl SceneHands<'_> {
@@ -134,6 +164,15 @@ impl SceneHands<'_> {
         self.settle_with(Some(&held))
     }
 
+    /// Clicks `position` of the window, for a control that says nothing, and waits for the app
+    /// to settle.
+    pub fn press_at(&mut self, position: Point<Pixels>) -> gpui::Result<()> {
+        self.cx.update_window(self.window.into(), |_, window, cx| {
+            click_at(position, MouseButton::Left, window, cx);
+        })?;
+        self.settle()
+    }
+
     /// Clicks the secondary button at `position`, as a person does to open the menu of what is
     /// there, and waits for the app to settle. The menu opens at the pointer.
     pub fn press_secondary_at(&mut self, position: Point<Pixels>) -> gpui::Result<()> {
@@ -150,6 +189,20 @@ impl SceneHands<'_> {
         self.cx.update_window(self.window.into(), |_, window, cx| {
             let position = center_of(label, 0, window, cx)?;
             window.dispatch_event(moved_to(position).to_platform_input(), cx);
+            Ok::<_, std::io::Error>(())
+        })??;
+        self.settle()
+    }
+
+    /// Turns the wheel over the first control or line that says `label`, which scrolls what
+    /// is under it `down` further, and waits for the app to settle.
+    pub fn scroll(&mut self, label: &str, down: Pixels) -> gpui::Result<()> {
+        self.cx.update_window(self.window.into(), |_, window, cx| {
+            let position = center_of(label, 0, window, cx)?;
+            let delta = ScrollDelta::Pixels(point(px(0.), -down));
+            let wheel = ScrollEvent { position, delta, ..Default::default() };
+            window.dispatch_event(PlatformInput::Scroll(wheel), cx);
+            pointer_leaves(window, cx);
             Ok::<_, std::io::Error>(())
         })??;
         self.settle()
@@ -196,6 +249,65 @@ impl SceneHands<'_> {
         self.settle()
     }
 
+    /// Draws Settings on `page` over the window at `place`, as a Settings window over this
+    /// one shows in a picture of both, and waits for the app to settle. The computer opens no
+    /// second window.
+    pub fn show_settings_over(
+        &mut self,
+        page: SettingsPage,
+        place: Bounds<Pixels>,
+    ) -> gpui::Result<()> {
+        let two_windows = self.two_windows()?;
+        let theme = self.cx.update(|cx| GpuiWindowTheme::fixed(BaeShotLook::SCREEN.theme(), cx));
+        self.cx.update_window(self.window.into(), |_, window, cx| {
+            let main = two_windows.read(cx).main.clone();
+            let settings = main.update(cx, |main, cx| {
+                main.select_settings_page(page, cx);
+                main.settings_window(theme, window, cx).expect("a library is open")
+            });
+            two_windows.update(cx, |windows, cx| {
+                windows.second = Some((settings, place));
+                cx.notify();
+            });
+        })?;
+        self.draw_and_settle()
+    }
+
+    /// Takes away what [`Self::show_settings_over`] drew, as closing that window does.
+    pub fn close_settings_over(&mut self) -> gpui::Result<()> {
+        let two_windows = self.two_windows()?;
+        self.cx.update(|cx| {
+            two_windows.update(cx, |windows, cx| {
+                windows.second = None;
+                cx.notify();
+            })
+        });
+        self.draw_and_settle()
+    }
+
+    /// The window's content as [`TwoWindows`], which the first call makes it.
+    fn two_windows(&mut self) -> gpui::Result<Entity<TwoWindows>> {
+        if let Some(two_windows) = &self.two_windows {
+            return Ok(two_windows.clone());
+        }
+        let main = self.window.entity(&*self.cx)?;
+        let two_windows = self.cx.update_window(self.window.into(), |_, window, cx| {
+            window.replace_root(cx, |_, _| TwoWindows { main, second: None })
+        })?;
+        self.two_windows = Some(two_windows.clone());
+        Ok(two_windows)
+    }
+
+    /// Draws a frame, which asks for the pictures the window now shows, and waits for the app
+    /// to settle.
+    fn draw_and_settle(&mut self) -> gpui::Result<()> {
+        self.cx.update_window(self.window.into(), |_, window, cx| {
+            window.refresh();
+            window.draw(cx).clear(cx);
+        })?;
+        self.settle()
+    }
+
     fn show_startup_details(&mut self) -> gpui::Result<()> {
         let window = self.window;
         self.cx.update(|cx| window.update(cx, RootView::show_startup_details))??;
@@ -204,7 +316,15 @@ impl SceneHands<'_> {
 
     fn settle_with(&mut self, held: Option<&HeldCommand<'_>>) -> gpui::Result<()> {
         let window = self.window;
-        let unanswered = |cx: &App| unanswered(window, cx);
+        let two_windows = self.two_windows.clone();
+        let unanswered = move |cx: &App| match &two_windows {
+            None => unanswered(window, cx),
+            // The window's content is no longer the app's view alone.
+            Some(two_windows) => {
+                let main = two_windows.read(cx).main.read(cx);
+                main.unanswered_reads() + main.unanswered_images()
+            }
+        };
         self.settling.wait_for_shot(self.cx, held, unanswered).map_err(std::io::Error::other)?;
         Ok(())
     }
@@ -212,10 +332,7 @@ impl SceneHands<'_> {
     fn click(&mut self, label: &str, nth: usize) -> gpui::Result<()> {
         self.cx.update_window(self.window.into(), |_, window, cx| {
             let position = center_of(label, nth, window, cx)?;
-            window.dispatch_event(moved_to(position).to_platform_input(), cx);
-            click(position, MouseButton::Left, Modifiers::none(), 1, window, cx);
-            // The pointer leaves, so no control draws as hovered.
-            window.simulate_mouse_move(point(px(-1.), px(-1.)), cx);
+            click_at(position, MouseButton::Left, window, cx);
             Ok::<_, std::io::Error>(())
         })??;
         Ok(())
@@ -226,20 +343,32 @@ fn moved_to(position: Point<Pixels>) -> MouseMoveEvent {
     MouseMoveEvent { position, ..Default::default() }
 }
 
-/// The middle of the `nth` element that says `label`, counting from the top of the paint order.
+/// The middle of the `nth` control or line that says `label`, counting from the top of the
+/// paint order.
 fn center_of(
     label: &str,
     nth: usize,
     window: &mut Window,
     cx: &mut App,
-) -> Result<Point<Pixels>, std::io::Error> {
+) -> std::io::Result<Point<Pixels>> {
     let painted = painted_elements(window, cx);
     let found = painted.iter().filter(|(_, said, _)| said == label).nth(nth);
-    let (_, _, bounds) = found.ok_or_else(|| {
-        let said: Vec<_> = painted.iter().map(|(_, said, _)| said).collect();
-        std::io::Error::other(format!("Nothing says {label}: {said:?}"))
-    })?;
+    let said = || painted.iter().map(|(_, said, _)| said).collect::<Vec<_>>();
+    let (_, _, bounds) = found
+        .ok_or_else(|| std::io::Error::other(format!("Nothing says {label}: {:?}", said())))?;
     Ok(bounds.center())
+}
+
+/// Moves the pointer to `position` and presses `button` there.
+fn click_at(position: Point<Pixels>, button: MouseButton, window: &mut Window, cx: &mut App) {
+    window.dispatch_event(moved_to(position).to_platform_input(), cx);
+    click(position, button, Modifiers::none(), 1, window, cx);
+    pointer_leaves(window, cx);
+}
+
+/// Moves the pointer out of the window, so that nothing under it draws as hovered.
+fn pointer_leaves(window: &mut Window, cx: &mut App) {
+    window.simulate_mouse_move(point(px(-1.), px(-1.)), cx);
 }
 
 pub struct FakeApp {
@@ -473,13 +602,14 @@ impl FakeApp {
                 settling: &settling,
                 host: &host,
                 running: Vec::new(),
+                two_windows: None,
             };
             let acted = act(&mut hands);
             running = hands.running;
             acted?;
             ShotRenderer::capture_settled(&mut cx, window.into(), name, board, look)
         })();
-        cx.update(|cx| window.update(cx, |_, window, _| window.remove_window()))?;
+        cx.update_window(window.into(), |_, window, _| window.remove_window())?;
         for call in held_call.into_iter().chain(running.iter().map(String::as_str)) {
             line.release(call);
         }

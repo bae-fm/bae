@@ -1,7 +1,8 @@
 use bae_gpui_bae_kit::{
-    BridgeAudioFormat, BridgeSourceAudioDescriptor, BridgeSourceAudioDifference,
-    BridgeSourceAudioLayout, BridgeSourceAudioSummary,
+    BridgeSourceAudioDescriptor, BridgeSourceAudioDifference, BridgeSourceAudioLayout,
+    BridgeSourceAudioSummary,
 };
+use bae_gpui_fixtures::cd_flac;
 use bae_gpui_release_editing::{
     DraftFacts, GpuiImportReleaseSummary, ImportReleaseSummary, ImportReleaseSummaryStyle,
     PressingLines,
@@ -68,13 +69,7 @@ fn source_audio(audio: Audio) -> BridgeSourceAudioSummary {
         Audio::Uniform => BridgeSourceAudioSummary::Uniform {
             descriptor: BridgeSourceAudioDescriptor {
                 layout: BridgeSourceAudioLayout::File,
-                format: BridgeAudioFormat {
-                    codec: "FLAC".into(),
-                    sample_rate_hz: 44_100,
-                    bits_per_sample: Some(16),
-                    bitrate_kbps: None,
-                    channels: 2,
-                },
+                format: cd_flac(),
             },
         },
         Audio::Differ(differences) => BridgeSourceAudioSummary::Mixed {

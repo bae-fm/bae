@@ -16,6 +16,7 @@ body{margin:0;background:var(--background)}
 
 </style>
 </helmet>
+<div style="position:relative;border-radius:var(--radius-gpui-window);overflow:hidden">
 <x-import component-from-global-scope="Bae.GpuiMainWindow" height="1020" track-title="Low Tide Hours" track-artist="Mara Quill" track-album="Low Tide Hours" playing="{{yes}}" held="0.6" elapsed="1:42" duration="5:03">
   <x-import component-from-global-scope="Bae.GpuiLibraryHeading" view="Albums">
     <x-import component-from-global-scope="Bae.GpuiCheckbox" label="Group by artist"></x-import>
@@ -47,8 +48,9 @@ body{margin:0;background:var(--background)}
       </x-import>
     </x-import>
   </div>
-  <x-import component-from-global-scope="Bae.GpuiLightbox" text="Mara Quill|Low Tide Hours" text-box="5.5,6.3,37.9,11.3"></x-import>
 </x-import>
+  <x-import component-from-global-scope="Bae.GpuiLightbox"></x-import>
+</div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":1020}}'>
 class Component extends DCLogic {

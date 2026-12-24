@@ -1,5 +1,5 @@
 //! The library that the main window's boards draw under an open surface: four albums with
-//! their covers, and the fourth track of Low Tide Hours playing.
+//! their covers, and a track playing, the fourth of Low Tide Hours on most boards.
 
 use std::time::UNIX_EPOCH;
 
@@ -16,7 +16,7 @@ use bae_gpui_fake_core::{
     fake_alone, fake_now, FakeAlbumBrowse, FakeBridgeHost, FakeLibrary, OwedAnswers,
 };
 
-use crate::{board_picture_bytes, settings::playback::receiver};
+use crate::{album::editor, board_picture_bytes, settings::playback::receiver};
 
 /// The album that the boards open and play.
 pub const ALBUM: &str = "Low Tide Hours";
@@ -26,18 +26,76 @@ pub const RELEASE_ID: &str = "release-low-tide-hours";
 pub const PLAYING_TRACK_ID: &str = "track-4";
 
 const ARTIST: &str = "Mara Quill";
-const PLAYING_TITLE: &str = "Low Tide Hours";
-const PLAYING_MS: u64 = 303_000;
 
-/// An album of a grid: its id, its release's id, title, artist and year.
-pub(crate) type GridRow = (&'static str, &'static str, &'static str, &'static str, i32);
+/// A track that plays, and how far the player has got with it.
+struct Playing {
+    track_id: &'static str,
+    title: &'static str,
+    album: GridAlbum,
+    duration_ms: u64,
+    position_ms: i64,
+    /// The share of the track that the player has.
+    buffered: f64,
+}
+
+/// The track that [`library`] plays.
+const FOURTH_TRACK: Playing = Playing {
+    track_id: PLAYING_TRACK_ID,
+    title: "Low Tide Hours",
+    album: LOW_TIDE_HOURS,
+    duration_ms: 303_000,
+    position_ms: 102_000,
+    buffered: 0.6,
+};
+
+/// The track that plays where this computer cannot play [`ALBUM`].
+const NORTHBOUND: Playing = Playing {
+    track_id: "track-northbound",
+    title: "Northbound",
+    album: editor::ALBUM,
+    duration_ms: 291_000,
+    position_ms: 88_000,
+    buffered: 0.3,
+};
+
+/// An album of a grid.
+#[derive(Clone, Copy)]
+pub struct GridAlbum {
+    pub id: &'static str,
+    pub release_id: &'static str,
+    pub title: &'static str,
+    pub artist: &'static str,
+    pub year: i32,
+}
+
+/// [`ALBUM`] as the grid has it.
+pub const LOW_TIDE_HOURS: GridAlbum =
+    GridAlbum { id: ALBUM_ID, release_id: RELEASE_ID, title: ALBUM, artist: ARTIST, year: 1992 };
 
 /// The albums of the boards' grid, newest first.
-pub(crate) const GRID: [GridRow; 4] = [
-    (ALBUM_ID, RELEASE_ID, ALBUM, ARTIST, 1992),
-    ("album-2", "release-2", "Paper Lanterns", "The Cold Assassins", 1971),
-    ("album-3", "release-3", "Glass Harbor", "Ines Varga Trio", 1959),
-    ("album-4", "release-4", "Copper Sky", "Odile Fen", 1972),
+pub(crate) const GRID: [GridAlbum; 4] = [
+    LOW_TIDE_HOURS,
+    GridAlbum {
+        id: "album-2",
+        release_id: "release-2",
+        title: "Paper Lanterns",
+        artist: "The Cold Assassins",
+        year: 1971,
+    },
+    GridAlbum {
+        id: "album-3",
+        release_id: "release-3",
+        title: "Glass Harbor",
+        artist: "Ines Varga Trio",
+        year: 1959,
+    },
+    GridAlbum {
+        id: "album-4",
+        release_id: "release-4",
+        title: "Copper Sky",
+        artist: "Odile Fen",
+        year: 1972,
+    },
 ];
 
 /// The person the boards' library belongs to.
@@ -65,31 +123,28 @@ pub fn cover(title: &str) -> BridgeImageRef {
     }
 }
 
-/// The grid's album `title`, as its card and its page's head show it.
-pub fn grid_album(title: &str) -> BridgeAlbum {
-    listed_album(GRID.into_iter().find(|album| album.2 == title).expect("the grid has the album"))
-}
-
-fn listed_album((id, release, title, artist, year): GridRow) -> BridgeAlbum {
+/// The grid's `album`, as its card and its page's head show it.
+pub fn grid_album(album: GridAlbum) -> BridgeAlbum {
     BridgeAlbum {
-        id: id.into(),
-        title: title.into(),
-        year: Some(year),
+        id: album.id.into(),
+        title: album.title.into(),
+        year: Some(album.year),
         is_compilation: false,
-        artist_line: credit(artist),
-        primary_release_id: release.into(),
-        cover: Some(cover(title)),
+        artist_line: credit(album.artist),
+        primary_release_id: album.release_id.into(),
+        cover: Some(cover(album.title)),
     }
 }
 
-/// Has `library` list `albums` in its grid, each under its cover.
-pub(crate) fn show_grid(library: &mut FakeLibrary, albums: &[GridRow]) {
+/// Has `library` list `albums` in its grid, each under its cover. This computer cannot
+/// play the album whose id is `unplayable`.
+pub(crate) fn show_grid(library: &mut FakeLibrary, albums: &[GridAlbum], unplayable: Option<&str>) {
     let rows: Vec<_> = albums
         .iter()
-        .map(|&row| BridgeAlbumAppearance {
-            album: listed_album(row),
-            primary_release_unplayable: false,
-            display_artist_line: Some(credit(row.3)),
+        .map(|&album| BridgeAlbumAppearance {
+            album: grid_album(album),
+            primary_release_unplayable: unplayable == Some(album.id),
+            display_artist_line: Some(credit(album.artist)),
         })
         .collect();
     let listed = move |list| match list {
@@ -98,17 +153,43 @@ pub(crate) fn show_grid(library: &mut FakeLibrary, albums: &[GridRow]) {
         BridgeAlbumsList::Composers { .. } => BridgeAlbumsListRows::Composers { rows: Vec::new() },
     };
     library.browse = FakeAlbumBrowse::new(OwedAnswers::default(), listed, Vec::new());
-    for &(_, _, title, ..) in albums {
-        let picture = board_picture_bytes(title);
-        let source = BridgeCoverImageSource::Library { image: cover(title) };
-        library.images.answer_picture_at_every_size(&source, Ok(Some(picture)));
+    for album in albums {
+        answer_cover(library, album.title);
     }
+}
+
+/// Has `library` answer the cover of the board picture `title` at every size.
+pub(crate) fn answer_cover(library: &FakeLibrary, title: &str) {
+    let picture = board_picture_bytes(title);
+    let source = BridgeCoverImageSource::Library { image: cover(title) };
+    library.images.answer_picture_at_every_size(&source, Ok(Some(picture)));
 }
 
 /// The library of the boards, on a device that plays [`PLAYING_TRACK_ID`].
 pub fn library() -> FakeLibrary {
+    library_beginning_with(LOW_TIDE_HOURS)
+}
+
+/// [`library`] with `first` as the first album of its grid, for the boards that open
+/// another album while the same track plays.
+pub fn library_beginning_with(first: GridAlbum) -> FakeLibrary {
+    grid_library(first, None, &FOURTH_TRACK)
+}
+
+/// [`library`] where this computer cannot play [`ALBUM`], so that another album's track
+/// plays.
+pub fn library_without_the_first() -> FakeLibrary {
+    grid_library(LOW_TIDE_HOURS, Some(ALBUM_ID), &NORTHBOUND)
+}
+
+/// The boards' library with `first` as the first album of its grid, while `playing` plays.
+/// This computer cannot play the album whose id is `unplayable`.
+fn grid_library(first: GridAlbum, unplayable: Option<&str>, playing: &Playing) -> FakeLibrary {
     let mut library = FakeLibrary::new("library-1");
-    show_grid(&mut library, &GRID);
+    let grid: Vec<_> = [first].into_iter().chain(GRID.into_iter().skip(1)).collect();
+    show_grid(&mut library, &grid, unplayable);
+    // The bar draws the playing album's cover, whether or not the grid begins with it.
+    answer_cover(&library, playing.album.title);
     library.set_members(Ok(fake_alone(person())));
     // Casting turned on and a receiver found, so the bar offers Play on….
     library.config.as_mut().expect("the fixture has settings").cast_enabled = true;
@@ -116,30 +197,42 @@ pub fn library() -> FakeLibrary {
     let living_room = receiver("Living Room", kind, None, "192.0.2.10", false);
     library.set_receivers(vec![living_room]);
     library.publish_volume(0.7);
-    library.playback = BridgePlaybackValueState::Playing { track: playing_track() };
+    library.playback = BridgePlaybackValueState::Playing { track: now_playing(playing) };
+    let held = BridgeTrackSpan { start: 0., end: playing.buffered };
     library.buffered = vec![BridgeTrackBufferedChange {
-        key: PLAYING_TRACK_ID.into(),
-        value: Some(BridgeTrackBuffered { ranges: vec![BridgeTrackSpan { start: 0., end: 0.6 }] }),
+        key: playing.track_id.into(),
+        value: Some(BridgeTrackBuffered { ranges: vec![held] }),
     }];
     library
 }
 
-/// Has the core of `host`'s first library say where the playing track stands, at 1:42. A
-/// library that plays nothing says no place.
+/// Has the core of `host`'s first library say where the track that it plays stands: 1:28
+/// into the track of [`library_without_the_first`], and 1:42 into another. A library that
+/// plays nothing says no place.
 pub fn publish_position(host: &FakeBridgeHost) {
-    if !matches!(host.libraries[0].playback, BridgePlaybackValueState::Stopped) {
-        publish_position_at(host, 102_000);
+    match &host.libraries[0].playback {
+        BridgePlaybackValueState::Stopped => {}
+        BridgePlaybackValueState::Playing { track }
+            if track.track.track_id == NORTHBOUND.track_id =>
+        {
+            publish(host, &NORTHBOUND, NORTHBOUND.position_ms);
+        }
+        _ => publish_position_at(host, FOURTH_TRACK.position_ms),
     }
 }
 
-/// Has the core of `host`'s first library say where the playing track stands, at
+/// Has the core of `host`'s first library say where the track of [`library`] stands, at
 /// `position_ms`.
 pub fn publish_position_at(host: &FakeBridgeHost, position_ms: i64) {
+    publish(host, &FOURTH_TRACK, position_ms);
+}
+
+fn publish(host: &FakeBridgeHost, playing: &Playing, position_ms: i64) {
     let at = fake_now().duration_since(UNIX_EPOCH).expect("a time past 1970");
     let point = BridgeTimelinePoint {
-        track_id: PLAYING_TRACK_ID.into(),
+        track_id: playing.track_id.into(),
         position_ms,
-        duration_ms: Some(PLAYING_MS),
+        duration_ms: Some(playing.duration_ms),
         moving: false,
         at_ms: i64::try_from(at.as_millis()).expect("milliseconds fit"),
         seeks: 0,
@@ -150,25 +243,27 @@ pub fn publish_position_at(host: &FakeBridgeHost, position_ms: i64) {
 
 /// What core says of [`PLAYING_TRACK_ID`] as it plays.
 pub(crate) fn playing_track() -> BridgeNowPlayingTrack {
+    now_playing(&FOURTH_TRACK)
+}
+
+fn now_playing(playing: &Playing) -> BridgeNowPlayingTrack {
+    let Playing { track_id, title, album, duration_ms, .. } = *playing;
     let track = BridgeListedTrack {
-        track_id: PLAYING_TRACK_ID.into(),
+        track_id: track_id.into(),
         display: BridgeTrackDisplay {
-            title: PLAYING_TITLE.into(),
-            artist_line: credit(ARTIST),
-            album_id: ALBUM_ID.into(),
-            release_id: RELEASE_ID.into(),
-            album_title: ALBUM.into(),
-            cover_image: Some(cover(ALBUM)),
+            title: title.into(),
+            artist_line: credit(album.artist),
+            album_id: album.id.into(),
+            release_id: album.release_id.into(),
+            album_title: album.title.into(),
+            cover_image: Some(cover(album.title)),
         },
-        duration_clock: BridgeDurationClock::of_length(PLAYING_MS),
-        duration_ms: PLAYING_MS,
+        duration_clock: BridgeDurationClock::of_length(duration_ms),
+        duration_ms,
         rating: BridgeTrackRating::Stars { mine: None },
     };
     BridgeNowPlayingTrack {
-        track: BridgePlayingTrack {
-            track_id: PLAYING_TRACK_ID.into(),
-            duration_ms: Some(PLAYING_MS),
-        },
+        track: BridgePlayingTrack { track_id: track_id.into(), duration_ms: Some(duration_ms) },
         display: BridgeNowPlayingDisplay::Library { track },
     }
 }

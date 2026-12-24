@@ -2,15 +2,15 @@ use std::{rc::Rc, time::Duration};
 
 use bae_gpui_album_page::{AlbumPageActions, GpuiAlbumHeader, GpuiAlbumMenu, HeaderUnder};
 use bae_gpui_bae_kit::{
-    strings::Strings, BridgeAlbumHeadDetail, BridgeAlbumRating, BridgeAudioFormat, BridgeCopyLine,
-    BridgeCreditLine, BridgeCreditedName, BridgeDurationUnits, BridgeEditionLabel, BridgeFactLine,
-    BridgeFactTerm, BridgeHearter, BridgeOtherDevice, BridgePersonLink, BridgeRater,
-    BridgeReleaseChoice, BridgeReleaseHead, BridgeReleaseName, BridgeReleasePlayability,
-    BridgeSourceAudioDescriptor, BridgeSourceAudioLayout, BridgeSourceAudioSummary, BridgeStars,
-    BridgeTermLabel,
+    strings::Strings, BridgeAlbumHeadDetail, BridgeAlbumRating, BridgeCopyLine, BridgeCreditLine,
+    BridgeCreditedName, BridgeDurationUnits, BridgeEditionLabel, BridgeFactLine, BridgeFactTerm,
+    BridgeHearter, BridgeOtherDevice, BridgePersonLink, BridgeRater, BridgeReleaseChoice,
+    BridgeReleaseHead, BridgeReleaseName, BridgeReleasePlayability, BridgeSourceAudioDescriptor,
+    BridgeSourceAudioLayout, BridgeSourceAudioSummary, BridgeStars, BridgeTermLabel,
 };
 use bae_gpui_bae_kit_views::MenuKind;
 use bae_gpui_fake_core::fake_album_page;
+use bae_gpui_fixtures::cd_flac;
 use bae_gpui_shots_harness::{component_settle, BaeShotLook, Scene};
 use gpui::{
     div, point, px, AnyElement, AnyWindowHandle, App, AppContext, Entity, HeadlessAppContext,
@@ -279,13 +279,7 @@ pub(super) fn release_head() -> BridgeReleaseHead {
         audio: Some(BridgeSourceAudioSummary::Uniform {
             descriptor: BridgeSourceAudioDescriptor {
                 layout: BridgeSourceAudioLayout::File,
-                format: BridgeAudioFormat {
-                    codec: "FLAC".into(),
-                    sample_rate_hz: 44_100,
-                    bits_per_sample: Some(16),
-                    bitrate_kbps: None,
-                    channels: 2,
-                },
+                format: cd_flac(),
             },
         }),
         catalogs: None,

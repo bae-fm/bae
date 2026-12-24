@@ -11338,9 +11338,12 @@ the bundled Inter Variable faces and their ordered fallbacks, fix the locale and
 appearance, and turn off motion before opening the window. The tagged test
 selects component and screen scenes together. A component scene refreshes and
 draws its window. A screen scene opens the app view and uses the hosted test's
-settle wait. The fake core supplies the library answers. For a loading scene,
-the fixture holds the named answer until after capture. The wait requires the
-app to reach that call and finish the other work before the capture proceeds.
+settle wait. A scene of two windows draws the second one's content over the main
+window, in one picture, and opens no second window. The fake core supplies the
+library answers. For a loading scene, the fixture holds the named answer until
+after capture. The wait requires the app to reach that call and finish the other
+work before the capture proceeds. A picture that a scene's fake core never
+answers stays loading, and the wait finishes around it.
 The harness then refreshes the window and records visible elements from the
 final paint. The renderer reads pixels from that same draw. The shot saves
 the picture at 2× and reports element positions and scroll clips in logical

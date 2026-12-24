@@ -35,7 +35,7 @@ fn grid(
     act: impl FnOnce(&mut SceneHands<'_>) -> gpui::Result<()>,
 ) -> gpui::Result<CapturedShot> {
     let host = FakeBridgeHost::with_library(library);
-    MainWindowStage { host, open_album: None }.capture(renderer, name, board, act)
+    MainWindowStage { host, open_album: None, active: true }.capture(renderer, name, board, act)
 }
 
 fn nothing_played(

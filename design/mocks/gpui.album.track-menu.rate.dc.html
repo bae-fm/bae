@@ -40,7 +40,7 @@ body{margin:0;background:var(--background)}
           </div>
           <div>
             <x-import component-from-global-scope="Bae.GpuiTrackRow" position="6" title="Margins" duration="4:55" rating="0"></x-import>
-            <x-import component-from-global-scope="Bae.GpuiTrackRow" position="7" title="Weather Report Card" duration="4:36" rating="0"></x-import>
+            <x-import component-from-global-scope="Bae.GpuiTrackRow" position="7" title="Weather Report Card" duration="4:36" rating="3"></x-import>
             <x-import component-from-global-scope="Bae.GpuiTrackRow" position="8" title="Old Dog" duration="2:57" rating="0"></x-import>
             <x-import component-from-global-scope="Bae.GpuiTrackRow" position="9" title="Night Ferry" duration="4:36" rating="0"></x-import>
             <x-import component-from-global-scope="Bae.GpuiTrackRow" position="10" title="Slow Morning" duration="10:22" rating="0"></x-import>
@@ -49,7 +49,7 @@ body{margin:0;background:var(--background)}
       </x-import>
     </div>
   </x-import>
-  <div style="position:absolute;left:520px;top:668px;z-index:5;anchor-name:--rate-menu">
+  <div style="position:absolute;left:520px;top:676px;z-index:5;anchor-name:--rate-menu">
     <x-import component-from-global-scope="Bae.GpuiMenu">
       <x-import component-from-global-scope="Bae.GpuiMenuItem">Play</x-import>
       <x-import component-from-global-scope="Bae.GpuiMenuItem">Play next</x-import>
@@ -61,7 +61,7 @@ body{margin:0;background:var(--background)}
       <x-import component-from-global-scope="Bae.GpuiMenuItem">Save as…</x-import>
     </x-import>
   </div>
-  <div style="position:absolute;left:anchor(--rate-menu right);top:calc(anchor(--rate-menu top) + 83px);z-index:6">
+  <div style="position:absolute;left:calc(anchor(--rate-menu right) - 3px);top:calc(anchor(--rate-menu top) + 83px);z-index:6">
     <x-import component-from-global-scope="Bae.GpuiMenu">
       <x-import component-from-global-scope="Bae.GpuiMenuItem" checked="{{yes}}">
         <x-import component-from-global-scope="Bae.Stars" value="5" size="11"></x-import>

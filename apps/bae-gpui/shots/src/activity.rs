@@ -27,7 +27,7 @@ fn grid(
     host: FakeBridgeHost,
     act: impl FnOnce(&mut SceneHands<'_>) -> gpui::Result<()>,
 ) -> gpui::Result<CapturedShot> {
-    MainWindowStage { host, open_album: None }.capture(renderer, name, board, act)
+    MainWindowStage { host, open_album: None, active: true }.capture(renderer, name, board, act)
 }
 
 /// The panel open over the grid once core said `says`, its lines as far as `lines` states.

@@ -74,13 +74,16 @@ pub struct ShotPaint {
     parent: Option<usize>,
     /// Whether what paints now is inside a selected element.
     selected: bool,
+    /// Whether what paints now is inside a window's frame.
+    framed: bool,
 }
 
 impl Global for ShotPaint {}
 
 impl ShotPaint {
     pub fn new(observe: impl FnMut(Paint) -> Option<usize> + 'static) -> Self {
-        Self { observe: Rc::new(RefCell::new(observe)), parent: None, selected: false }
+        let observe = Rc::new(RefCell::new(observe));
+        Self { observe, parent: None, selected: false, framed: false }
     }
 }
 
@@ -280,10 +283,16 @@ impl Element for Observed {
                 self.element.paint(window, cx);
                 cx.global_mut::<ShotPaint>().selected = before;
             }
+            // A frame inside another is a second window's content, part of one picture.
             Observation::Frame => {
                 let recorder = cx.global::<ShotPaint>();
-                (recorder.observe.borrow_mut())(Paint::Frame);
+                let framed = recorder.framed;
+                if !framed {
+                    (recorder.observe.borrow_mut())(Paint::Frame);
+                }
+                cx.global_mut::<ShotPaint>().framed = true;
                 self.element.paint(window, cx);
+                cx.global_mut::<ShotPaint>().framed = framed;
             }
         }
     }

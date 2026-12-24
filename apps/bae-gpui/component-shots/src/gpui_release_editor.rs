@@ -3,8 +3,8 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    text, theme::GpuiWindowTheme, BridgeAlbumLine, BridgeAudioFormat, BridgeBarcodeRow,
-    BridgeCatalog, BridgeCoverImageSource, BridgeCreditLine, BridgeCreditedName, BridgeDraftAlbum,
+    text, theme::GpuiWindowTheme, BridgeAlbumLine, BridgeBarcodeRow, BridgeCatalog,
+    BridgeCoverImageSource, BridgeCreditLine, BridgeCreditedName, BridgeDraftAlbum,
     BridgeDurationClock, BridgeFileAudition, BridgeFileVersion, BridgeFolderCheck, BridgeImageRef,
     BridgeImportDestination, BridgeLabelRow, BridgeLeftOutAudio, BridgeLibraryImageType,
     BridgeListPlace, BridgeListRows, BridgeMappingFile, BridgeMappingFileRow, BridgeMappingImage,
@@ -20,6 +20,7 @@ use bae_gpui_bae_kit_services::{album_search_rows, ImageContent, ImageStore};
 use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
 use bae_gpui_components::EditingCommitCommands;
 use bae_gpui_fake_core::{FakeImages, OwedAnswers};
+use bae_gpui_fixtures::{album::editor::sheet, cd_flac};
 use bae_gpui_release_editing::{
     AlbumSearchServices, AuditionActions, CoverWellCommands, GpuiReleaseEditor,
     ImportCommitControls, ImportDestinationChoice, ImportImageList, LinkedRecords,
@@ -37,7 +38,6 @@ use gpui::{
 use crate::{
     gpui_album_picker::press_open,
     gpui_find_online::release_search,
-    gpui_import_sheet_caption::sheet,
     gpui_people_picker::{field, services, standing_credit},
     gpui_presentations::{stack, strings},
     scenes::{board_picture_bytes, component, preview, ComponentDraw},
@@ -349,13 +349,7 @@ fn content(row: Row) -> ReleaseEditorContent {
     let source_audio = (!row.unread).then(|| BridgeSourceAudioSummary::Uniform {
         descriptor: BridgeSourceAudioDescriptor {
             layout: BridgeSourceAudioLayout::File,
-            format: BridgeAudioFormat {
-                codec: "FLAC".into(),
-                sample_rate_hz: 44_100,
-                bits_per_sample: Some(16),
-                bitrate_kbps: None,
-                channels: 2,
-            },
+            format: cd_flac(),
         },
     });
     let images = (!row.unread).then(|| {

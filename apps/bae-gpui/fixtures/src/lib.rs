@@ -13,6 +13,11 @@ mod real_library;
 pub use real_library::RealLibraryFixture;
 
 #[cfg(all(debug_assertions, target_os = "linux"))]
+mod cd_flac;
+#[cfg(all(debug_assertions, target_os = "linux"))]
+pub use cd_flac::cd_flac;
+
+#[cfg(all(debug_assertions, target_os = "linux"))]
 pub mod activity;
 #[cfg(all(debug_assertions, target_os = "linux"))]
 pub mod album;

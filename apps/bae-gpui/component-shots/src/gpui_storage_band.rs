@@ -3,10 +3,10 @@ use std::rc::Rc;
 use bae_gpui_album_page::{GpuiStorageBand, StorageBandActions};
 use bae_gpui_bae_kit::{
     BridgeDownloadEntryStep, BridgeMessage, BridgeMessageArg, BridgeReleaseDownloadStatus,
-    BridgeReleaseStorageAction, BridgeReleaseStorageBand, BridgeReleaseStorageState,
-    BridgeStorageRowStatus, BridgeUploadStep,
+    BridgeReleaseStorageBand, BridgeReleaseStorageState, BridgeStorageRowStatus, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_views::Presentations;
+use bae_gpui_fixtures::album::storage::resting;
 use bae_gpui_shots_harness::Scene;
 use gpui::{div, AnyElement, App, AppContext, ParentElement, Styled, Window};
 
@@ -69,23 +69,6 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 13] = [
         draw(BridgeReleaseStorageBand { unplayable_line: Some(line), ..cloud() }, window, cx)
     }),
 ];
-
-/// A release resting in `state`, offering what the board's rows offer.
-fn resting(state: BridgeReleaseStorageState) -> BridgeReleaseStorageBand {
-    BridgeReleaseStorageBand {
-        storage_state: state,
-        storage_actions: vec![
-            BridgeReleaseStorageAction::Pin,
-            BridgeReleaseStorageAction::MoveToThisDevice,
-        ],
-        change: None,
-        transitioning: false,
-        unplayable_line: None,
-        shows_transfer_lines: false,
-        download_status: None,
-        move_to_this_device_error: None,
-    }
-}
 
 fn cloud() -> BridgeReleaseStorageBand {
     resting(BridgeReleaseStorageState::InStorage { pinned: false })

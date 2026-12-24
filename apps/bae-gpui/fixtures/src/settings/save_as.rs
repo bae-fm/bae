@@ -74,6 +74,12 @@ fn folder_pattern(between: &str, note: BridgeSaveNameNote) -> BridgeSaveFolderPa
 /// A library that saves in `formats`, whose names make an example.
 fn saving(formats: Vec<BridgeSavePreset>) -> FakeLibrary {
     let mut library = FakeLibrary::new("library-1");
+    save_in(&mut library, formats);
+    library
+}
+
+/// Has `library` save in `formats`, with names that make an example.
+fn save_in(library: &mut FakeLibrary, formats: Vec<BridgeSavePreset>) {
     let saving = &mut library.seed.as_mut().expect("the library has a seed").saving;
     saving.can_delete_save_preset = formats.len() > 1;
     saving.last_save_preset = formats[0].clone();
@@ -87,12 +93,24 @@ fn saving(formats: Vec<BridgeSavePreset>) -> FakeLibrary {
         ],
     };
     saving.folder_pattern = folder_pattern(" - ", note);
-    library
 }
 
 /// Three formats: FLAC, MP3 and one for a phone.
 pub fn formats() -> FakeBridgeHost {
     FakeBridgeHost::with_library(saving(vec![flac(), mp3(), phone()]))
+}
+
+/// Has `library` save in the formats of [`formats`], and add a second FLAC format when the
+/// person adds one.
+pub(crate) fn save_in_formats_and_add(library: &mut FakeLibrary) {
+    save_in(library, vec![flac(), mp3(), phone()]);
+    library.script_saving = Some(|stored| {
+        let bit_depth = BridgeSaveBitDepth::SameAsSource;
+        let added = format("flac-2", "FLAC (2)", BridgeSaveCodec::Flac { bit_depth });
+        let mut new_presets = stored.new_presets.lock().expect("the fake's new formats");
+        // Core numbers the new format's name with the digits of the app's language.
+        new_presets.set("0".into(), vec![Ok(added)]);
+    });
 }
 
 /// One format, which can't be deleted.

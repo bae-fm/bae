@@ -57,6 +57,11 @@ pub struct FakeStorage {
     pub inspected: Option<BridgeStorageInspector>,
     /// What the read of any file's details answers, in place of one the test owes.
     pub file_details: Option<BridgeFile>,
+    /// Where the bytes of any release are, as its Storage sheet reads them, in place of an
+    /// answer the test owes.
+    pub release_band: Option<BridgeReleaseStorageBand>,
+    /// The files of any release, in place of an answer the test owes.
+    pub release_files: Option<Vec<BridgeFile>>,
     pub transfers: FakeTransferValues,
 }
 
@@ -127,6 +132,8 @@ impl FakeStorage {
             selections: None,
             inspected: None,
             file_details: None,
+            release_band: None,
+            release_files: None,
             transfers: FakeTransferValues::default(),
         }
     }
@@ -385,7 +392,7 @@ impl FakeStorage {
                     &band.line,
                     "subscribe_release_storage_band",
                     &mut band.reads.lock().unwrap().release_band,
-                    None,
+                    band.release_band.clone(),
                 )
             }),
             release_files: Box::new(move || {
@@ -393,7 +400,7 @@ impl FakeStorage {
                     &files.line,
                     "subscribe_release_files",
                     &mut files.reads.lock().unwrap().release_files,
-                    None,
+                    files.release_files.clone(),
                 )
             }),
         }

@@ -1,9 +1,7 @@
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{
-    BridgeMappingContainer, BridgeMediumSide, BridgeSheetBound, BridgeSheetGroup, BridgeSheetLines,
-    BridgeSheetReferenceOptions, BridgeSheetSideChoice, BridgeTrackSide,
-};
+use bae_gpui_bae_kit::BridgeSheetGroup;
+use bae_gpui_fixtures::album::editor::sheet;
 use bae_gpui_release_editing::{GpuiImportSheetCaption, SheetCaptionActions};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, px, AnyElement, App, IntoElement, ParentElement, Pixels, Styled, Window};
@@ -65,40 +63,5 @@ fn caption(sheet: BridgeSheetGroup, window: &mut Window, cx: &mut App) -> GpuiIm
         strings,
         theme: look.theme(),
         enabled: true,
-    }
-}
-
-/// A sheet on disc `disc` whose one FILE line plays `audio`, or none.
-pub(super) fn sheet(disc: u32, name: &str, audio: Option<&str>) -> BridgeSheetGroup {
-    let line = BridgeSheetReferenceOptions {
-        file_reference: "disc.wav".into(),
-        bound: audio
-            .map(|audio| BridgeMappingContainer { file_id: audio.into(), name: audio.into() }),
-        options: Vec::new(),
-    };
-    let (bound, bound_audio, unbound_references) = match line.bound.clone() {
-        Some(container) => (
-            BridgeSheetBound::Describes { container },
-            BridgeSheetLines::One { reference: line },
-            BridgeSheetLines::None,
-        ),
-        None => (
-            BridgeSheetBound::Unresolved { requested: vec![line.file_reference.clone()] },
-            BridgeSheetLines::None,
-            BridgeSheetLines::One { reference: line },
-        ),
-    };
-    let choice = BridgeSheetSideChoice {
-        side: BridgeMediumSide { medium: disc, side: 1 },
-        heading: BridgeTrackSide::Disc { disc },
-    };
-    BridgeSheetGroup {
-        sheet_id: name.into(),
-        name: name.into(),
-        bound,
-        bound_audio,
-        unbound_references,
-        assigned: Some(choice.clone()),
-        side_choices: vec![choice],
     }
 }

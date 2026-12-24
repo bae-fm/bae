@@ -31,11 +31,16 @@ fn playlists(
     act: impl FnOnce(&mut SceneHands<'_>) -> gpui::Result<()>,
 ) -> gpui::Result<CapturedShot> {
     let host = FakeBridgeHost::with_library(fixture::library());
-    MainWindowStage { host, open_album: None }.capture(renderer, name, board, |hands| {
-        hands.press("Queue")?;
-        hands.press("Playlists")?;
-        act(hands)
-    })
+    MainWindowStage { host, open_album: None, active: true }.capture(
+        renderer,
+        name,
+        board,
+        |hands| {
+            hands.press("Queue")?;
+            hands.press("Playlists")?;
+            act(hands)
+        },
+    )
 }
 
 /// The page of Late night, after `act` did what a person does on it.
@@ -117,7 +122,8 @@ fn add_to_playlist(
     name: &str,
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
-    let stage = MainWindowStage { host: album::rated_library(), open_album: Some(ALBUM) };
+    let stage =
+        MainWindowStage { host: album::rated_library(), open_album: Some(ALBUM), active: true };
     stage.capture(renderer, name, board, |hands| {
         hands.press_secondary_at(point(px(520.), px(692.)))?;
         hands.hover("Add to playlist")?;
