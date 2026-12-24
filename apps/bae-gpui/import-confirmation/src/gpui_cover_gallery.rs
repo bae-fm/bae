@@ -66,6 +66,9 @@ enum Row {
     Tiles {
         section: usize,
         tiles: Range<usize>,
+        /// The pictures of the tiles. Rows are the same row only while they show the same
+        /// pictures, so that each keeps its own focus through a regroup.
+        pictures: Rc<[BridgeCoverKey]>,
         first: bool,
     },
     /// A section that waits for its catalog's list.
@@ -78,13 +81,15 @@ enum Row {
 impl Row {
     /// Whether this row shows what `earlier` showed first, after the rows were grouped again.
     fn continues(&self, earlier: &Row) -> bool {
-        match (self, earlier) {
-            (
-                Row::Tiles { section, tiles, .. },
-                Row::Tiles { section: before, tiles: shown, .. },
-            ) => section == before && tiles.contains(&shown.start),
+        match earlier {
+            Row::Tiles { pictures, .. } => self.has_tile(&pictures[0]),
             _ => self == earlier,
         }
+    }
+
+    /// Whether this row has the tile of the picture `key` names.
+    fn has_tile(&self, key: &BridgeCoverKey) -> bool {
+        matches!(self, Row::Tiles { pictures, .. } if pictures.contains(key))
     }
 }
 
@@ -223,7 +228,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         if self.focused_tile(window).is_some() {
             let focus = self.tile_focus(&key, cx);
             window.focus(&focus, cx);
-            self.reveal(&key, cx);
+            self.reveal(&key);
         }
     }
 
@@ -236,19 +241,9 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         self.tiles.entry(key.clone()).or_insert_with(|| cx.focus_handle()).clone()
     }
 
-    /// Whether `row` has the tile of the picture `key` names.
-    fn has_tile(&self, row: &Row, key: &BridgeCoverKey, cx: &App) -> bool {
-        match (row, self.content(cx)) {
-            (Row::Tiles { section, tiles, .. }, Some(content)) => {
-                content.groups[*section].items[tiles.clone()].iter().any(|item| item.id == *key)
-            }
-            _ => false,
-        }
-    }
-
     /// Scroll the row of the picture `key` names into view, below the heading at the top.
-    fn reveal(&mut self, key: &BridgeCoverKey, cx: &mut Context<Self>) {
-        let Some(row) = self.rows.iter().position(|row| self.has_tile(row, key, cx)) else {
+    fn reveal(&mut self, key: &BridgeCoverKey) {
+        let Some(row) = self.rows.iter().position(|row| row.has_tile(key)) else {
             return;
         };
         let top = self.list.logical_scroll_top().item_ix;
@@ -270,13 +265,19 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         let mut waiting = false;
         for (section, group) in content.iter().flat_map(|content| &content.groups).enumerate() {
             rows.push(Row::Heading { section });
+            let tiles_row = |tiles: Range<usize>| Row::Tiles {
+                section,
+                pictures: group.items[tiles.clone()].iter().map(|item| item.id.clone()).collect(),
+                first: tiles.start == 0,
+                tiles,
+            };
             let mut start = 0;
             let mut used = Pixels::ZERO;
             for (index, picture) in group.items.iter().enumerate() {
                 let tile = self.tile_width(&picture.id, width, cx);
                 let needed = if index == start { tile } else { used + ThemeSpace::EDGE + tile };
                 if index > start && needed > available(width) {
-                    rows.push(Row::Tiles { section, tiles: start..index, first: start == 0 });
+                    rows.push(tiles_row(start..index));
                     start = index;
                     used = tile;
                 } else {
@@ -284,8 +285,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
                 }
             }
             if start < group.items.len() {
-                let tiles = start..group.items.len();
-                rows.push(Row::Tiles { section, tiles, first: start == 0 });
+                rows.push(tiles_row(start..group.items.len()));
             }
             if group.waiting {
                 waiting = true;
@@ -357,7 +357,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             let focus: Vec<FocusHandle> = rows[before..rows.len() - after]
                 .iter()
                 .map(|row| match &focused_row {
-                    Some((focus, key)) if self.has_tile(row, key, cx) => focus.clone(),
+                    Some((focus, key)) if row.has_tile(key) => focus.clone(),
                     _ => cx.focus_handle(),
                 })
                 .collect();
@@ -389,7 +389,10 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         let row = div()
             .w_full()
             .when(last, |row| row.pb(ThemeSpace::SECTION))
-            .track_focus(&self.row_focus[index]);
+            .track_focus(&self.row_focus[index])
+            // The row's handle only keeps the list drawing the row, so a press beside its
+            // controls leaves the keyboard where it is, as on the Mac.
+            .on_any_mouse_down(|_, window, _| window.prevent_default());
         let inset = |row: Div| row.px(ThemeSpace::SECTION);
         match self.rows[index].clone() {
             Row::Heading { section } => {
@@ -403,7 +406,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
                     .child(self.heading(section, false, cx))
                     .into_any_element()
             }
-            Row::Tiles { section, tiles, first } => {
+            Row::Tiles { section, tiles, first, .. } => {
                 let top = if first { ThemeSpace::INLINE } else { ThemeSpace::SECTION };
                 let tiles = self.tiles_of(section, tiles, window, cx);
                 let direction = TextDirection::translated(self.services.strings.read(cx));
@@ -576,13 +579,12 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
     fn lookup_failed(&self, cx: &App) -> AnyElement {
         let covers = self.covers.read(cx);
         let failure = covers.failure().expect("the failed status follows the failure");
-        let state = self.covers.clone();
         let retry = NoticeAction::retry(
             failure,
             "cover-lookup-retry",
             &self.retry_focus,
             self.services.strings.read(cx),
-            move |_, cx| state.update(cx, |covers, cx| covers.retry(cx)),
+            self.retrying(CoverGalleryState::retry),
         );
         self.notice("cover-lookup-failure", failure, retry, &self.lookup_focus, cx)
     }
@@ -628,14 +630,26 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
 
     /// Retry for a read that failed, where reading again can help.
     fn retry_read(&self, error: &DisplayError, cx: &App) -> Option<NoticeAction> {
-        let covers = self.covers.clone();
         NoticeAction::retry(
             error,
             "cover-read-retry",
             &self.read_retry_focus,
             self.services.strings.read(cx),
-            move |_, cx| covers.update(cx, |covers, cx| covers.retry_read(cx)),
+            self.retrying(CoverGalleryState::retry_read),
         )
+    }
+
+    /// A press on a Retry, which goes with its failure: the gallery takes the keyboard from it,
+    /// and `again` runs.
+    fn retrying(
+        &self,
+        again: fn(&mut CoverGalleryState, &mut Context<CoverGalleryState>),
+    ) -> impl Fn(&mut Window, &mut App) + 'static {
+        let (covers, gallery) = (self.covers.clone(), self.focus.clone());
+        move |window, cx| {
+            window.focus(&gallery, cx);
+            covers.update(cx, again);
+        }
     }
 
     /// The heading of the section at the top of the list at `bounds`, and where it goes, once

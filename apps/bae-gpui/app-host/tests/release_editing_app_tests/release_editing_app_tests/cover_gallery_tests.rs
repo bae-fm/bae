@@ -114,7 +114,7 @@ async fn retry_reads_a_failed_gallery_again(_cx: &mut TestAppContext) {
 
     let (reads, samples) = (sheet.reads.clone(), sheet.samples.clone());
     let window = &mut sheet.window;
-    sheet.app.counted(cover_retry("retry_shows_the_gallery"), |app| {
+    sheet.app.counted(cover_retry("retry_shows_the_gallery", 1), |app| {
         window.click("cover-read-retry");
         let focus = samples[0].picture.key.clone();
         reads.answer(request(None), Some(gallery(&samples, &focus)));

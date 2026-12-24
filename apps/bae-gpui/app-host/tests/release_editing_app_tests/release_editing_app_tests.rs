@@ -1,3 +1,4 @@
+mod cover_focus_tests;
 mod cover_gallery_tests;
 mod cover_lightbox_tests_keyboard;
 mod cover_picker_tests;

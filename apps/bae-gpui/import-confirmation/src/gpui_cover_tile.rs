@@ -14,8 +14,9 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::{Artwork, ArtworkMask};
 use gpui::{
-    div, prelude::FluentBuilder, px, AnyElement, App, ElementId, FocusHandle, IntoElement,
-    ParentElement, Pixels, Role, SharedString, StatefulInteractiveElement, Styled, Window,
+    div, prelude::FluentBuilder, px, AnyElement, App, ElementId, FocusHandle, InteractiveElement,
+    IntoElement, ParentElement, Pixels, Role, SharedString, StatefulInteractiveElement, Styled,
+    Window,
 };
 
 /// A tile's picture height; its width follows the picture's shape.
@@ -115,6 +116,9 @@ impl GpuiCoverTile {
             }));
         let view = control
             .element(column, Role::Button, theme)
+            // A disabled tile goes on tracking its focus, so that the one with the keyboard
+            // keeps it through a save, and the list goes on drawing its row.
+            .when(!enabled, |view| view.track_focus(focus))
             .aria_selected(selected)
             .tooltip(help_tip(name, theme));
         let mut semantics = Semantics::new(ShotRole::Button, "Button");
