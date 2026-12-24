@@ -28,12 +28,12 @@ public struct MacPlaylistsList: View {
                     .padding(.horizontal, ThemeSpace.related)
             }
             else if let list = libraryProjections.playlists.value,
-                let count = libraryProjections.playlistCount.value
+                let isEmpty = libraryProjections.playlistsAreEmpty.value
             {
-                PlaylistList(list: list, isEmpty: count == 0)
+                PlaylistList(list: list, isEmpty: isEmpty)
             }
             else if let error = libraryProjections.playlists.error
-                ?? libraryProjections.playlistCount.error
+                ?? libraryProjections.playlistsAreEmpty.error
             {
                 MacNotice(
                     title: String(localized: "Could not read your library"),

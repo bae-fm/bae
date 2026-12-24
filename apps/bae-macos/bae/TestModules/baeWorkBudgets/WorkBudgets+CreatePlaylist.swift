@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let createPlaylistTurns = TurnException(
         interaction: .createPlaylist,
-        turns: 3,
+        turns: 4,
         reason:
-            "the sheet closes, and the pane swaps the list for the new playlist's page, whose head and entries each lay it out again as their reads answer"
+            "the list shows the new playlist's row, which arrives before the create returns; then the sheet closes and the pane swaps the list for the new playlist's page, whose head and entries each lay it out again as their reads answer"
     )
 
     static let createPlaylistExceptions = exceptions(
@@ -18,7 +18,12 @@ extension WorkBudgets {
                 [
                     "MacPlaylistPage": [.body: 2],
                     "PlaylistEntriesSection": [.body: 2],
-                    "MacPlaylistsList": [.body: 2],
+                ]
+            ),
+            (
+                "the pane shows the new playlist's row in the list, then its page as the create returns, then the page's head as its read answers",
+                [
+                    "MacPlaylistsList": [.body: 3]
                 ]
             ),
             (

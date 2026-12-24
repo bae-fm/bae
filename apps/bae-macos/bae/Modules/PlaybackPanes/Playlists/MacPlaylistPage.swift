@@ -45,6 +45,7 @@ struct MacPlaylistPage: View {
                         editing: $editing,
                         deleting: $deleting
                     )
+                    .equatable()
                     PlaylistEntriesSection(
                         playlistId: head.summary.card.id,
                         yours: head.summary.yours,

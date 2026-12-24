@@ -52,7 +52,8 @@ extension LibraryProjectionStore {
         )
         playlistCountDeliveries = deliveries(
             of: library.playlistReads.playlistCount(false),
-            state: \.playlistCount
+            state: \.playlistsAreEmpty,
+            taking: { $0 == 0 }
         )
         playlistAddTargetCountDeliveries = deliveries(
             of: library.playlistReads.playlistCount(true),
@@ -66,19 +67,36 @@ extension LibraryProjectionStore {
 
     /// The values of `source`, each written into `state`, and each failure
     /// written over the value already shown.
-    private func deliveries<Value: Sendable>(
+    private func deliveries<Value: Equatable & Sendable>(
         of source: PulledValues<Value>,
         state: ReferenceWritableKeyPath<
             LibraryProjectionStore, LibraryProjectionState<Value>
         >
     ) -> ScreenSubscription<PulledValues<Value>> {
+        deliveries(of: source, state: state, taking: { $0 })
+    }
+
+    /// What `taking` reads of each value of `source`, written into `state`
+    /// when it differs from what `state` has, and each failure written over
+    /// the value already shown.
+    private func deliveries<Value: Sendable, Shown: Equatable & Sendable>(
+        of source: PulledValues<Value>,
+        state: ReferenceWritableKeyPath<
+            LibraryProjectionStore, LibraryProjectionState<Shown>
+        >,
+        taking: @escaping @MainActor (Value) -> Shown
+    ) -> ScreenSubscription<PulledValues<Value>> {
         ScreenSubscription(
             source,
             onValue: { [weak self] value in
-                self?[keyPath: state] = LibraryProjectionState(
-                    value: value,
+                guard let self else { return }
+                let next = LibraryProjectionState(
+                    value: taking(value),
                     delivered: true
                 )
+                if self[keyPath: state] != next {
+                    self[keyPath: state] = next
+                }
             },
             onError: { [weak self] error in
                 logger.error(

@@ -7,7 +7,7 @@ import SwiftUI
 /// A playlist page's head in the side pane: the picture beside a column of the
 /// name, the owner, the count and length, and Play with the ⋯ menu, as an
 /// album's page lays its header out.
-struct MacPlaylistHeader: View {
+struct MacPlaylistHeader: View, Equatable {
     @CountsBody(MacPlaylistHeader.self)
     private var countsBody
 
@@ -23,6 +23,13 @@ struct MacPlaylistHeader: View {
     private var playback
 
     private static var pictureSize: CGFloat { 103 }
+
+    /// Whether the header shows what `other` shows. It opens the page's sheet
+    /// and confirmation through bindings to the page's own state and draws
+    /// neither, so the header runs no body as one of them opens or closes.
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.summary == rhs.summary
+    }
 
     var body: some View {
         HStack(alignment: .top, spacing: ThemeSpace.edge) {

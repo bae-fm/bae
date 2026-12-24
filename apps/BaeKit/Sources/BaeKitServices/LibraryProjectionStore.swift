@@ -58,7 +58,11 @@ public final class LibraryProjectionStore {
     /// track's Add to playlist menu.
     public internal(set) var playlistAddTargets =
         LibraryProjectionState<[BridgePlaylistCard]>()
-    public internal(set) var playlistCount = LibraryProjectionState<UInt64>()
+    /// Whether the library has no playlist, from its count of them: what the
+    /// Playlists view takes of the count. A count that leaves the library
+    /// with playlists leaves this as it is, so the view draws nothing for it.
+    public internal(set) var playlistsAreEmpty =
+        LibraryProjectionState<Bool>()
     public internal(set) var playlistAddTargetCount = LibraryProjectionState<
         UInt64
     >()

@@ -280,7 +280,7 @@ extension LibraryProjectionStoreDetailTests {
         store.activatePlaylists()
         try await Wait.until {
             store.playlists.delivered && store.playlistAddTargets.delivered
-                && store.playlistCount.delivered
+                && store.playlistsAreEmpty.delivered
                 && store.playlistAddTargetCount.delivered
                 && store.canCreatePlaylist.delivered
         }

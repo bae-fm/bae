@@ -258,13 +258,17 @@ extension WorkBudgets {
         .closeSidePane: 0,
         .selectHistoryTab: 179,
         .selectPlaylistsTab: 120,
-        .openPlaylist: 298,
+        // 8 of them go to the equatable wrapper of the page's header.
+        .openPlaylist: 306,
         .backToPlaylists: 235,
         .openNewPlaylist: 148,
-        .createPlaylist: 238,
+        // The list lays out the new playlist's row, which arrives before the
+        // create returns and the pane opens the playlist's page.
+        .createPlaylist: 291,
         .playPlaylist: 0,
         .shufflePlaylist: 29,
-        .savePlaylist: 3,
+        // One of them goes to the equatable wrapper of the page's header.
+        .savePlaylist: 4,
         .deletePlaylist: 278,
         .playPlaylistEntry: 0,
         // 40 of them go to the row menu that offers Remove from playlist.
