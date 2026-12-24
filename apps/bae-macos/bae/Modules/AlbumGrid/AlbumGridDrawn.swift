@@ -17,6 +17,18 @@ struct AlbumGridNames {
             .map { model.sections[Int($0)].id }
     }
 
+    /// Whether the row loaded at `position` has the card of the album
+    /// `albumId`, in the group of the artist `sectionId` when it names one;
+    /// nil while that row has not loaded.
+    func has(albumId: String, sectionId: String?, at position: Int) -> Bool? {
+        idAt(position)
+            .map {
+                $0 == albumId
+                    && (sectionId == nil
+                        || self.sectionId(at: position) == sectionId)
+            }
+    }
+
     /// What shows in the card's place at `position`, in the group of the
     /// artist `sectionId`.
     private func card(at position: Int, sectionId: String?) -> AlbumGridCell {

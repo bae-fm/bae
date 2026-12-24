@@ -185,7 +185,29 @@ struct AlbumLeavesTheListTests {
         )
 
         #expect(changed.after.content > changed.before.content)
-        try Self.expectTheCardOnTopToStay(changed.before, changed.after)
+        try Self.expectTheCardOnTopToStay(changed)
+    }
+
+    @Test(
+        "More albums than the list has read arrive above the album on top, and its card keeps its height on screen"
+    )
+    func albumsArriveFarAboveTheAlbumOnTop() async throws {
+        // The write puts the album on top past the rows the list reads
+        // around the screen.
+        let rows = (0..<42).map { Self.row($0) }
+        let arrived = (100..<400).map { Self.row($0) }
+        let changed = try await writeUnderTheAlbumOnTop(
+            rows: [rows[0]] + arrived + rows[1...],
+            sections: [
+                Self.section("a", firstPosition: 0, albumCount: 301),
+                Self.section("b", firstPosition: 301, albumCount: 1),
+                Self.section("c", firstPosition: 302, albumCount: 40),
+            ],
+            earlier: .rows
+        )
+
+        #expect(changed.after.content > changed.before.content)
+        try Self.expectTheCardOnTopToStay(changed)
     }
 
     @Test(
@@ -207,23 +229,36 @@ struct AlbumLeavesTheListTests {
         )
 
         #expect(changed.after.offset > changed.before.offset)
-        try Self.expectTheCardOnTopToStay(changed.before, changed.after)
+        try Self.expectTheCardOnTopToStay(changed)
+    }
+}
+
+extension AlbumLeavesTheListTests {
+    /// Checks that the card of `row(2)` is still on top and stands at the
+    /// height on screen it had, after the write and on every pass until
+    /// then.
+    private static func expectTheCardOnTopToStay(
+        _ changed: Written
+    ) throws {
+        let after = try #require(heightOnTop(in: changed.after))
+        let before = try #require(heightOnTop(in: changed.before))
+        #expect(changed.after.anchor == onTop)
+        #expect(abs(after - before) < 0.5)
+        #expect(changed.moved.isEmpty, "moved at offsets \(changed.moved)")
     }
 
-    /// Checks that the card of `row(2)` is still on top and stands at the
-    /// height on screen it had.
-    private static func expectTheCardOnTopToStay(
-        _ before: MotionRecording.Pass,
-        _ after: MotionRecording.Pass
-    ) throws {
-        func height(in pass: MotionRecording.Pass) throws -> CGFloat {
-            let slot = pass.slots.first {
-                $0.key.hasPrefix("album(\"leaving-2\"")
-            }
-            return try #require(slot).value.minY
-        }
-        #expect(after.anchor == onTop)
-        #expect(abs(try height(in: after) - (try height(in: before))) < 0.5)
+    /// Where the card of `row(2)` stands on screen in `pass`.
+    private static func heightOnTop(in pass: MotionRecording.Pass) -> CGFloat? {
+        pass.slots.first { $0.key.hasPrefix("album(\"leaving-2\"") }?
+            .value.minY
+    }
+
+    /// The grid's last pass before a write and after it, and the offsets of
+    /// the passes in between that moved the card on top.
+    private struct Written {
+        let before: MotionRecording.Pass
+        let after: MotionRecording.Pass
+        let moved: [Double]
     }
 
     /// Scrolls a grid of two artists of one album each above an artist of
@@ -231,12 +266,10 @@ struct AlbumLeavesTheListTests {
     /// and `sections`, with `earlier`'s reads answering first. Returns the
     /// grid's last pass before the write and after it.
     private func writeUnderTheAlbumOnTop(
-        rows written: [BridgeAlbumAppearance],
+        rows: [BridgeAlbumAppearance],
         sections: [BridgeLibraryBrowseSection],
         earlier: Earlier
-    ) async throws -> (
-        before: MotionRecording.Pass, after: MotionRecording.Pass
-    ) {
+    ) async throws -> Written {
         let handle = FakeAppHandle(
             albumRows: (0..<42).map { Self.row($0) },
             albumSections: [
@@ -244,9 +277,10 @@ struct AlbumLeavesTheListTests {
                 Self.section("b", firstPosition: 1, albumCount: 1),
                 Self.section("c", firstPosition: 2, albumCount: 40),
             ],
+            pagesAlbumGrid: true,
             albumChange: .list
         )
-        var passes: (before: MotionRecording.Pass, after: MotionRecording.Pass)?
+        var written: Written?
         try await GridWindow.openFake(
             .landscape,
             hosting: .library,
@@ -265,15 +299,29 @@ struct AlbumLeavesTheListTests {
             #expect(before.anchor == Self.onTop)
 
             let albums = try #require(run.handle.albumArea)
-            albums.changeList(rows: written, sections: sections)
+            albums.changeList(rows: rows, sections: sections)
             for read in earlier.reads {
                 try await run.handOn(read: read)
             }
             try await run.settled("every read of the write to answer")
 
-            passes = (before, try #require(run.recording.passes().last))
+            // Until every read of the write has answered, no frame shows the
+            // rows of one state of the library at the other's scroll.
+            let was = try #require(Self.heightOnTop(in: before))
+            let moved = run.recording.passes()
+                .filter { $0.time > before.time }
+                .filter { pass in
+                    Self.heightOnTop(in: pass).map { abs($0 - was) >= 0.5 }
+                        ?? false
+                }
+                .map(\.offset)
+            written = Written(
+                before: before,
+                after: try #require(run.recording.passes().last),
+                moved: moved
+            )
         }
-        return try #require(passes)
+        return try #require(written)
     }
 
     /// What the grid's recording calls the card of the artist of forty's

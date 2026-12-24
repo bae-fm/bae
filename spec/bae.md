@@ -996,8 +996,9 @@ new order doesn't hold the album on top, the grid stays at the same scroll
 offset. When core can't place the album on top in the new order, the grid
 shows the failure and keeps that album's place in the list. When albums come
 or go above the album on top, the grid keeps that album's card where it stands
-on screen. When the album on top leaves the list, the grid stays at the same
-scroll offset.
+on screen. The grid keeps drawing the rows it had until it has read that
+album's row at its new place, and then draws the new rows in one frame. When
+the album on top leaves the list, the grid stays at the same scroll offset.
 
 When the person resizes the window, the grid changes its columns as the width
 crosses each column's threshold. Every card moves from where it stands to its

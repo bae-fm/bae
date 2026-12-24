@@ -119,6 +119,13 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
         let _ = connectViewport()
         let shown = details.shown
         let delivered = list.delivered
+        let rows = lists.rows(
+            of: drawn,
+            open: openAlbumCard,
+            detailCards: shown.places.map(\.card),
+            in: viewport,
+            models: held.models
+        )
         AlbumGridView(
             viewport: viewport,
             sidePane: sidePane,
@@ -128,10 +135,16 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
                 // slots again when the next delivery arrives.
                 idAt: { delivered?.row(at: $0)?.id },
                 drawnCard: shown.drawn?.card,
-                opening: opening(of: shown),
+                opening: rows == .draws ? opening(of: shown) : .waits,
                 fullWidth: fullWidth,
                 heading: heading,
-                albumPlace: { keptPlace(among: shown.places) },
+                albumPlace: {
+                    lists.keptPlace(
+                        among: shown.places,
+                        of: drawn,
+                        in: delivered
+                    )
+                },
                 card: { cell in card(cell, in: delivered) },
                 slot: { cell in
                     slotContent(
@@ -179,7 +192,7 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
         // A view above that turns animations off, such as a shot's, makes
         // the grid's changes land at once.
         .transaction { viewport.animatesChanges = !$0.disablesAnimations }
-        .modifier(Reads(grid: self))
+        .modifier(Reads(grid: self, keptRow: rows.keptRow(in: list)))
         .onDisappear {
             endReveal()
             if state == nil {
@@ -304,6 +317,8 @@ extension MacAlbumGrid {
     /// the grid. Opening a read leaves the current rows where they are.
     private struct Reads: ViewModifier {
         let grid: MacAlbumGrid
+        /// Where the list has yet to read the kept card's row.
+        let keptRow: AlbumGridKeptRow?
 
         func body(content: Content) -> some View {
             content
@@ -316,8 +331,16 @@ extension MacAlbumGrid {
                         models: grid.held.models
                     )
                 )
-                .readTask(id: grid.keptPlaceRequest) {
-                    await grid.followKeptPlace()
+                .readTask(id: grid.lists.keptRequest(in: grid.drawn)) {
+                    await grid.lists.followKept(
+                        in: grid.drawn,
+                        library: grid.library,
+                        viewport: grid.viewport,
+                        showError: { grid.uiStore.showError($0) }
+                    )
+                }
+                .readTask(id: keptRow, reads: keptRow != nil) {
+                    await keptRow?.load(in: grid.list)
                 }
                 .readTask(id: grid.placeRequest) {
                     await grid.followOpenPlace()
@@ -354,36 +377,6 @@ extension MacAlbumGrid {
         await lists.openPlaces.follow(request, in: library) { error in
             // The open album's follow shows the failure of its own request.
             if request != placeRequest { uiStore.showError(error) }
-        }
-    }
-
-    private var keptPlaceRequest: AlbumPlaceRequest? {
-        lists.kept.map(drawn.placeRequest(of:))
-    }
-
-    /// Follows the card on top as albums come or go before its row.
-    private func followKeptPlace() async {
-        guard let request = keptPlaceRequest else { return }
-        await lists.keptPlaces.follow(request, in: library) {
-            place in
-            guard
-                case .album(let id, let position, let section) = viewport
-                    .anchor?
-                    .shows,
-                request.albumId == id
-            else { return }
-            guard let place else {
-                albumGridLogger.info(
-                    "Core places no card for the album on top, \(id); the grid keeps no slot on top"
-                )
-                viewport.albumOnTopLeft()
-                return
-            }
-            if Int(place.position) != position || place.sectionId != section {
-                viewport.requestLayout()
-            }
-        } showError: { error in
-            uiStore.showError(error)
         }
     }
 
@@ -849,25 +842,6 @@ extension MacAlbumGrid {
         // The person scrolling ends the reveal: the grid no longer shows
         // what they asked to see.
         viewport.onWheel = { endReveal() }
-    }
-
-    /// Where the card the grid keeps on top is: for a card with a detail,
-    /// the place `details` gives the detail, else where core places the card,
-    /// once it answers for that card. The answer for the same album's card in
-    /// another group is not this card's place.
-    private func keptPlace(
-        among details: [(card: BridgeAlbumCard, place: BridgeAlbumPlace)]
-    ) -> (card: BridgeAlbumCard, place: BridgeAlbumPlace)? {
-        guard let kept = lists.kept else { return nil }
-        if let detail = details.first(where: { $0.card == kept }) {
-            return detail
-        }
-        guard
-            case .some(let place?) = lists.keptPlaces.answer(
-                drawn.placeRequest(of: kept)
-            )
-        else { return nil }
-        return (kept, place)
     }
 
     /// The scroll moved: the card on top is the one the grid keeps, and a

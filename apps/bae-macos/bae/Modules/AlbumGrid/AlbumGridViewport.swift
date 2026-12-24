@@ -449,21 +449,28 @@ extension AlbumGridViewport {
         return BridgeAlbumGridAnchor(slot: slot, delta: anchor.delta)
     }
 
-    /// How the anchor on `card`, at `position`, goes into another list's
-    /// rows, of `names`, where core has `placed` the card. Nil when the grid
-    /// lacks an anchor, drawn rows or a height to lay those rows out with.
+    /// How the anchor on `card`, at `position`, goes into the rows of
+    /// `names`, which differ from the drawn ones by `change` and where core
+    /// has `placed` the card. `card` names the group core was asked to place
+    /// it in. Nil when the grid lacks an anchor, drawn rows or a height to
+    /// lay those rows out with.
     func carried(
         _ card: BridgeAlbumCard,
         from position: Int,
         into names: AlbumGridNames,
-        placed: BridgeAlbumGridPlaced
+        placed: BridgeAlbumGridPlaced,
+        change: BridgeAlbumGridChange
     ) -> BridgeAlbumGridCarry? {
         guard let anchor = held, let drawn,
             let measures = measures(of: names, at: drawn.metrics)
         else { return nil }
         var loaded: Bool?
         if case .at(let found) = placed {
-            loaded = names.idAt(Int(found)).map { $0 == card.albumId }
+            loaded = names.has(
+                albumId: card.albumId,
+                sectionId: card.sectionId,
+                at: Int(found)
+            )
         }
         return names.model.list.carry(
             kept: BridgeAlbumGridKeptCard(
@@ -475,7 +482,7 @@ extension AlbumGridViewport {
                 loadedAtPlace: loaded,
                 offset: state.offset
             ),
-            change: .order,
+            change: change,
             measures: measures
         )
     }
