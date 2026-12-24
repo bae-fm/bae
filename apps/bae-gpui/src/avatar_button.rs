@@ -89,15 +89,13 @@ impl<I: ImageCore> GpuiAvatarButton<I> {
         Self { person, ui, stack, theme, strings, focus: cx.focus_handle() }
     }
 
-    /// Whether the library has a cloud home, none until core says.
-    fn has_cloud_home(&self, cx: &App) -> Option<bool> {
-        let snapshot = self.person.sync_status.snapshot().read(cx).as_ref();
-        snapshot.map(|snapshot| snapshot.has_cloud_home)
-    }
-
-    fn open(&mut self, opener: &MenuOpener, window: &mut Window, cx: &mut Context<Self>) {
-        // A button that draws has read the sync status.
-        let Some(has_cloud_home) = self.has_cloud_home(cx) else { return };
+    fn open(
+        &mut self,
+        has_cloud_home: bool,
+        opener: &MenuOpener,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let entries = self.menu(has_cloud_home, cx).entries(self.strings.read(cx));
         opener.open(
             |button, _| MenuRequest {
@@ -183,9 +181,10 @@ impl<I: ImageCore> Render for GpuiAvatarButton<I> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let place = div().flex_none().size(ThemeSize::HIT_TARGET);
-        if self.has_cloud_home(cx).is_none() {
+        let status = self.person.sync_status.snapshot().read(cx).as_ref();
+        let Some(has_cloud_home) = status.map(|status| status.has_cloud_home) else {
             return place.into_any_element();
-        }
+        };
         let theme = self.theme.read(cx).theme();
         let label = text!(self.strings.read(cx), Localizable, "Your menu").into_owned();
         let control = Control::new("avatar-button", label.clone(), &self.focus);
@@ -209,7 +208,7 @@ impl<I: ImageCore> Render for GpuiAvatarButton<I> {
         let button = cx.weak_entity();
         let press = control.action(view, false, move |window, cx| {
             // A released button opens no menu.
-            drop(button.update(cx, |button, cx| button.open(&opener, window, cx)));
+            drop(button.update(cx, |button, cx| button.open(has_cloud_home, &opener, window, cx)));
         });
         place
             .relative()
