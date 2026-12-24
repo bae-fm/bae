@@ -1,7 +1,8 @@
 use std::mem::{discriminant, Discriminant};
 
 use bae_gpui_bae_kit::{
-    BridgeCoverImageSource, BridgeGallerySource, BridgeImageRef, BridgeLibraryImageType, PictureFit,
+    BridgeCoverImageSource, BridgeGallerySource, BridgeImageRef, BridgeLibraryImageType,
+    BridgePictureSlot,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -29,7 +30,7 @@ impl ImageContent {
         }
     }
 
-    pub(super) fn key(&self, pixels: u32, fit: PictureFit) -> ImageKey {
+    pub(super) fn key(&self, slot: BridgePictureSlot) -> ImageKey {
         use BridgeCoverImageSource::*;
         let source = match self {
             Self::Picture(Library { image })
@@ -55,15 +56,14 @@ impl ImageContent {
                 SourceToken::Avatar(member.clone(), version.clone())
             }
         };
-        ImageKey { source, pixels, fit }
+        ImageKey { source, slot }
     }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(super) struct ImageKey {
     source: SourceToken,
-    pub(super) pixels: u32,
-    fit: PictureFit,
+    slot: BridgePictureSlot,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

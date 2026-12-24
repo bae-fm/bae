@@ -10,6 +10,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import uniffi.bae_bridge_shared.BridgePictureFit
 
 /**
  * The decode itself: how much of a source it reads, and that it lands upright.
@@ -38,11 +39,12 @@ class ImageDecodeTest {
     fun downsamplesToTheSmallestReductionThatStillFillsTheSlot() {
         // The reduction is a power of two, so a 1000px source asked for 100px
         // decodes at 125 — the next step down (62) would no longer fill the slot.
-        assertEquals(8, sampleSize(width = 1000, height = 1000, size = DecodeSize.FitTo(100)))
-        assertEquals(1, sampleSize(width = 100, height = 100, size = DecodeSize.FitTo(100)))
-        assertEquals(1, sampleSize(width = 64, height = 64, size = DecodeSize.FitTo(100)))
+        assertEquals(8, sampleSize(width = 1000, height = 1000, size = DecodeSize.Slot(100, BridgePictureFit.COVER)))
+        assertEquals(1, sampleSize(width = 100, height = 100, size = DecodeSize.Slot(100, BridgePictureFit.COVER)))
+        assertEquals(1, sampleSize(width = 64, height = 64, size = DecodeSize.Slot(100, BridgePictureFit.COVER)))
         // The longer edge decides, so a wide slot still gets enough pixels.
-        assertEquals(2, sampleSize(width = 400, height = 100, size = DecodeSize.FitTo(200)))
+        val whole = DecodeSize.Slot(200, BridgePictureFit.CONTAIN)
+        assertEquals(2, sampleSize(width = 400, height = 100, size = whole))
     }
 
     @Test
@@ -50,20 +52,20 @@ class ImageDecodeTest {
         assertEquals(1, sampleSize(width = 4000, height = 4000, size = DecodeSize.Native))
         // A slot measured before layout gave it bounds asks for nothing; reading
         // the source whole is the only answer that isn't a guess.
-        assertEquals(1, sampleSize(width = 4000, height = 4000, size = DecodeSize.FitTo(0)))
+        assertEquals(1, sampleSize(width = 4000, height = 4000, size = DecodeSize.Slot(0, BridgePictureFit.COVER)))
     }
 
     @Test
     fun decodesBytesAtTheAskedSize() {
         val bytes = TestImages.png(512)
 
-        assertEquals(64, decodeBytes(bytes, DecodeSize.FitTo(64))!!.width)
+        assertEquals(64, decodeBytes(bytes, DecodeSize.Slot(64, BridgePictureFit.COVER))!!.width)
         assertEquals(512, decodeBytes(bytes, DecodeSize.Native)!!.width)
     }
 
     @Test
     fun answersNothingForBytesThatArenTAnImage() {
-        assertNull(decodeBytes("not an image".toByteArray(), DecodeSize.FitTo(64)))
+        assertNull(decodeBytes("not an image".toByteArray(), DecodeSize.Slot(64, BridgePictureFit.COVER)))
     }
 
     @Test

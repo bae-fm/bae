@@ -32,8 +32,8 @@ fn draw(picture: &'static str, saved: bool, window: &mut Window, cx: &mut App) -
     let stage = px(400.) - ThemeSpace::SECTION * 2.;
     let staged: Entity<Pictures> = window.use_keyed_state("cover-preview", cx, |window, cx| {
         let pictures = Pictures::install(cx);
-        let side = GpuiCoverPreview::artwork(theme, stage).decode_side();
-        pictures.answer(&release_file("front").into(), picture, side, window);
+        let art = GpuiCoverPreview::artwork(theme, stage);
+        pictures.answer(&release_file("front").into(), picture, art, window);
         pictures
     });
     let images = staged.read(cx).images();

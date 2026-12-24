@@ -25,6 +25,8 @@ import uniffi.bae_bridge_shared.BridgeCoverImageSource
 import uniffi.bae_bridge_shared.BridgeGallerySource
 import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgeLibraryImageType
+import uniffi.bae_bridge_shared.BridgePictureFit
+import uniffi.bae_bridge_shared.BridgePictureSlot
 import uniffi.bae_bridge_shared.BridgePictureTurn
 import java.io.ByteArrayInputStream
 import kotlin.coroutines.cancellation.CancellationException
@@ -95,19 +97,21 @@ sealed interface ImageContent {
 /**
  * How much of the source a decode reads.
  *
- * [FitTo] takes the downsampled path, decoding the smallest power-of-two
+ * [Slot] takes the downsampled path, decoding the smallest power-of-two
  * reduction whose longer edge still covers the slot. [Native] decodes at the
  * source's own resolution: the viewer's tiles, which core cuts at most 512
  * pixels on a side, decode this way, and a library image is read in its largest
  * copy.
  */
 sealed interface DecodeSize {
-    data class FitTo(
+    /** A slot [pixels] wide that shows a picture as [fit] says: cropped to fill it, or whole. */
+    data class Slot(
         val pixels: Int,
+        val fit: BridgePictureFit,
     ) : DecodeSize {
-        /** The part of a cache key that says at what resolution the entry was
+        /** The part of a cache key that says for which slot the entry was
          *  decoded, so one slot's decode never serves another's. */
-        val keySuffix: String get() = pixels.toString()
+        val keySuffix: String get() = "$pixels-${fit.name}"
     }
 
     data object Native : DecodeSize
@@ -143,16 +147,17 @@ fun boundedDecodeDispatcher(): CoroutineDispatcher = Dispatchers.Default.limited
  */
 @Suppress("LongParameterList")
 class ImageStore(
-    /** Bytes of a curated library image for a slot [pixels] wide on its longer
-     *  side (null: the largest copy), or null when no such image exists. Core picks
-     *  the cover's browse or large copy. */
-    private val fetchLibraryImageBytes: suspend (image: BridgeImageRef, pixels: UInt?) -> ByteArray? = { _, _ -> null },
-    /** Bytes of one of a release's image-strip slots for a slot [pixels] wide on
-     *  its longer side: a cover's copy, or a release image's preview; a size above
-     *  the largest copy is the picture itself, which core downloads from the
-     *  release's storage (and decrypts) when it isn't on disk here. */
+    /** Bytes of a curated library image for [slot] (null: the largest copy), or
+     *  null when no such image exists. Core picks the cover's browse or large
+     *  copy. */
+    private val fetchLibraryImageBytes: suspend (image: BridgeImageRef, slot: BridgePictureSlot?) -> ByteArray? =
+        { _, _ -> null },
+    /** Bytes of one of a release's image-strip slots for [slot]: a cover's copy,
+     *  or a release image's preview; a size above the largest copy is the picture
+     *  itself, which core downloads from the release's storage (and decrypts) when
+     *  it isn't on disk here. */
     private val fetchReleaseImageBytes:
-        suspend (releaseId: String, source: BridgeGallerySource, pixels: UInt) -> ByteArray =
+        suspend (releaseId: String, source: BridgeGallerySource, slot: BridgePictureSlot) -> ByteArray =
         { _, _, _ -> throw ImageStoreUnavailable() },
     /** Bytes of a person's avatar, or null when they have none. */
     private val fetchAvatarBytes: suspend (person: String) -> ByteArray? = { null },
@@ -170,9 +175,9 @@ class ImageStore(
     reads: UnansweredReads? = null,
 ) {
     constructor(handle: OpenLibraryHandle, reads: UnansweredReads?, dispatcher: CoroutineDispatcher) : this(
-        fetchLibraryImageBytes = { image, pixels -> handle.fetchLibraryImageBytes(image, pixels) },
-        fetchReleaseImageBytes = { releaseId, source, pixels ->
-            handle.fetchReleaseImageBytes(releaseId, source, pixels)
+        fetchLibraryImageBytes = { image, slot -> handle.fetchLibraryImageBytes(image, slot) },
+        fetchReleaseImageBytes = { releaseId, source, slot ->
+            handle.fetchReleaseImageBytes(releaseId, source, slot)
         },
         fetchAvatarBytes = { handle.settingsArea.avatar(it) },
         fetchSourcePictureBytes = { handle.peopleArea.sourcePictureBytes(it) },
@@ -194,7 +199,7 @@ class ImageStore(
      */
     fun cachedImage(
         content: ImageContent,
-        size: DecodeSize.FitTo,
+        size: DecodeSize.Slot,
     ): Bitmap? = decoded.get(cacheKey(content, size))
 
     /**
@@ -214,7 +219,7 @@ class ImageStore(
      */
     suspend fun image(
         content: ImageContent,
-        size: DecodeSize.FitTo,
+        size: DecodeSize.Slot,
         turn: ImageTurn = ImageTurn(),
     ): Bitmap? {
         val key = cacheKey(content, size)
@@ -226,11 +231,12 @@ class ImageStore(
 
     private suspend fun loadImage(
         content: ImageContent,
-        size: DecodeSize.FitTo,
+        size: DecodeSize.Slot,
         key: String,
         control: LoadControl,
     ): Bitmap? {
-        val bytes = withContext(dispatcher) { fetchBytes(content, size.pixels.toUInt()) } ?: return null
+        val slot = BridgePictureSlot(size.pixels.toUInt(), size.fit)
+        val bytes = withContext(dispatcher) { fetchBytes(content, slot) } ?: return null
         val bitmap =
             decodes.run(control::turn) {
                 control.beginDecoding()
@@ -253,16 +259,15 @@ class ImageStore(
     suspend fun imageBytes(art: ImageContent.LibraryImage) = withContext(dispatcher) { fetchBytes(art, null) }
 
     /**
-     * Read [content]'s bytes from core for a slot [pixels] wide on its longer side. Null when core reports no such
-     * image.
+     * Read [content]'s bytes from core for [slot]. Null when core reports no such image.
      */
     private suspend fun fetchBytes(
         content: ImageContent,
-        pixels: UInt?,
+        slot: BridgePictureSlot?,
     ): ByteArray? =
         when (content) {
             is ImageContent.LibraryImage -> {
-                fetchLibraryImageBytes(content.image, pixels).also {
+                fetchLibraryImageBytes(content.image, slot).also {
                     if (it == null) {
                         // Core handed us an image reference but its file read
                         // returned nothing — note it rather than blanking silently.
@@ -272,8 +277,8 @@ class ImageStore(
             }
 
             is ImageContent.ReleaseImage -> {
-                val slot = checkNotNull(pixels) { "a gallery slot has a size" }
-                fetchReleaseImageBytes(content.releaseId, content.source, slot)
+                val gallerySlot = checkNotNull(slot) { "a gallery read has a slot" }
+                fetchReleaseImageBytes(content.releaseId, content.source, gallerySlot)
             }
 
             is ImageContent.Avatar -> {
@@ -292,7 +297,7 @@ class ImageStore(
      */
     private fun cacheKey(
         content: ImageContent,
-        size: DecodeSize.FitTo,
+        size: DecodeSize.Slot,
     ): String = "${token(content)}#${size.keySuffix}"
 
     /** What pins a cached entry to the exact bytes it came from. */
@@ -559,7 +564,7 @@ fun sampleSize(
     height: Int,
     size: DecodeSize,
 ): Int {
-    val target = (size as? DecodeSize.FitTo)?.pixels
+    val target = (size as? DecodeSize.Slot)?.pixels
     if (target == null || target <= 0) return 1
     val longerEdge = maxOf(width, height)
     var sample = 1

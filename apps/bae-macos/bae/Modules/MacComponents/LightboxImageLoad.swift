@@ -60,8 +60,11 @@ public final class LightboxImageLoad {
         let current = restart(showing: image)
         await images.presentImage(
             image,
-            pointSize: points,
-            displayScale: displayScale,
+            slot: ImageSlot(
+                pointSize: points,
+                fit: .contain,
+                displayScale: displayScale
+            ),
             turn: ImageTurn(.focused)
         ) { [self] result in
             guard generation == current,

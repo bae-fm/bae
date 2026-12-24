@@ -56,6 +56,8 @@ coven = { workspace = true, features = ["test-utils"] }
 tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "time"] }
 # The schema tests read the tables the schema creates.
 regex = { workspace = true }
+# The cover copies the read tests store, at sizes a slot chooses between.
+image = { workspace = true, features = ["png"] }
 
 [features]
 default = []

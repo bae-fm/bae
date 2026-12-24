@@ -234,8 +234,11 @@ private struct GalleryPage: View {
             guard
                 let fit = try await images.image(
                     content,
-                    pointSize: side,
-                    displayScale: displayScale,
+                    slot: ImageSlot(
+                        pointSize: side,
+                        fit: .contain,
+                        displayScale: displayScale
+                    ),
                     turn: turn
                 )
             else {

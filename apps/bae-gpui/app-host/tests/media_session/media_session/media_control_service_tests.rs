@@ -6,9 +6,10 @@ use std::{
 
 use bae_gpui_bae_kit::{
     playback_line::PlaybackLine, BridgeCoverImageSource, BridgeImageRef, BridgeLibraryImageType,
-    BridgeMediaControlPlayback, BridgeNowPlayingDisplay, BridgePlaybackPauseReason,
-    BridgePlaybackTimeline, BridgePlaybackValueState, BridgePreviewTarget,
-    BridgePreviewTimelinePoint, BridgeQueueStatus, BridgeRepeatMode, BridgeTimelinePoint,
+    BridgeMediaControlPlayback, BridgeNowPlayingDisplay, BridgePictureFit,
+    BridgePlaybackPauseReason, BridgePlaybackTimeline, BridgePlaybackValueState,
+    BridgePreviewTarget, BridgePreviewTimelinePoint, BridgeQueueStatus, BridgeRepeatMode,
+    BridgeTimelinePoint,
 };
 use bae_gpui_bae_kit_services::{
     media_session::{
@@ -415,6 +416,7 @@ fn artwork_comes_from_the_image_store(cx: &mut TestAppContext) {
     fixture.images.answer_picture(
         BridgeCoverImageSource::Library { image: art.clone() },
         512,
+        BridgePictureFit::Contain,
         Ok(crate::pictures::png()),
     );
     let published = Rc::new(RefCell::new(Vec::new()));
@@ -445,6 +447,7 @@ fn a_replaced_cover_and_an_old_seek_cannot_reach_a_new_preview(cx: &mut TestAppC
     fixture.images.answer_picture(
         BridgeCoverImageSource::Library { image: art.clone() },
         512,
+        BridgePictureFit::Contain,
         Ok(crate::pictures::png()),
     );
     let published = Rc::new(RefCell::new(Vec::new()));

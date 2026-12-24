@@ -485,8 +485,11 @@ extension MediaControlService {
             guard
                 let decoded = try await images.image(
                     .libraryImage(image),
-                    pointSize: Self.artworkPointSize,
-                    displayScale: scale
+                    slot: ImageSlot(
+                        pointSize: Self.artworkPointSize,
+                        fit: .contain,
+                        displayScale: scale
+                    )
                 )
             else {
                 logger.debug("No Now Playing artwork for \(image.id)")

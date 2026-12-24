@@ -2,7 +2,7 @@
 
 use std::{sync::Arc, time::Duration};
 
-use bae_gpui_bae_kit::{strings::Strings, theme::AccentChoice, BridgeError};
+use bae_gpui_bae_kit::{strings::Strings, theme::AccentChoice, BridgeError, BridgePictureFit};
 use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_components::GpuiThumbnailStrip;
@@ -108,7 +108,12 @@ impl StripWindow {
         // The strip asks for each picture at twice its height.
         let pixels = ImageStore::<FakeImages>::pixel_width(112., 1.);
         for (id, width, height) in answers {
-            fake.answer_image(&cover(id, "1"), pixels, Ok(Some(picture(*width, *height))));
+            fake.answer_image(
+                &cover(id, "1"),
+                pixels,
+                BridgePictureFit::Contain,
+                Ok(Some(picture(*width, *height))),
+            );
         }
         let images = ImageStore::new(fake.clone(), component.app.cx.executor());
         let line = component.app.host.line.clone();
@@ -421,13 +426,23 @@ async fn a_failed_thumbnail_retries_and_the_rest_of_it_picks_its_picture(_cx: &m
     let mut strip = StripWindow::open(&[("shown", 64, 64)]).await;
     let pixels = ImageStore::<FakeImages>::pixel_width(112., 1.);
     for id in ["retried", "picked"] {
-        strip.fake.answer_image(&cover(id, "1"), pixels, Err(BridgeError::internal("no picture")));
+        strip.fake.answer_image(
+            &cover(id, "1"),
+            pixels,
+            BridgePictureFit::Contain,
+            Err(BridgeError::internal("no picture")),
+        );
     }
     strip.show(vec![group("Pictures", &["retried", "shown", "picked"], false)]);
     strip.settle();
     let asked = strip.component.app.host.line.calls().len();
 
-    strip.fake.answer_image(&cover("retried", "1"), pixels, Ok(Some(picture(128, 64))));
+    strip.fake.answer_image(
+        &cover("retried", "1"),
+        pixels,
+        BridgePictureFit::Contain,
+        Ok(Some(picture(128, 64))),
+    );
     strip.component.app.host.line.hold(CALL);
     let retry = strip.component.input.visual.debug_bounds("thumbnail-retry-1");
     strip.click(retry.expect("the failed thumbnail offers a retry").center());

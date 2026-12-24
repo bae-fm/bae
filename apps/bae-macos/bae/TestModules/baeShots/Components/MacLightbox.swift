@@ -184,8 +184,8 @@ extension ShotScene {
     {
         let first = lightboxImages[0]
         return ImageStore(
-            fetchLibraryImageBytes: { ref, pixels in
-                let isLarge = (pixels ?? .max) > thumbnailPixels
+            fetchLibraryImageBytes: { ref, slot in
+                let isLarge = slot.pixels > thumbnailPixels
                 if ref.id == first, isLarge {
                     switch state {
                     case .shown:

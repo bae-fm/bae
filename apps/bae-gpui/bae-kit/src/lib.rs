@@ -42,7 +42,7 @@ pub use bae_bridge_shared::{
 pub use cancellable_task_slot::CancellableTaskSlot;
 pub use held_while_writing::HeldWhileWriting;
 pub use image_decode_queue::{DecodeAdmission, ImageDecodeQueue};
-pub use image_loader::{ImageLoader, PictureFit};
+pub use image_loader::ImageLoader;
 pub use image_turn::ImageTurn;
 pub use library_track::LibraryTrack;
 pub use site_mark_kind::SiteMarkKind;
@@ -131,8 +131,8 @@ pub use bae_bridge_shared::{
     BridgeFileVersion, BridgeGallerySource, BridgeImageRef, BridgeImportDestination,
     BridgeLibraryImageType, BridgeLookupCatalog, BridgeLookupFailure, BridgeMemberRef,
     BridgeMessage, BridgeMessageArg, BridgeOpenError, BridgeOpenProgress, BridgeOpenStep,
-    BridgePictureTurn, BridgePictureTurnSignal, BridgeRemoteImageSet, BridgeSidePauseCountdown,
-    BridgeStorageLocation,
+    BridgePictureFit, BridgePictureSlot, BridgePictureTurn, BridgePictureTurnSignal,
+    BridgeRemoteImageSet, BridgeSidePauseCountdown, BridgeStorageLocation,
 };
 pub use bae_bridge_shared::{
     BridgeCountLabel, BridgePausedBy, BridgeQueueWait, BridgeReleaseStorageAction,

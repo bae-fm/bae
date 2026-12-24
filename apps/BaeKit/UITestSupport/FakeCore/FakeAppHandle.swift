@@ -278,20 +278,20 @@
 
         public override func fetchLibraryImageBytes(
             image: BridgeImageRef,
-            pixels: UInt32?
+            slot: BridgePictureSlot?
         ) async throws -> Data? {
-            try await pictures.libraryImage(image: image, pixels: pixels)
+            try await pictures.libraryImage(image: image, slot: slot)
         }
 
         public override func fetchReleaseImageBytes(
             releaseId: String,
             source: BridgeGallerySource,
-            pixels: UInt32
+            slot: BridgePictureSlot
         ) async throws -> Data {
             try await pictures.releaseImage(
                 releaseId: releaseId,
                 source: source,
-                pixels: pixels
+                slot: slot
             )
         }
 
@@ -471,11 +471,11 @@
         /// picture its test gave, or with none.
         func libraryImage(
             image: BridgeImageRef,
-            pixels: UInt32?
+            slot: BridgePictureSlot?
         ) async throws -> Data? {
             try await line.read(
                 OwedAnswers.ImageFetch.fetchLibraryImageBytes.rawValue,
-                "\(image.id), \(image.version), \(image.imageType), \(String(describing: pixels))"
+                "\(image.id), \(image.version), \(image.imageType), \(String(describing: slot))"
             ) {
                 switch image.imageType {
                 case .cover:
@@ -488,13 +488,13 @@
         func releaseImage(
             releaseId: String,
             source: BridgeGallerySource,
-            pixels: UInt32
+            slot: BridgePictureSlot
         )
             async throws -> Data
         {
             try await line.read(
                 OwedAnswers.ImageFetch.fetchReleaseImageBytes.rawValue,
-                "\(releaseId), \(source), \(pixels)"
+                "\(releaseId), \(source), \(slot)"
             ) {
                 guard let picture else {
                     preconditionFailure(

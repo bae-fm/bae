@@ -435,21 +435,21 @@ forward! {
 
 forward! {
     BridgeImport: read this => {
-        /// The bytes of one of an import candidate's pictures: a copy at the
-        /// smallest step (192, 384, 768 or 1536 px on the longer side) that
-        /// holds `pixels`. Core reads the file once, in chunks, off the app's
+        /// The bytes of one of an import candidate's pictures for `slot`: a
+        /// copy at the smallest step (192, 384, 768 or 1536 px on the longer
+        /// side) that covers the slot. Core reads the file once, in chunks, off the app's
         /// threads, keeps the copy with its candidate, and stops reading when
         /// every call for the picture is dropped. `turn` says how soon the
         /// call wants the picture, and the app may change it while the call
         /// runs.
         fn picture(
             source: bae_bridge_shared::BridgeCoverImageSource,
-            pixels: u32,
+            slot: bae_bridge_shared::BridgePictureSlot,
             turn: std::sync::Arc<bae_bridge_shared::BridgePictureTurnSignal>,
         ) -> Vec<u8> {
             this.library
                 .import()
-                .read_picture(source.into_picture()?, pixels, turn.watched())
+                .read_picture(source.into_picture()?, slot.into_core(), turn.watched())
                 .await
                 .map_err(BridgeError::from)
         }
@@ -466,8 +466,7 @@ forward! {
 
         /// Bytes of provider art — art from Cover Art Archive or Discogs that
         /// isn't in the library yet, so there is no image ref to read it by — for
-        /// a slot `pixels` wide on its longer side, or at the original's size
-        /// when `pixels` is absent. Core reads the copy that size needs. Core
+        /// `slot`. Core reads the copy that slot needs. Core
         /// owns the network: this is the only image fetch that leaves the
         /// device, and its byte cache is core's.
         ///
@@ -476,11 +475,11 @@ forward! {
         /// nothing. That is the slot having no image, not a failed load.
         fn fetch_remote_image_bytes(
             image: bae_bridge_shared::BridgeRemoteImageSet,
-            pixels: u32,
+            slot: bae_bridge_shared::BridgePictureSlot,
         ) -> Option<Vec<u8>> {
             this.library
                 .import()
-                .fetch_remote_image_bytes(image.into_core(), Some(pixels))
+                .fetch_remote_image_bytes(image.into_core(), Some(slot.into_core()))
                 .await
                 .map(|image| image.map(|image| image.bytes))
                 .map_err(BridgeError::from)

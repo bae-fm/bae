@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     BridgeAdminChangeState, BridgeAdminChanges, BridgeDropboxLocation, BridgeError,
     BridgeErrorCategory, BridgeHistorySharing, BridgeInvite, BridgeInviteProgress,
     BridgeInviteShown, BridgeJoinRequest, BridgeLibraryMember, BridgeMember, BridgeMemberAccess,
-    BridgeMemberRole, BridgeMemberRoleChange, BridgeMembersView, BridgeProfile,
+    BridgeMemberRole, BridgeMemberRoleChange, BridgeMembersView, BridgePictureFit, BridgeProfile,
     BridgeRecordedStorage, BridgeStorageLocation, BridgeSyncTone,
 };
 use bae_gpui_bae_kit_services::ImageContent;
@@ -82,7 +82,12 @@ fn drawn(edit: impl FnOnce(&mut BridgeMembersView)) -> FakeLibrary {
     let library = library();
     library.set_members(Ok(view));
     let picture = ImageContent::Avatar { member: BEN.into(), version: version.into() };
-    library.images.answer_image(&picture, 28, Ok(Some(board_picture_bytes("Oren Lusk"))));
+    library.images.answer_image(
+        &picture,
+        28,
+        BridgePictureFit::Cover,
+        Ok(Some(board_picture_bytes("Oren Lusk"))),
+    );
     library
 }
 

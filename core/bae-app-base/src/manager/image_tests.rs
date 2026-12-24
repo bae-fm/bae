@@ -5,9 +5,15 @@
 use super::*;
 use crate::manager::tests::*;
 use bae_records::NewReleaseFile;
+use bae_types::picture_slot::{PictureFit, PictureSlot};
 use bae_util::content_type::ContentType;
 use bae_util::test_files::TestFolder;
 use time::UtcDateTime;
+
+/// A slot `pixels` wide that shows the whole picture.
+fn whole(pixels: u32) -> PictureSlot {
+    PictureSlot { pixels, fit: PictureFit::Contain }
+}
 
 /// `change_cover` makes a browse copy of whatever the user picks, a JPEG that
 /// fits 768 pixels: a 900×300 PNG release image lands as a 768×256 JPEG file
@@ -323,8 +329,8 @@ async fn an_image_file_with_no_preview_fails_a_small_read_and_still_opens_whole(
     manager.add_external_file_for_test(&file, &source_path).await.unwrap();
     let slot = bae_records::GallerySource::ReleaseFile { file_id: file.id.clone() };
 
-    let sized = manager.read_gallery_bytes(&release.id, &slot, 360).await;
-    let viewer = manager.read_gallery_bytes(&release.id, &slot, 1800).await.unwrap();
+    let sized = manager.read_gallery_bytes(&release.id, &slot, whole(360)).await;
+    let viewer = manager.read_gallery_bytes(&release.id, &slot, whole(1800)).await.unwrap();
 
     assert!(
         matches!(&sized, Err(LibraryError::Storage(detail)) if detail.contains("has no preview")),
@@ -415,8 +421,8 @@ async fn read_gallery_bytes_of_an_embedded_picture_reads_the_preview_then_the_or
     .await;
     let slot = bae_records::GallerySource::EmbeddedPicture { picture_id: id };
 
-    let small = manager.read_gallery_bytes(&release.id, &slot, 384).await.unwrap();
-    let large = manager.read_gallery_bytes(&release.id, &slot, 385).await.unwrap();
+    let small = manager.read_gallery_bytes(&release.id, &slot, whole(384)).await.unwrap();
+    let large = manager.read_gallery_bytes(&release.id, &slot, whole(385)).await.unwrap();
 
     assert_eq!(small, b"made preview");
     assert_eq!(large, b"original picture");
@@ -437,7 +443,7 @@ async fn an_embedded_original_that_fits_is_its_own_preview() {
     .await;
     let slot = bae_records::GallerySource::EmbeddedPicture { picture_id: id.clone() };
 
-    let small = manager.read_gallery_bytes(&release.id, &slot, 384).await.unwrap();
+    let small = manager.read_gallery_bytes(&release.id, &slot, whole(384)).await.unwrap();
 
     assert_eq!(small, b"small original");
     let files = manager.records.embedded_picture_files(&id).await.unwrap().unwrap();
@@ -477,4 +483,30 @@ async fn change_cover_of_an_embedded_picture_names_it() {
         manager.records.cover_source_for_test(&release.id).await.unwrap(),
         Some(bae_records::CoverSource::Embedded { picture_id: id })
     );
+}
+
+#[tokio::test]
+async fn a_cropping_slot_of_an_embedded_picture_reads_its_preview() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let release = release_of(manager).await;
+    let mut preview = std::io::Cursor::new(Vec::new());
+    ::image::RgbImage::new(384, 192).write_to(&mut preview, ::image::ImageFormat::Png).unwrap();
+    let preview = preview.into_inner();
+    let id = embedded_picture(
+        manager,
+        &release.id,
+        b"original picture",
+        bae_records::NewEmbeddedPreview::Made {
+            bytes: preview.clone(),
+            content_type: ContentType::Png,
+        },
+    )
+    .await;
+    let source = bae_records::GallerySource::EmbeddedPicture { picture_id: id };
+    let slot = PictureSlot { pixels: 256, fit: PictureFit::Cover };
+
+    let read = manager.read_gallery_bytes(&release.id, &source, slot).await.unwrap();
+
+    assert_eq!(read, preview);
 }

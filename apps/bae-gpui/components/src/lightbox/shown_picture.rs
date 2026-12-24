@@ -5,7 +5,7 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor},
-    BridgePictureTiles, ImageTurn, PictureFit,
+    BridgePictureFit, BridgePictureTiles, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{
     ImageContent, ImageCore, ImageResult, ImageStore, LightboxFailure, PictureTileSource,
@@ -93,7 +93,7 @@ impl<H: ImageCore> ShownPicture<H> {
             images,
             self.source.clone(),
             side,
-            PictureFit::Contain,
+            BridgePictureFit::Contain,
             scale,
             ImageTurn::Focused,
             cx,

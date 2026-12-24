@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
-    ImageTurn, PictureFit,
+    BridgePictureFit, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageResult, ImageStore};
 use bae_gpui_bae_kit_views::{
@@ -308,7 +308,7 @@ where
                         &strip.images,
                         item.image(),
                         side,
-                        PictureFit::Contain,
+                        BridgePictureFit::Contain,
                         scale,
                     ) =>
                 {
@@ -328,7 +328,7 @@ where
                         &strip.images,
                         item.image().clone(),
                         side,
-                        PictureFit::Contain,
+                        BridgePictureFit::Contain,
                         scale,
                         turn,
                         cx,

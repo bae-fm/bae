@@ -5,8 +5,8 @@ use std::{io::Cursor, rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme},
     BridgeCoverImageSource, BridgeFetchedSource, BridgeImageRef, BridgeLibraryImageType,
-    BridgePersonPicture, BridgePersonPictures, BridgePersonSourcePictures, BridgePictureSection,
-    BridgePictureSectionState, BridgeSourcePicture, BugReporter,
+    BridgePersonPicture, BridgePersonPictures, BridgePersonSourcePictures, BridgePictureFit,
+    BridgePictureSection, BridgePictureSectionState, BridgeSourcePicture, BugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -134,7 +134,12 @@ pub(super) fn services(
         let bytes = portrait(0, place);
         // The sizes of the editor's tile, the sheet's tile and the viewer.
         for side in [72., 112., 300.] {
-            images.answer_image(&content, pixels(side), Ok(Some(bytes.clone())));
+            images.answer_image(
+                &content,
+                pixels(side),
+                BridgePictureFit::Cover,
+                Ok(Some(bytes.clone())),
+            );
         }
         let picture = BridgePersonPicture {
             picture_id: format!("kept-{place}"),

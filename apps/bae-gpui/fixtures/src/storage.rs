@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     BridgeFile, BridgeFileDownload, BridgeFileKind, BridgeFileProblem, BridgeFileUpload,
     BridgeHeldStorageSelection, BridgeImageRef, BridgeInspectedRelease, BridgeLibraryImageType,
     BridgeMediaCount, BridgeMedium, BridgeMoveToThisDeviceFileProgress,
-    BridgeMoveToThisDeviceProgress, BridgeQueuedRelease, BridgeReleaseQueueRun,
+    BridgeMoveToThisDeviceProgress, BridgePictureFit, BridgeQueuedRelease, BridgeReleaseQueueRun,
     BridgeReleaseStorageAction, BridgeReleaseUpload, BridgeReleaseUploadTransfer,
     BridgeStorageInspector, BridgeStorageInspectorFile, BridgeStorageInspectorTransfer,
     BridgeStorageRow, BridgeStorageRowStatus, BridgeStorageSelection, BridgeStorageSoleRelease,
@@ -796,6 +796,7 @@ impl StorageBoard {
             library.images.answer_image(
                 &content,
                 pixels,
+                BridgePictureFit::Cover,
                 Ok(Some(board_picture_bytes(release.title))),
             );
         }

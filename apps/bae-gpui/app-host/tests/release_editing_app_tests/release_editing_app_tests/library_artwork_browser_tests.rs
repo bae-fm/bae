@@ -1,7 +1,7 @@
 use bae_gpui_bae_kit::{
     BridgeCoverImageSource, BridgeCoverImageType, BridgeCoverKey, BridgeGalleryGroupKind,
-    BridgeGallerySource, BridgeImageRef, BridgeLibraryImageType, BridgePictureName,
-    BridgeReleasePicture,
+    BridgeGallerySource, BridgeImageRef, BridgeLibraryImageType, BridgePictureFit,
+    BridgePictureName, BridgeReleasePicture,
 };
 use bae_gpui_bae_kit_services::ImageContent;
 use bae_gpui_work_budgets::{cover_browse, cover_lightbox_open, cover_lightbox_update, cover_save};
@@ -60,7 +60,7 @@ async fn updated_cover(_cx: &mut TestAppContext) {
     let updated = saved_cover("v2");
     let content = ImageContent::from(updated.picture.image.clone());
     for side in [112, 224, 600, 1200] {
-        sheet.images.answer_image(&content, side, Ok(Some(png())));
+        sheet.images.answer_image(&content, side, BridgePictureFit::Contain, Ok(Some(png())));
     }
     let samples = vec![updated, art];
     let answered = gallery(&samples, &samples[0].picture.key);
@@ -71,7 +71,7 @@ async fn updated_cover(_cx: &mut TestAppContext) {
 
     let new = &sheet.image_reads()[before..];
     let asked = |side: u32| {
-        let ends = format!(", {side}");
+        let ends = format!("pixels: {side}, fit: Contain }}");
         new.iter().any(|call| call.arguments.contains("v2") && call.arguments.ends_with(&ends))
     };
     assert!(asked(1200) && asked(112), "{new:?}");

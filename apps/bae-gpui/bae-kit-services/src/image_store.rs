@@ -5,8 +5,9 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    BridgeCoverImageSource, BridgeError, BridgePictureTiles, BridgePictureTurn,
-    BridgePictureTurnSignal, DecodeAdmission, ImageDecodeQueue, ImageLoader, ImageTurn, PictureFit,
+    BridgeCoverImageSource, BridgeError, BridgePictureFit, BridgePictureSlot, BridgePictureTiles,
+    BridgePictureTurn, BridgePictureTurnSignal, DecodeAdmission, ImageDecodeQueue, ImageLoader,
+    ImageTurn,
 };
 use bae_gpui_bae_kit_store::{PendingAnswer, UnansweredCount};
 use gpui::{BackgroundExecutor, Context, RenderImage, Task};
@@ -95,9 +96,9 @@ impl<H> ImageStore<H> {
         &self,
         content: &ImageContent,
         pixels: u32,
-        fit: PictureFit,
+        fit: BridgePictureFit,
     ) -> Option<Arc<RenderImage>> {
-        self.0.state.lock().unwrap().cache.get(&content.key(pixels, fit))
+        self.0.state.lock().unwrap().cache.get(&content.key(BridgePictureSlot { pixels, fit }))
     }
 
     pub fn pixel_width(points: f32, display_scale: f32) -> u32 {
@@ -121,7 +122,7 @@ impl<H> Store<H> {
         &self,
         bytes: Vec<u8>,
         pixels: u32,
-        fit: PictureFit,
+        fit: BridgePictureFit,
         turn: BridgePictureTurn,
     ) -> Result<Arc<RenderImage>, ImageFailure> {
         let turn = BridgePictureTurnSignal::new(turn);
@@ -140,10 +141,11 @@ impl<H: ImageCore> ImageStore<H> {
         &self,
         content: ImageContent,
         pixels: u32,
-        fit: PictureFit,
+        fit: BridgePictureFit,
         turn: ImageTurn,
     ) -> ImageRequest<H> {
-        let key = content.key(pixels, fit);
+        let slot = BridgePictureSlot { pixels, fit };
+        let key = content.key(slot);
         let mut state = self.0.state.lock().unwrap();
         if let Some(image) = state.cache.get(&key) {
             return ImageRequest { answer: Answer::Cached(image), demand: None };
@@ -175,7 +177,7 @@ impl<H: ImageCore> ImageStore<H> {
                 if !registered {
                     return;
                 }
-                let bytes = fetch_for_slot(&core, content, pixels, fit, turn.clone()).await;
+                let bytes = fetch(&core, content, slot, turn.clone()).await;
                 let Some(store) = weak.upgrade() else { return };
                 let image = match bytes {
                     Ok(Some(bytes)) => {
@@ -194,7 +196,7 @@ impl<H: ImageCore> ImageStore<H> {
                         }
                     }
                     Ok(None) => Ok(None),
-                    Err(error) => Err(error),
+                    Err(error) => Err(error.into()),
                 };
                 let mut state = store.state.lock().unwrap();
                 // A canceled fetch may return while its replacement is already registered.
@@ -252,7 +254,7 @@ impl<H: ImageCore> ImageStore<H> {
         &self,
         bytes: Vec<u8>,
         pixels: u32,
-        fit: PictureFit,
+        fit: BridgePictureFit,
     ) -> impl Future<Output = Result<Arc<RenderImage>, ImageFailure>> + use<H> {
         let store = self.0.clone();
         let pending = self.0.unanswered.begin();
@@ -288,7 +290,12 @@ impl<H: ImageCore> ImageStore<H> {
                 let bytes = store.core.picture_tile(picture, key.level, key.x, key.y).await?;
                 // A tile is drawn at its own size.
                 store
-                    .decode_now(bytes, u32::MAX, PictureFit::Contain, BridgePictureTurn::Focused)
+                    .decode_now(
+                        bytes,
+                        u32::MAX,
+                        BridgePictureFit::Contain,
+                        BridgePictureTurn::Focused,
+                    )
                     .await
             }
             .await;
@@ -298,49 +305,24 @@ impl<H: ImageCore> ImageStore<H> {
     }
 }
 
-/// The bytes of `content` for a slot `pixels` wide that shows it as `fit` says. The core sizes
-/// a copy by its longer side, so the copy for a slot that crops can have a short side that does
-/// not fill the slot: this then asks for a copy with a longer side that is long enough.
-async fn fetch_for_slot<H: ImageCore>(
-    core: &Arc<H>,
-    content: ImageContent,
-    pixels: u32,
-    fit: PictureFit,
-    turn: Arc<BridgePictureTurnSignal>,
-) -> Result<Option<Vec<u8>>, ImageFailure> {
-    let bytes = match fetch(core, content.clone(), pixels, turn.clone()).await? {
-        // The core has one size of an avatar.
-        Some(bytes) if !matches!(content, ImageContent::Avatar { .. }) => bytes,
-        answer => return Ok(answer),
-    };
-    let longer = ImageLoader::longer_copy_edge(&bytes, pixels, fit)
-        .map_err(|error| ImageFailure::Decode(error.to_string()))?;
-    match longer {
-        Some(longer) => Ok(fetch(core, content, longer, turn).await?),
-        None => Ok(Some(bytes)),
-    }
-}
-
 async fn fetch<H: ImageCore>(
     core: &Arc<H>,
     content: ImageContent,
-    pixels: u32,
+    slot: BridgePictureSlot,
     turn: Arc<BridgePictureTurnSignal>,
 ) -> Result<Option<Vec<u8>>, BridgeError> {
     use BridgeCoverImageSource::*;
     match content {
         ImageContent::Avatar { member, .. } => core.fetch_avatar_bytes(member).await,
         ImageContent::Picture(Library { image }) => {
-            core.fetch_library_image_bytes(image, pixels).await
+            core.fetch_library_image_bytes(image, slot).await
         }
         ImageContent::Picture(ReleaseImage { release_id, source }) => {
-            core.fetch_release_image_bytes(release_id, source, pixels).await.map(Some)
+            core.fetch_release_image_bytes(release_id, source, slot).await.map(Some)
         }
-        ImageContent::Picture(Remote { image }) => {
-            core.fetch_remote_image_bytes(image, pixels).await
-        }
+        ImageContent::Picture(Remote { image }) => core.fetch_remote_image_bytes(image, slot).await,
         ImageContent::Picture(source @ (Local { .. } | Embedded { .. })) => {
-            core.picture(source, pixels, turn).await.map(Some)
+            core.picture(source, slot, turn).await.map(Some)
         }
     }
 }

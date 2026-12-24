@@ -80,10 +80,14 @@ extension MacAlbumTile {
             return
         }
         let image = ImageContent.libraryImage(cover)
+        let slot = ImageSlot(
+            pointSize: request.side,
+            fit: .cover,
+            displayScale: scale
+        )
         if let decoded = images.cachedImage(
             image,
-            pointSize: request.side,
-            displayScale: scale
+            slot: slot
         ) {
             face = .image(decoded.bitmap)
             return
@@ -95,8 +99,7 @@ extension MacAlbumTile {
         load.replace { [weak self] in
             await images.presentImage(
                 image,
-                pointSize: request.side,
-                displayScale: scale
+                slot: slot
             ) { [weak self] result in
                 switch result {
                 case .success(let decoded?):

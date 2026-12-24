@@ -6,7 +6,7 @@ use std::{cell::RefCell, rc::Rc};
 use bae_gpui_bae_kit::{
     strings::Strings, theme::GpuiWindowTheme, BridgeCoverImageSource, BridgeCoverKey, BridgeError,
     BridgeGallerySource, BridgeMappingFile, BridgeMappingFileRow, BridgeMappingRole,
-    BridgeReleaseImage,
+    BridgePictureFit, BridgeReleaseImage,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, PresentationId, Presentations};
@@ -77,7 +77,12 @@ impl Documents {
                     release_id: "release".into(),
                     source: row.source.clone(),
                 };
-                fake_images.answer_image(&ImageContent::from(source), pixels, Ok(Some(png())));
+                fake_images.answer_image(
+                    &ImageContent::from(source),
+                    pixels,
+                    BridgePictureFit::Cover,
+                    Ok(Some(png())),
+                );
             }
             let opened = opened_images.clone();
             let list = ImportImageList::Release {

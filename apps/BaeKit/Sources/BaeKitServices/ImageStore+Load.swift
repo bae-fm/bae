@@ -14,21 +14,18 @@ public enum ImageLoad {
 }
 
 extension ImageStore {
-    /// Load `content` for a slot `pointSize` wide on its longer side: the
-    /// decoded copy the store has, else one it reads. Nil when the load was
-    /// cancelled. A picture with no bytes and a failed read each leave a
+    /// Load `content` for `slot`: the decoded copy the store has, else one it
+    /// reads. Nil when the load was cancelled. A picture with no bytes and a failed read each leave a
     /// trace in the log. `ask` is the slot's ask, which the load's request
     /// counts through (`ask()`); without one, the request makes its own.
     public func load(
         _ content: ImageContent,
-        pointSize: CGFloat,
-        displayScale: CGFloat,
+        slot: ImageSlot,
         ask: ImageAsk? = nil
     ) async -> ImageLoad? {
         if let cached = cachedImage(
             content,
-            pointSize: pointSize,
-            displayScale: displayScale
+            slot: slot
         ) {
             return .loaded(cached)
         }
@@ -36,8 +33,7 @@ extension ImageStore {
             guard
                 let image = try await imageResult(
                     content,
-                    pointSize: pointSize,
-                    displayScale: displayScale,
+                    slot: slot,
                     turn: ImageTurn(),
                     present: nil,
                     ask: ask

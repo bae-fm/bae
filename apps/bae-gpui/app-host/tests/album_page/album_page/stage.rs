@@ -11,8 +11,8 @@ use bae_gpui_album_tracks::{CreditsParts, OpenLink, OpenWork};
 use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeAlbumHeadDetail, BridgeAlbumRating, BridgeCreditLine, BridgeCreditedName,
-    BridgeOtherDevice, BridgePersonLink, BridgeReleaseChoice, BridgeReleaseDetails,
-    BridgeReleaseName, BridgeReleasePlayability,
+    BridgeOtherDevice, BridgePersonLink, BridgePictureFit, BridgeReleaseChoice,
+    BridgeReleaseDetails, BridgeReleaseName, BridgeReleasePlayability,
 };
 use bae_gpui_bae_kit_services::{ImageStore, LibrarySessionHandle, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -114,7 +114,12 @@ impl Stage {
                     let ui = cx.new(|cx| UiStore::new(alert, cx));
                     let strings = cx.new(|_| english());
                     let pictures = FakeImages::new(line);
-                    pictures.answer_image(&cover("sheet-cover", "v1"), 300, Ok(Some(png())));
+                    pictures.answer_image(
+                        &cover("sheet-cover", "v1"),
+                        300,
+                        BridgePictureFit::Cover,
+                        Ok(Some(png())),
+                    );
                     let images =
                         ImageStore::new(Arc::new(pictures), cx.background_executor().clone());
                     // The header's artist and the sheet's names open the same pages.

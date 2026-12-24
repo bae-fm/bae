@@ -7,8 +7,8 @@ use bae_gpui_bae_kit::{
     assets::site_mark_bytes,
     strings::{LocalePreferences, MessageBugs, Strings},
     theme::GpuiTheme,
-    BridgeCatalog, BridgeCoverImageSource, BridgeError, BridgeLinkSite, ImageTurn, PictureFit,
-    SiteMarkKind,
+    BridgeCatalog, BridgeCoverImageSource, BridgeError, BridgeLinkSite, BridgePictureFit,
+    ImageTurn, SiteMarkKind,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_bae_kit_views::{
@@ -164,6 +164,7 @@ async fn clicking_a_failed_cover_asks_again(_cx: &mut TestAppContext) {
     fixture.fake.answer_image(
         &source,
         120,
+        BridgePictureFit::Cover,
         Err(BridgeError::diagnostic(bae_gpui_bae_kit::BridgeErrorCategory::Network, "503")),
     );
     fixture
@@ -179,14 +180,14 @@ async fn clicking_a_failed_cover_asks_again(_cx: &mut TestAppContext) {
     fixture.settle();
     assert_eq!(fixture.line.calls().len(), 1);
     let before = fixture.input.visual.debug_bounds("cover").unwrap();
-    fixture.fake.answer_image(&source, 120, Ok(Some(png())));
+    fixture.fake.answer_image(&source, 120, BridgePictureFit::Cover, Ok(Some(png())));
     fixture.counter.take();
     fixture.input.click("artwork-retry");
     fixture.settle();
     assert_eq!(fixture.line.calls().len(), 2);
     assert_eq!(fixture.clicks(), 0);
     assert_eq!(fixture.input.visual.debug_bounds("cover").unwrap(), before);
-    assert!(fixture.store.cached_image(&source, 120, PictureFit::Cover).is_some());
+    assert!(fixture.store.cached_image(&source, 120, BridgePictureFit::Cover).is_some());
     WorkBudget::discrete("Retry a failed cover")
         .allow_draws(3, "The new image changes the visible answer")
         .check(&fixture.counter.take())
@@ -205,7 +206,7 @@ async fn loading_draws_no_spinner(_cx: &mut TestAppContext) {
     let nodes = tree["nodes"].as_object().unwrap();
     assert!(nodes.values().any(|node| node["aria"]["label"] == "Fetching pictures…"));
     assert!(nodes.values().all(|node| node["aria"]["role"] != "ProgressIndicator"));
-    fixture.fake.answer_image(&source, 120, Ok(None));
+    fixture.fake.answer_image(&source, 120, BridgePictureFit::Cover, Ok(None));
     fixture.line.release(CALL);
     fixture.settle();
     fixture.finish();
@@ -217,7 +218,7 @@ async fn recycled_cover_drops_the_old_answer(_cx: &mut TestAppContext) {
     let new: ImageContent =
         BridgeCoverImageSource::Embedded { candidate_key: vec![1], hash: "new".into() }.into();
     let fixture = CoverTest::open(Some(old.clone())).await;
-    fixture.fake.answer_image(&new, 120, Ok(Some(png())));
+    fixture.fake.answer_image(&new, 120, BridgePictureFit::Cover, Ok(Some(png())));
     fixture
         .app
         .cx
@@ -229,12 +230,12 @@ async fn recycled_cover_drops_the_old_answer(_cx: &mut TestAppContext) {
         })
         .unwrap();
     fixture.settle();
-    assert!(fixture.store.cached_image(&new, 120, PictureFit::Cover).is_some());
-    fixture.fake.answer_image(&old, 120, Ok(Some(png())));
+    assert!(fixture.store.cached_image(&new, 120, BridgePictureFit::Cover).is_some());
+    fixture.fake.answer_image(&old, 120, BridgePictureFit::Cover, Ok(Some(png())));
     fixture.line.release(CALL);
     fixture.counter.take();
     fixture.settle();
-    assert!(fixture.store.cached_image(&old, 120, PictureFit::Cover).is_none());
+    assert!(fixture.store.cached_image(&old, 120, BridgePictureFit::Cover).is_none());
     WorkBudget::discrete("Drop the answer to the recycled cover")
         .allow_draws(0, "The old image has no visible leaf")
         .check(&fixture.counter.take())
@@ -560,7 +561,7 @@ async fn check_picture_motion(cx: &mut TestAppContext, hz: u32) {
         .check(&fixture.counter.take())
         .unwrap();
     assert!(fixture.line.is_held(CALL));
-    fixture.fake.answer_image(&source, 120, Ok(None));
+    fixture.fake.answer_image(&source, 120, BridgePictureFit::Cover, Ok(None));
     fixture.line.release(CALL);
     fixture.settle();
     assert_eq!(tick(&fixture.app.cx, fixture.window, interval), 0);

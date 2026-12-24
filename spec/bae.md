@@ -3956,7 +3956,10 @@ no one size: it keeps two copies of its picture, and the picture itself (§4.1).
 The Mac shows a candidate's folder images and the pictures embedded in its tags as
 copies that core makes, and its app never reads those files. A screen asks core
 for a picture at a pixel size, and core rounds the size up to the next step: 192,
-384, 768 or 1536 pixels on the longer side. It reads the original once, in
+384, 768 or 1536 pixels on the longer side. When the slot crops the picture to
+fill itself and that copy's shorter side does not cover the slot, core makes
+another copy, at the step whose shorter side covers it, or at 1536 when none
+does. It reads the original once for each copy, in
 chunks (a JPEG no larger than the step's limit on a copy's bytes is first read
 whole, to see whether it is its own copy), turns it upright by its orientation
 flag, converts its colours to sRGB and shrinks it, as a JPEG, or as a PNG when the picture has transparency. A
@@ -4552,11 +4555,13 @@ already fits the copy's size, is upright and is in greyscale or RGB, and whose
 bytes stay under the copy's limit, is the picture's bytes as written, minus the
 EXIF, XMP and comment segments, as an artist image is, whichever way the cover
 is made: a small JPEG is both copies, and a JPEG that fits only the large copy is made once for the browse
-copy. Any other copy is made once, upright and in sRGB. A slot asks for the copy that
-covers its size in pixels, and the apps decode no more than that copy. In the
-Windows and Linux app, when a slot crops a picture to fill itself and the copy's
-short side does not cover the slot, the slot asks again, for a copy whose longer
-side is long enough for the short side to cover it. The
+copy. Any other copy is made once, upright and in sRGB. A slot asks core for a
+picture at its size in pixels, and says whether it crops the picture to fill
+itself or shows the whole picture. Core answers with the copy whose shorter side
+covers a slot that crops, or whose longer side covers a slot that shows the whole
+picture, and with the large copy when neither copy does. Core chooses among the
+copies a catalog serves of an image the same way, up to the image itself. The
+apps decode no more than the copy core answers with. The
 viewer opens the picture itself, at full quality: the release's image file,
 the embedded picture's original, or the cover's original. Every writer of a cover makes the
 copies and names the picture: the import, and the *Change cover* sheet of a
@@ -4590,7 +4595,10 @@ write that adds the release's files. Every device then shows the release's
 pictures from the previews, so the originals download only for the viewer: the
 viewer's strip of thumbnails, the *Change cover* sheet's tiles for the
 release's files, and any other small view of a release's image. 384 pixels
-covers the largest of those, the sheet's preview, at most 352 pixels wide. A request for an
+covers the largest of those, the sheet's preview, at most 352 pixels wide. A slot of at most 384
+pixels that crops an image file or an embedded picture draws the preview,
+although the preview of a wide scan can have a shorter side that does not cover
+the slot. A request for an
 image file at a larger size is the viewer's, and reads the file. A preview is
 about 30 KB. No other write adds an image file to a release, so none has no preview,
 and no later pass makes one.

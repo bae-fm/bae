@@ -7,6 +7,12 @@ use crate::handle::tests::*;
 use crate::ImportPicture;
 use bae_import_base::test_reads::{self, FileRead};
 use bae_pictures::{AskedTurn, PictureTurn};
+use bae_types::picture_slot::{PictureFit, PictureSlot};
+
+/// A slot `pixels` wide that shows the whole picture.
+fn whole(pixels: u32) -> PictureSlot {
+    PictureSlot { pixels, fit: PictureFit::Contain }
+}
 
 /// `fixture`'s folder holding a GIF named `name`, stored as a scan reads it,
 /// and the picture that names it.
@@ -14,7 +20,16 @@ async fn with_image(
     fixture: &mut StoredCandidate,
     name: &str,
 ) -> (ImportPicture, std::path::PathBuf) {
-    fixture.tmp.write(fixture.candidate.path.join(name), bae_util::test_cover_art::SOLID_GIF);
+    with_image_of(fixture, name, bae_util::test_cover_art::SOLID_GIF).await
+}
+
+/// [`with_image`] of the image `bytes`.
+async fn with_image_of(
+    fixture: &mut StoredCandidate,
+    name: &str,
+    bytes: &[u8],
+) -> (ImportPicture, std::path::PathBuf) {
+    fixture.tmp.write(fixture.candidate.path.join(name), bytes);
     fixture.candidate.files = crate::folder_scanner::collect_release_candidate_files_with_scope(
         &fixture.candidate.path,
         fixture.candidate.scope,
@@ -43,11 +58,11 @@ async fn a_picture_is_made_at_the_step_that_covers_the_request_and_read_once() {
 
     let first = fixture
         .handle
-        .read_picture(picture.clone(), 100, AskedTurn::unchanging(PictureTurn::Visible))
+        .read_picture(picture.clone(), whole(100), AskedTurn::unchanging(PictureTurn::Visible))
         .await;
     let second = fixture
         .handle
-        .read_picture(picture.clone(), 150, AskedTurn::unchanging(PictureTurn::Visible))
+        .read_picture(picture.clone(), whole(150), AskedTurn::unchanging(PictureTurn::Visible))
         .await;
     let (first, second) = (first.unwrap(), second.unwrap());
     let reads = test_reads::count(FileRead::PictureOriginal, &path);
@@ -72,12 +87,12 @@ async fn two_requests_for_one_picture_and_size_read_the_file_once() {
     let (first, second) = tokio::join!(
         fixture.handle.read_picture(
             picture.clone(),
-            300,
+            whole(300),
             AskedTurn::unchanging(PictureTurn::Visible)
         ),
         fixture.handle.read_picture(
             picture.clone(),
-            300,
+            whole(300),
             AskedTurn::unchanging(PictureTurn::Prefetch)
         ),
     );
@@ -107,7 +122,7 @@ async fn a_candidate_set_aside_keeps_no_copies() {
     let (picture, _) = with_image(&mut fixture, "cover.gif").await;
     fixture
         .handle
-        .read_picture(picture.clone(), 100, AskedTurn::unchanging(PictureTurn::Visible))
+        .read_picture(picture.clone(), whole(100), AskedTurn::unchanging(PictureTurn::Visible))
         .await
         .unwrap();
     let tables = &fixture.handle.services.tables;
@@ -131,7 +146,7 @@ async fn a_file_the_import_list_does_not_hold_is_refused() {
 
     let refused = fixture
         .handle
-        .read_picture(picture, 100, AskedTurn::unchanging(PictureTurn::Visible))
+        .read_picture(picture, whole(100), AskedTurn::unchanging(PictureTurn::Visible))
         .await;
     shut_down(fixture.handle).await;
 
@@ -147,7 +162,7 @@ async fn an_imported_candidate_keeps_no_copies() {
     let (picture, _) = with_image(&mut fixture, "cover.gif").await;
     let handle = &fixture.handle;
     handle
-        .read_picture(picture.clone(), 100, AskedTurn::unchanging(PictureTurn::Visible))
+        .read_picture(picture.clone(), whole(100), AskedTurn::unchanging(PictureTurn::Visible))
         .await
         .unwrap();
     let owner = handle.services.tables.picture_owner(&picture, None).await.unwrap().unwrap().owner;
@@ -179,7 +194,7 @@ async fn a_file_replaced_after_its_scan_makes_no_copy() {
 
     let refused = fixture
         .handle
-        .read_picture(picture.clone(), 100, AskedTurn::unchanging(PictureTurn::Visible))
+        .read_picture(picture.clone(), whole(100), AskedTurn::unchanging(PictureTurn::Visible))
         .await;
     let owner =
         fixture.handle.services.tables.picture_owner(&picture, None).await.unwrap().unwrap().owner;
@@ -205,7 +220,7 @@ async fn a_file_touched_after_its_scan_makes_no_copy() {
 
     let refused = fixture
         .handle
-        .read_picture(picture, 100, AskedTurn::unchanging(PictureTurn::Visible))
+        .read_picture(picture, whole(100), AskedTurn::unchanging(PictureTurn::Visible))
         .await;
     shut_down(fixture.handle).await;
 
@@ -221,18 +236,43 @@ async fn a_rescan_that_finds_the_same_file_keeps_its_copies() {
     let (picture, path) = with_image(&mut fixture, "cover.gif").await;
     let first = fixture
         .handle
-        .read_picture(picture.clone(), 100, AskedTurn::unchanging(PictureTurn::Visible))
+        .read_picture(picture.clone(), whole(100), AskedTurn::unchanging(PictureTurn::Visible))
         .await;
 
     // The folder is read and stored again, as a scan does after it changes.
     rescan_into(&fixture.handle.services.tables, fixture.candidate.clone()).await;
     let second = fixture
         .handle
-        .read_picture(picture.clone(), 100, AskedTurn::unchanging(PictureTurn::Visible))
+        .read_picture(picture.clone(), whole(100), AskedTurn::unchanging(PictureTurn::Visible))
         .await;
     let reads = test_reads::count(FileRead::PictureOriginal, &path);
     shut_down(fixture.handle).await;
 
     assert_eq!(first.unwrap(), second.unwrap());
     assert_eq!(reads, 1, "the file was read once, not again after the rescan");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cropping_slot_gets_a_copy_whose_shorter_side_covers_it() {
+    let mut fixture = stored_candidate().await;
+    let mut wide = std::io::Cursor::new(Vec::new());
+    image::RgbImage::new(1000, 400).write_to(&mut wide, image::ImageFormat::Png).unwrap();
+    let (picture, path) = with_image_of(&mut fixture, "wide.png", &wide.into_inner()).await;
+    let slot = PictureSlot { pixels: 150, fit: PictureFit::Cover };
+
+    let first = fixture
+        .handle
+        .read_picture(picture.clone(), slot, AskedTurn::unchanging(PictureTurn::Visible))
+        .await;
+    let second = fixture
+        .handle
+        .read_picture(picture, slot, AskedTurn::unchanging(PictureTurn::Visible))
+        .await;
+    let (first, second) = (first.unwrap(), second.unwrap());
+    let reads = test_reads::count(FileRead::PictureOriginal, &path);
+    shut_down(fixture.handle).await;
+
+    assert_eq!(bae_util::stored_image::dimensions(&first).unwrap().0, 384);
+    assert_eq!(first, second);
+    assert_eq!(reads, 2, "each copy read the file once");
 }

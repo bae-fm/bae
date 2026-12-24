@@ -212,6 +212,9 @@ impl From<bae_records::ImageReadError> for TransferError {
             bae_records::ImageReadError::FileRead { operation, error } => {
                 Self::FileRead { operation, error }
             }
+            error @ bae_records::ImageReadError::CopySize { .. } => {
+                Self::Internal(error.to_string())
+            }
         }
     }
 }

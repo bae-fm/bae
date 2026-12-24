@@ -12,6 +12,7 @@ use std::sync::Arc;
 use bae_pictures::{
     AskedTurn, FlightError, Flights, IsCancelled, PictureCopy, PictureStep, PictureTurn, Volumes,
 };
+use bae_types::picture_slot::PictureSlot;
 use coven::LeasedFile;
 
 use crate::cover_art::PictureError;
@@ -50,20 +51,38 @@ impl ImportPictures {
         }
     }
 
-    /// The bytes of `source` at the size `pixels` asks for. Requests for the
-    /// same picture and size share one job, which reads at the highest turn
-    /// any of them asks and ends when the last of them is dropped.
+    /// The bytes of `source` for `slot`: the copy at the step that covers the
+    /// slot's size, or, when the slot crops and that copy's shorter side does
+    /// not cover it, the copy at the step whose shorter side does, or at the
+    /// largest step when none does.
     pub(crate) async fn read(
         &self,
         source: ImportPicture,
-        pixels: u32,
+        slot: PictureSlot,
         turn: AskedTurn,
     ) -> Result<Vec<u8>, ImportError> {
-        Ok(self.read_copy(source, PictureStep::covering(pixels), turn).await?.bytes)
+        let step = PictureStep::covering(slot.pixels);
+        let copy = self.read_copy(source.clone(), step, turn.clone()).await?;
+        let (width, height) =
+            bae_util::stored_image::dimensions(&copy.bytes).map_err(|reason| {
+                picture_error(PictureError::CopySize {
+                    copy: format!("{step:?} copy of {}", source.identity()),
+                    reason,
+                })
+            })?;
+        match slot
+            .longer_copy_edge(u32::from(step.edge()), width, height)
+            .map(PictureStep::covering)
+        {
+            Some(longer) if longer != step => Ok(self.read_copy(source, longer, turn).await?.bytes),
+            Some(_) | None => Ok(copy.bytes),
+        }
     }
 
     /// The copy of `source` at `step`, with its format, which the import
-    /// writes into its release.
+    /// writes into its release. Requests for the same picture and step share
+    /// one job, which reads at the highest turn any of them asks and ends
+    /// when the last of them is dropped.
     pub(crate) async fn read_copy(
         &self,
         source: ImportPicture,

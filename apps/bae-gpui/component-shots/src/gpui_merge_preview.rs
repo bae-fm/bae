@@ -3,7 +3,7 @@ use std::sync::Arc;
 use bae_gpui_bae_kit::{
     BridgeCoverImageSource, BridgeCreditRole, BridgeImageRef, BridgeLibraryImageType,
     BridgeMergePerson, BridgeMergePreview, BridgeMergeSection, BridgeMergedPage, BridgePersonHead,
-    BridgePersonRoleKey, BridgePersonSectionKind, BridgeTermLabel,
+    BridgePersonRoleKey, BridgePersonSectionKind, BridgePictureFit, BridgeTermLabel,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_fake_core::{FakeImages, OwedAnswers};
@@ -30,7 +30,12 @@ fn draw(window: &mut Window, cx: &mut App) -> AnyElement {
         let pixels = ImageStore::<FakeImages>::pixel_width(28., window.scale_factor());
         let content =
             ImageContent::Picture(BridgeCoverImageSource::Library { image: picture(PICTURED) });
-        images.answer_image(&content, pixels, Ok(Some(board_picture_bytes(PICTURED))));
+        images.answer_image(
+            &content,
+            pixels,
+            BridgePictureFit::Cover,
+            Ok(Some(board_picture_bytes(PICTURED))),
+        );
         let images = ImageStore::new(images, cx.background_executor().clone());
         gpui_picture_sections::stage(line, images.clone(), cx);
         images

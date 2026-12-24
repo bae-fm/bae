@@ -4,8 +4,9 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    BridgeCoverImageSource, BridgeError, BridgeGallerySource, BridgeImageRef, BridgePictureTiles,
-    BridgePictureTurnSignal, BridgeRemoteImageSet, ImageTurn,
+    BridgeCoverImageSource, BridgeError, BridgeGallerySource, BridgeImageRef, BridgePictureFit,
+    BridgePictureSlot, BridgePictureTiles, BridgePictureTurnSignal, BridgeRemoteImageSet,
+    ImageTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, PictureTileKey};
 
@@ -36,17 +37,25 @@ impl FakeImages {
         Arc::new(Self { line, answers: self.answers.clone() })
     }
 
-    pub fn answer_image(&self, content: &ImageContent, pixels: u32, answer: Bytes) {
-        self.answers.lock().unwrap().bytes.insert(image_call(content, pixels), answer);
+    pub fn answer_image(
+        &self,
+        content: &ImageContent,
+        pixels: u32,
+        fit: BridgePictureFit,
+        answer: Bytes,
+    ) {
+        let call = image_call(content, BridgePictureSlot { pixels, fit });
+        self.answers.lock().unwrap().bytes.insert(call, answer);
     }
 
     pub fn answer_picture(
         &self,
         source: BridgeCoverImageSource,
         pixels: u32,
+        fit: BridgePictureFit,
         answer: Result<Vec<u8>, BridgeError>,
     ) {
-        self.answer_image(&source.into(), pixels, answer.map(Some));
+        self.answer_image(&source.into(), pixels, fit, answer.map(Some));
     }
 
     pub fn answer_levels(&self, source: &BridgeCoverImageSource, answer: Levels) {
@@ -62,8 +71,13 @@ impl FakeImages {
         self.answers.lock().unwrap().bytes.insert(tile_call(source, key), answer.map(Some));
     }
 
-    pub fn picture_turn(&self, source: &BridgeCoverImageSource, pixels: u32) -> ImageTurn {
-        let request = image_call(&source.clone().into(), pixels);
+    pub fn picture_turn(
+        &self,
+        source: &BridgeCoverImageSource,
+        pixels: u32,
+        fit: BridgePictureFit,
+    ) -> ImageTurn {
+        let request = image_call(&source.clone().into(), BridgePictureSlot { pixels, fit });
         self.answers.lock().unwrap().turns[&request].turn().into()
     }
 
@@ -81,22 +95,22 @@ impl FakeImages {
     }
 }
 
-fn image_call(content: &ImageContent, pixels: u32) -> RecordedCall {
+fn image_call(content: &ImageContent, slot: BridgePictureSlot) -> RecordedCall {
     use BridgeCoverImageSource::*;
     match content {
         ImageContent::Avatar { member, .. } => RecordedCall::new("avatar", member),
         ImageContent::Picture(Library { image }) => {
-            RecordedCall::new("fetch_library_image_bytes", &format!("{image:?}, {pixels}"))
+            RecordedCall::new("fetch_library_image_bytes", &format!("{image:?}, {slot:?}"))
         }
         ImageContent::Picture(ReleaseImage { release_id, source }) => RecordedCall::new(
             "fetch_release_image_bytes",
-            &format!("{release_id}, {source:?}, {pixels}"),
+            &format!("{release_id}, {source:?}, {slot:?}"),
         ),
         ImageContent::Picture(Remote { image }) => {
-            RecordedCall::new("fetch_remote_image_bytes", &format!("{image:?}, {pixels}"))
+            RecordedCall::new("fetch_remote_image_bytes", &format!("{image:?}, {slot:?}"))
         }
         ImageContent::Picture(source @ (Local { .. } | Embedded { .. })) => {
-            RecordedCall::new("picture", &format!("{source:?}, {pixels}"))
+            RecordedCall::new("picture", &format!("{source:?}, {slot:?}"))
         }
     }
 }
@@ -113,20 +127,20 @@ impl ImageCore for FakeImages {
     async fn fetch_library_image_bytes(
         self: &Arc<Self>,
         image: BridgeImageRef,
-        pixels: u32,
+        slot: BridgePictureSlot,
     ) -> Bytes {
-        self.bytes(image_call(&BridgeCoverImageSource::Library { image }.into(), pixels)).await
+        self.bytes(image_call(&BridgeCoverImageSource::Library { image }.into(), slot)).await
     }
 
     async fn fetch_release_image_bytes(
         self: &Arc<Self>,
         release_id: String,
         source: BridgeGallerySource,
-        pixels: u32,
+        slot: BridgePictureSlot,
     ) -> Result<Vec<u8>, BridgeError> {
         self.picture_bytes(image_call(
             &BridgeCoverImageSource::ReleaseImage { release_id, source }.into(),
-            pixels,
+            slot,
         ))
         .await
     }
@@ -134,18 +148,18 @@ impl ImageCore for FakeImages {
     async fn fetch_remote_image_bytes(
         self: &Arc<Self>,
         image: BridgeRemoteImageSet,
-        pixels: u32,
+        slot: BridgePictureSlot,
     ) -> Bytes {
-        self.bytes(image_call(&BridgeCoverImageSource::Remote { image }.into(), pixels)).await
+        self.bytes(image_call(&BridgeCoverImageSource::Remote { image }.into(), slot)).await
     }
 
     async fn picture(
         self: &Arc<Self>,
         source: BridgeCoverImageSource,
-        pixels: u32,
+        slot: BridgePictureSlot,
         turn: Arc<BridgePictureTurnSignal>,
     ) -> Result<Vec<u8>, BridgeError> {
-        let call = image_call(&source.into(), pixels);
+        let call = image_call(&source.into(), slot);
         self.answers.lock().unwrap().turns.insert(call.clone(), turn);
         self.picture_bytes(call).await
     }

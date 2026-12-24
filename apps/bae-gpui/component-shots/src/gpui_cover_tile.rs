@@ -9,13 +9,14 @@ use bae_gpui_bae_kit::{
     BridgeLibraryImageType, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
+use bae_gpui_components::Artwork;
 use bae_gpui_fake_core::{FakeImages, OwedAnswers};
 use bae_gpui_import_confirmation::GpuiCoverTile;
 use bae_gpui_shots_harness::{component_settle, BaeShotLook, Scene};
 use bae_gpui_test_support::Settling;
 use gpui::{
     div, px, AnyElement, AnyWindowHandle, App, Entity, Global, HeadlessAppContext, IntoElement,
-    ParentElement, Pixels, Styled, Window,
+    ParentElement, Styled, Window,
 };
 
 use crate::scenes::{board_picture_bytes, component, preview, ComponentDraw};
@@ -88,17 +89,12 @@ impl Pictures {
         self.images.clone()
     }
 
-    /// Answer `content`, drawn at `decode_side`, with the board's picture `name`.
-    pub(crate) fn answer(
-        &self,
-        content: &ImageContent,
-        name: &str,
-        decode_side: Pixels,
-        window: &Window,
-    ) {
+    /// Answer `content`, drawn as `art` draws it, with the board's picture `name`.
+    pub(crate) fn answer(&self, content: &ImageContent, name: &str, art: Artwork, window: &Window) {
         let pixels =
-            ImageStore::<FakeImages>::pixel_width(decode_side.into(), window.scale_factor());
-        self.core.answer_image(content, pixels, Ok(Some(board_picture_bytes(name))));
+            ImageStore::<FakeImages>::pixel_width(art.decode_side().into(), window.scale_factor());
+        let answer = Ok(Some(board_picture_bytes(name)));
+        self.core.answer_image(content, pixels, art.picture_fit(), answer);
     }
 }
 
@@ -141,8 +137,8 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
     let strings = look.strings();
     let staged: Entity<Pictures> = window.use_keyed_state("cover-tile", cx, |window, cx| {
         let pictures = Pictures::install(cx);
-        let side = GpuiCoverTile::artwork(theme, px(1000.)).decode_side();
-        pictures.answer(&release_file("front").into(), row.picture, side, window);
+        let art = GpuiCoverTile::artwork(theme, px(1000.));
+        pictures.answer(&release_file("front").into(), row.picture, art, window);
         pictures
     });
     let images = staged.read(cx).images.clone();

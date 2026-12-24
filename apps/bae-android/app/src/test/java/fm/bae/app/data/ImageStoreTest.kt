@@ -35,6 +35,8 @@ import org.robolectric.annotation.GraphicsMode
 import uniffi.bae_bridge_shared.BridgeGallerySource
 import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgeLibraryImageType
+import uniffi.bae_bridge_shared.BridgePictureFit
+import uniffi.bae_bridge_shared.BridgePictureSlot
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
@@ -53,7 +55,7 @@ import java.util.concurrent.atomic.AtomicInteger
 @Config(sdk = [35])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ImageStoreTest {
-    private val fitTo64 = DecodeSize.FitTo(64)
+    private val slot64 = DecodeSize.Slot(64, BridgePictureFit.COVER)
     private val decodePool =
         Executors
             .newFixedThreadPool(2) { Thread(it, "$DECODE_THREAD_PREFIX-test") }
@@ -68,12 +70,12 @@ class ImageStoreTest {
             val store = storeOf(library = { TestImages.png(128) })
             val content = ImageContent.LibraryImage(coverRef("rel-1"))
 
-            assertNull("nothing is cached before the first load", store.cachedImage(content, fitTo64))
-            val loaded = store.image(content, fitTo64).orFail("first load")
+            assertNull("nothing is cached before the first load", store.cachedImage(content, slot64))
+            val loaded = store.image(content, slot64).orFail("first load")
             assertSame(
                 "the sync read serves the decode the load produced",
                 loaded,
-                store.cachedImage(content, fitTo64),
+                store.cachedImage(content, slot64),
             )
         }
 
@@ -86,7 +88,7 @@ class ImageStoreTest {
             val store = ImageStore(fetchLibraryImageBytes = { _, _ -> bytes.await() }, reads = reads)
             val content = ImageContent.LibraryImage(coverRef("rel-1"))
 
-            val load = async(start = CoroutineStart.UNDISPATCHED) { store.image(content, fitTo64) }
+            val load = async(start = CoroutineStart.UNDISPATCHED) { store.image(content, slot64) }
             assertEquals("the load waits for its bytes", 1, waits.waitingCallerCount)
 
             bytes.complete(TestImages.png(128))
@@ -106,7 +108,7 @@ class ImageStoreTest {
                 object : FakeAppHandle() {
                     override suspend fun fetchLibraryImageBytes(
                         image: BridgeImageRef,
-                        pixels: UInt?,
+                        slot: BridgePictureSlot?,
                     ): ByteArray = byteArrayOf(1)
                 }
             val store =
@@ -119,8 +121,8 @@ class ImageStoreTest {
             val content = ImageContent.LibraryImage(coverRef("rel-1"))
             val saved = CompletableDeferred<Unit>()
             try {
-                val first = async(start = CoroutineStart.UNDISPATCHED) { store.image(content, fitTo64) }
-                val second = async(start = CoroutineStart.UNDISPATCHED) { store.image(content, fitTo64) }
+                val first = async(start = CoroutineStart.UNDISPATCHED) { store.image(content, slot64) }
+                val second = async(start = CoroutineStart.UNDISPATCHED) { store.image(content, slot64) }
                 val save = async(start = CoroutineStart.UNDISPATCHED) { reads.whileAnswering { saved.await() } }
 
                 assertEquals("two image callers and one save caller wait", 3, waits.waitingCallerCount)
@@ -146,15 +148,15 @@ class ImageStoreTest {
             val store = storeOf(library = { TestImages.png(256) })
             val content = ImageContent.LibraryImage(coverRef("rel-1"))
 
-            val small = store.image(content, DecodeSize.FitTo(32)).orFail("32px decode")
-            val large = store.image(content, DecodeSize.FitTo(256)).orFail("256px decode")
+            val small = store.image(content, DecodeSize.Slot(32, BridgePictureFit.COVER)).orFail("32px decode")
+            val large = store.image(content, DecodeSize.Slot(256, BridgePictureFit.COVER)).orFail("256px decode")
 
             assertNotSame("one slot's decode never serves another's size", small, large)
             assertEquals(32, small.width)
             assertEquals(256, large.width)
             assertNull(
                 "a size that was never decoded is still a miss",
-                store.cachedImage(content, DecodeSize.FitTo(128)),
+                store.cachedImage(content, DecodeSize.Slot(128, BridgePictureFit.COVER)),
             )
         }
 
@@ -164,9 +166,9 @@ class ImageStoreTest {
             var served = TestImages.png(128, seed = 1)
             val store = storeOf(library = { served })
 
-            val first = store.image(ImageContent.LibraryImage(coverRef("rel-1", "1")), fitTo64).orFail("v1")
+            val first = store.image(ImageContent.LibraryImage(coverRef("rel-1", "1")), slot64).orFail("v1")
             served = TestImages.png(128, seed = 2)
-            val second = store.image(ImageContent.LibraryImage(coverRef("rel-1", "2")), fitTo64).orFail("v2")
+            val second = store.image(ImageContent.LibraryImage(coverRef("rel-1", "2")), slot64).orFail("v2")
 
             assertNotSame("the version moved, so the old decode can't be served", first, second)
         }
@@ -183,12 +185,12 @@ class ImageStoreTest {
                     decodedBudget = 32 * 1024,
                 )
             val cover = ImageContent.LibraryImage(coverRef("rel-1"))
-            store.image(cover, fitTo64).orFail("cover decode")
+            store.image(cover, slot64).orFail("cover decode")
 
-            store.image(ImageContent.ReleaseImage("rel-1", BridgeGallerySource.ReleaseFile("file-1")), fitTo64)
-            store.image(ImageContent.ReleaseImage("rel-1", BridgeGallerySource.ReleaseFile("file-2")), fitTo64)
+            store.image(ImageContent.ReleaseImage("rel-1", BridgeGallerySource.ReleaseFile("file-1")), slot64)
+            store.image(ImageContent.ReleaseImage("rel-1", BridgeGallerySource.ReleaseFile("file-2")), slot64)
 
-            assertNull("the cover is the oldest decode, so a release image evicts it", store.cachedImage(cover, fitTo64))
+            assertNull("the cover is the oldest decode, so a release image evicts it", store.cachedImage(cover, slot64))
         }
 
     @Test
@@ -213,8 +215,8 @@ class ImageStoreTest {
 
             // Each request runs until it waits on the load, so both are in flight
             // before the fetch is let go.
-            val first = async(start = CoroutineStart.UNDISPATCHED) { store.image(content, fitTo64) }
-            val second = async(start = CoroutineStart.UNDISPATCHED) { store.image(content, fitTo64) }
+            val first = async(start = CoroutineStart.UNDISPATCHED) { store.image(content, slot64) }
+            val second = async(start = CoroutineStart.UNDISPATCHED) { store.image(content, slot64) }
             release.complete(Unit)
 
             assertSame("both requests get the one decode", first.await(), second.await())
@@ -239,7 +241,7 @@ class ImageStoreTest {
                     },
                     dispatcher = Dispatchers.Unconfined,
                 )
-            val request = launch { store.image(ImageContent.LibraryImage(coverRef("rel-1")), fitTo64) }
+            val request = launch { store.image(ImageContent.LibraryImage(coverRef("rel-1")), slot64) }
             fetching.await()
 
             request.cancel()
@@ -270,10 +272,10 @@ class ImageStoreTest {
                 )
             val content = ImageContent.LibraryImage(coverRef("rel-1"))
 
-            val first = launch { store.image(content, fitTo64) }
+            val first = launch { store.image(content, slot64) }
             decodeStarted.await()
             first.cancel()
-            val second = async { store.image(content, fitTo64) }
+            val second = async { store.image(content, slot64) }
             letDecodeFinish.countDown()
 
             assertNotNull("the second request is answered by the running decode", second.await())
@@ -296,7 +298,7 @@ class ImageStoreTest {
                     },
                 )
 
-            store.image(ImageContent.LibraryImage(coverRef("rel-1")), fitTo64).orFail("decode")
+            store.image(ImageContent.LibraryImage(coverRef("rel-1")), slot64).orFail("decode")
 
             assertEquals(1, decodeThreads.size)
             assertTrue(decodeThreads.single(), decodeThreads.single().startsWith(DECODE_THREAD_PREFIX))
@@ -314,8 +316,8 @@ class ImageStoreTest {
                 })
             val source = BridgeGallerySource.ReleaseFile("file-9")
 
-            store.image(ImageContent.ReleaseImage("rel-1", source), fitTo64)
-            store.image(ImageContent.ReleaseImage("rel-1", source), fitTo64)
+            store.image(ImageContent.ReleaseImage("rel-1", source), slot64)
+            store.image(ImageContent.ReleaseImage("rel-1", source), slot64)
 
             assertEquals(1, crossings)
         }
@@ -332,14 +334,14 @@ class ImageStoreTest {
 
             fun slot(version: String) = ImageContent.ReleaseImage("rel-1", BridgeGallerySource.Cover(coverRef("rel-1", version)))
 
-            store.image(slot("1"), fitTo64)
-            store.image(slot("1"), fitTo64)
+            store.image(slot("1"), slot64)
+            store.image(slot("1"), slot64)
             assertEquals("the cover slot's decode is held like any other", 1, crossings)
 
             // Replacing the release's cover moves that cover's version, and the
             // strip's cover slot is that same cover — so its entry goes too.
-            assertNull(store.cachedImage(slot("2"), fitTo64))
-            store.image(slot("2"), fitTo64)
+            assertNull(store.cachedImage(slot("2"), slot64))
+            store.image(slot("2"), slot64)
             assertEquals(2, crossings)
         }
 
@@ -347,14 +349,14 @@ class ImageStoreTest {
     fun aLibraryImageWithNoBytesResolvesToNothing() =
         runBlocking {
             val store = storeOf(library = { null })
-            assertNull(store.image(ImageContent.LibraryImage(coverRef("rel-1")), fitTo64))
+            assertNull(store.image(ImageContent.LibraryImage(coverRef("rel-1")), slot64))
         }
 
     @Test
     fun bytesThatArentAnImageAreAFailureNotAMissingImage() {
         val store = storeOf(library = { "not an image".toByteArray() })
         assertThrows(UnreadableImage::class.java) {
-            runBlocking { store.image(ImageContent.LibraryImage(coverRef("rel-1")), fitTo64) }
+            runBlocking { store.image(ImageContent.LibraryImage(coverRef("rel-1")), slot64) }
         }
     }
 

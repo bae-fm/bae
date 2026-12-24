@@ -7,12 +7,14 @@ use super::*;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::rate_limiter::CallClass;
 use bae_catalogs::remote_image::RemoteCover;
+use bae_types::picture_slot::PictureSlot;
 
 impl ImportServiceHandle {
-    /// Bytes of provider art for a slot `pixels` wide on its longer side: the
-    /// smallest copy the catalog serves that fills it, or the original when
-    /// none does or `pixels` is `None`. The slot names its size and never a
-    /// copy, so a large slot cannot be drawn from a thumbnail. Candidate
+    /// Bytes of provider art for `slot`: the smallest copy the catalog serves
+    /// that fills it, or the original when none does or `slot` is `None`.
+    /// When the slot crops and that copy's shorter side does not cover it,
+    /// the copy or original whose longer side covers the shorter. The slot
+    /// names its size and fit and never a copy, so a large slot cannot be drawn from a thumbnail. Candidate
     /// preparation persists selected bytes independently; this session cache
     /// only avoids repeated transport within the process.
     ///
@@ -22,9 +24,28 @@ impl ImportServiceHandle {
     pub async fn fetch_remote_image_bytes(
         &self,
         image: bae_catalogs::remote_image::RemoteImageSet,
-        pixels: Option<u32>,
+        slot: Option<PictureSlot>,
     ) -> Result<Option<bae_catalogs::remote_image::RemoteImage>, crate::ImportError> {
-        Ok(self.services.remote_images.fetch(image.url_covering(pixels)).await?)
+        let images = &self.services.remote_images;
+        let Some(slot) = slot else {
+            return Ok(images.fetch(&image.url).await?);
+        };
+        let Some(copy) = image.copy_covering(slot.pixels) else {
+            return Ok(images.fetch(&image.url).await?);
+        };
+        let Some(fetched) = images.fetch(&copy.url).await? else {
+            return Ok(None);
+        };
+        let (width, height) =
+            bae_util::stored_image::dimensions(&fetched.bytes).map_err(|reason| {
+                bae_catalogs::remote_image::RemoteImageError::Unusable {
+                    detail: format!("reading the size of {}: {reason}", copy.url),
+                }
+            })?;
+        match slot.longer_copy_edge(copy.max_edge, width, height) {
+            Some(longer) => Ok(images.fetch(image.url_covering(Some(longer))).await?),
+            None => Ok(Some(fetched)),
+        }
     }
 
     /// Fetch what the catalogs of the candidate's link offer its picker and

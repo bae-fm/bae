@@ -204,13 +204,14 @@ struct CoverLightboxTests {
             func request(_ image: BridgeRemoteImageSet, width: CGFloat)
                 -> String
             {
-                let pixels = ImageStore.pixelWidth(
+                let slot = ImageSlot(
                     pointSize: width,
+                    fit: .contain,
                     displayScale: window.backingScaleFactor
                 )
                 return FakeImport.remoteImageArguments(
                     image: image,
-                    pixels: UInt32(clamping: pixels)
+                    slot: slot.coreSlot
                 )
             }
             // The selected page needs its full display width as well as

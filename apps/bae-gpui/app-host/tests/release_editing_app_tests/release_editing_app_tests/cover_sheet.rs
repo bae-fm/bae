@@ -9,7 +9,8 @@ pub(super) use bae_gpui_app_host::release_gallery::{
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     bridge_words::DisplayError, theme::GpuiWindowTheme, BridgeCoverImageSource, BridgeCoverKey,
-    BridgeCoverSelection, BridgeError, BridgeReleaseGallery, BridgeReleaseGalleryRequest,
+    BridgeCoverSelection, BridgeError, BridgePictureFit, BridgeReleaseGallery,
+    BridgeReleaseGalleryRequest,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore, ImportAnswer};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -77,7 +78,7 @@ pub(super) async fn open_sheet(
     for picture in pictures {
         let content = ImageContent::from(picture);
         for side in PIXELS {
-            core.answer_image(&content, side as u32, Ok(Some(png())));
+            core.answer_image(&content, side as u32, BridgePictureFit::Contain, Ok(Some(png())));
         }
     }
     let answers = core.clone();

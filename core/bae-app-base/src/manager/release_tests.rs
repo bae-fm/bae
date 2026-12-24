@@ -378,7 +378,10 @@ async fn a_gallery_read_refuses_another_releases_file() {
         .read_gallery_bytes(
             &release.id,
             &bae_records::GallerySource::ReleaseFile { file_id: file.id.clone() },
-            1800,
+            bae_types::picture_slot::PictureSlot {
+                pixels: 1800,
+                fit: bae_types::picture_slot::PictureFit::Contain,
+            },
         )
         .await
         .expect_err("the file is another release's");

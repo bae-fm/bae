@@ -2,6 +2,7 @@
 
 use super::*;
 use bae_pictures::{HeldOrigin, PictureOrigin};
+use bae_types::picture_slot::PictureSlot;
 use std::io::{BufReader, Read};
 
 /// The bytes each read of a stored picture asks coven for.
@@ -23,10 +24,9 @@ fn read_error(what: &str, error: std::io::Error) -> LibraryError {
 
 impl LibraryManager {
     /// Bytes of one gallery slot, dispatching the read on its [`GallerySource`]
-    /// so no caller picks the byte source itself. `pixels` is the longer edge
-    /// of the slot that draws it. A cover slot reads the copy that covers the
-    /// size, and an image file's slot its preview; a size above the largest
-    /// copy (the cover's 1536 pixels, the preview's 384) reads the picture
+    /// so no caller picks the byte source itself. `slot` is the slot that
+    /// draws it. A cover slot reads the copy that covers the slot, and an
+    /// image file's slot its preview; a size above the largest copy (the cover's 1536 pixels, the preview's 384) reads the picture
     /// itself: the cover's picture
     /// ([`read_cover_picture`](Self::read_cover_picture)), or the image file
     /// as the release holds it.
@@ -36,11 +36,13 @@ impl LibraryManager {
         &self,
         release_id: &str,
         source: &GallerySource,
-        pixels: u32,
+        slot: PictureSlot,
     ) -> Result<Vec<u8>, LibraryError> {
         match source {
-            GallerySource::Cover(image) if pixels <= u32::from(CoverCopy::Large.step().edge()) => {
-                self.records.read_image_bytes(image, Some(pixels), &self.files).await?.ok_or_else(
+            GallerySource::Cover(image)
+                if slot.pixels <= u32::from(CoverCopy::Large.step().edge()) =>
+            {
+                self.records.read_image_bytes(image, Some(slot), &self.files).await?.ok_or_else(
                     || {
                         LibraryError::Storage(format!(
                             "gallery cover image {} has no bytes",
@@ -55,7 +57,7 @@ impl LibraryManager {
                 })
             }
             GallerySource::ReleaseFile { file_id }
-                if pixels <= u32::from(NewReleasePreview::STEP.edge()) =>
+                if slot.pixels <= u32::from(NewReleasePreview::STEP.edge()) =>
             {
                 self.read_release_preview(file_id).await
             }
@@ -64,7 +66,7 @@ impl LibraryManager {
             }
             GallerySource::EmbeddedPicture { picture_id } => {
                 let files = self.embedded_picture_files(picture_id).await?;
-                let (what, file) = if pixels <= u32::from(NewEmbeddedPreview::STEP.edge()) {
+                let (what, file) = if slot.pixels <= u32::from(NewEmbeddedPreview::STEP.edge()) {
                     (format!("preview of embedded picture {picture_id}"), &files.preview)
                 } else {
                     (format!("embedded picture {picture_id}"), &files.original)

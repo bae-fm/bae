@@ -22,6 +22,8 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgeLibraryImageType
+import uniffi.bae_bridge_shared.BridgePictureFit
+import uniffi.bae_bridge_shared.BridgePictureSlot
 import kotlin.math.roundToInt
 
 /**
@@ -124,7 +126,7 @@ class PersonPicturesInteractionTest : PersonInteraction() {
                             .toUInt()
                     }
                 assertEquals(
-                    listOf(FakeAppHandle.LibraryImageCall(picture, pixels)),
+                    listOf(FakeAppHandle.LibraryImageCall(picture, BridgePictureSlot(pixels, BridgePictureFit.COVER))),
                     handle.libraryImageCalls.filter { it.image.imageType == type },
                 )
             },

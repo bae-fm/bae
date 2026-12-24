@@ -203,10 +203,10 @@ extension ShotScene {
             fetchLibraryImageBytes: { image, _ in
                 try BoardArtwork.data(named: image.id)
             },
-            fetchReleaseImageBytes: { _, source, pixels in
+            fetchReleaseImageBytes: { _, source, slot in
                 switch source {
                 case .cover:
-                    if case .unreadable = picture, pixels > galleryPixels {
+                    if case .unreadable = picture, slot.pixels > galleryPixels {
                         throw BridgeError.Diagnostic(
                             category: .network,
                             detail: "dns error"
@@ -215,7 +215,7 @@ extension ShotScene {
                     return try BoardArtwork.data(named: "Low Tide Hours")
                 case .releaseFile(let id), .embeddedPicture(let id):
                     if case .unreadable = picture, id == "front.jpg",
-                        pixels > galleryPixels
+                        slot.pixels > galleryPixels
                     {
                         throw BridgeError.Diagnostic(
                             category: .network,
@@ -228,8 +228,8 @@ extension ShotScene {
                     )
                 }
             },
-            fetchRemoteImage: { image, pixels in
-                if case .noBytes = picture, pixels > galleryPixels {
+            fetchRemoteImage: { image, slot in
+                if case .noBytes = picture, slot.pixels > galleryPixels {
                     return nil
                 }
                 if case .catalogsDownloading = picture,

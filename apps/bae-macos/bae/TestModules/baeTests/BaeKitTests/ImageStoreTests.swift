@@ -34,6 +34,12 @@ private func makeDecodedImage(width: Int, height: Int) throws -> DecodedImage {
     )
 }
 
+/// A slot `pointSize` wide, on a display of two pixels a point, that crops its
+/// picture to fill itself.
+func croppingSlot(_ pointSize: CGFloat) -> ImageSlot {
+    ImageSlot(pointSize: pointSize, fit: .cover, displayScale: 2)
+}
+
 func coverRef(version: String) -> BridgeImageRef {
     BridgeImageRef(id: "rel-1", version: version, imageType: .cover)
 }
@@ -136,15 +142,15 @@ struct ImageStoreCacheTests {
         let content = ImageContent.libraryImage(coverRef(version: "1"))
 
         #expect(
-            store.cachedImage(content, pointSize: 56, displayScale: 2) == nil
+            store.cachedImage(content, slot: croppingSlot(56)) == nil
         )
 
         let loaded = try #require(
-            try await store.image(content, pointSize: 56, displayScale: 2)
+            try await store.image(content, slot: croppingSlot(56))
         )
 
         #expect(
-            store.cachedImage(content, pointSize: 56, displayScale: 2)
+            store.cachedImage(content, slot: croppingSlot(56))
                 === loaded
         )
     }
@@ -155,12 +161,12 @@ struct ImageStoreCacheTests {
         let bytes = try PngFixture.bytes(width: 8, height: 8)
         let store = ImageStore(fetchLibraryImageBytes: { _, _ in bytes })
         let content = ImageContent.libraryImage(coverRef(version: "1"))
-        _ = try await store.image(content, pointSize: 56, displayScale: 2)
+        _ = try await store.image(content, slot: croppingSlot(56))
         var presented = 0
 
         // The task starts once this case suspends, already cancelled.
         let presentation = Task {
-            await store.presentImage(content, pointSize: 56, displayScale: 2) {
+            await store.presentImage(content, slot: croppingSlot(56)) {
                 _ in
                 presented += 1
             }
@@ -177,10 +183,10 @@ struct ImageStoreCacheTests {
         let store = ImageStore(fetchLibraryImageBytes: { _, _ in bytes })
         let content = ImageContent.libraryImage(coverRef(version: "1"))
 
-        _ = try await store.image(content, pointSize: 56, displayScale: 2)
+        _ = try await store.image(content, slot: croppingSlot(56))
 
         #expect(
-            store.cachedImage(content, pointSize: 400, displayScale: 2) == nil
+            store.cachedImage(content, slot: croppingSlot(400)) == nil
         )
     }
 
@@ -190,8 +196,8 @@ struct ImageStoreCacheTests {
     func remoteArtIsFetchedForTheSlotsPixelSize() async throws {
         let bytes = try PngFixture.bytes(width: 8, height: 8)
         let asked = PixelReads()
-        let store = ImageStore(fetchRemoteImage: { _, pixels in
-            await asked.record(pixels)
+        let store = ImageStore(fetchRemoteImage: { _, slot in
+            await asked.record(slot.pixels)
             return bytes
         })
         let content = ImageContent.remote(
@@ -206,8 +212,8 @@ struct ImageStoreCacheTests {
             )
         )
 
-        _ = try await store.image(content, pointSize: 40, displayScale: 2)
-        _ = try await store.image(content, pointSize: 260, displayScale: 2)
+        _ = try await store.image(content, slot: croppingSlot(40))
+        _ = try await store.image(content, slot: croppingSlot(260))
 
         #expect(await asked.pixels == [80, 520])
     }
@@ -218,8 +224,8 @@ struct ImageStoreCacheTests {
     func importPicturesAskCoreForTheSlotsPixels() async throws {
         let bytes = try PngFixture.bytes(width: 8, height: 8)
         let asked = PictureAsks()
-        let store = ImageStore(fetchPicture: { _, pixels, turn in
-            await asked.record(pixels, turn.turn())
+        let store = ImageStore(fetchPicture: { _, slot, turn in
+            await asked.record(slot.pixels, turn.turn())
             return bytes
         })
         let content = ImageContent.localFile(
@@ -230,8 +236,8 @@ struct ImageStoreCacheTests {
             )
         )
 
-        _ = try await store.image(content, pointSize: 40, displayScale: 2)
-        await store.warm([content], pointSize: 90, displayScale: 2)
+        _ = try await store.image(content, slot: croppingSlot(40))
+        await store.warm([content], slot: croppingSlot(90))
 
         #expect(
             await asked.asks == [
@@ -246,7 +252,7 @@ struct ImageStoreCacheTests {
         let content = ImageContent.libraryImage(coverRef(version: "1"))
 
         #expect(
-            try await store.image(content, pointSize: 56, displayScale: 2)
+            try await store.image(content, slot: croppingSlot(56))
                 == nil
         )
     }
@@ -273,16 +279,8 @@ struct ImageStoreCacheTests {
         let images = try await withTaskExecutorPreference(
             SerialTaskExecutor()
         ) {
-            async let first = store.image(
-                content,
-                pointSize: 56,
-                displayScale: 2
-            )
-            async let second = store.image(
-                content,
-                pointSize: 56,
-                displayScale: 2
-            )
+            async let first = store.image(content, slot: croppingSlot(56))
+            async let second = store.image(content, slot: croppingSlot(56))
             await Task.yield()
             #expect(store.unansweredImages == 2)
             #expect(pending.value == 1)
@@ -310,10 +308,10 @@ struct ImageStoreCacheTests {
         // Both requests join the one load before either is cancelled.
         let (first, second) = await withTaskExecutorPreference(executor) {
             let first = Task(executorPreference: executor) {
-                try await store.image(content, pointSize: 56, displayScale: 2)
+                try await store.image(content, slot: croppingSlot(56))
             }
             let second = Task(executorPreference: executor) {
-                try await store.image(content, pointSize: 56, displayScale: 2)
+                try await store.image(content, slot: croppingSlot(56))
             }
             await Task.yield()
             return (first, second)
@@ -344,10 +342,10 @@ struct ImageStoreCacheTests {
 
         let (first, second) = await withTaskExecutorPreference(executor) {
             let first = Task(executorPreference: executor) {
-                try await store.image(content, pointSize: 56, displayScale: 2)
+                try await store.image(content, slot: croppingSlot(56))
             }
             let second = Task(executorPreference: executor) {
-                try await store.image(content, pointSize: 56, displayScale: 2)
+                try await store.image(content, slot: croppingSlot(56))
             }
             await Task.yield()
             return (first, second)
@@ -382,10 +380,10 @@ struct ImageStoreCacheTests {
         )
 
         await #expect(throws: URLError.self) {
-            try await store.image(content, pointSize: 56, displayScale: 2)
+            try await store.image(content, slot: croppingSlot(56))
         }
         #expect(
-            try await store.image(content, pointSize: 56, displayScale: 2)
+            try await store.image(content, slot: croppingSlot(56))
                 != nil
         )
         #expect(await fetchCount.read() == 2)
@@ -433,7 +431,7 @@ struct ImageStoreDecodingTests {
             decodeQueue: queue
         )
 
-        _ = try await store.image(content, pointSize: 56, displayScale: 2)
+        _ = try await store.image(content, slot: croppingSlot(56))
 
         #expect(queue.runs.count == 1)
         #expect(queue.runs.allSatisfy { $0.onQueue && !$0.onMainThread })
@@ -462,8 +460,7 @@ struct ImageStoreDecodingTests {
                     modifiedAtNs: 1_000
                 )
             ),
-            pointSize: 56,
-            displayScale: 2
+            slot: croppingSlot(56)
         )
 
         #expect(queue.runs.count == 1)
@@ -485,8 +482,7 @@ struct ImageStoreDecodingTests {
                 Task {
                     try await store.image(
                         .libraryImage(coverRef(version: "v\(index)")),
-                        pointSize: 56,
-                        displayScale: 2
+                        slot: croppingSlot(56)
                     )
                 }
             }
@@ -520,12 +516,12 @@ struct ImageStoreDecodingTests {
         let content = content
 
         let first = Task {
-            try await store.image(content, pointSize: 56, displayScale: 2)
+            try await store.image(content, slot: croppingSlot(56))
         }
         await hold.waitUntilStarted()
         first.cancel()
         let second = Task {
-            try await store.image(content, pointSize: 56, displayScale: 2)
+            try await store.image(content, slot: croppingSlot(56))
         }
         hold.release()
 
@@ -553,15 +549,14 @@ struct ImageStoreDecodingTests {
         let blocker = Task {
             try await store.image(
                 .libraryImage(coverRef(version: "blocker")),
-                pointSize: 56,
-                displayScale: 2
+                slot: croppingSlot(56)
             )
         }
         await hold.waitUntilStarted()
         let content = content
 
         let waiting = Task {
-            try await store.image(content, pointSize: 56, displayScale: 2)
+            try await store.image(content, slot: croppingSlot(56))
         }
         try await Wait.until { store.unansweredImages == 2 }
         waiting.cancel()
@@ -574,7 +569,7 @@ struct ImageStoreDecodingTests {
         // Nothing waits for the dropped decode, so the next request runs it.
         hold.release()
         #expect(
-            try await store.image(content, pointSize: 56, displayScale: 2)
+            try await store.image(content, slot: croppingSlot(56))
                 != nil
         )
         #expect(queue.runs.count == 2)
@@ -609,8 +604,7 @@ struct ImageStoreTurnTests {
         let first = Task {
             try await store.image(
                 content,
-                pointSize: 56,
-                displayScale: 2,
+                slot: croppingSlot(56),
                 turn: thumbnail
             )
         }
@@ -629,8 +623,7 @@ struct ImageStoreTurnTests {
             let second = Task(executorPreference: executor) {
                 try await store.image(
                     content,
-                    pointSize: 56,
-                    displayScale: 2,
+                    slot: croppingSlot(56),
                     turn: ImageTurn(.focused)
                 )
             }
@@ -703,15 +696,13 @@ struct ImageStoreContentIdentityTests {
 
         _ = try await store.image(
             .libraryImage(coverRef(version: "1")),
-            pointSize: 56,
-            displayScale: 2
+            slot: croppingSlot(56)
         )
 
         #expect(
             store.cachedImage(
                 .libraryImage(coverRef(version: "2")),
-                pointSize: 56,
-                displayScale: 2
+                slot: croppingSlot(56)
             ) == nil
         )
     }
@@ -725,8 +716,8 @@ struct ImageStoreContentIdentityTests {
             source: .cover(image: coverRef(version: "1"))
         )
 
-        _ = try await store.image(slot, pointSize: 56, displayScale: 2)
-        #expect(store.cachedImage(slot, pointSize: 56, displayScale: 2) != nil)
+        _ = try await store.image(slot, slot: croppingSlot(56))
+        #expect(store.cachedImage(slot, slot: croppingSlot(56)) != nil)
 
         #expect(
             store.cachedImage(
@@ -734,8 +725,7 @@ struct ImageStoreContentIdentityTests {
                     releaseId: "rel-1",
                     source: .cover(image: coverRef(version: "2"))
                 ),
-                pointSize: 56,
-                displayScale: 2
+                slot: croppingSlot(56)
             ) == nil,
             "a replaced cover moves the slot's key"
         )
@@ -763,19 +753,19 @@ struct ImageStoreContentIdentityTests {
         })
         let content = ImageContent.localFile(version)
         #expect(
-            store.cachedImage(content, pointSize: 56, displayScale: 2) == nil
+            store.cachedImage(content, slot: croppingSlot(56)) == nil
         )
         let loaded = try #require(
-            try await store.image(content, pointSize: 56, displayScale: 2)
+            try await store.image(content, slot: croppingSlot(56))
         )
         #expect(asked.count == 1)
 
         #expect(
-            store.cachedImage(content, pointSize: 56, displayScale: 2)
+            store.cachedImage(content, slot: croppingSlot(56))
                 === loaded
         )
         #expect(
-            try await store.image(content, pointSize: 56, displayScale: 2)
+            try await store.image(content, slot: croppingSlot(56))
                 === loaded
         )
         #expect(asked.count == 1, "the second draw is the cached decode")
@@ -801,34 +791,24 @@ struct ImageStoreContentIdentityTests {
 
         let store = ImageStore(fetchPicture: { _, _, _ in bytes })
         let original = try #require(
-            try await store.image(
-                .localFile(scanned),
-                pointSize: 56,
-                displayScale: 2
-            )
+            try await store.image(.localFile(scanned), slot: croppingSlot(56))
         )
 
         #expect(
             store.cachedImage(
                 .localFile(rescanned),
-                pointSize: 56,
-                displayScale: 2
+                slot: croppingSlot(56)
             ) == nil,
             "the rescanned version names new content"
         )
         let replaced = try #require(
-            try await store.image(
-                .localFile(rescanned),
-                pointSize: 56,
-                displayScale: 2
-            )
+            try await store.image(.localFile(rescanned), slot: croppingSlot(56))
         )
         #expect(replaced !== original)
         #expect(
             store.cachedImage(
                 .localFile(rescanned),
-                pointSize: 56,
-                displayScale: 2
+                slot: croppingSlot(56)
             ) === replaced
         )
     }
@@ -853,13 +833,13 @@ struct ImageStoreContentIdentityTests {
         )
 
         let loaded = try #require(
-            try await store.image(content, pointSize: 56, displayScale: 2)
+            try await store.image(content, slot: croppingSlot(56))
         )
         #expect(
-            store.cachedImage(content, pointSize: 56, displayScale: 2)
+            store.cachedImage(content, slot: croppingSlot(56))
                 === loaded
         )
-        _ = try await store.image(content, pointSize: 56, displayScale: 2)
+        _ = try await store.image(content, slot: croppingSlot(56))
         #expect(fetches.count == 1, "the second draw is the cached decode")
 
         let other = ImageContent.embeddedCover(
@@ -867,7 +847,7 @@ struct ImageStoreContentIdentityTests {
             hash: "bb22"
         )
         #expect(
-            store.cachedImage(other, pointSize: 56, displayScale: 2) == nil,
+            store.cachedImage(other, slot: croppingSlot(56)) == nil,
             "another picture is other content"
         )
     }

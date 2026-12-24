@@ -1,29 +1,11 @@
 use std::{io::Cursor, sync::Arc};
 
+use bae_bridge_shared::BridgePictureFit;
 use gpui::RenderImage;
 use image::{
     imageops::sample_bilinear, DynamicImage, Frame, ImageDecoder, ImageError, ImageReader,
     RgbaImage,
 };
-
-/// How a square slot shows a picture that is not square.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum PictureFit {
-    /// The picture fills the slot, which crops what passes its sides.
-    Cover,
-    /// The whole picture is inside the slot.
-    Contain,
-}
-
-impl PictureFit {
-    /// The length of the picture's side that the slot's side bounds.
-    fn bounded_side(self, width: u32, height: u32) -> u32 {
-        match self {
-            Self::Cover => width.min(height),
-            Self::Contain => width.max(height),
-        }
-    }
-}
 
 pub struct ImageLoader;
 
@@ -33,7 +15,7 @@ impl ImageLoader {
     pub fn decode(
         bytes: &[u8],
         edge: u32,
-        fit: PictureFit,
+        fit: BridgePictureFit,
     ) -> Result<Arc<RenderImage>, ImageError> {
         let mut decoder =
             ImageReader::new(Cursor::new(bytes)).with_guessed_format()?.into_decoder()?;
@@ -48,34 +30,12 @@ impl ImageLoader {
         Ok(Self::render(pixels))
     }
 
-    /// The longer side to ask a copy for, when the copy in `bytes`, asked for `edge` pixels on
-    /// its longer side, is shorter than `edge` on its short side and the slot shows it as
-    /// `PictureFit::Cover`.
-    pub fn longer_copy_edge(
-        bytes: &[u8],
-        edge: u32,
-        fit: PictureFit,
-    ) -> Result<Option<u32>, ImageError> {
-        if fit == PictureFit::Contain {
-            return Ok(None);
-        }
-        let (width, height) =
-            ImageReader::new(Cursor::new(bytes)).with_guessed_format()?.into_dimensions()?;
-        let (short, long) = (width.min(height), width.max(height));
-        // A copy shorter than `edge` on its longer side is the whole picture.
-        if short == 0 || short >= edge || long < edge {
-            return Ok(None);
-        }
-        let longer = (u64::from(edge) * u64::from(long)).div_ceil(u64::from(short));
-        Ok(Some(longer.min(u32::MAX.into()) as u32))
-    }
-
-    /// Shrink a picture as a browser draws it, until its short side for `PictureFit::Cover`,
-    /// or its long side for `PictureFit::Contain`, is `edge` long: halve it, by averaging
+    /// Shrink a picture as a browser draws it, until its short side for `BridgePictureFit::Cover`,
+    /// or its long side for `BridgePictureFit::Contain`, is `edge` long: halve it, by averaging
     /// blocks of two by two pixels, while that side of the result is at least `edge` long,
     /// then blend the four pixels nearest the centre of each pixel. A filter that weighs more
     /// pixels draws the picture softer than a browser does.
-    fn shrink(mut image: DynamicImage, edge: u32, fit: PictureFit) -> RgbaImage {
+    fn shrink(mut image: DynamicImage, edge: u32, fit: BridgePictureFit) -> RgbaImage {
         let halvings = (fit.bounded_side(image.width(), image.height()) / edge).ilog2();
         if halvings > 0 {
             // Halving that many times averages blocks of this many pixels. `thumbnail_exact`

@@ -6,10 +6,11 @@ use bae_gpui_bae_kit::{
     theme::{GpuiWindowTheme, ThemeSize},
     BridgeAlbumLine, BridgeBadgeTone, BridgeCoverImageSource, BridgeCreditLine, BridgeCreditedName,
     BridgeIdentifyingStep, BridgeImageRef, BridgeImportPhase, BridgeImportStep,
-    BridgeLibraryImageType, BridgePendingBadge, BridgeReleaseUploadTransfer, BridgeRowBadge,
-    BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeTriageListLiveState,
-    BridgeTriagePlacement, BridgeTriageReading, BridgeTriageRow, BridgeTriageRowStatus,
-    BridgeTriageStateLine, BridgeUploadBar, BugReporter, RecordingBugReporter,
+    BridgeLibraryImageType, BridgePendingBadge, BridgePictureFit, BridgeReleaseUploadTransfer,
+    BridgeRowBadge, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
+    BridgeTriageListLiveState, BridgeTriagePlacement, BridgeTriageReading, BridgeTriageRow,
+    BridgeTriageRowStatus, BridgeTriageStateLine, BridgeUploadBar, BugReporter,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_bae_kit_store::{LatestFeed, LatestStream, OutboxStore};
@@ -123,7 +124,12 @@ fn stores(window: &mut Window, cx: &mut App) -> Preview {
     let images = Arc::new(FakeImages::new(line.clone()));
     let pixels =
         ImageStore::<FakeImages>::pixel_width(ThemeSize::ROW_ARTWORK.into(), window.scale_factor());
-    images.answer_image(&ImageContent::from(cover()), pixels, Ok(Some(board_picture_bytes(ALBUM))));
+    images.answer_image(
+        &ImageContent::from(cover()),
+        pixels,
+        BridgePictureFit::Cover,
+        Ok(Some(board_picture_bytes(ALBUM))),
+    );
     let percents = FakeStream::<(Vec<u8>, Option<u32>)>::new(&line, "feed_import_percents");
     percents.owe(Ok(vec![(KEY.to_vec(), Some(60))]));
     let (import_percents, percent_feed) =

@@ -34,7 +34,7 @@ struct ImageStorePendingTests {
                 await gate.open()
                 return count
             }
-            await store.presentImage(content, pointSize: 56, displayScale: 2) {
+            await store.presentImage(content, slot: croppingSlot(56)) {
                 _ in
             }
             return await check.value
@@ -56,7 +56,7 @@ struct ImageStorePendingTests {
         #expect(store.unansweredImages == 0)
 
         let load = Task {
-            try await store.image(content, pointSize: 56, displayScale: 2)
+            try await store.image(content, slot: croppingSlot(56))
         }
         try await Wait.until { store.unansweredImages == 1 }
         await gate.open()
@@ -74,12 +74,7 @@ struct ImageStorePendingTests {
 
         var ask: ImageAsk? = store.ask()
         #expect(store.unansweredImages == 1)
-        let loaded = await store.load(
-            content,
-            pointSize: 56,
-            displayScale: 2,
-            ask: ask
-        )
+        let loaded = await store.load(content, slot: croppingSlot(56), ask: ask)
         guard case .loaded = loaded else {
             Issue.record("the load gave \(String(describing: loaded))")
             return
@@ -112,8 +107,7 @@ struct ImageStorePendingTests {
             Task {
                 let loaded = await store.load(
                     content,
-                    pointSize: 56,
-                    displayScale: 2,
+                    slot: croppingSlot(56),
                     ask: ask
                 )
                 guard case .loaded = loaded else { return false }

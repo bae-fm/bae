@@ -108,43 +108,41 @@ public enum ImageContent: Equatable, Hashable, Sendable {
 /// library, read from the SwiftUI environment; views hold no fetch, cache, or
 /// decode logic of their own.
 ///
-/// A decode is keyed by the content reference the caller supplied and its pixel
-/// size. Content at one library, release, or remote reference is stable for the
+/// A decode is keyed by the content reference the caller supplied, its pixel
+/// size and its slot's fit. Content at one library, release, or remote reference is stable for the
 /// lifetime of an image in bae; a workflow that replaces it supplies a new
 /// reference. A local file's reference is the version core's scan read — its
 /// path, size, and modification time — so a file replaced at the same path
 /// arrives as a new reference once core rescans it, and the store never reads
 /// a file to decide what it holds.
 public final class ImageStore: Sendable, Observable {
-    /// Bytes of a curated library image for a slot `pixels` wide on its longer
-    /// side, or nil when no such image exists. Core picks the cover's browse
-    /// or large copy.
+    /// Bytes of a curated library image for `slot`, or nil when no such image
+    /// exists. Core picks the cover's browse or large copy.
     private let fetchLibraryImageBytes:
-        @Sendable (_ image: BridgeImageRef, _ pixels: UInt32)
+        @Sendable (_ image: BridgeImageRef, _ slot: BridgePictureSlot)
             async throws -> Data?
-    /// Bytes of one of a release's image-strip slots for a slot `pixels` wide
-    /// on its longer side: a cover's copy, or a release image's preview.
+    /// Bytes of one of a release's image-strip slots for `slot`: a cover's
+    /// copy, or a release image's preview.
     private let fetchReleaseImageBytes:
         @Sendable (
             _ releaseId: String,
             _ source: BridgeGallerySource,
-            _ pixels: UInt32
+            _ slot: BridgePictureSlot
         ) async throws -> Data
-    /// Bytes of provider art for a slot `pixels` wide on its longer side, or
-    /// nil when the source serves no image there — cover addresses are
-    /// derived from a release's ids, so an offered one can hold nothing. Core
-    /// picks the copy.
+    /// Bytes of provider art for `slot`, or nil when the source serves no
+    /// image there — cover addresses are derived from a release's ids, so an
+    /// offered one can hold nothing. Core picks the copy.
     private let fetchRemoteImage:
-        @Sendable (_ image: BridgeRemoteImageSet, _ pixels: UInt32)
+        @Sendable (_ image: BridgeRemoteImageSet, _ slot: BridgePictureSlot)
             async throws -> Data?
-    /// Bytes of one of an import candidate's pictures: a copy core made at
-    /// the step covering `pixels`. Core reads the file, once and off the
+    /// Bytes of one of an import candidate's pictures for `slot`: a copy core
+    /// made at the step that covers it. Core reads the file, once and off the
     /// app's threads, and stops when the call is cancelled and no other call
     /// wants the picture.
     private let fetchPicture:
         @Sendable (
             _ source: BridgeCoverImageSource,
-            _ pixels: UInt32,
+            _ slot: BridgePictureSlot,
             _ turn: BridgePictureTurnSignal
         ) async throws -> Data
     /// Bytes of a person's avatar, or nil when they have none.
@@ -189,20 +187,21 @@ public final class ImageStore: Sendable, Observable {
 
     public init(
         fetchLibraryImageBytes:
-            @escaping @Sendable (BridgeImageRef, UInt32) async throws -> Data? =
+            @escaping @Sendable (BridgeImageRef, BridgePictureSlot) async throws
+            -> Data? =
             { _, _ in nil },
         fetchReleaseImageBytes:
-            @escaping @Sendable (String, BridgeGallerySource, UInt32)
+            @escaping @Sendable (String, BridgeGallerySource, BridgePictureSlot)
             async throws -> Data = { _, _, _ in
                 throw ImageStoreUnavailable()
             },
         fetchRemoteImage:
-            @escaping @Sendable (BridgeRemoteImageSet, UInt32) async throws ->
-            Data? = { _, _ in throw ImageStoreUnavailable() },
+            @escaping @Sendable (BridgeRemoteImageSet, BridgePictureSlot)
+            async throws -> Data? = { _, _ in throw ImageStoreUnavailable() },
         fetchPicture:
             @escaping @Sendable (
                 BridgeCoverImageSource,
-                UInt32,
+                BridgePictureSlot,
                 BridgePictureTurnSignal
             ) async throws -> Data = { _, _, _ in
                 throw ImageStoreUnavailable()
@@ -247,14 +246,14 @@ public final class ImageStore: Sendable, Observable {
             fetchLibraryImageBytes: {
                 try await handle.fetchLibraryImageBytes(
                     image: $0,
-                    pixels: $1
+                    slot: $1
                 )
             },
             fetchReleaseImageBytes: {
                 try await handle.fetchReleaseImageBytes(
                     releaseId: $0,
                     source: $1,
-                    pixels: $2
+                    slot: $2
                 )
             },
             fetchRemoteImage: Self.remoteImages(handle),
@@ -286,7 +285,7 @@ public final class ImageStore: Sendable, Observable {
         public static func stub() -> ImageStore { ImageStore() }
     #endif
 
-    /// The already-decoded image for `content` at this size, or nil when it
+    /// The already-decoded image for `content` in `slot`, or nil when it
     /// isn't cached. Synchronous, so a view can draw the real art on its very
     /// first frame after (re)mounting — an async load that lands mid-animation
     /// inserts the image leaf with no prior position, which snaps it to its
@@ -295,23 +294,17 @@ public final class ImageStore: Sendable, Observable {
     /// A memory-only lookup: it reads no file.
     public func cachedImage(
         _ content: ImageContent,
-        pointSize: CGFloat,
-        displayScale: CGFloat
+        slot: ImageSlot
     ) -> DecodedImage? {
-        let key = cacheKey(
-            content,
-            pointSize: pointSize,
-            displayScale: displayScale
-        )
-        return cache.image(for: key)
+        cache.image(for: cacheKey(content, slot: slot))
     }
 }
 
 extension ImageStore {
-    /// Decoded image for `content` at `pointSize`: the cached decode when there
-    /// is one, otherwise fetch the bytes, decode them on the decode queue at
-    /// `pointSize × displayScale`, and store the result. Requests for the same
-    /// content and size share one load, including a decode that is already
+    /// Decoded image for `content` in `slot`: the cached decode when there is
+    /// one, otherwise fetch the bytes, decode them on the decode queue at the
+    /// slot's size in pixels, and store the result. Requests for the same
+    /// content, size and fit share one load, including a decode that is already
     /// running after every earlier request for it was cancelled. The load
     /// reads and decodes in the highest turn any of its requests asks, and
     /// `turn` may change while this one waits. Returns nil when no
@@ -319,14 +312,12 @@ extension ImageStore {
     /// failure surfaces, not masked.
     nonisolated(nonsending) public func image(
         _ content: ImageContent,
-        pointSize: CGFloat,
-        displayScale: CGFloat,
+        slot: ImageSlot,
         turn: ImageTurn = ImageTurn()
     ) async throws -> DecodedImage? {
         try await imageResult(
             content,
-            pointSize: pointSize,
-            displayScale: displayScale,
+            slot: slot,
             turn: turn,
             present: nil
         )
@@ -337,8 +328,7 @@ extension ImageStore {
     /// a load receive its result together so they can update in one layout.
     nonisolated(nonsending) public func presentImage(
         _ content: ImageContent,
-        pointSize: CGFloat,
-        displayScale: CGFloat,
+        slot: ImageSlot,
         turn: ImageTurn = ImageTurn(),
         _ present:
             @escaping @MainActor @Sendable (Result<DecodedImage?, any Error>) ->
@@ -346,8 +336,7 @@ extension ImageStore {
     ) async {
         _ = await imageResult(
             content,
-            pointSize: pointSize,
-            displayScale: displayScale,
+            slot: slot,
             turn: turn,
             present: present
         )
@@ -360,8 +349,7 @@ extension ImageStore {
     // one of its own.
     nonisolated(nonsending) func imageResult(
         _ content: ImageContent,
-        pointSize: CGFloat,
-        displayScale: CGFloat,
+        slot: ImageSlot,
         turn: ImageTurn,
         present: ImagePresentation?,
         ask: ImageAsk? = nil
@@ -370,8 +358,7 @@ extension ImageStore {
         defer { withExtendedLifetime(ask) {} }
         let key = cacheKey(
             content,
-            pointSize: pointSize,
-            displayScale: displayScale
+            slot: slot
         )
         if let cached = cache.image(for: key) {
             let result = ImageResult.success(cached)
@@ -397,8 +384,7 @@ extension ImageStore {
                 }
                 return try await loadImage(
                     content,
-                    pointSize: pointSize,
-                    displayScale: displayScale,
+                    slot: slot,
                     turn: loadTurn,
                     control: control
                 )
@@ -416,28 +402,16 @@ extension ImageStore {
         }
     }
 
-    /// The pixel width the store uses for its cache and decode.
-    public static func pixelWidth(pointSize: CGFloat, displayScale: CGFloat)
-        -> Int
-    {
-        Int((pointSize * displayScale).rounded())
-    }
-
     private func loadImage(
         _ content: ImageContent,
-        pointSize: CGFloat,
-        displayScale: CGFloat,
+        slot: ImageSlot,
         turn: LoadTurn,
         control: LoadControl
     ) async throws -> DecodedImage? {
-        let pixels = Self.pixelWidth(
-            pointSize: pointSize,
-            displayScale: displayScale
-        )
         guard
             let data = try await decodeSource(
                 for: content,
-                pixels: UInt32(clamping: pixels),
+                slot: slot.coreSlot,
                 turn: turn.signal
             )
         else {
@@ -445,22 +419,15 @@ extension ImageStore {
         }
         let image = try await ImageLoader.load(
             data: data,
-            points: pointSize,
-            displayScale: displayScale,
+            points: slot.pointSize,
+            displayScale: slot.displayScale,
             queue: decodeQueue,
             admission: DecodeAdmission(
                 turn: { turn.current },
                 shouldStart: { control.beginDecoding() }
             )
         )
-        cache.store(
-            image,
-            for: cacheKey(
-                content,
-                pointSize: pointSize,
-                displayScale: displayScale
-            )
-        )
+        cache.store(image, for: cacheKey(content, slot: slot))
         return image
     }
 
@@ -484,7 +451,7 @@ extension ImageStore {
         return try await ImageLoader.loadTile(data: data, queue: decodeQueue)
     }
 
-    /// Decode `contents` at `pointSize` into the cache, so a view that mounts
+    /// Decode `contents` for `slot` into the cache, so a view that mounts
     /// later draws the art on its first frame instead of a loading placeholder.
     ///
     /// For art the app already knows it is about to show somewhere the user has
@@ -494,22 +461,19 @@ extension ImageStore {
     /// failure where it can be seen.
     public func warm(
         _ contents: [ImageContent],
-        pointSize: CGFloat,
-        displayScale: CGFloat
+        slot: ImageSlot
     ) async {
         for content in contents {
             if cachedImage(
                 content,
-                pointSize: pointSize,
-                displayScale: displayScale
+                slot: slot
             ) != nil {
                 continue
             }
             do {
                 _ = try await image(
                     content,
-                    pointSize: pointSize,
-                    displayScale: displayScale,
+                    slot: slot,
                     turn: ImageTurn(.prefetch)
                 )
             }
@@ -528,12 +492,11 @@ extension ImageStore {
         }
     }
 
-    /// `content`'s bytes, fetched for a decode into a slot `pixels` wide on
-    /// its longer side: the copy that fills it, where the content has
-    /// copies. Nil when no such image exists.
+    /// `content`'s bytes, fetched for a decode into `slot`: the copy that
+    /// fills it, where the content has copies. Nil when no such image exists.
     func decodeSource(
         for content: ImageContent,
-        pixels: UInt32,
+        slot: BridgePictureSlot,
         turn: BridgePictureTurnSignal
     ) async throws -> Data? {
         switch content {
@@ -541,7 +504,7 @@ extension ImageStore {
             guard
                 let bytes = try await fetchLibraryImageBytes(
                     image,
-                    pixels
+                    slot
                 )
             else {
                 logger.warning(
@@ -554,13 +517,13 @@ extension ImageStore {
             return try await fetchReleaseImageBytes(
                 releaseId,
                 source,
-                pixels
+                slot
             )
         case .remote(let image):
             guard
                 let bytes = try await fetchRemoteImage(
                     image,
-                    pixels
+                    slot
                 )
             else {
                 logger.debug("No provider art is served at \(image.url)")
@@ -570,13 +533,13 @@ extension ImageStore {
         case .localFile(let file):
             return try await fetchPicture(
                 .local(file: file),
-                pixels,
+                slot,
                 turn
             )
         case .embeddedCover(let candidateKey, let hash):
             return try await fetchPicture(
                 .embedded(candidateKey: candidateKey, hash: hash),
-                pixels,
+                slot,
                 turn
             )
         case .avatar(let person, _):
@@ -587,18 +550,14 @@ extension ImageStore {
 
 extension ImageStore {
     /// Cache key for a decoded image: its content identity plus the decode
-    /// resolution, so the now-playing bar's 48pt decode never serves the detail
-    /// view's 400pt slot, and vice versa.
+    /// resolution and the slot's fit, so the now-playing bar's 48pt decode
+    /// never serves the detail view's 400pt slot, and a slot that shows a
+    /// whole picture never serves one that crops it.
     fileprivate func cacheKey(
         _ content: ImageContent,
-        pointSize: CGFloat,
-        displayScale: CGFloat
+        slot: ImageSlot
     ) -> String {
-        let pixelSize = Self.pixelWidth(
-            pointSize: pointSize,
-            displayScale: displayScale
-        )
-        return "\(referenceToken(for: content))#\(pixelSize)"
+        "\(referenceToken(for: content))#\(slot.pixels)#\(slot.fit)"
     }
 
     /// The content reference the caller supplied.
@@ -623,8 +582,8 @@ extension ImageStore {
                 return "embedded-picture:\(pictureId)"
             }
         case .remote(let image):
-            // The original names the image; the pixel size beside it in the
-            // key already separates the copies decoded for different slots.
+            // The original names the image; the pixel size and fit beside it in
+            // the key already separate the copies decoded for different slots.
             return "remote:\(image.url)"
         case .localFile(let file):
             return "local:\(Self.versionToken(file))"
@@ -934,13 +893,16 @@ extension ImageStore {
         /// Provider art's bytes, fetched through `handle`.
         private static func remoteImages(
             _ handle: any AppHandleProtocol
-        ) -> @Sendable (BridgeRemoteImageSet, UInt32) async throws -> Data? {
+        )
+            -> @Sendable (BridgeRemoteImageSet, BridgePictureSlot) async throws
+            -> Data?
+        {
             {
                 guard
                     let bytes = try await handle.import()
                         .fetchRemoteImageBytes(
                             image: $0,
-                            pixels: $1
+                            slot: $1
                         )
                 else {
                     return nil
@@ -954,7 +916,8 @@ extension ImageStore {
             _ handle: any AppHandleProtocol
         )
             -> @Sendable (
-                BridgeCoverImageSource, UInt32, BridgePictureTurnSignal
+                BridgeCoverImageSource, BridgePictureSlot,
+                BridgePictureTurnSignal
             )
             async throws -> Data
         {
@@ -963,7 +926,7 @@ extension ImageStore {
                     try await handle.import()
                         .picture(
                             source: $0,
-                            pixels: $1,
+                            slot: $1,
                             turn: $2
                         )
                 )
@@ -972,7 +935,10 @@ extension ImageStore {
     #else
         private static func remoteImages(
             _: any AppHandleProtocol
-        ) -> @Sendable (BridgeRemoteImageSet, UInt32) async throws -> Data? {
+        )
+            -> @Sendable (BridgeRemoteImageSet, BridgePictureSlot) async throws
+            -> Data?
+        {
             { _, _ in throw ImageStoreUnavailable() }
         }
 
@@ -980,7 +946,8 @@ extension ImageStore {
             _: any AppHandleProtocol
         )
             -> @Sendable (
-                BridgeCoverImageSource, UInt32, BridgePictureTurnSignal
+                BridgeCoverImageSource, BridgePictureSlot,
+                BridgePictureTurnSignal
             )
             async throws -> Data
         {

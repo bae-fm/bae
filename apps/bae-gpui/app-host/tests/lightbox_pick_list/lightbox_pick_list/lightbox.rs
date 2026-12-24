@@ -3,8 +3,8 @@
 use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{
-    strings::Strings, theme::AccentChoice, BridgeError, BridgeErrorCategory, BridgePictureTiles,
-    BridgeTileLevel,
+    strings::Strings, theme::AccentChoice, BridgeError, BridgeErrorCategory, BridgePictureFit,
+    BridgePictureTiles, BridgeTileLevel,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore, PictureTileKey};
 use bae_gpui_bae_kit_views::{
@@ -180,7 +180,12 @@ impl Stage {
         for id in ids {
             for side in [STAGE, THUMBNAIL] {
                 let pixels = ImageStore::<FakeImages>::pixel_width(side, 1.);
-                fake.answer_image(&cover(id, "1"), pixels, Ok(Some(picture(64, 64))));
+                fake.answer_image(
+                    &cover(id, "1"),
+                    pixels,
+                    BridgePictureFit::Contain,
+                    Ok(Some(picture(64, 64))),
+                );
             }
         }
         let images = ImageStore::new(fake.clone(), layer.component.app.cx.executor());
@@ -211,7 +216,12 @@ impl Stage {
 
     fn answer(&self, id: &str, answer: Answer) {
         let pixels = ImageStore::<FakeImages>::pixel_width(STAGE, 1.);
-        self.fake.answer_image(&cover(id, "1"), pixels, answer.map(Some));
+        self.fake.answer_image(
+            &cover(id, "1"),
+            pixels,
+            BridgePictureFit::Contain,
+            answer.map(Some),
+        );
     }
 
     fn settle(&self) {

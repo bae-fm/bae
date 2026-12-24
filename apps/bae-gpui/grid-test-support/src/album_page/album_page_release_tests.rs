@@ -5,8 +5,9 @@ use std::sync::Arc;
 use bae_gpui_app_host::{pictures, release_details_fixtures::details};
 use bae_gpui_bae_kit::{
     BridgeCoverImageSource, BridgeCoverKey, BridgeGalleryGroupKind, BridgeImageRef,
-    BridgeLibraryImageType, BridgePictureName, BridgeReleaseGallery, BridgeReleaseGalleryRequest,
-    BridgeReleasePicture, BridgeReleasePictureGroup, BridgeReleaseShown,
+    BridgeLibraryImageType, BridgePictureFit, BridgePictureName, BridgeReleaseGallery,
+    BridgeReleaseGalleryRequest, BridgeReleasePicture, BridgeReleasePictureGroup,
+    BridgeReleaseShown,
 };
 use bae_gpui_bae_kit_services::ImageContent;
 use bae_gpui_bae_kit_store::AlbumDetail;
@@ -176,7 +177,12 @@ async fn cover_opens_the_pictures(_cx: &mut TestAppContext) {
     let content = ImageContent::from(BridgeCoverImageSource::Library { image: cover() });
     // The panel draws the cover at 340; the lightbox asks for the sizes it steps through.
     for side in [112, 224, 340, 600, 1200, 1356] {
-        stage.pictures.answer_image(&content, side, Ok(Some(pictures::png())));
+        stage.pictures.answer_image(
+            &content,
+            side,
+            if side == 340 { BridgePictureFit::Cover } else { BridgePictureFit::Contain },
+            Ok(Some(pictures::png())),
+        );
     }
     stage.open_page(4, &covered());
 

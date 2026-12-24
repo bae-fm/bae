@@ -4,7 +4,7 @@
 
 use std::{rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::{ImageLoader, PictureFit};
+use bae_gpui_bae_kit::{BridgePictureFit, ImageLoader};
 use gpui::RenderImage;
 use image::{DynamicImage, ImageError, RgbImage};
 use nokhwa::{
@@ -154,7 +154,7 @@ fn picture(buffer: &Buffer) -> Result<CameraFrame, CameraFailure> {
         CameraFailure::Unavailable
     };
     if buffer.source_frame_format() == FrameFormat::MJPEG {
-        ImageLoader::decode(buffer.buffer(), LONG_SIDE, PictureFit::Contain)
+        ImageLoader::decode(buffer.buffer(), LONG_SIDE, BridgePictureFit::Contain)
             .map(CameraFrame)
             .map_err(|error: ImageError| unreadable(&error))
     } else {

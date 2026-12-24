@@ -6,8 +6,11 @@
 use super::*;
 use crate::handle::tests::*;
 use bae_catalogs::fake_catalogs::FakeCatalogs;
+use bae_catalogs::remote_image::{DownscaledCopy, RemoteImageSet};
+use bae_catalogs::test_image_host::{RemoteImageHost, TEST_IMAGE_HOST};
 use bae_catalogs::test_releases::seed_mb_release_with_front;
 use bae_catalogs::test_releases::seed_two_track_discogs_release;
+use bae_types::picture_slot::{PictureFit, PictureSlot};
 use bae_util::test_files::TestFolder;
 
 /// The fixture candidate, picked as `release_id`, whose release the Cover
@@ -269,4 +272,35 @@ async fn refreshing_a_linked_cover_gallery_reads_the_link_once() {
     assert_eq!(refresh_reads, candidate_reads + 2);
     assert_eq!(linked, Some(true));
     assert_eq!(covers, Vec::<String>::new());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cropping_slot_gets_the_catalog_copy_that_covers_it() {
+    let images = RemoteImageHost::start().await;
+    let http = bae_util::http::Http::for_test().serve(TEST_IMAGE_HOST, images.origin());
+    let fixture = stored_candidate_with(FakeCatalogs::offline().providers(), http).await;
+    let serve = |path: &str, width: u32, height: u32| {
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        image::RgbImage::new(width, height).write_to(&mut bytes, image::ImageFormat::Png).unwrap();
+        images.serve_image(path, bytes.into_inner())
+    };
+    let image = RemoteImageSet::with_copies(
+        serve("/front.png", 1000, 500),
+        vec![
+            DownscaledCopy { url: serve("/front-250.png", 250, 125), max_edge: 250 },
+            DownscaledCopy { url: serve("/front-500.png", 500, 250), max_edge: 500 },
+        ],
+    );
+    let fetched = |fit| {
+        fixture
+            .handle
+            .fetch_remote_image_bytes(image.clone(), Some(PictureSlot { pixels: 200, fit }))
+    };
+
+    let cropped = fetched(PictureFit::Cover).await.unwrap().unwrap().bytes;
+    let whole = fetched(PictureFit::Contain).await.unwrap().unwrap().bytes;
+    shut_down(fixture.handle).await;
+
+    assert_eq!(bae_util::stored_image::dimensions(&cropped).unwrap(), (500, 250));
+    assert_eq!(bae_util::stored_image::dimensions(&whole).unwrap(), (250, 125));
 }

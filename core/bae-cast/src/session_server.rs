@@ -301,7 +301,7 @@ async fn cover(State(serving): State<Serving>, Path(release_id): Path<String>) -
             serving.diagnostics.report_failure("read a cast cover", &error);
             (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()).into_response()
         }
-        Err(unread @ ImageReadError::FileRead { .. }) => {
+        Err(unread @ (ImageReadError::FileRead { .. } | ImageReadError::CopySize { .. })) => {
             warn!("a cast receiver's cover of {release_id} can't be read: {unread}");
             (StatusCode::SERVICE_UNAVAILABLE, unread.to_string()).into_response()
         }

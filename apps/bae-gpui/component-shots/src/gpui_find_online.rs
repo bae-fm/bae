@@ -545,7 +545,7 @@ fn pane(
         let pictures = Pictures::install(cx);
         let art = GpuiReleaseCard::artwork(BaeShotLook::COMPONENT.theme());
         let content = BridgeCoverImageSource::Remote { image: cover().image }.into();
-        pictures.answer(&content, "Low Tide Hours", art.decode_side(), window);
+        pictures.answer(&content, "Low Tide Hours", art, window);
         let window_parts = FindOnlineWindow::new(
             pictures.images(),
             parts.strings,

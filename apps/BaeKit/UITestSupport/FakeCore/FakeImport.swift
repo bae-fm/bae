@@ -99,20 +99,20 @@
 
             public static func remoteImageArguments(
                 image: BridgeRemoteImageSet,
-                pixels: UInt32
+                slot: BridgePictureSlot
             ) -> String {
                 let copies = image.downscaled.map { "\($0.url)@\($0.maxEdge)" }
                     .joined(separator: ", ")
-                return "\(image.url), [\(copies)], \(pixels)"
+                return "\(image.url), [\(copies)], \(slot)"
             }
 
             public override func fetchRemoteImageBytes(
                 image: BridgeRemoteImageSet,
-                pixels: UInt32
+                slot: BridgePictureSlot
             ) async throws -> Data? {
                 try await line.read(
                     OwedAnswers.ImageFetch.fetchRemoteImageBytes.rawValue,
-                    Self.remoteImageArguments(image: image, pixels: pixels)
+                    Self.remoteImageArguments(image: image, slot: slot)
                 ) {
                     try pictureData(for: image.url)
                 }
@@ -120,12 +120,12 @@
 
             public override func picture(
                 source: BridgeCoverImageSource,
-                pixels: UInt32,
+                slot: BridgePictureSlot,
                 turn: BridgePictureTurnSignal
             ) async throws -> Data {
                 try await line.read(
                     OwedAnswers.ImageFetch.picture.rawValue,
-                    "\(source), \(pixels), \(turn.turn())"
+                    "\(source), \(slot), \(turn.turn())"
                 ) {
                     try pictureData(for: String(describing: source))
                 }

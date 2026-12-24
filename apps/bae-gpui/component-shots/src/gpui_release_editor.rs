@@ -8,13 +8,13 @@ use bae_gpui_bae_kit::{
     BridgeDurationClock, BridgeFileAudition, BridgeFileVersion, BridgeFolderCheck, BridgeImageRef,
     BridgeImportDestination, BridgeLabelRow, BridgeLeftOutAudio, BridgeLibraryImageType,
     BridgeListPlace, BridgeListRows, BridgeMappingFile, BridgeMappingFileRow, BridgeMappingImage,
-    BridgeMappingRole, BridgeMediaCount, BridgeMedium, BridgePressingFacts, BridgePressingOffers,
-    BridgePreviewTarget, BridgeRawLabelEdit, BridgeRawPressingEdit, BridgeRawReleaseEdit,
-    BridgeRawTrackEdit, BridgeReleaseArea, BridgeReleaseRecord, BridgeReleaseStatus,
-    BridgeSourceAudioDescriptor, BridgeSourceAudioLayout, BridgeSourceAudioSummary,
-    BridgeTrackArtistDisplay, BridgeTrackAudition, BridgeTrackPersonAssignments, BridgeTrackSide,
-    BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun, BridgeTrackTableSide,
-    RecordingBugReporter,
+    BridgeMappingRole, BridgeMediaCount, BridgeMedium, BridgePictureFit, BridgePressingFacts,
+    BridgePressingOffers, BridgePreviewTarget, BridgeRawLabelEdit, BridgeRawPressingEdit,
+    BridgeRawReleaseEdit, BridgeRawTrackEdit, BridgeReleaseArea, BridgeReleaseRecord,
+    BridgeReleaseStatus, BridgeSourceAudioDescriptor, BridgeSourceAudioLayout,
+    BridgeSourceAudioSummary, BridgeTrackArtistDisplay, BridgeTrackAudition,
+    BridgeTrackPersonAssignments, BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRow,
+    BridgeTrackTableRun, BridgeTrackTableSide, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{album_search_rows, ImageContent, ImageStore};
 use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
@@ -170,6 +170,7 @@ fn pictures(window: &mut Window, cx: &mut App) -> ImageStore<FakeImages> {
             fake.answer_image(
                 &ImageContent::from(source),
                 pixels,
+                BridgePictureFit::Cover,
                 Ok(Some(board_picture_bytes(COVER))),
             );
         }

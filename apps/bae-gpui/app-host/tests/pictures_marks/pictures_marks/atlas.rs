@@ -10,7 +10,7 @@ use std::{
 
 use bae_gpui_bae_kit::{
     strings::{LocalePreferences, MessageBugs, Strings},
-    BridgeCoverImageSource, PictureFit,
+    BridgeCoverImageSource, BridgePictureFit,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_bae_kit_views::view_work_counter::{ElementWork, ViewWorkCounter};
@@ -165,7 +165,7 @@ fn recycled_and_moving_pictures_reuse_atlas_entries() {
     assert_eq!(record_uploads(&atlas, &mut cx, cover_window.into(), &work), 0);
     assert_eq!(decodes.load(Ordering::Relaxed), 0);
 
-    fake.answer_image(&new, 240, Ok(Some(png())));
+    fake.answer_image(&new, 240, BridgePictureFit::Cover, Ok(Some(png())));
     cx.update(|cx| {
         cover_window.update(cx, |view, _, cx| {
             view.source = Some(new.clone());
@@ -175,12 +175,12 @@ fn recycled_and_moving_pictures_reuse_atlas_entries() {
     .unwrap();
     settling.wait_for_shot(&mut cx, None, |_| store.unanswered_images()).unwrap();
     assert_eq!(decodes.load(Ordering::Relaxed), 1);
-    let image = store.cached_image(&new, 240, PictureFit::Cover).unwrap();
+    let image = store.cached_image(&new, 240, BridgePictureFit::Cover).unwrap();
     assert!(cx
         .update_window(cover_window.into(), |_, window, _| { window.has_image_atlas_entry(&image) })
         .unwrap());
     assert_eq!(record_uploads(&atlas, &mut cx, cover_window.into(), &work), 1);
-    fake.answer_image(&old, 240, Ok(Some(png())));
+    fake.answer_image(&old, 240, BridgePictureFit::Cover, Ok(Some(png())));
     line.release(CALL);
     settling.wait_for_shot(&mut cx, None, |_| store.unanswered_images()).unwrap();
     assert_eq!(record_uploads(&atlas, &mut cx, cover_window.into(), &work), 0);

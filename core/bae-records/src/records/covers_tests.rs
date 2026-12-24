@@ -5,6 +5,7 @@ use super::*;
 use crate::test_fixtures::storage_listing::insert_file;
 use crate::test_fixtures::{ALBUM_A, RELEASE_A};
 use bae_catalogs::catalog::Catalog;
+use bae_types::picture_slot::{PictureFit, PictureSlot};
 use bae_util::content_type::ContentType;
 
 const IMAGE_FILE: &str = "5b0e2f47-83a1-4d63-9f4e-0c7d6a1b2e93";
@@ -273,4 +274,40 @@ async fn a_cover_states_the_format_of_its_copies() {
     let row = db.read_row(statement).await.unwrap();
 
     assert_eq!(row.cover.content_type, ContentType::Jpeg.as_str());
+}
+
+fn png_of(width: u32, height: u32) -> Vec<u8> {
+    let mut bytes = std::io::Cursor::new(Vec::new());
+    image::RgbImage::new(width, height).write_to(&mut bytes, image::ImageFormat::Png).unwrap();
+    bytes.into_inner()
+}
+
+#[tokio::test]
+async fn a_cropping_slot_reads_the_large_copy_when_the_browse_copy_is_too_short() {
+    let (db, _folder) = library().await;
+    let records = crate::test_fixtures::test_records(&db);
+    let (browse, large) = (png_of(768, 512), png_of(1536, 1024));
+    records
+        .write_cover(NewCover {
+            release_id: RELEASE_A.to_string(),
+            picture: NewCoverPicture::ReleaseFile { file_id: IMAGE_FILE.to_string() },
+            copies: CoverCopies {
+                browse: browse.clone(),
+                large: large.clone(),
+                content_type: ContentType::Png,
+            },
+        })
+        .await
+        .unwrap();
+    let cover = crate::cover_ref_at(RELEASE_A, "v1".to_string());
+    let read = |fit| {
+        records.read_image_bytes(
+            &cover,
+            Some(PictureSlot { pixels: 640, fit }),
+            db.test_sources().files(),
+        )
+    };
+
+    assert_eq!(read(PictureFit::Cover).await.unwrap(), Some(large));
+    assert_eq!(read(PictureFit::Contain).await.unwrap(), Some(browse));
 }

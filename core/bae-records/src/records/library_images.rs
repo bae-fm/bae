@@ -3,6 +3,7 @@
 //! wherever coven has it, in one place of the budget of open files.
 use super::*;
 use bae_types::library_image::LibraryImage;
+use bae_types::picture_slot::PictureSlot;
 
 /// Why a library image's bytes could not be read: its row could not be read,
 /// or coven could not read its file.
@@ -17,6 +18,10 @@ pub enum ImageReadError {
         #[source]
         error: Box<coven::FileReadError>,
     },
+    /// The header of the copy of a cover, which says its size, did not give
+    /// it: `copy` names the copy.
+    #[error("reading the size of the {copy}: {reason}")]
+    CopySize { copy: String, reason: String },
 }
 
 impl ImageReadError {
@@ -26,6 +31,7 @@ impl ImageReadError {
         match self {
             Self::Database(error) => bae_diagnostics::database_category(error),
             Self::FileRead { error, .. } => bae_diagnostics::file_read_category(error),
+            Self::CopySize { .. } => bae_diagnostics::UiErrorCategory::Internal,
         }
     }
 }
@@ -37,6 +43,7 @@ impl bae_util::task_failure::ReportedBug for ImageReadError {
         match self {
             Self::Database(error) => error.reported_bug(),
             Self::FileRead { error, .. } => error.reported_bug(),
+            Self::CopySize { .. } => None,
         }
     }
 }
@@ -44,24 +51,53 @@ impl bae_util::task_failure::ReportedBug for ImageReadError {
 impl Records {
     /// Read a library image's bytes. The [`ImageRef`] carries the image kind,
     /// so the read goes directly to the table/namespace that produced the
-    /// ref. A cover has two copies: `pixels`, the longer edge of the slot
-    /// that draws it, picks the browse copy or the large one, and a read with
-    /// no size takes the large copy. An artist's image has one copy.
+    /// ref. A cover has two copies: `slot`, the slot that draws it, picks the
+    /// browse copy or the large one, and a read with no slot takes the large
+    /// copy. A slot that crops takes the large copy when the browse copy's
+    /// shorter side does not cover it. An artist's image has one copy.
     pub async fn read_image_bytes(
         &self,
         image: &ImageRef,
-        pixels: Option<u32>,
+        slot: Option<PictureSlot>,
         files: &coven::FileBudget,
     ) -> Result<Option<Vec<u8>>, ImageReadError> {
         match image.image_type {
-            LibraryImageType::Cover => {
-                let copy = pixels.map_or(CoverCopy::Large, CoverCopy::covering);
-                self.read_cover_copy(&image.id, copy, files).await
-            }
+            LibraryImageType::Cover => match slot {
+                None => self.read_cover_copy(&image.id, CoverCopy::Large, files).await,
+                Some(slot) => self.read_cover_for_slot(&image.id, slot, files).await,
+            },
             LibraryImageType::Artist | LibraryImageType::PersonPicture => {
                 let artist = self.read_library_image(&image.id, &image.image_type, files).await?;
                 Ok(artist.map(|image| image.bytes))
             }
+        }
+    }
+
+    /// The copy of the release's cover that `slot` draws; `None` when the
+    /// release has no cover.
+    async fn read_cover_for_slot(
+        &self,
+        release_id: &str,
+        slot: PictureSlot,
+        files: &coven::FileBudget,
+    ) -> Result<Option<Vec<u8>>, ImageReadError> {
+        let copy = CoverCopy::covering(slot.pixels);
+        let Some(bytes) = self.read_cover_copy(release_id, copy, files).await? else {
+            return Ok(None);
+        };
+        // bae keeps no copy longer than the large one.
+        if copy == CoverCopy::Large {
+            return Ok(Some(bytes));
+        }
+        let (width, height) = bae_util::stored_image::dimensions(&bytes).map_err(|reason| {
+            ImageReadError::CopySize {
+                copy: format!("{copy:?} copy of {release_id}'s cover"),
+                reason,
+            }
+        })?;
+        match slot.longer_copy_edge(u32::from(copy.step().edge()), width, height) {
+            Some(_) => self.read_cover_copy(release_id, CoverCopy::Large, files).await,
+            None => Ok(Some(bytes)),
         }
     }
 

@@ -7,8 +7,8 @@ use bae_gpui_bae_kit::{
     BridgeCandidateCards, BridgeCandidateDraftSummary, BridgeCandidateImages,
     BridgeCandidateRuntimeSnapshot, BridgeCandidateTracks, BridgeCoverImageSource, BridgeError,
     BridgeFileVersion, BridgeIdentifyState, BridgeImportCandidateHead, BridgeMappingImage,
-    BridgeMetadataPresentation, BridgeSearchCards, BridgeSearchHead, BridgeSearchSources,
-    BridgeShownIdentifyState,
+    BridgeMetadataPresentation, BridgePictureFit, BridgeSearchCards, BridgeSearchHead,
+    BridgeSearchSources, BridgeShownIdentifyState,
 };
 use bae_gpui_bae_kit_services::{ConfigStore, ImageStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -143,7 +143,7 @@ impl FolderStage {
         let pictured = Arc::new(FakeImages::new(line.clone()));
         for key in [FIRST, SECOND] {
             let source = BridgeCoverImageSource::Local { file: picture_of(key) };
-            pictured.answer_picture(source, 128, Ok(pictures::png()));
+            pictured.answer_picture(source, 128, BridgePictureFit::Cover, Ok(pictures::png()));
         }
         let images = ImageStore::new(pictured, app.cx.executor());
         let decoding = images.clone();

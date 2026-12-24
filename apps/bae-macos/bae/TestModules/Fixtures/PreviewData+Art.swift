@@ -81,10 +81,10 @@ extension PreviewData {
             fetchRemoteImage: { image, _ in
                 try Data(contentsOf: URL(fileURLWithPath: image.url))
             },
-            fetchPicture: { source, pixels, _ in
+            fetchPicture: { source, slot, _ in
                 switch source {
                 case .local(let file):
-                    try await beforeScannedFile(pixels)
+                    try await beforeScannedFile(slot.pixels)
                     return try Data(contentsOf: file.url)
                 default:
                     throw ImageStoreUnavailable()

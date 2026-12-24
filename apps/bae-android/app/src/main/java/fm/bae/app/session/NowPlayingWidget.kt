@@ -53,6 +53,7 @@ import fm.bae.app.ui.appearance.readAppearancePreferences
 import fm.bae.app.ui.appearance.surfaces
 import kotlinx.coroutines.CancellationException
 import uniffi.bae_bridge_shared.BridgeImageRef
+import uniffi.bae_bridge_shared.BridgePictureFit
 import kotlin.math.roundToInt
 import androidx.compose.ui.text.font.FontWeight as ComposeFontWeight
 import androidx.glance.color.ColorProvider as DayNightColorProvider
@@ -107,7 +108,8 @@ private suspend fun widgetCover(
 
         else -> {
             try {
-                session.imageStore.image(ImageContent.LibraryImage(image), DecodeSize.FitTo(pixels))
+                val slot = DecodeSize.Slot(pixels, BridgePictureFit.COVER)
+                session.imageStore.image(ImageContent.LibraryImage(image), slot)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

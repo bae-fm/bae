@@ -1,6 +1,8 @@
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::{strings::Strings, BridgeError, BridgeErrorCategory, ImageTurn, PictureFit};
+use bae_gpui_bae_kit::{
+    strings::Strings, BridgeError, BridgeErrorCategory, BridgePictureFit, ImageTurn,
+};
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_bae_kit_views::focus::kept_focus;
 use bae_gpui_components::GpuiLightbox;
@@ -176,7 +178,7 @@ pub(super) fn settle(cx: &mut HeadlessAppContext, window: AnyWindowHandle) -> gp
         let request = capture.gallery.images().request(
             picture,
             capture.stage_pixels,
-            PictureFit::Contain,
+            BridgePictureFit::Contain,
             ImageTurn::Focused,
         );
         capture.gallery.deliver(cx)?;
@@ -234,5 +236,10 @@ fn answer_stage(capture: &Capture) {
             detail: "database is locked".to_owned(),
         }),
     };
-    capture.gallery.fake.answer_image(&current.image, capture.stage_pixels, answer);
+    capture.gallery.fake.answer_image(
+        &current.image,
+        capture.stage_pixels,
+        BridgePictureFit::Contain,
+        answer,
+    );
 }

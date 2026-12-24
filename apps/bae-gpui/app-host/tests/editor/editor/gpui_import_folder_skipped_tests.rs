@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     theme::{AccentChoice, GpuiWindowTheme},
     BridgeCandidateImages, BridgeFileAudition, BridgeInvalidCandidate, BridgeInvalidCandidateFiles,
     BridgeInvalidReason, BridgeMappingFile, BridgeMappingImage, BridgeMappingRole,
-    BridgePreviewTarget,
+    BridgePictureFit, BridgePreviewTarget,
 };
 use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -90,7 +90,7 @@ impl Stage {
         let pictured = Arc::new(FakeImages::new(line.clone()));
         for key in [FIRST, SECOND] {
             let source = bae_gpui_bae_kit::BridgeCoverImageSource::Local { file: picture_of(key) };
-            pictured.answer_picture(source, 128, Ok(pictures::png()));
+            pictured.answer_picture(source, 128, BridgePictureFit::Cover, Ok(pictures::png()));
         }
         let images = ImageStore::new(pictured, app.cx.executor());
         let decoding = images.clone();

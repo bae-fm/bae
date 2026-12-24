@@ -1,4 +1,6 @@
-use bae_gpui_bae_kit::{theme::ThemeSize, BridgeCoverImageSource, BridgePersonSectionKind};
+use bae_gpui_bae_kit::{
+    theme::ThemeSize, BridgeCoverImageSource, BridgePersonSectionKind, BridgePictureFit,
+};
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_fake_core::FakeImages;
 use bae_gpui_library_kit::PersonSeeAll;
@@ -19,7 +21,12 @@ fn loads_only_near_the_viewport(cx: &mut TestAppContext) {
     let covers = |images: &FakeImages| {
         for number in 0..count {
             let source = BridgeCoverImageSource::Library { image: cover(number) };
-            images.answer_image(&ImageContent::Picture(source), pixels, Ok(None));
+            images.answer_image(
+                &ImageContent::Picture(source),
+                pixels,
+                BridgePictureFit::Cover,
+                Ok(None),
+            );
         }
     };
     let mut stage = PersonStage::open_with(fixtures, covers, cx);

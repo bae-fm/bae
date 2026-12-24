@@ -178,7 +178,7 @@ enum BoardGallery {
         let fullSizePixels: UInt32 = 600
         return ImageStore(
             fetchLibraryImageBytes: { image, _ in try BoardArtwork.data(named: image.id) },
-            fetchReleaseImageBytes: { _, source, pixels in
+            fetchReleaseImageBytes: { _, source, slot in
                 let id =
                     switch source {
                     case .cover: nil as String?
@@ -189,7 +189,7 @@ enum BoardGallery {
                     try await Task.sleep(for: .seconds(3600))
                     throw CancellationError()
                 }
-                if pixels > fullSizePixels {
+                if slot.pixels > fullSizePixels {
                     switch fullSize {
                     case .loads:
                         break

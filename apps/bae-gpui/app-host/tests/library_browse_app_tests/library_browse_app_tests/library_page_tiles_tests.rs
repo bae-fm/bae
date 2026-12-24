@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     theme::{GpuiTheme, ThemeSpace},
     BridgeAlbum, BridgeAlbumAppearance, BridgeCreditLine, BridgeCreditedName, BridgeError,
-    BridgeErrorCategory, ImageTurn,
+    BridgeErrorCategory, BridgePictureFit, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_bae_kit_views::{control::Control, focus, view_work_counter::ViewWorkCounter};
@@ -253,7 +253,7 @@ async fn a_resize_within_one_column_count_decodes_no_cover_again(_cx: &mut TestA
     for entry in &albums {
         let source = cover(&entry.album.id, "1");
         for pixels in [170, 178] {
-            test.fake.answer_image(&source, pixels, Ok(Some(png())));
+            test.fake.answer_image(&source, pixels, BridgePictureFit::Cover, Ok(Some(png())));
         }
     }
     test.show(albums);
@@ -337,7 +337,7 @@ async fn a_failed_cover_retries_without_opening_the_album(_cx: &mut TestAppConte
     let entry = with_cover(album(1, None, None));
     let source = cover("album-1", "1");
     let refused = || Err(BridgeError::diagnostic(BridgeErrorCategory::Network, "503"));
-    test.fake.answer_image(&source, 170, refused());
+    test.fake.answer_image(&source, 170, BridgePictureFit::Cover, refused());
     test.show(vec![entry]);
     assert_eq!(test.image_reads(), 1);
     test.counted(
@@ -346,7 +346,7 @@ async fn a_failed_cover_retries_without_opening_the_album(_cx: &mut TestAppConte
         |window| window.click("artwork-retry"),
     );
     assert_eq!(test.image_reads(), 2);
-    test.fake.answer_image(&source, 170, Ok(Some(png())));
+    test.fake.answer_image(&source, 170, BridgePictureFit::Cover, Ok(Some(png())));
     test.counted(
         WorkBudget::discrete("Press Enter on Retry")
             .allow_draws(3, "The picture changes the visible answer"),

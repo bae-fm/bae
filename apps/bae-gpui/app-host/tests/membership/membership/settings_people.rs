@@ -4,7 +4,7 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_app_host::pictures::png;
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory};
+use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgePictureFit};
 use bae_gpui_bae_kit_services::ImageContent;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, FakeMemberSettings};
 use bae_gpui_fixtures::settings::people;
@@ -29,7 +29,7 @@ pub(super) fn library_with_picture() -> FakeLibrary {
     let library = people::library();
     library.set_members(Ok(view));
     let picture = ImageContent::Avatar { member: "member-1".into(), version: "picture-1".into() };
-    library.images.answer_image(&picture, 28, Ok(Some(png())));
+    library.images.answer_image(&picture, 28, BridgePictureFit::Cover, Ok(Some(png())));
     library
 }
 
@@ -37,7 +37,7 @@ pub(super) fn library_with_picture() -> FakeLibrary {
 pub(super) fn library_taking_a_picture() -> FakeLibrary {
     let library = people::library();
     let picture = ImageContent::Avatar { member: "member-1".into(), version: "avatar-next".into() };
-    library.images.answer_image(&picture, 28, Ok(Some(png())));
+    library.images.answer_image(&picture, 28, BridgePictureFit::Cover, Ok(Some(png())));
     library
 }
 

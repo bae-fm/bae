@@ -4,7 +4,8 @@
 //! format, a time within a track, the storage moves a release can make, a
 //! count the UI words from a catalog key, the share of a piece of work done,
 //! what a track's stored audio resolves to with where each of its segments
-//! sits in its file, and a library image as a client takes it.
+//! sits in its file, a library image as a client takes it, and the slot a
+//! screen draws a picture in.
 
 pub mod audio_format;
 pub mod barcode;
@@ -16,6 +17,7 @@ pub mod gallery_shown;
 pub mod library_image;
 pub mod mediums;
 pub mod person_link;
+pub mod picture_slot;
 pub mod picture_step;
 pub mod picture_turn;
 pub mod pressing;

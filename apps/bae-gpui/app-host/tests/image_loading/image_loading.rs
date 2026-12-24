@@ -3,7 +3,7 @@ mod image_store_tests;
 mod picture_tile_failure_tests;
 mod picture_tiles_tests;
 
-use bae_gpui_bae_kit::{ImageTurn, PictureFit};
+use bae_gpui_bae_kit::{BridgePictureFit, ImageTurn};
 use bae_gpui_bae_kit_services::{ImageContent, ImageRequest, ImageResult, ImageStore};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{FakeImages, OwedAnswers};
@@ -44,7 +44,8 @@ impl Fixture {
 
     /// Load `content` for a slot `pixels` wide that crops it, as a row's cover does.
     fn load(&self, content: ImageContent, pixels: u32, cx: &TestAppContext) -> ImageResult {
-        let request = self.store.request(content, pixels, PictureFit::Cover, ImageTurn::Visible);
+        let request =
+            self.store.request(content, pixels, BridgePictureFit::Cover, ImageTurn::Visible);
         self.await_request(request, cx)
     }
 

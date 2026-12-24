@@ -39,6 +39,7 @@ import fm.bae.app.ui.appearance.ThemeOpacity
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CancellationException
 import uniffi.bae_bridge_shared.BridgeImageRef
+import uniffi.bae_bridge_shared.BridgePictureFit
 
 private const val TAG = "bae.Artwork"
 private val logger = BaeLogger(TAG)
@@ -100,7 +101,7 @@ fun ImageSlot(
                 .countsLayout("ImageSlot"),
         contentAlignment = Alignment.Center,
     ) {
-        val size = DecodeSize.FitTo(boundedPixelSize(constraints))
+        val size = DecodeSize.Slot(boundedPixelSize(constraints), BridgePictureFit.COVER)
         var state by remember(content, size) { mutableStateOf(store.firstFrameState(content, size)) }
         // Each retry of a failed load is a new attempt the load below runs for.
         var attempt by remember(content, size) { mutableIntStateOf(0) }
@@ -123,7 +124,7 @@ fun ImageSlot(
 /** What the slot draws before any load runs: the decode the store already holds. */
 fun ImageStore.firstFrameState(
     content: ImageContent?,
-    size: DecodeSize.FitTo,
+    size: DecodeSize.Slot,
 ): SlotState =
     when (content) {
         null -> SlotState.Absent
@@ -134,7 +135,7 @@ fun ImageStore.firstFrameState(
  *  when reading or decoding it failed (logged here). */
 suspend fun ImageStore.loadedState(
     content: ImageContent,
-    size: DecodeSize.FitTo,
+    size: DecodeSize.Slot,
 ): SlotState {
     if (size.pixels <= 0) {
         // Unbounded slots decode the source whole; the layout needs fixing.

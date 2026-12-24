@@ -474,6 +474,9 @@ impl From<bae_records::ImageReadError> for LibraryError {
             bae_records::ImageReadError::FileRead { operation, error } => {
                 Self::FileRead { operation, error }
             }
+            error @ bae_records::ImageReadError::CopySize { .. } => {
+                Self::Storage(error.to_string())
+            }
         }
     }
 }

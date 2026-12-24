@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiWindowTheme, ThemeSize},
     BridgeAlbumAppearance, BridgeAlbumsList, BridgeAlbumsListRows, BridgeArtistSummary,
     BridgeComposerSummary, BridgeCountLabel, BridgeError, BridgeImageRef, BridgeLibraryImageType,
-    BridgeSortDirection, RecordingBugReporter,
+    BridgePictureFit, BridgeSortDirection, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore, Library, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -430,7 +430,12 @@ impl PeopleWindow {
         let pixels = ImageStore::<FakeImages>::pixel_width(ThemeSize::ROW_ARTWORK.into(), 1.);
         for person in people {
             let content: ImageContent = cover(&person.person_id, "1");
-            self.fake_images.answer_image(&content, pixels, Ok(Some(png())));
+            self.fake_images.answer_image(
+                &content,
+                pixels,
+                BridgePictureFit::Cover,
+                Ok(Some(png())),
+            );
         }
     }
 

@@ -16,6 +16,7 @@ use bae_import::{
     ReleaseUserEdit, ScanEvent, TrackPersonAssignments, TrackUserEdit,
 };
 use bae_records::LibraryImageType;
+use bae_types::picture_slot::{PictureFit, PictureSlot};
 use bae_types::pressing::ReleaseLabel;
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
@@ -25,6 +26,11 @@ use std::sync::Arc;
 use std::time::{Duration, UNIX_EPOCH};
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
+
+/// A slot `pixels` wide that shows the whole picture.
+fn whole(pixels: u32) -> PictureSlot {
+    PictureSlot { pixels, fit: PictureFit::Contain }
+}
 
 struct ImportFixture {
     library: bae_app_base::test_libraries::TestLibrary,

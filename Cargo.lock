@@ -2609,6 +2609,7 @@ dependencies = [
  "bae-util",
  "coven",
  "hex",
+ "image",
  "regex",
  "rusqlite",
  "serde",

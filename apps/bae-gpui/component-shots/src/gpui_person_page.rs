@@ -8,8 +8,8 @@ use bae_gpui_bae_kit::{
     BridgeCreditedName, BridgeImageRef, BridgeLibraryImageType, BridgeLinkSite, BridgeOtherName,
     BridgePeopleList, BridgePeopleListRows, BridgePersonBio, BridgePersonHead, BridgePersonMember,
     BridgePersonRoleKey, BridgePersonSection, BridgePersonSectionKind, BridgePersonSections,
-    BridgePersonShownText, BridgePersonSource, BridgePersonWork, BridgeTermLabel, BridgeWebLink,
-    BridgeWorkSummary, RecordingBugReporter,
+    BridgePersonShownText, BridgePersonSource, BridgePersonWork, BridgePictureFit, BridgeTermLabel,
+    BridgeWebLink, BridgeWorkSummary, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore, Library, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -240,7 +240,12 @@ fn picture(title: &str) -> BridgeImageRef {
 fn answer(images: &FakeImages, title: &str, side: Pixels, scale: f32) {
     let pixels = ImageStore::<FakeImages>::pixel_width(side.into(), scale);
     let content = ImageContent::Picture(BridgeCoverImageSource::Library { image: picture(title) });
-    images.answer_image(&content, pixels, Ok(Some(board_picture_bytes(title))));
+    images.answer_image(
+        &content,
+        pixels,
+        BridgePictureFit::Cover,
+        Ok(Some(board_picture_bytes(title))),
+    );
 }
 
 fn fixtures(state: State, images: &FakeImages, scale: f32) -> FakePeopleFixtures {

@@ -197,8 +197,7 @@ public struct Artwork: View {
         }
         return imageStore.cachedImage(
             content,
-            pointSize: pointSize,
-            displayScale: displayScale
+            slot: slot
         )?
         .image
     }
@@ -279,8 +278,7 @@ public struct Artwork: View {
         imageTurn.set(turn)
         await imageStore.presentImage(
             requested,
-            pointSize: pointSize,
-            displayScale: displayScale,
+            slot: slot,
             turn: imageTurn
         ) { result in
             switch result {
@@ -316,6 +314,18 @@ public struct Artwork: View {
         if laidOutAnswer != answer {
             laidOutAnswer = answer
         }
+    }
+}
+
+extension Artwork {
+    /// The slot the view draws the art in: filled art crops a picture that is
+    /// not square.
+    private var slot: ImageSlot {
+        ImageSlot(
+            pointSize: pointSize,
+            fit: contentMode == .fill ? .cover : .contain,
+            displayScale: displayScale
+        )
     }
 }
 

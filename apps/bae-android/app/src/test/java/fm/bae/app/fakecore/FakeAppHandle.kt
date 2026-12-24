@@ -37,6 +37,7 @@ import uniffi.bae_bridge_shared.BridgeGallerySource
 import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgeLibraryImageType
 import uniffi.bae_bridge_shared.BridgeListedTrack
+import uniffi.bae_bridge_shared.BridgePictureSlot
 import uniffi.bae_bridge_shared.BridgeSortCriterion
 import uniffi.bae_bridge_shared.BridgeTrackList
 import uniffi.bae_bridge_shared.BridgeWorkSummary
@@ -155,7 +156,7 @@ internal open class FakeAppHandle(
 
     data class LibraryImageCall(
         val image: BridgeImageRef,
-        val pixels: UInt?,
+        val slot: BridgePictureSlot?,
     )
 
     private val imageCalls = mutableListOf<LibraryImageCall>()
@@ -163,9 +164,9 @@ internal open class FakeAppHandle(
 
     override suspend fun fetchLibraryImageBytes(
         image: BridgeImageRef,
-        pixels: UInt?,
+        slot: BridgePictureSlot?,
     ): ByteArray? {
-        synchronized(imageCalls) { imageCalls += LibraryImageCall(image, pixels) }
+        synchronized(imageCalls) { imageCalls += LibraryImageCall(image, slot) }
         return when (image.imageType) {
             BridgeLibraryImageType.PERSON_PICTURE, BridgeLibraryImageType.ARTIST -> personPictureJpeg
             BridgeLibraryImageType.COVER -> null
@@ -260,7 +261,7 @@ internal open class FakeAppHandle(
     override suspend fun fetchReleaseImageBytes(
         releaseId: String,
         source: BridgeGallerySource,
-        pixels: UInt,
+        slot: BridgePictureSlot,
     ): ByteArray = ReleaseGalleryPictures.bytes(pictureNamed(source))
 
     override suspend fun pictureTiles(source: BridgeCoverImageSource): BridgePictureTiles =

@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, ThemeOpacity, ThemeRadius},
-    ImageTurn, PictureFit,
+    BridgePictureFit, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{css_shadow, rounded, shot_elements::labelled_image};
@@ -191,10 +191,10 @@ impl Artwork {
 
     /// How the picture is shown in the frame: a picture in its own shape is drawn whole,
     /// and a square frame crops it.
-    pub fn picture_fit(self) -> PictureFit {
+    pub fn picture_fit(self) -> BridgePictureFit {
         match self.own_shape {
-            Some(_) => PictureFit::Contain,
-            None => PictureFit::Cover,
+            Some(_) => BridgePictureFit::Contain,
+            None => BridgePictureFit::Cover,
         }
     }
 

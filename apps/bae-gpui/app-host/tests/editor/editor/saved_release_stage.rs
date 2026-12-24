@@ -5,8 +5,8 @@ use std::{rc::Rc, sync::Arc};
 use bae_gpui_app_host::{release_gallery, stage::theme};
 use bae_gpui_bae_kit::{
     theme::GpuiWindowTheme, BridgeCandidateEditField, BridgeCoverImageSource, BridgeError,
-    BridgeListRows, BridgeReleaseEditHead, BridgeReleaseGallery, BridgeReleaseGalleryRequest,
-    BridgeTrackTableSide, RecordingBugReporter,
+    BridgeListRows, BridgePictureFit, BridgeReleaseEditHead, BridgeReleaseGallery,
+    BridgeReleaseGalleryRequest, BridgeTrackTableSide, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     album_search_rows, ImageContent, ImageStore, ImportAnswer, PersonReads, ReleaseEditing,
@@ -217,9 +217,10 @@ impl SavedEditor {
             // The sides the sheet, its lightbox and the Images section ask for in a window at
             // scale 1.
             let thumbnail = ImageStore::<FakeImages>::pixel_width(128., 1.);
-            let sides = release_gallery::PIXELS.map(|side| side as u32);
-            for side in sides.into_iter().chain([thumbnail]) {
-                fake_images.answer_image(&content, side, Ok(Some(png())));
+            fake_images.answer_image(&content, thumbnail, BridgePictureFit::Cover, Ok(Some(png())));
+            for side in release_gallery::PIXELS {
+                let fit = BridgePictureFit::Contain;
+                fake_images.answer_image(&content, side as u32, fit, Ok(Some(png())));
             }
         }
         let images = image_store(&mut app, fake_images.clone());

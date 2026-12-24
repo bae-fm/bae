@@ -240,7 +240,7 @@ async fn file_metadata_import_seeds_embedded_cover_when_no_folder_image() {
     let art = f
         .library
         .manager()
-        .read_gallery_bytes(&release_id, &bae_records::GallerySource::Cover(cover), 1800)
+        .read_gallery_bytes(&release_id, &bae_records::GallerySource::Cover(cover), whole(1800))
         .await
         .expect("the viewer reads the embedded art");
     assert_eq!(art, embedded_cover_jpeg());
@@ -250,7 +250,7 @@ async fn file_metadata_import_seeds_embedded_cover_when_no_folder_image() {
         .read_gallery_bytes(
             &release_id,
             &bae_records::GallerySource::EmbeddedPicture { picture_id: back_id },
-            1800,
+            whole(1800),
         )
         .await
         .expect("the viewer reads the back picture");

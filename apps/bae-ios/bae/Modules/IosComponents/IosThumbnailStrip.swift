@@ -183,7 +183,14 @@ private struct IosThumbnailButton: View {
     private func load() async {
         let size = IosThumbnailStrip.height * 2
         outcome = .loading
-        switch await images.load(picture.content, pointSize: size, displayScale: displayScale) {
+        switch await images.load(
+            picture.content,
+            slot: ImageSlot(
+                pointSize: size,
+                fit: .contain,
+                displayScale: displayScale
+            )
+        ) {
         case .loaded(let image): outcome = .loaded(image)
         case .noBytes, .failed: outcome = .failed
         case nil: break

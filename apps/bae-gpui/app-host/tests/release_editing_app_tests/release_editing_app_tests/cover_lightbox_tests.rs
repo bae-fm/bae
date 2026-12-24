@@ -1,5 +1,5 @@
 use bae_gpui_bae_kit::{
-    BridgeCoverImageType, BridgeError, BridgeErrorCategory, BridgeReleaseGallery,
+    BridgeCoverImageType, BridgeError, BridgeErrorCategory, BridgePictureFit, BridgeReleaseGallery,
 };
 use bae_gpui_bae_kit_services::ImageContent;
 use bae_gpui_services::artwork::ReadLine;
@@ -120,7 +120,9 @@ async fn original_image_source(_cx: &mut TestAppContext) {
     let after = sheet.remote_reads();
     let new: Vec<String> = after[before.len()..].to_vec();
     let asked = |name: &str, side: u32| {
-        new.iter().any(|read| read.contains(name) && read.ends_with(&format!(", {side}")))
+        new.iter().any(|read| {
+            read.contains(name) && read.ends_with(&format!("pixels: {side}, fit: Contain }}"))
+        })
     };
     assert!(asked("Front", 1200), "{new:?}");
     assert!(asked("Front", 112) && asked("Booklet", 112), "{new:?}");
@@ -225,7 +227,7 @@ async fn a_picture_that_leaves_under_the_causes_alert(_cx: &mut TestAppContext) 
     let mut sheet = CoverSheet::open(vec![front.clone()]).await;
     let original = ImageContent::from(front.picture.image);
     let offline = BridgeError::diagnostic(BridgeErrorCategory::Network, "offline");
-    sheet.images.answer_image(&original, 1200, Err(offline));
+    sheet.images.answer_image(&original, 1200, BridgePictureFit::Contain, Err(offline));
     sheet.press(cover_lightbox_open("open_the_only_picture", 1), "space");
     sheet.click(cover_press("details_opens_the_causes"), "lightbox-failure-details");
     assert!(sheet.has("alert-answer-0"));
@@ -354,7 +356,12 @@ async fn a_drag_in_the_lightbox_selects_text_and_copies_it(_cx: &mut TestAppCont
     let [front, ..] = three_pictures();
     let mut sheet = CoverSheet::open(vec![front.clone()]).await;
     let original = ImageContent::from(front.picture.image);
-    sheet.images.answer_image(&original, 1200, Ok(Some(blank_png(64, 64))));
+    sheet.images.answer_image(
+        &original,
+        1200,
+        BridgePictureFit::Contain,
+        Ok(Some(blank_png(64, 64))),
+    );
     sheet.text.answer(|width, height| Ok(one_line(width, height)));
     sheet.press(cover_lightbox_open("open_the_only_picture", 1), "space");
 

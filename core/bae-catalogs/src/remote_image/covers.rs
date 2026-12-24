@@ -216,19 +216,22 @@ impl RemoteImageSet {
         Self { url, downscaled }
     }
 
+    /// The smallest downscaled copy whose box is at least `pixels` on a
+    /// side, or `None` when no copy's is and the original is the image to
+    /// read.
+    pub fn copy_covering(&self, pixels: u32) -> Option<&DownscaledCopy> {
+        self.downscaled
+            .iter()
+            .filter(|copy| copy.max_edge >= pixels)
+            .min_by_key(|copy| copy.max_edge)
+    }
+
     /// Where to read the image for a slot `pixels` wide on its longer side:
     /// the smallest copy that still fills it, or the original when no copy
     /// does. `None` asks for the original outright — a viewer that zooms to
     /// the image's own resolution.
     pub fn url_covering(&self, pixels: Option<u32>) -> &str {
-        let Some(pixels) = pixels else {
-            return &self.url;
-        };
-        self.downscaled
-            .iter()
-            .filter(|copy| copy.max_edge >= pixels)
-            .min_by_key(|copy| copy.max_edge)
-            .map_or(&self.url, |copy| &copy.url)
+        pixels.and_then(|pixels| self.copy_covering(pixels)).map_or(&self.url, |copy| &copy.url)
     }
 }
 

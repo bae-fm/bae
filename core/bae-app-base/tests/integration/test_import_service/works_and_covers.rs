@@ -280,7 +280,7 @@ async fn an_import_names_the_cover_s_file_and_writes_a_preview_of_each_image() {
         .read_gallery_bytes(
             &release_id,
             &bae_records::GallerySource::ReleaseFile { file_id: image.id.clone() },
-            384,
+            whole(384),
         )
         .await
         .expect("the image has a preview");

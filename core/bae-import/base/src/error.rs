@@ -584,9 +584,9 @@ impl ImportError {
                 crate::cover_art::PictureError::Open { .. }
                 | crate::cover_art::PictureError::ModifiedTime(_)
                 | crate::cover_art::PictureError::Pictures(_) => C::Import,
-                crate::cover_art::PictureError::Task(_) | crate::cover_art::PictureError::Db(_) => {
-                    C::Internal
-                }
+                crate::cover_art::PictureError::Task(_)
+                | crate::cover_art::PictureError::Db(_)
+                | crate::cover_art::PictureError::CopySize { .. } => C::Internal,
             },
             Self::TrackEdit(_) => C::Internal,
             Self::Edit(reason) => C::InvalidEdit(*reason),

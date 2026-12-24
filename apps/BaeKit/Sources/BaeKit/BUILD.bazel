@@ -136,6 +136,7 @@ baekit_swift_library(
         "HistoryWords.swift",
         "ImageDecodeQueue.swift",
         "ImageLoader.swift",
+        "ImageSlot.swift",
         "ImageTurn.swift",
         "InsetTextFieldCell.swift",
         "LineClock.swift",

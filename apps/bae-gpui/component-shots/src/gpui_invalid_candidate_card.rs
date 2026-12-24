@@ -2,7 +2,8 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
     BridgeCoverImageSource, BridgeCreditLine, BridgeCreditedName, BridgeImageRef,
-    BridgeInvalidCandidate, BridgeInvalidReason, BridgeLibraryImageType, BridgeSkippedTags,
+    BridgeInvalidCandidate, BridgeInvalidReason, BridgeLibraryImageType, BridgePictureFit,
+    BridgeSkippedTags,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_fake_core::{FakeImages, OwedAnswers};
@@ -61,7 +62,12 @@ fn draw(tagged: bool, window: &mut Window, cx: &mut App) -> AnyElement {
             window.scale_factor(),
         );
         let content = ImageContent::from(cover.clone());
-        fake.answer_image(&content, pixels, Ok(Some(board_picture_bytes(ALBUM))));
+        fake.answer_image(
+            &content,
+            pixels,
+            BridgePictureFit::Cover,
+            Ok(Some(board_picture_bytes(ALBUM))),
+        );
         let covers =
             Covers { line, images: ImageStore::new(fake, cx.background_executor().clone()) };
         cx.set_global(covers.clone());

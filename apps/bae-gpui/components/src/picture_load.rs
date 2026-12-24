@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::{ImageTurn, PictureFit};
+use bae_gpui_bae_kit::{BridgePictureFit, ImageTurn};
 use bae_gpui_bae_kit_services::{
     ImageContent, ImageCore, ImageFailure, ImageRequest, ImageResult, ImageStore, LightboxFailure,
 };
@@ -19,7 +19,7 @@ pub struct PictureLoad<H> {
     images: ImageStore<H>,
     source: ImageContent,
     pixels: u32,
-    fit: PictureFit,
+    fit: BridgePictureFit,
     scale: f32,
     turn: ImageTurn,
     state: State<H>,
@@ -34,7 +34,7 @@ impl<H: ImageCore> PictureLoad<H> {
         images: &ImageStore<H>,
         source: ImageContent,
         side: Pixels,
-        fit: PictureFit,
+        fit: BridgePictureFit,
         scale: f32,
         turn: ImageTurn,
         cx: &Context<T>,
@@ -56,7 +56,7 @@ impl<H: ImageCore> PictureLoad<H> {
         images: &ImageStore<H>,
         source: &ImageContent,
         side: Pixels,
-        fit: PictureFit,
+        fit: BridgePictureFit,
         scale: f32,
     ) -> bool {
         self.images.same_store(images)
@@ -99,7 +99,7 @@ impl<H: ImageCore> PictureLoad<H> {
         images: &ImageStore<H>,
         source: &ImageContent,
         pixels: u32,
-        fit: PictureFit,
+        fit: BridgePictureFit,
         turn: ImageTurn,
         cx: &Context<T>,
         receive: impl FnOnce(&mut T, ImageResult, &mut Context<T>) + 'static,

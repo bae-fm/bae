@@ -82,6 +82,7 @@ import uniffi.bae_bridge_shared.BridgeCoverImageType
 import uniffi.bae_bridge_shared.BridgeCoverKey
 import uniffi.bae_bridge_shared.BridgeGallerySource
 import uniffi.bae_bridge_shared.BridgeImageRef
+import uniffi.bae_bridge_shared.BridgePictureFit
 import uniffi.bae_bridge_shared.BridgePictureTurn
 import uniffi.bae_bridge_shared.bridgeCoverImageTypeKey
 
@@ -383,7 +384,7 @@ private fun GalleryImage(
     val store = LocalImageStore.current
     val imageTurn = rememberImageTurn(content, turn)
     BoxWithConstraints(Modifier.fillMaxSize().countsLayout("GalleryImage"), contentAlignment = Alignment.Center) {
-        val fitSize = DecodeSize.FitTo(maxOf(constraints.maxWidth, constraints.maxHeight))
+        val fitSize = DecodeSize.Slot(maxOf(constraints.maxWidth, constraints.maxHeight), BridgePictureFit.CONTAIN)
         var fitted by remember(content, fitSize) { mutableStateOf(store.cachedImage(content, fitSize)) }
         var attempt by remember(content) { mutableIntStateOf(0) }
         var failure by remember(content, attempt) { mutableStateOf<GalleryFailure?>(null) }

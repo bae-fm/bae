@@ -5,6 +5,7 @@
 use bae_bridge_transfers::BridgeStorageFilter as StorageFilter;
 use bae_records::GallerySource;
 use bae_transfers::TransferProgress;
+use bae_types::picture_slot::{PictureFit, PictureSlot};
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
 use bae_views::album_detail::ReleaseStorageState;
@@ -370,7 +371,11 @@ async fn test_missing_external_source_maps_to_error() {
 
     let result = mgr
         .manager()
-        .read_gallery_bytes(&release_id, &GallerySource::ReleaseFile { file_id: file.id }, 1800)
+        .read_gallery_bytes(
+            &release_id,
+            &GallerySource::ReleaseFile { file_id: file.id },
+            PictureSlot { pixels: 1800, fit: PictureFit::Contain },
+        )
         .await;
     assert!(result.is_err(), "a vanished external source must surface a read error");
 }

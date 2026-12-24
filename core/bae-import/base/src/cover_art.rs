@@ -110,6 +110,10 @@ pub enum PictureError {
     ModifiedTime(#[from] crate::folder_scanner::FolderScanError),
     #[error(transparent)]
     Pictures(#[from] bae_pictures::PicturesError),
+    /// The header of a copy, which says its size, did not give it: `copy`
+    /// names the copy.
+    #[error("reading the size of the {copy}: {reason}")]
+    CopySize { copy: String, reason: String },
     #[error(transparent)]
     Task(#[from] coven::task::TaskFailed),
     #[error(transparent)]

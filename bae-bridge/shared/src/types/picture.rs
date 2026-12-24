@@ -1,12 +1,51 @@
-//! What the app asks core to make a picture of, and how soon it wants it. The
-//! turn types are in every app's bindings, the shared Swift package's among
-//! them; only the desktop core reads them.
+//! What the app asks core to make a picture of, how soon it wants it, and the
+//! slot it draws it in. The turn and slot types are in every app's bindings,
+//! the shared Swift package's among them; only the desktop core reads the
+//! turns.
 
+use bae_types::picture_slot::{PictureFit, PictureSlot};
 use bae_types::picture_turn::PictureTurn;
 use tokio::sync::watch;
 
 #[cfg(desktop)]
 use super::*;
+
+/// How a slot shows a picture that is not square: `Cover` fills the slot,
+/// which crops what passes its sides, and `Contain` shows the whole picture.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, uniffi::Enum)]
+pub enum BridgePictureFit {
+    Cover,
+    Contain,
+}
+
+mirror_enum! {
+    BridgePictureFit = PictureFit,
+    from_core: pub(crate) fn,
+    into_core: pub(crate) fn,
+    variants: { Cover, Contain },
+}
+
+impl BridgePictureFit {
+    /// The length of the picture's side that the slot's side bounds, for an
+    /// app that decodes the picture in Rust.
+    pub fn bounded_side(self, width: u32, height: u32) -> u32 {
+        self.into_core().bounded_side(width, height)
+    }
+}
+
+/// The slot a picture is drawn in: its bounded side in pixels, and how it
+/// shows a picture that is not square.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, uniffi::Record)]
+pub struct BridgePictureSlot {
+    pub pixels: u32,
+    pub fit: BridgePictureFit,
+}
+
+mirror_struct! {
+    BridgePictureSlot = PictureSlot,
+    into_core: pub fn,
+    fields: { pixels, fit: (BridgePictureFit) },
+}
 
 /// How soon a request wants its picture: `Prefetch` for one a screen may show
 /// soon, `Visible` for one a screen shows, and `Focused` for the picture the

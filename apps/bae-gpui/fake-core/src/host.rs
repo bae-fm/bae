@@ -752,35 +752,35 @@ impl ImageCore for FakeAppHandle {
     async fn fetch_library_image_bytes(
         self: &Arc<Self>,
         image: BridgeImageRef,
-        pixels: u32,
+        slot: BridgePictureSlot,
     ) -> Result<Option<Vec<u8>>, BridgeError> {
-        self.images.fetch_library_image_bytes(image, pixels).await
+        self.images.fetch_library_image_bytes(image, slot).await
     }
 
     async fn fetch_release_image_bytes(
         self: &Arc<Self>,
         release_id: String,
         source: BridgeGallerySource,
-        pixels: u32,
+        slot: BridgePictureSlot,
     ) -> Result<Vec<u8>, BridgeError> {
-        self.images.fetch_release_image_bytes(release_id, source, pixels).await
+        self.images.fetch_release_image_bytes(release_id, source, slot).await
     }
 
     async fn fetch_remote_image_bytes(
         self: &Arc<Self>,
         image: BridgeRemoteImageSet,
-        pixels: u32,
+        slot: BridgePictureSlot,
     ) -> Result<Option<Vec<u8>>, BridgeError> {
-        self.images.fetch_remote_image_bytes(image, pixels).await
+        self.images.fetch_remote_image_bytes(image, slot).await
     }
 
     async fn picture(
         self: &Arc<Self>,
         source: BridgeCoverImageSource,
-        pixels: u32,
+        slot: BridgePictureSlot,
         turn: Arc<BridgePictureTurnSignal>,
     ) -> Result<Vec<u8>, BridgeError> {
-        self.images.picture(source, pixels, turn).await
+        self.images.picture(source, slot, turn).await
     }
 
     async fn fetch_avatar_bytes(

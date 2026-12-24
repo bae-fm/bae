@@ -310,8 +310,8 @@ fn staged(
     let fixed = look.theme();
     let pictures = Pictures::install(cx);
     let (gallery, art) = gallery(sample);
-    let tile = GpuiCoverTile::artwork(fixed, px(1000.)).decode_side();
-    let large = GpuiCoverPreview::artwork(fixed, px(400.)).decode_side();
+    let tile = GpuiCoverTile::artwork(fixed, px(1000.));
+    let large = GpuiCoverPreview::artwork(fixed, px(400.));
     for (image, name) in art {
         let content = image.into();
         pictures.answer(&content, name, tile, window);

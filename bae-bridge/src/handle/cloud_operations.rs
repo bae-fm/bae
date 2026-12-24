@@ -2,25 +2,24 @@ use super::*;
 
 forward! { AppHandle: read this => {
     /// A library image's bytes, or `None` when no image is stored. A cover
-    /// has a browse copy and a large copy: `pixels`, the longer edge of the
-    /// slot that draws it, picks one, and with none the call returns the
-    /// large copy. An artist's image has one copy.
-    fn fetch_library_image_bytes(image: bae_bridge_shared::BridgeImageRef, pixels: Option<u32>) -> Option<Vec<u8>> {
+    /// has a browse copy and a large copy: `slot`, the slot that draws it,
+    /// picks one, and with none the call returns the large copy. An artist's
+    /// image has one copy.
+    fn fetch_library_image_bytes(image: bae_bridge_shared::BridgeImageRef, slot: Option<bae_bridge_shared::BridgePictureSlot>) -> Option<Vec<u8>> {
         this.library
             .records()
-            .read_image_bytes(&image, pixels, this.library.files())
+            .read_image_bytes(&image, slot.map(bae_bridge_shared::BridgePictureSlot::into_core), this.library.files())
             .await
             .map_err(BridgeError::from)
     }
 
-    /// One slot of a release's pictures. `pixels` is the longer edge of the
-    /// slot that draws it: a cover slot returns the copy that covers it and
-    /// an image file's slot its preview. A size above the largest copy
-    /// returns the picture itself.
-    fn fetch_release_image_bytes(release_id: String, source: BridgeGallerySource, pixels: u32) -> Vec<u8> {
+    /// One slot of a release's pictures. `slot` is the slot that draws it: a
+    /// cover slot returns the copy that covers it and an image file's slot its
+    /// preview. A size above the largest copy returns the picture itself.
+    fn fetch_release_image_bytes(release_id: String, source: BridgeGallerySource, slot: bae_bridge_shared::BridgePictureSlot) -> Vec<u8> {
         this.library
             .manager()
-            .read_gallery_bytes(&release_id, &source.into_core(), pixels)
+            .read_gallery_bytes(&release_id, &source.into_core(), slot.into_core())
             .await
             .map_err(BridgeError::from)
     }

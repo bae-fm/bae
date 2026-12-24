@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     BridgeCredited, BridgeError, BridgeErrorCategory, BridgeExistingPerson, BridgeImageRef,
     BridgeLibraryImageType, BridgeLookupCatalog, BridgePeopleList, BridgePeopleListCount,
     BridgePeopleListRows, BridgePeopleStanding, BridgePersonAssignment, BridgePersonStanding,
-    BridgeStandingCredit, BridgeSuggestedPerson, RecordingBugReporter,
+    BridgePictureFit, BridgeStandingCredit, BridgeSuggestedPerson, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore, PersonReads};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -271,7 +271,12 @@ pub(super) fn services(
     for name in pictured {
         let content =
             ImageContent::Picture(BridgeCoverImageSource::Library { image: picture_of(name) });
-        images.answer_image(&content, pixels, Ok(Some(board_picture_bytes(name))));
+        images.answer_image(
+            &content,
+            pixels,
+            BridgePictureFit::Cover,
+            Ok(Some(board_picture_bytes(name))),
+        );
     }
     let mut fixtures = FakePeopleFixtures::default();
     if let Some(catalogs) = catalogs {

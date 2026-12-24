@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiWindowTheme, ThemeSize},
     BridgeCastReceiver, BridgeConfig, BridgeCoverImageSource, BridgeCreditLine, BridgeCreditedName,
     BridgeError, BridgeImageRef, BridgeLibraryImageType, BridgeLoadingTrack,
-    BridgeNowPlayingDisplay, BridgeNowPlayingTrack, BridgePlaybackTimeline,
+    BridgeNowPlayingDisplay, BridgeNowPlayingTrack, BridgePictureFit, BridgePlaybackTimeline,
     BridgePlaybackValueState, BridgePlayingTrack, BridgeQueueStatus, BridgeRemotePlayback,
     BridgeRendererKind, BridgeRepeatMode, BridgeTimelinePoint, BridgeTrackBuffered,
     BridgeTrackBufferedChange, BridgeTrackSpan, RecordingBugReporter,
@@ -148,7 +148,12 @@ fn build(
         ImageStore::<FakeImages>::pixel_width(ThemeSize::BAR_ARTWORK.into(), window.scale_factor());
     if row.track && row.cover {
         let content = ImageContent::from(BridgeCoverImageSource::Library { image: cover.clone() });
-        fake.answer_image(&content, pixels, Ok(Some(board_picture_bytes(ALBUM))));
+        fake.answer_image(
+            &content,
+            pixels,
+            BridgePictureFit::Cover,
+            Ok(Some(board_picture_bytes(ALBUM))),
+        );
     }
     let images = ImageStore::new(fake, cx.background_executor().clone());
     cx.set_global(Staged { line: line.clone(), images: images.clone() });

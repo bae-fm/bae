@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, ThemeRadius, ThemeSpace},
     BridgeAlbumAppearance, BridgeAlbumGridPlacedRow, BridgeAlbumGridRow, BridgeAlbumGridRowHeights,
     BridgeAlbumGridRows, BridgeCoverImageSource, BridgeCreditLine, BridgeImageRef,
-    BridgeLibraryBrowseSection, ImageTurn, PictureFit,
+    BridgeLibraryBrowseSection, BridgePictureFit, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{AlbumCard, ImageContent, ImageCore, ImageResult, ImageStore};
 use bae_gpui_bae_kit_views::{
@@ -132,7 +132,7 @@ impl<H: ImageCore> Slot<H> {
             return;
         };
         let source = cover_source(image.clone());
-        let fit = PictureFit::Cover;
+        let fit = BridgePictureFit::Cover;
         let kept = self
             .cover
             .as_ref()

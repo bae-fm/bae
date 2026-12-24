@@ -63,6 +63,7 @@ import fm.bae.app.ui.work.countsLayout
 import fm.bae.app.ui.work.countsOnGloballyPositioned
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge_shared.BridgeCoverKey
+import uniffi.bae_bridge_shared.BridgePictureFit
 import kotlin.math.roundToInt
 
 private val THUMBNAIL_HEIGHT = 44.dp
@@ -180,7 +181,9 @@ private fun GalleryThumbnail(
     modifier: Modifier = Modifier,
 ) {
     val store = LocalImageStore.current
-    val decodeSize = DecodeSize.FitTo(with(LocalDensity.current) { (THUMBNAIL_HEIGHT * 2).roundToPx() })
+    // The thumbnail takes its picture's shape, so it shows the whole picture.
+    val decodeSize =
+        DecodeSize.Slot(with(LocalDensity.current) { (THUMBNAIL_HEIGHT * 2).roundToPx() }, BridgePictureFit.CONTAIN)
     var state by remember(picture.content, decodeSize) {
         mutableStateOf(store.firstFrameState(picture.content, decodeSize))
     }

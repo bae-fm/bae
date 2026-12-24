@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiWindowTheme, ThemeSize, ThemeSpace},
     BridgeCoverImageSource, BridgeCreditLine, BridgeCreditedName, BridgeHistoryShown,
     BridgeImageRef, BridgeLibraryImageType, BridgeNowPlayingDisplay, BridgeNowPlayingTrack,
-    BridgePlaybackPauseReason, BridgePlaybackTimeline, BridgePlaybackValueState,
+    BridgePictureFit, BridgePlaybackPauseReason, BridgePlaybackTimeline, BridgePlaybackValueState,
     BridgePlayingTrack, BridgeQueueStatus, BridgeRepeatMode, BridgeSavePreset, BridgeTimelinePoint,
     BridgeTrackBufferedChange, RecordingBugReporter,
 };
@@ -186,7 +186,12 @@ fn parts(cover: bool, window: &mut Window, cx: &mut App) -> Parts {
         let content = ImageContent::from(BridgeCoverImageSource::Library { image: cover_image() });
         let side = ThemeSize::BAR_ARTWORK.into();
         let pixels = ImageStore::<FakeImages>::pixel_width(side, window.scale_factor());
-        fake_images.answer_image(&content, pixels, Ok(Some(board_picture_bytes(ALBUM))));
+        fake_images.answer_image(
+            &content,
+            pixels,
+            BridgePictureFit::Cover,
+            Ok(Some(board_picture_bytes(ALBUM))),
+        );
     }
     let images = ImageStore::new(fake_images, cx.background_executor().clone());
     gpui_picture_sections::stage(line, images.clone(), cx);

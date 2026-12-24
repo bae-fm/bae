@@ -1,6 +1,8 @@
 use std::{rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::{BridgeCoverImageSource, BridgeFileVersion, BridgeMappingImage};
+use bae_gpui_bae_kit::{
+    BridgeCoverImageSource, BridgeFileVersion, BridgeMappingImage, BridgePictureFit,
+};
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_fake_core::{FakeImages, OwedAnswers};
 use bae_gpui_release_editing::{GpuiImportImages, ImportImageList};
@@ -66,7 +68,12 @@ fn draw(files: &'static [(&str, &str)], window: &mut Window, cx: &mut App) -> An
         for (row, (_, artwork)) in rows.iter().zip(files) {
             let source = BridgeCoverImageSource::Local { file: row.file.clone() };
             let content = ImageContent::from(source);
-            fake.answer_image(&content, pixels, Ok(Some(board_picture_bytes(artwork))));
+            fake.answer_image(
+                &content,
+                pixels,
+                BridgePictureFit::Cover,
+                Ok(Some(board_picture_bytes(artwork))),
+            );
         }
         let pictures =
             Pictures { line, images: ImageStore::new(fake, cx.background_executor().clone()) };
