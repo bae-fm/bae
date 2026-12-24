@@ -148,15 +148,18 @@ impl GpuiActivityButton {
             .rounded(ThemeRadius::CONTROL)
             .children(glyphs.moving.then(|| GpuiSpinner::unread(theme).sized(SPINNER)))
             .children(glyphs.held.then(|| {
+                let primary = theme.color(GpuiThemeColor::TEXT_PRIMARY);
                 symbol(
                     "pause.svg",
                     GpuiThemeIcon::LARGE.symbol_size(),
                     theme.color(GpuiThemeColor::TEXT_SECONDARY),
                 )
+                .group_hover("activity-button", move |style| style.text_color(primary))
             }))
             .children(warning);
         let view = control
             .element(view, Role::Button, theme)
+            .group("activity-button")
             .hover(|style| style.bg(theme.color(GpuiThemeColor::HOVER)))
             .active(|style| style.bg(theme.color(GpuiThemeColor::PRESSED)))
             .tooltip(help_tip(control.label.clone(), theme));

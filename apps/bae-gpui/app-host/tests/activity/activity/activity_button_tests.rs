@@ -12,7 +12,7 @@ use bae_gpui_work_budgets::{
 };
 use gpui::TestAppContext;
 
-use super::{dns_failure, share, uploads, Activity, Asked};
+use super::{dns_failure, downloads, share, uploads, Activity, Asked};
 
 fn load_failure() -> LoadError {
     let error = BridgeError::internal("the file could not be read");
@@ -77,6 +77,25 @@ async fn a_pause_sends_the_opposite_of_what_the_line_shows(_cx: &mut TestAppCont
 }
 
 #[gpui::test]
+async fn a_pin_or_move_line_pauses_downloads(_cx: &mut TestAppContext) {
+    let mut activity = Activity::open(None).await;
+    activity.indicator(true, None);
+    activity.push("Deliver the Pinning line", |sync| sync.pinning.owe(Ok(Some(downloads(false)))));
+    activity.open_panel();
+    activity.press("pause-downloads");
+    assert_eq!(activity.layers.component.calls("set_downloads_paused"), ["true"]);
+
+    activity.push("End the Pinning line", |sync| sync.pinning.owe(Ok(None)));
+    activity
+        .push("Deliver the paused Moving line", |sync| sync.moving.owe(Ok(Some(downloads(true)))));
+    assert!(activity.words().contains(&"Paused".to_owned()));
+    activity.press("pause-downloads");
+    assert_eq!(activity.layers.component.calls("set_downloads_paused"), ["true", "false"]);
+
+    activity.finish();
+}
+
+#[gpui::test]
 async fn each_action_closes_the_panel_and_runs(_cx: &mut TestAppContext) {
     let mut activity = Activity::open(Some(load_failure())).await;
     activity.indicator(false, Some(dns_failure()));
@@ -104,13 +123,7 @@ async fn a_step_of_a_bar_renders_its_leaf_alone(_cx: &mut TestAppContext) {
     let mut activity = Activity::open(None).await;
     activity.indicator(true, None);
     activity.uploading();
-    activity.push("Deliver the Pinning line", |sync| {
-        sync.pinning.owe(Ok(Some(bae_gpui_bae_kit::BridgeDownloadQueueActivity {
-            batch: bae_gpui_bae_kit::BridgeTransferBatch { done: 0, total: 2 },
-            wait: None,
-            paused: false,
-        })))
-    });
+    activity.push("Deliver the Pinning line", |sync| sync.pinning.owe(Ok(Some(downloads(false)))));
     activity.open_panel();
 
     let sync = &activity.sync;

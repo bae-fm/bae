@@ -6,6 +6,7 @@ use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure, StatusTone, SubsonicNotRunningWords},
     strings::Strings,
     text,
+    text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeSubsonicNotRunning, BridgeSubsonicStatus,
 };
@@ -21,15 +22,14 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::{BoxRow, GpuiBox};
 use bae_gpui_services::{
     load_error::LoadError,
-    network_names::{NetworkNames, ReadNetworkNames},
+    network_names::{NetworkNamesRead, ReadNetworkNames},
     settings_navigation::{SettingsNavigation, SettingsPage},
     subsonic_store::SubsonicStore,
 };
 use bae_gpui_storage_manager::{QueuePauses, StorageBarLook};
 use gpui::{
     div, AnyElement, App, AppContext, Context, Div, Entity, FocusHandle, InteractiveElement,
-    IntoElement, ParentElement, Render, SharedString, StatefulInteractiveElement, Styled, Task,
-    Window,
+    IntoElement, ParentElement, Render, SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
 use crate::transfer_line::{GpuiTransferLine, TransferLineKind};
@@ -65,7 +65,7 @@ impl ActivityParts {
             &self.app_problems(self.look.strings.read(cx)),
             self.activity.indicator().read(cx).as_ref(),
             self.activity.error(cx),
-            Some(&self.subsonic.read(cx).view().status),
+            &self.subsonic.read(cx).view().status,
         )
     }
 
@@ -103,11 +103,8 @@ pub struct GpuiActivity {
     lines: [(TransferLineKind, Entity<GpuiTransferLine>); 4],
     /// Which of `lines` the panel last found showing.
     shown: [bool; 4],
-    /// The network names of `named`, once their read has answered.
-    names: NetworkNames,
-    /// The network last found gone.
-    named: Option<String>,
-    names_read: Task<()>,
+    /// The name of the network last found gone.
+    names: Entity<NetworkNamesRead<Option<String>>>,
     /// The keyboard places of each problem's row.
     focuses: HashMap<ActivityProblemId, ProblemFocus>,
     storage_manager_focus: FocusHandle,
@@ -137,6 +134,8 @@ impl GpuiActivity {
         .detach();
         cx.observe(&parts.look.strings, |_, _, cx| cx.notify()).detach();
         cx.observe(&parts.look.theme, |_, _, cx| cx.notify()).detach();
+        let names = cx.new(|_| NetworkNamesRead::new(parts.read_names.clone()));
+        cx.observe(&names, |_, _, cx| cx.notify()).detach();
         let lines = TransferLineKind::ALL.map(|kind| {
             let line = cx.new(|cx| {
                 GpuiTransferLine::new(
@@ -156,9 +155,7 @@ impl GpuiActivity {
             problems,
             close,
             lines,
-            names: NetworkNames::default(),
-            named: None,
-            names_read: Task::ready(()),
+            names,
             focuses: HashMap::new(),
             storage_manager_focus: cx.focus_handle(),
             focus: cx.focus_handle(),
@@ -193,20 +190,8 @@ impl GpuiActivity {
             }
             BridgeSubsonicStatus::Off | BridgeSubsonicStatus::Running { .. } => None,
         };
-        if self.named == gone {
-            return;
-        }
-        self.named.clone_from(&gone);
-        let Some(interface) = gone else { return };
-        let read = (self.parts.read_names)(vec![interface], cx);
-        self.names_read = cx.spawn(async move |panel, cx| {
-            let names = read.await;
-            // The panel keeps this task, so it is open while the task runs.
-            drop(panel.update(cx, |panel, cx| {
-                panel.names = names;
-                cx.notify();
-            }));
-        });
+        let interfaces = gone.iter().cloned().collect();
+        self.names.update(cx, |names, cx| names.ask(gone, interfaces, cx));
     }
 
     /// The row of `id`, or nothing when the store it reads no longer has what it says.
@@ -273,7 +258,9 @@ impl GpuiActivity {
                 let lines = causes
                     .iter()
                     .map(|cause| {
-                        cause.line(strings, |interface| Some(self.names.name(interface).to_owned()))
+                        cause.line(strings, |interface| {
+                            Some(self.names.read(cx).name(interface).to_owned())
+                        })
                     })
                     .collect::<Vec<_>>();
                 let mut shown = DisplayError::new(title.clone());
@@ -375,7 +362,7 @@ impl GpuiActivity {
             },
             cx,
         );
-        div().flex().mt(ThemeSpace::GROUP).child(button)
+        TextDirection::translated(strings).row(div()).mt(ThemeSpace::GROUP).child(button)
     }
 }
 

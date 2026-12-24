@@ -34,7 +34,7 @@ pub use move_to_cloud_confirmation::move_to_cloud_confirmation;
 pub use output_folder_file::OutputFolderFile;
 pub use progress_ring::GpuiProgressRing;
 pub use queue_pause_button::{
-    QueuePauseButton, QueuePausePlacement, QueuePauses, StorageQueueKind,
+    uploads_paused_by_person, QueuePauseButton, QueuePausePlacement, QueuePauses, StorageQueueKind,
 };
 pub use queue_row::{ExportPercentLabel, OutputRow, QueueRow};
 pub use storage_action_runner::{ChooseFolder, StorageActionRunner};

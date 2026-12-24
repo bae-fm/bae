@@ -1076,6 +1076,9 @@ task_types = [
     "bae_gpui::activity_button::GpuiActivityButton",
     "bae_gpui::activity::GpuiActivity",
     "bae_gpui::transfer_line::GpuiTransferLine",
+    # A queue line's pause button and the follow that fills its bar, built with the line and
+    # dropped with it.
+    "bae_gpui::transfer_line::LineParts",
     # The Storage Manager window shows the open library for as long as it is open, with its
     # content and table.
     "bae_gpui_storage_manager::storage_window::GpuiStorageWindow",

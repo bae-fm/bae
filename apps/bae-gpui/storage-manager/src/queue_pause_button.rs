@@ -1,6 +1,8 @@
 use std::{future::Future, pin::Pin, rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::{text, theme::GpuiThemeIcon, BridgeError};
+use bae_gpui_bae_kit::{
+    text, theme::GpuiThemeIcon, BridgeError, BridgePausedBy, BridgeUploadQueueWait,
+};
 use bae_gpui_bae_kit_services::{Downloads, Sync};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{control::Control, view_work_counter::ViewWorkCounter, ButtonAction};
@@ -17,6 +19,12 @@ pub enum StorageQueueKind {
     /// Pinning and moving to this computer: one queue.
     Downloads,
     Outputs,
+}
+
+/// Whether the person's own pause holds the upload queue, which is when its button offers Resume.
+/// A queue that sync's stop holds reads Paused and offers Pause.
+pub fn uploads_paused_by_person(wait: Option<&BridgeUploadQueueWait>) -> bool {
+    wait == Some(&BridgeUploadQueueWait::Paused { by: BridgePausedBy::Person })
 }
 
 /// Where a pause button is shown.

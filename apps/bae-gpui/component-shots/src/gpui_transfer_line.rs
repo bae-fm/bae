@@ -21,7 +21,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
             let uploads = BridgeUploadQueueActivity { batch: batch(1, 3), wait: None };
             activity.apply_uploads(Some(uploads), cx)
         };
-        draw(TransferLineKind::Uploading, show, window, cx)
+        draw(TransferLineKind::Queue(BridgeActivityLine::Uploads), show, window, cx)
     }),
     component("gpui.component.transfer-line.waiting", |window, cx| {
         let show: Show = |activity, cx| {
@@ -29,7 +29,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
             let uploads = BridgeUploadQueueActivity { batch: batch(1, 3), wait };
             activity.apply_uploads(Some(uploads), cx)
         };
-        draw(TransferLineKind::Uploading, show, window, cx)
+        draw(TransferLineKind::Queue(BridgeActivityLine::Uploads), show, window, cx)
     }),
     component("gpui.component.transfer-line.paused", |window, cx| {
         let show: Show = |activity, cx| {
@@ -40,7 +40,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
             };
             activity.apply_pins(Some(pins), cx)
         };
-        draw(TransferLineKind::Pinning, show, window, cx)
+        draw(TransferLineKind::Queue(BridgeActivityLine::Pins), show, window, cx)
     }),
     component("gpui.component.transfer-line.moving-to-this-mac", |window, cx| {
         let show: Show = |activity, cx| {
@@ -48,7 +48,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
                 BridgeDownloadQueueActivity { batch: batch(0, 1), wait: None, paused: false };
             activity.apply_moving_to_this_device(Some(moving), cx)
         };
-        draw(TransferLineKind::MovingToThisDevice, show, window, cx)
+        draw(TransferLineKind::Queue(BridgeActivityLine::MovingToThisDevice), show, window, cx)
     }),
 ];
 
@@ -57,12 +57,15 @@ fn draw(kind: TransferLineKind, show: Show, window: &mut Window, cx: &mut App) -
         window.use_keyed_state("transfer-line", cx, |_, cx| {
             // The preview's share of each line's bar.
             let share = match kind {
-                TransferLineKind::Uploading => Some((BridgeActivityLine::Uploads, 0.4)),
-                TransferLineKind::Pinning => Some((BridgeActivityLine::Pins, 0.3)),
-                TransferLineKind::MovingToThisDevice => {
-                    Some((BridgeActivityLine::MovingToThisDevice, 0.2))
-                }
                 TransferLineKind::Syncing => None,
+                TransferLineKind::Queue(line) => Some((
+                    line,
+                    match line {
+                        BridgeActivityLine::Uploads => 0.4,
+                        BridgeActivityLine::Pins => 0.3,
+                        BridgeActivityLine::MovingToThisDevice => 0.2,
+                    },
+                )),
             };
             let shown = Shown::new(show, share.as_slice(), cx);
             let (activity, pauses, look) = (shown.activity.clone(), pauses(cx), look(cx));

@@ -37,7 +37,7 @@ fn four_problems() -> ActivityProblems {
         &[sign_in(), library],
         Some(&indicator()),
         Some(&unread()),
-        Some(&BridgeSubsonicStatus::Off),
+        &BridgeSubsonicStatus::Off,
     );
     problems
 }
@@ -60,7 +60,7 @@ fn dismissed_leaves_shown() {
 #[test]
 fn every_problem_dismissed() {
     let mut problems = ActivityProblems::default();
-    problems.update(&[sign_in()], Some(&indicator()), None, Some(&BridgeSubsonicStatus::Off));
+    problems.update(&[sign_in()], Some(&indicator()), None, &BridgeSubsonicStatus::Off);
     problems.dismiss(SignInSettings);
     problems.dismiss(SyncFailure);
     assert!(!problems.needs_attention());
@@ -69,10 +69,10 @@ fn every_problem_dismissed() {
 #[test]
 fn new_kind_needs_attention() {
     let mut problems = ActivityProblems::default();
-    problems.update(&[sign_in()], None, None, Some(&BridgeSubsonicStatus::Off));
+    problems.update(&[sign_in()], None, None, &BridgeSubsonicStatus::Off);
     problems.dismiss(SignInSettings);
     assert!(!problems.needs_attention());
-    problems.update(&[sign_in()], None, Some(&unread()), Some(&BridgeSubsonicStatus::Off));
+    problems.update(&[sign_in()], None, Some(&unread()), &BridgeSubsonicStatus::Off);
     assert!(problems.shown().eq([SyncStatusUnread]));
 }
 
@@ -83,13 +83,13 @@ fn subsonic_not_running() {
         tone: BridgeNotRunningTone::Warning,
     };
     let mut problems = ActivityProblems::default();
-    problems.update(&[sign_in()], Some(&indicator()), None, Some(&status));
+    problems.update(&[sign_in()], Some(&indicator()), None, &status);
     assert_eq!(problems.listed(), [SignInSettings, SyncFailure, SubsonicNotRunning]);
-    problems.update(&[], None, None, Some(&status));
+    problems.update(&[], None, None, &status);
     problems.dismiss(SubsonicNotRunning);
     assert!(!problems.needs_attention());
-    problems.update(&[], None, None, Some(&BridgeSubsonicStatus::Off));
-    problems.update(&[], None, None, Some(&status));
+    problems.update(&[], None, None, &BridgeSubsonicStatus::Off);
+    problems.update(&[], None, None, &status);
     assert!(problems.shown().eq([SubsonicNotRunning]));
 }
 
@@ -99,7 +99,7 @@ fn subsonic_off_or_running() {
     for status in
         [BridgeSubsonicStatus::Off, BridgeSubsonicStatus::Running { addresses: Vec::new() }]
     {
-        problems.update(&[], None, None, Some(&status));
+        problems.update(&[], None, None, &status);
         assert!(!problems.needs_attention());
     }
 }

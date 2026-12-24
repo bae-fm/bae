@@ -23,7 +23,7 @@ use bae_gpui_components::{
 use bae_gpui_form_fields::{EditorOptions, InputKind, TextEditor};
 use bae_gpui_services::{
     commit_fields::{FieldNotStored, Stored},
-    network_names::{NetworkNames, ReadNetworkNames},
+    network_names::{NetworkNamesRead, ReadNetworkNames},
     subsonic_server::SubsonicServer,
     subsonic_store::SubsonicStore,
 };
@@ -50,13 +50,8 @@ pub(crate) struct GpuiSettingsSubsonic<S: SubsonicServer> {
     parts: SettingsPaneParts,
     calls: Arc<S>,
     store: Entity<SubsonicStore>,
-    read_names: ReadNetworkNames,
-    /// The names of the networks in `named`, once their read has answered.
-    names: NetworkNames,
-    /// The networks whose names were last asked for.
-    named: Vec<BridgeNetworkChoice>,
-    /// The latest read of the names, which replaces an earlier one.
-    names_read: Task<()>,
+    /// The names of the networks to choose from.
+    names: Entity<NetworkNamesRead<Vec<BridgeNetworkChoice>>>,
     port: Entity<CommittedTextField>,
     username: Entity<CommittedTextField>,
     password: Entity<CommittedTextField>,
@@ -66,7 +61,7 @@ pub(crate) struct GpuiSettingsSubsonic<S: SubsonicServer> {
     held_network: Option<HeldWhileWriting<BridgeSubsonicNetwork>>,
     switch_focus: FocusHandle,
     network_focus: FocusHandle,
-    _subscriptions: [Subscription; 4],
+    _subscriptions: [Subscription; 5],
 }
 
 impl<S: SubsonicServer> GpuiSettingsSubsonic<S> {
@@ -145,20 +140,19 @@ impl<S: SubsonicServer> GpuiSettingsSubsonic<S> {
                 field
             })
         };
+        let names = cx.new(|_| NetworkNamesRead::new(read_names));
         let subscriptions = [
             cx.observe_in(&parts.strings, window, |pane, _, _, cx| pane.show_server(cx)),
             cx.observe(&parts.theme, |_, _, cx| cx.notify()),
             cx.observe_in(&parts.config, window, Self::take_stored),
             cx.observe(&store, |pane, _, cx| pane.show_server(cx)),
+            cx.observe(&names, |_, _, cx| cx.notify()),
         ];
         let mut pane = Self {
             parts,
             calls,
             store,
-            read_names,
-            names: NetworkNames::default(),
-            named: Vec::new(),
-            names_read: Task::ready(()),
+            names,
             port,
             username,
             password,
@@ -215,26 +209,9 @@ impl<S: SubsonicServer> GpuiSettingsSubsonic<S> {
         password.update(cx, |editor, cx| {
             show_field(editor, password_label, password_hint, password_missing, cx)
         });
-        self.read_names(networks, cx);
-        cx.notify();
-    }
-
-    /// Reads the names of `networks`, unless they were already asked for.
-    fn read_names(&mut self, networks: Vec<BridgeNetworkChoice>, cx: &mut Context<Self>) {
-        if self.named == networks {
-            return;
-        }
         let interfaces = networks.iter().map(|network| network.interface.clone()).collect();
-        self.named = networks;
-        let read = (self.read_names)(interfaces, cx);
-        self.names_read = cx.spawn(async move |pane, cx| {
-            let names = read.await;
-            // The pane keeps this task, so it is open while the task runs.
-            drop(pane.update(cx, |pane, cx| {
-                pane.names = names;
-                cx.notify();
-            }));
-        });
+        self.names.update(cx, |names, cx| names.ask(networks, interfaces, cx));
+        cx.notify();
     }
 
     fn choose_enabled(&mut self, enabled: bool, cx: &mut Context<Self>) {
@@ -305,7 +282,7 @@ impl<S: SubsonicServer> GpuiSettingsSubsonic<S> {
                 });
                 match gone {
                     Some(interface) => {
-                        let name = self.names.name(interface);
+                        let name = self.names.read(cx).name(interface);
                         text!(strings, Localizable, "Not running: %@ is not connected", name)
                     }
                     None => text!(strings, Localizable, "Not running"),
@@ -358,7 +335,7 @@ impl<S: SubsonicServer> GpuiSettingsSubsonic<S> {
                     network: address
                         .interface
                         .as_deref()
-                        .map(|interface| self.names.name(interface).to_owned().into()),
+                        .map(|interface| self.names.read(cx).name(interface).to_owned().into()),
                 })
                 .collect();
             if !addresses.is_empty() {
@@ -387,7 +364,7 @@ impl<S: SubsonicServer> GpuiSettingsSubsonic<S> {
         let closed = match &chosen {
             BridgeSubsonicNetwork::ThisMachine => this_computer.clone(),
             BridgeSubsonicNetwork::Interface { interface } => {
-                self.names.name(interface).to_owned().into()
+                self.names.read(cx).name(interface).to_owned().into()
             }
             BridgeSubsonicNetwork::Every => every.clone(),
         };
@@ -398,7 +375,7 @@ impl<S: SubsonicServer> GpuiSettingsSubsonic<S> {
             .networks
             .iter()
             .map(|network| {
-                let name = self.names.name(&network.interface);
+                let name = self.names.read(cx).name(&network.interface);
                 let title = match &network.address {
                     Some(address) => {
                         FactList::joined([Some(name), Some(address.as_str())], strings)

@@ -32,7 +32,7 @@ impl ActivityProblems {
         app: &[AppProblem],
         indicator: Option<&BridgeSyncIndicator>,
         status_error: Option<&BridgeError>,
-        subsonic: Option<&BridgeSubsonicStatus>,
+        subsonic: &BridgeSubsonicStatus,
     ) -> bool {
         use ActivityProblemId::*;
         let before = std::mem::take(&mut self.listed);
@@ -43,7 +43,7 @@ impl ActivityProblems {
         if indicator.and_then(|indicator| indicator.failure.as_ref()).is_some_and(has_diagnostic) {
             self.listed.push(SyncFailure);
         }
-        if matches!(subsonic, Some(BridgeSubsonicStatus::NotRunning { .. })) {
+        if matches!(subsonic, BridgeSubsonicStatus::NotRunning { .. }) {
             self.listed.push(SubsonicNotRunning);
         }
         self.dismissed.retain(|id| self.listed.contains(id));

@@ -7,9 +7,9 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui::{ActivityParts, GpuiActivityButton};
 use bae_gpui_bae_kit::{
-    strings::DesktopTimeZone, BridgeActivityBar, BridgeActivityLine, BridgeError,
-    BridgeErrorCategory, BridgeFastValue, BridgeFastValueChange, BridgeSyncIndicator,
-    BridgeTransferBatch, BridgeUploadQueueActivity,
+    strings::DesktopTimeZone, BridgeActivityBar, BridgeActivityLine, BridgeDownloadQueueActivity,
+    BridgeError, BridgeErrorCategory, BridgeFastValue, BridgeFastValueChange, BridgeQueueWait,
+    BridgeSyncIndicator, BridgeTransferBatch, BridgeUploadQueueActivity,
 };
 use bae_gpui_bae_kit_services::{
     DeviceTimeZone, LaunchProblems, LibrarySessionHandle, PreparedLibrary,
@@ -194,6 +194,13 @@ impl Activity {
 
 fn uploads(wait: Option<bae_gpui_bae_kit::BridgeUploadQueueWait>) -> BridgeUploadQueueActivity {
     BridgeUploadQueueActivity { batch: BridgeTransferBatch { done: 1, total: 3 }, wait }
+}
+
+/// A pin's or move's line, paused by the person when `paused`.
+fn downloads(paused: bool) -> BridgeDownloadQueueActivity {
+    let batch = BridgeTransferBatch { done: 0, total: 2 };
+    let wait = paused.then_some(BridgeQueueWait::Paused);
+    BridgeDownloadQueueActivity { batch, wait, paused }
 }
 
 fn dns_failure() -> BridgeError {

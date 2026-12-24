@@ -2,7 +2,7 @@
 
 use std::{collections::HashMap, rc::Rc};
 
-use gpui::{App, Task};
+use gpui::{App, Context, Task};
 
 #[cfg(target_os = "linux")]
 mod linux;
@@ -33,3 +33,47 @@ impl NetworkNames {
 
 /// Reads the names of these interfaces off the UI thread.
 pub type ReadNetworkNames = Rc<dyn Fn(Vec<String>, &App) -> Task<NetworkNames>>;
+
+/// The network names a view shows, read again when what the view asks about changes.
+pub struct NetworkNamesRead<A> {
+    read: ReadNetworkNames,
+    /// What the names were last asked for.
+    asked: A,
+    /// The names the latest answered read gave.
+    names: NetworkNames,
+    /// The latest read, which replaces an earlier one.
+    reading: Task<()>,
+}
+
+impl<A: Default + PartialEq + 'static> NetworkNamesRead<A> {
+    pub fn new(read: ReadNetworkNames) -> Self {
+        Self { read, asked: A::default(), names: NetworkNames::default(), reading: Task::ready(()) }
+    }
+
+    /// Reads the names of `interfaces` and drops an earlier read, unless `asked` is what was last
+    /// asked for.
+    pub fn ask(&mut self, asked: A, interfaces: Vec<String>, cx: &mut Context<Self>) {
+        if self.asked == asked {
+            return;
+        }
+        self.asked = asked;
+        if interfaces.is_empty() {
+            self.reading = Task::ready(());
+            return;
+        }
+        let read = (self.read)(interfaces, cx);
+        self.reading = cx.spawn(async move |this, cx| {
+            let names = read.await;
+            // This value keeps the task, so it lives while the task runs.
+            drop(this.update(cx, |this, cx| {
+                this.names = names;
+                cx.notify();
+            }));
+        });
+    }
+
+    /// What to call `interface`, as [`NetworkNames::name`] says.
+    pub fn name<'a>(&'a self, interface: &'a str) -> &'a str {
+        self.names.name(interface)
+    }
+}

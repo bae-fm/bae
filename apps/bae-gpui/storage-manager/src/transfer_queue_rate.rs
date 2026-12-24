@@ -6,8 +6,7 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSpace},
-    BridgePausedBy, BridgeQueueWait, BridgeReleaseQueueRun, BridgeUploadQueueRun,
-    BridgeUploadQueueWait,
+    BridgeQueueWait, BridgeReleaseQueueRun, BridgeUploadQueueRun,
 };
 use bae_gpui_bae_kit_store::{DownloadStore, LatestSource, OutboxStore};
 use bae_gpui_bae_kit_views::{
@@ -24,7 +23,10 @@ use gpui::{
     StyleRefinement, Styled, Subscription, TextAlign, Window,
 };
 
-use crate::{QueuePauseButton, QueuePausePlacement, QueuePauses, StorageBarLook, StorageQueueKind};
+use crate::{
+    uploads_paused_by_person, QueuePauseButton, QueuePausePlacement, QueuePauses, StorageBarLook,
+    StorageQueueKind,
+};
 
 /// A transfer queue holding work, as core reads it.
 #[derive(Clone, PartialEq)]
@@ -54,13 +56,10 @@ impl TransferQueue {
         }
     }
 
-    /// Whether the person paused the queue, which is when it offers Resume. An upload queue that
-    /// sync's stop holds reads Paused and offers Pause.
+    /// Whether the person paused the queue, which is when it offers Resume.
     fn paused_by_person(&self) -> bool {
         match self {
-            Self::Uploads(run) => {
-                run.wait == Some(BridgeUploadQueueWait::Paused { by: BridgePausedBy::Person })
-            }
+            Self::Uploads(run) => uploads_paused_by_person(run.wait.as_ref()),
             Self::Downloads(run) | Self::Outputs(run) => run.wait == Some(BridgeQueueWait::Paused),
         }
     }
