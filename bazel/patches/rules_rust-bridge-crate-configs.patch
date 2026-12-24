@@ -1,15 +1,7 @@
 diff --git a/rust/private/rust.bzl b/rust/private/rust.bzl
 --- a/rust/private/rust.bzl
 +++ b/rust/private/rust.bzl
-@@ -14,6 +14,7 @@
-
- """Rust rule implementations"""
-
-+load("@@//bazel/config:mac_bridge_crate_configs.bzl", "MAC_BRIDGE_CRATE_CONFIGS")
- load("@bazel_skylib//lib:paths.bzl", "paths")
- load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
- load("@rules_cc//cc:find_cc_toolchain.bzl", "use_cc_toolchain")
-@@ -265,6 +266,11 @@
+@@ -265,6 +265,11 @@
          output_hash = None
      else:
          output_hash = determine_output_hash(crate_root, ctx.label)
@@ -21,12 +13,13 @@ diff --git a/rust/private/rust.bzl b/rust/private/rust.bzl
 
      rust_lib_name = determine_lib_name(
          crate_name,
-@@ -1046,11 +1052,37 @@
+@@ -1046,11 +1051,39 @@
          """),
      ),
  } | _COVERAGE_ATTRS | _EXPERIMENTAL_USE_CC_COMMON_LINK_ATTRS
 +
 +_BRIDGE_FLAG = "@@//bazel/config:bridge"
++_MAC_BRIDGE_CRATE_CONFIGS = "@@//bazel:mac_bridge_crate_configs"
 +
 +def _bridge_crate_transition_impl(settings, attr):
 +    # Crate-universe targets already encode their platform feature set.
@@ -38,12 +31,13 @@ diff --git a/rust/private/rust.bzl b/rust/private/rust.bzl
 +    crate_root = attr.crate_root
 +    if crate_root and not crate_root.repo_name:
 +        label = "//%s:%s" % (crate_root.package, attr.name)
-+        config = MAC_BRIDGE_CRATE_CONFIGS.get(label, {}).get(config, config)
++        configs = json.decode(settings[_MAC_BRIDGE_CRATE_CONFIGS])
++        config = configs.get(label, {}).get(config, config)
 +    return {_BRIDGE_FLAG: config}
 
 +_bridge_crate_transition = transition(
 +    implementation = _bridge_crate_transition_impl,
-+    inputs = [_BRIDGE_FLAG],
++    inputs = [_BRIDGE_FLAG, _MAC_BRIDGE_CRATE_CONFIGS],
 +    outputs = [_BRIDGE_FLAG],
 +)
 +

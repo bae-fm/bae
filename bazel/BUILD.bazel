@@ -1,5 +1,6 @@
-load("@bazel_skylib//rules:common_settings.bzl", "string_flag")
+load("@bazel_skylib//rules:common_settings.bzl", "string_flag", "string_setting")
 load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel/config:mac_bridge_crate_configs.bzl", "MAC_BRIDGE_CRATE_CONFIGS")
 
 # What other packages read, among them the script that checks the BUILD files
 # a Gazelle runner writes.
@@ -44,6 +45,17 @@ string_flag(
         "dev",
         "release",
     ],
+    visibility = ["//visibility:public"],
+)
+
+# The Mac configurations that share a Rust library, as JSON. The transition of
+# rules_rust's rust_library reads them from this setting
+# (bazel/patches/rules_rust-bridge-crate-configs.patch). A rules_rust file that
+# loaded the .bzl file would make it part of rules_rust's module extensions,
+# and each edit to it would run those extensions again, the crates' among them.
+string_setting(
+    name = "mac_bridge_crate_configs",
+    build_setting_default = json.encode(MAC_BRIDGE_CRATE_CONFIGS),
     visibility = ["//visibility:public"],
 )
 
