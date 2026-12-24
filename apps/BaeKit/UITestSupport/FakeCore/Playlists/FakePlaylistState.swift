@@ -111,6 +111,12 @@
             }
         }
 
+        /// Takes the playlist `id` from the library, as a delete does on any
+        /// device.
+        public func remove(_ id: String) {
+            change { $0.removeAll { $0.id == id } }
+        }
+
         /// Call `observer` with the old and new current track each time the
         /// playback values the test gives name another track or state.
         func observeCurrentTrack(

@@ -5927,7 +5927,9 @@ its name and who sees it, and
 *Delete playlist…*, which asks first ("bae will delete this playlist from every
 device. Its tracks stay in the library.") and then deletes it on every device.
 A delete that succeeds closes the playlist's page, and on iOS also the screens
-that the person opened over it meanwhile. On iOS, a delete that fails leaves the
+that the person opened over it meanwhile. On desktops the page keeps showing
+the playlist until the delete ends, and a playlist deleted on another device
+returns the pane to the list. On iOS, a delete that fails leaves the
 page open with the error and Retry under the bar, where they stay in view however
 far the list has scrolled.
 Saving an edit writes the name and who sees it in one write, so a failure changes

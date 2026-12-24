@@ -288,8 +288,8 @@ extension LibraryProjectionStoreDetailTests {
         #expect(listings.opened == 1 && targets.opened == 1)
         #expect(playlistsEmpty.opened == 1 && targetsEmpty.opened == 1)
 
-        store.activatePlaylist("playlist-1")
-        store.activatePlaylist("playlist-2")
+        store.activatePlaylist("playlist-1", onMissing: { _ in })
+        store.activatePlaylist("playlist-2", onMissing: { _ in })
         heads.emit(id: "playlist-2", value: nil)
         entries.emit(id: "playlist-2", value: nil)
         try await Wait.until {

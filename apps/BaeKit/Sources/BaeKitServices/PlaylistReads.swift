@@ -2,6 +2,12 @@ import BaeKit
 import BaeKitStore
 import Foundation
 
+/// The two live reads of a playlist's page, as the page's `PageDeletes` names
+/// them.
+public enum PlaylistPageRead: Hashable {
+    case head, entries
+}
+
 extension KeyedDetailQuery where Id == String, Value == BridgePlaylistHead {
     init(_ subscription: PlaylistHeadSubscription, unanswered: UnansweredCount?)
     {

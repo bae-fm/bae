@@ -3,9 +3,6 @@ import BaeKitConcurrency
 import BaeKitStore
 import Foundation
 import Observation
-import os.log
-
-private let logger = Logger.bae("LibraryProjectionStore")
 
 public struct LibraryProjectionState<Value: Sendable>: Sendable {
     public let value: Value?
@@ -84,6 +81,14 @@ public final class LibraryProjectionStore {
     var playlistHeadReader: DetailReader<BridgePlaylistHead>?
     @ObservationIgnored
     var playlistEntriesReader: DetailReader<[BridgePlaylistEntryRow]>?
+    /// The deletes of the page of the playlist that `activatePlaylist` named
+    /// last.
+    @ObservationIgnored
+    var playlistPage = PlaylistPageDeletes()
+    /// What `activatePlaylist` was last given to call for a playlist that the
+    /// library no longer holds.
+    @ObservationIgnored
+    var onMissingPlaylist: (@MainActor (String) -> Void)?
     @ObservationIgnored
     var playlistDeliveries:
         ScreenSubscription<PulledValues<[BridgePlaylistListRow]>>?
@@ -130,37 +135,6 @@ public final class LibraryProjectionStore {
     /// Read the work's page again on fresh reads, after one failed.
     public func retryWork() {
         workPage.retry()
-    }
-
-    /// A detail pane's read, writing each value it delivers — and each
-    /// failure, over the value already shown — into `state`.
-    func detailReader<Value: Sendable>(
-        open: @escaping @Sendable () -> DetailQuery<Value>,
-        state: ReferenceWritableKeyPath<
-            LibraryProjectionStore, LibraryProjectionState<Value>
-        >
-    ) -> DetailReader<Value> {
-        DetailReader(
-            open: open,
-            onValue: { [weak self] _, value in
-                self?[keyPath: state] = LibraryProjectionState(
-                    value: value,
-                    delivered: true
-                )
-            },
-            onError: { [weak self] _, error in
-                logger.error(
-                    "a detail read failed: \(String(reflecting: error))"
-                )
-                guard let self else { return }
-                let current = self[keyPath: state]
-                self[keyPath: state] = LibraryProjectionState(
-                    value: current.value,
-                    delivered: current.delivered,
-                    error: DisplayError(error)
-                )
-            }
-        )
     }
 
     /// Follow the search field's text: the one live search moves to it once

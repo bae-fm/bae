@@ -171,7 +171,7 @@
             let state = held("deletePlaylist")
             try await line.write("deletePlaylist", id) {
                 if let error = state.refusal(of: .delete) { throw error }
-                state.change { $0.removeAll { $0.id == id } }
+                state.remove(id)
             }
         }
 

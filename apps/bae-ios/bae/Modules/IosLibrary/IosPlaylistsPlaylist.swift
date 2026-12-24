@@ -301,14 +301,10 @@ final class PlaylistPageHead {
 @MainActor
 @Observable
 final class PlaylistOptions {
-    enum Read: Hashable {
-        case head, entries
-    }
-
     var editing = false
     var asksToDelete = false
     private(set) var deleteFailure: DisplayError?
-    let deletes = PageDeletes<Read>()
+    let deletes = PageDeletes<PlaylistPageRead>()
 
     /// Delete the playlist and return to Playlists, or offer to retry.
     func delete(

@@ -51,7 +51,11 @@ public struct MacPlaylistsList: View {
         }
         .detailRead(
             id: uiStore.openPlaylistId,
-            activate: libraryProjections.activatePlaylist,
+            activate: { [libraryProjections, uiStore] id in
+                libraryProjections.activatePlaylist(id) {
+                    uiStore.closePlaylist($0)
+                }
+            },
             deactivate: libraryProjections.deactivatePlaylist
         )
         .countsLayout(countsBody)

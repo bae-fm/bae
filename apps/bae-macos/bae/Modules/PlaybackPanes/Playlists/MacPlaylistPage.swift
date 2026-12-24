@@ -24,6 +24,8 @@ struct MacPlaylistPage: View {
     private var library
     @Environment(UiStore.self)
     private var uiStore
+    @Environment(LibraryProjectionStore.self)
+    private var libraryProjections
 
     @State
     private var editing: EditPlaylistSheetState?
@@ -111,12 +113,13 @@ struct MacPlaylistPage: View {
     /// Delete `playlist` and go back to the list when it is open. When the
     /// delete fails, show the error.
     private func delete(_ playlist: BridgePlaylistSummary) {
-        let library = library
+        let libraryProjections = libraryProjections
         let uiStore = uiStore
         UnansweredCommand.task(counting: commandCount) {
             do {
-                try await library.playlistWrites.delete(playlist.card.id)
-                uiStore.closePlaylist(playlist.card.id)
+                try await libraryProjections.deletePlaylist(playlist.card.id) {
+                    uiStore.closePlaylist(playlist.card.id)
+                }
             }
             catch {
                 uiStore.showError(error)

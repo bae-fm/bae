@@ -231,6 +231,62 @@ extension PlaylistInteractionTests {
         }
     }
 
+    @Test(
+        "A deleted playlist's page keeps its name and entries until it closes"
+    )
+    func deletingKeepsThePageUntilItCloses() async throws {
+        try await openPage { run, line in
+            try await run.withKeyFocus {
+                let options = try run.middle(
+                    of: "Playlist options",
+                    as: .popUpButton
+                )
+                line.hold(call: "deletePlaylist")
+                try run.click(at: options)
+                try await run.chooseInMenu("Delete playlist…")
+                try await run.pressInQuestion("Delete")
+                try await run.settled("core to receive the delete") {
+                    run.questionPanel == nil
+                        && run.calls("deletePlaylist") == [Self.id]
+                }
+                try #require(line.handOnHeld(call: "deletePlaylist"))
+                try await Wait.untilTaken(window: run.window, fake: line)
+                for read in [
+                    "PlaylistEntriesSubscription", "PlaylistHeadSubscription",
+                ] {
+                    try await run.handOn(read: read)
+                    for words in [Self.name] + Self.entries {
+                        #expect(
+                            try run.lists(words),
+                            "after \(read): \(run.shownWords())"
+                        )
+                    }
+                }
+                try await run.settled("the list to show") {
+                    run.target.uiStore.openPlaylistId == nil
+                }
+                _ = try run.playlistRow("Shared Mix")
+            }
+        }
+    }
+
+    @Test("A playlist that leaves the library returns the pane to the list")
+    func aPlaylistThatLeavesReturnsToTheList() async throws {
+        let playlists = FakePlaylistState.household()
+        try await openPage(playlists: playlists) { run, _ in
+            playlists.remove(Self.id)
+            try await run.settled("the list to show") {
+                run.target.uiStore.openPlaylistId == nil
+            }
+            #expect(
+                try run.element(startingWith: "\(Self.name),", as: .button)
+                    == nil
+            )
+            _ = try run.playlistRow("Shared Mix")
+            #expect(run.calls("deletePlaylist").isEmpty)
+        }
+    }
+
     @Test("A double-click on an entry plays the playlist from it")
     func doubleClickPlaysFromTheEntry() async throws {
         try await openPage { run, line in
@@ -319,11 +375,12 @@ extension PlaylistInteractionTests {
     /// The main window with the side pane on the list of the household's
     /// playlists.
     private func openList(
+        playlists: FakePlaylistState = .household(),
         _ body: (GridWindow, OwedAnswers) async throws -> Void
     ) async throws {
         try await Fixture.openWithGrid(
             pane: .playlists,
-            playlists: .household()
+            playlists: playlists
         ) { run, line in
             try await body(run, line)
         }
@@ -331,9 +388,10 @@ extension PlaylistInteractionTests {
 
     /// The same window with Night Drive's page open.
     private func openPage(
+        playlists: FakePlaylistState = .household(),
         _ body: (GridWindow, OwedAnswers) async throws -> Void
     ) async throws {
-        try await openList { run, line in
+        try await openList(playlists: playlists) { run, line in
             try await run.openPlaylistPage(Self.name)
             try await run.settled("the entries of \(Self.name)") {
                 try run.lists(Self.entries[0])
