@@ -14,7 +14,10 @@ struct MacWelcomeAddCodeEntering: View {
 
     @Bindable
     var form: BootstrapCodeForm
-    let onCancel: () -> Void
+    /// Set by Cancel. A binding, not a closure: SwiftUI compares it, so the
+    /// screen under the sheet runs this body no second time.
+    @Binding
+    var leaving: Bool
 
     /// The join this device had under way, while the field is empty: its code
     /// is kept, so Join resumes it, and a code typed in its place joins that.
@@ -49,7 +52,7 @@ struct MacWelcomeAddCodeEntering: View {
             }
         } footer: {
             MacSheetFooter {
-                MacButton("Cancel", action: onCancel)
+                MacButton("Cancel") { leaving = true }
                     .keyboardShortcut(.cancelAction)
                 if resumedJoin != nil {
                     MacButton("Join", kind: .primary) { form.start() }

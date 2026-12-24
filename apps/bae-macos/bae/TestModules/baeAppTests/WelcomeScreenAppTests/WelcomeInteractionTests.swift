@@ -248,9 +248,13 @@ struct WelcomeInteractionTests {
                 try await welcome.openCodeSheet()
                 let sheet = try #require(welcome.window.attachedSheet)
                 try await welcome.count(.cancelWelcomeCodeEntry) {
-                    try HostedInput.dispatch(.escape, in: sheet)
+                    try welcome.closeSheet {
+                        try HostedInput.dispatch(.escape, in: sheet)
+                    }
                 } until: {
                     welcome.window.attachedSheet == nil
+                        && !welcome.calls("listLibraries").isEmpty
+                        && !welcome.calls("savedRestoreCodes").isEmpty
                 }
             }
             #expect(try welcome.control("Enter code") != nil)

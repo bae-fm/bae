@@ -22,6 +22,10 @@ struct MacWelcomeAddCode<Background: View>: View {
     /// code is scanned.
     @State
     private var scanning: Bool
+    /// Whether the person left the code sheet or the scanner: the sheet
+    /// closes first, and then the screen.
+    @State
+    private var leaving = false
     private let scannerCamera: ScannerCamera
     private let onClose: () -> Void
     private let background: Background
@@ -40,6 +44,13 @@ struct MacWelcomeAddCode<Background: View>: View {
         self.scannerCamera = scannerCamera
         self.onClose = onClose
         self.background = background()
+    }
+
+    /// Whether the code is being entered or scanned, on the sheet over the
+    /// first screen.
+    private var entersCode: Bool {
+        !form.isRunning && !form.pairingEnded && form.ended == nil
+            && form.asksName == nil
     }
 
     var body: some View {
@@ -73,15 +84,23 @@ struct MacWelcomeAddCode<Background: View>: View {
                 )
             }
             else {
-                background.sheet(
-                    isPresented: Binding(
-                        get: { true },
-                        set: { if !$0 { onClose() } }
-                    )
-                ) {
-                    sheet
-                }
+                background
             }
+        }
+        // The sheet is on the view that stays through each step. SwiftUI closes
+        // a sheet inside the window's layout pass when the view that presents
+        // it goes, and the run loop that AppKit runs to close it can then crash
+        // bae. While that view stays, SwiftUI closes the sheet after the pass.
+        .sheet(
+            isPresented: Binding(
+                get: { entersCode && !leaving },
+                set: { if !$0 { leaving = true } }
+            ),
+            onDismiss: { if leaving { onClose() } }
+        ) {
+            // Escape presses each sheet's Cancel. When SwiftUI handles Escape
+            // itself, it calls `onDismiss` with the sheet still up.
+            sheet.interactiveDismissDisabled()
         }
         .onAppear { form.begin() }
         // Leaving stops a restore; a join's call is dropped and the join
@@ -136,14 +155,14 @@ struct MacWelcomeAddCode<Background: View>: View {
                     scanning = false
                     form.acceptCode(code)
                 },
-                onDismiss: onClose
+                onDismiss: { leaving = true }
             )
         }
         else if form.attempt?.needsS3Key == true {
             MacWelcomeAddCodeS3Key(form: form)
         }
         else {
-            MacWelcomeAddCodeEntering(form: form, onCancel: onClose)
+            MacWelcomeAddCodeEntering(form: form, leaving: $leaving)
         }
     }
 }

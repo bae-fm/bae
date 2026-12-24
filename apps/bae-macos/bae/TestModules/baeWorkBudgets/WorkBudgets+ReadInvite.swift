@@ -12,13 +12,18 @@ extension WorkBudgets {
         of: .readInvite,
         [
             (
-                "The code's screen runs again as the invite is read, then as core answers about a join under way, and the name field takes the keyboard.",
+                "The code's screen runs again as the invite is read, then as core answers about a join under way.",
                 [
-                    "BoxedField": [.body: 2],
-                    "MacWelcomeAddCode": [.body: 2],
-                    "MacWelcomeJoinName": [.body: 2],
+                    "MacWelcomeAddCode": [.body: 2]
                 ]
-            )
+            ),
+            (
+                "The name step shows under the open sheet, runs again as the window becomes key, and again once the sheet has closed.",
+                [
+                    "BoxedField": [.body: 3],
+                    "MacWelcomeJoinName": [.body: 3],
+                ]
+            ),
         ]
     )
 }

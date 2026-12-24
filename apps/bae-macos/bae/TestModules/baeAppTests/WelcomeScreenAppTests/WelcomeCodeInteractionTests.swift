@@ -28,7 +28,8 @@ struct WelcomeCodeInteractionTests {
                 try await Self.enter(Codes.restoreCode, into: welcome)
                 try await welcome.countPress(
                     .restoreFromCode,
-                    "Continue"
+                    "Continue",
+                    closesSheet: true
                 ) {
                     try welcome.control("Cancel") != nil
                         && !welcome.calls("restoreFromCode").isEmpty
@@ -264,6 +265,31 @@ struct WelcomeCodeInteractionTests {
 }
 
 extension WelcomeCodeInteractionTests {
+    @Test("Escape in an S3 key field goes back to the code")
+    func escapeOnTheS3KeyGoesBackToTheCode() async throws {
+        try await Self.open { welcome in
+            try await welcome.withKeyFocus {
+                try await Self.enter(
+                    Codes.restoreCodeWithoutKey,
+                    into: welcome
+                )
+                try welcome.press("Continue")
+                try await welcome.settle {
+                    try welcome.control("Add") != nil
+                }
+                try await welcome.fill("Access key ID", "AKIAEXAMPLE")
+                let sheet = try #require(welcome.window.attachedSheet)
+                try HostedInput.dispatch(.escape, in: sheet)
+                try await welcome.settle {
+                    try welcome.control("Continue") != nil
+                }
+                #expect(welcome.window.attachedSheet === sheet)
+                #expect(try welcome.control("Add") == nil)
+            }
+            #expect(welcome.calls("restoreFromCode").isEmpty)
+        }
+    }
+
     @Test("Scan code opens the scanner")
     func scanCodeOpensScanner() async throws {
         let camera = FakeScannerCamera(showing: .unavailable)
@@ -296,9 +322,13 @@ extension WelcomeCodeInteractionTests {
                 let receive = try await Self.openScanner(camera, in: welcome)
                 try await welcome.countPress(
                     .welcomeCode(.cancelScanner),
-                    "Cancel"
+                    "Cancel",
+                    closesSheet: true
                 ) {
+                    // The first screen reads its lists as the code's screen
+                    // closes.
                     try Self.showsChooser(welcome)
+                        && !welcome.calls("listLibraries").isEmpty
                 }
                 receive(Codes.restoreCode)
                 try await welcome.settle()
@@ -317,7 +347,7 @@ extension WelcomeCodeInteractionTests {
             try await welcome.withKeyFocus {
                 let receive = try await Self.openScanner(camera, in: welcome)
                 try await welcome.count(.welcomeCode(.scanRestoreCode)) {
-                    receive(Codes.restoreCode)
+                    try welcome.closeSheet { receive(Codes.restoreCode) }
                 } until: {
                     try welcome.window.attachedSheet == nil
                         && welcome.control("Cancel")?.enabled == true
