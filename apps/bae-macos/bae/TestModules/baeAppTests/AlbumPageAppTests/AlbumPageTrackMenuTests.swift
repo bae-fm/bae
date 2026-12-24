@@ -1,4 +1,6 @@
 import AppKit
+import BaeKit
+import FakeCore
 import Testing
 
 @testable import MacServices
@@ -11,7 +13,8 @@ import Testing
 @testable import baeWorkBudgets
 
 /// The person opens what a track's menu offers on an album's page: its
-/// Credits, Save as… and New playlist…. The work page's tests open a work from
+/// Credits, Save as…, New playlist… and, when the playlists could not be read,
+/// Details…. The work page's tests open a work from
 /// the Credits. The tests that stay on the page open it alone over a fake
 /// core, and the test that uses the New playlist sheet's Cancel opens it in a
 /// window of the running app. Each test checks what the app then shows, and
@@ -130,6 +133,41 @@ struct AlbumPageTrackMenuTests {
                 let words = try run.layerWords(in: sheet)
                 #expect(
                     words.contains { $0.contains("Who sees it") },
+                    "\(words)"
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("Details… in Add to playlist shows why the read failed")
+    func playlistReadDetailsShowsTheCause() async throws {
+        let playlists = FakePlaylistState()
+        let failure = BridgeError.Diagnostic(
+            category: .databaseBusy,
+            detail: "Test read failure"
+        )
+        playlists.failAddTargetsReads(with: failure)
+        let cause = try #require(DisplayError(failure)).line
+        try await PageAlbum.open(playlists: playlists) { run in
+            try await run.withKeyFocus {
+                let row = try run.textFrame(PageAlbum.track)
+                let over = try await run.overBudget(.showPlaylistReadFailure) {
+                    try run.rightClick(at: row.center)
+                    try await run.chooseInMenu("Add to playlist")
+                    try await run.chooseInMenu("Details…")
+                }
+                let alert = try #require(
+                    run.questionPanel,
+                    "Details… showed no alert"
+                )
+                let words = try run.alertWords(in: alert)
+                #expect(
+                    words.contains("Could not read your library"),
+                    "\(words)"
+                )
+                #expect(
+                    words.contains("\(cause)\n\nTest read failure"),
                     "\(words)"
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")

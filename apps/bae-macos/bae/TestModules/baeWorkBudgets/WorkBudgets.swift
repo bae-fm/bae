@@ -329,6 +329,9 @@ enum Interaction: Hashable, Sendable {
     /// New playlist… in a track menu's Add to playlist opens the New playlist
     /// sheet.
     case newPlaylistWithTrack
+    /// Details… in a track menu's Add to playlist, after the playlists could
+    /// not be read, shows why in an alert.
+    case showPlaylistReadFailure
     /// Cancel on the New playlist sheet closes it.
     case cancelNewPlaylist
     /// Stars chosen in the album menu's Rate rate the album.

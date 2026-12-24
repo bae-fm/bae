@@ -56,6 +56,7 @@
         private var made = 0
         private var positions = 0
         private var refusals: [Write: BridgeError] = [:]
+        private var addTargetsFailure: BridgeError?
         /// The tracks the fake core knows, by id, for a call that adds one.
         private let trackOrder: [String]
         private let tracks: [String: BridgeListedTrack]
@@ -159,6 +160,17 @@
             lock.withLock { refusals[write] = error }
         }
 
+        /// Fails each later read of the playlists a track can be added to with
+        /// `error` as its first answer, as core fails a read it cannot make.
+        public func failAddTargetsReads(with error: BridgeError) {
+            lock.withLock { addTargetsFailure = error }
+        }
+
+        /// The error a test gave to fail those reads with, if it gave one.
+        var addTargetsReadFailure: BridgeError? {
+            lock.withLock { addTargetsFailure }
+        }
+
         /// The error a test gave to refuse `write` with, if it gave one.
         func refusal(of write: Write) -> BridgeError? {
             lock.withLock { refusals[write] }
@@ -242,9 +254,11 @@
             else { throw missing("entry \(id)") }
             return at
         }
+    }
 
-        // MARK: What the reads answer
+    // MARK: What the reads answer
 
+    extension FakePlaylistState {
         func card(_ playlist: Playlist) -> BridgePlaylistCard {
             BridgePlaylistCard(
                 id: playlist.id,

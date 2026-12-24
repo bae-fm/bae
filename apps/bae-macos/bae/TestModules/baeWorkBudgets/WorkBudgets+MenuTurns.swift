@@ -23,6 +23,7 @@ extension WorkBudgets {
         .newPlaylistWithTrack,
         .playFromHistoryMenu,
         .removePlaylistEntry,
+        .showPlaylistReadFailure,
     ]
     .map {
         TurnException(

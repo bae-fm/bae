@@ -3,8 +3,9 @@
     import BaeKitStore
     import Foundation
 
-    /// The read `PlaylistAddTargetsSubscription` over the fake core's playlists: it owes the current
-    /// value, and the new value after each change.
+    /// The read `PlaylistAddTargetsSubscription` over the fake core's
+    /// playlists: it owes the current value, or the failure a test gave it, and
+    /// the new value after each change.
     final class FakePlaylistAddTargetsRead: PlaylistAddTargetsSubscription,
         @unchecked Sendable
     {
@@ -18,7 +19,12 @@
                 owesFirstAnswer: true
             )
             self.values = values
-            values.owe(state.addTargets)
+            if let failure = state.addTargetsReadFailure {
+                values.owe(failure: failure)
+            }
+            else {
+                values.owe(state.addTargets)
+            }
             state.observe { [state] in values.owe(state.addTargets) }
             super.init(noHandle: PlaylistAddTargetsSubscription.NoHandle())
         }

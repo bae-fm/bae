@@ -44,11 +44,16 @@ extension PageAlbum {
         storage: BridgeReleaseStorageBand = .fakeOnOneDevice,
         change: FakeAlbumChange? = nil,
         shown: AlbumPageScreen.Shown = AlbumPageScreen.Shown(),
+        playlists: FakePlaylistState = FakePlaylistState(),
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
         try await AlbumPageScreen.open(
             albumId: albumId,
-            handle: fake(storage: storage, change: change),
+            handle: fake(
+                storage: storage,
+                change: change,
+                playlists: playlists
+            ),
             shown: shown,
             body
         )
@@ -58,7 +63,8 @@ extension PageAlbum {
     @MainActor
     static func fake(
         storage: BridgeReleaseStorageBand = .fakeOnOneDevice,
-        change: FakeAlbumChange? = nil
+        change: FakeAlbumChange? = nil,
+        playlists: FakePlaylistState = FakePlaylistState()
     ) -> FakeAppHandle {
         let pages = releases(
             order: [releaseId, otherReleaseId],
@@ -72,7 +78,7 @@ extension PageAlbum {
             transfers: .init(suggestedNames: [
                 trackId(0): "01 \(track)"
             ]),
-            playlists: FakePlaylistState()
+            playlists: playlists
         )
     }
 
