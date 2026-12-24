@@ -246,7 +246,13 @@ impl<H: ImageCore> ImportCandidateTable<H> {
     /// keeps the position on top.
     fn count_items(&mut self, cx: &App) {
         let count = self.rows.read(cx).position_count();
+        let was_empty = self.list.item_count() == 0;
         resize_run(&self.list, 0..self.list.item_count(), count);
+        // GPUI moves a top item down with rows inserted at it, and an empty list's first rows
+        // show from its top.
+        if was_empty {
+            self.list.scroll_to(ListOffset::default());
+        }
     }
 
     /// Show each drawn row as the window delivers it now, and drop those it no longer holds.

@@ -101,6 +101,17 @@ async fn a_position_answered_before_its_rows_keeps_the_row_on_top(_cx: &mut Test
 }
 
 #[gpui::test]
+async fn the_first_rows_of_an_empty_list_show_from_its_top(_cx: &mut TestAppContext) {
+    let mut table = TableStage::open(fixtures(Vec::new())).await;
+
+    table.deliver(releases(80));
+
+    assert_eq!(table.place().position, 0);
+    assert!(table.top_of("Release 0") < row_height());
+    table.finish();
+}
+
+#[gpui::test]
 async fn remount_finds_the_place(_cx: &mut TestAppContext) {
     let mut table = TableStage::open(fixtures(releases(80))).await;
     table.scroll(row_height() * 30. + px(10.));
