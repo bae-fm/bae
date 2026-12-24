@@ -106,7 +106,8 @@ pub(super) fn batch(done: u32, total: u32) -> BridgeTransferBatch {
 
 fn transfers(activity: &SyncActivityStore, cx: &mut App) {
     activity.apply_syncing(true, cx);
-    activity.apply_uploads(Some(BridgeUploadQueueActivity { batch: batch(1, 2), wait: None }), cx);
+    let uploads = BridgeUploadQueueActivity { batch: batch(1, 2), wait: None, paused: false };
+    activity.apply_uploads(Some(uploads), cx);
     let pins = BridgeDownloadQueueActivity { batch: batch(1, 3), wait: None, paused: false };
     activity.apply_pins(Some(pins), cx);
     let moving = BridgeDownloadQueueActivity { batch: batch(0, 1), wait: None, paused: false };
@@ -115,7 +116,8 @@ fn transfers(activity: &SyncActivityStore, cx: &mut App) {
 
 fn queues_held(activity: &SyncActivityStore, cx: &mut App) {
     let wait = Some(BridgeUploadQueueWait::Metered);
-    activity.apply_uploads(Some(BridgeUploadQueueActivity { batch: batch(1, 2), wait }), cx);
+    let uploads = BridgeUploadQueueActivity { batch: batch(1, 2), wait, paused: false };
+    activity.apply_uploads(Some(uploads), cx);
     let held = |batch| BridgeDownloadQueueActivity {
         batch,
         wait: Some(BridgeQueueWait::Paused),

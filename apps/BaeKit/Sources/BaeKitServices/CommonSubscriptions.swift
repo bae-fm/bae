@@ -130,7 +130,7 @@ final class CommonSubscriptions {
             appHandle.transfers().subscribeDownloadCounts(),
             unanswered: unanswered,
             onValue: { [downloadStore] counts in
-                downloadStore.applyDownloadsPaused(counts.wait == .paused)
+                downloadStore.applyDownloadsPaused(counts.paused)
             },
             onError: onError
         )

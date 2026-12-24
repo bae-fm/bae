@@ -16,7 +16,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 3] = [
     component("gpui.component.storage-footer.queues-moving", |window, cx| {
         draw(
             || StorageQueues {
-                uploads: Some(BridgeUploadQueueRun { wait: None }),
+                uploads: Some(BridgeUploadQueueRun { wait: None, paused: false }),
                 downloads: Some(release_run(None)),
                 outputs: Some(release_run(None)),
             },
@@ -27,7 +27,10 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 3] = [
     component("gpui.component.storage-footer.queues-held", |window, cx| {
         draw(
             || StorageQueues {
-                uploads: Some(BridgeUploadQueueRun { wait: Some(BridgeUploadQueueWait::Offline) }),
+                uploads: Some(BridgeUploadQueueRun {
+                    wait: Some(BridgeUploadQueueWait::Offline),
+                    paused: false,
+                }),
                 downloads: Some(release_run(Some(BridgeQueueWait::Paused))),
                 outputs: None,
             },

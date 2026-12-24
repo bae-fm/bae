@@ -636,11 +636,12 @@ extension PreviewData {
     ) -> PreviewStorageQueues {
         PreviewStorageQueues(
             uploads: uploads.isEmpty
-                ? nil : BridgeUploadQueueRun(wait: nil),
+                ? nil : BridgeUploadQueueRun(wait: nil, paused: false),
             downloads: downloads.isEmpty
                 ? nil
                 : BridgeReleaseQueueRun(
                     wait: nil,
+                    paused: false,
                     active: downloads.first {
                         if case .active = $0.state {
                             true
@@ -655,6 +656,7 @@ extension PreviewData {
                 ? nil
                 : BridgeReleaseQueueRun(
                     wait: nil,
+                    paused: false,
                     active: outputs.first {
                         if case .active = $0.state {
                             true

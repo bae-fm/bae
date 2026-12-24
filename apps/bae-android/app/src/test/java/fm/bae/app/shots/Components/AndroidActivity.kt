@@ -14,6 +14,7 @@ import fm.bae.app.ui.activity.activityProblems
 import fm.bae.fastvalues.LatestStream
 import org.junit.Test
 import uniffi.bae_bridge.BridgeActivityLine
+import uniffi.bae_bridge_shared.BridgeQueueWait
 import uniffi.bae_bridge_sync.BridgeDownloadQueueActivity
 import uniffi.bae_bridge_sync.BridgeTransferBatch
 
@@ -36,7 +37,12 @@ class AndroidActivityShots : BaeBoardShot() {
                     it.copy(
                         lines =
                             it.lines.copy(
-                                pins = BridgeDownloadQueueActivity(BridgeTransferBatch(done = 1u, total = 3u), wait = null, paused = true),
+                                pins =
+                                    BridgeDownloadQueueActivity(
+                                        BridgeTransferBatch(done = 1u, total = 3u),
+                                        wait = BridgeQueueWait.PAUSED,
+                                        paused = true,
+                                    ),
                             ),
                     )
                 }

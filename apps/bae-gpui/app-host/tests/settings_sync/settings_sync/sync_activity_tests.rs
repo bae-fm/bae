@@ -104,6 +104,7 @@ fn uploading_line_and_bar_deliver_independently(cx: &mut TestAppContext) {
     test.fake.uploading.owe(Ok(Some(BridgeUploadQueueActivity {
         batch: BridgeTransferBatch { done: 1, total: 2 },
         wait: None,
+        paused: false,
     })));
     test.settle(cx);
     assert_eq!(row_updates.take(), ["uploading"]);
@@ -148,6 +149,7 @@ fn no_uploading_line_clears_the_last_one(cx: &mut TestAppContext) {
     test.fake.uploading.owe(Ok(Some(BridgeUploadQueueActivity {
         batch: BridgeTransferBatch { done: 0, total: 2 },
         wait: None,
+        paused: false,
     })));
     test.settle(cx);
     assert_eq!(total(cx), Some(2));

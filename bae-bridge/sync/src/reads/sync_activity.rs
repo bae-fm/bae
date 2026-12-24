@@ -9,7 +9,7 @@ use bae_bridge_shared::{BridgeQueueWait, BridgeUploadQueueWait};
 use bae_records::records::queued_uploads::UploadQueueHeld;
 use bae_store::{at_most_one, DbError, Store};
 use bae_sync_status::sync_status::fragments::CurrentSyncStatus;
-use bae_transfers::{DownloadKind, QueueWait};
+use bae_transfers::DownloadKind;
 
 // Whether bytes move and whether a queue is held with its line showing: one
 // row. Bytes move while this process sends a file or the download queue
@@ -94,18 +94,19 @@ coven::fragment!(
 
 // The Uploading line, while its batch holds a release: the releases with
 // files queued to upload since none had any, a release done once every file
-// is stored and none is queued, with what holds the upload queue back. A
-// cover, artist picture or avatar belongs to no release and counts in no
-// line.
+// is stored and none is queued, with what holds the upload queue back and
+// whether the person paused it. A cover, artist picture or avatar belongs to
+// no release and counts in no line.
 coven::read!(
-    UploadingLineShown
+    UploadingLineShown { paused: bool }
     record Option<BridgeUploadQueueActivity> {
         batch,
         wait: Option<bae_bridge_shared::BridgeUploadQueueWait> =
             crate::reads::sync_activity::upload_wait(held)?,
+        paused,
     },
     r#"
-    SELECT batch.*, held.*
+    SELECT batch.*, held.*, held.upload_paused AS paused
     FROM @crate::reads::sync_activity::ShownUploadBatch AS batch
     JOIN @bae_records::records::queued_uploads::UploadQueueHeld AS held ON 1
     WHERE batch.total > 0
@@ -118,9 +119,9 @@ coven::read!(
 // moves-to-this-device share the queue, so both lines show the same hold, and
 // both end in Resume, not Pause, while the person paused it.
 coven::read!(
-    DownloadLineShown(kind: String),
+    DownloadLineShown(kind: String) { paused: bool },
     r#"
-    SELECT batch.*, held.*
+    SELECT batch.*, held.*, held.download_paused AS paused
     FROM @crate::reads::sync_activity::ShownDownloadBatch(kind: :kind) AS batch
     JOIN @bae_transfers::queue_counts::DownloadQueueHold AS held ON 1
     WHERE batch.total > 0
@@ -177,11 +178,10 @@ pub(crate) fn subscribe_download_line(
     store.subscribe(DownloadLineShownParams { kind: kind.key().to_string() }).process(|rows| {
         at_most_one::<DownloadLineShownParams, _>(rows)?
             .map(|row| {
-                let wait = row.held.wait()?;
                 Ok(BridgeDownloadQueueActivity {
                     batch: row.batch.record()?,
-                    paused: wait == Some(QueueWait::Paused),
-                    wait: wait.map(BridgeQueueWait::from_core),
+                    wait: row.held.wait()?.map(BridgeQueueWait::from_core),
+                    paused: row.paused,
                 })
             })
             .transpose()

@@ -35,7 +35,7 @@ fun Context.uploadQueueWaitText(wait: BridgeUploadQueueWait): String {
             coreString(key, mapOf("time" to retryTimeText(wait.atMs, currentLocale())))
         }
 
-        is BridgeUploadQueueWait.Paused, BridgeUploadQueueWait.Offline, BridgeUploadQueueWait.Metered -> {
+        BridgeUploadQueueWait.Paused, BridgeUploadQueueWait.Offline, BridgeUploadQueueWait.Metered -> {
             coreString(key)
         }
     }

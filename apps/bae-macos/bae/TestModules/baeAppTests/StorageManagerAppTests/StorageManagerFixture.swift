@@ -56,26 +56,27 @@ enum StorageManagerFixture {
     /// The name of the first file of the release `id` names.
     static func audioName(of id: String) -> String { "\(id) track.flac" }
 
-    /// Opens the Storage manager over a library of `rows`, in a window with
-    /// its toolbar, as the app's Storage manager window is, and runs `body`
-    /// once its table shows the releases.
+    /// Opens the Storage manager over a library of `rows` and the upload
+    /// queue `uploadQueue`, in a window with its toolbar, as the app's Storage
+    /// manager window is, and runs `body` once its table shows the releases.
     static func open(
         rows: [BridgeStorageRow] = rows,
+        uploadQueue: BridgeUploadQueueRun? = nil,
         inspectorPresented: Bool = true,
         _ body: (HarnessWindow, StorageTable) async throws -> Void
     ) async throws {
+        var storage = FakeStorageFixture(
+            rows: rows,
+            inspectors: Dictionary(
+                uniqueKeysWithValues: rows.map {
+                    ($0.id, inspector($0))
+                }
+            )
+        )
+        storage.uploadQueue = uploadQueue
         let handle = FakeAppHandle(
             albumRows: [],
-            transfers: FakeTransfers.Fixture(
-                storage: FakeStorageFixture(
-                    rows: rows,
-                    inspectors: Dictionary(
-                        uniqueKeysWithValues: rows.map {
-                            ($0.id, inspector($0))
-                        }
-                    )
-                )
-            )
+            transfers: FakeTransfers.Fixture(storage: storage)
         )
         try await HarnessWindow.open(
             handle: handle,

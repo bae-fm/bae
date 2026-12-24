@@ -141,7 +141,7 @@ async fn footer_queue_row_reads_no_list(_cx: &mut TestAppContext) {
     let line = stage.window.app.host.line.clone();
     let budget = WorkBudget::discrete("A download starts");
     stage.window.counted(budget, |input| {
-        downloads.owe(Ok(Some(BridgeReleaseQueueRun { wait: None, active: None })));
+        downloads.owe(Ok(Some(BridgeReleaseQueueRun { wait: None, paused: false, active: None })));
         while line.hand_on_next() {
             input.visual.run_until_parked();
         }
@@ -321,7 +321,7 @@ async fn a_new_time_zone_redraws_the_dates_and_the_retry_time(_cx: &mut TestAppC
     stage.window.counted(budget, |input| {
         // August 30, 2026 at 11:40 in UTC.
         let wait = Some(BridgeUploadQueueWait::Retrying { at_ms: 1_788_090_000_000 });
-        uploads.owe(Ok(Some(BridgeUploadQueueRun { wait })));
+        uploads.owe(Ok(Some(BridgeUploadQueueRun { wait, paused: false })));
         input.visual.run_until_parked();
     });
     assert_eq!(labels_with(&mut stage, "Aug 30, 2026"), 4);

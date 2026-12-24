@@ -68,7 +68,8 @@ struct TitleBarInteractionTests {
             app.handle.deliverUploadingLine(
                 BridgeUploadQueueActivity(
                     batch: BridgeTransferBatch(done: 1, total: 2),
-                    wait: nil
+                    wait: nil,
+                    paused: false
                 )
             )
             try await run.settled("the Activity button to show") {

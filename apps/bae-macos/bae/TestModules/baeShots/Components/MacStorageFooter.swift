@@ -22,19 +22,28 @@ extension ShotScene {
         storageFooter(
             "mac.component.storage-footer.queues-moving",
             queues: PreviewData.PreviewStorageQueues(
-                uploads: BridgeUploadQueueRun(wait: nil),
+                uploads: BridgeUploadQueueRun(wait: nil, paused: false),
                 downloads: BridgeReleaseQueueRun(
                     wait: nil,
+                    paused: false,
                     active: "rel-row-1"
                 ),
-                outputs: BridgeReleaseQueueRun(wait: nil, active: "rel-row-2")
+                outputs: BridgeReleaseQueueRun(
+                    wait: nil,
+                    paused: false,
+                    active: "rel-row-2"
+                )
             )
         ),
         storageFooter(
             "mac.component.storage-footer.queues-held",
             queues: PreviewData.PreviewStorageQueues(
-                uploads: BridgeUploadQueueRun(wait: .offline),
-                downloads: BridgeReleaseQueueRun(wait: .paused, active: nil),
+                uploads: BridgeUploadQueueRun(wait: .offline, paused: false),
+                downloads: BridgeReleaseQueueRun(
+                    wait: .paused,
+                    paused: true,
+                    active: nil
+                ),
                 outputs: nil
             )
         ),

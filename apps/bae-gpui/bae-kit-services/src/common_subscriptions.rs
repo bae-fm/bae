@@ -7,9 +7,9 @@ use bae_bridge_playback::{
 };
 use bae_gpui_bae_kit::{
     AppHandle, BridgeConfig, BridgeDownloadCounts, BridgeDownloadTransferProgress, BridgeError,
-    BridgeFastValueChange, BridgeOutboxFeeds, BridgeQueueWait, BridgeRecordedStorage,
-    BridgeReleaseUploadTransfer, BridgeSaving, BridgeTransfersFastValueChange,
-    BridgeUploadTransfer, BugReporter, TransfersFastValueStream,
+    BridgeFastValueChange, BridgeOutboxFeeds, BridgeRecordedStorage, BridgeReleaseUploadTransfer,
+    BridgeSaving, BridgeTransfersFastValueChange, BridgeUploadTransfer, BugReporter,
+    TransfersFastValueStream,
 };
 use bae_gpui_bae_kit_store::{
     Delivery, DownloadStore, FastStream, LatestFeed, OutboxStore, PulledValues, ScreenSubscription,
@@ -302,9 +302,9 @@ impl CommonSubscriptions {
                 cx,
                 |this, answer, cx| {
                     if let Ok(counts) = answer {
-                        let paused = counts.wait == Some(BridgeQueueWait::Paused);
-                        this.download_store
-                            .update(cx, |store, cx| store.apply_downloads_paused(paused, cx));
+                        this.download_store.update(cx, |store, cx| {
+                            store.apply_downloads_paused(counts.paused, cx)
+                        });
                     }
                 },
             ),

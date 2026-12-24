@@ -188,10 +188,7 @@ private struct TransferRows: View {
                 MacTransferLine(
                     title: localizedCoreString("core.activity.uploading"),
                     count: uploads.wait?.text ?? uploads.batch.text,
-                    queue: .init(
-                        .uploads,
-                        paused: uploads.wait == .paused(by: .person)
-                    ),
+                    queue: .init(.uploads, paused: uploads.paused),
                     bar: store.bar(.uploads)
                 )
             }

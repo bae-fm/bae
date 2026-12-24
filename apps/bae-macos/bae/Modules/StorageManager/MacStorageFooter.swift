@@ -52,7 +52,7 @@ struct MacStorageFooter: View {
                 if let uploads = uploadQueue {
                     MacTransferQueueRate(
                         queue: .uploads,
-                        paused: uploads.wait == .paused(by: .person),
+                        paused: uploads.paused,
                         hold: uploads.wait?.text
                     ) {
                         StorageUploadRate()
@@ -61,7 +61,7 @@ struct MacStorageFooter: View {
                 if let downloads = downloadQueue {
                     MacTransferQueueRate(
                         queue: .downloads,
-                        paused: downloads.wait == .paused,
+                        paused: downloads.paused,
                         hold: downloads.wait?.text
                     ) {
                         if let active = downloads.active {
@@ -72,7 +72,7 @@ struct MacStorageFooter: View {
                 if let outputs = outputQueue {
                     MacTransferQueueRate(
                         queue: .outputs,
-                        paused: outputs.wait == .paused,
+                        paused: outputs.paused,
                         hold: outputs.wait?.text
                     ) {
                         if let active = outputs.active {

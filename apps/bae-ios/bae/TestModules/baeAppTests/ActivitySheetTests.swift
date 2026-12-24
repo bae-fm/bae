@@ -40,7 +40,8 @@ final class ActivitySheetTests: HostedTestCase {
             total: BridgeDownloadProgress(queued: 1, active: 1, failed: 0),
             hasEntries: true,
             hasFailures: false,
-            wait: nil
+            wait: nil,
+            paused: false
         )
         let active = BridgeDownloadOp(
             releaseId: "active-pin",

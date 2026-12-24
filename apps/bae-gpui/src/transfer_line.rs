@@ -15,8 +15,7 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::{GpuiProgressTrack, ProgressFill};
 use bae_gpui_storage_manager::{
-    uploads_paused_by_person, QueuePauseButton, QueuePausePlacement, QueuePauses, StorageBarLook,
-    StorageQueueKind,
+    QueuePauseButton, QueuePausePlacement, QueuePauses, StorageBarLook, StorageQueueKind,
 };
 use gpui::{
     div, AnyView, App, AppContext, Context, Entity, IntoElement, ParentElement, Render,
@@ -176,12 +175,9 @@ impl GpuiTransferLine {
     fn show_value(&mut self, cx: &mut Context<Self>) {
         let LineParts::Queue { line, button, .. } = &self.parts else { return };
         let paused = match line {
-            BridgeActivityLine::Uploads => self
-                .activity
-                .uploads()
-                .read(cx)
-                .as_ref()
-                .is_some_and(|uploads| uploads_paused_by_person(uploads.wait.as_ref())),
+            BridgeActivityLine::Uploads => {
+                self.activity.uploads().read(cx).as_ref().is_some_and(|uploads| uploads.paused)
+            }
             BridgeActivityLine::Pins => {
                 self.activity.pins().read(cx).as_ref().is_some_and(|pins| pins.paused)
             }

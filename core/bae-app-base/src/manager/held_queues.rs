@@ -3,9 +3,9 @@
 // The upload queue's fragment, in a row while the queue holds a file.
 #[cfg(test)]
 coven::read!(
-    HeldUploadQueue,
+    HeldUploadQueue { paused: bool },
     r#"
-    SELECT held.*
+    SELECT held.*, held.upload_paused AS paused
     FROM @bae_records::records::queued_uploads::UploadQueueHeld AS held
     WHERE held.upload_queued
 "#

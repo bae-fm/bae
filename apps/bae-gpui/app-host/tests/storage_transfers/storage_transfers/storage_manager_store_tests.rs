@@ -97,9 +97,9 @@ impl ManagerTest {
         let mut storage = FakeStorage::new(line.clone());
         storage.rows = ["rel-1", "rel-2", "rel-3"].into_iter().map(storage_row).collect();
         storage.total_size = 7;
-        storage.upload_queue = Some(BridgeUploadQueueRun { wait: None });
+        storage.upload_queue = Some(BridgeUploadQueueRun { wait: None, paused: false });
         storage.download_queue =
-            Some(BridgeReleaseQueueRun { wait: None, active: Some("rel-1".into()) });
+            Some(BridgeReleaseQueueRun { wait: None, paused: false, active: Some("rel-1".into()) });
         let count = UnansweredCount::default();
         let (settling, work) =
             cx.update(|cx| (Settling::install(cx, line.clone()), ViewWorkCounter::install(cx)));
@@ -226,10 +226,10 @@ fn queues_are_read_once(cx: &mut TestAppContext) {
     test.answer(cx, &[], &[]);
     let queues = test.manager.read_with(cx, |store, _| store.queues().unwrap().clone());
     queues.read_with(cx, |queues, _| {
-        assert_eq!(queues.uploads, Some(BridgeUploadQueueRun { wait: None }));
+        assert_eq!(queues.uploads, Some(BridgeUploadQueueRun { wait: None, paused: false }));
         assert_eq!(
             queues.downloads,
-            Some(BridgeReleaseQueueRun { wait: None, active: Some("rel-1".into()) })
+            Some(BridgeReleaseQueueRun { wait: None, paused: false, active: Some("rel-1".into()) })
         );
         assert_eq!(queues.outputs, None);
     });

@@ -111,10 +111,16 @@ private final class OpenedReads: @unchecked Sendable {
                     return rows.map(\.id)
                 },
                 storageUploadQueue: {
-                    .fixed(BridgeUploadQueueRun(wait: nil))
+                    .fixed(BridgeUploadQueueRun(wait: nil, paused: false))
                 },
                 storageDownloadQueue: {
-                    .fixed(BridgeReleaseQueueRun(wait: nil, active: "rel-1"))
+                    .fixed(
+                        BridgeReleaseQueueRun(
+                            wait: nil,
+                            paused: false,
+                            active: "rel-1"
+                        )
+                    )
                 },
                 storageOutputQueue: { .fixed(nil) }
             )
@@ -168,10 +174,16 @@ struct StorageManagerStoreTests {
         }
         store.update(filter: .all, sort: bySize, search: "")
 
-        #expect(store.uploadQueue == BridgeUploadQueueRun(wait: nil))
+        #expect(
+            store.uploadQueue == BridgeUploadQueueRun(wait: nil, paused: false)
+        )
         #expect(
             store.downloadQueue
-                == BridgeReleaseQueueRun(wait: nil, active: "rel-1")
+                == BridgeReleaseQueueRun(
+                    wait: nil,
+                    paused: false,
+                    active: "rel-1"
+                )
         )
         #expect(store.outputQueue == nil)
         store.cancel()

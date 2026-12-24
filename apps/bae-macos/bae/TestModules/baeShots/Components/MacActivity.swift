@@ -20,7 +20,8 @@ extension ShotScene {
                 syncing: true,
                 uploads: BridgeUploadQueueActivity(
                     batch: BridgeTransferBatch(done: 1, total: 2),
-                    wait: nil
+                    wait: nil,
+                    paused: false
                 ),
                 pins: BridgeDownloadQueueActivity(
                     batch: BridgeTransferBatch(done: 1, total: 3),
@@ -45,7 +46,8 @@ extension ShotScene {
                 syncing: false,
                 uploads: BridgeUploadQueueActivity(
                     batch: BridgeTransferBatch(done: 1, total: 2),
-                    wait: .metered
+                    wait: .metered,
+                    paused: false
                 ),
                 pins: BridgeDownloadQueueActivity(
                     batch: BridgeTransferBatch(done: 1, total: 3),

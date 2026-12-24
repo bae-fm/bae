@@ -550,9 +550,8 @@ async fn the_storage_list_carries_the_queues_holding_work() {
     .await;
     transfers.set_downloads_paused(true).await.unwrap();
     transfers.enqueue_pins(vec![pinning.clone()]).await.unwrap();
-    let uploads = Some(UploadQueueRun {
-        wait: Some(bae_records::UploadQueueWait::Paused { by: bae_records::PausedBy::Person }),
-    });
+    let uploads =
+        Some(UploadQueueRun { wait: Some(bae_records::UploadQueueWait::Paused), paused: true });
     assert_eq!(
         listed_queues(manager).await,
         ListedQueues {

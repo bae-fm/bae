@@ -10,7 +10,7 @@ pub(crate) use bae_bridge_shared::{
 pub(crate) use bae_bridge_shared::{BridgePendingWait, BridgeReleaseUpload, BridgeTransferCount};
 
 #[cfg(test)]
-pub(crate) use bae_bridge_shared::{BridgeDownloadEntryStep, BridgePausedBy, BridgeUploadStep};
+pub(crate) use bae_bridge_shared::{BridgeDownloadEntryStep, BridgeUploadStep};
 
 // The records of the area that contain these name types that the shared crate
 // declares for uniffi.

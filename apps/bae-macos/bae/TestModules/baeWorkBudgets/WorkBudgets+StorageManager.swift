@@ -19,6 +19,10 @@ enum StorageManagerInteraction: Hashable, Sendable {
     case askToUnpin
     /// Unpin on the question unpins the release.
     case confirmUnpin
+    /// Pause in the footer pauses uploads.
+    case pauseUploads
+    /// Resume in the footer resumes uploads.
+    case resumeUploads
     /// Typing in the Filter field narrows the list to the releases that
     /// library search finds for the text.
     case filterByText

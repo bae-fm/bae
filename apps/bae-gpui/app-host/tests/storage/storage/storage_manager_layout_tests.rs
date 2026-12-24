@@ -1,7 +1,7 @@
 use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, UploadQueueWaitText},
     strings::DesktopTimeZone,
-    BridgeCountLabel, BridgePausedBy, BridgeQueueWait, BridgeUploadQueueWait,
+    BridgeCountLabel, BridgeQueueWait, BridgeUploadQueueWait,
 };
 
 use crate::test_strings::{english, strings_in};
@@ -35,7 +35,7 @@ mod queue_messages_resolve_from_bae_kit_catalog {
     fn resolve_in(language: &str) {
         let strings = strings_in(language);
         let waits = [
-            BridgeUploadQueueWait::Paused { by: BridgePausedBy::Person },
+            BridgeUploadQueueWait::Paused,
             BridgeUploadQueueWait::Offline,
             BridgeUploadQueueWait::Metered,
             BridgeUploadQueueWait::Retrying { at_ms: 0 },

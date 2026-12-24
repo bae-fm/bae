@@ -4,7 +4,7 @@
 use super::*;
 use crate::manager::listed_releases_tests::listed_release;
 use crate::manager::tests::*;
-use bae_records::{PausedBy, UploadQueueWait};
+use bae_records::UploadQueueWait;
 
 /// The name of the file whose missing original the move of `release_id`
 /// waits for, as the release's listing says.
@@ -28,15 +28,17 @@ async fn the_upload_queue_says_it_is_paused() {
         &[("a.flac", b"bytes-a")],
     )
     .await;
-    let upload_wait =
-        || async { listed_queues(manager).await.uploads.expect("a file is queued").wait };
-    assert_eq!(upload_wait().await, Some(UploadQueueWait::Paused { by: PausedBy::Person }));
+    let upload_wait = || async {
+        let uploads = listed_queues(manager).await.uploads.expect("a file is queued");
+        (uploads.wait, uploads.paused)
+    };
+    assert_eq!(upload_wait().await, (Some(UploadQueueWait::Paused), true));
     assert_eq!(row_missing(manager, &release.id).await, None);
 
     test.installation.lose_network();
     assert_eq!(
         upload_wait().await,
-        Some(UploadQueueWait::Paused { by: PausedBy::Person }),
+        (Some(UploadQueueWait::Paused), true),
         "the pause outranks the network"
     );
 }
@@ -67,12 +69,13 @@ async fn earliest_retry_ms(manager: &LibraryManager) -> i64 {
 
 /// The upload queue names the first of coven's waits that holds: the pause,
 /// then the network, then a metered network, then a file's retry at the
-/// earliest time coven gives. Sync that isn't running reads as paused by
-/// sync, not by the person, so the queue's control still offers Pause.
+/// earliest time coven gives. Sync that isn't running reads as a pause the
+/// person did not make, so the queue's control still offers Pause.
 #[tokio::test]
 async fn the_upload_queue_names_the_first_wait_that_holds() {
     use UploadQueueWait::*;
-    let held = |wait| UploadQueueRun { wait: Some(wait) };
+    let held = |wait| UploadQueueRun { wait: Some(wait), paused: false };
+    let paused = UploadQueueRun { wait: Some(Paused), paused: true };
     let (test, temp_dir, _clock) = library_on_a_stopped_clock().await;
     let manager = test.library.manager();
     manager.store.set_uploads_paused(true).await.unwrap();
@@ -116,18 +119,14 @@ async fn the_upload_queue_names_the_first_wait_that_holds() {
     let retrying_again = upload_queue_until(manager, |run| run != &held(Offline)).await;
     assert!(matches!(retrying_again.wait, Some(Retrying { .. })), "{retrying_again:?}");
     manager.store.set_uploads_paused(true).await.unwrap();
-    assert_eq!(
-        upload_queue_until(manager, |_| true).await,
-        held(Paused { by: PausedBy::Person }),
-        "the pause outranks the retry"
-    );
+    assert_eq!(upload_queue_until(manager, |_| true).await, paused, "the pause outranks the retry");
 
     manager.store.set_uploads_paused(false).await.unwrap();
     manager.stop_sync().await.unwrap();
     assert_eq!(
         upload_queue_until(manager, |_| true).await,
-        held(Paused { by: PausedBy::SyncStopped }),
-        "the queue reads as paused by sync while sync isn't running"
+        held(Paused),
+        "the queue reads Paused while sync isn't running"
     );
     manager.close().await.unwrap();
 }

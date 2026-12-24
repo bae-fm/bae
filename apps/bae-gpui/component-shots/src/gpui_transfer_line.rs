@@ -18,7 +18,8 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
     }),
     component("gpui.component.transfer-line.uploading", |window, cx| {
         let show: Show = |activity, cx| {
-            let uploads = BridgeUploadQueueActivity { batch: batch(1, 3), wait: None };
+            let uploads =
+                BridgeUploadQueueActivity { batch: batch(1, 3), wait: None, paused: false };
             activity.apply_uploads(Some(uploads), cx)
         };
         draw(TransferLineKind::Queue(BridgeActivityLine::Uploads), show, window, cx)
@@ -26,7 +27,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
     component("gpui.component.transfer-line.waiting", |window, cx| {
         let show: Show = |activity, cx| {
             let wait = Some(BridgeUploadQueueWait::Metered);
-            let uploads = BridgeUploadQueueActivity { batch: batch(1, 3), wait };
+            let uploads = BridgeUploadQueueActivity { batch: batch(1, 3), wait, paused: false };
             activity.apply_uploads(Some(uploads), cx)
         };
         draw(TransferLineKind::Queue(BridgeActivityLine::Uploads), show, window, cx)

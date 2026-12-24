@@ -202,7 +202,8 @@ extension ShotScene {
                     syncing: true,
                     uploads: BridgeUploadQueueActivity(
                         batch: BridgeTransferBatch(done: 1, total: 2),
-                        wait: nil
+                        wait: nil,
+                        paused: false
                     ),
                     pins: BridgeDownloadQueueActivity(
                         batch: BridgeTransferBatch(done: 1, total: 3),
@@ -300,7 +301,8 @@ extension ShotScene {
             syncing: false,
             uploads: BridgeUploadQueueActivity(
                 batch: BridgeTransferBatch(done: 0, total: 3),
-                wait: nil
+                wait: nil,
+                paused: false
             ),
             pins: nil,
             movingToThisDevice: nil

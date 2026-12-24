@@ -756,7 +756,7 @@ impl StorageBoard {
         let transfers = &mut storage.transfers;
 
         // The footer's two rates: every upload's together, and the running pin's.
-        storage.upload_queue = Some(BridgeUploadQueueRun { wait: None });
+        storage.upload_queue = Some(BridgeUploadQueueRun { wait: None, paused: false });
         let total = BridgeUploadTransfer { bar: None, throughput_bps: 6_400_000 };
         transfers
             .upload_total
@@ -769,6 +769,7 @@ impl StorageBoard {
         storage.download_queue = running.map(|release| BridgeReleaseQueueRun {
             active: Some(release_id(release.title)),
             wait: None,
+            paused: false,
         });
         if let Some(release) = pinning.filter(|_| transfers.pin_releases.is_empty()) {
             transfers.pin_releases.push(pinned_so_far(release, 103, 0.3));

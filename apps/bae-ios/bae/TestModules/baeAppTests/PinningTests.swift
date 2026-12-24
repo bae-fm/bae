@@ -191,7 +191,8 @@ final class PinningTests: HostedTestCase {
             ),
             hasEntries: !empty,
             hasFailures: failed,
-            wait: wait
+            wait: wait,
+            paused: wait == .paused
         )
     }
 }

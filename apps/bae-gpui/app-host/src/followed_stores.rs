@@ -97,6 +97,7 @@ pub fn idle_sources<A: FastStream<Change = BridgeFastValueChange>>(
                 has_entries: false,
                 has_failures: false,
                 wait: None,
+                paused: false,
             }),
             upload_releases: FakeStream::new(line, "feed_outbox_transfers"),
             upload_total: FakeStream::new(line, "feed_outbox_transfers.total"),

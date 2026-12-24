@@ -10,9 +10,10 @@ import Testing
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
-/// The person picks a storage action from a release's row menu. Spec §4.2: a
-/// release offers each action its place allows, and Unpin and Move to cloud
-/// ask first.
+/// The person picks a storage action from a release's row menu, or pauses or
+/// resumes uploads in the footer. Spec §4.2: a release offers each action its
+/// place allows, Unpin and Move to cloud ask first, and the upload queue offers
+/// Resume only while the person paused it.
 @MainActor
 @Suite("Storage actions in the Storage manager", .serialized)
 struct StorageManagerActionTests {
@@ -178,6 +179,46 @@ struct StorageManagerActionTests {
                     "\(overUnpinning.joined(separator: "\n"))"
                 )
             }
+        }
+    }
+
+    @Test("Pause in the footer pauses uploads")
+    func pausesUploads() async throws {
+        try await StorageManagerFixture.open(
+            uploadQueue: BridgeUploadQueueRun(wait: nil, paused: false)
+        ) { run, _ in
+            try await run.settled("the footer to show the upload queue") {
+                try run.element(named: "Pause uploads", as: .button) != nil
+            }
+            let over = try await run.overBudget(
+                .storageManager(.pauseUploads),
+                settling: "the pause to reach core",
+                until: { !run.calls("setSyncPaused").isEmpty }
+            ) {
+                try run.pressElement { $0 == "Pause uploads" }
+            }
+            #expect(run.calls("setSyncPaused") == ["true"])
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Resume in the footer resumes uploads the person paused")
+    func resumesUploads() async throws {
+        try await StorageManagerFixture.open(
+            uploadQueue: BridgeUploadQueueRun(wait: .paused, paused: true)
+        ) { run, _ in
+            try await run.settled("the footer to show the upload queue") {
+                try run.element(named: "Resume uploads", as: .button) != nil
+            }
+            let over = try await run.overBudget(
+                .storageManager(.resumeUploads),
+                settling: "the resume to reach core",
+                until: { !run.calls("setSyncPaused").isEmpty }
+            ) {
+                try run.pressElement { $0 == "Resume uploads" }
+            }
+            #expect(run.calls("setSyncPaused") == ["false"])
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 

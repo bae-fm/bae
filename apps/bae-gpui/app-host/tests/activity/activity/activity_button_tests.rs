@@ -1,8 +1,8 @@
 use std::time::Duration;
 
 use bae_gpui_bae_kit::{
-    BridgeActivityLine, BridgeError, BridgeNotRunningTone, BridgeOpenError, BridgePausedBy,
-    BridgeSubsonicNotRunning, BridgeSubsonicStatus, BridgeSubsonicView, BridgeUploadQueueWait,
+    BridgeActivityLine, BridgeError, BridgeNotRunningTone, BridgeOpenError,
+    BridgeSubsonicNotRunning, BridgeSubsonicStatus, BridgeSubsonicView,
 };
 use bae_gpui_components::GpuiProgressTrack;
 use bae_gpui_services::{load_error::LoadError, settings_navigation::SettingsPage};
@@ -66,8 +66,7 @@ async fn a_pause_sends_the_opposite_of_what_the_line_shows(_cx: &mut TestAppCont
     assert_eq!(activity.layers.component.calls("set_sync_paused"), ["true"]);
 
     activity.push("Deliver the paused Uploading line", |sync| {
-        let by = BridgePausedBy::Person;
-        sync.uploading.owe(Ok(Some(uploads(Some(BridgeUploadQueueWait::Paused { by })))))
+        sync.uploading.owe(Ok(Some(uploads(true))))
     });
     assert!(activity.words().contains(&"Paused".to_owned()));
     activity.press("pause-uploads");

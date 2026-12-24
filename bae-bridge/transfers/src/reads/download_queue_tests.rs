@@ -128,11 +128,13 @@ async fn the_counts_follow_the_pause() {
     let running = counts.next_inline().await.expect("open").unwrap();
     assert_eq!((running.total.queued, running.total.active), (1, 1));
     assert_eq!(running.wait, None);
+    assert!(!running.paused);
 
     Downloads::new(db.clone()).set_paused(true).await.unwrap();
     let paused = counts.next_inline().await.expect("open").unwrap();
     assert_eq!((paused.total.queued, paused.total.active), (2, 0));
     assert_eq!(paused.wait, Some(BridgeQueueWait::Paused));
+    assert!(paused.paused);
 }
 
 /// The controls' read says whether the queue holds any entry and whether any

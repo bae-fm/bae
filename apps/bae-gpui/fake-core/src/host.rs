@@ -312,6 +312,7 @@ impl FakeLibrary {
             total: BridgeDownloadProgress { queued: 0, active: 0, failed: 0 },
             has_entries: false,
             has_failures: false,
+            paused: wait == Some(BridgeQueueWait::Paused),
             wait,
         });
         self.download_counts.lock().unwrap().deliver(counts);
@@ -349,6 +350,7 @@ impl FakeLibrary {
                 has_entries: false,
                 has_failures: false,
                 wait: None,
+                paused: false,
             }))),
             device_storage: Arc::new(Mutex::new(SessionRead::new(Err(BridgeError::internal(
                 "The fixture needs device storage usage",

@@ -60,26 +60,28 @@ coven::fragment!(
 "#
 );
 
-// What holds the upload queue back, as one row: `upload_wait` names the wait
+// What holds the upload queue back, as one row: `upload_paused` says whether
+// the person paused uploads, `upload_wait` names the wait
 // ([`UploadQueueHeld::wait`] gives what it names) and `upload_wait_at` is the earliest
 // time coven gives a file's wait to end. Each file's wait is coven's, as
 // `coven_upload_phases` gives it, read once. The first that holds names the
-// wait: `paused` while the person paused uploads; `sync_stopped` while sync
-// isn't running; nothing while a file is being sent; `offline` while coven
-// says the device has no usable network; `metered` while a file waits for an
-// unmetered network; `retrying` while a file waits for its retry or a
-// provider's cooldown to end. NULL when nothing holds the queue.
-// `upload_queued` says whether the queue holds a file.
+// wait: `paused` while the person paused uploads or sync isn't running;
+// nothing while a file is being sent; `offline` while coven says the device has
+// no usable network; `metered` while a file waits for an unmetered network;
+// `retrying` while a file waits for its retry or a provider's cooldown to end.
+// NULL when nothing holds the queue. `upload_queued` says whether the queue
+// holds a file.
 coven::fragment!(
     UploadQueueHeld complete {
+        upload_paused: bool,
         upload_wait: Option<String>,
         upload_wait_at: Option<i64>,
         upload_queued: bool,
     },
     r#"
-    SELECT CASE
-               WHEN pause.paused THEN 'paused'
-               WHEN phases.not_syncing THEN 'sync_stopped'
+    SELECT pause.paused AS upload_paused,
+           CASE
+               WHEN pause.paused OR phases.not_syncing THEN 'paused'
                WHEN phases.sending THEN NULL
                WHEN (SELECT usable FROM coven_network) IS 0 THEN 'offline'
                WHEN phases.metered THEN 'metered'
@@ -187,8 +189,7 @@ impl UploadQueueHeld {
 /// `None` when `name` names no wait, or a retry has no time.
 fn named_wait(name: &str, at_ms: Option<i64>) -> Option<UploadQueueWait> {
     Some(match name {
-        "paused" => UploadQueueWait::Paused { by: PausedBy::Person },
-        "sync_stopped" => UploadQueueWait::Paused { by: PausedBy::SyncStopped },
+        "paused" => UploadQueueWait::Paused,
         "offline" => UploadQueueWait::Offline,
         "metered" => UploadQueueWait::Metered,
         "retrying" => UploadQueueWait::Retrying { at_ms: at_ms? },

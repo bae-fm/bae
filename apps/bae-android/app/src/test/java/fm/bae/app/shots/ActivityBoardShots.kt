@@ -19,6 +19,7 @@ import org.junit.Test
 import uniffi.bae_bridge_shared.BridgeCloudProvider
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeQueueWait
 import uniffi.bae_bridge_sync.BridgeDownloadQueueActivity
 import uniffi.bae_bridge_sync.BridgeTransferBatch
 import uniffi.bae_bridge_sync.BridgeUploadQueueActivity
@@ -59,7 +60,12 @@ class ActivityBoardShots : BaeBoardShot() {
                     it.copy(
                         lines =
                             it.lines.copy(
-                                pins = BridgeDownloadQueueActivity(BridgeTransferBatch(done = 1u, total = 3u), wait = null, paused = true),
+                                pins =
+                                    BridgeDownloadQueueActivity(
+                                        BridgeTransferBatch(done = 1u, total = 3u),
+                                        wait = BridgeQueueWait.PAUSED,
+                                        paused = true,
+                                    ),
                             ),
                     )
                 }
@@ -116,7 +122,7 @@ private val unsentUploads =
             lines =
                 it.lines.copy(
                     syncing = false,
-                    uploads = BridgeUploadQueueActivity(BridgeTransferBatch(done = 0u, total = 3u), wait = null),
+                    uploads = BridgeUploadQueueActivity(BridgeTransferBatch(done = 0u, total = 3u), wait = null, paused = false),
                     pins = null,
                 ),
         )

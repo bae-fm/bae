@@ -7,6 +7,7 @@ use super::LibraryManager;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct UploadQueueRun {
     pub(super) wait: Option<bae_records::UploadQueueWait>,
+    pub(super) paused: bool,
 }
 
 /// What holds a queue that works through one release at a time back, and the
@@ -30,7 +31,10 @@ pub(super) fn subscribe_upload_queue_run(
     manager: &LibraryManager,
 ) -> coven::LiveQuery<Option<UploadQueueRun>, bae_store::DbError> {
     manager.store.subscribe(super::held_queues::HeldUploadQueueParams {}).process(|rows| {
-        rows.into_iter().next().map(|row| Ok(UploadQueueRun { wait: row.held.wait()? })).transpose()
+        rows.into_iter()
+            .next()
+            .map(|row| Ok(UploadQueueRun { wait: row.held.wait()?, paused: row.paused }))
+            .transpose()
     })
 }
 
@@ -45,7 +49,7 @@ pub(super) async fn listed_queues(manager: &LibraryManager) -> ListedQueues {
         uploads: uploads
             .into_iter()
             .next()
-            .map(|row| UploadQueueRun { wait: row.held.wait().unwrap() }),
+            .map(|row| UploadQueueRun { wait: row.held.wait().unwrap(), paused: row.paused }),
         downloads: downloads.into_iter().next().map(|row| ReleaseQueueRun {
             wait: row.work.wait().unwrap(),
             active: row.work.active_release().map(str::to_string),

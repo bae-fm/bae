@@ -152,7 +152,8 @@ struct SyncActivitySubscriptionTests {
         handle.deliverUploadingLine(
             BridgeUploadQueueActivity(
                 batch: BridgeTransferBatch(done: 0, total: 2),
-                wait: nil
+                wait: nil,
+                paused: false
             )
         )
         try await Wait.until { store.uploads?.batch.total == 2 }

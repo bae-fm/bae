@@ -177,7 +177,8 @@ enum BoardSettings {
             total: BridgeDownloadProgress(queued: queued, active: active, failed: failed),
             hasEntries: queued + active + failed > 0,
             hasFailures: failed > 0,
-            wait: nil
+            wait: nil,
+            paused: false
         )
     }
 

@@ -41,7 +41,8 @@ coven::fragment!(
 );
 
 // What the download queue is doing: whether it holds an entry waiting or
-// running, the release it runs, and what holds it back.
+// running, the release it runs, whether the person paused it, and what holds
+// it back.
 coven::fragment!(
     DownloadQueueWork complete { download_working: bool },
     r#"
@@ -94,16 +95,21 @@ impl OutputQueueWork {
 }
 
 // What the Activity panel and its indicator read of the download queue: whether
-// an entry is downloading now, and what holds the queue back. `download_wait`
-// names the wait ([`DownloadQueueHold::wait`] gives what it names): `paused`
-// while the person paused the queue, `offline` while coven says the device has
-// no usable network; NULL when nothing holds the queue, or no network state
-// tells.
+// an entry is downloading now, whether the person paused the queue, and what
+// holds it back. `download_wait` names the wait ([`DownloadQueueHold::wait`]
+// gives what it names): `paused` while the person paused the queue, `offline`
+// while coven says the device has no usable network; NULL when nothing holds
+// the queue, or no network state tells.
 coven::fragment!(
-    DownloadQueueHold complete { download_moving: bool, download_wait: Option<String> },
+    DownloadQueueHold complete {
+        download_moving: bool,
+        download_paused: bool,
+        download_wait: Option<String>,
+    },
     r#"
     SELECT EXISTS (SELECT 1 FROM download_queue AS running
                    WHERE running.state = 'active') AS download_moving,
+           pause.paused AS download_paused,
            CASE WHEN pause.paused THEN 'paused'
                 WHEN network.network_usable = 0 THEN 'offline'
            END AS download_wait

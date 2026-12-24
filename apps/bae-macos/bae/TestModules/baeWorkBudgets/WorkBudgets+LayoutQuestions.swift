@@ -158,6 +158,9 @@ extension WorkBudgets {
         .storageManager(.pinRelease): 1,
         .storageManager(.askToUnpin): 98,
         .storageManager(.confirmUnpin): 98,
+        // A press in the footer changes no view until core's queue answers.
+        .storageManager(.pauseUploads): 0,
+        .storageManager(.resumeUploads): 0,
         // Named runs count 611 for the one row left on screen, and CI's runs
         // of the whole target count 660: there the list's table and the
         // hairlines each count 11 more, and the rows' cells count the same.

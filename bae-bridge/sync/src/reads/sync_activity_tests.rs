@@ -6,7 +6,6 @@ use crate::{
     BridgeDownloadQueueActivity, BridgeSyncIndicator, BridgeTransferBatch,
     BridgeUploadQueueActivity,
 };
-use bae_bridge_shared::BridgePausedBy;
 use bae_records::test_fixtures::storage_listing::{write_library, RELEASE_EARLY, RELEASE_LATE};
 use bae_store::live_results::LiveResults;
 use bae_views::test_storage::{
@@ -16,9 +15,6 @@ use bae_views::test_storage::{
 fn batch(done: u32, total: u32) -> BridgeTransferBatch {
     BridgeTransferBatch { done, total }
 }
-
-/// An upload queue the person paused.
-const PAUSED: BridgeUploadQueueWait = BridgeUploadQueueWait::Paused { by: BridgePausedBy::Person };
 
 /// The first value of a live read.
 async fn first<T: Clone + PartialEq + Send + 'static>(
@@ -71,7 +67,11 @@ fn the_indicator_and_the_uploading_line_follow_a_held_queue_and_its_send() {
         assert!(indicator.held && !indicator.moving, "{indicator:?}");
         assert_eq!(
             uploads_now(store).await,
-            Some(BridgeUploadQueueActivity { batch: batch(0, 1), wait: Some(PAUSED) })
+            Some(BridgeUploadQueueActivity {
+                batch: batch(0, 1),
+                wait: Some(BridgeUploadQueueWait::Paused),
+                paused: true,
+            })
         );
 
         let mut indicator = store.results(subscribe_sync_indicator(store));
@@ -95,7 +95,7 @@ fn the_indicator_and_the_uploading_line_follow_a_held_queue_and_its_send() {
                 next.as_ref().is_some_and(|line| line.wait.is_none())
             })
             .await,
-            Some(BridgeUploadQueueActivity { batch: batch(0, 1), wait: None })
+            Some(BridgeUploadQueueActivity { batch: batch(0, 1), wait: None, paused: false })
         );
         resume.send(()).unwrap();
         while bae_app_base::followed::value_matching(&mut line, |_| true).await.is_some() {}

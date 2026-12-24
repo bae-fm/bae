@@ -3,48 +3,53 @@
 
 use bae_store::{DbError, Store};
 
-// What holds the upload queue back, in a row while the queue holds a file and
-// none otherwise.
+// What holds the upload queue back and whether the person paused it, in a row
+// while the queue holds a file and none otherwise.
 coven::read!(
-    StorageUploadQueue
+    StorageUploadQueue { paused: bool }
     record Option<BridgeUploadQueueRun> {
         wait: Option<crate::types::BridgeUploadQueueWait> =
             crate::reads::storage_queues::upload_wait(held)?,
+        paused,
     },
     r#"
-    SELECT held.*
+    SELECT held.*, held.upload_paused AS paused
     FROM @bae_records::records::queued_uploads::UploadQueueHeld AS held
     WHERE held.upload_queued
 "#
 );
 
-// What holds the download queue back and the release it runs, in a row while
-// the queue holds an entry waiting or running and none otherwise.
+// What holds the download queue back, whether the person paused it and the
+// release it runs, in a row while the queue holds an entry waiting or running
+// and none otherwise.
 coven::read!(
-    StorageDownloadQueue
+    StorageDownloadQueue { paused: bool }
     record Option<BridgeReleaseQueueRun> {
         wait: Option<crate::types::BridgeQueueWait> =
             crate::reads::storage_queues::download_wait(work)?,
+        paused,
         active: Option<String> = crate::reads::storage_queues::download_active(work),
     },
     r#"
-    SELECT work.*
+    SELECT work.*, work.download_paused AS paused
     FROM @bae_transfers::queue_counts::DownloadQueueWork AS work
     WHERE work.download_working
 "#
 );
 
-// What holds the export and save queue back and the release it runs, in a row
-// while the queue holds an entry waiting or running and none otherwise.
+// What holds the export and save queue back, whether the person paused it and
+// the release it runs, in a row while the queue holds an entry waiting or
+// running and none otherwise.
 coven::read!(
-    StorageOutputQueue
+    StorageOutputQueue { paused: bool }
     record Option<BridgeReleaseQueueRun> {
         wait: Option<crate::types::BridgeQueueWait> =
             crate::reads::storage_queues::output_wait(work),
+        paused,
         active: Option<String> = crate::reads::storage_queues::output_active(work),
     },
     r#"
-    SELECT work.*
+    SELECT work.*, work.output_paused AS paused
     FROM @bae_transfers::queue_counts::OutputQueueWork AS work
     WHERE work.output_working
 "#

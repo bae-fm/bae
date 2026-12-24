@@ -48,6 +48,7 @@ internal fun PreviewData.syncActivity(needsAttention: Boolean): PreviewActivity 
                     BridgeUploadQueueActivity(
                         batch = BridgeTransferBatch(done = 1u, total = 2u),
                         wait = null,
+                        paused = false,
                     ),
                 pins =
                     BridgeDownloadQueueActivity(

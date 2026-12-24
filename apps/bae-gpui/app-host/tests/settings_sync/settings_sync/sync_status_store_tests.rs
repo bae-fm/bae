@@ -206,6 +206,7 @@ fn the_upload_pause_and_download_pause_reach_their_stores(cx: &mut TestAppContex
         total: BridgeDownloadProgress { queued: 1, active: 0, failed: 0 },
         has_entries: true,
         has_failures: false,
+        paused: wait == Some(BridgeQueueWait::Paused),
         wait,
     };
     uploads_paused.owe(Ok(true));

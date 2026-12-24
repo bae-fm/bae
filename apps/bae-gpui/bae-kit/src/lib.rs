@@ -135,8 +135,7 @@ pub use bae_bridge_shared::{
     BridgeRemoteImageSet, BridgeSidePauseCountdown, BridgeStorageLocation,
 };
 pub use bae_bridge_shared::{
-    BridgeCountLabel, BridgePausedBy, BridgeQueueWait, BridgeReleaseStorageAction,
-    BridgeUploadQueueWait,
+    BridgeCountLabel, BridgeQueueWait, BridgeReleaseStorageAction, BridgeUploadQueueWait,
 };
 pub use bae_bridge_shared::{BridgeCountdown, BridgeFolderLabel, BridgeSideHeading};
 pub use bae_bridge_shared::{

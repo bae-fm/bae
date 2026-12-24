@@ -4958,10 +4958,10 @@ only failed entries shows nothing.
 Each of the three queues is its own live query, apart from the list, its count
 and its selection, and each returns a row only while its queue holds work, so a
 change to one queue reruns only its read. The upload queue read returns what
-holds the queue back. The download queue read (pins and moves to this device)
-and the export and save queue read each return what holds their queue back and
-the release it runs. The footer shows a queue exactly while its read returns a
-row.
+holds the queue back and whether the person paused it. The download queue read
+(pins and moves to this device) and the export and save queue read each return
+what holds their queue back, whether the person paused it and the release it
+runs. The footer shows a queue exactly while its read returns a row.
 
 On desktop, a release's Storage sheet says where its files are (*Local*,
 *Pinned* or *In cloud*), with at most one chip for the change on its way: an

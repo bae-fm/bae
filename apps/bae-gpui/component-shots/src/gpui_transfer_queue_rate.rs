@@ -47,12 +47,13 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 6] = [
 ];
 
 fn uploads(wait: Option<BridgeUploadQueueWait>) -> TransferQueue {
-    TransferQueue::Uploads(BridgeUploadQueueRun { wait })
+    TransferQueue::Uploads(BridgeUploadQueueRun { wait, paused: false })
 }
 
 /// A download or export queue running the release the streams have values for.
 pub(super) fn release_run(wait: Option<BridgeQueueWait>) -> BridgeReleaseQueueRun {
-    BridgeReleaseQueueRun { wait, active: Some(RELEASE.into()) }
+    let paused = wait == Some(BridgeQueueWait::Paused);
+    BridgeReleaseQueueRun { wait, paused, active: Some(RELEASE.into()) }
 }
 
 const RELEASE: &str = "rel-1";

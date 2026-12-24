@@ -9,7 +9,7 @@ use bae_gpui::{ActivityParts, GpuiActivityButton};
 use bae_gpui_bae_kit::{
     strings::DesktopTimeZone, BridgeActivityBar, BridgeActivityLine, BridgeDownloadQueueActivity,
     BridgeError, BridgeErrorCategory, BridgeFastValue, BridgeFastValueChange, BridgeQueueWait,
-    BridgeSyncIndicator, BridgeTransferBatch, BridgeUploadQueueActivity,
+    BridgeSyncIndicator, BridgeTransferBatch, BridgeUploadQueueActivity, BridgeUploadQueueWait,
 };
 use bae_gpui_bae_kit_services::{
     DeviceTimeZone, LaunchProblems, LibrarySessionHandle, PreparedLibrary,
@@ -160,7 +160,9 @@ impl Activity {
 
     /// The Uploading line, with its queue running.
     fn uploading(&mut self) {
-        self.push("Deliver the Uploading line", |sync| sync.uploading.owe(Ok(Some(uploads(None)))));
+        self.push("Deliver the Uploading line", |sync| {
+            sync.uploading.owe(Ok(Some(uploads(false))))
+        });
     }
 
     fn press(&mut self, id: &'static str) {
@@ -192,8 +194,11 @@ impl Activity {
     }
 }
 
-fn uploads(wait: Option<bae_gpui_bae_kit::BridgeUploadQueueWait>) -> BridgeUploadQueueActivity {
-    BridgeUploadQueueActivity { batch: BridgeTransferBatch { done: 1, total: 3 }, wait }
+/// The Uploading line, paused by the person when `paused`.
+fn uploads(paused: bool) -> BridgeUploadQueueActivity {
+    let batch = BridgeTransferBatch { done: 1, total: 3 };
+    let wait = paused.then_some(BridgeUploadQueueWait::Paused);
+    BridgeUploadQueueActivity { batch, wait, paused }
 }
 
 /// A pin's or move's line, paused by the person when `paused`.

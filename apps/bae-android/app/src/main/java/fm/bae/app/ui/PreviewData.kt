@@ -184,6 +184,7 @@ object PreviewData {
             hasEntries = queued + active + failed > 0u,
             hasFailures = failed > 0u,
             wait = wait,
+            paused = wait == BridgeQueueWait.PAUSED,
         )
 
     fun library(

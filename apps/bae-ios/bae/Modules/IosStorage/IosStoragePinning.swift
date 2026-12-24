@@ -87,12 +87,12 @@ public struct IosStoragePinning: View {
         }
         return IosPinningState(
             failed: counts.hasFailures,
-            paused: counts.wait == .paused,
+            paused: counts.paused,
             idle: !counts.hasEntries
         )
     }
 
-    private var isPaused: Bool { counts.value?.wait == .paused }
+    private var isPaused: Bool { counts.value?.paused == true }
 
     /// The queue's counts, then what holds it back: "1 pinning · 2 queued to
     /// pin · Paused".

@@ -78,7 +78,8 @@ class SyncPullsTest {
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(moving, store.indicator.value)
 
-        val uploading = BridgeUploadQueueActivity(BridgeTransferBatch(done = 0u, total = 2u), wait = null)
+        val uploading =
+            BridgeUploadQueueActivity(BridgeTransferBatch(done = 0u, total = 2u), wait = null, paused = false)
         handle.uploadingLine.deliver(uploading)
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(uploading, store.uploads.value)

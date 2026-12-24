@@ -19,7 +19,8 @@ struct MacSettingsTransfersTests {
             total: BridgeDownloadProgress(queued: 0, active: 0, failed: 0),
             hasEntries: false,
             hasFailures: false,
-            wait: wait
+            wait: wait,
+            paused: wait == .paused
         )
     }
 

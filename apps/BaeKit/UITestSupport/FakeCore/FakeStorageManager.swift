@@ -4,10 +4,13 @@
     import Foundation
 
     /// What core answers the desktop Storage Manager: the releases its list
-    /// shows and what its inspector shows for each release. Its three
-    /// transfer queues hold no file, and the file details know no file.
+    /// shows, what its inspector shows for each release and what its upload
+    /// queue holds. Its download and export queues hold no file, and the file
+    /// details know no file.
     public struct FakeStorageFixture: Sendable {
         let rows: [BridgeStorageRow]
+        /// The upload queue's value; `nil` while the queue holds no file.
+        public var uploadQueue: BridgeUploadQueueRun?
 
         #if os(macOS)
             /// The inspector's value for a release, by release id.
@@ -180,7 +183,7 @@
         // MARK: The queues
 
         func uploadQueue() -> FakeStorageUploadQueueRead {
-            FakeStorageUploadQueueRead(line: line)
+            FakeStorageUploadQueueRead(line: line, value: fixture.uploadQueue)
         }
 
         func downloadQueue() -> FakeStorageDownloadQueueRead {
@@ -351,15 +354,15 @@
     {
         private let values: PullQueue<BridgeUploadQueueRun?>
 
-        /// Answers that the queue holds no file.
-        init(line: OwedAnswers) {
+        /// Answers once with `value`, the queue while it holds a file.
+        init(line: OwedAnswers, value: BridgeUploadQueueRun?) {
             values = PullQueue(
                 line: line,
                 name: "StorageUploadQueueSubscription",
                 arguments: .nothing,
                 owesFirstAnswer: true
             )
-            values.owe(nil)
+            values.owe(value)
             super.init(noHandle: StorageUploadQueueSubscription.NoHandle())
         }
 

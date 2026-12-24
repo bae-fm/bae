@@ -42,7 +42,6 @@ import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.rememberScreenRows
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge_shared.BridgeQueueWait
 import uniffi.bae_bridge_transfers.BridgeDownloadCounts
 import uniffi.bae_bridge_transfers.BridgeDownloadOp
 import uniffi.bae_bridge_transfers.bridgePinSummaryParts
@@ -62,7 +61,7 @@ fun AndroidStoragePinningContainer(
     val context = LocalContext.current
     // A failed read leaves no queue known to be current, so nothing acts on one.
     val queue = remember(counts) { derivedStateOf { (counts.value as? LiveValue.Current)?.value } }
-    val paused = remember(queue) { derivedStateOf { queue.value?.wait == BridgeQueueWait.PAUSED } }
+    val paused = remember(queue) { derivedStateOf { queue.value?.paused == true } }
     val hasDownloads = remember(queue) { derivedStateOf { queue.value?.hasEntries == true } }
     val hasFailures = remember(queue) { derivedStateOf { queue.value?.hasFailures == true } }
     val concurrency = remember(config) { derivedStateOf { config.value.maxConcurrentDownloads } }

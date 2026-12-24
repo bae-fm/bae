@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSpace},
-    BridgeQueueWait, BridgeReleaseQueueRun, BridgeUploadQueueRun,
+    BridgeReleaseQueueRun, BridgeUploadQueueRun,
 };
 use bae_gpui_bae_kit_services::DeviceTimeZone;
 use bae_gpui_bae_kit_store::{DownloadStore, LatestSource, OutboxStore};
@@ -24,10 +24,7 @@ use gpui::{
     StyleRefinement, Styled, Subscription, TextAlign, Window,
 };
 
-use crate::{
-    uploads_paused_by_person, QueuePauseButton, QueuePausePlacement, QueuePauses, StorageBarLook,
-    StorageQueueKind,
-};
+use crate::{QueuePauseButton, QueuePausePlacement, QueuePauses, StorageBarLook, StorageQueueKind};
 
 /// A transfer queue holding work, as core reads it.
 #[derive(Clone, PartialEq)]
@@ -58,10 +55,10 @@ impl TransferQueue {
     }
 
     /// Whether the person paused the queue, which is when it offers Resume.
-    fn paused_by_person(&self) -> bool {
+    fn paused(&self) -> bool {
         match self {
-            Self::Uploads(run) => uploads_paused_by_person(run.wait.as_ref()),
-            Self::Downloads(run) | Self::Outputs(run) => run.wait == Some(BridgeQueueWait::Paused),
+            Self::Uploads(run) => run.paused,
+            Self::Downloads(run) | Self::Outputs(run) => run.paused,
         }
     }
 
@@ -137,7 +134,7 @@ impl GpuiTransferQueueRate {
         let button = cx.new(|cx| {
             QueuePauseButton::new(
                 queue.kind(),
-                queue.paused_by_person(),
+                queue.paused(),
                 QueuePausePlacement::Footer,
                 pauses,
                 look.clone(),
@@ -169,7 +166,7 @@ impl GpuiTransferQueueRate {
         if follows_another {
             self.follow(cx);
         }
-        let paused = self.queue.paused_by_person();
+        let paused = self.queue.paused();
         self.button.update(cx, |button, cx| button.show(paused, cx));
         cx.notify();
     }
