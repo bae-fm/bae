@@ -1913,6 +1913,7 @@ dependencies = [
  "bae-gpui-bae-kit-services",
  "bae-gpui-bae-kit-store",
  "bae-gpui-bae-kit-views",
+ "bae-gpui-components",
  "bae-gpui-library-browse",
  "bae-gpui-library-kit",
  "bae-gpui-page-heading",

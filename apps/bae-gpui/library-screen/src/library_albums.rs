@@ -14,6 +14,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, Presentations};
+use bae_gpui_components::SidePaneMotion;
 use bae_gpui_library_kit::{
     delete_album_confirmation, list_read_failure, LibraryBrowseSession, LibraryEmptyState,
     QueueActions, ReadFailureFocus,
@@ -38,6 +39,7 @@ pub(crate) struct LibraryAlbumsStores {
     stack: Entity<Presentations>,
     drag: Rc<DragSession>,
     unanswered: UnansweredCount,
+    side_pane: Rc<SidePaneMotion>,
 }
 
 impl LibraryAlbumsStores {
@@ -48,8 +50,9 @@ impl LibraryAlbumsStores {
         stack: Entity<Presentations>,
         drag: Rc<DragSession>,
         unanswered: UnansweredCount,
+        side_pane: Rc<SidePaneMotion>,
     ) -> Self {
-        Self { session, ui, config, stack, drag, unanswered }
+        Self { session, ui, config, stack, drag, unanswered, side_pane }
     }
 }
 
@@ -94,7 +97,8 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryAlbums<H, 
         S: Sync,
         D: Downloads,
     {
-        let LibraryAlbumsStores { session, ui, config, stack, drag, unanswered } = stores;
+        let LibraryAlbumsStores { session, ui, config, stack, drag, unanswered, side_pane } =
+            stores;
         let (strings, theme) = (pictures.strings().clone(), pictures.theme().clone());
         let (slot, list, selection) = {
             let session = session.read(cx);
@@ -119,6 +123,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryAlbums<H, 
                 ui.clone(),
                 drag,
                 stack.clone(),
+                side_pane,
             );
             let look =
                 AlbumGridLook::new(pictures.images().clone(), strings.clone(), theme.clone());
@@ -160,19 +165,10 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryAlbums<H, 
             view.grid.update(cx, |grid, cx| grid.set_full_width(full_width, cx));
         })
         .detach();
-        cx.observe(&ui, |view, ui, cx| {
-            let open = ui.read(cx).side_pane().0;
-            view.grid.update(cx, |grid, _| grid.set_side_pane_open(open));
-        })
-        .detach();
         cx.observe(&strings, |_, _, cx| cx.notify()).detach();
         cx.observe(&theme, |_, _, cx| cx.notify()).detach();
         let full_width = config.read(cx).library_full_width;
-        let side_pane_open = ui.read(cx).side_pane().0;
-        grid.update(cx, |grid, cx| {
-            grid.set_full_width(full_width, cx);
-            grid.set_side_pane_open(side_pane_open);
-        });
+        grid.update(cx, |grid, cx| grid.set_full_width(full_width, cx));
         Self {
             session,
             ui,

@@ -19,6 +19,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageStore, LibrarySessionHandle};
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
+use bae_gpui_components::SidePaneMotion;
 use bae_gpui_fake_core::{
     fake_config, FakeAnswers, FakeAppHandle, FakeImages, FakeLibrary, FakePeople,
     FakePeopleFixtures, FakeStorage,
@@ -621,7 +622,14 @@ impl Parts {
         let config = cx.new(|_| fake_config("library"));
         let view = cx.new(|cx| {
             LibraryView::new(
-                LibraryViewStores::new(session, config, stack.clone(), drag, unanswered),
+                LibraryViewStores::new(
+                    session,
+                    config,
+                    stack.clone(),
+                    drag,
+                    unanswered,
+                    Rc::new(SidePaneMotion::new(false)),
+                ),
                 LibraryViewParts::new(
                     library,
                     queue,

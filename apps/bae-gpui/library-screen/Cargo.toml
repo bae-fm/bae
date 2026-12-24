@@ -16,6 +16,7 @@ bae-gpui-bae-kit = { workspace = true }
 bae-gpui-bae-kit-services = { workspace = true }
 bae-gpui-bae-kit-store = { workspace = true }
 bae-gpui-bae-kit-views = { workspace = true }
+bae-gpui-components = { workspace = true }
 bae-gpui-library-browse = { workspace = true }
 bae-gpui-library-kit = { workspace = true }
 bae-gpui-page-heading = { workspace = true }

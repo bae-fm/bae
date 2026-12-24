@@ -3,7 +3,7 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use bae_gpui_album_grid::GpuiLibraryHeading;
+use bae_gpui_album_grid::{GpuiHeadingBesidePane, GpuiLibraryHeading};
 use bae_gpui_album_page::AlbumPageParts;
 use bae_gpui_bae_kit::{
     strings::Strings,
@@ -16,6 +16,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, Presentations};
+use bae_gpui_components::SidePaneMotion;
 use bae_gpui_library_browse::{
     BrowseSummaryDisplay, GpuiLibraryPeople, GpuiLibraryPersonMerge, GpuiPersonPage, GpuiWorkPage,
     LibraryPagePlace, LibraryPageServices, LibraryPeopleHost, LibraryPeopleLook,
@@ -49,18 +50,21 @@ pub struct LibraryViewStores {
     stack: Entity<Presentations>,
     drag: Rc<DragSession>,
     unanswered: UnansweredCount,
+    side_pane: Rc<SidePaneMotion>,
 }
 
 impl LibraryViewStores {
-    /// `stack` presents the window's menus, sheets and alerts.
+    /// `stack` presents the window's menus, sheets and alerts, and `side_pane` is the clock of
+    /// the window's side pane, which the albums move on.
     pub fn new(
         session: Entity<LibraryBrowseSession>,
         config: Entity<BridgeConfig>,
         stack: Entity<Presentations>,
         drag: Rc<DragSession>,
         unanswered: UnansweredCount,
+        side_pane: Rc<SidePaneMotion>,
     ) -> Self {
-        Self { session, config, stack, drag, unanswered }
+        Self { session, config, stack, drag, unanswered, side_pane }
     }
 }
 
@@ -182,6 +186,8 @@ pub struct LibraryView<H: LibrarySessionHandle, I: ImageCore> {
     shown: Shown,
     title_focus: FocusHandle,
     group_focus: FocusHandle,
+    /// The clock of the window's side pane, which the albums' heading moves on.
+    side_pane: Rc<SidePaneMotion>,
 }
 
 impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> LibraryView<H, I> {
@@ -200,7 +206,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> LibraryView<H, I> {
         D: Downloads,
         P: PersonPageCore + WorkPageReads,
     {
-        let LibraryViewStores { session, config, stack, drag, unanswered } = stores;
+        let LibraryViewStores { session, config, stack, drag, unanswered, side_pane } = stores;
         let LibraryViewParts { library, queue, album_page, projections, track_actions, pictures } =
             parts;
         let LibraryViewHost { open_key_settings, open_page, picture_dialog, report, cancel_failed } =
@@ -243,6 +249,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> LibraryView<H, I> {
                 stack.clone(),
                 drag,
                 unanswered,
+                side_pane.clone(),
             );
             let open_key_settings = open_key_settings.clone();
             cx.new(|cx| {
@@ -347,6 +354,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> LibraryView<H, I> {
             shown: Shown::Albums,
             title_focus: cx.focus_handle(),
             group_focus: cx.focus_handle(),
+            side_pane,
         };
         view.follow(window, cx);
         view
@@ -445,7 +453,17 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> LibraryView<H, I> {
             Shown::People(..) | Shown::Page(..) => self.page_collapse.clone(),
         };
         let full_width = self.config.read(cx).library_full_width;
-        GpuiLibraryHeading::Titled { back, title, controls, full_width, collapse }.element(theme)
+        let heading = GpuiLibraryHeading::Titled { back, title, controls, full_width, collapse }
+            .element(theme);
+        match self.shown {
+            // The albums move to their new places as the side pane does, and the heading
+            // stays in line with the first column.
+            Shown::Albums => {
+                GpuiHeadingBesidePane { side_pane: self.side_pane.clone(), full_width, heading }
+                    .into_any_element()
+            }
+            Shown::People(..) | Shown::Page(..) => heading,
+        }
     }
 }
 
