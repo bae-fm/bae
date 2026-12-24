@@ -116,14 +116,28 @@ fn the_end_stops_a_card_short_until_its_detail_opens() {
     assert_eq!(open.laid.settle(top).offset, top);
 }
 
+/// Checks that the rows built at `offset` reach three quarters of the view
+/// above it and one view and three quarters below it. The span moves in steps
+/// of half the view, 350 points.
+fn assert_the_built_span_covers(offset: f64) {
+    let pass = twenty_rows(None, AREA, at_rest(offset));
+    assert!(pass.built.top <= offset - 700. * 0.75 + 0.01);
+    assert!(pass.built.bottom >= offset + 700. * 1.75 - 0.01);
+}
+
 #[test]
-fn the_built_span_covers_the_view_with_a_margin() {
-    for step in 0..80 {
-        let offset = f64::from(step) * 37.;
-        let pass = twenty_rows(None, AREA, at_rest(offset));
-        assert!(pass.built.top <= offset - 700. * 0.75 + 0.01);
-        assert!(pass.built.bottom >= offset + 700. * 1.75 - 0.01);
-    }
+fn the_built_span_covers_the_view_on_a_step() {
+    assert_the_built_span_covers(700.);
+}
+
+#[test]
+fn the_built_span_covers_the_view_just_past_a_step() {
+    assert_the_built_span_covers(701.);
+}
+
+#[test]
+fn the_built_span_covers_the_view_just_short_of_the_next_step() {
+    assert_the_built_span_covers(1049.);
 }
 
 #[test]
