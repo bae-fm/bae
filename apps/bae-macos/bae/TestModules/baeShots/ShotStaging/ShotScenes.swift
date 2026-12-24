@@ -83,15 +83,15 @@ enum ShotScenes {
     }
 
     /// The screen that offers resetting this device, in the welcome
-    /// window's chrome, saying `error`, or with none, the reset's own line
-    /// over another copy of bae having replaced this Mac.
-    static func deviceReset(error: LoadError?) -> some View {
+    /// window's chrome, saying `error`, or with none, what is wrong by
+    /// `cause`.
+    static func deviceReset(
+        cause: MacWelcomeReset.Cause = .syncStopped(.replaced),
+        error: LoadError?
+    ) -> some View {
         MacWelcomeWindow {
             MacWelcomeReset(
-                prompt: .offered(
-                    cause: .syncStopped(.replaced),
-                    retry: { _ in }
-                ),
+                prompt: .offered(cause: cause, retry: { _ in }),
                 error: error,
                 onReset: {},
                 onCancel: {}

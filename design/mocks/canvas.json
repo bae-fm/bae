@@ -2466,6 +2466,14 @@
    "x": 0,
    "y": 21964
   },
+  "mac.welcome.reset.open-failed.dc.html": {
+   "h": 600,
+   "page": "welcome",
+   "title": "MacOS: Reset offered after a failed open",
+   "w": 690,
+   "x": 7840,
+   "y": 21964
+  },
   "mac.welcome.reset.sign-in-refused.dc.html": {
    "h": 600,
    "page": "welcome",
@@ -13712,6 +13720,7 @@
   "android.welcome.reset.sign-in-refused.dc.html",
   "android.welcome.reset.unfinished-sign-in-refused.dc.html",
   "mac.welcome.reset.offered.dc.html",
+  "mac.welcome.reset.open-failed.dc.html",
   "mac.welcome.reset.confirm.dc.html",
   "mac.welcome.opening.resetting.dc.html",
   "mac.welcome.reset.failed.dc.html",

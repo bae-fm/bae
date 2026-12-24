@@ -6,8 +6,8 @@ import SwiftUI
 
 /// The screen that offers resetting this device's copy of a library, from
 /// Settings when sync stopped on it and from the welcome when it did not
-/// open. A centred notice says what is wrong, with why sync stopped, and
-/// offers the reset, whose warning an alert shows before it runs. When a reset
+/// open. A centred notice says what is wrong and offers the reset, whose
+/// warning an alert shows before it runs. When a reset
 /// fails, the screen says so, and Retry runs it again without the warning
 /// the person already accepted; Sign in again does so after signing in to
 /// the provider that refused the sign-in. The screen also offers finishing a
@@ -38,11 +38,23 @@ public struct MacWelcomeReset: View {
         /// Sync stopped on it, for the cause the Sync page's fix carries.
         case syncStopped(BridgeSyncResetCause)
 
-        /// What the notice says under its title.
-        fileprivate var advice: String? {
+        /// The notice's title.
+        fileprivate var title: String {
             switch self {
             case .openFailed:
-                nil
+                String(localized: "Could not open")
+            case .syncStopped:
+                BridgeErrorCategory.deviceResetRequired.localizedLine
+            }
+        }
+
+        /// What the notice says under its title.
+        fileprivate var advice: String {
+            switch self {
+            case .openFailed:
+                String(
+                    localized: "Something is wrong with this library’s data."
+                )
             case .syncStopped(.replaced):
                 String(
                     localized:
@@ -98,8 +110,8 @@ public struct MacWelcomeReset: View {
             }
     }
 
-    /// The notice shows the reset's own line over `cause`, or after a failed
-    /// reset, the step that failed as its title with the error behind Details.
+    /// The notice says what is wrong by `cause`, or after a failed reset,
+    /// shows the step that failed as its title with the error behind Details.
     @ViewBuilder
     private func offeredNotice(
         cause: Cause,
@@ -122,7 +134,7 @@ public struct MacWelcomeReset: View {
         }
         else {
             MacNotice(
-                title: BridgeErrorCategory.deviceResetRequired.localizedLine,
+                title: cause.title,
                 advice: cause.advice,
                 error: nil,
                 look: .centered,

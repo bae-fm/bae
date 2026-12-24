@@ -7520,7 +7520,10 @@ finds either, the screen says why and offers *Reset from cloud…*
 of bae replaced this computer in the library.", or for damaged data "Some
 of the library’s data in the cloud is damaged and cannot be used."; on a Mac it
 is titled "This device cannot sync." and says "Another copy of bae replaced this
-Mac in the library.", or the same line for damaged data). Either way, *Reset from cloud…* opens an
+Mac in the library.", or the same line for damaged data). On a Mac, Windows
+and Linux, the screen that a failed open's *Reset from cloud…* opens is titled
+"Could not open" and says "Something is wrong with this library’s data." Either
+way, *Reset from cloud…* opens an
 alert (a dialog on Android, a confirmation dialog on iOS), titled "Reset from cloud?", which gives the
 warning, with *Reset* and *Cancel*. Leaving the
 screen without resetting, by *Cancel* on a Mac, Back on Android or a swipe

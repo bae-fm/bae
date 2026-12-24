@@ -583,6 +583,12 @@ extension WelcomeInteractionTests {
                 try await welcome.settle {
                     try welcome.control("Cancel") != nil
                 }
+                #expect(try welcome.shows("Could not open"))
+                #expect(
+                    try welcome.shows(
+                        "Something is wrong with this library’s data."
+                    )
+                )
                 try welcome.press("Reset from cloud…")
                 try await welcome.settle {
                     welcome.window.attachedSheet != nil

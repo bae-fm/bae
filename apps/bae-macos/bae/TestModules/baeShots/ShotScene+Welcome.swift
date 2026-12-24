@@ -324,6 +324,15 @@ extension ShotScene {
             ShotStage(ShotScenes.deviceReset(error: nil))
         },
         ShotScene(
+            id: "mac.welcome.reset.open-failed",
+            size: WelcomeWindow.size,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            ShotStage(
+                ShotScenes.deviceReset(cause: .openFailed, error: nil)
+            )
+        },
+        ShotScene(
             id: "mac.welcome.opening.resetting",
             size: loadingSize,
             frame: .window(title: "bae", titleBar: .hidden)
