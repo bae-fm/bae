@@ -58,7 +58,7 @@ public struct MacSettingsWindow: View {
     private var countsBody
 
     let checkForUpdatesViewModel: CheckForUpdatesViewModel
-    let onResetDevice: () -> Void
+    let onResetDevice: (BridgeSyncResetCause) -> Void
     let onRestoreFromCode: () -> Void
     let onRenameLibrary: () -> Void
     let onRemoveLibrary: () -> Void
@@ -67,7 +67,7 @@ public struct MacSettingsWindow: View {
 
     public init(
         checkForUpdatesViewModel: CheckForUpdatesViewModel,
-        onResetDevice: @escaping () -> Void,
+        onResetDevice: @escaping (BridgeSyncResetCause) -> Void,
         onRestoreFromCode: @escaping () -> Void,
         onRenameLibrary: @escaping () -> Void,
         onRemoveLibrary: @escaping () -> Void,

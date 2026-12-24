@@ -99,7 +99,12 @@ struct MainWindowRoot: View {
             onLibraryReady: appDelegate.openOpenedLibrary,
             onOpenLibrary: appDelegate.openLocalLibrary(id:),
             onFinishReplacement: appDelegate.presentFinishing,
-            onResetFromCloud: appDelegate.presentDeviceReset,
+            onResetFromCloud: {
+                appDelegate.presentDeviceReset(
+                    libraryId: $0,
+                    cause: .openFailed
+                )
+            },
             onRetry: appDelegate.retry,
             loadError: loadError,
             launchProblems: launchProblems,
@@ -127,9 +132,9 @@ struct MainWindowRoot: View {
             )
         case .home:
             MacMainWindowContainer()
-        case .resetRequired(let libraryId):
+        case .resetRequired(let libraryId, let cause):
             deviceResetView(
-                prompt: .offered(retry: appDelegate.retry),
+                prompt: .offered(cause: cause, retry: appDelegate.retry),
                 onReset: { appDelegate.resetDevice(libraryId: libraryId) }
             )
         case .restoreRequired(let libraryId):
@@ -244,9 +249,9 @@ struct MainWindowRoot: View {
                 loadError: appDelegate.loadError,
                 launchProblems: appDelegate.launchProblems
             )
-        case .resetRequired(let libraryId):
+        case .resetRequired(let libraryId, let cause):
             deviceResetView(
-                prompt: .offered(retry: appDelegate.retry),
+                prompt: .offered(cause: cause, retry: appDelegate.retry),
                 onReset: { appDelegate.resetDevice(libraryId: libraryId) }
             )
         case .restoreRequired(let libraryId):

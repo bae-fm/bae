@@ -378,11 +378,11 @@ extension AppDelegate {
         }
     }
 
-    /// Show the screen that offers resetting this device for a library, from
-    /// Settings.
-    func presentDeviceReset(libraryId: String) {
+    /// Show the screen that offers resetting this device for a library, whose
+    /// copy `cause` makes unusable.
+    func presentDeviceReset(libraryId: String, cause: MacWelcomeReset.Cause) {
         loadError = nil
-        screen = .resetRequired(libraryId: libraryId)
+        screen = .resetRequired(libraryId: libraryId, cause: cause)
     }
 
     /// Close the library and ask for the person's current restore code, to

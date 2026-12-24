@@ -528,7 +528,7 @@ extension ShotScene {
     private static func libraryWindow() -> AnyView {
         let fixture = MacSettingsLibraryPreviewFixture(storage: nil)
         let tab = MacSettingsLibrary(
-            onResetDevice: {},
+            onResetDevice: { _ in },
             onRestoreFromCode: {},
             onCheckForUpdates: {},
             onRenameLibrary: {},

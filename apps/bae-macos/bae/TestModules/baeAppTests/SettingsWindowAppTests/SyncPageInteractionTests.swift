@@ -68,6 +68,47 @@ struct SyncPageInteractionTests {
         }
     }
 
+    @Test(
+        "Reset from cloud… opens the reset screen, which says why sync stopped",
+        arguments: [
+            (
+                BridgeSyncResetCause.replaced,
+                "Another copy of bae replaced this Mac in the library."
+            ),
+            (
+                BridgeSyncResetCause.dataDamaged,
+                "Some of the library’s data in the cloud is damaged and cannot be used."
+            ),
+        ]
+    )
+    func resetScreenSaysWhySyncStopped(
+        cause: BridgeSyncResetCause,
+        line: String
+    ) async throws {
+        try await Self.open(withMainWindow: true) { settings in
+            let main = try #require(settings.main)
+            // The Library pane's button names the status, so the status
+            // that offers the reset arrives once the page is open.
+            settings.app.handle.deliverSyncStatus(
+                Self.status(Self.offline(fix: .resetDevice(cause: cause)))
+            )
+            try await settings.settled("the reset to be offered") {
+                try settings.nodes()
+                    .contains { $0.controlName == "Reset from cloud…" }
+            }
+            let reset = try settings.control(
+                "Reset from cloud…",
+                role: kAXButtonRole
+            )
+            try settings.click(reset)
+            try await settings.settled("the reset screen to open") {
+                try settings.nodes(in: main)
+                    .contains { $0.textWords == "This device cannot sync." }
+            }
+            try settings.expectText(line, in: main)
+        }
+    }
+
     @Test("Replace key… opens the S3 key sheet with Save off")
     func replaceKeyOpensTheKeySheet() async throws {
         try await Self.open { settings in
@@ -120,25 +161,32 @@ struct SyncPageInteractionTests {
         return shown
     }
 
+    /// The status of a library with cloud storage that shows `shown`.
+    private static func status(_ shown: BridgeSyncShown)
+        -> BridgeSyncStatusSnapshot
+    {
+        BridgeSyncStatusSnapshot(
+            shown: shown,
+            setupRunning: false,
+            hasCloudHome: true,
+            undoneSetup: nil
+        )
+    }
+
     /// The Library pane of a library with S3 storage whose sync status
     /// shows `shown`, once it shows the Sync row.
     private static func openLibrary(
         shown: BridgeSyncShown = .fixtureSynced,
+        withMainWindow: Bool = false,
         _ body: (SettingsInteractionWindow) async throws -> Void
     ) async throws {
         try await SettingsInteractionWindow.open(
             .library,
             seed: .withStorage(.fakeS3(keyId: keyId)),
             restoreCode: .fake,
+            withMainWindow: withMainWindow,
             prepare: { app in
-                app.handle.deliverSyncStatus(
-                    BridgeSyncStatusSnapshot(
-                        shown: shown,
-                        setupRunning: false,
-                        hasCloudHome: true,
-                        undoneSetup: nil
-                    )
-                )
+                app.handle.deliverSyncStatus(status(shown))
             },
             body: { settings in
                 try await settings.settled("the Sync row to show") {
@@ -153,9 +201,13 @@ struct SyncPageInteractionTests {
     /// `shown`.
     private static func open(
         shown: BridgeSyncShown = .fixtureSynced,
+        withMainWindow: Bool = false,
         _ body: (SettingsInteractionWindow) async throws -> Void
     ) async throws {
-        try await openLibrary(shown: shown) { settings in
+        try await openLibrary(
+            shown: shown,
+            withMainWindow: withMainWindow
+        ) { settings in
             try settings.click(#require(try syncRow(settings)))
             try await settings.settled("the Sync page to open") {
                 try settings.nodes().contains { $0.textWords == "Status" }

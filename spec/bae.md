@@ -7518,7 +7518,9 @@ present coven's reset notice. When sync
 finds either, the screen says why and offers *Reset from cloud…*
 (on Windows and Linux it is titled "Device needs reset" and says "Another copy
 of bae replaced this computer in the library.", or for damaged data "Some
-of the library’s data in the cloud is damaged and cannot be used."). Either way, *Reset from cloud…* opens an
+of the library’s data in the cloud is damaged and cannot be used."; on a Mac it
+is titled "This device cannot sync." and says "Another copy of bae replaced this
+Mac in the library.", or the same line for damaged data). Either way, *Reset from cloud…* opens an
 alert (a dialog on Android, a confirmation dialog on iOS), titled "Reset from cloud?", which gives the
 warning, with *Reset* and *Cancel*. Leaving the
 screen without resetting, by *Cancel* on a Mac, Back on Android or a swipe

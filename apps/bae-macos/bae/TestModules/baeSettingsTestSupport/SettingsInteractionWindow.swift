@@ -190,7 +190,7 @@ struct SettingsInteractionWindow {
             var panes = AnyView(
                 MacSettingsWindow(
                     checkForUpdatesViewModel: surroundings.updates,
-                    onResetDevice: {},
+                    onResetDevice: { _ in },
                     onRestoreFromCode: {},
                     onRenameLibrary: {},
                     onRemoveLibrary: {},

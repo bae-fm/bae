@@ -319,8 +319,8 @@ extension ShotScene {
             size: WelcomeWindow.size,
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
-            // The reset's own line: a device that must be reset has no error
-            // from opening the library, as when Settings offers it.
+            // The reset's own line and why sync stopped, as when Settings
+            // offers it: no error from opening the library.
             ShotStage(ShotScenes.deviceReset(error: nil))
         },
         ShotScene(

@@ -4,9 +4,10 @@ import MacComponents
 import MacServices
 import SwiftUI
 
-/// Settings shows this screen when sync finds another installation in this
-/// device's place. The screen says why in a centred notice and offers the
-/// reset, whose warning an alert shows before the reset runs. When a reset
+/// The screen that offers resetting this device's copy of a library, from
+/// Settings when sync stopped on it and from the welcome when it did not
+/// open. A centred notice says what is wrong, with why sync stopped, and
+/// offers the reset, whose warning an alert shows before it runs. When a reset
 /// fails, the screen says so, and Retry runs it again without the warning
 /// the person already accepted; Sign in again does so after signing in to
 /// the provider that refused the sign-in. The screen also offers finishing a
@@ -23,11 +24,34 @@ public struct MacWelcomeReset: View {
         /// edits, which the warning says before the person chooses. `retry`
         /// runs a failed reset again, signing in first where the failure
         /// offers Sign in again.
-        case offered(retry: (LoadError) -> Void)
+        case offered(cause: Cause, retry: (LoadError) -> Void)
         /// A reset already under way stopped partway, and finishing it
         /// failed; finishing tries again, or `signIn` signs in to the
         /// provider again and then finishes it.
         case unfinished(signIn: () -> Void)
+    }
+
+    /// Why this device's copy can't be used.
+    public enum Cause {
+        /// The library did not open.
+        case openFailed
+        /// Sync stopped on it, for the cause the Sync page's fix carries.
+        case syncStopped(BridgeSyncResetCause)
+
+        /// What the notice says under its title.
+        fileprivate var advice: String? {
+            switch self {
+            case .openFailed:
+                nil
+            case .syncStopped(.replaced):
+                String(
+                    localized:
+                        "Another copy of bae replaced this Mac in the library."
+                )
+            case .syncStopped(.dataDamaged):
+                localizedCoreString("core.sync.cause.data_damaged")
+            }
+        }
     }
 
     let prompt: Prompt
@@ -54,7 +78,8 @@ public struct MacWelcomeReset: View {
     public var body: some View {
         Group {
             switch prompt {
-            case .offered(let retry): offered(retry: retry)
+            case .offered(let cause, let retry):
+                offered(cause: cause, retry: retry)
             case .unfinished(let signIn): unfinished(signIn: signIn)
             }
         }
@@ -62,9 +87,10 @@ public struct MacWelcomeReset: View {
     }
 
     private func offered(
+        cause: Cause,
         retry: @escaping (LoadError) -> Void
     ) -> some View {
-        offeredNotice(retry: retry)
+        offeredNotice(cause: cause, retry: retry)
             .padding()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .macAlert(isPresented: $confirming) {
@@ -72,10 +98,11 @@ public struct MacWelcomeReset: View {
             }
     }
 
-    /// The notice shows the reset's own line, or after a failed reset, the
-    /// step that failed as its title with the error behind Details.
+    /// The notice shows the reset's own line over `cause`, or after a failed
+    /// reset, the step that failed as its title with the error behind Details.
     @ViewBuilder
     private func offeredNotice(
+        cause: Cause,
         retry: @escaping (LoadError) -> Void
     ) -> some View {
         let cancel = ErrorAction(
@@ -96,7 +123,7 @@ public struct MacWelcomeReset: View {
         else {
             MacNotice(
                 title: BridgeErrorCategory.deviceResetRequired.localizedLine,
-                advice: nil,
+                advice: cause.advice,
                 error: nil,
                 look: .centered,
                 action: offer,

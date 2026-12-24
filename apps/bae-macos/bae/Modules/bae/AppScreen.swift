@@ -1,5 +1,6 @@
 import BaeKit
 import Foundation
+import WelcomeScreen
 
 /// What the main window shows: what it waits on, a library's recovery after
 /// it couldn't open or sync, or the window's home.
@@ -10,10 +11,9 @@ enum AppScreen {
     /// show the welcome over an open library or ask for the library without
     /// one.
     case home
-    /// Sync found another installation in this device's place, and the
-    /// Sync page offered the reset: the person can reset the device for this
-    /// library.
-    case resetRequired(libraryId: String)
+    /// The person chose the reset of this device's copy of the library,
+    /// which `cause` makes unusable, and can confirm it here.
+    case resetRequired(libraryId: String, cause: MacWelcomeReset.Cause)
     /// Another of the person's devices replaced their keys; the library is
     /// closed and the person restores it with their current restore code.
     case restoreRequired(libraryId: String)

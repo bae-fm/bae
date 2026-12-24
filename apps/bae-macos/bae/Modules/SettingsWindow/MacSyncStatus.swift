@@ -13,8 +13,8 @@ private let logger = Logger.bae("MacSyncStatus")
 /// What the buttons of a sync state's fix hand back to the settings window.
 struct SyncFixActions {
     /// Shows the screen that offers resetting this device for the active
-    /// library.
-    let onResetDevice: () -> Void
+    /// library, for the cause sync stopped.
+    let onResetDevice: (BridgeSyncResetCause) -> Void
     /// Closes the active library and asks for the person's new restore code,
     /// after another of their devices made it.
     let onRestoreFromCode: () -> Void
@@ -211,8 +211,8 @@ struct SyncFixButton: View {
             actions.onEnterAccessKey()
         case .openSystemSettings:
             openSystemSettings()
-        case .resetDevice:
-            actions.onResetDevice()
+        case .resetDevice(let cause):
+            actions.onResetDevice(cause)
         case .enterRestoreCode:
             actions.onRestoreFromCode()
         case .removeFromThisDevice:

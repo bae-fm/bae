@@ -57,7 +57,7 @@ func macSettingsLibraryPreview(
     shown: BridgeSyncShown = .fixtureSynced
 ) -> some View {
     MacSettingsLibrary(
-        onResetDevice: {},
+        onResetDevice: { _ in },
         onRestoreFromCode: {},
         onCheckForUpdates: {},
         onRenameLibrary: {},
