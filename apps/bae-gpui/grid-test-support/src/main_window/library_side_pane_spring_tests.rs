@@ -6,7 +6,7 @@ use gpui::{px, TestAppContext};
 use super::{bounds, first_column, main_window, toggle};
 use crate::{
     grid_app_tests::library_frame_time_tests::{
-        assert_on_a_spring, motion, ONE_HUNDRED_TWENTY, SIXTY,
+        assert_on_a_spring, motion, Display, ONE_HUNDRED_TWENTY, SIXTY,
     },
     grid_motion_frame::{holds, in_both_windows, shares, WIDE},
 };
@@ -117,20 +117,27 @@ mod a_toggle_while_the_pane_moves {
     }
 }
 
-/// A toggle draws each frame once, within the motion's limits.
+/// Each toggle, open and closed, draws each frame once, within the motion's limits.
+async fn toggles_within_limits(display: Display) {
+    let mut fixture = main_window(WIDE, display.hz).await;
+    for open in [true, false] {
+        let interaction = "Toggle the side pane of the main window";
+        let frames = motion(&mut fixture, display, display.pane, interaction, |fixture| {
+            toggle(fixture, open);
+        });
+        assert_on_a_spring(frames, display, interaction);
+    }
+    fixture.finish();
+}
+
 #[gpui::test]
 async fn a_toggle_draws_within_its_limits(_cx: &mut TestAppContext) {
-    for display in [SIXTY, ONE_HUNDRED_TWENTY] {
-        let mut fixture = main_window(WIDE, display.hz).await;
-        for open in [true, false] {
-            let interaction = "Toggle the side pane of the main window";
-            let frames = motion(&mut fixture, display, display.pane, interaction, |fixture| {
-                toggle(fixture, open);
-            });
-            assert_on_a_spring(frames, display, interaction);
-        }
-        fixture.finish();
-    }
+    toggles_within_limits(SIXTY).await;
+}
+
+#[gpui::test]
+async fn a_toggle_draws_within_its_limits_at_120_hz(_cx: &mut TestAppContext) {
+    toggles_within_limits(ONE_HUNDRED_TWENTY).await;
 }
 
 /// A change of section while the pane moves shows the new section at the width the pane
