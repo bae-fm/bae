@@ -223,13 +223,10 @@ impl ImportServices {
         bae_bridge_shared::lists::values::LiveListPosition::new(
             self.library.import().subscribe_list_position(request, key),
             |read, rows_before| {
-                Some(bae_bridge_shared::lists::values::ListPosition {
-                    key: read.request.clone(),
-                    before: bae_bridge_shared::lists::values::RowsBefore {
-                        row: rows_before,
-                        group: 0,
-                    },
-                })
+                Some(bae_bridge_shared::lists::values::ListPosition::ungrouped(
+                    read.request.clone(),
+                    rows_before,
+                ))
             },
         )
     }

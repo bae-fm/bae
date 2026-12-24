@@ -40,7 +40,7 @@ async fn groups_of(
         None => RowsBefore { row: 0, group: 0 },
         Some(key) => before(db, sort, key).await,
     };
-    read_of(db, sort, window).await.groups.listed(before.row, before.group)
+    read_of(db, sort, window).await.groups.listed(before)
 }
 
 /// The groups of `sections` as a window's rows name them.
@@ -112,5 +112,5 @@ async fn a_flat_window_has_no_groups() {
         .expect("the query stays open")
         .result
         .unwrap();
-    assert_eq!(read.groups.listed(0, 0), []);
+    assert_eq!(read.groups.listed(RowsBefore { row: 0, group: 0 }), []);
 }

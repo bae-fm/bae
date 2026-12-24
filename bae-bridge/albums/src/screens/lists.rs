@@ -11,8 +11,7 @@ list_view_subscription! {
     fields of window: crate::lists::ViewRows {
         rows: BridgeAlbumsListRows = window.rows.rows,
         marked_rows: Vec<BridgeAlbumMarkedRow> = window.rows.marked_rows,
-        groups: Vec<BridgeAlbumGridWindowGroup> =
-            window.rows.groups.listed(window.start, window.group_start),
+        groups: Vec<BridgeAlbumGridWindowGroup> = window.rows.groups.listed(window.before),
     }
 }
 

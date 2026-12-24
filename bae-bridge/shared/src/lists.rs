@@ -59,7 +59,7 @@ macro_rules! list_view_subscription {
             $subscription: $handle => $view,
             converted by |value: $crate::lists::view::ListViewValue<$rows>| {
                 let $window = value;
-                $view { start: $window.start, $($field: $value),+ }
+                $view { start: $window.before.row, $($field: $value),+ }
             },
             built by list_view
         }

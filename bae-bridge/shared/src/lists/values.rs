@@ -110,6 +110,13 @@ pub struct ListPosition {
     pub before: RowsBefore,
 }
 
+impl ListPosition {
+    /// The position of `key` in a list with no groups, after `row` rows.
+    pub fn ungrouped(key: OrderKey, row: u64) -> Self {
+        Self { key, before: RowsBefore { row, group: 0 } }
+    }
+}
+
 /// The position of a key read live: the caller changes the key on the same
 /// live query, and each read answers the key last set.
 pub type LiveListPosition = LiveRead<OrderKey, ListPosition>;

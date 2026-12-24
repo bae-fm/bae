@@ -100,7 +100,7 @@ async fn a_value_that_gives_way_keeps_its_saves_waiting_for_the_newer_one() {
         let (_, part) = results.next_counted().await.expect("the query answers once").into_parts();
         (results, part)
     };
-    let value = |start| Ok(ListViewValue { start, group_start: 0, rows: () });
+    let value = |row| Ok(ListViewValue { before: RowsBefore { row, group: 0 }, rows: () });
     let mut unsent = None;
 
     let (_older_read, older) = read(1).await;
@@ -111,7 +111,7 @@ async fn a_value_that_gives_way_keeps_its_saves_waiting_for_the_newer_one() {
     assert!(!delivered(&mut save).await, "the screen has not taken the newer value");
 
     let (taken, part) = unsent.take().expect("the newer value waits to be sent").into_parts();
-    assert_eq!(taken.map(|value| value.start).ok(), Some(2));
+    assert_eq!(taken.map(|value| value.before.row).ok(), Some(2));
     drop(part);
     assert!(delivered(&mut save).await);
 }

@@ -129,7 +129,7 @@ async fn value_at(view: &ListViewHandle, start: u64) -> ListViewValue<ViewRows> 
     tokio::time::timeout(HANG_GUARD, async {
         loop {
             let value = view.next().await.expect("the list's reads stay open");
-            if value.start == start {
+            if value.before.row == start {
                 return value;
             }
         }
@@ -173,7 +173,7 @@ async fn the_view_keeps_its_window_around_the_rows_on_screen() {
     let task = tokio::spawn(run);
 
     let first = tokio::time::timeout(HANG_GUARD, view.next()).await.unwrap().unwrap();
-    assert_eq!(first.start, 40);
+    assert_eq!(first.before.row, 40);
     assert_eq!(names(&first), named(40..70));
 
     // "Artist Name 000a" sorts between the first two artists.
@@ -197,7 +197,7 @@ async fn the_view_keeps_its_window_around_the_rows_on_screen() {
     let stayed = tokio::time::timeout(HANG_GUARD, async {
         loop {
             let value = view.next().await.expect("the list's reads stay open");
-            assert_eq!(value.start, 70, "the window stays where it is");
+            assert_eq!(value.before.row, 70, "the window stays where it is");
             if names(&value).contains(&written) {
                 return value;
             }
@@ -223,10 +223,10 @@ async fn the_view_keeps_its_window_around_the_rows_on_screen() {
 /// position's read answered it with the position of the first row.
 #[tokio::test]
 async fn a_value_has_its_positions_group_start() {
-    let (db, _dir) = hundred_people().await;
+    let (db, _dir) = people(12).await;
     let (view, run) = ListView::open(
-        grouped_reads(&db, &CancellationToken::new(), |row| row - row % 25),
-        Visible::new(50, 59),
+        grouped_reads(&db, &CancellationToken::new(), |row| row - row % 3),
+        Visible::new(6, 7),
         CancellationToken::new(),
         db.undelivered_changes(),
     );
@@ -236,16 +236,16 @@ async fn a_value_has_its_positions_group_start() {
     )]
     let task = tokio::spawn(run);
 
-    let first = value_at(&view, 40).await;
-    assert_eq!(first.group_start, 25);
+    let first = value_at(&view, 4).await;
+    assert_eq!(first.before.group, 3);
     // An artist written above the window moves its first row down one place.
     write_person(&db, "ff", "Artist Name 000a").await;
-    let shifted = value_at(&view, 41).await;
-    assert_eq!(shifted.group_start, 25);
+    let shifted = value_at(&view, 5).await;
+    assert_eq!(shifted.before.group, 3);
 
-    view.set_visible(Visible::new(0, 9));
+    view.set_visible(Visible::new(0, 1));
     let top = value_at(&view, 0).await;
-    assert_eq!(top.group_start, 0);
+    assert_eq!(top.before.group, 0);
 
     view.cancel();
     drop(view);

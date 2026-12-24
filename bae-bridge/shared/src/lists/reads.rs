@@ -150,7 +150,7 @@ pub fn list_position(
     >,
 ) -> LiveListPosition {
     LiveListPosition::new(manager.until_closed(query), |read, row| {
-        Some(ListPosition { key: read.request.clone(), before: RowsBefore { row, group: 0 } })
+        Some(ListPosition::ungrouped(read.request.clone(), row))
     })
 }
 

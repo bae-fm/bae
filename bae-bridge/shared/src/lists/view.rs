@@ -57,13 +57,12 @@ impl Visible {
 }
 
 /// The window's rows as the screen draws them: the first at position
-/// `start`, each next one at the position after.
+/// `before.row`, each next one at the position after.
 #[derive(Debug, Clone)]
 pub struct ListViewValue<R> {
-    pub start: u64,
-    /// The position the group of the window's key starts at: 0 from the
-    /// list's top and in a list with no groups.
-    pub group_start: u64,
+    /// The rows before the window's first row, and before the group of the
+    /// window's key.
+    pub before: RowsBefore,
     pub rows: R,
 }
 
@@ -204,8 +203,8 @@ struct State<R, M> {
     answer: Option<ListWindowValue<R>>,
     /// The rows before `request`'s first row and before its key's group:
     /// none from the list's top, else the position's answer for its key.
-    start: Option<RowsBefore>,
-    /// Whether `answer` and `start` changed since the view last sent them.
+    before: Option<RowsBefore>,
+    /// Whether `answer` and `before` changed since the view last sent them.
     fresh: bool,
     /// The part of the store's count of the latest answer that no value the
     /// view sends holds yet.
@@ -224,7 +223,7 @@ impl<R, M: Default> Default for State<R, M> {
             request: None,
             marks: M::default(),
             answer: None,
-            start: None,
+            before: None,
             fresh: false,
             count: None,
         }
@@ -239,7 +238,7 @@ where
     /// The window's answer, placed, once both reads answer `request`.
     fn placed(&self) -> Option<Placed<'_>> {
         let answer = self.answer.as_ref()?;
-        Some(Placed { window: &answer.window, start: self.start?.row, keys: &answer.keys })
+        Some(Placed { window: &answer.window, start: self.before?.row, keys: &answer.keys })
     }
 
     /// The window's rows with the position of its first row, once both
@@ -252,15 +251,11 @@ where
         if !self.fresh {
             return None;
         }
-        let (Some(answer), Some(start)) = (&self.answer, self.start) else {
+        let (Some(answer), Some(before)) = (&self.answer, self.before) else {
             return None;
         };
         self.fresh = false;
-        Some(ListViewValue {
-            start: start.row,
-            group_start: start.group,
-            rows: answer.rows.clone(),
-        })
+        Some(ListViewValue { before, rows: answer.rows.clone() })
     }
 
     /// Ask for `window`: the window's read moves to it, and the position's
@@ -285,7 +280,7 @@ where
             )]
             None => {
                 self.position = None;
-                self.start = Some(RowsBefore { row: 0, group: 0 });
+                self.before = Some(RowsBefore { row: 0, group: 0 });
             }
             Some(key) if asked == Some(key) => {}
             #[expect(
@@ -303,7 +298,7 @@ where
                         self.position = Some(position);
                     }
                 }
-                self.start = None;
+                self.before = None;
             }
         }
         match &self.window {
@@ -361,7 +356,7 @@ where
                 let position = position?;
                 let asked = self.request.as_ref().and_then(|request| request.from.as_ref());
                 if asked == Some(&position.key) {
-                    self.start = Some(position.before);
+                    self.before = Some(position.before);
                     self.fresh = true;
                 }
             }

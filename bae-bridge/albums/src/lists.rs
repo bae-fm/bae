@@ -45,17 +45,17 @@ pub struct WindowGroups {
 }
 
 impl WindowGroups {
-    /// The groups at their list positions, in a window whose first row is at
-    /// `start` and whose key's group starts at `group_start`.
-    pub(crate) fn listed(&self, start: u64, group_start: u64) -> Vec<BridgeAlbumGridWindowGroup> {
+    /// The groups at their list positions, in a window with `before` the rows
+    /// before its first row and before its key's group.
+    pub(crate) fn listed(&self, before: values::RowsBefore) -> Vec<BridgeAlbumGridWindowGroup> {
         self.first_rows
             .iter()
             .map(|(section_id, row)| BridgeAlbumGridWindowGroup {
                 section_id: section_id.clone(),
                 first_position: if *row == 0 && self.begins_in_key_group {
-                    group_start
+                    before.group
                 } else {
-                    start + row
+                    before.row + row
                 },
             })
             .collect()
