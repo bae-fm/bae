@@ -1,7 +1,7 @@
 //! The Settings window over the fake core.
 
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
+use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, RecordedCall};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{px, size, TestAppContext};
 
@@ -41,6 +41,27 @@ impl Settings {
     fn interaction(&mut self, budget: WorkBudget, input: impl FnOnce(&mut HarnessWindow)) {
         let window = &mut self.window;
         self.app.counted(budget, |_| input(window));
+    }
+
+    /// Selects a pane with its sidebar row.
+    fn show_page(&mut self, row: &'static str) {
+        self.window.click(row);
+        self.app.settle().expect("the pane opens");
+    }
+
+    /// [`Self::interaction`], with the calls that it makes of core: its writes,
+    /// and any read that it starts or ends. An open read asking for its next
+    /// value is neither.
+    fn calls_of(
+        &mut self,
+        budget: WorkBudget,
+        input: impl FnOnce(&mut HarnessWindow),
+    ) -> Vec<RecordedCall> {
+        let before = self.app.host.line.calls().len();
+        self.interaction(budget, input);
+        let mut calls = self.app.host.line.calls().split_off(before);
+        calls.retain(|call| !call.name.ends_with(".next"));
+        calls
     }
 
     /// Starts the window's accessibility tree, as a screen reader does.
@@ -118,6 +139,8 @@ mod cast_settings_interaction_tests;
 mod library_settings_interaction_tests;
 
 mod mac_settings_playback_tests;
+
+mod mac_settings_transfers_tests;
 
 mod playback_settings_interaction_tests;
 

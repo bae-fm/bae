@@ -16,15 +16,17 @@ use bae_gpui_bae_kit_views::{
     choice_group::{Choice, ChoiceGroup},
     control::Control,
     view_work_counter::ViewWorkCounter,
-    GpuiAccentPicker, GpuiRow, GpuiSection, PopUpChoose,
+    GpuiAccentPicker, GpuiSection, PopUpChoose,
 };
-use bae_gpui_components::{AlbumSketchLevel, BoxRow, GpuiAlbumSketch, GpuiBox, GpuiPictureChoice};
+use bae_gpui_components::{AlbumSketchLevel, GpuiAlbumSketch, GpuiBox, GpuiPictureChoice};
 use gpui::{
     BorrowAppContext, Context, FocusHandle, IntoElement, Render, SharedString, Subscription, Window,
 };
 
 use crate::{
-    pane_column::pane_column, row_pop_up::row_pop_up, setting_write::SettingWrite,
+    pane_column::{control_row, pane_column},
+    row_pop_up::row_pop_up,
+    setting_write::SettingWrite,
     settings_pane_parts::SettingsPaneParts,
 };
 
@@ -81,16 +83,8 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsAppearance<H> {
             stored: |pane: &Self, cx| pane.parts.config.read(cx).album_head_detail,
         };
         let write = self.library.set_album_head_detail(detail);
-        let sent = self.parts.command();
-        let report = self.parts.report.clone();
-        setting.send(
-            self,
-            detail,
-            sent,
-            write,
-            move |error, cx| report("Save the Detail choice", error, cx),
-            cx,
-        );
+        let parts = self.parts.clone();
+        setting.save(self, detail, "Save the Detail choice", write, &parts, cx);
     }
 
     /// A pop-up of one appearance choice, which `set` writes into the others.
@@ -216,11 +210,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> Render for GpuiSettingsAppearance<H
             (accent_label, accent),
             (detail_label, pictures),
         ]
-        .map(|(label, control)| {
-            let mut row = GpuiRow::new(label);
-            row.controls.push(control);
-            BoxRow::Row(Box::new(row))
-        });
+        .map(|(label, control)| control_row(label, Some(control)));
         let strings = self.parts.strings.read(cx);
         let rows = GpuiBox { rows: rows.into(), empty: None }.element(theme, strings, window, cx);
         let section = GpuiSection {

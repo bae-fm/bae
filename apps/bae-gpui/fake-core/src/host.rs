@@ -218,6 +218,7 @@ pub struct FakeLibrary {
     pub config: Result<BridgeConfig, BridgeError>,
     pub config_edit: Result<(), BridgeError>,
     config_refusals: Arc<Mutex<Vec<BridgeError>>>,
+    pub(super) download_counts: Mutex<SessionRead<BridgeDownloadCounts>>,
     pub seed: Result<LibrarySessionSeed, BridgeError>,
     pub open: Result<(), BridgeOpenError>,
     /// What the next open fails with; the opens after it answer `open`.
@@ -281,6 +282,18 @@ pub struct FakeLibrary {
 }
 
 impl FakeLibrary {
+    /// Core's answer to the read of the download counts: an empty queue that
+    /// is held back by the wait, or why the read failed.
+    pub fn answer_download_counts(&self, answer: Result<Option<BridgeQueueWait>, BridgeError>) {
+        let counts = answer.map(|wait| BridgeDownloadCounts {
+            total: BridgeDownloadProgress { queued: 0, active: 0, failed: 0 },
+            has_entries: false,
+            has_failures: false,
+            wait,
+        });
+        self.download_counts.lock().unwrap().deliver(counts);
+    }
+
     pub fn new(id: &str) -> Self {
         let person = BridgeMemberRef {
             member: "member-1".into(),
@@ -296,6 +309,12 @@ impl FakeLibrary {
             config: Ok(fake_config(id)),
             config_edit: Ok(()),
             config_refusals: Arc::default(),
+            download_counts: Mutex::new(SessionRead::new(Ok(BridgeDownloadCounts {
+                total: BridgeDownloadProgress { queued: 0, active: 0, failed: 0 },
+                has_entries: false,
+                has_failures: false,
+                wait: None,
+            }))),
             seed: Ok(fake_seed()),
             open: Ok(()),
             first_open: Mutex::new(None),
@@ -498,20 +517,19 @@ impl LibrarySessionHandle for FakeAppHandle {
 
     fn transfer_sources(&self) -> TransferSources<Self::Transfers> {
         let line = &self.settings.line;
-        let downloads = crate::FakeDownloads::new(line);
-        downloads.counts.owe(Ok(BridgeDownloadCounts {
-            total: BridgeDownloadProgress { queued: 0, active: 0, failed: 0 },
-            has_entries: false,
-            has_failures: false,
-            wait: None,
-        }));
         let outbox = crate::FakeOutbox::new(line);
         TransferSources {
             uploads_paused: self.sync().subscribe_uploads_paused(),
-            download_counts: downloads.subscribe_counts(),
+            download_counts: self
+                .settings
+                .library
+                .download_counts
+                .lock()
+                .unwrap()
+                .subscribe(line, "subscribe_download_counts"),
             upload_releases: outbox.releases,
             upload_total: outbox.total,
-            download_releases: downloads.releases,
+            download_releases: FakeStream::new(line, "feed_download_transfers"),
         }
     }
 

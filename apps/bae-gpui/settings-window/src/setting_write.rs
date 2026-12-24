@@ -4,6 +4,8 @@ use bae_gpui_bae_kit::{BridgeError, HeldWhileWriting};
 use bae_gpui_bae_kit_store::UnansweredCommand;
 use gpui::{App, Context};
 
+use crate::settings_pane_parts::SettingsPaneParts;
+
 /// What a control shows: the choice held while its setting's write runs, else `stored`.
 pub(crate) fn held_or<V: Copy + PartialEq>(held: &Option<HeldWhileWriting<V>>, stored: V) -> V {
     held.as_ref().map_or(stored, |held| *held.value())
@@ -18,6 +20,21 @@ pub(crate) struct SettingWrite<P, V> {
 }
 
 impl<P: 'static, V: Copy + PartialEq + 'static> SettingWrite<P, V> {
+    /// [`Self::send`] for a write whose failure the window reports as `operation`'s.
+    pub(crate) fn save(
+        self,
+        pane: &mut P,
+        chosen: V,
+        operation: &'static str,
+        write: impl Future<Output = Result<(), BridgeError>> + 'static,
+        parts: &SettingsPaneParts,
+        cx: &mut Context<P>,
+    ) {
+        let report = parts.report.clone();
+        let failed = move |error: &BridgeError, cx: &mut App| report(operation, error, cx);
+        self.send(pane, chosen, parts.command(), write, failed, cx);
+    }
+
     /// Sends `write`, which saves `chosen`. The pane shows `chosen` until each write of the
     /// setting has returned, then what the setting's read shows. A write runs, and hands its
     /// failure to `failed`, also after the pane has closed.

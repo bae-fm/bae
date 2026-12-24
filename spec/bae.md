@@ -4661,10 +4661,13 @@ Other devices go on showing the release without playing it.
   and they go on at the next unmetered one. It is off by default, lasts across
   restarts, and doesn't hold playing a track that isn't pinned, which still
   streams.
-- **Transfers on the Mac.** Settings lists Transfers after Playback in its
-  sidebar, and its pane holds Pause uploads and
-  Pause downloads, then Uploads at once and Downloads at once, pop-ups of how
-  many files each moves at a time. Downloads are pins and moves-to-this-device, which share one
+- **Transfers on the desktop apps.** Settings on the Mac, Windows and Linux
+  lists Transfers after Playback in its sidebar, and its pane holds Pause
+  uploads and Pause downloads, then Uploads at once and Downloads at once,
+  pop-ups of how many files each moves at a time. Pause downloads has no switch
+  before core has said whether downloads are paused; Pause uploads shows its
+  switch from the start, since the library opens with that answer.
+  Downloads are pins and moves-to-this-device, which share one
   queue so they contend for the same downloads; the pause and the limit cover
   both, and nothing else counts or names one as the other. Either
   pause lasts across restarts. While either holds, Settings says *Paused*

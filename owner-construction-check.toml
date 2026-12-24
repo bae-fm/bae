@@ -1877,6 +1877,10 @@ task_types = [
 "apps/bae-gpui/album-tracks/src/track_credits.rs" = ["GpuiTrackCredits::open"]
 # A Details sheet's open read closes with the sheet.
 "apps/bae-gpui/album-page/src/release_details_container.rs" = ["GpuiReleaseDetailsContainer::open"]
+# The Settings window builds the selected pane over the open library's stores and drops it when
+# another pane is selected, so the pane's reads close with it.
+"apps/bae-gpui/settings-window/src/settings_window.rs" = ["pane_maker"]
+"apps/bae-gpui/settings-window/src/settings_transfers.rs" = ["GpuiSettingsTransfers::new"]
 # The playlist views are built over one set of the open library's services and the window's look: the
 # list builds the open playlist's page, and the side pane's lead builds itself over the same.
 "apps/bae-gpui/playlists/src/lib.rs" = ["PlaylistParts::new"]

@@ -1,7 +1,7 @@
 use std::{path::PathBuf, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    path_bytes, BridgeDownloadCounts, BridgeError, BridgeTransfersFastValueChange,
+    path_bytes, BridgeDownloadCounts, BridgeError, BridgeQueueWait, BridgeTransfersFastValueChange,
     BridgeUploadReceipt, BridgeUploadReleasesOutcome,
 };
 use bae_gpui_bae_kit_services::{Downloads, ReleaseEditor};
@@ -108,7 +108,15 @@ impl Downloads for FakeAppHandleDownloads {
     }
 
     async fn set_downloads_paused(self: Arc<Self>, paused: bool) -> Result<(), BridgeError> {
-        self.settings.line.write("set_downloads_paused", &paused.to_string(), || Ok(())).await
+        self.settings
+            .line
+            .write("set_downloads_paused", &paused.to_string(), || {
+                self.settings.library.download_counts.lock().unwrap().change(|counts| {
+                    counts.wait = paused.then_some(BridgeQueueWait::Paused);
+                    Ok(())
+                })
+            })
+            .await
     }
 
     async fn cancel_download(self: Arc<Self>, release_id: String) -> Result<(), BridgeError> {

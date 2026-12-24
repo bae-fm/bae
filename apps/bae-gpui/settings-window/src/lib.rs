@@ -23,6 +23,7 @@ mod settings_pane_parts;
 mod settings_playback;
 mod settings_sidebar;
 mod settings_sidebar_view;
+mod settings_transfers;
 mod settings_window;
 
 pub use admin_changes_section::AdminChangesSection;

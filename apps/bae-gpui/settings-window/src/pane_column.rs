@@ -1,7 +1,8 @@
 use bae_gpui_bae_kit::theme::{GpuiTheme, ThemeSpace};
-use bae_gpui_bae_kit_views::GpuiSection;
+use bae_gpui_bae_kit_views::{GpuiRow, GpuiSection};
+use bae_gpui_components::BoxRow;
 use gpui::{
-    div, AnyElement, App, ElementId, InteractiveElement, IntoElement, ParentElement,
+    div, AnyElement, App, ElementId, InteractiveElement, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement, Styled,
 };
 
@@ -22,4 +23,11 @@ pub(crate) fn pane_column(
         .gap(ThemeSpace::GROUP + ThemeSpace::LINE)
         .children(sections.into_iter().map(|section| section.element(theme, cx).flex_none()))
         .into_any_element()
+}
+
+/// A settings box's row of one label with its control, or with none yet.
+pub(crate) fn control_row(label: SharedString, control: Option<AnyElement>) -> BoxRow {
+    let mut row = GpuiRow::new(label);
+    row.controls.extend(control);
+    BoxRow::Row(Box::new(row))
 }

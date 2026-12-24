@@ -4,6 +4,7 @@ mod appearance;
 mod devices;
 mod library;
 mod playback;
+mod transfers;
 
 use bae_gpui_app_host::{FakeApp, SettingsStep};
 use bae_gpui_bae_kit::appearance_preferences::{GpuiAppearance, GpuiAppearanceMode};
@@ -13,7 +14,13 @@ use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, Scene, ShotRe
 use super::Draw;
 
 pub(super) const SCENES: &[&[Scene<Draw>]] =
-    &[&appearance::SCENES, &devices::SCENES, &library::SCENES, &playback::SCENES];
+    &[
+        &appearance::SCENES,
+        &devices::SCENES,
+        &library::SCENES,
+        &playback::SCENES,
+        &transfers::SCENES,
+    ];
 
 /// The Settings window over `host`'s library after `steps`, on a computer that
 /// follows the system's theme.

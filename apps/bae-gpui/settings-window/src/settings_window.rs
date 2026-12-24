@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     BridgeError,
 };
 use bae_gpui_bae_kit_services::{AppService, Library, LibraryCalls};
-use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
 use bae_gpui_bae_kit_views::{
     focus::{self, CloseWindow},
     shot_elements,
@@ -42,6 +42,7 @@ use crate::{
     settings_playback::{GpuiSettingsPlayback, PlaybackPaneStores},
     settings_sidebar::page_title,
     settings_sidebar_view::SettingsSidebarView,
+    settings_transfers::GpuiSettingsTransfers,
     GpuiPageHeading, GpuiSettingsSidebar,
 };
 
@@ -67,6 +68,8 @@ fn pane_maker<H: DesktopServices + LibraryCalls>(
     library_stores: LibraryPaneStores<H>,
     playback_stores: PlaybackPaneStores,
     folders: Entity<FolderOpener>,
+    outbox: Entity<OutboxStore>,
+    downloads: Entity<DownloadStore>,
 ) -> MakePane {
     // A page of the Library pane that is not built shows its heading alone.
     let unbuilt: MakeLibraryPage = Rc::new(|_, cx| cx.new(|_| Empty).into());
@@ -105,8 +108,19 @@ fn pane_maker<H: DesktopServices + LibraryCalls>(
             });
             Some(Pane::Titled(pane.into()))
         }
-        SettingsPage::Transfers
-        | SettingsPage::Storage
+        SettingsPage::Transfers => {
+            let pane = cx.new(|cx| {
+                GpuiSettingsTransfers::new(
+                    parts.clone(),
+                    library.clone(),
+                    outbox.clone(),
+                    downloads.clone(),
+                    cx,
+                )
+            });
+            Some(Pane::Titled(pane.into()))
+        }
+        SettingsPage::Storage
         | SettingsPage::Import
         | SettingsPage::SaveAs
         | SettingsPage::Subsonic
@@ -235,7 +249,15 @@ impl GpuiSettingsWindow {
             stores.cast_start().clone(),
         );
         let folders = cx.new(|_| FolderOpener::new(Rc::new(open_in_file_manager)));
-        let make_pane = pane_maker(parts, library, library_stores, playback_stores, folders);
+        let make_pane = pane_maker(
+            parts,
+            library,
+            library_stores,
+            playback_stores,
+            folders,
+            stores.outbox_store().clone(),
+            stores.download_store().clone(),
+        );
         let page = navigation.read(cx).selected_page();
         let pane = make_pane(page, cx);
         let subscriptions = [
