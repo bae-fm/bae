@@ -34,6 +34,12 @@ impl SyncStatusStore {
     }
 
     /// Whether the status couldn't be read, until a read succeeds.
+    /// Whether a storage setup runs that bae finishes on its own, such as one it was stopped
+    /// partway through.
+    pub fn setup_running(&self, cx: &App) -> bool {
+        self.snapshot.read(cx).as_ref().is_some_and(|snapshot| snapshot.setup_running)
+    }
+
     pub fn unreadable(&self, cx: &App) -> bool {
         self.read_error.read(cx).is_some()
     }

@@ -475,14 +475,7 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
     fn sync_section(&self, window: &mut Window, cx: &mut Context<Self>) -> GpuiSection {
         let theme = self.parts.theme.read(cx).theme();
         let syncs = self.stores.config.syncs(cx);
-        // A setup that bae finishes on its own, such as one it was stopped partway through.
-        let setting_up = self
-            .stores
-            .sync_status
-            .snapshot()
-            .read(cx)
-            .as_ref()
-            .is_some_and(|snapshot| snapshot.setup_running);
+        let setting_up = self.stores.sync_status.setup_running(cx);
         let sync = if syncs || setting_up { self.sync_row(cx) } else { self.not_synced_row(cx) };
         let mut rows = vec![BoxRow::Row(Box::new(sync))];
         if syncs {

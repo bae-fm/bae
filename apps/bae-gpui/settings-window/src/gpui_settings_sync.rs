@@ -7,8 +7,7 @@ use std::{rc::Rc, sync::Arc, time::SystemTime};
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LastSyncedWords, StatusTone, StatusWords, SyncWords},
     diagnostics::report_bug,
-    text, BridgeCountdown, BridgeMemberAccess, BridgeStorageLocation, BridgeSyncFix,
-    BridgeSyncStatusWord, BugReporter,
+    text, BridgeCountdown, BridgeMemberAccess, BridgeStorageLocation, BridgeSyncFix, BugReporter,
 };
 use bae_gpui_bae_kit_services::{
     ConfigStore, DeviceTimeZone, RestoreCodeReveal, RestoreCodeState, S3KeyReplacement,
@@ -287,12 +286,13 @@ where
             });
         }
         let shown = self.of.status.shown(cx)?;
-        // Core words no cause and names no fix for a library with no cloud home.
-        let not_synced = shown.status == BridgeSyncStatusWord::NotSynced;
+        // Core words no cause and names no fix for a library with no cloud home. A setup that
+        // is running records its storage as it ends.
+        let no_cloud_home = !(self.of.config.syncs(cx) || self.of.status.setup_running(cx));
         let status = shown.status_line(strings).into_owned().into();
         // A state that is neither good nor wrong has no color and no dot.
         let tone = Some(shown.status_tone()).filter(|tone| *tone != StatusTone::Neutral);
-        let cause = if not_synced {
+        let cause = if no_cloud_home {
             Some(text!(strings, Core, "ui.gpui.sync.set_up_cause"))
         } else {
             shown.cause_line(strings)
@@ -300,7 +300,7 @@ where
         let cause = cause.map(|cause| cause.into_owned().into());
         let last_synced = shown.last_synced_line((self.of.now)(), strings).map(SharedString::from);
         let countdown = self.countdown.as_ref().map(|(_, line)| SyncCountdown::element(line));
-        let fix = if not_synced {
+        let fix = if no_cloud_home {
             Some(self.set_up_button(cx))
         } else {
             self.fix.as_ref().map(|(_, button)| button.clone().into_any_element())
