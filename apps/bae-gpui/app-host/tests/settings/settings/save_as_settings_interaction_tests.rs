@@ -292,7 +292,7 @@ async fn a_failed_rename_shows_the_stored_name_and_can_be_sent_again(_cx: &mut T
     assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "FLAC");
     assert_eq!(settings.writes("replace_save_preset").len(), 1);
 
-    settings.window.shortcut("escape");
+    settings.window.shortcut("enter");
     settings.app.settle().expect("the alert closes");
     type_name(&mut settings, "Car FLAC");
     settings.window.shortcut("enter");
