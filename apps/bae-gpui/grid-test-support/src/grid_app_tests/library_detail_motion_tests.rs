@@ -94,7 +94,8 @@ async fn opens_switches_and_closes(size: (f32, f32), place: Place, row: Row) {
         let frames = fixture.motion();
         holds(frame_checks::cards_in_own_rows(&frames));
         if detail_in_view(&before) {
-            holds(frame_checks::detail_stays(&frames, &before));
+            let after = frames.last().expect("the spring has frames");
+            holds(frame_checks::detail_stays(&frames, &before, after));
         }
     });
 

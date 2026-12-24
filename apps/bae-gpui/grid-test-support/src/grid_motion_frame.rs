@@ -85,14 +85,8 @@ impl GridFixture {
     /// The cards of `frame` whose middles are in view, one list for each row
     /// from the top, each from the left.
     pub(crate) fn rows_of(&self, frame: &BridgeAlbumGridFrame) -> Vec<Vec<&'static str>> {
-        let mut cards: Vec<_> = frame
-            .cards
-            .iter()
-            .filter(|(_, card)| {
-                let middle = card.rect.top + card.rect.height / 2.;
-                middle >= 0. && middle < frame.view_height
-            })
-            .collect();
+        let mut cards: Vec<_> =
+            frame.cards.iter().filter(|(_, card)| frame.shows_middle(card.rect)).collect();
         cards.sort_by(|a, b| reading_order(a.1.rect, b.1.rect));
         cards
             .chunk_by(|a, b| a.1.rect.top == b.1.rect.top)
@@ -113,7 +107,7 @@ impl GridFixture {
         frame
             .cards
             .iter()
-            .filter(|(_, card)| card.rect.top + card.rect.height / 2. > 0.)
+            .filter(|(_, card)| card.rect.middle() > 0.)
             .min_by(|a, b| reading_order(a.1.rect, b.1.rect))
             .map(|(name, _)| self.card_id(name))
             .expect("a card is in view")

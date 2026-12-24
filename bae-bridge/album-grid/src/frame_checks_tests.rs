@@ -1,8 +1,8 @@
 use crate::{
     frame_checks::{
         arrivals_move_up, cards_follow_path, cards_in_own_rows, cards_paint,
-        detail_moves_its_height, detail_stays, held_card_stays, regroup_shows_one_grid,
-        rest_moves_nothing, rows_follow_detail, scroll_inside_content,
+        detail_moves_its_height, detail_shrinks, detail_stays, held_card_stays,
+        regroup_shows_one_grid, rest_moves_nothing, rows_follow_detail, scroll_inside_content,
     },
     BridgeAlbumGridFrame, BridgeAlbumGridFrameCard, BridgeAlbumGridFrameRect,
 };
@@ -91,18 +91,31 @@ fn rows_follow_the_detail() {
     assert_eq!(rows_follow_detail(&[open(100., 90.)]).len(), 1);
 }
 
+/// A frame with a closing detail of `height`.
+fn closing(height: f64) -> BridgeAlbumGridFrame {
+    let mut frame = open(height, 32.);
+    frame.closing = frame.detail.take();
+    frame
+}
+
+#[test]
+fn the_closing_detail_shrinks_frame_by_frame() {
+    let frames = [closing(160.), closing(120.), closing(80.), closing(40.), frame(&[])];
+    assert_eq!(detail_shrinks(&frames, 200.), [""; 0]);
+    let in_two_steps = [closing(120.), closing(40.), closing(40.), closing(40.), frame(&[])];
+    assert_eq!(detail_shrinks(&in_two_steps, 200.).len(), 1);
+}
+
 #[test]
 fn the_detail_stays() {
     let before = open(200., 32.);
-    let mut closing = open(200., 32.);
-    closing.closing = closing.detail.take();
-    assert_eq!(detail_stays(&[open(200., 32.), closing], &before), [""; 0]);
+    let taller = open(300., 32.);
+    assert_eq!(detail_stays(&[open(250., 32.)], &before, &taller), [""; 0]);
+    assert_eq!(detail_stays(&[closing(100.)], &before, &frame(&[])), [""; 0]);
     let mut two = open(200., 32.);
     two.closing = two.detail;
-    assert_eq!(
-        detail_stays(&[frame(&[]), two], &before),
-        ["frame 0 shows no detail", "frame 1 shows two details"]
-    );
+    let wrong = [frame(&[]), two, closing(200.), open(100., 32.)];
+    assert_eq!(detail_stays(&wrong, &before, &before).len(), 4);
 }
 
 #[test]

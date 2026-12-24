@@ -132,6 +132,18 @@ pub fn detail_moves_its_height(frames: &[BridgeAlbumGridFrame], full: f64) -> Ve
     }
 }
 
+/// The closing detail shrinks from `full` on the spring: four frames in a row
+/// or more each show it shorter than the frame before.
+pub fn detail_shrinks(frames: &[BridgeAlbumGridFrame], full: f64) -> Vec<String> {
+    let closing = frames.iter().filter_map(|frame| Some(frame.closing?.height));
+    let heights: Vec<_> = std::iter::once(full).chain(closing).collect();
+    if heights.windows(5).any(|run| run.windows(2).all(|pair| pair[1] < pair[0])) {
+        Vec::new()
+    } else {
+        vec![format!("the detail of height {full} does not shrink frame by frame: {heights:?}")]
+    }
+}
+
 /// The row of cards under a detail follows its foot: no gap opens between them
 /// and they never overlap, as the detail opens and closes.
 pub fn rows_follow_detail(frames: &[BridgeAlbumGridFrame]) -> Vec<String> {
@@ -161,26 +173,43 @@ pub fn rows_follow_detail(frames: &[BridgeAlbumGridFrame]) -> Vec<String> {
     problems
 }
 
-/// Each frame has one detail, open or closing, at the top left corner and width
-/// of the one `before` shows: the slot stays as its album changes.
-pub fn detail_stays(frames: &[BridgeAlbumGridFrame], before: &BridgeAlbumGridFrame) -> Vec<String> {
+/// The detail's slot stays on each frame: at the top left corner and width it
+/// has `before` the change, with a height between that one and its height
+/// `after` it. A slot that is open `after` the change shows the open detail
+/// alone on each frame, and one that is closed `after` it the closing detail
+/// alone.
+pub fn detail_stays(
+    frames: &[BridgeAlbumGridFrame],
+    before: &BridgeAlbumGridFrame,
+    after: &BridgeAlbumGridFrame,
+) -> Vec<String> {
     let Some(start) = before.detail else {
         return vec!["no detail is open before the change".into()];
     };
+    let end = after.detail.map_or(0., |detail| detail.height);
+    let (low, high) = (start.height.min(end) - 1., start.height.max(end) + 1.);
     frames
         .iter()
         .enumerate()
-        .filter_map(|(index, frame)| match (frame.detail, frame.closing) {
-            (Some(detail), None) | (None, Some(detail)) => {
-                let moved =
-                    [detail.left - start.left, detail.top - start.top, detail.width - start.width];
-                moved
-                    .iter()
-                    .any(|by| by.abs() > 1.)
-                    .then(|| format!("frame {index}: the detail at {detail:?}, not {start:?}"))
-            }
-            (None, None) => Some(format!("frame {index} shows no detail")),
-            (Some(_), Some(_)) => Some(format!("frame {index} shows two details")),
+        .filter_map(|(index, frame)| {
+            let (slot, other) = match after.detail {
+                Some(_) => (frame.detail, frame.closing),
+                None => (frame.closing, frame.detail),
+            };
+            let (Some(detail), None) = (slot, other) else {
+                return Some(format!(
+                    "frame {index}: the open detail is {:?} and the closing one {:?}",
+                    frame.detail, frame.closing
+                ));
+            };
+            let moved =
+                [detail.left - start.left, detail.top - start.top, detail.width - start.width];
+            (moved.iter().any(|by| by.abs() > 1.) || detail.height < low || detail.height > high)
+                .then(|| {
+                    format!(
+                        "frame {index}: the detail at {detail:?}, not {start:?} to height {end}"
+                    )
+                })
         })
         .collect()
 }
@@ -219,8 +248,7 @@ pub fn cards_paint(frames: &[BridgeAlbumGridFrame], rest: &BridgeAlbumGridFrame)
     let mut problems = Vec::new();
     for (index, frame) in frames.iter().enumerate() {
         for (name, card) in &frame.cards {
-            let middle = card.rect.top + card.rect.height / 2.;
-            if middle < 0. || middle >= frame.view_height {
+            if !frame.shows_middle(card.rect) {
                 continue;
             }
             let at_rest = rest.cards.get(name).map_or(card.opacity, |card| card.opacity);
@@ -259,16 +287,12 @@ pub fn regroup_shows_one_grid(
     before: &BridgeAlbumGridFrame,
     after: &BridgeAlbumGridFrame,
 ) -> Vec<String> {
-    let near = |a: BridgeAlbumGridFrameRect, b: BridgeAlbumGridFrameRect| a.distance(b) <= 1.;
     let shows = |frame: &BridgeAlbumGridFrame, grid: &BridgeAlbumGridFrame| {
         frame.cards.len() == grid.cards.len()
             && frame.cards.iter().all(|(name, card)| {
-                grid.cards.get(name).is_some_and(|other| near(card.rect, other.rect))
+                grid.cards.get(name).is_some_and(|other| card.rect == other.rect)
             })
-            && match (frame.detail, grid.detail) {
-                (Some(a), Some(b)) => near(a, b),
-                (a, b) => a == b,
-            }
+            && frame.detail == grid.detail
     };
     let mut landed = false;
     let mut problems = Vec::new();

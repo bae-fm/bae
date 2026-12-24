@@ -9871,8 +9871,9 @@ resize, scroll, group and sort. With the grid's motion running they write what
 each frame shows (the scroll offset, the cards and the details) as the grid
 model's frame record, and the model's checks judge the frames: the scroll stays
 inside the content, cards follow their path as the side pane or a spring moves
-them, the rows under a detail follow it, the detail stays through a switch and a
-regroup lands in one frame. They also limit the draws of each
+them, the rows under a detail follow it, the detail stays through a switch, a
+closing detail shrinks frame by frame, and a regroup keeps the old grid until
+core answers and then lands in one frame. They also limit the draws of each
 motion on displays of 60 and 120 Hz. Opening a detail, or switching it to
 another row, takes at most 38 and 69 draws, switching it within its row 5 and
 5, closing it 34 and 65, a change of columns from a window resize 35 and 66,

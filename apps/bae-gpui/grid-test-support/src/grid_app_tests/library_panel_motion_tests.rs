@@ -21,14 +21,18 @@ async fn panel_stays_at_the_top_of_its_row_as_it_opens_and_closes(_cx: &mut Test
     let opening = fixture.shown();
     let panel = fixture.bounds("album-detail").expect("the panel shows");
     assert!((panel.origin.y - top).abs() <= px(1.), "the panel is at {}", panel.origin.y);
-    holds(frame_checks::detail_stays(&fixture.motion(), &opening));
-    fixture.click_to_first_draw(CARD);
-    holds(frame_checks::detail_stays(&[fixture.shown()], &opening));
     let frames = fixture.motion();
+    let open = frames.last().expect("the spring has frames");
+    holds(frame_checks::detail_stays(&frames, &opening, open));
+    fixture.click_to_first_draw(CARD);
+    let first = fixture.shown();
+    let frames = fixture.motion();
+    let closed = frames.last().expect("the spring has frames");
+    holds(frame_checks::detail_stays(&[first], open, closed));
     // The panel shows until it has closed, and then not again.
     let closing = frames.iter().take_while(|frame| frame.closing.is_some()).count();
     assert!(closing > 3, "{closing} frames show the panel on its way shut");
-    holds(frame_checks::detail_stays(&frames[..closing], &opening));
+    holds(frame_checks::detail_stays(&frames[..closing], open, closed));
     assert!(frames[closing..].iter().all(|frame| frame.closing.is_none()));
     fixture.finish();
 }

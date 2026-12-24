@@ -19,7 +19,9 @@ async fn another_album_of_the_same_row_takes_the_slot(_cx: &mut TestAppContext) 
     fixture.within(spring_opening_budget("Press the card beside the open one"), |fixture| {
         fixture.click_to_first_draw("album-card-album-2-");
         assert!(fixture.bounds("test-detail-album-2").is_some());
-        holds(frame_checks::detail_stays(&fixture.motion(), &before));
+        let frames = fixture.motion();
+        let after = frames.last().expect("the spring has frames");
+        holds(frame_checks::detail_stays(&frames, &before, after));
     });
     fixture.finish();
 }

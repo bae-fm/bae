@@ -651,15 +651,9 @@ impl GridFixture {
         self.settle();
     }
 
-    /// Turn grouping by artist on as [`Self::group_by_artist`] does, and stop
-    /// at the first draw with every answer it asks for, before any frame of a
-    /// motion.
-    pub(crate) fn group_by_artist_to_first_draw(&mut self) {
-        self.ask_to_group(true);
-        self.answer_before_any_frame();
-    }
-
-    fn ask_to_group(&mut self, grouped: bool) {
+    /// Ask for the list grouped by artist, or not. Its answer waits for the
+    /// test to hand it on.
+    pub(crate) fn ask_to_group(&mut self, grouped: bool) {
         self.grouped.set(grouped);
         let slot = self.slot.clone();
         self.app.cx.update(|cx| slot.update(cx, |slot, cx| slot.reload(cx)));

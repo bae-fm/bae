@@ -1,5 +1,5 @@
-//! What one display frame shows of the grid. Each app's motion tests write it
-//! from what their platform draws, and `frame_checks` judges a run of them.
+//! What one display frame shows of the grid. A motion test writes it from what
+//! its platform draws, and `frame_checks` judges a run of them.
 
 use std::collections::BTreeMap;
 
@@ -19,6 +19,11 @@ impl BridgeAlbumGridFrameRect {
 
     pub fn right(self) -> f64 {
         self.left + self.width
+    }
+
+    /// How far down the view the rectangle's middle is.
+    pub fn middle(self) -> f64 {
+        self.top + self.height / 2.
     }
 
     /// How far apart the farthest edges of `self` and `other` are.
@@ -70,6 +75,11 @@ pub struct BridgeAlbumGridFrame {
 }
 
 impl BridgeAlbumGridFrame {
+    /// Whether the middle of `rect` is between the view's top and its foot.
+    pub fn shows_middle(&self, rect: BridgeAlbumGridFrameRect) -> bool {
+        (0. ..self.view_height).contains(&rect.middle())
+    }
+
     /// Whether any part of `rect` is in the view.
     pub fn shows(&self, rect: BridgeAlbumGridFrameRect) -> bool {
         rect.overlaps(BridgeAlbumGridFrameRect {

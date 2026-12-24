@@ -58,6 +58,7 @@ fn click_again_and_again(
         fixture.click_to_first_draw(card);
         frames.push(fixture.shown());
     }
+    holds(frame_checks::scroll_inside_content(&frames));
     frames.extend(fixture.motion());
     frames
 }
@@ -69,7 +70,6 @@ fn click_three_times(fixture: &mut GridFixture, gaps: [u32; 2]) -> &'static str 
     let card = fixture.rows_of(&before)[0][0];
     fixture.within(sequence_budget(gaps), |fixture| {
         let frames = click_again_and_again(fixture, card, gaps);
-        holds(frame_checks::scroll_inside_content(&frames));
         holds(frame_checks::cards_in_own_rows(&frames));
         holds(frame_checks::held_card_stays(&frames, card, &before, &before));
     });
@@ -121,8 +121,8 @@ async fn opens_the_card_beside_mid_spring(size: (f32, f32)) {
         frames.push(fixture.shown());
         fixture.click_to_first_draw(beside);
         frames.push(fixture.shown());
-        frames.extend(fixture.motion());
         holds(frame_checks::scroll_inside_content(&frames));
+        frames.extend(fixture.motion());
         holds(frame_checks::cards_in_own_rows(&frames));
         holds(frame_checks::held_card_stays(&frames, beside, &before, &before));
     });

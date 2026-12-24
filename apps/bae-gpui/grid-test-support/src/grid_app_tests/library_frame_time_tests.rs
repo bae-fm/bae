@@ -208,7 +208,8 @@ async fn closes_the_side_pane(size: (f32, f32), display: Display) {
     fixture.finish();
 }
 
-/// A regroup lands in one pass with no motion.
+/// The grid draws the old order until core answers, and a regroup then lands in
+/// one pass with no motion.
 async fn regroups(size: (f32, f32), display: Display) {
     let mut fixture = GridFixture::open(Albums::grouped(&[3, 3, 34])).await;
     fixture.resize(size.0, size.1);
@@ -216,12 +217,15 @@ async fn regroups(size: (f32, f32), display: Display) {
     fixture.allow_motion();
     let before = fixture.shown();
     fixture.within(grouping_budget(), |fixture| {
-        fixture.group_by_artist_to_first_draw();
+        fixture.ask_to_group(true);
+        fixture.frame();
+        let waiting = fixture.shown();
+        fixture.answer_before_any_frame();
         let landed = fixture.shown();
         // The second artist's albums start a row under their heading.
         assert_eq!(fixture.rows_of(&landed)[1][0], "album-card-album-4-artist-2");
         fixture.top_of("artist-group-heading-artist-2");
-        let mut frames = vec![landed.clone()];
+        let mut frames = vec![waiting, landed.clone()];
         frames.extend(fixture.motion());
         holds(frame_checks::regroup_shows_one_grid(&frames, &before, &landed));
     });
