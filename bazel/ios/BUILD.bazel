@@ -1,4 +1,4 @@
-load("@rules_apple//apple:apple.bzl", "local_provisioning_profile")
+load("@rules_apple//apple:apple.bzl", "apple_dynamic_framework_import", "local_provisioning_profile")
 load("@rules_apple//apple:ios.bzl", "ios_xctestrun_runner")
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
@@ -76,22 +76,27 @@ swift_interop_hint(
     module_name = "bae_bridgeFFI",
 )
 
-# FFmpeg's static libraries, which the bridge's Rust libraries do not carry.
-# libswscale is not linked.
+# FFmpeg's shared libraries, which the bridge's Rust libraries name and do not
+# carry. The app links each and embeds its framework in its Frameworks folder,
+# so that a person can put their own build of FFmpeg there. libswscale is not
+# linked.
+FFMPEG_LIBRARIES = [
+    "libavcodec",
+    "libavformat",
+    "libavutil",
+    "libswresample",
+]
+
 [
-    cc_library(
-        name = name,
-        srcs = [
-            "@%s//:lib/libavcodec.a" % repository,
-            "@%s//:lib/libavformat.a" % repository,
-            "@%s//:lib/libavutil.a" % repository,
-            "@%s//:lib/libswresample.a" % repository,
-        ],
+    apple_dynamic_framework_import(
+        name = "%s_%s" % (library, platform),
+        framework_imports = ["@%s//:%s_framework" % (repository, library)],
     )
-    for name, repository in [
-        ("ffmpeg_device", "ffmpeg_ios"),
-        ("ffmpeg_simulator", "ffmpeg_ios_sim"),
+    for platform, repository in [
+        ("device", "ffmpeg_ios"),
+        ("simulator", "ffmpeg_ios_sim"),
     ]
+    for library in FFMPEG_LIBRARIES
 ]
 
 cc_library(
@@ -114,12 +119,10 @@ cc_library(
     aspect_hints = [":ffi_module"],
     visibility = ["//apps/BaeKit:__pkg__"],
     deps = select({
-        ":simulator": [
-            ":ffmpeg_simulator",
+        ":simulator": [":%s_simulator" % library for library in FFMPEG_LIBRARIES] + [
             "//bazel/bridge:ios_sim_library",
         ],
-        "//conditions:default": [
-            ":ffmpeg_device",
+        "//conditions:default": [":%s_device" % library for library in FFMPEG_LIBRARIES] + [
             "//bazel/bridge:ios_library",
         ],
     }),

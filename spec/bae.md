@@ -11484,6 +11484,10 @@ standard library. These files are in English in each language of the app.
 A release whose app lacks one of these files or one of the libraries' texts
 fails, and bae's checks fail when a package of an app has no licence text.
 
+Each app loads FFmpeg from shared libraries in the app, so that a person can
+put their own build of FFmpeg in their place. The iPhone app has them as
+frameworks, in its `Frameworks` folder.
+
 bae publishes a Mac, iPhone, Android, Windows or Linux release once the
 platform's tests pass. Each release has its build log attached, which shows what
 GitHub built and which tests ran and passed. A published release also has the

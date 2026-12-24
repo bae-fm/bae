@@ -18,20 +18,20 @@ load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
 
 # The archives of the release scripts/bae-ffmpeg-release names, by the name of
 # the repository that unpacks each.
-FFMPEG_RELEASE = "v8.1.2-bae8"
+FFMPEG_RELEASE = "v8.1.2-bae10"
 FFMPEG_ARCHIVES = {
-    "ffmpeg_ios": ("ffmpeg-ios-arm64.tar.gz", "48baa633e55c80bbd2f0bf6a921a9d1e80af1b313bf905ba135a922c03f972e8"),
-    "ffmpeg_ios_sim": ("ffmpeg-ios-sim-arm64.tar.gz", "0c8d8c4f374a0a1beb237b45aa1e6920bba8950b22a47e62eb4a417c48682fd5"),
-    "ffmpeg_linux_aarch64": ("ffmpeg-linux-aarch64.tar.gz", "9945c8f81b369b44638ed2a76bc4f71b1c792eb8375b85b7e7e99d70966e31d0"),
-    "ffmpeg_linux_x86_64": ("ffmpeg-linux-x86_64.tar.gz", "7ab717647bf14b36c130d0a24a0163be97c427154eaa79445408b2c2110fab65"),
-    "ffmpeg_windows_aarch64": ("ffmpeg-windows-aarch64.zip", "acbd7d3dbac8d83b4587654666c0921ca2c483a7028228c061bf1793fe2b179f"),
-    "ffmpeg_windows_x86_64": ("ffmpeg-windows-x86_64.zip", "812175822b65cc3739ea5ff955d5a7f5cce4bbc85d60e065e430a300da80155f"),
-    "ffmpeg_macos_x86_64": ("ffmpeg-macos-x86_64.tar.gz", "caec0824ae0e87e5055298ee923b6a7cbd6dec9bbf8bd91652afc8236e009468"),
-    "ffmpeg_macos": ("ffmpeg-macos-arm64.tar.gz", "4739a2d3ebbc13e2eb8324a8cf7824d05cb05071d72ed9a27a964c7aa807d779"),
+    "ffmpeg_ios": ("ffmpeg-ios-arm64.tar.gz", "8cc70f1eda495bf116fdb46075f9a77aa0fdf04eadbe43aee3c2d13283a1ea43"),
+    "ffmpeg_ios_sim": ("ffmpeg-ios-sim-arm64.tar.gz", "1f96d19dfaef34837b9e1698856603435e60dc781dca31d04b4a2ebfcaabbf24"),
+    "ffmpeg_linux_aarch64": ("ffmpeg-linux-aarch64.tar.gz", "f803fa1043970c9b25a974dfaafafabcfaf2cd8eb1f8f82339182f72690ae127"),
+    "ffmpeg_linux_x86_64": ("ffmpeg-linux-x86_64.tar.gz", "c04c79ac79d48707c9a314837ad8fc9b18f5f1fe45639ebfc379de8425320b8b"),
+    "ffmpeg_windows_aarch64": ("ffmpeg-windows-aarch64.zip", "8a64614878f99f00db50a3638de3137493f2a8ded2543d90cec54820428faaa1"),
+    "ffmpeg_windows_x86_64": ("ffmpeg-windows-x86_64.zip", "3469a664289f9f670be9e09bddc024af2f5fe4e90e2da9cb747feceb11c7616c"),
+    "ffmpeg_macos_x86_64": ("ffmpeg-macos-x86_64.tar.gz", "660005ac234638da63151023af4cd46e6079fba1b4c1055631780aa05cd0f92f"),
+    "ffmpeg_macos": ("ffmpeg-macos-arm64.tar.gz", "8d39fa5378abd677736a454807581a9a43fd0b3c7ce1c65cc22879ca6b668525"),
 }
 
 # The commit of the release's tag in bae-ffmpeg.
-BAE_FFMPEG_COMMIT = "8ca8b478e8c481bf5a8dc5e1d1f78fbd2d58973e"
+BAE_FFMPEG_COMMIT = "5bca76319167109c6fcc5f5265b7f758d79c4594"
 
 # What Android's FFmpeg builds from in the same release: the source tarball of
 # its FFmpeg version, and bae-ffmpeg's script that configures it for Android,
@@ -48,7 +48,7 @@ FFMPEG_ANDROID_SOURCES = {
     ),
     "ffmpeg/verify-dist.sh": (
         "https://raw.githubusercontent.com/bae-fm/bae-ffmpeg/%s/verify-dist.sh" % BAE_FFMPEG_COMMIT,
-        "d255a9d115ac03d810a7ae0dd25cdea3b10bcc8e5c8c66f5949fe8dc05d8b715",
+        "d509fd908578d7ba519a86a5573997c8cfb6737703d38d4146fdd5128e5b501c",
     ),
 }
 
@@ -76,7 +76,7 @@ FFMPEG_LIBRARY_SOURCES = {
     ),
     "ffmpeg_libraries/bae-ffmpeg-%s.tar.gz" % FFMPEG_RELEASE: (
         "https://github.com/bae-fm/bae-ffmpeg/archive/%s.tar.gz" % BAE_FFMPEG_COMMIT,
-        "4a431d98119aed11d6b415e4ccc1ae5ff6c9c4753a2ce57d2d499741508593d4",
+        "7b24d4bc11ee31b3847adc2faaeadb373ae82b98f4ebf2612ec08d92b4bca78c",
     ),
 }
 
@@ -104,6 +104,19 @@ filegroup(
 )
 
 exports_files(glob(["lib/*"], allow_empty = True))
+"""
+
+# An iPhone dist has a framework of each library in lib/. DIST_BUILD's
+# exports_files reaches no file inside one, so each framework's files are a
+# filegroup of its own, which //bazel/ios imports.
+IOS_FFMPEG_BUILD = DIST_BUILD + """
+[
+    filegroup(
+        name = library + "_framework",
+        srcs = glob(["lib/%s.framework/**" % library]),
+    )
+    for library in ["libavcodec", "libavformat", "libavutil", "libswresample"]
+]
 """
 
 def _check_pin(mctx, pin, release):
@@ -145,7 +158,7 @@ def _dist_archives(mctx, pin, release, archives, url):
             continue
         http_archive(
             name = name,
-            build_file_content = DIST_BUILD,
+            build_file_content = IOS_FFMPEG_BUILD if name.startswith("ffmpeg_ios") else DIST_BUILD,
             sha256 = sha256,
             url = url % (release, archive),
         )

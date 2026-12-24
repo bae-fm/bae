@@ -46,7 +46,6 @@ edition_independent_swift_package(
 cc_library(
     name = "BaeBridgeSystemLibrariesIOS",
     linkopts = [
-        "-lz",
         "-framework Security",
         "-framework SystemConfiguration",
         "-framework CoreAudio",
