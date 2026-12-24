@@ -53,7 +53,7 @@ fn delete_format(
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
     // MP3's menu.
-    let steps = [WindowStep::ClickNth("More", 1), WindowStep::Click("Delete…")];
+    let steps = [WindowStep::ClickNth("More", 1), WindowStep::Press("Delete…")];
     after(renderer, name, board, fixture::formats(), &steps)
 }
 
