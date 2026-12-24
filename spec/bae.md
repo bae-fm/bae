@@ -1447,8 +1447,9 @@ catalogs.
 Wikipedia, Wikidata, Discogs and MusicBrainz links open at once; a link to any other site first asks "Open
 link?" and says "The link goes to" the address, with **Open**, the default, and **Cancel**. On
 Android, when no app on the device opens a link, a notice under the link's row
-says so, and so does one on Windows or Linux that the browser does not open. The
-page's menu (⋯ on a computer and on iOS, ⋮ on Android) offers **Edit…** and
+says so, and so does one on Windows or Linux that the browser does not open. There,
+a link that fails after the person left the page says so in the window's alert.
+The page's menu (⋯ on a computer and on iOS, ⋮ on Android) offers **Edit…** and
 **Merge…**. On Android and iOS the bar shows the person's small round picture and
 name as the header scrolls under it (§2.1, *Browsing*).
 
@@ -1985,10 +1986,10 @@ Details or on a person's page opens the page of the work it is part of; on its
 work's page, a part opens its own page. Back on a work's page shows the page the
 work was opened from. On Windows and Linux, selecting another work clears the
 previous page. The page shows the selected work once its heading, parts,
-releases, recordings and section counts have arrived. If a read fails before the
-page shows the work, the page says *Could not load this work*, with **Details**
-and **Retry**, which reads the work again. A later failure keeps the work shown,
-and the window's alert shows the error.
+releases, recordings and section counts have arrived. On a computer, if a read
+fails before the page shows the work, the page says *Could not load this work*,
+with **Details** and **Retry**, which reads the work again. A later failure keeps
+the work shown, and the window's alert shows the error.
 
 ### 2.5 Catalog records
 

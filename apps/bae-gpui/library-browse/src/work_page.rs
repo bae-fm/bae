@@ -8,6 +8,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{
     ImageCore, LibraryCalls, LibraryProjectionStore, LibrarySessionHandle, WorkPageReads,
+    WorkReadFailed,
 };
 use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter, GpuiNotice, NoticeAction, NoticeDetails, NoticeHeading,
@@ -70,6 +71,10 @@ where
     ) -> Self {
         clear_picks_while_shown(services.pictures.ui(), cx);
         cx.observe(&projections, |page, _, cx| page.follow_work(cx)).detach();
+        cx.subscribe(&projections, |page, _, failure: &WorkReadFailed, cx| {
+            page.read_failed(&failure.0, cx)
+        })
+        .detach();
         cx.observe(services.pictures.strings(), |_, _, cx| cx.notify()).detach();
         cx.observe(services.pictures.theme(), |_, _, cx| cx.notify()).detach();
         cx.on_release(|page, cx| {
@@ -143,17 +148,19 @@ where
             }
             (None, None) => {}
         }
-        if error == self.error {
-            return;
+        if error != self.error {
+            self.error = error;
+            cx.notify();
         }
-        // A page with a work to show keeps it and says why in an alert.
-        if let (Some(error), Some(_)) = (&error, &self.detail) {
+    }
+
+    /// A read failed. A page with a work to show keeps it and says why in an alert.
+    fn read_failed(&mut self, error: &DisplayError, cx: &mut Context<Self>) {
+        if self.detail.is_some() {
             let (window, error) = (self.window, error.clone());
             let ui = self.services.pictures.ui();
             ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx));
         }
-        self.error = error;
-        cx.notify();
     }
 
     fn scrolled(&mut self, cx: &mut Context<Self>) {

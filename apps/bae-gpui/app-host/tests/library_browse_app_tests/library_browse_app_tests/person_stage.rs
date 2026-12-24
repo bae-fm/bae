@@ -35,6 +35,7 @@ use bae_gpui_services::{
     ui_store::{LibraryBrowserMode, LibraryPage, UiStore},
     web_links::WebLinkError,
 };
+use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, px, size, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement,
     Pixels, Point, Render, Styled, TestAppContext, Window,
@@ -382,6 +383,20 @@ impl PersonStage {
     pub(super) fn press(&mut self, role: Role, name: &str, cx: &TestAppContext) {
         let at = self.control(role, name);
         self.click_at(at, cx);
+    }
+
+    /// [`PersonStage::press`], whose work from the click on stays within `budget`.
+    pub(super) fn click_within(
+        &mut self,
+        role: Role,
+        name: &str,
+        budget: WorkBudget,
+        cx: &TestAppContext,
+    ) {
+        let at = self.control(role, name);
+        self.work.take();
+        self.click_at(at, cx);
+        budget.check(&self.work.take()).unwrap();
     }
 
     /// The error the window's alert shows, which the person then dismisses.

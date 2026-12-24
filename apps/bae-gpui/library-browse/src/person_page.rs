@@ -229,8 +229,7 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
         if self.shown.see_all.is_none() {
             self.shown.lists.clear();
         }
-        let offset = -self.shown.shown_list().scroll_px_offset_for_scrollbar().y;
-        self.scroll.moved(offset, cx);
+        self.scrolled(cx);
         cx.notify();
     }
 

@@ -123,6 +123,23 @@ fn reopening_shows_the_last_answers(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn reopening_forgets_the_failure(cx: &mut TestAppContext) {
+    let page = Page::new(cx);
+    page.show("work-1", cx);
+    page.reads.answer_except_tracks("work-1");
+    page.reads.fail_parts(BridgeError::internal("Work parts failed"));
+    page.reads.answer_tracks("work-1", Some(Vec::new()));
+    page.wait(cx);
+
+    page.reader.update(cx, |reader, _| reader.close());
+    page.wait(cx);
+    page.show("work-1", cx);
+    page.reader.read_with(cx, |reader, _| assert_eq!(reader.state().error(), None));
+    page.reads.answer("work-1");
+    page.wait(cx);
+}
+
+#[gpui::test]
 fn first_show_changes_nothing(cx: &mut TestAppContext) {
     let page = Page::new(cx);
     page.show("work-1", cx);

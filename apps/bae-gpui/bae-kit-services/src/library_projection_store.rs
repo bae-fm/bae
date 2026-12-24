@@ -8,11 +8,12 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_store::{
     Delivery, PulledValues, ScreenSubscription, SearchResults, SubscriptionEnd, UnansweredCount,
 };
-use gpui::{App, AppContext, Context, Entity, Task};
+use gpui::{App, AppContext, Context, Entity, EventEmitter, Task};
 
 use crate::{
     DetailReader, KeyedDetailQuery, Library, LibraryCalls, LibraryProjectionState,
     LibrarySessionHandle, PlaylistReads, WorkPageReader, WorkPageReads, WorkPageValue,
+    WorkReadFailed,
 };
 
 pub struct LibrarySearch {
@@ -88,6 +89,8 @@ pub struct LibraryProjectionStore {
     playlists: Playlists,
 }
 
+impl EventEmitter<WorkReadFailed> for LibraryProjectionStore {}
+
 impl LibraryProjectionStore {
     pub fn new(
         count: UnansweredCount,
@@ -101,6 +104,7 @@ impl LibraryProjectionStore {
             WorkPageReader::new(count.clone(), strings.clone(), move |error| on_work_error(error))
         });
         cx.observe(&work, |_, _, cx| cx.notify()).detach();
+        cx.subscribe(&work, |_, _, failure: &WorkReadFailed, cx| cx.emit(failure.clone())).detach();
         Self {
             count,
             strings,

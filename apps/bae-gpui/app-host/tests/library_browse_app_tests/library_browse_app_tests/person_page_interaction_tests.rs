@@ -198,6 +198,26 @@ fn a_link_still_opens_after_the_page_moves_on(cx: &mut TestAppContext) {
     stage.close();
 }
 
+/// A link the browser does not open after the person left the page says so in the window's
+/// alert.
+#[gpui::test]
+fn a_link_that_fails_after_the_page_moved_on_says_so(cx: &mut TestAppContext) {
+    let links = vec![link("https://example.invalid/article", BridgeLinkSite::Wikipedia, true)];
+    let mut fixtures = fixtures(Vec::new(), links);
+    add_person(&mut fixtures, OTHER, "Second Name", Vec::new(), Vec::new());
+    let mut stage = PersonStage::open(fixtures, cx);
+    let start = Duration::from_secs(1);
+    stage.takes.set(start);
+    stage.refuses.set(true);
+    press_within_budget(&mut stage, (Role::Link, "Wikipedia"), "person-link-leaving", cx);
+    stage.page.update(cx, |page, cx| page.show(OTHER.into(), cx));
+    stage.settle(cx);
+    cx.executor().advance_clock(start);
+    cx.run_until_parked();
+    assert_eq!(stage.take_error().as_deref(), Some("Could not open the link."));
+    stage.close();
+}
+
 /// The heading of the section under the card's top stays there, and the keyboard comes to it
 /// before the rows that scroll under it.
 #[gpui::test]
@@ -233,11 +253,8 @@ fn press_within_budget(
     interaction: &'static str,
     cx: &mut TestAppContext,
 ) -> Vec<String> {
-    let at = stage.control(role, name);
     let calls = stage.browse.line.calls().len();
-    stage.work.take();
-    stage.click_at(at, cx);
-    person_press(interaction).check(&stage.work.take()).unwrap();
+    stage.click_within(role, name, person_press(interaction), cx);
     let made = stage.browse.line.calls().split_off(calls);
     made.into_iter().map(|call| call.name.to_string()).collect()
 }

@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    bridge_words::{SourceNamed, StatusTone},
+    bridge_words::{DisplayError, SourceNamed, StatusTone},
     diagnostics, text,
     text_direction::TextDirection,
     theme::ThemeSpace,
@@ -101,15 +101,25 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonSidebar<S, H> {
         };
         let opened = (self.services.open_page)(url, window, cx);
         let address = address.to_owned();
+        let window = window.window_handle().window_id();
+        let ui = self.services.pictures.ui().clone();
+        let strings = self.services.pictures.strings().clone();
         // Detached: the task is the launch, which the next press and leaving the page must not
         // stop.
         cx.spawn(async move |sidebar, cx| {
-            if let Err(failure) = opened.await {
-                // A released sidebar has no row to say it under.
-                drop(sidebar.update(cx, |sidebar, cx| {
-                    sidebar.link_failure = Some((address, failure));
-                    cx.notify();
-                }));
+            let Err(failure) = opened.await else { return };
+            let under_the_link = sidebar.update(cx, |sidebar, cx| {
+                sidebar.link_failure = Some((address, failure));
+                cx.notify();
+            });
+            // A released sidebar has no row to say it under, so the window's alert says it.
+            if under_the_link.is_err() {
+                cx.update(|cx| {
+                    let line = failure.message(strings.read(cx)).into_owned();
+                    ui.update(cx, |ui, cx| {
+                        ui.show_error(window, DisplayError::new(line), None, cx)
+                    });
+                });
             }
         })
         .detach();

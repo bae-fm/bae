@@ -27,10 +27,7 @@ fn reports_a_failed_read(cx: &mut TestAppContext) {
     let (mut stage, key) = failed_see_all(cx);
     stage.window.accessible_node("Button", "Retry");
     stage.people.set_list(key, vec![Ok(works(8, false))]);
-    let retry = stage.control(Role::Button, "Retry");
-    stage.work.take();
-    stage.click_at(retry, cx);
-    person_retry().check(&stage.work.take()).unwrap();
+    stage.click_within(Role::Button, "Retry", person_retry(), cx);
     assert!(stage.words().iter().any(|word| word == "Work Title 7"), "{:?}", stage.words());
     stage.close();
 }
@@ -38,10 +35,7 @@ fn reports_a_failed_read(cx: &mut TestAppContext) {
 #[gpui::test]
 fn details_show_the_failure_s_causes(cx: &mut TestAppContext) {
     let (mut stage, _) = failed_see_all(cx);
-    let details = stage.control(Role::Button, "Details");
-    stage.work.take();
-    stage.click_at(details, cx);
-    person_press("person-section-details").check(&stage.work.take()).unwrap();
+    stage.click_within(Role::Button, "Details", person_press("person-section-details"), cx);
     let words = stage.words();
     // The alert keeps the last two words of a line together.
     assert!(words.iter().any(|word| word == "the read\u{a0}failed"), "{words:?}");

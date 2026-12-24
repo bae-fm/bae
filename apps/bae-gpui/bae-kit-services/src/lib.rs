@@ -172,7 +172,7 @@ pub use storage_manager::{
 pub use storage_reads::{ReleaseFilesReader, StorageInspector, StorageReads};
 pub use storage_setup::{StorageReconnection, StorageSetupFollowing, StorageSetupRun};
 pub use unpin_ask::{UnpinAnswer, UnpinAsk, UnpinStep};
-pub use work_page_reader::{WorkPageReader, WorkPageReads, WorkPageValue};
+pub use work_page_reader::{WorkPageReader, WorkPageReads, WorkPageValue, WorkReadFailed};
 
 use std::future::Future;
 use std::sync::Arc;

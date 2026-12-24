@@ -7,9 +7,15 @@ use bae_gpui_bae_kit::{
     strings::Strings,
 };
 use bae_gpui_bae_kit_store::{Delivery, SubscriptionEnd, UnansweredCount};
-use gpui::Context;
+use gpui::{Context, EventEmitter};
 
 use crate::{DetailReader, KeyedDetailQuery, LibraryProjectionState};
+
+/// A read of the shown work failed, one like the last included.
+#[derive(Clone, Debug)]
+pub struct WorkReadFailed(pub DisplayError);
+
+impl EventEmitter<WorkReadFailed> for WorkPageReader {}
 
 macro_rules! work_reads {
     ($($field:ident, $open:ident => $value:ty),+ $(,)?) => {
@@ -90,25 +96,25 @@ macro_rules! work_reads {
                 self.active = true;
                 $(
                     let cancel_error = self.on_cancel_error.clone();
-                    let result = self.$field.show_filtered(
+                    let result = self.$field.show_with_context(
                         id.clone(),
                         |id| reads.$open(id.clone()),
                         &self.count,
                         cx,
-                        |page, _, answer| {
+                        |page, _, answer, cx| {
                             match answer {
                                 Ok(value) => page.answers.$field = Some(value),
-                                Err(error) => page.read_failed(error),
+                                Err(error) => page.read_failed(error, cx),
                             }
-                            page.publish()
+                            page.publish(cx)
                         },
                         move |error| cancel_error(error),
                     );
                     if let Err(error) = result {
-                        self.read_failed(error);
+                        self.read_failed(error, cx);
                     }
                 )+
-                if self.publish() == Delivery::Changed {
+                if self.publish(cx) == Delivery::Changed {
                     cx.notify();
                 }
             }
@@ -116,7 +122,6 @@ macro_rules! work_reads {
             pub fn retry(&mut self, reads: &impl WorkPageReads, cx: &mut Context<Self>) {
                 if let Some(id) = self.id.clone().filter(|_| self.active) {
                     self.close();
-                    self.failure = None;
                     self.show(reads, id, cx);
                 }
             }
@@ -125,6 +130,7 @@ macro_rules! work_reads {
             pub fn close(&mut self) -> [SubscriptionEnd; 5] {
                 self.active = false;
                 self.answers = Answers::default();
+                self.failure = None;
                 [$(self.$field.close(),)+]
             }
         }
@@ -170,13 +176,14 @@ impl WorkPageReader {
         self.strings = strings;
     }
 
-    fn read_failed(&mut self, error: BridgeError) {
+    fn read_failed(&mut self, error: BridgeError, cx: &mut Context<Self>) {
         if let Some(error) = error.display_error(&self.strings) {
-            self.failure = Some(error);
+            self.failure = Some(error.clone());
+            cx.emit(WorkReadFailed(error));
         }
     }
 
-    fn publish(&mut self) -> Delivery {
+    fn publish(&mut self, cx: &mut Context<Self>) -> Delivery {
         let mut changed = false;
         let invalid = match self.answers.page() {
             Ok(Some(page)) => {
@@ -189,8 +196,11 @@ impl WorkPageReader {
             Ok(None) => None,
             Err(error) => error.display_error(&self.strings),
         };
-        let error = invalid.or_else(|| self.failure.clone());
+        let error = invalid.clone().or_else(|| self.failure.clone());
         if self.state.error() != error.as_ref() {
+            if let Some(invalid) = invalid {
+                cx.emit(WorkReadFailed(invalid));
+            }
             self.state.set_error(error);
             changed = true;
         }
