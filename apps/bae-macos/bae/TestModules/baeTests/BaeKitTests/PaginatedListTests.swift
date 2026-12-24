@@ -488,9 +488,11 @@ extension PaginatedListTests {
         )
         try await Wait.until { !failures.reportedFailures().isEmpty }
         #expect(list.readFailed)
+        #expect(list.readError != nil)
 
         probe.set(ids(0...10))
         try await Wait.until { !list.readFailed }
+        #expect(list.readError == nil)
         list.cancel()
     }
 }

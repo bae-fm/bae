@@ -40,9 +40,11 @@ where Row.ID: Sendable {
     /// What the text typed last finds; nil until the first read of a text's
     /// list returns, and nil when that first read failed.
     public private(set) var list: SearchResultList<Row>?
-    /// The error from the last text's read: either its first read failed and
-    /// no list is shown, or a later read of the shown list failed.
-    public private(set) var error: DisplayError?
+    /// Why the last text's first read failed, when no list is shown for it,
+    /// else why a read of the shown list failed, until that read answers
+    /// again.
+    public var error: DisplayError? { firstReadError ?? list?.readError }
+    private var firstReadError: DisplayError?
 
     @ObservationIgnored
     private let opener: @Sendable (_ text: String) -> BridgeListQueries<Row>
@@ -95,9 +97,8 @@ where Row.ID: Sendable {
     private func read(_ text: String, generation current: Int) async {
         let next = PaginatedList<Row>(
             queries: opener(text),
-            onError: { [weak self] error in
-                self?.error = DisplayError(error)
-            }
+            // `error` reads the failure the list keeps.
+            onError: { _ in }
         )
         next.replace(list)
         await next.loadInitial()
@@ -109,11 +110,11 @@ where Row.ID: Sendable {
         if let failure = next.initialLoadError {
             next.cancel()
             list = nil
-            error = failure
+            firstReadError = failure
             return
         }
         list = next
-        error = nil
+        firstReadError = nil
     }
 
     /// End the search: the picker is closing.

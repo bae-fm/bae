@@ -78,9 +78,13 @@ where Row.ID: Sendable {
         LoadEpoch(instance: ObjectIdentifier(self))
     }
 
+    /// Why a read of the list failed, while one has failed and has not
+    /// answered since: the rows' failure first, then the count's, then the
+    /// headings'.
+    public var readError: DisplayError? { failures.first }
     /// Whether a read of the list failed and has not answered since.
-    public var readFailed: Bool { !failedReads.isEmpty }
-    private var failedReads: Set<ListRead> = []
+    public var readFailed: Bool { readError != nil }
+    private let failures = ReadFailures<ListRead>(logger: logger)
 
     /// The rows the view last delivered. Views read it while they draw, so
     /// Observation tracks it: a view that keeps the delivery as a value,
@@ -379,7 +383,7 @@ extension PaginatedList {
         countDeliveries = ScreenSubscription(
             query,
             onValue: { [weak self] count in
-                self?.answered(.count)
+                self?.failures.answered(.count)
                 self?.apply(count)
             },
             onError: { [weak self] error in self?.failed(.count, error) }
@@ -394,7 +398,7 @@ extension PaginatedList {
             makeSections(),
             onValue: { [weak self] sections in
                 guard let self else { return }
-                answered(.sections)
+                failures.answered(.sections)
                 if self.sections != sections { self.sections = sections }
                 sectionsAnswered = true
                 settled()
@@ -424,7 +428,7 @@ extension PaginatedList {
 
     fileprivate func take(_ next: ListViewAnswer<Row>) {
         firstAnswered = true
-        answered(.view)
+        failures.answered(.view)
         if next.window != delivered {
             delivered = next.window
             contentRevision += 1
@@ -555,8 +559,7 @@ extension PaginatedList {
 
     private func failed(_ read: ListRead, _ error: any Error) {
         guard let failure = DisplayError(error) else { return }
-        logger.error("Live list read failed: \(String(reflecting: error))")
-        failedReads.insert(read)
+        failures.fail(error, in: read)
         if !firstReadAnswered {
             initialLoadError = failure
             rowWaiting.releaseAll()
@@ -566,16 +569,9 @@ extension PaginatedList {
         onError(error)
     }
 
-    /// `read` answered, so a failure it had is over.
-    private func answered(_ read: ListRead) {
-        if failedReads.contains(read) {
-            failedReads.remove(read)
-        }
-    }
-
     private func forgetFailedReads() {
-        if !failedReads.isEmpty {
-            failedReads = []
+        for read in ListRead.allCases {
+            failures.answered(read)
         }
     }
 }
@@ -673,8 +669,8 @@ extension PaginatedList {
     }
 }
 
-/// One of the list's live reads.
-private enum ListRead {
+/// One of the list's live reads, in the order their failures show.
+private enum ListRead: CaseIterable {
     case view
     case count
     case sections

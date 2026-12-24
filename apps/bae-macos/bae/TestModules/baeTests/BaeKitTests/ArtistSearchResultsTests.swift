@@ -42,6 +42,39 @@ private final class OpenedTexts: @unchecked Sendable {
     }
 }
 
+/// A search's list whose view answers what a test sends it: rows, or a
+/// failed read.
+private struct AnsweringSearch {
+    let view = Feed<ListViewDelivery<BridgeArtistSearchResult>>()
+
+    var queries: BridgeListQueries<BridgeArtistSearchResult> {
+        BridgeListQueries(
+            view: { [view] _, _ in
+                ListViewQuery(
+                    setVisible: { _, _ in },
+                    values: PulledValues(read: {
+                        ListViewAnswer(window: try await view.next())
+                    })
+                )
+            },
+            count: {
+                .fixed(
+                    LibraryListCount(
+                        rows: 1,
+                        items: 1,
+                        extra: .library(.none)
+                    ),
+                    answers: UnansweredCount()
+                )
+            }
+        )
+    }
+
+    func answer(_ id: String) {
+        view.emit(ListViewDelivery(start: 0, rows: [artist(id)]))
+    }
+}
+
 @Suite("ArtistSearchResults")
 struct ArtistSearchResultsTests {
     @MainActor
@@ -160,6 +193,46 @@ struct ArtistSearchResultsTests {
         try await Wait.until { search.list != nil }
 
         #expect(search.list?.row(at: 0)?.id == "artist-1")
+        search.close()
+    }
+
+    @MainActor
+    @Test("a shown list's failed read shows until that read answers again")
+    func failureEndsWhenTheReadAnswers() async throws {
+        let answering = AnsweringSearch()
+        let search = ArtistSearchResults(open: { _ in answering.queries })
+        answering.answer("artist-1")
+        search.show("Artist")
+        try await Wait.until { search.list?.count?.rows == 1 }
+
+        answering.view.fail(ReadFailed())
+        try await Wait.until { search.error != nil }
+        answering.answer("artist-2")
+        try await Wait.until { search.list?.row(at: 0)?.id == "artist-2" }
+
+        #expect(search.error == nil)
+        search.close()
+    }
+
+    @MainActor
+    @Test("a replaced list's failed read goes with the list")
+    func replacedListsFailureGoes() async throws {
+        let first = AnsweringSearch()
+        let second = AnsweringSearch()
+        let search = ArtistSearchResults(open: { text in
+            text == "First" ? first.queries : second.queries
+        })
+        first.answer("artist-1")
+        search.show("First")
+        try await Wait.until { search.list?.count?.rows == 1 }
+        first.view.fail(ReadFailed())
+        try await Wait.until { search.error != nil }
+
+        second.answer("artist-2")
+        search.show("Second")
+        try await Wait.until { search.list?.row(at: 0)?.id == "artist-2" }
+
+        #expect(search.error == nil)
         search.close()
     }
 }
