@@ -64,13 +64,17 @@ async fn a_failed_read_of_a_picked_release_shows_its_error(_cx: &mut TestAppCont
     stage.open_page(4, &page(4, &releases, releases[0]));
     let picked = page(4, &releases, releases[1]);
 
-    stage.grid.window.click("release-4b");
     let failure = BridgeError::diagnostic(BridgeErrorCategory::Network, "offline");
-    stage.fail_page(&picked, failure);
+    stage.within(album_page_in_grid("Pick a release whose read fails", 2), |stage| {
+        stage.grid.window.click("release-4b");
+        stage.fail_page(&picked, failure);
+    });
     assert!(stage.grid.bounds("album-panel-read-failure-retry").is_some());
 
-    stage.grid.window.click("album-panel-read-failure-retry");
-    stage.answer_page(&picked);
+    stage.within(album_page_in_grid("Retry the failed read", 1), |stage| {
+        stage.grid.window.click("album-panel-read-failure-retry");
+        stage.answer_page(&picked);
+    });
 
     assert!(stage.grid.bounds("album-panel-read-failure-retry").is_none());
     let request = stage.calls("subscribe_album_track_list.set_id");
