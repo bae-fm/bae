@@ -6,4 +6,4 @@ See `MacImportRow` for props and preview states.
 
 ## App counterpart
 
-The Windows and Linux app has none yet.
+`GpuiImportRow` and `InvalidCandidateRow` (`apps/bae-gpui/import-window`).

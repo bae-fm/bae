@@ -6,6 +6,7 @@ pub mod app_error_alert;
 pub mod artwork;
 pub mod automation;
 pub mod browse_list_slot;
+pub mod candidate_action_label;
 pub mod candidate_pane_state;
 pub mod candidate_picks;
 pub mod cloud_sync_setup;

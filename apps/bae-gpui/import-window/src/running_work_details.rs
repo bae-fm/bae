@@ -181,7 +181,7 @@ impl RunningWorkDetails {
         );
         let progress =
             GpuiProgressLine { phase: label.clone(), count: Some(detail.into()), inline: false };
-        let line = progress.element(DETAILS_WIDTH, bar, theme, window, cx);
+        let line = progress.element(Some(DETAILS_WIDTH), bar, theme, window, cx);
         let go = controls.actions.on_go_to_unidentified.clone();
         let help =
             text!(strings, Localizable, "Go to a candidate still being identified").into_owned();

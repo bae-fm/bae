@@ -2501,6 +2501,16 @@ catalog record. A row in an Error state because bae broke on its own side
 reads *Something went wrong.* under its title; the folder's pane shows the
 cause, with *Retry*.
 
+Under its title and credits, a row shows at most one line: a running import's
+step beside its bar, its release's upload (below), or *Something went wrong.*
+A row ends with its badge while it waits on the person. Otherwise a lookup that
+runs shows a spinner (*Identifying…*), and a lookup or an import that waits its
+turn shows a clock (*Queued to identify*, *Queued to import*). A row's menu
+lists what the row offers, and an Imported row's menu starts with *Show in
+library*. A folder group's header shows a chevron and its folder's name, with
+no count, and a click folds or opens the group. A header that can read its
+folder as one release offers *Combine as one release* in its menu.
+
 A filter narrows Found to one group of these states: needs you, in progress,
 identified, unmatched, or not looked up. Each entry counts the Found rows it
 holds, whatever the list shows. The desktop apps' menu enables an entry when
@@ -2577,8 +2587,11 @@ selected rows the list shows that offer them, in the order the list shows
 them, and a bulk action names the rows it failed on. While a bulk action runs,
 bae reports how many rows it has processed and what share that represents, and
 it starts no second action over the selection. Until bae knows the total, it
-reports progress without a count. A broken folder offers no action, so selected
-among others it counts toward the selection but holds back combining it.
+reports progress without a count. A selection offers no action for a broken
+folder, so a broken folder selected among others counts toward the selection
+but holds back combining it. A broken folder's row has a menu of its own, which
+shows the folder in the file manager (in Finder on macOS) and, for folders bae
+reads as one, offers *Keep as separate releases*.
 Combining selects the release it makes, and keeping a release as separate
 releases selects the releases it returns. A combine that ends after the person
 left Import leaves them where they are. Shift-click

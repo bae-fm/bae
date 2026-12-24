@@ -72,14 +72,8 @@ impl Lines {
                 let strings = cx.new(|_| english());
                 let window_theme = GpuiWindowTheme::fixed(theme(), cx);
                 let step = BridgeImportStep::Running { phase: BridgeImportPhase::ReadingFiles };
-                let view = import_progress_line(
-                    strings,
-                    window_theme,
-                    px(400.),
-                    &stream.source(key),
-                    &step,
-                    cx,
-                );
+                let view =
+                    import_progress_line(strings, window_theme, &stream.source(key), &step, cx);
                 cx.new(|_| Line(view))
             })
         });

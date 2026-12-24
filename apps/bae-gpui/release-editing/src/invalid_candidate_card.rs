@@ -57,6 +57,7 @@ impl GpuiInvalidCandidateCard {
                 id: (id.clone(), "audio").into(),
                 summary: ImportReleaseSummary::from_tags(tags, strings),
                 style: ImportReleaseSummaryStyle::Card,
+                title_accessory: None,
                 theme,
             }
             .element(strings, cx),

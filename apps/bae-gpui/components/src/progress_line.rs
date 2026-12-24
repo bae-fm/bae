@@ -3,8 +3,8 @@ use std::sync::Arc;
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
 use bae_gpui_bae_kit_views::shot_elements::shot_text;
 use gpui::{
-    div, px, App, Font, FontFeatures, IntoElement, ParentElement, Pixels, SharedString, Styled,
-    TextRun, Window,
+    div, prelude::FluentBuilder, px, App, Font, FontFeatures, IntoElement, ParentElement, Pixels,
+    SharedString, Styled, TextRun, Window,
 };
 
 const TRACK_MINIMUM: Pixels = px(48.);
@@ -18,9 +18,11 @@ pub struct GpuiProgressLine {
 }
 
 impl GpuiProgressLine {
+    /// `width` is the line's, which the count's room is measured against. A line with none
+    /// fills its container and has no count.
     pub fn element(
         self,
-        width: Pixels,
+        width: Option<Pixels>,
         bar: impl IntoElement,
         theme: GpuiTheme,
         window: &Window,
@@ -37,6 +39,7 @@ impl GpuiProgressLine {
             window.text_system().shape_line(text, style.size, &[run], None).width
         };
         let count = self.count.filter(|count| {
+            let width = width.expect("a line with a count says how wide it is");
             measure(&self.phase, &phase_font)
                 + measure(count, &count_font)
                 + TRACK_MINIMUM
@@ -45,7 +48,10 @@ impl GpuiProgressLine {
         });
         style
             .styled_div(true)
-            .w(width)
+            .map(|line| match width {
+                Some(width) => line.w(width),
+                None => line.w_full(),
+            })
             .flex()
             .items_center()
             .gap(ThemeSpace::RELATED)

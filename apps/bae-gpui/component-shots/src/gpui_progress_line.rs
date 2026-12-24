@@ -41,5 +41,5 @@ fn line(
     let bar = GpuiProgress::bar("progress-line-track", phase.into(), fill, theme, |_, _, _| (), cx);
     let line =
         GpuiProgressLine { phase: phase.into(), count: count.map(Into::into), inline: false };
-    preview(line.element(px(320.), bar, theme, window, cx))
+    preview(line.element(Some(px(320.)), bar, theme, window, cx))
 }

@@ -549,3 +549,16 @@ pub fn storage_sheet_press(interaction: &'static str) -> WorkBudget {
     WorkBudget::discrete(interaction)
         .allow_draws(3, "GPUI draws the press, the release and the sheet it opens")
 }
+
+/// A new share of a running import, which its row's bar shows.
+#[cfg(debug_assertions)]
+pub fn import_step_line() -> WorkBudget {
+    WorkBudget::discrete("A step of an import").allow_draws(1, "GPUI draws the new share once")
+}
+
+/// A press on a folder group's header of the import list, a right click on one of its rows, or a
+/// line of the menu that the click opens.
+#[cfg(debug_assertions)]
+pub fn import_list_press(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+}

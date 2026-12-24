@@ -91,12 +91,14 @@ pub struct GpuiImportReleaseSummary {
     pub id: ElementId,
     pub summary: ImportReleaseSummary,
     pub style: ImportReleaseSummaryStyle,
+    /// What follows the title, which the title's cut leaves whole.
+    pub title_accessory: Option<AnyElement>,
     pub theme: GpuiTheme,
 }
 
 impl GpuiImportReleaseSummary {
     pub fn element(self, strings: &Strings, cx: &App) -> AnyElement {
-        let Self { id, summary, style, theme } = self;
+        let Self { id, summary, style, title_accessory, theme } = self;
         let (title_style, artist_style) = match style {
             ImportReleaseSummaryStyle::Sidebar => {
                 (GpuiThemeTextStyle::ROW_TITLE, GpuiThemeTextStyle::DETAIL)
@@ -126,14 +128,27 @@ impl GpuiImportReleaseSummary {
             ),
             None => (None, None),
         };
+        let direction = TextDirection::translated(strings);
+        let title = one_line(title_style, title, cx).text_color(title_color);
+        let title = match title_accessory {
+            Some(accessory) => direction
+                .row(div())
+                .min_w_0()
+                .items_center()
+                .gap(ThemeSpace::COMPACT)
+                .child(title)
+                .child(div().flex_none().child(accessory))
+                .into_any_element(),
+            None => title.into_any_element(),
+        };
         div()
             .w_full()
             .min_w_0()
             .flex()
             .flex_col()
             .gap(ThemeSpace::LINE)
-            .when(TextDirection::translated(strings).is_rtl(), |column| column.text_right())
-            .child(one_line(title_style, title, cx).text_color(title_color))
+            .when(direction.is_rtl(), |column| column.text_right())
+            .child(title)
             .children(
                 summary
                     .artist

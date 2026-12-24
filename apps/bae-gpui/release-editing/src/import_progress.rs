@@ -10,18 +10,17 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_store::LatestSource;
 use bae_gpui_components::{GpuiProgressContainer, ProgressLook};
-use gpui::{div, App, AppContext as _, Entity, IntoElement, Pixels};
+use gpui::{div, App, AppContext as _, Entity, IntoElement};
 
-/// A list row's line of a running import, `width` wide: its step and the bar beside it.
+/// A list row's line of a running import: its step and the bar beside it.
 pub fn import_progress_line(
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
-    width: Pixels,
     percents: &LatestSource<u32>,
     step: &BridgeImportStep,
     cx: &mut App,
 ) -> Entity<GpuiProgressContainer> {
-    following(strings, theme, ProgressLook::Inline(width), percents, step, cx)
+    following(strings, theme, ProgressLook::Inline, percents, step, cx)
 }
 
 /// The importing pane's progress: the step over a bar as wide as the pane.

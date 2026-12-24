@@ -11,7 +11,7 @@ use bae_gpui_bae_kit_store::{FastValueArrival, LatestSource};
 use bae_gpui_bae_kit_views::{shot_elements::shot_text, GpuiSpinner};
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, AppContext, Context, Entity, IntoElement,
-    ParentElement, Pixels, Render, SharedString, StyleRefinement, Styled, Window,
+    ParentElement, Render, SharedString, StyleRefinement, Styled, Window,
 };
 
 use crate::{GpuiProgress, GpuiProgressLine, GpuiProgressTrack, ProgressFill};
@@ -19,8 +19,8 @@ use crate::{GpuiProgress, GpuiProgressLine, GpuiProgressTrack, ProgressFill};
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ProgressLook {
     Line,
-    /// One line as wide as it says, the step beside its bar, as a list row shows it.
-    Inline(Pixels),
+    /// One line as wide as its container, the step beside its bar, as a list row shows it.
+    Inline,
     Stage,
     Note,
 }
@@ -151,13 +151,24 @@ impl GpuiProgressContainer {
         message: BridgeMessage,
         cx: &mut App,
     ) {
-        let step = move |percent: Option<&u32>| {
-            let fill = percent.map_or(ProgressFill::Empty, |&percent| {
-                ProgressFill::Counted(percent as f32 / 100.)
-            });
+        Self::follow_share(view, percents, message, |&percent| percent as f32 / 100., cx);
+    }
+
+    /// Show `message` over a bar at the share `share` reads from the source's value, which is
+    /// empty until it has one, and follow that value.
+    pub fn follow_share<V: Clone + PartialEq + 'static>(
+        view: &Entity<Self>,
+        values: &LatestSource<V>,
+        message: BridgeMessage,
+        share: fn(&V) -> f32,
+        cx: &mut App,
+    ) {
+        let step = move |value: Option<&V>| {
+            let fill =
+                value.map_or(ProgressFill::Empty, |value| ProgressFill::Counted(share(value)));
             Some(ProgressStep { message: message.clone(), fill })
         };
-        Self::follow_values(view, percents, step, cx);
+        Self::follow_values(view, values, step, cx);
     }
 
     /// Read the step of the source's current value before layout and subscribe to its changes.
@@ -218,10 +229,10 @@ impl Render for GpuiProgressContainer {
                 .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
                 .child(shot_text(self.label(step, cx), cx))
                 .into_any_element(),
-            (Some(step), ProgressLook::Inline(width)) => {
+            (Some(step), ProgressLook::Inline) => {
                 GpuiProgressLine { phase: self.label(step, cx), count: None, inline: true }
                     .element(
-                        width,
+                        None,
                         self.track.clone().cached(StyleRefinement::default().w_full().h(px(4.))),
                         theme,
                         window,

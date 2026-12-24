@@ -113,6 +113,7 @@ fn draw(shown: Shown, cx: &mut App) -> AnyElement {
         id: "summary".into(),
         summary,
         style: ImportReleaseSummaryStyle::Card,
+        title_accessory: None,
         theme: look.theme(),
     }
     .element(&look.strings(), cx);

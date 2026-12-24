@@ -185,7 +185,7 @@ pub enum BridgeCandidateImportStatus {
 
 /// The release this device imported from the folder's files, or its stored
 /// import failure.
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeTriageImportStatus {
     Complete { release: BridgeImportedRelease },
     Error { error: BridgeError },
@@ -573,7 +573,7 @@ mirror_enum! {
 }
 
 /// One candidate's sidebar row.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeTriageRow {
     /// The candidate's key — the key every other import call takes.
     pub candidate_key: Vec<u8>,

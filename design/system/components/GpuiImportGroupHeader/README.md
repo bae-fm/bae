@@ -6,4 +6,4 @@ See `MacImportGroupHeader` for props and preview states.
 
 ## App counterpart
 
-The Windows and Linux app has none yet.
+`GpuiImportGroupHeader` (`apps/bae-gpui/import-window`).

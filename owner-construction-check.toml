@@ -895,6 +895,9 @@ non_owner_types = [
     "bae_gpui_storage_manager::table::TableParts",
     # What one storage action is asked of: one release, or the list's selection.
     "bae_gpui_storage_manager::storage_action_targets::StorageActionTargets",
+    # What each row of GPUI's import list is drawn with: the window's entities
+    # and stores. Each clone shares them, and none ends one.
+    "bae_gpui_import_window::import_list_row_environment::ImportListRowEnvironment",
 ]
 
 # Values an owner makes for its caller's one operation, view or read and
@@ -1612,6 +1615,10 @@ task_types = [
 # The image grid's screenshot scenes read their pictures through the image store they build over
 # fake pictures.
 "apps/bae-gpui/component-shots/src/gpui_import_images.rs" = ["draw"]
+# The import list's row and group header shots build the image store their environment reads
+# covers through, over fake covers.
+"apps/bae-gpui/component-shots/src/gpui_import_row.rs" = ["draw", "stores"]
+"apps/bae-gpui/component-shots/src/gpui_import_group_header.rs" = ["draw"]
 # The volume slider's screenshot scenes open their own playback store over a fake
 # feed and count the slider's writes themselves.
 "apps/bae-gpui/component-shots/src/gpui_volume_slider.rs" = ["slider", "store"]
