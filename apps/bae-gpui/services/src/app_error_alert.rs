@@ -69,6 +69,11 @@ impl AppErrorAlert {
         cx.notify();
     }
 
+    /// The open window with an `ErrorAlert` that the person used last.
+    pub fn last_used(&self) -> Option<WindowId> {
+        self.windows.last().copied()
+    }
+
     /// The error `window`'s alert shows now.
     pub fn shown(&self, window: WindowId) -> Option<&WindowError> {
         self.errors.front().filter(|first| first.window == Some(window))

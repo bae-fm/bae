@@ -4635,7 +4635,12 @@ pointer, and takes the width the others leave once they let go.
 bae keeps the visible columns, their order and their widths across launches.
 The inspector leaves the column widths intact. The person can scroll to reach
 columns that do not fit. The date added uses the platform's date format, such
-as Oct 4, 2026. A
+as Oct 4, 2026. When bae on Windows or Linux can't read the device's time zone,
+the date added and an upload queue's retry time show the internal error's words
+instead. On Windows and Linux an empty list says *No releases*. When a read of
+the list fails before it shows anything, the failure shows in its place, with
+*Retry* when trying again can help; a later read that fails shows in the
+window's error alert, and the rows stay. A
 release reads as pinned, here and in the album and release details, once this
 device keeps every one of its files whole, and the views change as each pin
 finishes.
@@ -8746,7 +8751,10 @@ selection, and an arrow key with Shift extends it. Command-click on macOS and
 Ctrl-click on Windows and Linux toggle a release in the selection. Shift-click
 selects the range between two releases in the list's order, including both
 ends. Select All, Command-A on macOS and Ctrl+A on Windows and Linux, selects
-the full list. Both include releases beyond the visible rows. The app offers
+the full list. Both include releases beyond the visible rows. Choosing another
+of *All*, *Local* and *Cloud* clears the selection, and the window opens with
+no release selected. On Windows and Linux an arrow key pressed while the picked
+row is scrolled out of view picks the first row in view. The app offers
 only the storage actions every selected release allows. A row's menu acts on
 the row the person clicked, or on the selection when that row is in it, and
 its *Inspect* selects the clicked release alone and opens the inspector. On

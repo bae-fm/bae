@@ -119,15 +119,23 @@ impl<H: DesktopServices> AppService<H> {
         );
         let storage_manager = {
             let reads = shared.handle().storage_manager_reads(Arc::new(root.reporter.clone()));
-            let (unanswered, report) = (unanswered.clone(), report.clone());
+            let (unanswered, ui) = (unanswered.clone(), ui_store.clone());
+            let (strings, alert) = (root.strings.clone(), root.alert.clone());
+            let main_window = root.window.window_id();
             cx.new(|cx| {
                 let failed = cx.to_async();
                 StorageManagerStore::new(reads, unanswered, move |error| {
-                    let report = report.clone();
+                    let (ui, strings, alert) = (ui.clone(), strings.clone(), alert.clone());
                     // The store hands on a failure while it is being updated.
                     failed
                         .spawn(async move |cx| {
-                            cx.update(|cx| report("Read the storage list", &error, cx))
+                            cx.update(|cx| {
+                                // As on the Mac, the window used last shows it, which is the
+                                // Storage Manager while the person acts there.
+                                let window = alert.read(cx).last_used().unwrap_or(main_window);
+                                let report = failure_report(&ui, &strings, window);
+                                report("Read the storage list", &error, cx)
+                            })
                         })
                         .detach();
                 })

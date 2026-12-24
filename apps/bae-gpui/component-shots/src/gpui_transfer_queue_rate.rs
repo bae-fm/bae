@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     BridgeTransfersFastValueChange, BridgeUploadQueueRun, BridgeUploadQueueWait,
     BridgeUploadTransfer, RecordingBugReporter,
 };
-use bae_gpui_bae_kit_services::{LibrarySessionHandle, PreparedLibrary};
+use bae_gpui_bae_kit_services::{DeviceTimeZone, LibrarySessionHandle, PreparedLibrary};
 use bae_gpui_bae_kit_store::{DownloadStore, FastStream, LatestFeed, OutboxStore, UnansweredCount};
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_services::{
@@ -61,10 +61,12 @@ const RELEASE: &str = "rel-1";
 pub(super) fn look(cx: &mut App) -> StorageBarLook {
     let look = BaeShotLook::COMPONENT;
     let strings = cx.new(|_| look.strings());
+    let time_zone = DeviceTimeZone::default();
+    time_zone.set(Some(DesktopTimeZone::UTC));
     StorageBarLook {
         strings,
         theme: GpuiWindowTheme::fixed(look.theme(), cx),
-        time_zone: Some(DesktopTimeZone::UTC),
+        time_zone,
         report_bug: Rc::new(|bug| panic!("{bug}")),
     }
 }

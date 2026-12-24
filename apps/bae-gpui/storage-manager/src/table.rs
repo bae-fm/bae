@@ -32,7 +32,8 @@ use gpui::{
     Subscription, UniformListDecoration, UniformListScrollHandle, Window,
 };
 
-use self::row_menu::{row_menu_lines, MenuOffer, MenuReleases, MenuSubject};
+use self::row_menu::{row_menu_lines, MenuOffer, MenuReleases};
+use crate::StorageActionTargets;
 pub use row_menu::RowActions;
 
 const HEADING_HEIGHT: Pixels = px(28.);
@@ -83,10 +84,17 @@ struct EdgeDrag {
     column: StorageTableColumn,
     /// Where the pointer pressed.
     from: Pixels,
-    /// How wide the column and the release column showed at the press, unknown until the
-    /// pointer first moves.
-    width: Option<Pixels>,
-    release: Option<Pixels>,
+    /// How wide the column showed at the press.
+    width: Pixels,
+    /// How wide the release column keeps while the edge is dragged.
+    release: Pixels,
+}
+
+/// The row the arrow keys move from.
+struct Cursor {
+    release: String,
+    /// Where the row is, while it is on screen.
+    drawn_at: Option<usize>,
 }
 
 /// The releases of the Storage Manager's list under their column headings. It reads the rows on
@@ -111,8 +119,9 @@ pub struct GpuiTable<H: ImageCore> {
     seen: Option<Seen>,
     /// The release a Shift gesture selects from.
     anchor: Option<String>,
-    /// The position of the row last picked, which the arrow keys move from.
-    cursor: Option<usize>,
+    cursor: Option<Cursor>,
+    /// How wide the release column's heading last showed.
+    release_shown: Rc<std::cell::Cell<Pixels>>,
     /// The open menu that waits for core's answer about the selection, and the release of the
     /// row it opened on.
     waiting_menu: Option<(PresentationId, String)>,
@@ -167,6 +176,7 @@ impl<H: ImageCore> GpuiTable<H> {
             seen: None,
             anchor: None,
             cursor: None,
+            release_shown: Rc::default(),
             waiting_menu: None,
             focus: cx.focus_handle().tab_stop(true),
             _subscriptions: subscriptions,
@@ -272,19 +282,40 @@ impl<H: ImageCore> GpuiTable<H> {
     }
 
     /// The width the release column keeps while an edge is dragged, so that the edge follows the
-    /// pointer: its own width when its edge is the one dragged, and else the width it showed
-    /// when the drag began.
+    /// pointer.
     fn held_release_width(&self) -> Option<Pixels> {
-        let drag = self.edge_drag.as_ref()?;
-        match drag.column {
-            StorageTableColumn::Release => {
-                drag.width?;
-                let places = self.layout.places();
-                let release = places.iter().find(|place| place.column == drag.column);
-                Some(px(release.expect("a layout has every column").width))
+        Some(self.edge_drag.as_ref()?.release)
+    }
+
+    /// The pointer pressed `column`'s edge at `from`.
+    fn press_edge(&mut self, column: StorageTableColumn, from: Pixels) {
+        let release = self.release_shown.get();
+        let width = match column {
+            StorageTableColumn::Release => release,
+            _ => px(self.column_width(column)),
+        };
+        self.edge_drag = Some(EdgeDrag { column, from, width, release });
+    }
+
+    /// The pointer moved a dragged edge to `at`.
+    fn drag_edge(&mut self, at: Pixels, rtl: bool, cx: &mut Context<Self>) {
+        let Some(drag) = &self.edge_drag else { return };
+        let (column, moved) = (drag.column, at - drag.from);
+        let width = if rtl { drag.width - moved } else { drag.width + moved };
+        self.resize(column, f32::from(width), cx);
+        if column == StorageTableColumn::Release {
+            let release = px(self.column_width(column));
+            if let Some(drag) = &mut self.edge_drag {
+                drag.release = release;
             }
-            _ => drag.release,
         }
+    }
+
+    /// The width the layout gives `column`.
+    fn column_width(&self, column: StorageTableColumn) -> f32 {
+        let places = self.layout.places();
+        let place = places.iter().find(|place| place.column == column);
+        place.expect("a layout has every column").width
     }
 
     /// The pointer let go of a dragged edge or another press: keep a changed layout.
@@ -307,23 +338,19 @@ impl<H: ImageCore> GpuiTable<H> {
     /// Pick the row at `position` with `modifiers` held. A row still being read can't be picked.
     fn pick(&mut self, position: usize, modifiers: Modifiers, cx: &mut Context<Self>) {
         let Some(id) = self.release_at(position, cx) else { return };
-        self.cursor = Some(position);
+        self.cursor = Some(Cursor { release: id.clone(), drawn_at: Some(position) });
         if modifiers.shift {
             let from = self.anchor.get_or_insert_with(|| id.clone()).clone();
             self.manager.update(cx, |manager, cx| manager.select_between(from, id, cx));
             return;
         }
         self.anchor = Some(id.clone());
-        let selected = if modifiers.secondary(cx) {
-            let mut selected = self.manager.read(cx).selected().clone();
-            if !selected.remove(&id) {
-                selected.insert(id);
-            }
-            selected
+        if modifiers.secondary(cx) {
+            let selected = !self.manager.read(cx).selected().contains(&id);
+            self.manager.update(cx, |manager, cx| manager.set_release_selected(id, selected, cx));
         } else {
-            BTreeSet::from([id])
-        };
-        self.select(selected, cx);
+            self.select(BTreeSet::from([id]), cx);
+        }
     }
 
     fn press(
@@ -365,10 +392,12 @@ impl<H: ImageCore> GpuiTable<H> {
     fn step(&mut self, down: bool, modifiers: Modifiers, cx: &mut Context<Self>) {
         let manager = self.manager.read(cx);
         let Some(last) = manager.position_count(cx).checked_sub(1) else { return };
-        let from = self.cursor.filter(|_| !manager.selected().is_empty());
-        let next = match from {
-            Some(from) if down => (from + 1).min(last),
-            Some(from) => from.saturating_sub(1),
+        let cursor = self.cursor.as_ref().filter(|_| !manager.selected().is_empty());
+        let next = match cursor.map(|cursor| cursor.drawn_at) {
+            Some(Some(from)) if down => (from + 1).min(last),
+            Some(Some(from)) => from.saturating_sub(1),
+            // The picked row is off screen: the keys start at the first row on screen.
+            Some(None) => self.seen.as_ref().map_or(0, |seen| seen.range.start),
             None => 0,
         };
         self.scroll.scroll_to_item(next, ScrollStrategy::Nearest);
@@ -377,7 +406,9 @@ impl<H: ImageCore> GpuiTable<H> {
     }
 
     fn open_menu_at_cursor(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(position) = self.cursor else { return };
+        let Some(position) = self.cursor.as_ref().and_then(|cursor| cursor.drawn_at) else {
+            return;
+        };
         let base = self.scroll.0.borrow().base_handle.clone();
         let below = ROW_HEIGHT * (position + 1) as f32 + base.offset().y;
         let at = base.bounds().origin + point(ThemeSpace::EDGE, below);
@@ -402,17 +433,17 @@ impl<H: ImageCore> GpuiTable<H> {
         let offer = match manager.selected().contains(&id) {
             true => self.selection_offer(cx),
             false => {
-                let offer = MenuOffer::Releases(MenuReleases {
-                    release_ids: vec![id.clone()],
-                    actions: row.release.storage_actions.clone(),
-                    cancel_only: row.cancel_only,
-                    subject: MenuSubject::Row {
+                let offer = MenuOffer::Releases(MenuReleases::new(
+                    vec![id.clone()],
+                    row.release.storage_actions.clone(),
+                    row.cancel_only,
+                    StorageActionTargets::Release {
                         release_id: id.clone(),
                         title: row.album.title.clone(),
                     },
-                });
+                ));
                 self.anchor = Some(id.clone());
-                self.cursor = Some(position);
+                self.cursor = Some(Cursor { release: id.clone(), drawn_at: Some(position) });
                 self.select(BTreeSet::from([id]), cx);
                 offer
             }
@@ -437,12 +468,12 @@ impl<H: ImageCore> GpuiTable<H> {
             return MenuOffer::Reading;
         }
         let Some(held) = manager.held_selection() else { return MenuOffer::Nothing };
-        MenuOffer::Releases(MenuReleases {
-            release_ids: held.release_ids.clone(),
-            actions: held.actions.clone(),
-            cancel_only: held.cancel_only,
-            subject: MenuSubject::Selection,
-        })
+        MenuOffer::Releases(MenuReleases::new(
+            held.release_ids.clone(),
+            held.actions.clone(),
+            held.cancel_only,
+            StorageActionTargets::Selection(self.manager.clone()),
+        ))
     }
 
     fn menu_lines(
@@ -457,7 +488,7 @@ impl<H: ImageCore> GpuiTable<H> {
             window.defer(cx, move |window, cx| (handlers.inspect)(clicked, window, cx));
         });
         let strings = self.strings.read(cx);
-        row_menu_lines(inspect, offer, &self.manager, self.actions.clone(), strings)
+        row_menu_lines(inspect, offer, self.actions.clone(), strings)
     }
 
     /// Draw the selection, and give an open menu that waits for core's answer its lines.
@@ -500,6 +531,11 @@ impl<H: ImageCore> GpuiTable<H> {
         let manager = self.manager.read(cx);
         let row = manager.row(position, cx);
         let selected = row.is_some_and(|row| manager.selected().contains(&row.release.id));
+        if let (Some(row), Some(cursor)) = (row, &mut self.cursor) {
+            if cursor.release == row.release.id {
+                cursor.drawn_at = Some(position);
+            }
+        }
         let line = direction
             .row(div())
             .id(("storage-row", position))
@@ -509,7 +545,11 @@ impl<H: ImageCore> GpuiTable<H> {
             .h(ROW_HEIGHT)
             .rounded(ThemeRadius::CHIP)
             .when(position % 2 == 1, |line| line.bg(theme.color(GpuiThemeColor::HOVER)))
-            .when(selected, |line| line.bg(theme.accent().opacity(ThemeOpacity::TINT)));
+            .relative()
+            .when(selected, |line| {
+                let tint = theme.accent().opacity(ThemeOpacity::TINT);
+                line.child(div().absolute().inset_0().rounded(ThemeRadius::CHIP).bg(tint))
+            });
         let Some(row) = row else {
             return line
                 .children(places.iter().map(|place| {
@@ -615,6 +655,10 @@ impl<H: ImageCore> UniformListDecoration for SeenRows<H> {
 impl<H: ImageCore> Render for GpuiTable<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
+        // The rows drawn from here say where the picked one is.
+        if let Some(cursor) = &mut self.cursor {
+            cursor.drawn_at = None;
+        }
         let theme = self.theme.read(cx).theme();
         let places = self.shown_places();
         let release = self.held_release_width();

@@ -5,10 +5,10 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{
     bridge_words::StorageActionWords, strings::Strings, text, BridgeReleaseStorageAction,
 };
-use bae_gpui_bae_kit_services::{Downloads, ReleaseEditor, StorageManagerStore, Sync};
+use bae_gpui_bae_kit_services::{Downloads, ReleaseEditor, Sync};
 use bae_gpui_bae_kit_views::{GpuiMenuItem, MenuEntry, WindowAction};
 use bae_gpui_services::outputs::OutputCalls;
-use gpui::{App, Entity, Window};
+use gpui::{App, Window};
 
 use crate::{StorageActionRunner, StorageActionTargets};
 
@@ -64,16 +64,19 @@ pub(super) struct MenuReleases {
     pub actions: Vec<BridgeReleaseStorageAction>,
     /// Whether one of them is on the move or has a failed move, which leaves Cancel alone.
     pub cancel_only: bool,
-    pub subject: MenuSubject,
+    /// What the menu names to the actions it runs.
+    targets: StorageActionTargets,
 }
 
-/// What the menu names to the actions it runs.
-#[derive(Clone)]
-pub(super) enum MenuSubject {
-    /// The one row the menu opened on, outside the selection.
-    Row { release_id: String, title: String },
-    /// The releases selected in the list.
-    Selection,
+impl MenuReleases {
+    pub(super) fn new(
+        release_ids: Vec<String>,
+        actions: Vec<BridgeReleaseStorageAction>,
+        cancel_only: bool,
+        targets: StorageActionTargets,
+    ) -> Self {
+        Self { release_ids, actions, cancel_only, targets }
+    }
 }
 
 /// What a row's menu offers under Inspect.
@@ -89,7 +92,6 @@ pub(super) enum MenuOffer {
 pub(super) fn row_menu_lines(
     inspect: WindowAction,
     offer: MenuOffer,
-    selection: &Entity<StorageManagerStore>,
     actions: Rc<dyn RowActions>,
     strings: &Strings,
 ) -> Vec<MenuEntry> {
@@ -103,7 +105,7 @@ pub(super) fn row_menu_lines(
         MenuOffer::Releases(releases) => releases,
     };
     let mut lines = vec![inspect, MenuEntry::Divider];
-    let MenuReleases { release_ids, actions: allowed, cancel_only, subject } = releases;
+    let MenuReleases { release_ids, actions: allowed, cancel_only, targets } = releases;
     if cancel_only {
         lines.push(MenuEntry::Item(GpuiMenuItem::new(
             text!(strings, Localizable, "Cancel").into_owned(),
@@ -111,12 +113,6 @@ pub(super) fn row_menu_lines(
         )));
         return lines;
     }
-    let targets = match subject {
-        MenuSubject::Row { release_id, title } => {
-            StorageActionTargets::Release { release_id, title }
-        }
-        MenuSubject::Selection => StorageActionTargets::Selection(selection.clone()),
-    };
     for action in allowed {
         let (actions, targets) = (actions.clone(), targets.clone());
         lines.push(MenuEntry::Item(GpuiMenuItem::new(

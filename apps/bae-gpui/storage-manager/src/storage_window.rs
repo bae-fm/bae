@@ -6,14 +6,15 @@ mod library_content;
 use std::{path::PathBuf, rc::Rc, sync::Arc, time::SystemTime};
 
 use bae_gpui_bae_kit::{
-    strings::{DesktopTimeZone, Strings},
+    strings::Strings,
     text,
     text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiWindowTheme},
     BridgeConfig, BridgeError, BridgeSavePreset, BridgeStorageFilter,
 };
 use bae_gpui_bae_kit_services::{
-    Downloads, ImageCore, ImageStore, ReleaseEditor, StorageManagerStore, StorageReads, Sync,
+    DeviceTimeZone, Downloads, ImageCore, ImageStore, ReleaseEditor, StorageManagerStore,
+    StorageReads, Sync,
 };
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
 use bae_gpui_bae_kit_views::{
@@ -60,7 +61,7 @@ pub struct StorageWindowLibrary<E, S, D, C: OutputCalls> {
     pub config: Entity<BridgeConfig>,
     pub last_save_preset: Entity<BridgeSavePreset>,
     /// The device's, in which dates and times are worded.
-    pub time_zone: Option<DesktopTimeZone>,
+    pub time_zone: DeviceTimeZone,
     pub outbox: Entity<OutboxStore>,
     pub download_store: Entity<DownloadStore>,
     pub output_store: Entity<OutputStore>,
@@ -115,7 +116,7 @@ impl GpuiStorageWindow {
             strings: strings.clone(),
             theme: theme.clone(),
             // The toolbar words no time.
-            time_zone: None,
+            time_zone: DeviceTimeZone::default(),
             report_bug: report_bug.clone(),
         };
         let handlers = Rc::new(toolbar_handlers(cx));

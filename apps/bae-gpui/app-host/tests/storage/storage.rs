@@ -20,6 +20,7 @@ use bae_gpui_bae_kit::{
     strings::DesktopTimeZone,
     theme::{AccentChoice, GpuiWindowTheme},
 };
+use bae_gpui_bae_kit_services::DeviceTimeZone;
 use bae_gpui_storage_manager::StorageBarLook;
 use gpui::{App, AppContext, Render};
 
@@ -31,10 +32,12 @@ use crate::{
 /// The look of the footer and toolbar under test, in `language` and at UTC.
 fn look(language: &str, cx: &mut App) -> StorageBarLook {
     let strings = strings_in(language);
+    let time_zone = DeviceTimeZone::default();
+    time_zone.set(Some(DesktopTimeZone::UTC));
     StorageBarLook {
         strings: cx.new(|_| strings),
         theme: GpuiWindowTheme::fixed(dark_theme(AccentChoice::Mint), cx),
-        time_zone: Some(DesktopTimeZone::UTC),
+        time_zone,
         report_bug: Rc::new(|bug| panic!("{bug}")),
     }
 }

@@ -2,13 +2,13 @@
 
 use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, PressingText, ShownFileSize},
-    strings::{DesktopTimeZone, Strings},
+    strings::Strings,
     text,
     text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeStorageRow,
 };
-use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
+use bae_gpui_bae_kit_services::{DeviceTimeZone, ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{shot_elements::shot_text, view_work_counter::ViewWorkCounter};
 use bae_gpui_components::line_width;
 use gpui::{
@@ -26,7 +26,7 @@ use crate::{
 pub struct StorageCellParts<H: ImageCore> {
     images: ImageStore<H>,
     chips: StorageChipParts,
-    zone: Option<DesktopTimeZone>,
+    zone: DeviceTimeZone,
 }
 
 // A derived `Clone` would ask the core to be `Clone` too.
@@ -38,11 +38,7 @@ impl<H: ImageCore> Clone for StorageCellParts<H> {
 }
 
 impl<H: ImageCore> StorageCellParts<H> {
-    pub fn new(
-        images: ImageStore<H>,
-        chips: StorageChipParts,
-        zone: Option<DesktopTimeZone>,
-    ) -> Self {
+    pub fn new(images: ImageStore<H>, chips: StorageChipParts, zone: DeviceTimeZone) -> Self {
         Self { images, chips, zone }
     }
 }
@@ -136,7 +132,8 @@ impl<H: ImageCore> GpuiStorageCell<H> {
             StorageTableColumn::Files => strings.integer(release.file_count.into()).into(),
             StorageTableColumn::Size => ShownFileSize::new(release.total_size).text(strings).into(),
             StorageTableColumn::DateAdded => {
-                let zone = self.parts.zone.as_ref();
+                let zone = self.parts.zone.snapshot();
+                let zone = zone.as_ref();
                 match zone.and_then(|zone| strings.calendar_date(self.row.date_added, zone)) {
                     Some(date) => date.into(),
                     None => text!(strings, Core, "core.error.category.internal").into(),

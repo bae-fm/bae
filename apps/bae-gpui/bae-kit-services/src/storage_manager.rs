@@ -175,7 +175,7 @@ impl StorageManagerStore {
         } else {
             let unanswered = self.unanswered.clone();
             let on_error = self.on_error.clone();
-            self.list = Some(cx.new(|cx| {
+            let list = cx.new(|cx| {
                 let mut list = StorageList::new(
                     queries,
                     unanswered,
@@ -184,7 +184,9 @@ impl StorageManagerStore {
                 );
                 list.open(cx);
                 list
-            }));
+            });
+            follow_failures(&list, self.on_error.clone(), cx);
+            self.list = Some(list);
         }
         self.request = Some(request.clone());
         self.open_selection(&request, cx);
@@ -216,9 +218,9 @@ impl StorageManagerStore {
         self.list.as_ref().map_or(0, |list| list.read(cx).position_count())
     }
 
-    pub fn list_error<'a>(&self, cx: &'a App) -> Option<&'a BridgeError> {
-        let list = self.list.as_ref()?.read(cx);
-        list.initial_error().or_else(|| list.read_error())
+    /// The failure of the list's first read, which leaves it nothing to show.
+    pub fn initial_list_error<'a>(&self, cx: &'a App) -> Option<&'a BridgeError> {
+        self.list.as_ref()?.read(cx).initial_error()
     }
 
     /// Read the list again after its first read failed.
@@ -258,6 +260,22 @@ impl StorageManagerStore {
             self.send_selection();
             cx.notify();
         }
+    }
+
+    /// Add `release` to the selection, or take it out.
+    pub fn set_release_selected(
+        &mut self,
+        release: String,
+        selected: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let mut releases = self.selected.clone();
+        if selected {
+            releases.insert(release);
+        } else {
+            releases.remove(&release);
+        }
+        self.select(releases, cx);
     }
 
     pub fn select_between(&mut self, from: String, to: String, cx: &Context<Self>) {
@@ -445,6 +463,25 @@ impl StorageManagerStore {
             })
         });
     }
+}
+
+/// Report each new failure of a read after the list's first, whose rows stay.
+fn follow_failures(
+    list: &Entity<StorageList>,
+    on_error: Rc<dyn Fn(BridgeError)>,
+    cx: &mut Context<StorageManagerStore>,
+) {
+    let mut shown = None;
+    cx.observe(list, move |_, list, cx| {
+        let failure = list.read(cx).read_error().cloned();
+        if failure != shown {
+            if let Some(error) = &failure {
+                on_error(error.clone());
+            }
+            shown = failure;
+        }
+    })
+    .detach();
 }
 
 fn open_queue<V: PartialEq + 'static>(

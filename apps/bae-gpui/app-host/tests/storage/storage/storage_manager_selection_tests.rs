@@ -1,7 +1,7 @@
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{Modifiers, TestAppContext};
 
-use super::window_stage::WindowStage;
+use super::window_stage::{answered, WindowStage};
 
 /// Click the row of `album` with `modifiers`, handing on the selection's answer of
 /// `selected`, within a budget of `answers` separate visible answers.
@@ -25,7 +25,7 @@ fn click(
         while line.hand_on_next() {
             input.visual.run_until_parked();
         }
-        storage.selection_read().owe(Ok(super::window_stage::answered(selected)));
+        storage.selection_read().owe(Ok(answered(selected)));
         // The inspector asks about a sole release once the selection's answer names it.
         while line.hand_on_next() {
             input.visual.run_until_parked();
@@ -54,6 +54,8 @@ async fn clicks_release(_cx: &mut TestAppContext) {
     assert_eq!(selected.last().map(String::as_str), Some(r#"["rel-row-2"]"#));
     let inspected = stage.calls("subscribe_storage_inspector.set_request");
     assert_eq!(inspected.last().map(String::as_str), Some(r#""rel-row-2""#));
+    stage.point_of("No files");
+    assert_eq!(stage.selected_rows(), [1]);
     stage.finish();
 }
 
@@ -67,6 +69,7 @@ async fn command_clicks_release(_cx: &mut TestAppContext) {
     let selected = stage.calls("storage_selection.set_selected");
     assert_eq!(selected.last().map(String::as_str), Some(r#"["rel-row-2", "rel-row-3"]"#));
     stage.point_of("Select a release");
+    assert_eq!(stage.selected_rows(), [1, 2]);
     stage.finish();
 }
 
@@ -74,24 +77,29 @@ async fn command_clicks_release(_cx: &mut TestAppContext) {
 async fn selection_answer_for_rows_no_longer_selected_offers_no_action(_cx: &mut TestAppContext) {
     let mut stage = WindowStage::open().await;
     let at = stage.point_of("Album 01");
-    WindowStage::press(&mut stage.window.input, at, Modifiers::none(), 1);
-    stage.window.input.visual.run_until_parked();
-    stage.window.input.visual.simulate_mouse_down(at, gpui::MouseButton::Right, Modifiers::none());
-    stage.window.input.visual.run_until_parked();
-
-    // An answer about another selection.
-    stage.answer(&[2]);
+    let storage = stage.storage.clone();
     let line = stage.window.app.host.line.clone();
-    while line.hand_on_next() {
-        stage.window.app.cx.run_until_parked();
-    }
-    let painted = stage.window.input.painted_words();
-    assert!(!painted.iter().any(|words| words == "Move to cloud"), "{painted:?}");
-
-    stage.answer(&[1]);
-    while line.hand_on_next() {
-        stage.window.app.cx.run_until_parked();
-    }
+    let budget = WorkBudget::discrete("Open a menu before core answers")
+        .allow_draws(7, "The click, the press, the release, the selection and the menu's lines");
+    stage.window.counted(budget, |input| {
+        WindowStage::press(input, at, Modifiers::none(), 1);
+        input.visual.run_until_parked();
+        input.visual.simulate_mouse_down(at, gpui::MouseButton::Right, Modifiers::none());
+        input.visual.simulate_mouse_up(at, gpui::MouseButton::Right, Modifiers::none());
+        input.visual.run_until_parked();
+        // An answer about another selection.
+        storage.selection_read().owe(Ok(answered(&[2])));
+        while line.hand_on_next() {
+            input.visual.run_until_parked();
+        }
+        let painted = input.painted_words();
+        assert!(!painted.iter().any(|words| words == "Move to cloud"), "{painted:?}");
+        storage.selection_read().owe(Ok(answered(&[1])));
+        // The fake waits for no first answer after the stale one, so the test hands this on.
+        while line.hand_on_next() {
+            input.visual.run_until_parked();
+        }
+    });
     stage.point_of("Move to cloud");
     stage.finish();
 }
@@ -109,7 +117,7 @@ fn keys(stage: &mut WindowStage, keys: &str, selected: &[usize], answers: usize)
         while line.hand_on_next() {
             input.visual.run_until_parked();
         }
-        storage.selection_read().owe(Ok(super::window_stage::answered(selected)));
+        storage.selection_read().owe(Ok(answered(selected)));
     });
 }
 
@@ -127,6 +135,7 @@ async fn arrows_move_the_selection(_cx: &mut TestAppContext) {
     assert_eq!(selected(&stage), r#"["rel-row-3"]"#);
     keys(&mut stage, "up", &[2], 1);
     assert_eq!(selected(&stage), r#"["rel-row-2"]"#);
+    assert_eq!(stage.selected_rows(), [1]);
     stage.finish();
 }
 
@@ -140,6 +149,7 @@ async fn shift_arrow_extends_the_selection(_cx: &mut TestAppContext) {
     let asked = stage.calls("storage_ids_between").pop().expect("core was asked for the range");
     assert!(asked.ends_with(r#""rel-row-2", "rel-row-3""#), "{asked}");
     assert_eq!(selected(&stage), r#"["rel-row-2", "rel-row-3"]"#);
+    assert_eq!(stage.selected_rows(), [1, 2]);
     stage.finish();
 }
 
@@ -152,6 +162,8 @@ async fn shift_click_selects_the_range_core_answers(_cx: &mut TestAppContext) {
 
     let asked = stage.calls("storage_ids_between").pop().expect("core was asked for the range");
     assert!(asked.ends_with(r#""rel-row-1", "rel-row-3""#), "{asked}");
+    assert_eq!(selected(&stage), r#"["rel-row-1", "rel-row-3"]"#);
+    assert_eq!(stage.selected_rows(), [0, 2]);
     stage.finish();
 }
 
@@ -163,5 +175,34 @@ async fn control_a_selects_the_whole_list(_cx: &mut TestAppContext) {
     keys(&mut stage, "ctrl-a", &[1, 2, 3, 4], 2);
 
     assert_eq!(selected(&stage), r#"["rel-row-1", "rel-row-2", "rel-row-3", "rel-row-4"]"#);
+    assert_eq!(stage.selected_rows(), [0, 1, 2, 3]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_window_opens_with_nothing_selected(_cx: &mut TestAppContext) {
+    let mut stage = WindowStage::opening(None, None, &[2]).await;
+
+    assert_eq!(selected(&stage), "[]");
+    assert_eq!(stage.selected_rows(), [0_usize; 0]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn the_menu_keys_open_the_picked_rows_menu(_cx: &mut TestAppContext) {
+    let mut stage = WindowStage::open().await;
+    click(&mut stage, "Album 02", Modifiers::none(), &[2], 2);
+    let row = stage.bounds_of("Album 02");
+
+    for key in ["menu", "shift-f10"] {
+        let budget = WorkBudget::discrete("Open the menu with the keyboard")
+            .allow_draws(2, "The press and the menu");
+        stage.window.counted(budget, |input| input.shortcut(key));
+        let inspect = stage.bounds_of("Inspect");
+        assert!(inspect.top() > row.bottom(), "{inspect:?} opens under {row:?}");
+        assert!(inspect.top() < row.bottom() + row.size.height * 3., "{inspect:?} {row:?}");
+        stage.point_of("Move to cloud");
+        stage.window.input("Close the menu", |input| input.shortcut("escape"));
+    }
     stage.finish();
 }

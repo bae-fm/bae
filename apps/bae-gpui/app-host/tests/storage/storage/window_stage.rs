@@ -1,16 +1,19 @@
 //! The Storage Manager window over a fake library, with the Mac fixture's four releases.
 
-use std::{path::PathBuf, rc::Rc, sync::Arc, time::SystemTime};
+use std::{
+    cell::RefCell, collections::BTreeSet, path::PathBuf, rc::Rc, sync::Arc, time::SystemTime,
+};
 
 use bae_gpui_bae_kit::{
     strings::DesktopTimeZone,
     theme::{AccentChoice, GpuiWindowTheme},
-    BridgeHeldStorageSelection, BridgeReleaseStorageAction, BridgeStorageInspector,
+    BridgeError, BridgeHeldStorageSelection, BridgeReleaseStorageAction, BridgeStorageInspector,
     BridgeStorageRow, BridgeStorageRowStatus, BridgeStorageSelection, BridgeStorageSoleRelease,
     BridgeTransfersFastValueChange, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
-    ImageStore, KeyedDetailDelivery, LibrarySessionHandle, PreparedLibrary, StorageManagerStore,
+    DeviceTimeZone, ImageStore, KeyedDetailDelivery, LibrarySessionHandle, PreparedLibrary,
+    StorageManagerStore,
 };
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
 use bae_gpui_bae_kit_views::focus;
@@ -93,6 +96,8 @@ pub(super) struct WindowStage {
     pub inspecting: bool,
     /// The releases' upload progress that core pushes.
     pub uploads: Arc<FakeStream<BridgeTransfersFastValueChange>>,
+    /// The failures the store reported for its window to show.
+    pub errors: Rc<RefCell<Vec<BridgeError>>>,
     _feeds: Box<dyn std::any::Any>,
     /// Where the window keeps its columns, deleted with the test.
     preferences: tempfile::TempDir,
@@ -104,11 +109,21 @@ impl WindowStage {
     }
 
     /// The window whose list answers each request with what `answers` gives.
+    pub(super) async fn answering(answers: Option<Answers>) -> Self {
+        Self::opening(answers, None, &[]).await
+    }
+
+    /// The window over a store that an earlier window left the releases `selected` in, whose
+    /// first count read fails with `failure`.
     #[expect(
         clippy::disallowed_methods,
         reason = "the test uses a temporary device preferences directory"
     )]
-    pub(super) async fn answering(answers: Option<Answers>) -> Self {
+    pub(super) async fn opening(
+        answers: Option<Answers>,
+        failure: Option<BridgeError>,
+        selected: &[usize],
+    ) -> Self {
         let (sent, received) = std::sync::mpsc::channel();
         let mut window = ComponentWindow::open({
             move |window, cx| {
@@ -138,6 +153,10 @@ impl WindowStage {
         storage.rows = rows();
         storage.total_size = 330_000_000;
         storage.answers = answers;
+        *storage.count_failure.lock().unwrap() = failure;
+        let selected: BTreeSet<String> = selected.iter().map(|index| id(*index)).collect();
+        let errors: Rc<RefCell<Vec<BridgeError>>> = Rc::default();
+        let reported = errors.clone();
         let library = FakeLibrary::new("storage");
         let save_preset = library.seed.as_ref().unwrap().saving.last_save_preset.clone();
         let handle = window.app.host.prepared(Arc::new(library)).open(false).unwrap();
@@ -160,6 +179,8 @@ impl WindowStage {
         });
         let reads = storage.clone();
         let inspector_reads = storage.clone();
+        let time_zone = DeviceTimeZone::default();
+        time_zone.set(Some(DesktopTimeZone::UTC));
         let release_editor = Arc::new(FakeReleaseEditor::new(line));
         let folder: PathBuf = preferences.path().to_owned();
         let alerted = alert.clone();
@@ -171,8 +192,11 @@ impl WindowStage {
                 view.update(cx, |view, window, cx| {
                     let manager = cx.new(|_| {
                         let reads = reads.manager_reads();
-                        StorageManagerStore::new(reads, count.clone(), |error| panic!("{error}"))
+                        StorageManagerStore::new(reads, count.clone(), move |error| {
+                            reported.borrow_mut().push(error)
+                        })
                     });
+                    manager.update(cx, |manager, cx| manager.select(selected, cx));
                     let choose_folder: ChooseFolder = Rc::new(|_, _, _, _| Some(Ok(())));
                     let images = ImageStore::new(handle.clone(), cx.background_executor().clone());
                     let library = StorageWindowLibrary {
@@ -183,7 +207,7 @@ impl WindowStage {
                         outputs: handle.outputs(host),
                         config: cx.new(|_| fake_config("storage")),
                         last_save_preset: cx.new(|_| save_preset),
-                        time_zone: Some(DesktopTimeZone::UTC),
+                        time_zone,
                         outbox,
                         download_store: cx.new(|_| DownloadStore::default()),
                         output_store: cx.new(|_| OutputStore::default()),
@@ -203,7 +227,28 @@ impl WindowStage {
         storage.selection_read().owe(Ok(answered(&[])));
         window.app.settle().unwrap();
         let (inspecting, _feeds) = (false, Box::new(feeds));
-        Self { window, storage, manager, alert, inspecting, uploads, _feeds, preferences }
+        Self { window, storage, manager, alert, inspecting, uploads, errors, _feeds, preferences }
+    }
+
+    /// The places of the rows the window shows selected, from the top. The read activates the
+    /// window's accessibility tree, so a test asks after its measured work.
+    pub(super) fn selected_rows(&mut self) -> Vec<usize> {
+        self.window.input.activate_accessibility();
+        self.window.app.settle().unwrap();
+        let tree = self.window.input.tree();
+        let nodes = tree["nodes"].as_object().expect("GPUI reports nodes");
+        let selected = nodes
+            .values()
+            .filter(|node| node["aria"]["role"] == "Row" && node["aria"]["selected"] == true);
+        let mut places: Vec<usize> = selected
+            .map(|node| {
+                let element = node["element_id"].as_str().expect("a row has a stable id");
+                let digits: String = element.chars().filter(char::is_ascii_digit).collect();
+                digits.parse().expect("a row's id ends in its place")
+            })
+            .collect();
+        places.sort_unstable();
+        places
     }
 
     /// The middle of the painted text `text`.
@@ -280,12 +325,6 @@ impl WindowStage {
         self.window.counted(budget, |input| input.click(id));
     }
 
-    /// Hand on core's answer to the selection's latest read, in which the list has each of
-    /// `releases`.
-    pub(super) fn answer(&self, releases: &[usize]) {
-        self.storage.selection_read().owe(Ok(answered(releases)));
-    }
-
     /// Owe the inspector's read of release `index`, which has no files.
     pub(super) fn owe_inspector(storage: &FakeStorage, index: usize) {
         let value =
@@ -300,7 +339,9 @@ impl WindowStage {
     }
 
     pub(super) fn finish(self) {
-        let Self { window, manager, preferences, uploads, _feeds, .. } = self;
+        let Self { window, manager, preferences, uploads, errors, _feeds, .. } = self;
+        let unread = errors.take();
+        assert!(unread.is_empty(), "{unread:?}");
         drop(manager);
         drop((uploads, _feeds));
         window.finish();

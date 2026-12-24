@@ -127,6 +127,8 @@ struct ShownRelease {
     export_percent: Option<Entity<ExportPercentLabel>>,
     /// The file whose details are open under the list.
     detailed: Option<String>,
+    /// The selected file and its place in the list, as its row last drew.
+    selected_at: Option<(String, usize)>,
     sheet: Option<Entity<RestoreFileSheet>>,
     scroll: UniformListScrollHandle,
 }
@@ -140,6 +142,7 @@ impl ShownRelease {
             upload_readout: None,
             export_percent: None,
             detailed: None,
+            selected_at: None,
             sheet: None,
             scroll: UniformListScrollHandle::new(),
         }
@@ -206,11 +209,10 @@ impl GpuiStorageInspector {
         // the keys it has, out of view.
         let detailed = inspector.file().map(|file| file.id.clone());
         if detailed != shown.detailed {
-            let index = detailed
-                .as_ref()
-                .and_then(|id| release.files.iter().position(|file| &file.id == id));
-            if let Some(index) = index {
-                shown.scroll.scroll_to_item(index, ScrollStrategy::Nearest);
+            if let Some((id, index)) = &shown.selected_at {
+                if detailed.as_ref() == Some(id) {
+                    shown.scroll.scroll_to_item(*index, ScrollStrategy::Nearest);
+                }
             }
             shown.detailed = detailed;
         }
@@ -512,11 +514,16 @@ impl GpuiStorageInspector {
         let inspector = self.inspector.read(cx);
         let Some(release) = inspector.release() else { return Vec::new() };
         let selected = inspector.file_id().map(str::to_owned);
+        let first = range.start;
         let files = release.files[range].to_vec();
         files
             .into_iter()
-            .filter_map(|file| {
+            .zip(first..)
+            .filter_map(|(file, index)| {
                 let selected = selected.as_ref() == Some(&file.id);
+                if let Some(shown) = self.shown.as_mut().filter(|_| selected) {
+                    shown.selected_at = Some((file.id.clone(), index));
+                }
                 let row = self.row(file, selected, cx)?;
                 let style = StyleRefinement::default().w_full().h(file_row_height());
                 Some(row.cached(style).into_any_element())

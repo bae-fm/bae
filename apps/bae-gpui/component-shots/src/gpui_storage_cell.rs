@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{
     strings::DesktopTimeZone, BridgeDownloadEntryStep, BridgeStorageRow, BridgeStorageRowStatus,
     BridgeUploadStep,
 };
-use bae_gpui_bae_kit_services::ImageStore;
+use bae_gpui_bae_kit_services::{DeviceTimeZone, ImageStore};
 use bae_gpui_fake_core::{fake_storage_row, FakeImages, OwedAnswers};
 use bae_gpui_shots_harness::Scene;
 use bae_gpui_storage_cells::{GpuiStorageCell, StorageCellParts, StorageTableColumn};
@@ -163,7 +163,9 @@ fn draw(
         Arc::new(FakeImages::new(OwedAnswers::default())),
         cx.background_executor().clone(),
     );
-    let parts = StorageCellParts::new(images, chips, Some(DesktopTimeZone::UTC));
+    let zone = DeviceTimeZone::default();
+    zone.set(Some(DesktopTimeZone::UTC));
+    let parts = StorageCellParts::new(images, chips, zone);
     let cell =
         window.use_keyed_state("cell", cx, |_, cx| GpuiStorageCell::new(column, row, parts, cx));
     preview(div().w(width).h_full().child(cell))

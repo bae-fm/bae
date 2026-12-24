@@ -1,8 +1,8 @@
 use std::sync::{Arc, Mutex};
 
 use bae_gpui_bae_kit::{
-    BridgeFile, BridgeReleaseFilesRequest, BridgeReleaseQueueRun, BridgeReleaseStorageBand,
-    BridgeStorageInspector, BridgeStorageRow, BridgeStorageSelection,
+    BridgeError, BridgeFile, BridgeReleaseFilesRequest, BridgeReleaseQueueRun,
+    BridgeReleaseStorageBand, BridgeStorageInspector, BridgeStorageRow, BridgeStorageSelection,
     BridgeTransfersListCountExtra, BridgeUploadQueueRun,
 };
 use bae_gpui_bae_kit_services::{
@@ -12,7 +12,7 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::{
-    list_reads::{fixed, list_reads},
+    list_reads::{fixed, live_list_reads, Changes},
     pull_queue::detail_values,
     OwedAnswers, PullQueue, RecordedCall,
 };
@@ -26,6 +26,7 @@ struct Reads {
     file: Option<DetailSource<String, BridgeFile>>,
     release_band: Option<DetailSource<String, BridgeReleaseStorageBand>>,
     release_files: Option<DetailSource<BridgeReleaseFilesRequest, Vec<BridgeFile>>>,
+    download_queue: Option<Arc<PullQueue<Option<BridgeReleaseQueueRun>>>>,
 }
 
 /// Script the bridge's storage answers while its subscriptions use the fake's delivery order.
@@ -40,6 +41,8 @@ pub struct FakeStorage {
     pub output_queue: Option<BridgeReleaseQueueRun>,
     /// The rows the list answers a request with, in place of `rows`.
     pub answers: Option<Answers>,
+    /// The error the list's next count read answers with.
+    pub count_failure: Arc<Mutex<Option<BridgeError>>>,
 }
 
 /// The rows a test has the list answer each request with.
@@ -56,6 +59,7 @@ impl FakeStorage {
             download_queue: None,
             output_queue: None,
             answers: None,
+            count_failure: Arc::default(),
         }
     }
 
@@ -77,6 +81,12 @@ impl FakeStorage {
 
     pub fn release_files_read(&self) -> DetailSource<BridgeReleaseFilesRequest, Vec<BridgeFile>> {
         self.reads.lock().unwrap().release_files.clone().expect("The test opened release files")
+    }
+
+    /// The download queue's read, which pushes each later value of the queue.
+    pub fn download_queue_read(&self) -> Arc<PullQueue<Option<BridgeReleaseQueueRun>>> {
+        let reads = self.reads.lock().unwrap();
+        reads.download_queue.clone().expect("The test opened the download queue")
     }
 
     pub fn manager_reads(&self) -> StorageManagerReads {
@@ -102,7 +112,18 @@ impl FakeStorage {
                     },
                 };
                 let key = format!("{request:?}");
-                list_reads(&list.line, "storage_list", key, Ok(rows), Ok(count), None)
+                let rows = Arc::<[BridgeStorageRow]>::from(rows);
+                let failure = list.count_failure.clone();
+                live_list_reads(
+                    &list.line,
+                    &Changes::default(),
+                    "storage_list",
+                    key,
+                    move || Ok(rows.clone()),
+                    |_, _, _: &[()]| Vec::new(),
+                    move || failure.lock().unwrap().take().map_or_else(|| Ok(count.clone()), Err),
+                    None,
+                )
             }),
             selection: Box::new(move |filter, search| {
                 let source = PullQueue::with_arguments(
@@ -156,8 +177,11 @@ impl FakeStorage {
                 fixed(&uploads.line, "subscribe_storage_upload_queue", "", queue)
             }),
             download_queue: Box::new(move || {
-                let queue = Ok(downloads.download_queue.clone());
-                fixed(&downloads.line, "subscribe_storage_download_queue", "", queue)
+                let name = "subscribe_storage_download_queue";
+                let source = PullQueue::with_arguments(&downloads.line, name, "");
+                source.owe(Ok(downloads.download_queue.clone()));
+                downloads.reads.lock().unwrap().download_queue = Some(source.clone());
+                PulledValues::map(source, std::convert::identity)
             }),
             output_queue: Box::new(move || {
                 let queue = Ok(outputs.output_queue.clone());

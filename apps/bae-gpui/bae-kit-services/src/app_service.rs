@@ -3,7 +3,7 @@
 use std::{future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    strings::{DesktopTimeZone, MessageBugs, Strings},
+    strings::{MessageBugs, Strings},
     BridgeError, BridgePlaybackValueState, BugReporter,
 };
 use bae_gpui_bae_kit_store::{
@@ -209,9 +209,9 @@ impl<H: LibrarySessionHandle> AppService<H> {
         PlaybackReadings { store: self.playback_store.clone() }
     }
 
-    /// None while the device's zone could not be read.
-    pub fn device_time_zone(&self) -> Option<DesktopTimeZone> {
-        self.device_time_zone.snapshot()
+    /// The device's zone as it is now and as it changes, empty while it could not be read.
+    pub fn device_time_zone(&self) -> DeviceTimeZone {
+        self.device_time_zone.clone()
     }
 
     pub fn config_store(&self) -> &ConfigStore {

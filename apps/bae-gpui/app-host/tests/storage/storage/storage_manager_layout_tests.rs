@@ -187,17 +187,27 @@ mod window {
     async fn second_double_click_closes_inspector_before_core_answers(_cx: &mut TestAppContext) {
         let mut stage = WindowStage::open().await;
         let at = stage.point_of("Album 01");
-        let input = &mut stage.window.input;
-        for click_count in [1, 2, 1] {
-            WindowStage::press(input, at, Modifiers::none(), click_count);
-            input.visual.run_until_parked();
-        }
-        let at = stage.point_of("Album 01");
-        WindowStage::press(&mut stage.window.input, at, Modifiers::none(), 2);
-        stage.window.input.visual.run_until_parked();
-
-        stage.answer(&[1]);
-        stage.window.app.settle().unwrap();
+        let storage = stage.storage.clone();
+        let budget = WorkBudget::discrete("Double-click a release twice").allow_draws(
+            12,
+            "Four presses, their releases and the inspector's opening and closing",
+        );
+        stage.window.counted(budget, |input| {
+            for click_count in [1, 2] {
+                WindowStage::press(input, at, Modifiers::none(), click_count);
+                input.visual.run_until_parked();
+            }
+            // The open inspector narrows the table, which may move the title.
+            let texts = input.painted_texts();
+            let title = texts.iter().find(|(text, _)| text == "Album 01");
+            let at = title.expect("the list still shows the release").1.center();
+            for click_count in [1, 2] {
+                WindowStage::press(input, at, Modifiers::none(), click_count);
+                input.visual.run_until_parked();
+            }
+            // Core answers about the selection only now.
+            storage.selection_read().owe(Ok(answered(&[1])));
+        });
 
         assert!(!inspector_is_open(&mut stage));
         stage.finish();

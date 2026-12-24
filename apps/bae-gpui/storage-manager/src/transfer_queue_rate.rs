@@ -70,7 +70,8 @@ impl TransferQueue {
         let strings = look.strings.read(cx);
         match self {
             Self::Uploads(run) => {
-                run.wait.as_ref().map(|wait| wait.text(strings, look.time_zone.as_ref()).into())
+                let zone = look.time_zone.snapshot();
+                run.wait.as_ref().map(|wait| wait.text(strings, zone.as_ref()).into())
             }
             Self::Downloads(run) | Self::Outputs(run) => {
                 run.wait.map(|wait| wait.text(strings).into())

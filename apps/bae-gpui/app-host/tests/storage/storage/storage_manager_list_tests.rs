@@ -1,15 +1,16 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeReleaseQueueRun, BridgeReleaseUpload, BridgeReleaseUploadTransfer, BridgeStorageFilter,
-    BridgeStorageRow, BridgeStorageRowStatus, BridgeStorageSortField, BridgeTransfersFastValue,
-    BridgeTransfersFastValueChange, BridgeUploadActivity, BridgeUploadBar, BridgeUploadProgress,
+    BridgeError, BridgeErrorCategory, BridgeReleaseQueueRun, BridgeReleaseUpload,
+    BridgeReleaseUploadTransfer, BridgeStorageFilter, BridgeStorageRow, BridgeStorageRowStatus,
+    BridgeStorageSortField, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
+    BridgeUploadActivity, BridgeUploadBar, BridgeUploadProgress,
 };
 use bae_gpui_bae_kit_services::StorageListRequest;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
-use super::window_stage::{answered, rows, WindowStage};
+use super::window_stage::{answered, id, rows, WindowStage};
 
 /// The fixture's releases numbered `indexes`, in that order.
 fn releases(indexes: &[usize]) -> Vec<BridgeStorageRow> {
@@ -115,18 +116,17 @@ async fn footer_queue_row_reads_no_list(_cx: &mut TestAppContext) {
     let lists = stage.calls("storage_list").len();
     let visible = stage.calls("storage_list.set_visible").len();
 
-    let manager = stage.manager.clone();
+    let downloads = stage.storage.download_queue_read();
+    let line = stage.window.app.host.line.clone();
     let budget = WorkBudget::discrete("A download starts");
     stage.window.counted(budget, |input| {
-        input.visual.update(|_, cx| {
-            let queues = manager.read(cx).queues().expect("the list has its queues").clone();
-            queues.update(cx, |queues, cx| {
-                queues.downloads = Some(BridgeReleaseQueueRun { wait: None, active: None });
-                cx.notify();
-            });
-        });
+        downloads.owe(Ok(Some(BridgeReleaseQueueRun { wait: None, active: None })));
+        while line.hand_on_next() {
+            input.visual.run_until_parked();
+        }
     });
 
+    assert!(stage.window.shows("pause-downloads"));
     assert_eq!(stage.calls("storage_list").len(), lists);
     assert_eq!(stage.calls("storage_list.set_visible").len(), visible);
     stage.finish();
@@ -165,5 +165,87 @@ async fn pushed_progress_draws_once_and_reads_no_list(_cx: &mut TestAppContext) 
     });
 
     assert_eq!(stage.calls("storage_list").len(), lists);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_empty_list_says_it_has_no_releases(_cx: &mut TestAppContext) {
+    let mut stage = open(|request| match request.filter {
+        BridgeStorageFilter::Remote => Vec::new(),
+        _ => releases(&[1, 2]),
+    })
+    .await;
+
+    ask(&mut stage, "Choose the Cloud segment", |input| input.click("cloud"));
+
+    stage.point_of("No releases");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn retries_a_list_whose_first_read_failed(_cx: &mut TestAppContext) {
+    let category = BridgeErrorCategory::DatabaseBusy;
+    let failure = BridgeError::diagnostic(category, "database is locked".to_owned());
+    let mut stage = WindowStage::opening(None, Some(failure), &[]).await;
+    assert_eq!(stage.shown_titles(), [""; 0]);
+
+    let budget = WorkBudget::discrete("Retry the list")
+        .allow_draws(4, "The press, the release, the list and its count");
+    stage.window.counted(budget, |input| input.click("storage-list-retry"));
+
+    assert_eq!(stage.shown_titles(), ["Album 01", "Album 02", "Album 03", "Album 04"]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_later_read_that_fails_is_reported_and_keeps_the_rows(_cx: &mut TestAppContext) {
+    let mut stage = WindowStage::open().await;
+    let failure = BridgeError::diagnostic(BridgeErrorCategory::Internal, "no count".to_owned());
+    *stage.storage.count_failure.lock().unwrap() = Some(failure);
+
+    ask(&mut stage, "Choose the Cloud segment", |input| input.click("cloud"));
+
+    assert_eq!(stage.shown_titles(), ["Album 01", "Album 02", "Album 03", "Album 04"]);
+    assert_eq!(stage.errors.take().len(), 1);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_arrow_steps_from_where_a_sort_put_the_picked_row(_cx: &mut TestAppContext) {
+    let mut stage = open(|request| match request.sort.field {
+        BridgeStorageSortField::TotalSize => releases(&[3, 1, 2, 4]),
+        _ => releases(&[1, 2, 3, 4]),
+    })
+    .await;
+    let at = stage.point_of("Album 02");
+    let storage = stage.storage.clone();
+    let budget = WorkBudget::discrete("Click a release")
+        .allow_draws(3, "The press, the release and the selection's answer");
+    stage.window.counted(budget, |input| {
+        WindowStage::press(input, at, gpui::Modifiers::none(), 1);
+        input.visual.run_until_parked();
+        storage.selection_read().owe(Ok(answered(&[2])));
+    });
+    let heading = stage.point_of("Size");
+    let storage = stage.storage.clone();
+    let budget = WorkBudget::discrete("Sort by size")
+        .allow_draws(5, "The press, the release, the list, its count and the selection");
+    stage.window.counted(budget, |input| {
+        input.visual.simulate_click(heading, gpui::Modifiers::none());
+        input.visual.run_until_parked();
+        storage.selection_read().owe(Ok(answered(&[2])));
+    });
+
+    let storage = stage.storage.clone();
+    let budget = WorkBudget::discrete("Select with the keyboard")
+        .allow_draws(3, "The press, the selection and its answer");
+    stage.window.counted(budget, |input| {
+        input.shortcut("down");
+        input.visual.run_until_parked();
+        storage.selection_read().owe(Ok(answered(&[4])));
+    });
+
+    let selected = stage.calls("storage_selection.set_selected");
+    assert_eq!(selected.last(), Some(&format!("[{:?}]", id(4))));
     stage.finish();
 }

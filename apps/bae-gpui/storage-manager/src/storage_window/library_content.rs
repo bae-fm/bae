@@ -16,8 +16,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
-    error_details_alert, GpuiErrorDetailsText, GpuiNotice, NoticeAction, NoticeDetails,
-    NoticeHeading, NoticeLook, NoticeOpening, Presentations,
+    GpuiNotice, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook, Presentations,
 };
 use bae_gpui_components::GpuiContentUnavailable;
 use bae_gpui_services::{
@@ -49,6 +48,8 @@ pub(super) struct WindowParts {
 #[derive(PartialEq)]
 enum Listing {
     Rows,
+    /// The filter holds no releases.
+    Empty,
     NoMatches,
     /// The list's first read failed.
     Failed(DisplayError),
@@ -122,7 +123,11 @@ impl LibraryContent {
             },
             search: String::new(),
         };
-        manager.update(cx, |manager, cx| manager.update(request.clone(), cx));
+        manager.update(cx, |manager, cx| {
+            // The store outlives the window, and a window starts with nothing selected.
+            manager.select(BTreeSet::new(), cx);
+            manager.update(request.clone(), cx);
+        });
 
         let window_id = window.window_handle().window_id();
         let report: ReportError = {
@@ -326,12 +331,15 @@ impl LibraryContent {
     pub(super) fn list_changed(&mut self, cx: &mut Context<GpuiStorageWindow>) -> bool {
         let store = self.manager.read(cx);
         let summary = summary(store, &self.report_bug, cx);
-        let listing = match (store.count(cx), store.list_error(cx)) {
-            (None, Some(error)) => match error.display_error(self.strings.read(cx)) {
+        let listing = match (store.initial_list_error(cx), store.count(cx)) {
+            (Some(error), _) => match error.display_error(self.strings.read(cx)) {
                 Some(error) => Listing::Failed(error),
                 None => Listing::Rows,
             },
-            (Some(count), _) if count.rows == 0 && is_searching(&count.extra) => Listing::NoMatches,
+            (None, Some(count)) if count.rows == 0 => match is_searching(&count.extra) {
+                true => Listing::NoMatches,
+                false => Listing::Empty,
+            },
             _ => Listing::Rows,
         };
         self.footer.update(cx, |footer, cx| footer.show_summary(summary, cx));
@@ -350,8 +358,13 @@ impl LibraryContent {
         if let Listing::Failed(error) = &self.listing {
             return vec![self.failure(error, theme, strings, cx)];
         }
-        let no_matches = (self.listing == Listing::NoMatches).then(|| {
-            let title: SharedString = text!(strings, Localizable, "No matches").into_owned().into();
+        let title = match self.listing {
+            Listing::NoMatches => Some(text!(strings, Localizable, "No matches")),
+            Listing::Empty => Some(text!(strings, Core, "ui.gpui.storage.no_releases")),
+            Listing::Rows | Listing::Failed(_) => None,
+        };
+        let sentence = title.map(|title| {
+            let title: SharedString = title.into_owned().into();
             let words = GpuiContentUnavailable { title, description: None, actions: Vec::new() };
             div()
                 .absolute()
@@ -368,7 +381,7 @@ impl LibraryContent {
             // The table's rows and headings are this far in from the pane's edges.
             .px(ThemeSpace::RELATED + ThemeSpace::LINE)
             .child(self.table.clone().cached(StyleRefinement::default().size_full()))
-            .children(no_matches);
+            .children(sentence);
         vec![table.into_any_element(), self.footer.clone().into_any_element()]
     }
 
@@ -391,19 +404,12 @@ impl LibraryContent {
             NoticeAction::retry(error, "storage-list-retry", &self.retry, strings, move |_, cx| {
                 manager.update(cx, |manager, cx| manager.retry_list(cx))
             });
-        notice.details = GpuiErrorDetailsText::from_failure(error, &line).map(|causes| {
-            let (stack, strings) = (self.presentations.clone(), self.strings.clone());
-            NoticeDetails {
-                opening: NoticeOpening::Button,
-                focus: self.details.clone(),
-                tab_stop: true,
-                open: Rc::new(move |window, cx| {
-                    let strings = strings.read(cx);
-                    let alert = error_details_alert(causes.clone(), line.clone(), None, strings);
-                    stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx));
-                }),
-            }
-        });
+        notice.details = NoticeDetails::alert(
+            self.presentations.downgrade(),
+            self.strings.clone(),
+            self.details.clone(),
+            error,
+        );
         notice.element(theme, strings, cx)
     }
 }

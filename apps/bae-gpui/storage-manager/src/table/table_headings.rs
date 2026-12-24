@@ -16,12 +16,12 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::line_width;
 use bae_gpui_storage_cells::{StorageColumnPlace, StorageTableColumn};
 use gpui::{
-    div, prelude::FluentBuilder, px, AppContext, ClickEvent, Context, Div, DragMoveEvent, Empty,
-    InteractiveElement, IntoElement, MouseButton, MouseDownEvent, ParentElement, Pixels, Point,
-    Render, Role, SharedString, Stateful, StatefulInteractiveElement, Styled, Window,
+    canvas, div, prelude::FluentBuilder, px, AppContext, ClickEvent, Context, Div, DragMoveEvent,
+    Empty, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, ParentElement, Pixels,
+    Point, Render, Role, SharedString, Stateful, StatefulInteractiveElement, Styled, Window,
 };
 
-use super::{column_cell, EdgeDrag, GpuiTable, HEADING_HEIGHT};
+use super::{column_cell, GpuiTable, HEADING_HEIGHT};
 
 /// How wide the strip over a column's edge that resizes it is.
 const RESIZE_STRIP: Pixels = px(6.);
@@ -122,8 +122,7 @@ impl<H: ImageCore> GpuiTable<H> {
                     MouseButton::Left,
                     cx.listener(move |table, event: &MouseDownEvent, _, _| {
                         let from = event.position.x;
-                        table.edge_drag =
-                            Some(EdgeDrag { column, from, width: None, release: None });
+                        table.press_edge(column, from);
                     }),
                 )
                 .on_drag(ResizedColumn(column), |_, _: Point<Pixels>, _, cx| cx.new(|_| Empty))
@@ -138,24 +137,18 @@ impl<H: ImageCore> GpuiTable<H> {
                 .h_full()
                 .child(heading)
                 .child(edge)
+                .when(column == StorageTableColumn::Release, |cell| {
+                    let shown = self.release_shown.clone();
+                    let measure =
+                        canvas(move |bounds, _, _| shown.set(bounds.size.width), |_, _, _, _| {});
+                    cell.child(measure.absolute().inset_0())
+                })
                 .on_drag_move(cx.listener(
                     move |table, event: &DragMoveEvent<ResizedColumn>, _, cx| {
-                        let dragged = event.drag(cx).0;
-                        let Some(drag) = &mut table.edge_drag else { return };
-                        let shown = event.bounds.size.width;
-                        if column == StorageTableColumn::Release {
-                            drag.release.get_or_insert(shown);
+                        // Every heading hears the move, and the dragged one answers it.
+                        if event.drag(cx).0 == column {
+                            table.drag_edge(event.event.position.x, direction.is_rtl(), cx);
                         }
-                        if dragged != column {
-                            return;
-                        }
-                        let start = *drag.width.get_or_insert(shown);
-                        let moved = event.event.position.x - drag.from;
-                        let width = match direction.is_rtl() {
-                            true => start - moved,
-                            false => start + moved,
-                        };
-                        table.resize(column, f32::from(width), cx);
                     },
                 ))
                 .on_drop(cx.listener(move |table, dragged: &DraggedColumn, window, cx| {
@@ -206,7 +199,12 @@ impl<H: ImageCore> GpuiTable<H> {
         self.save_layout(window, cx);
     }
 
-    fn resize(&mut self, column: StorageTableColumn, width: f32, cx: &mut Context<Self>) {
+    pub(super) fn resize(
+        &mut self,
+        column: StorageTableColumn,
+        width: f32,
+        cx: &mut Context<Self>,
+    ) {
         self.arrange(self.layout.resizing(column, width), cx);
     }
 
