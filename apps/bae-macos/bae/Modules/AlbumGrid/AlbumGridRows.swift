@@ -46,9 +46,8 @@ struct AlbumGridFit {
 /// the open album's detail's, or cards. A card row has its tallest card's
 /// height: a card with an artist line is taller than a card without one,
 /// and core says which positions have one, so a row stands as tall before
-/// its albums load as after. The open album's row ends `ThemeSpace.edge`
-/// above its detail instead of a row gap above the next row. Rows are a row
-/// gap apart.
+/// its albums load as after. Rows are a row gap apart, but the open album's
+/// detail stands `ThemeSpace.edge` under its row.
 ///
 /// The rows hold no list of rows: a row's top is the sum of the heights
 /// above it, which the list's shape (`AlbumGridShape`) gives as counts of
@@ -170,10 +169,7 @@ struct AlbumGridRows: Equatable {
             height = detail
         case .cards(let showArtistLine):
             card = showArtistLine ? artistLineCard : plainCard
-            let opensBelow = detail(atRow: index + 1) != nil
-            height =
-                card
-                + (opensBelow ? ThemeSpace.edge - AlbumGridMetrics.spacing : 0)
+            height = card
         }
         let start = index * columnCount
         return Row(

@@ -110,12 +110,12 @@ struct AlbumGridRowsTests {
     }
 
     @Test(
-        "the open album's row ends an edge above its detail, and the rows under it make room"
+        "the open album's detail stands an edge under its row, and the rows under it make room"
     )
     func openRowAndDetail() throws {
         let layout = layout(count: columns * 4, open: columns + 1)
         let rows = try rows(layout, detail: (columns + 1, 500))
-        #expect(rows.rows[1].height == card + ThemeSpace.edge - gap)
+        #expect(rows.rows[1].height == card)
         let detail = rows.rows[2]
         #expect(detail.top == rows.rows[1].top + card + ThemeSpace.edge)
         #expect(detail.height == 500)
@@ -416,6 +416,14 @@ struct AlbumGridAnchorTests {
         viewport.scrolled(to: detailBottom + 16)
         #expect(viewport.anchor?.slot == .position(3 * columns))
         #expect(viewport.anchor?.delta == 16 - AlbumGridMetrics.spacing)
+    }
+
+    @Test("the open album's row is on top until half of its card is past")
+    func openRowStaysUntilHalfItsCardIsPast() {
+        let viewport = viewport(open: 2 * columns)
+        let half = (metrics.cardWidth + 60) / 2
+        viewport.scrolled(to: albumGridRingReach + 2 * pitch + half - 4)
+        #expect(viewport.anchor?.slot == .position(2 * columns))
     }
 
     @Test("a click anchors the card clicked where it stands on screen")
