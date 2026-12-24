@@ -83,6 +83,9 @@ impl<H: ImageCore> GpuiTable<H> {
                         .whitespace_nowrap()
                         .overflow_hidden()
                         .text_ellipsis()
+                        // GPUI rounds a text's box up to a whole point, so a heading at the
+                        // trailing edge ends its glyphs at the box's end.
+                        .when(column.numeric() && !direction.is_rtl(), |words| words.text_right())
                         .child(shot_text(title.clone(), cx)),
                 )
                 .children(ascending.map(|ascending| {

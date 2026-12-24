@@ -97,7 +97,11 @@ fn row(
                 )
                 .children(says.map(|says| div().text_color(says_ink).child(shot_text(says, cx)))),
         )
-        .child(div().flex_none().text_color(id_ink).child(shot_text(record_id, cx)));
+        .child(
+            // GPUI rounds a text's box up to a whole point, so the id ends its glyphs at the
+            // box's end, which is the row's trailing edge.
+            div().flex_none().text_right().text_color(id_ink).child(shot_text(record_id, cx)),
+        );
     let focus = kept_focus(id.clone(), window, cx);
     let control = Control::new(id, spoken, &focus);
     let mut view = control.element(view, Role::Button, theme);
