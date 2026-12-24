@@ -78,9 +78,14 @@ public struct MacImportWindow: View {
             }
     }
 
+    /// Store the field with the focus and end its editing. Returns once the
+    /// pane's earlier draft writes have ended too, so that what the caller
+    /// asks core next comes after them.
     func commitAndEndEditing() async -> CommitAnswer {
         let answer = await editingCommands.commitActiveEdits()
         endEditing()
+        await importer.draftWrites.enqueue(counting: importer.unanswered) {}
+            .value
         return answer
     }
 

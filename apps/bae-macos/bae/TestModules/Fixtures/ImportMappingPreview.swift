@@ -118,6 +118,6 @@ func inertMappingActions() -> ImportMappingActions {
         openImages: { _ in },
         preview: { _ in },
         stopPreview: {},
-        editTrack: { _ in .stored },
+        editTrack: { _, _ in .stored },
     )
 }

@@ -350,6 +350,30 @@
                 )
             }
 
+            public override func setCandidateAlbumPeople(
+                candidateKey: Data,
+                assignments: [BridgeCredited]
+            ) async throws {
+                try await candidates.run(
+                    .setAlbumPeople(assignments),
+                    on: candidateKey,
+                    calling: "import.setCandidateAlbumPeople",
+                    ", \(assignments)"
+                )
+            }
+
+            public override func setCandidateTrackEdit(
+                candidateKey: Data,
+                track: BridgeRawTrackEdit
+            ) async throws {
+                try await candidates.run(
+                    .setTrack(track),
+                    on: candidateKey,
+                    calling: "import.setCandidateTrackEdit",
+                    ", \(track)"
+                )
+            }
+
             public override func setCandidateCover(
                 candidateKey: Data,
                 cover: BridgeCoverSelection

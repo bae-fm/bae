@@ -4230,12 +4230,13 @@ and no Files list without files.
 **Typing in a field.** On macOS, Windows and Linux, a field takes what the
 person typed when they press Return, leave it or stop typing for 400
 milliseconds. An undo or a redo changes what the form has, as typing does.
-Changes reach the form in the order the person made them. A save,
-an import and applying metadata first take the text of the field that has the
-focus. They also wait for the changes that core has not answered (on the Mac,
-those to the labels and barcodes; on Windows and Linux, those to the fields, the
-pressing's facts, the album, the credits and the tracks), and stop when core
-refuses one.
+Changes reach the form in the order the person made them, so a second change to
+an artist field or a track keeps the first, also when the person makes it
+before bae has stored the first. A save, an import and applying metadata first
+take the text of the field that has the focus. They also wait for the changes
+that core has not answered (on the Mac, those to the labels and barcodes; on
+Windows and Linux, those to the fields, the pressing's facts, the album, the
+credits and the tracks), and stop when core refuses one.
 
 **The pressing's fields.** On macOS, Windows and Linux, the editor lists the
 year, the media with each one's count, the labels with their catalog numbers,

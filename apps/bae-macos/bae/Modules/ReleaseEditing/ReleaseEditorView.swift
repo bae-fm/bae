@@ -189,7 +189,7 @@ public struct ReleaseEditorView: View {
                 stopPreview: {},
                 playTrack: onPlayTrack
             ),
-            editTrack: { await session.updateTrack($0) }
+            editTrack: { await session.updateTrack($0, $1) }
         )
     }
 

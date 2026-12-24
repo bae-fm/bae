@@ -135,7 +135,7 @@ struct ReleaseEditorTests {
                             stopPreview: {},
                             playTrack: { _ in }
                         ),
-                        editTrack: { await session.updateTrack($0) }
+                        editTrack: { await session.updateTrack($0, $1) }
                     ),
                     editingCommands: session.editingCommands
                 )

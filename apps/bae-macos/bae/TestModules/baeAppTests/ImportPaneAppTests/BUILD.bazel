@@ -8,6 +8,7 @@ bae_swift_test_library(
         "ImportPaneLookupTests.swift",
         "ImportPaneLookupTests+Cover.swift",
         "ImportPaneLookupTests+LabelRows.swift",
+        "ImportPaneLookupTests+LaterEdits.swift",
         "ImportPaneLookupTests+StoredField.swift",
     ],
     module_name = "ImportPaneAppTests",

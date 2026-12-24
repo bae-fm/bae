@@ -31,11 +31,13 @@ enum ImportPaneFixture {
     )
 
     /// Opens the window with `candidate` as the folder's reads, `prepare`'s
-    /// answers on the fake, `pictureBytes` as its pictures and `debounceClock`
-    /// for its waits on typing, selects the folder's row, and runs `body` once
+    /// answers on the fake, `people` as its artist searches' answers,
+    /// `pictureBytes` as its pictures and `debounceClock` for its waits on
+    /// typing, selects the folder's row, and runs `body` once
     /// its pane shows the draft.
     static func open(
         candidate: FakeImportCandidates.Candidate = ImportPaneFixture.candidate,
+        people: FakePeopleState? = nil,
         pictureBytes: Data? = nil,
         debounceClock: any Clock<Duration> = ContinuousClock(),
         prepare: (FakeImport) -> Void = { _ in },
@@ -44,6 +46,7 @@ enum ImportPaneFixture {
         try await HarnessWindow.open(
             handle: handle(
                 candidate: candidate,
+                people: people,
                 pictureBytes: pictureBytes,
                 prepare: prepare
             ),
@@ -60,14 +63,17 @@ enum ImportPaneFixture {
     }
 
     /// A fake core whose Found folder is this fixture's, with `prepare`'s
-    /// answers on its import and `pictureBytes` as its pictures.
+    /// answers on its import, `people` as its artist searches' answers and
+    /// `pictureBytes` as its pictures.
     static func handle(
         candidate: FakeImportCandidates.Candidate = ImportPaneFixture.candidate,
+        people: FakePeopleState? = nil,
         pictureBytes: Data? = nil,
         prepare: (FakeImport) -> Void = { _ in }
     ) -> FakeAppHandle {
         ImportListFixture.handle(
             answers: fixture(row: ImportListFixture.item(title)),
+            people: people,
             pictureBytes: pictureBytes
         ) { fake in
             fake.list.selectionSummary.change {

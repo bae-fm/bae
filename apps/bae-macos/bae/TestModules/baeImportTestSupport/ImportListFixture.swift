@@ -53,13 +53,19 @@ enum ImportListFixture {
     }
 
     /// A fake core whose import list answers `answers`, over one watched
-    /// folder, and whose pictures are `pictureBytes`.
+    /// folder, whose artist searches answer `people`, and whose pictures are
+    /// `pictureBytes`.
     static func handle(
         answers: FakeImportList.Fixture = fixture,
+        people: FakePeopleState? = nil,
         pictureBytes: Data? = nil,
         prepare: (FakeImport) -> Void = { _ in }
     ) -> FakeAppHandle {
-        let handle = FakeAppHandle(albumRows: [], pictureBytes: pictureBytes)
+        let handle = FakeAppHandle(
+            albumRows: [],
+            people: people,
+            pictureBytes: pictureBytes
+        )
         handle.fakeImport.folders.change {
             $0.statuses = [
                 .init(

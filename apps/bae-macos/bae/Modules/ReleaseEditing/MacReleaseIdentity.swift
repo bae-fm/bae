@@ -144,9 +144,9 @@ private struct AlbumArtistLine: View, @MainActor Equatable {
             artist: albumPeople.map { .own(field: $0) } ?? .empty,
             placeholder: String(localized: "Album artist"),
             artistSearch: artistSearch,
-            onChange: { assignments in
+            onChange: { edit in
                 UnansweredCommand.task(counting: commandCount) {
-                    await writer.setAlbumPeople(assignments)
+                    await writer.editAlbumPeople(edit)
                 }
             },
         )

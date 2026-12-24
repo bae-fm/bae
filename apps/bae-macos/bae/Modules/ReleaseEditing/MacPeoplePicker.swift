@@ -21,7 +21,7 @@ struct MacPeoplePicker: View {
 
     let field: BridgeArtistField?
     let artistSearch: ArtistSearchOpener
-    let onChange: ([BridgeCredited]) -> Void
+    let onChange: (CreditsEdit) -> Void
     /// Close the dropdown.
     let onClose: () -> Void
 
@@ -47,7 +47,7 @@ struct MacPeoplePicker: View {
         field: BridgeArtistField?,
         artistSearch: @escaping ArtistSearchOpener,
         query: String = "",
-        onChange: @escaping ([BridgeCredited]) -> Void,
+        onChange: @escaping (CreditsEdit) -> Void,
         onClose: @escaping () -> Void
     ) {
         self.field = field
@@ -67,18 +67,18 @@ struct MacPeoplePicker: View {
             onAdd: addTypedPerson
         ) {
             ForEach(Array(credits.enumerated()), id: \.offset) {
-                index,
+                _,
                 credit in
                 MacLibraryRow(
                     picture: credit.standing.image,
                     title: credit.credited.artist.displayName,
                     chip: credit.standing.chip,
-                    remove: { remove(at: index) }
+                    remove: { onChange(.remove(credit.credited)) }
                 )
             }
         } suggested: {
             ForEach(Array(credits.enumerated()), id: \.offset) {
-                index,
+                _,
                 credit in
                 if case .new(let suggested?) = credit.standing {
                     MacSearchSection("Suggested")
@@ -87,7 +87,9 @@ struct MacPeoplePicker: View {
                             picture: person.image,
                             title: person.artist.name,
                             chevron: true,
-                            action: { pick(person.artist, replacing: index) }
+                            action: {
+                                pick(person.artist, replacing: credit.credited)
+                            }
                         )
                     }
                 }
@@ -224,9 +226,6 @@ struct MacPeoplePicker: View {
     /// field's order.
     private var credits: [BridgeStandingCredit] { field?.credits ?? [] }
 
-    /// The field's credits, which each edit changes and hands back whole.
-    private var assignments: [BridgeCredited] { credits.map(\.credited) }
-
     private var typedName: String {
         query.trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -241,40 +240,31 @@ struct MacPeoplePicker: View {
             )
     }
 
-    private func remove(at index: Int) {
-        var next = assignments
-        next.remove(at: index)
-        onChange(next)
-    }
-
-    /// Credit `person` in place of the credit at `index`, or after the
-    /// field's credits, and close.
-    private func pick(_ person: BridgeExistingPerson, replacing index: Int?) {
-        var next = assignments
-        let picked = BridgeCredited.picked(person)
-        if let index {
-            next[index] = BridgeCredited(
-                artist: picked.artist,
-                join: next[index].join
-            )
+    /// Credit `person` in place of `credit`, or after the field's credits,
+    /// and close.
+    private func pick(
+        _ person: BridgeExistingPerson,
+        replacing credit: BridgeCredited?
+    ) {
+        if let credit {
+            onChange(.replace(credit, with: person))
         }
         else {
-            next.append(picked)
+            onChange(.add(.picked(person)))
         }
-        onChange(next)
         onClose()
     }
 
     /// Credit `person`, a person a catalog found, as a new person linked to
     /// their record, after the field's credits, and close.
     private func pickCataloged(_ person: BridgeCatalogPerson) {
-        onChange(assignments + [.cataloged(person)])
+        onChange(.add(.cataloged(person)))
         onClose()
     }
 
     private func addTypedPerson() {
         guard !typedName.isEmpty else { return }
-        onChange(assignments + [.typed(typedName)])
+        onChange(.add(.typed(typedName)))
         onClose()
     }
 }

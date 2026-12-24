@@ -23,7 +23,7 @@ struct MacAlbumArtistField: View {
     var width: Width = .value
     /// Opens the live artist search the open field reads while it is open.
     let artistSearch: ArtistSearchOpener
-    let onChange: ([BridgeCredited]) -> Void
+    let onChange: (CreditsEdit) -> Void
 
     @State
     private var isPresented = false

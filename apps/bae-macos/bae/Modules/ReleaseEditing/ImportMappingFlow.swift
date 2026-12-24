@@ -167,8 +167,13 @@ extension ImportMappingFlow {
                 }
             },
             stopPreview: { services.previewAudio.previewStop() },
-            editTrack: { track in
-                await editTrack(key: key, track: track, services: services)
+            editTrack: { track, change in
+                await editTrack(
+                    key: key,
+                    track: track,
+                    change: change,
+                    services: services
+                )
             },
         )
     }

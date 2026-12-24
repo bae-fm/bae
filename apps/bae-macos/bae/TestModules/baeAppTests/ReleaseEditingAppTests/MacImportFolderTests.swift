@@ -281,12 +281,11 @@ struct MacImportFolderTests {
         let unnamed = try #require(
             MappingFixtures.mapping(of: store)?.trackRows.last?.track
         )
-        var named = unnamed
-        named.title = "Hidden Track"
         let recorder = Recorder()
         await ImportMappingFlow.editTrack(
             key: MappingFixtures.candidateKey,
-            track: named,
+            track: unnamed,
+            change: .title("Hidden Track"),
             services: recorder.services(store)
         )
 

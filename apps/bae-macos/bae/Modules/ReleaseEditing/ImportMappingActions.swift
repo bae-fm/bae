@@ -14,9 +14,10 @@ public struct ImportMappingActions {
     let preview: (BridgePreviewTarget) -> Void
     /// Stop whatever is auditioning.
     let stopPreview: () -> Void
-    /// Write a row's edited title and artists back onto the row that commits
+    /// Make a change to the track of a row, given the track as the row showed
     /// it, and answer whether core stored it.
-    let editTrack: @MainActor (BridgeRawTrackEdit) async -> CommitAnswer
+    let editTrack:
+        @MainActor (BridgeRawTrackEdit, TrackChange) async -> CommitAnswer
 }
 
 extension ImportMappingActions {

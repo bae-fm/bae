@@ -96,9 +96,10 @@ struct MacImportTable: View {
 struct ReleaseTrackTableActions {
     let sheetCaption: SheetCaptionActions
     let audition: TrackAuditionActions
-    /// Write a row's edited title and artists onto the row that edits the
-    /// track.
-    let editTrack: @MainActor (BridgeRawTrackEdit) async -> CommitAnswer
+    /// Make a change to the track of a row, given the track as the row showed
+    /// it, and answer whether the change is stored.
+    let editTrack:
+        @MainActor (BridgeRawTrackEdit, TrackChange) async -> CommitAnswer
 }
 
 /// What a row's Play button does, as its host runs it: a folder's row plays

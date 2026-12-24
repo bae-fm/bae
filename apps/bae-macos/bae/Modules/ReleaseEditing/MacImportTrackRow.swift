@@ -23,7 +23,7 @@ struct MacImportTrackRow: View {
         TrackColumnsLayout {
             sourceCell
             ReleaseMetadataTrackRow(
-                track: row.track,
+                title: row.track.title,
                 artist: row.artist,
                 length: row.length,
                 listedLength: row.listedLength,
@@ -31,7 +31,7 @@ struct MacImportTrackRow: View {
                 position: row.position,
                 artistSearch: artistSearch,
                 artistEditable: row.artistEditable,
-                onChange: { await actions.editTrack($0) }
+                onChange: { await actions.editTrack(row.track, $0) }
             )
         }
         .padding(.vertical, ThemeSpace.compact)

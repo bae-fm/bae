@@ -16,7 +16,8 @@ struct ReleaseMetadataTrackRow: View {
     @Environment(\.commandCount)
     private var commandCount
 
-    let track: BridgeRawTrackEdit
+    /// The track's title, which the title field shows.
+    let title: String
     let artist: BridgeTrackArtistDisplay
     /// The length the track's audio measures, and the length its source lists
     /// when core found the two more than three seconds apart.
@@ -29,7 +30,7 @@ struct ReleaseMetadataTrackRow: View {
     let artistSearch: ArtistSearchOpener
     /// Whether the artist field takes artists; it is off when not.
     let artistEditable: Bool
-    let onChange: @MainActor (BridgeRawTrackEdit) async -> CommitAnswer
+    let onChange: @MainActor (TrackChange) async -> CommitAnswer
 
     @ViewBuilder
     var body: some View {
@@ -43,14 +44,10 @@ struct ReleaseMetadataTrackRow: View {
                 )
             MacInlineField(
                 placeholder: localizedCoreString("ui.import.slots.untitled"),
-                value: track.title,
+                value: title,
                 name: localizedCoreString("ui.import.mapping.column.title"),
                 editingCommands: editingCommands,
-                onCommit: { value in
-                    var edited = track
-                    edited.title = value
-                    return await onChange(edited)
-                },
+                onCommit: { await onChange(.title($0)) },
             )
             .frame(maxWidth: .infinity)
             artistField
@@ -69,20 +66,14 @@ struct ReleaseMetadataTrackRow: View {
             placeholder: localizedCoreString("ui.import.mapping.column.artist"),
             width: .column,
             artistSearch: artistSearch,
-            onChange: {
-                updateArtists(.explicit(assignments: $0))
+            onChange: { edit in
+                UnansweredCommand.task(counting: commandCount) {
+                    await onChange(.artists(edit))
+                }
             },
         )
         .disabled(!artistEditable)
         .frame(maxWidth: .infinity)
-    }
-
-    private func updateArtists(_ assignments: BridgeTrackPersonAssignments) {
-        var edited = track
-        edited.personAssignments = assignments
-        UnansweredCommand.task(counting: commandCount) {
-            await onChange(edited)
-        }
     }
 }
 

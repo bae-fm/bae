@@ -190,22 +190,28 @@ extension MacImportWindow {
                     try await importer.setCandidatePressingFact(key, fact)
                 }
             },
-            setAlbumPeople: { assignments in
+            editAlbumPeople: { edit in
                 _ = await saveCandidateEdit {
+                    let shown =
+                        importStore.candidate(forKey: key) ?? candidate
                     try await importer.setCandidateAlbumPeople(
                         key,
-                        assignments
+                        edit.applied(to: shown.draft.albumArtists)
                     )
                 }
             }
         )
     }
 
+    /// Run `save` once the draft writes asked for before it have ended.
     private func saveCandidateEdit(
         _ save: @escaping @MainActor () async throws -> Void
     ) async -> CommitAnswer {
         do {
-            try await save()
+            try await importer.draftWrites.perform(
+                counting: importer.unanswered,
+                save
+            )
             return .stored
         }
         catch is CancellationError {

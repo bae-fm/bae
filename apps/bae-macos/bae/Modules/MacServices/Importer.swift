@@ -340,6 +340,9 @@ public final class Importer: Sendable, Observable {
     private let operations: ImportOperations
     /// The cover saves, one candidate's one at a time.
     private let coverWrites = KeyedSerialCommands<Data>()
+    /// The writes of drafts that the pane's fields and rows ask for, one at a
+    /// time, so that each is made from the rows that show the one before it.
+    public let draftWrites = SerialCommands()
     /// The fake library's counter for the reads this importer opens.
     public let unanswered: UnansweredCount?
 

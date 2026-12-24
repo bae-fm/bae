@@ -12,6 +12,7 @@ bae_swift_library(
         "BridgeSheetBindingOffer+Refusal.swift",
         "CandidateRuntimeReader.swift",
         "CatalogCandidateChip.swift",
+        "CreditsEdit.swift",
         "DiscogsDetailsEditor.swift",
         "DropTracksConfirmation.swift",
         "FactMenuLabel.swift",

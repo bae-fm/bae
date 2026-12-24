@@ -231,36 +231,6 @@ public final class ReleaseMetadataEditSession {
         )
     }
 
-    var fieldWriter: ReleaseFieldWriter {
-        ReleaseFieldWriter(
-            setField: { [weak self] field, value in
-                guard let self else { return .notStored }
-                return await write { try await $0.setField(field, value) }
-            },
-            setLabels: { [weak self] labels in
-                guard let self else { return .notStored }
-                return await write { try await $0.setLabels(labels) }
-            },
-            setBarcodes: { [weak self] barcodes in
-                guard let self else { return .notStored }
-                return await write { try await $0.setBarcodes(barcodes) }
-            },
-            setPressingFact: { [weak self] fact in
-                _ = await self?.write { try await $0.setPressingFact(fact) }
-            },
-            setAlbumPeople: { [weak self] assignments in
-                _ = await self?
-                    .write {
-                        try await $0.setAlbumPeople(assignments)
-                    }
-            }
-        )
-    }
-
-    func updateTrack(_ edited: BridgeRawTrackEdit) async -> CommitAnswer {
-        await write { try await $0.setTrack(edited) }
-    }
-
     /// Save the form; the editor then holds the form opened on what the
     /// save wrote. `onSuccess` receives the album the release is on after
     /// the save. Core refuses the save, and writes nothing, when another
@@ -442,6 +412,47 @@ public final class ReleaseMetadataEditSession {
     private func finish(_ serial: Int) {
         guard serial == operationSerial else { return }
         operation = nil
+    }
+}
+
+extension ReleaseMetadataEditSession {
+    /// Where the fields of the release send what the person does to them.
+    var fieldWriter: ReleaseFieldWriter {
+        ReleaseFieldWriter(
+            setField: { [weak self] field, value in
+                guard let self else { return .notStored }
+                return await write { try await $0.setField(field, value) }
+            },
+            setLabels: { [weak self] labels in
+                guard let self else { return .notStored }
+                return await write { try await $0.setLabels(labels) }
+            },
+            setBarcodes: { [weak self] barcodes in
+                guard let self else { return .notStored }
+                return await write { try await $0.setBarcodes(barcodes) }
+            },
+            setPressingFact: { [weak self] fact in
+                _ = await self?.write { try await $0.setPressingFact(fact) }
+            },
+            editAlbumPeople: { [weak self] edit in
+                guard let self else { return }
+                _ = await write {
+                    try await $0.setAlbumPeople(
+                        edit.applied(to: self.albumArtists)
+                    )
+                }
+            }
+        )
+    }
+
+    /// Make `change` to `track`, a row's track as the person saw it.
+    func updateTrack(
+        _ track: BridgeRawTrackEdit,
+        _ change: TrackChange
+    ) async -> CommitAnswer {
+        await write {
+            try await $0.setTrack(change.applied(to: track, in: self.tracks))
+        }
     }
 }
 
