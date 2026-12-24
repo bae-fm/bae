@@ -212,6 +212,10 @@ async fn turning_off_after_another_window_selects_a_pane(_cx: &mut TestAppContex
     let budget = writes_once("turning_off_after_another_window_selects_a_pane");
     settings.interaction(budget, |window| press_words(window, "Turn off"));
     assert_eq!(settings.writes("set_metadata_source_enabled"), ["Discogs, false"]);
+    settings.read_aloud();
+    assert_eq!(settings.window.alert_message(), None);
+    settings.show_page("settings-pane-5");
+    assert!(!is_on(&mut settings, "Search Discogs"));
     settings.finish();
 }
 
