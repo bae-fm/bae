@@ -1,14 +1,16 @@
 //! The main window's parts over the open library's stores.
 
-use std::{rc::Rc, sync::Arc};
+use std::{
+    rc::Rc,
+    sync::Arc,
+    time::{SystemTime, UNIX_EPOCH},
+};
 
 use bae_gpui_album_page::{
     AlbumPageParts, AlbumStorageServices, EditRelease, EditedRelease, EditorOpened, RefreshCovers,
 };
 use bae_gpui_album_tracks::TrackSaveAs;
-use bae_gpui_bae_kit::{
-    diagnostics::report_bug, line_clock::line_now_ms, BridgeError, BugReporter,
-};
+use bae_gpui_bae_kit::{diagnostics::report_bug, BridgeError, BugReporter};
 use bae_gpui_bae_kit_services::{ImageCore, LibraryCalls, Playback};
 use bae_gpui_bae_kit_views::WindowAction;
 use bae_gpui_components::{EditingCommitCommands, OpenRecord};
@@ -279,7 +281,10 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
         });
 
         let playback = handle.playback();
-        let now: bae_gpui_bae_kit::line_clock::LineNow = Rc::new(line_now_ms);
+        let now: bae_gpui_bae_kit::line_clock::LineNow = {
+            let now = host.now.clone();
+            Rc::new(move || unix_millis(now()))
+        };
         let playback_bar = {
             let cast_store = self.shared.cast_store().clone();
             let cast = CastControls::new(
@@ -478,6 +483,12 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
     }
 }
 
+/// `time` in milliseconds since the Unix epoch, as a playback line counts.
+fn unix_millis(time: SystemTime) -> i64 {
+    let since = time.duration_since(UNIX_EPOCH).expect("the computer's clock is past 1970");
+    i64::try_from(since.as_millis()).expect("the computer's clock fits in milliseconds")
+}
+
 /// Opens the page at `url`, and shows a failure in `window`.
 fn open_link(
     open_page: &OpenPage,
@@ -492,11 +503,7 @@ fn open_link(
     let window_id = window.window_handle().window_id();
     cx.spawn(async move |cx| {
         if let Err(error) = opening.await {
-            cx.update(|cx| {
-                let line = error.message(strings.read(cx)).into_owned();
-                let shown = bae_gpui_bae_kit::bridge_words::DisplayError::new(line);
-                ui.update(cx, |ui, cx| ui.show_error(window_id, shown, None, cx));
-            });
+            cx.update(|cx| ui_store::show_link_failure(&ui, &strings, window_id, error, cx));
         }
     })
     .detach();
