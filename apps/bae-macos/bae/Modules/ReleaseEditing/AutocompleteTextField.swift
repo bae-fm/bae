@@ -120,7 +120,7 @@ private struct InlineCompletionTextFieldNS: NSViewRepresentable {
     var onEditingEnded: (() -> Void)?
 
     func makeNSView(context: Context) -> NSTextField {
-        let field = CompletingTextField()
+        let field = context.coordinator.field
         field.onEditingChange = { [coordinator = context.coordinator] editing in
             if coordinator.parent.focused != editing {
                 coordinator.parent.focused = editing
@@ -167,6 +167,8 @@ private struct InlineCompletionTextFieldNS: NSViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, NSTextFieldDelegate {
         var parent: InlineCompletionTextFieldNS
+        /// The field the representable shows, whose delegate this is.
+        fileprivate let field = CompletingTextField()
         /// Tracks what the user has actually typed (vs. what we auto-
         /// filled and selected). The user "extends" the prefix by typing
         /// more characters; typing into the selected auto-filled tail
@@ -179,34 +181,24 @@ private struct InlineCompletionTextFieldNS: NSViewRepresentable {
             self.parent = parent
         }
 
-        func controlTextDidChange(_ notification: Notification) {
-            guard
-                let field = notification.object as? CompletingTextField,
-                let editor = field.currentEditor() as? NSTextView
-            else {
-                return
-            }
-
+        func controlTextDidChange(_: Notification) {
             let currentText = field.stringValue
             parent.onTextChange(currentText)
 
-            // The text alone doesn't say: "abc" is what typing "c" over the
-            // selected "cd" of "abcd" leaves, and what Backspace after its
-            // "d" leaves.
-            let extended =
-                field.lastEditPutTextIn
-                && currentText.hasPrefixIgnoringCase(userTypedPrefix)
-                && currentText.count > userTypedPrefix.count
+            // Only an edit that puts text in completes. The text alone
+            // doesn't say: "abc" is what typing "c" over the selected "cd" of
+            // "abcd" leaves, and what Backspace after its "d" leaves.
+            let typedBefore = userTypedPrefix
             userTypedPrefix = currentText
-            guard extended else {
-                return
-            }
-
-            let match = parent.suggestions.first {
-                $0.count > currentText.count
-                    && $0.hasPrefixIgnoringCase(currentText)
-            }
-            guard let match else {
+            guard
+                let editor = field.insertingEditor,
+                currentText.hasPrefixIgnoringCase(typedBefore),
+                currentText.count > typedBefore.count,
+                let match = parent.suggestions.first(where: {
+                    $0.count > currentText.count
+                        && $0.hasPrefixIgnoringCase(currentText)
+                })
+            else {
                 return
             }
 
@@ -239,15 +231,16 @@ private struct InlineCompletionTextFieldNS: NSViewRepresentable {
 private final class CompletingTextField: UndimmedTextField,
     NSTextViewDelegate
 {
-    /// False after a deletion.
-    private(set) var lastEditPutTextIn = false
+    /// The field editor of the person's last edit when that edit put text
+    /// in, and nil after a deletion.
+    private(set) weak var insertingEditor: NSTextView?
 
     func textView(
-        _: NSTextView,
+        _ editor: NSTextView,
         shouldChangeTextIn _: NSRange,
         replacementString: String?
     ) -> Bool {
-        lastEditPutTextIn = replacementString?.isEmpty == false
+        insertingEditor = replacementString?.isEmpty == false ? editor : nil
         return true
     }
 }

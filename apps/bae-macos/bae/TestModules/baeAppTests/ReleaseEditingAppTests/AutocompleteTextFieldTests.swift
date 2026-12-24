@@ -15,8 +15,8 @@ struct AutocompleteTextFieldTests {
         let harness = AutocompleteHarness(
             suggestions: ["abcd"]
         )
-        try await withField(harness) { field, _ in
-            try type("ab", in: field)
+        try await withField(harness) { field, window in
+            try HostedInput.type("ab", in: window)
 
             #expect(field.stringValue == "abcd")
             #expect(
@@ -32,8 +32,8 @@ struct AutocompleteTextFieldTests {
         let harness = AutocompleteHarness(
             suggestions: ["\u{1EAD}x"]
         )
-        try await withField(harness) { field, _ in
-            try type("a\u{0323}\u{0302}", in: field)
+        try await withField(harness) { field, window in
+            try HostedInput.type("a\u{0323}\u{0302}", in: window)
 
             #expect(field.stringValue == "\u{1EAD}x")
         }
@@ -57,9 +57,9 @@ struct AutocompleteTextFieldTests {
             suggestions: ["abcde"]
         )
         try await withField(harness) { field, window in
-            try type("ab", in: field)
+            try HostedInput.type("ab", in: window)
             let editor = try editor(of: field)
-            editor.moveToEndOfDocument(nil)
+            try HostedInput.keyDown(.rightArrow, in: window)
             try HostedInput.keyDown(.delete, in: window)
 
             #expect(field.stringValue == "abcd")
@@ -67,7 +67,7 @@ struct AutocompleteTextFieldTests {
             #expect(harness.text == "abcd")
 
             try HostedInput.keyDown(.delete, in: window)
-            try type("d", in: field)
+            try HostedInput.type("d", in: window)
 
             #expect(field.stringValue == "abcde")
             #expect(editor.selectedRange == NSRange(location: 4, length: 1))
@@ -81,9 +81,8 @@ struct AutocompleteTextFieldTests {
         let harness = AutocompleteHarness(
             suggestions: ["abcd"]
         )
-        try await withField(harness) { field, _ in
-            try type("ab", in: field)
-            try type("c", in: field)
+        try await withField(harness) { field, window in
+            try HostedInput.type("abc", in: window)
 
             #expect(field.stringValue == "abcd")
             #expect(
@@ -102,13 +101,15 @@ struct AutocompleteTextFieldTests {
         )
         harness.take("abc")
         try await withField(harness) { field, window in
-            let editor = try editor(of: field)
-            editor.moveToEndOfDocument(nil)
+            try HostedInput.keyDown(.rightArrow, in: window)
             try HostedInput.keyDown(.delete, in: window)
             #expect(field.stringValue == "ab")
 
-            let undoManager = try #require(editor.undoManager)
-            undoManager.undo()
+            // The Edit menu's Undo sends `undo:` up from the first
+            // responder; the hosted window is never key, so the menu itself
+            // can't reach it.
+            let responder = try #require(window.firstResponder)
+            #expect(responder.tryToPerform(Selector(("undo:")), with: nil))
 
             #expect(field.stringValue == "abc")
         }
@@ -208,13 +209,6 @@ struct AutocompleteTextFieldTests {
     @MainActor
     private func editor(of field: NSTextField) throws -> NSTextView {
         try #require(field.currentEditor() as? NSTextView)
-    }
-
-    /// Puts `text` in over the selection, as typing it does.
-    @MainActor
-    private func type(_ text: String, in field: NSTextField) throws {
-        let editor = try editor(of: field)
-        editor.insertText(text, replacementRange: editor.selectedRange())
     }
 }
 
