@@ -47,8 +47,9 @@ pub use area::{
     BridgeAlbumGridArea, BridgeAlbumGridReach, BridgeAlbumGridSpan, BridgeAlbumGridStand,
 };
 pub use detail_place::{
-    bridge_album_grid_detail_place, BridgeAlbumGridDetailCard, BridgeAlbumGridDetailPlace,
-    BridgeAlbumGridPlaced, BridgeAlbumGridPositions, BridgeAlbumGridWindowMark,
+    bridge_album_grid_detail_place, bridge_album_grid_window_moved, BridgeAlbumGridDetailCard,
+    BridgeAlbumGridDetailPlace, BridgeAlbumGridPlaced, BridgeAlbumGridPositions,
+    BridgeAlbumGridWindowMark,
 };
 #[cfg(any(test, feature = "test-hooks"))]
 pub use frame::{BridgeAlbumGridFrame, BridgeAlbumGridFrameCard};
@@ -57,10 +58,11 @@ pub use laid::{
     BridgeAlbumGridScrolled,
 };
 pub use layout::{
-    album_grid_index_with_position, bridge_album_grid_columns, bridge_album_grid_section_of, BridgeAlbumGridGroup,
-    BridgeAlbumGridGroupPositions, BridgeAlbumGridList, BridgeAlbumGridListed,
-    BridgeAlbumGridListedGroup, BridgeAlbumGridMetrics, BridgeAlbumGridPlacedRow,
-    BridgeAlbumGridRow, BridgeAlbumGridRowHeights, BridgeAlbumGridRows, ALBUM_GRID_ROW_GAP,
+    album_grid_index_with_position, bridge_album_grid_columns, bridge_album_grid_section_of,
+    BridgeAlbumGridGroup, BridgeAlbumGridGroupPositions, BridgeAlbumGridList,
+    BridgeAlbumGridListed, BridgeAlbumGridListedGroup, BridgeAlbumGridMetrics,
+    BridgeAlbumGridPlacedRow, BridgeAlbumGridRow, BridgeAlbumGridRowHeights, BridgeAlbumGridRows,
+    ALBUM_GRID_ROW_GAP,
 };
 pub use motion::{
     BridgeAlbumGridBefore, BridgeAlbumGridLeaving, BridgeAlbumGridMotion, BridgeAlbumGridPose,

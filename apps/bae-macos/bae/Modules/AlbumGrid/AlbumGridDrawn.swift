@@ -10,6 +10,9 @@ struct AlbumGridNames {
     let idAt: (Int) -> String?
     /// The card whose detail the rows have.
     let detail: AlbumGridOpenCard?
+    /// What the list's window says of the card the grid keeps on top, read
+    /// with these rows.
+    var anchorMark: AlbumGridAnchorMark?
 
     /// The id of the section of the card at `position`; nil in the flat grid.
     func sectionId(at position: Int) -> String? {
@@ -84,11 +87,16 @@ struct AlbumGridNames {
 
     /// Where the rows have what the grid keeps on top, nil when they have no
     /// place for it. A write changes the list's rows and core's place of a
-    /// card in either order, so in between the two the anchored album's
-    /// position can show another album, which is no place for the anchor.
+    /// card in either order, so in between the two the list's window can say
+    /// that the anchored card has left its position, which is then no place
+    /// for the anchor.
     func coreSlot(keeping shows: AlbumGridAnchorSlot) -> BridgeAlbumGridSlot? {
-        if case .album(let albumId, let position, _) = shows,
-            let there = idAt(position), there != albumId
+        if case .album(_, let position, _) = shows,
+            let anchorMark, anchorMark.card == shows.card,
+            bridgeAlbumGridWindowMoved(
+                window: anchorMark.window,
+                position: UInt64(position)
+            )
         {
             return nil
         }
@@ -115,6 +123,12 @@ struct AlbumGridNames {
                 .map { .heading(section: UInt32($0)) }
         }
     }
+}
+
+/// What the list's window says of a card the grid keeps on top.
+struct AlbumGridAnchorMark {
+    let card: BridgeAlbumCard
+    let window: BridgeAlbumGridWindowMark
 }
 
 /// A slot the grid builds, and where the rows lay it out, from the top of the

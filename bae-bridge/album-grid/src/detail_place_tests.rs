@@ -1,6 +1,7 @@
 use crate::{
-    bridge_album_grid_detail_place, BridgeAlbumGridDetailCard, BridgeAlbumGridDetailPlace,
-    BridgeAlbumGridPlaced, BridgeAlbumGridPositions, BridgeAlbumGridWindowMark,
+    bridge_album_grid_detail_place, bridge_album_grid_window_moved, BridgeAlbumGridDetailCard,
+    BridgeAlbumGridDetailPlace, BridgeAlbumGridPlaced, BridgeAlbumGridPositions,
+    BridgeAlbumGridWindowMark,
 };
 
 /// The window over the first eight positions, with the card in `row` of it.
@@ -137,4 +138,14 @@ fn by_artist_the_positions_end_where_the_last_group_does() {
 fn by_artist_a_card_waits_for_the_groups() {
     let positions = BridgeAlbumGridPositions::ByArtistBeforeGroups;
     assert_eq!(place_by_artist(0, positions), BridgeAlbumGridDetailPlace::Wait);
+}
+
+#[test]
+fn a_window_says_when_its_card_has_left_a_position() {
+    let mark = |row| BridgeAlbumGridWindowMark { start: 10, row_count: 5, row };
+    assert!(!bridge_album_grid_window_moved(mark(Some(2)), 12));
+    assert!(bridge_album_grid_window_moved(mark(Some(3)), 12));
+    assert!(bridge_album_grid_window_moved(mark(None), 12));
+    // The window says nothing of a position outside it.
+    assert!(!bridge_album_grid_window_moved(mark(None), 20));
 }

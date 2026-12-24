@@ -126,6 +126,7 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
             in: viewport,
             models: held.models
         )
+        let anchorMark = lists.anchorMark(of: drawn, in: viewport)
         AlbumGridView(
             viewport: viewport,
             sidePane: sidePane,
@@ -134,6 +135,7 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
                 // The grid reads the list here, as it draws, so it draws its
                 // slots again when the next delivery arrives.
                 idAt: { delivered?.row(at: $0)?.id },
+                anchorMark: anchorMark,
                 drawnCard: shown.drawn?.card,
                 opening: rows == .draws ? opening(of: shown) : .waits,
                 fullWidth: fullWidth,

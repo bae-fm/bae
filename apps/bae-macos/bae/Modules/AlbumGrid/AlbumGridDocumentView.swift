@@ -17,6 +17,8 @@ struct AlbumGridInput {
     /// The album the list holds at a position, nil where its window holds no
     /// row.
     let idAt: (Int) -> String?
+    /// What the window of those rows says of the card the grid keeps on top.
+    let anchorMark: AlbumGridAnchorMark?
     /// The card whose detail the grid drew before, which it draws until the
     /// open album's detail stands.
     let drawnCard: AlbumGridOpenCard?
@@ -368,7 +370,8 @@ extension AlbumGridDocumentView {
         let names = AlbumGridNames(
             model: model,
             idAt: input.idAt,
-            detail: detail
+            detail: detail,
+            anchorMark: input.anchorMark
         )
         let list = ObjectIdentifier(input.list)
         viewport.lay(

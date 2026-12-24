@@ -474,6 +474,20 @@ extension AlbumGridLists {
         return (kept, place)
     }
 
+    /// What the window of `source`'s list says of the card `viewport`'s anchor
+    /// keeps, none while the anchor is on no card or no answer names it.
+    func anchorMark(
+        of source: AlbumGridSource,
+        in viewport: AlbumGridViewport
+    ) -> AlbumGridAnchorMark? {
+        guard let shows = viewport.anchor?.shows,
+            case .album(_, let position, _) = shows,
+            let card = shows.card,
+            let window = source.windowMark(of: card, keptAt: position)
+        else { return nil }
+        return AlbumGridAnchorMark(card: card, window: window)
+    }
+
     /// The names at the places of `source`'s rows, as the list has them now,
     /// at the columns of `drawn`. The rows have the detail of `open` under its
     /// card when the drawn rows have it.

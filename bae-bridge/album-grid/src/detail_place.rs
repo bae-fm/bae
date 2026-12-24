@@ -35,6 +35,17 @@ impl BridgeAlbumGridWindowMark {
     }
 }
 
+/// Whether `window` says that its card is not at `position`: it has the card
+/// in another row, or it has the rows around `position` and no row for the
+/// card.
+#[uniffi::export]
+pub fn bridge_album_grid_window_moved(window: BridgeAlbumGridWindowMark, position: u64) -> bool {
+    match window.row {
+        Some(row) => window.start + row != position,
+        None => window.covers(position),
+    }
+}
+
 /// What says how many list positions the rows about to be drawn have.
 #[derive(Clone, Copy, Debug, uniffi::Enum)]
 pub enum BridgeAlbumGridPositions {

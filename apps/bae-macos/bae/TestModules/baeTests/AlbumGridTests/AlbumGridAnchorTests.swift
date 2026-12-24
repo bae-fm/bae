@@ -145,6 +145,38 @@ struct AlbumGridAnchorTests {
         #expect(viewport.anchor?.slot == .position(3 * columns))
     }
 
+    @Test(
+        "A position the window says the anchored card has left is no place for it",
+        arguments: [
+            (row: UInt64?(5), placed: true),
+            (row: 7, placed: false),
+            (row: nil, placed: false),
+        ]
+    )
+    func aCardThatLeftItsPositionHasNoPlace(row: UInt64?, placed: Bool) {
+        let shows = album(at: 5)
+        let names = AlbumGridNames(
+            model: AlbumGridModel(
+                totalCount: 20,
+                grouping: .flat(everyCardShowsArtistLine: true),
+                metrics: metrics
+            ),
+            idAt: { "a\($0)" },
+            detail: nil,
+            anchorMark: shows.card.map {
+                AlbumGridAnchorMark(
+                    card: $0,
+                    window: BridgeAlbumGridWindowMark(
+                        start: 0,
+                        rowCount: 20,
+                        row: row
+                    )
+                )
+            }
+        )
+        #expect((names.coreSlot(keeping: shows) != nil) == placed)
+    }
+
     @Test("the anchored card moves to the position core gives it")
     func anchoredAlbumFollowsItsPlace() {
         let viewport = viewport(offset: pitch * 3 + 10)
