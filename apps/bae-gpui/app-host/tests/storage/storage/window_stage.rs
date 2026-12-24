@@ -326,7 +326,15 @@ impl WindowStage {
     pub(super) fn selected_rows(&mut self) -> Vec<usize> {
         self.window.input.activate_accessibility();
         self.window.app.settle().unwrap();
-        let tree = self.window.input.tree();
+        Self::drawn_selected_rows(&mut self.window.input)
+    }
+
+    /// The places of the rows the last frame shows selected, from the top, with accessibility
+    /// active. A test whose core still owes an answer reads these, as the app cannot settle.
+    pub(super) fn drawn_selected_rows(
+        input: &mut bae_gpui_app_test_support::HarnessWindow,
+    ) -> Vec<usize> {
+        let tree = input.tree();
         let nodes = tree["nodes"].as_object().expect("GPUI reports nodes");
         let selected = nodes
             .values()
@@ -385,6 +393,15 @@ impl WindowStage {
         input.visual.simulate_event(MouseUpEvent { position: at, button, modifiers, click_count });
     }
 
+    /// Press and release the right button at `at`, which opens the menu of the row there.
+    pub(super) fn right_click(
+        input: &mut bae_gpui_app_test_support::HarnessWindow,
+        at: Point<Pixels>,
+    ) {
+        input.visual.simulate_mouse_down(at, MouseButton::Right, Modifiers::none());
+        input.visual.simulate_mouse_up(at, MouseButton::Right, Modifiers::none());
+    }
+
     /// Press the menu button on the row of `album` and let the menu open, within a budget of
     /// `answers` separate visible answers. The row is release `index`, which the press selects
     /// while it is outside the selection.
@@ -394,8 +411,7 @@ impl WindowStage {
         let budget = WorkBudget::discrete("Open a row's menu")
             .allow_draws(2 + answers, "GPUI draws the press, the release and each answer");
         self.window.counted(budget, |input| {
-            input.visual.simulate_mouse_down(at, MouseButton::Right, Modifiers::none());
-            input.visual.simulate_mouse_up(at, MouseButton::Right, Modifiers::none());
+            Self::right_click(input, at);
             input.visual.run_until_parked();
             storage.selection_read().owe(Ok(answered(&[index])));
         });

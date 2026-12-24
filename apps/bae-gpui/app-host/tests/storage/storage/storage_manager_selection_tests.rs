@@ -1,4 +1,7 @@
-use bae_gpui_bae_kit::BridgeStorageRow;
+use std::sync::Arc;
+
+use bae_gpui_bae_kit::{BridgeStorageFilter, BridgeStorageRow};
+use bae_gpui_fake_core::Answers;
 use bae_gpui_work_budgets::{storage_manager_arrow, storage_manager_menu_key, WorkBudget};
 use gpui::{
     Bounds, InputEvent, KeyDownEvent, Keystroke, Modifiers, MouseButton, MouseDownEvent, Pixels,
@@ -525,6 +528,53 @@ async fn shift_arrow_extends_the_selection(_cx: &mut TestAppContext) {
     assert!(asked.ends_with(r#"["rel-row-2"], Some("rel-row-2"), 0, false)"#), "{asked}");
     assert_eq!(selected(&stage), r#"["rel-row-2", "rel-row-3"]"#);
     assert_eq!(stage.selected_rows(), [1, 2]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_shift_arrow_back_takes_out_the_release_it_leaves(_cx: &mut TestAppContext) {
+    let mut stage = WindowStage::open().await;
+    click(&mut stage, "Album 01", Modifiers::none(), &[1], 2);
+    arrow(&mut stage, "shift-down", &[1, 2]);
+    arrow(&mut stage, "shift-down", &[1, 2, 3]);
+
+    arrow(&mut stage, "shift-up", &[1, 2]);
+
+    assert_eq!(selected(&stage), r#"["rel-row-1", "rel-row-2"]"#);
+    assert_eq!(stage.selected_rows(), [0, 1]);
+    stage.finish();
+}
+
+/// Core answers the key once the other filter has cleared the selection, before that filter's
+/// rows arrive.
+#[gpui::test]
+async fn an_arrow_answered_after_another_filter_selects_nothing(_cx: &mut TestAppContext) {
+    let answers: Answers = Arc::new(|request| match request.filter {
+        BridgeStorageFilter::Remote => rows()[1..3].to_vec(),
+        _ => rows(),
+    });
+    let mut stage = WindowStage::answering(Some(answers)).await;
+    click(&mut stage, "Album 02", Modifiers::none(), &[2], 2);
+    stage.window.app.host.line.hold(BESIDE);
+    press_while_held(&mut stage, "down");
+    assert_eq!(stage.calls(BESIDE).len(), 1);
+
+    let storage = stage.storage.clone();
+    let line = stage.window.app.host.line.clone();
+    let budget = WorkBudget::discrete("Choose the Cloud segment as core answers an arrow key")
+        .allow_draws(5, "The press, the release, the list, its count and the selection's answer");
+    stage.window.counted(budget, |input| {
+        input.click("cloud");
+        input.visual.run_until_parked();
+        line.release(BESIDE);
+        line.hand_on(BESIDE);
+        input.visual.run_until_parked();
+        storage.selection_read().owe(Ok(answered(&[])));
+    });
+
+    assert_eq!(stage.shown_titles(), ["Album 02", "Album 03"]);
+    assert_eq!(selected(&stage), "[]");
+    assert_eq!(stage.selected_rows(), [0; 0]);
     stage.finish();
 }
 

@@ -227,6 +227,22 @@ fn a_failed_read_shows_in_its_place_beside_the_other_reads(cx: &mut TestAppConte
 }
 
 #[gpui::test]
+fn a_new_value_clears_a_reads_failure(cx: &mut TestAppContext) {
+    let mut pane = Pane::new(cx);
+    pane.show(KEY_A, "a", cx);
+    pane.runtime(BridgeIdentifyState::Idle, cx);
+    pane.reads.fail_cards(BridgeError::internal("the cards could not be read"));
+    pane.hand_on(cx);
+    pane.no_search(cx);
+    assert!(pane.drawn(cx).unwrap().shown.unwrap().read.cards.is_err());
+
+    pane.cards(cx);
+
+    let read = pane.drawn(cx).unwrap().shown.unwrap().read;
+    assert!(read.cards.unwrap().groups.is_empty());
+}
+
+#[gpui::test]
 fn a_search_sends_one_call_with_the_typed_words(cx: &mut TestAppContext) {
     let mut pane = shown_pane(cx);
     pane.send(KEY_A, SearchCall::Search(words()), cx);

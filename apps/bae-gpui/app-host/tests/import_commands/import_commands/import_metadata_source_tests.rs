@@ -164,6 +164,16 @@ fn identifying_with_a_field_that_is_not_stored_stays_on_the_draft(cx: &mut TestA
 }
 
 #[gpui::test]
+fn clearing_with_a_field_that_is_not_stored_sends_nothing(cx: &mut TestAppContext) {
+    let test = Sources::committing(Err(FieldNotStored), cx);
+
+    test.clear(cx);
+
+    test.assert_sent(&["end_editing"], cx);
+    test.assert_no_errors();
+}
+
+#[gpui::test]
 fn clear_metadata_dispatches_command(cx: &mut TestAppContext) {
     let test = Sources::new(cx);
 

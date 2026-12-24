@@ -126,6 +126,25 @@ async fn an_arrow_up_ends_below_the_pinned_header(_cx: &mut TestAppContext) {
     stage.finish();
 }
 
+#[gpui::test]
+async fn a_shift_arrow_back_takes_out_the_release_it_leaves(_cx: &mut TestAppContext) {
+    let keys: Vec<_> = (1..=3).map(release_key).collect();
+    let mut fixtures = found_releases();
+    selects(&mut fixtures, keys.clone(), Vec::new());
+    let mut stage = SidebarStage::open(fixtures).await;
+    stage.click("Release 1");
+    stage.keys("shift-down");
+    stage.keys("shift-down");
+    assert_eq!(stage.selected().len(), 3);
+    stage.counted(import_list_shift_arrow("take out the release the range leaves"), |stage| {
+        stage.keys("shift-up");
+    });
+    assert_eq!(stage.highlighted(), ["Release 1", "Release 2"]);
+    let kept: Vec<_> = keys[..2].iter().map(|key| String::from_utf8_lossy(key)).collect();
+    assert_eq!(stage.selected(), kept);
+    stage.finish();
+}
+
 /// Core's answer to each arrow key's read, which the fake holds until the test hands it on.
 const BESIDE: &str = "release_beside";
 

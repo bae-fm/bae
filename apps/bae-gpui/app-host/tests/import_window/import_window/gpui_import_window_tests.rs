@@ -325,7 +325,7 @@ async fn separates_nothing_once_another_folder_is_picked(_cx: &mut TestAppContex
 }
 
 /// The folder at [`FIRST`] imported as the release, which the library files under `album`.
-fn imported_release(album: &str) -> Reads {
+pub(super) fn imported_release(album: &str) -> Reads {
     let release = BridgeImportedRelease { release_id: RELEASE.into(), album_id: album.into() };
     imported_to(BridgeCandidateImportStatus::Complete { release })
 }

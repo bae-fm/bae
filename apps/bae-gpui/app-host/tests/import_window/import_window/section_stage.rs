@@ -12,15 +12,16 @@ use bae_gpui_app_host::{
 };
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    BridgeCandidateAction, BridgeCandidateActionGroup, BridgeCoverImageSource, BridgeError,
-    BridgeFolderImageFocus, BridgeFolderImages, BridgeFolderImagesRequest,
+    strings::Strings, BridgeCandidateAction, BridgeCandidateActionGroup, BridgeCoverImageSource,
+    BridgeError, BridgeFolderImageFocus, BridgeFolderImages, BridgeFolderImagesRequest,
     BridgeFolderImagesSnapshot, BridgeImportListCount, BridgeImportQueueSummary,
     BridgeMappingImage, BridgeMetadataPresentation, BridgePictureFit, BridgeReleaseEditHead,
     BridgeSelectionOffer, BridgeSelectionSummary, BridgeSingleSelection, BridgeTriageTabCounts,
 };
 use bae_gpui_bae_kit_services::{ConfigStore, ImageContent, ImageStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_components::EditingCommitCommands;
+use bae_gpui_bae_kit_views::Presentations;
+use bae_gpui_components::{EditingCommitCommands, ErrorAlert};
 use bae_gpui_fake_core::{
     fake_config, fake_seed, FakeBridgeHost, FakeCandidateSearch, FakeImages,
     FakeImportCandidateQueries, FakeImportListFixtures, FakeImportListPage, FakeImportPictures,
@@ -69,6 +70,10 @@ pub(super) struct SectionStage {
     /// The editor of the release an import made.
     pub(super) editing: Rc<FakeReleaseEditing>,
     alert: Entity<AppErrorAlert>,
+    menus: Entity<Presentations>,
+    strings: Entity<Strings>,
+    /// Opens the window's alerts, in a test that draws them.
+    raising: Option<Entity<ErrorAlert>>,
     slot: Entity<ImportListSlot>,
     /// What the section asked of the window around it, in order.
     pub(super) asked: Rc<RefCell<Vec<String>>>,
@@ -187,6 +192,9 @@ impl SectionStage {
         let mut form = opening();
         form.head = Some(BridgeReleaseEditHead { cover: None, source_audio: None, records: None });
         form.tracks = Some(Vec::new());
+        // Save is on from the start, with nothing to type first.
+        form.changed = true;
+        let (drawn_menus, drawn_strings) = (menus.clone(), strings.clone());
         let editing =
             FakeReleaseEditing::new(line.clone(), RELEASE.into(), form, |form, _| Ok(form.clone()));
         let opened = editing.clone();
@@ -361,6 +369,9 @@ impl SectionStage {
             selection,
             editing,
             alert,
+            menus: drawn_menus,
+            strings: drawn_strings,
+            raising: None,
             slot,
             asked,
             _following: following,
@@ -448,6 +459,18 @@ impl SectionStage {
         self.alert.read_with(&self.app.cx, |alert, _| {
             alert.shown_error(window).map(|error| error.line.clone())
         })
+    }
+
+    /// Draws the window's alerts from here on, as the app's windows do.
+    pub(super) fn draw_alerts(&mut self) {
+        let (alert, menus, strings) =
+            (self.alert.clone(), self.menus.clone(), self.strings.clone());
+        let raising = self
+            .window
+            .visual
+            .update(|window, cx| cx.new(|cx| ErrorAlert::new(alert, menus, strings, window, cx)));
+        self.raising = Some(raising);
+        self.app.settle().unwrap();
     }
 
     /// Takes the section out of the window, as closing its library does.

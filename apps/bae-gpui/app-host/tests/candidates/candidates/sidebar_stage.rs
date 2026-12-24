@@ -45,7 +45,8 @@ use bae_gpui_services::{
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, point, px, size, AnyView, AppContext, Bounds, Entity, InputEvent, IntoElement, Modifiers,
-    MouseDownEvent, ParentElement, Pixels, StyleRefinement, Styled, VisualContext, WindowId,
+    MouseButton, MouseDownEvent, ParentElement, Pixels, StyleRefinement, Styled, VisualContext,
+    WindowId,
 };
 
 use super::{
@@ -198,6 +199,7 @@ pub(super) struct SidebarStage {
     pub(super) app: FakeApp,
     pub(super) window: HarnessWindow,
     pub(super) list: Rc<FakeImportList>,
+    pub(super) importer: std::sync::Arc<FakeImporter>,
     pub(super) store: Entity<ImportStore>,
     pub(super) ui: Entity<UiStore>,
     pub(super) selection: Entity<ImportSelection>,
@@ -271,6 +273,7 @@ impl SidebarStage {
             ..
         } = parts;
         let importer = FakeImporter::new(app.host.line.clone());
+        let kept = importer.clone();
         let asked: Rc<RefCell<Vec<String>>> = Rc::default();
         let log = asked.clone();
         let panels: Rc<RefCell<Option<FilePanels>>> = Rc::default();
@@ -361,6 +364,7 @@ impl SidebarStage {
             app,
             window,
             list,
+            importer: kept,
             store,
             ui,
             selection,
@@ -378,6 +382,12 @@ impl SidebarStage {
         };
         stage.redraw();
         stage
+    }
+
+    /// Takes the sidebar out of the window, as leaving Import does.
+    pub(super) fn leave(&mut self) {
+        *self.sidebar.borrow_mut() = None;
+        self.redraw();
     }
 
     pub(super) fn redraw(&mut self) {
@@ -443,6 +453,20 @@ impl SidebarStage {
                 label.split(',').next().expect("a name has a part").to_owned()
             })
             .collect()
+    }
+
+    /// Right-click the words `text`, which the window paints in one place: a header pinned over
+    /// its own row paints its name there twice.
+    pub(super) fn right_click(&mut self, text: &str) {
+        let painted = self.window.painted_texts();
+        let mut places: Vec<_> =
+            painted.iter().filter(|(words, _)| words == text).map(|(_, at)| *at).collect();
+        places.dedup();
+        let [place] = places[..] else { panic!("{text} is painted at {places:?}") };
+        let at = place.center();
+        self.window.visual.simulate_mouse_down(at, MouseButton::Right, Modifiers::none());
+        self.window.visual.simulate_mouse_up(at, MouseButton::Right, Modifiers::none());
+        self.app.settle().unwrap();
     }
 
     /// Press the words `text`, which the window paints once, holding `modifiers`.

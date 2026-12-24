@@ -22,7 +22,7 @@ use super::section_stage::SectionStage;
 
 const PRESSING: &str = "pressing:MusicBrainz:hr-1042-mb";
 
-fn key() -> String {
+pub(super) fn key() -> String {
     format!("{:?}", FIRST.to_vec())
 }
 
