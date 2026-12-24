@@ -22,6 +22,8 @@ pub struct CommittedTextField {
     stored: String,
     sent: String,
     edited: bool,
+    /// Whether a pause in typing sends what was typed.
+    saves_after_pause: bool,
     suppress_blur: bool,
     /// The stored value changed while the field could not show it: it had the focus or unsent
     /// text, or its latest write had not answered.
@@ -83,6 +85,7 @@ impl CommittedTextField {
             stored,
             sent,
             edited: false,
+            saves_after_pause: true,
             suppress_blur: false,
             stored_unshown: false,
             timer: None,
@@ -94,6 +97,21 @@ impl CommittedTextField {
 
     pub fn editor(&self) -> &Entity<TextEditor> {
         &self.editor
+    }
+
+    /// Has the field send what was typed only on Return and when it is left, for a value that is
+    /// wrong until it is whole.
+    pub fn save_only_when_finished(&mut self) {
+        self.saves_after_pause = false;
+    }
+
+    /// Empties the field if it still has the `saved` text, for a value that is not read back.
+    pub fn empty_if_still(&mut self, saved: &str, window: &Window, cx: &mut Context<Self>) {
+        if self.editor.read(cx).text() == saved {
+            self.edited = false;
+            self.sent.clear();
+            self.editor.update(cx, |editor, cx| editor.set_text(String::new(), window, cx));
+        }
     }
 
     /// Has the field commit when `commands` asks the fields of its form to.
@@ -166,6 +184,9 @@ impl CommittedTextField {
 
     fn schedule(&mut self, window: &Window, cx: &mut Context<Self>) {
         self.edited = true;
+        if !self.saves_after_pause {
+            return;
+        }
         let timer = cx.background_executor().timer(Self::DELAY);
         self.timer = Some(cx.spawn_in(window, async move |field, cx| {
             timer.await;
