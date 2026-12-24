@@ -11,6 +11,6 @@ The Storage Manager's release table: the header, then one row a release, every o
 
 The columns keep their widths: a table narrower than its columns, as beside the inspector, scrolls sideways. Each header is a button that sorts by its column. The date added reads `Oct 4, 2026`, in the platform's own date format.
 
-`MacStorageWindow` says No matches over the table when the filter matches nothing.
+`MacStorageWindow` says No releases over an empty table, and No matches while the filter's text finds nothing.
 
 **In the code:** macOS: `MacTable` (`apps/bae-macos/bae/Modules/StorageManager/MacTable.swift`), AppKit's `NSTableView`, with one hosted cell a column.

@@ -11,8 +11,8 @@ import SwiftUI
 extension ShotScene {
     /// `MacStorageWindow`: the release list; the inspector, the preview's
     /// stand-in, open on a selected release; the Cloud filter and a search; a search that
-    /// matches nothing; and, with no library open, the window the app shows
-    /// in its place.
+    /// matches nothing; a filter with no releases; and, with no library open,
+    /// the window the app shows in its place.
     public static let macStorageWindowScenes: [ShotScene] = [
         ShotScene(
             id: "mac.component.storage-window.release-list",
@@ -47,6 +47,13 @@ extension ShotScene {
             storageWindow(rows: [], search: "zzz")
         },
         ShotScene(
+            id: "mac.component.storage-window.no-releases",
+            size: storageWindowSize,
+            frame: .window(title: "Storage Manager", titleBar: .themed)
+        ) {
+            storageWindow(rows: [], filter: .remote)
+        },
+        ShotScene(
             id: "mac.component.storage-window.no-library",
             size: storageWindowSize,
             frame: .window(title: "Storage Manager", titleBar: .themed)
@@ -58,7 +65,7 @@ extension ShotScene {
     private static let storageWindowSize = CGSize(width: 1100, height: 400)
 
     /// The Storage Manager window over the preview's three releases, with
-    /// no transfer running, or over `rows` for a search. Its inspector is the
+    /// no transfer running, or over `rows` for another list. Its inspector is the
     /// preview's stand-in, since the window only hosts it.
     @MainActor
     private static func storageWindow(

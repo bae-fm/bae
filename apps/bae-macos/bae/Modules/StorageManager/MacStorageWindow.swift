@@ -252,14 +252,17 @@ private struct StorageReleaseList: View {
                     // the pane's edges, as the board draws them.
                     .padding(.horizontal, ThemeSpace.related + ThemeSpace.line)
                     .overlay {
-                        if list.searching == true,
-                            list.count?.rows == 0
+                        // Both are nil until the list's count answers.
+                        if list.count?.rows == 0,
+                            let searching = list.searching
                         {
                             // VoiceOver reads the table's column headings,
                             // then the words over the empty list, then the
                             // footer, as the board lists them.
-                            MacContentUnavailable(title: "No matches")
-                                .accessibilitySortPriority(-1)
+                            MacContentUnavailable(
+                                title: searching ? "No matches" : "No releases"
+                            )
+                            .accessibilitySortPriority(-1)
                         }
                     }
                     MacStorageFooterContainer(

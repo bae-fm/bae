@@ -127,7 +127,7 @@
         buttons ? h('div', { className: 'bae-g-storewin-controls' }, search, inspector, windowButtons(P)) :
           h(React.Fragment, null, h('span', { style: { flex: 1 } }), search, inspector));
     }
-    // The Storage Manager's window, its own frame as in the app: the toolbar, then the release list and, while `inspector` is on, the inspector. The list is the MacTable with the MacStorageFooter under it (or, with no library open, the first child alone); the other children are the inspector's, and a window with none draws no inspector column. `empty`: the filter matches nothing, and the window says No matches over the table.
+    // The Storage Manager's window, its own frame as in the app: the toolbar, then the release list and, while `inspector` is on, the inspector. The list is the MacTable with the MacStorageFooter under it (or, with no library open, the first child alone); the other children are the inspector's, and a window with none draws no inspector column. `empty`: the words the window shows over a table with no releases, such as No matches.
     function StorageWindow(props) {
       var isType = function (c, t) { var p = inner(c); return p && p.type === t; };
       // A sheet or an alert over the window is drawn last, as the window's own child, so its scrim covers the whole window.
@@ -136,7 +136,7 @@
       var k = all.filter(function (c) { return !isModal(c); });
       var table = k.filter(function (c) { return isType(c, P.Table); });
       var list = table.length
-        ? [h('div', { key: 't', className: 'bae-m-storewin-table' }, table, props.empty ? h('div', { className: 'bae-m-storewin-empty' }, h(P.ContentUnavailable, { title: 'No matches' })) : null)].concat(k.filter(function (c) { return isType(c, P.StorageFooter); }))
+        ? [h('div', { key: 't', className: 'bae-m-storewin-table' }, table, props.empty ? h('div', { className: 'bae-m-storewin-empty' }, h(P.ContentUnavailable, { title: props.empty })) : null)].concat(k.filter(function (c) { return isType(c, P.StorageFooter); }))
         : k.slice(0, 1);
       var rest = table.length ? k.filter(function (c) { return !isType(c, P.Table) && !isType(c, P.StorageFooter); }) : k.slice(1);
       return h('div', { className: 'bae-m-storewin', style: { width: Number(props.width || 1100), height: Number(props.height || 660) } }, P.windowControls === 'lights' ? macLights() : null,

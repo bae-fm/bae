@@ -24,7 +24,7 @@ use crate::{
     storage_preview::{library_settling, preview_library, settle_library},
 };
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 6] = [
     component("gpui.component.storage-window.release-list", |w, cx| {
         draw(Some(StorageBoard::preview), w, cx)
     }),
@@ -35,7 +35,10 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
         draw(Some(StorageBoard::preview), w, cx)
     }),
     component("gpui.component.storage-window.no-matches", |w, cx| {
-        draw(Some(StorageBoard::preview_no_matches), w, cx)
+        draw(Some(StorageBoard::preview_empty), w, cx)
+    }),
+    component("gpui.component.storage-window.no-releases", |w, cx| {
+        draw(Some(StorageBoard::preview_empty), w, cx)
     }),
     component("gpui.component.storage-window.no-library", |w, cx| draw(None, w, cx)),
 ];
@@ -63,6 +66,7 @@ fn steps(scene: &str) -> &'static [WindowStep] {
         Some("no-matches") => {
             &[WindowStep::Click("Filter"), WindowStep::Type("zzz"), WindowStep::Key("escape")]
         }
+        Some("no-releases") => &[WindowStep::Click("Cloud")],
         _ => &[],
     }
 }

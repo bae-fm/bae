@@ -357,7 +357,7 @@ impl LibraryContent {
         }
         let title = match self.listing {
             Listing::NoMatches => Some(text!(strings, Localizable, "No matches")),
-            Listing::Empty => Some(text!(strings, Core, "ui.gpui.storage.no_releases")),
+            Listing::Empty => Some(text!(strings, Localizable, "No releases")),
             Listing::Rows | Listing::Failed(_) => None,
         };
         let sentence = title.map(|title| {

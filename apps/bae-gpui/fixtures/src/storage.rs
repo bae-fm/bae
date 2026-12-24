@@ -481,8 +481,9 @@ impl StorageBoard {
         Self::of(&[])
     }
 
-    /// The component preview of a search that matches nothing, whose footer shows no rate.
-    pub fn preview_no_matches() -> Self {
+    /// The component previews of an empty list, a search that matches nothing and a filter with no
+    /// releases, whose footer shows no rate.
+    pub fn preview_empty() -> Self {
         let mut board = Self::no_releases();
         board.queues = false;
         board

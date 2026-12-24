@@ -4846,7 +4846,8 @@ columns that do not fit. The date added uses the platform's date format, such
 as Oct 4, 2026. When bae on Windows or Linux can't read the device's time zone,
 the date added, an upload queue's retry time and the Sync page's answer to
 *Retry now* during a provider's cooldown show the internal error's words
-instead. On Windows and Linux an empty list says *No releases*. When a read of
+instead. On desktop an empty list says *No releases*, and *No matches* while
+the filter's text narrows it to none. When a read of
 the list fails before it shows anything, the failure shows in its place, with
 *Retry* when trying again can help; a later read that fails shows in the
 window's error alert, and the rows stay. A
