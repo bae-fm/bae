@@ -280,26 +280,29 @@ async fn leaving_the_name_field_writes_the_name(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_failed_rename_shows_the_stored_name_and_can_be_sent_again(_cx: &mut TestAppContext) {
+async fn a_failed_rename_keeps_the_typed_name_and_can_be_sent_again(_cx: &mut TestAppContext) {
     let mut settings = open_format(FakeLibrary::new("library-1"), "save-format-flac").await;
     settings.read_aloud();
     type_name(&mut settings, "Car FLAC");
     let line = &settings.app.host.line;
     line.refuse_next_write("replace_save_preset", BridgeError::config("The disk is full"));
-    settings.window.shortcut("enter");
-    settings.app.settle().expect("the failed write returns");
+
+    let budget = WorkBudget::discrete("a_failed_rename_keeps_the_typed_name_and_can_be_sent_again")
+        .allow_draws(4, "the key, core's failure, the alert and the field's leaving");
+    settings.interaction(budget, |window| window.shortcut("enter"));
 
     assert!(settings.window.alert_message().is_some());
-    assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "FLAC");
+    assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "Car FLAC");
+    // The alert takes the focus from the field, which sends nothing.
     assert_eq!(settings.writes("replace_save_preset").len(), 1);
 
     settings.window.shortcut("enter");
     settings.app.settle().expect("the alert closes");
-    type_name(&mut settings, "Car FLAC");
     settings.window.shortcut("enter");
     settings.app.settle().expect("the second write returns");
 
     assert_eq!(settings.writes("replace_save_preset").len(), 2);
+    assert_eq!(settings.window.alert_message(), None);
     assert!(settings.texts().contains(&"Car FLAC".to_string()));
     settings.finish();
 }

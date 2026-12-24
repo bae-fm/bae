@@ -71,13 +71,20 @@ impl Quality {
 /// Where the format's name stands between the field and core.
 #[derive(Default)]
 struct NameWrites {
-    /// The name that was sent last and has no answer yet, which leaving the field does not send
-    /// again.
-    sent: Option<String>,
+    /// The name that was sent last, while core has not stored or refused it.
+    sent: Option<SentName>,
     /// The name core last refused because another format has it.
     refused: Option<String>,
     /// Counts the names sent, so that an answer to an older one marks nothing.
     count: u64,
+}
+
+/// A name that was sent to core.
+enum SentName {
+    /// Its write has not returned, so it is not sent again.
+    Unanswered(String),
+    /// Its write failed, so Return, leaving the field and *Done* send it again.
+    Failed(String),
 }
 
 pub(crate) struct SavePresetEditor<C: OutputCalls> {
@@ -123,41 +130,41 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         name.update(cx, |name, _| name.set_submit_handler());
         let presentations = parts.presentations.clone();
         let handle = window.window_handle();
-        let editor = cx.new(|cx: &mut Context<Self>| {
-            cx.subscribe_in(
-                &name,
-                window,
-                |editor, _, event: &EditorEvent, window, cx| match event {
-                    EditorEvent::Edited { .. } => cx.notify(),
-                    EditorEvent::Submitted | EditorEvent::Blurred => editor.commit_name(window, cx),
-                    EditorEvent::Escaped => {}
-                },
-            )
-            .detach();
-            // The field's text changes as the person types and as the read answers.
-            cx.observe(&name, |editor, _, cx| editor.mark_name(cx)).detach();
-            cx.observe(&parts.strings, |_, _, cx| cx.notify()).detach();
-            cx.observe(&parts.theme, |_, _, cx| cx.notify()).detach();
-            let mut editor = Self {
-                parts,
-                outputs,
-                window: handle,
-                id,
-                preset: None,
-                failed: None,
-                read: ScreenSubscription::default(),
-                name: name.clone(),
-                names: NameWrites::default(),
-                chosen_format: None,
-                chosen_quality: None,
-                sheet: None,
-                done: cx.focus_handle(),
-                format_focus: cx.focus_handle(),
-                quality_focus: cx.focus_handle(),
-            };
-            editor.follow(cx);
-            editor
-        });
+        let editor =
+            cx.new(|cx: &mut Context<Self>| {
+                cx.subscribe_in(&name, window, |editor, _, event: &EditorEvent, window, cx| {
+                    match event {
+                        EditorEvent::Edited { .. } => cx.notify(),
+                        EditorEvent::Submitted => editor.commit_name(window, cx),
+                        EditorEvent::Blurred => editor.name_left(window, cx),
+                        EditorEvent::Escaped => {}
+                    }
+                })
+                .detach();
+                // The field's text changes as the person types and as the read answers.
+                cx.observe(&name, |editor, _, cx| editor.mark_name(cx)).detach();
+                cx.observe(&parts.strings, |_, _, cx| cx.notify()).detach();
+                cx.observe(&parts.theme, |_, _, cx| cx.notify()).detach();
+                let mut editor = Self {
+                    parts,
+                    outputs,
+                    window: handle,
+                    id,
+                    preset: None,
+                    failed: None,
+                    read: ScreenSubscription::default(),
+                    name: name.clone(),
+                    names: NameWrites::default(),
+                    chosen_format: None,
+                    chosen_quality: None,
+                    sheet: None,
+                    done: cx.focus_handle(),
+                    format_focus: cx.focus_handle(),
+                    quality_focus: cx.focus_handle(),
+                };
+                editor.follow(cx);
+                editor
+            });
         let focus = editor.read(cx).done.clone();
         let sheet =
             EntitySheet::open(&presentations, &editor, focus, Self::face, Self::close, window, cx);
@@ -220,17 +227,32 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         });
     }
 
-    /// Writes the typed name, unless core has it, has been sent it or has refused it, or it is
+    /// Writes the typed name as the focus leaves the field, except a name whose write failed
+    /// while an alert takes the focus: the alert that reports the failure would send it again.
+    fn name_left(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let typed = self.name.read(cx).text();
+        let failed = matches!(&self.names.sent, Some(SentName::Failed(name)) if name == typed);
+        if failed && self.parts.presentations.read(cx).alert_is_open() {
+            return;
+        }
+        self.commit_name(window, cx);
+    }
+
+    /// Writes the typed name, unless core has it, has refused it or has not answered it, or it is
     /// blank.
     fn commit_name(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(preset) = &self.preset else { return };
         let name = self.name.read(cx).text().to_owned();
-        let known = [Some(&preset.name), self.names.sent.as_ref(), self.names.refused.as_ref()];
+        let unanswered = match &self.names.sent {
+            Some(SentName::Unanswered(sent)) => Some(sent),
+            Some(SentName::Failed(_)) | None => None,
+        };
+        let known = [Some(&preset.name), unanswered, self.names.refused.as_ref()];
         if name.trim().is_empty() || known.contains(&Some(&name)) {
             return;
         }
         let changed = BridgeSavePreset { name: name.clone(), ..preset.clone() };
-        self.names.sent = Some(name.clone());
+        self.names.sent = Some(SentName::Unanswered(name.clone()));
         self.names.count += 1;
         let count = self.names.count;
         let write = self.outputs.read(cx).replace_save_preset(changed);
@@ -254,9 +276,8 @@ impl<C: OutputCalls> SavePresetEditor<C> {
                     }
                 }
                 Err(error) => {
-                    // The field shows the stored name before the alert takes the focus from
-                    // it, which would send a name still in the field once more.
-                    drop(editor.update(cx, |editor, cx| editor.name_failed(&name, count, cx)));
+                    // The failure is marked before the alert takes the focus from the field.
+                    drop(editor.update(cx, |editor, _| editor.name_failed(name, count)));
                     cx.update(|cx| report("Rename a save format", &error, cx));
                 }
             }
@@ -292,18 +313,12 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         true
     }
 
-    /// Takes the failure of the write of the name numbered `count`, which core never stored.
-    fn name_failed(&mut self, name: &str, count: u64, cx: &mut Context<Self>) {
+    /// Takes the failure of the write of `name`, numbered `count`, which the field keeps.
+    fn name_failed(&mut self, name: String, count: u64) {
         // A newer name has the field.
-        if count != self.names.count {
-            return;
+        if count == self.names.count {
+            self.names.sent = Some(SentName::Failed(name));
         }
-        self.names.sent = None;
-        let typed = self.name.read(cx).text() == name;
-        if let Some(preset) = self.preset.as_ref().filter(|_| typed) {
-            self.show_name(preset.name.clone(), cx);
-        }
-        cx.notify();
     }
 
     /// The format as the read last answered it, which a chosen setting was written over.

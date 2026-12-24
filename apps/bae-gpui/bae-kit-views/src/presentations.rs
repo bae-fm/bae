@@ -277,6 +277,11 @@ impl Presentations {
         self.open.iter().any(|presented| presented.id == id)
     }
 
+    /// Whether an alert is open over the window, which has the keys while it is.
+    pub fn alert_is_open(&self) -> bool {
+        self.open.iter().any(|presented| matches!(presented.face, Face::Alert(_)))
+    }
+
     /// The open menu of an entry, for a caller that shows it new lines.
     pub fn menu(&self, id: PresentationId) -> Option<Entity<GpuiMenu>> {
         self.open.iter().find(|presented| presented.id == id).and_then(|presented| match &presented

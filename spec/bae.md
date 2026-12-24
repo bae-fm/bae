@@ -5185,10 +5185,13 @@ Two ways put a release back on disk, from desktop:
   another has. A click on a format's row, or *Edit…* in its menu, opens its edit
   sheet, which closes when the format no longer exists, and *Delete…* asks
   first. A format's name is written on Return and when its field loses the
-  focus. The edit sheet associates a refused name with the name field. On the
-  desktops, closing the sheet ends no write of a name, and a refusal that
-  arrives once the sheet has started to close, whether the person closed it or
-  another window changed the Settings page, shows in an alert. Save as… offers every format, for a track
+  focus. A name whose write fails stays in its field, and the next Return or
+  loss of focus sends it again; the alert that reports the failure takes the
+  focus without sending it. The edit sheet associates a refused name with the
+  name field. On the desktops, closing the sheet ends no write of a name, and a
+  refusal that arrives once the sheet has started to close, whether the person
+  closed it or another window changed the Settings page, shows in an alert.
+  Save as… offers every format, for a track
   and for a release, starting with the one last used; its Format menu ends in
   Edit formats…, which opens Settings at Save as and keeps the panel open.
   A track's Save as runs to its end when the screen or window that
