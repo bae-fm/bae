@@ -140,8 +140,9 @@ impl CommittedTextField {
     }
 
     /// Sends what was typed, and again a refused text that the field still shows, takes the
-    /// focus, and answers whether core stored the write that the field waits on, so that what
-    /// follows the answer acts on the text the person reads.
+    /// focus, and answers whether core stored the write that the field waits on, or the latest
+    /// write that replaced it during the wait, so that what follows the answer acts on the text
+    /// the person reads.
     pub fn drain(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Task<Stored> {
         self.commit(window, cx);
         if self.shows_refused_text(cx) {
@@ -154,10 +155,17 @@ impl CommittedTextField {
             self.editor.update(cx, |editor, cx| editor.cancel_preedit(window, cx));
             window.blur(cx);
         }
-        match answer {
-            Some(answer) => cx.spawn(async move |_, _| answer.await),
-            None => Task::ready(Ok(())),
-        }
+        let Some(mut awaited) = answer else { return Task::ready(Ok(())) };
+        let field = cx.entity();
+        cx.spawn(async move |_, cx| loop {
+            let stored = awaited.clone().await;
+            let latest = field
+                .read_with(cx, |field, _| field.write.as_ref().map(|write| write.answer.clone()));
+            match latest {
+                Some(latest) if !latest.ptr_eq(&awaited) => awaited = latest,
+                _ => return stored,
+            }
+        })
     }
 
     fn on_blur(&mut self, window: &mut Window, cx: &mut Context<Self>) {

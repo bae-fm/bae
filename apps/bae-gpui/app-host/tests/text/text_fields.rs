@@ -494,6 +494,31 @@ async fn a_refused_text_is_sent_again_by_the_next_request(_cx: &mut TestAppConte
     fixture.finish();
 }
 
+#[gpui::test]
+async fn a_replaced_write_answers_as_the_one_that_replaced_it(_cx: &mut TestAppContext) {
+    let (answer, held) = async_channel::bounded(1);
+    let mut fixture =
+        Fixture::open_saving("".into(), None, AccentChoice::Mint, InputKind::Text, Some(held))
+            .await;
+    fixture.input("Focus the name field", |window| window.click("name"));
+    fixture.type_keys("Type a name", "typed");
+    let drain = fixture.drain();
+    let drained = fixture.answer_of(drain);
+
+    fixture.input("Focus the name field again", |window| window.click("name"));
+    fixture.input("Select the name", |window| window.shortcut("ctrl-a"));
+    fixture.type_keys("Type another name", "typed again");
+    fixture.input("Press Return", |window| window.shortcut("enter"));
+    answer.try_send(Ok(())).unwrap();
+    fixture.app.settle().unwrap();
+    assert!(drained.get().is_none(), "the drain ended before the later write was answered");
+    answer.try_send(Ok(())).unwrap();
+    fixture.app.settle().unwrap();
+    assert!(matches!(drained.get(), Some(Ok(()))));
+    assert_eq!(&*fixture.commits.borrow(), &["typed", "typed again"]);
+    fixture.finish();
+}
+
 /// A boxed field that is off, or one that is on under a view at the off opacity.
 struct DimmedField {
     editor: Entity<TextEditor>,
