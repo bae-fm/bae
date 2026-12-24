@@ -216,7 +216,8 @@ screens with the same layout, colours and controls, with these differences:
   person typed and that write has answered. An empty field keeps its
   hint. An empty-value mark disappears while the field has focus. The field
   sends a changed draft, including an intentional clear, after 400 ms without
-  an accepted edit, on Enter or when focus leaves. A screen can finish and
+  an accepted edit, on Enter or when focus leaves. The Subsonic password field
+  differs (§8.1). A screen can finish and
   await a pending edit before it changes values. The resulting blur does not
   send a second save.
 - Storage move labels say *This computer* on Windows and Linux and *This Mac*
@@ -8535,10 +8536,11 @@ connects to his laptop, lists the artists, opens an album and plays it.
   While another program holds the port, bae tries it again every second, so
   the server starts when that program lets go, with no change to a setting.
   Each field saves on its own when the person presses Return or leaves it, and
-  the port and the username also after a pause in typing. The password field
-  waits for Return or for the person to leave it, since half a password is a
-  wrong one. A saved password shows as dots, bae does not read it back, and its
-  field is empty again after a save. On Windows
+  the port and the username also after a pause in typing. On Windows and Linux
+  the password field waits for Return or for the person to leave it, since half
+  a password is a wrong one. A saved password shows as dots, bae does not read
+  it back, and its field is empty again after a save. An empty password field
+  saves nothing, so the saved password stays. On Windows
   and Linux bae stores the password in the system keyring. A port or network
   change restarts the server at its new address, and a username or password
   change applies to the next sign-in.

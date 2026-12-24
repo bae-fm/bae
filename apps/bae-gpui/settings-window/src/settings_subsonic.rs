@@ -119,6 +119,10 @@ impl<S: SubsonicServer> GpuiSettingsSubsonic<S> {
             let pane = cx.weak_entity();
             cx.new(|cx| {
                 let save = move |text: String, window: &mut Window, cx: &mut App| {
+                    // An emptied field keeps the saved password, which it never showed.
+                    if text.is_empty() {
+                        return Task::ready(());
+                    }
                     let write = calls.clone().set_password(text.clone());
                     let pane = pane.clone();
                     let mut app = window.to_async(cx);

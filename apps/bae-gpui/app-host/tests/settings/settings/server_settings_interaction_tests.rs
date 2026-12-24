@@ -532,6 +532,36 @@ async fn copying_the_address_uses_the_visible_url(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn an_emptied_password_field_saves_nothing(_cx: &mut TestAppContext) {
+    let mut library = FakeLibrary::new("library-1");
+    library.config_edit = Err(refusal());
+    let mut settings = open_subsonic(library).await;
+    activate(&mut settings);
+    type_into(&mut settings, "settings-subsonic-password", "fixture-password");
+    settings.window.shortcut("enter");
+    settings.app.settle().expect("the refused save returns");
+    settings.read_aloud();
+    assert!(settings.window.alert_message().is_some());
+    settings.window.screen_reader_click("DefaultButton", "OK");
+    settings.app.settle().expect("the alert closes");
+    assert_eq!(settings.window.alert_message(), None);
+    type_into(&mut settings, "settings-subsonic-password", "");
+    settings.window.shortcut("backspace");
+    settings.app.settle().expect("the field is empty");
+    assert_eq!(focused(&mut settings), "Password");
+
+    let budget = WorkBudget::discrete("an_emptied_password_field_saves_nothing").allow_renders(
+        "SettingsSidebarView",
+        0,
+        "the sidebar shows none of this",
+    );
+    settings.interaction(budget, |window| window.shortcut("tab"));
+
+    assert_eq!(settings.writes("set_subsonic_password"), ["fixture-password"]);
+    settings.finish();
+}
+
+#[gpui::test]
 async fn retry_sends_the_saved_subsonic_switch_again(_cx: &mut TestAppContext) {
     let causes = vec![BridgeSubsonicNotRunning::Failed { detail: "Permission denied".into() }];
     let mut settings = open_subsonic(subsonic_on(view(not_running(causes), &[]))).await;
