@@ -76,12 +76,12 @@ impl BridgeAlbumGridPlacedRow {
 }
 
 /// An artist's group of the grid grouped by artist.
-#[derive(Clone, Debug, PartialEq)]
-pub struct BridgeAlbumGridGroup {
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BridgeAlbumGridGroup<'a> {
     pub first_position: u64,
     pub album_count: u64,
     /// Whether each of the group's cards shows an artist line, in their order.
-    pub artist_lines: Vec<bool>,
+    pub artist_lines: &'a [bool],
 }
 
 /// The destination rows of one layout. The flat grid uses arithmetic indexing.
@@ -226,16 +226,16 @@ impl BridgeAlbumGridRows {
         }
     }
 
-    pub fn grouped(
+    pub fn grouped<'a>(
         metrics: BridgeAlbumGridMetrics,
         heights: BridgeAlbumGridRowHeights,
-        groups: &[BridgeAlbumGridGroup],
+        groups: impl IntoIterator<Item = BridgeAlbumGridGroup<'a>>,
     ) -> Self {
         let mut count = 0;
         let mut card_rows_before = 0;
         let mut tall_rows_before = 0;
         let sections = groups
-            .iter()
+            .into_iter()
             .map(|group| {
                 let first = group.first_position as usize;
                 let album_count = group.album_count as usize;

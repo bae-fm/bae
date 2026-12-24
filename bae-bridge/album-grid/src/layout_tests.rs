@@ -6,7 +6,7 @@ use crate::{
 pub(crate) const HEIGHTS: BridgeAlbumGridRowHeights =
     BridgeAlbumGridRowHeights { card_text: 60., card_text_without_artists: 44., heading: 50. };
 
-pub(crate) fn group(first_position: u64, artist_lines: Vec<bool>) -> BridgeAlbumGridGroup {
+pub(crate) fn group(first_position: u64, artist_lines: &[bool]) -> BridgeAlbumGridGroup<'_> {
     let album_count = artist_lines.len() as u64;
     BridgeAlbumGridGroup { first_position, album_count, artist_lines }
 }
@@ -32,8 +32,7 @@ fn card_rows() {
 
 #[test]
 fn grouped_before_sections() {
-    let rows =
-        BridgeAlbumGridRows::grouped(BridgeAlbumGridMetrics::new(1000., false), HEIGHTS, &[]);
+    let rows = BridgeAlbumGridRows::grouped(BridgeAlbumGridMetrics::new(1000., false), HEIGHTS, []);
     assert_eq!(rows.len(), 0);
     assert_eq!(rows.height(), 0.);
     assert_eq!(rows.visible_positions(0. ..760.), None);
@@ -58,7 +57,7 @@ fn heading_rows() {
     let rows = BridgeAlbumGridRows::grouped(
         BridgeAlbumGridMetrics::new(1000., false),
         HEIGHTS,
-        &[group(0, vec![true; 2]), group(2, vec![true; 3])],
+        [group(0, &[true; 2]), group(2, &[true; 3])],
     );
     let card = 218. + HEIGHTS.card_text;
     assert_eq!(rows.len(), 4);
@@ -81,7 +80,7 @@ fn artist_line_rows() {
     let rows = BridgeAlbumGridRows::grouped(
         BridgeAlbumGridMetrics::new(1000., false),
         HEIGHTS,
-        &[group(0, vec![false, false, false, false, false, true, false, false, false])],
+        [group(0, &[false, false, false, false, false, true, false, false, false])],
     );
     let short = 218. + HEIGHTS.card_text_without_artists;
     let tall = 218. + HEIGHTS.card_text;
@@ -97,7 +96,7 @@ fn visible_positions_skip_headings_detail_and_gaps() {
     let rows = BridgeAlbumGridRows::grouped(
         BridgeAlbumGridMetrics::new(1000., false),
         HEIGHTS,
-        &[group(0, vec![true; 2]), group(2, vec![true; 3])],
+        [group(0, &[true; 2]), group(2, &[true; 3])],
     )
     .with_detail(Some((1, 320.)));
     let opening_row = rows.row(1).unwrap();
@@ -171,6 +170,6 @@ fn partition_point_at_its_boundaries() {
 #[test]
 fn a_position_past_the_last_group_is_the_last_card() {
     let metrics = BridgeAlbumGridMetrics::new(1000., false);
-    let rows = BridgeAlbumGridRows::grouped(metrics, HEIGHTS, &[group(0, vec![true; 3])]);
+    let rows = BridgeAlbumGridRows::grouped(metrics, HEIGHTS, [group(0, &[true; 3])]);
     assert_eq!(rows.position_within(3), Some(2));
 }

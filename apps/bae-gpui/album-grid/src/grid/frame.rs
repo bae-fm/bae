@@ -6,10 +6,10 @@ use std::{collections::BTreeMap, ops::Range, rc::Rc};
 use bae_gpui_bae_kit::{
     BridgeAlbumAppearance, BridgeAlbumGridCarry, BridgeAlbumGridChange, BridgeAlbumGridDetailCard,
     BridgeAlbumGridDetailPlace, BridgeAlbumGridGroup, BridgeAlbumGridKeptPlace,
-    BridgeAlbumGridMetrics, BridgeAlbumGridPlaced, BridgeAlbumGridRows, BridgeAlbumGridWindowMark,
+    BridgeAlbumGridMetrics, BridgeAlbumGridPlaced, BridgeAlbumGridRows,
     BridgeAlbumPlace, BridgeLibraryBrowseSection, ALBUM_GRID_ROW_GAP,
 };
-use bae_gpui_bae_kit_services::{AlbumCard, AlbumGridFacts, AlbumGrouping, ImageCore, WindowMark};
+use bae_gpui_bae_kit_services::{AlbumCard, AlbumGridFacts, AlbumGrouping, ImageCore};
 use gpui::{Context, Pixels, Size, Window};
 
 use super::{
@@ -139,8 +139,7 @@ fn rows(
     let heights = cards::row_heights();
     match &listed.sections {
         Some((_, sections)) => {
-            let groups: Vec<_> = sections.iter().map(group).collect();
-            BridgeAlbumGridRows::grouped(metrics, heights, &groups)
+            BridgeAlbumGridRows::grouped(metrics, heights, sections.iter().map(group))
         }
         None => BridgeAlbumGridRows::flat(
             metrics,
@@ -152,11 +151,11 @@ fn rows(
 }
 
 /// What the rows take of an artist's group.
-fn group(section: &BridgeLibraryBrowseSection) -> BridgeAlbumGridGroup {
+fn group(section: &BridgeLibraryBrowseSection) -> BridgeAlbumGridGroup<'_> {
     BridgeAlbumGridGroup {
         first_position: section.first_position,
         album_count: section.album_count,
-        artist_lines: section.artist_lines.clone(),
+        artist_lines: &section.artist_lines,
     }
 }
 
@@ -242,7 +241,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let list = self.stores.list.read(cx);
         let known = BridgeAlbumGridDetailCard {
             place: placed(self.places.read(cx), order, card),
-            window: list.window_mark(card).map(window_mark),
+            window: list.window_mark(card),
             has_drawn_detail: self.shown.as_ref().is_some_and(|shown| shown.card() == card),
         };
         BridgeAlbumGridDetailPlace::of(
@@ -557,14 +556,6 @@ fn placed(places: &AlbumPlaceReads, order: &AlbumOrder, card: &AlbumCard) -> Bri
         Some(Err(_)) => BridgeAlbumGridPlaced::Unread,
         Some(Ok(None)) => BridgeAlbumGridPlaced::Gone,
         Some(Ok(Some(BridgeAlbumPlace { position, .. }))) => BridgeAlbumGridPlaced::At(*position),
-    }
-}
-
-fn window_mark(mark: WindowMark) -> BridgeAlbumGridWindowMark {
-    BridgeAlbumGridWindowMark {
-        start: mark.start as u64,
-        row_count: mark.row_count as u64,
-        row: mark.row.map(|row| row as u64),
     }
 }
 

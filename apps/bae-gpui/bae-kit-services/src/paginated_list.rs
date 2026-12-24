@@ -1,6 +1,6 @@
 use std::{future::Future, ops::Range, rc::Rc};
 
-use bae_gpui_bae_kit::BridgeError;
+use bae_gpui_bae_kit::{BridgeAlbumGridWindowMark, BridgeError};
 use bae_gpui_bae_kit_store::{
     await_answer, Delivery, ScreenSubscription, SubscriptionEnd, UnansweredCount,
 };
@@ -29,18 +29,6 @@ enum Replacement<Row, Extra, Mark> {
     Waiting,
     Rows(ListViewDelivery<Row, Mark>),
     Count(LibraryListCount<Extra>),
-}
-
-/// What a list's latest window says of a mark it answers for.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct WindowMark {
-    /// The list position of the window's first row.
-    pub start: usize,
-    /// How many rows the window has.
-    pub row_count: usize,
-    /// Which of those rows is the marked one, none when the window doesn't
-    /// contain it.
-    pub row: Option<usize>,
 }
 
 /// A read that failed after the list's rows arrived, said once for each failure.
@@ -456,10 +444,14 @@ where
 
     /// What the latest window says of `mark`, none when its read didn't answer
     /// for it.
-    pub fn window_mark(&self, mark: &Mark) -> Option<WindowMark> {
+    pub fn window_mark(&self, mark: &Mark) -> Option<BridgeAlbumGridWindowMark> {
         let window = self.window.as_ref()?;
         let (_, row) = window.marked.iter().find(|(marked, _)| marked == mark)?;
-        Some(WindowMark { start: window.start, row_count: window.rows.len(), row: *row })
+        Some(BridgeAlbumGridWindowMark {
+            start: window.start as u64,
+            row_count: window.rows.len() as u64,
+            row: row.map(|row| row as u64),
+        })
     }
 
     pub fn count(&self) -> Option<&LibraryListCount<Extra>> {

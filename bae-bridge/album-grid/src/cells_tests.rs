@@ -33,8 +33,8 @@ fn detail(position: usize) -> BridgeAlbumGridRow {
 /// Two artists' groups of three and two cards, with the detail open under the
 /// first card of the second group.
 fn grouped(columns: usize) -> Vec<BridgeAlbumGridRow> {
-    let sections = [group(0, vec![true; 3]), group(3, vec![true; 2])];
-    let rows = BridgeAlbumGridRows::grouped(metrics(columns), HEIGHTS, &sections);
+    let sections = [group(0, &[true; 3]), group(3, &[true; 2])];
+    let rows = BridgeAlbumGridRows::grouped(metrics(columns), HEIGHTS, sections);
     kinds(&rows.with_detail(Some((3, 300.))))
 }
 
@@ -92,8 +92,8 @@ mod grouped_layout_rows {
 
 #[test]
 fn expansion_in_artist_section() {
-    let sections = [group(0, vec![true; 5]), group(5, vec![true; 4]), group(9, vec![true; 3])];
-    let rows = BridgeAlbumGridRows::grouped(metrics(3), HEIGHTS, &sections);
+    let sections = [group(0, &[true; 5]), group(5, &[true; 4]), group(9, &[true; 3])];
+    let rows = BridgeAlbumGridRows::grouped(metrics(3), HEIGHTS, sections);
     let expected = [
         heading(1),
         cards(5..8, Some(1)),
