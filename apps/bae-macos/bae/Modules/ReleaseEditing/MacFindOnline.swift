@@ -99,9 +99,13 @@ struct MacFindOnline: View {
     /// Each new value gives the form's first field the keyboard.
     @State
     private var formFocusRequest = 0
+    // periphery:ignore - the Automatic section reads it through
+    // `$narrowedOutExpanded`, which periphery does not count as a read.
     /// Whether the releases agreement narrowed out are shown; closed at first.
     @State
     private var narrowedOutExpanded = false
+    // periphery:ignore - the Automatic section reads it through
+    // `$catalogCandidatesListed`, which periphery does not count as a read.
     /// Whether the catalog numbers nothing confirmed are listed; folded at
     /// first.
     @State

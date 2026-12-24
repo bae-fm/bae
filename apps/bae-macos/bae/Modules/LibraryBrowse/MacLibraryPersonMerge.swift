@@ -26,6 +26,8 @@ struct MacLibraryPersonMerge: View {
     private var commandCount
     @Environment(UiStore.self)
     private var uiStore
+    // periphery:ignore - the field and the search under it read it through
+    // `$text`, which periphery does not count as a read.
     @State
     private var text: String
     /// The id of the person picked to merge with, once the person goes on.
