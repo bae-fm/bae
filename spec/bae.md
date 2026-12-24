@@ -4099,7 +4099,8 @@ file before (§2.2) is not named, and every other track names the file its body,
 from its INDEX 01 on, plays from. A row's Play button plays the track: in a
 Found folder's pane through a second player, which pauses the library's
 playback and resumes it when it ends, and in a library release's editor by
-playing the release from that track. While the second player holds the audio a
+playing the release from that track. A double-click on a Found folder's source
+cell plays the track too. While the second player holds the audio a
 Found row plays, playing or paused, the row is highlighted and its button
 stops that player. An audio file that a broken folder's pane lists shows the
 same on its own button. The track table's read reads which audio the second
@@ -4111,6 +4112,13 @@ nor its images. In a Found folder's pane, the table also
 counts the tracks nobody has named yet, and the action row states that count
 beside Import without blocking it: importing titles each of them after its
 file.
+
+**The track table's columns.** On macOS, Windows and Linux, the columns are
+*Source*, *Track*, *Title*, *Artist* and *Length*. *Track* and *Length* keep
+their widths, and *Source*, *Title* and *Artist* share what is left in the ratio
+1.2 : 1 : 1. A column whose share is narrower than its floor (160, 120 and 100
+points) keeps the floor, and the others share the rest. A table narrower than
+its columns at their floors scrolls sideways.
 
 A CUE sheet's caption holds the place pop-up of which of the release's sides
 and discs the sheet is on, each named by its heading, even on a release of one

@@ -319,7 +319,7 @@ pub struct BridgeRawLabelEdit {
 /// One raw track row from the editor. Mirrors
 /// `bae_import::RawTrackEdit`: `id` is the stable `ForEach` row
 /// identity and its explicit artist assignment mode.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeRawTrackEdit {
     pub id: String,
     pub title: String,

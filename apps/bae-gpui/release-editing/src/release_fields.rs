@@ -39,6 +39,7 @@ const LABEL_WIDTH: Pixels = px(64.);
 const ROW_HEIGHT: Pixels = px(24.);
 
 /// What the release's fields are built from, apart from the values they show.
+#[derive(Clone)]
 pub struct ReleaseFieldsSetup {
     pub writer: ReleaseFieldWriter,
     /// Commits the fields' text for the host.

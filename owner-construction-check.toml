@@ -1118,6 +1118,13 @@ task_types = [
     # pictures, and keep them while they show.
     "bae_gpui_release_editing::import_images::GpuiImportImages",
     "bae_gpui_release_editing::import_images::DragPreview",
+    # The release editor's header and track table, with each track's row, are built over the
+    # open library's services for as long as they show.
+    "bae_gpui_release_editing::release_metadata_header::GpuiReleaseMetadataHeader",
+    "bae_gpui_release_editing::release_identity::GpuiReleaseIdentity",
+    "bae_gpui_release_editing::import_table::GpuiImportTable",
+    "bae_gpui_release_editing::import_track_row::GpuiImportTrackRow",
+    "bae_gpui_release_editing::import_track_row::TrackTableSetup",
     # A cover picker and a folder's lightbox keep their reads while they show.
     "bae_gpui_services::cover_gallery_state::CoverGalleryState",
     "bae_gpui_services::cover_gallery_state::Reading",
@@ -1644,7 +1651,7 @@ task_types = [
 # The people picker's and the album picker's screenshot scenes open what the pickers read with
 # over a fake library, and count their own reads' answers.
 "apps/bae-gpui/component-shots/src/gpui_people_picker.rs" = ["services"]
-"apps/bae-gpui/component-shots/src/gpui_album_picker.rs" = ["draw"]
+"apps/bae-gpui/component-shots/src/gpui_album_picker.rs" = ["picker"]
 # The storage cell's screenshot scenes open their own picture and transfer stores over a fake
 # library.
 "apps/bae-gpui/component-shots/src/gpui_storage_cell.rs" = ["draw"]

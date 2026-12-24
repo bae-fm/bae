@@ -30,6 +30,8 @@ mod import_release_summary;
 mod import_search_form_view;
 mod import_sheet_binding_menu;
 mod import_sheet_caption;
+mod import_table;
+mod import_track_row;
 mod inline_field;
 mod invalid_candidate_card;
 mod media_counts_editor;
@@ -50,12 +52,15 @@ mod release_fields;
 mod release_file_row;
 mod release_files;
 mod release_group;
+mod release_identity;
+mod release_metadata_header;
 mod remove_entry_button;
 mod search_failure;
 mod search_manually_button;
 mod source_audition_button;
 mod sourced_value;
 mod title_search_chip;
+mod track_columns;
 
 pub use album_artist_field::{
     AlbumArtistFieldLook, AlbumArtistFieldWidth, AlbumArtistPlaceholder, ArtistAssignmentsSummary,
@@ -103,6 +108,10 @@ pub use import_release_summary::{
 };
 pub use import_search_form_view::ImportSearchFormView;
 pub use import_sheet_caption::GpuiImportSheetCaption;
+pub use import_table::GpuiImportTable;
+pub use import_track_row::{
+    GpuiImportTrackRow, PlayTrack, ReleaseTrackTableActions, TrackTableSetup,
+};
 pub use inline_field::{GpuiInlineField, InlineFieldOptions};
 pub use invalid_candidate_card::GpuiInvalidCandidateCard;
 pub use narrowed_out::GpuiNarrowedOut;
@@ -121,7 +130,10 @@ pub use release_fields::{GpuiReleaseFields, ReleaseFieldsSetup};
 pub use release_file_row::{GpuiReleaseFileRow, ReleaseFileAction};
 pub use release_files::{GpuiReleaseFiles, ReleaseFileList};
 pub use release_group::GpuiReleaseGroup;
+pub use release_identity::{GpuiReleaseIdentity, ReleaseIdentitySlots, ReleaseSlot};
+pub use release_metadata_header::GpuiReleaseMetadataHeader;
 pub use search_manually_button::SearchManuallyButton;
 pub use source_audition_button::{AuditionActions, SourceAudition, SourceAuditionButton};
 pub use sourced_value::GpuiSourcedValue;
 pub use title_search_chip::{TitleSearch, TitleSearchChip};
+pub use track_columns::TrackColumns;

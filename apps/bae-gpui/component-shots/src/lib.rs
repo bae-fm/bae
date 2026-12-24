@@ -103,6 +103,7 @@ mod gpui_import_row;
 mod gpui_import_sheet_caption;
 #[cfg(target_os = "linux")]
 mod gpui_import_tabs;
+mod gpui_import_track_row;
 #[cfg(target_os = "linux")]
 mod gpui_inline_field;
 #[cfg(target_os = "linux")]
@@ -325,6 +326,7 @@ mod gpui_port_field;
 mod gpui_presentations;
 #[cfg(target_os = "linux")]
 mod gpui_release_fields;
+mod gpui_release_identity;
 #[cfg(target_os = "linux")]
 mod gpui_search_field;
 #[cfg(target_os = "linux")]
@@ -415,6 +417,8 @@ mod scenes {
             &super::gpui_identifier_band::SCENES,
             &super::gpui_identifier_chip::SCENES,
             &super::gpui_release_fields::SCENES,
+            &super::gpui_release_identity::SCENES,
+            &super::gpui_import_track_row::SCENES,
             &super::gpui_import_queued_line::SCENES,
             &super::gpui_import_images::SCENES,
             &super::gpui_import_release_summary::SCENES,

@@ -14,7 +14,7 @@ use bae_gpui_release_editing::{GpuiReleaseFields, ReleaseFieldsSetup};
 use bae_gpui_work_budgets::{release_field_change, WorkBudget};
 use gpui::{
     point, px, Context, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, PlatformInput,
-    TestAppContext, Window,
+    Render, TestAppContext, Window,
 };
 
 use super::host::{answer, hold_answers, opening, EditorHost, PartSetup};
@@ -111,7 +111,7 @@ fn words(fields: &mut Fields) -> Vec<String> {
 }
 
 /// What each field with a value holds, as a screen reader reads them.
-fn field_values(fields: &mut Fields) -> Vec<String> {
+pub(super) fn field_values<View: Render>(fields: &mut ComponentWindow<View>) -> Vec<String> {
     fields.input.activate_accessibility();
     fields.app.settle().unwrap();
     let nodes = fields.input.read_in_order();

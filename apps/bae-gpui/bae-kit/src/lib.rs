@@ -223,7 +223,8 @@ pub use bae_bridge_shared::{
 pub use bae_bridge_shared::{
     BridgeMappingContainer, BridgeMediumSide, BridgeSheetBindingOffer, BridgeSheetBindingOption,
     BridgeSheetBound, BridgeSheetGroup, BridgeSheetLines, BridgeSheetReferenceOptions,
-    BridgeSheetSideChoice, BridgeTrackSide,
+    BridgeSheetSideChoice, BridgeTrackAudition, BridgeTrackSide, BridgeTrackSource,
+    BridgeTrackTableRow, BridgeTrackTableRun,
 };
 
 pub use bae_bridge_sync::{

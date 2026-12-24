@@ -2,18 +2,20 @@
 
 use std::time::Duration;
 
-use bae_gpui_bae_kit::{BridgeCredited, BridgeTrackArtistDisplay};
+use bae_gpui_bae_kit::{BridgeCandidateEditField, BridgeCredited, BridgeTrackArtistDisplay};
 use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_fake_core::{FakeImages, FakePeople, FakePeopleFixtures};
 use bae_gpui_release_editing::{
     AlbumArtistFieldLook, AlbumArtistFieldWidth, AlbumArtistPlaceholder, GpuiAlbumArtistField,
 };
-use bae_gpui_work_budgets::{credits_edit, WorkBudget};
+use bae_gpui_work_budgets::{credits_edit, release_field_change, WorkBudget};
 use gpui::{point, TestAppContext};
 
 use super::{
     host::{album_credits_of, change_album_people, opening, EditorHost},
     people_fixtures::{catalogs_find, field_of, library_finds, picked, suggesting, typed},
+    release_editor_interaction_tests_pressing::field_values,
+    release_table_fixtures::{open_header, HeaderWindow},
 };
 use crate::component_window::ComponentWindow;
 
@@ -263,5 +265,33 @@ async fn the_field_and_its_picker_name_their_controls(_cx: &mut TestAppContext) 
     let remove = at("Button", "Remove Mara Quill");
     assert!(field < remove, "{named:?}");
     at("TextInput", "Person");
+    window.finish();
+}
+
+/// Types `value` over what the header's field `id` shows and presses Return, which sends it.
+pub(super) fn commits(
+    window: &mut HeaderWindow,
+    id: &'static str,
+    value: &str,
+    field: BridgeCandidateEditField,
+) {
+    window.input("Focus the field", |window| window.click(id));
+    window.input("Select the field's text", |window| window.shortcut("ctrl-a"));
+    for character in value.chars() {
+        window.input("Type a character", |window| window.type_text(&character.to_string()));
+    }
+    assert!(window.calls("release_edit.change").is_empty());
+
+    window.counted(release_field_change("Commit the field"), |window| window.shortcut("enter"));
+
+    let sent = ReleaseFormChange::Field { field, value: value.into() };
+    assert_eq!(window.calls("release_edit.change"), [format!("{sent:?}")]);
+    assert!(field_values(window).iter().any(|shown| shown == value));
+}
+
+#[gpui::test]
+async fn commits_album_title(_cx: &mut TestAppContext) {
+    let mut window = open_header().await;
+    commits(&mut window, "album-title", "Harbor Lights", BridgeCandidateEditField::AlbumTitle);
     window.finish();
 }

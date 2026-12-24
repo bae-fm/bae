@@ -5,12 +5,13 @@ use bae_gpui_bae_kit::{
     BridgeDraftAlbum, BridgeListRows,
 };
 use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
+use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_release_editing::{AlbumSearchServices, GpuiAlbumPicker};
 use bae_gpui_shots_harness::{component_settle, BaeShotLook, Scene};
 use gpui::{
-    div, point, px, AnyElement, AnyWindowHandle, App, AppContext, HeadlessAppContext, Keystroke,
-    Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, ParentElement, Pixels, PlatformInput,
-    Styled, Window,
+    div, point, px, AnyElement, AnyWindowHandle, App, AppContext, Entity, HeadlessAppContext,
+    IntoElement, Keystroke, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, ParentElement,
+    Pixels, PlatformInput, Styled, Window,
 };
 
 use crate::{
@@ -102,10 +103,20 @@ fn album(filed: Filed) -> BridgeDraftAlbum {
     }
 }
 
-fn draw(filed: Filed, enabled: bool, window: &mut Window, cx: &mut App) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
+/// The picker of a release that files under the library album of the identity's preview.
+pub(super) fn library_album_picker(window: &mut Window, cx: &mut App) -> AnyElement {
     let stack = stack(window, cx);
-    let shown_stack = stack.clone();
+    picker(LIBRARY, true, stack, window, cx).into_any_element()
+}
+
+fn picker(
+    filed: Filed,
+    enabled: bool,
+    stack: Entity<Presentations>,
+    window: &mut Window,
+    cx: &mut App,
+) -> Entity<GpuiAlbumPicker> {
+    let look = BaeShotLook::COMPONENT;
     let picker = window.use_keyed_state("album-picker", cx, |_, cx| {
         let open = Rc::new(|_| {
             let rows = || async { Ok(BridgeListRows::SearchAlbums { rows: Vec::new() }) };
@@ -126,15 +137,15 @@ fn draw(filed: Filed, enabled: bool, window: &mut Window, cx: &mut App) -> AnyEl
             picker
         })
     });
+    picker.read(cx).clone()
+}
+
+fn draw(filed: Filed, enabled: bool, window: &mut Window, cx: &mut App) -> AnyElement {
+    let stack = stack(window, cx);
+    let shown_stack = stack.clone();
+    let picker = picker(filed, enabled, stack, window, cx);
     preview(
-        div()
-            .size_full()
-            .relative()
-            .flex()
-            .items_start()
-            .pt(TOP)
-            .child(picker.read(cx).clone())
-            .child(shown_stack),
+        div().size_full().relative().flex().items_start().pt(TOP).child(picker).child(shown_stack),
     )
 }
 

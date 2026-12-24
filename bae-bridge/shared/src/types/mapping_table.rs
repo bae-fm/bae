@@ -193,7 +193,7 @@ pub enum BridgeTrackTableRun {
 
 /// One track of the table. Mirror of bae-import's `TrackTableRow`.
 #[cfg(desktop)]
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeTrackTableRow {
     /// The track as the draft holds it. The row edits it in place.
     pub track: BridgeRawTrackEdit,
@@ -215,7 +215,7 @@ pub struct BridgeTrackTableRow {
 
 /// What the track's artist field shows. Mirror of bae-import's `TrackArtistDisplay`.
 #[cfg(desktop)]
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeTrackArtistDisplay {
     Own { field: BridgeArtistField },
     AlbumArtist,
@@ -235,7 +235,7 @@ pub enum BridgeTrackSource {
 
 /// What playing a row plays. Mirror of bae-import's `TrackAudition`.
 #[cfg(desktop)]
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeTrackAudition {
     /// The preview player plays this window of one of the folder's files.
     Preview { audition: BridgeFileAudition },
