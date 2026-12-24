@@ -118,9 +118,9 @@
       var pane = all.filter(function (c) { return isType(c, P.SidePane); });
       var pause = all.filter(function (c) { return isType(c, P.SidePause); });
       var content = all.filter(function (c) { return !isType(c, P.SidePane) && !isType(c, P.SidePause); });
-      // The side-pause card disables the controls behind it and hides them from VoiceOver.
+      // On macOS the side-pause card disables the controls behind it and hides them from VoiceOver. On Windows and Linux they stay in the window's tree, as under an alert.
       var behind = function (key, child) {
-        if (pause.length) return h('fieldset', { key: key, style: { display: 'contents' }, disabled: true, 'aria-hidden': true }, child);
+        if (pause.length && P.windowControls === 'lights') return h('fieldset', { key: key, style: { display: 'contents' }, disabled: true, 'aria-hidden': true }, child);
         return h('div', { key: key, style: { display: 'contents' } }, child);
       };
       return h('div', { className: 'bae-m-mainwin', style: { width: Number(props.width || 1200), height: Number(props.height || 760), flex: 'none' } }, P.windowControls === 'lights' ? macLights(false, props.inactive) : null,
