@@ -27,8 +27,9 @@ struct SyncFixActions {
 
 /// The top of the Sync page: the state in words and the color core gives it,
 /// then its cause with any countdown under it, its fix and when sync last
-/// finished, each only when core sends one. Until the status is first read
-/// it shows nothing.
+/// finished, each only when core sends one, and the steps and failure of a
+/// reconnect the fix started. Until the status is first read it shows
+/// nothing.
 struct MacSyncStatus: View {
     @CountsBody(MacSyncStatus.self)
     private var countsBody
@@ -39,6 +40,12 @@ struct MacSyncStatus: View {
     private var status
     @Environment(\.clockNow)
     private var clockNow
+
+    /// The sign-in a fix runs. The block holds it, not the fix's button: core
+    /// offers no fix while the setup the sign-in runs is under way, and only
+    /// leaving the page cancels it.
+    @State
+    private var reconnection = StorageReconnection()
 
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
@@ -65,7 +72,9 @@ struct MacSyncStatus: View {
                 // The cause and the fix sit 6 under the status row and 8
                 // apart, as the board's cause has 8 under it. With neither,
                 // nothing sits under the row, not even the 6.
-                if shown.causeLine != nil || shown.fix != nil {
+                if shown.causeLine != nil || shown.fix != nil
+                    || reconnection.isRunning || reconnection.error != nil
+                {
                     VStack(
                         alignment: .leading,
                         spacing: ThemeSpace.related + ThemeSpace.line
@@ -90,12 +99,22 @@ struct MacSyncStatus: View {
                         if let fix = shown.fix {
                             SyncFixButton(
                                 fix: fix,
-                                actions: actions
+                                actions: actions,
+                                reconnection: reconnection
                             )
+                        }
+                        if let steps = reconnection.steps {
+                            MacProgressContainer(steps: steps.steps) {
+                                EmptyView()
+                            }
+                        }
+                        if let error = reconnection.error {
+                            MacNotice(error: error)
                         }
                     }
                 }
             }
+            .onDisappear { reconnection.cancel() }
             if let lastSynced = shown.lastSyncedLine(
                 now: CurrentMoment.resolve(clockNow)
             ) {
@@ -120,14 +139,16 @@ private struct SyncCauseText: View {
     }
 }
 
-/// The button of a sync state's fix, and the progress or failure of what it
-/// runs. The words of a button are the Mac's own; core says only which fix.
+/// The button of a sync state's fix, and the failure of what it runs. A
+/// sign-in's steps and failure are `reconnection`'s, which the block shows.
+/// The words of a button are the Mac's own; core says only which fix.
 struct SyncFixButton: View {
     @CountsBody(SyncFixButton.self)
     private var countsBody
 
     let fix: BridgeSyncFix
     let actions: SyncFixActions
+    let reconnection: StorageReconnection
 
     @Environment(Sync.self)
     private var sync
@@ -143,19 +164,13 @@ struct SyncFixButton: View {
     #endif
 
     @State
-    private var reconnection = StorageReconnection()
-    @State
     private var error: DisplayError?
 
     var body: some View {
         Group {
             MacButton(verbatim: title, kind: .primary, action: run)
                 .disabled(reconnection.isRunning)
-                .onDisappear { reconnection.cancel() }
-            if let steps = reconnection.steps {
-                MacProgressContainer(steps: steps.steps) { EmptyView() }
-            }
-            if let error = error ?? reconnection.error {
+            if let error {
                 MacNotice(error: error)
             }
         }

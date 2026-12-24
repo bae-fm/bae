@@ -68,6 +68,50 @@ struct SyncPageInteractionTests {
         }
     }
 
+    @Test("A sign-in runs on while the page says storage is being set up")
+    func signInRunsThroughItsSetup() async throws {
+        let signedOut = Self.offline(fix: .signIn(provider: .dropbox))
+        try await Self.open(shown: signedOut) { settings in
+            let button = try settings.control(
+                "Sign in to Dropbox…",
+                role: kAXButtonRole
+            )
+            let line = settings.app.line
+            line.hold(call: "signInAgain")
+            try await settings.interact(
+                .syncPage(.signInToStorage),
+                calls: [RecordedCall("signInAgain")]
+            ) {
+                try settings.click(button)
+                try await settings.settled("the sign-in to reach core") {
+                    line.calls.all.contains(RecordedCall("signInAgain"))
+                }
+            } check: {
+                let running = try settings.control(
+                    "Sign in to Dropbox…",
+                    role: kAXButtonRole
+                )
+                #expect(!running.enabled)
+            }
+            // Core's status says this once the setup the sign-in runs
+            // begins, and offers no fix meanwhile.
+            var settingUp = BridgeSyncShown.fixtureSynced
+            settingUp.statusKey = "core.sync.setting_up_storage"
+            settingUp.tone = .neutral
+            settings.app.handle.deliverSyncStatus(Self.status(settingUp))
+            try await settings.settled("the page to say so") {
+                try settings.nodes()
+                    .contains {
+                        $0.textWords == "Setting up your cloud home…"
+                    }
+            }
+            #expect(
+                line.handOnHeld(call: "signInAgain"),
+                "the sign-in still runs"
+            )
+        }
+    }
+
     @Test("Open System Settings… opens the settings and sets no storage up")
     func openSystemSettingsSetsNothingUp() async throws {
         var opened: [URL] = []

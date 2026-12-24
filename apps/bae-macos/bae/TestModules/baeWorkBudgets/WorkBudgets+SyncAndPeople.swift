@@ -10,6 +10,9 @@ enum SyncPageInteraction: Hashable, Sendable {
     case retrySyncNow
     /// Open System Settings… under a status opens the Apple Account settings.
     case openSystemSettings
+    /// Sign in to Dropbox… under a signed-out status signs in again and
+    /// reconnects the library's storage.
+    case signInToStorage
     /// Reset from cloud… on the Sync page opens the reset screen in the
     /// library's window.
     case openResetScreen

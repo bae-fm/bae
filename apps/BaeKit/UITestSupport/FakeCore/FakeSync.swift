@@ -135,6 +135,23 @@
             }
         }
 
+        /// A sign-in that reconnects the recorded storage, which the app may
+        /// cancel as it cancels core's.
+        public override func signInAgain(setup: BridgeStorageSetupRun?)
+            async throws -> BridgeStorageSetup
+        {
+            try await line.cancellableWrite("signInAgain") {
+                BridgeStorageSetup(
+                    location: .dropbox(
+                        location: .appFolder,
+                        accountLabel: nil,
+                        folderLabel: nil
+                    ),
+                    restoreCode: "SETU-PCOD-E001"
+                )
+            }
+        }
+
         public override func retryNow() async throws -> BridgeSyncRetryOutcome {
             try await line.write("retryNow") { .synced }
         }
