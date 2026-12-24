@@ -42,25 +42,98 @@ async fn selects_all(_cx: &mut TestAppContext) {
     stage.finish();
 }
 
-/// The picked row's focus goes with it out of view, so the list takes the keys, and the arrow
-/// picks the first release in view.
+/// The arrow moves from the picked release, wherever the list is scrolled, and the list scrolls
+/// to show the release it picks.
 #[gpui::test]
-async fn an_arrow_after_the_picked_row_scrolls_away_picks_the_first_in_view(
-    _cx: &mut TestAppContext,
-) {
+async fn an_arrow_after_the_picked_row_scrolls_away_moves_from_that_row(_cx: &mut TestAppContext) {
     let mut fixtures = two_hundred();
     selects(&mut fixtures, vec![release_key(1)], Vec::new());
+    selects(&mut fixtures, vec![release_key(2)], Vec::new());
     selects(&mut fixtures, vec![release_key(6)], Vec::new());
     let mut stage = SidebarStage::open(fixtures).await;
     stage.click("Release 1");
+    let top = stage.painted("Release 1").top();
+    let pitch = stage.painted("Release 2").top() - top;
+    stage.scroll(pitch * 5.);
+    stage.counted(import_list_selection("select the row after the picked one"), |stage| {
+        stage.keys("down");
+    });
+    assert_eq!(stage.highlighted(), ["Release 2"]);
+    assert_eq!(stage.painted("Release 2").top(), top);
+    let moved = (request(), vec![release_key(1)], 5_u64, false);
+    assert_eq!(stage.calls("release_beside"), [format!("{moved:?}")]);
+    stage.finish();
+}
+
+/// The key comes before the window draws the release that arrived above the picked one.
+#[gpui::test]
+async fn an_arrow_moves_from_the_picked_release_when_a_row_arrives_above_it(
+    _cx: &mut TestAppContext,
+) {
+    let mut stage = SidebarStage::open(found_releases()).await;
+    stage.click("Release 2");
+    stage.list.deliver(&request(), page(releases(&[4, 1, 2, 3]), (4, 0, 0)));
+    stage.keys("down");
+    assert_eq!(stage.highlighted(), ["Release 3"]);
+    let moved = (request(), vec![release_key(2)], 0_u64, false);
+    assert_eq!(stage.calls("release_beside"), [format!("{moved:?}")]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_arrow_with_the_picked_release_gone_picks_the_first_in_view(_cx: &mut TestAppContext) {
+    let mut fixtures = two_hundred();
+    selects(&mut fixtures, vec![release_key(1)], Vec::new());
+    selects(&mut fixtures, vec![release_key(7)], Vec::new());
+    let mut stage = SidebarStage::open(fixtures).await;
+    stage.click("Release 1");
     let pitch = stage.painted("Release 2").top() - stage.painted("Release 1").top();
+    let mut rest = page(releases(&(2..=32).collect::<Vec<_>>()), (199, 0, 0));
+    rest.count.rows = 199;
+    stage.list.deliver(&request(), rest);
+    stage.app.settle().unwrap();
     stage.scroll(pitch * 5.);
     stage.counted(import_list_selection("select the first row in view"), |stage| {
         stage.keys("down");
     });
-    let first = (request(), 5_u64, false);
-    assert_eq!(stage.calls("release_from"), [format!("{first:?}")]);
-    assert_eq!(stage.highlighted(), ["Release 6"]);
+    assert_eq!(stage.highlighted(), ["Release 7"]);
+    let moved = (request(), vec![release_key(1)], 5_u64, false);
+    assert_eq!(stage.calls("release_beside"), [format!("{moved:?}")]);
+    stage.finish();
+}
+
+/// The three releases, all selected by Select All after a press on the first.
+async fn all_selected() -> SidebarStage {
+    let mut fixtures = found_releases();
+    let keys: Vec<_> = (1..=3).map(release_key).collect();
+    fixtures.keys.set(request(), vec![Ok(keys.clone())]);
+    selects(&mut fixtures, keys, Vec::new());
+    let mut stage = SidebarStage::open(fixtures).await;
+    stage.click("Release 1");
+    stage.keys("ctrl-a");
+    assert_eq!(stage.selected().len(), 3);
+    stage
+}
+
+#[gpui::test]
+async fn an_arrow_after_select_all_moves_from_the_end_of_the_selection(_cx: &mut TestAppContext) {
+    let mut stage = all_selected().await;
+    stage.counted(import_list_selection("select the row after the selection"), |stage| {
+        stage.keys("down");
+    });
+    assert_eq!(stage.highlighted(), ["Release 3"]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_up_arrow_after_select_all_moves_from_the_start_of_the_selection(
+    _cx: &mut TestAppContext,
+) {
+    let mut stage = all_selected().await;
+    stage.counted(import_list_selection("select the row before the selection"), |stage| {
+        stage.keys("up");
+    });
+    assert_eq!(stage.highlighted(), ["Release 1"]);
     stage.finish();
 }
 

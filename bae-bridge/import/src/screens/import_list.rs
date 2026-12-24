@@ -208,25 +208,27 @@ impl ImportList {
             .await
     }
 
-    /// The first release the list `request` shows at or past the position
-    /// `start`, going down the list, or up it when `upward`: where an arrow
-    /// key goes, past the headers there. Absent when the list shows no
-    /// release there.
-    pub async fn release_from(
+    /// The release an arrow key picks in the list `request` shows: the next
+    /// one past the last of the releases at `keys`, or the one before the first
+    /// of them when `upward`, passing over group headers, and that last or
+    /// first one itself when the list shows none past it. When the list shows
+    /// none of `keys`, the first release at or past the position `top`. Absent
+    /// when there is none.
+    pub async fn release_beside(
         self: std::sync::Arc<Self>,
         request: crate::types::BridgeImportListRequest,
-        start: u64,
+        keys: Vec<Vec<u8>>,
+        top: u64,
         upward: bool,
     ) -> Result<Option<crate::types::BridgeImportListRelease>, BridgeError> {
         let runtime = self.runtime.clone();
         runtime
-            .run("ImportList.release_from", move || async move {
+            .run("ImportList.release_beside", move || async move {
+                let keys = keys.into_iter().map(Into::into).collect();
                 Ok(self
-                    .library
-                    .import()
-                    .list_release_from(request.into_core()?, start, upward)
-                    .await?
-                    .map(crate::types::BridgeImportListRelease::from_core))
+                    .services
+                    .import_list_release_beside(request.into_core()?, keys, top, upward)
+                    .await?)
             })
             .await
     }

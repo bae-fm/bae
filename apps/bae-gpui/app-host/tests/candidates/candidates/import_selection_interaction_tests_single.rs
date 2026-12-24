@@ -82,7 +82,20 @@ async fn shift_arrows_down(_cx: &mut TestAppContext) {
     let skipped = on_tab(BridgeTriageTab::Skipped);
     let range = (skipped.clone(), b"/library/folder 1".to_vec(), b"/library/folder 2".to_vec());
     assert_eq!(stage.calls("keys_between"), [format!("{range:?}")]);
-    let next = (skipped, 1_u64, false);
-    assert_eq!(stage.calls("release_from"), [format!("{next:?}")]);
+    let next = (skipped, vec![b"/library/folder 1".to_vec()], 0_u64, false);
+    assert_eq!(stage.calls("release_beside"), [format!("{next:?}")]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn shift_arrow_twice_extends_by_two(_cx: &mut TestAppContext) {
+    let mut stage = skipped().await;
+    stage.click("Folder 1");
+    stage.keys("shift-down");
+    stage.counted(import_list_selection("extend to the row after that"), |stage| {
+        stage.keys("shift-down");
+    });
+    assert_eq!(stage.selected(), folders(&[1, 2, 3]));
+    assert_eq!(stage.highlighted(), names(&[1, 2, 3]));
     stage.finish();
 }

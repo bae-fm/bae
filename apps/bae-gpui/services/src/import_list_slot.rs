@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     BridgeImportListView, BridgeNarrowedCount, BridgePendingFilter, BridgeTriageTab,
 };
 use bae_gpui_bae_kit_services::{
-    ImportErrorReporter, ImportKeys, ImportListHandle, ListReadFailed, PaginatedList,
+    ImportAnswer, ImportErrorReporter, ImportKeys, ImportListHandle, ListReadFailed, PaginatedList,
 };
 use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription, SubscriptionEnd, UnansweredCount};
 use gpui::{App, AppContext, Context, Entity, EventEmitter, Pixels, Task};
@@ -248,48 +248,60 @@ impl ImportListSlot {
     /// shows the release or the read failed, which the slot reports.
     pub fn position_of_place(&mut self, cx: &mut Context<Self>) -> Option<Task<Option<usize>>> {
         let key = self.place.candidate_key.clone()?;
-        let request = self.reading.clone().filter(|_| self.rows.read(cx).has_requested_window())?;
+        let request = self.answered_request(cx)?;
         let read = (self.handle.candidate_position)(request, key);
-        let mut command = self.count.command();
-        Some(cx.spawn(async move |slot, cx| {
-            let answer = command.run(read).await;
-            match answer.and_then(|found| found.map(position).transpose()) {
-                Ok(found) => found,
-                Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => None,
-                Err(error) => {
-                    drop(slot.update(cx, |slot, cx| (slot.report)(error, cx)));
-                    None
-                }
-            }
-        }))
+        Some(self.counted_read(read, position, cx))
     }
 
-    /// Read the first release the list the rows show has at or past the position `start`,
-    /// going down it, or up it when `upward`: where an arrow key goes. `None` while the rows
-    /// still answer an earlier request. The read answers `None` when the list shows no release
-    /// there or the read failed, which the slot reports.
-    pub fn release_from(
+    /// Read the release an arrow key picks in the list the rows show: the one beside the
+    /// selection's picked release, going down the list, or up it when `upward`. When the list
+    /// does not show the release to move from, the first release at or past the position `top`.
+    /// `None` while the rows still answer an earlier request. The read answers `None` when there
+    /// is no such release or the read failed, which the slot reports.
+    pub fn release_beside(
         &mut self,
-        start: usize,
+        top: usize,
         upward: bool,
         cx: &mut Context<Self>,
     ) -> Option<Task<Option<ImportListRelease>>> {
-        let request = self.reading.clone().filter(|_| self.rows.read(cx).has_requested_window())?;
-        let start = u64::try_from(start).expect("a position of the list fits in 64 bits");
-        let read = (self.handle.release_from)(request, start, upward);
+        let request = self.answered_request(cx)?;
+        let keys = self.selection.read(cx).keys_to_move_from();
+        let top = u64::try_from(top).expect("a position of the list fits in 64 bits");
+        let read = (self.handle.release_beside)(request, keys, top, upward);
+        Some(self.counted_read(
+            read,
+            |release| {
+                Ok(ImportListRelease {
+                    candidate_key: release.candidate_key,
+                    position: position(release.position)?,
+                })
+            },
+            cx,
+        ))
+    }
+
+    /// The release the person picked last.
+    pub fn picked_release<'a>(&self, cx: &'a App) -> Option<&'a [u8]> {
+        self.selection.read(cx).picked_release()
+    }
+
+    /// The request being read, once the rows have its window.
+    fn answered_request(&self, cx: &App) -> Option<BridgeImportListRequest> {
+        self.reading.clone().filter(|_| self.rows.read(cx).has_requested_window())
+    }
+
+    /// Run `read`, counted until it answers, and answer what `convert` makes of what it found.
+    /// The slot reports a read that failed.
+    fn counted_read<Found: 'static, Shown: 'static>(
+        &mut self,
+        read: ImportAnswer<Option<Found>>,
+        convert: fn(Found) -> Result<Shown, BridgeError>,
+        cx: &mut Context<Self>,
+    ) -> Task<Option<Shown>> {
         let mut command = self.count.command();
-        Some(cx.spawn(async move |slot, cx| {
-            let answer = command.run(read).await.and_then(|found| {
-                found
-                    .map(|release| {
-                        Ok(ImportListRelease {
-                            candidate_key: release.candidate_key,
-                            position: position(release.position)?,
-                        })
-                    })
-                    .transpose()
-            });
-            match answer {
+        cx.spawn(async move |slot, cx| {
+            let answer = command.run(read).await;
+            match answer.and_then(|found| found.map(convert).transpose()) {
                 Ok(found) => found,
                 Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => None,
                 Err(error) => {
@@ -297,7 +309,7 @@ impl ImportListSlot {
                     None
                 }
             }
-        }))
+        })
     }
 
     pub fn report_viewport(

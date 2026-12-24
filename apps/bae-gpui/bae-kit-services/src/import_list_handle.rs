@@ -23,8 +23,13 @@ type ActionFeed =
 type Reveal =
     Box<dyn Fn(BridgeImportListRequest, Vec<u8>) -> ImportAnswer<Option<BridgeImportListReveal>>>;
 type Position = Box<dyn Fn(BridgeImportListRequest, Vec<u8>) -> ImportAnswer<Option<u64>>>;
-type ReleaseFrom = Box<
-    dyn Fn(BridgeImportListRequest, u64, bool) -> ImportAnswer<Option<BridgeImportListRelease>>,
+type ReleaseBeside = Box<
+    dyn Fn(
+        BridgeImportListRequest,
+        ImportKeys,
+        u64,
+        bool,
+    ) -> ImportAnswer<Option<BridgeImportListRelease>>,
 >;
 type KeysBetween =
     Box<dyn Fn(BridgeImportListRequest, Vec<u8>, Vec<u8>) -> ImportAnswer<ImportKeys>>;
@@ -50,7 +55,7 @@ pub struct ImportListHandle {
     >,
     pub reveal_candidate: Reveal,
     pub candidate_position: Position,
-    pub release_from: ReleaseFrom,
+    pub release_beside: ReleaseBeside,
     pub first_identifying_candidate:
         Box<dyn Fn(BridgeImportListOrder) -> ImportAnswer<Option<Vec<u8>>>>,
     pub keys: Box<dyn Fn(BridgeImportListRequest) -> ImportAnswer<ImportKeys>>,
@@ -99,7 +104,7 @@ impl ImportListHandle {
             view_change: command!(list, view_change(before, after, selected)),
             reveal_candidate: command!(list, reveal_candidate(request, key)),
             candidate_position: command!(list, candidate_position(request, key)),
-            release_from: command!(list, release_from(request, start, upward)),
+            release_beside: command!(list, release_beside(request, keys, top, upward)),
             first_identifying_candidate: command!(list, first_identifying_candidate(order)),
             keys: command!(list, keys(request)),
             keys_between: command!(list, keys_between(request, from, to)),

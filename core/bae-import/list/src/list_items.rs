@@ -739,15 +739,15 @@ impl Item {
 /// What every statement over a request's list binds.
 #[derive(Debug, Clone)]
 pub struct ListBinding {
-    pub(super) tab: String,
+    pub tab: String,
     /// Found's filter entry, while it narrows the list.
-    pub(super) filter: Option<String>,
-    pub(super) filter_text: Option<String>,
+    pub filter: Option<String>,
+    pub filter_text: Option<String>,
     /// Whether the folds name the groups folded, rather than those left open.
-    pub(super) folds_only: bool,
+    pub folds_only: bool,
     /// The groups the folds name, each a JSON array of its watched folder's
     /// path and its folder, as hex of the bytes the placement holds.
-    pub(super) folded: String,
+    pub folded: String,
 }
 
 impl ListBinding {
@@ -774,7 +774,7 @@ impl ListBinding {
 }
 
 /// The name [`ShownReleases`]'s arm for `order` is picked by.
-pub(super) fn order_name(order: ImportListOrder) -> String {
+pub fn order_name(order: ImportListOrder) -> String {
     match order {
         ImportListOrder::NewestFirst => "newest_first",
         ImportListOrder::OldestFirst => "oldest_first",

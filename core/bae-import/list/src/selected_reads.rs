@@ -8,7 +8,6 @@ use super::list_items::{order_name, Item, ListBinding};
 use super::*;
 use crate::selection::{SelectedCandidate, SelectedRows, SelectionSummary, SingleSelection};
 use crate::ImportListOpening;
-use crate::ImportListRelease;
 use crate::ImportListViewChange;
 use bae_import_base::triage::SelectionOffer;
 use bae_import_base::CandidateAction;
@@ -199,29 +198,6 @@ coven::read!(
 "#
 );
 
-// The first release the list shows at or past the position `start`, going
-// down the list, or up it when `upward`; no row when it shows none there.
-coven::read!(
-    ShownFrom(
-        list_order: String, tab: Option<String>, filter: Option<String>,
-        filter_text: Option<String>, folds_only: bool, folded: String,
-        opened: Option<bae_import_base::CandidateKey>, start: i64, upward: bool
-    ) { position: i64, key: bae_import_base::CandidateKey },
-    r#"
-    WITH listed(release_key, release_position) AS (
-        SELECT shown.release_key, shown.release_position
-        FROM @crate::list_items::ShownReleases(
-            list_order: :list_order, tab: :tab, filter: :filter, filter_text: :filter_text,
-            folds_only: :folds_only, folded: :folded, opened: :opened) AS shown
-    )
-    SELECT listed.release_position AS position, listed.release_key AS key
-    FROM listed
-    WHERE iif(:upward, listed.release_position <= :start, listed.release_position >= :start)
-    ORDER BY iif(:upward, -listed.release_position, listed.release_position)
-    LIMIT 1
-"#
-);
-
 // Where the release at `key` sits in the list's order; no row when the list
 // does not show it.
 coven::read!(
@@ -382,26 +358,6 @@ fn keys_between(
     Ok(statement_rows(sql, &params)?.into_iter().map(|row| row.key.into()).collect())
 }
 
-/// The first release the list `request` shows at or past the position
-/// `start`.
-fn release_from(
-    sql: &impl bae_store::ReadStatements,
-    request: &ImportListRequest,
-    start: u64,
-    upward: bool,
-) -> Result<Option<ImportListRelease>, DbError> {
-    let start = to_i64(start, "an import list position")?;
-    let params = shown_params!(ShownFromParams, request, start: start, upward: upward);
-    statement_optional(sql, &params)?
-        .map(|row| {
-            Ok(ImportListRelease {
-                candidate_key: row.key,
-                position: to_u64(row.position, "an import list position")?,
-            })
-        })
-        .transpose()
-}
-
 /// Where the release at `key` sits in the list `request` shows; `None` when
 /// the list does not show it.
 pub(super) fn position_of(
@@ -518,19 +474,6 @@ impl ImportList {
         to: CandidateKey,
     ) -> Result<Vec<CandidateKey>, DbError> {
         self.store.read(move |sql| keys_between(&sql, &request, &from, &to)).await
-    }
-
-    /// The first release the list `request` shows at or past the position
-    /// `start`, going down the list, or up it when `upward`: where an arrow
-    /// key goes, past the headers there. `None` when the list shows no
-    /// release there.
-    pub async fn import_list_release_from(
-        &self,
-        request: ImportListRequest,
-        start: u64,
-        upward: bool,
-    ) -> Result<Option<ImportListRelease>, DbError> {
-        self.store.read(move |sql| release_from(&sql, &request, start, upward)).await
     }
 
     /// What showing the list `after` in place of the list `before` comes

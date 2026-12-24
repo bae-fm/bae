@@ -133,17 +133,6 @@ impl ImportServiceHandle {
         Ok(self.services.list.import_list_keys_between(request, from, to).await?)
     }
 
-    /// The first release the list `request` shows at or past the position
-    /// `start`, going down the list, or up it when `upward`.
-    pub async fn list_release_from(
-        &self,
-        request: crate::ImportListRequest,
-        start: u64,
-        upward: bool,
-    ) -> Result<Option<crate::ImportListRelease>, crate::ImportError> {
-        Ok(self.services.list.import_list_release_from(request, start, upward).await?)
-    }
-
     /// The rows at `selected` the list `request` shows, in its order: what a
     /// bulk action runs over; when `acting` names a command, only the rows
     /// that offer it.

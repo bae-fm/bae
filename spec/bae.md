@@ -2675,8 +2675,13 @@ Shift, or selects only its own release when they picked none. Its range takes
 the place of the one the Shift gesture before it selected from there, the
 releases of that range that left the list included.
 An arrow key picks the next row from the selected one and passes over a group's
-header. On Windows and Linux an arrow key pressed while the selected row is
-scrolled out of view picks the first row in view.
+header. On Windows and Linux an arrow key moves from the release the person
+picked last, wherever the list is scrolled, and the list scrolls to show the
+release the key picks. When the person picked none, as after Select All, the
+Down key moves from the last selected release in the list's order and the Up
+key from the first. With no release past the one it moves from, the key picks
+that one. When the list doesn't show the release the key would move from, or no
+release is selected, the key picks the first release in view.
 
 With more than one row selected on macOS, Windows or Linux, the pane shows one
 card in its middle, which scrolls when the pane is shorter than the card. The

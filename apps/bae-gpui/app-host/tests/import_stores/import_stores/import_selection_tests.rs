@@ -90,6 +90,16 @@ impl Test {
         self.selection.read_with(cx, |selection, _| assert_eq!(selection.keys(), &keys(expected)));
     }
 
+    fn assert_moves_from(&self, expected: &[&[u8]], cx: &TestAppContext) {
+        let expected: Vec<_> = expected.iter().map(|key| key.to_vec()).collect();
+        self.selection
+            .read_with(cx, |selection, _| assert_eq!(selection.keys_to_move_from(), expected));
+    }
+
+    fn remove(&self, key: &[u8], cx: &mut TestAppContext) {
+        self.selection.update(cx, |selection, cx| selection.remove(&[key.to_vec()], cx));
+    }
+
     fn assert_waiting(&self, command: &str, cx: &TestAppContext) {
         cx.run_until_parked();
         assert!(self.line.snapshot().pending_calls.iter().any(|call| call.name == command));
@@ -394,6 +404,76 @@ fn command_click_toggles(cx: &mut TestAppContext) {
     test.assert_keys(&[HIDDEN, SHOWN, CLICKED], cx);
     test.pick(SHOWN, SelectionGesture::Toggle, cx);
     test.assert_keys(&[HIDDEN, CLICKED], cx);
+    test.check();
+}
+
+/// A press and a Ctrl-click, selecting or unselecting, each pick the release the arrow keys
+/// move from.
+#[gpui::test]
+fn the_arrows_move_from_the_release_picked_last(cx: &mut TestAppContext) {
+    let test = Test::on_list(cx, FakeImportListFixtures::default());
+    test.pick(SHOWN, SelectionGesture::Replace, cx);
+    test.assert_moves_from(&[SHOWN], cx);
+    test.pick(CLICKED, SelectionGesture::Toggle, cx);
+    test.assert_moves_from(&[CLICKED], cx);
+    test.pick(SHOWN, SelectionGesture::Toggle, cx);
+    test.assert_keys(&[CLICKED], cx);
+    test.assert_moves_from(&[SHOWN], cx);
+    test.select(&[OTHER], cx);
+    test.assert_moves_from(&[OTHER], cx);
+    test.check();
+}
+
+#[gpui::test]
+fn a_shift_gesture_moves_to_its_release_before_its_range_is_read(cx: &mut TestAppContext) {
+    let test = Test::on_list(cx, ranges(&[(SHOWN, OTHER, &[SHOWN, OTHER])]));
+    test.select(&[SHOWN], cx);
+    test.line.hold("keys_between");
+    test.pick(OTHER, SelectionGesture::Extend, cx);
+    test.assert_waiting("keys_between", cx);
+    test.assert_moves_from(&[OTHER], cx);
+    test.line.release("keys_between");
+    test.settle(cx);
+    test.assert_moves_from(&[OTHER], cx);
+    test.check();
+}
+
+/// With no release picked, the arrow keys move from the selected ones.
+#[gpui::test]
+fn selecting_several_releases_at_once_picks_none(cx: &mut TestAppContext) {
+    let mut fixtures = FakeImportListFixtures::default();
+    fixtures.keys.set(request(), vec![Ok(vec![SHOWN.to_vec(), OTHER.to_vec()])]);
+    let test = Test::on_list(cx, fixtures);
+    test.pick(CLICKED, SelectionGesture::Replace, cx);
+    test.selection.update(cx, ImportSelection::select_all);
+    test.settle(cx);
+    test.assert_moves_from(&[OTHER, SHOWN], cx);
+
+    test.pick(CLICKED, SelectionGesture::Replace, cx);
+    test.select(&[SHOWN, HIDDEN], cx);
+    test.assert_moves_from(&[HIDDEN, SHOWN], cx);
+
+    test.pick(CLICKED, SelectionGesture::Replace, cx);
+    test.select(&[], cx);
+    test.assert_moves_from(&[], cx);
+    test.check();
+}
+
+/// Removing the release picked last moves the arrow keys back to the one picked last without
+/// Shift, and removing that one leaves none picked.
+#[gpui::test]
+fn removing_a_picked_release(cx: &mut TestAppContext) {
+    let test = Test::on_list(cx, ranges(&[(SHOWN, OTHER, &[SHOWN, OTHER])]));
+    test.pick(SHOWN, SelectionGesture::Replace, cx);
+    test.pick(OTHER, SelectionGesture::Extend, cx);
+    test.settle(cx);
+    test.remove(OTHER, cx);
+    test.assert_moves_from(&[SHOWN], cx);
+
+    test.select(&[HIDDEN, OTHER], cx);
+    test.pick(CLICKED, SelectionGesture::Toggle, cx);
+    test.remove(CLICKED, cx);
+    test.assert_moves_from(&[HIDDEN, OTHER], cx);
     test.check();
 }
 

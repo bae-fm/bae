@@ -1,0 +1,122 @@
+//! The release an arrow key picks in the import list.
+
+use super::release_beside;
+use crate::reads::test_support::watched;
+use bae_import::test_fixtures::scanned::scanned_candidates;
+use bae_import::{
+    CandidateKey, FolderReleaseDecisionKey, ImportListFolds, ImportListOrder, ImportListRequest,
+    ImportListView, RelativeFolder,
+};
+use bae_store::test_fixtures::kept_store::KeptSeeds;
+
+/// The releases the list shows by path ascending: `A`, the group `Box`'s header, `Box/1`,
+/// `Box/2` and `C`, at the positions 0 to 4.
+const RELEASES: [&str; 4] = ["A", "Box/1", "Box/2", "C"];
+
+/// The library every test here reads: [`RELEASES`] as a scan stored them. Raise `version` when
+/// the scan stores different rows.
+static SCANNED: KeptSeeds = KeptSeeds {
+    schema: bae_app_base::SCHEMA,
+    version: 1,
+    sizes: &[RELEASES.len() as u64],
+    seed: |store, _, start, end| {
+        Box::pin(async move {
+            let names = &RELEASES[start as usize..end as usize];
+            scanned_candidates(store, &watched(), names).await;
+        })
+    },
+    seed_name: concat!(module_path!(), "::SCANNED"),
+};
+
+/// A test's own copy of [`SCANNED`], and the folder that holds the copy.
+async fn library() -> (bae_store::Store, bae_util::test_files::TestFolder) {
+    SCANNED.seeded_copy(RELEASES.len() as u64).await
+}
+
+fn key(name: &str) -> CandidateKey {
+    CandidateKey::folder(&watched().join(name))
+}
+
+fn ordered(order: ImportListOrder) -> ImportListRequest {
+    ImportListRequest::from(ImportListView { order, ..ImportListView::default() })
+}
+
+/// The list by path ascending with every group open.
+fn open() -> ImportListRequest {
+    ordered(ImportListOrder::PathAscending)
+}
+
+/// The list by path ascending with `Box` folded: `A`, the header and `C`.
+fn folded() -> ImportListRequest {
+    let group = FolderReleaseDecisionKey {
+        watched_folder_path: watched(),
+        relative_folder: RelativeFolder::test("Box"),
+    };
+    ImportListRequest { folds: ImportListFolds::Only([group].into()), ..open() }
+}
+
+/// The key and position of the release the list `request` shows beside `names`.
+async fn beside(
+    store: &bae_store::Store,
+    request: ImportListRequest,
+    names: &[&str],
+    top: u64,
+    upward: bool,
+) -> Option<(Vec<u8>, u64)> {
+    let keys: Vec<_> = names.iter().map(|name| key(name)).collect();
+    store
+        .read(move |sql| release_beside(&sql, &request, &keys, top, upward))
+        .await
+        .unwrap()
+        .map(|release| (release.candidate_key, release.position))
+}
+
+fn at(name: &str, position: u64) -> Option<(Vec<u8>, u64)> {
+    Some((key(name).into(), position))
+}
+
+#[tokio::test]
+async fn a_key_moves_down_and_up_past_a_folded_groups_header() {
+    let (store, _temp) = library().await;
+    assert_eq!(beside(&store, folded(), &["A"], 0, false).await, at("C", 2));
+    assert_eq!(beside(&store, folded(), &["C"], 0, true).await, at("A", 0));
+}
+
+#[tokio::test]
+async fn the_release_at_the_end_of_the_list_answers_itself() {
+    let (store, _temp) = library().await;
+    assert_eq!(beside(&store, open(), &["C"], 0, false).await, at("C", 4));
+    assert_eq!(beside(&store, open(), &["A"], 0, true).await, at("A", 0));
+}
+
+#[tokio::test]
+async fn several_keys_start_at_the_last_going_down_and_the_first_going_up() {
+    let (store, _temp) = library().await;
+    assert_eq!(beside(&store, open(), &["A", "Box/2"], 0, false).await, at("C", 4));
+    assert_eq!(beside(&store, open(), &["Box/1", "C"], 0, true).await, at("A", 0));
+}
+
+#[tokio::test]
+async fn keys_the_list_does_not_show_start_at_the_top() {
+    let (store, _temp) = library().await;
+    for upward in [false, true] {
+        assert_eq!(beside(&store, open(), &["Nowhere"], 1, upward).await, at("Box/1", 2));
+        assert_eq!(beside(&store, open(), &[], 0, upward).await, at("A", 0));
+        assert_eq!(beside(&store, open(), &[], 5, upward).await, None);
+    }
+}
+
+#[tokio::test]
+async fn a_read_is_one_statement_in_each_order() {
+    let (store, _temp) = library().await;
+    for order in [
+        ImportListOrder::NewestFirst,
+        ImportListOrder::OldestFirst,
+        ImportListOrder::PathAscending,
+        ImportListOrder::PathDescending,
+    ] {
+        let log = store.record_statements_for_test().await.unwrap();
+        beside(&store, ordered(order), &["A"], 0, false).await.expect("the list has releases");
+        assert_eq!(log.take().len(), 1, "{order:?}");
+    }
+}

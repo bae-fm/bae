@@ -241,13 +241,6 @@ pub struct ImportListReveal {
     pub position: u64,
 }
 
-/// One release of a list, and where it sits there.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ImportListRelease {
-    pub candidate_key: bae_import_base::CandidateKey,
-    pub position: u64,
-}
-
 /// Whether bae watches any folder and whether Found has groups, as tests read
 /// them.
 #[cfg(any(test, feature = "test-utils"))]

@@ -56,13 +56,6 @@ pub enum ImportListGesture {
     SelectAll,
 }
 
-/// The release the person is on, which the arrow keys move from.
-struct Cursor {
-    key: Vec<u8>,
-    /// Where its row was drawn in the frame on screen; none when that frame drew it nowhere.
-    drawn_at: Option<usize>,
-}
-
 /// The key a row is selected by; a header has none.
 fn selection_key(row: &BridgeImportListItem) -> Option<&[u8]> {
     match row {
@@ -86,7 +79,7 @@ pub struct ImportCandidateTable<H> {
     /// window holds it.
     views: HashMap<String, Entity<GpuiImportRow<H>>>,
     /// What has the keys while the person is on a release's row, by the release's key, for the
-    /// releases the list's window holds and the one the person is on.
+    /// releases the list's window holds and the one the person picked last.
     row_focus: HashMap<Vec<u8>, FocusHandle>,
     reported: Option<Report>,
     /// Whether the person has scrolled since the table last reported, so that the slot's place
@@ -95,9 +88,6 @@ pub struct ImportCandidateTable<H> {
     /// The read of where the release of the person's place sits, after rows moved under it.
     /// Until it answers, the table reports that place and not the row now on top.
     keeping: Option<Task<()>>,
-    cursor: Option<Cursor>,
-    /// The position on top in the frame being drawn.
-    drawing_top: usize,
     /// The read of where the arrow key pressed last goes.
     stepping: Option<Task<()>>,
     /// What has the keys while no row on screen does.
@@ -155,8 +145,6 @@ impl<H: ImageCore> ImportCandidateTable<H> {
             reported: None,
             scrolled: false,
             keeping: None,
-            cursor: None,
-            drawing_top: 0,
             stepping: None,
             focus: cx.focus_handle(),
         };
@@ -168,8 +156,6 @@ impl<H: ImageCore> ImportCandidateTable<H> {
     /// Show the candidates at `selected` as the selected ones.
     pub fn show_selected(&mut self, selected: ImportKeys, cx: &mut Context<Self>) {
         if self.selected != selected {
-            // The arrows no longer move from a release that left the selection.
-            self.cursor = self.cursor.take().filter(|cursor| selected.contains(&cursor.key));
             self.selected = selected;
             self.refresh_views(cx);
             cx.notify();
@@ -309,9 +295,9 @@ impl<H: ImageCore> ImportCandidateTable<H> {
             self.views.insert(key, view);
         }
         let mut focus = std::mem::take(&mut self.row_focus);
-        let cursor = self.cursor.as_ref().map(|cursor| cursor.key.as_slice());
+        let picked = self.slot.read(cx).picked_release(cx);
         let held = self.rows.read(cx).delivered().iter().filter_map(selection_key);
-        self.row_focus = held.chain(cursor).filter_map(|key| focus.remove_entry(key)).collect();
+        self.row_focus = held.chain(picked).filter_map(|key| focus.remove_entry(key)).collect();
     }
 
     /// Take a press of the row at `position`. A second press of an imported release's row opens
@@ -329,7 +315,6 @@ impl<H: ImageCore> ImportCandidateTable<H> {
                     return;
                 };
                 let key = key.to_vec();
-                self.cursor = Some(Cursor { key: key.clone(), drawn_at: Some(position) });
                 cx.emit(ImportListGesture::Pick { key, gesture: event.modifiers.into() });
             }
             2 => {
@@ -362,24 +347,10 @@ impl<H: ImageCore> ImportCandidateTable<H> {
     }
 
     /// Pick the release above or below the picked one, past any header, extending the selection
-    /// with `extend`. With the picked row out of view, pick the first release in view.
+    /// with `extend`. With no picked release in the list, pick the first release in view.
     fn step(&mut self, down: bool, extend: bool, window: &mut Window, cx: &mut Context<Self>) {
         let top = self.list.logical_scroll_top().item_ix;
-        let end = self.reported.as_ref().map_or(top, |report| report.rows.end);
-        let from = self
-            .cursor
-            .as_ref()
-            .and_then(|cursor| cursor.drawn_at)
-            .filter(|at| (top..end).contains(at));
-        let (start, upward) = match from {
-            Some(from) if down => (from + 1, false),
-            Some(from) => match from.checked_sub(1) {
-                Some(above) => (above, true),
-                None => return,
-            },
-            None => (top, false),
-        };
-        let Some(found) = self.slot.update(cx, |slot, cx| slot.release_from(start, upward, cx))
+        let Some(found) = self.slot.update(cx, |slot, cx| slot.release_beside(top, !down, cx))
         else {
             return;
         };
@@ -406,7 +377,6 @@ impl<H: ImageCore> ImportCandidateTable<H> {
         let focus = self.focus_of(&key, cx);
         window.focus(&focus, cx);
         self.list.scroll_to_reveal_item(position);
-        self.cursor = Some(Cursor { key: key.clone(), drawn_at: None });
         cx.emit(ImportListGesture::Pick { key, gesture });
         cx.notify();
     }
@@ -414,18 +384,6 @@ impl<H: ImageCore> ImportCandidateTable<H> {
     /// What has the keys while the person is on the row of the release at `key`.
     fn focus_of(&mut self, key: &[u8], cx: &mut Context<Self>) -> FocusHandle {
         self.row_focus.entry(key.to_vec()).or_insert_with(|| cx.focus_handle()).clone()
-    }
-
-    /// Note that the frame draws the release at `key` at `position`. A selected release on screen
-    /// is the one the person is on when no press or arrow key put them on another.
-    fn note_drawn(&mut self, key: &[u8], position: usize, selected: bool) {
-        match &mut self.cursor {
-            Some(cursor) if cursor.key == key => cursor.drawn_at = Some(position),
-            None if selected && position >= self.drawing_top => {
-                self.cursor = Some(Cursor { key: key.to_vec(), drawn_at: Some(position) });
-            }
-            Some(_) | None => {}
-        }
     }
 
     /// The row at `position` as `content` draws it, taking the person's presses.
@@ -504,7 +462,6 @@ impl<H: ImageCore> ImportCandidateTable<H> {
             .element(&self.environment, &self.actions, window, cx),
             BridgeImportListItem::Candidate { stable_key, row, group } => {
                 let selected = self.selected.contains(&row.candidate_key);
-                self.note_drawn(&row.candidate_key, position, selected);
                 let focus = self.focus_of(&row.candidate_key, cx);
                 let (environment, actions) = (&self.environment, &self.actions);
                 let view = self.views.entry(stable_key).or_insert_with(|| {
@@ -522,7 +479,6 @@ impl<H: ImageCore> ImportCandidateTable<H> {
             }
             BridgeImportListItem::Invalid { stable_key, invalid_candidate } => {
                 let selected = self.selected.contains(&invalid_candidate.candidate_key);
-                self.note_drawn(&invalid_candidate.candidate_key, position, selected);
                 let focus = self.focus_of(&invalid_candidate.candidate_key, cx);
                 let id = ElementId::Name(stable_key.into());
                 let content =
@@ -588,11 +544,6 @@ impl<H: ImageCore> ImportCandidateTable<H> {
 impl<H: ImageCore> Render for ImportCandidateTable<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        // The rows note where they are drawn as the list lays them out.
-        self.drawing_top = self.list.logical_scroll_top().item_ix;
-        if let Some(cursor) = &mut self.cursor {
-            cursor.drawn_at = None;
-        }
         let surface = self.environment.theme.read(cx).theme().surfaces().surface;
         let table = cx.entity();
         let reported = table.clone();

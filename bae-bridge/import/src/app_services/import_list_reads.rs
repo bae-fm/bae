@@ -25,6 +25,24 @@ impl ImportServices {
         )
     }
 
+    /// The release beside the releases at `keys` in the list `request` shows,
+    /// going down it, or up it when `upward`. When the list shows none of
+    /// `keys`, the first release at or past the position `top`.
+    pub(crate) async fn import_list_release_beside(
+        &self,
+        request: ImportListRequest,
+        keys: Vec<bae_import::CandidateKey>,
+        top: u64,
+        upward: bool,
+    ) -> Result<Option<crate::types::BridgeImportListRelease>, bae_store::DbError> {
+        self.library
+            .store()
+            .read(move |sql| {
+                crate::reads::release_beside::release_beside(&sql, &request, &keys, top, upward)
+            })
+            .await
+    }
+
     /// One window of the list `request` shows, each item with its key.
     fn subscribe_import_list_window(
         &self,

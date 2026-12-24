@@ -483,32 +483,6 @@ async fn the_keys_between_two_rows_are_the_run_between_them() {
     assert!(on_done.is_empty(), "a tab the list doesn't show reads nothing");
 }
 
-/// `import_list_release_from` answers the first release at or past a
-/// position, down the list or up it, past any run of headers there.
-#[tokio::test]
-async fn the_release_from_a_place_passes_over_headers() {
-    let lib = Library::over(crate::TEST_SCHEMA).await;
-    let import_list = crate::ImportList::new(lib.db.clone());
-    lib.run(lib.scan("A") + lib.scan("Box/1") + lib.scan("Box/2") + lib.scan("C")).await;
-    let list = ImportListRequest::of(ordered(TriageTab::Pending, ImportListOrder::PathAscending))
-        .folding(lib.group_key("Box"));
-    let from = |start: u64, upward: bool| {
-        let (import_list, list) = (import_list.clone(), list.clone());
-        async move {
-            import_list
-                .import_list_release_from(list, start, upward)
-                .await
-                .unwrap()
-                .map(|release| (release.candidate_key, release.position))
-        }
-    };
-    // A, then the folded Box's header, then C.
-    assert_eq!(from(0, false).await, Some((lib.key("A"), 0)));
-    assert_eq!(from(1, false).await, Some((lib.key("C"), 2)));
-    assert_eq!(from(1, true).await, Some((lib.key("A"), 0)));
-    assert_eq!(from(3, false).await, None);
-}
-
 /// Combine shows the number of rows it would make one release while every
 /// selected row can join one, and zero once a row cannot.
 #[tokio::test]
@@ -559,12 +533,6 @@ async fn each_of_a_lists_actions_is_one_statement() {
             .await
             .unwrap();
         one("a Shift-click");
-        import_list
-            .import_list_release_from(list.clone(), 1, false)
-            .await
-            .unwrap()
-            .expect("listed");
-        one("an arrow key");
         import_list.load_import_list_selected(list.clone(), keys.clone(), None).await.unwrap();
         one("the selected rows");
         import_list.import_list_view_change(list.clone(), folded, keys.clone()).await.unwrap();

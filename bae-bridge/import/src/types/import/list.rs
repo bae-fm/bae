@@ -135,8 +135,7 @@ pub struct BridgeImportListReveal {
     pub position: u64,
 }
 
-/// One release of a list, and where it sits there. Mirrors
-/// `bae_import::ImportListRelease`.
+/// One release of a list, and where it sits there.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeImportListRelease {
     pub candidate_key: Vec<u8>,

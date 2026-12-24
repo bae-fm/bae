@@ -8,6 +8,7 @@ pub mod identify_state;
 pub mod invalid_folder;
 pub mod list_status;
 pub mod pane;
+pub mod release_beside;
 pub mod typed_search;
 
 #[cfg(test)]

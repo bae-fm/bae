@@ -107,6 +107,16 @@ pub struct FakeImportList {
 /// What a list's window and its count answer from.
 type Window = (Arc<[BridgeImportListItem]>, LibraryListCount<BridgeImportListCount>);
 
+fn candidate_key(item: &BridgeImportListItem) -> Option<&Vec<u8>> {
+    match item {
+        BridgeImportListItem::Candidate { row, .. } => Some(&row.candidate_key),
+        BridgeImportListItem::Invalid { invalid_candidate, .. } => {
+            Some(&invalid_candidate.candidate_key)
+        }
+        BridgeImportListItem::GroupHeader { .. } => None,
+    }
+}
+
 fn window(page: FakeImportListPage) -> Window {
     let count = LibraryListCount {
         rows: page.count.rows as usize,
@@ -192,8 +202,8 @@ impl FakeImportList {
             candidate_position: Box::new(move |request, key| {
                 positions.candidate_position(request, key)
             }),
-            release_from: Box::new(move |request, start, upward| {
-                releases.release_from(request, start, upward)
+            release_beside: Box::new(move |request, keys, top, upward| {
+                releases.release_beside(request, keys, top, upward)
             }),
             first_identifying_candidate: command!(
                 self.call, identifying, "first_identifying_candidate", order => order
@@ -296,48 +306,50 @@ impl FakeImportList {
         let (line, arguments) = (self.line.clone(), format!("{asked:?}"));
         Box::pin(async move {
             let answer = page().map(|(rows, _)| {
-                let at = rows.iter().position(|row| match row {
-                    BridgeImportListItem::Candidate { row, .. } => row.candidate_key == asked.1,
-                    BridgeImportListItem::Invalid { invalid_candidate, .. } => {
-                        invalid_candidate.candidate_key == asked.1
-                    }
-                    BridgeImportListItem::GroupHeader { .. } => false,
-                });
+                let at = rows.iter().position(|row| candidate_key(row) == Some(&asked.1));
                 at.map(|at| at as u64)
             });
             line.call("candidate_position", &arguments, || answer).await
         })
     }
 
-    /// The first release at or past `start` in the page the list under `request` answers from.
-    fn release_from(
+    /// The release an arrow key picks in the page the list under `request` answers from.
+    fn release_beside(
         &self,
         request: BridgeImportListRequest,
-        start: u64,
+        keys: Vec<Vec<u8>>,
+        top: u64,
         upward: bool,
     ) -> ImportAnswer<Option<BridgeImportListRelease>> {
         let page = self.page(&request);
-        let (line, arguments) = (self.line.clone(), format!("{:?}", (&request, start, upward)));
+        let (line, arguments) =
+            (self.line.clone(), format!("{:?}", (&request, &keys, top, upward)));
         Box::pin(async move {
             let answer = page().map(|(rows, _)| {
-                let releases = rows.iter().enumerate().filter_map(|(at, row)| {
-                    let candidate_key = match row {
-                        BridgeImportListItem::Candidate { row, .. } => &row.candidate_key,
-                        BridgeImportListItem::Invalid { invalid_candidate, .. } => {
-                            &invalid_candidate.candidate_key
-                        }
-                        BridgeImportListItem::GroupHeader { .. } => return None,
-                    };
-                    let candidate_key = candidate_key.clone();
-                    Some(BridgeImportListRelease { candidate_key, position: at as u64 })
-                });
-                if upward {
-                    releases.take_while(|release| release.position <= start).last()
-                } else {
-                    releases.into_iter().find(|release| release.position >= start)
-                }
+                let releases: Vec<_> = rows
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(at, row)| {
+                        let candidate_key = candidate_key(row)?.clone();
+                        Some(BridgeImportListRelease { candidate_key, position: at as u64 })
+                    })
+                    .collect();
+                let mut asked = releases
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, release)| keys.contains(&release.candidate_key))
+                    .map(|(index, _)| index);
+                let start = if upward { asked.next() } else { asked.next_back() };
+                let found = match start {
+                    Some(start) => {
+                        let next = if upward { start.checked_sub(1) } else { Some(start + 1) };
+                        next.and_then(|next| releases.get(next)).or_else(|| releases.get(start))
+                    }
+                    None => releases.iter().find(|release| release.position >= top),
+                };
+                found.cloned()
             });
-            line.call("release_from", &arguments, || answer).await
+            line.call("release_beside", &arguments, || answer).await
         })
     }
 
