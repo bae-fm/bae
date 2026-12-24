@@ -44,6 +44,7 @@ internal val settingsFrameExceptions: List<WorkBudgets.FrameException> =
         WorkBudgets.FrameException(Interaction.OPEN_SETTINGS, 6, MEASURED),
         WorkBudgets.FrameException(Interaction.OPEN_STORAGE, 3, MEASURED),
         WorkBudgets.FrameException(Interaction.OPEN_TRANSFERS, 2, MEASURED),
+        WorkBudgets.FrameException(Interaction.PAIR_AIRPLAY_PIN_THEN_PASSWORD, 3, PASSWORD_FIELD_REPLACES_PIN),
         WorkBudgets.FrameException(Interaction.SET_CAST_CONVERSION, 7, MENU_THEN_STORED_CHOICE),
         WorkBudgets.FrameException(Interaction.SET_RESUME_COUNTDOWN, 7, MENU_THEN_STORED_CHOICE),
         WorkBudgets.FrameException(Interaction.SET_THEME, 4, MEASURED),

@@ -62,6 +62,12 @@ enum class Interaction(
     /** The Convert to row's menu sets the format for tracks a receiver can't play. */
     SET_CAST_CONVERSION,
 
+    /** Pair with a PIN, after which the AirPlay receiver asks for a password. */
+    PAIR_AIRPLAY_PIN_THEN_PASSWORD,
+
+    /** Pair with a PIN that the AirPlay receiver refuses. */
+    PAIR_AIRPLAY_REFUSED_PIN,
+
     /** The switch turns pinning over Wi-Fi only on or off. */
     TOGGLE_WIFI_ONLY,
 

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -41,11 +42,13 @@ fun AndroidPlaybackCastPin(
     onPair: (String) -> Unit,
     onCancel: () -> Unit,
 ) {
-    // The typed code stays through a wrong code, and core's line about the code it refused shows until the person
-    // edits it. Kept in memory only: a password never goes into saved state.
-    var code by remember(sheet.attempt) { mutableStateOf("") }
-    // Core asks again once the code it was sent fails.
-    var editedSinceAsked by remember(sheet.attempt, sheet.pairing) { mutableStateOf(false) }
+    // The typed code belongs to the kind of code asked for: it stays through a wrong code of that kind, and core's
+    // line about the code it refused shows until the person edits it. Kept in memory only: a password never goes
+    // into saved state.
+    var code by remember(sheet.attempt, sheet.request.code) { mutableStateOf("") }
+    // Core asks again once the code it was sent fails, and the sheet may show that request without having shown
+    // Pairing… first.
+    var editedSinceAsked by remember(sheet) { mutableStateOf(false) }
     AndroidDialog(
         onDismissRequest = onCancel,
         parts =
@@ -103,8 +106,9 @@ fun castPinDialogParts(
                 modifier = Modifier.padding(top = ThemeSpace.related),
                 verticalArrangement = Arrangement.spacedBy(ThemeSpace.page),
             ) {
-                // The field takes the keyboard as the dialog opens.
-                val focus = if (!pairing) Modifier.focusOnShow() else Modifier
+                // The field takes the keyboard as the dialog opens, and the field for another kind of code takes it
+                // as it replaces the first.
+                val focus = key(request.code) { if (!pairing) Modifier.focusOnShow() else Modifier }
                 if (digits != null) {
                     AndroidPinField(
                         digits = digits,

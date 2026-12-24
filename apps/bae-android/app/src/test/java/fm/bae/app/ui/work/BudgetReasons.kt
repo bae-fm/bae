@@ -227,6 +227,10 @@ internal const val LIST_RETURNS_WITH_CAN_CREATE_READ =
 /** Why a dialog's composable may run twice in one interaction. */
 internal const val DIALOG_OPENS_AND_CLOSES = "the dialog composes when its row opens it and again when a choice closes it"
 
+/** Why a pairing dialog that goes on to ask for a password takes frames beyond the default. */
+internal const val PASSWORD_FIELD_REPLACES_PIN =
+    "the password field replaces the PIN's boxes in one frame and takes the keyboard in the frames after"
+
 /** Why the Pinning screen's summary line may run again. */
 internal const val PIN_SUMMARY_CHANGES =
     "the line changes as the queue goes from paused to queued to pinning, and is gone once nothing is queued"

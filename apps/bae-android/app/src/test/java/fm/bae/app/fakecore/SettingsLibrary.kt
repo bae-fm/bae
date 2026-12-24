@@ -8,6 +8,9 @@ import fm.bae.app.creditLineNamed
 import fm.bae.app.shots.RESTORE_CODE
 import fm.bae.app.ui.PreviewData
 import uniffi.bae_bridge.BridgeLibraryState
+import uniffi.bae_bridge_playback.AirPlayCodePromptCallback
+import uniffi.bae_bridge_playback.BridgeAirPlayCodeAnswer
+import uniffi.bae_bridge_playback.BridgeAirPlayCodeRequest
 import uniffi.bae_bridge_playback.BridgeBrowsingFor
 import uniffi.bae_bridge_settings.BridgeActiveDevice
 import uniffi.bae_bridge_settings.BridgeAddDevice
@@ -604,9 +607,34 @@ internal class SettingsPlayback(
     private val enabled = mutableListOf<Boolean>()
     private val formats = mutableListOf<BridgeCastTranscodeFormat>()
     private val discovery = mutableListOf<CastDiscoveryCall>()
+    private val codeRequests = mutableMapOf<String, List<BridgeAirPlayCodeRequest>>()
+    private val entered = mutableListOf<String>()
     val discoveryCalls get() = synchronized(this) { discovery.toList() }
+
+    /** The codes the person entered for the receivers' requests, in order. */
+    val codesEntered get() = synchronized(this) { entered.toList() }
     val enabledCalls get() = synchronized(this) { enabled.toList() }
     val formatCalls get() = synchronized(this) { formats.toList() }
+
+    /** The receiver [deviceId] asks for each of [requests], in order, while a cast to it connects. */
+    fun askForCodes(
+        deviceId: String,
+        vararg requests: BridgeAirPlayCodeRequest,
+    ) = synchronized(this) { codeRequests[deviceId] = requests.toList() }
+
+    /** Asks [prompt] for each code the receiver wants; a receiver that asks for none has no answer faked. */
+    override suspend fun castTo(
+        deviceId: String,
+        prompt: AirPlayCodePromptCallback,
+    ) {
+        val requests = synchronized(this) { codeRequests[deviceId] } ?: return super.castTo(deviceId, prompt)
+        for (request in requests) {
+            when (val answer = prompt.code(request)) {
+                is BridgeAirPlayCodeAnswer.Entered -> synchronized(this) { entered += answer.code }
+                BridgeAirPlayCodeAnswer.Cancelled -> throw BridgeException.Cancelled()
+            }
+        }
+    }
 
     override fun subscribeCastReceivers() = receivers
 

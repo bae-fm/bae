@@ -1,10 +1,17 @@
 package fm.bae.app.core
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.AnnotatedString
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.RECEIVER_NAMES
 import fm.bae.app.RestorePlaybackPref
@@ -17,18 +24,66 @@ import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge_playback.BridgeAirPlayCode
+import uniffi.bae_bridge_playback.BridgeAirPlayCodeAsked
+import uniffi.bae_bridge_playback.BridgeAirPlayCodeRefused
+import uniffi.bae_bridge_playback.BridgeAirPlayCodeRequest
 import uniffi.bae_bridge_playback.BridgeBrowsingFor
 import uniffi.bae_bridge_settings.BridgeLoudness
 import uniffi.bae_bridge_shared.BridgeCastTranscodeFormat
 import uniffi.bae_bridge_shared.BridgeSidePauseCountdown
 
-/** Each interaction with the Playback page, in the app's own activity over the fake core. */
+/** Each interaction with the Playback page and the pairing dialog a receiver on it brings, in the app's own activity over the fake core. */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = SettingsFakeApp::class, qualifiers = "w411dp-h914dp")
 class SettingsPlaybackInteractionTest : SettingsInteraction() {
     private fun openPlayback() {
         compose.openSettings()
         compose.clickText("Playback")
+    }
+
+    /** Casts to a receiver that makes [requests], the first for a PIN, and types the PIN. */
+    private fun typePinForReceiver(vararg requests: BridgeAirPlayCodeRequest) {
+        openPlayback()
+        compose.toggle("Play on other devices")
+        playback.askForCodes("receiver-0", *requests)
+        compose.clickText(RECEIVER_NAMES[0])
+        compose.onNodeWithContentDescription("PIN").performTextInput("4821")
+        compose.waitForIdle()
+    }
+
+    private fun request(
+        code: BridgeAirPlayCode,
+        lastTry: BridgeAirPlayCodeRefused? = null,
+    ) = BridgeAirPlayCodeRequest(code, BridgeAirPlayCodeAsked.FIRST_PAIRING, lastTry)
+
+    @Test
+    fun aPasswordAskedForAfterAPinStartsEmptyWithTheKeyboard() {
+        typePinForReceiver(request(BridgeAirPlayCode.PIN), request(BridgeAirPlayCode.PASSWORD))
+
+        perform(Interaction.PAIR_AIRPLAY_PIN_THEN_PASSWORD, { compose.clickText("Pair") }) {
+            compose
+                .onNodeWithText("Password")
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
+                .assertIsFocused()
+            assertEquals(listOf("4821"), playback.codesEntered)
+        }
+    }
+
+    @Test
+    fun aRefusedPinStaysInTheFieldUnderWhyItWasRefused() {
+        typePinForReceiver(
+            request(BridgeAirPlayCode.PIN),
+            request(BridgeAirPlayCode.PIN, BridgeAirPlayCodeRefused.WRONG_CODE),
+        )
+
+        perform(Interaction.PAIR_AIRPLAY_REFUSED_PIN, { compose.clickText("Pair") }) {
+            compose.onNodeWithText("That PIN did not match.").assertIsDisplayed()
+            compose
+                .onNodeWithContentDescription("PIN")
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("4821")))
+            assertEquals(listOf("4821"), playback.codesEntered)
+        }
     }
 
     @Test
