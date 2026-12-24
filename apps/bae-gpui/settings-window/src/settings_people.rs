@@ -16,9 +16,9 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::GpuiTheme,
-    BridgeAdminChangePlace, BridgeInvite, BridgeInviteEntry, BridgeInviteProgress,
-    BridgeInviteShown, BridgeLibraryMember, BridgeMember, BridgeMemberRole, BridgeMessage,
-    BridgeRefusedInvite, BridgeStorageLocation, ImageTurn,
+    BridgeAdminChangePlace, BridgeHistorySharing, BridgeInvite, BridgeInviteEntry,
+    BridgeInviteProgress, BridgeInviteShown, BridgeLibraryMember, BridgeMember, BridgeMemberRole,
+    BridgeMessage, BridgeRefusedInvite, BridgeStorageLocation, HeldWhileWriting, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{
     ConfigStore, ImageCore, ImageStore, InviteStorage, Library, LibraryCalls, LibrarySessionHandle,
@@ -125,6 +125,8 @@ pub struct GpuiSettingsPeople<H: LibrarySessionHandle> {
     subpage: Subpage<H>,
     /// The changes that this page asked for.
     changes: Changes,
+    /// Who sees new plays as the person chose it, while its write runs.
+    chosen_sharing: Option<HeldWhileWriting<BridgeHistorySharing>>,
     /// The invites whose request's sheet the person closed; the invite's row opens it again.
     closed: BTreeSet<String>,
     /// The invite whose sheet is open.
@@ -205,6 +207,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
             back,
             subpage,
             changes: Changes::default(),
+            chosen_sharing: None,
             closed: BTreeSet::new(),
             sheet_invite: None,
             requested: None,

@@ -127,6 +127,20 @@ impl<P: ShowsChanges> PageChange<P> {
         done: impl FnOnce(T, &mut App) + 'static,
         cx: &mut App,
     ) {
+        self.run_returning(operation, title, call, |_| {}, done, cx);
+    }
+
+    /// [`Self::run`], where `returned` hears on the page that the call has returned, whether or
+    /// not it succeeded.
+    pub(crate) fn run_returning<T: 'static>(
+        &self,
+        operation: &'static str,
+        title: fn(&Strings) -> String,
+        call: impl Future<Output = Result<T, BridgeError>> + 'static,
+        returned: impl FnOnce(&mut P) + 'static,
+        done: impl FnOnce(T, &mut App) + 'static,
+        cx: &mut App,
+    ) {
         // The page asks while it is being updated, so it hears after. A page that has closed shows
         // neither that the change runs nor how it failed.
         let page = self.page.clone();
@@ -142,14 +156,22 @@ impl<P: ShowsChanges> PageChange<P> {
             let answer = command.run(call).await;
             cx.update(|cx| match answer {
                 Ok(answer) => {
-                    drop(change.page.update(cx, |page, cx| change_ended(page, None, cx)));
+                    drop(change.page.update(cx, |page, cx| {
+                        returned(page);
+                        change_ended(page, None, cx);
+                    }));
                     done(answer, cx);
                 }
                 Err(error) => {
                     error_failed_call(operation, &error);
                     let failure = error.display_error(change.strings.read(cx));
-                    let shown =
-                        change.page.update(cx, |page, cx| change_ended(page, failure, cx)).is_ok();
+                    let shown = change
+                        .page
+                        .update(cx, |page, cx| {
+                            returned(page);
+                            change_ended(page, failure, cx);
+                        })
+                        .is_ok();
                     if !shown {
                         let title = Some(title(change.strings.read(cx)));
                         let (ui, strings) = (&change.ui, &change.strings);

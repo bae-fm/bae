@@ -65,9 +65,20 @@ async fn everyone_shares_the_plays(_cx: &mut TestAppContext) {
     settings.window.shortcut("down");
     settings.settle();
 
-    let budget = WorkBudget::discrete("everyone_shares_the_plays")
-        .allow_draws(4, "the press, the release, the write's answer and the new choice");
-    settings.interaction(budget, |window| window.shortcut("enter"));
+    settings.app.host.line.hold("set_history_sharing");
+    settings.window.shortcut("enter");
+    settings.app.cx.run_until_parked();
+
+    let texts = settings.texts();
+    assert!(texts.contains(&"Everyone".to_string()), "while the write runs: {texts:?}");
+    assert!(!texts.contains(&"Only me".to_string()), "while the write runs: {texts:?}");
+    settings.app.take_work();
+    settings.app.host.line.release("set_history_sharing");
+    settings.settle();
+    WorkBudget::discrete("everyone_shares_the_plays")
+        .allow_draws(2, "the write's answer and the new choice")
+        .check(&settings.app.take_work())
+        .unwrap();
 
     assert_eq!(settings.calls("set_history_sharing"), ["Household"]);
     assert!(settings.texts().contains(&"Everyone".to_string()));

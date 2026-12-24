@@ -3,7 +3,9 @@
 
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{bridge_words::Label, text, theme::GpuiTheme, BridgeHistorySharing};
+use bae_gpui_bae_kit::{
+    bridge_words::Label, text, theme::GpuiTheme, BridgeHistorySharing, HeldWhileWriting,
+};
 use bae_gpui_bae_kit_services::{ImageCore, LibraryCalls, LibrarySessionHandle, Sync};
 use bae_gpui_bae_kit_views::{control::Control, GpuiButton, GpuiRow, GpuiSection};
 use bae_gpui_components::{BoxRow, GpuiNote};
@@ -13,6 +15,7 @@ use super::{device_count, save_failed, GpuiSettingsPeople};
 use crate::{
     picture_row::{choose_picture, set_picture, PictureRow},
     row_pop_up::row_pop_up,
+    setting_write::held_or,
     settings_your_name::GpuiSettingsYourName,
 };
 
@@ -23,9 +26,13 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        HeldWhileWriting::start(&mut self.chosen_sharing, sharing);
         let call = self.library.sync().set_history_sharing(sharing);
         let change = self.page_change(window, cx);
-        change.run("Set who sees new plays", save_failed, call, |(), _| (), cx);
+        let returned = |page: &mut Self| {
+            HeldWhileWriting::end(&mut page.chosen_sharing);
+        };
+        change.run_returning("Set who sees new plays", save_failed, call, returned, |(), _| (), cx);
     }
 
     fn choose_picture(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -104,7 +111,8 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
         role.value = Some(own.membership.role.label(strings).into_owned().into());
         rows.push(role);
         if let Some(profile) = &own.profile {
-            rows.push(self.history_row(profile.history_sharing, theme, cx));
+            let sharing = held_or(&self.chosen_sharing, profile.history_sharing);
+            rows.push(self.history_row(sharing, theme, cx));
             let note = text!(strings, Core, "ui.gpui.settings.people.history_note");
             let note = GpuiNote(note.into_owned().into()).element(theme, cx);
             footer = Some(note.into_any_element());
