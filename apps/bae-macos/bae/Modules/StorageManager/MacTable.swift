@@ -323,20 +323,10 @@ extension MacTable {
         /// Hold the pages of the rows in view as the table scrolls or is
         /// resized.
         func observeScrolling(of scrollView: NSScrollView) {
-            let clipView = scrollView.contentView
-            clipView.postsBoundsChangedNotifications = true
-            clipView.postsFrameChangedNotifications = true
-            for name in [
-                NSView.boundsDidChangeNotification,
-                NSView.frameDidChangeNotification,
-            ] {
-                NotificationCenter.default.addObserver(
-                    self,
-                    selector: #selector(clipViewMoved),
-                    name: name,
-                    object: clipView
-                )
-            }
+            scrollView.observeClipViewChanges(
+                self,
+                selector: #selector(clipViewMoved)
+            )
             // Only the person's scrolls post this, not the table's own.
             NotificationCenter.default.addObserver(
                 self,

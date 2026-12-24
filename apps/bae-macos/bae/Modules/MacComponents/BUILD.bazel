@@ -101,6 +101,7 @@ bae_swift_library(
         "MotionRecorderHandle.swift",
         "NSAttributedString+AccessibilityWords.swift",
         "NSHostingView+Intrinsic.swift",
+        "NSScrollView+ClipViewChanges.swift",
         "NSTableView+Presentation.swift",
         "NSTextView+Undo.swift",
         "OnTurnedOff.swift",

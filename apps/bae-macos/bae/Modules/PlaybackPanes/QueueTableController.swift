@@ -3,6 +3,7 @@ import BaeKit
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
+import MacComponents
 import OSLog
 import SwiftUI
 
@@ -65,7 +66,10 @@ final class QueueTableController: NSObject {
         table.onDragEnd = { [weak self] in self?.hideLine() }
         table.onWidthChange = { [weak self] in self?.remeasureHeights() }
         scrollView.documentView = table
-        observeScrolling()
+        scrollView.observeClipViewChanges(
+            self,
+            selector: #selector(clipViewMoved)
+        )
     }
 
     /// Takes the lanes and what the person can do with them, and brings the
@@ -309,24 +313,7 @@ final class QueueTableController: NSObject {
 // MARK: - Page holds
 
 extension QueueTableController {
-    /// Holds the places in view as the table scrolls or is resized.
-    private func observeScrolling() {
-        let clipView = scrollView.contentView
-        clipView.postsBoundsChangedNotifications = true
-        clipView.postsFrameChangedNotifications = true
-        for name in [
-            NSView.boundsDidChangeNotification,
-            NSView.frameDidChangeNotification,
-        ] {
-            NotificationCenter.default.addObserver(
-                self,
-                selector: #selector(clipViewMoved),
-                name: name,
-                object: clipView
-            )
-        }
-    }
-
+    /// A scroll or a resize brings other rows into view.
     @objc
     private func clipViewMoved() {
         holdRowsInView()
