@@ -7,7 +7,7 @@ use crate::tests::*;
 use bae_import_tables::tests::scan_candidate;
 use bae_import_tables::tests::*;
 use bae_records::test_fixtures::live_query::{live_db, RELEASE_ID};
-use bae_store::list_windows::OrderKey;
+use bae_store::list_windows::{Keyed, OrderKey};
 use bae_store::test_fixtures::empty_db;
 use bae_store::test_fixtures::window_cost::{offsets, report, LIMIT, RUNS};
 use bae_store::ListWindow;
@@ -407,13 +407,12 @@ async fn chain(
     }
 }
 
-/// The whole list as one window reads it.
+/// The whole list as one window reads it, each item with its key.
 async fn whole(
     import_list: &ImportList,
     list: &ImportListRequest,
-) -> Vec<crate::list::ImportListItem> {
-    let rows = import_list.read_import_window(list.clone(), first(u64::MAX)).await.unwrap().rows;
-    rows.into_iter().map(|(item, _key)| item).collect()
+) -> Vec<Keyed<crate::list::ImportListItem>> {
+    import_list.read_import_window(list.clone(), first(u64::MAX)).await.unwrap().rows
 }
 
 /// In each order, a list of grouped and ungrouped releases, some dated, read
@@ -423,7 +422,7 @@ async fn whole(
 /// and so it does after a scan adds folders.
 ///
 /// The time goes to the reads, not to the store: each of the four orders reads
-/// 360 folders' list whole, in chains of 7 and 64 and by a jump at every
+/// 360 folders' list whole, in chains of 7 and 64 and from the key at every
 /// eleventh position, before and after the scan. Each read is a check of the
 /// list at one position, so the test cannot read less and keep every order.
 #[tokio::test(flavor = "multi_thread")]
@@ -472,7 +471,8 @@ async fn every_position(
     list: &ImportListRequest,
 ) -> Vec<crate::list::ImportListItem> {
     let order = list.view.order;
-    let everything = whole(import_list, list).await;
+    let rows = whole(import_list, list).await;
+    let everything = unkeyed(&rows);
     let count =
         import_list.read_import_list_for_test(list.clone(), Vec::new()).await.unwrap().count;
     assert_eq!(count.rows, everything.len() as u64, "{order:?}");
@@ -481,7 +481,7 @@ async fn every_position(
     }
     let last = everything.len() as u64 - 1;
     let offsets = (0..last).step_by(11).chain([last]);
-    assert_jumps_read(import_list, list, &everything, offsets).await;
+    assert_jumps_read(import_list, list, &rows, offsets).await;
     everything
 }
 
@@ -502,31 +502,31 @@ async fn a_chain_over_a_filtered_list_holds_what_a_jump_reads() {
         pending_filter: PendingFilter::All,
         order: ImportListOrder::PathAscending,
     });
-    let everything = whole(&import_list, &list).await;
-    assert!(everything.len() > 40, "the filter keeps enough rows to scroll through");
-    assert_eq!(chain(&import_list, &list, 10).await, everything);
-    let offsets = [0, 10, 25, 40, everything.len() as u64 - 1];
-    assert_jumps_read(&import_list, &list, &everything, offsets).await;
+    let rows = whole(&import_list, &list).await;
+    assert!(rows.len() > 40, "the filter keeps enough rows to scroll through");
+    assert_eq!(chain(&import_list, &list, 10).await, unkeyed(&rows));
+    let offsets = [0, 10, 25, 40, rows.len() as u64 - 1];
+    assert_jumps_read(&import_list, &list, &rows, offsets).await;
 }
 
-/// Check that the key at each of `offsets` in `list`, which holds
-/// `everything`, starts a window at that position's item and has that
-/// position.
+/// Check that the key at each of `offsets` in `rows`, which one window over
+/// the whole of `list` read, starts a window at that position's item and has
+/// that position.
 async fn assert_jumps_read(
     import_list: &ImportList,
     list: &ImportListRequest,
-    everything: &[crate::list::ImportListItem],
+    rows: &[Keyed<crate::list::ImportListItem>],
     offsets: impl IntoIterator<Item = u64>,
 ) {
     let order = list.view.order;
     for offset in offsets {
-        let key = key_at(import_list, list, offset).await.unwrap();
-        let window = import_list.read_import_window(list.clone(), from(&key, 10)).await.unwrap();
-        let wanted: Vec<_> = everything.iter().skip(offset as usize).take(10).cloned().collect();
-        let held: Vec<_> = window.rows.into_iter().map(|(item, _key)| item).collect();
-        assert_eq!(held, wanted, "{order:?}, a window from the key at {offset}");
+        let at = offset as usize;
+        let (_item, key) = &rows[at];
+        let window = import_list.read_import_window(list.clone(), from(key, 10)).await.unwrap();
+        let wanted: Vec<_> = rows[at..].iter().take(10).map(|(item, _key)| item.clone()).collect();
+        assert_eq!(unkeyed(&window.rows), wanted, "{order:?}, a window from the key at {offset}");
         let position = import_list
-            .subscribe_import_position(list.clone(), key)
+            .subscribe_import_position(list.clone(), key.clone())
             .next_inline()
             .await
             .expect("the query stays open")

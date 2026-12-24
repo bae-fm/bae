@@ -434,8 +434,7 @@ async fn filtering_collapsing_and_paging_preserve_group_date_order() {
     assert_eq!(sequence(&lib.read(&list).await), ["group A", "group B", "candidate B/Old"]);
 }
 
-/// bae reads the key at a position and the count before a key with one
-/// statement each.
+/// bae reads the count before a key with one statement.
 #[tokio::test]
 async fn positions_in_done_are_read_in_one_statement() {
     let lib = Library::over(crate::TEST_SCHEMA).await;
