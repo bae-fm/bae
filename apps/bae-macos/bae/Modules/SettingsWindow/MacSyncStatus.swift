@@ -1,4 +1,3 @@
-import AppKit
 import BaeKit
 import BaeKitServices
 import BaeKitStore
@@ -138,7 +137,7 @@ struct SyncFixButton: View {
     private var openURL
     @Environment(BugReports.self)
     private var bugReports
-    #if BAE_OAUTH_PROVIDERS || BAE_CLOUDKIT
+    #if BAE_OAUTH_PROVIDERS
         @Environment(CloudSyncSetup.self)
         private var cloudSyncSetup
     #endif
@@ -239,22 +238,14 @@ struct SyncFixButton: View {
         }
     }
 
-    /// Open the system's sign-in for iCloud, and connect again once the
-    /// person comes back to bae.
+    /// Open the Apple Account settings, where the person signs in to iCloud
+    /// and manages its space. coven connects again by itself after a sign-in
+    /// and retries full storage, so bae runs nothing when the person returns.
     private func openSystemSettings() {
         let settings = URL(
             string:
                 "x-apple.systempreferences:com.apple.systempreferences.AppleIDSettings"
         )!
-        NSWorkspace.shared.open(settings)
-        #if BAE_CLOUDKIT
-            reconnection.run(
-                sync: sync,
-                counting: commandCount,
-                after: NSApplication.didBecomeActiveNotification
-            ) {
-                try await cloudSyncSetup.useCloudKit($0)
-            }
-        #endif
+        openURL(settings)
     }
 }

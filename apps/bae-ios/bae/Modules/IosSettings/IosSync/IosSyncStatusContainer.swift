@@ -78,7 +78,7 @@ struct IosSyncStatusContainer: View {
 
     /// The fix's row: its words, this app's own but for those core words,
     /// and what it runs, which first clears why the last fix failed. None for
-    /// a fix the iPhone has no button for: iOS opens no iCloud sign-in from
+    /// a fix the iPhone has no button for: iOS opens no iCloud settings from
     /// an app, and an edition with no providers signs in to none.
     private func fix(_ fix: BridgeSyncFix) -> IosSyncFix? {
         switch fix {

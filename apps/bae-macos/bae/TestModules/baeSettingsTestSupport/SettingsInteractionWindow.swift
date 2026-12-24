@@ -45,6 +45,7 @@ struct SettingsInteractionWindow {
         appearance: AppearanceMode? = nil,
         copySubsonicAddress: @escaping @MainActor (String) -> Void = { _ in },
         copyMcpToken: @escaping @MainActor (String) -> Void = { _ in },
+        openURL: @escaping @MainActor (URL) -> Void = { _ in },
         withMainWindow: Bool = false,
         outputs: (@MainActor (FakeApp) -> Outputs)? = nil,
         debounceClock: ManualClock = ManualClock(),
@@ -56,6 +57,7 @@ struct SettingsInteractionWindow {
             appearance: appearance,
             copySubsonicAddress: copySubsonicAddress,
             copyMcpToken: copyMcpToken,
+            openURL: openURL,
             outputs: outputs,
             debounceClock: debounceClock
         )
@@ -87,6 +89,9 @@ struct SettingsInteractionWindow {
         let appearance: AppearanceMode?
         let copySubsonicAddress: @MainActor (String) -> Void
         let copyMcpToken: @MainActor (String) -> Void
+        /// Takes each address the panes open, so a test opens nothing on the
+        /// computer.
+        let openURL: @MainActor (URL) -> Void
         /// Gives the panes these outputs in place of the app's.
         let outputs: (@MainActor (FakeApp) -> Outputs)?
         /// The clock of the panes' debounced waits.
@@ -207,6 +212,13 @@ struct SettingsInteractionWindow {
         return
             settings
             .appAppearance()
+            .environment(
+                \.openURL,
+                OpenURLAction {
+                    choices.openURL($0)
+                    return .handled
+                }
+            )
             .defaultAppStorage(surroundings.defaults)
             .environment(\.viewWorkCounter, counter)
             .environment(\.debounceClock, DebounceClock(choices.debounceClock))

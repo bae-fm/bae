@@ -105,6 +105,7 @@ extension WorkBudgets {
         .syncPage(.openSyncPage): 235,
         .syncPage(.showRestoreCode): 46,
         .syncPage(.retrySyncNow): 0,
+        .syncPage(.openSystemSettings): 0,
         .syncPage(.openResetScreen): 53,
         .syncPage(.openS3KeySheet): 136,
         .syncPage(.leaveSyncPage): 0,

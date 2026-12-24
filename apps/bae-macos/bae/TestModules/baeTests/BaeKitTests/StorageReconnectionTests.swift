@@ -95,28 +95,4 @@ struct StorageReconnectionTests {
         try await Wait.until { line.unanswered.commandsRunning == 0 }
         #expect(!reconnection.isRunning)
     }
-
-    @Test("a sign-in that waits for the person to come back counts from then")
-    func countsOnceThePersonIsBack() async throws {
-        let line = OwedAnswers()
-        let back = Notification.Name("StorageReconnectionTests.\(UUID())")
-        let reconnection = StorageReconnection()
-        let (signedIn, signIn) = AsyncStream.makeStream(of: Void.self)
-        reconnection.run(
-            sync: Self.sync(),
-            counting: line.unanswered,
-            after: back
-        ) { _ in
-            for await _ in signedIn { break }
-            throw CancellationError()
-        }
-        #expect(line.unanswered.commandsRunning == 0)
-
-        NotificationCenter.default.post(name: back, object: nil)
-        #expect(line.unanswered.commandsRunning == 1)
-
-        signIn.yield()
-        try await Wait.until { line.unanswered.commandsRunning == 0 }
-        #expect(!reconnection.isRunning)
-    }
 }

@@ -66,7 +66,7 @@ pub enum BridgeSyncFix {
         provider: BridgeCloudProvider,
     },
     EnterAccessKey,
-    /// iCloud signs in from the system's settings.
+    /// iCloud signs in and manages its space in the system's settings.
     OpenSystemSettings,
     ResetDevice {
         cause: BridgeSyncResetCause,

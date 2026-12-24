@@ -198,9 +198,6 @@ OTHER_FOR_AWAITS: dict[tuple[str, str], str] = {
     ("apps/bae-ios/bae/Modules/IosLibrary/LiveReadContainer.swift", "asks"): (
         "Retry's asks to open a read again, which a read container's task reads"
     ),
-    ("apps/BaeKit/Sources/BaeKitServices/StorageReconnection.swift", "posts"): (
-        "the posts of the system notification that a reconnect waits for one of"
-    ),
 }
 
 

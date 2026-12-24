@@ -124,7 +124,7 @@ pub enum SyncFix {
     /// Dropbox and OneDrive sign in from bae.
     SignIn(CloudProvider),
     EnterAccessKey,
-    /// iCloud signs in from the system's settings.
+    /// iCloud signs in and manages its space in the system's settings.
     OpenSystemSettings,
     ResetDevice(SyncResetCause),
     /// Open the restore screen for the person's new restore code, after

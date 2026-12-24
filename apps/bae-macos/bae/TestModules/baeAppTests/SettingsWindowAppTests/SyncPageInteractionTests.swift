@@ -68,6 +68,41 @@ struct SyncPageInteractionTests {
         }
     }
 
+    @Test("Open System Settings… opens the settings and sets no storage up")
+    func openSystemSettingsSetsNothingUp() async throws {
+        var opened: [URL] = []
+        let record: @MainActor (URL) -> Void = { opened.append($0) }
+        try await Self.open(
+            shown: Self.offline(fix: .openSystemSettings),
+            openURL: record
+        ) { settings in
+            let button = try settings.control(
+                "Open System Settings…",
+                role: kAXButtonRole
+            )
+            try await settings.interact(.syncPage(.openSystemSettings)) {
+                try settings.click(button)
+            } check: {
+                #expect(
+                    opened.map(\.absoluteString) == [
+                        "x-apple.systempreferences:com.apple.systempreferences.AppleIDSettings"
+                    ]
+                )
+                let shown = try settings.control(
+                    "Open System Settings…",
+                    role: kAXButtonRole
+                )
+                #expect(shown.enabled)
+            }
+            // The person comes back to bae from System Settings.
+            NotificationCenter.default.post(
+                name: NSApplication.didBecomeActiveNotification,
+                object: NSApp
+            )
+            #expect(settings.app.line.unanswered.commandsRunning == 0)
+        }
+    }
+
     @Test(
         "Reset from cloud… opens the reset screen, which says why sync stopped",
         arguments: [
@@ -206,6 +241,7 @@ struct SyncPageInteractionTests {
     /// shows `shown`, once it shows the Sync row.
     private static func openLibrary(
         shown: BridgeSyncShown = .fixtureSynced,
+        openURL: @escaping @MainActor (URL) -> Void = { _ in },
         withMainWindow: Bool = false,
         _ body: (SettingsInteractionWindow) async throws -> Void
     ) async throws {
@@ -213,6 +249,7 @@ struct SyncPageInteractionTests {
             .library,
             seed: .withStorage(.fakeS3(keyId: keyId)),
             restoreCode: .fake,
+            openURL: openURL,
             withMainWindow: withMainWindow,
             prepare: { app in
                 app.handle.deliverSyncStatus(status(shown))
@@ -230,11 +267,13 @@ struct SyncPageInteractionTests {
     /// `shown`.
     private static func open(
         shown: BridgeSyncShown = .fixtureSynced,
+        openURL: @escaping @MainActor (URL) -> Void = { _ in },
         withMainWindow: Bool = false,
         _ body: (SettingsInteractionWindow) async throws -> Void
     ) async throws {
         try await openLibrary(
             shown: shown,
+            openURL: openURL,
             withMainWindow: withMainWindow
         ) { settings in
             try settings.click(#require(try syncRow(settings)))
