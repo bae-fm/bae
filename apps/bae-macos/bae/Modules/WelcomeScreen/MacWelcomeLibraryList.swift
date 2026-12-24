@@ -186,10 +186,7 @@ private struct OpenFailureNotice: View {
     var body: some View {
         MacNotice(
             title: failure.step.title,
-            advice: offersReset
-                ? String(
-                    localized: "Something is wrong with this library’s data."
-                ) : nil,
+            advice: offersReset ? LoadError.damagedLibraryLine : nil,
             error: failure.error,
             action: offersReset
                 ? ErrorAction("Reset from cloud…", perform: onResetFromCloud)

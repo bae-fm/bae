@@ -31,7 +31,7 @@ public struct LoadError: Equatable {
         public var title: String {
             switch self {
             case .libraryOpen:
-                String(localized: "Could not open")
+                LoadError.libraryOpenTitle
             case .libraryList:
                 localizedCoreString("ui.load_error.library_list.title")
             case .deviceReset:
@@ -59,6 +59,17 @@ public struct LoadError: Equatable {
             #endif
             }
         }
+    }
+
+    /// What failed when a library did not open.
+    public static var libraryOpenTitle: String {
+        String(localized: "Could not open")
+    }
+
+    /// What is wrong with a library that did not open and that a reset from
+    /// the cloud loads again.
+    public static var damagedLibraryLine: String {
+        String(localized: "Something is wrong with this library’s data.")
     }
 
     public let step: Step

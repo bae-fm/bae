@@ -42,7 +42,7 @@ public struct MacWelcomeReset: View {
         fileprivate var title: String {
             switch self {
             case .openFailed:
-                String(localized: "Could not open")
+                LoadError.libraryOpenTitle
             case .syncStopped:
                 BridgeErrorCategory.deviceResetRequired.localizedLine
             }
@@ -52,9 +52,7 @@ public struct MacWelcomeReset: View {
         fileprivate var advice: String {
             switch self {
             case .openFailed:
-                String(
-                    localized: "Something is wrong with this library’s data."
-                )
+                LoadError.damagedLibraryLine
             case .syncStopped(.replaced):
                 String(
                     localized:
