@@ -44,22 +44,33 @@ extension AlbumGridSource {
     func windowMark(
         of card: BridgeAlbumCard
     ) -> BridgeAlbumGridWindowMark? {
-        guard let window = list.delivered,
-            let marked = list.markedRow(of: card)
-        else { return nil }
+        windowMark(list.markedRow(of: card))
+    }
+
+    /// As `windowMark(of:)`, for the grid that keeps `card` on top at
+    /// `position`. The first answer that names the card draws the grid again
+    /// only when it names the card anywhere but at `position` in the card's
+    /// group.
+    func windowMark(
+        of card: BridgeAlbumCard,
+        keptAt position: Int
+    ) -> BridgeAlbumGridWindowMark? {
+        let inGroup =
+            place(at: position).map { $0.sectionId == card.sectionId } ?? false
+        return windowMark(
+            list.markedRow(of: card, drawnAt: inGroup ? position : nil)
+        )
+    }
+
+    private func windowMark(
+        _ marked: BridgeAlbumMarkedRow?
+    ) -> BridgeAlbumGridWindowMark? {
+        guard let window = list.delivered, let marked else { return nil }
         return BridgeAlbumGridWindowMark(
             start: UInt64(window.start),
             rowCount: UInt64(window.rows.count),
             row: marked.row
         )
-    }
-
-    /// Whether the list's last answer has `card` at `position`: its row there
-    /// is the card's album, and the artists' groups give that position the
-    /// card's group.
-    func hasCard(_ card: BridgeAlbumCard, at position: Int) -> Bool {
-        list.delivered?.row(at: position)?.id == card.albumId
-            && place(at: position)?.sectionId == card.sectionId
     }
 
     /// Where the list's last answer marks `card`, in the group the artists'
@@ -499,10 +510,9 @@ extension AlbumGridLists {
     ///
     /// Rows whose window has the card in its group, or whose list has yet to
     /// say whether it has it, draw with no look at the kept card, so that a
-    /// scroll draws the grid no more often. Rows that have the card where the
-    /// anchor has it draw with no look at the list's mark of the card either:
-    /// the mark says the same place, and its answer would draw the grid again
-    /// with nothing changed.
+    /// scroll draws the grid no more often. An answer that first names the
+    /// card where the anchor has it draws the grid no more either: the grid
+    /// drew it there already.
     func rows(
         of source: AlbumGridSource,
         open: BridgeAlbumCard?,
@@ -515,8 +525,8 @@ extension AlbumGridLists {
             let drawn = viewport.drawn
         else { return .draws }
         let card = BridgeAlbumCard(albumId: albumId, sectionId: sectionId)
-        if source.hasCard(card, at: position) { return .draws }
-        guard let mark = source.windowMark(of: card) else { return .draws }
+        guard let mark = source.windowMark(of: card, keptAt: position)
+        else { return .draws }
         let marked = source.markedPlace(of: card)
         guard mark.row == nil || marked?.sectionId != card.sectionId,
             card == kept, !detailCards.contains(card), !source.list.readFailed

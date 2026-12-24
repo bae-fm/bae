@@ -26,6 +26,21 @@ public final class AlbumList: PaginatedList<BridgeAlbumAppearance> {
     public func markedRow(of card: BridgeAlbumCard) -> BridgeAlbumMarkedRow? {
         marks.row(of: card)
     }
+
+    /// As `markedRow(of:)`, for a view that draws `card` at the list position
+    /// `position`, nil when it draws the card at none. The first answer that
+    /// names the card draws such a view again only when it names the card
+    /// anywhere else.
+    public func markedRow(
+        of card: BridgeAlbumCard,
+        drawnAt position: Int?
+    ) -> BridgeAlbumMarkedRow? {
+        guard let delivered else { return nil }
+        return marks.row(
+            of: card,
+            drawnIn: position.map { $0 - delivered.start }
+        )
+    }
 }
 
 /// The reads of the library's album list.

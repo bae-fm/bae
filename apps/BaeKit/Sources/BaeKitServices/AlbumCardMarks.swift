@@ -13,10 +13,33 @@ public final class AlbumCardMarks {
     final class Mark {
         /// What the view's last answer says of the card, nil when it doesn't
         /// name it.
-        var row: BridgeAlbumMarkedRow?
+        private(set) var row: BridgeAlbumMarkedRow?
+        /// Whether the last answer names the card anywhere but in
+        /// `drawnRow`: in another row, or in none of the window's.
+        private(set) var isElsewhere = false
+        /// The row of the window that the view which reads the mark draws the
+        /// card in, nil when it draws it in none.
+        @ObservationIgnored
+        var drawnRow: Int?
 
         init(_ row: BridgeAlbumMarkedRow?) {
             self.row = row
+        }
+
+        /// The view's next answer says `next` of the card.
+        func take(_ next: BridgeAlbumMarkedRow?) {
+            if row != next {
+                row = next
+            }
+            let elsewhere = next.map { !isDrawn($0) } ?? false
+            if isElsewhere != elsewhere {
+                isElsewhere = elsewhere
+            }
+        }
+
+        private func isDrawn(_ marked: BridgeAlbumMarkedRow) -> Bool {
+            guard let drawnRow, let row = marked.row else { return false }
+            return Int(row) == drawnRow
         }
     }
 
@@ -60,20 +83,37 @@ public final class AlbumCardMarks {
     public func take(_ rows: [BridgeAlbumMarkedRow]?) {
         answered = rows
         for (card, mark) in marks {
-            let row = answer(for: card)
-            if mark.row != row {
-                mark.row = row
-            }
+            mark.take(answer(for: card))
         }
     }
 
     /// What the last answer says of `card`. Observation tracks each card's
     /// mark apart.
     func row(of card: BridgeAlbumCard) -> BridgeAlbumMarkedRow? {
-        if let mark = marks[card] { return mark.row }
+        mark(of: card).row
+    }
+
+    /// What the last answer says of `card`, for a view that draws the card in
+    /// the window's row `drawnRow`, nil when it draws it in none. While no
+    /// answer names the card, observation tells the view only of an answer
+    /// that names it elsewhere: one that names it in `drawnRow` changes
+    /// nothing the view draws.
+    func row(
+        of card: BridgeAlbumCard,
+        drawnIn drawnRow: Int?
+    ) -> BridgeAlbumMarkedRow? {
+        let mark = mark(of: card)
+        mark.drawnRow = drawnRow
+        guard answer(for: card) == nil else { return mark.row }
+        _ = mark.isElsewhere
+        return nil
+    }
+
+    private func mark(of card: BridgeAlbumCard) -> Mark {
+        if let mark = marks[card] { return mark }
         let mark = Mark(answer(for: card))
         marks[card] = mark
-        return mark.row
+        return mark
     }
 
     private func answer(for card: BridgeAlbumCard) -> BridgeAlbumMarkedRow? {
