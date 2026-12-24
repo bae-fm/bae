@@ -121,7 +121,7 @@ baekit_swift_library(
         "BridgeTrackSide+HeadingText.swift",
         "BridgeTransferBatch+Text.swift",
         "BridgeUnreadableSavedCode+Label.swift",
-        "BridgeUploadProgress+Derived.swift",
+        "BridgeUploadStep+Derived.swift",
         "BridgeWorkReleaseSummary+Text.swift",
         "BuildInfo.swift",
         "Bundle+BaeKit.swift",

@@ -156,8 +156,8 @@ pub use bae_bridge_editing::{
 };
 pub use bae_bridge_import::{
     BridgeAgreements, BridgeAlbumHeading, BridgeBarcodeStep, BridgeCatalogCandidate,
-    BridgeCatalogStep, BridgeChipLook, BridgeChipState, BridgeChipTrailing,
-    BridgeDiscIdRow, BridgeDiscIdStep, BridgeIdentifierKind, BridgeIsrcStep, BridgeLookupState,
+    BridgeCatalogStep, BridgeChipLook, BridgeChipState, BridgeChipTrailing, BridgeDiscIdRow,
+    BridgeDiscIdStep, BridgeIdentifierKind, BridgeIsrcStep, BridgeLookupState,
     BridgeMetadataResult, BridgeNotAskedReason, BridgePressing, BridgePressingSection,
     BridgeReleaseGroup, BridgeReleaseGroupSource, BridgeRemoteCover, BridgeSearchStep,
     BridgeSignalValueRow, BridgeStatedLabelLine,
@@ -270,8 +270,8 @@ pub use bae_bridge_people::{
 };
 pub use bae_bridge_shared::BridgeOtherDevice;
 pub use bae_bridge_shared::{
-    bridge_upload_activity_key, BridgeDownloadEntryStep, BridgeReleaseUpload,
-    BridgeStorageRowStatus, BridgeUploadActivity, BridgeUploadProgress, BridgeUploadStep,
+    bridge_upload_step_key, BridgeDownloadEntryStep, BridgeReleaseUpload, BridgeStorageRowStatus,
+    BridgeUploadStep,
 };
 pub use bae_bridge_shared::{
     BridgeAlbum, BridgeAlbumAppearance, BridgeArtistSummary, BridgeComposerSummary,

@@ -7,9 +7,7 @@ use crate::types::{
     BridgeMoveToThisDeviceStatus, BridgeReleaseDownloadStatus, BridgeReleaseStorageAction,
     BridgeReleaseStorageState,
 };
-use bae_bridge_shared::{
-    BridgeMessage, BridgeOtherDevice, BridgeReleaseUpload, BridgeStorageRowStatus,
-};
+use bae_bridge_shared::{BridgeMessage, BridgeOtherDevice, BridgeStorageRowStatus};
 use bae_records::release_storage::ReleaseBandStorage;
 use bae_records::UploadStep;
 use bae_store::{DbError, Store};
@@ -28,8 +26,6 @@ coven::read!(
             crate::reads::release_storage::storage_state(storage)?,
         storage_actions: Vec<crate::types::BridgeReleaseStorageAction> =
             crate::reads::release_storage::storage_actions(actions),
-        upload: Option<bae_bridge_shared::BridgeReleaseUpload> =
-            crate::reads::release_storage::upload(storage)?,
         change: Option<bae_bridge_shared::BridgeStorageRowStatus> =
             crate::reads::release_storage::change(storage, download)?,
         transitioning: bool = crate::reads::release_storage::transitioning(actions),
@@ -74,13 +70,8 @@ pub(crate) fn storage_actions(actions: ReleaseStorageActions) -> Vec<BridgeRelea
     offered.into_iter().map(BridgeReleaseStorageAction::from_core).collect()
 }
 
-pub(crate) fn upload(storage: ReleaseBandStorage) -> Result<Option<BridgeReleaseUpload>, DbError> {
-    Ok(storage.upload()?.map(|upload| {
-        BridgeReleaseUpload::from_core(bae_views::album_detail::ReleaseUpload::from_raw(upload))
-    }))
-}
-
-/// The change on its way, which the Storage sheet states.
+/// The change on its way, which the Storage sheet states and a phone's upload
+/// line shows while it is an upload.
 pub(crate) fn change(
     storage: ReleaseBandStorage,
     download: Option<QueuedDownloadEntry>,

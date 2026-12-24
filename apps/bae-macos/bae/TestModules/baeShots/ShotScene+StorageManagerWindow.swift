@@ -354,11 +354,6 @@ extension ShotScene {
             upload: PreviewData.PreviewReleaseUpload(
                 releaseId: "rel-row-4",
                 upload: BridgeReleaseUpload(
-                    progress: BridgeUploadProgress(
-                        queued: 7,
-                        uploading: 1,
-                        activity: .uploading
-                    ),
                     summary: [
                         PreviewData.transferCount(
                             "core.queue.uploading",

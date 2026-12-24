@@ -1,9 +1,9 @@
 import Foundation
 
-extension BridgeUploadActivity {
-    /// The phase alone ("Uploading"), for a line that is one release's own.
+extension BridgeUploadStep {
+    /// The step's words alone ("Uploading"), for a line that is one release's own.
     public var phaseText: String {
-        localizedCoreString(bridgeUploadActivityKey(activity: self))
+        localizedCoreString(bridgeUploadStepKey(step: self))
     }
 }
 

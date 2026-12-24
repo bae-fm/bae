@@ -204,7 +204,6 @@ extension BridgeReleaseStorageBand {
     public static let resting = BridgeReleaseStorageBand(
         storageState: .onOneDevice,
         storageActions: [],
-        upload: nil,
         change: nil,
         transitioning: false,
         unplayableLine: nil,

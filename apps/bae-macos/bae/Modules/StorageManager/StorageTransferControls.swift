@@ -147,7 +147,7 @@ struct StorageTransferControls: View {
                 kind: .upload,
                 counts: upload.summary,
                 releaseId: release.id,
-                moving: upload.progress.uploading > 0
+                moving: upload.step == .sending
             ) {
                 run { try await sync.cancelReleaseTransition(release.id) }
             }

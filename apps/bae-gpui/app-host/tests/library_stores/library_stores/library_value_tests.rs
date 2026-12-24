@@ -21,7 +21,6 @@ fn from_list_row() {
         media: Vec::new(),
         media_terms: Vec::new(),
         storage_actions: Vec::new(),
-        upload: None,
         file_count: 0,
         total_size: 200,
         cover: Some(cover("2")),

@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
         ThemeRadius, ThemeSpace,
     },
     BridgeDownloadEntryStep, BridgeDownloadKind, BridgeReleaseStorageAction,
-    BridgeStorageRowStatus, BridgeUploadActivity, BridgeUploadStep,
+    BridgeStorageRowStatus, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_store::{
     DownloadStore, FastValueArrival, FastValueGlide, LatestSource, OutboxStore,
@@ -236,7 +236,7 @@ impl Word {
             Self::Pinned => text!(strings, Localizable, "Pinned"),
             Self::Cloud => text!(strings, Localizable, "Cloud"),
             Self::Queued => text!(strings, Localizable, "Queued"),
-            Self::QueuedToUpload => BridgeUploadActivity::Queued.text(strings).into(),
+            Self::QueuedToUpload => BridgeUploadStep::Queued.text(strings).into(),
             Self::QueuedDownload(kind) => StorageWords::queued_download(*kind, strings),
             Self::Waiting(_) => text!(strings, Localizable, "Waiting"),
             Self::Error(_) => text!(strings, Localizable, "Error"),

@@ -250,7 +250,6 @@ final class AlbumPinActionsTests: HostedTestCase {
         let releaseStorage = BridgeReleaseStorageBand(
             storageState: .inStorage(pinned: pinned),
             storageActions: [pinned ? .unpin : .pin],
-            upload: nil,
             change: nil,
             transitioning: false,
             unplayableLine: nil,

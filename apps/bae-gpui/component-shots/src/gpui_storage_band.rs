@@ -78,7 +78,6 @@ fn resting(state: BridgeReleaseStorageState) -> BridgeReleaseStorageBand {
             BridgeReleaseStorageAction::Pin,
             BridgeReleaseStorageAction::MoveToThisDevice,
         ],
-        upload: None,
         change: None,
         transitioning: false,
         unplayable_line: None,

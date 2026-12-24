@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiWindowTheme, ThemeSpace},
     BridgeDownloadKind, BridgeDownloadOp, BridgeDownloadState, BridgeError, BridgeErrorCategory,
     BridgeOutputState, BridgeStorageInspectorFile, BridgeStorageInspectorTransfer,
-    BridgeUploadActivity, BridgeUploadStep,
+    BridgeUploadStep,
 };
 use bae_gpui_bae_kit_services::StorageInspector;
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
@@ -242,7 +242,7 @@ impl GpuiStorageInspector {
             matches!(
                 transfer,
                 BridgeStorageInspectorTransfer::Upload { upload, .. }
-                    if upload.progress.activity == BridgeUploadActivity::Uploading
+                    if upload.step == BridgeUploadStep::Sending
             )
         });
 

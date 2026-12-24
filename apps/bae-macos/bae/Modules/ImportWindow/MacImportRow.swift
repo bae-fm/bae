@@ -123,7 +123,7 @@ struct MacImportRow: View {
             DoneRowUploadLineContainer(releaseId: releaseId)
                 .themeText(.detail)
         case .queuedToUpload:
-            ImportRowStateText(text: BridgeUploadActivity.queued.phaseText)
+            ImportRowStateText(text: BridgeUploadStep.queued.phaseText)
         case .error(let failure):
             ImportRowStateText(text: failure.rowLine)
         case nil:
@@ -145,7 +145,7 @@ private struct DoneRowUploadLineContainer: View {
 
     var body: some View {
         MacProgressLine(
-            BridgeUploadActivity.uploading.phaseText,
+            BridgeUploadStep.sending.phaseText,
             bar: StreamBar(
                 stream: .upload(
                     outboxStore.uploadProgress(forRelease: releaseId)

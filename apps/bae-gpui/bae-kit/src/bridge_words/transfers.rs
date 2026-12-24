@@ -2,9 +2,9 @@ use std::borrow::Cow;
 
 use bae_bridge::BridgeActivityLine;
 use bae_bridge_shared::{
-    bridge_queue_wait_key, bridge_transfer_action_key, bridge_upload_activity_key,
-    bridge_upload_queue_wait_key, BridgeCountLabel, BridgeQueueWait, BridgeReleaseStorageAction,
-    BridgeUploadActivity, BridgeUploadQueueWait,
+    bridge_queue_wait_key, bridge_transfer_action_key, bridge_upload_queue_wait_key,
+    bridge_upload_step_key, BridgeCountLabel, BridgeQueueWait, BridgeReleaseStorageAction,
+    BridgeUploadQueueWait, BridgeUploadStep,
 };
 use bae_bridge_sync::BridgeTransferBatch;
 use bae_bridge_transfers::{
@@ -120,9 +120,9 @@ impl UploadQueueWaitText for BridgeUploadQueueWait {
     }
 }
 
-impl BridgeText for BridgeUploadActivity {
+impl BridgeText for BridgeUploadStep {
     fn text(&self, strings: &Strings) -> String {
-        strings.core(&bridge_upload_activity_key(*self), &[]).into_owned()
+        strings.core(&bridge_upload_step_key(self.clone()), &[]).into_owned()
     }
 }
 

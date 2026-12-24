@@ -87,7 +87,6 @@ unread = [
     "BridgeTriageRow.placement",
     "BridgeTriageRow.watched_folder_path",
     "BridgeTypedSearchHead.query",
-    "BridgeUploadProgress.queued",
     "BridgeUploadTransfer.bar",
 ]
 

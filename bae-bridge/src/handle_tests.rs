@@ -308,17 +308,6 @@ fn enqueue_export_missing_release_does_not_panic() {
     ));
 }
 
-#[test]
-fn upload_progress_keeps_the_counts_and_their_phase() {
-    let value = bae_bridge_shared::BridgeUploadProgress::from_core(bae_records::UploadProgress {
-        queued: 1,
-        uploading: 2,
-    });
-    assert_eq!(value.queued, 1);
-    assert_eq!(value.uploading, 2);
-    assert_eq!(value.activity, bae_bridge_shared::BridgeUploadActivity::Uploading);
-}
-
 /// A start that failed crosses as sync failed, its cause the category line
 /// the UI localizes, with Retry now while sync runs.
 #[test]

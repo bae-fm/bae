@@ -1860,12 +1860,12 @@ page uses only answers to the current request when it assembles a new page
 and keeps showing the previous release while those reads wait.
 The desktop apps' Storage sheet and a phone's album page read a release's
 storage with a query of their own, named by the release: where its files are,
-the storage actions it offers, what of it waits in the upload queue, where
-its pin or its move to the device stands and which change is on its way, which
-is its upload while files of it wait in the upload queue and else its pin or
-move while that waits or downloads. A phone's page shows its transfer
-lines from that query and offers Pin or Unpin once the query answers, and a
-query that fails shows why, with Retry. The track list returns the shown
+the storage actions it offers, where its pin or its move to the device stands
+and which change is on its way, which is its upload while files of it wait in
+the upload queue and else its pin or move while that waits or downloads. A
+phone's page shows its upload line while that change is an upload, shows its
+transfer lines from that query and offers Pin or Unpin once the query answers,
+and a query that fails shows why, with Retry. The track list returns the shown
 release's tracks by side, in playing order, with the stars this person gave
 each track and the headings and playing times the list shows. When the shown
 release holds the track the page opened at, the query gives its place in the

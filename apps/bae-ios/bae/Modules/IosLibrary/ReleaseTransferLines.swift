@@ -27,10 +27,10 @@ struct ReleaseTransferLines: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let upload = storage.upload {
+            if case .uploading(let step) = storage.change {
                 IosUploadLine(
-                    phase: upload.progress.activity.phaseText,
-                    missing: missingFile(of: upload.step)
+                    phase: step.phaseText,
+                    missing: missingFile(of: step)
                 )
             }
             if let pin = pinState {

@@ -5,10 +5,9 @@ use std::{rc::Rc, sync::Arc};
 use bae_gpui_album_page::{AlbumStorageServices, GpuiAlbumStorage};
 use bae_gpui_bae_kit::{
     BridgeFile, BridgeReleaseFileColumn, BridgeReleaseFileOrder, BridgeReleaseFilesRequest,
-    BridgeReleaseStorageBand, BridgeReleaseStorageState, BridgeReleaseUpload,
-    BridgeReleaseUploadTransfer, BridgeStorageRowStatus, BridgeTransfersFastValue,
-    BridgeTransfersFastValueChange, BridgeUploadActivity, BridgeUploadBar, BridgeUploadProgress,
-    BridgeUploadStep, RecordingBugReporter,
+    BridgeReleaseStorageBand, BridgeReleaseStorageState, BridgeReleaseUploadTransfer,
+    BridgeStorageRowStatus, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
+    BridgeUploadBar, BridgeUploadStep, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::KeyedDetailDelivery;
 use bae_gpui_bae_kit_store::{DownloadStore, LatestFeed, OutboxStore};
@@ -35,14 +34,8 @@ pub(super) fn request(
 
 /// A local release whose one file is on its way to the cloud.
 pub(super) fn uploading() -> BridgeReleaseStorageBand {
-    let progress =
-        BridgeUploadProgress { queued: 0, uploading: 1, activity: BridgeUploadActivity::Uploading };
-    let step = BridgeUploadStep::Sending;
-    let change = Some(BridgeStorageRowStatus::Uploading { step: step.clone() });
-    let upload = BridgeReleaseUpload { progress, summary: Vec::new(), step };
     BridgeReleaseStorageBand {
-        upload: Some(upload),
-        change,
+        change: Some(BridgeStorageRowStatus::Uploading { step: BridgeUploadStep::Sending }),
         transitioning: true,
         ..band(BridgeReleaseStorageState::OnOneDevice, &[])
     }

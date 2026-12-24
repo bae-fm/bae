@@ -18,9 +18,9 @@ import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.StatusTone
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_albums.BridgeReleaseStorageBand
-import uniffi.bae_bridge_shared.BridgeUploadProgress
+import uniffi.bae_bridge_shared.BridgeStorageRowStatus
 import uniffi.bae_bridge_shared.BridgeUploadStep
-import uniffi.bae_bridge_shared.bridgeUploadActivityKey
+import uniffi.bae_bridge_shared.bridgeUploadStepKey
 
 /** The release's upload line over its download control. */
 @Composable
@@ -30,7 +30,7 @@ internal fun ReleaseTransferLines(
     storage: BridgeReleaseStorageBand,
 ) {
     Column(modifier = Modifier.countsLayout("ReleaseTransferLines")) {
-        storage.upload?.let { AndroidUploadLineContainer(it.progress, it.step) }
+        (storage.change as? BridgeStorageRowStatus.Uploading)?.let { AndroidUploadLineContainer(it.step) }
         AndroidDownloadControlContainer(session = session, releaseId = releaseId, status = storage.downloadStatus)
     }
 }
@@ -41,12 +41,9 @@ internal fun ReleaseTransferLines(
  * quiet warning naming the file whose missing original its move waits for.
  */
 @Composable
-internal fun AndroidUploadLineContainer(
-    progress: BridgeUploadProgress,
-    step: BridgeUploadStep,
-) {
+internal fun AndroidUploadLineContainer(step: BridgeUploadStep) {
     AndroidUploadLine(
-        LocalContext.current.coreString(bridgeUploadActivityKey(progress.activity)),
+        LocalContext.current.coreString(bridgeUploadStepKey(step)),
         (step as? BridgeUploadStep.WaitingForFile)?.fileName,
         modifier = Modifier.countsLayout("AndroidUploadLineContainer"),
     )

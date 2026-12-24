@@ -248,7 +248,6 @@ enum AlbumPageFixture {
         return BridgeReleaseStorageBand(
             storageState: .inStorage(pinned: false),
             storageActions: actions,
-            upload: nil,
             change: nil,
             transitioning: false,
             unplayableLine: nil,

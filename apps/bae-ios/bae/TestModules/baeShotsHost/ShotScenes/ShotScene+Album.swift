@@ -322,9 +322,7 @@ extension BoardAlbumDetail {
     /// missing original `missing`, which the page shows above its tracks.
     fileprivate func uploading(missing: String? = nil) -> Self {
         var detail = self
-        detail.storage.upload = BridgeReleaseUpload(
-            progress: BridgeUploadProgress(queued: 1, uploading: 0, activity: .queued),
-            summary: [],
+        detail.storage.change = .uploading(
             step: missing.map { .waitingForFile(fileName: $0) } ?? .queued
         )
         detail.storage.showsTransferLines = true

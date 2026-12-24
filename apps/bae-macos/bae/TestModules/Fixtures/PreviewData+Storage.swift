@@ -200,11 +200,6 @@ extension PreviewData {
     static let uploadingRelease = PreviewReleaseUpload(
         releaseId: "rel-row-1",
         upload: BridgeReleaseUpload(
-            progress: BridgeUploadProgress(
-                queued: 1,
-                uploading: 1,
-                activity: .uploading
-            ),
             summary: [
                 transferCount("core.queue.uploading", 1, .moving),
                 transferCount("core.queue.queued_to_upload", 1, .waiting),
@@ -229,11 +224,6 @@ extension PreviewData {
     static let queuedRelease = PreviewReleaseUpload(
         releaseId: "rel-row-2",
         upload: BridgeReleaseUpload(
-            progress: BridgeUploadProgress(
-                queued: 1,
-                uploading: 0,
-                activity: .queued
-            ),
             summary: [
                 transferCount("core.queue.queued_to_upload", 1, .waiting)
             ],

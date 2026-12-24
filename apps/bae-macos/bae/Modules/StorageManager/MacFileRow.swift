@@ -76,7 +76,7 @@ struct MacFileRow: View {
         case .queuedUpload:
             StorageFileMark(
                 state: .queued(
-                    Text(verbatim: BridgeUploadActivity.queued.phaseText)
+                    Text(verbatim: BridgeUploadStep.queued.phaseText)
                 )
             )
         case .queuedDownload(let kind):

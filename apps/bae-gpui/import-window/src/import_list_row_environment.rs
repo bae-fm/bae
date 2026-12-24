@@ -1,10 +1,10 @@
 //! What the list's rows are drawn with, which the window around the list gives the table.
 
 use bae_gpui_bae_kit::{
-    bridge_upload_activity_key,
+    bridge_upload_step_key,
     strings::Strings,
     theme::{GpuiTheme, GpuiWindowTheme, ThemeRadius, ThemeSize},
-    BridgeImportStep, BridgeMessage, BridgeReleaseUploadTransfer, BridgeUploadActivity, ImageTurn,
+    BridgeImportStep, BridgeMessage, BridgeReleaseUploadTransfer, BridgeUploadStep, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
 use bae_gpui_bae_kit_store::{LatestStream, OutboxStore};
@@ -122,7 +122,7 @@ impl<H: ImageCore> ImportListRowEnvironment<H> {
             )
         });
         let message = BridgeMessage {
-            key: bridge_upload_activity_key(BridgeUploadActivity::Uploading),
+            key: bridge_upload_step_key(BridgeUploadStep::Sending),
             args: Vec::new(),
         };
         GpuiProgressContainer::follow_share(

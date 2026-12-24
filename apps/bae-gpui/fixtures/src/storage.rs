@@ -14,8 +14,8 @@ use bae_gpui_bae_kit::{
     BridgeStorageInspector, BridgeStorageInspectorFile, BridgeStorageInspectorTransfer,
     BridgeStorageRow, BridgeStorageRowStatus, BridgeStorageSelection, BridgeStorageSoleRelease,
     BridgeTransferCount, BridgeTransferStage, BridgeTransfersFastValue,
-    BridgeTransfersFastValueChange, BridgeUploadActivity, BridgeUploadBar, BridgeUploadFileState,
-    BridgeUploadProgress, BridgeUploadQueueRun, BridgeUploadStep, BridgeUploadTransfer,
+    BridgeTransfersFastValueChange, BridgeUploadBar, BridgeUploadFileState, BridgeUploadQueueRun,
+    BridgeUploadStep, BridgeUploadTransfer,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_fake_core::{
@@ -389,19 +389,9 @@ fn upload(
     step: BridgeUploadStep,
     summary: Vec<BridgeTransferCount>,
 ) -> BridgeStorageInspectorTransfer {
-    let sending = step == BridgeUploadStep::Sending;
-    let progress = BridgeUploadProgress {
-        queued: if sending { 7 } else { 9 },
-        uploading: sending.into(),
-        activity: if sending {
-            BridgeUploadActivity::Uploading
-        } else {
-            BridgeUploadActivity::Queued
-        },
-    };
     BridgeStorageInspectorTransfer::Upload {
         release: inspected_release(release),
-        upload: BridgeReleaseUpload { progress, summary, step },
+        upload: BridgeReleaseUpload { summary, step },
     }
 }
 

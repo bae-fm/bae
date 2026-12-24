@@ -103,7 +103,6 @@ extension ShotScene {
             let band = BridgeReleaseStorageBand(
                 storageState: state,
                 storageActions: [.pin, .moveToThisDevice],
-                upload: nil,
                 change: change,
                 transitioning: change != nil
                     && change != .pinning(step: .queued),

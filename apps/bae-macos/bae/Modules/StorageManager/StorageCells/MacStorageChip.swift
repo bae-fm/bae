@@ -55,7 +55,7 @@ public struct MacStorageChip: View {
                 StorageUploadingChipContainer(releaseId: releaseId)
             case .uploading(.queued), .uploading(.waitingForFile):
                 if long {
-                    StorageWord(verbatim: BridgeUploadActivity.queued.phaseText)
+                    StorageWord(verbatim: BridgeUploadStep.queued.phaseText)
                 }
                 else {
                     StorageWord("Queued")

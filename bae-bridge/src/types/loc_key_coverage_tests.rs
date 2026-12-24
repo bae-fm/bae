@@ -422,9 +422,13 @@ fn produced_keys() -> Vec<String> {
     ] {
         keys.push(bridge_provider_sign_out_key(instruction));
     }
-    // bridge_upload_activity_key — each variant carries a key.
-    for activity in [BridgeUploadActivity::Uploading, BridgeUploadActivity::Queued] {
-        keys.push(bridge_upload_activity_key(activity));
+    // bridge_upload_step_key — each variant carries a key.
+    for step in [
+        BridgeUploadStep::WaitingForFile { file_name: String::new() },
+        BridgeUploadStep::Sending,
+        BridgeUploadStep::Queued,
+    ] {
+        keys.push(bridge_upload_step_key(step));
     }
     // BridgeOpenProgress — each step carries a key.
     for step in [BridgeOpenStep::Rebuilding, BridgeOpenStep::Migrating] {

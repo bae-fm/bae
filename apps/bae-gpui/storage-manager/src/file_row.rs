@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
         ThemeOpacity, ThemeSize, ThemeSpace,
     },
     BridgeDownloadKind, BridgeFileDownload, BridgeFileProblem, BridgeFileUpload, BridgeMessage,
-    BridgeStorageInspectorFile, BridgeUploadActivity, BridgeUploadFileState,
+    BridgeStorageInspectorFile, BridgeUploadFileState, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_views::{
     control::{help_tip, Control},
@@ -77,7 +77,7 @@ impl FilePlace {
         Some(match self {
             Self::Stored => return None,
             Self::Stopped(problem) => problem_words(*problem, strings),
-            Self::QueuedUpload => BridgeUploadActivity::Queued.text(strings).into(),
+            Self::QueuedUpload => BridgeUploadStep::Queued.text(strings).into(),
             Self::QueuedDownload(kind) => kind.queued_label(strings).into_owned().into(),
             Self::Sending { .. } => StorageTransferKind::Upload.progress_name(strings),
             Self::Downloading { kind, .. } => {

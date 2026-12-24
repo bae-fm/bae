@@ -177,7 +177,6 @@ async fn a_listed_release_reads_its_queued_upload_from_the_queue() {
     assert_eq!(
         queued.upload.map(bae_views::album_detail::ReleaseUpload::from_raw),
         Some(bae_views::album_detail::ReleaseUpload {
-            progress: bae_records::UploadProgress { queued: 2, uploading: 0 },
             summary: vec![bae_transfers::TransferCount {
                 label: bae_types::count_label::CountLabel {
                     key: "core.queue.queued_to_upload".into(),

@@ -61,7 +61,6 @@ pub fn release_band(
     BridgeReleaseStorageBand {
         storage_state: state,
         storage_actions: actions.to_vec(),
-        upload: None,
         change: None,
         transitioning: false,
         unplayable_line: None,

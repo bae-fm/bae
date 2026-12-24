@@ -120,11 +120,6 @@ struct StorageManagerRestoreTests {
                     totalSize: release.release.totalSize
                 ),
                 upload: BridgeReleaseUpload(
-                    progress: BridgeUploadProgress(
-                        queued: 1,
-                        uploading: 0,
-                        activity: .queued
-                    ),
                     summary: [],
                     step: .waitingForFile(fileName: missing)
                 )

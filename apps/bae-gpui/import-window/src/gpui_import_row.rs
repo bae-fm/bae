@@ -13,7 +13,7 @@ use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeOpacity},
     BridgeIdentifyingStep, BridgeImportStep, BridgeTriageRow, BridgeTriageRowStatus,
-    BridgeTriageStateLine, BridgeUploadActivity,
+    BridgeTriageStateLine, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore};
 use bae_gpui_bae_kit_views::{
@@ -160,7 +160,7 @@ impl<H: ImageCore> GpuiImportRow<H> {
     fn state_text(&self, strings: &Strings) -> Option<SharedString> {
         match &self.row.live.status {
             Some(BridgeTriageRowStatus::Line { line: BridgeTriageStateLine::QueuedToUpload }) => {
-                Some(BridgeUploadActivity::Queued.text(strings).into())
+                Some(BridgeUploadStep::Queued.text(strings).into())
             }
             Some(BridgeTriageRowStatus::Line { line: BridgeTriageStateLine::Error { .. } }) => {
                 Some(text!(strings, Core, "core.error.category.internal").into_owned().into())

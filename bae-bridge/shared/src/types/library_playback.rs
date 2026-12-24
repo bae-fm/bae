@@ -32,7 +32,6 @@ impl BridgeFile {
 impl crate::BridgeReleaseUpload {
     pub fn from_core(upload: bae_views::album_detail::ReleaseUpload) -> Self {
         Self {
-            progress: crate::BridgeUploadProgress::from_core(upload.progress),
             summary: upload
                 .summary
                 .into_iter()
@@ -192,12 +191,11 @@ pub struct BridgeImageRef {
     pub image_type: BridgeLibraryImageType,
 }
 
-/// A release's files in this device's upload queue: how many wait and how
-/// many are being sent now. Mirrors `ReleaseUpload`; how far and how fast
-/// they go is the release's upload transfer.
+/// A release's files in this device's upload queue: their counts and the step
+/// the upload is at. Mirrors `ReleaseUpload`; how far and how fast they go is
+/// the release's upload transfer.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeReleaseUpload {
-    pub progress: crate::BridgeUploadProgress,
     /// How many of the release's files are uploading, queued and stored,
     /// each left out at zero.
     pub summary: Vec<crate::BridgeTransferCount>,

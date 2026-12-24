@@ -9,8 +9,7 @@ use bae_gpui_bae_kit::{
     BridgeFileUpload, BridgeInspectedRelease, BridgeOutputKind, BridgeOutputOp, BridgeOutputState,
     BridgeQueuedRelease, BridgeReleaseUpload, BridgeStorageFilter, BridgeStorageInspector,
     BridgeStorageInspectorFile, BridgeStorageInspectorTransfer, BridgeTransfersFastValue,
-    BridgeTransfersFastValueChange, BridgeUploadActivity, BridgeUploadFileState,
-    BridgeUploadProgress, BridgeUploadStep, RecordingBugReporter,
+    BridgeTransfersFastValueChange, BridgeUploadFileState, BridgeUploadStep, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     KeyedDetailDelivery, LibrarySessionHandle, PreparedLibrary, StorageInspector,
@@ -267,11 +266,6 @@ pub(super) fn upload(missing: Option<&str>) -> BridgeStorageInspectorTransfer {
     BridgeStorageInspectorTransfer::Upload {
         release: release(),
         upload: BridgeReleaseUpload {
-            progress: BridgeUploadProgress {
-                queued: 1,
-                uploading: 0,
-                activity: BridgeUploadActivity::Queued,
-            },
             summary: Vec::new(),
             step: match missing {
                 Some(file_name) => BridgeUploadStep::WaitingForFile { file_name: file_name.into() },

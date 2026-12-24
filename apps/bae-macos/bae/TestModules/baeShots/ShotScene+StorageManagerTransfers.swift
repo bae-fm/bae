@@ -423,11 +423,6 @@ extension ShotScene {
     /// `missing`.
     private static func uploadStage(missing: String?) -> ShotStage {
         let upload = BridgeReleaseUpload(
-            progress: BridgeUploadProgress(
-                queued: 6,
-                uploading: 0,
-                activity: .queued
-            ),
             summary: [
                 PreviewData.transferCount(
                     "core.queue.queued_to_upload",

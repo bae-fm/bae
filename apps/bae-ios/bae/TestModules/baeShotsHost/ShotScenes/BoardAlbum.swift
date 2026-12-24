@@ -203,7 +203,6 @@ enum BoardAlbum {
             storage: BridgeReleaseStorageBand(
                 storageState: .onOneDevice,
                 storageActions: [],
-                upload: nil,
                 change: nil,
                 transitioning: false,
                 unplayableLine: nil,
