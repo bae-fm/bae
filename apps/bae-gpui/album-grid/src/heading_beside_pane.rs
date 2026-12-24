@@ -22,8 +22,7 @@ pub struct GpuiHeadingBesidePane {
 impl GpuiHeadingBesidePane {
     /// How far right of its laid out place the heading of a view `width` wide stands.
     fn shift(&self, width: Pixels, cx: &App) -> Pixels {
-        let ends = if self.side_pane.is_open() { SIDE_PANE_WIDTH } else { px(0.) };
-        let closed = width + ends;
+        let closed = width + self.side_pane.width_at_rest();
         let left = |width: Pixels| {
             BridgeAlbumGridMetrics::new(f64::from(f32::from(width)), self.full_width).row_left
                 as f32

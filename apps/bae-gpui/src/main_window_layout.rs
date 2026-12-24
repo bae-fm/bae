@@ -62,13 +62,12 @@ impl MainWindowLayoutState {
     /// Turns the pane toward `open`.
     fn turn(&self, open: bool, now: Instant, still: bool) {
         let pane = &self.side_pane;
-        if open == pane.is_open() {
-            return;
-        }
+        let was_at_rest = !pane.is_moving(now);
         // The first frame of a pane that opens from closed waits for nothing its content
         // builds.
-        self.pane_content_waits.set(open && !still && !pane.is_moving(now));
-        pane.turn(open, now, still);
+        if pane.turn(open, now, still) {
+            self.pane_content_waits.set(open && !still && was_at_rest);
+        }
     }
 
     /// Shows `section`, and keeps the one it replaces to fade it out.
@@ -164,7 +163,7 @@ impl Element for GpuiMainWindowLayout {
         parts.title_bar.prepaint_at(bounds.origin, window, cx);
 
         let taken = pane.taken(now);
-        let ends = if pane.is_open() { SIDE_PANE_WIDTH } else { px(0.) };
+        let ends = pane.width_at_rest();
         let section_size = |section: &MainWindowSection| {
             size(width - if section.moves_itself { ends } else { taken }, height)
         };

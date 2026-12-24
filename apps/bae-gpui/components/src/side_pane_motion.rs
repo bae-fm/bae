@@ -53,10 +53,10 @@ impl SidePaneMotion {
 
     /// Turns the pane toward `open` at `now`, from where it stands and with the speed it has.
     /// `still`, as with reduced motion, shows the end at once. A pane already on its way there
-    /// goes on.
-    pub fn turn(&self, open: bool, now: Instant, still: bool) {
+    /// goes on, and the answer is then false.
+    pub fn turn(&self, open: bool, now: Instant, still: bool) -> bool {
         if open == self.is_open() {
-            return;
+            return false;
         }
         let left = self.left(now);
         let end = |open| if open { f32::from(SIDE_PANE_WIDTH) } else { 0. };
@@ -69,6 +69,7 @@ impl SidePaneMotion {
             }
         };
         self.turn.set(Turn { open, from, began: None });
+        true
     }
 
     /// When the springs of the last turn began, which the first call after it sets to `now`.
@@ -91,10 +92,18 @@ impl SidePaneMotion {
         }
     }
 
+    /// The width the pane takes of the window once it stops.
+    pub fn width_at_rest(&self) -> Pixels {
+        if self.is_open() {
+            SIDE_PANE_WIDTH
+        } else {
+            px(0.)
+        }
+    }
+
     /// The width the pane takes of the window at `now`. The spring passes its end a little.
     pub fn taken(&self, now: Instant) -> Pixels {
-        let end = if self.is_open() { SIDE_PANE_WIDTH } else { px(0.) };
-        end + px(self.left(now).position)
+        self.width_at_rest() + px(self.left(now).position)
     }
 
     /// The width a view that already stands beside the open pane reaches under what the pane
