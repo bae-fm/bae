@@ -155,6 +155,8 @@ extension WorkBudgets {
         // layouts add up to 36 questions to each Storage Manager case.
         .storageManager(.selectRelease): 164,
         .storageManager(.selectNextRelease): 75,
+        .storageManager(.extendSelectionByArrow): 14,
+        .storageManager(.shiftClickRelease): 14,
         .storageManager(.commandClickRelease): 86,
         .storageManager(.askToMoveToCloud): 98,
         .storageManager(.confirmMoveToCloud): 98,
@@ -491,6 +493,7 @@ extension WorkBudgets {
         // Repeats count 172 or 180.
         .importList(.selectRow): 180,
         .importList(.selectNextRow): 69,
+        .importList(.selectPreviousRow): 0,
         .importList(.commandClickRow): 80,
         // Extending a range lays out the table's keyboard selection and the bulk pane.
         .importList(.shiftClickRow): 80,

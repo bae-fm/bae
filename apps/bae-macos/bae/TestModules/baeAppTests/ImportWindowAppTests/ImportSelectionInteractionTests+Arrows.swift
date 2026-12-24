@@ -11,6 +11,7 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// The arrow keys move from the release the person picked last, wherever the
 /// list is scrolled.
@@ -41,24 +42,31 @@ extension ImportSelectionInteractionTests {
     func anArrowUpEndsBelowThePinnedHeader() async throws {
         let list = ArrowList(releases: 60, grouped: true)
         try await list.open { run, table in
-            // Row 0 is the group's header, so release `n` is at row `n`.
+            // Row 0 is the group's header, so release `n` is at row `n`. Row
+            // 5 starts right below the pinned header, which covers row 4.
+            let scrollView = try #require(table.enclosingScrollView)
+            let clip = scrollView.contentView
+            let header = ImportCandidateTableLayout.headerRowHeight
+            clip.scroll(
+                to: NSPoint(x: 0, y: table.rect(ofRow: 5).minY - header)
+            )
+            scrollView.reflectScrolledClipView(clip)
+            try await run.settled()
             try HostedInput.click(row: 5, in: table)
             try await run.settled("the release to be selected") {
                 table.selectedRowIndexes == [5]
             }
-            table.scrollRowToVisible(40)
-            try await run.settled()
 
-            try run.key(.upArrow)
-            try await run.settled("the release above to be selected") {
-                table.selectedRowIndexes == [4]
+            let over = try await run.overBudget(
+                .importList(.selectPreviousRow),
+                settling: "the release above to be selected",
+                until: { table.selectedRowIndexes == [4] }
+            ) {
+                try run.key(.upArrow)
             }
-            let clip = try #require(table.enclosingScrollView).contentView
-            #expect(
-                table.rect(ofRow: 4).minY
-                    >= clip.bounds.minY
-                    + ImportCandidateTableLayout.headerRowHeight
-            )
+            #expect(run.calls("importList.releaseBeside").count == 1)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            #expect(table.rect(ofRow: 4).minY >= clip.bounds.minY + header)
             #expect(table.rect(ofRow: 4).maxY <= clip.bounds.maxY)
         }
     }

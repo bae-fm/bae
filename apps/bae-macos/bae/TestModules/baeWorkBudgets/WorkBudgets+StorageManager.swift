@@ -6,6 +6,10 @@ enum StorageManagerInteraction: Hashable, Sendable {
     case selectRelease
     /// Down moves the selection to the next release.
     case selectNextRelease
+    /// Shift-Down adds the next release to the selection.
+    case extendSelectionByArrow
+    /// Shift-click selects the releases up to the clicked one.
+    case shiftClickRelease
     /// Command-click adds a release to the selection.
     case commandClickRelease
     /// Move to cloud in a row's menu asks before it moves the release.

@@ -22,6 +22,7 @@ enum ImportListInteraction: Hashable {
     case selectAll
     case selectRow
     case selectNextRow
+    case selectPreviousRow
     case commandClickRow
     case shiftClickRow
     case shiftArrowRow
