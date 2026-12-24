@@ -484,6 +484,87 @@ extension ServerSettingsInteractionTests {
     }
 }
 
+extension ServerSettingsInteractionTests {
+    @Test(
+        "A turned MCP switch draws the person's choice once",
+        arguments: [true, false]
+    )
+    func aTurnedMcpSwitchDrawsTheChoiceOnce(_ chosen: Bool) async throws {
+        var config = BridgeConfig.fake()
+        config.mcp.enabled = !chosen
+        try await SettingsInteractionWindow.open(.automation, config: config) {
+            settings in
+            var drawn = try await DrawnSwitch("Enable MCP server", in: settings)
+            try await drawn.turn()
+            while try await drawn.takeAnswer() {}
+            #expect(drawn.values == [!chosen, chosen])
+        }
+    }
+
+    @Test("Two turns of the MCP switch before a save returns draw each once")
+    func twoTurnsOfTheMcpSwitchDrawEachChoiceOnce() async throws {
+        try await SettingsInteractionWindow.open(.automation) { settings in
+            var drawn = try await DrawnSwitch("Enable MCP server", in: settings)
+            try await drawn.turn()
+            // The first save writes its row, and returns only after the app
+            // has read it.
+            try #require(try await drawn.takeAnswer())
+            try await drawn.turn()
+            while try await drawn.takeAnswer() {}
+            #expect(drawn.values == [false, true, false])
+            #expect(
+                settings.screen.calls("setMcpServerConfig")
+                    == ["true, 47777", "false, 47777"]
+            )
+        }
+    }
+}
+
+/// The values that a switch of Settings draws in turn, a repeat of the value
+/// before it left out.
+@MainActor
+private struct DrawnSwitch {
+    private let name: String
+    private let settings: SettingsInteractionWindow
+    private(set) var values: [Bool] = []
+
+    init(_ name: String, in settings: SettingsInteractionWindow) async throws {
+        self.name = name
+        self.settings = settings
+        try await read()
+    }
+
+    mutating func turn() async throws {
+        try settings.click(settings.control(name, role: kAXCheckBoxRole))
+        try await read()
+    }
+
+    /// Has the fake core hand on the answer that it owes first, and returns
+    /// whether it owed one.
+    mutating func takeAnswer() async throws -> Bool {
+        guard settings.app.line.handOnNext() else { return false }
+        try await read()
+        return true
+    }
+
+    /// Records what the switch draws once the app has taken what the fake core
+    /// handed on.
+    private mutating func read() async throws {
+        try await Wait.untilTaken(
+            window: settings.window,
+            fake: settings.app.line
+        )
+        let toggle = try settings.control(name, role: kAXCheckBoxRole)
+        guard case .number(let value) = toggle.value else {
+            Issue.record("The \(name) switch has no value")
+            return
+        }
+        if values.last != (value == 1) {
+            values.append(value == 1)
+        }
+    }
+}
+
 extension SettingsInteractionWindow {
     fileprivate func submit(
         _ text: String,
