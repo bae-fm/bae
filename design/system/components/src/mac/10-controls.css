@@ -208,6 +208,9 @@
 .bae-m-codetext-placeholder { color: var(--text-tertiary); }
 /* AppKit's insertion point, at the start of the first line: 2pt wide with round ends, a mono line tall, in the accent, centred on the text's left edge and starting half a point above the line. */
 .bae-m-caret { position: absolute; left: calc(var(--space-field-inset) - 1px); top: calc(var(--space-related) - 0.5px); width: 2px; height: var(--type-mono-line-height); border-radius: 999px; background: var(--accent); }
+/* The caret after a typed code takes no room in its line, and sits centred on the end of the last character. */
+.bae-g-codetext-caret { position: relative; display: inline-block; left: 0; top: -0.5px; width: 0; vertical-align: top; }
+.bae-g-codetext-caret::after { content: ''; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; border-radius: 999px; background: var(--accent); }
 .bae-m-field-note { padding-left: var(--space-field-inset); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: color-mix(in srgb, var(--text-secondary) 50%, var(--text-tertiary)); }
 .bae-m-errorline { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--danger); }
 

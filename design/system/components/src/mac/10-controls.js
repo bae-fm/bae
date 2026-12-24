@@ -84,7 +84,7 @@
       var input = selected ? h('div', { role: 'textbox', 'aria-label': props.label, className: cx(inputClass, 'bae-m-input-focused', 'bae-m-input-selected') },
         h('span', { className: 'bae-m-selection' }, props.value || '')) : props.code ? h('div', { role: 'textbox', 'aria-multiline': true, 'aria-label': props.label, 'aria-placeholder': placeholder || null,
         className: cx(inputClass, 'bae-m-codetext', focused && 'bae-m-input-focused', isError && 'bae-m-input-error') },
-        props.value ? groupCode(props.value) : [focused ? h('span', { key: 'caret', className: 'bae-m-caret', 'aria-hidden': true }) : null,
+        props.value ? [groupCode(props.value), focused && P.face ? h('span', { key: 'caret', className: 'bae-m-caret bae-g-codetext-caret', 'aria-hidden': true }) : null] : [focused ? h('span', { key: 'caret', className: 'bae-m-caret', 'aria-hidden': true }) : null,
           h('span', { key: 'hint', className: 'bae-m-codetext-placeholder', 'aria-hidden': true }, placeholder)]) : h('input', {
         className: cx(inputClass, dots && 'bae-m-input-dotted', focused && 'bae-m-input-focused', isError && 'bae-m-input-error'),
         id: props.inputId, type: props.secret ? 'password' : 'text',
