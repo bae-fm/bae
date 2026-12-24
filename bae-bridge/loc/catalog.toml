@@ -966,7 +966,7 @@ da = "Noget gik galt, da dit bibliotek blev læst."
 nb = "Noe gikk galt da biblioteket ditt ble lest."
 fi = "Jokin meni pieleen kirjastoasi luettaessa."
 [messages."core.error.unreadable_picture"]
-comment = "Error line: the picture the person added is not an image bae can read."
+comment = "Error line: the picture the person added or picked as a cover is not an image bae can read."
 value = "Could not read that picture."
 
 [messages."core.error.unreadable_picture".translations]

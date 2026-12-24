@@ -88,35 +88,143 @@ async fn change_cover_to_a_catalog_image_stores_its_catalog_and_address() {
     );
 }
 
-/// A picked image that doesn't decode is refused as artwork that couldn't be
-/// read, the class the import gives the same failure, and stores nothing.
-#[tokio::test]
-async fn an_undecodable_cover_pick_is_refused_as_unreadable_artwork() {
-    let (test, _temp_dir) = setup_test_manager().await;
-    let manager = test.library.manager();
-    let album = create_test_album();
-    let release = create_test_release(&album.id);
-    manager.records.insert_album(&album).await.unwrap();
-    insert_release(manager, &release).await;
+/// The error of picking, as the cover of `release_id`, a release file named
+/// `filename` whose bytes are no image.
+async fn refused_release_file_pick(
+    manager: &LibraryManager,
+    release_id: &str,
+    filename: &str,
+    content_type: ContentType,
+) -> LibraryError {
     let source_dir = TestFolder::new();
-    let source_path = source_dir.path().join("broken.png");
-    let bytes = b"not an image".as_slice();
-    source_dir.write(&source_path, bytes);
+    let source_path = source_dir.path().join(filename);
+    source_dir.write(&source_path, b"not an image");
     let file = NewReleaseFile::new(
-        &release.id,
-        "broken.png",
-        ContentType::Png,
+        release_id,
+        filename,
+        content_type,
         bae_records::ReleaseFileRole::Artwork,
         coven::IdSource::new_id(&coven::UuidIds).to_string(),
         UtcDateTime::now(),
     );
     manager.add_external_file_for_test(&file, &source_path).await.unwrap();
 
+    manager
+        .change_cover(release_id, CoverSelection::ReleaseImage { file_id: file.id })
+        .await
+        .expect_err("bytes that are no image make no cover")
+}
+
+/// `error` refuses a picture as unreadable, with a detail that opens with
+/// `opening`.
+fn assert_unreadable_picture(error: &LibraryError, opening: &str) {
+    assert_eq!(error.category(), bae_diagnostics::UiErrorCategory::UnreadablePicture, "{error}");
+    assert!(
+        matches!(error, LibraryError::PictureImage { detail } if detail.starts_with(opening)),
+        "{error}"
+    );
+}
+
+/// A picked release image that doesn't decode is an unreadable picture, named
+/// by its file, and stores nothing.
+#[tokio::test]
+async fn an_undecodable_cover_pick_is_refused_as_unreadable_artwork() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let release = release_of(manager).await;
+
+    let error =
+        refused_release_file_pick(manager, &release.id, "broken.png", ContentType::Png).await;
+
+    assert_unreadable_picture(&error, "broken.png");
+    assert!(manager.records.cover_source_for_test(&release.id).await.unwrap().is_none());
+}
+
+#[tokio::test]
+async fn a_release_file_of_a_type_that_makes_no_cover_is_refused_as_unreadable() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let release = release_of(manager).await;
+
+    let error = refused_release_file_pick(manager, &release.id, "scan.bmp", ContentType::Bmp).await;
+
+    assert_unreadable_picture(&error, "scan.bmp");
+    assert!(manager.records.cover_source_for_test(&release.id).await.unwrap().is_none());
+}
+
+#[tokio::test]
+async fn an_undecodable_embedded_picture_is_refused_as_unreadable() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let release = release_of(manager).await;
+    let original = b"not an image";
+    embedded_picture(manager, &release.id, original, bae_records::NewEmbeddedPreview::Original)
+        .await;
+
     let error = manager
-        .change_cover(&release.id, CoverSelection::ReleaseImage { file_id: file.id })
+        .change_cover(
+            &release.id,
+            CoverSelection::Embedded { hash: bae_util::fs::hash_bytes(original) },
+        )
         .await
         .expect_err("bytes that are no image make no cover");
-    assert_eq!(error.category(), bae_diagnostics::UiErrorCategory::ImportData, "{error}");
+
+    assert_unreadable_picture(&error, "a picture embedded in the release's audio files");
+    assert!(manager.records.cover_source_for_test(&release.id).await.unwrap().is_none());
+}
+
+#[tokio::test]
+async fn an_embedded_picture_the_release_no_longer_has_changed_meanwhile() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let release = release_of(manager).await;
+
+    let error = manager
+        .change_cover(
+            &release.id,
+            CoverSelection::Embedded { hash: bae_util::fs::hash_bytes(b"gone") },
+        )
+        .await
+        .expect_err("a picture the release lacks makes no cover");
+
+    assert_eq!(error.category(), bae_diagnostics::UiErrorCategory::ChangedMeanwhile, "{error}");
+    assert!(manager.records.cover_source_for_test(&release.id).await.unwrap().is_none());
+}
+
+/// The person has no file to fix when a catalog's picture doesn't decode: the
+/// failure is the catalog's.
+#[tokio::test]
+async fn an_undecodable_catalog_picture_is_the_catalogs_failure() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let release = release_of(manager).await;
+    let url = "https://images.example/front.jpg";
+    test.library.remote_images().put_for_test(url, b"not an image").await;
+
+    let error = manager
+        .change_cover(
+            &release.id,
+            CoverSelection::RemoteCover {
+                url: url.to_string(),
+                catalog: bae_catalogs::catalog::Catalog::Discogs,
+            },
+        )
+        .await
+        .expect_err("bytes that are no image make no cover");
+
+    assert_ne!(error.category(), bae_diagnostics::UiErrorCategory::UnreadablePicture, "{error}");
+    assert!(
+        matches!(
+            &error,
+            LibraryError::Import(import) if matches!(
+                &**import,
+                bae_import::ImportError::Catalog(bae_catalogs::CatalogError::RemoteImage(
+                    bae_catalogs::remote_image::RemoteImageError::Unusable { .. }
+                ))
+            )
+        ),
+        "{error}"
+    );
     assert!(manager.records.cover_source_for_test(&release.id).await.unwrap().is_none());
 }
 

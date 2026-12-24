@@ -90,6 +90,10 @@ pub enum LibraryError {
     /// release before the operation read it.
     #[error("file {file_id} is not part of release {release_id}")]
     FileMissing { release_id: String, file_id: String },
+    /// An embedded picture a cover pick names is not one of the release's: it
+    /// left the release before the pick read it.
+    #[error("embedded picture {hash} is not part of release {release_id}")]
+    EmbeddedPictureMissing { release_id: String, hash: String },
     /// A release an edit names is not in the library: it was deleted, here
     /// or on another device, before the edit read it, so what the edit acted
     /// on changed meanwhile.
@@ -148,8 +152,9 @@ pub enum LibraryError {
     /// failed.
     #[error(transparent)]
     PersonEdit(bae_records::PersonEditError),
-    /// The image picked for an artist's picture cannot be decoded or resized.
-    #[error("the artist picture failed: {detail}")]
+    /// The picture picked as an artist's picture or a release's cover cannot
+    /// be decoded or resized, or is a file of a type that makes no cover.
+    #[error("the picture failed: {detail}")]
     PictureImage { detail: String },
     /// What a person a write fills is filled with could not be fetched: a
     /// source they link could not be reached, or Discogs' picture of them
@@ -378,9 +383,9 @@ impl LibraryError {
             LibraryError::RetryBlockedOperation(_) => C::Membership,
             #[cfg(desktop)]
             LibraryError::Import(error) => error.category(),
-            LibraryError::AlbumMissing { .. } | LibraryError::FileMissing { .. } => {
-                C::ChangedMeanwhile
-            }
+            LibraryError::AlbumMissing { .. }
+            | LibraryError::FileMissing { .. }
+            | LibraryError::EmbeddedPictureMissing { .. } => C::ChangedMeanwhile,
             LibraryError::Edit(reason) => C::InvalidEdit(*reason),
             LibraryError::ReleaseMissing { .. } => C::ChangedMeanwhile,
             LibraryError::FileRead { error, .. } => file_read_category(error),

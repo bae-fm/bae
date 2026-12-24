@@ -194,42 +194,57 @@ impl LibraryManager {
     /// release's embedded pictures; a `RemoteCover` one downloads the catalog's
     /// image from a URL and keeps it as the cover's original. In every case the
     /// cover's browse and large copies are made from the picture.
+    ///
+    /// A picture of the release that is no readable image is
+    /// [`LibraryError::PictureImage`], and a catalog's is the catalog's failure.
     #[cfg(desktop)]
     pub async fn change_cover(
         &self,
         release_id: &str,
         selection: CoverSelection,
     ) -> Result<(), LibraryError> {
-        let (picture, bytes) = match selection {
+        let (picture, copies) = match selection {
             CoverSelection::ReleaseImage { file_id } => {
                 let file = self.release_file(release_id, &file_id).await?;
 
                 // Read the chosen release image file through coven's locality-aware
                 // read (the user's own file when Local, the cache/cloud when Remote).
                 if !file.content_type.is_supported_cover() {
-                    return Err(bae_import::ImportError::CoverArt {
+                    return Err(LibraryError::PictureImage {
                         detail: format!(
                             "{} is no image of release {release_id} that a cover can be made from",
                             file.original_filename
                         ),
-                    }
-                    .into());
+                    });
                 }
                 let bytes = self.read_release_file(&file).await?;
-                (NewCoverPicture::ReleaseFile { file_id }, bytes)
+                let copies = self
+                    .picked_cover_copies(bytes, |reason| LibraryError::PictureImage {
+                        detail: format!("{}: {reason}", file.original_filename),
+                    })
+                    .await?;
+                (NewCoverPicture::ReleaseFile { file_id }, copies)
             }
             CoverSelection::Embedded { hash } => {
                 let picture_id =
                     self.records.embedded_picture_id(release_id, &hash).await?.ok_or_else(
-                        || bae_import::ImportError::CoverArt {
-                            detail: format!("release {release_id} has no embedded picture {hash}"),
+                        || LibraryError::EmbeddedPictureMissing {
+                            release_id: release_id.to_string(),
+                            hash,
                         },
                     )?;
                 let files = self.embedded_picture_files(&picture_id).await?;
                 let what = format!("embedded picture {picture_id}");
                 let bytes =
                     self.records.read_image_file(&what, &files.original, &self.files).await?;
-                (NewCoverPicture::Embedded { picture_id }, bytes)
+                let copies = self
+                    .picked_cover_copies(bytes, |reason| LibraryError::PictureImage {
+                        detail: format!(
+                            "a picture embedded in the release's audio files: {reason}"
+                        ),
+                    })
+                    .await?;
+                (NewCoverPicture::Embedded { picture_id }, copies)
             }
             CoverSelection::RemoteCover { url, catalog } => {
                 let bytes = self
@@ -238,16 +253,39 @@ impl LibraryManager {
                     .await
                     .map_err(bae_import::ImportError::from)?
                     .bytes;
-                (NewCoverPicture::Original { bytes: bytes.clone(), catalog, url }, bytes)
+                let copies = self
+                    .picked_cover_copies(bytes.clone(), |reason| {
+                        bae_import::ImportError::from(
+                            bae_catalogs::remote_image::RemoteImageError::Unusable {
+                                detail: format!("{url}: {reason}"),
+                            },
+                        )
+                        .into()
+                    })
+                    .await?;
+                (NewCoverPicture::Original { bytes, catalog, url }, copies)
             }
         };
 
-        let copies = bae_import::make_cover_copies(bytes, &self.diagnostics).await?;
         self.records
             .write_cover(NewCover { release_id: release_id.to_string(), picture, copies })
             .await?;
 
         Ok(())
+    }
+
+    /// The cover's copies of the picked picture `bytes` hold. `unreadable` makes
+    /// the error for a picture that does not decode, from the decoder's reason.
+    #[cfg(desktop)]
+    async fn picked_cover_copies(
+        &self,
+        bytes: Vec<u8>,
+        unreadable: impl FnOnce(String) -> LibraryError,
+    ) -> Result<bae_records::CoverCopies, LibraryError> {
+        bae_import::make_cover_copies(bytes, &self.diagnostics).await.map_err(|error| match error {
+            bae_import::ImportError::CoverArt { detail } => unreadable(detail),
+            other => other.into(),
+        })
     }
 }
 
