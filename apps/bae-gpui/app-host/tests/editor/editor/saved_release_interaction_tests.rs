@@ -24,8 +24,8 @@ use super::{
     },
 };
 
-const SEARCH: &str = "release-editor-identify-search";
-const ROW: &str = "pressing:MusicBrainz:hr-1042-mb";
+pub(super) const SEARCH: &str = "release-editor-identify-search";
+pub(super) const ROW: &str = "pressing:MusicBrainz:hr-1042-mb";
 
 fn form() -> FakeReleaseEditSnapshot {
     saved(one_side(vec![track_row(1)]))
@@ -217,7 +217,7 @@ async fn saving_goes_on_after_close(_cx: &mut TestAppContext) {
 }
 
 /// Show the automatic identification's first answer, then nothing to search for.
-fn answer_search_reads(editor: &mut SavedEditor) {
+pub(super) fn answer_search_reads(editor: &mut SavedEditor) {
     let search = &editor.search;
     search.owe_runtime(BridgeCandidateRuntimeSnapshot {
         identify_state: BridgeShownIdentifyState::State { state: BridgeIdentifyState::Idle },

@@ -6,6 +6,7 @@ use std::{rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{
     bridge_validation_reason_key,
     bridge_words::{DisplayError, LocalizedFailure},
+    diagnostics::warn_unsent_write,
     strings::Strings,
     text, BridgeArtistField, BridgeCatalogApplyStep, BridgeDraftAlbum, BridgeError,
     BridgeErrorCategory, BridgeMappingFileRow, BridgeMessage, BridgePressingLink,
@@ -20,6 +21,7 @@ use bae_gpui_bae_kit_store::{
 };
 use bae_gpui_components::EditingCommitCommands;
 use bae_gpui_services::ui_store::UiStore;
+use futures_util::future::{AbortHandle, Abortable};
 use gpui::{App, Context, Entity, EventEmitter, Window, WindowId};
 
 use crate::ReleaseFieldWriter;
@@ -97,19 +99,19 @@ pub(crate) enum ReleaseSessionChange {
 }
 
 /// What runs on the form.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Operation {
+    /// A save, which goes on when the editor closes.
     Saving,
-    /// A Cancel, a reset to file metadata or a clear, which replaces the form.
-    Replacing,
-    /// A catalog apply, at the step its read last named.
-    Applying(Option<BridgeCatalogApplyStep>),
+    /// A Cancel, a reset to file metadata or a clear, which replaces the form; `stop` ends it.
+    Replacing { stop: AbortHandle },
+    /// A catalog apply, which `stop` ends, at the step that the read `_steps` last named.
+    Applying { stop: AbortHandle, step: Option<BridgeCatalogApplyStep>, _steps: ScreenSubscription },
 }
 
 /// What each part's read answered last; `None` before its first answer.
 #[derive(Default)]
 struct PartValues {
-    head: Option<Option<BridgeReleaseEditHead>>,
+    head: Option<BridgeReleaseEditHead>,
     album_artists: Option<Option<BridgeArtistField>>,
     tracks: Option<Option<Vec<BridgeTrackTableSide>>>,
     files: Option<Option<Vec<BridgeMappingFileRow>>>,
@@ -134,8 +136,6 @@ pub(crate) struct ReleaseMetadataEditSession<E: ReleaseEditing> {
     parts: PartValues,
     operation: Option<Operation>,
     failure: Option<DisplayError>,
-    /// The read of the running apply's step.
-    applying: ScreenSubscription,
     /// Off once the editor closed, which leaves a running save going.
     open: bool,
 }
@@ -166,14 +166,13 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
             parts: PartValues::default(),
             operation: None,
             failure: None,
-            applying: ScreenSubscription::default(),
             open: true,
         };
         session.follow(editing.head(), cx, |session, head, cx| {
-            if head.is_none() {
+            let Some(head) = head else {
                 cx.emit(ReleaseSessionChange::Gone);
                 return Delivery::Unchanged;
-            }
+            };
             take(&mut session.parts.head, head, ReleaseSessionChange::Head, cx)
         });
         session.follow(editing.album_artists(), cx, |session, value, cx| {
@@ -249,20 +248,20 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
         &self.form
     }
 
-    /// Whether every part has its first value, so the editor can show.
-    pub(crate) fn is_loaded(&self) -> bool {
+    /// The release's head once every part has its first value, so the editor can show.
+    pub(crate) fn loaded_head(&self) -> Option<&BridgeReleaseEditHead> {
         let parts = &self.parts;
-        parts.head.is_some()
-            && parts.album_artists.is_some()
+        let answered = parts.album_artists.is_some()
             && parts.tracks.is_some()
             && parts.files.is_some()
             && parts.images.is_some()
             && parts.filed_album.is_some()
-            && parts.files_to_read.is_some()
+            && parts.files_to_read.is_some();
+        self.head().filter(|_| answered)
     }
 
     pub(crate) fn head(&self) -> Option<&BridgeReleaseEditHead> {
-        self.parts.head.as_ref()?.as_ref()
+        self.parts.head.as_ref()
     }
 
     pub(crate) fn album_artists(&self) -> Option<&BridgeArtistField> {
@@ -291,7 +290,7 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
 
     /// The line a save shows while it reads the audio files the form binds CUE sheets to.
     pub(crate) fn reading_line(&self, strings: &Strings) -> Option<String> {
-        if self.operation != Some(Operation::Saving) {
+        if !matches!(self.operation, Some(Operation::Saving)) {
             return None;
         }
         let names = self.parts.files_to_read.as_ref()?.as_ref()?;
@@ -303,7 +302,7 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
     /// named no step.
     pub(crate) fn applying_step(&self) -> Option<BridgeCatalogApplyStep> {
         match self.operation {
-            Some(Operation::Applying(step)) => step,
+            Some(Operation::Applying { step, .. }) => step,
             _ => None,
         }
     }
@@ -334,14 +333,19 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
         }
     }
 
-    /// Stop the reads of the parts: the editor no longer shows. A save goes on.
+    /// Stop the reads of the parts and what replaces the form: the editor no longer shows. A
+    /// save goes on.
     pub(crate) fn close(&mut self) {
         self.open = false;
         self.reads.clear();
-        drop(self.applying.stop());
+        match self.operation.take() {
+            Some(Operation::Replacing { stop } | Operation::Applying { stop, .. }) => stop.abort(),
+            saving => self.operation = saving,
+        }
     }
 
     fn fail(&mut self, error: &BridgeError, cx: &mut Context<Self>) {
+        tracing::error!(?error, "The release editor could not read or change the release");
         self.failure = error.display_error(self.services.strings.read(cx));
         cx.emit(ReleaseSessionChange::Command);
     }
@@ -353,7 +357,6 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
         }
         cx.emit(ReleaseSessionChange::Values);
         cx.emit(ReleaseSessionChange::Command);
-        cx.notify();
     }
 
     fn point_reads(&mut self, cx: &mut Context<Self>) {
@@ -376,7 +379,7 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
         Self::command(
             session,
             writer,
-            Operation::Saving,
+            |_| Operation::Saving,
             move |editing, form| editing.save(form, accepts_track_data_loss),
             |session, answer, cx| match answer {
                 Ok(SavedReleaseEdit { album_id, form }) => {
@@ -435,26 +438,23 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
         cx: &mut App,
     ) {
         let CatalogApply { apply, steps } = session.read(cx).editing.catalog_apply();
-        session.update(cx, |session, cx| {
-            session.applying = session.subscribe(steps, cx, |session, step, cx| {
-                if let Some(Operation::Applying(current)) = &mut session.operation {
-                    *current = step;
+        let reading = session.update(cx, |session, cx| {
+            session.subscribe(steps, cx, |session, answered, cx| {
+                if let Some(Operation::Applying { step, .. }) = &mut session.operation {
+                    *step = answered;
                     cx.emit(ReleaseSessionChange::Command);
                 }
                 Delivery::Changed
-            });
+            })
         });
         Self::command(
             session,
             writer,
-            Operation::Applying(None),
+            move |stop| Operation::Applying { stop, step: None, _steps: reading },
             move |editing, form| editing.apply_catalog(form, link, apply),
-            |session, answer, cx| {
-                drop(session.applying.stop());
-                match answer {
-                    Ok(form) => session.hold(form, cx),
-                    Err(error) => session.fail(&error, cx),
-                }
+            |session, answer, cx| match answer {
+                Ok(form) => session.hold(form, cx),
+                Err(error) => session.fail(&error, cx),
             },
             window,
             cx,
@@ -471,7 +471,7 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
         Self::command(
             session,
             writer,
-            Operation::Replacing,
+            |stop| Operation::Replacing { stop },
             work,
             |session, answer, cx| match answer {
                 Ok(form) => session.hold(form, cx),
@@ -483,19 +483,20 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
     }
 
     /// Runs `work` on the form as `operation`, once the field with the focus has sent its text
-    /// and the changes before it have answered.
+    /// and the changes before it have answered. `operation` takes what ends the run.
     fn command<T: 'static>(
         session: &Entity<Self>,
         writer: &ReleaseFieldWriter,
-        operation: Operation,
+        operation: impl FnOnce(AbortHandle) -> Operation,
         work: impl FnOnce(&E, E::Form) -> ImportAnswer<T> + 'static,
         answered: impl FnOnce(&mut Self, Result<T, BridgeError>, &mut Context<Self>) + 'static,
         window: &mut Window,
         cx: &mut App,
     ) {
         let services = session.read(cx).services.clone();
+        let (stop, stopped) = AbortHandle::new_pair();
         session.update(cx, |session, cx| {
-            session.operation = Some(operation);
+            session.operation = Some(operation(stop));
             session.failure = None;
             cx.emit(ReleaseSessionChange::Command);
         });
@@ -512,7 +513,9 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
                             work(&session.editing, session.form.clone())
                         };
                         cx.spawn(async move |cx| {
-                            let answer = command.run(answer).await;
+                            let answer = Abortable::new(answer, stopped);
+                            // The editor closed and stopped the run.
+                            let Ok(answer) = command.run(answer).await else { return };
                             session.update(cx, |session, cx| {
                                 session.operation = None;
                                 cx.emit(ReleaseSessionChange::Command);
@@ -524,13 +527,14 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
                 });
                 match run {
                     Ok(run) => run.await,
-                    Err(error) => tracing::debug!(%error, "A closed window sends no command"),
+                    Err(error) => warn_unsent_write(&error),
                 }
             })
             .detach();
     }
 
     fn save_failed(&mut self, error: &BridgeError, cx: &mut Context<Self>) {
+        tracing::error!(?error, "Saving the release failed");
         let strings = self.services.strings.read(cx);
         let failure = error.display_error(strings).map(|failure| {
             failure

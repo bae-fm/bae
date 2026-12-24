@@ -70,6 +70,25 @@ impl EntitySheet {
         window: &mut Window,
         cx: &mut App,
     ) -> Self {
+        let face = move |sheet: &T,
+                         entity: &Entity<T>,
+                         close: &WindowAction,
+                         covered,
+                         _: &Window,
+                         cx: &App| { face(sheet, entity, close, covered, cx) };
+        Self::open_in_window(stack, sheet, focus, face, cancel, window, cx)
+    }
+
+    /// [Self::open] for a sheet whose face reads the window, as one sized to it does.
+    pub fn open_in_window<T: 'static>(
+        stack: &Entity<Presentations>,
+        sheet: &Entity<T>,
+        focus: FocusHandle,
+        face: impl Fn(&T, &Entity<T>, &WindowAction, bool, &Window, &App) -> AnyElement + 'static,
+        cancel: fn(&mut T, &mut Window, &mut Context<T>),
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Self {
         let weak = sheet.downgrade();
         let cancel: WindowAction = Rc::new(move |window, cx| {
             // A released sheet has closed already.
@@ -77,8 +96,9 @@ impl EntitySheet {
         });
         let shown = sheet.clone();
         let close = cancel.clone();
-        let face: SheetFace =
-            Rc::new(move |covered, _, cx| face(shown.read(cx), &shown, &close, covered, cx));
+        let face: SheetFace = Rc::new(move |covered, window, cx| {
+            face(shown.read(cx), &shown, &close, covered, window, cx)
+        });
         let request = SheetRequest { face, focus, cancel: Some(cancel), scrim: true };
         let id = stack.update(cx, |stack, cx| stack.open_sheet(request, window, cx));
         Self { stack: stack.downgrade(), id }

@@ -1,19 +1,17 @@
 //! The editor of a saved release in a sheet over its window.
 
-use std::rc::Rc;
-
 use bae_gpui_bae_kit::{strings::Strings, text, theme::GpuiWindowTheme};
 use bae_gpui_bae_kit_services::{ImageCore, PersonSources, ReleaseEditing};
 use bae_gpui_bae_kit_views::{
-    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, GpuiButton, PresentationId,
-    Presentations, SheetFace, SheetRequest, WindowAction,
+    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, EntitySheet, GpuiButton,
+    WindowAction,
 };
 use bae_gpui_components::{GpuiModalHeader, GpuiSheet, SheetLayout};
 use bae_gpui_services::{importer::Importer, ui_store::show_error, ui_store::UiStore};
 use gpui::{
     div, px, size, App, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
     ParentElement, Pixels, Render, SharedString, Size, StatefulInteractiveElement, Styled, Task,
-    WeakEntity, Window,
+    Window,
 };
 
 use super::{GpuiReleaseEditorView, SavedReleaseEditorEvent, SavedReleaseEditorParts};
@@ -25,10 +23,9 @@ pub struct GpuiAlbumEdit<E: ReleaseEditing, I: Importer, S, H: ImageCore> {
     name: SharedString,
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
-    stack: WeakEntity<Presentations>,
     ui: Entity<UiStore>,
     /// The sheet in its window's stack, once it is open.
-    presented: Option<PresentationId>,
+    presented: Option<EntitySheet>,
     focus: FocusHandle,
     close_focus: FocusHandle,
 }
@@ -85,8 +82,8 @@ where
         window: &mut Window,
         cx: &mut App,
     ) {
-        let stack = parts.stack.clone();
-        let (strings, theme) = (parts.services.strings().clone(), parts.theme.clone());
+        let stack = parts.view.stack.clone();
+        let (strings, theme) = (parts.services.strings().clone(), parts.view.theme.clone());
         let ui = parts.services.ui().clone();
         let sheet = cx.new(|cx| {
             let editor = {
@@ -110,7 +107,6 @@ where
                 name: name.into(),
                 strings,
                 theme,
-                stack: stack.downgrade(),
                 ui,
                 presented: None,
                 focus: cx.focus_handle(),
@@ -118,31 +114,21 @@ where
             }
         });
         let focus = sheet.read(cx).focus.clone();
-        let cancel: WindowAction = {
-            let sheet = sheet.downgrade();
-            Rc::new(move |window, cx| {
-                // A released sheet has closed already.
-                drop(sheet.update(cx, |sheet, cx| sheet.close(window, cx)));
-            })
-        };
-        let face: SheetFace = {
-            let sheet = sheet.clone();
-            Rc::new(move |covered, window, cx| sheet.read(cx).face(&sheet, covered, window, cx))
-        };
-        let request = SheetRequest { face, focus, cancel: Some(cancel), scrim: true };
-        let id = stack.update(cx, |stack, cx| stack.open_sheet(request, window, cx));
-        sheet.update(cx, |sheet, _| sheet.presented = Some(id));
+        let presented =
+            EntitySheet::open_in_window(&stack, &sheet, focus, Self::face, Self::close, window, cx);
+        sheet.update(cx, |sheet, _| sheet.presented = Some(presented));
     }
 
     fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if let (Some(id), Some(stack)) = (self.presented, self.stack.upgrade()) {
-            stack.update(cx, |stack, cx| stack.withdraw(id, window, cx));
+        if let Some(presented) = &self.presented {
+            presented.withdraw(window, cx);
         }
     }
 
     fn face(
         &self,
         sheet: &Entity<Self>,
+        _: &WindowAction,
         covered: bool,
         window: &Window,
         cx: &App,

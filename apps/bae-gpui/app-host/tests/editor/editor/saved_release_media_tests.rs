@@ -11,6 +11,7 @@ use gpui::{Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, TestAppContext}
 
 use super::{
     release_table_fixtures::{one_side, track_row},
+    saved_release_interaction_tests::{answer_search_reads, ROW, SEARCH},
     saved_release_stage::{changed, saved, Fixtures, SavedEditor, RELEASE},
 };
 use crate::pictures::png;
@@ -61,6 +62,33 @@ impl SavedEditor {
         self.press_answering("Open a picture", "import-image-button-back", 2);
         self.answer_gallery(Some("back"));
         assert!(self.lightbox_shows("back.png"));
+    }
+
+    /// Open the back picture from Images while the release is linked to no catalog, so the
+    /// change of the cover can offer to find its release, then close the lightbox over it.
+    fn change_the_cover_of_an_unlinked_release(&mut self) {
+        self.press_answering("Open a picture", "import-image-button-back", 2);
+        let mut answer = gallery(&pictures(), &key("back"));
+        answer.catalog_linked = false;
+        self.galleries.answer(request(Some(key("back"))), Some(answer));
+        self.window.app.settle().unwrap();
+        self.window.input("Press Escape", |input| input.shortcut("escape"));
+        assert!(self.window.shows("cover-done"));
+    }
+
+    /// Search the catalogs, then pick the pressing while core holds its apply.
+    fn pick_a_pressing_that_keeps_applying(&mut self) {
+        self.press_answering("Search", SEARCH, 1);
+        answer_search_reads(self);
+        self.window.app.host.line.hold("apply_release_edit_catalog");
+        self.press_answering("Pick the pressing", ROW, 2);
+        assert!(self.applies());
+    }
+
+    /// Whether a catalog apply waits for core's answer.
+    fn applies(&self) -> bool {
+        let pending = self.window.app.host.line.snapshot().pending_calls;
+        pending.iter().any(|call| call.name == "apply_release_edit_catalog")
     }
 
     /// Whether the lightbox is up on the picture `name`.
@@ -164,5 +192,37 @@ async fn zooms_editor_lightbox(_cx: &mut TestAppContext) {
         reads,
         [format!("picture_tiles {back:?}"), format!("picture_tile {back:?}, {tile:?}")]
     );
+    editor.finish();
+}
+
+#[gpui::test]
+async fn a_running_apply_offers_no_release_from_the_cover(_cx: &mut TestAppContext) {
+    let mut editor = open().await;
+    editor.pick_a_pressing_that_keeps_applying();
+    editor.change_the_cover_of_an_unlinked_release();
+    assert!(!editor.window.shows("cover-find-release"));
+    editor.window.app.host.line.release("apply_release_edit_catalog");
+    editor.window.app.settle().unwrap();
+    editor.finish();
+}
+
+#[gpui::test]
+async fn finding_a_release_from_the_cover_keeps_an_open_search(_cx: &mut TestAppContext) {
+    let mut editor = open().await;
+    editor.press_answering("Search", SEARCH, 1);
+    answer_search_reads(&mut editor);
+    editor.change_the_cover_of_an_unlinked_release();
+    editor.press("Find release", "cover-find-release");
+    assert!(!editor.window.shows("cover-done") && editor.window.shows("find-online-back"));
+    assert!(editor.calls("end_release_identification").is_empty());
+    editor.finish();
+}
+
+#[gpui::test]
+async fn closing_the_editor_stops_an_apply(_cx: &mut TestAppContext) {
+    let mut editor = open().await;
+    editor.pick_a_pressing_that_keeps_applying();
+    editor.press("Close", "release-edit-close");
+    assert!(!editor.is_open() && !editor.applies());
     editor.finish();
 }

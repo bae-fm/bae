@@ -4472,11 +4472,17 @@ statement again and refuses the save the same way when anything it read has
 changed, a rating added to a track the save deletes among it. Only the cover, which the editor writes at once, and an upload that
 finishes never make a form out of date. That check and the rows are one
 write, so nothing lands between them.
-After a save, the editor works in a fresh form opened on what it saved. When
-the person, another device or MCP deletes a release while its editor is open,
-the editor closes: in the album detail the release's sheet closes, and in the
-import pane the folder returns to Found with its draft (A.5,
-`import_candidate_edit`).
+After a save, the editor works in a fresh form opened on what it saved. A save
+closes the *Edit release* sheet, and when the save moved the release to another
+album, bae shows that album. When the person closes the editor, a save or a
+change of the cover goes on, and a save that fails afterwards shows why in an
+alert, while a *Cancel*, a reset to file metadata, a clear or a catalog release
+still being applied stops. On Windows and Linux, while one of those or a save
+runs, the *Change cover* sheet offers no *Find release…*, and with a search
+already open *Find release…* moves it to *Search*. When the person, another
+device or MCP deletes a release while its editor is open, the editor closes: in
+the album detail the release's sheet closes, and in the import pane the folder
+returns to Found with its draft (A.5, `import_candidate_edit`).
 
 ---
 ## 4. Files

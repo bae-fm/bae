@@ -3,15 +3,13 @@
 
 use std::{rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::{bridge_reidentify_key, BridgeConfig, BridgePressingLink};
-use bae_gpui_bae_kit_services::{
-    send_command, CandidateIdentifyReads, CommandAnswer, ImageCore, ImportAnswer,
-};
+use bae_gpui_bae_kit::{bridge_reidentify_key, BridgeConfig};
+use bae_gpui_bae_kit_services::{CandidateIdentifyReads, ImageCore, ImportAnswer};
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, WindowAction};
 use bae_gpui_services::{
     candidate_pane_state::{CandidatePaneState, FindOnlineSection, PaneMove},
     importer::Importer,
-    ui_store::show_error,
+    ui_store::{run_command, show_error},
 };
 use gpui::{
     px, AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Subscription,
@@ -19,8 +17,9 @@ use gpui::{
 };
 
 use crate::{
-    pressing_actions::OpenLink, CandidateRuntimeReader, FindOnlineHost, FindOnlineWindow,
-    GpuiFindOnlineContainer, IdentifySubject, ReleaseEditServices, SearchCall, ShownFindOnline,
+    pressing_actions::{OpenLink, Pick},
+    CandidateRuntimeReader, FindOnlineHost, FindOnlineWindow, GpuiFindOnlineContainer,
+    IdentifySubject, ReleaseEditServices, SearchCall, ShownFindOnline,
 };
 
 /// The pane fills the height it is given and the editor over it scrolls, so the search states
@@ -80,20 +79,19 @@ pub(crate) struct ReleaseEditorCatalogSearch<I: Importer, H: ImageCore> {
     release: String,
     key: Vec<u8>,
     reader: CandidateRuntimeReader<Entity<CandidatePaneState>>,
+    state: Entity<CandidatePaneState>,
     pane: Entity<GpuiFindOnlineContainer<H>>,
     /// The window whose alert states a call core refused.
     window: WindowId,
     _reads: Subscription,
 }
 
-/// Applies the pressing the link names to the form.
-type PickPressing = Rc<dyn Fn(BridgePressingLink, &mut Window, &mut gpui::App)>;
-
 /// What the search's controls do to the editor that opened it.
 pub(crate) struct CatalogSearchHost {
     /// Leaves the search for the card.
     pub back: WindowAction,
-    pub pick: PickPressing,
+    /// Applies the pressing the link names to the form.
+    pub pick: Pick,
 }
 
 impl<I: Importer, H: ImageCore> ReleaseEditorCatalogSearch<I, H> {
@@ -121,6 +119,7 @@ impl<I: Importer, H: ImageCore> ReleaseEditorCatalogSearch<I, H> {
         );
         let reads = reader.observe_in(window, cx, |search, window, cx| search.refresh(window, cx));
         reader.show(Some((key.clone(), state.clone())), cx);
+        let pane_state = state.clone();
         let pane = {
             let search = cx.entity().downgrade();
             let call = move |call: SearchCall, _: &mut Window, cx: &mut gpui::App| {
@@ -132,10 +131,7 @@ impl<I: Importer, H: ImageCore> ReleaseEditorCatalogSearch<I, H> {
                 candidate: None,
                 open_settings: parts.open_settings.clone(),
                 call: Rc::new(call),
-                pick: {
-                    let pick = host.pick;
-                    Rc::new(move |link, window, cx| pick(link, window, cx))
-                },
+                pick: host.pick,
                 open_link: parts.open_link.clone(),
             };
             let (parts_window, config) = (parts.window.clone(), parts.config.clone());
@@ -153,10 +149,24 @@ impl<I: Importer, H: ImageCore> ReleaseEditorCatalogSearch<I, H> {
         };
         cx.on_release(|search, cx| search.end(cx)).detach();
         let window_id = window.window_handle().window_id();
-        let mut search =
-            Self { parts, services, release, key, reader, pane, window: window_id, _reads: reads };
+        let mut search = Self {
+            parts,
+            services,
+            release,
+            key,
+            reader,
+            state: pane_state,
+            pane,
+            window: window_id,
+            _reads: reads,
+        };
         search.refresh(window, cx);
         search
+    }
+
+    /// Shows the pane's `section`, keeping what the search has read.
+    pub(crate) fn open_section(&mut self, section: FindOnlineSection, cx: &mut Context<Self>) {
+        self.state.update(cx, |state, cx| state.move_pane(PaneMove::Open(section), cx));
     }
 
     /// What the pane draws: there is no draft, no shared album and no queue to leave.
@@ -185,12 +195,10 @@ impl<I: Importer, H: ImageCore> ReleaseEditorCatalogSearch<I, H> {
     /// Ends the release's identification in core, so a search opened again starts fresh.
     fn end(&mut self, cx: &mut gpui::App) {
         let command = self.parts.importer.clone().end_release_identification(self.release.clone());
-        let (ui, strings) = (self.services.ui().clone(), self.services.strings().clone());
-        let window = self.window;
-        send_command(self.services.unanswered(), command, cx, move |answer, cx| match answer {
-            CommandAnswer::Returned(()) => {}
-            CommandAnswer::Failed(error) => show_error(&ui, &strings, window, &error, None, cx),
-        });
+        let services = &self.services;
+        let (unanswered, ui) = (services.unanswered(), services.ui());
+        run_command(unanswered, ui, services.strings(), self.window, command, cx, |(), _| {})
+            .detach();
     }
 }
 

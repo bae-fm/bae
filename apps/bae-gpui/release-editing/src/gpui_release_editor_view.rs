@@ -6,25 +6,25 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{
     theme::{GpuiWindowTheme, ThemeSpace},
     BridgeAlbumPick, BridgeCoverImageSource, BridgeCoverKey, BridgeError, BridgePressingLink,
-    BridgeReleaseGallery, BridgeReleaseGalleryRequest,
+    BridgeReleaseEditHead, BridgeReleaseGallery, BridgeReleaseGalleryRequest,
+    BridgeSourceAudioSummary,
 };
 use bae_gpui_bae_kit_services::{
-    send_command, CommandAnswer, ImageCore, ImageStore, ImportAnswer, KeyedDetailQuery,
-    PersonSources, ReleaseEditForm, ReleaseEditing, ReleaseFormChange,
+    ImageCore, ImageStore, ImportAnswer, KeyedDetailQuery, PersonSources, ReleaseEditForm,
+    ReleaseEditing, ReleaseFormChange,
 };
 use bae_gpui_bae_kit_views::{
-    view_work_counter::ViewWorkCounter, FailureNotice, NoticeLook, NoticeRow, Presentations,
-    WindowAction,
+    view_work_counter::ViewWorkCounter, FailureNotice, NoticeLook, Presentations, WindowAction,
 };
 use bae_gpui_components::OpenRecord;
 use bae_gpui_import_confirmation::{CoverServices, CoverSheetParts, GpuiAlbumChangeCover};
 use bae_gpui_services::{
     candidate_pane_state::FindOnlineSection, cover_gallery_state::CoverGalleryOwner,
-    importer::Importer, ui_store::show_error,
+    importer::Importer, ui_store::run_command,
 };
 use gpui::{
     div, AnyView, App, AppContext, Context, Entity, EventEmitter, FocusHandle, IntoElement,
-    ParentElement, Render, Styled, Task, Window, WindowId,
+    ParentElement, Render, Styled, Task, Window,
 };
 
 use crate::{
@@ -62,6 +62,11 @@ type ReadDocument = Rc<dyn Fn(String, String) -> ImportAnswer<String>>;
 pub struct SavedReleaseEditorParts<E, I: Importer, S, H: ImageCore> {
     editing: Rc<E>,
     services: ReleaseEditServices,
+    view: ViewParts<I, S, H>,
+}
+
+/// What the view of an editor keeps beside its session.
+struct ViewParts<I: Importer, S, H: ImageCore> {
     search: CatalogSearchParts<I, H>,
     /// Where the menus, the alerts and the sheets open.
     stack: Entity<Presentations>,
@@ -98,9 +103,7 @@ impl<E, I: Importer, S, H: ImageCore> SavedReleaseEditorParts<E, I, S, H> {
         open_record: OpenRecord,
         play_track: PlayFromTrack,
     ) -> Self {
-        Self {
-            editing,
-            services,
+        let view = ViewParts {
             search,
             stack,
             theme,
@@ -113,7 +116,8 @@ impl<E, I: Importer, S, H: ImageCore> SavedReleaseEditorParts<E, I, S, H> {
             read_document,
             open_record,
             play_track,
-        }
+        };
+        Self { editing, services, view }
     }
 }
 
@@ -126,31 +130,22 @@ pub enum SavedReleaseEditorEvent {
     Saved { album_id: String },
 }
 
-/// What the view keeps of its parts after the editor is built.
-struct Calls<I: Importer, H: ImageCore> {
-    search: CatalogSearchParts<I, H>,
-    stack: Entity<Presentations>,
-    theme: Entity<GpuiWindowTheme>,
-    covers: CoverServices<H>,
-    gallery: ReleaseGalleryOpen,
-    cover_writes: ReleaseCoverWrites,
-    read_document: ReadDocument,
-    open_record: OpenRecord,
-    play_track: PlayFromTrack,
-}
-
 /// The one editor of a saved release.
 pub struct GpuiReleaseEditorView<E: ReleaseEditing, I: Importer, S, H: ImageCore> {
     session: Entity<ReleaseMetadataEditSession<E>>,
     services: ReleaseEditServices,
-    calls: Calls<I, H>,
+    parts: ViewParts<I, S, H>,
     writer: ReleaseFieldWriter,
-    /// What the shared editor is built from once the session has its parts.
-    unbuilt: Option<ReleaseEditorSetup<S, H>>,
-    editor: Option<Entity<GpuiReleaseEditor<S, H>>>,
-    search: Option<Entity<ReleaseEditorCatalogSearch<I, H>>>,
-    /// Why a read failed before the editor could show.
+    /// The editor, built once the session has its parts.
+    built: Option<BuiltEditor<I, S, H>>,
+    /// The *Details* button of the notice for a read that failed before the editor could show.
     details_focus: FocusHandle,
+}
+
+struct BuiltEditor<I: Importer, S, H: ImageCore> {
+    editor: Entity<GpuiReleaseEditor<S, H>>,
+    /// The search that takes the card's place while the person searches.
+    search: Option<Entity<ReleaseEditorCatalogSearch<I, H>>>,
 }
 
 impl<E, I, S, H> EventEmitter<SavedReleaseEditorEvent> for GpuiReleaseEditorView<E, I, S, H>
@@ -177,22 +172,7 @@ where
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let SavedReleaseEditorParts {
-            editing,
-            services,
-            search,
-            stack,
-            theme,
-            people,
-            albums,
-            images,
-            covers,
-            gallery,
-            cover_writes,
-            read_document,
-            open_record,
-            play_track,
-        } = parts;
+        let SavedReleaseEditorParts { editing, services, view } = parts;
         let window_id = window.window_handle().window_id();
         let session = cx.new(|cx| {
             ReleaseMetadataEditSession::new(editing, release, form, services.clone(), window_id, cx)
@@ -208,35 +188,14 @@ where
                 Task::ready(())
             })
         };
-        let fields = ReleaseFieldsSetup {
-            writer: writer.clone(),
-            commands: services.commit().clone(),
-            stack: stack.clone(),
-            strings: services.strings().clone(),
-            theme: theme.clone(),
-        };
-        let setup = ReleaseEditorSetup::new(fields, people, albums, images);
         cx.observe(services.strings(), |view, _, cx| view.show_actions(cx)).detach();
         cx.on_release(|view, cx| view.session.update(cx, |session, _| session.close())).detach();
-        let calls = Calls {
-            search,
-            stack,
-            theme,
-            covers,
-            gallery,
-            cover_writes,
-            read_document,
-            open_record,
-            play_track,
-        };
         Self {
             session,
             services,
-            calls,
+            parts: view,
             writer,
-            unbuilt: Some(setup),
-            editor: None,
-            search: None,
+            built: None,
             details_focus: cx.focus_handle(),
         }
     }
@@ -253,8 +212,8 @@ where
                 cx.emit(SavedReleaseEditorEvent::Saved { album_id: album_id.clone() })
             }
             ReleaseSessionChange::TrackDataWouldBeLost => self.confirm_drop_tracks(window, cx),
-            _ => match &self.editor {
-                Some(editor) => self.show(editor.clone(), change, window, cx),
+            _ => match &self.built {
+                Some(built) => self.show(built.editor.clone(), change, window, cx),
                 None => self.build(window, cx),
             },
         }
@@ -263,19 +222,28 @@ where
     /// Builds the editor once every part has its first value; until then the view shows why a
     /// read failed.
     fn build(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.session.read(cx).is_loaded() {
+        let Some(head) = self.session.read(cx).loaded_head().cloned() else {
             cx.notify();
             return;
-        }
-        let Some(setup) = self.unbuilt.take() else { return };
-        let content = self.content(cx);
+        };
+        let fields = ReleaseFieldsSetup {
+            writer: self.writer.clone(),
+            commands: self.services.commit().clone(),
+            stack: self.parts.stack.clone(),
+            strings: self.services.strings().clone(),
+            theme: self.parts.theme.clone(),
+        };
+        let (people, albums) = (self.parts.people.clone(), self.parts.albums.clone());
+        let setup = ReleaseEditorSetup::new(fields, people, albums, self.parts.images.clone());
+        let content = self.content(&head, cx);
         let commands = self.commands(cx);
         let busy = self.session.read(cx).is_busy();
-        self.editor = Some(cx.new(|cx| {
+        let editor = cx.new(|cx| {
             let mut editor = GpuiReleaseEditor::new(setup, commands, content, window, cx);
             editor.set_editable(!busy, window, cx);
             editor
-        }));
+        });
+        self.built = Some(BuiltEditor { editor, search: None });
         cx.notify();
     }
 
@@ -293,8 +261,11 @@ where
                 editor.update(cx, |editor, cx| editor.set_values(values, offers, window, cx));
             }
             ReleaseSessionChange::Head => {
-                let (cover, source_audio, records) = self.head(cx);
-                editor.update(cx, |editor, cx| editor.set_head(cover, source_audio, records, cx));
+                if let Some(head) = session.head() {
+                    let (cover, source_audio, records) = head_parts(head);
+                    editor
+                        .update(cx, |editor, cx| editor.set_head(cover, source_audio, records, cx));
+                }
             }
             ReleaseSessionChange::AlbumArtists => {
                 let artists = session.album_artists().cloned();
@@ -332,26 +303,10 @@ where
 
     /// The action row again, as when the words of its notice change.
     fn show_actions(&mut self, cx: &mut Context<Self>) {
-        if let Some(editor) = self.editor.clone() {
+        if let Some(editor) = self.built.as_ref().map(|built| built.editor.clone()) {
             let row = self.row(cx);
             editor.update(cx, |editor, cx| editor.set_actions(row, cx));
         }
-    }
-
-    fn head(
-        &self,
-        cx: &App,
-    ) -> (
-        Option<BridgeCoverImageSource>,
-        Option<bae_gpui_bae_kit::BridgeSourceAudioSummary>,
-        Option<LinkedRecords>,
-    ) {
-        let Some(head) = self.session.read(cx).head() else { return (None, None, None) };
-        let cover = head.cover.clone().map(|image| BridgeCoverImageSource::Library { image });
-        // The library files a release under a catalog's release, never an album alone.
-        let records =
-            head.records.clone().map(|records| LinkedRecords { records, pressing_unknown: false });
-        (cover, head.source_audio.clone(), records)
     }
 
     fn files(&self, cx: &App) -> Option<Rc<[bae_gpui_bae_kit::BridgeMappingFileRow]>> {
@@ -400,8 +355,12 @@ where
         })
     }
 
-    fn content(&self, cx: &mut Context<Self>) -> ReleaseEditorContent {
-        let (cover, source_audio, records) = self.head(cx);
+    fn content(
+        &self,
+        head: &BridgeReleaseEditHead,
+        cx: &mut Context<Self>,
+    ) -> ReleaseEditorContent {
+        let (cover, source_audio, records) = head_parts(head);
         let images = self.images(cx);
         let session = self.session.read(cx);
         ReleaseEditorContent {
@@ -475,7 +434,7 @@ where
             metadata,
             unlink,
             pick_album,
-            open_record: self.calls.open_record.clone(),
+            open_record: self.parts.open_record.clone(),
             cover: Some(cover),
             tracks: Rc::new(self.table_actions(cx)),
         }
@@ -512,7 +471,7 @@ where
             )
         };
         let play_track = {
-            let (play, session) = (self.calls.play_track.clone(), self.session.clone());
+            let (play, session) = (self.parts.play_track.clone(), self.session.clone());
             Rc::new(move |track, cx: &mut App| {
                 let release = session.read(cx).release_id().to_owned();
                 play(release, track, cx)
@@ -532,18 +491,11 @@ where
     fn identify_automatically(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.open_search(FindOnlineSection::Automatic, window, cx);
         let release = self.session.read(cx).release_id().to_owned();
-        let command = self.calls.search.identify(release);
-        let report = self.report(window.window_handle().window_id());
-        send_command(self.services.unanswered(), command, cx, move |answer, cx| match answer {
-            CommandAnswer::Returned(()) => {}
-            CommandAnswer::Failed(error) => report(error, cx),
-        });
-    }
-
-    /// States in the window's alert why a call failed.
-    fn report(&self, window: WindowId) -> impl FnOnce(BridgeError, &mut App) + 'static {
-        let (ui, strings) = (self.services.ui().clone(), self.services.strings().clone());
-        move |error, cx| show_error(&ui, &strings, window, &error, None, cx)
+        let call = self.parts.search.identify(release);
+        let window = window.window_handle().window_id();
+        let services = &self.services;
+        let (unanswered, ui) = (services.unanswered(), services.ui());
+        run_command(unanswered, ui, services.strings(), window, call, cx, |(), _| {}).detach();
     }
 
     fn open_search(
@@ -552,7 +504,12 @@ where
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(editor) = self.editor.clone() else { return };
+        let Some(built) = &mut self.built else { return };
+        // An open search moves to the section, keeping what it has read.
+        if let Some(search) = &built.search {
+            search.update(cx, |search, cx| search.open_section(section, cx));
+            return;
+        }
         let view = cx.weak_entity();
         let back: WindowAction = {
             let view = view.clone();
@@ -561,22 +518,23 @@ where
         let pick = Rc::new(move |link: BridgePressingLink, window: &mut Window, cx: &mut App| {
             drop(view.update(cx, |view, cx| view.pick(link, window, cx)));
         });
-        let (parts, services) = (self.calls.search.clone(), self.services.clone());
+        let (parts, services) = (self.parts.search.clone(), self.services.clone());
         let release = self.session.read(cx).release_id().to_owned();
         let host = CatalogSearchHost { back, pick };
         let search = cx.new(|cx| {
             ReleaseEditorCatalogSearch::new(parts, services, release, section, host, window, cx)
         });
-        editor.update(cx, |editor, cx| editor.set_search(Some(AnyView::from(search.clone())), cx));
-        self.search = Some(search);
+        let pane = AnyView::from(search.clone());
+        built.editor.update(cx, |editor, cx| editor.set_search(Some(pane), cx));
+        built.search = Some(search);
     }
 
     /// Shows the card again and ends the search.
     fn close_search(&mut self, cx: &mut Context<Self>) {
-        if let Some(editor) = &self.editor {
-            editor.update(cx, |editor, cx| editor.set_search(None, cx));
+        if let Some(built) = &mut self.built {
+            built.editor.update(cx, |editor, cx| editor.set_search(None, cx));
+            built.search = None;
         }
-        self.search = None;
     }
 
     fn pick(&mut self, link: BridgePressingLink, window: &mut Window, cx: &mut Context<Self>) {
@@ -594,25 +552,28 @@ where
     ) {
         let release = self.session.read(cx).release_id().to_owned();
         let owner =
-            CoverGalleryOwner::Release { id: release.clone(), open: self.calls.gallery.clone() };
+            CoverGalleryOwner::Release { id: release.clone(), open: self.parts.gallery.clone() };
         let refresh = {
-            let (search, release) = (self.calls.search.clone(), release.clone());
+            let (search, release) = (self.parts.search.clone(), release.clone());
             Rc::new(move || search.refresh_covers(release.clone()))
         };
-        let view = cx.weak_entity();
-        let find_release: WindowAction = Rc::new(move |window, cx| {
-            drop(
-                view.update(cx, |view, cx| view.open_search(FindOnlineSection::Search, window, cx)),
-            );
+        // A command on the form runs alone, so a running one leaves no search to pick from.
+        let find_release = (!self.session.read(cx).is_busy()).then(|| {
+            let view = cx.weak_entity();
+            let find_release: WindowAction = Rc::new(move |window, cx| {
+                drop(view.update(cx, |view, cx| {
+                    view.open_search(FindOnlineSection::Search, window, cx)
+                }));
+            });
+            find_release
         });
         let save = {
-            let cover_writes = self.calls.cover_writes.clone();
+            let cover_writes = self.parts.cover_writes.clone();
             Rc::new(move |selection| cover_writes.change_cover(release.clone(), selection))
         };
-        let parts =
-            CoverSheetParts { owner, refresh, find_release: Some(find_release), opens_on, save };
-        let covers = self.calls.covers.clone();
-        GpuiAlbumChangeCover::open(&self.calls.stack, covers, parts, window, cx);
+        let parts = CoverSheetParts { owner, refresh, find_release, opens_on, save };
+        let covers = self.parts.covers.clone();
+        GpuiAlbumChangeCover::open(&self.parts.stack, covers, parts, window, cx);
     }
 
     fn open_document(
@@ -623,7 +584,7 @@ where
         cx: &mut Context<Self>,
     ) {
         let release = self.session.read(cx).release_id().to_owned();
-        let read = (self.calls.read_document)(release, file);
+        let read = (self.parts.read_document)(release, file);
         let window = window.window_handle().window_id();
         let services = &self.services;
         let (unanswered, strings) = (services.unanswered().clone(), services.strings().clone());
@@ -639,7 +600,7 @@ where
             ReleaseMetadataEditSession::save(&session, &writer, true, window, cx)
         });
         let request = drop_tracks_confirmation(self.services.strings().read(cx), save);
-        self.calls.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));
+        self.parts.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));
     }
 }
 
@@ -653,22 +614,34 @@ where
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let content = div().w_full().p(ThemeSpace::SECTION);
-        if let Some(editor) = &self.editor {
-            return content.child(editor.clone());
+        if let Some(built) = &self.built {
+            return content.child(built.editor.clone());
         }
         let strings = self.services.strings().read(cx);
         let failure = self.session.read(cx).notice(strings);
         content.children(failure.map(|failure| {
-            let theme = self.calls.theme.read(cx).theme();
+            let theme = self.parts.theme.read(cx).theme();
             FailureNotice {
                 id: "release-editor-read-failure",
                 title: None,
                 error: &failure,
-                look: NoticeLook::Filled(NoticeRow::default()),
+                look: NoticeLook::Centered(Default::default()),
                 retry: None,
                 details_focus: self.details_focus.clone(),
             }
-            .element(self.calls.stack.downgrade(), self.services.strings(), theme, cx)
+            .element(self.parts.stack.downgrade(), self.services.strings(), theme, cx)
         }))
     }
+}
+
+/// What the card shows of the release's head: its cover, the summary of its audio and its
+/// catalog records.
+fn head_parts(
+    head: &BridgeReleaseEditHead,
+) -> (Option<BridgeCoverImageSource>, Option<BridgeSourceAudioSummary>, Option<LinkedRecords>) {
+    let cover = head.cover.clone().map(|image| BridgeCoverImageSource::Library { image });
+    // The library files a release under a catalog's release, never an album alone.
+    let records =
+        head.records.clone().map(|records| LinkedRecords { records, pressing_unknown: false });
+    (cover, head.source_audio.clone(), records)
 }

@@ -967,6 +967,9 @@ task_types = [
     "bae_gpui_bae_kit_store::screen_subscription::ScreenSubscription",
     "bae_gpui_bae_kit_store::screen_subscription::ActiveRead",
     "bae_gpui_bae_kit_store::screen_subscription::Request",
+    # What runs on a saved release's form, with what ends it and the read of a catalog apply's
+    # step, for as long as it runs.
+    "bae_gpui_release_editing::release_metadata_edit_session::Operation",
     # A shared image load ends when it delivers or its consumers leave.
     "bae_bridge_shared::types::picture::BridgePictureTurnSignal",
     "bae_gpui_bae_kit::image_decode_queue::DecodeAdmission",
@@ -1206,7 +1209,8 @@ task_types = [
     # it closes.
     "bae_gpui_release_editing::gpui_release_editor_view::gpui_album_edit::GpuiAlbumEdit",
     "bae_gpui_release_editing::gpui_release_editor_view::SavedReleaseEditorParts",
-    "bae_gpui_release_editing::gpui_release_editor_view::Calls",
+    "bae_gpui_release_editing::gpui_release_editor_view::ViewParts",
+    "bae_gpui_release_editing::gpui_release_editor_view::BuiltEditor",
     "bae_gpui_release_editing::gpui_release_editor_view::GpuiReleaseEditorView",
     "bae_gpui_release_editing::release_metadata_edit_session::ReleaseMetadataEditSession",
     "bae_gpui_release_editing::release_editor_catalog_search::CatalogSearchParts",
