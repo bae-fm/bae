@@ -1,8 +1,8 @@
-use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory};
+use bae_gpui_bae_kit::{bridge_words::LocalizedFailure, BridgeError, BridgeErrorCategory};
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_work_budgets::{
-    person_merge_find, person_merge_head, person_merge_open, person_merge_press,
-    person_merge_preview, person_merge_retry,
+    person_merge_find, person_merge_find_again, person_merge_head, person_merge_open,
+    person_merge_press, person_merge_preview, person_merge_retry,
 };
 use gpui::{point, TestAppContext};
 
@@ -49,6 +49,26 @@ fn click_picks_the_person(cx: &mut TestAppContext) {
     let budget = person_merge_press("person-merge-pick");
     stage.click_within(Role::Button, &found_row("Composer 01"), budget, cx);
     assert!(semantics(&mut stage, Role::Button, "Merge…").enabled);
+    stage.close();
+}
+
+#[gpui::test]
+fn a_new_text_drops_the_picked_person(cx: &mut TestAppContext) {
+    let mut fixtures = merge_fixtures();
+    // The new text still finds the person picked before.
+    find(&mut fixtures, "Composer 01", &[(OTHER, "Composer 01")]);
+    let mut stage = open_picked(fixtures, cx);
+    assert!(semantics(&mut stage, Role::Button, "Merge…").enabled);
+    // The pick gave the found person's row the keyboard.
+    stage.press(Role::Field, "Name", cx);
+    stage.work.take();
+    type_name(&mut stage, "1", cx);
+    person_merge_find_again(1).check(&stage.work.take()).unwrap();
+    let asked = stage.calls("subscribe_people_list_view").pop().unwrap();
+    assert!(asked.starts_with(&merge_key("Composer 01")), "{asked}");
+    let found = semantics(&mut stage, Role::Button, &found_row("Composer 01"));
+    assert_ne!(found.selected, Some(true));
+    assert!(!semantics(&mut stage, Role::Button, "Merge…").enabled);
     stage.close();
 }
 
@@ -247,6 +267,31 @@ fn a_failed_finder_read_offers_retry(cx: &mut TestAppContext) {
     let reads = stage.calls("subscribe_people_list_view").len();
     stage.click_within(Role::Button, "Retry", person_merge_retry(), cx);
     assert_eq!(stage.calls("subscribe_people_list_view").len(), reads + 1);
+    assert!(shows(&mut stage, "Composer 01"), "{:?}", stage.words());
+    stage.close();
+}
+
+#[gpui::test]
+fn a_new_text_takes_the_failed_searches_words_away(cx: &mut TestAppContext) {
+    let mut fixtures = merge_fixtures();
+    let failed = BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "the read failed");
+    fixtures.lists.set(merge_key("x"), vec![Err(failed.clone())]);
+    find(&mut fixtures, "xy", &[(OTHER, "Composer 01")]);
+    let mut stage = open_merge(fixtures, cx);
+    type_name(&mut stage, "x", cx);
+    let why = stage.strings.read_with(cx, |strings, _| failed.display_error(strings));
+    let why = why.expect("a failed read has a line").line;
+    let says_why = |stage: &mut PersonStage| {
+        // A block of text ties its last words together with a space that does not break.
+        stage.words().iter().any(|painted| painted.replace('\u{a0}', " ") == why)
+    };
+    assert!(says_why(&mut stage), "{:?}", stage.words());
+
+    stage.work.take();
+    type_name(&mut stage, "y", cx);
+    person_merge_find_again(1).check(&stage.work.take()).unwrap();
+    assert!(!says_why(&mut stage), "{:?}", stage.words());
+    assert!(!shows(&mut stage, "Retry"), "{:?}", stage.words());
     assert!(shows(&mut stage, "Composer 01"), "{:?}", stage.words());
     stage.close();
 }

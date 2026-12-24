@@ -6,13 +6,14 @@ use bae_gpui_bae_kit::{
     BridgePersonSectionKind, BridgePersonSections, BridgePersonShownText, BridgePersonSource,
     BridgeWebLink,
 };
+use bae_gpui_bae_kit_services::LibrarySessionHandle;
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_services::ui_store::LibraryPage;
-use bae_gpui_work_budgets::{person_press, person_scroll, person_see_all};
+use bae_gpui_work_budgets::{person_press, person_renamed, person_scroll, person_see_all};
 use gpui::{point, px, TestAppContext};
 
 use super::person_stage::{
-    add_person, albums, fixtures, list_key, section, works, Asked, PersonStage, PERSON,
+    add_person, albums, fixtures, head, list_key, section, works, Asked, PersonStage, PERSON,
 };
 
 const OTHER: &str = "person-2";
@@ -54,6 +55,23 @@ fn back_from_see_all_shows_the_page(cx: &mut TestAppContext) {
     let budget = person_see_all("person-see-all-back");
     budget.check(&stage.work.take()).unwrap();
     assert!(stage.words().iter().any(|word| word == "See all"));
+    stage.close();
+}
+
+#[gpui::test]
+fn a_new_name_shows_over_the_whole_list(cx: &mut TestAppContext) {
+    let mut stage = albums_stage(cx);
+    stage.press(Role::Link, "See all", cx);
+    stage.work.take();
+    // The page's read of the person and Back's both hear the new name.
+    let renamed = head(PERSON, "New Name");
+    stage.people.answer_head(renamed.clone());
+    stage.browse.handle.people().answer_head(renamed);
+    stage.settle(cx);
+    person_renamed().check(&stage.work.take()).unwrap();
+    assert!(named(&mut stage, "New Name"));
+    assert!(!named(&mut stage, "Person Name"));
+    stage.control(Role::Button, "Back to New Name");
     stage.close();
 }
 

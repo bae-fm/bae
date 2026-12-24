@@ -71,6 +71,15 @@ pub fn person_merge_find(keys: usize) -> WorkBudget {
         .allow_draws(2 * keys + 2, "Two draws for each key, then the count and the rows")
 }
 
+/// `keys` typed into the merge finder's field over what an earlier text answered, which stays
+/// until the new text's count and rows answer.
+pub fn person_merge_find_again(keys: usize) -> WorkBudget {
+    WorkBudget::discrete("person-merge-find-again").allow_draws(
+        2 * keys + 3,
+        "Two draws for each key, one as the pause starts the new search, then the count and the rows",
+    )
+}
+
 /// A press in the merge sheet that no read answers: a found person, or one of the two names.
 pub fn person_merge_press(interaction: &'static str) -> WorkBudget {
     WorkBudget::discrete(interaction).allow_draws(2, "GPUI draws the press and the release")
@@ -82,6 +91,12 @@ pub fn person_merge_retry() -> WorkBudget {
         5,
         "GPUI draws the press, the release, the cleared failure, the count and the rows",
     )
+}
+
+/// The library publishes the page's person with another name, which the page's read of the
+/// person and the read of Back's title each answer.
+pub fn person_renamed() -> WorkBudget {
+    WorkBudget::discrete("person-renamed").allow_draws(2, "GPUI draws each read's answer")
 }
 
 /// The library publishes the page's person with another name, or no longer has them, while the
