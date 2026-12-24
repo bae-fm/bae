@@ -305,41 +305,42 @@ struct ImportStoreCandidateDetailTests {
 @Suite("ImportStore sidebar covers")
 struct ImportStoreSidebarCoverTests {
     @MainActor
-    @Test("applied row covers remain after deselection")
-    func appliedCoversSurviveDeselection() throws {
+    @Test(
+        "an applied row cover remains after deselection",
+        arguments: [
+            BridgeCoverImageSource.remote(
+                image: PreviewData.remoteCovers[1].image
+            ),
+            .local(file: PreviewData.previewArtFile("cover.jpg")),
+        ]
+    )
+    func appliedCoverSurvivesDeselection(_ cover: BridgeCoverImageSource) {
         let store = ImportStore()
         let path = "/w/subject"
         let key = Data(path.utf8)
-        let remoteCover = try #require(PreviewData.remoteCovers.last)
-        let covers: [BridgeCoverImageSource] = [
-            .remote(image: remoteCover.image),
-            .local(file: PreviewData.previewArtFile("cover.jpg")),
-        ]
-        for cover in covers {
-            let row = identifiedRow(
-                path,
-                title: "Subject",
-                album: BridgeAlbumLine.titleAlone(
-                    title: "Applied Draft"
-                ),
+        let row = identifiedRow(
+            path,
+            title: "Subject",
+            album: BridgeAlbumLine.titleAlone(
+                title: "Applied Draft"
+            ),
+            cover: cover
+        )
+        store.showCandidate(
+            key: key,
+            reads: reads(
+                folderPath: key,
+                watchedFolderPath: Data("/w".utf8),
+                name: "Subject",
                 cover: cover
             )
-            store.showCandidate(
-                key: key,
-                reads: reads(
-                    folderPath: key,
-                    watchedFolderPath: Data("/w".utf8),
-                    name: "Subject",
-                    cover: cover
-                )
-            )
-            store.selectedCandidates.removeValue(forKey: key)
+        )
+        store.selectedCandidates.removeValue(forKey: key)
 
-            #expect(
-                store.sidebarCover(for: row)
-                    == ImageContent(bridge: cover)
-            )
-        }
+        #expect(
+            store.sidebarCover(for: row)
+                == ImageContent(bridge: cover)
+        )
     }
 }
 
