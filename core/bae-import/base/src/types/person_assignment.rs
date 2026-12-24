@@ -87,13 +87,17 @@ pub struct CreditPlace {
 
 impl CreditPlace {
     /// Where this credit is among `credits`: at its place, or, once an
-    /// earlier edit moved it, the first credit of the same artist. `None`
-    /// once an earlier edit took it out.
+    /// earlier edit moved it, the first that credits the same. At its place a
+    /// picked artist is also found by the plain credit its field shows once
+    /// the library no longer holds the artist. `None` once an earlier edit
+    /// took it out.
     fn position(&self, credits: &[Credited]) -> Option<usize> {
-        let same = |credited: &Credited| credited.artist == self.artist;
+        let same = |credited: &Credited| credited.artist.credits_as(&self.artist);
         (0..)
             .zip(credits)
-            .position(|(at, credited)| at == self.at && same(credited))
+            .position(|(at, credited)| {
+                at == self.at && (same(credited) || credited.artist.shows_as(&self.artist))
+            })
             .or_else(|| credits.iter().position(same))
     }
 }
@@ -264,6 +268,29 @@ impl PersonAssignment {
             },
             Self::Credit { credit } => bae_records::DbPerson::of_credit(credit, ids, now),
         }
+    }
+
+    /// Whether both credit the same: one library artist, whatever name, sort
+    /// name or catalog ids each has of it, or one plain credit's name.
+    fn credits_as(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Picked { artist, .. }, Self::Picked { artist: other, .. }) => {
+                artist.person_id == other.person_id
+            }
+            (Self::Credit { credit }, Self::Credit { credit: other }) => credit.name == other.name,
+            (Self::Picked { .. }, Self::Credit { .. })
+            | (Self::Credit { .. }, Self::Picked { .. }) => false,
+        }
+    }
+
+    /// Whether `shown` is the plain credit a field shows for this picked
+    /// artist once the library no longer holds them: a credit of the name
+    /// picked.
+    fn shows_as(&self, shown: &Self) -> bool {
+        matches!(
+            (self, shown),
+            (Self::Picked { artist, .. }, Self::Credit { credit }) if artist.name == credit.name
+        )
     }
 
     pub(super) fn normalized(self) -> Self {

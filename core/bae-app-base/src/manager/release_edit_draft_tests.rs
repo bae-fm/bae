@@ -175,6 +175,100 @@ async fn person_of_its_own_release(
     (artist, release.id)
 }
 
+/// A form of a release whose one album artist is `artist`, picked.
+async fn form_crediting(
+    manager: &LibraryManager,
+    editor: &bae_import::ReleaseEditor,
+    artist: &bae_records::DbPerson,
+) -> bae_import::ReleaseEditForm {
+    let release_id = release_of_two_tracks(manager).await;
+    let mut form = editor.open_release_edit(&release_id).await.unwrap();
+    form.edit.set_album_people(vec![bae_import::Credited::plain(
+        bae_import::PersonAssignment::picked(bae_records::ExistingPerson::from(artist.clone())),
+    )]);
+    form
+}
+
+/// The first credit of `form`'s album artist field, as an edit of it names it.
+async fn first_album_credit(
+    editor: &bae_import::ReleaseEditor,
+    form: &bae_import::ReleaseEditForm,
+) -> bae_import::CreditPlace {
+    let field = editor.release_edit_parts(form).await.album_people;
+    let credit = &field.expect("the form credits an album artist").credits[0];
+    bae_import::CreditPlace { at: 0, artist: credit.credited.artist.clone() }
+}
+
+async fn rename(manager: &LibraryManager, artist: &bae_records::DbPerson, name: &str) {
+    let edit = bae_records::PersonEdit {
+        name: Some(bae_records::NameEdit {
+            name: bae_store::EnteredName::parse(name).unwrap(),
+            source: None,
+        }),
+        ..Default::default()
+    };
+    manager.records.edit_person(&artist.id, edit).await.unwrap();
+}
+
+#[tokio::test]
+async fn an_artist_renamed_while_the_editor_is_open_is_removed_from_its_field() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let editor = &test.library.release_editor();
+    let (artist, _) = person_of_its_own_release(manager, "Early Name").await;
+    let form = form_crediting(manager, editor, &artist).await;
+    rename(manager, &artist, "Later Name").await;
+
+    let shown = first_album_credit(editor, &form).await;
+    let form = form.with_album_people_edit(bae_import::CreditsEdit::Remove(shown));
+
+    assert_eq!(form.edit.album_person_assignments, vec![]);
+}
+
+#[tokio::test]
+async fn an_artist_renamed_while_the_editor_is_open_is_replaced_in_its_field() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let editor = &test.library.release_editor();
+    let (artist, _) = person_of_its_own_release(manager, "Early Name").await;
+    let form = form_crediting(manager, editor, &artist).await;
+    rename(manager, &artist, "Later Name").await;
+    let other = bae_records::ExistingPerson {
+        person_id: bae_util::test_ids::test_uuid("0b1d7c52-2f0a-4d6e-8a3b-9c4e5f6a7b8c"),
+        name: "Other Artist".to_string(),
+        sort_name: None,
+        musicbrainz_artist_id: None,
+        discogs_artist_id: None,
+    };
+
+    let shown = first_album_credit(editor, &form).await;
+    let form = form.with_album_people_edit(bae_import::CreditsEdit::Replace {
+        credit: shown,
+        artist: other.clone(),
+    });
+
+    assert_eq!(
+        form.edit.album_person_assignments,
+        vec![bae_import::Credited::plain(bae_import::PersonAssignment::picked(other))]
+    );
+}
+
+#[tokio::test]
+async fn an_artist_deleted_while_the_editor_is_open_is_removed_from_its_field() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let editor = &test.library.release_editor();
+    let (artist, other_release) = person_of_its_own_release(manager, "Departed Artist").await;
+    let form = form_crediting(manager, editor, &artist).await;
+    manager.delete_release(&other_release).await.unwrap();
+
+    let shown = first_album_credit(editor, &form).await;
+    assert!(matches!(shown.artist, bae_import::PersonAssignment::Credit { .. }));
+    let form = form.with_album_people_edit(bae_import::CreditsEdit::Remove(shown));
+
+    assert_eq!(form.edit.album_person_assignments, vec![]);
+}
+
 #[tokio::test]
 async fn an_artist_the_form_picked_shows_and_saves_as_a_new_credit_once_deleted() {
     let (test, _temp_dir) = setup_test_manager().await;

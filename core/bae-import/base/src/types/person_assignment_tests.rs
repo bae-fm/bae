@@ -48,3 +48,18 @@ fn a_replacement_keeps_the_join_and_credits_the_artist_even_once_the_credit_is_g
     assert_eq!(credits.len(), 3);
     assert_eq!(credits[2].artist, picked);
 }
+
+#[test]
+fn a_typed_credit_is_found_by_its_name_whatever_else_it_states() {
+    let mut credits = credited(&["A"]);
+    let seen = PersonAssignment::Credit {
+        credit: bae_catalogs::credits::ArtistCredit {
+            sort_name: Some("A, The".to_string()),
+            ..bae_catalogs::credits::ArtistCredit::named("A")
+        },
+    };
+
+    CreditsEdit::Remove(CreditPlace { at: 0, artist: seen }).apply(&mut credits);
+
+    assert_eq!(credits, credited(&[]));
+}

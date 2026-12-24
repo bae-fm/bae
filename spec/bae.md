@@ -4264,6 +4264,13 @@ shown folder's cover make, *Unlink*, *Clear metadata* and *Reset to file
 metadata*, and the picks from *Find online*: a pressing, *Keep own draft* and
 the shared album), and stop when core refuses one.
 
+**Finding a credit.** To find the credit that a removal or a replacement names,
+core compares whom each credit credits and ignores the artist's other values.
+Two credits of a library artist match when they name the same artist, even after
+a rename, and two plain credits match when they have the same name. When the
+library no longer holds a picked artist, the field shows a plain credit, and
+core matches that credit to the picked credit at the same place.
+
 **The pressing's fields.** On macOS, Windows and Linux, the editor lists the
 year, the media with each one's count, the labels with their catalog numbers,
 the country, the barcodes, the status, the packaging and the Discogs details.
