@@ -1,7 +1,7 @@
 use bae_gpui_bae_kit::{
-    BridgeSaveFilenamePattern, BridgeSaveFilenamePiece as File, BridgeSaveFilenameValue,
-    BridgeSaveFolderPattern, BridgeSaveFolderPiece as Folder, BridgeSaveFolderValue,
-    BridgeSaveNameNote, BridgeSaveNamePreviewPart,
+    BridgeNamePatternError, BridgeSaveFilenamePattern, BridgeSaveFilenamePiece as File,
+    BridgeSaveFilenameValue, BridgeSaveFolderPattern, BridgeSaveFolderPiece as Folder,
+    BridgeSaveFolderValue, BridgeSaveNameNote, BridgeSaveNamePreviewPart,
 };
 use bae_gpui_fake_core::{FakeLibrary, FakeStoredSettings};
 use bae_gpui_work_budgets::WorkBudget;
@@ -215,6 +215,27 @@ async fn an_undo_right_after_a_pattern_write_returns_is_stored(_cx: &mut TestApp
     let sent = [vec![typed_file("Copy ")], with_track_number()].map(|sent| format!("{sent:?}"));
     assert_eq!(settings.writes("set_filename_pieces"), sent);
     shows(&mut settings, "Preview: Copy 04.flac");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn clearing_the_file_name_shows_its_error_line(_cx: &mut TestAppContext) {
+    let library = scripted(|stored| {
+        let note = BridgeSaveNameNote::Invalid { error: BridgeNamePatternError::Empty };
+        let answer = BridgeSaveFilenamePattern { pieces: vec![], note, add_values: None };
+        stored.filenames.lock().unwrap().set(vec![], vec![Ok(answer)]);
+    });
+    let mut settings = open_names(library, vec![typed_file("Copy ")], "Copy .flac").await;
+    settings.window.click("save-name-file");
+    settings.window.shortcut("ctrl-a");
+    settings.app.settle().expect("the field takes the keys");
+
+    let budget = WorkBudget::discrete("clearing_the_file_name_shows_its_error_line")
+        .allow_draws(3, "the key and core's reason");
+    settings.interaction(budget, |window| window.shortcut("backspace"));
+
+    assert_eq!(settings.writes("set_filename_pieces"), ["[]"]);
+    shows(&mut settings, "A name cannot be empty.");
     settings.finish();
 }
 

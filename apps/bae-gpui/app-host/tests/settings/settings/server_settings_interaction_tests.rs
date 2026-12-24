@@ -161,6 +161,35 @@ async fn turning_mcp_off_draws_the_choice_once(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn two_turns_of_the_mcp_switch_draw_each_choice_once(_cx: &mut TestAppContext) {
+    let mut settings = open_automation(FakeLibrary::new("library-1")).await;
+    settings.read_aloud();
+    let mut drawn = Vec::new();
+    record_switch(&mut settings, &mut drawn);
+    let budget = WorkBudget::discrete("two_turns_of_the_mcp_switch_draw_each_choice_once")
+        .allow_draws(10, "two presses, two releases and the two saves' answers");
+    settings.app.take_work();
+
+    settings.window.click("settings-mcp-enabled");
+    record_switch(&mut settings, &mut drawn);
+    // The first save makes its change, and returns after the app has read it.
+    assert!(settings.app.host.line.hand_on_next(), "the first save makes its change");
+    record_switch(&mut settings, &mut drawn);
+    settings.window.click("settings-mcp-enabled");
+    record_switch(&mut settings, &mut drawn);
+    while settings.app.host.line.hand_on_next() {
+        record_switch(&mut settings, &mut drawn);
+    }
+    settings.app.settle().expect("both saves return");
+    budget.check(&settings.app.take_work()).unwrap_or_else(|error| panic!("{error}"));
+
+    assert_eq!(drawn, [false, true, false]);
+    assert_eq!(settings.writes("set_mcp_server_config"), ["true, 47777", "false, 47777"]);
+    assert!(shows(&mut settings, "Disabled"));
+    settings.finish();
+}
+
+#[gpui::test]
 async fn submitting_mcp_port_shows_the_new_address(_cx: &mut TestAppContext) {
     let mut settings = open_automation(serving()).await;
     let servers = settings.app.host.libraries[0].servers.clone();
