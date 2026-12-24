@@ -526,6 +526,10 @@ async fn a_half_typed_password_is_not_saved(_cx: &mut TestAppContext) {
 async fn an_emptied_password_field_saves_nothing(_cx: &mut TestAppContext) {
     let mut library = FakeLibrary::new("library-1");
     library.config_edit = Err(refusal());
+    library.servers.publish_subsonic(BridgeSubsonicView {
+        password_saved: true,
+        ..view(BridgeSubsonicStatus::Off, &[])
+    });
     let mut settings = open_subsonic(library).await;
     activate(&mut settings);
     type_into(&mut settings, "settings-subsonic-password", "fixture-password");
@@ -549,6 +553,10 @@ async fn an_emptied_password_field_saves_nothing(_cx: &mut TestAppContext) {
     settings.interaction(budget, |window| window.shortcut("tab"));
 
     assert_eq!(settings.writes("set_subsonic_password"), ["fixture-password"]);
+    // The dots of the saved password show in the emptied field. The port's and the
+    // username's fields have none.
+    assert_eq!(placeholders(&mut settings), ["", "", "••••••••"]);
+    assert_eq!(settings.window.alert_message(), None);
     settings.finish();
 }
 
