@@ -8,7 +8,7 @@ use bae_gpui_bae_kit_services::{DeviceTimeZone, ImageStore};
 use bae_gpui_fake_core::{fake_storage_row, FakeImages, OwedAnswers};
 use bae_gpui_shots_harness::Scene;
 use bae_gpui_storage_cells::{GpuiStorageCell, StorageCellParts, StorageTableColumn};
-use gpui::{div, px, AnyElement, App, ParentElement, Pixels, Styled, Window};
+use gpui::{div, px, AnyElement, App, AppContext, ParentElement, Pixels, Styled, Window};
 
 use crate::scenes::{component, preview, ComponentDraw};
 use crate::storage_preview::chip_parts;
@@ -165,6 +165,7 @@ fn draw(
     );
     let zone = DeviceTimeZone::default();
     zone.set(Some(DesktopTimeZone::UTC));
+    let zone = cx.new(|_| zone);
     let parts = StorageCellParts::new(images, chips, zone);
     let cell =
         window.use_keyed_state("cell", cx, |_, cx| GpuiStorageCell::new(column, row, parts, cx));

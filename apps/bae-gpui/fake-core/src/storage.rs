@@ -28,6 +28,7 @@ struct Reads {
     file: Option<DetailSource<String, BridgeFile>>,
     release_band: Option<DetailSource<String, BridgeReleaseStorageBand>>,
     release_files: Option<DetailSource<BridgeReleaseFilesRequest, Vec<BridgeFile>>>,
+    upload_queue: Option<Arc<PullQueue<Option<BridgeUploadQueueRun>>>>,
     download_queue: Option<Arc<PullQueue<Option<BridgeReleaseQueueRun>>>>,
 }
 
@@ -163,6 +164,12 @@ impl FakeStorage {
         self.reads.lock().unwrap().release_files.clone().expect("The test opened release files")
     }
 
+    /// The upload queue's read, which pushes each later value of the queue.
+    pub fn upload_queue_read(&self) -> Arc<PullQueue<Option<BridgeUploadQueueRun>>> {
+        let reads = self.reads.lock().unwrap();
+        reads.upload_queue.clone().expect("The test opened the upload queue")
+    }
+
     /// The download queue's read, which pushes each later value of the queue.
     pub fn download_queue_read(&self) -> Arc<PullQueue<Option<BridgeReleaseQueueRun>>> {
         let reads = self.reads.lock().unwrap();
@@ -258,8 +265,11 @@ impl FakeStorage {
                 })
             }),
             upload_queue: Box::new(move || {
-                let queue = Ok(uploads.upload_queue.clone());
-                fixed(&uploads.line, "subscribe_storage_upload_queue", "", queue)
+                let name = "subscribe_storage_upload_queue";
+                let source = PullQueue::with_arguments(&uploads.line, name, "");
+                source.owe(Ok(uploads.upload_queue.clone()));
+                uploads.reads.lock().unwrap().upload_queue = Some(source.clone());
+                PulledValues::map(source, std::convert::identity)
             }),
             download_queue: Box::new(move || {
                 let name = "subscribe_storage_download_queue";

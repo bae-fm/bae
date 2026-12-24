@@ -34,6 +34,7 @@ fn look(language: &str, cx: &mut App) -> StorageBarLook {
     let strings = strings_in(language);
     let time_zone = DeviceTimeZone::default();
     time_zone.set(Some(DesktopTimeZone::UTC));
+    let time_zone = cx.new(|_| time_zone);
     StorageBarLook {
         strings: cx.new(|_| strings),
         theme: GpuiWindowTheme::fixed(dark_theme(AccentChoice::Mint), cx),

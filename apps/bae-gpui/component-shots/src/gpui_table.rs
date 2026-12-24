@@ -94,6 +94,7 @@ fn draw(
         library.manager().update(cx, |manager, cx| manager.update(request.clone(), cx));
         let time_zone = DeviceTimeZone::default();
         time_zone.set(Some(DesktopTimeZone::UTC));
+        let time_zone = cx.new(|_| time_zone);
         let images = library.images();
         let parts = TableParts {
             strings: chips.strings.clone(),

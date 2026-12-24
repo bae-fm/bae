@@ -1,10 +1,11 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeErrorCategory, BridgeReleaseQueueRun, BridgeReleaseUpload,
-    BridgeReleaseUploadTransfer, BridgeStorageFilter, BridgeStorageRow, BridgeStorageRowStatus,
-    BridgeStorageSortField, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
-    BridgeUploadActivity, BridgeUploadBar, BridgeUploadProgress, BridgeUploadStep,
+    strings::DesktopTimeZone, BridgeError, BridgeErrorCategory, BridgeReleaseQueueRun,
+    BridgeReleaseUpload, BridgeReleaseUploadTransfer, BridgeStorageFilter, BridgeStorageRow,
+    BridgeStorageRowStatus, BridgeStorageSortField, BridgeTransfersFastValue,
+    BridgeTransfersFastValueChange, BridgeUploadActivity, BridgeUploadBar, BridgeUploadProgress,
+    BridgeUploadQueueRun, BridgeUploadQueueWait, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_services::StorageListRequest;
 use bae_gpui_work_budgets::WorkBudget;
@@ -303,5 +304,47 @@ async fn an_arrow_steps_from_where_a_sort_put_the_picked_row(_cx: &mut TestAppCo
 
     let selected = stage.calls("storage_selection.set_selected");
     assert_eq!(selected.last(), Some(&format!("[{:?}]", id(4))));
+    stage.finish();
+}
+
+/// How many of the window's labels hold `part`, as its last frame drew them. The accessibility
+/// tree draws nothing anew, unlike a read of the painted text.
+fn labels_with(stage: &mut WindowStage, part: &str) -> usize {
+    let tree = stage.window.input.tree();
+    let nodes = tree["nodes"].as_object().expect("GPUI reports nodes").values();
+    let labels = nodes.filter_map(|node| node["aria"]["value"].as_str());
+    labels.filter(|label| label.contains(part)).count()
+}
+
+#[gpui::test]
+async fn a_new_time_zone_redraws_the_dates_and_the_retry_time(_cx: &mut TestAppContext) {
+    let mut stage = WindowStage::open().await;
+    stage.window.input.activate_accessibility();
+    let uploads = stage.storage.upload_queue_read();
+    let budget = WorkBudget::discrete("Uploads wait to try again")
+        .allow_draws(2, "The footer shows the upload queue");
+    stage.window.counted(budget, |input| {
+        // August 30, 2026 at 11:40 in UTC.
+        let wait = Some(BridgeUploadQueueWait::Retrying { at_ms: 1_788_090_000_000 });
+        uploads.owe(Ok(Some(BridgeUploadQueueRun { wait })));
+        input.visual.run_until_parked();
+    });
+    assert_eq!(labels_with(&mut stage, "Aug 30, 2026"), 4);
+    assert_eq!(labels_with(&mut stage, "11:40"), 1);
+
+    let zone = stage.zone.clone();
+    let budget = WorkBudget::discrete("The device moves to another time zone")
+        .allow_draws(2, "The dates and the retry's time draw in the new zone");
+    stage.window.counted(budget, |input| {
+        input.visual.update(|_, cx| {
+            // Fourteen hours ahead of UTC.
+            let ahead = DesktopTimeZone::get("Pacific/Kiritimati").expect("a known zone");
+            zone.update(cx, |zone, cx| zone.change(Some(ahead), cx));
+        });
+    });
+
+    assert_eq!(labels_with(&mut stage, "Aug 31, 2026"), 4);
+    assert_eq!(labels_with(&mut stage, "1:40"), 1);
+    assert_eq!(labels_with(&mut stage, "11:40"), 0);
     stage.finish();
 }

@@ -115,6 +115,7 @@ fn draw(board: Option<fn() -> StorageBoard>, window: &mut Window, cx: &mut App) 
         let save_preset = seed.saving.last_save_preset.clone();
         let time_zone = DeviceTimeZone::default();
         time_zone.set(Some(DesktopTimeZone::UTC));
+        let time_zone = cx.new(|_| time_zone);
         let choose_folder: ChooseFolder = Rc::new(|_, _, _, _| Some(Ok(())));
         let parts = StorageWindowLibrary {
             inspector_reads: Box::new(move || inspector.storage_reads()),

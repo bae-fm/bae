@@ -33,7 +33,7 @@ pub struct GpuiStorageFooter {
     stores: QueueStores,
     pauses: QueuePauses,
     look: StorageBarLook,
-    _observe: [Subscription; 3],
+    _observe: [Subscription; 4],
 }
 
 impl GpuiStorageFooter {
@@ -49,6 +49,8 @@ impl GpuiStorageFooter {
             cx.observe(&queues, |footer, _, cx| footer.follow_queues(cx)),
             cx.observe(&look.strings, |_, _, cx| cx.notify()),
             cx.observe(&look.theme, |_, _, cx| cx.notify()),
+            // A queue's words, whose width the footer gives their room, can follow the zone.
+            cx.observe(&look.time_zone, |_, _, cx| cx.notify()),
         ];
         let mut footer = Self {
             summary,

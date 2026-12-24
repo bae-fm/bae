@@ -70,7 +70,7 @@ impl TransferQueue {
         let strings = look.strings.read(cx);
         match self {
             Self::Uploads(run) => {
-                let zone = look.time_zone.snapshot();
+                let zone = look.time_zone.read(cx).snapshot();
                 run.wait.as_ref().map(|wait| wait.text(strings, zone.as_ref()).into())
             }
             Self::Downloads(run) | Self::Outputs(run) => {
@@ -109,7 +109,7 @@ pub struct GpuiTransferQueueRate {
     /// Detaches the label from its stream when dropped.
     following: Option<Box<dyn Any>>,
     button: Entity<QueuePauseButton>,
-    _observe: [Subscription; 2],
+    _observe: [Subscription; 3],
 }
 
 impl GpuiTransferQueueRate {
@@ -123,6 +123,8 @@ impl GpuiTransferQueueRate {
         let observe = [
             cx.observe(&look.strings, |row, _, cx| row.make_rate(cx)),
             cx.observe(&look.theme, |row, _, cx| row.make_rate(cx)),
+            // A retry's time is worded in the device's zone.
+            cx.observe(&look.time_zone, |_, _, cx| cx.notify()),
         ];
         let button = cx.new(|cx| {
             QueuePauseButton::new(

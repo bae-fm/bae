@@ -95,6 +95,8 @@ pub(super) struct WindowStage {
     pub storage: FakeStorage,
     pub manager: Entity<StorageManagerStore>,
     pub alert: Entity<AppErrorAlert>,
+    /// The device's zone, which starts at UTC.
+    pub zone: Entity<DeviceTimeZone>,
     /// Whether the test opened the inspector, which then reads each sole release selected.
     pub inspecting: bool,
     /// The releases' upload progress that core pushes.
@@ -184,6 +186,8 @@ impl WindowStage {
         let inspector_reads = storage.clone();
         let time_zone = DeviceTimeZone::default();
         time_zone.set(Some(DesktopTimeZone::UTC));
+        let zone = window.app.cx.new(|_| time_zone);
+        let time_zone = zone.clone();
         let release_editor = Arc::new(FakeReleaseEditor::new(line));
         let folder: PathBuf = preferences.path().to_owned();
         let alerted = alert.clone();
@@ -243,7 +247,18 @@ impl WindowStage {
         storage.selection_read().owe(Ok(answered(&[])));
         window.app.settle().unwrap();
         let (inspecting, _feeds) = (false, Box::new(feeds));
-        Self { window, storage, manager, alert, inspecting, uploads, errors, _feeds, preferences }
+        Self {
+            window,
+            storage,
+            manager,
+            alert,
+            zone,
+            inspecting,
+            uploads,
+            errors,
+            _feeds,
+            preferences,
+        }
     }
 
     /// The places of the rows the window shows selected, from the top. The read activates the

@@ -10,6 +10,6 @@ pub struct StorageBarLook {
     pub strings: Entity<Strings>,
     pub theme: Entity<GpuiWindowTheme>,
     /// The device's zone, in which a retry's time is worded.
-    pub time_zone: DeviceTimeZone,
+    pub time_zone: Entity<DeviceTimeZone>,
     pub report_bug: Rc<dyn Fn(&str)>,
 }

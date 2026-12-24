@@ -212,8 +212,8 @@ impl<H: LibrarySessionHandle> AppService<H> {
     }
 
     /// The device's zone as it is now and as it changes, empty while it could not be read.
-    pub fn device_time_zone(&self, cx: &App) -> DeviceTimeZone {
-        self.device_time_zone.read(cx).clone()
+    pub fn device_time_zone(&self) -> &Entity<DeviceTimeZone> {
+        &self.device_time_zone
     }
 
     pub fn config_store(&self) -> &ConfigStore {

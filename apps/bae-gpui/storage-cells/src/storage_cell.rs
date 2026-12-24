@@ -26,7 +26,7 @@ use crate::{
 pub struct StorageCellParts<H: ImageCore> {
     images: ImageStore<H>,
     chips: StorageChipParts,
-    zone: DeviceTimeZone,
+    zone: Entity<DeviceTimeZone>,
 }
 
 // A derived `Clone` would ask the core to be `Clone` too.
@@ -38,7 +38,11 @@ impl<H: ImageCore> Clone for StorageCellParts<H> {
 }
 
 impl<H: ImageCore> StorageCellParts<H> {
-    pub fn new(images: ImageStore<H>, chips: StorageChipParts, zone: DeviceTimeZone) -> Self {
+    pub fn new(
+        images: ImageStore<H>,
+        chips: StorageChipParts,
+        zone: Entity<DeviceTimeZone>,
+    ) -> Self {
         Self { images, chips, zone }
     }
 }
@@ -52,6 +56,8 @@ pub struct GpuiStorageCell<H: ImageCore> {
     /// The storage column's chip, which follows the release's transfers.
     chip: Option<Entity<GpuiStorageChip>>,
     _subscriptions: [Subscription; 2],
+    /// The date added follows the device's zone.
+    _zone: Option<Subscription>,
 }
 
 impl<H: ImageCore> GpuiStorageCell<H> {
@@ -67,7 +73,10 @@ impl<H: ImageCore> GpuiStorageCell<H> {
         });
         let language = cx.observe(&parts.chips.strings, |_, _, cx| cx.notify());
         let appearance = cx.observe(&parts.chips.theme, |_, _, cx| cx.notify());
-        let cell = Self { column, parts, row, chip, _subscriptions: [language, appearance] };
+        let zone = (column == StorageTableColumn::DateAdded)
+            .then(|| cx.observe(&parts.zone, |_, _, cx| cx.notify()));
+        let subscriptions = [language, appearance];
+        let cell = Self { column, parts, row, chip, _subscriptions: subscriptions, _zone: zone };
         cell.bind_chip(cx);
         cell
     }
@@ -111,7 +120,7 @@ impl<H: ImageCore> GpuiStorageCell<H> {
             }
             _ => {
                 let font = if self.tabular() { style.tabular_font() } else { font };
-                line_width(self.words(strings), font, style.size, window)
+                line_width(self.words(strings, cx), font, style.size, window)
             }
         }
     }
@@ -123,7 +132,7 @@ impl<H: ImageCore> GpuiStorageCell<H> {
 
     /// The text of a column that shows one line of it: every column but the release's and the
     /// storage's.
-    fn words(&self, strings: &Strings) -> SharedString {
+    fn words(&self, strings: &Strings, cx: &App) -> SharedString {
         let release = &self.row.release;
         match self.column {
             StorageTableColumn::Artist => self.row.album.artist_line.text(strings).into(),
@@ -132,7 +141,7 @@ impl<H: ImageCore> GpuiStorageCell<H> {
             StorageTableColumn::Files => strings.integer(release.file_count.into()).into(),
             StorageTableColumn::Size => ShownFileSize::new(release.total_size).text(strings).into(),
             StorageTableColumn::DateAdded => {
-                let zone = self.parts.zone.snapshot();
+                let zone = self.parts.zone.read(cx).snapshot();
                 let zone = zone.as_ref();
                 match zone.and_then(|zone| strings.calendar_date(self.row.date_added, zone)) {
                     Some(date) => date.into(),
@@ -170,7 +179,7 @@ impl<H: ImageCore> Render for GpuiStorageCell<H> {
             );
         }
         let strings = self.parts.chips.strings.read(cx);
-        let words = self.words(strings);
+        let words = self.words(strings, cx);
         let style = GpuiThemeTextStyle::BODY;
         let line = style
             .styled_div(true)

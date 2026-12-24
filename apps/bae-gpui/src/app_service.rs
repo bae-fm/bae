@@ -515,7 +515,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
             outputs: handle.outputs(host),
             config: config_store.config().clone(),
             last_save_preset: config_store.last_save_preset().clone(),
-            time_zone: self.shared.device_time_zone(cx),
+            time_zone: self.shared.device_time_zone().clone(),
             outbox: self.shared.outbox_store().clone(),
             download_store: self.shared.download_store().clone(),
             output_store: self.desktop_subscriptions.read(cx).output_store().clone(),
