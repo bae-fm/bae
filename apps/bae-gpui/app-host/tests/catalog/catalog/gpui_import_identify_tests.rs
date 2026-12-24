@@ -185,7 +185,7 @@ async fn the_row_spins_while_the_read_runs(_cx: &mut TestAppContext) {
         .window
         .counted(pressing_answer("The read names its step"), |_| importer.owe_step(Some(step)));
 
-    let words = english().message(&ProgressStep::catalog(step).message).into_owned();
+    let words = ProgressStep::catalog(step).label.text(&english());
     assert_eq!(stage.times_painted(&words), 1);
     assert_eq!(stage.spinners(), 1);
     stage.window.app.host.line.release(SELECT);
