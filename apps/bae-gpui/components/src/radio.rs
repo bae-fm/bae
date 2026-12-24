@@ -62,6 +62,8 @@ impl GpuiRadio {
             .child(
                 GpuiThemeTextStyle::BODY
                     .styled_div(true)
+                    // A long note wraps in the row instead of running past it.
+                    .min_w_0()
                     .flex()
                     .flex_col()
                     .gap(ThemeSpace::INLINE)
