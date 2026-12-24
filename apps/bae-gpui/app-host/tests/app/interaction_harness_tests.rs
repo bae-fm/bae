@@ -1,5 +1,6 @@
 use std::{cell::Cell, rc::Rc, sync::Arc, time::Duration};
 
+use bae_gpui_app_host::pictures::library_with_picture;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     appearance_preferences::GpuiAppearance,
@@ -177,6 +178,16 @@ async fn interaction_harness_waits_for_an_external_wake(_cx: &mut TestAppContext
     });
     assert!(completed.get());
     assert_eq!(app.cx.executor().now(), clock);
+    app.finish();
+}
+
+#[gpui::test]
+async fn interaction_harness_waits_for_the_apps_pictures(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::with_library(library_with_picture())).await;
+    app.settle().unwrap();
+    // The main window shows the person's picture, which a worker thread decodes.
+    assert!(app.host.line.calls().iter().any(|call| call.name == "avatar"));
+    assert_eq!(app.cx.read(|cx| app.root.read(cx).unwrap().unanswered_images()), 0);
     app.finish();
 }
 

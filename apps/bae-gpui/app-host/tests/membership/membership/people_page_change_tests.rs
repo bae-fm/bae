@@ -1,4 +1,4 @@
-use bae_gpui_app_host::pictures::png;
+use bae_gpui_app_host::pictures::{library_with_picture, png};
 use bae_gpui_bae_kit::{
     BridgeAdminChange, BridgeAdminChangeKind, BridgeAdminChangePlace, BridgeAdminChangeState,
     BridgeAdminChanges, BridgeDeviceCutOff, BridgeDeviceRemoval, BridgeInviteEntry,
@@ -11,7 +11,7 @@ use gpui::TestAppContext;
 
 use super::{
     leaving_a_step,
-    settings_people::{library_taking_a_picture, library_with_picture, refusal, SettingsPeople},
+    settings_people::{library_taking_a_picture, refusal, SettingsPeople},
     Page,
 };
 

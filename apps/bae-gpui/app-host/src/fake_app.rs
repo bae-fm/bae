@@ -663,16 +663,20 @@ impl FakeApp {
             .expect("the library host has started");
     }
 
+    /// Waits until the app has its reads and its pictures and has drawn them.
     pub fn settle(&self) -> Result<(), String> {
-        self.settling.wait(&self.cx, |cx| {
-            let root = self.root.read(cx).map_or(0, RootView::unanswered_reads);
-            root + self.also_awaited.iter().map(|unanswered| unanswered(cx)).sum::<usize>()
-        })
+        self.settling.wait(&self.cx, |cx| self.all_unanswered(cx))
     }
 
     /// [`Self::settle`], with each frame `interval` after the one before.
     pub fn settle_frames(&self, interval: Duration) -> Result<(), String> {
-        self.settling.wait_with_frame_interval(&self.cx, interval, |_| 0)
+        self.settling.wait_with_frame_interval(&self.cx, interval, |cx| self.all_unanswered(cx))
+    }
+
+    /// The app's unanswered reads and pictures, and what [`Self::also_await`] counts.
+    fn all_unanswered(&self, cx: &App) -> usize {
+        let added: usize = self.also_awaited.iter().map(|count| count(cx)).sum();
+        unanswered(self.root, cx) + added
     }
 
     /// Make [`Self::settle`] wait for `unanswered` too.

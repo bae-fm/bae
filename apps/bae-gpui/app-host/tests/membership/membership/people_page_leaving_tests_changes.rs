@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use bae_gpui_app_host::pictures::library_with_picture;
 use bae_gpui_bae_kit::{BridgeDeviceCutOff, BridgeError, BridgeErrorCategory};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 use bae_gpui_fixtures::settings::people;
@@ -9,7 +10,7 @@ use gpui::TestAppContext;
 
 use super::{
     leaving_a_step,
-    settings_people::{library_with_picture, refusal, SettingsPeople, BEN_ROW},
+    settings_people::{refusal, SettingsPeople, BEN_ROW},
     Page,
 };
 

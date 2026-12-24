@@ -10415,7 +10415,9 @@ action until the pane shows its result.
 A debug GPUI interaction window counts renders by view type and entity and
 counts draws by window. The root counts a draw when its paint marker runs.
 The window reports frame callbacks separately. A test counts from its settled
-setup to the first settled result. A discrete input has a budget of two draws
+setup to the first settled result. A settled app has drawn its open library's
+pictures, so a count includes the draws that show them, however long the
+pictures take to decode. A discrete input has a budget of two draws
 across its windows. Each participating entity may render once per draw. A
 test that allows more work names its limit and the visible change that needs
 the work. Budget failures name the interaction, the limit and the views and

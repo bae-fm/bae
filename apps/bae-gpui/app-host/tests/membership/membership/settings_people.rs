@@ -21,18 +21,6 @@ pub(super) fn refusal() -> BridgeError {
     BridgeError::Diagnostic { category: BridgeErrorCategory::Config, detail: "Test refusal".into() }
 }
 
-/// The household's library, where Ana has a picture.
-pub(super) fn library_with_picture() -> FakeLibrary {
-    let mut view = people::household();
-    let profile = view.own.as_mut().and_then(|own| own.profile.as_mut());
-    profile.expect("Ana has a profile").avatar_version = Some("picture-1".into());
-    let library = people::library();
-    library.set_members(Ok(view));
-    let picture = ImageContent::Avatar { member: "member-1".into(), version: "picture-1".into() };
-    library.images.answer_image(&picture, 28, BridgePictureFit::Cover, Ok(Some(png())));
-    library
-}
-
 /// The household's library, which answers the picture that Ana, who has none, then picks.
 pub(super) fn library_taking_a_picture() -> FakeLibrary {
     let library = people::library();
@@ -64,9 +52,6 @@ impl SettingsPeople {
     )]
     pub(super) async fn open_on(host: FakeBridgeHost) -> Self {
         let mut app = FakeApp::open(host).await;
-        // Worker threads decode the pictures that the page and the main window show.
-        let root = app.root;
-        app.also_await(move |cx| root.read(cx).map_or(0, |root| root.unanswered_images()));
         app.settle().expect("the library opens");
         let preferences = tempfile::tempdir().expect("make the preferences folder");
         let picker = Rc::new(RefCell::new(None));
