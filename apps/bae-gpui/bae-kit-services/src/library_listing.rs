@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeLibraryListing, BridgeLibraryStanding, CancellableTaskSlot,
+    BridgeAskedLibraryListing, BridgeError, BridgeLibraryListing, BridgeLibraryStanding,
+    CancellableTaskSlot,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{Context, Entity, Subscription, Task};
@@ -11,7 +12,7 @@ use crate::{answer_command, CommandAnswer, LibraryHost, LibraryRemovalHost, Libr
 #[derive(Clone)]
 pub enum LibraryListing {
     Loading,
-    Listed(BridgeLibraryListing),
+    Listed(BridgeAskedLibraryListing),
     Failed(BridgeError),
 }
 
@@ -21,6 +22,8 @@ pub struct WelcomeListings {
     /// The screens that show the list.
     showing: usize,
     state: LibraryListing,
+    /// The library each read asks about, whose failed open a screen places.
+    asked: Option<String>,
     read: CancellableTaskSlot,
     removal_listener: Option<Subscription>,
 }
@@ -30,6 +33,7 @@ impl Default for WelcomeListings {
         Self {
             showing: 0,
             state: LibraryListing::Loading,
+            asked: None,
             read: CancellableTaskSlot::default(),
             removal_listener: None,
         }
@@ -41,14 +45,17 @@ impl WelcomeListings {
         &self.state
     }
 
+    /// Show the list, whose reads say whether it has the library `asked` names.
     pub fn activate<H: LibraryRemovalHost>(
         &mut self,
+        asked: Option<String>,
         host: Arc<H>,
         removals: &Entity<LibraryRemovals<H>>,
         unanswered: &UnansweredCount,
         cx: &mut Context<Self>,
     ) {
         self.showing += 1;
+        self.asked = asked;
         self.refresh(host.clone(), unanswered, cx).detach();
         let count = unanswered.clone();
         self.removal_listener = Some(cx.subscribe(removals, move |list, _, _, cx| {
@@ -69,7 +76,7 @@ impl WelcomeListings {
             self.state = LibraryListing::Loading;
             cx.notify();
         }
-        let query = host.list_libraries();
+        let query = host.list_libraries(self.asked.clone());
         // The read holds the sender, so the channel closes when the read is dropped.
         let (reading, answered) = async_channel::bounded(1);
         self.read.replace(|| {
@@ -84,7 +91,7 @@ impl WelcomeListings {
                 };
                 cx.notify();
                 // A caller that dropped the task waits for no answer.
-                drop(reading.try_send(answer));
+                drop(reading.try_send(answer.map(|answer| answer.listing)));
             })
         });
         // A channel that closes with nothing sent is a read that ended with no answer.

@@ -119,7 +119,7 @@ fn closing_cancels_calls_and_reports_late_work() {
     let reopened = open(&host, "library-1");
     let source = reopened.settings().members.subscribe_members_view();
     let mut pull = Box::pin(source.next());
-    let mut call = Box::pin(host.clone().list_libraries());
+    let mut call = Box::pin(host.clone().list_libraries(None));
     assert!(poll(&mut pull).is_pending());
     assert!(poll(&mut call).is_pending());
     line.close();
@@ -242,7 +242,9 @@ fn retarget_discards_an_old_delivery_and_a_failed_read_resumes(cx: &mut TestAppC
 #[test]
 fn discovery_progress_seed_and_pending_cancel() {
     let empty = Arc::new(FakeBridgeHost::empty_device());
-    assert!(!answer(&empty.line, empty.clone().list_libraries()).unwrap().has_libraries);
+    assert!(
+        !answer(&empty.line, empty.clone().list_libraries(None)).unwrap().listing.has_libraries
+    );
     let mut library = FakeLibrary::new("other");
     let storage = BridgeRecordedStorage {
         location: Some(BridgeStorageLocation::S3 {
@@ -269,8 +271,8 @@ fn discovery_progress_seed_and_pending_cancel() {
     let host = Arc::new(FakeBridgeHost::with_library(library));
     let line = &host.line;
     assert!(answer(line, host.clone().unfinished_removal()).unwrap().is_none());
-    let listing = answer(line, host.clone().list_libraries()).unwrap();
-    assert_eq!(listing.libraries[0].id, "other");
+    let listing = answer(line, host.clone().list_libraries(None)).unwrap();
+    assert_eq!(listing.listing.libraries[0].id, "other");
     let opening = host.clone().opening();
     let steps = opening.feed_open_steps();
     let mut progress = Box::pin(steps.clone().next());

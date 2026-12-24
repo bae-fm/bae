@@ -89,7 +89,9 @@ fn bridge_lifecycle(cx: &mut TestAppContext) {
         BridgeAppDir::temporary().unwrap(),
     )
     .unwrap();
-    assert!(!block_on(LibraryHost::list_libraries(host.clone())).unwrap().has_libraries);
+    assert!(
+        !block_on(LibraryHost::list_libraries(host.clone(), None)).unwrap().listing.has_libraries
+    );
     assert!(block_on(LibraryHost::unfinished_removal(host.clone())).unwrap().is_none());
 
     let prepared = block_on(host.clone().create_library(
@@ -103,8 +105,8 @@ fn bridge_lifecycle(cx: &mut TestAppContext) {
     let created = PreparedLibrary::open(prepared.as_ref(), false).unwrap();
     LibrarySessionHandle::close_library(created.as_ref(), None).unwrap();
 
-    let listing = block_on(LibraryHost::list_libraries(host.clone())).unwrap();
-    assert_eq!(listing.libraries[0].id, id);
+    let listing = block_on(LibraryHost::list_libraries(host.clone(), None)).unwrap();
+    assert_eq!(listing.listing.libraries[0].id, id);
     let opening = host.clone().opening();
     let steps = LibraryOpening::feed_open_steps(opening.as_ref());
     let handle = wait_for(

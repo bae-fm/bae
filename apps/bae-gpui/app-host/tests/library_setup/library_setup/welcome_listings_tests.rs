@@ -25,14 +25,15 @@ fn removal_reads_both_lists_again(cx: &mut TestAppContext) {
     );
     let removals = cx.new(|_| LibraryRemovals::new(wiring, |error| panic!("{error}")));
     let welcome = cx.new(|_| WelcomeListings::default());
-    welcome.update(cx, |listing, cx| listing.activate(host.clone(), &removals, &unanswered, cx));
+    welcome
+        .update(cx, |listing, cx| listing.activate(None, host.clone(), &removals, &unanswered, cx));
     settling.wait(cx, |_| 0).unwrap();
     let library = welcome.read_with(cx, |listing, _| {
         let LibraryListing::Listed(list) = listing.state() else {
             panic!("The device has a library");
         };
-        assert!(!list.libraries[0].offers_open);
-        list.libraries[0].clone()
+        assert!(!list.listing.libraries[0].offers_open);
+        list.listing.libraries[0].clone()
     });
     removals.update(cx, |model, cx| {
         model.ask(library, cx);
@@ -43,7 +44,7 @@ fn removal_reads_both_lists_again(cx: &mut TestAppContext) {
         let LibraryListing::Listed(list) = listing.state() else {
             panic!("The refreshed listing should succeed");
         };
-        assert!(list.libraries.is_empty());
+        assert!(list.listing.libraries.is_empty());
     });
     let calls = host.line.calls();
     let actions: Vec<_> = calls

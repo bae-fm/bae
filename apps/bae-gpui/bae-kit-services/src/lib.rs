@@ -178,9 +178,9 @@ use std::future::Future;
 use std::sync::Arc;
 
 use bae_bridge::{
-    AppHandle, ArtworkAnalyzerCallback, BridgeHost, BridgeLibraryClosing, BridgeLibraryListing,
-    BridgeLibraryOpening, BridgeLibrarySetup, BridgeUnfinishedRemoval, FastValueStream,
-    OpenedLibrary,
+    AppHandle, ArtworkAnalyzerCallback, BridgeAskedLibraryListing, BridgeHost,
+    BridgeLibraryClosing, BridgeLibraryOpening, BridgeLibrarySetup, BridgeUnfinishedRemoval,
+    FastValueStream, OpenedLibrary,
 };
 use bae_bridge_playback::BridgePlayback;
 use bae_bridge_shared::{BridgeError, BridgeLibraryStanding, BridgeOpenError};
@@ -197,9 +197,11 @@ pub trait LibraryHost: Send + std::marker::Sync + 'static {
     type Opening: LibraryOpening;
     type Setup: LibrarySetupObject;
 
+    /// The libraries on this computer, and whether they include the one `asked` names.
     fn list_libraries(
         self: Arc<Self>,
-    ) -> impl Future<Output = Result<BridgeLibraryListing, BridgeError>> + Send;
+        asked: Option<String>,
+    ) -> impl Future<Output = Result<BridgeAskedLibraryListing, BridgeError>> + Send;
     fn library_standing(
         self: Arc<Self>,
         library_id: String,
@@ -349,8 +351,9 @@ impl LibraryHost for BridgeHost {
 
     fn list_libraries(
         self: Arc<Self>,
-    ) -> impl Future<Output = Result<BridgeLibraryListing, BridgeError>> + Send {
-        BridgeHost::list_libraries(self)
+        asked: Option<String>,
+    ) -> impl Future<Output = Result<BridgeAskedLibraryListing, BridgeError>> + Send {
+        BridgeHost::list_libraries_asking(self, asked)
     }
 
     fn library_standing(

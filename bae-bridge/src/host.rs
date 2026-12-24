@@ -706,6 +706,17 @@ impl BridgeHost {
     }
 }
 
+impl BridgeHost {
+    /// `list_libraries`, with whether the listing has the library `asked` names.
+    pub async fn list_libraries_asking(
+        self: Arc<Self>,
+        asked: Option<String>,
+    ) -> Result<crate::BridgeAskedLibraryListing, BridgeError> {
+        let listing = self.list_libraries().await?;
+        Ok(crate::BridgeAskedLibraryListing::new(listing, asked))
+    }
+}
+
 #[cfg(feature = "oauth-providers")]
 #[uniffi::export]
 impl BridgeHost {

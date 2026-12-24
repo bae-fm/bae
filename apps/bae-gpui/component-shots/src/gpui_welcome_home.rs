@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::BridgeLibraryListing;
+use bae_gpui_bae_kit::{BridgeAskedLibraryListing, BridgeLibraryListing};
 use bae_gpui_bae_kit_services::LibraryListing;
 use bae_gpui_bae_kit_views::Logo;
 use bae_gpui_fixtures::welcome_screen as fixtures;
@@ -47,22 +47,21 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
     };
     let first = listed.first().map(|library| library.id.clone());
     let removing = matches!(state, State::Removing);
+    let failed = first.clone().filter(|_| matches!(state, State::OpenFailed));
+    let listing = BridgeLibraryListing {
+        has_libraries: !listed.is_empty(),
+        libraries: listed,
+        active_neighbors: None,
+    };
     let home = GpuiWelcomeHome {
         logo: Rc::new(move |side, cx| {
             Logo { side, bob: true, glow: true, theme }.element("welcome-logo".into(), cx)
         }),
-        load_error: first
-            .as_deref()
-            .filter(|_| matches!(state, State::OpenFailed))
-            .map(open_failure),
+        load_error: failed.as_deref().map(open_failure),
         running: first.filter(|_| removing).map(|id| (id, leaving(window, cx))),
         unreadable_installation: matches!(state, State::DamagedJoin)
             .then(|| DAMAGED_JOIN.to_owned()),
-        listing: LibraryListing::Listed(BridgeLibraryListing {
-            has_libraries: !listed.is_empty(),
-            libraries: listed,
-            active_neighbors: None,
-        }),
+        listing: LibraryListing::Listed(BridgeAskedLibraryListing::new(listing, failed)),
         launch_problem: None,
         setup_error: None,
         unfinished: None,

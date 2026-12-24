@@ -63,31 +63,32 @@ pub struct GpuiWelcomeHome {
 
 impl RenderOnce for GpuiWelcomeHome {
     fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let libraries = match &self.listing {
-            LibraryListing::Listed(listing) => listing.libraries.as_slice(),
-            LibraryListing::Loading | LibraryListing::Failed(_) => &[],
-        };
         // The buttons stand on their own when the listing read no libraries or failed; once it
         // lists some they are the list's, and nothing shows while it loads.
         let first_run = match &self.listing {
             LibraryListing::Loading => false,
             LibraryListing::Failed(_) => true,
-            LibraryListing::Listed(listing) => {
-                !listing.has_libraries && self.unreadable_installation.is_none()
+            LibraryListing::Listed(answer) => {
+                !answer.listing.has_libraries && self.unreadable_installation.is_none()
             }
         };
-        // A failed open shows under its library's row once the list holds that library.
-        let in_list = matches!(
-            &self.load_error,
-            Some(LoadError { step: LoadStep::Open { library_id }, .. })
-                if libraries.iter().any(|library| library.id == *library_id)
-        );
+        let failed_open = match &self.load_error {
+            Some(LoadError { step: LoadStep::Open { library_id }, .. }) => Some(library_id),
+            _ => None,
+        };
+        // Only the listing says whether a failed open's library has a row, so until one answers
+        // for it the failure shows nowhere. A listing that failed has no rows.
+        let (in_list, unplaced) = match (&self.listing, failed_open) {
+            (_, None) | (LibraryListing::Failed(_), _) => (false, false),
+            (LibraryListing::Listed(answer), failed_open)
+                if answer.asked.as_ref() == failed_open =>
+            {
+                (answer.lists_asked, false)
+            }
+            (LibraryListing::Listed(_) | LibraryListing::Loading, Some(_)) => (false, true),
+        };
         // The load error states the failed read where the launch's read failed.
         let stated = matches!(&self.load_error, Some(LoadError { step: LoadStep::List, .. }));
-        // Only the listing says whether a failed open's library has a row, so until it answers
-        // the failure shows nowhere.
-        let unplaced = matches!(&self.listing, LibraryListing::Loading)
-            && matches!(&self.load_error, Some(LoadError { step: LoadStep::Open { .. }, .. }));
         let load_error = if in_list || unplaced { None } else { self.load_error.take() };
         let tagline =
             text!(self.strings.read(cx), Localizable, "Your music, everywhere").into_owned();
@@ -141,7 +142,8 @@ impl RenderOnce for GpuiWelcomeHome {
                     ));
                 }
             }
-            LibraryListing::Listed(BridgeLibraryListing { libraries, has_libraries, .. }) => {
+            LibraryListing::Listed(answer) => {
+                let BridgeLibraryListing { libraries, has_libraries, .. } = answer.listing;
                 if has_libraries || self.unreadable_installation.is_some() {
                     column.push(
                         GpuiWelcomeLibraryList {

@@ -68,7 +68,10 @@ impl LibraryHost for FakeBridgeHost {
     type Opening = FakeOpening;
     type Setup = crate::FakeLibrarySetup;
 
-    async fn list_libraries(self: Arc<Self>) -> Result<BridgeLibraryListing, BridgeError> {
+    async fn list_libraries(
+        self: Arc<Self>,
+        asked: Option<String>,
+    ) -> Result<BridgeAskedLibraryListing, BridgeError> {
         self.line
             .call("list_libraries", "", || {
                 self.discovery.clone()?;
@@ -80,11 +83,12 @@ impl LibraryHost for FakeBridgeHost {
                     .filter(|library| !self.removals.is_removed(&library.library.id))
                     .map(|library| library.library.clone())
                     .collect();
-                Ok(BridgeLibraryListing {
+                let listing = BridgeLibraryListing {
                     has_libraries: !libraries.is_empty(),
                     libraries,
                     active_neighbors: None,
-                })
+                };
+                Ok(BridgeAskedLibraryListing::new(listing, asked))
             })
             .await
     }
