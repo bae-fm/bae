@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     theme::ThemeSize, BridgeConfig, BridgeError, BugReporter,
 };
 use bae_gpui_bae_kit_services::{
-    Cast, CastStore, ImageCore, ImageStore, Playback, PlaybackStore, Queue,
+    Cast, CastStore, ImageCore, ImageStore, NowPlaying, Playback, PlaybackStore, Queue,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, Presentations, WindowAction};
@@ -123,9 +123,16 @@ impl<P: Playback, C: Cast, H: ImageCore> GpuiNowPlayingBarContainer<P, C, H> {
                     report_bug(bugs.as_ref(), "Go to Now Playing", detail, detail)
                 }),
             );
+            let playing = store.clone();
             let open: WindowAction = Rc::new(move |window, cx| {
                 if navigation.is_enabled(cx) {
                     navigation.perform(window, cx);
+                } else {
+                    let state = playing.read(cx).now_playing().read(cx);
+                    let track = state.current_track().map(|track| track.id);
+                    tracing::debug!(
+                        "skipping Go to Now Playing: the library has no row for track {track:?}"
+                    );
                 }
             });
             cx.new(|cx| {

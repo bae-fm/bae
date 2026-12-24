@@ -21,6 +21,7 @@ bae-gpui-library-kit = { workspace = true }
 bae-gpui-playback-panes = { workspace = true }
 bae-gpui-services = { workspace = true }
 gpui = { workspace = true }
+tracing = { workspace = true }
 
 [lints]
 workspace = true
