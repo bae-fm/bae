@@ -32,13 +32,14 @@ use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presenta
 use bae_gpui_fake_core::{FakeBridgeHost, FakeImporter, RecordedCall};
 use bae_gpui_fixtures::pressings;
 use bae_gpui_release_editing::{
-    GpuiPressingTable, GpuiReleaseCard, GpuiReleaseGroup, PressingActions, PressingColumns,
+    GpuiPickStep, GpuiPressingTable, GpuiReleaseCard, GpuiReleaseGroup, PressingActions,
+    PressingColumns, RowPick,
 };
-use bae_gpui_services::candidate_picks::{CandidatePicks, LoadingPick};
+use bae_gpui_services::candidate_picks::CandidatePicks;
 use bae_gpui_work_budgets::pressing_answer;
 use gpui::{
-    div, px, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Pixels, Render,
-    Styled, Window,
+    div, px, AnyView, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Pixels,
+    Render, Styled, Window,
 };
 
 use crate::{component_window::ComponentWindow, stage::theme, test_strings::english, FakeApp};
@@ -78,6 +79,8 @@ struct Pane {
     kinds: Vec<BridgeIdentifierKind>,
     width: Pixels,
     picks: Entity<CandidatePicks<FakeImporter>>,
+    /// The line under the row being read.
+    step: AnyView,
     strings: Entity<Strings>,
     stack: Entity<Presentations>,
     root: FocusHandle,
@@ -89,8 +92,7 @@ impl Render for Pane {
         ViewWorkCounter::render(window, cx);
         let picks = self.picks.read(cx);
         let failure = picks.failure(KEY).cloned();
-        let loading =
-            picks.loading_pick(KEY).map(|pick| (pick.release.clone(), pick.step.copied()));
+        let loading = picks.loading_pick(KEY).map(|pick| pick.release.clone());
         let pick = self.picks.clone();
         let retried = self.retried_unread.clone();
         let actions = PressingActions {
@@ -106,9 +108,7 @@ impl Render for Pane {
         };
         let theme = theme();
         let table = self.strings.clone().update(cx, |strings, cx| {
-            let loading = loading
-                .as_ref()
-                .map(|(release, step)| LoadingPick { release, step: step.as_ref() });
+            let loading = loading.as_ref().map(|release| RowPick { release, step: &self.step });
             let shown = self.groups.iter().flat_map(|group| GpuiReleaseGroup::shown(group, false));
             let columns = PressingColumns::measure(
                 &self.kinds,
@@ -164,7 +164,14 @@ impl Stage {
             root.focus(window, cx);
             let window_theme = bae_gpui_bae_kit::theme::GpuiWindowTheme::fixed(theme(), cx);
             let stack = cx.new(|cx| {
-                Presentations::new(root.clone(), window_theme, strings.clone(), true, window, cx)
+                Presentations::new(
+                    root.clone(),
+                    window_theme.clone(),
+                    strings.clone(),
+                    true,
+                    window,
+                    cx,
+                )
             });
             let picks = cx.new(|_| {
                 CandidatePicks::new(
@@ -176,11 +183,17 @@ impl Stage {
                 )
             });
             cx.observe(&picks, |_, _, cx| cx.notify()).detach();
+            let step = |picks: &CandidatePicks<FakeImporter>| {
+                picks.loading_pick(KEY).and_then(|pick| pick.step.copied())
+            };
+            let step =
+                cx.new(|cx| GpuiPickStep::new(&picks, step, window_theme, strings.clone(), cx));
             Pane {
                 groups: vec![pressings::low_tide_hours(&["Low Tide Hours"], rows)],
                 kinds,
                 width,
                 picks,
+                step: step.into(),
                 strings,
                 stack,
                 root,

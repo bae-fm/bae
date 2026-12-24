@@ -47,6 +47,7 @@ mod narrowed_out;
 mod optional_fact_picker;
 mod people_picker;
 mod pick_reading;
+mod pick_step;
 mod pressing_actions;
 mod pressing_columns;
 mod pressing_note;
@@ -131,7 +132,8 @@ pub use narrowed_out::GpuiNarrowedOut;
 pub use people_picker::{
     ArtistSearchOpener, CreditsEditAction, GpuiPeoplePicker, PeoplePickerServices,
 };
-pub use pick_reading::PickReading;
+pub use pick_reading::{PickReading, RowPick};
+pub use pick_step::GpuiPickStep;
 pub use pressing_actions::PressingActions;
 pub use pressing_columns::PressingColumns;
 pub use pressing_note::GpuiPressingNote;

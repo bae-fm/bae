@@ -1,10 +1,10 @@
 //! What the Automatic section shows, read off the identify state.
 
-use bae_gpui_bae_kit::{BridgeIdentifyState, BridgeShownIdentifyState};
+use bae_gpui_bae_kit::{BridgeIdentifyState, BridgeInternalFailure, BridgeShownIdentifyState};
 
 /// What the section shows under its band of identifiers, or instead of one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum FindOnlineResultArea {
+pub(crate) enum FindOnlineResultArea<'a> {
     /// A lookup is under way: the band, with the matches landed so far beneath it.
     Identifying,
     /// Identification has matches to offer.
@@ -19,7 +19,7 @@ pub(crate) enum FindOnlineResultArea {
     /// line for each failure no cell shows.
     Failures,
     /// bae broke on its own side and the run ended there.
-    Error,
+    Error(&'a BridgeInternalFailure),
     /// No lookup has been asked for.
     NotStarted,
     /// Waiting on the identification queue for its run.
@@ -28,10 +28,10 @@ pub(crate) enum FindOnlineResultArea {
     NotRead,
 }
 
-impl FindOnlineResultArea {
+impl<'a> FindOnlineResultArea<'a> {
     /// `state` is what the runtime read answered, and `has_groups` whether it says the state has
     /// any match card.
-    pub(crate) fn of(state: Option<&BridgeShownIdentifyState>, has_groups: bool) -> Self {
+    pub(crate) fn of(state: Option<&'a BridgeShownIdentifyState>, has_groups: bool) -> Self {
         let state = match state {
             None => return Self::NotRead,
             Some(BridgeShownIdentifyState::Queued) => return Self::Queued,
@@ -46,7 +46,7 @@ impl FindOnlineResultArea {
             }
             BridgeIdentifyState::ManualOnly { run: None, .. } => Self::NoClues,
             BridgeIdentifyState::ManualOnly { run: Some(_), .. } => Self::AwaitingCatalogNumber,
-            BridgeIdentifyState::Error { .. } => Self::Error,
+            BridgeIdentifyState::Error { failure } => Self::Error(failure),
             // One catalog failing leaves the others' matches standing, which show with the
             // failure named under them.
             BridgeIdentifyState::Failed { .. } if has_groups => Self::Matches,

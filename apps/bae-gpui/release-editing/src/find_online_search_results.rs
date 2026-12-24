@@ -14,16 +14,16 @@ use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
     shot_elements::shot_text, splice_changed, view_work_counter::ViewWorkCounter, WindowAction,
 };
-use bae_gpui_services::candidate_picks::{LoadingPick, ReleaseSelectionFailure};
+use bae_gpui_services::candidate_picks::ReleaseSelectionFailure;
 use gpui::{
-    div, list, px, AnyElement, App, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
-    ListAlignment, ListState, ParentElement, Render, SharedString, Styled, Window,
+    div, list, px, AnyElement, AnyView, App, Context, Entity, FocusHandle, InteractiveElement,
+    IntoElement, ListAlignment, ListState, ParentElement, Render, SharedString, Styled, Window,
 };
 
 use crate::{
     release_group::{section_heading, GroupLine},
     GpuiPressingRow, GpuiReleaseCard, GpuiReleaseGroup, GpuiSearchSourceLine, PressingActions,
-    PressingColumns, SearchSourceStatus,
+    PressingColumns, RowPick, SearchSourceStatus,
 };
 
 /// How far past the visible lines the list lays out more of them.
@@ -40,17 +40,14 @@ pub(crate) struct ShownSearch {
 /// What a pick of one of the rows is doing.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ShownPick {
-    /// The release the person's pick is read for, with the step core is at.
-    pub loading: Option<(
-        bae_gpui_bae_kit::BridgeLookupRef,
-        Option<bae_gpui_bae_kit::BridgeCatalogApplyStep>,
-    )>,
+    /// The release the person's pick is read for, with the line that names its step.
+    pub loading: Option<(bae_gpui_bae_kit::BridgeLookupRef, AnyView)>,
     pub failure: Option<ReleaseSelectionFailure>,
 }
 
 impl ShownPick {
-    pub(crate) fn loading(&self) -> Option<LoadingPick<'_>> {
-        self.loading.as_ref().map(|(release, step)| LoadingPick { release, step: step.as_ref() })
+    pub(crate) fn loading(&self) -> Option<RowPick<'_>> {
+        self.loading.as_ref().map(|(release, step)| RowPick { release, step })
     }
 }
 
@@ -189,9 +186,7 @@ impl<H: ImageCore> FindOnlineSearchResults<H> {
     fn line(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let theme = self.theme.read(cx).theme();
         let columns = self.columns.clone().expect("the columns are measured before the lines");
-        let Some(line) = self.lines.get(index).copied() else {
-            return div().into_any_element();
-        };
+        let line = self.lines[index];
         let mut space = ThemeSpace::LINE;
         let content = match line {
             Line::Unusable => {

@@ -1,12 +1,12 @@
 use bae_gpui_bae_kit::{
-    BridgeCatalog, BridgeCatalogApplyStep, BridgeDiscogsDetail, BridgeIdentifierKind,
-    BridgeLookupCatalog, BridgePressing, BridgeTextStatement, BridgeYearStatement,
+    theme::GpuiWindowTheme, BridgeCatalog, BridgeCatalogApplyStep, BridgeDiscogsDetail,
+    BridgeIdentifierKind, BridgeLookupCatalog, BridgePressing, BridgeTextStatement,
+    BridgeYearStatement,
 };
 use bae_gpui_fixtures::pressings;
-use bae_gpui_release_editing::GpuiPressingRow;
-use bae_gpui_services::candidate_picks::LoadingPick;
+use bae_gpui_release_editing::{GpuiPickStep, GpuiPressingRow, RowPick};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{AnyElement, App, Window};
+use gpui::{AnyElement, AnyView, App, AppContext, Window};
 
 use crate::{
     gpui_pressing_table::{actions, table},
@@ -40,7 +40,8 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 9] = [
         let row = BridgePressing { chosen: true, ..club_cd() };
         let step = BridgeCatalogApplyStep::ReadingRelease { catalog: BridgeCatalog::Discogs };
         let release = row.pick.record.clone();
-        let loading = LoadingPick { release: &release, step: Some(&step) };
+        let step = step_line(step, window, cx);
+        let loading = RowPick { release: &release, step: &step };
         draw_read(row, Some(&loading), window, cx)
     }),
     component("gpui.component.pressing-row.reading-in-full", |window, cx| {
@@ -67,13 +68,24 @@ fn differing() -> BridgePressing {
     BridgePressing { years, ..club_cd() }
 }
 
+/// The line of a pick whose read is at `step`.
+fn step_line(step: BridgeCatalogApplyStep, window: &mut Window, cx: &mut App) -> AnyView {
+    let strings = actions(window, cx).strings;
+    let line = window.use_keyed_state("pick-step", cx, |_, cx| {
+        let theme = GpuiWindowTheme::fixed(BaeShotLook::COMPONENT.theme(), cx);
+        let step = cx.new(|_| step);
+        GpuiPickStep::new(&step, |step| Some(*step), theme, strings, cx)
+    });
+    line.into()
+}
+
 fn draw(row: BridgePressing, window: &mut Window, cx: &mut App) -> AnyElement {
     draw_read(row, None, window, cx)
 }
 
 fn draw_read(
     row: BridgePressing,
-    loading: Option<&LoadingPick>,
+    loading: Option<&RowPick>,
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {

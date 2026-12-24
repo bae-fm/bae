@@ -4,26 +4,26 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeCandidateImportStatus, BridgeCandidateStage, BridgeConfig, BridgeError,
-    BridgeImportCandidateHead, BridgePaneOutcome, BridgePressingLink,
+    BridgeImportCandidateHead, BridgePressingLink,
 };
-use bae_gpui_bae_kit_services::{answer_command, CandidateIdentifyReads, CommandAnswer, ImageCore};
+use bae_gpui_bae_kit_services::{send_command, CandidateIdentifyReads, CommandAnswer, ImageCore};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, WindowAction};
 use bae_gpui_services::{
     candidate_pane_state::{CandidatePaneState, PaneMove},
     candidate_picks::CandidatePicks,
-    commit_fields::CommitFields,
+    commit_fields::{CommitFields, FieldNotStored},
     desktop_subscriptions::{move_pane_of, ImportSelectionObservation},
     importer::Importer,
 };
 use gpui::{
-    div, App, AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled,
-    Subscription, Window,
+    div, AnyView, App, AppContext, Context, Entity, EntityId, IntoElement, ParentElement, Render,
+    Styled, Subscription, Task, Window,
 };
 
 use crate::{
     pressing_actions::OpenLink, CandidateRuntimeReader, FindOnlineHost, FindOnlineWindow,
-    GpuiFindOnlineContainer, IdentifySubject, SearchCall, ShownFindOnline, ShownPick,
+    GpuiFindOnlineContainer, GpuiPickStep, IdentifySubject, SearchCall, ShownFindOnline, ShownPick,
 };
 
 /// Tells the person of a command core refused.
@@ -88,7 +88,12 @@ struct BrowserCandidate {
 }
 
 struct DrawnPane<H: ImageCore> {
+    /// The pane state the pane draws, which the selection replaces.
+    state: EntityId,
     key: Vec<u8>,
+    /// The line under a picked row, which reads the pick's step itself.
+    step: AnyView,
+    pick: ShownPick,
     pane: Entity<GpuiFindOnlineContainer<H>>,
 }
 
@@ -98,8 +103,8 @@ pub struct ImportOnlineMetadataBrowser<I: Importer, H: ImageCore> {
     parts: FindOnlineBrowserParts<I, H>,
     reader: CandidateRuntimeReader<BrowserCandidate>,
     drawn: Option<DrawnPane<H>>,
-    /// Follows the head of the selected folder, which the selection replaces.
-    head: Option<(Vec<u8>, Subscription)>,
+    /// Follows the head entity of the selected folder, which the selection replaces.
+    head: Option<(EntityId, Subscription)>,
     _subscriptions: [Subscription; 3],
 }
 
@@ -122,7 +127,7 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
                 browser.follow_selection(window, cx)
             }),
             cx.observe_in(&parts.picks, window, |browser, _, window, cx| {
-                browser.refresh(window, cx)
+                browser.follow_pick(window, cx)
             }),
         ];
         let mut browser =
@@ -140,19 +145,37 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
             )
         });
         match &shown {
-            Some((key, candidate)) => {
-                if self.head.as_ref().is_none_or(|(followed, _)| followed != key) {
+            Some((_, candidate)) => {
+                let head = candidate.head.entity_id();
+                if self.head.as_ref().is_none_or(|(followed, _)| *followed != head) {
                     let subscription =
                         cx.observe_in(&candidate.head, window, |browser, _, window, cx| {
                             browser.refresh(window, cx)
                         });
-                    self.head = Some((key.clone(), subscription));
+                    self.head = Some((head, subscription));
                 }
             }
             None => self.head = None,
         }
         self.reader.show(shown, cx);
         self.refresh(window, cx);
+    }
+
+    /// Show the pane a change of its pick. A new step changes nothing the pane is given: the
+    /// picked row's line reads it.
+    fn follow_pick(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(drawn) = &self.drawn else { return };
+        if self.shown_pick(&drawn.key, &drawn.step, cx) != drawn.pick {
+            self.refresh(window, cx);
+        }
+    }
+
+    fn shown_pick(&self, key: &[u8], step: &AnyView, cx: &App) -> ShownPick {
+        let picks = self.parts.picks.read(cx);
+        ShownPick {
+            loading: picks.loading_pick(key).map(|loading| (loading.release.clone(), step.clone())),
+            failure: picks.failure(key).cloned(),
+        }
     }
 
     /// Show the pane what the reads and the stores now say of the candidate it draws.
@@ -166,13 +189,12 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
         let selected = self.parts.selection.read(cx).shown(cx).map(|shown| shown.key.clone());
         let previous = selected.as_ref() != Some(&drawn.key);
         let head = drawn.candidate.head.read(cx).clone();
-        let picks = self.parts.picks.read(cx);
-        let pick = ShownPick {
-            loading: picks
-                .loading_pick(&drawn.key)
-                .map(|loading| (loading.release.clone(), loading.step.cloned())),
-            failure: picks.failure(&drawn.key).cloned(),
+        let state = drawn.candidate.state.entity_id();
+        let step = match &self.drawn {
+            Some(pane) if pane.state == state => pane.step.clone(),
+            _ => self.pick_step(drawn.key.clone(), cx),
         };
+        let pick = self.shown_pick(&drawn.key, &step, cx);
         // A folder the selection no longer holds states nothing of it.
         let head = head.as_ref();
         let pane_failure = head.and_then(|head| match &head.stage {
@@ -183,7 +205,7 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
             read: drawn.shown.map(|shown| shown.read),
             pane_failure,
             needs_you: head.and_then(|head| head.live.needs_you),
-            pick,
+            pick: pick.clone(),
             importing: head.is_some_and(|head| {
                 matches!(
                     head.import_status,
@@ -197,13 +219,24 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
             has_source: false,
             shows_discogs_bar: false,
         };
-        match &self.drawn {
-            Some(pane) if pane.key == drawn.key => {
+        match &mut self.drawn {
+            Some(pane) if pane.state == state => {
+                pane.pick = pick;
                 pane.pane.update(cx, |pane, cx| pane.show(shown, window, cx));
             }
-            _ => self.open(drawn.key, drawn.candidate.state, shown, window, cx),
+            _ => self.open(drawn.key, drawn.candidate.state, step, shown, window, cx),
         }
         cx.notify();
+    }
+
+    fn pick_step(&self, key: Vec<u8>, cx: &mut Context<Self>) -> AnyView {
+        let picks = self.parts.picks.clone();
+        let theme = self.parts.window.theme.clone();
+        let strings = self.parts.window.strings.clone();
+        let step = move |picks: &CandidatePicks<I>| {
+            picks.loading_pick(&key).and_then(|loading| loading.step.copied())
+        };
+        cx.new(|cx| GpuiPickStep::new(&picks, step, theme, strings, cx)).into()
     }
 
     /// A new candidate's pane, whose controls act on that candidate.
@@ -211,6 +244,7 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
         &mut self,
         key: Vec<u8>,
         state: Entity<CandidatePaneState>,
+        step: AnyView,
         shown: ShownFindOnline,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -218,9 +252,11 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
         let host = self.host(&key, cx);
         let parts = self.parts.window.clone();
         let config = self.parts.config.clone();
+        let drawn_state = state.entity_id();
+        let pick = shown.pick.clone();
         let pane = cx
             .new(|cx| GpuiFindOnlineContainer::new(state, host, parts, config, shown, window, cx));
-        self.drawn = Some(DrawnPane { key, pane });
+        self.drawn = Some(DrawnPane { state: drawn_state, key, step, pick, pane });
     }
 
     fn host(&self, key: &[u8], cx: &Context<Self>) -> FindOnlineHost {
@@ -237,10 +273,10 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
                 drop(browser.update(cx, |browser, cx| browser.pick(&key, link, cx)));
             }
         };
-        let answer = |answered: fn(&mut Self, Vec<u8>, &mut Context<Self>)| -> WindowAction {
+        let answer = |answered: fn(&mut Self, &[u8], &mut Context<Self>)| -> WindowAction {
             let (browser, key) = (browser.clone(), key.to_vec());
             Rc::new(move |_, cx| {
-                drop(browser.update(cx, |browser, cx| answered(browser, key.clone(), cx)));
+                drop(browser.update(cx, |browser, cx| answered(browser, &key, cx)));
             })
         };
         let back = {
@@ -278,85 +314,55 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
     }
 
     fn pick(&mut self, key: &[u8], link: BridgePressingLink, cx: &mut Context<Self>) {
-        let Some(audio) = self.parts.selection.read(cx).audio_of(key, cx) else {
-            tracing::debug!(?key, "A previous candidate's row picks nothing");
-            return;
-        };
-        let before = (self.parts.commit)(cx);
+        let Some((audio, before)) = self.answering(key, cx) else { return };
         self.parts.picks.update(cx, |picks, cx| picks.pick(key.to_vec(), audio, link, before, cx));
     }
 
     /// Keep the candidate's own draft over what its lookup offered.
-    fn keep_own_draft(&mut self, key: Vec<u8>, cx: &mut Context<Self>) {
-        if !self.selected(&key, cx) {
-            return;
-        }
-        let before = (self.parts.commit)(cx);
-        let importer = self.parts.importer.clone();
-        let asked = key.clone();
-        let command = async move {
-            before.await?;
-            importer.keep_candidate_draft(asked).await
-        };
-        self.return_to_draft(key, command, cx);
+    fn keep_own_draft(&mut self, key: &[u8], cx: &mut Context<Self>) {
+        let Some((audio, before)) = self.answering(key, cx) else { return };
+        self.parts
+            .picks
+            .update(cx, |picks, cx| picks.keep_own_draft(key.to_vec(), audio, before, cx));
     }
 
     /// Link the candidate to the album the offered pressings are of, its pressing unknown.
-    fn link_shared_album(&mut self, key: Vec<u8>, cx: &mut Context<Self>) {
-        if !self.selected(&key, cx) {
-            return;
-        }
-        let before = (self.parts.commit)(cx);
-        let importer = self.parts.importer.clone();
-        let asked = key.clone();
-        let command = async move {
-            before.await?;
-            importer.link_candidate_shared_album(asked).await
-        };
-        self.return_to_draft(key, command, cx);
+    fn link_shared_album(&mut self, key: &[u8], cx: &mut Context<Self>) {
+        let Some((audio, before)) = self.answering(key, cx) else { return };
+        self.parts
+            .picks
+            .update(cx, |picks, cx| picks.link_shared_album(key.to_vec(), audio, before, cx));
     }
 
-    /// Show the draft once core holds what `command` asked of it. A command core could not do
-    /// is stated on the pane from what core stored.
-    fn return_to_draft(
-        &mut self,
-        key: Vec<u8>,
-        command: impl std::future::Future<Output = Result<BridgePaneOutcome, BridgeError>> + 'static,
+    /// What a command that answers the draft of the candidate at `key` starts with: the identity
+    /// of its audio and the store of the field with the focus. None for a previous candidate,
+    /// whose controls write nothing.
+    fn answering(
+        &self,
+        key: &[u8],
         cx: &mut Context<Self>,
-    ) {
-        answer_command(
-            &self.parts.unanswered,
-            command,
-            cx,
-            move |browser, answer, cx| match answer {
-                CommandAnswer::Returned(BridgePaneOutcome::Done) => {
-                    move_pane_of(&browser.parts.selection, &key, PaneMove::Draft, cx)
-                }
-                CommandAnswer::Returned(BridgePaneOutcome::Failed) => {}
-                CommandAnswer::Failed(error) => (browser.parts.on_error)(error, cx),
-            },
-        )
-        .detach();
+    ) -> Option<(String, Task<Result<(), FieldNotStored>>)> {
+        let Some(audio) = self.parts.selection.read(cx).audio_of(key, cx) else {
+            tracing::debug!(?key, "A previous candidate's control writes nothing");
+            return None;
+        };
+        Some((audio, (self.parts.commit)(cx)))
     }
 
     /// Take the candidate off the identification queue, and show its draft once it is off.
-    fn cancel_identification(&mut self, key: Vec<u8>, cx: &mut Context<Self>) {
-        if !self.selected(&key, cx) {
+    fn cancel_identification(&mut self, key: &[u8], cx: &mut Context<Self>) {
+        if !self.selected(key, cx) {
+            tracing::debug!(?key, "A previous candidate's Cancel sends nothing");
             return;
         }
+        let key = key.to_vec();
         let command = self.parts.importer.clone().cancel_candidate_identification(key.clone());
-        answer_command(
-            &self.parts.unanswered,
-            command,
-            cx,
-            move |browser, answer, cx| match answer {
-                CommandAnswer::Returned(()) => {
-                    move_pane_of(&browser.parts.selection, &key, PaneMove::Draft, cx)
-                }
-                CommandAnswer::Failed(error) => (browser.parts.on_error)(error, cx),
-            },
-        )
-        .detach();
+        let selection = self.parts.selection.clone();
+        let on_error = self.parts.on_error.clone();
+        send_command(&self.parts.unanswered, command, cx, move |answer, cx| match answer {
+            CommandAnswer::Returned(()) => move_pane_of(&selection, &key, PaneMove::Draft, cx),
+            CommandAnswer::Failed(error) => on_error(error, cx),
+        });
     }
 }
 

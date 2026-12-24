@@ -23,6 +23,24 @@ pub fn answer_command<T: 'static, V: 'static>(
     })
 }
 
+/// Send `command` and hand its answer to `receive`, which runs whether or not the caller's view is
+/// still open.
+pub fn send_command<V: 'static>(
+    count: &UnansweredCount,
+    command: impl Future<Output = Result<V, BridgeError>> + 'static,
+    cx: &App,
+    receive: impl FnOnce(CommandAnswer<V>, &mut App) + 'static,
+) {
+    let mut sent = count.command();
+    cx.spawn(async move |cx| {
+        if let Some(answer) = answer_of(sent.run(command).await) {
+            cx.update(|cx| receive(answer, cx));
+        }
+        drop(sent);
+    })
+    .detach();
+}
+
 /// Send `command` for a caller that draws nothing of its answer, and hand an error it answers with
 /// to `report`, which runs whether or not the caller's view is still open.
 pub fn report_command<V: 'static>(
@@ -31,14 +49,11 @@ pub fn report_command<V: 'static>(
     cx: &App,
     report: impl FnOnce(BridgeError, &mut App) + 'static,
 ) {
-    let mut sent = count.command();
-    cx.spawn(async move |cx| {
-        if let Some(CommandAnswer::Failed(error)) = answer_of(sent.run(command).await) {
-            cx.update(|cx| report(error, cx));
+    send_command(count, command, cx, |answer, cx| {
+        if let CommandAnswer::Failed(error) = answer {
+            report(error, cx);
         }
-        drop(sent);
-    })
-    .detach();
+    });
 }
 
 /// What a command's result answers; none once the closing library ended the command.

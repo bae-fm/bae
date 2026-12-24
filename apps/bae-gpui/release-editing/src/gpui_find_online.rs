@@ -19,8 +19,8 @@ use bae_gpui_services::{
     ui_store::UiStore,
 };
 use gpui::{
-    div, AnyElement, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
-    IntoElement, ParentElement, Render, Styled, Window,
+    div, AnyElement, AnyView, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
+    IntoElement, ParentElement, Render, StyleRefinement, Styled, Window,
 };
 
 mod gpui_find_online_container;
@@ -28,7 +28,7 @@ mod gpui_find_online_container;
 pub use gpui_find_online_container::GpuiFindOnlineContainer;
 
 use crate::{
-    find_online_automatic_section::{AutomaticActions, FindOnlineAutomaticSection, ShownAutomatic},
+    find_online_automatic_section::{AutomaticActions, FindOnlineAutomaticSection},
     find_online_search_results::{FindOnlineSearchResults, ShownPick, ShownSearch},
     pressing_actions::{OpenLink, Pick},
     CandidateIdentifyRead, FindOnlineBack, FindOnlineDiscogsBar, FindOnlineHeader,
@@ -64,8 +64,8 @@ pub struct FindOnlineHost {
 /// What of its window the pane draws with.
 pub struct FindOnlineWindow<H: ImageCore> {
     images: ImageStore<H>,
-    strings: Entity<Strings>,
-    theme: Entity<GpuiWindowTheme>,
+    pub(crate) strings: Entity<Strings>,
+    pub(crate) theme: Entity<GpuiWindowTheme>,
     stack: Entity<Presentations>,
     navigation: Entity<SettingsNavigation>,
     ui: Entity<UiStore>,
@@ -169,7 +169,7 @@ impl<H: ImageCore> GpuiFindOnline<H> {
                 stack: parts.stack.clone(),
             };
             let images = parts.images.clone();
-            let section = automatic_shown(&shown);
+            let section = shown.clone();
             let pane = pane.clone();
             cx.new(|cx| {
                 FindOnlineAutomaticSection::new(
@@ -207,7 +207,7 @@ impl<H: ImageCore> GpuiFindOnline<H> {
     /// Draw what the surface now knows of the candidate.
     pub fn show(&mut self, shown: ShownFindOnline, window: &mut Window, cx: &mut Context<Self>) {
         self.shown = shown;
-        let section = automatic_shown(&self.shown);
+        let section = self.shown.clone();
         self.automatic.update(cx, |automatic, cx| automatic.show(section, window, cx));
         let signals = self.shown.read.as_ref().and_then(|read| {
             let head = read.search.head.as_ref().ok()?;
@@ -309,10 +309,7 @@ impl<H: ImageCore> Render for GpuiFindOnline<H> {
             )
         });
         let failure = self.shown.pane_failure.as_ref().and_then(|failure| failure.line(strings));
-        let glyph = FindOnlineSectionGlyph::of(
-            automatic_shown(&self.shown).state(),
-            automatic_shown(&self.shown).has_groups(),
-        );
+        let glyph = FindOnlineSectionGlyph::of(self.shown.state(), self.shown.has_groups());
         let mut pane = div()
             .debug_selector(|| "find-online".into())
             .size_full()
@@ -369,7 +366,11 @@ impl<H: ImageCore> Render for GpuiFindOnline<H> {
                     ));
             }
             content = match &self.results {
-                Some(results) => content.child(div().flex_1().min_h_0().child(results.clone())),
+                Some(results) => {
+                    let fill = StyleRefinement::default().size_full();
+                    let results = AnyView::from(results.clone()).cached(fill);
+                    content.child(div().flex_1().min_h_0().child(results))
+                }
                 None => content.pb(ThemeSpace::GROUP),
             };
             pane = pane.child(content);
@@ -387,18 +388,6 @@ fn shown_search(shown: &ShownFindOnline) -> Option<ShownSearch> {
         sources: search.sources.as_ref().ok()?.sources.clone(),
         groups: search.cards.as_ref().ok()?.groups.clone(),
     })
-}
-
-fn automatic_shown(shown: &ShownFindOnline) -> ShownAutomatic {
-    ShownAutomatic {
-        runtime: shown.read.as_ref().map(|read| read.runtime.clone()),
-        cards: shown.read.as_ref().map(|read| read.cards.clone()),
-        needs_you: shown.needs_you,
-        pick: shown.pick.clone(),
-        importing: shown.importing,
-        enabled: shown.enabled,
-        has_source: shown.has_source,
-    }
 }
 
 fn pressing_actions<H: ImageCore>(

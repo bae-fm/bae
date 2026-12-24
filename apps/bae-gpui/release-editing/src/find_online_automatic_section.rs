@@ -9,14 +9,14 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-    BridgeCandidateCards, BridgeCandidateRuntimeSnapshot, BridgeError, BridgeIdentifyState,
-    BridgeLookupStep, BridgeNeedsYouReason, BridgeShownIdentifyState,
+    BridgeIdentifyState, BridgeNeedsYouReason, BridgeShownIdentifyState,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shot_text, view_work_counter::ViewWorkCounter, ButtonAction,
     ButtonKind, ButtonSize, GpuiButton, GpuiDivider, GpuiErrorLine, WindowAction,
 };
+use bae_gpui_search_signals::SignalBadgeStyle;
 use bae_gpui_services::{candidate_pane_state::CandidatePaneState, identify_state::IdentifyFacts};
 use gpui::{
     div, AnyElement, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
@@ -27,37 +27,24 @@ use gpui::{
 use crate::{
     find_online_empty_zone::FindOnlineEmptyZone, find_online_error_notice::FindOnlineErrorNotice,
     find_online_failure_lines::FindOnlineFailureLines,
-    find_online_result_area::FindOnlineResultArea, find_online_search_results::ShownPick,
-    GpuiAnswerAction, GpuiIdentifierBand, GpuiNarrowedOut, GpuiPressingNote, GpuiPressingTable,
-    GpuiReleaseCard, GpuiReleaseGroup, IdentifierBandActions, IdentifierBandWindow,
-    PressingActions, PressingColumns, SearchManuallyButton,
+    find_online_result_area::FindOnlineResultArea, GpuiAnswerAction, GpuiIdentifierBand,
+    GpuiNarrowedOut, GpuiPressingNote, GpuiPressingTable, GpuiReleaseCard, GpuiReleaseGroup,
+    IdentifierBandActions, IdentifierBandWindow, PressingActions, PressingColumns,
+    SearchManuallyButton, ShownFindOnline,
 };
 
-/// What the section shows, from the reads of the candidate and what else the pane knows of it.
-#[derive(Debug, Clone, Default)]
-pub(crate) struct ShownAutomatic {
-    /// None until the read of what identification is doing has answered.
-    pub runtime: Option<Result<BridgeCandidateRuntimeSnapshot, BridgeError>>,
-    pub cards: Option<Result<BridgeCandidateCards, BridgeError>>,
-    pub needs_you: Option<BridgeNeedsYouReason>,
-    pub pick: ShownPick,
-    pub importing: bool,
-    /// Off for the pane of a candidate the person has left.
-    pub enabled: bool,
-    /// Whether any catalog can be asked.
-    pub has_source: bool,
-}
-
-impl ShownAutomatic {
+/// What the section reads off what the pane shows.
+impl ShownFindOnline {
     pub(crate) fn state(&self) -> Option<&BridgeShownIdentifyState> {
-        self.runtime.as_ref()?.as_ref().ok().map(|runtime| &runtime.identify_state)
+        let runtime = self.read.as_ref()?.runtime.as_ref().ok()?;
+        Some(&runtime.identify_state)
     }
 
     pub(crate) fn has_groups(&self) -> bool {
-        matches!(&self.runtime, Some(Ok(runtime)) if runtime.has_groups)
+        matches!(&self.read, Some(read) if matches!(&read.runtime, Ok(runtime) if runtime.has_groups))
     }
 
-    pub(crate) fn area(&self) -> FindOnlineResultArea {
+    fn area(&self) -> FindOnlineResultArea<'_> {
         FindOnlineResultArea::of(self.state(), self.has_groups())
     }
 
@@ -94,7 +81,7 @@ struct Focus {
 }
 
 pub(crate) struct FindOnlineAutomaticSection<H: ImageCore> {
-    shown: ShownAutomatic,
+    shown: ShownFindOnline,
     actions: AutomaticActions,
     window: IdentifierBandWindow,
     images: ImageStore<H>,
@@ -107,7 +94,7 @@ pub(crate) struct FindOnlineAutomaticSection<H: ImageCore> {
 
 impl<H: ImageCore> FindOnlineAutomaticSection<H> {
     pub(crate) fn new(
-        shown: ShownAutomatic,
+        shown: ShownFindOnline,
         actions: AutomaticActions,
         band_window: IdentifierBandWindow,
         images: ImageStore<H>,
@@ -129,7 +116,7 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
             details: cx.focus_handle(),
         };
         let mut section = Self {
-            shown: ShownAutomatic::default(),
+            shown: ShownFindOnline::default(),
             actions,
             window: band_window,
             images,
@@ -144,7 +131,7 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
 
     pub(crate) fn show(
         &mut self,
-        shown: ShownAutomatic,
+        shown: ShownFindOnline,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -185,7 +172,7 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
             | FindOnlineResultArea::NotStarted
             | FindOnlineResultArea::Queued
             | FindOnlineResultArea::NoClues
-            | FindOnlineResultArea::Error
+            | FindOnlineResultArea::Error(_)
             | FindOnlineResultArea::NotRead => None,
         }
     }
@@ -282,7 +269,7 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
         window: &mut Window,
         cx: &mut App,
     ) -> Option<AnyElement> {
-        let groups = match self.shown.cards.as_ref()? {
+        let groups = match &self.shown.read.as_ref()?.cards {
             Ok(cards) => &cards.groups,
             Err(error) => {
                 let line = error.localized_line(strings)?;
@@ -308,10 +295,6 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
             window,
         );
         let loading = self.shown.pick.loading();
-        let mut actions = self.actions.pressings.clone();
-        if !self.shown.enabled {
-            actions.pick = Rc::new(|_, _, _| {});
-        }
         let mut albums = Vec::new();
         for group in groups {
             let cover = GpuiReleaseCard::cover(
@@ -330,7 +313,7 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
                 importing: self.shown.importing || !self.shown.enabled,
                 loading: loading.as_ref(),
                 failure: self.shown.pick.failure.as_ref(),
-                actions: &actions,
+                actions: &self.actions.pressings,
                 theme,
             };
             albums.extend(album.element(&columns, strings, window, cx));
@@ -407,7 +390,7 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
                         Localizable,
                         "%@ %@ results are missing from this list.",
                         source.as_str(),
-                        step_label(missing.step, strings).as_ref()
+                        missing.step.sentence_label(strings).as_str()
                     );
                     lines.push(padded(note(words.into_owned().into(), false, cx)));
                 }
@@ -444,7 +427,7 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
             FindOnlineResultArea::NotStarted
             | FindOnlineResultArea::Queued
             | FindOnlineResultArea::NoClues
-            | FindOnlineResultArea::Error
+            | FindOnlineResultArea::Error(_)
             | FindOnlineResultArea::NotRead => {}
         }
         lines
@@ -453,7 +436,7 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
     /// A section with no band and no matches to list, which has no scrolling area.
     fn zone(
         &self,
-        area: FindOnlineResultArea,
+        area: FindOnlineResultArea<'_>,
         theme: GpuiTheme,
         strings: &Strings,
         cx: &App,
@@ -525,7 +508,7 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
             | FindOnlineResultArea::NoMatch
             | FindOnlineResultArea::AwaitingCatalogNumber
             | FindOnlineResultArea::Failures
-            | FindOnlineResultArea::Error
+            | FindOnlineResultArea::Error(_)
             | FindOnlineResultArea::NotRead => None,
         }
     }
@@ -548,7 +531,7 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
-        if let Some(Err(error)) = &self.shown.runtime {
+        if let Some(Err(error)) = self.shown.read.as_ref().map(|read| &read.runtime) {
             let line = error.localized_line(strings);
             return div()
                 .size_full()
@@ -564,10 +547,7 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
         }
         match area {
             FindOnlineResultArea::NotRead => div().size_full().into_any_element(),
-            FindOnlineResultArea::Error => {
-                let Some(BridgeIdentifyState::Error { failure }) = self.shown.facts() else {
-                    return div().into_any_element();
-                };
+            FindOnlineResultArea::Error(failure) => {
                 let retry = self.actions.band.retry_failed.clone();
                 let notice = FindOnlineErrorNotice {
                     failure,
@@ -643,17 +623,4 @@ fn secondary(words: String, theme: GpuiTheme, cx: &App) -> AnyElement {
         .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
         .child(shot_text(words, cx))
         .into_any_element()
-}
-
-/// What a step of identification is called inside a sentence.
-fn step_label(step: BridgeLookupStep, strings: &Strings) -> SharedString {
-    let words = match step {
-        BridgeLookupStep::DiscId => text!(strings, Localizable, "Disc ID"),
-        BridgeLookupStep::Barcode => text!(strings, Localizable, "barcode"),
-        BridgeLookupStep::Catalog => text!(strings, Localizable, "catalog number"),
-        BridgeLookupStep::Isrc => text!(strings, Localizable, "ISRC"),
-        BridgeLookupStep::TitleSearch => text!(strings, Localizable, "title search"),
-        BridgeLookupStep::Pressing => text!(strings, Localizable, "pressing lookup"),
-    };
-    words.into_owned().into()
 }

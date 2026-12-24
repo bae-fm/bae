@@ -12,8 +12,8 @@ use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shot_text, ButtonAction, ButtonKind, GpuiButton, StatusGlyph,
 };
 use gpui::{
-    div, AnyElement, App, FocusHandle, InteractiveElement, IntoElement, ParentElement, Pixels,
-    Styled, Window,
+    div, AnyElement, App, FocusHandle, InteractiveElement, IntoElement, ParentElement, Styled,
+    Window,
 };
 
 /// Each failure's catalog and reason on a line of its own, with the one Retry after them.
@@ -68,7 +68,7 @@ impl FindOnlineFailureLines<'_> {
             .pt(top)
             .pb(ThemeSpace::SECTION)
             .children(lines)
-            .child(direction.row(div()).pl(Pixels::ZERO).child(retry))
+            .child(direction.row(div()).child(retry))
             .into_any_element()
     }
 }

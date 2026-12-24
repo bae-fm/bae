@@ -11,16 +11,14 @@ use bae_gpui_bae_kit::{
         AppearanceColor, GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle,
         ThemeOpacity, ThemeRadius, ThemeSpace,
     },
-    BridgeCatalogApplyStep, BridgeLookupRef, BridgePressing,
+    BridgeLookupRef, BridgePressing,
 };
-use bae_gpui_bae_kit_store::FastValueArrival;
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control},
     shot_elements::{labelled_image, shot_text},
     GpuiNotice, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook, StatusGlyph, WindowAction,
 };
-use bae_gpui_components::{GpuiProgress, GpuiProgressTrack, ProgressFill, ProgressStep};
-use bae_gpui_services::candidate_picks::{LoadingPick, ReleaseSelectionFailure};
+use bae_gpui_services::candidate_picks::ReleaseSelectionFailure;
 use gpui::{
     div, prelude::FluentBuilder, AnyElement, App, Div, ElementId, Entity, FocusHandle, FontStyle,
     IntoElement, ParentElement, Role, SharedString, Styled, Window,
@@ -29,7 +27,7 @@ use gpui::{
 use crate::{
     pressing_columns::{PressingCells, PressingFacts, DOT, INSET},
     pressing_words::PressingWords,
-    GpuiSourcedValue, IdentifierColumn, PickReading, PressingActions, PressingColumns,
+    GpuiSourcedValue, IdentifierColumn, PickReading, PressingActions, PressingColumns, RowPick,
 };
 
 const IN_LIBRARY_OPACITY: f32 = 0.55;
@@ -41,7 +39,7 @@ pub struct GpuiPressingRow<'a> {
     /// An import runs, so no row can be picked.
     pub importing: bool,
     /// The pick the person made that core is reading, on whichever row.
-    pub loading: Option<&'a LoadingPick<'a>>,
+    pub loading: Option<&'a RowPick<'a>>,
     /// The pick of the folder that failed, on whichever row.
     pub failure: Option<&'a ReleaseSelectionFailure>,
     pub actions: &'a PressingActions,
@@ -60,26 +58,6 @@ struct RowFocus {
     pick: FocusHandle,
     retry: FocusHandle,
     details: FocusHandle,
-}
-
-/// The bar of one step, which lives as long as the row names that step.
-fn step_track(
-    id: &ElementId,
-    label: &SharedString,
-    fill: ProgressFill,
-    theme: GpuiTheme,
-    window: &mut Window,
-    cx: &mut App,
-) -> Entity<GpuiProgressTrack> {
-    let key = ElementId::NamedChild(Arc::new(id.clone()), label.clone());
-    let shown = label.clone();
-    let track = window.use_keyed_state(key, cx, |_, cx| {
-        let mut track = GpuiProgressTrack::new("pressing-step-track", theme, cx);
-        track.show(shown, fill, FastValueArrival::Current, cx);
-        track
-    });
-    track.update(cx, |track, cx| track.set_theme(theme, cx));
-    track
 }
 
 impl GpuiPressingRow<'_> {
@@ -119,10 +97,8 @@ impl GpuiPressingRow<'_> {
         let cells = control.action(view, true, move |window, cx| pick(link.clone(), window, cx));
 
         let step = match reading {
-            Some(PickReading::Followed(Some(step))) => {
-                Some(step_line(&id, step, strings, theme, window, cx))
-            }
-            Some(PickReading::Followed(None) | PickReading::Unattended) | None => None,
+            Some(PickReading::Followed(step)) => Some(step.clone()),
+            Some(PickReading::Unattended) | None => None,
         };
         let unattended = matches!(reading, Some(PickReading::Unattended)).then(|| {
             under_line(
@@ -166,26 +142,12 @@ impl GpuiPressingRow<'_> {
 }
 
 /// A line under the cells, which starts into their bottom padding.
-fn under_line(content: AnyElement) -> Div {
+pub(crate) fn under_line(content: AnyElement) -> Div {
     div()
         .mt(-(ThemeSpace::COMPACT + ThemeSpace::LINE))
         .pb(ThemeSpace::RELATED + ThemeSpace::COMPACT)
         .px(INSET)
         .child(content)
-}
-
-fn step_line(
-    id: &ElementId,
-    step: &BridgeCatalogApplyStep,
-    strings: &Strings,
-    theme: GpuiTheme,
-    window: &mut Window,
-    cx: &mut App,
-) -> Div {
-    let step = ProgressStep::catalog(*step);
-    let label: SharedString = strings.message(&step.message).into();
-    let track = step_track(id, &label, step.fill, theme, window, cx);
-    under_line(GpuiProgress::labelled(label, track, theme, cx).into_any_element())
 }
 
 /// What a row's failure says and what its Retry does, where there is anything to repeat.

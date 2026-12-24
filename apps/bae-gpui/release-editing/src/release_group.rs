@@ -13,12 +13,12 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{control::symbol, shot_elements::shot_text};
 use bae_gpui_components::LinkControl;
-use bae_gpui_services::candidate_picks::{LoadingPick, ReleaseSelectionFailure};
+use bae_gpui_services::candidate_picks::ReleaseSelectionFailure;
 use gpui::{
     div, AnyElement, App, ElementId, IntoElement, ParentElement, SharedString, Styled, Window,
 };
 
-use crate::{GpuiPressingRow, GpuiReleaseCard, PressingActions, PressingColumns};
+use crate::{GpuiPressingRow, GpuiReleaseCard, PressingActions, PressingColumns, RowPick};
 
 /// A found album in the pressing table.
 pub struct GpuiReleaseGroup<'a> {
@@ -28,7 +28,7 @@ pub struct GpuiReleaseGroup<'a> {
     /// Whether the rows a run's agreement set aside show beneath the offered ones.
     pub shows_narrowed_out: bool,
     pub importing: bool,
-    pub loading: Option<&'a LoadingPick<'a>>,
+    pub loading: Option<&'a RowPick<'a>>,
     pub failure: Option<&'a ReleaseSelectionFailure>,
     pub actions: &'a PressingActions,
     pub theme: GpuiTheme,

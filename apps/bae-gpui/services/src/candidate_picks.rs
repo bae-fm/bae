@@ -1,4 +1,4 @@
-use std::{collections::HashMap, rc::Rc, sync::Arc};
+use std::{collections::HashMap, future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
@@ -38,7 +38,7 @@ pub struct PickApplied(pub Vec<u8>);
 
 enum PickState {
     Applying {
-        /// The picked row's release; none for a read of the files' own tags.
+        /// The picked row's release; none for a command that names no row.
         release: Option<BridgeLookupRef>,
         step: Option<BridgeCatalogApplyStep>,
         /// Dropping the command cancels the read it has in flight.
@@ -130,16 +130,58 @@ impl<I: Importer> CandidatePicks<I> {
         before: Task<Result<(), FieldNotStored>>,
         cx: &mut Context<Self>,
     ) {
+        let read = |importer: Arc<I>, key| importer.apply_candidate_file_metadata(key);
+        self.answer(key, audio, before, read, cx);
+    }
+
+    /// Keep the candidate's own draft over what its lookup offered, once `before` stores the
+    /// field.
+    pub fn keep_own_draft(
+        &mut self,
+        key: Vec<u8>,
+        audio: String,
+        before: Task<Result<(), FieldNotStored>>,
+        cx: &mut Context<Self>,
+    ) {
+        let keep = |importer: Arc<I>, key| importer.keep_candidate_draft(key);
+        self.answer(key, audio, before, keep, cx);
+    }
+
+    /// Link the candidate to the album the offered pressings are of, its pressing unknown, once
+    /// `before` stores the field.
+    pub fn link_shared_album(
+        &mut self,
+        key: Vec<u8>,
+        audio: String,
+        before: Task<Result<(), FieldNotStored>>,
+        cx: &mut Context<Self>,
+    ) {
+        let link = |importer: Arc<I>, key| importer.link_candidate_shared_album(key);
+        self.answer(key, audio, before, link, cx);
+    }
+
+    /// Run a `command` that answers the candidate's draft and names no row, once `before` stores
+    /// the field.
+    fn answer<C>(
+        &mut self,
+        key: Vec<u8>,
+        audio: String,
+        before: Task<Result<(), FieldNotStored>>,
+        command: impl FnOnce(Arc<I>, Vec<u8>) -> C + 'static,
+        cx: &mut Context<Self>,
+    ) where
+        C: Future<Output = Result<BridgePaneOutcome, BridgeError>> + 'static,
+    {
         let importer = self.importer.clone();
         let asked = key.clone();
         let command = Box::pin(async move {
             before.await?;
-            importer.apply_candidate_file_metadata(asked).await
+            command(importer, asked).await
         });
         self.apply(key, audio, None, ScreenSubscription::default(), command, cx);
     }
 
-    /// Whether a metadata source is being read into the candidate's draft.
+    /// Whether a command that writes the candidate's draft is running.
     pub fn is_applying(&self, key: &[u8]) -> bool {
         matches!(self.picks.get(key), Some(Pick { state: PickState::Applying { .. }, .. }))
     }
