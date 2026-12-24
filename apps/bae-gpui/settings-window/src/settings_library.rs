@@ -26,6 +26,7 @@ use bae_gpui_services::{
     file_manager::FileManagerError,
     library_name_store::{LibraryNameCalls, LibraryNameFollower, LibraryNameStore},
     rating_systems_store::RatingSystemsStore,
+    ui_store::UiStore,
 };
 use gpui::{
     div, AnyElement, AnyView, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
@@ -49,8 +50,41 @@ pub type MakeLibraryPage = Rc<dyn Fn(&mut Window, &mut App) -> AnyView>;
 pub type OpenFolder =
     Rc<dyn Fn(PathBuf, &mut Window, &mut App) -> Task<Result<(), FileManagerError>>>;
 
-/// What the pane's caller does for it: the pages and the sheet its rows lead to, and the system's
-/// file manager.
+/// Opens the folders the Settings window's panes ask for, and shows in the window why one did not
+/// open. The window keeps it, so selecting another pane ends no opening.
+pub struct FolderOpener {
+    open: OpenFolder,
+    /// The last folder asked for, until the system answers.
+    opening: Task<()>,
+}
+
+impl FolderOpener {
+    pub fn new(open: OpenFolder) -> Self {
+        Self { open, opening: Task::ready(()) }
+    }
+
+    fn open(
+        &mut self,
+        path: PathBuf,
+        ui: Entity<UiStore>,
+        strings: Entity<Strings>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let opened = (self.open)(path, window, cx);
+        let window = window.window_handle().window_id();
+        self.opening = cx.spawn(async move |_, cx| {
+            let Err(failure) = opened.await else { return };
+            cx.update(|cx| {
+                let error = DisplayError::new(failure.message(strings.read(cx)).into_owned());
+                ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx));
+            });
+        });
+    }
+}
+
+/// What the pane's caller does for it: the pages and the sheet its rows lead to, and opening a
+/// folder.
 #[derive(Clone)]
 pub struct LibraryPaneCaller {
     /// The page behind *Sync*.
@@ -59,7 +93,7 @@ pub struct LibraryPaneCaller {
     pub set_up_cloud_home: WindowAction,
     /// The page behind *People and devices*.
     pub people_page: MakeLibraryPage,
-    pub open_folder: OpenFolder,
+    pub folders: Entity<FolderOpener>,
 }
 
 /// The stores of the open library that the desktop app adds, which the Library pane reads.
@@ -156,8 +190,6 @@ pub struct GpuiSettingsLibrary<H: DesktopServices> {
     name_follower: Option<LibraryNameFollower>,
     /// The name read of the last press of Rename…, until its sheet opens.
     opening_rename: Task<()>,
-    /// The last press of Open folder, until the system answers it.
-    opening_folder: Task<()>,
     focuses: Focuses,
     _subscriptions: [Subscription; 13],
 }
@@ -222,7 +254,6 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
             open: None,
             name_follower: Some(name_follower),
             opening_rename: Task::ready(()),
-            opening_folder: Task::ready(()),
             focuses: Focuses {
                 rename: cx.focus_handle(),
                 folder: cx.focus_handle(),
@@ -270,19 +301,10 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
         self.opening_rename = rename.open(window, cx);
     }
 
-    /// Opens the library's folder, and shows in this window why it did not open.
     fn open_folder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let path = PathBuf::from(&self.parts.config.read(cx).library_path);
-        let opened = (self.caller.open_folder)(path, window, cx);
         let (ui, strings) = (self.parts.ui.clone(), self.parts.strings.clone());
-        let window = window.window_handle().window_id();
-        self.opening_folder = cx.spawn(async move |_, cx| {
-            let Err(failure) = opened.await else { return };
-            cx.update(|cx| {
-                let error = DisplayError::new(failure.message(strings.read(cx)).into_owned());
-                ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx));
-            });
-        });
+        self.caller.folders.update(cx, |folders, cx| folders.open(path, ui, strings, window, cx));
     }
 
     /// A button of one of the rows, which runs `press` on the pane.

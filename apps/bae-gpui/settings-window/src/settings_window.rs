@@ -35,8 +35,8 @@ use gpui::{
 use crate::{
     settings_appearance::GpuiSettingsAppearance,
     settings_library::{
-        GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores, LibrarySettingsStores,
-        MakeLibraryPage,
+        FolderOpener, GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores,
+        LibrarySettingsStores, MakeLibraryPage,
     },
     settings_pane_parts::SettingsPaneParts,
     settings_playback::{GpuiSettingsPlayback, PlaybackPaneStores},
@@ -66,6 +66,7 @@ fn pane_maker<H: DesktopServices + LibraryCalls>(
     library: Rc<Library<H>>,
     library_stores: LibraryPaneStores<H>,
     playback_stores: PlaybackPaneStores,
+    folders: Entity<FolderOpener>,
 ) -> MakePane {
     // A page of the Library pane that is not built shows its heading alone.
     let unbuilt: MakeLibraryPage = Rc::new(|_, cx| cx.new(|_| Empty).into());
@@ -74,7 +75,7 @@ fn pane_maker<H: DesktopServices + LibraryCalls>(
         // The cloud home's setup sheet is not built.
         set_up_cloud_home: Rc::new(|_, _| ()),
         people_page: unbuilt,
-        open_folder: Rc::new(open_in_file_manager),
+        folders,
     };
     Box::new(move |page, cx| match page {
         SettingsPage::Appearance => {
@@ -233,7 +234,8 @@ impl GpuiSettingsWindow {
             stores.cast_store().clone(),
             stores.cast_start().clone(),
         );
-        let make_pane = pane_maker(parts, library, library_stores, playback_stores);
+        let folders = cx.new(|_| FolderOpener::new(Rc::new(open_in_file_manager)));
+        let make_pane = pane_maker(parts, library, library_stores, playback_stores, folders);
         let page = navigation.read(cx).selected_page();
         let pane = make_pane(page, cx);
         let subscriptions = [

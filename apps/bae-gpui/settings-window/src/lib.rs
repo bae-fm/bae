@@ -32,7 +32,7 @@ pub use library_rename::LibraryRename;
 pub use page_heading::{GpuiPageHeading, PageBack};
 pub use setting_toggle_row::SettingToggleRow;
 pub use settings_library::{
-    GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores, LibrarySettingsStores,
+    FolderOpener, GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores, LibrarySettingsStores,
     MakeLibraryPage, OpenFolder,
 };
 pub use settings_pane_parts::SettingsPaneParts;

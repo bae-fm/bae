@@ -22,13 +22,13 @@ use bae_gpui_services::{
     rating_systems_store::RatingSystemsStore, ui_store::UiStore,
 };
 use bae_gpui_settings_window::{
-    GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores, LibrarySettingsStores,
+    FolderOpener, GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores, LibrarySettingsStores,
     MakeLibraryPage, OpenFolder, SettingsPaneParts,
 };
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, App, AppContext, Context, Empty, Entity, IntoElement, ParentElement, Render, Styled, Task,
-    TestAppContext, Window,
+    TestAppContext, Window, WindowHandle,
 };
 
 use super::Settings;
@@ -353,11 +353,15 @@ struct PaneWindow {
     app: FakeApp,
     window: HarnessWindow,
     handle: Arc<FakeAppHandle>,
+    root: WindowHandle<PaneRoot>,
     asked: Asked,
 }
 
 struct PaneRoot {
-    pane: Entity<GpuiSettingsLibrary<FakeAppHandle>>,
+    /// None once another pane is selected.
+    pane: Option<Entity<GpuiSettingsLibrary<FakeAppHandle>>>,
+    /// What the Settings window keeps for its panes.
+    _caller: LibraryPaneCaller,
     presentations: Entity<Presentations>,
     _error_alert: Entity<ErrorAlert>,
 }
@@ -365,7 +369,7 @@ struct PaneRoot {
 impl Render for PaneRoot {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let root = div().size_full().child(self.pane.clone()).child(self.presentations.clone());
+        let root = div().size_full().children(self.pane.clone()).child(self.presentations.clone());
         ViewWorkCounter::root(root, cx)
     }
 }
@@ -373,13 +377,18 @@ impl Render for PaneRoot {
 impl PaneWindow {
     /// The pane of `library`, whose caller's file manager answers `opened`.
     async fn open(library: FakeLibrary, opened: Result<(), FileManagerError>) -> Self {
+        Self::open_with(library, Rc::new(move |_, _, _| Task::ready(opened))).await
+    }
+
+    /// The pane of `library`, whose caller's file manager is `open_folder`.
+    async fn open_with(library: FakeLibrary, open_folder: OpenFolder) -> Self {
         let mut app = FakeApp::open(bae_gpui_fake_core::FakeBridgeHost::empty_device()).await;
         let handle = app.host.prepared(Arc::new(library)).open(false).expect("the library opens");
         let unanswered = UnansweredCount::default();
         let awaited = unanswered.clone();
         app.also_await(move |_| awaited.value());
         let asked = Asked::default();
-        let caller = caller(&asked, opened);
+        let caller = app.cx.update(|cx| caller(&asked, open_folder, cx));
         let session = handle.clone();
         let opening = app.cx.update(|cx| {
             cx.open_window(Default::default(), |window, cx| {
@@ -391,7 +400,7 @@ impl PaneWindow {
         let mut window = HarnessWindow::new(root.into(), &app.cx);
         window.set_viewport();
         app.settle().expect("the pane reads");
-        Self { app, window, handle, asked }
+        Self { app, window, handle, root, asked }
     }
 
     fn interaction(&mut self, budget: WorkBudget, input: impl FnOnce(&mut HarnessWindow)) {
@@ -408,7 +417,7 @@ impl PaneWindow {
 }
 
 /// A caller that records what the pane asks of it.
-fn caller(asked: &Asked, opened: Result<(), FileManagerError>) -> LibraryPaneCaller {
+fn caller(asked: &Asked, open_folder: OpenFolder, cx: &mut App) -> LibraryPaneCaller {
     let record = |what: &'static str| {
         let asked = asked.clone();
         move || asked.borrow_mut().push(what.to_string())
@@ -420,16 +429,16 @@ fn caller(asked: &Asked, opened: Result<(), FileManagerError>) -> LibraryPaneCal
         })
     };
     let set_up = record("set up");
-    let folders = asked.clone();
-    let open_folder: OpenFolder = Rc::new(move |path: PathBuf, _, _| {
-        folders.borrow_mut().push(format!("open {}", path.display()));
-        Task::ready(opened)
+    let paths = asked.clone();
+    let recorded: OpenFolder = Rc::new(move |path: PathBuf, window, cx| {
+        paths.borrow_mut().push(format!("open {}", path.display()));
+        open_folder(path, window, cx)
     });
     LibraryPaneCaller {
         sync_page: page(Box::new(record("sync page"))),
         set_up_cloud_home: Rc::new(move |_, _| set_up()),
         people_page: page(Box::new(record("people page"))),
-        open_folder,
+        folders: cx.new(|_| FolderOpener::new(recorded)),
     }
 }
 
@@ -486,8 +495,9 @@ impl PaneRoot {
             Rc::new(|operation, error, _| panic!("{operation}: {error}")),
         );
         let library = Rc::new(Library::new(handle, reporter));
+        let kept = caller.clone();
         let pane = cx.new(|cx| GpuiSettingsLibrary::new(parts, stores, library, caller, cx));
-        Self { pane, presentations, _error_alert: error_alert }
+        Self { pane: Some(pane), _caller: kept, presentations, _error_alert: error_alert }
     }
 }
 
@@ -579,6 +589,33 @@ async fn a_folder_that_does_not_open_shows_why(_cx: &mut TestAppContext) {
     let budget = WorkBudget::discrete("a_folder_that_does_not_open_shows_why")
         .allow_draws(4, "the press, the release and the alert opening");
     pane.interaction(budget, |window| window.click("library-open-folder"));
+
+    assert_eq!(
+        pane.window.alert_message().as_deref(),
+        Some("Could not show the folder in the file manager.")
+    );
+    pane.finish();
+}
+
+#[gpui::test]
+async fn a_folder_that_fails_after_another_pane_is_selected_shows_why(_cx: &mut TestAppContext) {
+    let (answer, answered) = async_channel::bounded(1);
+    let open_folder: OpenFolder = Rc::new(move |_, _, cx| {
+        let answered = answered.clone();
+        cx.spawn(async move |_| answered.recv().await.expect("the test answers"))
+    });
+    let mut pane = PaneWindow::open_with(library(), open_folder).await;
+    pane.window.activate_accessibility();
+    pane.window.click("library-open-folder");
+    let left = pane.root.update(&mut pane.app.cx, |root, _, cx| {
+        root.pane = None;
+        cx.notify();
+    });
+    left.expect("the window is open");
+    pane.app.settle().expect("the pane leaves");
+
+    answer.try_send(Err(FileManagerError::Failed)).expect("the folder is still opening");
+    pane.app.settle().expect("the system answers");
 
     assert_eq!(
         pane.window.alert_message().as_deref(),
