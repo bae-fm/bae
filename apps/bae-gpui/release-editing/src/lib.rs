@@ -64,7 +64,6 @@ mod release_group;
 mod release_identity;
 mod release_metadata_header;
 mod remove_entry_button;
-mod search_failure;
 mod search_manually_button;
 mod source_audition_button;
 mod sourced_value;

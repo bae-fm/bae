@@ -3,8 +3,8 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, SourceNamed, StatusTone},
-    diagnostics, text,
+    bridge_words::{SourceNamed, StatusTone},
+    text,
     text_direction::TextDirection,
     theme::ThemeSpace,
     BridgeWebLink, SiteMarkKind,
@@ -20,7 +20,6 @@ use gpui::{
     div, px, App, AppContext, Context, ElementId, Entity, FocusHandle, InteractiveElement,
     IntoElement, ParentElement, Render, SharedString, Styled, WeakEntity, Window,
 };
-use url::Url;
 
 use super::{GpuiPersonPage, SIDEBAR};
 use crate::{person_page_reader::PersonPageReader, LibraryPageServices, PersonPageCore};
@@ -86,24 +85,10 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonSidebar<S, H> {
     fn open_link(&mut self, address: &str, window: &mut Window, cx: &mut Context<Self>) {
         self.link_failure = None;
         cx.notify();
-        let url = match Url::parse(address) {
-            Ok(url) => url,
-            Err(error) => {
-                diagnostics::report_bug(
-                    self.services.pictures.reporter().as_ref(),
-                    "Open a person's link",
-                    format_args!("{address}: {error}"),
-                    "A person's link is not a web address",
-                );
-                self.link_failure = Some((address.to_owned(), WebLinkError::Refused));
-                return;
-            }
-        };
-        let opened = (self.services.open_page)(url, window, cx);
+        let opened = self.services.open_address("Open a person's link", address, window, cx);
         let address = address.to_owned();
         let window = window.window_handle().window_id();
-        let ui = self.services.pictures.ui().clone();
-        let strings = self.services.pictures.strings().clone();
+        let alert = self.services.link_failure_alert();
         // Detached: the task is the launch, which the next press and leaving the page must not
         // stop.
         cx.spawn(async move |sidebar, cx| {
@@ -114,12 +99,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonSidebar<S, H> {
             });
             // A released sidebar has no row to say it under, so the window's alert says it.
             if under_the_link.is_err() {
-                cx.update(|cx| {
-                    let line = failure.message(strings.read(cx)).into_owned();
-                    ui.update(cx, |ui, cx| {
-                        ui.show_error(window, DisplayError::new(line), None, cx)
-                    });
-                });
+                cx.update(|cx| alert(window, failure, cx));
             }
         })
         .detach();

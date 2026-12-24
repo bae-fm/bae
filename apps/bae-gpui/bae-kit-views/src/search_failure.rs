@@ -1,4 +1,4 @@
-//! The notice a picker shows when its search fails.
+//! The notice a search shows in place of its answers when it fails.
 
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, StatusTone},
@@ -6,14 +6,15 @@ use bae_gpui_bae_kit::{
     theme::GpuiTheme,
     BridgeError,
 };
-use bae_gpui_bae_kit_views::{
+use gpui::{AnyElement, App, ElementId, Entity, SharedString, Window};
+
+use crate::{
     focus::kept_focus, GpuiNotice, NoticeDetails, NoticeHeading, NoticeLook, NoticeRow,
     Presentations,
 };
-use gpui::{AnyElement, App, ElementId, Entity, SharedString, Window};
 
 /// Why a search failed. *Details* opens the causes in an alert over `stack`.
-pub(crate) fn search_failure(
+pub fn search_failure(
     id: &'static str,
     error: &BridgeError,
     stack: &Entity<Presentations>,

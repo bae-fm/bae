@@ -4,12 +4,11 @@ use std::{borrow::Cow, cell::Cell, rc::Rc};
 
 use bae_gpui_bae_kit::{
     bridge_words::{comma_line, SourceNamed},
-    diagnostics::error_failed_call,
     strings::Strings,
     text,
     theme::GpuiTheme,
-    BridgeBioEdit, BridgeLinksEdit, BridgeNameEdit, BridgePersonEditText,
-    BridgePersonEditTextRequest,
+    BridgeBioEdit, BridgeLinkedRecord, BridgeLinksEdit, BridgeLookupCatalog, BridgeNameEdit,
+    BridgePersonEditText, BridgePersonEditTextRequest,
 };
 use bae_gpui_bae_kit_services::{ImageCore, KeyedDetailReader, PersonEditDraft};
 use bae_gpui_bae_kit_store::Delivery;
@@ -33,7 +32,10 @@ use gpui::{
 use crate::{
     edit_form::GpuiEditForm,
     edit_section::{EditSectionOpening, GpuiEditSection},
+    linked_records::GpuiLinkedRecords,
     other_names::OtherNameChange,
+    person_link::GpuiLibraryPersonLink,
+    sheet_write::run_sheet_write,
     source_field::GpuiSourceField,
     source_field_menu::{GpuiSourceFieldMenu, SourcePicked, SourceValue},
     GpuiKeptPictures, GpuiOtherNames, LibraryPageServices, PersonField, PersonHeadReader,
@@ -318,31 +320,80 @@ impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
             return self.close(window, cx);
         }
         self.saving = true;
+        cx.notify();
         let write =
             self.services.pictures.people().clone().save(self.person_id.clone(), &self.draft);
-        let mut sent = self.services.pictures.unanswered().command();
-        let failures = self.services.pictures.clone();
-        let window = window.window_handle();
-        cx.spawn(async move |editor, cx| {
-            match sent.run(write).await {
-                // A window that has closed took its editor with it.
-                Ok(()) => drop(window.update(cx, |_, window, cx| {
-                    editor.update(cx, |editor, cx| editor.close(window, cx))
-                })),
-                Err(error) => {
-                    error_failed_call("Save the person edit", &error);
-                    // A closed editor has no button to turn back on.
-                    drop(editor.update(cx, |editor, cx| {
-                        editor.saving = false;
-                        cx.notify();
-                    }));
-                    cx.update(|cx| failures.show_error(window.window_id(), &error, cx));
-                }
-            }
-            drop(sent);
+        run_sheet_write(
+            &self.services.pictures,
+            "Save the person edit",
+            write,
+            Self::close,
+            |editor: &mut Self, cx| {
+                editor.saving = false;
+                cx.notify();
+            },
+            window,
+            cx,
+        );
+    }
+
+    /// Open a linked record's catalog page. One that does not open says so in the window's
+    /// alert.
+    fn open_record(
+        &mut self,
+        record: &BridgeLinkedRecord,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let opened =
+            self.services.open_address("Open a person's linked record", &record.url, window, cx);
+        let window = window.window_handle().window_id();
+        let alert = self.services.link_failure_alert();
+        // Detached: the task is the launch, which closing the editor must not stop.
+        cx.spawn(async move |_, cx| {
+            let Err(failure) = opened.await else { return };
+            cx.update(|cx| alert(window, failure, cx));
         })
         .detach();
-        cx.notify();
+    }
+
+    /// Open the sheet that links the person to a record of `catalog`.
+    fn link_record(
+        &mut self,
+        catalog: BridgeLookupCatalog,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(head) = self.head.read(cx).value() else { return };
+        let person_name = head.name.clone();
+        GpuiLibraryPersonLink::present(
+            self.services.pictures.clone(),
+            self.services.stack.clone(),
+            self.person_id.clone(),
+            person_name,
+            catalog,
+            window,
+            cx,
+        );
+    }
+
+    /// The catalogs' records the person is linked to.
+    fn linked_records(&self, theme: GpuiTheme, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let head = self.head.read(cx).value()?;
+        let (linked, unlinked) = (head.linked.clone(), head.unlinked.clone());
+        let editor = cx.weak_entity();
+        let open =
+            Rc::new(move |record: &BridgeLinkedRecord, window: &mut Window, cx: &mut App| {
+                // A released editor has no record to open.
+                drop(editor.update(cx, |editor, cx| editor.open_record(record, window, cx)));
+            });
+        let editor = cx.weak_entity();
+        let link = Rc::new(move |catalog, window: &mut Window, cx: &mut App| {
+            // A released editor has no person to link.
+            drop(editor.update(cx, |editor, cx| editor.link_record(catalog, window, cx)));
+        });
+        let strings = self.services.pictures.strings().clone();
+        Some(GpuiLinkedRecords { linked, unlinked, open, link, strings, theme }.into_any_element())
     }
 
     /// *Cancel*, Escape and a finished save, which leave a write that is running.
@@ -522,6 +573,9 @@ impl<S: PersonPageCore, H: ImageCore> Render for GpuiLibraryPersonEdit<S, H> {
             let title = text!(self.strings(cx), Localizable, "Other names").into_owned();
             rows.push(section(title, theme));
             rows.push(self.other_names.clone().into_any_element());
+            let title = text!(self.strings(cx), Localizable, "Linked to").into_owned();
+            rows.push(section(title, theme));
+            rows.extend(self.linked_records(theme, cx));
         }
         rows.push(self.footer(theme, cx));
         div()

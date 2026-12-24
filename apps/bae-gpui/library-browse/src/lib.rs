@@ -1,32 +1,40 @@
 //! The artists and composers lists, the person and work pages, and the merge of two people.
 
-use bae_gpui_bae_kit_services::{PersonEditorReads, PersonReads, PersonSources, PersonWrites};
+use bae_gpui_bae_kit::{bridge_words::DisplayError, diagnostics};
+use bae_gpui_bae_kit_services::{
+    ImageCore, PersonEditorReads, PersonReads, PersonSources, PersonWrites,
+};
 use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_library_kit::LibraryBrowseSession;
 use bae_gpui_page_heading::LibraryPageScrolls;
 use bae_gpui_picture_gallery::{PictureDialog, PictureServices};
-use bae_gpui_services::web_links::OpenPage;
-use gpui::Entity;
+use bae_gpui_services::web_links::{OpenPage, WebLinkError};
+use gpui::{App, Entity, Task, Window, WindowId};
+use url::Url;
 
 mod artist_album_grid;
 mod artist_album_tile;
 mod browse_list;
 mod browse_split;
+mod catalog_matches;
 mod cut_text;
 mod edit_form;
 mod edit_section;
 mod kept_pictures;
 mod library_page;
 mod library_people;
+mod linked_records;
 mod list_heading;
 mod merge_preview;
 mod other_names;
 mod page_parts;
 mod person_edit;
 mod person_merge;
+mod person_link;
 mod person_page;
 mod person_page_reader;
 mod person_section_list;
+mod sheet_write;
 mod source_field;
 mod source_field_menu;
 mod work_detail;
@@ -34,6 +42,7 @@ mod work_page;
 
 pub use artist_album_grid::GpuiArtistAlbumGrid;
 pub use artist_album_tile::GpuiArtistAlbumTile;
+pub use catalog_matches::{GpuiCatalogMatches, PickMatch};
 pub use edit_form::GpuiEditForm;
 pub use edit_section::{EditSectionOpening, GpuiEditSection};
 pub use kept_pictures::GpuiKeptPictures;
@@ -42,6 +51,7 @@ pub use library_people::{
     BrowseSummaryDisplay, GpuiLibraryPeople, LibraryPeopleHost, LibraryPeopleLook,
     LibraryPeopleStores,
 };
+pub use linked_records::{GpuiLinkedRecords, LinkCatalog, OpenLinkedRecord};
 pub use list_heading::{GpuiListHeading, ListHeadingSeeAll};
 pub use merge_preview::MergePreview;
 pub use other_names::GpuiOtherNames;
@@ -80,6 +90,42 @@ impl<S, H> LibraryPageServices<S, H> {
         picture_dialog: PictureDialog,
     ) -> Self {
         Self { pictures, browse, scrolls, stack, open_page, picture_dialog }
+    }
+}
+
+impl<S, H: ImageCore> LibraryPageServices<S, H> {
+    /// Open in the browser the address core gave. One that is no web address is a bug, which is
+    /// reported, and opens nothing.
+    fn open_address(
+        &self,
+        operation: &'static str,
+        address: &str,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Task<Result<(), WebLinkError>> {
+        match Url::parse(address) {
+            Ok(url) => (self.open_page)(url, window, cx),
+            Err(error) => {
+                diagnostics::report_bug(
+                    self.pictures.reporter().as_ref(),
+                    operation,
+                    format_args!("{address}: {error}"),
+                    "A link's address is not a web address",
+                );
+                Task::ready(Err(WebLinkError::Refused))
+            }
+        }
+    }
+}
+
+impl<S, H: ImageCore> LibraryPageServices<S, H> {
+    /// What says in a window's alert that a link did not open.
+    fn link_failure_alert(&self) -> impl Fn(WindowId, WebLinkError, &mut App) + 'static {
+        let (ui, strings) = (self.pictures.ui().clone(), self.pictures.strings().clone());
+        move |window, failure, cx| {
+            let line = failure.message(strings.read(cx)).into_owned();
+            ui.update(cx, |ui, cx| ui.show_error(window, DisplayError::new(line), None, cx));
+        }
     }
 }
 

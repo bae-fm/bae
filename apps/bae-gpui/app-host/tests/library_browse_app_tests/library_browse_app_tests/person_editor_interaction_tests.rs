@@ -1,16 +1,17 @@
 //! Working in a person's editor, opened from their page over a fake library.
 
 use bae_gpui_bae_kit::{
-    BridgeFetchedSource, BridgePersonSource, BridgePersonSourcePictures, BridgePictureSection,
-    BridgePictureSectionState,
+    BridgeFetchedSource, BridgeLookupCatalog, BridgePersonSource, BridgePersonSourcePictures,
+    BridgePictureSection, BridgePictureSectionState,
 };
 use bae_gpui_bae_kit_views::shot_elements::Role;
-use bae_gpui_work_budgets::{person_edit_press, person_edit_read};
+use bae_gpui_work_budgets::{person_edit_link, person_edit_press, person_edit_read};
 use gpui::TestAppContext;
 
 use super::{
     person_edit_stage::{
-        bio_menus, editing, editor_fixtures, editor_head, open_editor, request, type_name,
+        bio_menus, discogs_record, editing, editor_fixtures, editor_head, open_editor, open_link,
+        refusal, refusal_line, request, type_name,
     },
     person_stage::{add_person, PersonStage, PERSON},
 };
@@ -188,5 +189,86 @@ fn an_editor_outlives_the_page_that_opened_it(cx: &mut TestAppContext) {
 
     assert!(shows(&mut stage, "Person Name"));
     assert!(editing(&mut stage));
+    stage.close();
+}
+
+#[gpui::test]
+fn link_opens_the_catalogs_artists(cx: &mut TestAppContext) {
+    let mut stage = PersonStage::open(editor_fixtures(), cx);
+    open_editor(&mut stage, cx);
+
+    open_link(&mut stage, cx);
+
+    // The call that opens the read, and the read it answers with.
+    let asked = format!("{:?}", (BridgeLookupCatalog::MusicBrainz, "Person Name"));
+    assert_eq!(stage.calls("subscribe_catalog_artist_search"), [asked.clone(), asked]);
+    for word in ["Link MusicBrainz", "the test group", "mb-1", "the other one", "Cancel"] {
+        assert!(shows(&mut stage, word), "{word} is not in {:?}", stage.words());
+    }
+    stage.close();
+}
+
+#[gpui::test]
+fn return_in_the_name_field_searches_again(cx: &mut TestAppContext) {
+    let mut stage = PersonStage::open(editor_fixtures(), cx);
+    open_editor(&mut stage, cx);
+    open_link(&mut stage, cx);
+
+    stage.window.shortcut("enter");
+    stage.settle(cx);
+
+    let asked = format!("{:?}", (BridgeLookupCatalog::MusicBrainz, "Person Name"));
+    assert_eq!(stage.calls("subscribe_catalog_artist_search"), vec![asked; 4]);
+    assert!(stage.calls("link_person_catalog_record").is_empty());
+    stage.close();
+}
+
+#[gpui::test]
+fn link_links_the_picked_artist_and_closes(cx: &mut TestAppContext) {
+    let mut fixtures = editor_fixtures();
+    let key = (PERSON.into(), BridgeLookupCatalog::MusicBrainz, "mb-2".to_owned());
+    let mut linked = editor_head();
+    linked.unlinked = Vec::new();
+    fixtures.editor.link_record.set(key.clone(), vec![Ok(linked)]);
+    let mut stage = PersonStage::open(fixtures, cx);
+    open_editor(&mut stage, cx);
+    open_link(&mut stage, cx);
+    let pick = person_edit_press("person-link-pick");
+    stage.click_within(Role::Button, "Person Name, the other one, mb-2", pick, cx);
+
+    stage.click_within(Role::Button, "Link", person_edit_link(), cx);
+
+    assert_eq!(stage.calls("link_person_catalog_record"), [format!("{key:?}")]);
+    assert!(!shows(&mut stage, "Link MusicBrainz"));
+    assert!(!shows(&mut stage, "Link MusicBrainz…"));
+    assert!(editing(&mut stage));
+    stage.close();
+}
+
+#[gpui::test]
+fn a_link_that_fails_keeps_the_sheet(cx: &mut TestAppContext) {
+    let mut fixtures = editor_fixtures();
+    let key = (PERSON.into(), BridgeLookupCatalog::MusicBrainz, "mb-1".to_owned());
+    fixtures.editor.link_record.set(key, vec![Err(refusal())]);
+    let mut stage = PersonStage::open(fixtures, cx);
+    open_editor(&mut stage, cx);
+    open_link(&mut stage, cx);
+
+    stage.press(Role::Button, "Link", cx);
+
+    assert_eq!(stage.take_error(), Some(refusal_line(&stage, cx)));
+    stage.settle(cx);
+    assert!(shows(&mut stage, "Link MusicBrainz"));
+    stage.close();
+}
+
+#[gpui::test]
+fn a_linked_record_opens_its_catalog_page(cx: &mut TestAppContext) {
+    let mut stage = PersonStage::open(editor_fixtures(), cx);
+    open_editor(&mut stage, cx);
+
+    stage.press(Role::Link, "Discogs 284731", cx);
+
+    assert_eq!(*stage.opened.borrow(), [discogs_record().url]);
     stage.close();
 }

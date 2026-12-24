@@ -284,6 +284,15 @@ pub fn person_edit_read(interaction: &'static str) -> WorkBudget {
         .allow_draws(3, "GPUI draws the press, what it opens and the read's answer")
 }
 
+/// *Link* in a person's Link sheet: the write closes the sheet and publishes the person's head.
+#[cfg(debug_assertions)]
+pub fn person_edit_link() -> WorkBudget {
+    WorkBudget::discrete("person-edit-link").allow_draws(
+        4,
+        "GPUI draws the press, the release, the closed sheet and the new record in the editor",
+    )
+}
+
 /// *Save* in the person editor: the write closes the editor and publishes the person's head.
 #[cfg(debug_assertions)]
 pub fn person_edit_save() -> WorkBudget {

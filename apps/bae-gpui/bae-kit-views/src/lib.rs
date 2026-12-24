@@ -44,6 +44,7 @@ mod progress_indicator;
 mod qr_code;
 pub mod ring;
 mod row;
+mod search_failure;
 mod section;
 pub mod shot_elements;
 mod side_pause;
@@ -105,6 +106,7 @@ pub use presentations::{
 pub use progress_indicator::progress_indicator;
 pub use qr_code::GpuiQrCode;
 pub use row::{spoken_row_name, GpuiRow, RowPress, RowPressKind, RowText, RowValue, ROW_HEIGHT};
+pub use search_failure::search_failure;
 pub use section::GpuiSection;
 pub use side_pause::{GpuiSidePause, SidePauseAnswer};
 pub use spinner::GpuiSpinner;

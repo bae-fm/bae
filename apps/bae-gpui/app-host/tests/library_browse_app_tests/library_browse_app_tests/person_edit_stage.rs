@@ -1,26 +1,59 @@
 //! The editor of a person, opened from their page over a library that answers its reads.
 
 use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure, BridgeEditLanguage, BridgeError, BridgeLinksMenu,
-    BridgeOtherName, BridgePersonBio, BridgePersonEditText, BridgePersonEditTextRequest,
-    BridgePersonHead, BridgePersonPicture, BridgePersonPictures, BridgePersonSource,
-    BridgePersonSourceMenus, BridgeTextMenu, BridgeTextMenuRow, BridgeTextRowState,
+    bridge_words::LocalizedFailure, BridgeCatalogArtistMatch, BridgeCatalogSays,
+    BridgeCatalogSearchState, BridgeEditLanguage, BridgeError, BridgeLinkedRecord, BridgeLinksMenu,
+    BridgeLookupCatalog, BridgeOtherName, BridgePersonBio, BridgePersonEditText,
+    BridgePersonEditTextRequest, BridgePersonHead, BridgePersonPicture, BridgePersonPictures,
+    BridgePersonSource, BridgePersonSourceMenus, BridgeTextMenu, BridgeTextMenuRow,
+    BridgeTextRowState,
 };
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_fake_core::FakePeopleFixtures;
-use bae_gpui_work_budgets::{person_edit_open, person_edit_press};
+use bae_gpui_work_budgets::{person_edit_open, person_edit_press, person_edit_read};
 use gpui::TestAppContext;
 
 use super::person_stage::{add_person, head, PersonStage, PERSON};
 
 const OTHER_NAME: &str = "M. Quill";
 
-/// The person's head, which has the other name [`OTHER_NAME`].
+/// The record of [`PERSON`] at Discogs.
+pub(super) fn discogs_record() -> BridgeLinkedRecord {
+    BridgeLinkedRecord {
+        catalog: BridgeLookupCatalog::Discogs,
+        record_id: "284731".into(),
+        url: "https://www.discogs.com/artist/284731".into(),
+    }
+}
+
+/// The person's head, which has the other name [`OTHER_NAME`], a record at Discogs and none at
+/// MusicBrainz.
 pub(super) fn editor_head() -> BridgePersonHead {
     let mut head = head(PERSON, "Person Name");
     head.also_known_as =
         Some(vec![BridgeOtherName { key: "m quill".into(), name: OTHER_NAME.into() }]);
+    head.linked = vec![discogs_record()];
+    head.unlinked = vec![BridgeLookupCatalog::MusicBrainz];
     head
+}
+
+/// MusicBrainz's answer to a search for a name: two artists, of which the first is selected.
+pub(super) fn found_artists() -> BridgeCatalogSearchState {
+    let artist = |record_id: &str, disambiguation: &str| BridgeCatalogArtistMatch {
+        record_id: record_id.into(),
+        name: "Person Name".into(),
+        says: BridgeCatalogSays::MusicBrainz {
+            disambiguation: Some(disambiguation.into()),
+            kind: None,
+            country: None,
+            begin: None,
+            end: None,
+        },
+    };
+    BridgeCatalogSearchState::Found {
+        matches: vec![artist("mb-1", "the test group"), artist("mb-2", "the other one")],
+        selected_record_id: Some("mb-1".into()),
+    }
 }
 
 /// The request for the text of [`PERSON`] in `language`.
@@ -81,6 +114,8 @@ pub(super) fn editor_fixtures() -> FakePeopleFixtures {
     fixtures.editor.pictures.set(PERSON.into(), vec![Ok(pictures)]);
     fixtures.editor.text.set(request(None), vec![Ok(Some(text("en", "An English bio.")))]);
     fixtures.editor.text.set(request(Some("sv")), vec![Ok(Some(text("sv", "En svensk bio.")))]);
+    let search = (BridgeLookupCatalog::MusicBrainz, "Person Name".into());
+    fixtures.editor.catalog_search.set(search, vec![Ok(found_artists())]);
     fixtures
 }
 
@@ -93,6 +128,12 @@ pub(super) fn open_editor(stage: &mut PersonStage, cx: &TestAppContext) {
 /// Whether the editor is open over the page.
 pub(super) fn editing(stage: &mut PersonStage) -> bool {
     stage.words().iter().any(|word| word == "Other names")
+}
+
+/// Opens the sheet that links the person to a MusicBrainz record.
+pub(super) fn open_link(stage: &mut PersonStage, cx: &TestAppContext) {
+    let link = (Role::Button, "Link MusicBrainz…");
+    stage.click_within(link.0, link.1, person_edit_read("person-link-catalog"), cx);
 }
 
 /// Types `name` into the field that adds an other name.

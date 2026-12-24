@@ -1,0 +1,296 @@
+//! The sheet *Link <catalog>…* opens over the person editor.
+
+use bae_gpui_bae_kit::{
+    bridge_words::SourceNamed,
+    text,
+    theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
+    BridgeCatalogSearchState, BridgeLookupCatalog,
+};
+use bae_gpui_bae_kit_services::{AsyncSubscriptionReader, ImageCore, PersonSources, PersonWrites};
+use bae_gpui_bae_kit_views::{
+    control::Control, focus::ConfirmControl, search_failure, shot_elements::shot_text,
+    view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, EntitySheet, GpuiButton,
+    GpuiSpinner, Presentations, WindowAction,
+};
+use bae_gpui_components::{GpuiSheet, GpuiSheetFooter, SheetHeading, SheetLayout};
+use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, InputKind, TextEditor};
+use bae_gpui_picture_gallery::PictureServices;
+use gpui::{
+    div, px, AnyElement, App, AppContext, Context, Entity, FocusHandle, Focusable,
+    InteractiveElement, IntoElement, ParentElement, Pixels, Render, SharedString,
+    StatefulInteractiveElement, Styled, Subscription, Window,
+};
+
+use crate::{catalog_matches::GpuiCatalogMatches, sheet_write::run_sheet_write};
+
+const WIDTH: Pixels = px(480.);
+/// The tallest the matches draw before they scroll.
+const RESULTS_HEIGHT: Pixels = px(260.);
+
+/// A field with the person's name, the artists a catalog lists under it, and *Link*, which links
+/// the person to the one picked.
+pub(crate) struct GpuiLibraryPersonLink<S, H> {
+    services: PictureServices<S, H>,
+    stack: Entity<Presentations>,
+    person_id: String,
+    catalog: BridgeLookupCatalog,
+    name: Entity<TextEditor>,
+    search: AsyncSubscriptionReader<BridgeCatalogSearchState>,
+    /// The match the person clicked, until the search starts again.
+    picked: Option<String>,
+    linking: bool,
+    presented: Option<EntitySheet>,
+    cancel: FocusHandle,
+    link: FocusHandle,
+    _name_events: Subscription,
+}
+
+impl<S: PersonSources + PersonWrites, H: ImageCore> GpuiLibraryPersonLink<S, H> {
+    /// Open the sheet over the window, and search `catalog` for `person_name`.
+    pub(crate) fn present(
+        services: PictureServices<S, H>,
+        stack: Entity<Presentations>,
+        person_id: String,
+        person_name: String,
+        catalog: BridgeLookupCatalog,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let sheet = cx.new(|cx| {
+            Self::new(services, stack.clone(), person_id, person_name, catalog, window, cx)
+        });
+        let focus = sheet.read(cx).name.focus_handle(cx);
+        let presented =
+            EntitySheet::open(&stack, &sheet, focus, Self::face, Self::close, window, cx);
+        sheet.update(cx, |sheet, _| sheet.presented = Some(presented));
+    }
+
+    fn new(
+        services: PictureServices<S, H>,
+        stack: Entity<Presentations>,
+        person_id: String,
+        person_name: String,
+        catalog: BridgeLookupCatalog,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        cx.observe(services.strings(), |_, _, cx| cx.notify()).detach();
+        cx.observe(services.theme(), |_, _, cx| cx.notify()).detach();
+        let strings = services.strings().read(cx);
+        let label: SharedString = text!(strings, Localizable, "Name").into_owned().into();
+        let options = EditorOptions {
+            id: "person-link-name".into(),
+            label: label.clone(),
+            placeholder: label,
+            input: InputKind::Text,
+        };
+        let name = BoxedField::editor(options, person_name, services.theme().clone(), window, cx);
+        name.update(cx, |name, _| {
+            name.set_submit_handler();
+            name.set_escape_handler();
+        });
+        let events = cx.subscribe_in(&name, window, |sheet, _, event, window, cx| match event {
+            EditorEvent::Submitted => sheet.start_search(cx),
+            EditorEvent::Escaped => sheet.close(window, cx),
+            EditorEvent::Edited { .. } | EditorEvent::Blurred => {}
+        });
+        let mut sheet = Self {
+            services,
+            stack,
+            person_id,
+            catalog,
+            name,
+            search: AsyncSubscriptionReader::default(),
+            picked: None,
+            linking: false,
+            presented: None,
+            cancel: cx.focus_handle(),
+            link: cx.focus_handle(),
+            _name_events: events,
+        };
+        sheet.start_search(cx);
+        sheet
+    }
+
+    fn start_search(&mut self, cx: &mut Context<Self>) {
+        self.picked = None;
+        cx.notify();
+        let name = self.name.read(cx).text().to_owned();
+        self.search.open(
+            self.services.people().clone().catalog_artist_search(self.catalog, name),
+            self.services.unanswered(),
+            cx,
+            |sheet: &mut Self| &mut sheet.search,
+            // The results' place shows the failure.
+            |_, _, cx| cx.notify(),
+            self.services.cancel_failed(),
+        );
+    }
+
+    /// The record *Link* links: the one the person clicked, or the one core selects before they
+    /// pick.
+    fn selected(&self) -> Option<&String> {
+        let Ok(BridgeCatalogSearchState::Found { selected_record_id, .. }) =
+            self.search.answer()?
+        else {
+            return None;
+        };
+        self.picked.as_ref().or(selected_record_id.as_ref())
+    }
+
+    /// Link the person to the selected record and close. A link that fails keeps the sheet and
+    /// shows why, also after the sheet closed.
+    fn link(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(record_id) = self.selected().cloned() else { return };
+        if self.linking {
+            return;
+        }
+        self.linking = true;
+        cx.notify();
+        let write = self.services.people().clone().link_person_catalog_record(
+            self.person_id.clone(),
+            self.catalog,
+            record_id,
+        );
+        run_sheet_write(
+            &self.services,
+            "Link a catalog record",
+            write,
+            Self::close,
+            |sheet: &mut Self, cx| {
+                sheet.linking = false;
+                cx.notify();
+            },
+            window,
+            cx,
+        );
+    }
+
+    /// *Cancel*, Escape and a finished link, which leave a write that is running.
+    fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(presented) = self.presented.take() {
+            presented.withdraw(window, cx);
+        }
+    }
+
+    fn face(&self, sheet: &Entity<Self>, _: &WindowAction, covered: bool, cx: &App) -> AnyElement {
+        let strings = self.services.strings().read(cx);
+        let theme = self.services.theme().read(cx).theme();
+        let catalog = self.catalog.name(strings);
+        let title = text!(strings, Localizable, "Link %@", catalog).into_owned().into();
+        let weak = sheet.downgrade();
+        let cancel = GpuiButton::default().element(
+            Control::new(
+                "person-link-cancel",
+                text!(strings, Localizable, "Cancel").into_owned(),
+                &self.cancel,
+            ),
+            theme,
+            ButtonAction::Press,
+            move |window, cx| {
+                // A released sheet has closed.
+                drop(weak.update(cx, |sheet, cx| sheet.close(window, cx)));
+            },
+            cx,
+        );
+        let weak = sheet.downgrade();
+        let link = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
+            Control::new(
+                "person-link-confirm",
+                text!(strings, Localizable, "Link").into_owned(),
+                &self.link,
+            )
+            .enabled(self.selected().is_some() && !self.linking),
+            theme,
+            ButtonAction::Default,
+            move |window, cx| {
+                // A released sheet has closed.
+                drop(weak.update(cx, |sheet, cx| sheet.link(window, cx)));
+            },
+            cx,
+        );
+        let footer = GpuiSheetFooter { leading: Vec::new(), trailing: vec![cancel, link] };
+        GpuiSheet {
+            width: WIDTH,
+            layout: SheetLayout::Content(Some(SheetHeading { title, message: None })),
+            content: sheet.clone().into_any_element(),
+            footer: Some(footer.into_any_element()),
+            theme,
+            dimmed: covered,
+        }
+        .into_any_element()
+    }
+
+    /// The matches' place: a spinner while the catalog searches, the artists it found, or why it
+    /// found none.
+    fn results(&self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let theme = self.services.theme().read(cx).theme();
+        let strings = self.services.strings();
+        let line = |words: SharedString, cx: &App| {
+            GpuiThemeTextStyle::BODY
+                .styled_div(true)
+                .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
+                .child(shot_text(words, cx))
+                .into_any_element()
+        };
+        match self.search.answer() {
+            Some(Err(error)) => {
+                let id = "person-link-failure";
+                search_failure(id, error, &self.stack, strings, theme, window, cx)
+            }
+            None | Some(Ok(BridgeCatalogSearchState::Searching)) => {
+                Some(GpuiSpinner::unnamed(strings.read(cx), theme).into_any_element())
+            }
+            Some(Ok(BridgeCatalogSearchState::Found { matches, .. })) => {
+                let sheet = cx.weak_entity();
+                let pick = std::rc::Rc::new(move |id: &str, _: &mut Window, cx: &mut App| {
+                    let id = id.to_owned();
+                    // A released sheet has no match to pick.
+                    drop(sheet.update(cx, |sheet, cx| {
+                        sheet.picked = Some(id);
+                        cx.notify();
+                    }));
+                });
+                Some(
+                    GpuiCatalogMatches {
+                        matches: matches.clone(),
+                        selected: self.selected().cloned(),
+                        pick,
+                        strings: strings.clone(),
+                        theme,
+                    }
+                    .into_any_element(),
+                )
+            }
+            Some(Ok(BridgeCatalogSearchState::NeedsKey)) => {
+                let words = text!(strings.read(cx), Localizable, "Needs a key").into_owned();
+                Some(line(words.into(), cx))
+            }
+            Some(Ok(BridgeCatalogSearchState::Unreachable)) => {
+                let words = text!(strings.read(cx), Localizable, "Cannot be reached").into_owned();
+                Some(line(words.into(), cx))
+            }
+        }
+    }
+}
+
+impl<S: PersonSources + PersonWrites, H: ImageCore> Render for GpuiLibraryPersonLink<S, H> {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let results = self.results(window, cx);
+        div()
+            .w_full()
+            .flex()
+            .flex_col()
+            .gap(ThemeSpace::RELATED + ThemeSpace::LINE)
+            .on_action(cx.listener(|sheet, _: &ConfirmControl, window, cx| sheet.link(window, cx)))
+            .child(self.name.clone())
+            .child(
+                div()
+                    .id("person-link-results")
+                    .max_h(RESULTS_HEIGHT)
+                    .overflow_y_scroll()
+                    .children(results),
+            )
+    }
+}

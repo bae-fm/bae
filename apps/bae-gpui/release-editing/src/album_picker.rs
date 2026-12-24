@@ -14,6 +14,7 @@ use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
     control::Control,
     focus::kept_focus,
+    search_failure,
     shot_elements::{self, shot_button, shot_text, Semantics},
     view_work_counter::ViewWorkCounter,
     AnchorBounds, GpuiMenuItem, GpuiPopUpButton, MenuEntry, PopoverPlacement, PopoverRequest,
@@ -25,8 +26,6 @@ use gpui::{
     InteractiveElement, IntoElement, ParentElement, Pixels, Render, Role, SharedString,
     StatefulInteractiveElement, Styled, Subscription, Task, Window,
 };
-
-use crate::search_failure::search_failure;
 
 /// How long typing pauses before the albums are read.
 const SEARCH_PAUSE: Duration = Duration::from_millis(200);

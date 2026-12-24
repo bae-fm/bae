@@ -18,7 +18,8 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
-    focus::kept_focus, view_work_counter::ViewWorkCounter, Presentations, WindowAction,
+    focus::kept_focus, search_failure, view_work_counter::ViewWorkCounter, Presentations,
+    WindowAction,
 };
 use bae_gpui_components::{Artwork, ArtworkMask, GpuiPickList, GpuiSearchSection, PickListContent};
 use bae_gpui_form_fields::TextEditor;
@@ -32,7 +33,7 @@ use gpui::{
     SharedString, Subscription, Task, WeakEntity, Window,
 };
 
-use crate::{search_failure::search_failure, CreditsEdit};
+use crate::CreditsEdit;
 
 /// How long typing pauses before the catalogs are asked: each ask is a request to a service that
 /// limits how often bae may ask.
