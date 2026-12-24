@@ -279,17 +279,22 @@ async fn a_drag_ends_when_a_receiver_takes_the_volume(_cx: &mut TestAppContext) 
     let start = stage.along("volume-slider-track", 0.25);
     let end = stage.along("volume-slider-track", 0.5);
     stage.press(start);
-    stage.settle();
+    stage.check(WorkBudget::discrete("Press the slider"));
     cast_to(&stage, receiver_without_volume());
-    stage.settle();
+    stage.check(WorkBudget::discrete("A receiver takes the volume"));
+    let receiver = stage.shown();
+    assert_eq!(receiver.words, ["Volume is set on Living Room"]);
+    assert!(!receiver.has("Volume"), "{receiver:?}");
     cast_to(&stage, BridgeRemotePlayback::Local);
-    stage.settle();
+    stage.check(WorkBudget::discrete("Playback comes back to this device"));
+    assert_eq!(stage.shown().percent("Volume"), "80");
 
     stage.hover(end);
     stage.release(end);
-    stage.cx.run_until_parked();
+    stage.check(WorkBudget::discrete("Release over the slider"));
 
     assert_eq!(stage.writes(), [RecordedCall::new("set_volume_live", "0.25")]);
+    assert_eq!(stage.shown().percent("Volume"), "80");
     stage.finish();
 }
 
