@@ -2,13 +2,14 @@
 
 use bae_gpui_bae_kit::{
     theme::{ThemeSize, ThemeSpace},
-    BridgeCreditLine, BridgeNowPlayingDisplay, BridgePlaybackPauseReason, BridgePlaybackValueState,
+    BridgeCreditLine, BridgeNowPlayingDisplay, BridgePlaybackPauseReason, BridgePlaybackTimeline,
+    BridgePlaybackValueState, BridgeTimelinePoint,
 };
 use bae_gpui_fake_core::fake_current_track;
-use bae_gpui_work_budgets::answered_input;
+use bae_gpui_work_budgets::{answered_input, WorkBudget};
 use gpui::{px, Modifiers, MouseButton, TestAppContext};
 
-use super::queue_window::{entries, playing, QueueWindow};
+use super::queue_window::{entries, playing, renders, QueueWindow};
 
 /// Press the card's button `label` and take core's `answer`, holding the draws
 /// to the budget of `interaction`, which core answers with `answers` values.
@@ -173,5 +174,56 @@ async fn a_screen_reader_reads_the_card_then_the_lane(_cx: &mut TestAppContext) 
         .filter(|node| expected.contains(node))
         .collect();
     assert_eq!(named, expected, "{read:?}");
+    queue.finish();
+}
+
+/// The queue with two entries in Up next under the card of the playing track.
+async fn card_over_rows() -> QueueWindow {
+    let mut queue = QueueWindow::open(entries(&["a", "b"]), None).await;
+    queue.plays("Current song");
+    queue
+}
+
+#[gpui::test]
+async fn a_pause_renders_only_the_cards_button(_cx: &mut TestAppContext) {
+    let mut queue = card_over_rows().await;
+    let work = queue.counted(
+        WorkBudget::discrete("Core says playback is paused")
+            .allow_draws(1, "one draw for core's answer"),
+        |_| {},
+        |store, cx| store.apply(paused("Current song"), cx),
+    );
+    assert!(queue.button("Play").is_some());
+    assert_eq!(renders(&work, "QueueCardPlayButton"), [1]);
+    assert_eq!(renders(&work, "QueueCardTrack"), Vec::<usize>::new());
+    assert_eq!(renders(&work, "GpuiProgressStrip"), Vec::<usize>::new());
+    assert_eq!(renders(&work, "QueueEntryRow"), Vec::<usize>::new());
+    queue.finish();
+}
+
+#[gpui::test]
+async fn a_new_position_renders_only_the_cards_strip(_cx: &mut TestAppContext) {
+    let mut queue = card_over_rows().await;
+    let timeline = BridgePlaybackTimeline {
+        library: Some(BridgeTimelinePoint {
+            track_id: "playing".into(),
+            position_ms: 60_000,
+            duration_ms: Some(180_000),
+            moving: false,
+            at_ms: 0,
+            seeks: 1,
+        }),
+        preview: None,
+    };
+    let work = queue.counted(
+        WorkBudget::discrete("Core says where playback is")
+            .allow_draws(1, "one draw for core's answer"),
+        |_| {},
+        |store, cx| store.apply_timeline(timeline, cx),
+    );
+    assert_eq!(renders(&work, "GpuiProgressStrip"), [1]);
+    assert_eq!(renders(&work, "QueueCardTrack"), Vec::<usize>::new());
+    assert_eq!(renders(&work, "QueueCardPlayButton"), Vec::<usize>::new());
+    assert_eq!(renders(&work, "QueueEntryRow"), Vec::<usize>::new());
     queue.finish();
 }

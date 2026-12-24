@@ -1051,6 +1051,8 @@ task_types = [
     "bae_gpui_playback_panes::queue_now_playing_card::GpuiQueueNowPlayingCard",
     "bae_gpui_playback_panes::queue_table::GpuiQueueTable",
     "bae_gpui_playback_panes::queue_entry_row::QueueEntryRow",
+    "bae_gpui_playback_panes::queue_card_track::QueueCardTrack",
+    "bae_gpui_playback_panes::queue_card_play_button::QueueCardPlayButton",
     # The copy of a dragged row, of the queue or of a playlist, keeps the track actions until
     # the drag ends.
     "bae_gpui_library_kit::listed_track_actions::drag_copy::TrackRowDragCopy",

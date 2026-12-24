@@ -125,8 +125,8 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let theme = self.actions.theme().read(cx).theme();
-        let card = GpuiQueueNowPlayingCard::cached(&self.card, cx);
-        let view = div().size_full().flex().flex_col().child(card);
+        // Uncached: a cached card would render each of its parts when one changes.
+        let view = div().size_full().flex().flex_col().child(self.card.clone());
         let rest = div().flex_1().min_h_0();
         match &self.below {
             Below::Unread => view,
