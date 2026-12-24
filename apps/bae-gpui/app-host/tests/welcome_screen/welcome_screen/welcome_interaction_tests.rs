@@ -133,6 +133,20 @@ async fn clicking_a_library_opens_it(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn the_keys_reach_the_window_after_the_welcome_opens_a_library(_cx: &mut TestAppContext) {
+    let mut app = welcome(unreadable_then(FakeLibrary::new("library-2"))).await;
+    app.interaction(
+        WorkBudget::discrete("Open a listed library")
+            .allow_draws(8, "The open shows its steps before the library"),
+        |window| window.click("open-library-library-2"),
+    );
+    app.window.shortcut("ctrl-w");
+    app.settle().unwrap();
+    assert!(app.cx.windows().is_empty());
+    app.finish();
+}
+
+#[gpui::test]
 async fn trying_again_opens_the_locked_library(_cx: &mut TestAppContext) {
     let library = home_library();
     let error = diagnostic(BridgeErrorCategory::KeyringLocked, "The fixture is locked");
