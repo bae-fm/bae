@@ -149,62 +149,67 @@
             shown(sort, filter, search).map(\.id)
         }
 
-        /// The release `releaseBeside` picks, with the releases of `ids` from
-        /// `anchor` to it, and the one of `releaseIds` outside them.
-        func extendBeside(
-            _ releaseIds: [String],
-            in ids: [String],
-            anchor: String?,
-            top: UInt64,
-            upward: Bool
-        ) -> BridgeStorageListExtension? {
-            guard
-                let release = releaseBeside(
-                    releaseIds,
-                    in: ids,
-                    top: top,
-                    upward: upward
+        #if os(macOS)
+            /// The release `releaseBeside` picks, with the releases of `ids` from
+            /// `anchor` to it, and the one of `releaseIds` outside them.
+            func extendBeside(
+                _ releaseIds: [String],
+                in ids: [String],
+                anchor: String?,
+                top: UInt64,
+                upward: Bool
+            ) -> BridgeStorageListExtension? {
+                guard
+                    let release = releaseBeside(
+                        releaseIds,
+                        in: ids,
+                        top: top,
+                        upward: upward
+                    )
+                else { return nil }
+                let reached = Int(release.position)
+                let held = anchor.flatMap { ids.firstIndex(of: $0) }
+                let start = held ?? reached
+                let range = Array(
+                    ids[min(start, reached)...max(start, reached)]
                 )
-            else { return nil }
-            let reached = Int(release.position)
-            let held = anchor.flatMap { ids.firstIndex(of: $0) }
-            let start = held ?? reached
-            let range = Array(ids[min(start, reached)...max(start, reached)])
-            let cursor =
-                releaseIds.count == 1 && held != nil
-                ? releaseIds.first { ids.contains($0) } : nil
-            return BridgeStorageListExtension(
-                release: release,
-                range: range,
-                left: cursor.flatMap { range.contains($0) ? nil : $0 }
-            )
-        }
+                let cursor =
+                    releaseIds.count == 1 && held != nil
+                    ? releaseIds.first { ids.contains($0) } : nil
+                return BridgeStorageListExtension(
+                    release: release,
+                    range: range,
+                    left: cursor.flatMap { range.contains($0) ? nil : $0 }
+                )
+            }
 
-        /// The release of `ids` past the last of `releaseIds`, or before the
-        /// first of them going up, and that one when `ids` end there; the
-        /// release at `top` when `ids` hold none of them.
-        func releaseBeside(
-            _ releaseIds: [String],
-            in ids: [String],
-            top: UInt64,
-            upward: Bool
-        ) -> BridgeStorageListRelease? {
-            let held = releaseIds.compactMap { ids.firstIndex(of: $0) }
-            let position: Int?
-            if let first = held.min(), let last = held.max() {
-                position =
-                    upward ? max(first - 1, 0) : min(last + 1, ids.count - 1)
+            /// The release of `ids` past the last of `releaseIds`, or before the
+            /// first of them going up, and that one when `ids` end there; the
+            /// release at `top` when `ids` hold none of them.
+            func releaseBeside(
+                _ releaseIds: [String],
+                in ids: [String],
+                top: UInt64,
+                upward: Bool
+            ) -> BridgeStorageListRelease? {
+                let held = releaseIds.compactMap { ids.firstIndex(of: $0) }
+                let position: Int?
+                if let first = held.min(), let last = held.max() {
+                    position =
+                        upward
+                        ? max(first - 1, 0) : min(last + 1, ids.count - 1)
+                }
+                else {
+                    position = Int(top) < ids.count ? Int(top) : nil
+                }
+                return position.map {
+                    BridgeStorageListRelease(
+                        releaseId: ids[$0],
+                        position: UInt64($0)
+                    )
+                }
             }
-            else {
-                position = Int(top) < ids.count ? Int(top) : nil
-            }
-            return position.map {
-                BridgeStorageListRelease(
-                    releaseId: ids[$0],
-                    position: UInt64($0)
-                )
-            }
-        }
+        #endif
 
         // MARK: The selection
 

@@ -207,6 +207,7 @@ impl TransfersServices {
     /// The release an arrow key picks in the Storage Manager list under
     /// `sort`, `filter` and the `search` text, from the releases
     /// `release_ids`.
+    #[cfg(desktop)]
     pub async fn storage_release_beside(
         &self,
         sort: &crate::types::BridgeStorageSort,
@@ -232,6 +233,7 @@ impl TransfersServices {
     /// `sort`, `filter` and the `search` text: the release
     /// [`Self::storage_release_beside`] picks, the releases from `anchor` to
     /// it, and the release the key leaves.
+    #[cfg(desktop)]
     #[expect(
         clippy::too_many_arguments,
         reason = "the list's sort, filter and search, and what the key moves from"

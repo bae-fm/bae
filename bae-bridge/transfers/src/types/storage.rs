@@ -24,6 +24,7 @@ pub struct BridgeStorageSort {
 
 /// A release of the Storage Manager list and where the list shows it, the
 /// first release at 0.
+#[cfg(desktop)]
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeStorageListRelease {
     pub release_id: String,
@@ -33,6 +34,7 @@ pub struct BridgeStorageListRelease {
 /// What Shift with an arrow key changes in the Storage Manager's selection: the
 /// release the key picks, the releases from the one picked last without Shift
 /// to it, and the release the key leaves on its way back toward that one.
+#[cfg(desktop)]
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeStorageListExtension {
     pub release: BridgeStorageListRelease,

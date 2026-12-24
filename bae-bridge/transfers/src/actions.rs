@@ -1,9 +1,8 @@
 //! The calls the apps make on the transfer queues and on the releases' files.
 
-use crate::types::{
-    BridgeStorageFilter, BridgeStorageListExtension, BridgeStorageListRelease, BridgeStorageSort,
-    BridgeUploadReleasesOutcome,
-};
+use crate::types::{BridgeStorageFilter, BridgeStorageSort, BridgeUploadReleasesOutcome};
+#[cfg(desktop)]
+use crate::types::{BridgeStorageListExtension, BridgeStorageListRelease};
 use crate::BridgeTransfers;
 use bae_bridge_shared::BridgeError;
 
@@ -71,58 +70,6 @@ forward! { BridgeTransfers: read this => {
     ) -> Vec<String> {
         this.services
             .storage_ids_between(&sort, filter, &search, &from, &to)
-            .await
-            .map_err(BridgeError::from)
-    }
-
-    /// The release an arrow key picks in the Storage Manager list under
-    /// `sort`, `filter` and the `search` text, moving down the list, or up it
-    /// when `upward`: the next release past the last of `release_ids` going
-    /// down, or past the first of them going up, and that release itself when
-    /// the list shows none past it. When the list shows none of
-    /// `release_ids`, the first release at or past the position `top`; absent
-    /// when there is none.
-    fn storage_release_beside(
-        sort: BridgeStorageSort,
-        filter: BridgeStorageFilter,
-        search: String,
-        release_ids: Vec<String>,
-        top: u64,
-        upward: bool,
-    ) -> Option<BridgeStorageListRelease> {
-        this.services
-            .storage_release_beside(&sort, filter, &search, &release_ids, top, upward)
-            .await
-            .map_err(BridgeError::from)
-    }
-
-    /// What Shift with an arrow key changes in the Storage Manager list under
-    /// `sort`, `filter` and the `search` text: `storage_release_beside`'s
-    /// release; the releases from `anchor` to it, in the list's order, or it
-    /// alone without an `anchor` the list shows; and the release the key
-    /// leaves behind, which is the one of `release_ids` when `release_ids`
-    /// holds one, the list shows it and `anchor`, and it is outside those
-    /// releases. All of them come from one read. Absent when there is no
-    /// release to pick.
-    fn storage_extend_beside(
-        sort: BridgeStorageSort,
-        filter: BridgeStorageFilter,
-        search: String,
-        release_ids: Vec<String>,
-        anchor: Option<String>,
-        top: u64,
-        upward: bool,
-    ) -> Option<BridgeStorageListExtension> {
-        this.services
-            .storage_extend_beside(
-                &sort,
-                filter,
-                &search,
-                &release_ids,
-                anchor.as_deref(),
-                top,
-                upward,
-            )
             .await
             .map_err(BridgeError::from)
     }
@@ -219,6 +166,58 @@ forward! { BridgeTransfers: save this => {
 
 #[cfg(desktop)]
 forward! { BridgeTransfers: read this => {
+    /// The release an arrow key picks in the Storage Manager list under
+    /// `sort`, `filter` and the `search` text, moving down the list, or up it
+    /// when `upward`: the next release past the last of `release_ids` going
+    /// down, or past the first of them going up, and that release itself when
+    /// the list shows none past it. When the list shows none of
+    /// `release_ids`, the first release at or past the position `top`; absent
+    /// when there is none.
+    fn storage_release_beside(
+        sort: BridgeStorageSort,
+        filter: BridgeStorageFilter,
+        search: String,
+        release_ids: Vec<String>,
+        top: u64,
+        upward: bool,
+    ) -> Option<BridgeStorageListRelease> {
+        this.services
+            .storage_release_beside(&sort, filter, &search, &release_ids, top, upward)
+            .await
+            .map_err(BridgeError::from)
+    }
+
+    /// What Shift with an arrow key changes in the Storage Manager list under
+    /// `sort`, `filter` and the `search` text: `storage_release_beside`'s
+    /// release; the releases from `anchor` to it, in the list's order, or it
+    /// alone without an `anchor` the list shows; and the release the key
+    /// leaves behind, which is the one of `release_ids` when `release_ids`
+    /// holds one, the list shows it and `anchor`, and it is outside those
+    /// releases. All of them come from one read. Absent when there is no
+    /// release to pick.
+    fn storage_extend_beside(
+        sort: BridgeStorageSort,
+        filter: BridgeStorageFilter,
+        search: String,
+        release_ids: Vec<String>,
+        anchor: Option<String>,
+        top: u64,
+        upward: bool,
+    ) -> Option<BridgeStorageListExtension> {
+        this.services
+            .storage_extend_beside(
+                &sort,
+                filter,
+                &search,
+                &release_ids,
+                anchor.as_deref(),
+                top,
+                upward,
+            )
+            .await
+            .map_err(BridgeError::from)
+    }
+
     /// The default filename stem (no extension) a single-track "Save as…"
     /// suggests for `track_id`, rendered from the library's one filename
     /// pattern, the same in every format. Reads only the database — no audio

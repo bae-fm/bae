@@ -6,15 +6,13 @@
 //! Each sort has its own compiled reads. A list no search narrows reads from
 //! the sort's index (`storage.sql`), so its window sorts nothing.
 
-use crate::types::{
-    BridgeStorageFilter, BridgeStorageListExtension, BridgeStorageListRelease, BridgeStorageRow,
-    BridgeStorageSort,
-};
-use bae_bridge_shared::lists::beside::{sort_beside, BesideRow};
+use crate::types::{BridgeStorageFilter, BridgeStorageRow, BridgeStorageSort};
 use bae_store::list_windows::{ListWindow, OrderKey, WindowRead};
 use bae_store::{statement_rows, DbError, ReadContext, Store};
 use order::{StorageList, StorageScope};
 
+#[cfg(desktop)]
+mod arrow_keys;
 mod found_reads;
 mod kept_window_reads;
 mod key_reads;
@@ -25,6 +23,8 @@ mod reads;
 mod top_reads;
 mod window_reads;
 
+#[cfg(desktop)]
+pub(crate) use arrow_keys::{storage_extend_beside, storage_release_beside};
 pub(crate) use lists::{storage_key_at_on, storage_window_read};
 #[cfg(test)]
 pub(crate) use lists::{storage_rows_before_on, storage_window_on};
@@ -151,55 +151,6 @@ pub(crate) async fn storage_ids_between(
     store.read(move |sql| storage_ids_between_on(&sql, &list, from, to)).await
 }
 
-/// The release an arrow key picks in the Storage Manager list under `sort`,
-/// `filter` and the `search` text, moving down the list, or up it when
-/// `upward`: the next release past the last of `release_ids` going down, or
-/// past the first of them going up, and that release itself when the list
-/// shows none past it. When the list shows none of `release_ids`, the first
-/// release at or past the position `top`; `None` when there is none.
-pub(crate) async fn storage_release_beside(
-    store: &Store,
-    sort: &BridgeStorageSort,
-    filter: BridgeStorageFilter,
-    search: &str,
-    release_ids: &[String],
-    top: u64,
-    upward: bool,
-) -> Result<Option<BridgeStorageListRelease>, DbError> {
-    let found =
-        storage_extend_beside(store, sort, filter, search, release_ids, None, top, upward).await?;
-    Ok(found.map(|found| found.release))
-}
-
-/// The release [`storage_release_beside`] picks, with the releases from
-/// `anchor` to it, or it alone when the list does not show `anchor`, and the
-/// release the key leaves behind: the one of `release_ids`, when `release_ids`
-/// holds one, the list shows it and `anchor`, and it is outside that range.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "the list's sort, filter and search, and what the key moves from"
-)]
-pub(crate) async fn storage_extend_beside(
-    store: &Store,
-    sort: &BridgeStorageSort,
-    filter: BridgeStorageFilter,
-    search: &str,
-    release_ids: &[String],
-    anchor: Option<&str>,
-    top: u64,
-    upward: bool,
-) -> Result<Option<BridgeStorageListExtension>, DbError> {
-    let list = StorageList::new(sort, filter, search);
-    let release_ids = serde_json::to_string(release_ids)
-        .map_err(|error| DbError::encode("release ids to move from", error))?;
-    let anchor = anchor.map(str::to_string);
-    // A position past what SQLite counts to is past the list's end.
-    let top = i64::try_from(top).unwrap_or(i64::MAX);
-    store
-        .read(move |sql| storage_extend_beside_on(&sql, &list, release_ids, anchor, top, upward))
-        .await
-}
-
 /// Where the Storage Manager list under `sort`, `filter` and the `search`
 /// text shows the release `release_id`; `None` when it does not show it.
 pub(crate) async fn storage_release_position(
@@ -249,39 +200,6 @@ fn storage_ids_between_on(
     let (stored, search) = list.scope.bound();
     let statement = reads::StorageBetweenParams { sort: list.lead, stored, search, from, to };
     Ok(statement_rows(sql, &statement)?.into_iter().map(|row| row.release_id).collect())
-}
-
-/// What an arrow key does in `list` from the releases of the JSON array
-/// `release_ids`, with the range from `anchor`.
-fn storage_extend_beside_on(
-    sql: &ReadContext<'_>,
-    list: &StorageList,
-    release_ids: String,
-    anchor: Option<String>,
-    top: i64,
-    upward: bool,
-) -> Result<Option<BridgeStorageListExtension>, DbError> {
-    let (stored, search) = list.scope.bound();
-    let statement = reads::StorageBesideParams {
-        sort: list.lead,
-        stored,
-        search,
-        release_ids,
-        anchor,
-        top,
-        upward,
-    };
-    let rows = statement_rows(sql, &statement)?.into_iter().map(|row| BesideRow {
-        id: row.release_id,
-        position: row.position,
-        is_picked: row.is_picked,
-        left_behind: row.left_behind,
-    });
-    Ok(sort_beside(rows).map(|found| BridgeStorageListExtension {
-        release: BridgeStorageListRelease { release_id: found.picked, position: found.position },
-        range: found.range,
-        left: found.left,
-    }))
 }
 
 /// Where `list` shows the release `release_id`.
