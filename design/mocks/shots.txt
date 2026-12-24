@@ -177,6 +177,7 @@ android.welcome.reset.confirm
 android.welcome.reset.offered
 android.welcome.reset.unfinished
 android.welcome.saved-code.delete
+gpui.settings.about
 gpui.settings.add-device
 gpui.settings.add-device.added
 gpui.settings.add-device.ended
@@ -191,6 +192,11 @@ gpui.settings.playback.receiver-details
 gpui.settings.playback.receiver-menu
 gpui.settings.playback.receivers-found
 gpui.settings.playback.receivers-looking
+gpui.settings.storage
+gpui.settings.storage.delete-from-before-reset
+gpui.settings.storage.from-before-reset
+gpui.settings.transfers
+gpui.settings.transfers.uploads-paused
 ios.album.credits
 ios.album.page.upload-missing-original
 ios.album.page.upload-queued
