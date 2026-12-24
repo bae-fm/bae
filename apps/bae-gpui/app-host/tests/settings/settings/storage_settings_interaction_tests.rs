@@ -143,6 +143,12 @@ async fn confirming_deletes_after_another_window_selects_a_pane(_cx: &mut TestAp
     let budget = WorkBudget::discrete("confirming_deletes_after_another_window_selects_a_pane");
     let calls = settings.calls_of(budget, |window| window.click("alert-answer-0"));
     assert_eq!(calls, [RecordedCall::new("delete_data_from_before_reset", "")]);
+    let texts = settings.texts();
+    // The pane list and the pane's heading both say it.
+    assert_eq!(texts.iter().filter(|text| *text == "Save as").count(), 2, "{texts:?}");
+    assert!(!texts.contains(&"Clear cache".to_string()), "{texts:?}");
+    settings.read_aloud();
+    assert_eq!(settings.window.alert_message(), None);
     settings.finish();
 }
 
