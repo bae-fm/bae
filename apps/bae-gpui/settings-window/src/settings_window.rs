@@ -74,18 +74,6 @@ impl<H: DesktopServices> ServerPaneStores<H> {
     }
 }
 
-impl<H: DesktopServices> Clone for ServerPaneStores<H> {
-    fn clone(&self) -> Self {
-        Self {
-            automation: self.automation.clone(),
-            subsonic: self.subsonic.clone(),
-            subsonic_store: self.subsonic_store.clone(),
-            network_names: self.network_names.clone(),
-            reporter: self.reporter.clone(),
-        }
-    }
-}
-
 /// Logs a failed call and shows it in the window's alert.
 pub type ReportFailure = Rc<dyn Fn(&'static str, &BridgeError, &mut App)>;
 

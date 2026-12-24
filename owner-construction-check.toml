@@ -896,8 +896,8 @@ non_owner_types = [
     "bae_gpui_settings_window::gpui_invite_parts::GpuiInviteParts",
     # What the Settings window takes for its Library pane and for its server
     # panes, what the Library and Playback panes are started with, and what one
-    # press of Rename… opens the sheet with. Each clone shares its parts, and
-    # none ends one.
+    # press of Rename… opens the sheet with. Each shares its parts with what it
+    # was made from, and none ends one.
     "bae_gpui_settings_window::settings_window::ServerPaneStores",
     "bae_gpui_settings_window::settings_library::LibrarySettingsStores",
     "bae_gpui_settings_window::settings_library::LibraryPaneStores",

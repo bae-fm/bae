@@ -5,6 +5,7 @@ use std::{
 };
 
 use bae_gpui_services::{
+    network_names::NetworkNames,
     scanner_camera::{CameraFailure, CameraFrame, ScannerCamera},
     this_computer::ThisComputer,
 };
@@ -44,12 +45,8 @@ impl FakeScannerCamera {
             now: Rc::new(fake_now),
             network_names: Rc::new(|_, _| {
                 let names = [("wlan0", "Wi-Fi"), ("tailscale0", "Tailscale")];
-                Task::ready(
-                    names
-                        .map(|(interface, name)| (interface.into(), name.into()))
-                        .into_iter()
-                        .collect(),
-                )
+                let names = names.map(|(interface, name)| (interface.into(), name.into()));
+                Task::ready(NetworkNames(names.into()))
             }),
         }
     }

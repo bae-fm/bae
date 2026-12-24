@@ -197,7 +197,7 @@ impl<A: Automation> GpuiSettingsAutomation<A> {
     fn save(&mut self, enabled: bool, port: u16, window: &mut Window, cx: &mut Context<Self>) {
         HeldWhileWriting::start(&mut self.held_enabled, enabled);
         let write = self.calls.clone().set_mcp_server_config(enabled, port);
-        self.run(Command::Save, write, window, cx, |pane, saved, _| {
+        self.run(Command::Save, write, window, cx, |pane, saved| {
             HeldWhileWriting::end(&mut pane.held_enabled);
             saved.map(|()| None)
         });
@@ -228,7 +228,7 @@ impl<A: Automation> GpuiSettingsAutomation<A> {
             let app = cx.to_async();
             async move { answer.await.inspect(|token| app.update(|cx| Pasteboard::copy(token, cx))) }
         };
-        self.run(Command::Token(action), answer, window, cx, move |pane, answered, _| {
+        self.run(Command::Token(action), answer, window, cx, move |pane, answered| {
             pane.token_running = false;
             answered.map(|_| Some(Message::Done(action)))
         });
@@ -243,11 +243,7 @@ impl<A: Automation> GpuiSettingsAutomation<A> {
         answer: impl Future<Output = Result<T, BridgeError>> + 'static,
         window: &mut Window,
         cx: &mut Context<Self>,
-        answered: impl FnOnce(
-                &mut Self,
-                Result<T, BridgeError>,
-                &mut Context<Self>,
-            ) -> Result<Option<Message>, BridgeError>
+        answered: impl FnOnce(&mut Self, Result<T, BridgeError>) -> Result<Option<Message>, BridgeError>
             + 'static,
     ) {
         self.message = None;
@@ -259,7 +255,7 @@ impl<A: Automation> GpuiSettingsAutomation<A> {
             let failed = answer.as_ref().err().cloned();
             let pane_open = pane
                 .update(cx, |pane, cx| {
-                    let message = answered(pane, answer, cx).unwrap_or_else(|error| {
+                    let message = answered(pane, answer).unwrap_or_else(|error| {
                         failure(command, &error, pane.parts.strings.read(cx)).map(Message::Failed)
                     });
                     // A command with nothing to say leaves what another one said.

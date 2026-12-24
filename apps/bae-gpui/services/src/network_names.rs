@@ -10,7 +10,7 @@ mod linux;
 /// The name to show for each network interface: on Linux the name of the connection on it, where
 /// NetworkManager has one. Core names a Windows interface as the person knows it.
 #[derive(Debug, Default)]
-pub struct NetworkNames(HashMap<String, String>);
+pub struct NetworkNames(pub HashMap<String, String>);
 
 impl NetworkNames {
     /// The names of `interfaces` as the system has them now.
@@ -28,12 +28,6 @@ impl NetworkNames {
     /// What to call `interface`: its own name where the system gave no other.
     pub fn name<'a>(&'a self, interface: &'a str) -> &'a str {
         self.0.get(interface).map_or(interface, String::as_str)
-    }
-}
-
-impl FromIterator<(String, String)> for NetworkNames {
-    fn from_iter<T: IntoIterator<Item = (String, String)>>(names: T) -> Self {
-        Self(names.into_iter().collect())
     }
 }
 
