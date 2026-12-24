@@ -13,10 +13,10 @@
   }
 
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    W('Applies', action()),
+    W('Applies', action({ label: 'Identify selected' })),
     W('Strong', action({ strong: true })),
-    W('Applies to none', action({ count: 0 })),
-    W('With destination', action({ to: 'This computer' }))));
+    W('Applies to none', action({ label: 'Identify selected', count: 0 })),
+    W('With destination', action({ strong: true, to: 'This computer' }))));
 </script>
 </body>
 </html>
