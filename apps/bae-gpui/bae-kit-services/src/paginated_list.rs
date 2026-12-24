@@ -121,6 +121,11 @@ where
         }
     }
 
+    /// The positions the list last heard are on screen, which it reads around.
+    pub fn viewport(&self) -> Range<usize> {
+        self.viewport.clone()
+    }
+
     pub fn open(&mut self, cx: &mut Context<Self>) {
         drop(self.suspend());
         self.count = None;

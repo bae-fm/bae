@@ -438,6 +438,9 @@ impl PlaybackStore {
         let queries = queue.upcoming_queries(shuffled);
         let unanswered = self.unanswered.clone();
         let on_cancel_error = self.on_cancel_error.clone();
+        // The new list's first read takes in the rows on screen, so that it
+        // replaces them whole.
+        let shown = self.upcoming.as_ref().map(|shown| shown.list.read(cx).viewport());
         let list = cx.new(|cx| {
             let mut list = UpcomingList::new(
                 queries,
@@ -445,6 +448,9 @@ impl PlaybackStore {
                 |row| row.entry_id.clone(),
                 move |error| on_cancel_error(error),
             );
+            if let Some(shown) = shown {
+                list.set_visible(shown, None);
+            }
             list.open(cx);
             list
         });
@@ -453,7 +459,12 @@ impl PlaybackStore {
             answers.await;
             drop(store.update(app, |store, cx| store.finish_opening(cx)));
         });
-        let changes = cx.observe(&list, |_, _, cx| cx.notify());
+        let changes = cx.observe(&list, |store, list, cx| {
+            // A list still opening holds nothing the store's readers see.
+            if store.upcoming.as_ref().is_some_and(|shown| shown.list == list) {
+                cx.notify();
+            }
+        });
         let opening = OpenUpcoming { list, shuffled, _changes: changes };
         if let Some((replaced, _)) = self.opening_upcoming.replace((opening, task)) {
             drop(replaced.stop(cx));
@@ -479,7 +490,7 @@ struct OpenUpcoming {
     list: Entity<UpcomingList>,
     /// Whether `list` reads the tracks shuffled.
     shuffled: bool,
-    /// Tells the store's observers each change of `list`.
+    /// Tells the store's observers each change of `list` while it is shown.
     _changes: Subscription,
 }
 
