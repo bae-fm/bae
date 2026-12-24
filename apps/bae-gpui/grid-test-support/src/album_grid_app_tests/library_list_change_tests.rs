@@ -58,8 +58,12 @@ fn regroup(
 async fn grouping_at_the_top(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(six_artists()).await;
     let (flat, grouped) = ("album-card-album-1-", "album-card-album-1-artist-1");
-    regroup(&mut fixture, true, flat, grouped, grouping_budget());
-    regroup(&mut fixture, false, grouped, flat, grouping_budget());
+    let top = fixture.top_of(flat);
+    // The grid stays at its top, where the first group's heading comes above its cards.
+    fixture.within(grouping_budget(), |fixture| fixture.group_by_artist(true));
+    assert!(fixture.top_of(grouped) > top);
+    fixture.within(grouping_budget(), |fixture| fixture.group_by_artist(false));
+    assert_eq!(fixture.top_of(flat), top);
     fixture.finish();
 }
 
@@ -93,16 +97,28 @@ async fn grouping_in_the_middle_with_a_detail_open(_cx: &mut TestAppContext) {
     fixture.finish();
 }
 
+/// Reverse the sort of thirty albums, which the grid shows from album 1 on, and check that it
+/// stays at its top and shows album 30 where album 1 was.
+fn resorts_at_the_top(fixture: &mut GridFixture) {
+    let top = fixture.top_of("album-card-album-1-");
+    fixture.within(resort_budget(), |fixture| fixture.reverse_sort());
+    assert_eq!(fixture.top_of("album-card-album-30-"), top);
+    assert!(leads(fixture, "album-card-album-30-", "album-card-album-29-"));
+}
+
 #[gpui::test]
 async fn sorting_at_the_top(_cx: &mut TestAppContext) {
-    const FIRST: &str = "album-card-album-1-";
-    const SECOND: &str = "album-card-album-2-";
     let mut fixture = GridFixture::open(Albums::flat(30)).await;
-    assert!(leads(&mut fixture, FIRST, SECOND));
-    fixture.within(resort_budget(), |fixture| fixture.reverse_sort());
-    // Album 1 is now listed last, and the grid follows it to the list's end,
-    // although nobody has scrolled.
-    assert!(leads(&mut fixture, SECOND, FIRST));
+    resorts_at_the_top(&mut fixture);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn sorting_at_the_top_after_scrolling_back(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::flat(30)).await;
+    fixture.scroll(700.);
+    fixture.scroll(-700.);
+    resorts_at_the_top(&mut fixture);
     fixture.finish();
 }
 

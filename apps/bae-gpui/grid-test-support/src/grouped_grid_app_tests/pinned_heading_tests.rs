@@ -29,7 +29,7 @@ async fn stays_and_is_pushed(_cx: &mut TestAppContext) {
 async fn stays_through_a_detail(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::grouped(&[9, 9])).await;
     fixture.group_by_artist(true);
-    fixture.within(scroll_budget(), |fixture| fixture.scroll(150.));
+    fixture.within(scroll_budget(), |fixture| fixture.scroll(210.));
     // The detail takes the third row out of view, so the list reads a shorter
     // window.
     let press = opening_budget("Press a card").allow_draws(

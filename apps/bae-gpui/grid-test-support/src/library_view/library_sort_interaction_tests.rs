@@ -51,9 +51,7 @@ async fn field_menu_sorts_by_artist(cx: &mut TestAppContext) {
         stage.click_named("Artist");
     });
 
-    // The direction stays descending, so Singer's four albums come first. The grid keeps the
-    // card that was on top where it stands, so scroll back to the start.
-    stage.wheel(1000.);
+    // The direction stays descending, so Singer's four albums come first.
     let first: Vec<String> = stage.painted("Album 0").into_iter().take(4).collect();
     assert_eq!(first, ["Album 01", "Album 02", "Album 03", "Album 04"]);
     stage.close();
@@ -63,7 +61,6 @@ async fn field_menu_sorts_by_artist(cx: &mut TestAppContext) {
 async fn remove_drops_the_criterion(cx: &mut TestAppContext) {
     let mut stage = LibraryStage::open(Fixture::default(), cx).await;
     sort_by_artist_then(&mut stage, &[BridgeSortField::DateAdded]);
-    stage.wheel(1000.);
     assert_eq!(top_left(&mut stage), "Album 04");
 
     stage.within(library_press("Remove a sort criterion", 11), |stage| {
@@ -80,7 +77,6 @@ async fn remove_drops_the_criterion(cx: &mut TestAppContext) {
     });
 
     // By date added alone, newest first.
-    stage.wheel(1000.);
     assert_eq!(top_left(&mut stage), "Album 40");
     assert!(!stage.paints("Artist"), "{:?}", stage.words());
     stage.close();
@@ -115,7 +111,6 @@ async fn a_second_removal_during_a_save_keeps_the_first(cx: &mut TestAppContext)
     });
 
     assert!(!stage.paints("Artist") && !stage.paints("Title"), "{:?}", stage.words());
-    stage.wheel(1000.);
     assert_eq!(top_left(&mut stage), "Album 40");
     stage.close();
 }

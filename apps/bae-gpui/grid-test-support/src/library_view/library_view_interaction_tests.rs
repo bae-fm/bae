@@ -54,8 +54,6 @@ async fn direction_reverses_the_albums(cx: &mut TestAppContext) {
         stage.click_named("Descending");
     });
 
-    // The grid keeps the card that was on top where it stands, so scroll back to the start.
-    stage.wheel(1000.);
     assert!(stage.shows("album-card-album-1-"), "{:?}", stage.words());
     assert!(!stage.shows("album-card-album-40-"));
     stage.named("Date added");

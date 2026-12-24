@@ -371,8 +371,16 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             .map(|(listed, _)| &listed.order)
             .or_else(|| self.frame.as_ref().map(|frame| &frame.listed.order))
             .cloned();
-        // A change keeps the slot on top, also before the person first scrolls.
-        if self.anchor.is_none() {
+        // A grid at its top stays there through a new order, so that the new order's first
+        // albums show. Otherwise a change keeps the slot on top, also before the person first
+        // scrolls.
+        let reordered = next.as_ref().is_some_and(|(listed, _)| {
+            let drawn = self.frame.as_ref().map(|frame| &frame.listed);
+            listed.change_from(drawn) == BridgeAlbumGridChange::Order
+        });
+        if reordered && self.offset == 0. {
+            self.anchor = None;
+        } else if self.anchor.is_none() {
             self.anchor = self.top_slot();
         }
         if let Some(order) = &order {
