@@ -31,6 +31,24 @@
             return nil
         }
 
+        /// Hands on the fake's answers one at a time until it owes none.
+        /// Returns what `drawn` reads before the first answer and after each
+        /// one, each time once `taken` has waited for the app to take what
+        /// the fake handed on.
+        @MainActor
+        public static func drawnAtEachAnswer<Value>(
+            line: OwedAnswers,
+            taken: @MainActor () async throws -> Void,
+            drawn: @MainActor () throws -> Value
+        ) async throws -> [Value] {
+            var steps: [Value] = []
+            repeat {
+                try await taken()
+                steps.append(try drawn())
+            } while line.handOnNext()
+            return steps
+        }
+
         /// Work that must finish before the test can hand on the next answer.
         @MainActor
         public static func pendingWork(

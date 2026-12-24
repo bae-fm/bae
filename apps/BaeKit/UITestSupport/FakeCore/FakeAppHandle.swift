@@ -134,7 +134,7 @@
                 libraryId: libraryId,
                 restoreCode: restoreCode,
                 seed: settings,
-                ratingChanged: Self.ratingChange(in: albumArea)
+                ratingChanged: Self.ratingChange(albumArea, playlists)
             )
             playlistState = playlists
             fakeSync = FakeSync(line: line)
@@ -426,9 +426,10 @@
             }
         #endif
 
-        private static func ratingChange(in albums: FakeAlbums?)
-            -> @Sendable (BridgeRatingTarget) -> Void
-        {
+        private static func ratingChange(
+            _ albums: FakeAlbums?,
+            _ playlists: FakePlaylistState?
+        ) -> @Sendable (BridgeRatingTarget) -> Void {
             { target in
                 guard let albums else {
                     preconditionFailure(
@@ -436,6 +437,11 @@
                     )
                 }
                 albums.changedRating(target: target)
+                if case .track(let id) = target,
+                    let rating = albums.writtenRating(ofTrack: id)
+                {
+                    playlists?.rated(trackId: id, rating)
+                }
             }
         }
 

@@ -30,6 +30,7 @@ enum WindowAlbum {
         change: FakeAlbumChange? = nil,
         playAnswer: BridgePlaybackValues? = nil,
         prepare: (FakePlayback) -> Void = { _ in },
+        rowPlaylistTracks: [Int] = [],
         _ body: (GridWindow, FakeApp) async throws -> Void
     ) async throws {
         let pages = PageAlbum.releases(
@@ -46,6 +47,13 @@ enum WindowAlbum {
                 _ in
                 gallery(cover: cover)
             }
+        let tracks = pages[0].page.trackList.trackGroups[0].tracks
+        let rowEntries = rowPlaylistTracks.map { index in
+            FakePlaylistState.Entry(
+                positionId: "\(rowPlaylistId)-\(index)",
+                track: pages[0].listedTrack(tracks[index])
+            )
+        }
         func seed(_ app: FakeApp) {
             app.handle.fakeSettings.deliverRatingSystems(systems)
             prepare(app.handle.fakePlayback)
@@ -58,7 +66,11 @@ enum WindowAlbum {
             gallery: readGallery,
             playlists: FakePlaylistState(
                 playlists: [
-                    .init(id: rowPlaylistId, name: "Row Playlist"),
+                    .init(
+                        id: rowPlaylistId,
+                        name: "Row Playlist",
+                        entries: rowEntries
+                    ),
                     .init(id: pickedPlaylistId, name: "Picked Playlist"),
                 ],
                 tracks: listedTracks

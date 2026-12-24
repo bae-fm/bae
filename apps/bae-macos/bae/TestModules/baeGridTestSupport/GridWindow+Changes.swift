@@ -1,4 +1,5 @@
 import AppKit
+import FakeCore
 import QuartzCore
 import Testing
 
@@ -84,6 +85,26 @@ extension GridWindow {
             "the fake owes no answer of \(name)"
         )
         try await Wait.untilTaken(window: window, fake: line)
+    }
+
+    /// Waits for the fake to receive the call named `name`, then returns what
+    /// `drawn` reads at each of the fake's answers
+    /// (`FakeSettling.drawnAtEachAnswer`).
+    func drawnAtEachStep<Value>(
+        after name: String,
+        _ drawn: @MainActor () throws -> Value
+    ) async throws -> [Value] {
+        let line = try #require(fake, "the window has no fake core").line
+        try await Wait.until("core to receive \(name)") {
+            line.calls.all.contains { $0.name == name }
+        }
+        return try await FakeSettling.drawnAtEachAnswer(
+            line: line,
+            taken: {
+                try await Wait.untilTaken(window: window, fake: line)
+            },
+            drawn: drawn
+        )
     }
 
     /// Runs `change` and waits until the grid's last pass satisfies `done`

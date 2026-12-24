@@ -250,12 +250,13 @@ extension PlaylistInteractionTests {
         }
     }
 
-    @Test("Dragging the first entry below the last moves it there")
-    func draggingAnEntryMovesIt() async throws {
+    @Test("Dragging the first entry below the last draws the new order once")
+    func draggingAnEntryDrawsItsNewPlaceOnce() async throws {
         try await openPage { run, line in
             try await run.withKeyFocus {
                 let first = try run.textFrame(Self.entries[0])
                 let last = try run.textFrame(Self.entries[2])
+                var drawn: [[String]] = []
                 try await run.checkPlaybackInteraction(
                     .movePlaylistEntry,
                     on: line,
@@ -264,9 +265,13 @@ extension PlaylistInteractionTests {
                             from: first.center,
                             to: CGPoint(x: first.center.x, y: last.maxY)
                         )
-                        try await run.settled("the entry to move") {
-                            try run.textFrame(Self.entries[0]).minY
-                                > run.textFrame(Self.entries[2]).minY
+                        drawn = try await run.drawnAtEachStep(
+                            after: "movePlaylistEntry"
+                        ) {
+                            try Self.entries.sorted {
+                                try run.textFrame($0).minY
+                                    < run.textFrame($1).minY
+                            }
                         }
                     },
                     shows: { () throws in
@@ -274,6 +279,9 @@ extension PlaylistInteractionTests {
                             run.calls("movePlaylistEntry").count == 1,
                             "\(run.calls("movePlaylistEntry"))"
                         )
+                        let moved =
+                            Array(Self.entries[1...]) + [Self.entries[0]]
+                        #expect(drawn.allSatisfy { $0 == moved }, "\(drawn)")
                     }
                 )
             }

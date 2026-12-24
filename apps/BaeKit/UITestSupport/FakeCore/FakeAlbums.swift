@@ -379,6 +379,11 @@
             for read in storageReads.all { read.changed(id: releaseId) }
         }
 
+        /// The rating a write gave the track `id`, if one did.
+        func writtenRating(ofTrack id: String) -> BridgeTrackRating? {
+            trackRatings.value[id]
+        }
+
         func changedTrackRating(id: String, rating: BridgeTrackRating) {
             guard
                 let page = pages.value.first(where: {

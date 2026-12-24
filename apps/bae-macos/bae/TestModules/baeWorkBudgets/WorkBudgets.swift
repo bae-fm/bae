@@ -338,6 +338,8 @@ enum Interaction: Hashable, Sendable {
     case heartTrack
     /// Remove heart in a track's menu takes the track's heart away.
     case unheartTrack
+    /// Add heart in a playlist row's menu asks to heart its track.
+    case heartListedTrack
     /// A Command-click on a track's row picks the track.
     case pickTrack
     /// A Shift-click on a track's row picks the tracks from the last pick to

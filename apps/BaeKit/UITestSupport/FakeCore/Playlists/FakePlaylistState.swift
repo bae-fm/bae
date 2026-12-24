@@ -92,6 +92,25 @@
             return result
         }
 
+        /// Give each entry of the track `trackId` the rating, as core's
+        /// entries read does after a rating write.
+        func rated(trackId: String, _ rating: BridgeTrackRating) {
+            let listed = playlists.contains {
+                $0.entries.contains { $0.track.trackId == trackId }
+            }
+            guard listed else { return }
+            change { playlists in
+                for playlist in playlists.indices {
+                    for entry in playlists[playlist].entries.indices
+                    where playlists[playlist].entries[entry].track.trackId
+                        == trackId
+                    {
+                        playlists[playlist].entries[entry].track.rating = rating
+                    }
+                }
+            }
+        }
+
         /// Call `observer` with the old and new current track each time the
         /// playback values the test gives name another track or state.
         func observeCurrentTrack(

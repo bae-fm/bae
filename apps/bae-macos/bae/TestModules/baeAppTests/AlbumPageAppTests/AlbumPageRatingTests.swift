@@ -3,11 +3,13 @@ import FakeCore
 import Testing
 
 @testable import baeAppHost
+@testable import baeAppTestSupport
 @testable import baeGridTestSupport
 @testable import baeWorkBudgets
 
 /// The album page shows the fake's new rating after the menu sends the rating
-/// for the chosen album or track. Each test starts at the rating it changes.
+/// for the chosen album or track. A chosen heart draws from the click on,
+/// after each answer of the fake. Each test starts at the rating it changes.
 @MainActor
 @Suite("Rating from an album's page", .serialized)
 struct AlbumPageRatingTests {
@@ -31,13 +33,13 @@ struct AlbumPageRatingTests {
         )
     }
 
-    @Test("Add heart in the album's menu shows a heart on the page")
-    func heartingTheAlbumShowsAHeart() async throws {
+    @Test("Add heart in the album's menu draws a heart on the page once")
+    func heartingTheAlbumDrawsAHeartOnce() async throws {
         try await changeHeart(.heartAlbum, to: true)
     }
 
-    @Test("Remove heart in the album's menu takes the heart off the page")
-    func unheartingTheAlbumTakesTheHeartOff() async throws {
+    @Test("Remove heart in the album's menu takes the heart off the page once")
+    func unheartingTheAlbumTakesTheHeartOffOnce() async throws {
         try await changeHeart(.unheartAlbum, to: false)
     }
 
@@ -63,14 +65,56 @@ struct AlbumPageRatingTests {
         )
     }
 
-    @Test("Add heart in a track's menu shows a heart on its row")
-    func heartingATrackShowsAHeart() async throws {
+    @Test("Add heart in a track's menu draws a heart on its row once")
+    func heartingATrackDrawsAHeartOnce() async throws {
         try await changeHeart(.heartTrack, track: 2, to: true)
     }
 
-    @Test("Remove heart in a track's menu takes the heart off its row")
-    func unheartingATrackTakesTheHeartOff() async throws {
+    @Test("Remove heart in a track's menu takes the heart off its row once")
+    func unheartingATrackTakesTheHeartOffOnce() async throws {
         try await changeHeart(.unheartTrack, track: 3, to: false)
+    }
+
+    @Test("Add heart in a playlist row's menu draws the choice once")
+    func heartingAListedTrackDrawsTheChoiceOnce() async throws {
+        let track = 2
+        let title = PageAlbum.tracks[track]
+        try await WindowAlbum.open(
+            trackRating: .heart(hearted: false),
+            systems: .init(albums: .stars, tracks: .heart, canChange: true),
+            change: .trackRating(.heart(hearted: true)),
+            rowPlaylistTracks: [track]
+        ) { run, app in
+            try await run.openPlaylistPage("Row Playlist")
+            #expect(try !run.windowWords().contains("Hearted"))
+            // The save waits, so that the menu is read while it runs.
+            app.line.hold(call: "setHearted")
+            var commands: [String] = []
+            try await run.withKeyFocus {
+                try await run.checkAlbumInteraction(
+                    .heartListedTrack,
+                    call: RecordedCall(
+                        "setHearted",
+                        "\(target(track)), true"
+                    )
+                ) {
+                    try run.rightClick(at: try run.textFrame(title).center)
+                    try await run.chooseInMenu("Add heart")
+                }
+                commands.append(try run.heartCommand(onRow: title))
+                #expect(app.line.handOnHeld(call: "setHearted"))
+                commands += try await run.drawnAtEachStep(
+                    after: "setHearted"
+                ) {
+                    try run.heartCommand(onRow: title)
+                }
+            }
+            #expect(
+                commands.allSatisfy { $0 == "Remove heart" },
+                "\(commands)"
+            )
+            #expect(try run.windowWords().contains("Hearted"))
+        }
     }
 
     private func changeStars(
@@ -125,6 +169,7 @@ struct AlbumPageRatingTests {
             ),
             change: next
         ) { run, _ in
+            var drawn: [Bool] = []
             try await run.checkRating(
                 interaction,
                 track: track,
@@ -137,7 +182,11 @@ struct AlbumPageRatingTests {
                 try await run.chooseInMenu(
                     hearted ? "Add heart" : "Remove heart"
                 )
+                drawn = try await run.drawnAtEachStep(after: "setHearted") {
+                    try run.ratingWords(track: track).contains("Hearted")
+                }
             }
+            #expect(drawn.allSatisfy { $0 == hearted }, "\(drawn)")
         }
     }
 
@@ -156,6 +205,24 @@ struct AlbumPageRatingTests {
 }
 
 extension GridWindow {
+    /// The words of the open page, or of its row of the track `track`.
+    fileprivate func ratingWords(track: Int?) throws -> [String] {
+        if let track { return try rowNames(PageAlbum.tracks[track]) }
+        return try pageWords()
+    }
+
+    /// The heart command of the menu of the listed row `title`, which opens
+    /// the menu and closes it again.
+    fileprivate func heartCommand(onRow title: String) throws -> String {
+        try rightClick(at: try textFrame(title).center)
+        let listed = OpenMenu.titles()
+        try HostedMenus.close()
+        return try #require(
+            listed.first { $0.hasSuffix("heart") },
+            "the menu lists \(listed)"
+        )
+    }
+
     fileprivate func checkRating(
         _ interaction: Interaction,
         track: Int?,
@@ -165,11 +232,10 @@ extension GridWindow {
     ) async throws {
         try await openPage(of: PageAlbum.title)
         let title = track.map { PageAlbum.tracks[$0] }
-        func words() throws -> [String] {
-            if let title { return try rowNames(title) }
-            return try pageWords()
-        }
-        #expect(try words().contains(visible.label) == visible.before)
+        #expect(
+            try ratingWords(track: track).contains(visible.label)
+                == visible.before
+        )
         try await withKeyFocus {
             try await checkAlbumInteraction(interaction, call: call) {
                 if let title {
@@ -182,6 +248,9 @@ extension GridWindow {
                 try await choose()
             }
         }
-        #expect(try words().contains(visible.label) != visible.before)
+        #expect(
+            try ratingWords(track: track).contains(visible.label)
+                != visible.before
+        )
     }
 }

@@ -545,6 +545,7 @@ extension WorkBudgets {
         .deleteAlbumFromPage: 6291,
         .deleteRelease: 5786,
         .heartAlbum: 2757,
+        .heartListedTrack: 59,
         .heartTrack: 2610,
         // the release picker marks the playing release with a speaker, and
         // the now playing bar shows the album's cover; a ceiling, as the main
