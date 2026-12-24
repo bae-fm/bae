@@ -81,7 +81,6 @@ x11rb = { workspace = true, features = ["randr"] }
 
 [target.'cfg(windows)'.dependencies]
 windows = { workspace = true, features = ["Foundation", "Media", "Storage_Streams", "Win32_System_WinRT"] }
-raw-window-handle = { workspace = true }
 windows-sys = { workspace = true, features = [
     "Win32_Foundation",
     "Win32_Security_Authorization",

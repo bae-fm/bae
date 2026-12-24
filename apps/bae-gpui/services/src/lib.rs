@@ -64,4 +64,4 @@ pub mod ui_store;
 pub mod user_defaults_codable;
 pub mod web_links;
 #[cfg(target_os = "windows")]
-mod window_owner;
+pub mod window_owner;
