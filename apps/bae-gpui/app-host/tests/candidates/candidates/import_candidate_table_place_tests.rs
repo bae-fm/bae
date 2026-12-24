@@ -12,7 +12,8 @@ use bae_gpui_fake_core::FakeImportListFixtures;
 use bae_gpui_import_window::ImportCandidateTableLayout;
 use bae_gpui_services::ui_store::ImportFilters;
 use bae_gpui_work_budgets::{
-    import_list_delivery, import_list_scroll, import_list_scroll_to_new_rows,
+    import_list_delivery, import_list_scroll, import_list_scroll_ahead_of_rows,
+    import_list_scroll_to_new_rows,
 };
 use gpui::{px, Pixels, TestAppContext};
 
@@ -413,8 +414,11 @@ async fn a_scroll_while_another_order_is_read_stays(_cx: &mut TestAppContext) {
         table.app.cx.run_until_parked();
     }
 
+    // `counted` settles before its action, which would land the rows ahead of the scroll.
+    table.app.take_work();
     table.wheel(row_height());
     table.app.settle().unwrap();
+    import_list_scroll_ahead_of_rows().check(&table.app.take_work()).unwrap();
 
     assert_eq!(table.place().position, 48);
     assert_eq!(table.top_of("Release 31"), top);

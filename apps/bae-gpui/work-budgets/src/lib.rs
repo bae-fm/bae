@@ -914,6 +914,17 @@ pub fn import_list_scroll() -> WorkBudget {
     WorkBudget::discrete("import_list_scroll").allow_draws(1, "GPUI draws the scrolled rows")
 }
 
+/// A turn of the wheel while the import list reads another view, and the rows that land after it.
+#[cfg(debug_assertions)]
+pub fn import_list_scroll_ahead_of_rows() -> WorkBudget {
+    WorkBudget::discrete("import_list_scroll_ahead_of_rows").allow_draws(
+        6,
+        "GPUI draws the scrolled rows, the view's count and rows, the list under that view, the \
+         rows read for the rows then in view, the release on top back in its place and the rows \
+         read there",
+    )
+}
+
 /// A turn of the wheel that brings rows of the import list into view, which the list then reads.
 #[cfg(debug_assertions)]
 pub fn import_list_scroll_to_new_rows() -> WorkBudget {
