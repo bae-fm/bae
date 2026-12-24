@@ -14,9 +14,11 @@ use gpui::{div, App, Context, ElementId, Entity, IntoElement, Render, SharedStri
 
 use crate::pressing_row::under_line;
 
+type ReadStep = dyn Fn(&App) -> Option<BridgeCatalogApplyStep>;
+
 /// Reads the step where it draws it, so a new step renders none of the rows' data again.
 pub struct GpuiPickStep {
-    step: Box<dyn Fn(&App) -> Option<BridgeCatalogApplyStep>>,
+    step: Box<ReadStep>,
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
 }

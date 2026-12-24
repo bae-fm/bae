@@ -6,7 +6,8 @@ use bae_gpui_bae_kit::{
     bridge_words::{LocalizedFailure, PaneFailureLine},
     strings::Strings,
     theme::{GpuiTheme, GpuiThemeColor, GpuiWindowTheme, ThemeSpace},
-    BridgeError, BridgeNeedsYouReason, BridgePaneFailure, BridgeSearchQuery,
+    BridgeCatalogApplyStep, BridgeError, BridgeNeedsYouReason, BridgePaneFailure,
+    BridgeSearchQuery,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
@@ -32,8 +33,8 @@ use crate::{
     find_online_search_results::{FindOnlineSearchResults, ShownPick, ShownSearch},
     pressing_actions::{OpenLink, Pick},
     CandidateIdentifyRead, FindOnlineBack, FindOnlineDiscogsBar, FindOnlineHeader,
-    FindOnlineSectionGlyph, FindOnlineSectionHeader, IdentifierBandActions, IdentifierBandWindow,
-    ImportSearchFormView, PressingActions, SearchCall,
+    FindOnlineSectionGlyph, FindOnlineSectionHeader, GpuiPickStep, IdentifierBandActions,
+    IdentifierBandWindow, ImportSearchFormView, PressingActions, SearchCall,
 };
 
 /// Makes a call of the search or of the lookup choices.
@@ -64,8 +65,8 @@ pub struct FindOnlineHost {
 /// What of its window the pane draws with.
 pub struct FindOnlineWindow<H: ImageCore> {
     images: ImageStore<H>,
-    pub(crate) strings: Entity<Strings>,
-    pub(crate) theme: Entity<GpuiWindowTheme>,
+    strings: Entity<Strings>,
+    theme: Entity<GpuiWindowTheme>,
     stack: Entity<Presentations>,
     navigation: Entity<SettingsNavigation>,
     ui: Entity<UiStore>,
@@ -81,6 +82,17 @@ impl<H: ImageCore> FindOnlineWindow<H> {
         ui: Entity<UiStore>,
     ) -> Self {
         Self { images, strings, theme, stack, navigation, ui }
+    }
+
+    /// The line under a picked row that names the step `step` reads from `source`.
+    pub(crate) fn pick_step<S: 'static>(
+        &self,
+        source: &Entity<S>,
+        step: impl Fn(&S) -> Option<BridgeCatalogApplyStep> + 'static,
+        cx: &mut App,
+    ) -> AnyView {
+        let (theme, strings) = (self.theme.clone(), self.strings.clone());
+        cx.new(|cx| GpuiPickStep::new(source, step, theme, strings, cx)).into()
     }
 }
 

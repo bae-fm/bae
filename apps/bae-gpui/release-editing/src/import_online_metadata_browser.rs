@@ -22,7 +22,7 @@ use gpui::{
 
 use crate::{
     pressing_actions::OpenLink, CandidateRuntimeReader, FindOnlineHost, FindOnlineWindow,
-    GpuiFindOnlineContainer, GpuiPickStep, IdentifySubject, SearchCall, ShownFindOnline, ShownPick,
+    GpuiFindOnlineContainer, IdentifySubject, SearchCall, ShownFindOnline, ShownPick,
 };
 
 /// Tells the person of a command core refused.
@@ -221,13 +221,10 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
     }
 
     fn pick_step(&self, key: Vec<u8>, cx: &mut Context<Self>) -> AnyView {
-        let picks = self.parts.picks.clone();
-        let theme = self.parts.window.theme.clone();
-        let strings = self.parts.window.strings.clone();
         let step = move |picks: &CandidatePicks<I>| {
             picks.loading_pick(&key).and_then(|loading| loading.step.copied())
         };
-        cx.new(|cx| GpuiPickStep::new(&picks, step, theme, strings, cx)).into()
+        self.parts.window.pick_step(&self.parts.picks, step, cx)
     }
 
     /// A new candidate's pane, whose controls act on that candidate.
