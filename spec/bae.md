@@ -4712,7 +4712,9 @@ then local, pinned, and in cloud only — or when the release was added, either 
 title, then when the release was added, then id. On desktop the list is a table
 with a column for each of these. The person can drag a column to resize or
 reorder it, double-click its separator to fit its heading and visible rows,
-and hide or show it from the header menu. The release column always shows, is at least 280 points wide and takes the
+and hide or show it from the header menu. On Windows and Linux Tab reaches each
+column heading, and Space presses it as a click does.
+The release column always shows, is at least 280 points wide and takes the
 width the other columns leave. On Windows and Linux the release column keeps
 its width while the person drags a separator, so that the separator follows the
 pointer, and takes the width the others leave once they let go.

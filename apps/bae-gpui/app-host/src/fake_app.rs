@@ -499,7 +499,9 @@ impl FakeApp {
             )
         });
         let main = cx.open_window(board.viewport(), root)?;
-        let reads = |cx: &App| main.read(cx).map_or(0, RootView::unanswered_reads);
+        let reads = |cx: &App| {
+            main.read(cx).map_or(0, |root| root.unanswered_reads() + root.unanswered_images())
+        };
         settling.wait_for_shot(&mut cx, None, reads).map_err(std::io::Error::other)?;
         let app = cx.update(|cx| main.update(cx, |_, _, cx| cx.entity()))?;
         let (window, counted) = open(&app, &mut cx)?;
@@ -510,6 +512,12 @@ impl FakeApp {
         );
         cx.simulate_window_scale_factor_change(window.into(), look.scale);
         let result = (|| {
+            settling.wait_for_shot(&mut cx, None, &unanswered).map_err(std::io::Error::other)?;
+            // A window's first frame asks for the pictures it shows.
+            cx.update_window(window.into(), |_, window, cx| {
+                window.refresh();
+                window.draw(cx).clear(cx);
+            })?;
             settling.wait_for_shot(&mut cx, None, &unanswered).map_err(std::io::Error::other)?;
             act(&mut SceneWindow {
                 cx: &mut cx,

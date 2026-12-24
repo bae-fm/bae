@@ -88,6 +88,27 @@ async fn sorts_by_size(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn space_sorts_by_the_heading_tab_reaches(_cx: &mut TestAppContext) {
+    let mut stage = open(|request| match request.sort.field {
+        BridgeStorageSortField::TotalSize => releases(&[3, 1, 2, 4]),
+        _ => releases(&[1, 2, 3, 4]),
+    })
+    .await;
+    let files = stage.point_of("Files");
+    ask(&mut stage, "Sort by the files' count", |input| {
+        input.visual.simulate_click(files, gpui::Modifiers::none())
+    });
+
+    let budget = WorkBudget::discrete("Tab to the next heading")
+        .allow_draws(2, "The focus moves to the Size heading, which rings it");
+    stage.window.counted(budget, |input| input.shortcut("tab"));
+    ask(&mut stage, "Press Space on the Size heading", |input| input.press_space());
+
+    assert_eq!(stage.shown_titles(), ["Album 03", "Album 01", "Album 02", "Album 04"]);
+    stage.finish();
+}
+
+#[gpui::test]
 async fn one_scroll_step_sends_one_range(_cx: &mut TestAppContext) {
     let mut stage = open(|_| {
         (0..100)

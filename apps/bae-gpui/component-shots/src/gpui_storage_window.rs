@@ -2,7 +2,8 @@ use std::{path::PathBuf, rc::Rc, time::SystemTime};
 
 use bae_gpui_app_test_support::WindowStep;
 use bae_gpui_bae_kit::strings::DesktopTimeZone;
-use bae_gpui_bae_kit_services::{DeviceTimeZone, ImageStore, LibrarySessionHandle};
+use bae_gpui_bae_kit_services::{DeviceTimeZone, LibrarySessionHandle};
+use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{fake_config, FakeReleaseEditor};
 use bae_gpui_fixtures::storage::StorageBoard;
 use bae_gpui_services::{
@@ -14,13 +15,13 @@ use bae_gpui_storage_manager::{
     ChooseFolder, GpuiStorageWindow, StorageWindowApp, StorageWindowLibrary,
 };
 use gpui::{
-    div, px, AnyElement, AnyWindowHandle, App, AppContext, Decorations, HeadlessAppContext,
-    IntoElement, ParentElement, Styled, Tiling, Window,
+    div, px, AnyElement, AnyWindowHandle, App, AppContext, Context, Decorations,
+    HeadlessAppContext, IntoElement, ParentElement, Render, Styled, Tiling, Window,
 };
 
 use crate::{
     scenes::{component, ComponentDraw},
-    storage_preview::{preview_library, settle_with_transfers},
+    storage_preview::{library_settling, preview_library, settle_library},
 };
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
@@ -39,14 +40,29 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
     component("gpui.component.storage-window.no-library", |w, cx| draw(None, w, cx)),
 ];
 
+/// The root of a window scene, which draws the window: the window marks its own frames.
+pub(super) struct OwnFrame(pub(super) ComponentDraw);
+
+impl Render for OwnFrame {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        (self.0)(window, cx)
+    }
+}
+
 /// What a person does in the window before the picture of `scene`.
 fn steps(scene: &str) -> &'static [WindowStep] {
     match scene.strip_prefix("gpui.component.storage-window.") {
         Some("inspector-open") => &[WindowStep::DoublePress("Field Recordings")],
-        Some("filtered") => {
-            &[WindowStep::Click("Cloud"), WindowStep::Click("Filter"), WindowStep::Type("harbor")]
+        Some("filtered") => &[
+            WindowStep::Click("Cloud"),
+            WindowStep::Click("Filter"),
+            WindowStep::Type("harbor"),
+            WindowStep::Key("escape"),
+        ],
+        Some("no-matches") => {
+            &[WindowStep::Click("Filter"), WindowStep::Type("zzz"), WindowStep::Key("escape")]
         }
-        Some("no-matches") => &[WindowStep::Click("Filter"), WindowStep::Type("zzz")],
         _ => &[],
     }
 }
@@ -62,10 +78,11 @@ pub(super) fn settle(
         window,
         Decorations::Client { tiling: Tiling::default() },
     );
-    settle_with_transfers(cx, window)?;
+    let settling = library_settling(cx);
+    settle_library(&settling, cx, window)?;
     for step in steps(scene) {
         cx.update_window(window, |_, window, cx| step.perform(window, cx))?;
-        settle_with_transfers(cx, window)?;
+        settle_library(&settling, cx, window)?;
     }
     Ok(())
 }
@@ -118,8 +135,8 @@ fn draw(board: Option<fn() -> StorageBoard>, window: &mut Window, cx: &mut App) 
             preferences: PathBuf::from("no-saved-columns"),
             clock: Rc::new(|| SystemTime::UNIX_EPOCH),
         };
-        let images = ImageStore::new(handle, cx.background_executor().clone());
-        let (manager, unanswered) = (library.manager.clone(), library.unanswered.clone());
+        let images = library.images();
+        let (manager, unanswered) = (library.manager(), library.unanswered());
         view.update(cx, |view, cx| {
             view.open_library(manager, images, unanswered, parts, window, cx)
         });

@@ -22,6 +22,9 @@ pub enum WindowStep {
     DoublePress(&'static str),
     /// Presses the menu button on the first painted text that says this.
     MenuPress(&'static str),
+    /// Presses the menu button this far right of and below the window's corner, where the
+    /// menu then opens.
+    MenuPressAt(f32, f32),
     /// Turns the wheel over the first painted text that says this, as far down as its list goes.
     ScrollToEnd(&'static str),
     /// Presses a shortcut.
@@ -56,6 +59,10 @@ impl WindowStep {
             }
             Self::MenuPress(text) => {
                 let at = text_at(text, window, cx);
+                click(at, MouseButton::Right, Modifiers::none(), 1, window, cx);
+            }
+            Self::MenuPressAt(x, y) => {
+                let at = point(px(x), px(y));
                 click(at, MouseButton::Right, Modifiers::none(), 1, window, cx);
             }
             Self::ScrollToEnd(text) => {

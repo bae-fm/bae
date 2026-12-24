@@ -1,5 +1,11 @@
 //! Fixture data for tests and screenshots.
 
+#[cfg(all(debug_assertions, target_os = "linux"))]
+mod board_picture;
+
+#[cfg(all(debug_assertions, target_os = "linux"))]
+pub use board_picture::board_picture_bytes;
+
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
 mod real_library;
 

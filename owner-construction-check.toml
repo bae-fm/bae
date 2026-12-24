@@ -755,6 +755,9 @@ non_owner_types = [
     # The fake library and the pictures of one screenshot scene of the cover sheet, which the
     # scene's capture takes and uses.
     "bae_gpui_component_shots::gpui_cover_tile::Pictures",
+    # The fake library and its stores of one screenshot scene of the Storage Manager's table or
+    # window, which the scene's capture takes and uses.
+    "bae_gpui_component_shots::storage_preview::PreviewLibrary",
     # What one save's search of a CUE image reads the release's audio with:
     # the release's records, one place of the open-files budget and where
     # each image path's file is, and the coven stream it reads one image
@@ -1691,6 +1694,11 @@ task_types = [
 # The storage cell's screenshot scenes open their own picture and transfer stores over a fake
 # library.
 "apps/bae-gpui/component-shots/src/gpui_storage_cell.rs" = ["draw"]
+# The Storage Manager's table and window screenshot scenes open the stores they read over a fake
+# library, and give them to what they draw.
+"apps/bae-gpui/component-shots/src/storage_preview.rs" = ["preview_library"]
+"apps/bae-gpui/component-shots/src/gpui_storage_window.rs" = ["draw"]
+"apps/bae-gpui/component-shots/src/gpui_table.rs" = ["draw"]
 # The transfer queue rate's screenshot scenes open their own fake library for its pause calls,
 # and count the calls no shot makes.
 "apps/bae-gpui/component-shots/src/gpui_transfer_queue_rate.rs" = ["pauses"]

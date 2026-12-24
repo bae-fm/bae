@@ -51,7 +51,7 @@ fn move_to_cloud(
     name: &str,
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
-    let steps = [WindowStep::MenuPress("Copper Sky"), WindowStep::Click("Move to cloud")];
+    let steps = [WindowStep::MenuPress("Copper Sky"), WindowStep::Press("Move to cloud")];
     shown(renderer, name, board, StorageBoard::releases(), &steps)
 }
 
@@ -62,7 +62,7 @@ fn release_menu(
 ) -> gpui::Result<CapturedShot> {
     let steps = [
         WindowStep::DoublePress("Blue Room Sessions"),
-        WindowStep::MenuPress("Blue Room Sessions"),
+        WindowStep::MenuPressAt(300., 90.),
         WindowStep::Key("down"),
         WindowStep::Key("down"),
         WindowStep::Key("down"),
@@ -77,7 +77,7 @@ fn release_menu_move_failed(
 ) -> gpui::Result<CapturedShot> {
     let steps = [
         WindowStep::DoublePress("Northbound"),
-        WindowStep::MenuPress("Northbound"),
+        WindowStep::MenuPressAt(190., 314.),
         WindowStep::Key("down"),
         WindowStep::Key("down"),
     ];
@@ -95,7 +95,7 @@ fn unpin_several(
         WindowStep::CtrlPress("Winter Kitchen"),
         WindowStep::Click("Inspector"),
         WindowStep::MenuPress("Driftwood"),
-        WindowStep::Click("Unpin"),
+        WindowStep::Press("Unpin"),
     ];
     shown(renderer, name, board, StorageBoard::unpin_several(), &steps)
 }
@@ -135,7 +135,7 @@ fn filter_no_match(
     name: &str,
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
-    let steps = [WindowStep::Click("Filter"), WindowStep::Type("zzz")];
+    let steps = [WindowStep::Click("Filter"), WindowStep::Type("zzz"), WindowStep::Key("escape")];
     shown(renderer, name, board, StorageBoard::no_releases(), &steps)
 }
 

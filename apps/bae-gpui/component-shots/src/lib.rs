@@ -387,7 +387,8 @@ mod scenes {
     use bae_gpui_shot_staging::ShotStaging;
     use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, Scene, ShotRenderer};
     use gpui::{
-        div, AnyElement, App, FocusHandle, IntoElement, Keystroke, ParentElement, Styled, Window,
+        div, AnyElement, App, AppContext, FocusHandle, IntoElement, Keystroke, ParentElement,
+        Styled, Window,
     };
 
     pub type ComponentDraw = fn(&mut Window, &mut App) -> AnyElement;
@@ -600,15 +601,7 @@ mod scenes {
             .into_any_element()
     }
 
-    /// The file of the board picture named `name`.
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "The shot reads a Bazel fixture outside the library"
-    )]
-    pub(super) fn board_picture_bytes(name: &str) -> Vec<u8> {
-        let path = std::path::Path::new("design/system/assets/Artwork").join(format!("{name}.jpg"));
-        std::fs::read(path).expect("Bazel stages the board pictures")
-    }
+    pub(super) use bae_gpui_fixtures::board_picture_bytes;
 
     pub(super) fn board_picture(
         name: &'static str,
@@ -677,13 +670,20 @@ mod scenes {
                 scene.name,
                 board,
                 BaeShotLook::COMPONENT,
-                |_, cx| ShotStaging::open_component(cx, scene.draw),
+                |_, cx| cx.new(|_| super::gpui_storage_window::OwnFrame(scene.draw)),
                 |cx, window| super::gpui_storage_window::settle(scene.name, cx, window),
             );
         }
-        let settle = if scene.name == super::gpui_table::SELECTED.name {
-            super::gpui_table::settle_selected
-        } else if scene.name == super::gpui_icon_button::BOXED_HOVER.name {
+        if scene.name.starts_with("gpui.component.table.") {
+            return renderer.capture(
+                scene.name,
+                board,
+                BaeShotLook::COMPONENT,
+                |_, cx| ShotStaging::open_component(cx, scene.draw),
+                |cx, window| super::gpui_table::settle(scene.name, cx, window),
+            );
+        }
+        let settle = if scene.name == super::gpui_icon_button::BOXED_HOVER.name {
             super::gpui_icon_button::settle_boxed_hover
         } else if scene.name == super::gpui_album_header::UNPLAYABLE_HOVERED.name {
             super::gpui_album_header::settle_hovered

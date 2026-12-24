@@ -76,6 +76,12 @@ pub(super) struct AppService<H: DesktopServices> {
 }
 
 impl<H: DesktopServices> AppService<H> {
+    /// How many pictures the library has been asked for and has yet to answer.
+    #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
+    pub(super) fn unanswered_images(&self) -> usize {
+        self.images.unanswered_images()
+    }
+
     pub(super) fn new(
         session: LibrarySession<H>,
         sorts: BrowseSortPreferences,

@@ -10,15 +10,18 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::ImageCore;
 use bae_gpui_bae_kit_views::{
-    control::symbol, shot_elements::shot_text, view_work_counter::ViewWorkCounter, GpuiMenuItem,
-    MenuEntry, MenuKind, MenuPlacement, MenuRequest,
+    control::{symbol, Control},
+    shot_elements::shot_text,
+    view_work_counter::ViewWorkCounter,
+    GpuiMenuItem, MenuEntry, MenuKind, MenuPlacement, MenuRequest,
 };
 use bae_gpui_components::line_width;
 use bae_gpui_storage_cells::{StorageColumnPlace, StorageTableColumn};
 use gpui::{
-    canvas, div, prelude::FluentBuilder, px, AppContext, ClickEvent, Context, Div, DragMoveEvent,
-    Empty, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, ParentElement, Pixels,
-    Point, Render, Role, SharedString, Stateful, StatefulInteractiveElement, Styled, Window,
+    canvas, div, prelude::FluentBuilder, px, App, AppContext, ClickEvent, Context, Div,
+    DragMoveEvent, Empty, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
+    ParentElement, Pixels, Point, Render, Role, SharedString, Stateful, StatefulInteractiveElement,
+    Styled, Window,
 };
 
 use super::{column_cell, GpuiTable, HEADING_HEIGHT};
@@ -67,22 +70,13 @@ impl<H: ImageCore> GpuiTable<H> {
             let column = place.column;
             let ascending = (self.sort.field == column.sort_field())
                 .then_some(self.sort.direction == BridgeSortDirection::Ascending);
-            let heading = direction
+            let words = direction
                 .row(div())
-                .id(("storage-heading", column as usize))
-                .role(Role::ColumnHeader)
-                .aria_label(title.clone())
                 .size_full()
                 .items_center()
                 .gap(ThemeSpace::INLINE)
                 .px(ThemeSpace::COMPACT)
                 .when(column.numeric(), |view| view.justify_end())
-                .when(index > 0, |view| {
-                    // The hairline is on the heading's leading edge.
-                    let view =
-                        if direction.is_rtl() { view.border_r_1() } else { view.border_l_1() };
-                    view.border_color(theme.color(GpuiThemeColor::HAIRLINE))
-                })
                 .child(
                     div()
                         .min_w_0()
@@ -95,10 +89,29 @@ impl<H: ImageCore> GpuiTable<H> {
                     let icon = if ascending { "expand_less.svg" } else { "expand_more.svg" };
                     let color = theme.color(GpuiThemeColor::TEXT_SECONDARY);
                     symbol(icon, GpuiThemeIcon::BADGE.symbol_size(), color)
-                }))
-                .on_click(cx.listener(move |table, _: &ClickEvent, window, cx| {
-                    table.sort_by(column, window, cx)
-                }))
+                }));
+            let focus = &self.sort_focus[column as usize];
+            let id = ("storage-sort", column as usize);
+            let control = Control::new(id, title.clone(), focus);
+            let view = control.element(words, Role::Button, theme);
+            let table = cx.weak_entity();
+            let press = move |window: &mut Window, cx: &mut App| {
+                // A released table is no longer on screen.
+                drop(table.update(cx, |table, cx| table.sort_by(column, window, cx)));
+            };
+            let heading = direction
+                .row(div())
+                .id(("storage-heading", column as usize))
+                .role(Role::ColumnHeader)
+                .aria_label(title.clone())
+                .size_full()
+                .when(index > 0, |view| {
+                    // The hairline is on the heading's leading edge.
+                    let view =
+                        if direction.is_rtl() { view.border_r_1() } else { view.border_l_1() };
+                    view.border_color(theme.color(GpuiThemeColor::HAIRLINE))
+                })
+                .child(control.pressed_button(view, false, press, cx))
                 .on_mouse_down(
                     MouseButton::Right,
                     cx.listener(|table, event: &MouseDownEvent, window, cx| {
@@ -163,10 +176,19 @@ impl<H: ImageCore> GpuiTable<H> {
             .flex_none()
             .w_full()
             .h(HEADING_HEIGHT)
-            .border_b_1()
-            .border_color(theme.color(GpuiThemeColor::HAIRLINE))
+            .relative()
             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
             .children(headings)
+            // The hairline lies over the headings, which keep the row's whole height.
+            .child(
+                div()
+                    .absolute()
+                    .bottom_0()
+                    .left_0()
+                    .right_0()
+                    .h(px(1.))
+                    .bg(theme.color(GpuiThemeColor::HAIRLINE)),
+            )
     }
 
     /// Sort by `column`, ascending first and the other way while the list sorts by it.

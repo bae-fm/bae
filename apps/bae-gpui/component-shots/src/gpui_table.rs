@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     strings::DesktopTimeZone, BridgeReleaseStorageAction, BridgeSortDirection, BridgeStorageFilter,
     BridgeStorageSort, BridgeStorageSortField,
 };
-use bae_gpui_bae_kit_services::{DeviceTimeZone, ImageStore, StorageListRequest};
+use bae_gpui_bae_kit_services::{DeviceTimeZone, StorageListRequest};
 use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_fixtures::storage::StorageBoard;
 use bae_gpui_shots_harness::Scene;
@@ -20,14 +20,16 @@ use gpui::{
 
 use crate::{
     scenes::{component, preview, ComponentDraw},
-    storage_preview::{preview_library, settle_with_transfers},
+    storage_preview::{library_settling, preview_library, settle_library},
 };
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 4] = [
     component("gpui.component.table.rows", |w, cx| {
         draw(StorageBoard::preview, None, px(120.), w, cx)
     }),
-    SELECTED,
+    component("gpui.component.table.selected", |w, cx| {
+        draw(StorageBoard::preview, None, px(120.), w, cx)
+    }),
     component("gpui.component.table.beside-the-inspector", |w, cx| {
         draw(StorageBoard::preview, Some(px(560.)), px(120.), w, cx)
     }),
@@ -36,20 +38,20 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 4] = [
     }),
 ];
 
-/// The table with its second release selected, which [`settle_selected`] presses.
-pub(super) const SELECTED: Scene<ComponentDraw> =
-    component("gpui.component.table.selected", |w, cx| {
-        draw(StorageBoard::preview, None, px(120.), w, cx)
-    });
-
-pub(super) fn settle_selected(
+/// Settle the table of `scene`, after the press that selects a row in the selected one.
+pub(super) fn settle(
+    scene: &str,
     cx: &mut HeadlessAppContext,
     window: AnyWindowHandle,
 ) -> gpui::Result<()> {
-    settle_with_transfers(cx, window)?;
-    let press = WindowStep::Press("Field Recordings");
-    cx.update_window(window, |_, window, cx| press.perform(window, cx))?;
-    settle_with_transfers(cx, window)
+    let settling = library_settling(cx);
+    settle_library(&settling, cx, window)?;
+    if scene == "gpui.component.table.selected" {
+        let press = WindowStep::Press("Field Recordings");
+        cx.update_window(window, |_, window, cx| press.perform(window, cx))?;
+        settle_library(&settling, cx, window)?;
+    }
+    Ok(())
 }
 
 /// The menu's actions, which no preview runs.
@@ -89,10 +91,10 @@ fn draw(
             },
             search: String::new(),
         };
-        library.manager.update(cx, |manager, cx| manager.update(request.clone(), cx));
+        library.manager().update(cx, |manager, cx| manager.update(request.clone(), cx));
         let time_zone = DeviceTimeZone::default();
         time_zone.set(Some(DesktopTimeZone::UTC));
-        let images = ImageStore::new(library.handle.clone(), cx.background_executor().clone());
+        let images = library.images();
         let parts = TableParts {
             strings: chips.strings.clone(),
             theme: chips.theme.clone(),
@@ -111,7 +113,7 @@ fn draw(
             inspect: Box::new(|_, _, _| {}),
             layout_failed: Box::new(|error, _, _| panic!("{error}")),
         };
-        let manager = library.manager.clone();
+        let manager = library.manager();
         cx.new(|cx| GpuiTable::new(manager, cells, parts, handlers, request.sort, window, cx))
     });
     let table = shown.read(cx).clone();

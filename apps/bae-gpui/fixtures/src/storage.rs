@@ -4,22 +4,26 @@
 use std::{sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{
-    bridge_media_terms, BridgeCountLabel, BridgeDownloadEntryStep, BridgeDownloadKind,
-    BridgeDownloadOp, BridgeDownloadState, BridgeDownloadTransferProgress, BridgeFile,
-    BridgeFileDownload, BridgeFileKind, BridgeFileProblem, BridgeFileUpload,
-    BridgeHeldStorageSelection, BridgeInspectedRelease, BridgeMediaCount, BridgeMedium,
-    BridgeMoveToThisDeviceFileProgress, BridgeMoveToThisDeviceProgress, BridgeQueuedRelease,
-    BridgeReleaseQueueRun, BridgeReleaseStorageAction, BridgeReleaseUpload,
-    BridgeReleaseUploadTransfer, BridgeStorageInspector, BridgeStorageInspectorFile,
-    BridgeStorageInspectorTransfer, BridgeStorageRow, BridgeStorageRowStatus,
-    BridgeStorageSelection, BridgeStorageSoleRelease, BridgeTransferCount, BridgeTransferStage,
-    BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeUploadActivity,
-    BridgeUploadBar, BridgeUploadFileState, BridgeUploadProgress, BridgeUploadQueueRun,
-    BridgeUploadStep, BridgeUploadTransfer,
+    bridge_media_terms, BridgeCountLabel, BridgeCoverImageSource, BridgeDownloadEntryStep,
+    BridgeDownloadKind, BridgeDownloadOp, BridgeDownloadState, BridgeDownloadTransferProgress,
+    BridgeFile, BridgeFileDownload, BridgeFileKind, BridgeFileProblem, BridgeFileUpload,
+    BridgeHeldStorageSelection, BridgeImageRef, BridgeInspectedRelease, BridgeLibraryImageType,
+    BridgeMediaCount, BridgeMedium, BridgeMoveToThisDeviceFileProgress,
+    BridgeMoveToThisDeviceProgress, BridgeQueuedRelease, BridgeReleaseQueueRun,
+    BridgeReleaseStorageAction, BridgeReleaseUpload, BridgeReleaseUploadTransfer,
+    BridgeStorageInspector, BridgeStorageInspectorFile, BridgeStorageInspectorTransfer,
+    BridgeStorageRow, BridgeStorageRowStatus, BridgeStorageSelection, BridgeStorageSoleRelease,
+    BridgeTransferCount, BridgeTransferStage, BridgeTransfersFastValue,
+    BridgeTransfersFastValueChange, BridgeUploadActivity, BridgeUploadBar, BridgeUploadFileState,
+    BridgeUploadProgress, BridgeUploadQueueRun, BridgeUploadStep, BridgeUploadTransfer,
 };
+use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_fake_core::{
     fake_storage_row, FakeBridgeHost, FakeLibrary, FakeStorage, FakeTransferValues,
 };
+use bae_gpui_shots_harness::BaeShotLook;
+
+use crate::board_picture_bytes;
 
 /// Where a board's row says its release's files are.
 #[derive(Clone, Copy)]
@@ -97,6 +101,15 @@ fn noon((month, day): (u64, u64)) -> Duration {
     Duration::from_secs(days * 86_400 + 43_200)
 }
 
+/// The cover of `release`'s row, whose picture is the board's of its title.
+fn cover(release: &Listed) -> BridgeImageRef {
+    BridgeImageRef {
+        id: release_id(release.title),
+        version: "1".into(),
+        image_type: BridgeLibraryImageType::Cover,
+    }
+}
+
 fn row(release: &Listed) -> BridgeStorageRow {
     use BridgeReleaseStorageAction::{MoveToThisDevice, Pin, Unpin, Upload};
     let first_file = || format!("01 {}.flac", release.title);
@@ -141,6 +154,7 @@ fn row(release: &Listed) -> BridgeStorageRow {
     };
     let id = release_id(release.title);
     let mut row = fake_storage_row(&id, release.title, release.artist, status);
+    row.release.cover = Some(cover(release));
     let (medium, count) = release.medium;
     row.release.media = vec![BridgeMediaCount { medium, count }];
     row.release.media_terms = bridge_media_terms(row.release.media.clone());
@@ -186,12 +200,15 @@ fn share(file: &str, fraction: f64) -> BridgeTransfersFastValueChange {
     change(file, BridgeTransfersFastValue::FileShare { fraction })
 }
 
-/// The pin of `release` at `fraction` of its size.
-fn pinned_so_far(release: &Listed, fraction: f64) -> BridgeTransfersFastValueChange {
-    let total = release.megabytes * 1_000_000;
+/// The pin of `release` with `megabytes` of it done, a share of `fraction`.
+fn pinned_so_far(
+    release: &Listed,
+    megabytes: u64,
+    fraction: f64,
+) -> BridgeTransfersFastValueChange {
     let progress = BridgeDownloadTransferProgress {
-        bytes_done: (release.megabytes as f64 * fraction).round() as u64 * 1_000_000,
-        bytes_total: total,
+        bytes_done: megabytes * 1_000_000,
+        bytes_total: release.megabytes * 1_000_000,
         fraction,
         throughput_bps: Some(3_100_000),
     };
@@ -412,8 +429,8 @@ fn download(
 /// What a storage board shows.
 pub struct StorageBoard {
     releases: Vec<Listed>,
-    /// How many releases the list counts, where it has read fewer.
-    counted: Option<usize>,
+    /// How many of the last releases the list counts and has yet to read.
+    unread: usize,
     inspected: Option<BridgeStorageInspector>,
     file_details: Option<BridgeFile>,
     /// The values the transfers push, beside the footer's two rates.
@@ -428,7 +445,7 @@ impl StorageBoard {
     fn of(releases: &[Listed]) -> Self {
         Self {
             releases: releases.to_vec(),
-            counted: None,
+            unread: 0,
             inspected: None,
             file_details: None,
             transfers: FakeTransferValues::default(),
@@ -444,16 +461,17 @@ impl StorageBoard {
 
     /// The component previews' three releases, whose footer shows no rate.
     pub fn preview() -> Self {
-        let resting = inspector(Vec::new(), files(&FIELD_RECORDINGS, |_| FileAt::Rest));
+        let resting = inspector(Vec::new(), files(&FIELD_RECORDINGS[..3], |_| FileAt::Rest));
         let mut board = Self::of(&[RELEASES[1], RELEASES[3], RELEASES[4]]).inspecting(resting);
         board.queues = false;
         board
     }
 
-    /// The component preview of rows core has yet to answer.
+    /// The component preview of three rows and two that core has yet to answer.
     pub fn preview_loading() -> Self {
         let mut board = Self::preview();
-        board.counted = Some(5);
+        board.releases.extend([RELEASES[5], RELEASES[6]]);
+        board.unread = 2;
         board
     }
 
@@ -486,8 +504,8 @@ impl StorageBoard {
 
     /// The list whose first five rows core has answered.
     pub fn loading() -> Self {
-        let mut board = Self::of(&RELEASES[..5]);
-        board.counted = Some(RELEASES.len());
+        let mut board = Self::releases();
+        board.unread = 7;
         board
     }
 
@@ -509,7 +527,7 @@ impl StorageBoard {
         releases
             .insert(5, listed("Harbor Bells", "Odile Fen", CD, At::UploadQueued, 10, 342, (11, 2)));
         releases.insert(
-            10,
+            9,
             listed("Midnight Circuit", "Tomas Brell", CD, At::PinQueued, 11, 398, (9, 14)),
         );
         Self::of(&releases)
@@ -616,7 +634,7 @@ impl StorageBoard {
         let transfers = vec![BridgeStorageInspectorTransfer::MoveFailed {
             release: inspected_release(&release),
             changed: names[0].0.into(),
-            detail: None,
+            detail: Some("The file is 33.9 MB now and was 34.1 MB at import".into()),
         }];
         let files = files(names, |place| match place {
             0 => FileAt::Changed,
@@ -722,7 +740,7 @@ impl StorageBoard {
             _ => FileAt::PinQueued,
         });
         let mut board = board.inspecting(inspector(transfers, files));
-        board.transfers.pin_releases = vec![pinned_so_far(&release, 0.41)];
+        board.transfers.pin_releases = vec![pinned_so_far(&release, 140, 0.41)];
         board.transfers.pin_files = vec![share(LATE_ARRIVALS[0].0, 0.3)];
         board
     }
@@ -731,8 +749,8 @@ impl StorageBoard {
     pub fn stock(&self, storage: &mut FakeStorage) {
         let rows: Vec<BridgeStorageRow> = self.releases.iter().map(row).collect();
         storage.total_size = rows.iter().map(|row| row.release.total_size).sum();
-        storage.rows.clone_from(&rows);
-        storage.count = self.counted;
+        storage.rows = rows[..rows.len() - self.unread].to_vec();
+        storage.count = (self.unread > 0).then_some(rows.len());
         storage.selections = Some(Arc::new(move |ids| selection(&rows, ids)));
         storage.inspected.clone_from(&self.inspected);
         storage.file_details.clone_from(&self.file_details);
@@ -753,7 +771,9 @@ impl StorageBoard {
         transfers
             .upload_total
             .push(change("", BridgeTransfersFastValue::UploadTotal { transfer: total }));
+        // A search that lists no release leaves the queues running: Late Arrivals pins.
         let pinning = self.releases.iter().find(|release| matches!(release.at, At::Pinning));
+        let pinning = pinning.or(self.releases.is_empty().then_some(&RELEASES[5]));
         let moving = self.releases.iter().find(|release| matches!(release.at, At::Moving));
         let running = if self.moving { moving } else { pinning };
         storage.download_queue = running.map(|release| BridgeReleaseQueueRun {
@@ -761,7 +781,7 @@ impl StorageBoard {
             wait: None,
         });
         if let Some(release) = pinning.filter(|_| transfers.pin_releases.is_empty()) {
-            transfers.pin_releases.push(pinned_so_far(release, 0.3));
+            transfers.pin_releases.push(pinned_so_far(release, 103, 0.3));
         }
         let uploading = self.releases.iter().find(|release| matches!(release.at, At::Uploading));
         if let Some(release) = uploading {
@@ -779,6 +799,17 @@ impl StorageBoard {
     /// A device whose open library has the board's releases.
     pub fn host(self) -> FakeBridgeHost {
         let mut library = FakeLibrary::new("library-1");
+        // The side of the cover in a storage row.
+        let pixels = ImageStore::<()>::pixel_width(24., BaeShotLook::SCREEN.scale);
+        for release in &self.releases {
+            let image = cover(release);
+            let content = ImageContent::from(BridgeCoverImageSource::Library { image });
+            library.images.answer_image(
+                &content,
+                pixels,
+                Ok(Some(board_picture_bytes(release.title))),
+            );
+        }
         library.storage = Some(Arc::new(move |storage| self.stock(storage)));
         FakeBridgeHost::with_library(library)
     }

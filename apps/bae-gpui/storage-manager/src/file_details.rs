@@ -3,12 +3,12 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     text_direction::TextDirection,
-    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
     BridgeFile,
 };
 use bae_gpui_bae_kit_views::{shot_elements::shot_text, GpuiDivider, WindowAction};
-use bae_gpui_components::{GpuiFact, GpuiFactsGrid, LineCut};
-use gpui::{div, App, Div, FocusHandle, ParentElement, Styled, Window};
+use bae_gpui_components::{GpuiFact, GpuiFactsGrid, LineCut, WindowFrame};
+use gpui::{div, prelude::FluentBuilder, App, Div, FocusHandle, ParentElement, Styled, Window};
 
 use crate::QueueRow;
 
@@ -64,6 +64,10 @@ impl GpuiFileDetails {
             )
         };
         let facts = folder.into_iter().chain([kind]).chain(format).chain([size]).collect();
+        // The panel reaches the window's bottom corner on its trailing side, which a frame that
+        // bae draws rounds while the window is not maximized.
+        let rounded =
+            matches!(WindowFrame::for_window(window), WindowFrame::Client { maximized: false, .. });
         let body = div()
             .w_full()
             .flex()
@@ -73,6 +77,10 @@ impl GpuiFileDetails {
             .pt(ThemeSpace::GROUP + ThemeSpace::LINE)
             .pb(ThemeSpace::EDGE)
             .bg(theme.surfaces().elevated)
+            .when(rounded, |body| match direction.is_rtl() {
+                true => body.rounded_bl(ThemeRadius::WINDOW),
+                false => body.rounded_br(ThemeRadius::WINDOW),
+            })
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .child(
                 direction

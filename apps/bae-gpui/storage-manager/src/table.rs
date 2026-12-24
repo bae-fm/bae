@@ -126,6 +126,8 @@ pub struct GpuiTable<H: ImageCore> {
     /// row it opened on.
     waiting_menu: Option<(PresentationId, String)>,
     focus: FocusHandle,
+    /// Each column heading's sort button, by column.
+    sort_focus: [FocusHandle; StorageTableColumn::ALL.len()],
     _subscriptions: [Subscription; 3],
     _list: Option<Subscription>,
 }
@@ -179,6 +181,7 @@ impl<H: ImageCore> GpuiTable<H> {
             release_shown: Rc::default(),
             waiting_menu: None,
             focus: cx.focus_handle().tab_stop(true),
+            sort_focus: std::array::from_fn(|_| cx.focus_handle()),
             _subscriptions: subscriptions,
             _list: list,
         }

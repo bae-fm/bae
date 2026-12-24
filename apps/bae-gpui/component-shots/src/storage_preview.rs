@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     BridgeReleaseUploadTransfer, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
     BridgeUploadBar, BugReporter, RecordingBugReporter,
 };
-use bae_gpui_bae_kit_services::{PreparedLibrary, StorageManagerStore};
+use bae_gpui_bae_kit_services::{ImageStore, PreparedLibrary, StorageManagerStore};
 use bae_gpui_bae_kit_store::{DownloadStore, LatestFeed, OutboxStore, UnansweredCount};
 use bae_gpui_fake_core::{
     FakeAppHandle, FakeBridgeHost, FakeDownloads, FakeLibrary, FakeOutbox, FakeStream, OwedAnswers,
@@ -18,6 +18,7 @@ use bae_gpui_fixtures::storage::StorageBoard;
 use bae_gpui_services::desktop_services::DesktopServices;
 use bae_gpui_shots_harness::{component_settle, BaeShotLook};
 use bae_gpui_storage_cells::StorageChipParts;
+use bae_gpui_test_support::Settling;
 use gpui::{AnyWindowHandle, App, AppContext, Entity, Global, HeadlessAppContext, Window};
 
 /// The line a preview's transfers answer on, and the feeds that fill its stores until the
@@ -137,8 +138,26 @@ pub(super) struct PreviewLibrary {
     pub library: Arc<FakeLibrary>,
     pub handle: Arc<FakeAppHandle>,
     pub chips: StorageChipParts,
-    pub manager: Entity<StorageManagerStore>,
-    pub unanswered: UnansweredCount,
+    manager: Entity<StorageManagerStore>,
+    images: ImageStore<FakeAppHandle>,
+    unanswered: UnansweredCount,
+}
+
+impl PreviewLibrary {
+    /// The store a scene's component reads the list and the selection from.
+    pub(super) fn manager(&self) -> Entity<StorageManagerStore> {
+        self.manager.clone()
+    }
+
+    /// The store a scene's component reads its covers from.
+    pub(super) fn images(&self) -> ImageStore<FakeAppHandle> {
+        self.images.clone()
+    }
+
+    /// Counts the reads that wait for the fake core's answers.
+    pub(super) fn unanswered(&self) -> UnansweredCount {
+        self.unanswered.clone()
+    }
 }
 
 /// The library of `board`'s releases, with Field Recordings on its way to the cloud.
@@ -160,10 +179,12 @@ pub(super) fn preview_library(
         let manager = cx.new(|_| {
             StorageManagerStore::new(reads, unanswered.clone(), |error| panic!("{error}"))
         });
-        (library, handle, manager, unanswered)
+        let images = ImageStore::new(handle.clone(), cx.background_executor().clone());
+        cx.set_global(Covers(images.clone()));
+        (library, handle, manager, images, unanswered)
     });
-    let (library, handle, manager, unanswered) = opened.read(cx).clone();
-    PreviewLibrary { host, library, handle, chips, manager, unanswered }
+    let (library, handle, manager, images, unanswered) = opened.read(cx).clone();
+    PreviewLibrary { host, library, handle, chips, manager, images, unanswered }
 }
 
 /// Settle a component, first delivering the transfers its preview stated if it built chip
@@ -179,5 +200,33 @@ pub(super) fn settle_with_transfers(
             cx.run_until_parked();
         }
     }
+    component_settle(cx, window)
+}
+
+/// The covers of the library that a preview of the table or of the window reads.
+struct Covers(ImageStore<FakeAppHandle>);
+
+impl Global for Covers {}
+
+/// What waits for the answers of the preview's library, if it has one.
+pub(super) fn library_settling(cx: &mut HeadlessAppContext) -> Settling {
+    cx.run_until_parked();
+    cx.update(|cx| {
+        let line = cx.try_global::<Transfers>().map(|transfers| transfers.line.clone());
+        Settling::install(cx, line.unwrap_or_default())
+    })
+}
+
+/// Settle the table or the window over a preview's library: its frame asks for the covers,
+/// which decode before the picture.
+pub(super) fn settle_library(
+    settling: &Settling,
+    cx: &mut HeadlessAppContext,
+    window: AnyWindowHandle,
+) -> gpui::Result<()> {
+    component_settle(cx, window)?;
+    let covers = cx.update(|cx| cx.try_global::<Covers>().map(|covers| covers.0.clone()));
+    let unanswered = |_: &App| covers.as_ref().map_or(0, ImageStore::unanswered_images);
+    settling.wait_for_shot(cx, None, unanswered).map_err(io::Error::other)?;
     component_settle(cx, window)
 }

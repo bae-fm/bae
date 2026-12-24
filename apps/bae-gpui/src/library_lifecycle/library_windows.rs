@@ -48,6 +48,12 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         Some(settings)
     }
 
+    /// The pictures the open library has been asked for and has yet to answer.
+    #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
+    pub fn unanswered_images(&self) -> usize {
+        self.lifecycle.service.as_ref().map_or(0, |service| service.unanswered_images())
+    }
+
     /// The content of the Storage Manager window, for `window`, which shows it with its
     /// `theme`. `open_settings` shows Settings.
     pub fn storage_window(
