@@ -108,10 +108,6 @@
                     )
                 )
             }
-            // A closing detail fades out on the spring that shrinks it. Past
-            // the spring's end it paints nothing, while its layer's height
-            // passes below 0, which Core Animation reads back as a height
-            // above 0.
             let closing =
                 slots.filter { name, _ in
                     name.hasPrefix("detail") && name != openDetail

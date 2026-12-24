@@ -198,7 +198,19 @@
                 guard let shown = slotLayer.presentation(),
                     let frame = try MotionRecorder.shown(view)
                 else { continue }
-                frames["\(id)"] = frame
+                // A closing detail fades out on the spring that shrinks it.
+                // Past the spring's end it paints nothing, while its layer's
+                // height passes below 0, which Core Animation reads back as
+                // a height above 0: it has no height.
+                let faded =
+                    id.isDetail && id != openDetailSlot && shown.opacity <= 0
+                frames["\(id)"] =
+                    faded
+                    ? CGRect(
+                        origin: frame.origin,
+                        size: CGSize(width: frame.width, height: 0)
+                    )
+                    : frame
                 opacities["\(id)"] = Double(shown.opacity)
             }
             let stack = stacked.compactMap { sublayer in
