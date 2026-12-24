@@ -4689,13 +4689,14 @@ upload, a pin or a move to this computer, waiting or running. A notice names an
 original that the upload waits for, and another says that a pin or a move
 failed, with the reason behind *Details*. The sheet says why this computer can't
 play the release, offers the storage actions that apply to it, and *Export…*
-and *Save as…*, and hides them all while a change is under way. Under them a
-table lists the release's files with their audio, size and kind. The person
-sorts the table by *Name*, *Size* or *Kind*, by *Name* at first, and a second
-press on a heading reverses it. A release that the library no longer has says
-so, and a failed read of the files shows why, with *Retry* when a retry can
-help. Closing the sheet leaves a started action running, and its failure shows
-in an alert.
+and *Save as…*, and hides them all while a change is under way, except that a
+pin waiting its turn keeps them, with *Cancel pinning* in *Pin*'s place. Under
+them a table lists the release's files with their audio, size and kind. The
+person sorts the table by *Name*, *Size* or *Kind*, by *Name* at first, and a
+second press on a heading reverses it. A release that the library no longer has
+says so, and a failed read of the files shows why, with *Retry* when a retry
+can help. Closing the sheet leaves a started action running, and its failure
+shows in an alert.
 
 ### 4.3 Pinning and the cache
 
