@@ -24,7 +24,7 @@ use gpui::{
 };
 
 use crate::{
-    pane_column::pane_column,
+    pane_column::{control_row, pane_column},
     row_pop_up::row_pop_up,
     setting_toggle_row::SettingToggleRow,
     setting_write::{held_or, SettingWrite},
@@ -178,16 +178,15 @@ impl<H: LibrarySessionHandle> GpuiSettingsStorage<H> {
             .as_ref()
             .and_then(|held| *held.value())
             .unwrap_or(storage.cache_limit.choice);
-        let mut limit = GpuiRow::new(keep_up_to.clone());
-        limit.controls.push(row_pop_up(
-            Control::new("settings-cache-limit", keep_up_to, &self.limit_focus),
+        let pop_up = row_pop_up(
+            Control::new("settings-cache-limit", keep_up_to.clone(), &self.limit_focus),
             choices,
             shown_limit,
             choose,
             self.parts.presentations.clone(),
             theme,
-        ));
-        let rows = vec![BoxRow::Row(Box::new(cached)), BoxRow::Row(Box::new(limit))];
+        );
+        let rows = vec![BoxRow::Row(Box::new(cached)), control_row(keep_up_to, Some(pop_up))];
         GpuiSection {
             eyebrow: None,
             title: Some(title),

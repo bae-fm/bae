@@ -12,7 +12,7 @@ use gpui::{
 
 use crate::SelectableText;
 
-pub(crate) static TABULAR: LazyLock<FontFeatures> =
+static TABULAR: LazyLock<FontFeatures> =
     LazyLock::new(|| FontFeatures(Arc::new(vec![("tnum".into(), 1)])));
 
 pub struct GpuiFact {
