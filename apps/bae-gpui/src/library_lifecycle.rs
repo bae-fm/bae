@@ -315,6 +315,24 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         self.lifecycle.load_error.as_ref()
     }
 
+    /// Opens the locked library once more, as each sign that the person is back asks: *Retry*,
+    /// the window's activation, the computer's wake and the session's unlock.
+    pub fn retry_locked_open(&mut self, cx: &mut Context<Self>) {
+        if let AppScreen::KeychainLocked { library_id } = &self.screen {
+            self.request(LibraryRequest::Open(library_id.clone()), cx);
+        }
+    }
+
+    /// Reads the libraries again as the person comes back to bae, for the open library's menu.
+    pub(super) fn reload_libraries(&mut self, cx: &mut Context<Self>) {
+        if self.lifecycle.service.is_none() {
+            return;
+        }
+        let services = self.lifecycle.services.as_ref().expect("a library opens on the host");
+        let (host, unanswered) = (services.host.clone(), services.wiring.unanswered());
+        services.library_listing.update(cx, |listing, cx| listing.reload(host, unanswered, cx));
+    }
+
     /// Opens the requested library, and closes the current one once the new one has opened.
     pub fn switch_library(
         &mut self,
@@ -619,7 +637,12 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let running = self.lifecycle.shutdown.pending();
         if already_open {
             self.set_screen(AppScreen::Home, cx);
-        } else if self.lifecycle.service.is_none() && running.is_none() {
+        } else if running.is_none()
+            // An open from the locked screen leaves it at once, so that a second sign that
+            // the person is back finds no locked library.
+            && (self.lifecycle.service.is_none()
+                || matches!(self.screen, AppScreen::KeychainLocked { .. }))
+        {
             self.set_screen(AppScreen::Loading(LoadingWork::FindingLibraries), cx);
         }
         let background = cx.background_executor().clone();

@@ -1,5 +1,5 @@
 {
-  "checksum": "8fd232aa8de7160ba3cf4bfd209284a11fa738f047dad159ecc501402223991c",
+  "checksum": "cadba617227063b896d64438a5569ca52204b01a44b986993caadeb7347d428a",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -71104,6 +71104,7 @@
             "Win32_System_LibraryLoader",
             "Win32_System_Memory",
             "Win32_System_Pipes",
+            "Win32_System_RemoteDesktop",
             "Win32_System_SystemInformation",
             "Win32_System_SystemServices",
             "Win32_System_Threading",

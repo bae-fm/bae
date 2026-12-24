@@ -18,6 +18,8 @@ mod menu_handlers;
 mod open_library_menu;
 #[cfg(unix)]
 pub mod private_directory;
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+mod session_unlock;
 mod startup_failure;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 pub mod updates;
@@ -90,6 +92,8 @@ pub struct RootView<H: LibraryBootstrapHost<Handle: DesktopServices> = BridgeHos
     _decoration_observer: Subscription,
     frame: GpuiWindow,
     _wake_observer: Subscription,
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    _unlock_listener: Option<Task<()>>,
     file_panels: FilePanels,
     artwork_analyzer: GpuiArtworkAnalyzer,
     #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -145,9 +149,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Render for RootView<H> {
                 // Before the library host runs there is nothing to show.
                 (None, None) => div().into_any_element(),
             },
-            AppScreen::KeychainLocked { library_id } => {
-                app_screen::keychain_locked(self, library_id, theme, cx)
-            }
+            AppScreen::KeychainLocked { .. } => app_screen::keychain_locked(self, theme, cx),
             AppScreen::ResetRequired { library_id } => {
                 app_screen::reset(self, library_id, ResetPrompt::Offered, theme, cx)
             }
@@ -205,11 +207,14 @@ pub fn open_window(
         fonts,
         alert,
         GpuiWindowTheme::observe,
-        move |root, cx| {
+        move |root, window, cx| {
             #[cfg(any(target_os = "linux", target_os = "windows"))]
             {
                 root.media = Some(media_session::open);
+                root._unlock_listener = Some(session_unlock::listen(window, cx));
             }
+            #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+            let _ = window;
             root.start(services, cx);
         },
     )
@@ -231,7 +236,7 @@ pub fn open_window_with_locales(
         Ok(()),
         alert,
         GpuiWindowTheme::observe,
-        |_, _| {},
+        |_, _, _| {},
     )
 }
 
@@ -251,7 +256,7 @@ pub fn open_fixed_window(
         Ok(()),
         alert,
         move |_, cx| GpuiWindowTheme::fixed(theme, cx),
-        |_, _| {},
+        |_, _, _| {},
     )
 }
 
@@ -290,7 +295,7 @@ fn open_themed_window<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     fonts: io::Result<()>,
     alert: Entity<AppErrorAlert>,
     window_theme: impl FnOnce(&mut Window, &mut App) -> Entity<GpuiWindowTheme> + 'static,
-    start: impl FnOnce(&mut RootView<H>, &mut Context<RootView<H>>) + 'static,
+    start: impl FnOnce(&mut RootView<H>, &mut Window, &mut Context<RootView<H>>) + 'static,
 ) -> Task<gpui::Result<WindowHandle<RootView<H>>>> {
     let root = window_root(cx, preferences, bugs, reporter, fonts, alert, window_theme, start);
     cx.open_window(window_frame::primary_options(), root)
@@ -317,7 +322,7 @@ pub fn player_root_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
         Ok(()),
         alert,
         move |_, cx| GpuiWindowTheme::fixed(theme, cx),
-        move |root, cx| root.load_host(host, sorts, restore, report_screen, computer, cx),
+        move |root, _, cx| root.load_host(host, sorts, restore, report_screen, computer, cx),
     )
 }
 
@@ -329,7 +334,7 @@ fn window_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     fonts: io::Result<()>,
     alert: Entity<AppErrorAlert>,
     window_theme: impl FnOnce(&mut Window, &mut App) -> Entity<GpuiWindowTheme> + 'static,
-    start: impl FnOnce(&mut RootView<H>, &mut Context<RootView<H>>) + 'static,
+    start: impl FnOnce(&mut RootView<H>, &mut Window, &mut Context<RootView<H>>) + 'static,
 ) -> impl FnOnce(&mut Window, &mut App) -> Entity<RootView<H>> {
     let font_failure = match fonts {
         Ok(()) => None,
@@ -397,6 +402,8 @@ fn window_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
             let library_reporter = reporter.clone();
             cx.observe_window_activation(window, move |view, window, cx| {
                 if window.is_window_active() {
+                    view.retry_locked_open(cx);
+                    view.reload_libraries(cx);
                     view.refresh_device_time_zone(cx);
                     match preferences() {
                         Ok(preferences) => {
@@ -419,7 +426,10 @@ fn window_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
             let decorations = cx.observe_window_appearance(window, |_, window, _| window.refresh());
             let wake_root = cx.weak_entity();
             let wake_observer = cx.on_system_wake(move |cx| {
-                drop(wake_root.update(cx, |view, cx| view.refresh_device_time_zone(cx)));
+                drop(wake_root.update(cx, |view, cx| {
+                    view.retry_locked_open(cx);
+                    view.refresh_device_time_zone(cx);
+                }));
             });
             let file_panels = FilePanels::new(window, cx);
             let weak = cx.weak_entity();
@@ -455,6 +465,8 @@ fn window_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
                 _decoration_observer: decorations,
                 frame: GpuiWindow::new(cx),
                 _wake_observer: wake_observer,
+                #[cfg(any(target_os = "linux", target_os = "windows"))]
+                _unlock_listener: None,
                 file_panels,
                 artwork_analyzer: GpuiArtworkAnalyzer::new(),
                 #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -467,7 +479,7 @@ fn window_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
                 _error_alert: error_alert,
             };
             if matches!(root.screen, AppScreen::Loading(_)) {
-                start(&mut root, cx);
+                start(&mut root, window, cx);
             }
             root
         })

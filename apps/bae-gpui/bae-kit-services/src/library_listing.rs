@@ -98,6 +98,27 @@ impl WelcomeListings {
         cx.foreground_executor().spawn(async move { answered.recv().await.ok() })
     }
 
+    /// Read the libraries again, keeping the list when the read fails.
+    pub fn reload(
+        &mut self,
+        host: Arc<impl LibraryHost>,
+        unanswered: &UnansweredCount,
+        cx: &mut Context<Self>,
+    ) {
+        let query = host.list_libraries(self.asked.clone());
+        self.read.replace(|| {
+            answer_command(unanswered, query, cx, |list, answer, cx| match answer {
+                CommandAnswer::Returned(listing) => {
+                    list.state = LibraryListing::Listed(listing);
+                    cx.notify();
+                }
+                CommandAnswer::Failed(error) => {
+                    tracing::error!(%error, "Could not read the libraries again");
+                }
+            })
+        });
+    }
+
     /// A screen that showed the list is gone. A screen that replaced it may show it already.
     pub fn deactivate(&mut self) {
         self.showing -= 1;

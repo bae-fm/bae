@@ -8552,7 +8552,15 @@ keychain, and Android shows the failed open with *Retry*. iOS shows the
 failed open with *Retry* and opens the library again once the person
 unlocks the iPhone. The Windows and Linux app shows “Library locked” and asks
 the person to unlock the computer and choose *Try again*. The lock screen
-shows that action alongside the unlock instruction.
+shows that action alongside the unlock instruction. The app also tries once by
+itself when the computer wakes, when Windows or Linux's logind reports that the
+session unlocked, and when the person comes back to its window. A sign that
+arrives while that open runs starts no second one, and a desktop that reports
+no unlock keeps *Try again*.
+
+On Windows and Linux, bae reads the computer's libraries again when the person
+comes back to its window with a library open, for the menu that switches
+libraries. A read that fails keeps the list it had.
 
 On Windows and Linux, bae checks for unfinished removals and uses the
 device's library order, which puts the active library first. When a removal
@@ -8701,8 +8709,8 @@ and the sheet that opened it can then open another.
 Once the new library opens, bae closes the previous one, which stops its reads
 and clears its profile. A switch whose open fails leaves the current library
 open and shows the failure over it, in Activity. A locked keychain instead
-shows the locked screen until the person tries again. Asking for the library
-that is already open shows it again and opens nothing.
+shows the locked screen until the library is tried again (§9.1). Asking for the
+library that is already open shows it again and opens nothing.
 
 When reading a library's initial settings fails, the app closes that library
 and shows the settings failure. With no other library open, Details also shows

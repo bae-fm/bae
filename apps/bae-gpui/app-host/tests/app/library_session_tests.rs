@@ -213,6 +213,77 @@ async fn library_session_closes_the_window_after_a_switch_replaces_its_close(
     app.finish();
 }
 
+/// How many times the app has asked core to open a library by its id.
+fn opens_by_id(app: &FakeApp) -> usize {
+    session_calls(app).iter().filter(|call| call.name == "open_library").count()
+}
+
+#[gpui::test]
+async fn unlock_retries_pending_library_once(_cx: &mut TestAppContext) {
+    let mut library = FakeLibrary::new("locked-library");
+    library.open = Err(BridgeOpenError::KeychainLocked {
+        error: BridgeError::diagnostic(BridgeErrorCategory::KeyringLocked, "The fixture is locked"),
+    });
+    let mut app = FakeApp::open(FakeBridgeHost::with_library(library)).await;
+    app.settle().unwrap();
+    app.window.visual.deactivate_window();
+    app.settle().unwrap();
+    assert_eq!(opens_by_id(&app), 1);
+
+    let root = app.root;
+    let budget = || {
+        WorkBudget::discrete("Retry opening a locked library")
+            .allow_draws(4, "The app shows finding and opening before the retry result")
+    };
+    // The window is activated as the computer wakes and its session unlocks.
+    app.counted(budget(), |app| {
+        app.window.visual.update(|window, _| window.activate_window());
+        root.update(&mut app.cx, |root, _, cx| {
+            root.retry_locked_open(cx);
+            root.retry_locked_open(cx);
+        })
+        .expect("the test window is open");
+    });
+    assert_eq!(opens_by_id(&app), 2);
+
+    app.interaction(budget(), |window| window.click("retry-library"));
+    assert_eq!(opens_by_id(&app), 3);
+
+    let other = Arc::new(app.host.prepared(Arc::new(FakeLibrary::new("other"))));
+    root.update(&mut app.cx, |root, _, cx| root.open_prepared_library(other, None, cx))
+        .expect("the test window is open")
+        .expect("the host has started");
+    app.settle().unwrap();
+    let unlocked = WorkBudget::discrete("Unlock with another library open")
+        .allow_draws(0, "An unlock that opens no library changes nothing on screen");
+    app.counted(unlocked, |app| {
+        root.update(&mut app.cx, |root, _, cx| root.retry_locked_open(cx))
+            .expect("the test window is open");
+    });
+    assert_eq!(opens_by_id(&app), 3);
+    app.finish();
+}
+
+#[gpui::test]
+async fn library_session_reads_the_libraries_again_on_activation(_cx: &mut TestAppContext) {
+    // No work budget: the window has the focus back, and no menu that shows the list is open.
+    let app_library = FakeLibrary::new("open-library");
+    let mut app = FakeApp::open(FakeBridgeHost::with_library(app_library)).await;
+    app.settle().unwrap();
+    app.window.visual.deactivate_window();
+    app.settle().unwrap();
+    let reads = |app: &FakeApp| {
+        app.host.line.calls().iter().filter(|call| call.name == "list_libraries").count()
+    };
+    let before = reads(&app);
+
+    app.window.visual.update(|window, _| window.activate_window());
+    app.settle().unwrap();
+
+    assert_eq!(reads(&app), before + 1);
+    app.finish();
+}
+
 #[gpui::test]
 async fn library_session_retries_a_locked_open_by_id(_cx: &mut TestAppContext) {
     let mut library = FakeLibrary::new("locked-library");

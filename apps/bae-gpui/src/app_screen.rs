@@ -9,7 +9,7 @@ use bae_gpui_services::desktop_services::DesktopServices;
 use bae_gpui_welcome_screen::{GpuiWelcomeReset, ResetChoice, ResetPrompt};
 use gpui::{AnyElement, App, Context, Entity, IntoElement, Window};
 
-use crate::{library_lifecycle::LibraryRequest, startup_failure::StartupFailure, RootView};
+use crate::{startup_failure::StartupFailure, RootView};
 
 /// What the main window shows: what it waits on, or the window's home.
 pub(super) enum AppScreen {
@@ -64,7 +64,6 @@ impl LoadingWork {
 /// The keychain is locked: the person unlocks the computer and tries the open again.
 pub(super) fn keychain_locked<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     view: &RootView<H>,
-    library_id: &str,
     theme: GpuiTheme,
     cx: &mut Context<RootView<H>>,
 ) -> AnyElement {
@@ -72,8 +71,7 @@ pub(super) fn keychain_locked<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     let title = text!(strings, Localizable, "Library locked").into_owned();
     let line = text!(strings, Core, "ui.gpui.library_locked.line").into_owned();
     let retry_label = text!(strings, Localizable, "Try again");
-    let retry = LibraryRequest::Open(library_id.to_owned());
-    let request = cx.listener(move |root, _: &(), _, cx| root.request(retry.clone(), cx));
+    let request = cx.listener(|root, _: &(), _, cx| root.retry_locked_open(cx));
     let button = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
         Control::new("retry-library", retry_label, &view.retry_focus),
         theme,

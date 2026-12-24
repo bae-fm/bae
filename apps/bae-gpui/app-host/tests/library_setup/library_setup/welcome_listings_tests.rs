@@ -1,6 +1,8 @@
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::{BridgeLibraryState, RecordingBugReporter};
+use bae_gpui_bae_kit::{
+    BridgeError, BridgeErrorCategory, BridgeLibraryState, RecordingBugReporter,
+};
 use bae_gpui_bae_kit_services::{HostWiring, LibraryListing, LibraryRemovals, WelcomeListings};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -60,4 +62,27 @@ fn removal_reads_both_lists_again(cx: &mut TestAppContext) {
         .allow_draws(0, "The model opens no window")
         .check(&work.take())
         .unwrap();
+}
+
+#[gpui::test]
+fn a_failed_reload_keeps_the_list(cx: &mut TestAppContext) {
+    // No work budget: the model opens no window.
+    let host = Arc::new(FakeBridgeHost::device_with_a_library());
+    let unanswered = UnansweredCount::default();
+    let settling = cx.update(|cx| Settling::install(cx, host.line.clone()));
+    let listings = cx.new(|_| WelcomeListings::default());
+    listings.update(cx, |list, cx| list.refresh(host.clone(), &unanswered, cx).detach());
+    settling.wait(cx, |_| 0).unwrap();
+
+    host.lose_discovery(BridgeError::diagnostic(BridgeErrorCategory::Database, "no list"));
+    listings.update(cx, |list, cx| list.reload(host.clone(), &unanswered, cx));
+    settling.wait(cx, |_| 0).unwrap();
+
+    listings.read_with(cx, |list, _| {
+        let LibraryListing::Listed(answer) = list.state() else {
+            panic!("the list from before the failed read stays");
+        };
+        assert_eq!(answer.listing.libraries.len(), 1);
+    });
+    assert_eq!(unanswered.value(), 0);
 }

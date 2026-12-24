@@ -35,6 +35,7 @@ pub struct FakeBridgeHost {
     pub removals: crate::FakeLibraryRemovals,
     pub bootstrap: crate::FakeBootstrap,
     pub(super) creations: crate::library_setup::FakeLibraryCreations,
+    lost_discovery: OnceLock<BridgeError>,
 }
 
 impl FakeBridgeHost {
@@ -48,7 +49,13 @@ impl FakeBridgeHost {
             removals: crate::FakeLibraryRemovals::default(),
             bootstrap: crate::FakeBootstrap::default(),
             creations: Default::default(),
+            lost_discovery: Default::default(),
         }
+    }
+
+    /// Fails each later read of the libraries.
+    pub fn lose_discovery(&self, error: BridgeError) {
+        self.lost_discovery.set(error).expect("the libraries are lost once");
     }
 
     pub fn device_with_a_library() -> Self {
@@ -76,6 +83,9 @@ impl LibraryHost for FakeBridgeHost {
         self.line
             .call("list_libraries", "", || {
                 self.discovery.clone()?;
+                if let Some(error) = self.lost_discovery.get() {
+                    return Err(error.clone());
+                }
                 let created = self.creations.created();
                 let libraries: Vec<_> = self
                     .libraries
