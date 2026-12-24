@@ -1,6 +1,6 @@
 //! The Settings and Storage Manager windows, which open beside the main window.
 
-use bae_gpui_bae_kit::{bridge_words::DisplayError, strings::Strings, theme::GpuiWindowTheme};
+use bae_gpui_bae_kit::{strings::Strings, theme::GpuiWindowTheme};
 use bae_gpui_bae_kit_services::{ImageCore, LibraryBootstrapHost, LibraryCalls};
 use bae_gpui_bae_kit_views::{
     focus::{CloseWindow, ToggleWindowMaximized},
@@ -16,8 +16,9 @@ use gpui::{
 };
 
 use crate::{
-    library_lifecycle::LibraryChanged, window_frame, CompanionPlacement, CompanionWindow, RootView,
-    WindowFrameAutosave, WindowPlacementError,
+    library_lifecycle::LibraryChanged,
+    window_frame::{self, report_placement_failure},
+    CompanionPlacement, CompanionWindow, RootView, WindowFrameAutosave, WindowPlacementError,
 };
 
 /// `RootView`'s hold on one companion window.
@@ -63,22 +64,6 @@ pub(crate) struct CompanionRoot<H: LibraryBootstrapHost<Handle: DesktopServices>
     strings: Entity<Strings>,
     root: WeakEntity<RootView<H>>,
     _library: Subscription,
-}
-
-/// Shows in `window`'s alert that bae could not place a window, or keep its place.
-pub(crate) fn report_placement_failure(
-    alert: &Entity<AppErrorAlert>,
-    strings: &Entity<Strings>,
-    error: &WindowPlacementError,
-    window: &Window,
-    cx: &mut App,
-) {
-    crate::diagnostics::log_failure("Place a window", error);
-    let line = error.message(strings.read(cx)).into_owned();
-    let detail = std::error::Error::source(error).map(ToString::to_string);
-    let error = DisplayError { detail, offers_retry: false, ..DisplayError::new(line) };
-    let window = window.window_handle().window_id();
-    alert.update(cx, |alert, cx| alert.report(window, error, None, cx));
 }
 
 impl<H> CompanionRoot<H>

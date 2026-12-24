@@ -26,7 +26,8 @@ use std::{
     time::Duration,
 };
 
-use bae_gpui_bae_kit::{strings::Strings, text};
+use bae_gpui_bae_kit::{bridge_words::DisplayError, strings::Strings, text};
+use bae_gpui_services::app_error_alert::AppErrorAlert;
 use gpui::{
     App, AppContext, Context, Entity, Pixels, SharedString, Size, Subscription, Task, Window,
     WindowBounds,
@@ -73,6 +74,22 @@ impl WindowPlacementError {
     pub fn message(&self, strings: &Strings) -> std::borrow::Cow<'static, str> {
         text!(strings, Core, "ui.gpui.window.position_failed")
     }
+}
+
+/// Shows in `window`'s alert that bae could not place a window, or keep its place.
+pub(crate) fn report_placement_failure(
+    alert: &Entity<AppErrorAlert>,
+    strings: &Entity<Strings>,
+    error: &WindowPlacementError,
+    window: &Window,
+    cx: &mut App,
+) {
+    crate::diagnostics::log_failure("Place a window", error);
+    let line = error.message(strings.read(cx)).into_owned();
+    let detail = std::error::Error::source(error).map(ToString::to_string);
+    let error = DisplayError { detail, offers_retry: false, ..DisplayError::new(line) };
+    let window = window.window_handle().window_id();
+    alert.update(cx, |alert, cx| alert.report(window, error, None, cx));
 }
 
 /// The options and device preferences of a companion window before it opens.

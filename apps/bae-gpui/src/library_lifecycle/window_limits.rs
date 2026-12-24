@@ -6,8 +6,8 @@ use gpui::{Context, Window};
 
 use crate::{
     app_screen::AppScreen,
-    companion_root::report_placement_failure,
     main_window::{self, MainWindowLimits, WelcomeWindow},
+    window_frame::report_placement_failure,
     RootView, WindowPlacementError,
 };
 
