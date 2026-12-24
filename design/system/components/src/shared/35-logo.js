@@ -50,7 +50,7 @@
     var radius = macos ? '26%' : '22.5%';
     if (android) radius = mask === 'circle' ? '50%' : mask === 'squircle' ? '36%' : '18%';
     var sheepScale = { macos: 0.82, ios: 0.88, android: 0.84 };
-    var sheep = h(Sheep, { size: Math.round(size * (sheepScale[platform] ?? sheepScale.ios)), alt: 'bae' });
+    var sheep = h(Sheep, { size: size * (sheepScale[platform] ?? sheepScale.ios), alt: 'bae' });
     return h('div', { className: cx(macos && 'bae-app-icon-macos', macos && props.shadow && 'bae-app-icon-shadow'), style: { width: size, height: size, borderRadius: radius, background: ICON_TILE, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' } },
       android ? h('div', { style: { transform: 'translateX(' + (size * 0.02).toFixed(1) + 'px)' } }, sheep) : sheep);
   }
