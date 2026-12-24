@@ -52,14 +52,22 @@ private final class FieldWrites {
     struct Write {
         let text: String
         let task: Task<CommitAnswer, Never>
+        /// Where the write of later text puts itself when it replaces this
+        /// one before core answered it.
+        let replacement: Replacement
         /// `nil` while core has not answered.
         var answer: CommitAnswer?
+        /// A stored value that arrived while the field kept this write's text.
+        var heldBack: String?
+    }
+
+    @MainActor
+    final class Replacement {
+        var task: Task<CommitAnswer, Never>?
     }
 
     /// The write in flight, or else the answered one.
     var latest: Write?
-    /// A stored value that arrived while the field kept its own text.
-    var heldBack: String?
 }
 
 /// A text field for a value stored elsewhere, whose draft commits on blur,
@@ -271,24 +279,32 @@ public struct CommittedTextField: View {
     @discardableResult
     func commit(_ text: String) -> Task<CommitAnswer, Never>? {
         pause.cancel()
+        var replaced: FieldWrites.Write?
         if let write = writes.latest, write.answer == nil {
             if write.text == text { return write.task }
-            write.task.cancel()
+            replaced = write
         }
         else if text == value {
             writes.latest = nil
-            writes.heldBack = nil
             return nil
         }
-        // What this write sends replaces a value stored before it.
-        writes.heldBack = nil
+        let replacement = FieldWrites.Replacement()
         let task = UnansweredCommand.task(counting: commandCount) {
             let answer = await onCommit(text)
-            // A cancelled write is one that a later write replaced.
-            if !Task.isCancelled { answered(answer) }
+            // A replaced write answers as the one that replaced it does.
+            if let later = replacement.task { return await later.value }
+            answered(answer)
             return answer
         }
-        writes.latest = FieldWrites.Write(text: text, task: task)
+        replaced?.replacement.task = task
+        replaced?.task.cancel()
+        // What this write sends replaces a value stored before it, so it
+        // holds none back.
+        writes.latest = FieldWrites.Write(
+            text: text,
+            task: task,
+            replacement: replacement
+        )
         return task
     }
 
@@ -296,7 +312,9 @@ public struct CommittedTextField: View {
     /// arrived while the field waited for it.
     private func answered(_ answer: CommitAnswer) {
         writes.latest?.answer = answer
-        if answer == .stored, let held = writes.heldBack { show(held) }
+        if answer == .stored, let held = writes.latest?.heldBack {
+            show(held)
+        }
     }
 
     /// Shows the stored value, unless the field has the focus or keeps text
@@ -304,7 +322,7 @@ public struct CommittedTextField: View {
     private func show(_ stored: String) {
         guard !focused else { return }
         if let write = writes.latest, write.answer != .stored {
-            writes.heldBack = stored
+            writes.latest?.heldBack = stored
         }
         else {
             draft = stored

@@ -180,6 +180,45 @@ struct CommittedTextFieldOffTests {
         }
     }
 
+    /// A write that a later one replaces answers as the later one does, so
+    /// a command that waits for it goes on with the text the person sees.
+    @Test
+    func aReplacedWriteAnswersAsTheOneThatReplacedIt() async throws {
+        let commands = EditingCommitCommands()
+        let (release, released) = AsyncStream.makeStream(of: Void.self)
+        var sent: [String] = []
+        try await SnapshotTestSupport.withHostedWindow(
+            CommittedTextField(
+                placeholder: "Username",
+                value: "",
+                editingCommands: commands,
+                onCommit: { text in
+                    sent.append(text)
+                    guard sent.count == 1 else { return .stored }
+                    // The later write's cancel ends this wait.
+                    for await _ in release { break }
+                    return Task.isCancelled ? .notStored : .stored
+                }
+            )
+            .environment(\.debounceClock, DebounceClock(ManualClock())),
+            size: NSSize(width: 280, height: 32)
+        ) { window, host in
+            let editor = try await type("typed", into: window, host)
+            let request = Task { await commands.commitActiveEdits() }
+            try await SnapshotTestSupport.untilWindows { !sent.isEmpty }
+            try await SnapshotTestSupport.settle(host)
+
+            HostedInput.focus(editor, in: window)
+            try await SnapshotTestSupport.settle(host)
+            try HostedInput.type("typed again", in: window)
+            try HostedInput.keyDown(.return, in: window)
+
+            #expect(await request.value == .stored)
+            #expect(sent.count == 2)
+            released.finish()
+        }
+    }
+
     /// The hosted field, focused, with `text` typed into it.
     private func type(
         _ text: String,
