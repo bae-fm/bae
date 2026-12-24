@@ -12,8 +12,9 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{S3SetupField, S3SetupFields};
 use bae_gpui_bae_kit_views::{
-    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, GpuiButton,
-    GpuiNotice, GpuiSection, NoticeHeading, NoticeLook, NoticeRow, Presentations, WindowAction,
+    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, FailureNotice,
+    GpuiButton, GpuiNotice, GpuiSection, NoticeHeading, NoticeLook, NoticeRow, Presentations,
+    WindowAction,
 };
 use bae_gpui_components::{
     BoxRow, FieldNote, FieldRowLabel, GpuiBox, GpuiFieldRow, GpuiS3KeyFields, GpuiSheetFooter,
@@ -25,8 +26,6 @@ use gpui::{
     ParentElement, Render, Role, SharedString, StatefulInteractiveElement, Styled, Subscription,
     Window,
 };
-
-use crate::failed_read_notice::FailureNotice;
 
 /// Sets up S3 storage with what the person typed.
 pub type SetUpS3 = Rc<dyn Fn(BridgeSaveSyncConfig, &mut Window, &mut App)>;
@@ -180,6 +179,7 @@ impl GpuiS3Form {
         }
         let notice = FailureNotice {
             id: "s3-refusal",
+            title: None,
             error: &error.display_error(strings)?,
             look,
             retry: None,

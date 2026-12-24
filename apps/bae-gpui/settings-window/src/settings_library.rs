@@ -16,8 +16,9 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
-    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, GpuiButton, GpuiRow,
-    GpuiSection, RowPress, RowPressKind, RowText, RowValue, WindowAction,
+    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, FailedReadNotice,
+    GpuiButton, GpuiRow, GpuiSection, NoticeLook, RowPress, RowPressKind, RowText, RowValue,
+    WindowAction,
 };
 use bae_gpui_components::{BoxRow, GpuiBox};
 use bae_gpui_services::{
@@ -34,7 +35,6 @@ use gpui::{
 
 use crate::{
     admin_changes_section::AdminChangesSection,
-    failed_read_notice::FailedReadNotice,
     library_rename::LibraryRename,
     pane_column::pane_column,
     rating_systems_section::{follow_rating_systems, rating_systems_section},
@@ -359,6 +359,8 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
             rows.push(BoxRow::Notice(
                 FailedReadNotice {
                     id: "library-name-failed",
+                    title: None,
+                    look: NoticeLook::Filled(Default::default()),
                     error,
                     retry: Rc::new(move |_, cx| {
                         // A released pane has closed.
@@ -435,6 +437,8 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
                 rows.push(BoxRow::Notice(
                     FailedReadNotice {
                         id: "library-people-failed",
+                        title: None,
+                        look: NoticeLook::Filled(Default::default()),
                         error,
                         retry: Rc::new(move |_, cx| {
                             membership.update(cx, |membership, cx| membership.retry(cx))

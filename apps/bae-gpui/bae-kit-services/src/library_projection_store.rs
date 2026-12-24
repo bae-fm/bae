@@ -343,9 +343,13 @@ impl LibraryProjectionStore {
         cx.notify();
     }
 
-    /// Open new reads of the shown playlist's page, after one of them failed.
-    pub fn retry_playlist(&mut self, reads: &impl PlaylistReads, cx: &mut Context<Self>) {
-        let Some(id) = self.playlists.shown.clone() else { return };
+    /// Open new reads of the playlist's page, after one of them failed.
+    pub fn retry_playlist(
+        &mut self,
+        id: String,
+        reads: &impl PlaylistReads,
+        cx: &mut Context<Self>,
+    ) {
         drop(self.dismiss_playlist(cx));
         self.show_playlist(id, reads, cx);
     }

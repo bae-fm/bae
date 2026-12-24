@@ -88,8 +88,9 @@ where
     }
 
     /// Follow the two reads of the page. The entries show under the head, which
-    /// says whether the person's entries move, so none show before it, and none
-    /// show in place of a read that failed. A playlist the library no longer
+    /// says whether the playlist is the person's own: only its rows offer Remove
+    /// from playlist, and only another person's tracks drag out. So no entry
+    /// shows before the head, or in place of a read that failed. A playlist the library no longer
     /// holds returns the pane to the list.
     fn follow_page(&mut self, cx: &mut Context<Self>) {
         let head = self.parts.projections.read(cx).playlist_head();
@@ -135,9 +136,11 @@ where
     fn retry(&self) -> WindowAction {
         let library = self.parts.library.clone();
         let projections = self.parts.projections.clone();
+        let playlist = self.playlist_id.clone();
         Rc::new(move |_, cx| {
             let reads = library.playlist_reads();
-            projections.update(cx, |store, cx| store.retry_playlist(&*reads, cx));
+            let playlist = playlist.clone();
+            projections.update(cx, |store, cx| store.retry_playlist(playlist, &*reads, cx));
         })
     }
 

@@ -22,6 +22,7 @@ pub use library_row::{
     LibraryRowPress, LibraryRowShown,
 };
 pub use listed_track_actions::{
-    clear_picks_while_shown, ListedTrackActions, ListedTrackRow, TrackDrag, TrackListing,
+    clear_picks_while_shown, DrawnTrack, ListedTrackActions, ListedTrackRow, TrackDrag,
+    TrackListing,
 };
 pub use queue_actions::{Dropped, QueueActions};

@@ -312,6 +312,14 @@ pub fn playlist_command(interaction: &'static str) -> WorkBudget {
         .allow_draws(3, "GPUI draws the press, the release and core's answer")
 }
 
+/// A press on an entry's Remove from playlist, after which core answers and the page's entries
+/// arrive without it.
+#[cfg(debug_assertions)]
+pub fn playlist_remove(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(4, "GPUI draws the press, the release, core's answer and the entries")
+}
+
 /// A press on the New playlist sheet's Create, after which the new playlist's page opens.
 #[cfg(debug_assertions)]
 pub fn playlist_create(interaction: &'static str) -> WorkBudget {

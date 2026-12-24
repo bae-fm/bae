@@ -14,8 +14,8 @@ use bae_gpui_bae_kit_services::{StorageFolderBrowser, StorageFolderEvent, Storag
 use bae_gpui_bae_kit_views::{
     control::Control, focus::kept_focus, shot_elements::shot_text,
     view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, ButtonSize, ButtonTone,
-    GpuiButton, GpuiNotice, GpuiRow, NoticeHeading, NoticeLook, NoticeRow, Presentations, RowPress,
-    RowPressKind, ROW_HEIGHT,
+    FailureNotice, GpuiButton, GpuiNotice, GpuiRow, NoticeHeading, NoticeLook, NoticeRow,
+    Presentations, RowPress, RowPressKind, ROW_HEIGHT,
 };
 use bae_gpui_components::{BoxRow, FieldRowLabel, GpuiBox, GpuiFieldRow, GpuiTextField, LineCut};
 use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, InputKind, TextEditor};
@@ -25,8 +25,6 @@ use gpui::{
     ScrollStrategy, SharedString, StatefulInteractiveElement, Styled, Subscription,
     UniformListScrollHandle, Window,
 };
-
-use crate::failed_read_notice::FailureNotice;
 
 /// The rows the list shows at once, past which it scrolls.
 const VISIBLE_ROWS: f32 = 6.;
@@ -357,6 +355,7 @@ impl GpuiFolderPicker {
         if let Some(error) = error.and_then(|error| error.display_error(strings)) {
             let notice = FailureNotice {
                 id: "folder-failure",
+                title: None,
                 error: &error,
                 look: NoticeLook::Quiet(NoticeRow::default()),
                 retry: None,

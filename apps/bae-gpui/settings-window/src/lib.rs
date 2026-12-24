@@ -2,7 +2,6 @@
 
 mod admin_changes_section;
 mod cloud_home;
-mod failed_read_notice;
 mod gpui_folder_picker;
 mod gpui_qr_scanner;
 mod gpui_s3_form;
@@ -23,7 +22,6 @@ mod settings_window;
 
 pub use admin_changes_section::AdminChangesSection;
 pub use cloud_home::{CloudHomeKey, GpuiCloudHome, OpenCauses};
-pub use failed_read_notice::FailedReadNotice;
 pub use gpui_folder_picker::GpuiFolderPicker;
 pub use gpui_qr_scanner::{GpuiQrScanner, QrScannerState};
 pub use gpui_s3_form::{GpuiS3Form, SetUpS3};

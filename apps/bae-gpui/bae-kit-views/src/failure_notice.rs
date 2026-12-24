@@ -1,19 +1,24 @@
+//! Why something failed, said where its result would show.
+
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, StatusTone},
     strings::Strings,
     theme::GpuiTheme,
 };
-use bae_gpui_bae_kit_views::{
-    focus::kept_focus, GpuiNotice, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook,
-    Presentations, WindowAction,
-};
 use gpui::{AnyElement, App, ElementId, Entity, FocusHandle, SharedString, Window};
 
-/// Why a pane's read failed. *Details* opens the causes, and *Retry* shows when
-/// reading again can help.
+use crate::{
+    error_details_opener, focus::kept_focus, GpuiNotice, NoticeAction, NoticeDetails,
+    NoticeHeading, NoticeLook, NoticeOpening, Presentations, WindowAction,
+};
+
+/// Why a read failed. *Details* opens the causes, and *Retry* shows when reading again can help.
 pub struct FailedReadNotice {
-    /// Names the notice among the pane's, and keeps its buttons' focus.
+    /// Names the notice in its window, and keeps its buttons' focus.
     pub id: &'static str,
+    /// What heads the notice, or none for the failure's own line.
+    pub title: Option<SharedString>,
+    pub look: NoticeLook,
     pub error: DisplayError,
     /// Reads again.
     pub retry: WindowAction,
@@ -29,13 +34,14 @@ impl FailedReadNotice {
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
-        let Self { id, error, retry } = self;
+        let Self { id, title, look, error, retry } = self;
         let retry_focus = kept_focus((ElementId::from(id), "retry-focus"), window, cx);
         let details_focus = kept_focus((ElementId::from(id), "details-focus"), window, cx);
         FailureNotice {
             id,
+            title,
             error: &error,
-            look: NoticeLook::Filled(Default::default()),
+            look,
             retry: Some((retry, &retry_focus)),
             details_focus,
         }
@@ -45,27 +51,34 @@ impl FailedReadNotice {
 
 /// Why something failed. *Details* opens the causes, and *Retry* shows when the caller can do it
 /// again and doing so can help.
-pub(crate) struct FailureNotice<'a> {
+pub struct FailureNotice<'a> {
     /// Names the notice.
-    pub(crate) id: &'static str,
-    pub(crate) error: &'a DisplayError,
+    pub id: &'static str,
+    /// What heads the notice, or none for the failure's own line.
+    pub title: Option<SharedString>,
+    pub error: &'a DisplayError,
     /// Filled in part of a screen, quiet inside a dialog or a sheet.
-    pub(crate) look: NoticeLook,
-    pub(crate) retry: Option<(WindowAction, &'a FocusHandle)>,
-    pub(crate) details_focus: FocusHandle,
+    pub look: NoticeLook,
+    pub retry: Option<(WindowAction, &'a FocusHandle)>,
+    pub details_focus: FocusHandle,
 }
 
 impl FailureNotice<'_> {
-    pub(crate) fn element(
+    pub fn element(
         self,
         presentations: &Entity<Presentations>,
         strings: &Entity<Strings>,
         theme: GpuiTheme,
         cx: &App,
     ) -> AnyElement {
-        let Self { id, error, look, retry, details_focus } = self;
-        let line: SharedString = error.line.clone().into();
-        let mut notice = GpuiNotice::new(id, NoticeHeading::Line(line), StatusTone::Danger, look);
+        let Self { id, title, error, look, retry, details_focus } = self;
+        // The words the *Details* alert is headed by.
+        let said = title.clone().unwrap_or_else(|| error.line.clone().into());
+        let heading = match title {
+            Some(title) => NoticeHeading::Titled { title, advice: None, listed: Vec::new() },
+            None => NoticeHeading::Line(said.clone()),
+        };
+        let mut notice = GpuiNotice::new(id, heading, StatusTone::Danger, look);
         notice.action = retry.and_then(|(retry, focus)| {
             NoticeAction::retry(
                 error,
@@ -76,7 +89,14 @@ impl FailureNotice<'_> {
             )
         });
         notice.details =
-            NoticeDetails::alert(presentations.downgrade(), strings.clone(), details_focus, error);
+            error_details_opener(error, said, None, presentations.downgrade(), strings).map(
+                |open| NoticeDetails {
+                    opening: NoticeOpening::Button,
+                    focus: details_focus,
+                    tab_stop: true,
+                    open,
+                },
+            );
         notice.element(theme, strings.read(cx), cx)
     }
 }

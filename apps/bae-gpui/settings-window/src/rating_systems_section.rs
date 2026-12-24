@@ -12,16 +12,14 @@ use bae_gpui_bae_kit::{
     BridgeRatedItems, BridgeRatingSystem,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::kept_focus, GpuiRow, GpuiSection, PopUpChoose, RowValue,
+    control::Control, focus::kept_focus, FailedReadNotice, GpuiRow, GpuiSection, NoticeLook,
+    PopUpChoose, RowValue,
 };
 use bae_gpui_components::{BoxRow, GpuiBox, GpuiNote};
 use bae_gpui_services::rating_systems_store::{RatingSystemsCalls, RatingSystemsStore};
 use gpui::{App, Entity, IntoElement, SharedString, Window};
 
-use crate::{
-    failed_read_notice::FailedReadNotice, row_pop_up::row_pop_up,
-    settings_pane_parts::SettingsPaneParts,
-};
+use crate::{row_pop_up::row_pop_up, settings_pane_parts::SettingsPaneParts};
 
 /// Starts the read of the systems, which [`RatingSystemsStore::suspend`] ends.
 pub(crate) fn follow_rating_systems<C: RatingSystemsCalls>(
@@ -67,6 +65,8 @@ pub(crate) fn rating_systems_section<C: RatingSystemsCalls>(
         let (store, calls, parts_again) = (store.clone(), calls.clone(), parts.clone());
         let notice = FailedReadNotice {
             id: "rating-systems-failed",
+            title: None,
+            look: NoticeLook::Filled(Default::default()),
             error,
             retry: Rc::new(move |_, cx| {
                 drop(store.update(cx, |store, cx| store.suspend(cx)));

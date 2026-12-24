@@ -15,18 +15,15 @@ use bae_gpui_bae_kit_services::{
     Library, LibraryCalls, LibrarySessionHandle, MembershipStore, Sync,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::kept_focus, ButtonAction, GpuiButton, GpuiRow, GpuiSection,
-    NoticeLook, RowText, StatusChip,
+    control::Control, focus::kept_focus, ButtonAction, FailedReadNotice, FailureNotice, GpuiButton,
+    GpuiRow, GpuiSection, NoticeLook, RowText, StatusChip,
 };
 use bae_gpui_components::{BoxRow, GpuiBox};
 use gpui::{
     AnyElement, App, Context, ElementId, Entity, IntoElement, SharedString, Subscription, Window,
 };
 
-use crate::{
-    failed_read_notice::{FailedReadNotice, FailureNotice},
-    settings_pane_parts::SettingsPaneParts,
-};
+use crate::settings_pane_parts::SettingsPaneParts;
 
 /// The admin changes of one place, which the view that shows them observes and draws with
 /// [`Self::section`]. It reads them from when it is made until it is dropped.
@@ -112,6 +109,8 @@ impl<H: LibrarySessionHandle + LibraryCalls> AdminChangesSection<H> {
             rows.push(BoxRow::Notice(
                 FailedReadNotice {
                     id: "admin-changes-failed",
+                    title: None,
+                    look: NoticeLook::Filled(Default::default()),
                     error,
                     retry: Rc::new(move |_, cx| {
                         membership.update(cx, |membership, cx| membership.retry(cx))
@@ -125,6 +124,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> AdminChangesSection<H> {
             rows.push(BoxRow::Notice(
                 FailureNotice {
                     id: "admin-change-failed",
+                    title: None,
                     error: &error,
                     look: NoticeLook::Filled(Default::default()),
                     retry: None,

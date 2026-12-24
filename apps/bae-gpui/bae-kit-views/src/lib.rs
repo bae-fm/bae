@@ -15,6 +15,7 @@ mod divider;
 mod error_details;
 mod error_line;
 mod eyebrow;
+mod failure_notice;
 mod fast_value_glide;
 pub mod focus;
 mod heart;
@@ -70,6 +71,7 @@ pub use error_details::{
 };
 pub use error_line::GpuiErrorLine;
 pub use eyebrow::GpuiEyebrow;
+pub use failure_notice::{FailedReadNotice, FailureNotice};
 pub use fast_value_glide::{playback_fill, GlideFrames};
 pub use heart::Heart;
 pub use help_tag::GpuiHelpTag;

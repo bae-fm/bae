@@ -1,11 +1,11 @@
 use std::{rc::Rc, time::Duration};
 
 use bae_gpui_album_tracks::{GpuiTrackRow, TrackLeadActions};
-use bae_gpui_bae_kit::{theme::ThemeOpacity, BridgeTrackList, BridgeTrackRating};
+use bae_gpui_bae_kit::{theme::ThemeOpacity, BridgeTrackList};
 use bae_gpui_bae_kit_services::{LibraryCalls, LibrarySessionHandle};
 use bae_gpui_bae_kit_store::Track;
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, AnchorBounds};
-use bae_gpui_library_kit::{ListedTrackActions, ListedTrackRow};
+use bae_gpui_library_kit::{DrawnTrack, ListedTrackActions, ListedTrackRow};
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave, ui_store::TrackFlash};
 use gpui::{
     div, ClickEvent, Context, ElementId, FocusHandle, InteractiveElement, IntoElement,
@@ -68,12 +68,7 @@ pub(crate) struct TrackRowView<H: LibrarySessionHandle, C: OutputCalls, E: Track
     track: Track,
     /// The width of the release's number column.
     position_width: Pixels,
-    /// The tracks an action on this row runs on, as the row last drew them, and
-    /// whether the row is picked.
-    targets: Vec<String>,
-    picked: bool,
-    /// The rating the row drew last.
-    rating: BridgeTrackRating,
+    drawn: DrawnTrack,
     flash: Option<Flash>,
     focus: FocusHandle,
     play_focus: FocusHandle,
@@ -106,17 +101,13 @@ where
             cx.observe(actions.theme(), |_, _, cx| cx.notify()),
             cx.observe(actions.strings(), |_, _, cx| cx.notify()),
         ];
-        let picked = ui.read(cx).picked_tracks(cx).contains(&track.id);
-        let targets = ui.read(cx).track_targets(&track.id, cx);
-        let rating = actions.shown_rating(&track.id, track.rating, cx);
+        let drawn = DrawnTrack::new(&actions, &track.id, track.rating, cx);
         Self {
             actions,
             release_id,
             track,
             position_width,
-            targets,
-            picked,
-            rating,
+            drawn,
             flash: None,
             focus: cx.focus_handle(),
             play_focus: cx.focus_handle(),
@@ -130,26 +121,20 @@ where
         if self.track != *track || self.position_width != position_width {
             self.track = track.clone();
             self.position_width = position_width;
-            self.rating = self.actions.shown_rating(&track.id, track.rating, cx);
+            self.drawn.follow_rating(&self.actions, &track.id, track.rating, cx);
             cx.notify();
         }
     }
 
     fn follow_picks(&mut self, cx: &mut Context<Self>) {
-        let ui = self.actions.ui().read(cx);
-        let picked = ui.picked_tracks(cx).contains(&self.track.id);
-        let targets = ui.track_targets(&self.track.id, cx);
-        if picked != self.picked || targets != self.targets {
-            self.picked = picked;
-            self.targets = targets;
+        if self.drawn.follow_picks(&self.actions, &self.track.id, cx) {
             cx.notify();
         }
     }
 
     fn follow_rating(&mut self, cx: &mut Context<Self>) {
-        let rating = self.actions.shown_rating(&self.track.id, self.track.rating, cx);
-        if rating != self.rating {
-            self.rating = rating;
+        let (track, rating) = (&self.track.id, self.track.rating);
+        if self.drawn.follow_rating(&self.actions, track, rating, cx) {
             cx.notify();
         }
     }
@@ -230,8 +215,8 @@ where
             let mut row =
                 GpuiTrackRow::album(element_id, &self.track, self.position_width, lead, strings);
             row.hover = hover;
-            row.picked = self.picked;
-            row.rating = self.rating;
+            row.picked = self.drawn.picked;
+            row.rating = self.drawn.rating;
             row.flash = self.flash.as_ref().map(|flash| flash.opacity);
             row.album_element(theme, strings, window, cx)
         });

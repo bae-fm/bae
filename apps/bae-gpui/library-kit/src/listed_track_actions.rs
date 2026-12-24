@@ -1,9 +1,11 @@
 //! What a list's track menu and rows do with a track: the Mac's
 //! `ListedTrackActions`.
 
+mod drawn_track;
 mod listed_track_menu;
 mod picks_track;
 
+pub use drawn_track::DrawnTrack;
 pub use listed_track_menu::{ListedTrackRow, TrackListing};
 pub use picks_track::{clear_picks_while_shown, TrackDrag};
 

@@ -14,8 +14,8 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{Library, LibraryCalls, LibrarySessionHandle, Sync};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
-    control::Control, ButtonAction, ButtonKind, EntitySheet, GpuiButton, NoticeLook, Presentations,
-    WindowAction,
+    control::Control, ButtonAction, ButtonKind, EntitySheet, FailureNotice, GpuiButton, NoticeLook,
+    Presentations, WindowAction,
 };
 use bae_gpui_components::{
     FieldNote, GpuiSheet, GpuiSheetFooter, GpuiTextField, SheetHeading, SheetLayout,
@@ -29,8 +29,6 @@ use gpui::{
     div, px, AnyElement, App, AppContext, Context, Entity, FocusHandle, Focusable, IntoElement,
     ParentElement, SharedString, Styled, Task, Window,
 };
-
-use crate::failed_read_notice::FailureNotice;
 
 /// What renaming the library takes from the window it opens over.
 pub struct LibraryRename<C: LibraryNameCalls, H: LibrarySessionHandle> {
@@ -232,6 +230,7 @@ impl<C: LibraryNameCalls, H: LibrarySessionHandle + LibraryCalls> RenameSheet<C,
         let failure = self.error.as_ref().map(|error| {
             FailureNotice {
                 id: "library-rename-failed",
+                title: None,
                 error,
                 look: NoticeLook::Quiet(Default::default()),
                 retry: None,

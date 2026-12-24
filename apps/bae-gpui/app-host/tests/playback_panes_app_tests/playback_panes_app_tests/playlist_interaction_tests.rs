@@ -20,7 +20,7 @@ use bae_gpui_playlists::{
 use bae_gpui_services::ui_store::{SheetRequest, UiStore};
 use bae_gpui_work_budgets::{
     playlist_command, playlist_create, playlist_edit, playlist_entry_play, playlist_open,
-    WorkBudget,
+    playlist_remove, WorkBudget,
 };
 use gpui::{
     div, point, px, AppContext, Context, Entity, FocusHandle, IntoElement, Modifiers, MouseButton,
@@ -498,12 +498,12 @@ async fn removing_takes_the_entry_off(_cx: &mut TestAppContext) {
     });
     stage.window.input.activate_accessibility();
     stage.window.app.settle().unwrap();
-    stage.window.counted(playlist_command("Remove from playlist"), |window| {
-        window.screen_reader_click("MenuItemRadio", "Remove from playlist")
+    let reads = stage.reads.clone();
+    stage.window.counted(playlist_remove("Remove from playlist"), |window| {
+        window.screen_reader_click("MenuItemRadio", "Remove from playlist");
+        reads.answer_entries("playlist-1", vec![entry(1), entry(3)]);
     });
     assert_eq!(stage.calls("remove_entry"), ["playlist-1, position-2"]);
-    stage.reads.answer_entries("playlist-1", vec![entry(1), entry(3)]);
-    stage.settle();
     assert!(!stage.shows("entry-position-2"), "{:?}", stage.words());
     assert!(stage.shows("entry-position-1") && stage.shows("entry-position-3"));
     stage.finish();

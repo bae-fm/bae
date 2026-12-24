@@ -3,12 +3,12 @@
 use bae_gpui_album_tracks::{
     GpuiTrackRow, TrackRemoval, TrackRowLead, TrackRowLift, TrackRowListed,
 };
-use bae_gpui_bae_kit::{BridgePlaylistEntryRow, BridgeTrackList, BridgeTrackRating, ImageTurn};
+use bae_gpui_bae_kit::{BridgePlaylistEntryRow, BridgeTrackList, ImageTurn};
 use bae_gpui_bae_kit_services::{
     ImageCore, LibraryCalls, LibrarySessionHandle, Playback, PlaylistWrites,
 };
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, AnchorBounds, WindowAction};
-use bae_gpui_library_kit::{ListedTrackRow, TrackListing};
+use bae_gpui_library_kit::{DrawnTrack, ListedTrackRow, TrackListing};
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave};
 use gpui::{
     div, ClickEvent, Context, ElementId, FocusHandle, InteractiveElement, IntoElement,
@@ -31,12 +31,7 @@ pub(crate) struct PlaylistEntryView<
     entry: BridgePlaylistEntryRow,
     /// Whether the playlist is the person's own, which lets them change it.
     yours: bool,
-    /// The tracks an action on this row runs on, as the row last drew them, and
-    /// whether the row is picked.
-    targets: Vec<String>,
-    picked: bool,
-    /// The rating the row drew last.
-    rating: BridgeTrackRating,
+    drawn: DrawnTrack,
     focus: FocusHandle,
     anchor: AnchorBounds,
 }
@@ -60,18 +55,13 @@ where
         cx.observe(&parts.strings, |_, _, cx| cx.notify()).detach();
         cx.observe(&parts.theme, |_, _, cx| cx.notify()).detach();
         let track = &entry.track_row.track;
-        let ui = parts.ui.read(cx);
-        let picked = ui.picked_tracks(cx).contains(&track.track_id);
-        let targets = ui.track_targets(&track.track_id, cx);
-        let rating = parts.actions.shown_rating(&track.track_id, track.rating, cx);
+        let drawn = DrawnTrack::new(&parts.actions, &track.track_id, track.rating, cx);
         Self {
             parts,
             playlist_id,
             entry,
             yours,
-            targets,
-            picked,
-            rating,
+            drawn,
             focus: cx.focus_handle(),
             anchor: AnchorBounds::default(),
         }
@@ -90,27 +80,20 @@ where
         self.entry = entry.clone();
         self.yours = yours;
         let track = &self.entry.track_row.track;
-        self.rating = self.parts.actions.shown_rating(&track.track_id, track.rating, cx);
+        self.drawn.follow_rating(&self.parts.actions, &track.track_id, track.rating, cx);
         cx.notify();
     }
 
     fn follow_picks(&mut self, cx: &mut Context<Self>) {
         let track = &self.entry.track_row.track.track_id;
-        let ui = self.parts.ui.read(cx);
-        let picked = ui.picked_tracks(cx).contains(track);
-        let targets = ui.track_targets(track, cx);
-        if picked != self.picked || targets != self.targets {
-            self.picked = picked;
-            self.targets = targets;
+        if self.drawn.follow_picks(&self.parts.actions, track, cx) {
             cx.notify();
         }
     }
 
     fn follow_rating(&mut self, cx: &mut Context<Self>) {
         let track = &self.entry.track_row.track;
-        let rating = self.parts.actions.shown_rating(&track.track_id, track.rating, cx);
-        if rating != self.rating {
-            self.rating = rating;
+        if self.drawn.follow_rating(&self.parts.actions, &track.track_id, track.rating, cx) {
             cx.notify();
         }
     }
@@ -171,9 +154,9 @@ where
             text: Some(strings.ungrouped_integer(self.entry.number.into()).into()),
             width: GpuiPlaylistPage::NUMBER_WIDTH,
         };
-        row.picked = self.picked;
+        row.picked = self.drawn.picked;
         row.hover = *over.read(cx);
-        row.rating = self.rating;
+        row.rating = self.drawn.rating;
         let title = row.title.clone();
         let images = &self.parts.images;
         let drawn = self.parts.strings.update(cx, |strings, cx| {
