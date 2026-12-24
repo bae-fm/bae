@@ -89,3 +89,72 @@ async fn selection_answer_for_rows_no_longer_selected_offers_no_action(_cx: &mut
     stage.point_of("Move to cloud");
     stage.finish();
 }
+
+/// Press `keys` over the table, handing on the selection's answer of `selected`.
+fn keys(stage: &mut WindowStage, keys: &str, selected: &[usize]) {
+    let storage = stage.storage.clone();
+    let line = stage.window.app.host.line.clone();
+    let budget = WorkBudget::discrete("Select with the keyboard")
+        .allow_draws(3, "GPUI draws the key, core's range and the selection's answer");
+    stage.window.counted(budget, |input| {
+        input.shortcut(keys);
+        input.visual.run_until_parked();
+        while line.hand_on_next() {
+            input.visual.run_until_parked();
+        }
+        storage.selection_read().owe(Ok(super::window_stage::answered(selected)));
+    });
+}
+
+/// The releases core was last told are selected.
+fn selected(stage: &WindowStage) -> String {
+    stage.calls("storage_selection.set_selected").pop().expect("core was told a selection")
+}
+
+#[gpui::test]
+async fn arrows_move_the_selection(_cx: &mut TestAppContext) {
+    let mut stage = WindowStage::open().await;
+    click(&mut stage, "Album 02", Modifiers::none(), &[2], 2);
+
+    keys(&mut stage, "down", &[3]);
+    assert_eq!(selected(&stage), r#"["rel-row-3"]"#);
+    keys(&mut stage, "up", &[2]);
+    assert_eq!(selected(&stage), r#"["rel-row-2"]"#);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn shift_arrow_extends_the_selection(_cx: &mut TestAppContext) {
+    let mut stage = WindowStage::open().await;
+    click(&mut stage, "Album 02", Modifiers::none(), &[2], 2);
+
+    keys(&mut stage, "shift-down", &[2, 3]);
+
+    let asked = stage.calls("storage_ids_between").pop().expect("core was asked for the range");
+    assert!(asked.ends_with(r#""rel-row-2", "rel-row-3""#), "{asked}");
+    assert_eq!(selected(&stage), r#"["rel-row-2", "rel-row-3"]"#);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn shift_click_selects_the_range_core_answers(_cx: &mut TestAppContext) {
+    let mut stage = WindowStage::open().await;
+    click(&mut stage, "Album 01", Modifiers::none(), &[1], 2);
+
+    click(&mut stage, "Album 03", Modifiers { shift: true, ..Modifiers::none() }, &[1, 3], 2);
+
+    let asked = stage.calls("storage_ids_between").pop().expect("core was asked for the range");
+    assert!(asked.ends_with(r#""rel-row-1", "rel-row-3""#), "{asked}");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn control_a_selects_the_whole_list(_cx: &mut TestAppContext) {
+    let mut stage = WindowStage::open().await;
+    click(&mut stage, "Album 01", Modifiers::none(), &[1], 2);
+
+    keys(&mut stage, "ctrl-a", &[1, 2, 3, 4]);
+
+    assert_eq!(selected(&stage), r#"["rel-row-1", "rel-row-2", "rel-row-3", "rel-row-4"]"#);
+    stage.finish();
+}
