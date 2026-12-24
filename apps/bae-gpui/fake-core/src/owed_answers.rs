@@ -171,18 +171,20 @@ impl State {
     }
 
     /// The next owed answer to a call.
-    fn take_call(&mut self) -> Option<Waker> {
+    fn take_call(&mut self, of: impl Fn(&Call) -> bool) -> Option<Waker> {
         // BTreeMap visits equal requests in arrival order.
         let (&id, _) = self
             .calls
             .iter()
-            .filter(|(_, call)| self.eligible(call))
+            .filter(|(_, call)| self.eligible(call) && of(call))
             .min_by_key(|(_, call)| &call.request)?;
         self.calls.get_mut(&id)?.waiting.take()
     }
 
     fn take_next(&mut self) -> Option<Waker> {
-        self.take_unless_in_flight(|state| state.take_read(|_| true).or_else(|| state.take_call()))
+        self.take_unless_in_flight(|state| {
+            state.take_read(|_| true).or_else(|| state.take_call(|_| true))
+        })
     }
 }
 
@@ -236,11 +238,13 @@ impl OwedAnswers {
         wake(next)
     }
 
-    /// Hand on an answer that a read of `operation` owes, ahead of the reads
-    /// that opened before it.
+    /// Hand on an answer that a read or a call of `operation` owes, ahead of
+    /// the answers owed before it.
     pub fn hand_on(&self, operation: &str) -> bool {
         let next = self.state.lock().unwrap().take_unless_in_flight(|state| {
-            state.take_read(|read| read.subscription.name == operation)
+            state
+                .take_read(|read| read.subscription.name == operation)
+                .or_else(|| state.take_call(|call| call.request.name == operation))
         });
         wake(next)
     }

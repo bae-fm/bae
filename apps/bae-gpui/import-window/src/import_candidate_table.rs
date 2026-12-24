@@ -197,22 +197,31 @@ impl<H: ImageCore> ImportCandidateTable<H> {
         cx.notify();
     }
 
-    /// Ask where the release of the person's place sits now, and put it back there.
+    /// Ask where the release of the person's place sits now, and put it back there. The count
+    /// and the rows are read apart, so the answer can be ahead of the rows the table has; the
+    /// place then stays kept until the delivery of those rows asks again.
     fn keep_place(&mut self, cx: &mut Context<Self>) {
         let Some(located) = self.slot.update(cx, ImportListSlot::position_of_place) else {
             return;
         };
-        let offset = self.slot.read(cx).place().offset;
+        let place = self.slot.read(cx).place().clone();
         self.keeping = Some(cx.spawn(async move |table, cx| {
             let position = located.await;
             drop(table.update(cx, |table, cx| {
+                let ahead_of_rows = position
+                    .and_then(|position| table.rows.read(cx).row(position))
+                    .is_some_and(|row| selection_key(row) != place.candidate_key.as_deref());
+                if ahead_of_rows {
+                    return;
+                }
                 table.keeping = None;
                 match position {
                     Some(position) if position == table.list.logical_scroll_top().item_ix => {}
                     Some(position) => {
-                        table
-                            .list
-                            .scroll_to(ListOffset { item_ix: position, offset_in_item: offset });
+                        table.list.scroll_to(ListOffset {
+                            item_ix: position,
+                            offset_in_item: place.offset,
+                        });
                         cx.notify();
                     }
                     // The list no longer shows the release, so the row on top is the place.

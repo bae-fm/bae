@@ -77,6 +77,29 @@ async fn delivery_keeps_the_row_on_top(_cx: &mut TestAppContext) {
     table.finish();
 }
 
+/// The count of a delivery can arrive ahead of its rows, and core can say where the release on
+/// top sits now while the table still has the rows from before the delivery.
+#[gpui::test]
+async fn a_position_answered_before_its_rows_keeps_the_row_on_top(_cx: &mut TestAppContext) {
+    let mut table = TableStage::open(fixtures(releases(80))).await;
+    table.scroll_to_release(30);
+    let top = table.top_of("Release 30");
+    let rows = (100..105).map(release).chain(releases(80)).collect();
+
+    table.list.deliver(&request(), page(rows));
+    table.app.cx.run_until_parked();
+    for operation in ["subscribe_list_count", "candidate_position"] {
+        assert!(table.app.host.line.hand_on(operation), "{operation} owes no answer");
+        table.app.cx.run_until_parked();
+    }
+    table.app.settle().unwrap();
+
+    assert_eq!(table.place().candidate_key, Some(release_row(30).candidate_key));
+    assert_eq!(table.place().position, 35);
+    assert_eq!(table.top_of("Release 30"), top);
+    table.finish();
+}
+
 #[gpui::test]
 async fn remount_finds_the_place(_cx: &mut TestAppContext) {
     let mut table = TableStage::open(fixtures(releases(80))).await;
