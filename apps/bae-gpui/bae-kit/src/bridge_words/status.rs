@@ -16,8 +16,9 @@ use bae_bridge_settings::{
 use bae_bridge_shared::{
     bridge_cloud_provider_label_key, BridgeCloudProvider, BridgeCountdown, BridgeFolderLabel,
     BridgeFormerDeviceState, BridgeLibraryStanding, BridgeS3ProfileName, BridgeStandingState,
-    BridgeStorageLocation, BridgeSyncCause, BridgeSyncShown, BridgeSyncTone,
+    BridgeStorageLocation, BridgeSyncCause, BridgeSyncFix, BridgeSyncShown, BridgeSyncTone,
 };
+use bae_bridge_shared::{BridgeMessage, BridgeMessageArg};
 
 use super::{BridgeText, DisplayName, LocalizedFailure, Title};
 use crate::strings::{Argument, Strings};
@@ -63,6 +64,8 @@ impl StatusWords for BridgeSyncShown {
 
 pub trait SyncWords: StatusWords {
     fn short_status_line(&self, strings: &Strings) -> Cow<'static, str>;
+    /// Why the state is what it is, in this computer's terms.
+    fn cause_line(&self, strings: &Strings) -> Option<Cow<'static, str>>;
     fn cause_countdown(&self) -> Option<&BridgeCountdown>;
 }
 
@@ -74,6 +77,40 @@ pub trait LastSyncedWords {
 impl SyncWords for BridgeSyncShown {
     fn short_status_line(&self, strings: &Strings) -> Cow<'static, str> {
         strings.core(&self.short_status_key, &[])
+    }
+
+    fn cause_line(&self, strings: &Strings) -> Option<Cow<'static, str>> {
+        let Some(cause) = self.cause.as_ref() else {
+            // Core gives no cause for a sign-in that bae runs, whose line names the provider.
+            let Some(BridgeSyncFix::SignIn { provider }) = &self.fix else { return None };
+            let provider = provider.display_name(strings).into_owned();
+            return Some(strings.message(&BridgeMessage {
+                key: "ui.gpui.sync.cause.sign_in_again".into(),
+                args: vec![BridgeMessageArg::new("provider", provider)],
+            }));
+        };
+        Some(match cause {
+            BridgeSyncCause::Message { message, .. } => strings.message(message),
+            BridgeSyncCause::DeviceDiskFull => {
+                text!(strings, Core, "ui.gpui.sync.cause.disk_full")
+            }
+            BridgeSyncCause::DeviceKeysUnreadable => {
+                text!(strings, Core, "ui.gpui.sync.cause.keyring_locked")
+            }
+            BridgeSyncCause::BaeProblemOnDevice => {
+                text!(strings, Core, "ui.gpui.sync.cause.problem_on_computer")
+            }
+            BridgeSyncCause::EnterNewRestoreCode { made_on } => {
+                let enter = text!(strings, Core, "ui.gpui.sync.cause.enter_new_restore_code");
+                match made_on {
+                    Some(made_on) => Cow::Owned(format!("{} {enter}", strings.message(made_on))),
+                    None => enter,
+                }
+            }
+            BridgeSyncCause::ChangesStayOnDevice => {
+                text!(strings, Core, "ui.gpui.sync.cause.changes_stay")
+            }
+        })
     }
 
     fn cause_countdown(&self) -> Option<&BridgeCountdown> {

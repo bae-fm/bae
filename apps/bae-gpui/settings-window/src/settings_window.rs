@@ -1,6 +1,6 @@
 //! The Settings window: the panes down the side, the chosen one beside them.
 
-use std::{rc::Rc, sync::Arc};
+use std::{rc::Rc, sync::Arc, time::SystemTime};
 
 use bae_gpui_bae_kit::{
     restore_preference::GpuiRestorePreference,
@@ -11,14 +11,14 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{
     app_cloud_providers, AppService, ConfigStore, DeviceStorageStore, DeviceTimeZone, ImageCore,
-    ImageStore, Library, LibraryCalls,
+    ImageStore, Library, LibraryCalls, SyncStatusStore,
 };
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
 use bae_gpui_bae_kit_views::{
     focus::{self, CloseWindow},
     shot_elements,
     view_work_counter::ViewWorkCounter,
-    Presentations, WindowAction,
+    Presentations,
 };
 use bae_gpui_components::{ErrorAlert, GpuiWindow, WindowFrame};
 use bae_gpui_services::{
@@ -33,12 +33,13 @@ use bae_gpui_services::{
     ui_store::UiStore,
 };
 use gpui::{
-    div, px, size, AnyElement, AnyView, App, AppContext, Context, Div, Empty, Entity, FocusHandle,
+    div, px, size, AnyElement, AnyView, App, AppContext, Context, Div, Entity, FocusHandle,
     InteractiveElement, IntoElement, ParentElement, Pixels, Render, Size, StyleRefinement, Styled,
     Subscription, Window,
 };
 
 use crate::{
+    gpui_settings_sync::{GpuiSettingsSync, SyncPageParts},
     gpui_settings_sync_setup::{GpuiSettingsSyncSetup, PrintRestoreCode, SyncSetupParts},
     settings_about::{BuildStamp, GpuiSettingsAbout},
     settings_appearance::GpuiSettingsAppearance,
@@ -46,7 +47,7 @@ use crate::{
     settings_import::{GpuiSettingsImport, ImportPaneCalls},
     settings_library::{
         FolderOpener, GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores,
-        LibrarySettingsStores, MakeLibraryPage, MakePeoplePage,
+        LibrarySettingsStores, MakePeoplePage, MakeSyncPage, SetUpCloudHome,
     },
     settings_pane_parts::SettingsPaneParts,
     settings_playback::{GpuiSettingsPlayback, PlaybackPaneStores},
@@ -56,6 +57,7 @@ use crate::{
     settings_storage::GpuiSettingsStorage,
     settings_subsonic::GpuiSettingsSubsonic,
     settings_transfers::GpuiSettingsTransfers,
+    sync_fix_button::SyncFixActions,
     ChoosePicture, GpuiPageHeading, GpuiSettingsPeople, GpuiSettingsSidebar, PeoplePageStores,
 };
 
@@ -82,6 +84,46 @@ impl<H: DesktopServices> ServerPaneStores<H> {
     }
 }
 
+/// What the Sync page takes from the app: the fixes the app carries out, and the time that
+/// *Last synced* and a countdown are told from.
+pub struct SyncPageApp {
+    pub actions: SyncFixActions,
+    pub now: Rc<dyn Fn() -> SystemTime>,
+}
+
+/// What each Sync page is made of.
+struct SyncPageSources<H: DesktopServices + LibraryCalls> {
+    parts: SettingsPaneParts,
+    library: Rc<Library<H>>,
+    cloud: Arc<H::CloudSyncSetup>,
+    status: SyncStatusStore,
+    config: ConfigStore,
+    print: PrintRestoreCode,
+    reporter: Arc<dyn BugReporter>,
+    zone: Entity<DeviceTimeZone>,
+    sync_page: SyncPageApp,
+}
+
+fn sync_page_maker<H: DesktopServices + LibraryCalls>(from: SyncPageSources<H>) -> MakeSyncPage {
+    Rc::new(move |reveal, set_up, window, cx| {
+        let of = SyncPageParts {
+            parts: from.parts.clone(),
+            sync: from.library.sync(),
+            cloud: from.cloud.clone(),
+            status: from.status.clone(),
+            config: from.config.clone(),
+            reveal,
+            print: from.print.clone(),
+            reporter: from.reporter.clone(),
+            zone: from.zone.clone(),
+            now: from.sync_page.now.clone(),
+            actions: from.sync_page.actions.clone(),
+            set_up,
+        };
+        cx.new(|cx| GpuiSettingsSync::new(of, window, cx)).into()
+    })
+}
+
 /// Logs a failed call and shows it in the window's alert.
 pub type ReportFailure = Rc<dyn Fn(&'static str, &BridgeError, &mut App)>;
 
@@ -99,23 +141,30 @@ enum Pane {
 /// Makes the view of a page's pane.
 type MakePane = Box<dyn Fn(SettingsPage, &mut Window, &mut App) -> Option<Pane>>;
 
+/// Prints a restore code's page with the system's dialog.
+fn restore_code_printer(
+    strings: Entity<Strings>,
+    reporter: Arc<dyn BugReporter>,
+    zone: Entity<DeviceTimeZone>,
+) -> PrintRestoreCode {
+    let printing = RestoreCodePrinting::system(reporter);
+    Rc::new(move |code, location, window, cx| {
+        let zone = zone.read(cx).snapshot();
+        strings.update(cx, |strings, cx| {
+            printing.print(code, location, zone.as_ref(), strings, window, cx)
+        })
+    })
+}
+
 /// Opens the sheet that sets up the library's cloud home.
 fn cloud_home_setup<H: DesktopServices + LibraryCalls>(
     parts: SettingsPaneParts,
     library: Rc<Library<H>>,
     calls: Arc<H::CloudSyncSetup>,
     reporter: Arc<dyn BugReporter>,
-    zone: Entity<DeviceTimeZone>,
-) -> WindowAction {
-    let printing = RestoreCodePrinting::system(reporter.clone());
-    let strings = parts.strings.clone();
-    let print: PrintRestoreCode = Rc::new(move |code, location, window, cx| {
-        let zone = zone.read(cx).snapshot();
-        strings.update(cx, |strings, cx| {
-            printing.print(code, location, zone.as_ref(), strings, window, cx)
-        })
-    });
-    Rc::new(move |window, cx| {
+    print: PrintRestoreCode,
+) -> SetUpCloudHome {
+    Rc::new(move |reveal, done, window, cx| {
         let setup = SyncSetupParts::new(
             library.sync(),
             calls.clone(),
@@ -123,13 +172,13 @@ fn cloud_home_setup<H: DesktopServices + LibraryCalls>(
             print.clone(),
             parts.presentations.downgrade(),
             parts.ui.clone(),
+            reveal,
             reporter.clone(),
             parts.unanswered().clone(),
             parts.theme.clone(),
             parts.strings.clone(),
         );
-        // The Sync page is not built, so finishing setup leaves the pane as it is.
-        GpuiSettingsSyncSetup::open(setup, |_, _| (), window, cx)
+        GpuiSettingsSyncSetup::open(setup, move |window, cx| done(window, cx), window, cx)
     })
 }
 
@@ -143,7 +192,8 @@ fn pane_maker<H: DesktopServices + LibraryCalls + ImageCore>(
     people_stores: PeoplePageStores<H>,
     playback_stores: PlaybackPaneStores,
     folders: Entity<FolderOpener>,
-    set_up_cloud_home: WindowAction,
+    sync_page: MakeSyncPage,
+    set_up_cloud_home: SetUpCloudHome,
     outbox: Entity<OutboxStore>,
     downloads: Entity<DownloadStore>,
     storage: Entity<DeviceStorageStore>,
@@ -153,16 +203,13 @@ fn pane_maker<H: DesktopServices + LibraryCalls + ImageCore>(
     import: ImportPaneCalls<H>,
     outputs: Entity<Outputs<H::Outputs>>,
 ) -> MakePane {
-    // A page of the Library pane that is not built shows its heading alone.
-    let unbuilt: MakeLibraryPage = Rc::new(|_, cx| cx.new(|_| Empty).into());
     let (people_parts, people_library) = (parts.clone(), library.clone());
     let people_page: MakePeoplePage = Rc::new(move |back, window, cx| {
         let (parts, library) = (people_parts.clone(), people_library.clone());
         let stores = people_stores.clone();
         cx.new(|cx| GpuiSettingsPeople::new(parts, stores, library, back, window, cx)).into()
     });
-    let caller =
-        LibraryPaneCaller { sync_page: unbuilt.clone(), set_up_cloud_home, people_page, folders };
+    let caller = LibraryPaneCaller { sync_page, set_up_cloud_home, people_page, folders };
     Box::new(move |page, window, cx| match page {
         SettingsPage::Appearance => {
             let pane = cx.new(|cx| GpuiSettingsAppearance::new(parts.clone(), library.clone(), cx));
@@ -331,6 +378,7 @@ impl GpuiSettingsWindow {
         unanswered: UnansweredCount,
         navigation: Entity<SettingsNavigation>,
         restore: Entity<GpuiRestorePreference>,
+        sync_page: SyncPageApp,
         build: BuildStamp,
         servers: ServerPaneStores<H>,
         window: &mut Window,
@@ -386,13 +434,29 @@ impl GpuiSettingsWindow {
             stores.cast_start().clone(),
         );
         let folders = cx.new(|_| FolderOpener::new(Rc::new(open_in_file_manager)));
+        let print = restore_code_printer(
+            parts.strings.clone(),
+            servers.reporter.clone(),
+            stores.device_time_zone().clone(),
+        );
         let set_up_cloud_home = cloud_home_setup(
             parts.clone(),
             library.clone(),
             stores.handle().cloud_sync_setup(),
             servers.reporter.clone(),
-            stores.device_time_zone().clone(),
+            print.clone(),
         );
+        let sync_page = sync_page_maker(SyncPageSources {
+            parts: parts.clone(),
+            library: library.clone(),
+            cloud: stores.handle().cloud_sync_setup(),
+            status: stores.sync_status_store().clone(),
+            config: stores.config_store().clone(),
+            print,
+            reporter: servers.reporter.clone(),
+            zone: stores.device_time_zone().clone(),
+            sync_page,
+        });
         let make_pane = pane_maker(
             parts,
             library,
@@ -400,6 +464,7 @@ impl GpuiSettingsWindow {
             people_stores,
             playback_stores,
             folders,
+            sync_page,
             set_up_cloud_home,
             stores.outbox_store().clone(),
             stores.download_store().clone(),

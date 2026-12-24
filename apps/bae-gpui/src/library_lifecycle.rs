@@ -30,6 +30,7 @@ use bae_gpui_services::{
     user_defaults_codable::BrowseSortPreferences,
 };
 use bae_gpui_settings_window::BuildStamp;
+use bae_gpui_welcome_screen::{LibraryRestore, ResetCause};
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext, AsyncApp, BackgroundExecutor, Context, Entity,
     Task, WeakEntity, Window,
@@ -90,12 +91,24 @@ pub(super) struct PendingOpen {
 pub(super) enum LibraryRequest {
     Discover,
     Open(String),
-    /// Reset this computer's copy of a library, or finish a reset that stopped partway.
-    Reset(ResetLibrary),
+    /// Reset this computer's copy of a library, or finish a reset that stopped partway. The
+    /// cause is what the reset screen says when a new reset fails.
+    Reset(ResetLibrary, ResetCause),
+    /// Close the open library and show this in its place.
+    Close(AfterClose),
     /// Run the dev reset of the profile file at this path.
     #[cfg(all(feature = "dev-reset", unix))]
     DevReset(String),
     CloseWindow(AnyWindowHandle),
+}
+
+/// What the window shows once the person's choice has closed the open library.
+#[derive(Clone)]
+pub(super) enum AfterClose {
+    /// The welcome, with the device's libraries.
+    Welcome,
+    /// The restore over this computer's copy of a library with the person's current code.
+    Restore(String),
 }
 
 type OpenPrepared<H> = Box<dyn FnOnce() -> Result<Arc<H>, BridgeOpenError> + Send>;
@@ -481,8 +494,11 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         // A welcome screen lasts as long as the screen that shows it.
         self.welcome = match (&screen, &self.lifecycle.service) {
             (AppScreen::Home, None) => self.make_welcome(None, cx),
+            (AppScreen::RestoreRequired { library_id }, _) => {
+                self.make_welcome(Some(LibraryRestore::Over(library_id.clone())), cx)
+            }
             (AppScreen::RestoreUnfinished { library_id }, _) => {
-                self.make_welcome(Some(library_id.clone()), cx)
+                self.make_welcome(Some(LibraryRestore::Finish(library_id.clone())), cx)
             }
             _ => None,
         };
@@ -522,6 +538,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 | AppScreen::KeychainLocked { .. }
                 | AppScreen::ResetRequired { .. }
                 | AppScreen::ResetUnfinished { .. }
+                | AppScreen::RestoreRequired { .. }
                 | AppScreen::RestoreUnfinished { .. },
                 _,
             ) => {
@@ -630,8 +647,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             self.lifecycle.service.as_ref().map(|service| service.shared().library_id(cx));
         let already_open = prepared.is_none()
             && matches!(&request, LibraryRequest::Open(id) if open_id == Some(id.as_str()));
-        // An open keeps the open library until the next one has opened. A reset is of a library
-        // that is not open, so it keeps the open one too. Every other request closes it first.
+        // An open keeps the open library until the next one has opened, and a reset of another
+        // library keeps it too. Every other request closes it first.
         let previous = match request {
             LibraryRequest::Open(_) => {
                 if let Some(open) = self.lifecycle.service.as_mut().filter(|_| !already_open) {
@@ -639,7 +656,11 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 }
                 None
             }
-            LibraryRequest::Reset(_) => None,
+            LibraryRequest::Reset(ref reset, _)
+                if open_id.as_deref() != Some(reset.library_id()) =>
+            {
+                None
+            }
             _ => self.lifecycle.service.take(),
         };
         // A close that runs keeps its steps on screen until it answers.
@@ -669,8 +690,11 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             self.close_open_library(service, closing, cx)
         });
         let closing = closing.or(running);
+        // A reset of the open library starts once that library has closed.
         let resetting = match &request {
-            LibraryRequest::Reset(reset) => Some(self.start_reset(&services, reset.clone(), cx)),
+            LibraryRequest::Reset(reset, _) if closing.is_none() => {
+                Some(self.start_reset(&services, reset.clone(), cx))
+            }
             _ => None,
         };
         #[cfg(all(feature = "dev-reset", unix))]
@@ -708,9 +732,29 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             let id = match request {
                 LibraryRequest::Open(id) => Some(id),
                 LibraryRequest::Discover => Self::discover(&weak, &services, &wanted, cx).await,
-                LibraryRequest::Reset(reset) => {
-                    let running = resetting.expect("a reset request started its reset");
-                    running.finish(reset, weak, wanted, cx).await;
+                LibraryRequest::Reset(reset, cause) => {
+                    let running = match resetting {
+                        Some(running) => running,
+                        None => {
+                            // A released view has no window left to reset for.
+                            let Ok(running) = weak.update(cx, |root, cx| {
+                                root.start_reset(&services, reset.clone(), cx)
+                            }) else {
+                                return;
+                            };
+                            running
+                        }
+                    };
+                    running.finish(reset, cause, weak, wanted, cx).await;
+                    return;
+                }
+                LibraryRequest::Close(after) => {
+                    drop(weak.update(cx, |root, cx| match after {
+                        AfterClose::Welcome => root.show_home(cx),
+                        AfterClose::Restore(library_id) => {
+                            root.set_screen(AppScreen::RestoreRequired { library_id }, cx)
+                        }
+                    }));
                     return;
                 }
                 #[cfg(all(feature = "dev-reset", unix))]

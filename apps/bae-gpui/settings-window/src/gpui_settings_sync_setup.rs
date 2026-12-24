@@ -61,6 +61,28 @@ pub type PrintRestoreCode = Rc<
     ) -> Task<Result<RestoreCodePrintAnswer, RestoreCodePrintError>>,
 >;
 
+/// Prints the restore code's page for a library stored at `location`, and says in the window why
+/// it did not print. Dropping the task drops the print dialog's request.
+pub(crate) fn print_restore_code(
+    print: &PrintRestoreCode,
+    code: &str,
+    location: &BridgeStorageLocation,
+    ui: Entity<UiStore>,
+    strings: Entity<Strings>,
+    window: &mut Window,
+    cx: &mut App,
+) -> Task<()> {
+    let printed = print(code, location, window, cx);
+    let window = window.window_handle().window_id();
+    cx.spawn(async move |cx| {
+        let Err(failure) = printed.await else { return };
+        cx.update(|cx| {
+            let line = failure.message(strings.read(cx)).into_owned();
+            ui.update(cx, |ui, cx| ui.show_error(window, DisplayError::new(line), None, cx));
+        });
+    })
+}
+
 /// What the setup sheet takes from the window that opens it.
 pub struct SyncSetupParts<S, C> {
     /// Sets up S3 storage, follows and cancels a run, and makes the restore code.
@@ -74,6 +96,8 @@ pub struct SyncSetupParts<S, C> {
     stack: WeakEntity<Presentations>,
     /// Says in the window's alert why the restore code did not print.
     ui: Entity<UiStore>,
+    /// The restore code of the last step, which the Sync page shows after it.
+    reveal: Entity<RestoreCodeReveal>,
     /// Hears a setup whose steps could not be read.
     reporter: Arc<dyn BugReporter>,
     unanswered: UnansweredCount,
@@ -89,12 +113,25 @@ impl<S, C> SyncSetupParts<S, C> {
         print: PrintRestoreCode,
         stack: WeakEntity<Presentations>,
         ui: Entity<UiStore>,
+        reveal: Entity<RestoreCodeReveal>,
         reporter: Arc<dyn BugReporter>,
         unanswered: UnansweredCount,
         theme: Entity<GpuiWindowTheme>,
         strings: Entity<Strings>,
     ) -> Self {
-        Self { sync, calls, providers, print, stack, ui, reporter, unanswered, theme, strings }
+        Self {
+            sync,
+            calls,
+            providers,
+            print,
+            stack,
+            ui,
+            reveal,
+            reporter,
+            unanswered,
+            theme,
+            strings,
+        }
     }
 }
 
@@ -113,11 +150,7 @@ enum Step {
     /// S3's form.
     S3 { form: Entity<GpuiS3Form> },
     /// The storage is connected: the restore code.
-    RestoreCode {
-        code: Entity<GpuiRestoreCode>,
-        reveal: Entity<RestoreCodeReveal>,
-        stored: BridgeStorageLocation,
-    },
+    RestoreCode { code: Entity<GpuiRestoreCode>, stored: BridgeStorageLocation },
 }
 
 /// The focus of each control a page draws itself.
@@ -379,8 +412,9 @@ where
 
     fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.run.update(cx, |run, cx| run.leave(cx));
-        if let Step::RestoreCode { reveal, .. } = &self.page.step {
-            reveal.update(cx, |reveal, cx| reveal.close(cx));
+        // The page after the sheet shows the code masked.
+        if let Step::RestoreCode { .. } = &self.page.step {
+            self.parts.reveal.update(cx, |reveal, cx| reveal.hide(cx));
         }
         if let Some(presented) = &self.presented {
             presented.withdraw(window, cx);
@@ -504,8 +538,7 @@ where
     }
 
     fn restore_code_step(&mut self, stored: BridgeStorageLocation, cx: &mut Context<Self>) -> Step {
-        let SyncSetupParts { sync, unanswered, theme, strings, stack, .. } = &self.parts;
-        let reveal = cx.new(|_| RestoreCodeReveal::default());
+        let SyncSetupParts { sync, unanswered, theme, strings, stack, reveal, .. } = &self.parts;
         reveal.update(cx, |reveal, cx| reveal.open(sync.clone(), unanswered, cx));
         let title = text!(strings.read(cx), Localizable, "Restore code").into_owned();
         let needs_s3_key = matches!(stored, BridgeStorageLocation::S3 { .. });
@@ -542,22 +575,15 @@ where
             code.needs_s3_key = needs_s3_key;
             code
         });
-        Step::RestoreCode { code, reveal, stored }
+        Step::RestoreCode { code, stored }
     }
 
     /// Print the restore code's page, and say in the window why it did not print.
     fn print(&mut self, code: &str, window: &mut Window, cx: &mut Context<Self>) {
         let Step::RestoreCode { stored, .. } = &self.page.step else { return };
-        let printed = (self.parts.print)(code, stored, window, cx);
         let (ui, strings) = (self.parts.ui.clone(), self.parts.strings.clone());
-        let window = window.window_handle().window_id();
-        self.printing = cx.spawn(async move |_, cx| {
-            let Err(failure) = printed.await else { return };
-            cx.update(|cx| {
-                let line = failure.message(strings.read(cx)).into_owned();
-                ui.update(cx, |ui, cx| ui.show_error(window, DisplayError::new(line), None, cx));
-            });
-        });
+        self.printing =
+            print_restore_code(&self.parts.print, code, stored, ui, strings, window, cx);
     }
 
     fn title(&self, page: &Page, strings: &Strings) -> SharedString {

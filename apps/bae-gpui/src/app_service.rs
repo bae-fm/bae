@@ -40,7 +40,7 @@ use bae_gpui_services::{
 };
 use bae_gpui_settings_window::{
     BuildStamp, ChoosePicture, GpuiSettingsWindow, ImportPaneCalls, LibrarySettingsStores,
-    ServerPaneStores,
+    ServerPaneStores, SyncPageApp,
 };
 use bae_gpui_storage_manager::{ChooseFolder, GpuiStorageWindow, StorageWindowLibrary};
 use gpui::{
@@ -499,6 +499,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
         &self,
         strings: Entity<Strings>,
         restore: Entity<GpuiRestorePreference>,
+        sync_page: SyncPageApp,
         theme: Entity<GpuiWindowTheme>,
         alert: Entity<AppErrorAlert>,
         bundled_fonts: bool,
@@ -542,6 +543,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
                 self.unanswered.clone(),
                 self.settings_navigation.clone(),
                 restore,
+                sync_page,
                 build,
                 servers,
                 window,

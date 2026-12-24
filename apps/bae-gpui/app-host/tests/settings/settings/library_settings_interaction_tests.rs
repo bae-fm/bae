@@ -23,7 +23,7 @@ use bae_gpui_services::{
 };
 use bae_gpui_settings_window::{
     FolderOpener, GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores, LibrarySettingsStores,
-    MakeLibraryPage, OpenFolder, SettingsPaneParts,
+    OpenFolder, SettingsPaneParts,
 };
 use bae_gpui_work_budgets::{self as budgets, WorkBudget};
 use gpui::{
@@ -424,12 +424,6 @@ fn caller(asked: &Asked, open_folder: OpenFolder, cx: &mut App) -> LibraryPaneCa
         let asked = asked.clone();
         move || asked.borrow_mut().push(what.to_string())
     };
-    let page = |ask: Box<dyn Fn()>| -> MakeLibraryPage {
-        Rc::new(move |_, cx: &mut App| {
-            ask();
-            cx.new(|_| Empty).into()
-        })
-    };
     let set_up = record("set up");
     let paths = asked.clone();
     let recorded: OpenFolder = Rc::new(move |path: PathBuf, window, cx| {
@@ -437,9 +431,13 @@ fn caller(asked: &Asked, open_folder: OpenFolder, cx: &mut App) -> LibraryPaneCa
         open_folder(path, window, cx)
     });
     let people = record("people page");
+    let sync = record("sync page");
     LibraryPaneCaller {
-        sync_page: page(Box::new(record("sync page"))),
-        set_up_cloud_home: Rc::new(move |_, _| set_up()),
+        sync_page: Rc::new(move |_, _, _, cx: &mut App| {
+            sync();
+            cx.new(|_| Empty).into()
+        }),
+        set_up_cloud_home: Rc::new(move |_, _, _, _| set_up()),
         people_page: Rc::new(move |_, _, cx: &mut App| {
             people();
             cx.new(|_| Empty).into()

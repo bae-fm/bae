@@ -48,7 +48,7 @@ pub struct GpuiCloudHome {
 
 /// The open of the folder's page that a press started.
 #[derive(Default)]
-struct FolderPage {
+pub(crate) struct FolderPage {
     opening: Option<Task<()>>,
     /// Why the page didn't open, until the next press.
     failure: Option<PageFailure>,
@@ -63,8 +63,18 @@ enum PageFailure {
 }
 
 impl FolderPage {
+    /// Why the last press opened nothing.
+    pub(crate) fn failure_line(&self, strings: &Strings) -> Option<String> {
+        Some(match self.failure? {
+            PageFailure::Browser => WebLinkError::Failed.message(strings).into_owned(),
+            PageFailure::Address => {
+                text!(strings, Core, "core.error.category.internal").into_owned()
+            }
+        })
+    }
+
     /// Open the folder's page at its provider, one open at a time.
-    fn open(
+    pub(crate) fn open(
         &mut self,
         address: &str,
         bugs: &Arc<dyn BugReporter>,
@@ -152,12 +162,23 @@ impl GpuiCloudHome {
     }
 
     pub fn element(
-        mut self,
+        self,
         theme: GpuiTheme,
         strings: &Strings,
         window: &mut Window,
         cx: &mut App,
     ) -> Div {
+        self.section(theme, strings, window, cx).element(theme, cx)
+    }
+
+    /// [`Self::element`] as a section of a pane.
+    pub(crate) fn section(
+        mut self,
+        theme: GpuiTheme,
+        strings: &Strings,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> GpuiSection {
         let mut rows = Self::provider_rows(&self.location, strings);
         let key = self.key.take();
         if let Some(key) = &key {
@@ -176,7 +197,6 @@ impl GpuiCloudHome {
                 .into_any_element(),
             footer,
         }
-        .element(theme, cx)
     }
 
     fn key_row(
@@ -216,7 +236,7 @@ impl GpuiCloudHome {
             window.use_keyed_state((self.id.clone(), format!("open {address}")), cx, |_, _| {
                 FolderPage::default()
             });
-        let failure = page.read(cx).failure;
+        let failure = page.read(cx).failure_line(strings);
         let (bugs, open_page) = (self.bugs.clone(), self.open_page.clone());
         let button = self.button(
             "open-browser",
@@ -231,14 +251,10 @@ impl GpuiCloudHome {
         let mut row = GpuiRow::new("");
         row.controls.push(button);
         let mut rows = vec![BoxRow::Row(Box::new(row))];
-        rows.extend(failure.map(|failure| {
-            let line = match failure {
-                PageFailure::Browser => WebLinkError::Failed.message(strings),
-                PageFailure::Address => text!(strings, Core, "core.error.category.internal"),
-            };
+        rows.extend(failure.map(|line| {
             let notice = GpuiNotice::new(
                 (self.id.clone(), "open-failure"),
-                NoticeHeading::Line(line.into_owned().into()),
+                NoticeHeading::Line(line.into()),
                 StatusTone::Danger,
                 NoticeLook::Filled(NoticeRow::default()),
             );

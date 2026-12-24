@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
     BridgeAdminChangePlace,
 };
 use bae_gpui_bae_kit_services::{
-    ConfigStore, Library, LibraryCalls, MembershipStore, SyncStatusStore,
+    ConfigStore, Library, LibraryCalls, MembershipStore, RestoreCodeReveal, SyncStatusStore,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
@@ -42,8 +42,15 @@ use crate::{
     GpuiPageHeading, LibraryBack, PageBack,
 };
 
-/// Makes the view of a page inside the Library pane.
-pub type MakeLibraryPage = Rc<dyn Fn(&mut Window, &mut App) -> AnyView>;
+/// Makes the view of the Sync page, which shows the pane's restore code and whose *Set up a cloud
+/// home…* runs the action it is given.
+pub type MakeSyncPage =
+    Rc<dyn Fn(Entity<RestoreCodeReveal>, WindowAction, &mut Window, &mut App) -> AnyView>;
+
+/// Opens the sheet that sets up a cloud home, whose last step shows the restore code it is given,
+/// and runs the action once the person is done with the setup.
+pub type SetUpCloudHome =
+    Rc<dyn Fn(Entity<RestoreCodeReveal>, WindowAction, &mut Window, &mut App)>;
 
 /// Makes the view of People and devices, which draws its own heading over its pages, with the
 /// way back to the pane.
@@ -91,9 +98,9 @@ impl FolderOpener {
 #[derive(Clone)]
 pub struct LibraryPaneCaller {
     /// The page behind *Sync*.
-    pub sync_page: MakeLibraryPage,
+    pub sync_page: MakeSyncPage,
     /// Opens the sheet of *Set up a cloud home…*.
-    pub set_up_cloud_home: WindowAction,
+    pub set_up_cloud_home: SetUpCloudHome,
     /// The page behind *People and devices*.
     pub people_page: MakePeoplePage,
     pub folders: Entity<FolderOpener>,
@@ -188,6 +195,11 @@ pub struct GpuiSettingsLibrary<H: DesktopServices> {
     library: Rc<Library<H>>,
     caller: LibraryPaneCaller,
     admin_changes: Entity<AdminChangesSection<H>>,
+    /// The library's restore code, which the Sync page and the setup sheet show, kept until the
+    /// person leaves Library or the library loses its storage.
+    restore_code: Entity<RestoreCodeReveal>,
+    /// Whether the library was last stored in the cloud.
+    syncs: bool,
     /// The page open over the pane, and its view.
     open: Option<(LibraryPage, AnyView)>,
     name_follower: Option<LibraryNameFollower>,
@@ -233,7 +245,7 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
             cx.observe(&parts.strings, |_, _, cx| cx.notify()),
             cx.observe(&parts.theme, |_, _, cx| cx.notify()),
             cx.observe(&parts.config, |_, _, cx| cx.notify()),
-            cx.observe(stores.config.recorded(), |_, _, cx| cx.notify()),
+            cx.observe(stores.config.recorded(), |pane, _, cx| pane.storage_changed(cx)),
             cx.observe(&stores.desktop.name, |_, _, cx| cx.notify()),
             cx.observe(&stores.desktop.ratings, |_, _, cx| cx.notify()),
             cx.observe(&people, |_, _, cx| cx.notify()),
@@ -252,12 +264,15 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
             pane.stores.membership.update(cx, |membership, cx| membership.hide(cx));
         })
         .detach();
+        let syncs = stores.config.syncs(cx);
         Self {
             parts,
             stores,
             library,
             caller,
             admin_changes,
+            restore_code: cx.new(|_| RestoreCodeReveal::default()),
+            syncs,
             open: None,
             name_follower: Some(name_follower),
             opening_rename: Task::ready(()),
@@ -273,9 +288,37 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
         }
     }
 
+    /// Drops the restore code as the library loses its storage.
+    fn storage_changed(&mut self, cx: &mut Context<Self>) {
+        let syncs = self.stores.config.syncs(cx);
+        if std::mem::replace(&mut self.syncs, syncs) && !syncs {
+            self.restore_code.update(cx, |code, cx| code.close(cx));
+        }
+        cx.notify();
+    }
+
+    /// Opens the sheet of *Set up a cloud home…*, which `done` hears the end of.
+    fn set_up(&mut self, done: WindowAction, window: &mut Window, cx: &mut Context<Self>) {
+        (self.caller.set_up_cloud_home)(self.restore_code.clone(), done, window, cx);
+    }
+
+    /// Opens the Sync page, unless it is the open one.
+    fn show_sync_page(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !matches!(self.open, Some((LibraryPage::Sync, _))) {
+            self.open_page(LibraryPage::Sync, window, cx);
+        }
+    }
+
     fn open_page(&mut self, page: LibraryPage, window: &mut Window, cx: &mut Context<Self>) {
         let view = match page {
-            LibraryPage::Sync => (self.caller.sync_page)(window, cx),
+            LibraryPage::Sync => {
+                let pane = cx.weak_entity();
+                let set_up: WindowAction = Rc::new(move |window, cx| {
+                    // A released pane has closed. The page is open as the setup ends.
+                    drop(pane.update(cx, |pane, cx| pane.set_up(Rc::new(|_, _| ()), window, cx)));
+                });
+                (self.caller.sync_page)(self.restore_code.clone(), set_up, window, cx)
+            }
             LibraryPage::People => {
                 let back = LibraryBack {
                     focus: self.focuses.back.clone(),
@@ -532,7 +575,10 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
             "library-set-up-cloud-home",
             set_up,
             &self.focuses.set_up,
-            |pane, window, cx| (pane.caller.set_up_cloud_home)(window, cx),
+            |pane, window, cx| {
+                let done = Rc::new(pane.action(Self::show_sync_page, cx));
+                pane.set_up(done, window, cx)
+            },
             theme,
             cx,
         ));

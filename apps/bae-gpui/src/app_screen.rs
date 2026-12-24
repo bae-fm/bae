@@ -8,7 +8,7 @@ use bae_gpui_bae_kit_services::{LibraryBootstrapHost, LibraryClosingSteps, Libra
 use bae_gpui_bae_kit_views::{control::Control, ButtonAction, ButtonKind, GpuiButton};
 use bae_gpui_components::{GpuiProgressContainer, GpuiStep, GpuiStepActions};
 use bae_gpui_services::desktop_services::DesktopServices;
-use bae_gpui_welcome_screen::{GpuiWelcomeReset, ResetChoice, ResetPrompt};
+use bae_gpui_welcome_screen::{GpuiWelcomeReset, ResetCause, ResetChoice, ResetPrompt};
 use gpui::{AnyElement, App, Context, Entity, IntoElement, Window};
 
 use crate::{startup_failure::StartupFailure, RootView};
@@ -25,9 +25,15 @@ pub(super) enum AppScreen {
     /// Core says this computer's copy of the library can't be used: the person can reset it.
     ResetRequired {
         library_id: String,
+        cause: ResetCause,
     },
     /// A reset of this computer's copy stopped partway, and finishing it failed.
     ResetUnfinished {
+        library_id: String,
+    },
+    /// The person restores over this computer's copy with their current restore code, which the
+    /// welcome asks for over the closed library.
+    RestoreRequired {
         library_id: String,
     },
     /// A restore of this computer's copy stopped partway, which the welcome finishes.

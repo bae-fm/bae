@@ -30,6 +30,16 @@ use crate::{
     library_removal_alerts, GpuiWelcomeHome, UnfinishedRemovalShown, WelcomeChoice,
 };
 
+/// A restore of this computer's copy of a library, whose code the welcome screen asks for at
+/// once.
+#[derive(Clone)]
+pub enum LibraryRestore {
+    /// Restore over the library's copy with the person's current restore code.
+    Over(String),
+    /// Finish a restore that stopped partway, which begins at once from what core kept.
+    Finish(String),
+}
+
 /// What the app's running services give the welcome screen and its flows to show.
 #[derive(Clone)]
 pub struct GpuiWelcomeContext {
@@ -38,9 +48,8 @@ pub struct GpuiWelcomeContext {
     pub computer: ThisComputer,
     /// A failed step the app ran for a library.
     pub load_error: Option<LoadError>,
-    /// The library whose stopped restore the screen finishes over its list, which the app asks
-    /// for.
-    pub finish_restore: Option<String>,
+    /// The restore the screen asks for over its list, which the app chose.
+    pub restore: Option<LibraryRestore>,
     /// Where a setup step's progress that can't be read is logged.
     pub feed_failed: fn(BridgeError),
     pub theme: Entity<GpuiWindowTheme>,
@@ -59,7 +68,7 @@ pub enum WelcomeEvent<P> {
     ResetFromCloud(String),
     /// Finish the reset or restore of the library's copy that stopped partway.
     FinishReplacement(String, BridgeReplacedBy),
-    /// The restore the app asked to finish was left.
+    /// The restore the app asked for was left.
     Left,
 }
 
@@ -296,10 +305,11 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
     /// Look for an unfinished join, then a restore, on the screen's first showing, and show the
     /// one that goes on.
     fn resume_unfinished(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.looked_for_setup && self.context.finish_restore.is_some() {
-            self.looked_for_setup = true;
-            let library_id = self.context.finish_restore.clone().expect("checked above");
-            self.show_code(AddCodeStart::FinishRestore(library_id), window, cx);
+        if !self.looked_for_setup {
+            if let Some(restore) = self.context.restore.clone() {
+                self.looked_for_setup = true;
+                self.show_code(AddCodeStart::Restore(restore), window, cx);
+            }
         }
         if !self.looked_for_setup {
             self.looked_for_setup = true;
@@ -328,7 +338,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
             cx.subscribe(&flow, |view, _, event, cx| match event {
                 AddCodeEvent::Closed => {
                     view.flow = None;
-                    if view.context.finish_restore.is_some() {
+                    if view.context.restore.is_some() {
                         cx.emit(WelcomeEvent::Left);
                     }
                     cx.notify();

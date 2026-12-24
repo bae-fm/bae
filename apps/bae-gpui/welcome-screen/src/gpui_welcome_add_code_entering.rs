@@ -17,12 +17,21 @@ use gpui::{
 
 use crate::failure_notice::FailureNotice;
 
+/// What the sheet asks for a code for.
+pub(crate) enum CodeRequest {
+    /// Add a library, with a restore code or an invite.
+    Add,
+    /// Restore over this computer's copy of a library, with the button that scans the code.
+    RestoreOver { scan: WindowAction },
+    /// Finish a restore under way, with the button that scans the code.
+    FinishRestore { scan: WindowAction },
+}
+
 /// The sheet that asks for a restore code or an invite to a library, or for the code that
-/// finishes a restore under way.
+/// restores over this computer's copy of one.
 #[derive(IntoElement)]
 pub(crate) struct GpuiWelcomeAddCodeEntering {
-    /// The scanner's button, which the sheet offers while it finishes a restore.
-    pub scan: Option<WindowAction>,
+    pub request: CodeRequest,
     pub code: Entity<TextEditor>,
     /// The library of the join this device had under way, shown while the field is empty: its code
     /// is kept, so Join resumes it.
@@ -42,31 +51,38 @@ impl RenderOnce for GpuiWelcomeAddCodeEntering {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let theme = self.theme;
         let strings = self.strings.read(cx);
-        let finishing = self.scan.is_some();
-        let (title, message) = if finishing {
-            let title = text!(strings, Localizable, "Finish restoring this library");
-            let line = strings.message(&BridgeMessage {
-                key: bridge_recovery_lines().restore_unfinished,
-                args: Vec::new(),
-            });
-            (title.into_owned(), line.into_owned())
-        } else {
-            let title = text!(strings, Localizable, "Enter code");
-            let message =
-                text!(strings, Localizable, "Enter your restore code, or an invite to a library.");
-            (title.into_owned(), message.into_owned())
+        let (title, message, confirm_words) = match &self.request {
+            CodeRequest::Add => {
+                let title = text!(strings, Localizable, "Enter code");
+                let message = text!(
+                    strings,
+                    Localizable,
+                    "Enter your restore code, or an invite to a library."
+                );
+                (title, message, text!(strings, Localizable, "Continue"))
+            }
+            CodeRequest::RestoreOver { .. } => {
+                let title = text!(strings, Localizable, "Restore this library");
+                let message = text!(strings, Core, "core.sync.restore_device.warning");
+                (title, message, text!(strings, Localizable, "Restore"))
+            }
+            CodeRequest::FinishRestore { .. } => {
+                let title = text!(strings, Localizable, "Finish restoring this library");
+                let line = strings.message(&BridgeMessage {
+                    key: bridge_recovery_lines().restore_unfinished,
+                    args: Vec::new(),
+                });
+                (title, line, text!(strings, Localizable, "Finish restoring"))
+            }
         };
+        let (title, message) = (title.into_owned(), message.into_owned());
+        let confirm_words = confirm_words.into_owned();
         let cancel_label = text!(strings, Localizable, "Cancel").into_owned();
         let library_label = text!(strings, Localizable, "Library").into_owned();
         let (confirm_id, confirm_label, can_confirm) = if self.resumed_join.is_some() {
             ("welcome-code-join", text!(strings, Localizable, "Join").into_owned(), true)
         } else {
-            let label = if finishing {
-                text!(strings, Localizable, "Finish restoring")
-            } else {
-                text!(strings, Localizable, "Continue")
-            };
-            ("welcome-code-continue", label.into_owned(), self.can_continue)
+            ("welcome-code-continue", confirm_words, self.can_continue)
         };
         let library = self.resumed_join.map(|name| {
             let row = GpuiRow {
@@ -85,7 +101,11 @@ impl RenderOnce for GpuiWelcomeAddCodeEntering {
             }
             .element(&self.stack, theme, &self.strings, window, cx)
         });
-        let scan = self.scan.map(|scan| {
+        let scan = match self.request {
+            CodeRequest::Add => None,
+            CodeRequest::RestoreOver { scan } | CodeRequest::FinishRestore { scan } => Some(scan),
+        };
+        let scan = scan.map(|scan| {
             let label = text!(self.strings.read(cx), Localizable, "Scan code…").into_owned();
             let focus = kept_focus("welcome-code-scan", window, cx);
             GpuiButton::default().element(

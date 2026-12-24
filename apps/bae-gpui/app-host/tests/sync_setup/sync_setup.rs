@@ -8,3 +8,4 @@ mod gpui_s3_form_interaction_tests;
 mod s3_form_window;
 mod stack;
 mod storage_setup_run_tests;
+mod sync_page_interaction_tests;

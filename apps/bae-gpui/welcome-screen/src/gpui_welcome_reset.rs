@@ -22,9 +22,18 @@ use crate::failure_notice::{
 pub enum ResetPrompt {
     /// This computer's copy can't be used; resetting discards its unsynced edits, which the
     /// warning says before the person chooses.
-    Offered,
+    Offered(ResetCause),
     /// A reset under way stopped partway, and finishing it failed.
     Unfinished,
+}
+
+/// Why this computer's copy of a library can't be used.
+#[derive(Clone, Copy)]
+pub enum ResetCause {
+    /// It did not open.
+    Damaged,
+    /// Another copy of bae replaced this computer in the library.
+    Replaced,
 }
 
 /// What the person chose on the reset screen.
@@ -55,7 +64,7 @@ pub struct GpuiWelcomeReset {
 impl RenderOnce for GpuiWelcomeReset {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         match self.prompt {
-            ResetPrompt::Offered => self.offered(window, cx).into_any_element(),
+            ResetPrompt::Offered(cause) => self.offered(cause, window, cx).into_any_element(),
             ResetPrompt::Unfinished => self.unfinished(window, cx).into_any_element(),
         }
     }
@@ -64,7 +73,7 @@ impl RenderOnce for GpuiWelcomeReset {
 impl GpuiWelcomeReset {
     /// The notice says what is wrong with the library and offers the reset. After a failed reset
     /// it shows the step that failed as its title, with the error behind Details.
-    fn offered(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn offered(self, cause: ResetCause, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let strings = self.strings.read(cx);
         let cancel_label = text!(strings, Localizable, "Cancel").into_owned();
         let cancel_focus = kept_focus("reset-cancel", window, cx);
@@ -76,15 +85,28 @@ impl GpuiWelcomeReset {
         let look = NoticeLook::Centered(NoticeCentered { leave: Some(cancel) });
         let notice = match &self.error {
             Some(failure) => self.failed(failure, look, window, cx),
-            None => Some(self.offer(look, window, cx)),
+            None => Some(self.offer(cause, look, window, cx)),
         };
         div().w_full().h_full().flex().flex_col().children(notice)
     }
 
-    fn offer(&self, look: NoticeLook, window: &mut Window, cx: &mut App) -> gpui::AnyElement {
+    fn offer(
+        &self,
+        cause: ResetCause,
+        look: NoticeLook,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> gpui::AnyElement {
         let strings = self.strings.read(cx);
-        let title = LoadStep::open_title(strings).into_owned();
-        let line = damaged_library_line(strings);
+        let (title, line) = match cause {
+            ResetCause::Damaged => {
+                (LoadStep::open_title(strings).into_owned(), damaged_library_line(strings))
+            }
+            ResetCause::Replaced => (
+                text!(strings, Core, "core.sync.status.device_needs_reset").into_owned(),
+                text!(strings, Core, "ui.gpui.sync.replaced_computer").into_owned(),
+            ),
+        };
         let label = text!(strings, Localizable, "Reset from cloud…").into_owned();
         let focus = kept_focus("reset-from-cloud", window, cx);
         let (stack, strings, choose) =

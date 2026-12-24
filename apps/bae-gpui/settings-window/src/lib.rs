@@ -14,7 +14,10 @@ mod gpui_s3_form;
 mod gpui_settings_invite;
 mod gpui_settings_invite_code;
 mod gpui_settings_invite_request;
+mod gpui_settings_sync;
+mod gpui_settings_sync_s3_replace_key;
 mod gpui_settings_sync_setup;
+mod gpui_sync_status;
 mod gpui_welcome_add_code_scanning;
 mod info_tip;
 mod library_rename;
@@ -51,6 +54,8 @@ mod settings_transfers;
 mod settings_window;
 mod settings_your_name;
 mod start_failed_notice;
+mod sync_fix_button;
+mod undone_setup_line;
 
 pub use admin_changes_section::AdminChangesSection;
 pub use cloud_home::{CloudHomeKey, GpuiCloudHome, OpenCauses};
@@ -65,6 +70,7 @@ pub use gpui_s3_form::{GpuiS3Form, SetUpS3};
 pub use gpui_settings_invite::GpuiSettingsInvite;
 pub use gpui_settings_invite_code::GpuiSettingsInviteCode;
 pub use gpui_settings_sync_setup::{GpuiSettingsSyncSetup, PrintRestoreCode, SyncSetupParts};
+pub use gpui_sync_status::GpuiSyncStatus;
 pub use gpui_welcome_add_code_scanning::{AcceptCode, GpuiWelcomeAddCodeScanning, ScanCode};
 pub use info_tip::GpuiInfoTip;
 pub use library_rename::LibraryRename;
@@ -76,11 +82,12 @@ pub use settings_devices::GpuiSettingsDevices;
 pub use settings_import::{GpuiSettingsImport, ImportPaneCalls};
 pub use settings_library::{
     FolderOpener, GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores, LibrarySettingsStores,
-    MakeLibraryPage, MakePeoplePage, OpenFolder,
+    MakePeoplePage, MakeSyncPage, OpenFolder, SetUpCloudHome,
 };
 pub use settings_pane_parts::SettingsPaneParts;
 pub use settings_people::{GpuiSettingsPeople, LibraryBack, PeoplePageStores};
 pub use settings_sidebar::{GpuiSettingsSidebar, PaneStatus};
 pub use settings_window::{
-    GpuiSettingsLayout, GpuiSettingsWindow, ReportFailure, ServerPaneStores,
+    GpuiSettingsLayout, GpuiSettingsWindow, ReportFailure, ServerPaneStores, SyncPageApp,
 };
+pub use sync_fix_button::SyncFixActions;

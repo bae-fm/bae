@@ -88,7 +88,7 @@ fn desktop_dates_format_clock_and_retry() {
 
     let until: SystemTime = instant.into();
     let cooldown = BridgeSyncRetryOutcome::CoolingDown { until };
-    let error = cooldown.failure(&en, &zone).expect("cooldown");
+    let error = cooldown.failure(&en, Some(&zone)).expect("cooldown");
     assert!(error.line.contains("Mar 8, 2026"), "{}", error.line);
     assert!(error.line.contains("3:09"), "{}", error.line);
 }

@@ -175,15 +175,15 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Render for RootView<H> {
                 (None, None) => div().into_any_element(),
             },
             AppScreen::KeychainLocked { .. } => app_screen::keychain_locked(self, theme, cx),
-            AppScreen::ResetRequired { library_id } => {
-                app_screen::reset(self, library_id, ResetPrompt::Offered, theme, cx)
+            AppScreen::ResetRequired { library_id, cause } => {
+                app_screen::reset(self, library_id, ResetPrompt::Offered(*cause), theme, cx)
             }
             AppScreen::ResetUnfinished { library_id } => {
                 app_screen::reset(self, library_id, ResetPrompt::Unfinished, theme, cx)
             }
-            AppScreen::RestoreUnfinished { .. } => {
+            AppScreen::RestoreRequired { .. } | AppScreen::RestoreUnfinished { .. } => {
                 let (welcome, _) =
-                    self.welcome.as_ref().expect("an unfinished restore shows the welcome screen");
+                    self.welcome.as_ref().expect("a restore shows the welcome screen");
                 welcome_element(welcome, cx)
             }
         };

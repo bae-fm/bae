@@ -12,7 +12,8 @@ use bae_gpui_services::{
     load_error::{LoadError, LoadStep},
 };
 use bae_gpui_welcome_screen::{
-    reset_progress, GpuiWelcome, GpuiWelcomeContext, ResetChoice, ResetPrompt, WelcomeEvent,
+    reset_progress, GpuiWelcome, GpuiWelcomeContext, LibraryRestore, ResetCause, ResetChoice,
+    ResetPrompt, WelcomeEvent,
 };
 use gpui::{AppContext, AsyncApp, Context, Entity, Subscription, WeakEntity};
 
@@ -38,6 +39,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RunningReset<H> {
     pub(super) async fn finish(
         self,
         reset: ResetLibrary,
+        cause: ResetCause,
         root: WeakEntity<RootView<H>>,
         wanted: Weak<()>,
         cx: &mut AsyncApp,
@@ -48,7 +50,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RunningReset<H> {
             log_failure("Reset the library from the cloud", error);
         }
         if wanted.strong_count() != 0 {
-            drop(root.update(cx, |root, cx| root.reset_finished(reset, answer, cx)));
+            drop(root.update(cx, |root, cx| root.reset_finished(reset, cause, answer, cx)));
         }
     }
 }
@@ -57,7 +59,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     /// The welcome screen over the running library host, none before it runs.
     pub(super) fn make_welcome(
         &self,
-        finish_restore: Option<String>,
+        restore: Option<LibraryRestore>,
         cx: &mut Context<Self>,
     ) -> Option<(Entity<GpuiWelcome<H>>, Subscription)> {
         let services = self.lifecycle.services.as_ref()?;
@@ -66,7 +68,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             launch_problems: services.launch_problems.clone(),
             computer: services.computer.clone(),
             load_error: self.lifecycle.load_error.clone(),
-            finish_restore,
+            restore,
             feed_failed: log_feed_failure,
             theme: self.theme.clone(),
             strings: self.strings.clone(),
@@ -86,13 +88,21 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 .expect("the welcome screen shows over a running library host"),
             WelcomeEvent::ResetFromCloud(id) => {
                 self.lifecycle.load_error = None;
-                self.set_screen(AppScreen::ResetRequired { library_id: id.clone() }, cx);
+                let library_id = id.clone();
+                let cause = ResetCause::Damaged;
+                self.set_screen(AppScreen::ResetRequired { library_id, cause }, cx);
             }
             WelcomeEvent::FinishReplacement(id, by) => self.finish_replacement(id.clone(), *by, cx),
             WelcomeEvent::Left => {
                 self.lifecycle.load_error = None;
                 self.stop_closing_window(cx);
-                self.show_home(cx);
+                match &self.screen {
+                    // The person left the restore that closed the library, which opens again.
+                    AppScreen::RestoreRequired { library_id } => {
+                        self.request(LibraryRequest::Open(library_id.clone()), cx)
+                    }
+                    _ => self.show_home(cx),
+                }
             }
             WelcomeEvent::Retry(load) => match &load.step {
                 LoadStep::List => self.request(LibraryRequest::Discover, cx),
@@ -115,7 +125,9 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     ) {
         match by {
             BridgeReplacedBy::Reset => {
-                self.perform(LibraryRequest::Reset(ResetLibrary::Resume { library_id }), None, cx)
+                let reset = ResetLibrary::Resume { library_id };
+                // A reset under way is offered to be finished, whatever caused it.
+                self.perform(LibraryRequest::Reset(reset, ResetCause::Damaged), None, cx)
             }
             BridgeReplacedBy::Restore => {
                 self.lifecycle.load_error = None;
@@ -137,6 +149,11 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             let services = self.lifecycle.services.as_ref().expect("a reset runs on the host");
             services.computer.name.clone()
         };
+        let cause = match prompt {
+            ResetPrompt::Offered(cause) => cause,
+            // A reset under way is offered to be finished, whatever caused it.
+            ResetPrompt::Unfinished => ResetCause::Damaged,
+        };
         let reset = match (choice, prompt) {
             (ResetChoice::Leave, _) => {
                 self.lifecycle.load_error = None;
@@ -144,18 +161,18 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 self.show_home(cx);
                 return;
             }
-            (ResetChoice::SignIn, ResetPrompt::Offered) => {
+            (ResetChoice::SignIn, ResetPrompt::Offered(_)) => {
                 ResetLibrary::ConfirmSignedIn { library_id, device_name: device_name() }
             }
             (ResetChoice::SignIn, ResetPrompt::Unfinished) => {
                 ResetLibrary::ResumeSignedIn { library_id }
             }
-            (ResetChoice::Reset, ResetPrompt::Offered) => {
+            (ResetChoice::Reset, ResetPrompt::Offered(_)) => {
                 ResetLibrary::Confirm { library_id, device_name: device_name() }
             }
             (ResetChoice::Reset, ResetPrompt::Unfinished) => ResetLibrary::Resume { library_id },
         };
-        self.request(LibraryRequest::Reset(reset), cx);
+        self.request(LibraryRequest::Reset(reset, cause), cx);
     }
 
     /// Runs `reset`, and shows its steps.
@@ -200,6 +217,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     fn reset_finished(
         &mut self,
         reset: ResetLibrary,
+        cause: ResetCause,
         answer: ResetAnswer<H>,
         cx: &mut Context<Self>,
     ) {
@@ -224,7 +242,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         self.lifecycle.load_error = LoadError::reset(library_id.clone(), error);
         let screen = match reset {
             ResetLibrary::Confirm { .. } | ResetLibrary::ConfirmSignedIn { .. } => {
-                AppScreen::ResetRequired { library_id }
+                AppScreen::ResetRequired { library_id, cause }
             }
             ResetLibrary::Resume { .. } | ResetLibrary::ResumeSignedIn { .. } => {
                 AppScreen::ResetUnfinished { library_id }

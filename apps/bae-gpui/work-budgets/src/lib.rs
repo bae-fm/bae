@@ -130,6 +130,8 @@ mod side_pane;
 #[cfg(debug_assertions)]
 mod storage;
 #[cfg(debug_assertions)]
+mod sync_page;
+#[cfg(debug_assertions)]
 mod title_bar;
 
 #[cfg(debug_assertions)]
@@ -156,5 +158,7 @@ pub use release_editor::*;
 pub use side_pane::*;
 #[cfg(debug_assertions)]
 pub use storage::*;
+#[cfg(debug_assertions)]
+pub use sync_page::*;
 #[cfg(debug_assertions)]
 pub use title_bar::*;

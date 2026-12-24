@@ -7410,7 +7410,9 @@ Before bae resets, a warning says
 that bae will discard edits on this device that haven't synced. bae warned
 the person before they chose, so bae shows nothing after; bae doesn't
 present coven's reset notice. When sync
-finds another installation, the screen says why and offers *Reset from cloud…*. Either way, *Reset from cloud…* opens an
+finds another installation, the screen says why and offers *Reset from cloud…*
+(on Windows and Linux it is titled "Device needs reset" and says "Another copy
+of bae replaced this computer in the library."). Either way, *Reset from cloud…* opens an
 alert (a dialog on Android, a confirmation dialog on iOS), titled "Reset from cloud?", which gives the
 warning, with *Reset* and *Cancel*. Leaving the
 screen without resetting, by *Cancel* on a Mac, Back on Android or a swipe

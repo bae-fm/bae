@@ -1,0 +1,387 @@
+//! The Sync page: the state sync is in, with its cause, its fix and when it last finished, then
+//! where the library is stored and its restore code. On an S3 library the page replaces the
+//! library's key.
+
+use std::{rc::Rc, sync::Arc, time::SystemTime};
+
+use bae_gpui_bae_kit::{
+    bridge_words::{DisplayError, LastSyncedWords, StatusTone, StatusWords, SyncWords},
+    diagnostics::report_bug,
+    text,
+    theme::ThemeSpace,
+    BridgeCountdown, BridgeMemberAccess, BridgeStorageLocation, BridgeSyncFix,
+    BridgeSyncStatusWord, BugReporter,
+};
+use bae_gpui_bae_kit_services::{
+    ConfigStore, DeviceTimeZone, RestoreCodeReveal, RestoreCodeState, S3KeyReplacement,
+    Sync as LibrarySync, SyncStatusStore,
+};
+use bae_gpui_bae_kit_views::{
+    control::Control, error_details_opener, view_work_counter::ViewWorkCounter, ButtonAction,
+    ButtonKind, GpuiButton, GpuiSection, WindowAction,
+};
+use bae_gpui_components::GpuiRestoreCode;
+use bae_gpui_services::{cloud_sync_setup::CloudSyncSetup, web_links::open_website};
+use gpui::{
+    div, AnyElement, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement,
+    Render, SharedString, Styled, Subscription, Task, Window,
+};
+
+use crate::{
+    cloud_home::{CloudHomeKey, GpuiCloudHome},
+    gpui_settings_sync_s3_replace_key::GpuiSettingsSyncS3ReplaceKey,
+    gpui_settings_sync_setup::{print_restore_code, PrintRestoreCode},
+    gpui_sync_status::{GpuiSyncStatus, SyncCountdown},
+    pane_column::pane_column,
+    settings_pane_parts::SettingsPaneParts,
+    sync_fix_button::{SyncFixActions, SyncFixButton, SyncFixParts},
+    undone_setup_line::UndoneSetupLine,
+};
+
+/// What the Sync page takes from the window and the Library pane.
+pub(crate) struct SyncPageParts<S, C> {
+    pub(crate) parts: SettingsPaneParts,
+    pub(crate) sync: Arc<S>,
+    pub(crate) cloud: Arc<C>,
+    pub(crate) status: SyncStatusStore,
+    pub(crate) config: ConfigStore,
+    /// The restore code, which the Library pane keeps and the setup sheet shows too.
+    pub(crate) reveal: Entity<RestoreCodeReveal>,
+    pub(crate) print: PrintRestoreCode,
+    pub(crate) reporter: Arc<dyn BugReporter>,
+    pub(crate) zone: Entity<DeviceTimeZone>,
+    /// The time that *Last synced* and a countdown are told from.
+    pub(crate) now: Rc<dyn Fn() -> SystemTime>,
+    pub(crate) actions: SyncFixActions,
+    /// Opens the sheet of *Set up a cloud home…*.
+    pub(crate) set_up: WindowAction,
+}
+
+pub(crate) struct GpuiSettingsSync<S: LibrarySync, C> {
+    of: SyncPageParts<S, C>,
+    restore_code: Entity<GpuiRestoreCode>,
+    /// The S3 key sheet and the line after a save, which go as the page closes.
+    key: Entity<S3KeyReplacement>,
+    key_sheet_open: bool,
+    countdown: Option<(BridgeCountdown, Entity<SyncCountdown>)>,
+    fix: Option<(BridgeSyncFix, Entity<SyncFixButton<S, C>>)>,
+    undone: Entity<UndoneSetupLine<S>>,
+    set_up: FocusHandle,
+    /// The print dialog's request, which closing the page or its window drops.
+    printing: Task<()>,
+    _subscriptions: [Subscription; 6],
+}
+
+impl<S, C> GpuiSettingsSync<S, C>
+where
+    S: LibrarySync,
+    C: CloudSyncSetup<Run = S::Run>,
+{
+    pub(crate) fn new(
+        of: SyncPageParts<S, C>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let key = cx.new(|_| S3KeyReplacement::default());
+        let undone = cx.new(|cx| {
+            UndoneSetupLine::new(of.parts.clone(), of.status.clone(), of.sync.clone(), cx)
+        });
+        let restore_code = Self::restore_code(&of, cx);
+        // The code is made as the page opens, unless the page or the setup sheet already has it.
+        of.reveal.update(cx, |reveal, cx| {
+            if matches!(reveal.state(), RestoreCodeState::Closed | RestoreCodeState::Failed(_)) {
+                reveal.open(of.sync.clone(), of.parts.unanswered(), cx);
+            }
+        });
+        let subscriptions = [
+            cx.observe(&of.parts.strings, |page, _, cx| page.name_restore_code(cx)),
+            cx.observe(&of.parts.theme, |_, _, cx| cx.notify()),
+            cx.observe_in(of.status.snapshot(), window, |page, _, window, cx| {
+                page.status_changed(window, cx)
+            }),
+            cx.observe_in(of.status.read_error(), window, |page, _, window, cx| {
+                page.status_changed(window, cx)
+            }),
+            cx.observe(of.config.recorded(), |page, _, cx| page.name_restore_code(cx)),
+            cx.observe_in(&key, window, Self::key_changed),
+        ];
+        let mut page = Self {
+            restore_code,
+            key,
+            key_sheet_open: false,
+            countdown: None,
+            fix: None,
+            undone,
+            set_up: cx.focus_handle(),
+            printing: Task::ready(()),
+            _subscriptions: subscriptions,
+            of,
+        };
+        page.name_restore_code(cx);
+        page.status_changed(window, cx);
+        page
+    }
+
+    fn restore_code(of: &SyncPageParts<S, C>, cx: &mut Context<Self>) -> Entity<GpuiRestoreCode> {
+        let page = cx.weak_entity();
+        let (stack, strings) = (of.parts.presentations.downgrade(), of.parts.strings.clone());
+        let reporter = of.reporter.clone();
+        cx.new(|cx| {
+            GpuiRestoreCode::new(
+                of.reveal.clone(),
+                of.parts.strings.clone(),
+                of.parts.theme.clone(),
+                move |code, window, cx| {
+                    // A released page has closed.
+                    drop(page.update(cx, |page, cx| page.print(code, window, cx)));
+                },
+                move |error: &DisplayError, window, cx| {
+                    let title = error.line.clone().into();
+                    match error_details_opener(error, title, None, stack.clone(), &strings) {
+                        Some(open) => open(window, cx),
+                        // Details show only for a failure with causes.
+                        None => report_bug(
+                            reporter.as_ref(),
+                            "Open the restore code failure's details",
+                            &error.line,
+                            "The failure has no causes to show",
+                        ),
+                    }
+                },
+                cx,
+            )
+        })
+    }
+
+    /// The restore code's heading, and whether an S3 key has to come with the code.
+    fn name_restore_code(&mut self, cx: &mut Context<Self>) {
+        let strings = self.of.parts.strings.read(cx);
+        let title: SharedString = text!(strings, Localizable, "Restore code").into_owned().into();
+        let needs_s3_key =
+            matches!(self.of.config.storage(cx), Some(BridgeStorageLocation::S3 { .. }));
+        self.restore_code.update(cx, |code, cx| {
+            code.title = Some(title);
+            code.needs_s3_key = needs_s3_key;
+            cx.notify();
+        });
+        cx.notify();
+    }
+
+    /// Print the restore code's page, and say in the window why it did not print.
+    fn print(&mut self, code: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(location) = self.of.config.storage(cx).cloned() else { return };
+        let parts = &self.of.parts;
+        self.printing = print_restore_code(
+            &self.of.print,
+            code,
+            &location,
+            parts.ui.clone(),
+            parts.strings.clone(),
+            window,
+            cx,
+        );
+    }
+
+    /// Makes the countdown and the fix's button of what the status says now, and drops those of
+    /// what it said before.
+    fn status_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let shown = self.of.status.shown(cx);
+        let countdown = shown.and_then(|shown| shown.cause_countdown()).cloned();
+        let fix = shown.and_then(|shown| shown.fix.clone());
+        if countdown.as_ref() != self.countdown.as_ref().map(|(shown, _)| shown) {
+            let (strings, theme) = (self.of.parts.strings.clone(), self.of.parts.theme.clone());
+            self.countdown = countdown.map(|countdown| {
+                let now = (self.of.now)();
+                let line = SyncCountdown::new(countdown.clone(), now, strings, theme, cx);
+                (countdown, line)
+            });
+        }
+        if fix.as_ref() != self.fix.as_ref().map(|(shown, _)| shown) {
+            let of = self.fix_parts();
+            let reporter = self.of.reporter.clone();
+            self.fix = fix.map(|fix| {
+                let button = cx.new(|cx| SyncFixButton::new(fix.clone(), of, reporter, window, cx));
+                (fix, button)
+            });
+        }
+        cx.notify();
+    }
+
+    fn fix_parts(&self) -> SyncFixParts<S, C> {
+        let key = self.key.downgrade();
+        SyncFixParts {
+            parts: self.of.parts.clone(),
+            sync: self.of.sync.clone(),
+            cloud: self.of.cloud.clone(),
+            zone: self.of.zone.clone(),
+            actions: self.of.actions.clone(),
+            enter_access_key: Rc::new(move |_, cx| {
+                // A released page has closed.
+                drop(key.update(cx, |key, cx| key.open(cx)));
+            }),
+        }
+    }
+
+    fn key_changed(
+        &mut self,
+        key: Entity<S3KeyReplacement>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let open = key.read(cx).is_open();
+        if std::mem::replace(&mut self.key_sheet_open, open) != open && open {
+            GpuiSettingsSyncS3ReplaceKey::present(
+                self.of.parts.clone(),
+                key,
+                self.of.sync.clone(),
+                window,
+                cx,
+            );
+        }
+        cx.notify();
+    }
+
+    /// The state, or that it couldn't be read; nothing until it is first read.
+    fn status(&self, cx: &App) -> Option<GpuiSyncStatus> {
+        let strings = self.of.parts.strings.read(cx);
+        if self.of.status.unreadable(cx) {
+            let status = text!(strings, Localizable, "Could not read sync status");
+            let cause = text!(strings, Core, "ui.gpui.sync.status_unreadable");
+            return Some(GpuiSyncStatus {
+                status: status.into_owned().into(),
+                tone: Some(StatusTone::Danger),
+                cause: Some(cause.into_owned().into()),
+                countdown: None,
+                fix: None,
+                last_synced: None,
+            });
+        }
+        let shown = self.of.status.shown(cx)?;
+        // Core words no cause and names no fix for a library with no cloud home.
+        let not_synced = shown.status == BridgeSyncStatusWord::NotSynced;
+        let status = shown.status_line(strings).into_owned().into();
+        let tone = Some(shown.status_tone());
+        let cause = if not_synced {
+            Some(text!(strings, Core, "ui.gpui.sync.set_up_cause"))
+        } else {
+            shown.cause_line(strings)
+        };
+        let cause = cause.map(|cause| cause.into_owned().into());
+        let last_synced = shown.last_synced_line((self.of.now)(), strings).map(SharedString::from);
+        let countdown = self.countdown.as_ref().map(|(_, line)| SyncCountdown::element(line));
+        let fix = if not_synced {
+            Some(self.set_up_button(cx))
+        } else {
+            self.fix.as_ref().map(|(_, button)| button.clone().into_any_element())
+        };
+        Some(GpuiSyncStatus { status, tone, cause, countdown, fix, last_synced })
+    }
+
+    fn set_up_button(&self, cx: &App) -> AnyElement {
+        let theme = self.of.parts.theme.read(cx).theme();
+        let strings = self.of.parts.strings.read(cx);
+        let label = text!(strings, Localizable, "Set up a cloud home…").into_owned();
+        let set_up = self.of.set_up.clone();
+        div()
+            .flex()
+            .child(GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
+                Control::new("sync-set-up", label, &self.set_up),
+                theme,
+                ButtonAction::Press,
+                move |window, cx| set_up(window, cx),
+                cx,
+            ))
+            .into_any_element()
+    }
+
+    /// The key this computer uses, when the library is on S3 and it has an access key.
+    fn access_key(&self, location: &BridgeStorageLocation, cx: &App) -> Option<CloudHomeKey> {
+        if !matches!(location, BridgeStorageLocation::S3 { .. }) {
+            return None;
+        }
+        let Some(BridgeMemberAccess::S3AccessKey { access_key_id }) =
+            self.of.config.storage_access(cx)
+        else {
+            return None;
+        };
+        let line = self.key.read(cx).line().cloned();
+        let (replace, dismiss) = (self.key.clone(), self.key.clone());
+        let (stack, strings) =
+            (self.of.parts.presentations.downgrade(), self.of.parts.strings.clone());
+        let reporter = self.of.reporter.clone();
+        Some(CloudHomeKey {
+            id: access_key_id.into(),
+            line,
+            replace: Rc::new(move |_, cx| replace.update(cx, |key, cx| key.open(cx))),
+            dismiss_line: Rc::new(move |_, cx| dismiss.update(cx, |key, cx| key.dismiss_line(cx))),
+            open_causes: Rc::new(move |title, error, window, cx| {
+                match error_details_opener(error, title, None, stack.clone(), &strings) {
+                    Some(open) => open(window, cx),
+                    // The notice offers Details only for a failure with causes.
+                    None => report_bug(
+                        reporter.as_ref(),
+                        "Open the S3 key failure's details",
+                        &error.line,
+                        "The failure has no causes to show",
+                    ),
+                }
+            }),
+        })
+    }
+}
+
+impl<S, C> Render for GpuiSettingsSync<S, C>
+where
+    S: LibrarySync,
+    C: CloudSyncSetup<Run = S::Run>,
+{
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let theme = self.of.parts.theme.read(cx).theme();
+        let status = self.status(cx);
+        let strings_entity = self.of.parts.strings.clone();
+        let location = self.of.config.storage(cx).cloned();
+        let key = location.as_ref().and_then(|location| self.access_key(location, cx));
+        let undone = self
+            .of
+            .status
+            .snapshot()
+            .read(cx)
+            .as_ref()
+            .is_some_and(|snapshot| snapshot.undone_setup.is_some());
+        let status = status.map(|status| {
+            strings_entity.update(cx, |strings, cx| status.element(theme, strings, window, cx))
+        });
+        let top = div()
+            .flex()
+            .flex_col()
+            .gap(ThemeSpace::RELATED)
+            .children(undone.then(|| self.undone.clone()))
+            .children(status);
+        let mut sections = vec![GpuiSection {
+            eyebrow: None,
+            title: None,
+            content: top.into_any_element(),
+            footer: None,
+        }];
+        if let Some(location) = location {
+            let home = GpuiCloudHome {
+                id: "sync-cloud-home".into(),
+                location,
+                key,
+                bugs: self.of.reporter.clone(),
+                open_page: Rc::new(open_website),
+            };
+            sections.push(
+                strings_entity.update(cx, |strings, cx| home.section(theme, strings, window, cx)),
+            );
+            sections.push(GpuiSection {
+                eyebrow: None,
+                title: None,
+                content: self.restore_code.clone().into_any_element(),
+                footer: None,
+            });
+        }
+        pane_column("settings-pane-sync", sections, theme, cx)
+    }
+}

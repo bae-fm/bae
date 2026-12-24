@@ -6,11 +6,13 @@ use bae_gpui_bae_kit_views::WindowAction;
 #[cfg(any(test, feature = "test-utils"))]
 use bae_gpui_services::settings_navigation::SettingsPage;
 use bae_gpui_services::{desktop_services::DesktopServices, file_panels::FilePanel};
-use bae_gpui_settings_window::{ChoosePicture, GpuiSettingsWindow};
+use bae_gpui_settings_window::{ChoosePicture, GpuiSettingsWindow, SyncFixActions, SyncPageApp};
 use bae_gpui_storage_manager::{ChooseFolder, GpuiStorageWindow, StorageWindowApp};
+use bae_gpui_welcome_screen::ResetCause;
 use gpui::{AppContext, Context, Entity, Window};
 
-use crate::RootView;
+use super::{AfterClose, LibraryRequest};
+use crate::{app_screen::AppScreen, RootView};
 
 impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     /// Shows `page` in the open library's Settings window, as another window
@@ -49,6 +51,39 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         self.settings_window_choosing(theme, choose_picture, window, cx)
     }
 
+    /// What the Sync page's fixes do to the open library, which the main window shows.
+    fn sync_fix_actions(&self, cx: &Context<Self>) -> SyncFixActions {
+        let fix = |run: fn(&mut Self, String, &mut Context<Self>)| -> WindowAction {
+            let root = cx.weak_entity();
+            Rc::new(move |_, cx| {
+                // A released view has no library left to fix.
+                drop(root.update(cx, |root, cx| {
+                    let service = root.lifecycle.service.as_ref();
+                    let Some(library_id) =
+                        service.map(|open| open.shared().library_id(cx).to_owned())
+                    else {
+                        return;
+                    };
+                    drop(root.window.update(cx, |_, window, _| window.activate_window()));
+                    run(root, library_id, cx)
+                }));
+            })
+        };
+        SyncFixActions {
+            reset_device: fix(|root, library_id, cx| {
+                root.lifecycle.load_error = None;
+                let cause = ResetCause::Replaced;
+                root.set_screen(AppScreen::ResetRequired { library_id, cause }, cx);
+            }),
+            restore_from_code: fix(|root, library_id, cx| {
+                root.request(LibraryRequest::Close(AfterClose::Restore(library_id)), cx)
+            }),
+            remove_library: fix(|root, _, cx| {
+                root.request(LibraryRequest::Close(AfterClose::Welcome), cx)
+            }),
+        }
+    }
+
     /// [`Self::settings_window`] whose *Choose…* asks `choose_picture`, which a test answers in
     /// the system picker's place.
     pub fn settings_window_choosing(
@@ -66,6 +101,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let settings = service.settings_window(
             self.strings.clone(),
             services.restore.clone(),
+            SyncPageApp { actions: self.sync_fix_actions(cx), now: services.computer.now.clone() },
             theme,
             self.alert.clone(),
             self.bundled_fonts,

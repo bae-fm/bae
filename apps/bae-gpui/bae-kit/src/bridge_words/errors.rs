@@ -309,11 +309,11 @@ impl PlayOutcomeLine for BridgePlayOutcome {
 }
 
 pub trait SyncRetryFailure {
-    fn failure(&self, strings: &Strings, zone: &DesktopTimeZone) -> Option<DisplayError>;
+    fn failure(&self, strings: &Strings, zone: Option<&DesktopTimeZone>) -> Option<DisplayError>;
 }
 
 impl SyncRetryFailure for BridgeSyncRetryOutcome {
-    fn failure(&self, strings: &Strings, zone: &DesktopTimeZone) -> Option<DisplayError> {
+    fn failure(&self, strings: &Strings, zone: Option<&DesktopTimeZone>) -> Option<DisplayError> {
         if let Self::Failed { error } = self {
             return error.display_error(strings);
         }
@@ -326,8 +326,13 @@ impl SyncRetryFailure for BridgeSyncRetryOutcome {
     }
 }
 
-fn retry_line(until: SystemTime, key: &str, strings: &Strings, zone: &DesktopTimeZone) -> String {
-    match strings.retry_time(until, zone) {
+fn retry_line(
+    until: SystemTime,
+    key: &str,
+    strings: &Strings,
+    zone: Option<&DesktopTimeZone>,
+) -> String {
+    match zone.and_then(|zone| strings.retry_time(until, zone)) {
         Some(time) => strings.core(key, &[("until", Argument::Text(&time))]),
         None => text!(strings, Core, "core.error.category.internal"),
     }

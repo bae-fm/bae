@@ -11,7 +11,7 @@ use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     BridgeCloudProvider, BridgeStorageFailure, BridgeStorageSetupStep, RecordingBugReporter,
 };
-use bae_gpui_bae_kit_services::{LibrarySessionHandle, PreparedLibrary};
+use bae_gpui_bae_kit_services::{LibrarySessionHandle, PreparedLibrary, RestoreCodeReveal};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_components::ErrorAlert;
 use bae_gpui_fake_core::{
@@ -526,6 +526,7 @@ async fn open_s3_alone(print: PrintRestoreCode, done: Rc<Cell<usize>>) -> LayerW
             print,
             parts.stack.downgrade(),
             cx.new(|cx| UiStore::new(alert, cx)),
+            cx.new(|_| RestoreCodeReveal::default()),
             Arc::new(RecordingBugReporter::default()),
             UnansweredCount::default(),
             parts.theme.clone(),
