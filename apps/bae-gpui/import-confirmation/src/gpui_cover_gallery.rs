@@ -139,9 +139,26 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         picker: Entity<CoverPickerState>,
         actions: CoverActions,
         list: ListState,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        cx.observe(&covers, |_, _, cx| cx.notify()).detach();
+        cx.observe_in(&covers, window, |gallery, covers, window, cx| {
+            // A failure that goes takes its notice away, whatever made it go, and the gallery
+            // takes the keyboard from the notice's controls.
+            let covers = covers.read(cx);
+            let had_keys = |controls: [&FocusHandle; 2]| {
+                controls.into_iter().any(|control| control.is_focused(window))
+            };
+            let read_gone = covers.read_failure().is_none()
+                && had_keys([&gallery.read_retry_focus, &gallery.read_details_focus]);
+            let lookup_gone = covers.failure().is_none()
+                && had_keys([&gallery.retry_focus, &gallery.lookup_focus]);
+            if read_gone || lookup_gone {
+                window.focus(&gallery.focus, cx);
+            }
+            cx.notify();
+        })
+        .detach();
         cx.observe(&picker, |_, _, cx| cx.notify()).detach();
         cx.observe(&services.strings, |_, _, cx| cx.notify()).detach();
         cx.observe(&services.theme, |_, _, cx| cx.notify()).detach();
@@ -234,11 +251,6 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             let focus = self.tile_focus(&key, cx);
             window.focus(&focus, cx);
             self.reveal(&key);
-        } else if self.read_retry_focus.is_focused(window)
-            || self.read_details_focus.is_focused(window)
-        {
-            // The step made a failed read again, which takes its notice away.
-            window.focus(&self.focus, cx);
         }
     }
 
@@ -597,12 +609,13 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
     fn lookup_failed(&self, cx: &App) -> AnyElement {
         let covers = self.covers.read(cx);
         let failure = covers.failure().expect("the failed status follows the failure");
+        let state = self.covers.clone();
         let retry = NoticeAction::retry(
             failure,
             "cover-lookup-retry",
             &self.retry_focus,
             self.services.strings.read(cx),
-            self.retrying(CoverGalleryState::retry),
+            move |_, cx| state.update(cx, |covers, cx| covers.retry(cx)),
         );
         self.notice("cover-lookup-failure", failure, retry, &self.lookup_focus, cx)
     }
@@ -648,26 +661,14 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
 
     /// Retry for a read that failed, where reading again can help.
     fn retry_read(&self, error: &DisplayError, cx: &App) -> Option<NoticeAction> {
+        let covers = self.covers.clone();
         NoticeAction::retry(
             error,
             "cover-read-retry",
             &self.read_retry_focus,
             self.services.strings.read(cx),
-            self.retrying(CoverGalleryState::retry_read),
+            move |_, cx| covers.update(cx, |covers, cx| covers.retry_read(cx)),
         )
-    }
-
-    /// A press on a Retry, which goes with its failure: the gallery takes the keyboard from it,
-    /// and `again` runs.
-    fn retrying(
-        &self,
-        again: fn(&mut CoverGalleryState, &mut Context<CoverGalleryState>),
-    ) -> impl Fn(&mut Window, &mut App) + 'static {
-        let (covers, gallery) = (self.covers.clone(), self.focus.clone());
-        move |window, cx| {
-            window.focus(&gallery, cx);
-            covers.update(cx, again);
-        }
     }
 
     /// The heading of the section at the top of the list at `bounds`, and where it goes, once

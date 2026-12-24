@@ -353,7 +353,8 @@ impl Presentations {
     }
 
     /// Close an entry, with the menus and popovers over it, and give the keys
-    /// back to the control that opened it. A sheet also takes the sheets and
+    /// back to the control that opened it, or to the entry under it once that
+    /// control left the window. A sheet also takes the sheets and
     /// alerts over it: an alert that states no failure answers as cancelled,
     /// and one that states a failure stays.
     pub fn withdraw(&mut self, id: PresentationId, window: &mut Window, cx: &mut Context<Self>) {
@@ -407,7 +408,8 @@ impl Presentations {
         let survivor = candidates.into_iter().flatten().find(|handle| {
             self.root.contains(handle, window) && !focus::is_leaving(handle, window, cx)
         });
-        window.focus(survivor.as_ref().unwrap_or(&self.root), cx);
+        let under = self.open.last().map_or(&self.root, |presented| &presented.keys);
+        window.focus(survivor.as_ref().unwrap_or(under), cx);
     }
 
     fn dismiss_transient(&mut self, window: &mut Window, cx: &mut Context<Self>) {

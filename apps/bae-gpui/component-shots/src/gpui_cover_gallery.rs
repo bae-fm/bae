@@ -361,7 +361,7 @@ fn staged(
     };
     // No shot presses a failure's Details.
     let stack = WeakEntity::new_invalid();
-    cx.new(|cx| GpuiCoverGallery::new(services, stack, covers, picker, actions, list, cx))
+    cx.new(|cx| GpuiCoverGallery::new(services, stack, covers, picker, actions, list, window, cx))
 }
 
 fn draw(sample: Sample, window: &mut Window, cx: &mut App) -> AnyElement {

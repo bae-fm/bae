@@ -83,6 +83,7 @@ impl<H: ImageCore> GpuiAlbumChangeCover<H> {
                     picker.clone(),
                     actions,
                     GpuiCoverGallery::<H>::sections_list(),
+                    window,
                     cx,
                 )
             });

@@ -245,6 +245,7 @@ screens with the same layout, colours and controls, with these differences:
   sheet or an alert is open, the window behind it takes no click and no key.
   Closing a menu, popover, sheet or alert returns the keyboard focus to the
   control that had it before, or to the next control when that one is gone.
+  When both are gone, the sheet or alert still open under it takes the focus.
 - Up and Down move a menu's highlight past the lines that are off and wrap at
   its ends, and Home and End move to its first and last line. Typing
   highlights the first line that starts with the typed letters, and a pause
@@ -3691,7 +3692,8 @@ saves no cover. On Windows and Linux the arrows do nothing while a save runs. A
 press on a tile there gives it the keyboard, which follows the arrows from tile
 to tile and stays with the tile as it scrolls out of view, as the rows are
 regrouped and through a save that fails. A press beside the tiles leaves the
-keyboard where it is, and a press on *Retry* gives it to the gallery, so that the
+keyboard where it is. When a failed read or lookup goes, with *Retry* or without,
+the gallery takes the keyboard from its *Retry* and *Details*, so that the
 arrows, Return and Esc go on working. A section that waits for its catalog's
 list shows *Fetching pictures…* in its place. A failed lookup of the catalogs'
 pictures shows its reason and *Retry* there, also where the lookup before it

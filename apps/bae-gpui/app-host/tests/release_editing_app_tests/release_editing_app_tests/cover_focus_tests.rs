@@ -142,6 +142,49 @@ async fn retry_on_a_failed_lookup_keeps_the_keys(_cx: &mut TestAppContext) {
     sheet.finish();
 }
 
+/// A read that goes through again takes its notice away, Details with it, and the gallery takes
+/// the keys.
+#[gpui::test]
+async fn a_read_that_recovers_keeps_the_keys(_cx: &mut TestAppContext) {
+    let (mut sheet, samples) = with_the_causes_of_a_failed_read().await;
+    close_the_causes(&mut sheet);
+    sheet.answer(None);
+
+    keys_reach_the_sheet(&mut sheet, &samples[1], 0);
+    sheet.finish();
+}
+
+/// A read that goes through again under the alert of its causes leaves the gallery the keys
+/// once the alert closes.
+#[gpui::test]
+async fn a_read_that_recovers_under_its_causes_keeps_the_keys(_cx: &mut TestAppContext) {
+    let (mut sheet, samples) = with_the_causes_of_a_failed_read().await;
+    sheet.answer(None);
+    close_the_causes(&mut sheet);
+
+    keys_reach_the_sheet(&mut sheet, &samples[1], 0);
+    sheet.finish();
+}
+
+/// A sheet whose read failed after its gallery arrived, with the alert of the causes open, and
+/// its pictures.
+async fn with_the_causes_of_a_failed_read() -> (CoverSheet, Vec<Sample>) {
+    let samples = vec![file("front", true), file("back", false)];
+    let mut sheet = CoverSheet::open(samples.clone()).await;
+    sheet.reads.fail(offline());
+    sheet.app.settle().expect("the failure shows");
+    let window = &mut sheet.window;
+    sheet.app.counted(cover_press("details_shows_the_causes"), |_| {
+        window.click("cover-read-failure-details")
+    });
+    (sheet, samples)
+}
+
+fn close_the_causes(sheet: &mut CoverSheet) {
+    let window = &mut sheet.window;
+    sheet.app.counted(cover_press("return_closes_the_causes"), |_| window.shortcut("enter"));
+}
+
 /// Where the sheet draws the tile of the picture `key` names.
 fn tile_bounds(sheet: &mut CoverSheet, key: &BridgeCoverKey) -> gpui::Bounds<gpui::Pixels> {
     let id = format!("cover-tile:{key:?}").leak();
