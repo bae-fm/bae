@@ -81,23 +81,41 @@ async fn clearing_the_albums_rating_takes_its_stars_off(_cx: &mut TestAppContext
     stage.finish();
 }
 
-#[gpui::test]
-async fn hearting_the_album_shows_a_heart(_cx: &mut TestAppContext) {
-    let mut stage = choose_rating(heart(false), TO_HEART, "set_hearted", "true", heart(true)).await;
+/// Choose Add heart or Remove heart, which gives the album the heart `hearted`, and hand on
+/// each answer of the save in core's order, the album's new head before the save returns.
+/// The header draws the choice from the click on.
+async fn choose_heart(hearted: bool) {
+    let mut stage = PageStage::open(Albums::flat(6), |_| {}).await;
+    stage.open_page(4, &rated(heart(!hearted)));
+    stage.open_options();
+    stage.walk_menu(TO_HEART);
+    stage.save_hearts_as(&rated(heart(hearted)));
+    // The accessibility tree says what the last frame drew, and reading it draws no frame.
+    stage.grid.window.activate_accessibility();
+    stage.grid.settle();
+    let mut drawn = Vec::new();
+    stage.within(album_page_press("Choose the heart", 1), |stage| {
+        stage.grid.window.shortcut("enter");
+        drawn = stage.grid.answer_reading_each(|grid| {
+            grid.window.read_aria().iter().any(|aria| aria["label"] == "Hearted")
+        });
+        stage.grid.settle();
+    });
 
-    let labels = stage.labels();
-    assert!(labels.iter().any(|label| label == "Hearted"), "{labels:?}");
+    assert!(drawn.iter().all(|shown| *shown == hearted), "{drawn:?}");
+    let target = BridgeRatingTarget::Album { id: "album-4".into() };
+    assert_eq!(stage.calls("set_hearted"), [format!("{target:?}, {hearted}")]);
     stage.finish();
 }
 
 #[gpui::test]
-async fn unhearting_the_album_takes_the_heart_off(_cx: &mut TestAppContext) {
-    let mut stage =
-        choose_rating(heart(true), TO_HEART, "set_hearted", "false", heart(false)).await;
+async fn hearting_the_album_draws_a_heart_once(_cx: &mut TestAppContext) {
+    choose_heart(true).await;
+}
 
-    let labels = stage.labels();
-    assert!(!labels.iter().any(|label| label == "Hearted"), "{labels:?}");
-    stage.finish();
+#[gpui::test]
+async fn unhearting_the_album_draws_no_heart_once(_cx: &mut TestAppContext) {
+    choose_heart(false).await;
 }
 
 #[gpui::test]

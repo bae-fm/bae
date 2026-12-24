@@ -401,6 +401,17 @@ impl PageStage {
         self.grid.settle();
     }
 
+    /// Have the next save of a heart give the open album's head read the head of `page`, as
+    /// core's save does before it returns.
+    pub(super) fn save_hearts_as(&mut self, page: &AlbumDetail) {
+        let reads = self.handle.album_page_reads();
+        let album = self.request().album_id;
+        let head = page.head.clone();
+        self.grid
+            .line
+            .change_on_next_write("set_hearted", move || reads.answer_head(album, Some(head)));
+    }
+
     /// What the window asks core to show on the open album's page.
     pub(super) fn request(&self) -> BridgeAlbumDetailRequest {
         let ui = self.grid.ui.clone();

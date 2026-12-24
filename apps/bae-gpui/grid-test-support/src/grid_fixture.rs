@@ -508,13 +508,10 @@ impl GridFixture {
         &mut self,
         mut read: impl FnMut(&mut Self) -> T,
     ) -> Vec<T> {
-        self.app.cx.run_until_parked();
-        let mut seen = vec![read(self)];
-        while self.line.hand_on_next() {
+        self.line.clone().drawn_at_each_answer(|| {
             self.app.cx.run_until_parked();
-            seen.push(read(self));
-        }
-        seen
+            read(self)
+        })
     }
 
     /// Show the window's frames `hz` times a second from now on, in place of

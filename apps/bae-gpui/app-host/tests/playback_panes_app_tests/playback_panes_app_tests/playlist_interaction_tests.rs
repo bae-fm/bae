@@ -2,6 +2,7 @@
 
 use std::{collections::HashMap, rc::Rc, sync::Arc};
 
+use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeCanCreatePlaylist, BridgeCountLabel, BridgeCreditLine, BridgeCreditedName,
@@ -183,6 +184,13 @@ fn household(library: &mut FakeLibrary) {
 
 /// The tracks listed elsewhere in the window.
 const ELSEWHERE: [&str; 2] = ["track-7", "track-8"];
+
+/// Whether `window` draws the entries of `positions` in that order, top to bottom.
+fn drawn_in_order(window: &mut HarnessWindow, positions: [&'static str; 3]) -> bool {
+    let tops =
+        positions.map(|entry| window.visual.debug_bounds(entry).expect("the entry is drawn").top());
+    tops[0] < tops[1] && tops[1] < tops[2]
+}
 
 pub(super) struct Stage {
     pub(super) window: ComponentWindow<Pane>,
@@ -380,10 +388,9 @@ impl Stage {
         });
     }
 
-    /// The entries of `positions`, top to bottom as the page draws them.
+    /// Whether the page draws the entries of `positions` in that order.
     fn order(&mut self, positions: [&'static str; 3]) -> bool {
-        let tops = positions.map(|position| self.bounds(position).top());
-        tops[0] < tops[1] && tops[1] < tops[2]
+        drawn_in_order(&mut self.window.input, positions)
     }
 
     /// Whether the page draws the number `number` beside a row.
@@ -702,9 +709,7 @@ async fn dragging_an_entry_draws_its_new_place_once(_cx: &mut TestAppContext) {
         // each answer of it.
         let drawn = line.drawn_at_each_answer(|| {
             window.visual.run_until_parked();
-            let tops = [ENTRIES[2], ENTRIES[0], ENTRIES[1]]
-                .map(|entry| window.visual.debug_bounds(entry).expect("the entry is drawn").top());
-            tops[0] < tops[1] && tops[1] < tops[2]
+            drawn_in_order(window, [ENTRIES[2], ENTRIES[0], ENTRIES[1]])
         });
         assert!(drawn.iter().all(|new_place| *new_place), "{drawn:?}");
     });
