@@ -171,7 +171,11 @@ impl RenderOnce for GpuiWelcomeHome {
             .flex_col()
             .items_center()
             .justify_center()
-            .gap(ThemeSpace::PAGE + ThemeSpace::RELATED)
+            .gap(if first_run {
+                ThemeSpace::PAGE + ThemeSpace::RELATED
+            } else {
+                ThemeSpace::SECTION + ThemeSpace::INLINE
+            })
             .child(header)
             .children((!column.is_empty()).then(|| {
                 div()

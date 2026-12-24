@@ -88,6 +88,8 @@ impl RenderOnce for GpuiWelcomeLibraryList {
         let list = GpuiBox { rows, empty: None }.element(self.theme, strings, window, cx);
         div()
             .w_full()
+            // The space above a section.
+            .pt(ThemeSpace::GROUP + ThemeSpace::LINE)
             .flex()
             .flex_col()
             .gap(ThemeSpace::COMPACT)
@@ -136,7 +138,14 @@ impl GpuiWelcomeLibraryList {
             }
         });
         let menu_focus = press.as_ref().map_or_else(|| more_focus.clone(), |p| p.focus.clone());
-        let entries = self.menu_entries(library, &anchor);
+        // The details hang off the ⋯.
+        let more_anchor = window
+            .use_keyed_state(row_id("library-more-anchor", &library.id), cx, |_, _| {
+                AnchorBounds::default()
+            })
+            .read(cx)
+            .clone();
+        let entries = self.menu_entries(library, &more_anchor);
         let control = if running.is_some() {
             let spinner = GpuiSpinner::unnamed(self.strings.read(cx), self.theme);
             div()
@@ -149,7 +158,8 @@ impl GpuiWelcomeLibraryList {
         } else if matches!(library.state, BridgeLibraryState::NameUnreadable) {
             self.remove_button(library, window, cx)
         } else {
-            self.more_menu(more_id, more_focus, entries.clone(), enabled, cx)
+            let more = self.more_menu(more_id, more_focus, entries.clone(), enabled, cx);
+            div().relative().child(more).child(more_anchor.record()).into_any_element()
         };
         let note = running.is_none().then_some(line.clone()).flatten();
         let row = GpuiRow {
@@ -299,7 +309,7 @@ impl GpuiWelcomeLibraryList {
                     |button, _| MenuRequest {
                         entries,
                         kind: MenuKind::Menu,
-                        placement: MenuPlacement::Below(button),
+                        placement: MenuPlacement::UnderTrailing(button),
                         highlighted: None,
                     },
                     window,

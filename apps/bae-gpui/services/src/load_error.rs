@@ -17,7 +17,7 @@ impl LoadStep {
     pub fn title(&self, strings: &Strings) -> Cow<'static, str> {
         match self {
             Self::List => text!(strings, Core, "ui.load_error.library_list.title"),
-            Self::Open { .. } => text!(strings, Core, "ui.load_error.library_open.title"),
+            Self::Open { .. } => text!(strings, Localizable, "Could not open"),
             Self::Reset { .. } => text!(strings, Core, "ui.load_error.device_reset.title"),
         }
     }

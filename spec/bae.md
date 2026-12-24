@@ -5957,7 +5957,8 @@ that can resume goes on; a discard that fails says why where the listing's
 failures show, and the row stays. A join whose request was sent stays pending in the
 library's storage until its invite ends, and the person's saved restore code
 stays. A
-library that fails to open on a Mac shows **Could not open** and **Details**
+library that fails to open on a Mac, or a Windows or Linux computer, shows
+**Could not open** and **Details**
 in its row. When Reset from cloud
 replaces what failed (bae can't use the library's data on this Mac, such as a
 damaged database file or a schema that doesn't match the app's, and the library

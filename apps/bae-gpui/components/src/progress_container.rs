@@ -213,9 +213,9 @@ impl Render for GpuiProgressContainer {
         let theme = self.theme.read(cx).theme();
         let content = match (&self.step, self.look) {
             (None, _) => (self.idle)(self.strings.read(cx), cx),
-            (Some(step), ProgressLook::Note) => GpuiThemeTextStyle::BODY
+            (Some(step), ProgressLook::Note) => GpuiThemeTextStyle::DETAIL
                 .styled_div(true)
-                .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
+                .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
                 .child(shot_text(self.label(step, cx), cx))
                 .into_any_element(),
             (Some(step), ProgressLook::Inline(width)) => {
