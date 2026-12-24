@@ -242,6 +242,7 @@ gpui.settings.add-device
 gpui.settings.add-device.added
 gpui.settings.add-device.ended
 gpui.settings.add-device.request
+gpui.settings.appearance
 gpui.settings.appearance.unread
 gpui.settings.automation.off
 gpui.settings.automation.running
@@ -269,6 +270,14 @@ gpui.settings.invite.request
 gpui.settings.invite.s3
 gpui.settings.invite.s3-own-key
 gpui.settings.invite.sharing
+gpui.settings.library
+gpui.settings.library.member
+gpui.settings.library.not-synced
+gpui.settings.library.rename
+gpui.settings.library.rename-done
+gpui.settings.library.rename-waiting
+gpui.settings.library.renamed
+gpui.settings.library.sync-problem
 gpui.settings.listening-history.changed
 gpui.settings.listening-history.choosing
 gpui.settings.people
@@ -367,6 +376,8 @@ gpui.settings.sync.signed-out-s3
 gpui.settings.sync.signed-out-s3-sign-in
 gpui.settings.transfers
 gpui.settings.transfers.uploads-paused
+gpui.settings.window.library-offline
+gpui.settings.window.sync-problem
 gpui.settings.your-name.blank
 gpui.settings.your-name.editing
 gpui.settings.your-name.save-failed
