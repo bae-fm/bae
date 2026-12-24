@@ -101,18 +101,22 @@ extension WorkBudgets {
         [
             (
                 "the running step takes the sheet's place as the restore starts, and draws its line again as the connecting state arrives",
-                [
-                    "IosScreen": [.body: 3],
-                    "BootstrapStatusLine": [.body: 2],
-                    "IosWelcomeAddCodeRunning": [.body: 3],
-                    "IosWelcomeAddCodeAdding": [.body: 3],
-                    "InProgressScreen": [.body: 3],
-                    "IosProgressContainer": [.body: 4],
-                    "RunningLines": [.body: 2],
-                ]
+                runningRestoreBodies
             )
         ]
     )
+
+    /// The bodies of a restore's running step, from its start until Cancel
+    /// shows.
+    static let runningRestoreBodies: [String: [ViewWork: Int]] = [
+        "IosScreen": [.body: 3],
+        "BootstrapStatusLine": [.body: 2],
+        "IosWelcomeAddCodeRunning": [.body: 3],
+        "IosWelcomeAddCodeAdding": [.body: 3],
+        "InProgressScreen": [.body: 3],
+        "IosProgressContainer": [.body: 4],
+        "RunningLines": [.body: 2],
+    ]
 
     static let restoreSavedCodeExceptions: [Exception] = exceptions(
         of: .restoreSavedCode,

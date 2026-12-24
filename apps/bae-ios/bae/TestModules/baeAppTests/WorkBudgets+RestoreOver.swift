@@ -59,18 +59,4 @@ extension WorkBudgets {
             )
         ]
     )
-
-    /// The bodies of a restore's running step, from its start until Cancel
-    /// shows.
-    private static var runningRestoreBodies: [String: [ViewWork: Int]] {
-        [
-            "IosScreen": [.body: 3],
-            "BootstrapStatusLine": [.body: 2],
-            "IosWelcomeAddCodeRunning": [.body: 3],
-            "IosWelcomeAddCodeAdding": [.body: 3],
-            "InProgressScreen": [.body: 3],
-            "IosProgressContainer": [.body: 4],
-            "RunningLines": [.body: 2],
-        ]
-    }
 }
