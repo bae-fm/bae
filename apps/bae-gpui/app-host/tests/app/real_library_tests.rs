@@ -155,18 +155,21 @@ async fn the_welcome_creates_a_library_and_the_app_opens_it(cx: &mut TestAppCont
         }
         notified.await;
     }
-    // The person's button shows the initials of the typed name.
+    // The person's button shows the initials of the typed name, once core's members read gives
+    // the person's profile.
     let (sent, received) = async_channel::unbounded();
     let watched = cx.update(|cx| {
-        RootView::smoke_watch_person(&root, cx, move |initials| {
-            sent.try_send(initials).expect("the test reads the initials");
+        RootView::smoke_watch_person(&root, cx, move || {
+            sent.try_send(()).expect("the test waits for the profile");
         })
     });
     assert!(watched, "the new library is open");
-    assert_eq!(received.recv().await.expect("the members read answers"), "N");
+    received.recv().await.expect("the members read answers");
     let mut library = HarnessWindow::new(window.into(), cx);
     settled_words(&root, &mut library, || "The new library did not open".into(), cx).await;
-    assert!(library.visual.debug_bounds("avatar-button").is_some(), "the person's button shows");
+    let button = library.visual.debug_bounds("avatar-button").expect("the person's button shows");
+    let initials = library.visual.debug_bounds("avatar-initials-N").expect("the initials show");
+    assert!(button.contains(&initials.center()), "the person's button draws the initials");
     assert!(visual.debug_bounds("welcome-create-title").is_none());
     assert_eq!(root.read_with(cx, |root, _| root.unanswered_reads()), 0);
 

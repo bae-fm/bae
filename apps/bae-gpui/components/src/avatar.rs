@@ -5,8 +5,8 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::shot_elements::labelled_image;
 use gpui::{
-    div, AnyElement, App, ElementId, IntoElement, ParentElement, Pixels, SharedString, Styled,
-    Window,
+    div, AnyElement, App, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels,
+    SharedString, Styled, Window,
 };
 
 use crate::{artwork_picture::PictureSlot, Artwork, ArtworkMask};
@@ -50,7 +50,9 @@ impl Avatar {
     /// The initials are a drawing: a reader hears the person's name where
     /// [`Self::named`] states it, and nothing for the picture otherwise.
     pub fn initials(initials: SharedString, style: Artwork) -> AnyElement {
+        let drawn = initials.clone();
         let initials_tile = div()
+            .debug_selector(move || format!("avatar-initials-{drawn}"))
             .size(style.side)
             .rounded_full()
             .flex()

@@ -177,13 +177,11 @@ pub struct FakeApp {
 }
 
 impl FakeApp {
-    /// The main window of a library shows.
+    /// The window draws an open library's main window, which its title bar's person button
+    /// tells from the screens that can cover an open library.
     pub fn assert_library_shows(&mut self) {
-        let shown = self
-            .root
-            .update(&mut self.cx, |root, _, _| root.main_window_view().is_some())
-            .expect("the app's window is open");
-        assert!(shown, "the library shows");
+        let button = self.window.visual.debug_bounds("avatar-button");
+        assert!(button.is_some(), "the library shows");
     }
 
     pub async fn open(host: FakeBridgeHost) -> Self {

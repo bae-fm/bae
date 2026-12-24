@@ -275,20 +275,20 @@ impl RootView {
         self.lifecycle.operation = Some(LibraryOperation { key, work });
     }
 
-    /// Gives `on_initials` the initials that the person's button draws, each time core's
-    /// members read changes them. Whether a library is open to watch.
+    /// Calls `on_profile` once core's members read gives the profile that the person's button
+    /// draws, and again as the read changes. Whether a library is open to watch.
     #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
     pub fn smoke_watch_person(
         root: &gpui::Entity<Self>,
         cx: &mut App,
-        mut on_initials: impl FnMut(String) + 'static,
+        mut on_profile: impl FnMut() + 'static,
     ) -> bool {
-        let Some(service) = &root.read(cx).lifecycle.service else { return false };
+        let Some(service) = root.read(cx).lifecycle.service() else { return false };
         let people = service.shared().membership_store().read(cx).people().clone();
         let mut give = move |people: &gpui::Entity<Option<BridgeMembersView>>, cx: &mut App| {
             let own = people.read(cx).as_ref().and_then(|people| people.own.as_ref());
-            if let Some(profile) = own.and_then(|own| own.profile.as_ref()) {
-                on_initials(profile.initials.clone());
+            if own.is_some_and(|own| own.profile.is_some()) {
+                on_profile();
             }
         };
         give(&people, cx);
