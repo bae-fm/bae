@@ -364,6 +364,7 @@ CPU_COUNT = {
 MEMBER_RUSTC = ("//bazel:member_rustc.bzl", "MEMBER_RUSTC_FLAGS", "MEMBER_RUSTC_ENV")
 MEMBER_RUSTC_FLAGS = {
     "bae-bridge": ("//bazel:member_rustc.bzl", "BRIDGE_RUSTC_FLAGS"),
+    "bae-gpui": ("//bazel:member_rustc.bzl", "GPUI_RUSTC_FLAGS"),
 }
 
 # The test runner loads FFmpeg and libvips from the test's runfiles
@@ -628,7 +629,7 @@ rust_binary(
             "-Clink-arg=-Wl,-rpath,$$ORIGIN/../lib",
         ],
         "//conditions:default": [],
-    }) + MEMBER_RUSTC_FLAGS,
+    }) + MEMBER_RUSTC_FLAGS + GPUI_RUSTC_FLAGS,
     deps = _APP["deps"] + select({
         "//bazel/config:gpui_windows": ["@crates//:libloading-0.8.9"],
         "//conditions:default": ["@crates_bridge//:libloading-0.8.9"],

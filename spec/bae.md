@@ -6328,11 +6328,13 @@ picture, and the camera reads on. A decoder that fails on a picture is a bug:
 bae reports it, the sheet says *Something went wrong.* under the picture, and
 the camera reads on. When the system keeps bae from the camera,
 the sheet says in place of the picture that camera access is off, and when no
-camera opens or the open one stops, it says that no camera is available. Either
-way the sheet adds **Enter code**, which opens the sheet for a typed or pasted
-code and opens no camera. An accepted code, **Cancel**, Escape, **Enter code**
-and closing the window stop the camera. bae writes no picture to disk or to a
-log.
+camera opens or the open one stops, it says that no camera is available. bae
+opens on a Windows without Media Foundation, such as an N edition without the
+Media Feature Pack, and there the scanner says that no camera is available.
+Either way the sheet adds **Enter code**, which opens the sheet for a typed or
+pasted code and opens no camera. An accepted code, **Cancel**, Escape, **Enter
+code** and closing the window stop the camera. bae writes no picture to disk or
+to a log.
 
 On the Mac, Windows and Linux, a screen reader reads the scanner's live camera
 picture as an image named *Camera*.

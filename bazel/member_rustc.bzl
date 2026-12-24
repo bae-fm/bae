@@ -25,6 +25,19 @@ MEMBER_RUSTC_FLAGS = select({
 
 MEMBER_RUSTC_ENV = {"RUSTC_BOOTSTRAP": "1"}
 
+# The GPUI app's programs for Windows load Media Foundation as the scanner first
+# calls it, not as they start, so bae opens on Windows' N editions, which lack it
+# (apps/bae-gpui/services/src/scanner_camera/windows.rs).
+GPUI_RUSTC_FLAGS = select({
+    "@platforms//os:windows": [
+        "-Clink-arg=/DELAYLOAD:mf.dll",
+        "-Clink-arg=/DELAYLOAD:mfplat.dll",
+        "-Clink-arg=/DELAYLOAD:mfreadwrite.dll",
+        "-Clink-arg=delayimp.lib",
+    ],
+    "//conditions:default": [],
+})
+
 # The linker can discard unused sections even when the objects reuse section
 # names.
 BRIDGE_RUSTC_FLAGS = selects.with_or({

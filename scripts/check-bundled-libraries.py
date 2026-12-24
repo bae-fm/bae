@@ -21,6 +21,9 @@ provides:
   inside the bundle.
 - PE: Windows supplies the DLL or the loader finds it beside the importer.
   With --pe-machine, the checker also verifies the CPU of the programs and DLLs.
+  With --windows-program, it also verifies that the app starts on a Windows
+  without Media Foundation: the program delay-loads Media Foundation's DLLs, and
+  no file of the bundle imports one as it loads.
 
 In an APK, every lib/<abi>/ directory must carry the same libraries: an ABI
 directory missing one would install on a device of that ABI and fail to load.
@@ -79,17 +82,17 @@ LINUX_DESKTOP_SYSTEM = LINUX_SYSTEM | {
 # Windows installs these DLLs in System32 (icuuc since Windows 10 1703).
 # Windows includes the Universal CRT (ucrtbase, api-ms-win-crt-*).
 # The bundle must supply the Visual C++ runtime (vcruntime140, msvcp140)
-# if a binary imports it. The Media Foundation DLLs (mf, mfplat, mfreadwrite),
-# which read the camera, come with each edition but the N ones, where a person
-# adds them with Windows' Media Feature Pack.
-WINDOWS_SYSTEM = {
+# if a binary imports it. The Media Foundation DLLs, which read the camera, come
+# with each edition but the N ones, where a person adds them with Windows' Media
+# Feature Pack.
+MEDIA_FOUNDATION = {"mf.dll", "mfplat.dll", "mfreadwrite.dll"}
+WINDOWS_SYSTEM = MEDIA_FOUNDATION | {
     "advapi32.dll", "avrt.dll", "bcrypt.dll", "bcryptprimitives.dll",
     "cfgmgr32.dll", "combase.dll", "comctl32.dll", "comdlg32.dll",
     "crypt32.dll", "d2d1.dll", "d3d11.dll", "d3d12.dll", "d3dcompiler_47.dll",
     "dbghelp.dll", "dcomp.dll", "dnsapi.dll", "dwmapi.dll", "dwrite.dll", "dxgi.dll",
     "gdi32.dll", "hid.dll", "icuuc.dll", "imm32.dll", "iphlpapi.dll", "kernel32.dll",
-    "kernelbase.dll", "mf.dll", "mfplat.dll", "mfreadwrite.dll", "mmdevapi.dll",
-    "mscoree.dll", "msimg32.dll",
+    "kernelbase.dll", "mmdevapi.dll", "mscoree.dll", "msimg32.dll",
     "mswsock.dll", "ncrypt.dll", "netapi32.dll", "normaliz.dll", "ntdll.dll",
     "ole32.dll", "oleaut32.dll", "opengl32.dll", "powrprof.dll", "propsys.dll",
     "psapi.dll", "rpcrt4.dll", "secur32.dll", "setupapi.dll", "shcore.dll",
@@ -124,7 +127,10 @@ class Elf:
 @dataclass
 class Pe:
     machine: int
+    # The DLLs Windows loads with the file, and those the file loads as it first
+    # calls them.
     imports: list = field(default_factory=list)
+    delay_imports: list = field(default_factory=list)
 
 
 # --- Mach-O ----------------------------------------------------------------
@@ -314,7 +320,7 @@ def parse_pe(data):
             break
         name = offset_of(descriptor[1])
         if name is not None:
-            pe.imports.append(c_string(data, name))
+            pe.delay_imports.append(c_string(data, name))
         at += 32
     return pe
 
@@ -359,11 +365,13 @@ class Checker:
             for path in (rpath, real)
         )
 
-    def __init__(self, root, label, platform, allowed_rpaths=(), pe_machine=None):
+    def __init__(self, root, label, platform, allowed_rpaths=(), pe_machine=None,
+                 windows_program=None):
         self.root = Path(root)
         self.label = label
         self.platform = platform
         self.pe_machine = pe_machine
+        self.windows_program = windows_program
         # Compared by real path: a build folder reached through a symlink is
         # recorded in the binary by its target.
         self.allowed_rpaths = list(allowed_rpaths)
@@ -403,6 +411,8 @@ class Checker:
                 self.check_elf(path, parsed)
             else:
                 self.check_pe(path, parsed)
+        if self.windows_program:
+            self.check_media_foundation()
 
     # Mach-O: @executable_path is the process's main executable, @loader_path
     # the image doing the load, and @rpath every LC_RPATH of the image and of
@@ -486,13 +496,31 @@ class Checker:
         if self.pe_machine and pe.machine != PE_MACHINES[self.pe_machine]:
             self.problem(path, f"the PE header names CPU {pe.machine:#06x}, expected {self.pe_machine}")
         present = {entry.name.lower() for entry in path.parent.iterdir() if entry.is_file()}
-        for name in pe.imports:
+        for name in pe.imports + pe.delay_imports:
             lowered = name.lower()
             if lowered in WINDOWS_SYSTEM or lowered.startswith(WINDOWS_API_SET_PREFIXES):
                 continue
             if lowered not in present:
                 self.problem(path, f"imports {name}, which is neither a Windows system "
                              "DLL nor next to it in the bundle")
+
+    def check_media_foundation(self):
+        # Windows starts no program that imports a missing DLL, itself or
+        # through a DLL it loads.
+        for path, parsed in sorted(self.binaries.items()):
+            if isinstance(parsed, Pe):
+                for name in parsed.imports:
+                    if name.lower() in MEDIA_FOUNDATION:
+                        self.problem(path, f"imports {name} as it loads, which Windows' "
+                                     "N editions lack")
+        path = self.root / self.windows_program
+        program = self.binaries.get(path)
+        if not isinstance(program, Pe):
+            self.problem(path, "the bundle has no such Windows program")
+            return
+        delayed = {name.lower() for name in program.delay_imports}
+        for name in sorted(MEDIA_FOUNDATION - delayed):
+            self.problem(path, f"does not delay-load {name}")
 
     def check_apk_abis(self):
         lib = self.root / "lib"
@@ -530,6 +558,8 @@ def main():
     parser.add_argument("bundles", nargs="+", type=Path)
     parser.add_argument("--platform", choices=sorted(ELF_SYSTEM))
     parser.add_argument("--pe-machine", choices=sorted(PE_MACHINES))
+    parser.add_argument("--windows-program", metavar="NAME",
+                        help="the app's program in a Windows bundle")
     parser.add_argument("--allow-rpath", action="append", default=[], metavar="PATH")
     args = parser.parse_args()
     problems, checked = [], 0
@@ -538,14 +568,16 @@ def main():
             problems.append(f"{bundle}: does not exist")
             continue
         if bundle.is_dir():
-            checker = Checker(bundle, str(bundle), args.platform, args.allow_rpath, args.pe_machine)
+            checker = Checker(bundle, str(bundle), args.platform, args.allow_rpath, args.pe_machine,
+                              args.windows_program)
             checker.check()
             problems.extend(checker.problems)
             checked += len(checker.binaries)
             continue
         with tempfile.TemporaryDirectory() as directory:
             extract(bundle, directory)
-            checker = Checker(directory, str(bundle), args.platform, args.allow_rpath, args.pe_machine)
+            checker = Checker(directory, str(bundle), args.platform, args.allow_rpath,
+                              args.pe_machine, args.windows_program)
             checker.check()
             if bundle.suffix == ".apk":
                 checker.check_apk_abis()

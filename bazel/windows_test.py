@@ -16,7 +16,7 @@ def media_files(cpu, external, output):
         yield from libraries
 
 
-def stage(cpu, binary, runtime, destination):
+def stage(cpu, binary, runtime, destination, *checks):
     destination.mkdir()
     program = destination / binary.name
     shutil.copyfile(binary, program)
@@ -26,7 +26,7 @@ def stage(cpu, binary, runtime, destination):
             raise SystemExit(f"Two Windows runtime files use the name {source.name}")
         shutil.copyfile(source, target)
     subprocess.run([sys.executable, "scripts/check-bundled-libraries.py",
-                    "--pe-machine", cpu, destination], check=True)
+                    "--pe-machine", cpu, *checks, destination], check=True)
     return program
 
 
@@ -34,7 +34,8 @@ def main(cpu, command, *args):
     if command == "--stage-app":
         execution_root, output, destination = map(Path, args)
         runtime = media_files(cpu, execution_root / "external", output)
-        stage(cpu, output / "apps/bae-gpui/bae.exe", runtime, destination)
+        stage(cpu, output / "apps/bae-gpui/bae.exe", runtime, destination,
+              "--windows-program", "bae.exe")
         return 0
 
     # Bazel runs --run_under in the workspace inside the test's runfiles.

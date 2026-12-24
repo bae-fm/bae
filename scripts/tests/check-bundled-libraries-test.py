@@ -58,21 +58,30 @@ def elf(needed=(), runpath=None):
     return header + load + dyn + dynamic + strings
 
 
-def pe(imports, machine=0x8664):
+def pe(imports, machine=0x8664, delay_imports=()):
     section_rva, section_raw = 0x1000, 0x200
-    descriptors_size = 20 * (len(imports) + 1)
+    # The import directory's 20-byte descriptors and the delay directory's
+    # 32-byte ones, each ending in an empty one, then the names.
+    delay_start = 20 * (len(imports) + 1)
+    names_start = delay_start + 32 * (len(delay_imports) + 1)
     names, name_rvas = b"", []
-    for name in imports:
-        name_rvas.append(section_rva + descriptors_size + len(names))
+    for name in [*imports, *delay_imports]:
+        name_rvas.append(section_rva + names_start + len(names))
         names += name.encode() + b"\0"
-    descriptors = b"".join(struct.pack("<5I", 0, 0, 0, rva, 0) for rva in name_rvas)
-    section = descriptors + b"\0" * 20 + names
+    descriptors = b"".join(struct.pack("<5I", 0, 0, 0, rva, 0)
+                           for rva in name_rvas[:len(imports)])
+    delayed = b"".join(struct.pack("<8I", 1, rva, 0, 0, 0, 0, 0, 0)
+                       for rva in name_rvas[len(imports):])
+    section = descriptors + b"\0" * 20 + delayed + b"\0" * 32 + names
     dos = b"MZ" + b"\0" * 58 + struct.pack("<I", 0x40)
     coff = b"PE\0\0" + struct.pack("<2H3I2H", machine, 1, 0, 0, 0, 240, 0x2022)
     optional = bytearray(240)
     struct.pack_into("<H", optional, 0, 0x20B)
     struct.pack_into("<I", optional, 108, 16)
     struct.pack_into("<2I", optional, 112 + 8, section_rva, len(section))
+    if delay_imports:
+        struct.pack_into("<2I", optional, 112 + 13 * 8, section_rva + delay_start,
+                         len(section) - delay_start)
     # Name, VirtualSize, VirtualAddress, SizeOfRawData, PointerToRawData, then
     # relocation/line-number fields and characteristics, unused here.
     table = (b".idata\0\0"
@@ -259,6 +268,41 @@ class PeTests(unittest.TestCase):
             write(root, "fixture.dll", pe(["VCRUNTIME140.dll"]))
             write(root, "vcruntime140.dll", pe(["KERNEL32.dll"]))
             self.assertEqual(check(root)[0], 0)
+
+
+class WindowsProgramTests(unittest.TestCase):
+    MEDIA_FOUNDATION = ["mf.dll", "mfplat.dll", "mfreadwrite.dll"]
+
+    def test_delay_loaded_media_foundation_passes(self):
+        with tempfile.TemporaryDirectory() as root:
+            write(root, "bae.exe", pe(["KERNEL32.dll"], delay_imports=self.MEDIA_FOUNDATION))
+            status, output = check("--windows-program", "bae.exe", root)
+            self.assertEqual(status, 0, output)
+
+    def test_media_foundation_imported_as_a_file_loads_fails(self):
+        with tempfile.TemporaryDirectory() as root:
+            write(root, "bae.exe", pe(["MFPlat.dll", "media.dll"],
+                                      delay_imports=["mf.dll", "mfreadwrite.dll"]))
+            write(root, "media.dll", pe(["mf.dll"]))
+            status, output = check("--windows-program", "bae.exe", root)
+            self.assertEqual(status, 1)
+            self.assertIn("bae.exe: imports MFPlat.dll as it loads", output)
+            self.assertIn("media.dll: imports mf.dll as it loads", output)
+            self.assertIn("bae.exe: does not delay-load mfplat.dll", output)
+
+    def test_missing_windows_program_fails(self):
+        with tempfile.TemporaryDirectory() as root:
+            write(root, "other.exe", pe([]))
+            status, output = check("--windows-program", "bae.exe", root)
+            self.assertEqual(status, 1)
+            self.assertIn("bae.exe: the bundle has no such Windows program", output)
+
+    def test_delay_loaded_library_outside_the_bundle_fails(self):
+        with tempfile.TemporaryDirectory() as root:
+            write(root, "app.exe", pe([], delay_imports=["codec.dll"]))
+            status, output = check(root)
+            self.assertEqual(status, 1)
+            self.assertIn("app.exe: imports codec.dll", output)
 
 
 class InputTests(unittest.TestCase):

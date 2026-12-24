@@ -1,7 +1,7 @@
 # Written by coven's tools/bazel-build-gen/gen.py from the Cargo manifests; do not edit.
 
 load("//bazel:check_srcs.bzl", "check_srcs")
-load("//bazel:member_rustc.bzl", "MEMBER_RUSTC_ENV", "MEMBER_RUSTC_FLAGS")
+load("//bazel:member_rustc.bzl", "GPUI_RUSTC_FLAGS", "MEMBER_RUSTC_ENV", "MEMBER_RUSTC_FLAGS")
 load("//bazel:rust_test.bzl", "rust_test")
 load("@rules_rust//cargo:defs.bzl", "extract_cargo_lints")
 load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_library")
@@ -47,7 +47,7 @@ rust_library(
         "//bazel/config:gpui_linux_baeium_release": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
-    }) + MEMBER_RUSTC_FLAGS,
+    }) + MEMBER_RUSTC_FLAGS + GPUI_RUSTC_FLAGS,
     crate_features = select({
         "//bazel/config:dev": [
             "test-utils",
@@ -590,7 +590,7 @@ rust_binary(
         "//bazel/config:gpui_linux_baeium_release": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
-    }) + MEMBER_RUSTC_FLAGS,
+    }) + MEMBER_RUSTC_FLAGS + GPUI_RUSTC_FLAGS,
     crate_features = select({
         "//bazel/config:dev": [
             "test-utils",
@@ -1223,7 +1223,7 @@ rust_test(
         "//bazel/deps:libvips",
         ":files",
     ],
-    rustc_flags = MEMBER_RUSTC_FLAGS,
+    rustc_flags = MEMBER_RUSTC_FLAGS + GPUI_RUSTC_FLAGS,
     lint_config = ":lints",
     size = "medium",
     target_compatible_with = select({
@@ -1520,7 +1520,7 @@ rust_test(
         "//bazel/deps:libvips",
         ":files",
     ],
-    rustc_flags = MEMBER_RUSTC_FLAGS,
+    rustc_flags = MEMBER_RUSTC_FLAGS + GPUI_RUSTC_FLAGS,
     lint_config = ":lints",
     size = "medium",
     target_compatible_with = select({
@@ -1658,7 +1658,7 @@ rust_binary(
             "-Clink-arg=-Wl,-rpath,$$ORIGIN/../lib",
         ],
         "//conditions:default": [],
-    }) + MEMBER_RUSTC_FLAGS,
+    }) + MEMBER_RUSTC_FLAGS + GPUI_RUSTC_FLAGS,
     deps = _APP["deps"] + select({
         "//bazel/config:gpui_windows": ["@crates//:libloading-0.8.9"],
         "//conditions:default": ["@crates_bridge//:libloading-0.8.9"],

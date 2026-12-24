@@ -101,6 +101,9 @@ fn read(
 }
 
 fn open() -> Result<Camera, CameraFailure> {
+    // Before the first call into nokhwa, which on Windows calls Media Foundation.
+    #[cfg(target_os = "windows")]
+    platform::load_media_foundation()?;
     platform::request_access()?;
     let devices = nokhwa::query(ApiBackend::Auto).map_err(|error| {
         tracing::warn!(%error, "could not list the cameras");
