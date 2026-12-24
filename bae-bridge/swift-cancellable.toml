@@ -305,7 +305,7 @@ every_build = [
     "AdminChangesSubscription.next",
     "BridgeSettings.acknowledge_admin_change",
     "BridgeSettings.add_device",
-    "BridgeSettings.add_save_preset",
+    "BridgeSettings.add_new_save_preset",
     "BridgeSettings.approve_add_device",
     "BridgeSettings.approve_join_request",
     "BridgeSettings.avatar",

@@ -33,24 +33,18 @@ pub trait OutputCalls: Send + Sync + 'static {
         self: Arc<Self>,
         release: String,
     ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static;
-    /// A preset for a new format as core makes it, under an id of its own, its number written in
-    /// the digits that start at `zero_digit`.
-    fn new_save_preset(
-        &self,
-        existing: Vec<BridgeSavePreset>,
-        zero_digit: String,
-    ) -> Result<BridgeSavePreset, BridgeError>;
     /// The read of one save preset, by id, for the preset's edit sheet.
     fn subscribe_save_preset(&self, id: String) -> Arc<PulledValues<Option<BridgeSavePreset>>>;
     /// The read of the save formats in the order a save panel's menu lists them, with the one its
     /// pop-up shows chosen for the format `selected`.
     fn subscribe_save_choice(&self, selected: String) -> SaveChoiceRead;
-    /// Add a save preset after the others. When another preset already has the name, core answers
-    /// that it is taken and saves nothing.
-    fn add_save_preset(
+    /// Add a new format after the others, as core makes it, and answer its id. Core names it
+    /// from the stored formats in the same write, the number in the digits that start at
+    /// `zero_digit`.
+    fn add_new_save_preset(
         self: Arc<Self>,
-        preset: BridgeSavePreset,
-    ) -> impl Future<Output = Result<BridgeSavePresetWrite, BridgeError>> + Send + 'static;
+        zero_digit: String,
+    ) -> impl Future<Output = Result<String, BridgeError>> + Send + 'static;
     /// Replace the save preset with the preset's id, unless another preset already has the name.
     fn replace_save_preset(
         self: Arc<Self>,
@@ -138,14 +132,6 @@ impl OutputCalls for AppHandleOutputs {
         self.transfers.clone().cancel_output(release).await
     }
 
-    fn new_save_preset(
-        &self,
-        existing: Vec<BridgeSavePreset>,
-        zero_digit: String,
-    ) -> Result<BridgeSavePreset, BridgeError> {
-        self.host.new_save_preset(existing, zero_digit)
-    }
-
     fn subscribe_save_preset(&self, id: String) -> Arc<PulledValues<Option<BridgeSavePreset>>> {
         let source = self.settings.subscribe_save_preset(id);
         let cancel = source.clone();
@@ -162,11 +148,11 @@ impl OutputCalls for AppHandleOutputs {
         }
     }
 
-    async fn add_save_preset(
+    async fn add_new_save_preset(
         self: Arc<Self>,
-        preset: BridgeSavePreset,
-    ) -> Result<BridgeSavePresetWrite, BridgeError> {
-        self.settings.clone().add_save_preset(preset).await
+        zero_digit: String,
+    ) -> Result<String, BridgeError> {
+        self.settings.clone().add_new_save_preset(zero_digit).await
     }
 
     async fn replace_save_preset(
@@ -276,14 +262,6 @@ impl<C: OutputCalls> Outputs<C> {
         self.calls.clone().cancel_output(release)
     }
 
-    pub fn new_save_preset(
-        &self,
-        existing: Vec<BridgeSavePreset>,
-        strings: &Strings,
-    ) -> Result<BridgeSavePreset, BridgeError> {
-        self.calls.new_save_preset(existing, strings.zero_digit())
-    }
-
     pub fn subscribe_save_preset(&self, id: String) -> Arc<PulledValues<Option<BridgeSavePreset>>> {
         self.calls.subscribe_save_preset(id)
     }
@@ -292,23 +270,21 @@ impl<C: OutputCalls> Outputs<C> {
         self.calls.subscribe_save_choice(selected)
     }
 
-    /// Add `preset` after the other formats. When core saves it, this emits
+    /// Add a new format after the others and answer its id. When core saves it, this emits
     /// [`AddedSavePreset`].
-    pub fn add_save_preset(
+    pub fn add_new_save_preset(
         &self,
-        preset: BridgeSavePreset,
+        strings: &Strings,
         cx: &Context<Self>,
-    ) -> impl Future<Output = Result<BridgeSavePresetWrite, BridgeError>> + 'static + use<C> {
+    ) -> impl Future<Output = Result<String, BridgeError>> + 'static + use<C> {
         let calls = self.calls.clone();
+        let zero_digit = strings.zero_digit();
         let (owner, mut app) = (cx.weak_entity(), cx.to_async());
         async move {
-            let id = preset.id.clone();
-            let outcome = calls.add_save_preset(preset).await?;
-            if matches!(outcome, BridgeSavePresetWrite::Saved) {
-                // A library that has closed has no panel to hear of the format.
-                drop(owner.update(&mut app, |_, cx| cx.emit(AddedSavePreset(id))));
-            }
-            Ok(outcome)
+            let id = calls.add_new_save_preset(zero_digit).await?;
+            // A library that has closed has no panel to hear of the format.
+            drop(owner.update(&mut app, |_, cx| cx.emit(AddedSavePreset(id.clone()))));
+            Ok(id)
         }
     }
 

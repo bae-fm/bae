@@ -161,26 +161,6 @@ fn another_call_under_way_crosses_as_that_call() {
     assert!(matches!(crossed, Ok(crate::types::BridgeBootstrapResult::CallUnderWay)));
 }
 
-/// The preset a person adds is core's FLAC preset, under an id of the host's
-/// making that differs on every call.
-#[test]
-fn a_new_save_preset_is_cores_flac_preset_with_its_own_id() {
-    use bae_bridge_settings::{
-        bridge_save_format_default_codec, bridge_save_format_name, BridgeSaveFormat,
-    };
-    let root = bae_util::test_files::TestFolder::new();
-    let host = crate::handle::tests::test_host(root.path());
-    let preset = host.new_save_preset(Vec::new(), "0".to_string()).unwrap();
-    assert_eq!(preset.name, bridge_save_format_name(BridgeSaveFormat::Flac));
-    assert_eq!(preset.codec, bridge_save_format_default_codec(BridgeSaveFormat::Flac));
-    assert_ne!(preset.id, host.new_save_preset(Vec::new(), "0".to_string()).unwrap().id);
-    let second = host.new_save_preset(vec![preset.clone()], "0".to_string()).unwrap();
-    assert_eq!(second.name, format!("{} (2)", bridge_save_format_name(BridgeSaveFormat::Flac)));
-    let arabic = host.new_save_preset(vec![preset], "٠".to_string()).unwrap();
-    assert_eq!(arabic.name, format!("{} (٢)", bridge_save_format_name(BridgeSaveFormat::Flac)));
-    assert!(host.new_save_preset(Vec::new(), "a".to_string()).is_err(), "no panic on a bad digit");
-}
-
 /// A library the host has open stands by its open session's live sync
 /// status: coven's read of a closed store refuses a store a handle runs, so
 /// only the open library can answer. Once its handle is released, the library

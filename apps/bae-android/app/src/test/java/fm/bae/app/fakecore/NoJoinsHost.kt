@@ -16,7 +16,6 @@ import uniffi.bae_bridge.BridgeUnfinishedJoin
 import uniffi.bae_bridge.BridgeUnfinishedRemoval
 import uniffi.bae_bridge.BridgeUnfinishedRestore
 import uniffi.bae_bridge.OpenedLibrary
-import uniffi.bae_bridge_settings.BridgeSavePreset
 import uniffi.bae_bridge_shared.BridgeCancellation
 import uniffi.bae_bridge_shared.BridgeLibraryStanding
 import uniffi.bae_bridge_shared.BridgeReplacedBy
@@ -99,11 +98,6 @@ internal open class NoJoinsHost : EditionFakeBridgeHost() {
         libraryId: String,
         deviceName: String,
     ): BridgeDeviceReset = unfaked("prepareDeviceReset")
-
-    override fun newSavePreset(
-        existing: List<BridgeSavePreset>,
-        zeroDigit: String,
-    ): BridgeSavePreset = unfaked("newSavePreset")
 
     override suspend fun restoreFromCode(
         code: String,

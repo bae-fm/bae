@@ -50,7 +50,6 @@ final class FakeApp {
             uiStore: UiStore(),
             config: config ?? .fake(),
             seed: seed,
-            host: host,
             unanswered: handle.line.unanswered,
             defaults: ScratchDefaults(),
             searchClock: searchClock

@@ -59,14 +59,6 @@ impl OutputCalls for FakeOutputs {
         self.command("cancel_output", release).await
     }
 
-    fn new_save_preset(
-        &self,
-        existing: Vec<BridgeSavePreset>,
-        zero_digit: String,
-    ) -> Result<BridgeSavePreset, BridgeError> {
-        self.settings.stored.new_save_preset(existing, zero_digit)
-    }
-
     fn subscribe_save_preset(&self, id: String) -> Arc<PulledValues<Option<BridgeSavePreset>>> {
         self.settings.stored.subscribe_save_preset(id)
     }
@@ -75,11 +67,11 @@ impl OutputCalls for FakeOutputs {
         self.settings.stored.subscribe_save_choice(selected)
     }
 
-    async fn add_save_preset(
+    async fn add_new_save_preset(
         self: Arc<Self>,
-        preset: BridgeSavePreset,
-    ) -> Result<BridgeSavePresetWrite, BridgeError> {
-        self.settings.stored.add_save_preset(preset).await
+        zero_digit: String,
+    ) -> Result<String, BridgeError> {
+        self.settings.stored.add_new_save_preset(zero_digit).await
     }
 
     async fn replace_save_preset(

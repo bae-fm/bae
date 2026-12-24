@@ -22,10 +22,13 @@ async fn set_last_save_preset_rejects_unknown_and_takes_any_format() {
         "the schema refuses a preset no stored preset has the id of"
     );
 
-    row.add_save_preset(wav_16.clone()).await.unwrap();
+    let ids = std::sync::Arc::new(coven::SequentialIds::new());
+    let id = row.add_new_save_preset(ids, Numerals::LATIN).await.unwrap();
+    let wav_16 = SavePreset { id: id.clone(), ..wav_16 };
+    row.replace_save_preset(wav_16.clone()).await.unwrap();
 
     row.set_last_save_preset(wav_16).await.unwrap();
-    assert_eq!(save_settings(&db).await.unwrap().last_save_preset.id, "wav-16");
+    assert_eq!(save_settings(&db).await.unwrap().last_save_preset.id, id);
 }
 
 #[tokio::test]

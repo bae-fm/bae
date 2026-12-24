@@ -286,9 +286,12 @@ impl Saving {
 
     /// Add `preset` as Settings does, which every open pop-up hears.
     pub(crate) fn add(&mut self, preset: BridgeSavePreset) {
+        let strings = english();
+        let new_presets = &self.handle.settings().stored.new_presets;
+        new_presets.lock().unwrap().set(strings.zero_digit(), vec![Ok(preset)]);
         let outputs = self.outputs.clone();
         outputs.update(&mut self.stage.app.cx, |outputs, cx| {
-            let add = outputs.add_save_preset(preset, cx);
+            let add = outputs.add_new_save_preset(&strings, cx);
             cx.spawn(async move |_, _| {
                 add.await.expect("core saves the format");
             })

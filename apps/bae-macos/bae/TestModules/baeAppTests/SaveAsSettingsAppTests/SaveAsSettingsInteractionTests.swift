@@ -65,7 +65,7 @@ struct SaveAsSettingsInteractionTests {
         try await SettingsInteractionWindow.open(
             .saveAs,
             prepare: { app in
-                app.host.newFormat.change { $0 = preset }
+                app.handle.fakeSettings.newFormat.change { $0 = preset }
                 app.handle.fakeSettings.holdFirstPreset(id: preset.id)
             },
             body: { settings in
@@ -79,14 +79,7 @@ struct SaveAsSettingsInteractionTests {
                     try await settings.interact(
                         .addSettingsSaveFormat,
                         calls: [
-                            RecordedCall(
-                                "newSavePreset",
-                                "\(LibrarySessionSeed.fake.saving.savePresets), 0"
-                            ),
-                            RecordedCall(
-                                "addSavePreset",
-                                "\(preset.id), \(preset.name), \(preset.codec)"
-                            ),
+                            RecordedCall("addNewSavePreset", "0"),
                             RecordedCall("subscribeSavePreset", preset.id),
                         ]
                     ) {
@@ -567,11 +560,9 @@ private final class RenameAnswer {
     func outputs(over app: FakeApp) -> Outputs {
         let core = Outputs(
             handle: app.handle,
-            unanswered: app.line.unanswered,
-            host: app.host
+            unanswered: app.line.unanswered
         )
         return Outputs(
-            newSavePreset: core.newSavePreset,
             subscribeSavePreset: core.subscribeSavePreset,
             replaceSavePreset: { @MainActor preset in
                 let written = try await core.replaceSavePreset(preset)

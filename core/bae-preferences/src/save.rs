@@ -486,11 +486,7 @@ impl SavePreset {
     /// named for the format with the next free number (`SaveFormat::free_name`)
     /// in `numerals`,
     /// embedding the cover, under an id from `ids`.
-    pub fn new_flac(
-        ids: &dyn coven::IdSource,
-        existing: &[SavePreset],
-        numerals: Numerals,
-    ) -> Self {
+    fn new_flac(ids: &dyn coven::IdSource, existing: &[SavePreset], numerals: Numerals) -> Self {
         let format = SaveFormat::Flac;
         let taken: Vec<&str> = existing.iter().map(|preset| preset.name.as_str()).collect();
         SavePreset {
@@ -574,6 +570,19 @@ impl super::SaveSettings {
         self.refuse_taken_name(&preset)?;
         self.presets.push(preset);
         Ok(())
+    }
+
+    /// Add a FLAC preset after the others, as [`SavePreset::new_flac`] makes it beside the
+    /// stored ones, and answer its id.
+    pub fn add_new_save_preset(
+        &mut self,
+        ids: &dyn coven::IdSource,
+        numerals: Numerals,
+    ) -> Result<String, PreferencesError> {
+        let preset = SavePreset::new_flac(ids, &self.presets, numerals);
+        let id = preset.id.clone();
+        self.add_save_preset(preset)?;
+        Ok(id)
     }
 
     /// Replace the save preset with `preset`'s id by `preset`, in its place.

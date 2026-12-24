@@ -200,28 +200,29 @@ impl PreferencesRow {
 
     /// Edit how this device saves in one write, as [`Self::edit`] edits the
     /// preferences.
-    pub async fn edit_save_settings(
+    pub async fn edit_save_settings<R: Send + 'static>(
         &self,
-        edit: impl FnOnce(&mut SaveSettings) -> Result<(), PreferencesError> + Send + 'static,
-    ) -> Result<(), PreferencesError> {
+        edit: impl FnOnce(&mut SaveSettings) -> Result<R, PreferencesError> + Send + 'static,
+    ) -> Result<R, PreferencesError> {
         self.edit_settings(|sql| save_settings_on(sql), edit, write_save_settings_on).await
     }
 
-    async fn edit_settings<T: Clone>(
+    async fn edit_settings<T: Clone, R: Send + 'static>(
         &self,
         read: impl FnOnce(&WriteContext<'_>) -> Result<T, DbError> + Send + 'static,
-        edit: impl FnOnce(&mut T) -> Result<(), PreferencesError> + Send + 'static,
+        edit: impl FnOnce(&mut T) -> Result<R, PreferencesError> + Send + 'static,
         write: impl FnOnce(&WriteContext<'_>, &T, &T) -> rusqlite::Result<()> + Send + 'static,
-    ) -> Result<(), PreferencesError> {
+    ) -> Result<R, PreferencesError> {
         self.store
             .call(move |sql| {
                 let stored = read(sql)?;
                 let mut edited = stored.clone();
-                if let Err(refused) = edit(&mut edited) {
-                    return Ok(Err(refused));
-                }
+                let answer = match edit(&mut edited) {
+                    Ok(answer) => answer,
+                    Err(refused) => return Ok(Err(refused)),
+                };
                 write(sql, &stored, &edited)?;
-                Ok(Ok(()))
+                Ok(Ok(answer))
             })
             .await?
     }

@@ -4,9 +4,9 @@
 use std::{future::Future, pin::Pin, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::DisplayError, text, text_direction::TextDirection, theme::GpuiTheme, BridgeError,
-    BridgeSaveExtras, BridgeSaveFilenamePiece, BridgeSaveFolderPiece, BridgeSaveNameNote,
-    BridgeSavePreset, BridgeSavePresetWrite, HeldWhileWriting,
+    text, text_direction::TextDirection, theme::GpuiTheme, BridgeError, BridgeSaveExtras,
+    BridgeSaveFilenamePiece, BridgeSaveFolderPiece, BridgeSaveNameNote, BridgeSavePreset,
+    HeldWhileWriting,
 };
 use bae_gpui_bae_kit_services::ConfigStore;
 use bae_gpui_bae_kit_views::{
@@ -27,7 +27,7 @@ use gpui::{
 use crate::{
     name_pieces::{self, NamePiece},
     pane_column::pane_column,
-    save_preset_editor::{named_taken_line, SavePresetEditor},
+    save_preset_editor::SavePresetEditor,
     setting_toggle_row::SettingToggleRow,
     settings_pane_parts::SettingsPaneParts,
 };
@@ -176,32 +176,17 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
 
     /// Adds the format that core makes, and opens its sheet once core has saved it.
     fn add_format(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let presets = self.store.save_presets().read(cx).clone();
-        let preset =
-            match self.outputs.read(cx).new_save_preset(presets, self.parts.strings.read(cx)) {
-                Ok(preset) => preset,
-                Err(error) => return (self.parts.report)("Make a save format", &error, cx),
-            };
-        let (id, name) = (preset.id.clone(), preset.name.clone());
-        let write = self.outputs.update(cx, |outputs, cx| outputs.add_save_preset(preset, cx));
+        let strings = self.parts.strings.read(cx);
+        let write = self.outputs.update(cx, |outputs, cx| outputs.add_new_save_preset(strings, cx));
         let mut sent = self.parts.command();
-        let (report, ui, strings) =
-            (self.parts.report.clone(), self.parts.ui.clone(), self.parts.strings.clone());
+        let report = self.parts.report.clone();
         let window_handle = window.window_handle();
         cx.spawn(async move |pane, cx| {
             match sent.run(write).await {
                 // A closed window or pane has nothing to open the sheet over.
-                Ok(BridgeSavePresetWrite::Saved) => {
-                    drop(window_handle.update(cx, |_, window, cx| {
-                        pane.update(cx, |pane, cx| pane.edit(id, window, cx))
-                    }))
-                }
-                Ok(BridgeSavePresetWrite::NameTaken) => cx.update(|cx| {
-                    let line = named_taken_line(strings.read(cx), &name);
-                    let window = window_handle.window_id();
-                    let error = DisplayError::new(line);
-                    ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx));
-                }),
+                Ok(id) => drop(window_handle.update(cx, |_, window, cx| {
+                    pane.update(cx, |pane, cx| pane.edit(id, window, cx))
+                })),
                 Err(error) => cx.update(|cx| report("Add a save format", &error, cx)),
             }
             drop(sent);

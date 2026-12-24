@@ -10,7 +10,8 @@ use crate::{FakeAnswers, OwedAnswers, PullQueue, RecordedCall};
 pub struct FakeStoredSettings {
     line: OwedAnswers,
     saving: Arc<Mutex<Saving>>,
-    pub new_presets: Mutex<FakeAnswers<(Vec<BridgeSavePreset>, String), BridgeSavePreset>>,
+    /// The format that core would make for an add, by the digit zero it writes numbers from.
+    pub new_presets: Mutex<FakeAnswers<String, BridgeSavePreset>>,
     pub formats: Mutex<FakeAnswers<(String, BridgeSaveFormat), BridgeSavePreset>>,
     pub filenames: Mutex<FakeAnswers<Vec<BridgeSaveFilenamePiece>, BridgeSaveFilenamePattern>>,
     pub folders: Mutex<FakeAnswers<Vec<BridgeSaveFolderPiece>, BridgeSaveFolderPattern>>,
@@ -81,29 +82,18 @@ impl FakeStoredSettings {
         }
     }
 
-    pub fn new_save_preset(
-        &self,
-        existing: Vec<BridgeSavePreset>,
-        zero_digit: String,
-    ) -> Result<BridgeSavePreset, BridgeError> {
-        let key = (existing, zero_digit);
-        self.line.record(&RecordedCall::new("new_save_preset", &format!("{key:?}")))?;
-        self.new_presets.lock().unwrap().first("new_save_preset", &key)
-    }
-
-    pub async fn add_save_preset(
-        &self,
-        added: BridgeSavePreset,
-    ) -> Result<BridgeSavePresetWrite, BridgeError> {
-        self.write("add_save_preset", &format!("{added:?}"), |saving| {
-            if saving.save_presets.iter().any(|old| old.name == added.name) {
-                return Ok(BridgeSavePresetWrite::NameTaken);
+    pub async fn add_new_save_preset(&self, zero_digit: String) -> Result<String, BridgeError> {
+        self.write("add_new_save_preset", &zero_digit, |saving| {
+            let added =
+                self.new_presets.lock().unwrap().first("add_new_save_preset", &zero_digit)?;
+            if preset(saving, &added.id).is_some()
+                || saving.save_presets.iter().any(|old| old.name == added.name)
+            {
+                return Err(BridgeError::config("The new save preset is already stored"));
             }
-            if preset(saving, &added.id).is_some() {
-                return Err(BridgeError::config("The save preset id is already in use"));
-            }
+            let id = added.id.clone();
             saving.save_presets.push(added);
-            Ok(BridgeSavePresetWrite::Saved)
+            Ok(id)
         })
         .await
     }

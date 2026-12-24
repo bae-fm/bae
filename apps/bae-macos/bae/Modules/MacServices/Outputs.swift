@@ -28,10 +28,6 @@ public final class Outputs: Sendable, Observable {
     /// in-flight one (a partial copy never lands its destination file).
     public let cancelOutput:
         @Sendable (_ releaseId: String) async throws -> Void
-    /// A preset for a new format as core makes it, under an id of its own,
-    /// its number written in the digits of the app's language.
-    public let newSavePreset:
-        @Sendable (_ existing: [BridgeSavePreset]) throws -> BridgeSavePreset
     /// Subscribe to the live query of one save preset, by id, for the
     /// preset's edit sheet.
     public let subscribeSavePreset:
@@ -41,11 +37,10 @@ public final class Outputs: Sendable, Observable {
     /// selected: that format while a row holds it, else the last used one.
     public let subscribeSaveChoice:
         @Sendable (_ selected: String) throws -> SaveChoiceRead
-    /// Add a save preset after the others. When another preset already has
-    /// the name, core returns taken and saves nothing.
-    private let writeAddSavePreset:
-        @Sendable (_ preset: BridgeSavePreset) async throws ->
-            BridgeSavePresetWrite
+    /// Add a new format after the others and answer its id. Core makes it
+    /// and names it from the stored formats in the same write, the number in
+    /// the digits of the app's language.
+    private let writeAddNewSavePreset: @Sendable () async throws -> String
     /// Combine's subjects take sends from any thread.
     nonisolated(unsafe)
         private let addedSavePresetSubject = PassthroughSubject<String, Never>()
@@ -82,8 +77,6 @@ public final class Outputs: Sendable, Observable {
         @Sendable (_ pieces: [BridgeSaveFolderPiece]) async throws -> Void
 
     public init(
-        newSavePreset:
-            @escaping @Sendable ([BridgeSavePreset]) throws -> BridgeSavePreset,
         enqueueExport:
             @escaping @Sendable (String, URL)
             async throws -> Void =
@@ -112,9 +105,11 @@ public final class Outputs: Sendable, Observable {
             @escaping @Sendable (String) throws -> SaveChoiceRead = { _ in
                 throw CancellationError()
             },
-        addSavePreset:
-            @escaping @Sendable (BridgeSavePreset) async throws ->
-            BridgeSavePresetWrite = { _ in .saved },
+        // A stub has no core to make a format, so the add throws
+        // CancellationError.
+        addNewSavePreset: @escaping @Sendable () async throws -> String = {
+            throw CancellationError()
+        },
         replaceSavePreset:
             @escaping @Sendable (BridgeSavePreset) async throws ->
             BridgeSavePresetWrite = { _ in .saved },
@@ -143,14 +138,13 @@ public final class Outputs: Sendable, Observable {
             @escaping @Sendable (Bool) async throws -> Void = { _ in
             }
     ) {
-        self.newSavePreset = newSavePreset
         self.enqueueExport = enqueueExport
         self.enqueueReleaseSave = enqueueReleaseSave
         self.setOutputsPaused = setOutputsPaused
         self.cancelOutput = cancelOutput
         self.subscribeSavePreset = subscribeSavePreset
         self.subscribeSaveChoice = subscribeSaveChoice
-        self.writeAddSavePreset = addSavePreset
+        self.writeAddNewSavePreset = addNewSavePreset
         self.replaceSavePreset = replaceSavePreset
         self.changeSavePresetFormat = changeSavePresetFormat
         self.deleteSavePreset = deleteSavePreset
@@ -161,16 +155,12 @@ public final class Outputs: Sendable, Observable {
         self.setSaveLoudnessTags = setSaveLoudnessTags
     }
 
-    /// Add `preset` after the other formats. When core saves it, every open
-    /// save panel hears the add and chooses the format.
-    public func addSavePreset(_ preset: BridgeSavePreset) async throws
-        -> BridgeSavePresetWrite
-    {
-        let result = try await writeAddSavePreset(preset)
-        if result == .saved {
-            addedSavePresetSubject.send(preset.id)
-        }
-        return result
+    /// Add a new format after the others and answer its id. When core saves
+    /// it, every open save panel hears the add and chooses the format.
+    public func addNewSavePreset() async throws -> String {
+        let id = try await writeAddNewSavePreset()
+        addedSavePresetSubject.send(id)
+        return id
     }
 
     /// The text the app's language writes 0 as: core writes the number of a
@@ -181,17 +171,10 @@ public final class Outputs: Sendable, Observable {
 
     public convenience init(
         handle: any AppHandleProtocol,
-        unanswered: UnansweredCount?,
-        host: BridgeHost
+        unanswered: UnansweredCount?
     ) {
         let settings = { @Sendable in handle.settings() }
         self.init(
-            newSavePreset: {
-                try host.newSavePreset(
-                    existing: $0,
-                    zeroDigit: Outputs.zeroDigit
-                )
-            },
             enqueueExport: {
                 try await handle.transfers()
                     .enqueueExport(
@@ -223,7 +206,10 @@ public final class Outputs: Sendable, Observable {
                 handle: handle,
                 unanswered: unanswered
             ),
-            addSavePreset: { try await settings().addSavePreset(preset: $0) },
+            addNewSavePreset: {
+                try await settings()
+                    .addNewSavePreset(zeroDigit: Outputs.zeroDigit)
+            },
             replaceSavePreset: {
                 try await settings().replaceSavePreset(preset: $0)
             },
@@ -280,7 +266,7 @@ public final class Outputs: Sendable, Observable {
     #if DEBUG
         // periphery:ignore
         static func stub() -> Outputs {
-            Outputs(newSavePreset: { _ in PreviewData.savePresets[0] })
+            Outputs()
         }
     #endif
 }

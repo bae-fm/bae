@@ -7,6 +7,8 @@
     public class FakeStoredSettings: BridgeSettings, @unchecked Sendable {
         let line: OwedAnswers
         private let saving: Recorded<Saving>
+        /// The format that core would make for the next add.
+        public let newFormat = Recorded<BridgeSavePreset?>(nil)
 
         private struct Saving {
             var state: BridgeSaving?
@@ -80,18 +82,16 @@
             )
         }
 
-        public override func addSavePreset(preset: BridgeSavePreset)
-            async throws -> BridgeSavePresetWrite
+        public override func addNewSavePreset(zeroDigit: String)
+            async throws -> String
         {
-            try await line.write("addSavePreset", presetArguments(preset)) {
-                try updateSaving { value in
-                    guard
-                        !value.savePresets.contains(where: {
-                            $0.name == preset.name
-                        })
-                    else { return .nameTaken }
+            try await line.write("addNewSavePreset", "\(zeroDigit)") {
+                guard let preset = newFormat.value else {
+                    preconditionFailure("the test gave no new save preset")
+                }
+                return try updateSaving { value in
                     value.savePresets.append(preset)
-                    return .saved
+                    return preset.id
                 }
             }
         }

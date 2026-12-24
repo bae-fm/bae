@@ -185,7 +185,7 @@ internal open class FakeSettings(
         unfaked("setPauseBetweenSides")
     }
 
-    override suspend fun addSavePreset(preset: BridgeSavePreset): BridgeSavePresetWrite = unfaked("addSavePreset")
+    override suspend fun addNewSavePreset(zeroDigit: String): String = unfaked("addNewSavePreset")
 
     override suspend fun replaceSavePreset(preset: BridgeSavePreset): BridgeSavePresetWrite = unfaked("replaceSavePreset")
 

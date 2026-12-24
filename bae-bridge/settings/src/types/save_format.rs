@@ -59,7 +59,7 @@ pub struct BridgeSaving {
     pub last_save_preset: BridgeSavePreset,
 }
 
-/// How adding or changing one save preset ended.
+/// How changing one save preset ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeSavePresetWrite {
     Saved,

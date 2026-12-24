@@ -5,7 +5,7 @@
 //! item key — the same verified read pin and unmanage use.
 
 use bae_preferences::{
-    NamePattern, NamePiece, SaveBitDepth, SaveCodec, SaveExtras, SaveFilenamePattern,
+    NamePattern, NamePiece, Numerals, SaveBitDepth, SaveCodec, SaveExtras, SaveFilenamePattern,
     SaveFilenameValue, SaveFolderPattern, SavePreset,
 };
 use bae_transfers::OutputKind;
@@ -178,7 +178,7 @@ async fn a_lossless_format_writes_the_depth_of_the_track_it_saves() {
         name: "16-bit".to_string(),
         codec: SaveCodec::Flac { bit_depth: SaveBitDepth::Bits16 },
     };
-    f.library.preferences().add_save_preset(sixteen.clone()).await.unwrap();
+    let sixteen = add_preset(&f, sixteen).await;
 
     let depths = |preset: &SavePreset| {
         let (f, tracks, preset) = (&f, &tracks, preset.id.clone());
@@ -591,13 +591,16 @@ async fn a_wav_track_saves_as_wav_at_its_own_depth_or_16_bits() {
         name: id.to_string(),
         codec: SaveCodec::Wav { bit_depth },
     };
-    f.library.preferences().add_save_preset(wav("same", SaveBitDepth::SameAsSource)).await.unwrap();
-    f.library.preferences().add_save_preset(wav("sixteen", SaveBitDepth::Bits16)).await.unwrap();
+    let same_preset = add_preset(&f, wav("same", SaveBitDepth::SameAsSource)).await;
+    let sixteen_preset = add_preset(&f, wav("sixteen", SaveBitDepth::Bits16)).await;
 
     let same = f.temp.path().join("same.wav");
-    transfers.save_track(&tracks[1].id, &same, "same").await.expect("the track saves");
+    transfers.save_track(&tracks[1].id, &same, &same_preset.id).await.expect("the track saves");
     let sixteen = f.temp.path().join("sixteen.wav");
-    transfers.save_track(&tracks[1].id, &sixteen, "sixteen").await.expect("the track saves");
+    transfers
+        .save_track(&tracks[1].id, &sixteen, &sixteen_preset.id)
+        .await
+        .expect("the track saves");
 
     assert_eq!(saved_bit_depth(&f.temp, &same), 24);
     assert_eq!(saved_bit_depth(&f.temp, &sixteen), 16);
@@ -705,7 +708,7 @@ async fn a_release_save_of_two_names_one_drive_holds_as_one_fails() {
     );
     let release_id = import_unknown_local(&f, &album_dir).await;
     let preset = flac_save_preset("titles");
-    f.library.preferences().add_save_preset(preset.clone()).await.unwrap();
+    let preset = add_preset(&f, preset).await;
 
     let target = f.temp.path().join("export-target");
     f.temp.create_folder(&target);
@@ -768,6 +771,18 @@ async fn export_release_missing_file_is_hard_error() {
 }
 
 /// A release save preset of FLAC at 16 bits.
+/// Adds a format as Settings does, a new one and then its change, and answers it as stored:
+/// `wanted` under the id core gave it.
+async fn add_preset(f: &ExportFixture, wanted: SavePreset) -> SavePreset {
+    let preferences = f.library.preferences();
+    let ids = f.library.ids().clone();
+    let numerals = Numerals::from_zero_digit("0").unwrap();
+    let id = preferences.add_new_save_preset(ids, numerals).await.unwrap();
+    let preset = SavePreset { id, ..wanted };
+    preferences.replace_save_preset(preset.clone()).await.unwrap();
+    preset
+}
+
 fn flac_save_preset(id: &str) -> SavePreset {
     SavePreset {
         id: id.to_string(),
@@ -786,8 +801,8 @@ async fn peak_sources_open_saving(
     source_dir: &Path,
     preset: SavePreset,
 ) -> usize {
-    f.library.preferences().add_save_preset(preset.clone()).await.unwrap();
-    let target = f.temp.path().join(format!("export-{}", preset.id));
+    let preset = add_preset(&f, preset).await;
+    let target = f.temp.path().join(format!("export-{}", preset.name));
     f.temp.create_folder(&target);
 
     f.library

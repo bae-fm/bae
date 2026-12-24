@@ -72,7 +72,6 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         uiStore: UiStore,
         config: BridgeConfig,
         seed: LibrarySessionSeed,
-        host: BridgeHost,
         unanswered: UnansweredCount?,
         defaults: UserDefaults,
         searchClock: any Clock<Duration> = ContinuousClock()
@@ -126,7 +125,6 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         let desktop = DesktopServices(
             appHandle: appHandle,
             unanswered: unanswered,
-            host: host,
             bugReports: bugReports
         )
         importStore.onFailure = { uiStore.showError($0) }

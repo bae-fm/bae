@@ -177,10 +177,15 @@ forward! { BridgeSettings: save this => {
         Ok(this.library.preferences().set_ask_before_unpinning(enabled).await?)
     }
 
-    /// Add `preset` after the other save presets. When another preset has
-    /// the name, the call returns taken and adds nothing.
-    fn add_save_preset(preset: crate::types::BridgeSavePreset) -> crate::types::BridgeSavePresetWrite {
-        crate::types::BridgeSavePresetWrite::of(this.library.preferences().add_save_preset(preset.into_core()).await)
+    /// Add a new format after the other save presets and answer its id: FLAC
+    /// with the cover embedded, named from the stored presets in the same write
+    /// with the next free number, written in the digits of the viewer's
+    /// language (`zero_digit` is the text that language writes 0 as; one that
+    /// starts no run of ten decimal digits is an error).
+    fn add_new_save_preset(zero_digit: String) -> String {
+        let numerals = bae_preferences::Numerals::from_zero_digit(&zero_digit)?;
+        let ids = this.library.ids().clone();
+        Ok(this.library.preferences().add_new_save_preset(ids, numerals).await?)
     }
 
     /// Replace the save preset with `preset`'s id by `preset`. When another

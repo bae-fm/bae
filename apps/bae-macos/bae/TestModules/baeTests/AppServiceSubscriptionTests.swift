@@ -648,7 +648,6 @@ private func makeAppService(
         uiStore: uiStore,
         config: testBridgeConfig(),
         seed: emptySeed,
-        host: FakeBridgeHost(),
         unanswered: nil,
         defaults: ScratchDefaults()
     )

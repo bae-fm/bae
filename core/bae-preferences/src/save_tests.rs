@@ -350,6 +350,21 @@ fn adding_or_changing_a_format_refuses_a_name_another_format_has() {
     assert_eq!(saving.presets[1], mp3, "a format keeps its own name");
 }
 
+/// A new format takes its name from the formats stored before it, so two adds in a row never ask
+/// for one name.
+#[test]
+fn each_new_format_is_named_beside_the_stored_ones() {
+    let ids = coven::SequentialIds::new();
+    let mut saving = default_settings();
+
+    let first = saving.add_new_save_preset(&ids, Numerals::LATIN).unwrap();
+    let second = saving.add_new_save_preset(&ids, Numerals::LATIN).unwrap();
+
+    assert_ne!(first, second);
+    let added: Vec<_> = saving.presets.iter().skip(2).map(|preset| preset.name.as_str()).collect();
+    assert_eq!(added, ["FLAC (2)", "FLAC (3)"]);
+}
+
 /// A format switched to another codec takes that codec's name, free among the
 /// other formats' names as stored, while its name is still as it was made, and
 /// keeps a name the person wrote.

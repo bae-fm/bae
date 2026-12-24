@@ -61,24 +61,6 @@
             }
         }
 
-        #if os(macOS)
-            public let newFormat = Recorded<BridgeSavePreset?>(nil)
-
-            open override func newSavePreset(
-                existing: [BridgeSavePreset],
-                zeroDigit: String
-            ) throws -> BridgeSavePreset {
-                line.record(
-                    "newSavePreset",
-                    "\(existing), \(zeroDigit)"
-                )
-                guard let preset = newFormat.value else {
-                    preconditionFailure("the test gave no new save preset")
-                }
-                return preset
-            }
-        #endif
-
         /// How a library stands with its storage, which the fake always
         /// answers as holding unsent changes.
         open override func libraryStanding(libraryId: String) async throws

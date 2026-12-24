@@ -40,13 +40,7 @@ private final class FakeSaveChoice: @unchecked Sendable {
 
     func outputs() -> Outputs {
         Outputs(
-            newSavePreset: { _ in
-                BridgeSavePreset(
-                    id: "new",
-                    name: "New",
-                    codec: .flac(bitDepth: .sameAsSource)
-                )
-            },
+            addNewSavePreset: { "c" },
             subscribeSaveChoice: { [self] selected in
                 let feed = ImportFeed<[BridgeSaveChoiceRow]>()
                 let index = lock.withLock {
@@ -218,7 +212,7 @@ struct SaveFormatPickerTests {
         defer { open.picker.stop() }
 
         open.core.set([preset("a", "FLAC"), preset("c", "Car")])
-        _ = try await open.outputs.addSavePreset(preset("c", "Car"))
+        _ = try await open.outputs.addNewSavePreset()
         await open.log.untilChosen("c")
 
         #expect(open.picker.selectedPresetId == "c")
@@ -230,7 +224,7 @@ struct SaveFormatPickerTests {
         let open = open([preset("a", "FLAC")], lastUsed: "a")
         defer { open.picker.stop() }
 
-        _ = try await open.outputs.addSavePreset(preset("c", "Car"))
+        _ = try await open.outputs.addNewSavePreset()
         #expect(open.picker.selectedPresetId == "a")
         open.core.set([preset("a", "FLAC"), preset("c", "Car")])
         await open.log.untilChosen("c")
@@ -258,7 +252,7 @@ struct SaveFormatPickerTests {
         }
 
         first.core.set([preset("a", "FLAC"), preset("c", "Car")])
-        _ = try await first.outputs.addSavePreset(preset("c", "Car"))
+        _ = try await first.outputs.addNewSavePreset()
         await first.log.untilChosen("c")
         await secondLog.untilChosen("c")
 
@@ -273,7 +267,7 @@ struct SaveFormatPickerTests {
             lastUsed: "a"
         )
         let outputs = core.outputs()
-        _ = try await outputs.addSavePreset(preset("c", "Car"))
+        _ = try await outputs.addNewSavePreset()
         let picker = SaveFormatPicker(
             configStore: PreviewData.makeConfigStore(
                 libraryFullWidth: false,
@@ -297,7 +291,7 @@ struct SaveFormatPickerTests {
         )
         open.picker.stop()
 
-        _ = try await open.outputs.addSavePreset(preset("c", "Car"))
+        _ = try await open.outputs.addNewSavePreset()
 
         #expect(open.picker.selectedPresetId == "a")
     }

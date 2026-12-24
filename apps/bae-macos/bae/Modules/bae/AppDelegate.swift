@@ -618,7 +618,6 @@ extension AppDelegate {
             uiStore: uiStore,
             config: config,
             seed: seed,
-            host: requiredApplicationServices.host,
             unanswered: requiredApplicationServices.wiring.unanswered,
             defaults: requiredApplicationServices.defaults
         )

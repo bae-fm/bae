@@ -5174,7 +5174,8 @@ Two ways put a release back on disk, from desktop:
   when that name is taken ("FLAC", "FLAC (2)"), the number in the digits of the
   viewer's language ("FLAC (٢)" in Arabic); names are unique, and two
   formats may write the same thing. The settings add, change and delete one
-  format at a time, and bae refuses an added or changed format whose name
+  format at a time. bae names a new format as it adds it, so two adds in a
+  row never ask for one name, and bae refuses a changed format whose name
   another has. A click on a format's row, or *Edit…* in its menu, opens its edit
   sheet, which closes when the format no longer exists, and *Delete…* asks
   first. A format's name is written on Return and when its field loses the

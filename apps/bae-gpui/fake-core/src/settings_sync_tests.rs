@@ -504,20 +504,21 @@ fn set_history_sharing() {
 }
 
 #[test]
-fn add_save_preset() {
+fn add_new_save_preset() {
     let host = host();
     let handle = open(&host, "library-1");
     let settings = handle.settings();
     let mut preset = crate::fake_seed().saving.last_save_preset;
     preset.id = "another".into();
     preset.name = "Another preset".into();
+    settings.stored.new_presets.lock().unwrap().set("0".into(), vec![Ok(preset.clone())]);
     change(
         handle.answers(),
-        "add_save_preset",
+        "add_new_save_preset",
         settings.subscribe_saving(),
-        || settings.stored.add_save_preset(preset.clone()),
-        |saving, result| {
-            assert_eq!(result, BridgeSavePresetWrite::Saved);
+        || settings.stored.add_new_save_preset("0".into()),
+        |saving, id| {
+            assert_eq!(id, "another");
             assert_eq!(saving.save_presets.last(), Some(&preset));
         },
     );
@@ -643,7 +644,8 @@ fn delete_save_preset() {
     let mut preset = crate::fake_seed().saving.last_save_preset;
     preset.id = "another".into();
     preset.name = "Another preset".into();
-    answer(handle.answers(), settings.stored.add_save_preset(preset.clone())).unwrap();
+    settings.stored.new_presets.lock().unwrap().set("0".into(), vec![Ok(preset.clone())]);
+    answer(handle.answers(), settings.stored.add_new_save_preset("0".into())).unwrap();
     let choice = settings.stored.subscribe_save_choice(preset.id.clone());
     change(
         handle.answers(),

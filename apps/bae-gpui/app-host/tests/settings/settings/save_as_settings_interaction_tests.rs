@@ -113,7 +113,7 @@ async fn adding_a_format_shows_its_editor(_cx: &mut TestAppContext) {
     let mut library = FakeLibrary::new("library-1");
     library.script_saving = Some(|stored: &FakeStoredSettings| {
         let mut new_presets = stored.new_presets.lock().unwrap();
-        new_presets.set((vec![flac()], "0".into()), vec![Ok(a_new_format())]);
+        new_presets.set("0".into(), vec![Ok(a_new_format())]);
     });
     let mut settings = open_pane(library).await;
 
@@ -123,7 +123,7 @@ async fn adding_a_format_shows_its_editor(_cx: &mut TestAppContext) {
     );
     settings.interaction(budget, |window| window.click("save-format-add"));
 
-    assert_eq!(settings.writes("add_save_preset"), [replaced(a_new_format())]);
+    assert_eq!(settings.writes("add_new_save_preset"), ["0"]);
     assert_eq!(settings.writes("subscribe_save_preset"), ["flac-2"]);
     assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "FLAC (2)");
     settings.finish();

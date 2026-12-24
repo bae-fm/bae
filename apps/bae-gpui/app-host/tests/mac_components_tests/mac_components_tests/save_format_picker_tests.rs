@@ -96,13 +96,15 @@ async fn an_added_format_waits_for_its_row(_cx: &mut TestAppContext) {
     assert_eq!(saving.chosen(&picker).0, "a");
 
     let stored = saving.handle.clone();
+    let new_presets = &stored.settings().stored.new_presets;
+    new_presets.lock().unwrap().set("0".into(), vec![Ok(mp3("c", "Car"))]);
     saving
         .stage
         .app
         .cx
         .foreground_executor()
         .spawn(async move {
-            stored.settings().stored.add_save_preset(mp3("c", "Car")).await.unwrap();
+            stored.settings().stored.add_new_save_preset("0".into()).await.unwrap();
         })
         .detach();
     saving.stage.app.settle().unwrap();

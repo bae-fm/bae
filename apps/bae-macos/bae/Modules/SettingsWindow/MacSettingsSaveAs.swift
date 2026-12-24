@@ -118,13 +118,9 @@ struct MacSettingsSaveAs: View {
     /// config holds it.
     private func addPreset() {
         set {
-            let preset = try outputs.newSavePreset(
-                configStore.savePresets
+            editingPreset = EditingPreset(
+                id: try await outputs.addNewSavePreset()
             )
-            if try await outputs.addSavePreset(preset) == .nameTaken {
-                throw SavePresetNameTaken(name: preset.name)
-            }
-            editingPreset = EditingPreset(id: preset.id)
         }
     }
 

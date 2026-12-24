@@ -172,10 +172,15 @@ impl PreferencesRow {
         self.apply_transfer_limits().await
     }
 
-    /// Add `preset` after the other save presets, as
-    /// [`crate::SaveSettings::add_save_preset`] allows.
-    pub async fn add_save_preset(&self, preset: SavePreset) -> Result<(), PreferencesError> {
-        self.edit_save_settings(move |saving| saving.add_save_preset(preset)).await
+    /// Add a new save preset after the others and answer its id, naming it from the stored
+    /// presets in the same write, as [`crate::SaveSettings::add_new_save_preset`] does.
+    pub async fn add_new_save_preset(
+        &self,
+        ids: coven::IdSourceRef,
+        numerals: Numerals,
+    ) -> Result<String, PreferencesError> {
+        self.edit_save_settings(move |saving| saving.add_new_save_preset(ids.as_ref(), numerals))
+            .await
     }
 
     /// Replace the save preset with `preset`'s id by `preset`, as

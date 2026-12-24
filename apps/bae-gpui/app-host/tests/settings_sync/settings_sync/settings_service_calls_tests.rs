@@ -1,10 +1,10 @@
 use std::{cell::RefCell, future::Future, path::Path, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    path_bytes, BridgeCloudProvider, BridgeDropboxLocation, BridgeError, BridgeSaveFilenamePattern,
-    BridgeSaveFolderPattern, BridgeSaveFormat, BridgeSavePreset, BridgeSavePresetWrite,
-    BridgeSaveSyncConfig, BridgeServerStatus, BridgeStorageFolder, BridgeStorageLocation,
-    BridgeSubsonicStatus, BridgeSubsonicView, RecordingBugReporter,
+    path_bytes, strings::Strings, BridgeCloudProvider, BridgeDropboxLocation, BridgeError,
+    BridgeSaveFilenamePattern, BridgeSaveFolderPattern, BridgeSaveFormat, BridgeSavePreset,
+    BridgeSavePresetWrite, BridgeSaveSyncConfig, BridgeServerStatus, BridgeStorageFolder,
+    BridgeStorageLocation, BridgeSubsonicStatus, BridgeSubsonicView, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     Library, LibrarySessionHandle, LibrarySettings, PreparedLibrary, Sync,
@@ -356,24 +356,6 @@ fn cancel_output_reaches_the_queue(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn new_save_preset_is_cores(cx: &mut TestAppContext) {
-    let test = ServiceTest::new(cx);
-    let strings = english();
-    let new = preset("new", "FLAC (2)", &stored_preset(&test, cx));
-    test.handle
-        .settings()
-        .stored
-        .new_presets
-        .lock()
-        .unwrap()
-        .set((Vec::new(), strings.zero_digit()), vec![Ok(new.clone())]);
-    let outputs = test.outputs(cx);
-    let made = outputs.read_with(cx, |outputs, _| outputs.new_save_preset(Vec::new(), &strings));
-    assert_eq!(made.unwrap(), new);
-    test.finish("Make a preset for a new format");
-}
-
-#[gpui::test]
 fn save_preset_read_answers_the_preset(cx: &mut TestAppContext) {
     let test = ServiceTest::new(cx);
     let stored = stored_preset(&test, cx);
@@ -401,10 +383,17 @@ fn save_choice_read_answers_the_rows(cx: &mut TestAppContext) {
     test.finish("Read the save formats a save panel lists");
 }
 
+/// Has core make `new` for the next add.
+fn add_answers(test: &ServiceTest, strings: &Strings, new: BridgeSavePreset) {
+    let new_presets = &test.handle.settings().stored.new_presets;
+    new_presets.lock().unwrap().set(strings.zero_digit(), vec![Ok(new)]);
+}
+
 #[gpui::test]
-fn add_save_preset_emits_the_added_preset(cx: &mut TestAppContext) {
+fn add_new_save_preset_emits_the_added_preset(cx: &mut TestAppContext) {
     let test = ServiceTest::new(cx);
-    let added = preset("added", "Added", &stored_preset(&test, cx));
+    let strings = english();
+    add_answers(&test, &strings, preset("added", "Added", &stored_preset(&test, cx)));
     let outputs = test.outputs(cx);
     let heard = Rc::new(RefCell::new(Vec::new()));
     let events = heard.clone();
@@ -414,8 +403,8 @@ fn add_save_preset_emits_the_added_preset(cx: &mut TestAppContext) {
         })
         .detach();
     });
-    let call = outputs.update(cx, |outputs, cx| outputs.add_save_preset(added, cx));
-    assert_eq!(test.answered(call, cx).unwrap(), BridgeSavePresetWrite::Saved);
+    let call = outputs.update(cx, |outputs, cx| outputs.add_new_save_preset(&strings, cx));
+    assert_eq!(test.answered(call, cx).unwrap(), "added");
     assert_eq!(*heard.borrow(), ["added"]);
     assert_eq!(preset_names(&test, cx), ["FLAC", "Added"]);
     test.finish("Add a save preset");
@@ -455,9 +444,10 @@ fn change_save_preset_format_reaches_the_library(cx: &mut TestAppContext) {
 #[gpui::test]
 fn delete_save_preset_reaches_the_library(cx: &mut TestAppContext) {
     let test = ServiceTest::new(cx);
-    let added = preset("added", "Added", &stored_preset(&test, cx));
+    let strings = english();
+    add_answers(&test, &strings, preset("added", "Added", &stored_preset(&test, cx)));
     let outputs = test.outputs(cx);
-    let add = outputs.update(cx, |outputs, cx| outputs.add_save_preset(added, cx));
+    let add = outputs.update(cx, |outputs, cx| outputs.add_new_save_preset(&strings, cx));
     test.answered(add, cx).unwrap();
     let delete = outputs.read_with(cx, |outputs, _| outputs.delete_save_preset("added".into()));
     test.answered(delete, cx).unwrap();
