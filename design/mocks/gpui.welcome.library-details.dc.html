@@ -15,12 +15,12 @@
 body{margin:0;background:var(--background)}
 </style>
 </helmet>
-<x-import component-from-global-scope="Bae.GpuiWelcomeWindow" height="724">
+<x-import component-from-global-scope="Bae.GpuiWelcomeWindow">
   <x-import component-from-global-scope="Bae.GpuiWelcomeHome"></x-import>
-  <x-import component-from-global-scope="Bae.GpuiPopover" width="320" top="446" right="121"><x-import component-from-global-scope="Bae.GpuiSection" title="Home music"><x-import component-from-global-scope="Bae.GpuiBox"><x-import component-from-global-scope="Bae.GpuiRow" label="Status" value="Synced" tone="success"></x-import><x-import component-from-global-scope="Bae.GpuiRow" label="Last synced" value="2 hours ago"></x-import><x-import component-from-global-scope="Bae.GpuiCloudHome" provider="dropbox" account="mara.quill@example.com" folder="Music" bare="{{yes}}"></x-import></x-import></x-import></x-import>
+  <x-import component-from-global-scope="Bae.GpuiPopover" width="320" bottom="260" right="121"><x-import component-from-global-scope="Bae.GpuiSection" title="Home music"><x-import component-from-global-scope="Bae.GpuiBox"><x-import component-from-global-scope="Bae.GpuiRow" label="Status" value="Synced" tone="success"></x-import><x-import component-from-global-scope="Bae.GpuiRow" label="Last synced" value="2 hours ago"></x-import><x-import component-from-global-scope="Bae.GpuiCloudHome" provider="dropbox" account="mara.quill@example.com" folder="Music" bare="{{yes}}"></x-import></x-import></x-import></x-import>
 </x-import>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":690,"height":724}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":690,"height":600}}'>
 class Component extends DCLogic {
   renderVals() { return { yes: true }; }
 }

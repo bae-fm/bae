@@ -8251,7 +8251,7 @@
    "y": 480
   },
   "gpui.welcome.library-details.dc.html": {
-   "h": 724,
+   "h": 600,
    "page": "gpui-welcome",
    "title": "Windows and Linux: Welcome: a library\u2019s details",
    "w": 690,
@@ -8259,7 +8259,7 @@
    "y": 480
   },
   "gpui.welcome.library-details.unsent-changes.dc.html": {
-   "h": 724,
+   "h": 600,
    "page": "gpui-welcome",
    "title": "Windows and Linux: Welcome: a library\u2019s details, unsent changes",
    "w": 690,
