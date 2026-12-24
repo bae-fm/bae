@@ -298,6 +298,7 @@ impl PersonStage {
                     app,
                     host,
                     preset,
+                    Rc::new(|_, _, _, _, _| None),
                     stack.clone(),
                     window_theme.clone(),
                     cx,
