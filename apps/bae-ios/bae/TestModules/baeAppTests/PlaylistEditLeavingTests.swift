@@ -37,12 +37,7 @@ final class PlaylistEditLeavingTests: HostedTestCase {
                 library.calls(startingWith: "editPlaylist").count == 1
             }
             XCTAssertEqual(screen.find(.button("Cancel"))?.isEnabled, false)
-            // UIKit closes a sheet on a swipe without running its Cancel
-            // button.
-            let sheet = try XCTUnwrap(screen.window.presentedControllers.last)
-            await withCheckedContinuation { dismissal in
-                sheet.dismiss(animated: true) { dismissal.resume() }
-            }
+            try await screen.swipeSheetAway()
             try await screen.untilSettled("the playlist sheet to close")
             XCTAssertTrue(
                 library.line.handOnHeld(call: "editPlaylist"),

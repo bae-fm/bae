@@ -66,12 +66,7 @@ final class PeopleLeavingTests: PeopleScreenTestCase {
             }
             let cancel = try await screen.element(.button("Cancel"))
             XCTAssertFalse(cancel.isEnabled)
-            // UIKit closes a sheet on a swipe without running its Cancel
-            // button.
-            let sheet = try XCTUnwrap(screen.window.presentedControllers.last)
-            await withCheckedContinuation { dismissal in
-                sheet.dismiss(animated: true) { dismissal.resume() }
-            }
+            try await screen.swipeSheetAway()
             try await screen.untilSettled("the invite form to close")
             XCTAssertTrue(
                 people.library.line.handOnHeld(call: "inviteMember"),

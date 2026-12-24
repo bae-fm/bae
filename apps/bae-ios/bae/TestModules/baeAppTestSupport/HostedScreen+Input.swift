@@ -123,6 +123,17 @@ extension HostedScreen {
         swipe.release(moved: moved, thrown: moved)
     }
 
+    /// Closes the frontmost sheet as a swipe down on it does: UIKit closes
+    /// the sheet without running its Cancel button.
+    func swipeSheetAway() async throws {
+        guard let sheet = window.presentedControllers.last else {
+            throw NothingToDrive(description: "no sheet shows here")
+        }
+        await withCheckedContinuation { dismissal in
+            sheet.dismiss(animated: true) { dismissal.resume() }
+        }
+    }
+
     /// Pulls the full player's card `down` points, one step of `step` points
     /// at each idle of the main run loop, and lets go (`IosPullToClose`). The
     /// card's container lays out after each step, as a device's display cycle

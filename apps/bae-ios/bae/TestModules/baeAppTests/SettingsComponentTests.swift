@@ -153,11 +153,7 @@ final class SettingsComponentTests: HostedTestCase {
     @MainActor
     func testARenameThatFailsAfterSystemDismissalShowsAnAlert() async throws {
         try await assertRenameFailureShowsAlert { screen in
-            // UIKit closes a sheet on a swipe without running its Cancel button.
-            let sheet = try XCTUnwrap(screen.window.presentedControllers.last)
-            await withCheckedContinuation { dismissal in
-                sheet.dismiss(animated: true) { dismissal.resume() }
-            }
+            try await screen.swipeSheetAway()
         }
     }
 
