@@ -31,10 +31,7 @@ use gpui::{
     SharedString, Styled, UniformListScrollHandle, Window, WindowId,
 };
 
-use crate::{
-    browse_list::{keep_row, rows_covering},
-    MergePreview, PersonToMerge,
-};
+use crate::{browse_list::keep_row, MergePreview, PersonToMerge};
 
 const FINDER_WIDTH: Pixels = px(420.);
 const QUESTION_WIDTH: Pixels = px(480.);
@@ -120,7 +117,7 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
                 cancel_failed,
             )
             // The rows the list covers at its tallest.
-            .opening_at(0..rows_covering(RESULTS_HEIGHT));
+            .opening_at(0..GpuiLibraryRow::covering(RESULTS_HEIGHT));
             search.show(String::new(), cx);
             search
         });

@@ -364,7 +364,8 @@ fn slice(rows: &BridgePeopleListRows, first: u64, last: u64) -> BridgePeopleList
         BridgePeopleListRows::PersonWorks { rows } => part!(rows, PersonWorks),
         BridgePeopleListRows::PersonMembers { rows } => part!(rows, PersonMembers),
         BridgePeopleListRows::PersonMerge { rows } => part!(rows, PersonMerge),
-        _ => panic!("a test gives whole rows only for a person's sections and merge finder"),
+        BridgePeopleListRows::ArtistSearch { rows } => part!(rows, ArtistSearch),
+        _ => panic!("a test gives whole rows only for a person's sections and the searches"),
     };
     BridgePeopleListView { start: start as u64, rows }
 }
@@ -375,7 +376,8 @@ fn length(rows: &BridgePeopleListRows) -> u64 {
         BridgePeopleListRows::PersonWorks { rows } => rows.len() as u64,
         BridgePeopleListRows::PersonMembers { rows } => rows.len() as u64,
         BridgePeopleListRows::PersonMerge { rows } => rows.len() as u64,
-        _ => panic!("a test gives whole rows only for a person's sections and merge finder"),
+        BridgePeopleListRows::ArtistSearch { rows } => rows.len() as u64,
+        _ => panic!("a test gives whole rows only for a person's sections and the searches"),
     }
 }
 

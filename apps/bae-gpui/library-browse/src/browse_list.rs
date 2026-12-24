@@ -90,7 +90,7 @@ impl<Row: BrowseSummaryDisplay> BrowseList<Row> {
     /// kept offset, and one more.
     fn report_unanswered(&mut self, height: Pixels, cx: &mut Context<Self>) {
         let first = (self.kept.borrow().offset / GpuiLibraryRow::height()).floor() as usize;
-        let rows = rows_covering(height);
+        let rows = GpuiLibraryRow::covering(height);
         self.list.update(cx, |list, _| list.set_visible(first..first + rows, None));
     }
 
@@ -116,11 +116,6 @@ impl<Row: BrowseSummaryDisplay> BrowseList<Row> {
             cx.defer_in(window, move |list, _, cx| list.stand_at(top, cx));
         }
     }
-}
-
-/// The rows a view of `height` covers, and one more.
-pub(crate) fn rows_covering(height: Pixels) -> usize {
-    (height / GpuiLibraryRow::height()).ceil() as usize + 1
 }
 
 /// Scroll so that the row at `position` stands `offset` below the top of the view.

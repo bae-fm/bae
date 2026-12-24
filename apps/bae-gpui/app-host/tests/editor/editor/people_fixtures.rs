@@ -4,8 +4,8 @@ use bae_gpui_bae_kit::{
     BridgeArtistCredit, BridgeArtistField, BridgeArtistSearchResult, BridgeCatalogArtistMatch,
     BridgeCatalogPeopleState, BridgeCatalogPerson, BridgeCatalogSays, BridgeCredited,
     BridgeExistingPerson, BridgeLookupCatalog, BridgePeopleList, BridgePeopleListCount,
-    BridgePeopleListRows, BridgePeopleListView, BridgePeopleStanding, BridgePersonAssignment,
-    BridgePersonStanding, BridgeStandingCredit, BridgeSuggestedPerson,
+    BridgePeopleListRows, BridgePeopleStanding, BridgePersonAssignment, BridgePersonStanding,
+    BridgeStandingCredit, BridgeSuggestedPerson,
 };
 use bae_gpui_fake_core::FakePeopleFixtures;
 
@@ -94,14 +94,7 @@ pub(super) fn library_finds(fixtures: &mut FakePeopleFixtures, text: &str, names
         })
         .collect();
     let total = rows.len() as u64;
-    let view = vec![Ok(BridgePeopleListView {
-        start: 0,
-        rows: BridgePeopleListRows::ArtistSearch { rows },
-    })];
-    // The list reads its first page, then the rows on screen.
-    for last in 0..total.max(1) {
-        fixtures.windows.set((key.clone(), 0, last), view.clone());
-    }
+    fixtures.lists.set(key.clone(), vec![Ok(BridgePeopleListRows::ArtistSearch { rows })]);
     fixtures.counts.set(key, vec![Ok(BridgePeopleListCount { rows: total, items: total })]);
 }
 

@@ -105,6 +105,12 @@ impl GpuiLibraryRow {
         ThemeSize::ROW_ARTWORK + ThemeSpace::RELATED * 2.
     }
 
+    /// The rows a view of `height` covers, and one more: what a list reads around before its
+    /// view reports the rows it has on screen.
+    pub fn covering(height: gpui::Pixels) -> usize {
+        (height / Self::height()).ceil() as usize + 1
+    }
+
     /// Draw the row, its pictures loaded through `images`.
     pub fn load<H: ImageCore>(
         self,

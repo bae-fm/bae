@@ -4,7 +4,9 @@ use bae_gpui_bae_kit::{
     bridge_words::DisplayError, BridgeCatalogPeopleState, BridgeCredited, BridgeError,
     BridgeErrorCategory, BridgeLookupCatalog,
 };
+use bae_gpui_components::GpuiPickList;
 use bae_gpui_fake_core::{FakeImages, FakePeople, FakePeopleFixtures};
+use bae_gpui_library_kit::GpuiLibraryRow;
 use bae_gpui_release_editing::GpuiPeoplePicker;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Focusable, TestAppContext};
@@ -238,5 +240,30 @@ async fn a_failed_catalog_search_opens_its_details(cx: &mut TestAppContext) {
     for shown in [line.as_str(), "The catalogs stopped answering", "OK"] {
         assert!(painted.iter().any(|painted| painted == shown), "{shown}: {painted:?}");
     }
+    picker.finish();
+}
+
+/// After a search that finds one person, the next text's search reads the rows the dropdown
+/// lists at its tallest.
+#[gpui::test]
+async fn a_search_after_one_person_reads_the_rows_listed(_cx: &mut TestAppContext) {
+    let names: Vec<_> = (10..22).map(|n| format!("Zed Arlen {n}")).collect();
+    let mut fixtures = FakePeopleFixtures::default();
+    library_finds(&mut fixtures, "Zed", &["Zed Arlen 10"]);
+    library_finds(&mut fixtures, "Zed ", &names.iter().map(String::as_str).collect::<Vec<_>>());
+    catalogs_find(&mut fixtures, "Zed", &[], None);
+    let mut picker = open(Vec::new(), fixtures).await;
+    picker.type_text("Zed");
+    picker.pause(500);
+    let read = picker.called("subscribe_people_list_view");
+
+    picker.type_text(" ");
+    picker.pause(500);
+
+    let covering = GpuiLibraryRow::covering(GpuiPickList::FOUND_HEIGHT);
+    let range = format!(", 0, {}", covering - 1);
+    let next = &picker.called("subscribe_people_list_view")[read.len()..];
+    assert!(next.len() == 1 && next[0].ends_with(&range), "{next:?}");
+    assert!(picker.shows("Zed Arlen 11"));
     picker.finish();
 }

@@ -21,9 +21,6 @@ use gpui::{
 
 use crate::GpuiSearchSection;
 
-/// The tallest the found rows draw before they scroll.
-const FOUND_HEIGHT: Pixels = px(280.);
-
 type FoundRow = Box<dyn FnMut(usize, &mut Window, &mut App) -> AnyElement>;
 type RowsInView = Rc<dyn Fn(Range<usize>, &mut App)>;
 
@@ -61,6 +58,8 @@ pub struct PickListContent {
 
 impl GpuiPickList {
     pub const WIDTH: Pixels = px(360.);
+    /// The tallest the found rows draw before they scroll.
+    pub const FOUND_HEIGHT: Pixels = px(280.);
 
     /// `on_add` runs on the Add row's click and on Return in the search field. The caller does
     /// nothing while it has nothing to add.
@@ -91,7 +90,7 @@ impl GpuiPickList {
             query,
             // The list sizes itself to the rows it has laid out, and it lays out as many as
             // were last in view and this much more: enough to fill it after showing none.
-            found: ListState::new(0, ListAlignment::Top, FOUND_HEIGHT),
+            found: ListState::new(0, ListAlignment::Top, Self::FOUND_HEIGHT),
             found_in_view: Rc::default(),
             add_focus: cx.focus_handle(),
             on_add,
@@ -167,7 +166,7 @@ impl GpuiPickList {
                 })
                 .with_sizing_behavior(ListSizingBehavior::Infer)
                 .w_full()
-                .max_h(FOUND_HEIGHT),
+                .max_h(Self::FOUND_HEIGHT),
             )
             .child(in_view)
     }

@@ -154,6 +154,8 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
                 count,
                 cancel_failed,
             )
+            // The rows the dropdown lists at its tallest.
+            .opening_at(0..GpuiLibraryRow::covering(GpuiPickList::FOUND_HEIGHT))
         });
         let observe = [
             cx.observe(&search, |_, _, cx| cx.notify()),

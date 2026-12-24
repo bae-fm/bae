@@ -7,8 +7,8 @@ use bae_gpui_bae_kit::{
     BridgeCatalogPeopleState, BridgeCatalogPerson, BridgeCatalogSays, BridgeCoverImageSource,
     BridgeCredited, BridgeError, BridgeErrorCategory, BridgeExistingPerson, BridgeImageRef,
     BridgeLibraryImageType, BridgeLookupCatalog, BridgePeopleList, BridgePeopleListCount,
-    BridgePeopleListRows, BridgePeopleListView, BridgePeopleStanding, BridgePersonAssignment,
-    BridgePersonStanding, BridgeStandingCredit, BridgeSuggestedPerson, RecordingBugReporter,
+    BridgePeopleListRows, BridgePeopleStanding, BridgePersonAssignment, BridgePersonStanding,
+    BridgeStandingCredit, BridgeSuggestedPerson, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore, PersonReads};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -230,14 +230,7 @@ fn answers(fixtures: &mut FakePeopleFixtures, catalogs: Catalogs) {
         ),
     ];
     let total = rows.len() as u64;
-    let view = vec![Ok(BridgePeopleListView {
-        start: 0,
-        rows: BridgePeopleListRows::ArtistSearch { rows },
-    })];
-    // The list reads its first page, then the rows on screen.
-    for last in 0..total {
-        fixtures.windows.set((key.clone(), 0, last), view.clone());
-    }
+    fixtures.lists.set(key.clone(), vec![Ok(BridgePeopleListRows::ArtistSearch { rows })]);
     fixtures.counts.set(key, vec![Ok(BridgePeopleListCount { rows: total, items: total })]);
 
     let thumbnail = "https://example.invalid/mara-quinn".to_owned();
