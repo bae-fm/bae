@@ -5,8 +5,10 @@ name: Release Linux
 # compiler settings and why each is set). A person starts it.
 #
 # Both editions, bae and baeium (S3 alone), have a build for x86-64 and one for
-# arm64: an archive of the app's folder, whose bin/ has the program and lib/ the
-# libraries it carries.
+# arm64: the app's folder, whose bin/ has the program and lib/ the libraries it
+# carries, and its AppDir. A job of its own packs each AppDir with Velopack's vpk
+# into an AppImage and the full package and feed through which the app updates
+# itself, so that a failed packing runs again without the build.
 #
 # With `publish` off, as it is unless the person sets it, a run builds the app,
 # starts it on a runner of each CPU and keeps it as the run's artifacts. It
@@ -91,8 +93,10 @@ jobs:
         cpu: [x64, arm64]
     env:
       TARGET: //apps/bae-gpui/release:${{ matrix.edition }}_release_prod
+      APPDIR_TARGET: //apps/bae-gpui/release:${{ matrix.edition }}.AppDir
       PLATFORM: //bazel/platforms:${{ matrix.cpu == 'x64' && 'linux_x86_64' || 'linux_aarch64' }}
       PRODUCT: ${{ matrix.edition }}-linux-${{ matrix.cpu }}
+      EDITION: ${{ matrix.edition }}
       # The program's stamps, which bazel/workspace_status.sh reads from the
       # environment.
       BAE_VERSION: ${{ needs.calculate-version.outputs.version }}
@@ -123,7 +127,8 @@ jobs:
       # baeium reports no crash, so its symbols go nowhere.
       run: |
         # shellcheck disable=SC2086
-        bae-bazel build $BAZEL_FLAGS ${{ matrix.edition == 'bae' && '--output_groups=+symbols' || '' }} "$TARGET"
+        bae-bazel build $BAZEL_FLAGS ${{ matrix.edition == 'bae' && '--output_groups=+symbols' || '' }} \
+          "$TARGET" "$APPDIR_TARGET"
 
     # The release has the source of the app's LGPL libraries once
     # (bazel/deps/bundled_licenses.bzl).
@@ -158,6 +163,17 @@ jobs:
         XZ_OPT=-9e tar -C dist --owner=0 --group=0 -cJf "$PRODUCT.tar.xz" "$PRODUCT"
         ls -l "$PRODUCT.tar.xz"
 
+    # An artifact keeps neither links nor modes, and a tar file keeps both:
+    # AppRun is a link.
+    - name: Package the AppDir
+      run: |
+        EXECROOT="$(bae-bazel info execution_root)"
+        # shellcheck disable=SC2086
+        APPDIR="$EXECROOT/$(bae-bazel cquery $BAZEL_FLAGS --output=files "$APPDIR_TARGET")"
+        mkdir -p "appdir/$EDITION.AppDir"
+        cp -R "$APPDIR/." "appdir/$EDITION.AppDir/"
+        tar -C appdir --owner=0 --group=0 -cf "$PRODUCT-appdir.tar" "$EDITION.AppDir"
+
     - name: Package the symbols
       if: matrix.edition == 'bae'
       run: |
@@ -179,6 +195,97 @@ jobs:
         name: ${{ env.PRODUCT }}-symbols
         path: ${{ env.PRODUCT }}-symbols.tar.xz
         retention-days: 90
+
+    - uses: actions/upload-artifact@v7
+      with:
+        name: ${{ env.PRODUCT }}-appdir
+        path: ${{ env.PRODUCT }}-appdir.tar
+        retention-days: 7
+
+  # vpk runs on x86-64 and packs both CPUs. Its package has Microsoft's
+  # signtool.exe in it, so it is downloaded on GitHub's runners alone.
+  package:
+    name: Package Linux (${{ matrix.edition }}, ${{ matrix.cpu }})
+    needs: [calculate-version, build]
+    if: ${{ !cancelled() && !failure() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [bae, baeium]
+        cpu: [x64, arm64]
+    runs-on: ubuntu-24.04
+    env:
+      PRODUCT: ${{ matrix.edition }}-linux-${{ matrix.cpu }}
+      EDITION: ${{ matrix.edition }}
+      CPU: ${{ matrix.cpu }}
+      VERSION: ${{ needs.calculate-version.outputs.version }}
+      VPK_VERSION: 1.2.161
+      # The SHA-512 that NuGet publishes for that version's package.
+      VPK_SHA512: NZ9I8Fbwlz4bHPlxvWeGKx3TXCEUf4AdPHhUHidppgM3CKVt1bGAHHrdBjCjY0S1uokpl60vA889wAzO2/ixmw==
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        ref: ${{ inputs.commit || github.sha }}
+
+    - uses: actions/download-artifact@v8
+      with:
+        name: ${{ env.PRODUCT }}-appdir
+
+    # From the downloaded file alone: the config names no other source.
+    - name: Install vpk
+      run: |
+        sudo apt-get update
+        sudo apt-get install --yes squashfs-tools
+        mkdir "$RUNNER_TEMP/packages"
+        NUPKG="$RUNNER_TEMP/packages/vpk.$VPK_VERSION.nupkg"
+        curl --silent --show-error --fail --location --output "$NUPKG" \
+          "https://api.nuget.org/v3-flatcontainer/vpk/$VPK_VERSION/vpk.$VPK_VERSION.nupkg"
+        if [[ "$(openssl dgst -sha512 -binary "$NUPKG" | base64 --wrap=0)" != "$VPK_SHA512" ]]; then
+          echo "::error::The downloaded vpk $VPK_VERSION differs from the package NuGet publishes."
+          exit 1
+        fi
+        printf '<configuration><packageSources><clear /><add key="downloaded" value="%s" /></packageSources></configuration>\n' \
+          "$RUNNER_TEMP/packages" > "$RUNNER_TEMP/nuget.config"
+        dotnet tool install --tool-path "$RUNNER_TEMP/tools" --configfile "$RUNNER_TEMP/nuget.config" \
+          --version "$VPK_VERSION" vpk
+        echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
+
+    - name: Pack the app
+      run: |
+        mkdir appdir
+        tar -C appdir -xf "$PRODUCT-appdir.tar"
+        # vpk copies the AppDir with its modes and adds files to the copy.
+        chmod -R u+w appdir
+        scripts/pack-linux-app.sh "$EDITION" "$CPU" "$VERSION" "appdir/$EDITION.AppDir" dist
+        ls -l dist
+
+    - name: Check the AppImage
+      run: |
+        image="dist/$PRODUCT.AppImage"
+        if [[ "$CPU" == x64 ]]; then
+          "$image" --appimage-extract >/dev/null
+        else
+          # An arm64 image does not run here. Its files start where the
+          # runtime, an ELF file, ends: after its section headers.
+          offset=$(python3 -c 'import struct, sys
+        header = open(sys.argv[1], "rb").read(64)
+        size, count = struct.unpack_from("<HH", header, 58)
+        print(struct.unpack_from("<Q", header, 40)[0] + size * count)' "$image")
+          unsquashfs -quiet -no-progress -offset "$offset" -dest squashfs-root "$image"
+        fi
+        python3 scripts/check-bundled-libraries.py --platform linux-desktop squashfs-root
+        for file in usr/licenses/NOTICE.md usr/bin/UpdateNix usr/bin/sq.version; do
+          if [[ ! -f "squashfs-root/$file" ]]; then
+            echo "::error::The AppImage lacks $file."
+            exit 1
+          fi
+        done
+
+    - uses: actions/upload-artifact@v7
+      with:
+        name: ${{ env.PRODUCT }}-appimage
+        path: dist/
+        retention-days: 30
 
   start:
     name: Start Linux (${{ matrix.edition }}, ${{ matrix.cpu }})
