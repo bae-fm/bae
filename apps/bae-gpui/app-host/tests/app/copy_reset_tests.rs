@@ -17,7 +17,12 @@ const INTRO: &str = "Another installation of this device had newer changes, so b
 
 /// bae over one library, whose reset makes the same library again.
 async fn launched() -> FakeApp {
-    let host = FakeBridgeHost::device_with_a_library();
+    launched_over(FakeLibrary::new("library-1")).await
+}
+
+/// [`launched`] over `library`.
+async fn launched_over(library: FakeLibrary) -> FakeApp {
+    let host = FakeBridgeHost::with_library(library);
     let library = Arc::new(host.prepared(Arc::new(FakeLibrary::new("library-1"))));
     host.bootstrap.answer(Ok(BootstrapOutcome::Prepared { library, warning: None }));
     let app = FakeApp::open(host).await;
@@ -145,5 +150,26 @@ async fn a_quit_goes_on_when_core_decides_a_reset(_cx: &mut TestAppContext) {
 
     assert!(app.cx.windows().is_empty());
     assert_eq!(session_calls(&app), ["close_library"]);
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_behind_copy_resets_when_the_quits_save_fails(_cx: &mut TestAppContext) {
+    let mut library = FakeLibrary::new("library-1");
+    library.save_playback =
+        Err(BridgeError::diagnostic(BridgeErrorCategory::Config, "The fixture could not save"));
+    let mut app = launched_over(library).await;
+
+    app.counted(budgets::reset_behind_copy_after_failed_quit(), |app| {
+        app.host.line.hold("save_playback");
+        app.window.shortcut("ctrl-q");
+        decide(app, Ok(behind_with_unsent_work()));
+        app.cx.run_until_parked();
+        app.host.line.release("save_playback");
+    });
+
+    assert_eq!(app.cx.windows().len(), 1, "the failed save cancelled the quit");
+    assert_eq!(session_calls(&app), ["close_library", "confirm_reset"]);
+    app.assert_library_shows();
     app.finish();
 }

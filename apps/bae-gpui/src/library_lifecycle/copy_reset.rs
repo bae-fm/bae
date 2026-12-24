@@ -9,7 +9,8 @@ use bae_gpui_services::desktop_services::DesktopServices;
 use bae_gpui_welcome_screen::{ResetCause, ResetChoice, ResetPrompt};
 use gpui::{Context, Task};
 
-use crate::{app_service::AppService, diagnostics::log_failure, RootView};
+use super::closing::WindowClose;
+use crate::{app_service::AppService, RootView};
 
 /// A reset that core had bae run at once and that did not keep some unsent work, which the app
 /// says once that library opens again.
@@ -50,10 +51,10 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             // A released view has no library left to reset.
             drop(root.update(cx, |root, cx| match decided {
                 Ok(reset) => root.reset_copy_behind(library_id, reset, cx),
-                // The library closed or bae shuts down first.
-                Err(error @ (BridgeError::Cancelled | BridgeError::ShuttingDown)) => {
-                    log_failure("Wait for a copy reset", &error)
-                }
+                Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => tracing::debug!(
+                    target: "bae_gpui",
+                    "The library closed or bae shut down before core decided on a copy reset"
+                ),
                 Err(error) => {
                     let detail = format!("{error:?}");
                     report_bug(&root.reporter, "Wait for a copy reset", &detail, &detail);
@@ -63,17 +64,29 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     }
 
     /// Closes the library and resets this computer's copy of it at once, without asking.
-    fn reset_copy_behind(
+    pub(super) fn reset_copy_behind(
         &mut self,
         library_id: String,
         reset: BridgeCopyReset,
         cx: &mut Context<Self>,
     ) {
-        tracing::info!(target: "bae_gpui", "Another installation uses this device's id; resetting");
-        // The person's quit goes on. Core decides again once the library next opens.
-        if self.lifecycle.closing_window.is_some() {
-            return;
+        match &mut self.lifecycle.closing_window {
+            // The person's quit goes on. A quit whose save fails leaves the library open, and
+            // the reset runs then.
+            #[cfg(any(target_os = "linux", target_os = "windows"))]
+            Some(WindowClose::Saving { behind, .. }) => {
+                tracing::debug!(target: "bae_gpui", "A copy reset waits on the quit's save");
+                *behind = Some((library_id, reset));
+                return;
+            }
+            // The quit closes the library, and core decides again once it next opens.
+            Some(WindowClose::Closing) => {
+                tracing::debug!(target: "bae_gpui", "The library closes, so no copy reset runs");
+                return;
+            }
+            None => {}
         }
+        tracing::info!(target: "bae_gpui", "Another installation uses this device's id; resetting");
         self.lifecycle.copy_reset = reset.notice.map(|notice| CopyReset {
             library_id: library_id.clone(),
             notice,

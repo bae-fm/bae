@@ -317,6 +317,16 @@ pub fn reset_behind_copy() -> WorkBudget {
     )
 }
 
+/// Core deciding that this copy is behind while bae quits, and the quit's save failing, which
+/// then closes the library, resets it and opens it.
+pub fn reset_behind_copy_after_failed_quit() -> WorkBudget {
+    WorkBudget::discrete("reset_behind_copy_after_failed_quit").allow_draws(
+        16,
+        "The alert of the failed save, then the closing, reset and opening screens with their \
+         steps, each of the library's first answers and the notice",
+    )
+}
+
 /// Core deciding that this copy is behind, and the reset failing.
 pub fn failed_reset_behind_copy() -> WorkBudget {
     WorkBudget::discrete("failed_reset_behind_copy")

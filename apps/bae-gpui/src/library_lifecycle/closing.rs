@@ -1,6 +1,8 @@
 //! Closing the open library: for another request, for the window's close and for the quit.
 use std::sync::Arc;
 
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+use bae_gpui_bae_kit::BridgeCopyReset;
 use bae_gpui_bae_kit::{text, BridgeError};
 use bae_gpui_bae_kit_services::{LibraryBootstrapHost, LibrarySessionHandle};
 use bae_gpui_services::desktop_services::DesktopServices;
@@ -19,7 +21,12 @@ use crate::{
 pub(super) enum WindowClose {
     /// Playback saves before the library closes. Dropping the task stops what follows the save.
     #[cfg(any(target_os = "linux", target_os = "windows"))]
-    Saving { _then_close: Task<()> },
+    Saving {
+        _then_close: Task<()>,
+        /// The copy reset core decided on while the save ran, for the library's id. It runs
+        /// if the save fails.
+        behind: Option<(String, BridgeCopyReset)>,
+    },
     /// The library closes, or the open that runs ends.
     Closing,
 }
@@ -35,11 +42,10 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     }
 
     /// The window stays open: a new request replaced its close, or the save or the close that it
-    /// waited on failed. What an earlier request answers leaves the close to go on.
-    pub(super) fn stop_closing_window(&mut self, cx: &mut Context<Self>) {
-        if self.lifecycle.closing_window.is_none() {
-            return;
-        }
+    /// waited on failed. What an earlier request answers leaves the close to go on. Answers
+    /// with the close that stopped, when one ran.
+    pub(super) fn stop_closing_window(&mut self, cx: &mut Context<Self>) -> Option<WindowClose> {
+        self.lifecycle.closing_window.as_ref()?;
         #[cfg(any(target_os = "linux", target_os = "windows"))]
         {
             if let Some(updates) = &self.updates {
@@ -49,7 +55,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         }
         #[cfg(not(any(target_os = "linux", target_os = "windows")))]
         let _ = cx;
-        self.lifecycle.closing_window = None;
+        self.lifecycle.closing_window.take()
     }
 
     /// Says that closing a library failed, over whatever the window shows next.
@@ -133,12 +139,20 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                         }
                         Err(error) => {
                             log_failure("Save playback before quitting", &error);
-                            root.stop_closing_window(cx);
+                            let stopped = root.stop_closing_window(cx);
                             root.report_close_failure(&error, cx);
+                            if let Some(WindowClose::Saving {
+                                behind: Some((library_id, reset)),
+                                ..
+                            }) = stopped
+                            {
+                                root.reset_copy_behind(library_id, reset, cx);
+                            }
                         }
                     }));
                 });
-                self.start_closing_window(WindowClose::Saving { _then_close: then_close }, cx);
+                let saving = WindowClose::Saving { _then_close: then_close, behind: None };
+                self.start_closing_window(saving, cx);
                 return false;
             }
         }

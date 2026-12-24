@@ -7615,8 +7615,9 @@ again, when its category offers one: a phone and the Windows and Linux app show
 it on the screen that offers Reset from cloud, and a Mac on its welcome screen.
 Each offers *Sign in again…* there instead, as above, when the provider refused
 the saved sign-in. A later try that opens the library shows the notice. On
-Windows and Linux, a decision that comes while bae quits resets nothing: the
-quit goes on. When
+Windows and Linux, a decision that comes while bae quits waits for the quit. A
+quit that ends bae resets nothing, and a quit whose playback save fails leaves
+the library open, which bae then resets. When
 another installation replaced this device, or the member's keys changed, bae
 still asks before it resets. The reset starts at most once for each open
 library, and a library that closes first resets nothing and shows nothing.
