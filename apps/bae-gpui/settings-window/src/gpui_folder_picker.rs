@@ -72,10 +72,7 @@ impl GpuiFolderPicker {
         let changed = cx.observe(&browser, |_, _, cx| cx.notify());
         let answered =
             cx.subscribe_in(&browser, window, |picker, browser, event, window, cx| match event {
-                StorageFolderEvent::Listed => {
-                    picker.scroll.scroll_to_item(0, ScrollStrategy::Top);
-                    picker.keep_keys(window, cx);
-                }
+                StorageFolderEvent::Listed => picker.scroll.scroll_to_item(0, ScrollStrategy::Top),
                 StorageFolderEvent::MadeFolder => {
                     let listing = browser.read(cx).listing().expect("a made folder is listed");
                     let made = listing.folders.len() - 1;
@@ -144,18 +141,6 @@ impl GpuiFolderPicker {
         self.naming = None;
         self.focus.focus(window, cx);
         cx.notify();
-    }
-
-    /// The row or *Up* that had the keys leaves with the list it opened from,
-    /// so the picker takes them.
-    fn keep_keys(&self, window: &mut Window, cx: &mut Context<Self>) {
-        let naming = self
-            .naming
-            .as_ref()
-            .is_some_and(|naming| naming.name.focus_handle(cx).is_focused(window));
-        if !naming && self.focus.contains_focused(window, cx) {
-            self.focus.focus(window, cx);
-        }
     }
 
     fn create_folder(&mut self, cx: &mut Context<Self>) {

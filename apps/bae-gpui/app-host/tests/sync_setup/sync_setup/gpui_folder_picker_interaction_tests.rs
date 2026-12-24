@@ -23,7 +23,9 @@ async fn a_press_chooses_a_folder_and_its_chevron_opens_it(_cx: &mut TestAppCont
     assert_eq!(picker.marks("Music"), [true]);
     assert_eq!(picker.path(), ["OneDrive"]);
 
-    picker.click_for_answer("Press the chevron", "folder-open-0");
+    let reason = "the answer draws once, and the focused chevron leaving with its list once more";
+    let budget = WorkBudget::discrete("Press the chevron").allow_draws(4, reason);
+    picker.window.component.counted(budget, |window| window.click("folder-open-0"));
     assert_eq!(picker.path(), ["OneDrive", "Music"]);
     assert!(shows(&mut picker, "No folders here yet"));
 
