@@ -91,8 +91,8 @@ pub use bae_bridge_playback::{
 };
 pub use bae_bridge_playback::{BridgeQueueLane, BridgeSidePausePrompt};
 pub use bae_bridge_playlists::{
-    BridgeCanCreatePlaylist, BridgeEntryPlace, BridgeInsertPlace, BridgePlaylistCard,
-    BridgePlaylistEntriesSnapshot, BridgePlaylistEntryRow, BridgePlaylistHead,
+    BridgeBesideEntry, BridgeCanCreatePlaylist, BridgeEntryPlace, BridgeInsertPlace,
+    BridgePlaylistCard, BridgePlaylistEntriesSnapshot, BridgePlaylistEntryRow, BridgePlaylistHead,
     BridgePlaylistHeadSnapshot, BridgePlaylistListRow, BridgePlaylistSummary, BridgePlaylists,
     BridgeSharing,
 };

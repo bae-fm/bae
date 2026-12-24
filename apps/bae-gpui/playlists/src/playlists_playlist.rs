@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::{ThemeRadius, ThemeSpace},
-    BridgePlaylistHead, ImageTurn,
+    BridgeBesideEntry, BridgeInsertPlace, BridgePlaylistHead, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{
     ImageCore, LibraryCalls, LibrarySessionHandle, Playback, PlaylistWrites,
@@ -16,16 +16,23 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_views::{
     control::Control, splice_changed, view_work_counter::ViewWorkCounter, WindowAction,
 };
-use bae_gpui_components::{GpuiMoreMenu, GpuiPersonTag, MoreMenuLook, PlaylistPicture};
+use bae_gpui_components::{
+    GpuiMoreMenu, GpuiPersonTag, GpuiQueueInsertLine, MoreMenuLook, PlaylistPicture,
+};
 use bae_gpui_library_kit::{clear_picks_while_shown, delete_playlist_confirmation};
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave, ui_store::SheetRequest};
 use gpui::{
-    div, px, AnyElement, AnyView, AppContext, Context, Entity, FocusHandle, IntoElement,
-    ListAlignment, ListState, ParentElement, Render, SharedString, StyleRefinement, Styled, Window,
+    div, prelude::FluentBuilder, px, AnyElement, AnyView, AppContext, Context, Entity, FocusHandle,
+    InteractiveElement, IntoElement, ListAlignment, ListState, ParentElement, Render, SharedString,
+    StyleRefinement, Styled, Window,
 };
 
+mod playlist_drops;
+
+use playlist_drops::PendingDrop;
+
 use crate::{
-    playlist_entry_view::PlaylistEntryView,
+    playlist_entry_view::{EntryEditing, PlaylistEntryView},
     playlists_menu::{GpuiPlaylistsMenu, PlaylistOwnerActions},
     read_failure::read_failure,
     GpuiPlaylistHeader, GpuiPlaylistPage, PlaylistParts,
@@ -46,8 +53,14 @@ pub(crate) struct GpuiPlaylistsPlaylist<
     playlist_id: String,
     /// The head, then one item for each entry.
     list: ListState,
-    /// The position ids of the entries, in the playlist's order.
+    /// The position ids of the entries, in the order the page shows.
     entries: Vec<String>,
+    /// Whether the entries read under the head of a playlist of the person's own.
+    yours: bool,
+    /// The place the drag under way would drop into.
+    over: Option<BridgeInsertPlace>,
+    /// The drop whose write is running.
+    pending: Option<PendingDrop>,
     /// The views of the entries that have been drawn, by position id.
     rows: HashMap<String, Entity<PlaylistEntryView<H, C, E, I>>>,
     play_focus: FocusHandle,
@@ -79,6 +92,9 @@ where
             playlist_id,
             list: ListState::new(1, ListAlignment::Top, OVERDRAW),
             entries: Vec::new(),
+            yours: false,
+            over: None,
+            pending: None,
             rows: HashMap::new(),
             play_focus: cx.focus_handle(),
             options_focus: cx.focus_handle(),
@@ -106,7 +122,16 @@ where
             (Some(head), Some(entries)) if !failed => (head.summary.yours, entries.as_slice()),
             _ => (false, [].as_slice()),
         };
-        let ids: Vec<String> = entries.iter().map(|entry| entry.position_id.clone()).collect();
+        let read: Vec<String> = entries.iter().map(|entry| entry.position_id.clone()).collect();
+        // A move shows its order until its write returns.
+        let ids = match &self.pending {
+            Some(PendingDrop::Move(order)) => {
+                order.iter().filter(|id| read.contains(id)).cloned().collect()
+            }
+            _ => read,
+        };
+        self.yours = yours;
+        let editing = self.editing();
         if ids != self.entries {
             splice_changed(&self.list, 1, &self.entries, &ids);
             self.rows.retain(|id, _| ids.contains(id));
@@ -117,7 +142,7 @@ where
             .filter_map(|entry| Some((self.rows.get(&entry.position_id)?.clone(), entry.clone())))
             .collect();
         for (row, entry) in drawn {
-            row.update(cx, |row, cx| row.show(&entry, yours, cx));
+            row.update(cx, |row, cx| row.show(&entry, editing, cx));
         }
     }
 
@@ -252,6 +277,15 @@ where
             (picture, owner)
         });
         let header = header.element(picture, owner, theme, self.parts.strings.read(cx), cx);
+        // A playlist of the person's own with no entries keeps a place that
+        // takes dropped tracks.
+        let room = (self.yours && self.entries.is_empty()).then(|| {
+            let marked = self.line(cx) == Some(BridgeInsertPlace::Start);
+            div().h(ThemeSpace::PAGE).when(marked, |room| {
+                let line = div().debug_selector(|| "playlist-insert-line".into());
+                room.child(line.child(GpuiQueueInsertLine::element(theme)))
+            })
+        });
         // Entries that could not be read are said under the head, where their
         // rows would be.
         let error = self.parts.projections.read(cx).playlist_entries().error().cloned();
@@ -262,28 +296,62 @@ where
             .gap(ThemeSpace::SECTION)
             .child(header)
             .children(failed)
+            .children(room)
             .into_any_element()
     }
 
-    /// The view of the entry at `index`, made when the list first draws it.
+    /// The view of the entry at `index`, made when the list first draws it,
+    /// with the line of a drop beside it.
     fn entry(&mut self, index: usize, cx: &mut Context<Self>) -> AnyElement {
-        let position = &self.entries[index];
-        let row = match self.rows.get(position) {
+        let position_id = self.entries[index].clone();
+        let row = match self.rows.get(&position_id) {
             Some(row) => row.clone(),
             None => {
                 let projections = self.parts.projections.read(cx);
-                let head = projections.playlist_head().answer().flatten();
-                let yours = head.expect("entries show under a read head").summary.yours;
                 let entries = projections.playlist_entries().answer().flatten();
-                let entry = entries.expect("a listed entry was read")[index].clone();
+                let entry = entries
+                    .and_then(|entries| {
+                        entries.iter().find(|entry| entry.position_id == position_id)
+                    })
+                    .expect("a listed entry was read")
+                    .clone();
+                let editing = self.editing();
                 let (parts, playlist) = (self.parts.clone(), self.playlist_id.clone());
-                let row = cx.new(|cx| PlaylistEntryView::new(parts, playlist, entry, yours, cx));
-                self.rows.insert(position.clone(), row.clone());
+                let row = cx.new(|cx| PlaylistEntryView::new(parts, playlist, entry, editing, cx));
+                self.rows.insert(position_id.clone(), row.clone());
                 row
             }
         };
         let size = StyleRefinement::default().w_full().h(GpuiTrackRow::LISTED_HEIGHT);
-        AnyView::from(row).cached(size).into_any_element()
+        let line = self.line(cx);
+        let marks = |place| line == Some(BridgeInsertPlace::Beside { place });
+        let before = marks(BridgeBesideEntry::Before { position_id: position_id.clone() });
+        let after = marks(BridgeBesideEntry::After { position_id });
+        let theme = self.parts.theme.read(cx).theme();
+        let mark = move || {
+            div()
+                .debug_selector(|| "playlist-insert-line".into())
+                .absolute()
+                .left_0()
+                .right_0()
+                .child(GpuiQueueInsertLine::element(theme))
+        };
+        div()
+            .relative()
+            .child(AnyView::from(row).cached(size))
+            .when(before, |item| item.child(mark().top_0()))
+            .when(after, |item| item.child(mark().bottom_0()))
+            .into_any_element()
+    }
+
+    /// What the person can do to the entries now.
+    fn editing(&self) -> EntryEditing {
+        match (&self.pending, self.yours) {
+            (_, false) => EntryEditing::Theirs,
+            (None, true) => EntryEditing::Open,
+            (Some(PendingDrop::Add(_)), true) => EntryEditing::Adding,
+            (Some(PendingDrop::Move(_)), true) => EntryEditing::Moving,
+        }
     }
 }
 
@@ -298,9 +366,10 @@ where
         ViewWorkCounter::render(window, cx);
         let head = cx.processor(|this: &mut Self, (), window, cx| this.head(window, cx));
         let entry = cx.processor(|this: &mut Self, index, _, cx| this.entry(index, cx));
-        GpuiPlaylistPage { list: self.list.clone() }.element(
+        let page = GpuiPlaylistPage { list: self.list.clone() }.element(
             move |window, cx| head((), window, cx),
             move |index, window, cx| entry(index, window, cx),
-        )
+        );
+        Self::take_drops(div().size_full().child(page), cx)
     }
 }

@@ -9,6 +9,7 @@ use bae_gpui_bae_kit::{
     BridgeTrackList,
 };
 use bae_gpui_bae_kit_services::{Library, LibraryCalls, LibrarySessionHandle};
+use gpui::Pixels;
 
 /// The open library keeps this token. Closing it invalidates the drags it started.
 #[derive(Default)]
@@ -118,6 +119,38 @@ impl QueueEntryDragPayload {
     /// Whether the drag began in `destination`'s open library.
     pub fn began_in(&self, destination: &DragSession) -> bool {
         destination.started(&self.session)
+    }
+}
+
+/// A drag of one entry of a playlist, which moves it within that playlist.
+pub struct PlaylistEntryDragPayload {
+    session: Weak<()>,
+    pub playlist_id: String,
+    pub position_id: String,
+    /// How far below the top of its row the pointer took hold of the entry.
+    grab: Cell<Pixels>,
+}
+
+impl PlaylistEntryDragPayload {
+    pub fn new(session: &DragSession, playlist_id: String, position_id: String) -> Self {
+        let grab = Cell::default();
+        Self { session: Rc::downgrade(&session.0), playlist_id, position_id, grab }
+    }
+
+    /// Whether the drag began in `destination`'s open library.
+    pub fn began_in(&self, destination: &DragSession) -> bool {
+        destination.started(&self.session)
+    }
+
+    /// Keep where the pointer took hold of the row, `below_top` of its top.
+    pub fn take_hold(&self, below_top: Pixels) {
+        self.grab.set(below_top);
+    }
+
+    /// Where the middle of the dragged copy of a row `height` tall is while the
+    /// pointer is at `pointer`.
+    pub fn middle(&self, pointer: Pixels, height: Pixels) -> Pixels {
+        pointer - self.grab.get() + height / 2.
     }
 }
 

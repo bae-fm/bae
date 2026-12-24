@@ -1,10 +1,13 @@
 //! What a list's track menu and rows do with a track: the Mac's
 //! `ListedTrackActions`.
 
+mod drag_copy;
 mod drawn_track;
 mod listed_track_menu;
 mod picks_track;
+mod playlist_drags;
 
+pub use drag_copy::TrackRowDragCopy;
 pub use drawn_track::DrawnTrack;
 pub use listed_track_menu::{ListedTrackRow, TrackListing};
 pub use picks_track::{clear_picks_while_shown, TrackDrag};

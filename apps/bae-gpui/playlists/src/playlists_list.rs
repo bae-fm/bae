@@ -8,11 +8,11 @@ use bae_gpui_bae_kit::{
     theme::ThemeSpace,
     ImageTurn,
 };
-use bae_gpui_bae_kit_services::{ImageCore, LibraryCalls, LibrarySessionHandle};
+use bae_gpui_bae_kit_services::{ImageCore, LibraryCalls, LibrarySessionHandle, PlaylistWrites};
 use bae_gpui_bae_kit_views::{splice_changed, view_work_counter::ViewWorkCounter, WindowAction};
 use bae_gpui_components::GpuiContentUnavailable;
 use bae_gpui_library_kit::{
-    GpuiLibraryRow, LibraryRowAction, LibraryRowFace, LibraryRowPicture, LibraryRowPlace,
+    Dropped, GpuiLibraryRow, LibraryRowAction, LibraryRowFace, LibraryRowPicture, LibraryRowPlace,
     LibraryRowPress, LibraryRowShown,
 };
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave};
@@ -37,6 +37,8 @@ pub struct GpuiPlaylistsList<H: LibrarySessionHandle, C: OutputCalls, E: TrackSa
     /// The playlists' ids, in the list's order.
     ids: Vec<String>,
     focus: HashMap<String, FocusHandle>,
+    /// The playlist whose row a drag is over.
+    dropping: Option<String>,
     /// The open playlist's page, which each other playlist opened replaces.
     page: Option<OpenPage<H, C, E, I>>,
 }
@@ -68,6 +70,7 @@ where
             list: ListState::new(0, ListAlignment::Top, OVERDRAW),
             ids: Vec::new(),
             focus: HashMap::new(),
+            dropping: None,
             page: None,
         };
         this.follow_rows(cx);
@@ -112,11 +115,37 @@ where
         cx.notify();
     }
 
+    /// Mark the row of `playlist` while a drag is over it.
+    fn drag_over(&mut self, playlist: &str, over: bool, cx: &mut Context<Self>) {
+        let marked = self.dropping.as_deref() == Some(playlist);
+        if over != marked {
+            self.dropping = over.then(|| playlist.to_owned());
+            cx.notify();
+        }
+    }
+
+    /// Add what was dropped to the end of `playlist`.
+    fn append(
+        &mut self,
+        playlist: String,
+        dropped: Dropped,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.dropping = None;
+        cx.notify();
+        let read = self.parts.actions.dropped_tracks(&dropped);
+        let writes = self.parts.library.playlist_writes();
+        let write = async move { writes.append_tracks(playlist, read.await?).await };
+        self.parts.commands.run(write, window, cx, |(), _| {});
+    }
+
     fn row(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let strings = self.parts.strings.read(cx);
         let theme = self.parts.theme.read(cx).theme();
         let rows = self.parts.projections.read(cx).playlists().answer().flatten();
-        let playlist = &rows.expect("a listed row was read")[index].playlist;
+        let listed = &rows.expect("a listed row was read")[index];
+        let (playlist, yours) = (&listed.playlist, listed.yours);
         let id = playlist.id.clone();
         let subtitle = FactList::joined(
             [
@@ -141,7 +170,7 @@ where
                     focus: self.focus[&id].clone(),
                 }),
                 selected: false,
-                dropping: false,
+                dropping: cx.has_active_drag() && self.dropping.as_deref() == Some(id.as_str()),
             }),
             place: LibraryRowPlace::List,
         };
@@ -149,7 +178,26 @@ where
         let row = self.parts.strings.update(cx, |strings, cx| {
             row.load(ImageTurn::Visible, images, theme, strings, window, cx)
         });
-        div().px(ThemeSpace::RELATED).pb(ThemeSpace::HAIRLINE).child(row).into_any_element()
+        let item = div().px(ThemeSpace::RELATED).pb(ThemeSpace::HAIRLINE).child(row);
+        // Only the person's own playlists take tracks.
+        if !yours {
+            return item.into_any_element();
+        }
+        let (followed, taken) = (cx.weak_entity(), cx.weak_entity());
+        let (over, appended) = (id.clone(), id);
+        let item = Dropped::follow_on(item, move |bounds, pointer, cx| {
+            // A released list marks no row.
+            drop(followed.update(cx, |list, cx| {
+                list.drag_over(&over, bounds.contains(&pointer), cx);
+            }));
+        });
+        Dropped::take_on(item, move |dropped, window, cx| {
+            // A released list takes no drop.
+            drop(taken.update(cx, |list, cx| {
+                list.append(appended.clone(), dropped, window, cx);
+            }));
+        })
+        .into_any_element()
     }
 
     /// What the list says with no playlist: nothing until core says whether

@@ -72,7 +72,7 @@ impl Commands {
     /// Run a write the caller already shows as made: a failure shows, and
     /// `returned` hears the write's end, so the caller goes back to what is
     /// stored.
-    pub(crate) fn write<T: 'static>(
+    pub fn write<T: 'static>(
         &self,
         call: impl Future<Output = Result<T, BridgeError>> + 'static,
         window: &Window,

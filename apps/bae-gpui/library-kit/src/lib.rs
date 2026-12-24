@@ -2,6 +2,7 @@
 
 mod commands;
 mod delete_confirmations;
+mod dropped;
 mod library_browse_session;
 mod library_empty_state;
 mod library_row;
@@ -14,6 +15,7 @@ pub use commands::{show_play_outcome, Commands};
 pub use delete_confirmations::{
     delete_album_confirmation, delete_playlist_confirmation, delete_release_confirmation,
 };
+pub use dropped::{Dropped, DroppedTracks};
 pub use library_browse_session::{
     ArtistListSlot, BrowseLists, ComposerListSlot, LibraryBackStep, LibraryBackTarget,
     LibraryBrowseSession, PersonList, PersonSeeAll,
@@ -25,8 +27,8 @@ pub use library_row::{
 };
 pub use listed_track_actions::{
     clear_picks_while_shown, DrawnTrack, ListedTrackActions, ListedTrackRow, TrackDrag,
-    TrackListing,
+    TrackListing, TrackRowDragCopy,
 };
 pub use page_track_row::PageTrackRow;
 pub use pointer_rest::PointerRest;
-pub use queue_actions::{Dropped, QueueActions};
+pub use queue_actions::QueueActions;

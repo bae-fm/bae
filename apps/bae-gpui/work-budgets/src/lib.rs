@@ -461,6 +461,35 @@ pub fn playlist_entry_play(interaction: &'static str) -> WorkBudget {
         .allow_draws(5, "GPUI draws two presses, their releases and core's answer")
 }
 
+/// A press that takes hold of an entry or of tracks, and `moves` of the pointer that drag them
+/// over a playlist's page or list.
+#[cfg(debug_assertions)]
+pub fn playlist_drag(interaction: &'static str, moves: usize) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(1 + moves, "GPUI draws the press and each move of the pointer")
+}
+
+/// The release of a drag over a playlist, after which core answers `answers` times.
+#[cfg(debug_assertions)]
+pub fn playlist_drop(interaction: &'static str, answers: usize) -> WorkBudget {
+    WorkBudget::discrete(interaction).allow_draws(
+        2 + answers,
+        "GPUI draws the release, the drag's end and each of core's answers",
+    )
+}
+
+/// One move of the pointer during a drag of a playlist's entry.
+#[cfg(debug_assertions)]
+pub fn playlist_drag_step(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction).allow_draws(1, "GPUI draws the move of the pointer")
+}
+
+/// A drag of the window's side edge that narrows a playlist's page in `steps` sizes.
+#[cfg(debug_assertions)]
+pub fn playlist_resize(steps: usize) -> WorkBudget {
+    WorkBudget::discrete("Narrow a playlist's page").allow_draws(steps, "GPUI draws each size once")
+}
+
 /// A press on Edit playlist… in a page's menu, which closes and asks for the sheet.
 #[cfg(debug_assertions)]
 pub fn playlist_edit(interaction: &'static str) -> WorkBudget {

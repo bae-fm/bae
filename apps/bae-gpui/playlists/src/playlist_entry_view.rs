@@ -8,15 +8,36 @@ use bae_gpui_bae_kit_services::{
     ImageCore, LibraryCalls, LibrarySessionHandle, Playback, PlaylistWrites,
 };
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, AnchorBounds, WindowAction};
-use bae_gpui_library_kit::{DrawnTrack, ListedTrackRow, TrackListing};
-use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave};
+use bae_gpui_library_kit::{DrawnTrack, ListedTrackRow, TrackListing, TrackRowDragCopy};
+use bae_gpui_services::{
+    drag_payload::PlaylistEntryDragPayload, outputs::OutputCalls, track_save::TrackSave,
+};
 use gpui::{
-    div, ClickEvent, Context, ElementId, FocusHandle, InteractiveElement, IntoElement,
-    ParentElement, Render, Role, SharedString, StatefulInteractiveElement, Window,
+    div, prelude::FluentBuilder, AppContext, ClickEvent, Context, ElementId, FocusHandle,
+    InteractiveElement, IntoElement, ParentElement, Render, Role, SharedString,
+    StatefulInteractiveElement, Window,
 };
 use std::rc::Rc;
 
 use crate::{GpuiPlaylistPage, PlaylistParts};
+
+/// The drag of one entry of a playlist.
+pub(crate) type EntryDrag = Rc<PlaylistEntryDragPayload>;
+
+/// What the person can do to an entry while the page shows it.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum EntryEditing {
+    /// The playlist is another person's, and its tracks drag out.
+    Theirs,
+    /// The playlist is the person's own: the row moves by dragging it and can be
+    /// removed.
+    Open,
+    /// The person's own, while a drop's tracks are being added.
+    Adding,
+    /// The person's own, while a move is being written, whose order core's
+    /// numbers do not match.
+    Moving,
+}
 
 /// One entry's [`GpuiTrackRow`]: its number hanging left of the row, a double
 /// click that plays the playlist from it, and its context menu.
@@ -29,8 +50,9 @@ pub(crate) struct PlaylistEntryView<
     parts: PlaylistParts<H, C, E, I>,
     playlist_id: String,
     entry: BridgePlaylistEntryRow,
-    /// Whether the playlist is the person's own, which lets them change it.
-    yours: bool,
+    editing: EntryEditing,
+    /// Whether the row is being dragged.
+    lifted: bool,
     drawn: DrawnTrack,
     focus: FocusHandle,
     anchor: AnchorBounds,
@@ -47,7 +69,7 @@ where
         parts: PlaylistParts<H, C, E, I>,
         playlist_id: String,
         entry: BridgePlaylistEntryRow,
-        yours: bool,
+        editing: EntryEditing,
         cx: &mut Context<Self>,
     ) -> Self {
         cx.observe(&parts.ui, |row, _, cx| row.follow_picks(cx)).detach();
@@ -60,7 +82,8 @@ where
             parts,
             playlist_id,
             entry,
-            yours,
+            editing,
+            lifted: false,
             drawn,
             focus: cx.focus_handle(),
             anchor: AnchorBounds::default(),
@@ -71,14 +94,14 @@ where
     pub(crate) fn show(
         &mut self,
         entry: &BridgePlaylistEntryRow,
-        yours: bool,
+        editing: EntryEditing,
         cx: &mut Context<Self>,
     ) {
-        if self.entry == *entry && self.yours == yours {
+        if self.entry == *entry && self.editing == editing {
             return;
         }
         self.entry = entry.clone();
-        self.yours = yours;
+        self.editing = editing;
         let track = &self.entry.track_row.track;
         self.drawn.follow_rating(&self.parts.actions, &track.track_id, track.rating, cx);
         cx.notify();
@@ -147,11 +170,17 @@ where
             (ElementId::from("playlist-entry"), position.clone()),
             &track,
             self.entry.track_row.current,
-            TrackRowListed { who: None, lift: TrackRowLift::Resting, bleed: false, remove: None },
+            TrackRowListed {
+                who: None,
+                lift: if self.lifted { TrackRowLift::Lifted } else { TrackRowLift::Resting },
+                bleed: false,
+                remove: None,
+            },
             strings,
         );
         row.lead = TrackRowLead::Hanging {
-            text: Some(strings.ungrouped_integer(self.entry.number.into()).into()),
+            text: (self.editing != EntryEditing::Moving)
+                .then(|| strings.ungrouped_integer(self.entry.number.into()).into()),
             width: GpuiPlaylistPage::NUMBER_WIDTH,
         };
         row.picked = self.drawn.picked;
@@ -163,7 +192,8 @@ where
             row.load(ImageTurn::Visible, images, theme, strings, window, cx)
         });
         let play = self.play();
-        let removal = self.yours.then(|| TrackRemoval::FromPlaylist(self.remove()));
+        let removal =
+            (self.editing == EntryEditing::Open).then(|| TrackRemoval::FromPlaylist(self.remove()));
         let list = BridgeTrackList::Playlist { playlist_id: self.playlist_id.clone() };
         let double_click = play.clone();
         let selector = format!("entry-{position}");
@@ -185,15 +215,47 @@ where
                 }
             })
             .child(drawn);
-        // Only another person's entries drag their tracks out.
+        // Another person's entries drag their tracks out; the person's own drag
+        // to move.
         let view = self.parts.actions.attach_picks(
             view,
             track.track_id.clone(),
             list.clone(),
-            !self.yours,
+            self.editing == EntryEditing::Theirs,
             window,
             cx,
         );
+        let view = view.when(self.editing == EntryEditing::Open, |view| {
+            let drag: EntryDrag = Rc::new(
+                self.parts
+                    .actions
+                    .entry_drag(self.playlist_id.clone(), self.entry.position_id.clone()),
+            );
+            let (row, anchor) = (cx.entity(), self.anchor.clone());
+            let (actions, images) = (self.parts.actions.clone(), self.parts.images.clone());
+            let dragged = track.clone();
+            view.on_drag(drag, move |drag: &EntryDrag, grab, _, cx| {
+                drag.take_hold(grab.y);
+                row.update(cx, |row, cx| {
+                    row.lifted = true;
+                    cx.notify();
+                });
+                let (row, width) = (row.downgrade(), anchor.get().size.width);
+                let (track, actions, images) = (dragged.clone(), actions.clone(), images.clone());
+                cx.new(|cx| {
+                    // The copy goes as the drag ends, dropped or not.
+                    cx.on_release(move |_, cx| {
+                        // A released row has nothing to set back.
+                        drop(row.update(cx, |row, cx| {
+                            row.lifted = false;
+                            cx.notify();
+                        }));
+                    })
+                    .detach();
+                    TrackRowDragCopy::new(track, width, actions, images)
+                })
+            })
+        });
         let listing = TrackListing { list, play: Some(play), removal };
         self.parts.actions.attach_menu(
             view,

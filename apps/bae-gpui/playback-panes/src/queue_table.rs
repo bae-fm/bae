@@ -9,7 +9,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-use bae_gpui_album_grid::AlbumDrag;
 use bae_gpui_album_tracks::{
     GpuiTrackRow, TrackRemoval, TrackRowLift, TrackRowListed, TrackRowRemove,
 };
@@ -17,9 +16,9 @@ use bae_gpui_bae_kit::{
     bridge_words::{LocalizedFailure, StatusTone},
     strings::Strings,
     text,
-    theme::{GpuiTheme, ThemeSpace},
-    BridgeListedTrack, BridgePlaybackContext, BridgePlaybackSourceKind, BridgeQueueEntry,
-    BridgeQueueLane, BridgeTrackList, ImageTurn,
+    theme::ThemeSpace,
+    BridgePlaybackContext, BridgePlaybackSourceKind, BridgeQueueEntry, BridgeQueueLane,
+    BridgeTrackList, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{
     ImageCore, ImageStore, LibraryCalls, LibrarySessionHandle, PlaybackStore,
@@ -30,8 +29,8 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::GpuiQueueInsertLine;
 use bae_gpui_library_kit::{
-    clear_picks_while_shown, Dropped, ListedTrackActions, ListedTrackRow, QueueActions, TrackDrag,
-    TrackListing,
+    clear_picks_while_shown, Dropped, ListedTrackActions, ListedTrackRow, QueueActions,
+    TrackListing, TrackRowDragCopy,
 };
 use bae_gpui_services::{
     drag_payload::QueueEntryDragPayload, outputs::OutputCalls, track_save::TrackSave,
@@ -654,7 +653,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
                 let width = list.viewport_bounds().size.width - ThemeSpace::RELATED * 2.;
                 let track = drag.entry.track.clone();
                 let (actions, images) = (actions.clone(), images.clone());
-                cx.new(|_| DragPreview { track, width, actions, images })
+                cx.new(|_| TrackRowDragCopy::new(track, width, actions, images))
             })
         });
         let menu = ListedTrackRow::Listed {
@@ -739,30 +738,6 @@ fn context_heading(context: &BridgePlaybackContext, strings: &Strings) -> Shared
     .into()
 }
 
-/// What follows the pointer while an entry is dragged: a copy of its row.
-struct DragPreview<H: LibrarySessionHandle, C: OutputCalls, E: TrackSave, I: ImageCore> {
-    track: BridgeListedTrack,
-    width: Pixels,
-    actions: ListedTrackActions<H, C, E>,
-    images: ImageStore<I>,
-}
-
-impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: ImageCore> Render
-    for DragPreview<H, C, E, I>
-{
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        ViewWorkCounter::render(window, cx);
-        let theme: GpuiTheme = self.actions.theme().read(cx).theme();
-        let listed =
-            TrackRowListed { who: None, lift: TrackRowLift::Dragging, bleed: false, remove: None };
-        let row = self.actions.strings().clone().update(cx, |strings, cx| {
-            let row = GpuiTrackRow::listed("queue-drag", &self.track, None, listed, strings);
-            row.load(ImageTurn::Visible, &self.images, theme, strings, window, cx)
-        });
-        div().w(self.width).child(row)
-    }
-}
-
 impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: ImageCore> Render
     for GpuiQueueTable<H, C, E, I>
 {
@@ -778,7 +753,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let items = list(self.list.clone(), move |index, window, cx| {
             table.update(cx, |table, cx| table.item(index, &positions, window, cx))
         });
-        div()
+        let view = div()
             .id("queue-table")
             .size_full()
             .role(Role::List)
@@ -787,21 +762,20 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
                 let payload = QueuePayload::Entry { lane: drag.lane, from: drag.from.get() };
                 table.drag_over(payload, event.event.position, event.bounds, cx);
             }))
-            .on_drag_move(cx.listener(|table, event: &DragMoveEvent<TrackDrag>, _, cx| {
-                table.drag_over(QueuePayload::Tracks, event.event.position, event.bounds, cx);
-            }))
-            .on_drag_move(cx.listener(|table, event: &DragMoveEvent<AlbumDrag>, _, cx| {
-                table.drag_over(QueuePayload::Tracks, event.event.position, event.bounds, cx);
-            }))
             .on_drop(cx.listener(|table, drag: &QueueEntryDrag, window, cx| {
                 table.drop_entry(drag, window, cx);
-            }))
-            .on_drop(cx.listener(|table, drag: &TrackDrag, window, cx| {
-                table.drop_from_elsewhere(Dropped::Tracks(drag.clone()), window, cx);
-            }))
-            .on_drop(cx.listener(|table, drag: &AlbumDrag, window, cx| {
-                table.drop_from_elsewhere(Dropped::Albums(drag.clone()), window, cx);
-            }))
-            .child(items.size_full())
+            }));
+        let (moved, dropped) = (cx.weak_entity(), cx.weak_entity());
+        let view = Dropped::follow_on(view, move |bounds, pointer, cx| {
+            // A released table draws no line.
+            drop(moved.update(cx, |table, cx| {
+                table.drag_over(QueuePayload::Tracks, pointer, bounds, cx);
+            }));
+        });
+        Dropped::take_on(view, move |what, window, cx| {
+            // A released table takes no drop.
+            drop(dropped.update(cx, |table, cx| table.drop_from_elsewhere(what, window, cx)));
+        })
+        .child(items.size_full())
     }
 }

@@ -2,18 +2,17 @@
 
 use std::rc::Rc;
 
-use bae_gpui_album_grid::AlbumDrag;
 use bae_gpui_bae_kit::{line_clock::LineNow, text};
 use bae_gpui_bae_kit_services::{
     ImageCore, ImageStore, LibraryCalls, LibrarySessionHandle, PlaybackStore,
 };
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_components::GpuiContentUnavailable;
-use bae_gpui_library_kit::{Dropped, ListedTrackActions, QueueActions, TrackDrag};
+use bae_gpui_library_kit::{Dropped, ListedTrackActions, QueueActions};
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave};
 use gpui::{
-    div, AnyView, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement,
-    Render, StyleRefinement, Styled, Window,
+    div, AnyView, AppContext, Context, Entity, IntoElement, ParentElement, Render, StyleRefinement,
+    Styled, Window,
 };
 
 use crate::{queue_now_playing_card::GoToNowPlaying, GpuiQueueNowPlayingCard, GpuiQueueTable};
@@ -91,18 +90,11 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             let style = StyleRefinement::default().w_full().flex_1().min_h_0();
             return view.child(AnyView::from(self.table.clone()).cached(style));
         };
-        let (tracks, albums) = (self.queue.clone(), self.queue.clone());
-        view.child(
-            div()
-                .flex_1()
-                .min_h_0()
-                .on_drop(move |drag: &TrackDrag, window, cx| {
-                    tracks.insert_dropped(&Dropped::Tracks(drag.clone()), 0, window, cx);
-                })
-                .on_drop(move |drag: &AlbumDrag, window, cx| {
-                    albums.insert_dropped(&Dropped::Albums(drag.clone()), 0, window, cx);
-                })
-                .child(empty.element(theme, cx)),
-        )
+        let queue = self.queue.clone();
+        let space = div().flex_1().min_h_0();
+        let space = Dropped::take_on(space, move |dropped, window, cx| {
+            queue.insert_dropped(&dropped, 0, window, cx);
+        });
+        view.child(space.child(empty.element(theme, cx)))
     }
 }

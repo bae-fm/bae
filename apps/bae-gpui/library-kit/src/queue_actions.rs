@@ -1,9 +1,9 @@
 //! Reads the tracks a choice of albums or tracks names and plays or queues them,
 //! and shows the failures: the Mac's `QueueActions`.
 
-use std::{cell::Cell, future::Future, num::NonZeroU32, pin::Pin, rc::Rc};
+use std::{cell::Cell, future::Future, num::NonZeroU32, rc::Rc};
 
-use bae_gpui_album_grid::{AlbumDrag, AlbumTargets};
+use bae_gpui_album_grid::AlbumTargets;
 use bae_gpui_bae_kit::{
     strings::Strings, BridgeError, BridgeQueueEntry, BridgeQueueLane, BridgeTrackChoice,
 };
@@ -17,13 +17,7 @@ use bae_gpui_services::{
 };
 use gpui::{App, Entity, Window};
 
-use crate::{commands::Commands, TrackDrag};
-
-/// What a drop on the queue carries.
-pub enum Dropped {
-    Albums(AlbumDrag),
-    Tracks(TrackDrag),
-}
+use crate::{commands::Commands, Dropped, DroppedTracks};
 
 /// The queue's writes and drops and the album grid's commands.
 pub struct QueueActions<H: LibrarySessionHandle> {
@@ -175,15 +169,8 @@ impl<H: LibrarySessionHandle + LibraryCalls> QueueActions<H> {
         )
     }
 
-    /// The tracks a drop names; a drag from a closed library names none.
-    fn dropped_tracks(
-        &self,
-        dropped: &Dropped,
-    ) -> Pin<Box<dyn Future<Output = Result<Vec<String>, BridgeError>>>> {
-        match dropped {
-            Dropped::Albums(drag) => Box::pin(drag.resolve(&self.drag, &self.library)),
-            Dropped::Tracks(drag) => Box::pin(drag.resolve(&self.drag, &self.library)),
-        }
+    fn dropped_tracks(&self, dropped: &Dropped) -> DroppedTracks {
+        dropped.tracks(&self.drag, &self.library)
     }
 
     /// Read the tracks, then queue them with `add`.

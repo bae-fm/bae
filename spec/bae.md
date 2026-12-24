@@ -5657,7 +5657,8 @@ switchable while a playlist is open. The Playlists tab shows the open
 playlist again after the person changes tabs or closes and reopens the pane.
 The person can also return by choosing *Playlists* from their menu.
 Deleting the open playlist returns the pane to the list.
-Dragging tracks onto a playlist in the pane adds them to its end. Dragging
+Dragging tracks or an album onto one of the person's own playlists in the pane
+adds them to its end; another person's playlist takes no drop. Dragging
 tracks or an album from the window onto the tracks of the person's own open
 playlist adds them just before or after the track where the person drops them,
 or at the start of an empty playlist. bae indicates the destination during the
@@ -5729,8 +5730,11 @@ another entry. On Android and iOS a screen reader also offers *Move up* and *Mov
 owner's rows, each a move of one place, except *Move up* on the first entry and
 *Move down* on the last. The row stays where the person let it go until the write returns; then the
 page draws the entries as stored, so a write that fails
-puts the row back. On iOS, bae accepts another move after the current move
-finishes.
+puts the row back. On macOS, Windows and Linux a drag that would leave the order
+as it is writes nothing, and the rows show no numbers while a move's write runs.
+On Windows and Linux, until the write of a move or of dropped tracks returns,
+the page takes no other drop, drag of an entry or removal. On iOS, bae accepts
+another move after the current move finishes.
 
 On iOS, an album's page or a work's page whose read fails after it showed the
 page shows the failure with Retry in the page's place.
@@ -9935,6 +9939,10 @@ shaping and uploads, has separate counts from view renders.
 The GPUI app compiles these counts into debug builds alone: in a release build
 each counting call does nothing. The source check requires each app view's
 render method to start with the call that counts the render.
+GPUI redraws the whole window on each move of the pointer during a drag, so a
+drag's budget is a draw for the press and one for each move, and each view may
+render once in each. A drop's budget is a draw for the release, one for the
+drag's end and one for each of core's answers.
 
 The GPUI album grid's tests open the grid over a fake library and act on it as
 a person does: they open, switch and close details, pick cards, reveal tracks,

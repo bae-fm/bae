@@ -11,20 +11,30 @@ use bae_gpui_bae_kit::{
     BridgeSharing, BridgeTrackDisplay, BridgeTrackList, BridgeTrackRating, BridgeTrackRow,
 };
 use bae_gpui_bae_kit_services::{ImageStore, LibrarySessionHandle, PreparedLibrary};
-use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
+use bae_gpui_bae_kit_views::{
+    focus,
+    shot_elements::Role,
+    view_work_counter::{ViewWorkCounter, WindowWork},
+    Presentations,
+};
 use bae_gpui_fake_core::{FakeImages, FakeLibrary, FakePlaylistPage, FakePlaylists};
-use bae_gpui_library_kit::Commands;
+use bae_gpui_library_kit::{Commands, TrackDrag};
 use bae_gpui_playlists::{
     GpuiPlaylistSheets, GpuiPlaylistsList, GpuiPlaylistsPaneLeadContainer, PlaylistParts,
 };
-use bae_gpui_services::ui_store::{SheetRequest, UiStore};
+use bae_gpui_services::{
+    app_error_alert::AppErrorAlert,
+    drag_payload::TrackDragPayload,
+    ui_store::{SheetRequest, UiStore},
+};
 use bae_gpui_work_budgets::{
-    playlist_command, playlist_create, playlist_edit, playlist_entry_play, playlist_open,
-    playlist_remove, WorkBudget,
+    playlist_command, playlist_create, playlist_drag, playlist_drop, playlist_edit,
+    playlist_entry_play, playlist_open, playlist_remove, pressing_answer, WorkBudget,
 };
 use gpui::{
-    div, point, px, AppContext, Context, Entity, FocusHandle, IntoElement, Modifiers, MouseButton,
-    ParentElement, Render, Styled, TestAppContext, Window, WindowAppearance,
+    div, point, px, AppContext, Bounds, Context, Entity, FocusHandle, InteractiveElement,
+    IntoElement, Modifiers, MouseButton, ParentElement, Pixels, Point, Render,
+    StatefulInteractiveElement, Styled, TestAppContext, Window, WindowAppearance, WindowId,
 };
 
 use crate::{
@@ -41,17 +51,19 @@ type List = GpuiPlaylistsList<
 >;
 
 /// The person's own playlist, and one another person made.
-const OWN: &str = "playlist-playlist-1";
+pub(super) const OWN: &str = "playlist-playlist-1";
 const THEIRS: &str = "playlist-playlist-2";
 
 /// The side pane's Playlists tab: its lead over the list or the open page.
-struct Pane {
+pub(super) struct Pane {
     root: FocusHandle,
     stack: Entity<Presentations>,
     theme: Entity<GpuiWindowTheme>,
     shown: Option<(Entity<GpuiPlaylistsPaneLeadContainer>, Entity<List>)>,
     /// Presents the sheets the pane asks for, over the window.
     sheets: Option<Entity<Sheets>>,
+    /// Tracks listed elsewhere in the window, which a test drags onto the pane.
+    tracks: Option<TrackDrag>,
 }
 
 impl Render for Pane {
@@ -65,7 +77,18 @@ impl Render for Pane {
                 .child(lead)
                 .child(div().flex_1().min_h_0().child(list))
         });
-        let content = div().size_full().relative().children(pane).child(self.stack.clone());
+        let tracks = self.tracks.clone().map(|tracks| {
+            div()
+                .id("tracks-elsewhere")
+                .debug_selector(|| "tracks-elsewhere".into())
+                .absolute()
+                .bottom_0()
+                .right_0()
+                .size(px(30.))
+                .on_drag(tracks, |_, _, _, cx| cx.new(|_| gpui::Empty))
+        });
+        let content =
+            div().size_full().relative().children(pane).children(tracks).child(self.stack.clone());
         ViewWorkCounter::root(focus::window_root(content, &self.root), cx)
     }
 }
@@ -155,13 +178,18 @@ fn household(library: &mut FakeLibrary) {
     library.play = Some(Ok(BridgePlayOutcome::Playing));
     library.playlist_create = Some(Ok("playlist-3".into()));
     library.playlist_write = Some(Ok(()));
+    library.tracks_of_choices = Some(Ok(ELSEWHERE.map(str::to_owned).to_vec()));
 }
 
-struct Stage {
-    window: ComponentWindow<Pane>,
+/// The tracks listed elsewhere in the window.
+const ELSEWHERE: [&str; 2] = ["track-7", "track-8"];
+
+pub(super) struct Stage {
+    pub(super) window: ComponentWindow<Pane>,
     ui: Entity<UiStore>,
     /// The session's reads, which a test answers again as core does.
     reads: Arc<FakePlaylists>,
+    alert: Entity<AppErrorAlert>,
 }
 
 impl Stage {
@@ -183,7 +211,7 @@ impl Stage {
             let stack = cx.new(|cx| {
                 Presentations::new(root.clone(), theme.clone(), strings, true, window, cx)
             });
-            Pane { root, stack, theme, shown: None, sheets: None }
+            Pane { root, stack, theme, shown: None, sheets: None, tracks: None }
         })
         .await;
         let mut fake = FakeLibrary::new("playlists");
@@ -194,7 +222,7 @@ impl Stage {
         let host = window.app.host.clone();
         let reads = handle.playlist_reads();
         let view = window.window;
-        let ui = window
+        let (ui, alert) = window
             .app
             .cx
             .update(|cx| {
@@ -226,6 +254,10 @@ impl Stage {
                         )
                     });
                     pane.sheets = Some(sheets);
+                    let tracks = ELSEWHERE.map(str::to_owned).to_vec();
+                    pane.tracks =
+                        TrackDragPayload::new(&services.drags, tracks, BridgeTrackList::Release)
+                            .map(Rc::new);
                     let parts = PlaylistParts::new(
                         services.library,
                         services.ui.clone(),
@@ -254,16 +286,16 @@ impl Stage {
                     });
                     pane.shown = Some((lead, list));
                     cx.notify();
-                    services.ui
+                    (services.ui, services.alert)
                 })
             })
             .unwrap();
         window.app.settle().unwrap();
-        Self { window, ui, reads }
+        Self { window, ui, reads, alert }
     }
 
     /// The same window with the page of the playlist whose row is `row` open.
-    async fn page(row: &'static str) -> Self {
+    pub(super) async fn page(row: &'static str) -> Self {
         let mut stage = Self::list().await;
         stage.click(playlist_open("Open a playlist"), row);
         stage
@@ -278,7 +310,7 @@ impl Stage {
         calls.into_iter().filter(|call| call.name == name).map(|call| call.arguments).collect()
     }
 
-    fn shows(&mut self, id: &'static str) -> bool {
+    pub(super) fn shows(&mut self, id: &'static str) -> bool {
         self.window.input.visual.debug_bounds(id).is_some()
     }
 
@@ -314,9 +346,79 @@ impl Stage {
         self.window.app.settle().unwrap();
     }
 
-    fn finish(self) {
+    pub(super) fn bounds(&mut self, id: &'static str) -> Bounds<Pixels> {
+        self.window.input.visual.debug_bounds(id).unwrap_or_else(|| panic!("{id} is drawn"))
+    }
+
+    /// A point a quarter of the way down the element `id`, or three quarters.
+    fn quarter(&mut self, id: &'static str, quarters: f32) -> Point<Pixels> {
+        let bounds = self.bounds(id);
+        point(bounds.center().x, bounds.top() + bounds.size.height * (quarters / 4.))
+    }
+
+    /// Take hold of the middle of `from` and drag it to `to`, without letting
+    /// go: a move that starts the drag, then one to `to`.
+    pub(super) fn drag(
+        &mut self,
+        interaction: &'static str,
+        from: &'static str,
+        to: Point<Pixels>,
+    ) {
+        let start = self.bounds(from).center();
+        self.window.counted(playlist_drag(interaction, 2), |window| {
+            let none = Modifiers::none();
+            window.visual.simulate_mouse_down(start, MouseButton::Left, none);
+            let started = start + point(px(0.), px(8.));
+            window.visual.simulate_mouse_move(started, MouseButton::Left, none);
+            window.visual.simulate_mouse_move(to, MouseButton::Left, none);
+        });
+    }
+
+    /// Let go at `at`, after which core answers `answers` times.
+    pub(super) fn release(&mut self, interaction: &'static str, at: Point<Pixels>, answers: usize) {
+        self.window.counted(playlist_drop(interaction, answers), |window| {
+            window.visual.simulate_mouse_up(at, MouseButton::Left, Modifiers::none());
+        });
+    }
+
+    /// The entries of `positions`, top to bottom as the page draws them.
+    fn order(&mut self, positions: [&'static str; 3]) -> bool {
+        let tops = positions.map(|position| self.bounds(position).top());
+        tops[0] < tops[1] && tops[1] < tops[2]
+    }
+
+    /// Whether the page draws the number `number` beside a row.
+    fn numbered(&mut self, number: &str) -> bool {
+        self.words().iter().any(|word| word == number)
+    }
+
+    fn marks_a_place(&mut self) -> bool {
+        self.shows("playlist-insert-line")
+    }
+
+    fn shown_error(&self) -> Option<String> {
+        self.window.shown_error(&self.alert)
+    }
+
+    pub(super) fn finish(self) {
         self.window.finish();
     }
+}
+
+pub(super) const ENTRIES: [&str; 3] = ["entry-position-1", "entry-position-2", "entry-position-3"];
+
+/// Three entries that all hold one track, so only its position names a row.
+fn one_track_thrice(order: [usize; 3]) -> Vec<BridgePlaylistEntryRow> {
+    order
+        .into_iter()
+        .enumerate()
+        .map(|(index, position)| {
+            let mut entry = entry(position);
+            entry.track_row.track = self::entry(1).track_row.track;
+            entry.number = index as u64 + 1;
+            entry
+        })
+        .collect()
 }
 
 #[gpui::test]
@@ -327,6 +429,9 @@ async fn clicking_a_playlist_opens_its_page(_cx: &mut TestAppContext) {
         assert!(stage.shows(entry), "{:?}", stage.words());
     }
     assert!(!stage.shows(THEIRS));
+    for read in ["subscribe_playlists", "subscribe_playlist_head", "subscribe_playlist_entries"] {
+        assert_eq!(stage.calls(read).len(), 1, "{read}");
+    }
     stage.finish();
 }
 
@@ -564,4 +669,228 @@ async fn another_persons_playlist_is_not_edited_or_deleted(_cx: &mut TestAppCont
     assert!(stage.shows("menu-line-0"));
     assert!(!stage.shows("menu-line-1"), "{:?}", stage.words());
     stage.finish();
+}
+
+#[gpui::test]
+async fn dragging_an_entry_moves_it(_cx: &mut TestAppContext) {
+    let mut stage = Stage::page(OWN).await;
+    stage.reads.answer_entries("playlist-1", one_track_thrice([1, 2, 3]));
+    stage.settle();
+    let line = stage.window.app.host.line.clone();
+    line.hold("move_entry");
+    let above_the_first = stage.quarter(ENTRIES[0], 1.);
+    stage.drag("Drag the third entry above the first", ENTRIES[2], above_the_first);
+    assert!(stage.marks_a_place());
+    assert!(stage.calls("move_entry").is_empty());
+    stage.release("Drop it", above_the_first, 0);
+    assert_eq!(
+        stage.calls("move_entry"),
+        [r#"playlist-1, position-3, Beside { place: Before { position_id: "position-1" } }"#]
+    );
+    assert!(stage.order([ENTRIES[2], ENTRIES[0], ENTRIES[1]]), "{:?}", stage.words());
+    assert!(!stage.numbered("1") && !stage.numbered("2"), "{:?}", stage.words());
+    assert!(!stage.marks_a_place());
+    let reads = stage.reads.clone();
+    stage.window.counted(playlist_command("The write returns"), |_| {
+        reads.answer_entries("playlist-1", one_track_thrice([3, 1, 2]));
+        line.release("move_entry");
+    });
+    assert!(stage.order([ENTRIES[2], ENTRIES[0], ENTRIES[1]]));
+    assert!(stage.numbered("1") && stage.numbered("2"), "{:?}", stage.words());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn dropping_an_entry_beside_its_own_place_writes_nothing(_cx: &mut TestAppContext) {
+    let mut stage = Stage::page(OWN).await;
+    let above_the_third = stage.quarter(ENTRIES[2], 1.);
+    stage.drag("Drag the second entry onto its own place", ENTRIES[1], above_the_third);
+    assert!(!stage.marks_a_place());
+    stage.release("Drop it", above_the_third, 0);
+    assert!(stage.calls("move_entry").is_empty());
+    assert!(stage.order(ENTRIES));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_entry_dropped_outside_the_page_stays(_cx: &mut TestAppContext) {
+    let mut stage = Stage::page(OWN).await;
+    let outside = point(stage.bounds(ENTRIES[0]).center().x, px(4.));
+    stage.drag("Drag the third entry off the page", ENTRIES[2], outside);
+    assert!(!stage.marks_a_place());
+    stage.release("Drop it", outside, 0);
+    assert!(stage.calls("move_entry").is_empty());
+    assert!(stage.order(ENTRIES) && stage.numbered("3"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_move_that_fails_puts_the_row_back(_cx: &mut TestAppContext) {
+    let mut stage = Stage::list_over(|library| {
+        library.playlist_write = Some(Err(busy()));
+    })
+    .await;
+    stage.click(playlist_open("Open a playlist"), OWN);
+    let line = stage.window.app.host.line.clone();
+    line.hold("move_entry");
+    let below_the_third = stage.quarter(ENTRIES[2], 3.);
+    stage.drag("Drag the first entry below the third", ENTRIES[0], below_the_third);
+    stage.release("Drop it", below_the_third, 0);
+    assert!(stage.order([ENTRIES[1], ENTRIES[2], ENTRIES[0]]));
+    stage.window.counted(playlist_command("The write fails"), |_| line.release("move_entry"));
+    assert!(stage.order(ENTRIES), "{:?}", stage.words());
+    assert!(stage.shown_error().is_some());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_playlist_that_stops_being_yours_mid_drag_takes_no_drop(_cx: &mut TestAppContext) {
+    let mut stage = Stage::page(OWN).await;
+    let above_the_first = stage.quarter(ENTRIES[0], 1.);
+    stage.drag("Drag the third entry above the first", ENTRIES[2], above_the_first);
+    stage.reads.answer_head("playlist-1", Some(page(card(1, BridgeSharing::Private), false).head));
+    stage.settle();
+    stage.release("Drop it", above_the_first, 0);
+    assert!(stage.calls("move_entry").is_empty());
+    assert!(stage.order(ENTRIES));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn tracks_dropped_between_entries_are_added_there(_cx: &mut TestAppContext) {
+    let mut stage = Stage::page(OWN).await;
+    let line = stage.window.app.host.line.clone();
+    line.hold("insert_tracks");
+    let below_the_first = stage.quarter(ENTRIES[0], 3.);
+    stage.drag("Drag tracks below the first entry", "tracks-elsewhere", below_the_first);
+    assert!(stage.marks_a_place());
+    stage.release("Drop them", below_the_first, 1);
+    assert_eq!(
+        stage.calls("insert_tracks"),
+        [
+            r#"playlist-1, ["track-7", "track-8"], Beside { place: After { position_id: "position-1" } }"#
+        ]
+    );
+    // The line stays where the tracks go until the write returns.
+    assert!(stage.marks_a_place());
+    stage.window.counted(playlist_command("The write returns"), |_| line.release("insert_tracks"));
+    assert!(!stage.marks_a_place());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn tracks_dropped_on_an_empty_playlist_start_it(_cx: &mut TestAppContext) {
+    let mut stage = Stage::list_over(|library| {
+        let pages = Arc::get_mut(&mut library.playlists.pages).expect("no read shares the pages");
+        let own = pages.get_mut("playlist-1").expect("the person's playlist has a page");
+        own.entries.clear();
+        own.head.empty = true;
+    })
+    .await;
+    stage.click(playlist_open("Open a playlist"), OWN);
+    let under_the_head = point(stage.bounds("playlist-options").left(), px(400.));
+    stage.drag("Drag tracks onto the empty playlist", "tracks-elsewhere", under_the_head);
+    assert!(stage.marks_a_place());
+    stage.release("Drop them", under_the_head, 1);
+    assert_eq!(stage.calls("insert_tracks"), [r#"playlist-1, ["track-7", "track-8"], Start"#]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn another_persons_playlist_takes_no_tracks(_cx: &mut TestAppContext) {
+    let mut stage = Stage::page(THEIRS).await;
+    let below_the_first = stage.quarter(ENTRIES[0], 3.);
+    stage.drag("Drag tracks below the first entry", "tracks-elsewhere", below_the_first);
+    assert!(!stage.marks_a_place());
+    stage.release("Drop them", below_the_first, 0);
+    assert!(stage.calls("insert_tracks").is_empty());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn tracks_dropped_on_a_playlists_row_go_to_its_end(_cx: &mut TestAppContext) {
+    let mut stage = Stage::list().await;
+    let row = stage.bounds(OWN).center();
+    stage.drag("Drag tracks onto a playlist", "tracks-elsewhere", row);
+    stage.release("Drop them", row, 1);
+    assert_eq!(stage.calls("append_tracks"), [r#"playlist-1, ["track-7", "track-8"]"#]);
+    let theirs = stage.bounds(THEIRS).center();
+    stage.drag("Drag tracks onto another person's playlist", "tracks-elsewhere", theirs);
+    stage.release("Drop them", theirs, 0);
+    assert_eq!(stage.calls("append_tracks").len(), 1);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_person_without_a_profile_makes_no_playlist(_cx: &mut TestAppContext) {
+    let mut stage = Stage::list_over(|library| {
+        library.playlists.rows.clear();
+        library.playlists.can_create = BridgeCanCreatePlaylist { can_create: false };
+    })
+    .await;
+    let words = stage.words();
+    assert!(
+        words.iter().any(|word| word == "Playlists appear once you have a profile."),
+        "{words:?}"
+    );
+    stage.click(WorkBudget::discrete("New playlist…"), "new-playlist");
+    assert!(stage.sheets().is_empty());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_screen_reader_hears_each_playlist_as_one_button(_cx: &mut TestAppContext) {
+    let mut stage = Stage::list().await;
+    stage.window.input.activate_accessibility();
+    stage.settle();
+    let buttons: Vec<String> = stage
+        .window
+        .input
+        .painted_elements()
+        .into_iter()
+        .filter(|(role, name, _)| *role == Role::Button && name.starts_with("Playlist Name"))
+        .map(|(_, name, _)| name)
+        .collect();
+    assert_eq!(
+        buttons,
+        ["Playlist Name 1, 3 tracks · Only me", "Playlist Name 2, 3 tracks · Everyone"]
+    );
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_rename_made_elsewhere_redraws_no_entry(_cx: &mut TestAppContext) {
+    let mut stage = Stage::page(OWN).await;
+    let mut head = page(card(1, BridgeSharing::Private), true).head;
+    head.summary.card.name = "Renamed Playlist".into();
+    let reads = stage.reads.clone();
+    let work = stage.window.app.counted(pressing_answer("The head answers"), |_| {
+        reads.answer_head("playlist-1", Some(head));
+    });
+    assert_eq!(entry_renders(&work), 0);
+    let words = stage.words();
+    assert!(words.iter().any(|word| word == "Renamed Playlist"), "{words:?}");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_rating_made_elsewhere_redraws_its_row_alone(_cx: &mut TestAppContext) {
+    let mut stage = Stage::page(OWN).await;
+    let mut entries: Vec<_> = (1..=3).map(entry).collect();
+    entries[1].track_row.track.rating = BridgeTrackRating::Heart { hearted: true };
+    let reads = stage.reads.clone();
+    let work = stage.window.app.counted(pressing_answer("The entries answer"), |_| {
+        reads.answer_entries("playlist-1", entries);
+    });
+    assert_eq!(entry_renders(&work), 1);
+    stage.finish();
+}
+
+/// How many times entries' rows rendered in `work`.
+fn entry_renders(work: &HashMap<WindowId, WindowWork>) -> usize {
+    work.values()
+        .flat_map(|window| &window.renders)
+        .filter(|(view, _)| view.ends_with("::PlaylistEntryView"))
+        .flat_map(|(_, instances)| instances.values())
+        .sum()
 }
