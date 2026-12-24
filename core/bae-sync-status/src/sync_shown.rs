@@ -121,7 +121,8 @@ pub enum SyncFix {
     /// failure sync holds until the person has fixed its cause.
     Reconnect,
     CheckForUpdates,
-    /// Dropbox and OneDrive sign in from bae.
+    /// Sign in from bae and reconnect the location: Dropbox, OneDrive, and
+    /// iCloud on a device that holds no sign-in for it.
     SignIn(CloudProvider),
     EnterAccessKey,
     /// iCloud signs in and manages its space in the system's settings.
@@ -206,7 +207,7 @@ impl SyncStatusSnapshot {
             SyncState::OfflineWithUnsentChanges(_) => {
                 SyncShown::new(W::OfflineWithUnsentChanges, T::Warning)
             }
-            SyncState::SignedOut { provider, .. } => self.signed_out(*provider),
+            SyncState::SignedOut { provider, cause } => self.signed_out(*provider, cause.as_ref()),
             SyncState::NoAccess(_) => SyncShown::new(W::NoAccess, T::Danger)
                 .because(SyncCauseLine::AskForAccess)
                 .fixed_by(SyncFix::Reconnect),
@@ -307,12 +308,17 @@ impl SyncStatusSnapshot {
         }
     }
 
-    fn signed_out(&self, provider: CloudProvider) -> SyncShown {
+    fn signed_out(&self, provider: CloudProvider, cause: Option<&SyncCause>) -> SyncShown {
         use SyncStatusWord::SignedOut;
         let fix = match provider {
             CloudProvider::S3 => SyncFix::EnterAccessKey,
-            CloudProvider::Dropbox | CloudProvider::OneDrive => SyncFix::SignIn(provider),
-            CloudProvider::CloudKit => SyncFix::OpenSystemSettings,
+            // A cause says iCloud refused the account, which signs in from
+            // the system's settings. With none, this device holds no sign-in
+            // for the location, and bae sets it up again.
+            CloudProvider::CloudKit if cause.is_some() => SyncFix::OpenSystemSettings,
+            CloudProvider::CloudKit | CloudProvider::Dropbox | CloudProvider::OneDrive => {
+                SyncFix::SignIn(provider)
+            }
         };
         SyncShown::new(SignedOut(provider), SyncTone::Warning)
             .because(SyncCauseLine::SignedOut(provider))

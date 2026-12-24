@@ -58404,7 +58404,7 @@
       }
     },
     "Your changes stay on this device until you sign in to %@ again." : {
-      "comment" : "Sync status line while this iPhone is signed out of Dropbox or OneDrive (%@ is its name): what this iPhone changed waits here until the person signs in again.",
+      "comment" : "Sync status line while this iPhone is signed out of Dropbox, OneDrive or iCloud (%@ is its name): what this iPhone changed waits here until the person signs in again.",
       "localizations" : {
         "ar" : {
           "stringUnit" : {

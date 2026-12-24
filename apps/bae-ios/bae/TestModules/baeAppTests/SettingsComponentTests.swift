@@ -63,6 +63,19 @@ final class SettingsComponentTests: HostedTestCase {
         XCTAssertEqual(line(.s3), "Your changes stay on this device.")
     }
 
+    /// A sign-out of iCloud that bae's button mends is this iPhone holding no
+    /// sign-in for the library's storage, which Settings does not have.
+    @MainActor
+    func testASignInFromBaeNamesNoSettings() {
+        var shown = BridgeSyncShown.fixtureOffline
+        shown.cause = .signedOut(provider: .cloudKit)
+        shown.fix = .signIn(provider: .cloudKit)
+        XCTAssertEqual(
+            shown.iosCauseLine,
+            "Your changes stay on this device until you sign in to iCloud again."
+        )
+    }
+
     @MainActor
     func testMoreMenuFitsTheRowsMinimumHeight() async throws {
         var rowHeight: CGFloat?

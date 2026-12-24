@@ -7233,17 +7233,23 @@ storage* where the line names the place the library is kept.
     bae's page in the Play Store. On iOS, bae opens its releases page on GitHub.
   - Signed out of Dropbox, and of OneDrive with its name: *Your changes stay on
     this Mac until you sign in to Dropbox again.*, with *Sign in to Dropbox…*.
-  - Signed out of iCloud, on the Mac and iOS: *Your changes stay on this Mac until
-    you sign in to iCloud in System Settings.*, with *Open System Settings…*. On
-    iOS the line reads *Sign in to iCloud in Settings to keep syncing.*, with no
-    button: an app opens only its own page in Settings, not iCloud's. Sync
-    starts again by itself once the person has signed in.
+  - Signed out of iCloud, on the Mac and iOS, while iCloud refuses the account:
+    *Your changes stay on this Mac until you sign in to iCloud in System
+    Settings.*, with *Open System Settings…*. On iOS the line reads *Sign in to
+    iCloud in Settings to keep syncing.*, with no button: an app opens only its
+    own page in Settings, not iCloud's. Sync starts again by itself once the
+    person has signed in.
+  - Signed out of iCloud on a device that holds no sign-in for the library's
+    storage: *Your changes stay on this Mac until you sign in to iCloud again.*,
+    with *Sign in to iCloud…* (on iOS, *on this device* and *Sign in to
+    iCloud*), which sets the recorded location up again.
   - Signed out of S3, while storage refuses the library's access key: *Your
     changes stay on this Mac.*, with *Sign in to S3…* (on Android and iOS, *Sign
     in to S3*), which opens the same S3 key sheet as
     *Replace key…* (§6.2). The page keeps showing the recorded key's id, and a
     saved key shows the same line about deleting the old one.
-  - A sign-in that expired reads the same as none saved.
+  - For Dropbox, OneDrive and S3, a sign-in that expired reads the same as none
+    saved.
 - **Failures.**
   - Removed from the library, when an admin removed this device: *An admin
     removed this Mac from the library, so it no longer syncs.* / *To reconnect,

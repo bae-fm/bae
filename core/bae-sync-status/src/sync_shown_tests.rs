@@ -145,8 +145,25 @@ fn every_state_shows_its_words_color_cause_and_fix() {
         Some(C::SignedOut(P::S3)),
         Some(F::EnterAccessKey),
     );
+    // With no cause this device holds no sign-in for the location, so bae
+    // sets it up again. With one, iCloud refuses the account, which signs in
+    // from the system's settings.
     check(
         signed_out(P::CloudKit),
+        W::SignedOut(P::CloudKit),
+        T::Warning,
+        Some(C::SignedOut(P::CloudKit)),
+        Some(F::SignIn(P::CloudKit)),
+    );
+    let refused = failed_status(
+        coven::StatusFailure::Storage(coven::StorageFailure::Authentication),
+        |cause| coven::SyncState::SignedOut {
+            provider: coven::CloudProvider::CloudKit,
+            cause: Some(cause),
+        },
+    );
+    check(
+        shown_on(P::CloudKit, refused),
         W::SignedOut(P::CloudKit),
         T::Warning,
         Some(C::SignedOut(P::CloudKit)),

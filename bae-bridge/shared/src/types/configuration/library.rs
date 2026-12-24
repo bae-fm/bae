@@ -61,7 +61,8 @@ pub enum BridgeSyncFix {
     /// failure sync holds until the person has fixed its cause.
     Reconnect,
     CheckForUpdates,
-    /// Dropbox and OneDrive sign in from bae.
+    /// Sign in from bae and reconnect the location: Dropbox, OneDrive, and
+    /// iCloud on a device that holds no sign-in for it.
     SignIn {
         provider: BridgeCloudProvider,
     },

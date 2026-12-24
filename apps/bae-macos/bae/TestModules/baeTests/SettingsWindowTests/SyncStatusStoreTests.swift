@@ -131,6 +131,19 @@ struct SyncStatusStoreTests {
         )
     }
 
+    /// A sign-out of iCloud that bae's button mends is this Mac holding no
+    /// sign-in for the library's storage, which System Settings does not have.
+    @Test("an iCloud sign-out that bae mends names no settings")
+    func aSignInFromBaeNamesNoSettings() {
+        var shown = BridgeSyncShown.fixtureOffline
+        shown.cause = .signedOut(provider: .cloudKit)
+        shown.fix = .signIn(provider: .cloudKit)
+        #expect(
+            shown.causeLine
+                == "Your changes stay on this Mac until you sign in to iCloud again."
+        )
+    }
+
     /// The state's words, cause and last sync are core's, in the person's
     /// language: a provider's wait names it, and the line under it counts
     /// down to when sync resumes.

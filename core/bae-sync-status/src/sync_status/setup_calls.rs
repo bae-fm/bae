@@ -182,7 +182,8 @@ impl SyncStatus {
 
     /// Sign in again to the provider this library's location is on, with the
     /// access that location needs, and reconnect the location with the new
-    /// sign-in.
+    /// sign-in. iCloud's account signs in with the system, so its location is
+    /// set up again.
     #[cfg(feature = "oauth-providers")]
     pub async fn sign_in_again(
         &self,
@@ -191,6 +192,9 @@ impl SyncStatus {
         let storage = self.store.storage_config().await?.ok_or_else(|| {
             SetupCallError::Unsupported("signing in again needs a library with storage".into())
         })?;
+        if matches!(storage, coven::StorageConfig::CloudKit { .. }) {
+            return self.use_cloudkit(steps).await;
+        }
         let access = storage.oauth_access().ok_or_else(|| {
             SetupCallError::Unsupported(format!(
                 "{:?} storage has no account sign-in",

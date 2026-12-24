@@ -72,14 +72,15 @@ mod sign_in {
         }
     }
 
-    /// A store whose sign-in goes through `presenter`, with Full Dropbox and
-    /// OneDrive applications registered as the apps register them.
+    /// A store on `storage` whose sign-in goes through `presenter`, with Full
+    /// Dropbox and OneDrive applications registered as the apps register them.
     async fn store_signing_in_with(
         presenter: Arc<RecordingPresenter>,
+        storage: coven::MemoryStorageBuilder,
     ) -> (Store, Arc<MemoryStorage>, TestFolder) {
         let temp_dir = TestFolder::new();
         let clock: coven::ClockRef = Arc::new(coven::SystemClock);
-        let storage = Arc::new(MemoryStorage::builder().clock(clock.clone()).build().unwrap());
+        let storage = Arc::new(storage.clock(clock.clone()).build().unwrap());
         let sources = bae_store::TestSources::on(&clock);
         let (_installation, handle) = bae_store::test_fixtures::kept_store::blank_store_in(
             crate::test_fixtures::TEST_SCHEMA,
@@ -102,7 +103,8 @@ mod sign_in {
     #[tokio::test]
     async fn signing_in_to_dropbox_asks_for_the_shared_folder_access_households_need() {
         let presenter = Arc::new(RecordingPresenter::default());
-        let (store, _storage, _temp) = store_signing_in_with(presenter.clone()).await;
+        let (store, _storage, _temp) =
+            store_signing_in_with(presenter.clone(), MemoryStorage::builder()).await;
 
         crate::test_fixtures::test_sync_status(&store)
             .sign_in(coven::CloudProvider::Dropbox)
@@ -124,7 +126,8 @@ mod sign_in {
     #[tokio::test]
     async fn signing_in_again_to_s3_storage_presents_no_sign_in() {
         let presenter = Arc::new(RecordingPresenter::default());
-        let (store, storage, _temp) = store_signing_in_with(presenter.clone()).await;
+        let (store, storage, _temp) =
+            store_signing_in_with(presenter.clone(), MemoryStorage::builder()).await;
         store
             .setup_s3_storage(
                 storage.config(),
@@ -141,6 +144,29 @@ mod sign_in {
             .expect_err("an S3 library takes a new access key instead");
 
         assert!(matches!(error, super::SetupCallError::Unsupported(_)), "{error}");
+        assert!(presenter.presented.lock().unwrap().is_empty());
+    }
+
+    /// iCloud's account signs in with the system, so signing in again to
+    /// iCloud storage presents nothing and sets the recorded location up.
+    #[tokio::test]
+    async fn signing_in_again_to_icloud_storage_sets_its_location_up() {
+        let presenter = Arc::new(RecordingPresenter::default());
+        let location = coven::StorageConfig::CloudKit {
+            container: "iCloud.fm.bae.desktop".into(),
+            owner: "owner".into(),
+            zone: "store".into(),
+        };
+        let (store, _storage, _temp) = store_signing_in_with(
+            presenter.clone(),
+            MemoryStorage::builder().location(location.clone()),
+        )
+        .await;
+        store.setup_cloudkit_storage(&|_| ()).await.unwrap();
+
+        crate::test_fixtures::test_sync_status(&store).sign_in_again(&|_| ()).await.unwrap();
+
+        assert_eq!(store.storage_config().await.unwrap(), Some(location));
         assert!(presenter.presented.lock().unwrap().is_empty());
     }
 }

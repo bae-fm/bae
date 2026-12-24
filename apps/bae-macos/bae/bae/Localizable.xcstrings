@@ -178652,7 +178652,7 @@
       }
     },
     "Your changes stay on this Mac until you sign in to %@ again." : {
-      "comment" : "Sync status line while this Mac is signed out of Dropbox or OneDrive (%@ is its name): what this Mac changed waits here until the person signs in again.",
+      "comment" : "Sync status line while this Mac is signed out of Dropbox, OneDrive or iCloud (%@ is its name): what this Mac changed waits here until the person signs in again.",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
