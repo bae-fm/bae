@@ -226,11 +226,6 @@ impl<C: OutputCalls> Outputs<C> {
         Self { calls }
     }
 
-    /// The calls that these reads and writes make, for a command that runs apart from them.
-    pub fn calls(&self) -> Arc<C> {
-        self.calls.clone()
-    }
-
     pub fn enqueue_export(
         &self,
         release: String,

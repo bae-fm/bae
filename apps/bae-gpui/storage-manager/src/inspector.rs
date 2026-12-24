@@ -333,7 +333,7 @@ impl GpuiStorageInspector {
         let services = self.services.clone();
         let (command, release_id) = (command.clone(), release_id.to_owned());
         Rc::new(move |window, cx| {
-            let call = command(release_id.clone());
+            let call = command(release_id.clone(), cx);
             let mut sent = services.unanswered.command();
             let (ui, strings) = (services.ui.clone(), services.strings.clone());
             let window = window.window_handle().window_id();

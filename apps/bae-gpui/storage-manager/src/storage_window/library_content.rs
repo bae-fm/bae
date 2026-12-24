@@ -132,7 +132,6 @@ impl LibraryContent {
             let (ui, strings) = (ui.clone(), strings.clone());
             Rc::new(move |error, cx| show_error(&ui, &strings, window_id, &error, None, cx))
         };
-        let output_calls = outputs.read(cx).calls();
         let runner = StorageActionRunner::new(
             release_editor,
             sync.clone(),
@@ -178,7 +177,7 @@ impl LibraryContent {
         let pauses = QueuePauses::new(
             sync.clone(),
             downloads.clone(),
-            outputs,
+            outputs.clone(),
             unanswered.clone(),
             move |error, cx| refused(error, cx),
         );
@@ -205,7 +204,7 @@ impl LibraryContent {
             presentations.clone(),
             ui.clone(),
             unanswered.clone(),
-            StorageInspectorCommands::new(sync, downloads, output_calls),
+            StorageInspectorCommands::new(sync, downloads, outputs),
             outbox,
             download_store,
             output_store,

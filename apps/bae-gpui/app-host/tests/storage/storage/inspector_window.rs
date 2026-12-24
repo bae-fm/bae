@@ -116,10 +116,12 @@ impl InspectorTest {
         });
         let downloads = app.cx.new(|_| DownloadStore::default());
         let outputs = app.cx.new(|_| OutputStore::default());
+        let calls = DesktopServices::outputs(handle.as_ref(), app.host.clone());
+        let output_calls = app.cx.new(|_| Outputs::new(calls));
         let commands = StorageInspectorCommands::new(
             LibrarySessionHandle::sync(handle.as_ref()),
             LibrarySessionHandle::downloads(handle.as_ref()),
-            DesktopServices::outputs(handle.as_ref(), app.host.clone()),
+            output_calls,
         );
         let shown = inspector.clone();
         let view = ComponentWindow::open_in(app, move |window, cx| {
