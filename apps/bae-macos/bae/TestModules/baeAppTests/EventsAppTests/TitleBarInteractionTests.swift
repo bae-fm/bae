@@ -90,7 +90,9 @@ struct TitleBarInteractionTests {
 
     @Test("Toggle Queue in the View menu opens the queue beside the albums")
     func toggleQueueOpensTheQueue() async throws {
-        try await Self.open { _, run in
+        try await Self.open { app, run in
+            app.handle.deliverQueueStatus(.fake())
+            try await run.settled()
             try await run.withKeyFocus {
                 try await run.checkBudget(.toggleQueueFromViewMenu) {
                     try run.choose("Toggle Queue", in: "View")

@@ -179,7 +179,7 @@ extension ShotScene {
                     manual: manual,
                     upNextCount: UInt32(manual.count),
                     isEmpty: !isActive,
-                    statusReadFailure: nil,
+                    statusReadFailure: { nil },
                     context: isActive
                         ? QueuePlaybackContext(
                             bridge: BridgePlaybackContext(

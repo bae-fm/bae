@@ -45,7 +45,7 @@ struct MacPlaybackQueueContainer: View {
             manual: playbackStore.manualQueue,
             upNextCount: playbackStore.upNextCount,
             isEmpty: playbackStore.queueIsEmpty,
-            statusReadFailure: playbackStore.queueStatusReadFailure,
+            statusReadFailure: { playbackStore.queueStatusReadFailure },
             context: playbackStore.queueContext,
             shuffled: playbackStore.shuffled,
             upcoming: QueueUpcoming(

@@ -77,8 +77,9 @@ struct MacPlaybackQueue: View {
     /// `nil` until the app has read it.
     let isEmpty: Bool?
     /// Why the last read of core's queue status failed, which shows in place
-    /// of what plays next until a read succeeds.
-    let statusReadFailure: DisplayError?
+    /// of what plays next until a read succeeds. A closure, so that the panel
+    /// reads the store and its container doesn't.
+    let statusReadFailure: () -> DisplayError?
     /// What's playing from, or `nil`; its tracks come from `upcoming`.
     let context: QueuePlaybackContext?
     /// Whether shuffle is on, which the context section's toggle shows.
@@ -125,11 +126,11 @@ struct MacPlaybackQueue: View {
                 nowPlayingCard(nowPlaying)
             }
 
-            if let statusReadFailure {
+            if let failure = statusReadFailure() {
                 MacNotice(
                     title: String(localized: "Could not read your library"),
                     advice: nil,
-                    error: statusReadFailure,
+                    error: failure,
                     look: .centered,
                     action: nil
                 )
