@@ -35,7 +35,7 @@ use bae_gpui_bae_kit::{
     BridgePaneFailure, BridgeSideHeading,
 };
 use bae_gpui_components::ProgressStep;
-use bae_gpui_work_budgets::pressing_answer;
+use bae_gpui_work_budgets::{pressing_answer, read_failure};
 
 struct BarWindow {
     root: FocusHandle,
@@ -371,6 +371,24 @@ async fn a_failed_keep_my_info_is_told_and_keeps_the_pane(_cx: &mut TestAppConte
 
     assert_eq!(*stage.errors.borrow(), [format!("{error}")]);
     assert_eq!(stage.presentation(), BridgeMetadataPresentation::FindOnline);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_failed_read_of_the_matches_takes_the_place_of_what_follows_them(
+    _cx: &mut TestAppContext,
+) {
+    let mut stage = waiting_browser().await;
+    assert!(stage.window.shows("find-online-link-shared-album"));
+    assert!(stage.window.shows("find-online-keep-own-draft"));
+
+    let error = diagnostic(BridgeErrorCategory::Database, "The matches would not read");
+    let failing = read_failure("The read of the matches fails");
+    stage.window.app.counted(failing, |_| stage.identify.fail_cards(error));
+
+    assert!(stage.window.shows("find-online-cards-error-details"));
+    assert!(!stage.window.shows("find-online-link-shared-album"));
+    assert!(!stage.window.shows("find-online-keep-own-draft"));
     stage.finish();
 }
 

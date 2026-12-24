@@ -262,7 +262,25 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
         ))
     }
 
-    /// The matches as the pressing table, or a failed read of them.
+    /// The notice of a failed read of the matches, which takes the place of the pressing table
+    /// and of what follows it.
+    fn matches_failure(
+        &self,
+        theme: GpuiTheme,
+        strings: &Strings,
+        cx: &mut App,
+    ) -> Option<AnyElement> {
+        let error = self.shown.read.as_ref()?.cards.as_ref().err()?.display_error(strings)?;
+        let notice = FindOnlineFailureNotice {
+            id: "find-online-cards-error",
+            error: &error,
+            details_focus: &self.focus.cards_details,
+            stack: &self.window.stack,
+        };
+        Some(notice.element(strings, &self.window.strings, theme, cx))
+    }
+
+    /// The matches as the pressing table.
     fn matches(
         &self,
         theme: GpuiTheme,
@@ -270,19 +288,7 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
         window: &mut Window,
         cx: &mut App,
     ) -> Option<AnyElement> {
-        let groups = match &self.shown.read.as_ref()?.cards {
-            Ok(cards) => &cards.groups,
-            Err(error) => {
-                let error = error.display_error(strings)?;
-                let notice = FindOnlineFailureNotice {
-                    id: "find-online-cards-error",
-                    error: &error,
-                    details_focus: &self.focus.cards_details,
-                    stack: &self.window.stack,
-                };
-                return Some(notice.element(strings, &self.window.strings, theme, cx));
-            }
-        };
+        let groups = &self.shown.read.as_ref()?.cards.as_ref().ok()?.groups;
         let kinds = self
             .shown
             .facts()
@@ -351,6 +357,16 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
         let note = |text: SharedString, warning: bool, cx: &App| {
             GpuiPressingNote { text, warning }.element(theme, direction, cx).into_any_element()
         };
+        let lists_matches = match self.shown.area() {
+            FindOnlineResultArea::Matches => true,
+            FindOnlineResultArea::Identifying => self.shown.has_groups(),
+            _ => false,
+        };
+        if lists_matches {
+            if let Some(failed) = self.matches_failure(theme, strings, cx) {
+                return vec![padded(failed), div().h(ThemeSpace::GROUP).into_any_element()];
+            }
+        }
         let mut lines = Vec::new();
         match self.shown.area() {
             FindOnlineResultArea::Identifying => {
