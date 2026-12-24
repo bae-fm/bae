@@ -3,7 +3,7 @@
 
 use std::{rc::Rc, sync::Arc};
 
-use bae_gpui_album_tracks::TrackSaveAs;
+use bae_gpui_album_tracks::{ChooseSaveFile, TrackSaveAs};
 use bae_gpui_bae_kit::{
     theme::GpuiWindowTheme, BridgeCanCreatePlaylist, BridgeCountLabel, BridgeCreditRole,
     BridgeCreditsSection, BridgeDetailsCredit, BridgeNameLink, BridgePersonLink,
@@ -59,11 +59,12 @@ impl TrackActionsFixture {
         alert.update(cx, |alert, cx| alert.place_pending(window_id, cx));
         let ui = cx.new(|cx| UiStore::new(alert.clone(), cx));
         let unanswered = UnansweredCount::default();
-        Self::over(ui, alert, unanswered, handle, host, preset, stack, theme, cx)
+        let no_file: ChooseSaveFile = Rc::new(|_, _, _, _, _| None);
+        Self::over(ui, alert, unanswered, handle, host, preset, no_file, stack, theme, cx)
     }
 
     /// The actions on `ui`, whose errors `alert` shows, over the library `handle`. They count
-    /// what they ask in `unanswered`.
+    /// what they ask in `unanswered`, and ask `choose_file` for the file a track is saved as.
     #[expect(clippy::too_many_arguments, reason = "a window's own parts and the library's")]
     pub fn over(
         ui: Entity<UiStore>,
@@ -72,6 +73,7 @@ impl TrackActionsFixture {
         handle: Arc<FakeAppHandle>,
         host: Arc<FakeBridgeHost>,
         preset: BridgeSavePreset,
+        choose_file: ChooseSaveFile,
         stack: Entity<Presentations>,
         theme: Entity<GpuiWindowTheme>,
         cx: &mut App,
@@ -105,7 +107,7 @@ impl TrackActionsFixture {
             outputs: cx.new(|_| Outputs::new(calls)),
             last_save_preset: cx.new(|_| -> BridgeSavePreset { preset }),
             open_formats: Rc::new(|_, _| panic!("no sheet opens Settings")),
-            choose_file: Rc::new(|_, _, _, _, _| None),
+            choose_file,
             stack,
             theme,
             strings: strings.clone(),

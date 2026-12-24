@@ -1,0 +1,99 @@
+//! Rating an album, or giving it a heart, from its page.
+
+use bae_gpui_bae_kit::{BridgeAlbumRating, BridgeRatingTarget, BridgeStars};
+use bae_gpui_bae_kit_store::AlbumDetail;
+use bae_gpui_work_budgets::album_page_press;
+use gpui::TestAppContext;
+
+use super::stage::{page, PageStage};
+use crate::grid_fixture::Albums;
+
+/// Shuffle, Play next, Add to queue, then Rate, whose submenu starts on five stars.
+const INTO_RATE: &str = "down down down down right";
+/// From five stars past the other ratings to Clear rating.
+const TO_CLEAR: &str = "down down down down down";
+/// Shuffle, Play next, Add to queue, then Add heart or Remove heart.
+const TO_HEART: &str = "down down down down";
+
+/// The page of album 4, rated `rating`.
+fn rated(rating: BridgeAlbumRating) -> AlbumDetail {
+    let mut rated = page(4, &["release-4"], "release-4");
+    rated.head.rating = rating;
+    rated
+}
+
+fn stars(mine: Option<BridgeStars>) -> BridgeAlbumRating {
+    BridgeAlbumRating::Stars { mine, raters: None }
+}
+
+fn heart(hearted: bool) -> BridgeAlbumRating {
+    BridgeAlbumRating::Heart { hearted, hearters: None }
+}
+
+/// Choose `keys` in the options of the page rated `before`, which calls `call` with the
+/// album and `argument`, then show it rated `after`.
+async fn choose_rating(
+    before: BridgeAlbumRating,
+    keys: &str,
+    call: &str,
+    argument: &str,
+    after: BridgeAlbumRating,
+) -> PageStage {
+    let mut stage = PageStage::open(Albums::flat(6), |_| {}).await;
+    stage.open_page(4, &rated(before));
+    stage.open_options();
+    stage.walk_menu(keys);
+    stage.within(album_page_press("Choose the rating", 0), |stage| {
+        stage.grid.window.shortcut("enter");
+        stage.grid.settle();
+    });
+    let target = BridgeRatingTarget::Album { id: "album-4".into() };
+    assert_eq!(stage.calls(call), [format!("{target:?}, {argument}")]);
+    stage.within(album_page_press("Show the new rating", 1), |stage| {
+        stage.answer_page(&rated(after));
+    });
+    stage
+}
+
+#[gpui::test]
+async fn rating_the_album_shows_its_stars(_cx: &mut TestAppContext) {
+    let four = Some(BridgeStars::Four);
+    let keys = format!("{INTO_RATE} down");
+    let after = stars(four);
+    let mut stage =
+        choose_rating(stars(None), &keys, "set_rating", &format!("{four:?}"), after).await;
+
+    let labels = stage.labels();
+    assert!(labels.iter().any(|label| label == "4 of 5 stars"), "{labels:?}");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn clearing_the_albums_rating_takes_its_stars_off(_cx: &mut TestAppContext) {
+    let keys = format!("{INTO_RATE} {TO_CLEAR}");
+    let before = stars(Some(BridgeStars::Three));
+    let mut stage = choose_rating(before, &keys, "set_rating", "None", stars(None)).await;
+
+    let labels = stage.labels();
+    assert!(!labels.iter().any(|label| label == "3 of 5 stars"), "{labels:?}");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn hearting_the_album_shows_a_heart(_cx: &mut TestAppContext) {
+    let mut stage = choose_rating(heart(false), TO_HEART, "set_hearted", "true", heart(true)).await;
+
+    let labels = stage.labels();
+    assert!(labels.iter().any(|label| label == "Hearted"), "{labels:?}");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn unhearting_the_album_takes_the_heart_off(_cx: &mut TestAppContext) {
+    let mut stage =
+        choose_rating(heart(true), TO_HEART, "set_hearted", "false", heart(false)).await;
+
+    let labels = stage.labels();
+    assert!(!labels.iter().any(|label| label == "Hearted"), "{labels:?}");
+    stage.finish();
+}

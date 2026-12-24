@@ -42,7 +42,7 @@ async fn rating_a_track_shows_its_stars(_cx: &mut TestAppContext) {
     stage.window.press_in_menu(&format!("{INTO_RATE} down"), 0);
     assert_eq!(stage.window.calls("set_rating"), [rating_call(1, Some(BridgeStars::Four))]);
     stage.show(
-        album_track("Show the new rating", 0),
+        album_page_press("Show the new rating", 0),
         rated(1, stars(Some(BridgeStars::Four)), stars(None)),
     );
     assert!(stage.row_labels(1).contains(&"4 of 5 stars".to_owned()));
@@ -57,7 +57,7 @@ async fn clearing_a_tracks_rating_takes_its_stars_off(_cx: &mut TestAppContext) 
     stage.open_menu(2);
     stage.window.press_in_menu(&format!("{INTO_RATE} {TO_CLEAR}"), 0);
     assert_eq!(stage.window.calls("set_rating"), [rating_call(2, None)]);
-    stage.show(album_track("Show the cleared rating", 0), one_side(4, stars(None)));
+    stage.show(album_page_press("Show the cleared rating", 0), one_side(4, stars(None)));
     assert!(!stage.row_labels(2).contains(&"3 of 5 stars".to_owned()));
     stage.finish();
 }
@@ -69,7 +69,7 @@ async fn hearting_a_track_shows_a_heart(_cx: &mut TestAppContext) {
     stage.open_menu(3);
     stage.window.press_in_menu(TO_HEART, 2);
     assert_eq!(stage.window.calls("set_hearted"), [heart_call(3, true)]);
-    stage.show(album_track("Show the heart", 0), rated(3, heart(true), heart(false)));
+    stage.show(album_page_press("Show the heart", 0), rated(3, heart(true), heart(false)));
     assert!(stage.row_labels(3).contains(&"Hearted".to_owned()));
     stage.finish();
 }
@@ -82,7 +82,7 @@ async fn unhearting_a_track_takes_the_heart_off(_cx: &mut TestAppContext) {
     stage.open_menu(4);
     stage.window.press_in_menu(TO_HEART, 2);
     assert_eq!(stage.window.calls("set_hearted"), [heart_call(4, false)]);
-    stage.show(album_track("Show no heart", 0), one_side(4, heart(false)));
+    stage.show(album_page_press("Show no heart", 0), one_side(4, heart(false)));
     assert!(!stage.row_labels(4).contains(&"Hearted".to_owned()));
     stage.finish();
 }

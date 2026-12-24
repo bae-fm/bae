@@ -67,13 +67,22 @@ pub(crate) struct OpeningGrid<I: ImageCore> {
     pub(crate) window: Task<gpui::Result<WindowHandle<GridHost<I>>>>,
 }
 
+/// What a grid's window gives the grid's callbacks.
+pub(crate) struct GridWindowParts {
+    pub(crate) ui: Entity<UiStore>,
+    /// The alert that shows the errors of `ui`.
+    pub(crate) alert: Entity<AppErrorAlert>,
+    pub(crate) stack: Entity<Presentations>,
+    pub(crate) theme: Entity<GpuiWindowTheme>,
+    pub(crate) strings: Entity<Strings>,
+}
+
 /// Open a window with the grid over `reads`, which keeps its sort preferences
-/// in `preferences`. `host` gives the grid's callbacks, over the app's state
-/// and the window's stack.
+/// in `preferences`. `host` gives the grid's callbacks.
 pub(crate) fn open_grid<L, I>(
     reads: GridReads<L, I>,
     preferences: &Path,
-    host: impl FnOnce(Entity<UiStore>, Entity<Presentations>) -> AlbumGridHost + 'static,
+    host: impl FnOnce(GridWindowParts) -> AlbumGridHost + 'static,
     cx: &mut App,
 ) -> OpeningGrid<I>
 where
@@ -82,7 +91,7 @@ where
 {
     let GridReads { library, images, unanswered, grouped } = reads;
     let alert = cx.new(AppErrorAlert::new);
-    let ui = cx.new(|cx| UiStore::new(alert, cx));
+    let ui = cx.new(|cx| UiStore::new(alert.clone(), cx));
     let selection = cx.new(|_| AlbumGridSelection::default());
     let sort_preferences = BrowseSortPreferences::new(preferences);
     let sort = sort_preferences.read::<BridgeSortField>().unwrap();
@@ -116,9 +125,14 @@ where
         let (ui, slot, scrolled) = (ui.clone(), slot.clone(), offsets.clone());
         cx.open_window(Default::default(), move |window, cx| {
             let root = cx.focus_handle();
-            let stack =
-                cx.new(|cx| Presentations::new(root.clone(), theme, strings, true, window, cx));
-            let host = host(ui.clone(), stack.clone());
+            let stack = cx.new(|cx| {
+                Presentations::new(root.clone(), theme.clone(), strings.clone(), true, window, cx)
+            });
+            let window_id = window.window_handle().window_id();
+            alert.update(cx, |alert, cx| alert.place_pending(window_id, cx));
+            let parts =
+                GridWindowParts { ui: ui.clone(), alert, stack: stack.clone(), theme, strings };
+            let host = host(parts);
             let stores = AlbumGridStores::new(list, slot, selection, ui, drag, stack.clone());
             let grid = cx
                 .new(|cx| GpuiAlbumGrid::new(stores, look, library, unanswered, host, window, cx));

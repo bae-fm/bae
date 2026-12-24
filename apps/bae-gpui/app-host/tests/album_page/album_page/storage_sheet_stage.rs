@@ -4,12 +4,11 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_album_page::{AlbumStorageServices, GpuiAlbumStorage};
 use bae_gpui_bae_kit::{
-    BridgeFile, BridgeFileKind, BridgeReleaseFileColumn, BridgeReleaseFileOrder,
-    BridgeReleaseFilesRequest, BridgeReleaseStorageAction, BridgeReleaseStorageBand,
-    BridgeReleaseStorageState, BridgeReleaseUpload, BridgeReleaseUploadTransfer,
-    BridgeStorageRowStatus, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
-    BridgeUploadActivity, BridgeUploadBar, BridgeUploadProgress, BridgeUploadStep,
-    RecordingBugReporter,
+    BridgeFile, BridgeReleaseFileColumn, BridgeReleaseFileOrder, BridgeReleaseFilesRequest,
+    BridgeReleaseStorageBand, BridgeReleaseStorageState, BridgeReleaseUpload,
+    BridgeReleaseUploadTransfer, BridgeStorageRowStatus, BridgeTransfersFastValue,
+    BridgeTransfersFastValueChange, BridgeUploadActivity, BridgeUploadBar, BridgeUploadProgress,
+    BridgeUploadStep, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::KeyedDetailDelivery;
 use bae_gpui_bae_kit_store::{DownloadStore, LatestFeed, OutboxStore};
@@ -19,6 +18,8 @@ use bae_gpui_work_budgets::{storage_sheet_answer, WorkBudget};
 use gpui::{AppContext, WindowId};
 
 use crate::storage_action_stage::Actions;
+use crate::storage_fixtures::first_files_request;
+pub(super) use crate::storage_fixtures::{release_band as band, release_file as file};
 
 pub(super) const RELEASE: &str = "release-1";
 pub(super) const TITLE: &str = "Low Tide Hours";
@@ -30,29 +31,6 @@ pub(super) fn request(
 ) -> BridgeReleaseFilesRequest {
     let order = BridgeReleaseFileOrder { column, descending };
     BridgeReleaseFilesRequest { release_id: RELEASE.into(), order }
-}
-
-/// The files' read, as the sheet first asks for it.
-pub(super) fn first_request() -> BridgeReleaseFilesRequest {
-    request(BridgeReleaseFileColumn::Name, false)
-}
-
-/// A band of a release resting in `state`, which offers `actions`.
-pub(super) fn band(
-    state: BridgeReleaseStorageState,
-    actions: &[BridgeReleaseStorageAction],
-) -> BridgeReleaseStorageBand {
-    BridgeReleaseStorageBand {
-        storage_state: state,
-        storage_actions: actions.to_vec(),
-        upload: None,
-        change: None,
-        transitioning: false,
-        unplayable_line: None,
-        shows_transfer_lines: false,
-        download_status: None,
-        move_to_this_device: None,
-    }
 }
 
 /// A local release whose one file is on its way to the cloud.
@@ -67,21 +45,6 @@ pub(super) fn uploading() -> BridgeReleaseStorageBand {
         change,
         transitioning: true,
         ..band(BridgeReleaseStorageState::OnOneDevice, &[])
-    }
-}
-
-/// A file named `name`, whose id is its name.
-pub(super) fn file(name: &str) -> BridgeFile {
-    BridgeFile {
-        id: name.to_owned(),
-        original_filename: name.to_owned(),
-        name: name.to_owned(),
-        folder: None,
-        kind: BridgeFileKind::Other,
-        file_size: 2_000,
-        content_type: "text/plain".to_owned(),
-        is_image: false,
-        audio_format: None,
     }
 }
 
@@ -149,8 +112,10 @@ impl Sheet {
             app.cx.run_until_parked();
             fake.release_band_read()
                 .owe(Ok(KeyedDetailDelivery { id: Some(RELEASE.into()), value: Some(first) }));
-            fake.release_files_read()
-                .owe(Ok(KeyedDetailDelivery { id: Some(first_request()), value: Some(files) }));
+            fake.release_files_read().owe(Ok(KeyedDetailDelivery {
+                id: Some(first_files_request(RELEASE)),
+                value: Some(files),
+            }));
         });
         Self { actions, storage, outbox, _upload_feed: upload_feed }
     }

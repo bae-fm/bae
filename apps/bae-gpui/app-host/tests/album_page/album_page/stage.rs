@@ -10,11 +10,9 @@ use bae_gpui_album_page::{
 use bae_gpui_album_tracks::{CreditsParts, OpenLink, OpenWork};
 use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiWindowTheme},
-    BridgeAlbumHeadDetail, BridgeAlbumRating, BridgeCreditLine, BridgeCreditRole,
-    BridgeCreditedName, BridgeCreditsSection, BridgeDetailsCredit, BridgeDetailsWork,
-    BridgeNameLink, BridgeOtherDevice, BridgePersonLink, BridgeReleaseChoice, BridgeReleaseDetails,
-    BridgeReleaseHead, BridgeReleaseName, BridgeReleasePlayability, BridgeTermLabel,
-    BridgeWorksHeading,
+    BridgeAlbumHeadDetail, BridgeAlbumRating, BridgeCreditLine, BridgeCreditedName,
+    BridgeOtherDevice, BridgePersonLink, BridgeReleaseChoice, BridgeReleaseDetails,
+    BridgeReleaseName, BridgeReleasePlayability,
 };
 use bae_gpui_bae_kit_services::{ImageStore, LibrarySessionHandle, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -294,53 +292,6 @@ fn header(
             under: HeaderUnder::Page(Box::new(actions)),
         }
         .element(theme, strings, window, cx)
-    }
-}
-
-/// The Details of a release titled `title`, with `person` on the piano and one work.
-pub(super) fn details(title: &str, person: &str) -> BridgeReleaseDetails {
-    let name = BridgeNameLink {
-        name: person.into(),
-        link: BridgePersonLink::Artist { id: "artist".into() },
-        picture: None,
-    };
-    BridgeReleaseDetails {
-        album_id: "album".into(),
-        title: title.into(),
-        artist_line: BridgeCreditLine { names: Vec::new() },
-        cover: None,
-        head: BridgeReleaseHead {
-            year: Some(1992),
-            edition: None,
-            phone_edition: None,
-            copy: None,
-            audio: None,
-            catalogs: None,
-        },
-        credit_sections: vec![
-            BridgeCreditsSection::Musicians {
-                credits: vec![BridgeDetailsCredit {
-                    role: BridgeCreditRole {
-                        role: BridgeTermLabel::Verbatim { text: "Piano".into() },
-                        qualifiers: Vec::new(),
-                    },
-                    people: vec![name],
-                    picture: None,
-                    tracks: None,
-                }],
-            },
-            BridgeCreditsSection::Works {
-                heading: BridgeWorksHeading::Work,
-                works: vec![BridgeDetailsWork {
-                    work_id: "work".into(),
-                    title: "Low Tide Suite".into(),
-                    depth: 0,
-                    page_work_id: "work".into(),
-                    composers: None,
-                    tracks: None,
-                }],
-            },
-        ],
     }
 }
 

@@ -161,7 +161,7 @@ async fn a_reveals_flash_tints_the_row_and_fades_out(_cx: &mut TestAppContext) {
     stage.window.input.visual.simulate_mouse_move(below, None, Modifiers::none());
     stage.window.app.settle().unwrap();
     let (unflashed, _) = painted_flash(&mut stage);
-    flash(&mut stage, album_track("Flash a row", 0));
+    flash(&mut stage, album_page_press("Flash a row", 0));
     assert!(painted_flash(&mut stage).1);
     let fade = WorkBudget::discrete("Fade the flash")
         .allow_draws(66, "the tint steps down through 66 of the accent's 255ths");

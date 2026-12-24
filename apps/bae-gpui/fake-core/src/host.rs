@@ -266,6 +266,8 @@ pub struct FakeLibrary {
     pub upcoming_again: Arc<Mutex<Option<Vec<BridgeQueueEntry>>>>,
     /// What each other write of a playlist answers.
     pub playlist_write: Option<Result<(), BridgeError>>,
+    /// The error with which core refuses to queue a pin.
+    pub pin_refusal: Option<BridgeError>,
     /// What the Up Next read answers first.
     pub up_next: Result<Vec<BridgeQueueEntry>, BridgeError>,
     /// The repeat mode the queue is in as the library opens.
@@ -370,6 +372,7 @@ impl FakeLibrary {
             playlist_create: None,
             upcoming_again: Arc::default(),
             playlist_write: None,
+            pin_refusal: None,
             up_next: Ok(Vec::new()),
             repeat_mode: BridgeRepeatMode::Off,
             import_list: crate::import_list::FakeImportListFixtures::empty_library(),

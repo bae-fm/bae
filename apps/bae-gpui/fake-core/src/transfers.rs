@@ -100,7 +100,13 @@ impl FakeAppHandleDownloads {
 
 impl Downloads for FakeAppHandleDownloads {
     async fn queue_pins(self: Arc<Self>, release_ids: Vec<String>) -> Result<(), BridgeError> {
-        self.settings.line.write("queue_pin_releases", &format!("{release_ids:?}"), || Ok(())).await
+        let refusal = self.settings.library.pin_refusal.clone();
+        self.settings
+            .line
+            .write("queue_pin_releases", &format!("{release_ids:?}"), || {
+                refusal.map_or(Ok(()), Err)
+            })
+            .await
     }
 
     async fn unpin_releases(self: Arc<Self>, release_ids: Vec<String>) -> Result<(), BridgeError> {

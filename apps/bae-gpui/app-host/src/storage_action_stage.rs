@@ -1,6 +1,12 @@
 //! A test host's window over the fake core, from which the storage actions open.
 
-use std::{cell::Cell, cell::RefCell, path::PathBuf, rc::Rc, sync::Arc};
+use std::{
+    cell::Cell,
+    cell::RefCell,
+    path::{Path, PathBuf},
+    rc::Rc,
+    sync::Arc,
+};
 
 use bae_gpui_bae_kit::{
     strings::Strings,
@@ -10,10 +16,12 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{LibrarySessionHandle, PreparedLibrary, StorageManagerStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
+use bae_gpui_bae_kit_views::{
+    focus, view_work_counter::ViewWorkCounter, Presentations, WindowAction,
+};
 use bae_gpui_fake_core::{
-    fake_config, FakeAppHandleDownloads, FakeAppHandleSync, FakeLibrary, FakeOutputs,
-    FakeReleaseEditor, FakeStorage, RecordedCall,
+    fake_config, FakeAppHandle, FakeAppHandleDownloads, FakeAppHandleSync, FakeBridgeHost,
+    FakeLibrary, FakeOutputs, FakeReleaseEditor, FakeStorage, RecordedCall,
 };
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
@@ -27,7 +35,7 @@ use bae_gpui_storage_manager::{
     ChooseFolder, OutputFolderFile, StorageActionRunner, StorageActionTargets,
 };
 use gpui::{
-    div, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render, Styled,
+    div, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render, Styled,
     Window,
 };
 
@@ -56,8 +64,65 @@ impl Render for Stage {
     }
 }
 
-/// The folder panels that wait for an answer.
-type OpenPanels = Rc<RefCell<Vec<(FilePanel<PathBuf>, PathAnswer)>>>;
+/// Save presets of two formats, the second used last.
+pub fn seed_formats(library: &mut FakeLibrary) {
+    let saving = &mut library.seed.as_mut().unwrap().saving;
+    saving.save_presets = vec![format("a", "Archive"), format("b", "Car")];
+    saving.can_delete_save_preset = true;
+    saving.last_save_preset = format("b", "Car");
+}
+
+/// The folder panels a window asked for, which wait for the test's answer.
+pub type OpenPanels = Rc<RefCell<Vec<(FilePanel<PathBuf>, PathAnswer)>>>;
+
+/// A folder chooser that keeps each panel in `panels`.
+pub fn panels_into(panels: &OpenPanels) -> ChooseFolder {
+    let asked = panels.clone();
+    Rc::new(move |panel, answer, _, _| {
+        asked.borrow_mut().push((panel, answer));
+        Some(Ok(()))
+    })
+}
+
+/// What [`runner`] is made of in a window.
+pub struct RunnerParts<'a> {
+    pub release_editor: Arc<FakeReleaseEditor>,
+    pub handle: Arc<FakeAppHandle>,
+    pub host: Arc<FakeBridgeHost>,
+    pub config: Entity<BridgeConfig>,
+    /// Where the runner keeps the output folder.
+    pub preferences: &'a Path,
+    pub choose_folder: ChooseFolder,
+    pub settings: Entity<SettingsNavigation>,
+    pub open_settings: WindowAction,
+    pub stack: Entity<Presentations>,
+    pub ui: Entity<UiStore>,
+    pub unanswered: UnansweredCount,
+    pub theme: Entity<GpuiWindowTheme>,
+    pub strings: Entity<Strings>,
+}
+
+/// The storage actions over the fake library `handle`.
+pub fn runner(parts: RunnerParts, cx: &mut App) -> Runner {
+    let outputs = parts.handle.outputs(parts.host);
+    StorageActionRunner::new(
+        parts.release_editor,
+        LibrarySessionHandle::sync(parts.handle.as_ref()),
+        parts.handle.downloads(),
+        cx.new(|_| Outputs::new(outputs)),
+        parts.config,
+        cx.new(|_| format("b", "Car")),
+        OutputFolderFile::new(parts.preferences),
+        parts.choose_folder,
+        parts.settings,
+        parts.open_settings,
+        parts.stack,
+        parts.ui,
+        parts.unanswered,
+        parts.theme,
+        parts.strings,
+    )
+}
 
 /// The runner over a fake library, with the folder panels it asked for waiting for the test's
 /// answer.
@@ -98,21 +163,14 @@ impl Actions {
         .await;
         let line = stage.app.host.line.clone();
         let mut library = FakeLibrary::new("actions");
-        let saving = &mut library.seed.as_mut().unwrap().saving;
-        saving.save_presets = vec![format("a", "Archive"), format("b", "Car")];
-        saving.can_delete_save_preset = true;
-        saving.last_save_preset = format("b", "Car");
+        seed_formats(&mut library);
         let mut release_editor = FakeReleaseEditor::new(line);
         script(&mut library, &mut release_editor);
         let handle = stage.app.host.prepared(Arc::new(library)).open(false).unwrap();
-        let outputs = handle.outputs(stage.app.host.clone());
+        let host = stage.app.host.clone();
         let preferences = tempfile::tempdir().unwrap();
         let panels = Rc::new(RefCell::new(Vec::new()));
-        let asked = panels.clone();
-        let choose_folder: ChooseFolder = Rc::new(move |panel, answer, _, _| {
-            asked.borrow_mut().push((panel, answer));
-            Some(Ok(()))
-        });
+        let choose_folder = panels_into(&panels);
         let opened_settings = Rc::new(Cell::new(0));
         let opened = opened_settings.clone();
         let count = UnansweredCount::default();
@@ -130,24 +188,22 @@ impl Actions {
                     alert.update(cx, |alert, cx| alert.place_pending(id, cx));
                     let config = cx.new(|_| fake_config("actions"));
                     let settings = cx.new(|_| SettingsNavigation::default());
-                    let runner = StorageActionRunner::new(
-                        Arc::new(release_editor),
-                        LibrarySessionHandle::sync(handle.as_ref()),
-                        handle.downloads(),
-                        cx.new(|_| Outputs::new(outputs)),
-                        config.clone(),
-                        cx.new(|_| format("b", "Car")),
-                        OutputFolderFile::new(preferences.path()),
+                    let parts = RunnerParts {
+                        release_editor: Arc::new(release_editor),
+                        handle,
+                        host,
+                        config: config.clone(),
+                        preferences: preferences.path(),
                         choose_folder,
-                        settings.clone(),
-                        Rc::new(move |_, _| opened.set(opened.get() + 1)),
-                        stage.stack.clone(),
-                        cx.new(|cx| UiStore::new(alert.clone(), cx)),
-                        count,
-                        stage.theme.clone(),
-                        stage.strings.clone(),
-                    );
-                    (runner, config, settings, alert)
+                        settings: settings.clone(),
+                        open_settings: Rc::new(move |_, _| opened.set(opened.get() + 1)),
+                        stack: stage.stack.clone(),
+                        ui: cx.new(|cx| UiStore::new(alert.clone(), cx)),
+                        unanswered: count,
+                        theme: stage.theme.clone(),
+                        strings: stage.strings.clone(),
+                    };
+                    (runner(parts, cx), config, settings, alert)
                 })
             })
             .unwrap();

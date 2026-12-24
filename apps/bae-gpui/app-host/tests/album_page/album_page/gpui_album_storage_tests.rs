@@ -12,7 +12,8 @@ use bae_gpui_storage_cells::GpuiStorageChip;
 use bae_gpui_work_budgets::{storage_sheet_answer, WorkBudget};
 use gpui::{point, TestAppContext};
 
-use super::storage_sheet_stage::{band, file, first_request, request, uploading, Sheet};
+use super::storage_sheet_stage::{band, file, request, uploading, Sheet, RELEASE};
+use crate::storage_fixtures::first_files_request;
 
 const SORT: &str = "subscribe_release_files.set_request";
 
@@ -63,9 +64,10 @@ async fn a_files_answer_renders_no_part_of_the_band(_cx: &mut TestAppContext) {
     let budget = storage_sheet_answer("Answer the files' read");
     let work = sheet.actions.stage.app.counted(budget, |_| {
         let files = vec![file("a.log"), file("b.log")];
-        storage
-            .release_files_read()
-            .owe(Ok(KeyedDetailDelivery { id: Some(first_request()), value: Some(files) }));
+        storage.release_files_read().owe(Ok(KeyedDetailDelivery {
+            id: Some(first_files_request(RELEASE)),
+            value: Some(files),
+        }));
     });
     assert!(sheet.shows("release-file-b.log"));
     for window in work.values() {
@@ -161,9 +163,10 @@ async fn retry_reads_the_files_again(_cx: &mut TestAppContext) {
         window.click("release-files-retry");
         window.visual.run_until_parked();
         let files = vec![file("a.log")];
-        storage
-            .release_files_read()
-            .owe(Ok(KeyedDetailDelivery { id: Some(first_request()), value: Some(files) }));
+        storage.release_files_read().owe(Ok(KeyedDetailDelivery {
+            id: Some(first_files_request(RELEASE)),
+            value: Some(files),
+        }));
     });
     assert!(sheet.shows("release-file-a.log"));
     sheet.finish();

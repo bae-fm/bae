@@ -31,7 +31,7 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_fake_core::{FakeAlbumCommands, FakeAppHandle, FakeLibrary, FakeOutputs};
 use bae_gpui_services::{app_error_alert::AppErrorAlert, ui_store::UiStore};
-use bae_gpui_work_budgets::{album_track, WorkBudget};
+use bae_gpui_work_budgets::{album_page_press, WorkBudget};
 use gpui::{
     div, point, px, AppContext, Background, Context, Entity, FocusHandle, InteractiveElement,
     IntoElement, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, ParentElement, Pixels,
@@ -226,13 +226,13 @@ impl Stage {
     /// Press the control or menu line `id`, after which the window draws once
     /// for each of `answers`.
     fn press_line(&mut self, id: &'static str, answers: usize) {
-        self.window.counted(album_track("Press a line", answers), |window| window.click(id));
+        self.window.counted(album_page_press("Press a line", answers), |window| window.click(id));
     }
 
     /// Control-click the rows of `numbers`, one after another.
     fn pick<const N: usize>(&mut self, numbers: [usize; N]) {
         for number in numbers {
-            self.click_row(album_track("Pick a track", 0), number, Modifiers::control());
+            self.click_row(album_page_press("Pick a track", 0), number, Modifiers::control());
         }
     }
 

@@ -16,9 +16,9 @@ fn current(number: usize, state: BridgeCurrentTrackState) -> BridgeAlbumTrackLis
 #[gpui::test]
 async fn double_click_plays_from_the_track(_cx: &mut TestAppContext) {
     let mut stage = four_tracks().await;
-    stage.click_row(album_track("Press a track", 0), 3, Modifiers::none());
+    stage.click_row(album_page_press("Press a track", 0), 3, Modifiers::none());
     let at = stage.center(row(3));
-    stage.window.counted(album_track("Double-click a track", 0), |window| {
+    stage.window.counted(album_page_press("Double-click a track", 0), |window| {
         let (position, button, modifiers) = (at, MouseButton::Left, Modifiers::none());
         window.visual.simulate_event(MouseDownEvent {
             position,
@@ -31,7 +31,7 @@ async fn double_click_plays_from_the_track(_cx: &mut TestAppContext) {
     });
     assert_eq!(stage.window.calls("play_release"), [r#"release-1, Some("track-3"), false"#]);
     stage.show(
-        album_track("Show the track playing", 0),
+        album_page_press("Show the track playing", 0),
         current(3, BridgeCurrentTrackState::Playing),
     );
     assert!(stage.row_labels(3).contains(&"Now playing".to_owned()));
@@ -106,8 +106,10 @@ async fn the_lead_pauses_and_resumes_the_playing_track(_cx: &mut TestAppContext)
     stage.rest_pointer_on(2);
     stage.press_line("track-play", 0);
     assert_eq!(stage.window.calls("pause").len(), 1);
-    stage
-        .show(album_track("Show the track paused", 0), current(2, BridgeCurrentTrackState::Paused));
+    stage.show(
+        album_page_press("Show the track paused", 0),
+        current(2, BridgeCurrentTrackState::Paused),
+    );
     stage.press_line("track-play", 0);
     assert_eq!(stage.window.calls("resume").len(), 1);
     stage.finish();

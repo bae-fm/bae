@@ -8,7 +8,8 @@ use bae_gpui_services::ui_store::LibraryPage;
 use bae_gpui_work_budgets::release_details_open;
 use gpui::TestAppContext;
 
-use super::stage::{answering, details, Album, Stage};
+use super::stage::{answering, Album, Stage};
+use crate::release_details_fixtures::details;
 
 async fn open_sheet() -> Stage {
     let answers = answering("release-1", vec![Some(details("Low Tide Hours", "Juno Vale"))]);

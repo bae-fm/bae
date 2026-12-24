@@ -5,6 +5,8 @@ mod album_grid_app_tests;
 #[cfg(test)]
 mod album_grid_tests;
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod album_page;
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod bae_app_smoke_tests;
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod grid_app_tests;

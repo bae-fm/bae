@@ -117,12 +117,44 @@ pub fn activity_bar_glide_at_120_hz() -> WorkBudget {
         .allow_draws(GLIDE_AT_120_HZ_DRAWS, "A quarter-second glide includes its endpoints")
 }
 
-/// A press on a track's row of the album page, or a line of its menu: GPUI draws the press and the
-/// release, then each answer the window shows once.
+/// A press on a control, a track's row or a menu line of the album page: GPUI draws the press and
+/// the release, then each answer the window shows once.
 #[cfg(debug_assertions)]
-pub fn album_track(interaction: &'static str, answers: usize) -> WorkBudget {
+pub fn album_page_press(interaction: &'static str, answers: usize) -> WorkBudget {
     WorkBudget::discrete(interaction)
         .allow_draws(2 + answers, "GPUI draws the press, the release and each answer")
+}
+
+/// A press on a control, a menu line or an alert's answer of the album page in the library's
+/// grid, after which the window shows each of `answers`.
+#[cfg(debug_assertions)]
+pub fn album_page_in_grid(interaction: &'static str, answers: usize) -> WorkBudget {
+    WorkBudget::discrete(interaction).allow_draws(
+        3 + answers,
+        "GPUI draws the focus moving on the press, then the release, what the press changes and \
+         each answer",
+    )
+}
+
+/// A press on the album's ⋯ in the library's grid, which opens its menu.
+#[cfg(debug_assertions)]
+pub fn album_options_open() -> WorkBudget {
+    WorkBudget::discrete("Open the album's options").allow_draws(
+        4,
+        "GPUI draws the focus moving on the press, then the release, the menu and the menu \
+         taking the focus",
+    )
+}
+
+/// A press that opens a sheet or the lightbox over the album page in the library's grid, whose
+/// reads answer `answers` times.
+#[cfg(debug_assertions)]
+pub fn album_page_sheet(interaction: &'static str, answers: usize) -> WorkBudget {
+    WorkBudget::discrete(interaction).allow_draws(
+        4 + answers,
+        "GPUI draws the focus moving on the press, then the release, the sheet, the sheet taking \
+         the focus and each answer",
+    )
 }
 
 /// A press, a choice or a Return in the release's fields that sends a change, which the form

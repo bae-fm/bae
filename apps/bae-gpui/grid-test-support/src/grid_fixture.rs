@@ -22,7 +22,8 @@ use bae_gpui_bae_kit_views::{
     view_work_counter::{ElementWork, ViewWorkCounter, WindowWork},
 };
 use bae_gpui_fake_core::{
-    FakeAlbumBrowse, FakeAlbumListing, FakeBridgeHost, FakeImages, FakeLibrary, OwedAnswers,
+    FakeAlbumBrowse, FakeAlbumListing, FakeAppHandle, FakeBridgeHost, FakeImages, FakeLibrary,
+    OwedAnswers,
 };
 use bae_gpui_services::ui_store::{TrackFlash, UiStore};
 use bae_gpui_test_support::Settling;
@@ -31,7 +32,7 @@ use gpui::{px, size, Entity, MouseButton, Pixels};
 use tempfile::TempDir;
 
 use crate::{
-    grid_window::{open_grid, GridReads, OpeningGrid},
+    grid_window::{open_grid, GridReads, GridWindowParts, OpeningGrid},
     test_detail::{TestDetail, TestDetails, DETAIL_HEIGHT},
 };
 
@@ -168,6 +169,17 @@ pub(crate) struct GridFixture {
     _preferences: TempDir,
 }
 
+/// The fake library that a grid's host reads and writes.
+pub(crate) struct HostedLibrary {
+    pub(crate) core: Arc<FakeBridgeHost>,
+    pub(crate) handle: Arc<FakeAppHandle>,
+    pub(crate) images: ImageStore<FakeImages>,
+    /// Answers the reads of `images`.
+    pub(crate) pictures: FakeImages,
+    /// Counts the reads and commands that core has not answered.
+    pub(crate) unanswered: UnansweredCount,
+}
+
 /// The most cards the rows near an 800 by 600 view have: four rows of three.
 pub(crate) const NEAR: usize = 12;
 
@@ -262,14 +274,39 @@ impl GridFixture {
     }
 
     /// `range` is what core answers a shift-click's range with.
+    pub(crate) async fn open_ranging(albums: Albums, range: Vec<String>) -> Self {
+        let commands = Rc::new(RefCell::new(Vec::new()));
+        let details = TestDetails::default();
+        let (picked, asked) = (commands.clone(), details.clone());
+        let host = move |_, window: GridWindowParts| {
+            let GridWindowParts { ui, stack, .. } = window;
+            AlbumGridHost::new(
+                move |command, _, _| picked.borrow_mut().push(command),
+                move |album, rows, _, cx| asked.build(album, rows, &ui, &stack, cx),
+                |error| panic!("{error}"),
+            )
+        };
+        let mut fixture = Self::open_hosting(albums, range, |_| {}, host).await;
+        fixture.commands = commands;
+        fixture.details = details;
+        fixture
+    }
+
+    /// Open the grid over `albums`, on a fake library that `script` sets up further. `host`
+    /// gives the grid's callbacks.
     #[expect(
         clippy::disallowed_methods,
         reason = "the test keeps its sort preferences in its own temporary folder"
     )]
-    pub(crate) async fn open_ranging(albums: Albums, range: Vec<String>) -> Self {
+    pub(crate) async fn open_hosting(
+        albums: Albums,
+        range: Vec<String>,
+        script: impl FnOnce(&mut FakeLibrary),
+        host: impl FnOnce(HostedLibrary, GridWindowParts) -> AlbumGridHost + 'static,
+    ) -> Self {
         let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
         app.settle().unwrap();
-        let core = FakeBridgeHost::empty_device();
+        let core = Arc::new(FakeBridgeHost::empty_device());
         let line = core.line.clone();
         // A test names its controls by string slices that live as long as it does.
         // A card of the grouped grid also has its artist's group in its name.
@@ -290,14 +327,22 @@ impl GridFixture {
         let listing = browse.listing.clone();
         let mut fake = FakeLibrary::new("grid-library");
         fake.browse = browse;
+        script(&mut fake);
         let handle = core.prepared(Arc::new(fake)).open(false).expect("the fake library opens");
-        let library = Rc::new(Library::new(handle, Arc::new(RecordingBugReporter::default())));
-        let images = ImageStore::new(Arc::new(FakeImages::new(line.clone())), app.cx.executor());
+        let library =
+            Rc::new(Library::new(handle.clone(), Arc::new(RecordingBugReporter::default())));
+        let pictures = FakeImages::new(line.clone());
+        let images = ImageStore::new(Arc::new(pictures.clone()), app.cx.executor());
         let preferences = tempfile::tempdir().unwrap();
         let count = UnansweredCount::default();
         let grouped = Rc::new(Cell::new(false));
-        let commands = Rc::new(RefCell::new(Vec::new()));
-        let details = TestDetails::default();
+        let hosted = HostedLibrary {
+            core,
+            handle,
+            images: images.clone(),
+            pictures,
+            unanswered: count.clone(),
+        };
         let flashes: Rc<RefCell<Vec<String>>> = Rc::default();
         let (settling, counter, opening) = app.cx.update(|cx| {
             focus::bind_keys(cx);
@@ -309,20 +354,8 @@ impl GridFixture {
                 unanswered: count.clone(),
                 grouped: grouped.clone(),
             };
-            let picked = commands.clone();
-            let asked = details.clone();
-            let opening = open_grid(
-                reads,
-                preferences.path(),
-                move |ui, menus| {
-                    AlbumGridHost::new(
-                        move |command, _, _| picked.borrow_mut().push(command),
-                        move |album, rows, _, cx| asked.build(album, rows, &ui, &menus, cx),
-                        |error| panic!("{error}"),
-                    )
-                },
-                cx,
-            );
+            let host = move |window| host(hosted, window);
+            let opening = open_grid(reads, preferences.path(), host, cx);
             let flashed = flashes.clone();
             cx.subscribe(&opening.ui, move |_, flash: &TrackFlash, _| {
                 flashed.borrow_mut().push(flash.0.clone())
@@ -351,8 +384,8 @@ impl GridFixture {
             grouped,
             slot,
             offsets,
-            commands,
-            details,
+            commands: Rc::default(),
+            details: TestDetails::default(),
             flashes,
             counter,
             frame_time: FRAME,

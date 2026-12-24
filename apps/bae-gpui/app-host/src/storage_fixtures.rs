@@ -1,8 +1,10 @@
-//! The storage rows, list requests, selections and refusals that the transfer, storage and setup
-//! tests share.
+//! The storage rows, list requests, selections, refusals, bands and files that the transfer,
+//! storage, album page and setup tests share.
 
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeErrorCategory, BridgeHeldStorageSelection, BridgeReleaseStorageAction,
+    BridgeError, BridgeErrorCategory, BridgeFile, BridgeFileKind, BridgeHeldStorageSelection,
+    BridgeReleaseFileColumn, BridgeReleaseFileOrder, BridgeReleaseFilesRequest,
+    BridgeReleaseStorageAction, BridgeReleaseStorageBand, BridgeReleaseStorageState,
     BridgeSortDirection, BridgeStorageFailure, BridgeStorageFilter, BridgeStorageRow,
     BridgeStorageRowStatus, BridgeStorageSelection, BridgeStorageSoleRelease, BridgeStorageSort,
     BridgeStorageSortField,
@@ -43,4 +45,43 @@ pub fn storage_row(id: &str) -> BridgeStorageRow {
 
 pub fn storage_refusal(failure: BridgeStorageFailure) -> BridgeError {
     BridgeError::diagnostic(BridgeErrorCategory::Storage { failure }, "The fixture refused")
+}
+
+/// The files' read of `release`, as its Storage sheet first asks for it.
+pub fn first_files_request(release: &str) -> BridgeReleaseFilesRequest {
+    let order = BridgeReleaseFileOrder { column: BridgeReleaseFileColumn::Name, descending: false };
+    BridgeReleaseFilesRequest { release_id: release.into(), order }
+}
+
+/// A band of a release resting in `state`, which offers `actions`.
+pub fn release_band(
+    state: BridgeReleaseStorageState,
+    actions: &[BridgeReleaseStorageAction],
+) -> BridgeReleaseStorageBand {
+    BridgeReleaseStorageBand {
+        storage_state: state,
+        storage_actions: actions.to_vec(),
+        upload: None,
+        change: None,
+        transitioning: false,
+        unplayable_line: None,
+        shows_transfer_lines: false,
+        download_status: None,
+        move_to_this_device: None,
+    }
+}
+
+/// A file named `name`, whose id is its name.
+pub fn release_file(name: &str) -> BridgeFile {
+    BridgeFile {
+        id: name.to_owned(),
+        original_filename: name.to_owned(),
+        name: name.to_owned(),
+        folder: None,
+        kind: BridgeFileKind::Other,
+        file_size: 2_000,
+        content_type: "text/plain".to_owned(),
+        is_image: false,
+        audio_format: None,
+    }
 }

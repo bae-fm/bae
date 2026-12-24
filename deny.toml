@@ -370,6 +370,7 @@ deny = [
         "bae-gpui-playback-panes",
         "bae-gpui",
         "bae-gpui-app-host",
+        "bae-gpui-grid-test-support",
         "bae-gpui-shot-staging",
         "bae-gpui-component-shots",
         "bae-gpui-shots",
@@ -394,6 +395,7 @@ deny = [
         "bae-gpui-storage-manager",
         "bae-gpui-album-page",
         "bae-gpui-app-host",
+        "bae-gpui-grid-test-support",
         "bae-gpui-component-shots",
         "bae-gpui-shots",
     ] },
@@ -464,6 +466,7 @@ deny = [
     { crate = "bae-gpui-storage-manager", wrappers = [
         "bae-gpui-album-page",
         "bae-gpui-app-host",
+        "bae-gpui-grid-test-support",
         "bae-gpui",
         "bae-gpui-app-host", # Hosted footer and toolbar tests.
         "bae-gpui-test-support",
