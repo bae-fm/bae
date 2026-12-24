@@ -366,12 +366,27 @@ impl UiStore {
     }
 
     pub fn open_playlist(&mut self, playlist: String, cx: &mut Context<Self>) {
-        set(&mut self.side_pane.playlist, Some(playlist), cx);
+        self.set_open_playlist(Some(playlist), cx);
         self.open_side_pane(SidePaneTab::Playlists, cx);
     }
 
     pub fn close_playlist(&mut self, cx: &mut Context<Self>) {
-        set(&mut self.side_pane.playlist, None, cx);
+        self.set_open_playlist(None, cx);
+    }
+
+    /// Show the page of `playlist`, or the list when none. The sheet that edits the playlist
+    /// whose page this replaces goes with the page.
+    fn set_open_playlist(&mut self, playlist: Option<String>, cx: &mut Context<Self>) {
+        if self.side_pane.playlist == playlist {
+            return;
+        }
+        if let Some(replaced) = std::mem::replace(&mut self.side_pane.playlist, playlist) {
+            self.sheets.retain(|sheet| {
+                !matches!(&sheet.request,
+                    SheetRequest::EditPlaylist { playlist_id, .. } if *playlist_id == replaced)
+            });
+        }
+        cx.notify();
     }
 
     pub fn playlist_deleted(&mut self, playlist: &str, cx: &mut Context<Self>) {

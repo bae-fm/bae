@@ -95,6 +95,8 @@ impl<H: LibrarySessionHandle> PlaylistSheet<H> {
         });
         cx.observe(&parts.strings, |_, _, cx| cx.notify()).detach();
         cx.observe(&parts.theme, |_, _, cx| cx.notify()).detach();
+        cx.observe_in(&parts.ui, window, |sheet, _, window, cx| sheet.follow_request(window, cx))
+            .detach();
         Self {
             parts,
             request,
@@ -107,6 +109,15 @@ impl<H: LibrarySessionHandle> PlaylistSheet<H> {
             details: cx.focus_handle(),
             presented: None,
             _name_events: events,
+        }
+    }
+
+    /// Close the sheet once its request left `UiStore`, as when its playlist is gone. A write
+    /// that is out goes on.
+    fn follow_request(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some((id, _)) = &self.presented else { return };
+        if !self.parts.ui.read(cx).sheets().iter().any(|sheet| sheet.id == *id) {
+            self.close(window, cx);
         }
     }
 

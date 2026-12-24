@@ -10,6 +10,14 @@ async fn asking_to_delete() -> Stage {
     stage
 }
 
+/// The page of the person's own playlist, with its *Edit playlist* sheet open.
+async fn editing() -> Stage {
+    let mut stage = Stage::page(OWN).await;
+    stage.click(WorkBudget::discrete("Playlist options"), "playlist-options");
+    stage.click(playlist_edit("Edit playlist…"), "menu-line-1");
+    stage
+}
+
 /// Whether `window`'s last frame has the header and the entries of the page of the person's
 /// own playlist. It reads the frame's bounds and draws none, which a budget would count.
 fn draws_own_page(window: &mut HarnessWindow) -> bool {
@@ -99,5 +107,33 @@ async fn a_playlist_deleted_elsewhere_returns_to_the_list_on_its_entries_answer(
     stage.settle();
     assert_eq!(stage.open_playlist(), None);
     assert!(stage.shows(THEIRS), "{:?}", stage.words());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn the_editor_closes_as_its_playlist_is_deleted_elsewhere(_cx: &mut TestAppContext) {
+    let mut stage = editing().await;
+    stage.reads.answer_head("playlist-1", None);
+    stage.settle();
+    assert!(!stage.shows("sheet"), "{:?}", stage.words());
+    assert!(stage.sheets().is_empty(), "{:?}", stage.sheets());
+    assert!(stage.shows(THEIRS), "{:?}", stage.words());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_edit_that_fails_after_its_playlist_is_gone_shows_an_alert(_cx: &mut TestAppContext) {
+    let mut stage = editing().await;
+    let line = stage.window.app.host.line.clone();
+    line.hold("edit");
+    line.refuse_next_write("edit", busy());
+    stage.confirm(playlist_command("Save"));
+    stage.reads.answer_head("playlist-1", None);
+    stage.settle();
+    assert!(!stage.shows("sheet"), "{:?}", stage.words());
+    assert!(stage.shown_error().is_none(), "the save has not failed yet");
+    line.release("edit");
+    stage.settle();
+    assert!(stage.shown_error().is_some(), "{:?}", stage.words());
     stage.finish();
 }
