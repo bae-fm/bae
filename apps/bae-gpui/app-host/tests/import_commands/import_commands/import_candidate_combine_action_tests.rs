@@ -48,6 +48,7 @@ impl Combine {
                 count.clone(),
                 Rc::new(move |error, _| report.borrow_mut().push(error)),
                 |error| panic!("{error}"),
+                |detail| panic!("{detail}"),
             )
         });
         selection.update(cx, |selection, cx| {

@@ -108,6 +108,7 @@ pub struct ImportSelection {
     count: UnansweredCount,
     report: ImportErrorReporter,
     on_cancel_error: Rc<dyn Fn(BridgeError)>,
+    report_bug: Box<dyn Fn(&str)>,
     request: Option<BridgeImportListRequest>,
     keys: BTreeSet<Vec<u8>>,
     /// None after Select All and after several releases are selected at once.
@@ -127,12 +128,14 @@ impl ImportSelection {
         count: UnansweredCount,
         report: ImportErrorReporter,
         on_cancel_error: impl Fn(BridgeError) + 'static,
+        report_bug: impl Fn(&str) + 'static,
     ) -> Self {
         Self {
             list,
             count,
             report,
             on_cancel_error: Rc::new(on_cancel_error),
+            report_bug: Box::new(report_bug),
             request: None,
             keys: BTreeSet::new(),
             picked: None,
@@ -291,7 +294,12 @@ impl ImportSelection {
             if let Some(range) = range {
                 selection.take_range(range, cx);
             }
-            let Some(Picked { cursor, shift: Some(shift) }) = &selection.picked else { return };
+            let Some(Picked { cursor, shift: Some(shift) }) = &selection.picked else {
+                const DETAIL: &str = "A Shift range was read with no Shift gesture picked";
+                (selection.report_bug)(DETAIL);
+                (selection.report)(BridgeError::internal(DETAIL), cx);
+                return;
+            };
             if *cursor != end {
                 let (anchor, cursor) = (shift.anchor.clone(), cursor.clone());
                 selection.read_range(request, anchor, cursor, cx);

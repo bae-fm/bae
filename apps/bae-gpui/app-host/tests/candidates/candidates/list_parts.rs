@@ -71,9 +71,13 @@ impl ListParts {
             let alert = cx.new(AppErrorAlert::new);
             let ui = cx.new(|cx| UiStore::new(alert.clone(), cx));
             let selection = cx.new(|_| {
-                ImportSelection::new(handle.clone(), count.clone(), Rc::new(|_, _| {}), |error| {
-                    panic!("{error}")
-                })
+                ImportSelection::new(
+                    handle.clone(),
+                    count.clone(),
+                    Rc::new(|_, _| {}),
+                    |error| panic!("{error}"),
+                    |detail| panic!("{detail}"),
+                )
             });
             let store = cx.new(|_| ImportStore::default());
             let percents = store.read(cx).import_percents().clone();

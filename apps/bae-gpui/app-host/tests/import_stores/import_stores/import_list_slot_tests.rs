@@ -94,9 +94,15 @@ impl Test {
         let alert = cx.new(AppErrorAlert::new);
         let ui = cx.new(|cx| UiStore::new(alert, cx));
         let selection = cx.new(|_| {
-            ImportSelection::new(handle.clone(), count.clone(), Rc::new(|_, _| {}), |error| {
-                panic!("{error}");
-            })
+            ImportSelection::new(
+                handle.clone(),
+                count.clone(),
+                Rc::new(|_, _| {}),
+                |error| {
+                    panic!("{error}");
+                },
+                |detail| panic!("{detail}"),
+            )
         });
         let directory = tempfile::tempdir().unwrap();
         let preferences = BrowseSortPreferences::new(directory.path());

@@ -5,6 +5,7 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, ScanAlertWords},
+    diagnostics::report_bug,
     strings::Strings,
     BridgeArtistField, BridgeCandidateDraftSummary, BridgeCandidateImages, BridgeCandidateTracks,
     BridgeCandidateUnplayedFiles, BridgeDraftAlbum, BridgeError, BridgeFolderScanAlert,
@@ -408,12 +409,16 @@ impl<H: DesktopServices> DesktopSubscriptions<H> {
             BridgeImportListOrder::NewestFirst
         });
         let list = Rc::new(handle.import_list(bug_reporter.clone()));
+        let selection_bugs = bug_reporter.clone();
         let import_selection = cx.new(|_| {
             ImportSelection::new(
                 list.clone(),
                 unanswered.clone(),
                 reporting("Read the import selection"),
                 logging("Cancel an import selection read"),
+                move |detail| {
+                    report_bug(selection_bugs.as_ref(), "Read the import selection", detail, detail)
+                },
             )
         });
         let (import_list, import_rows) = ImportListSlot::new(

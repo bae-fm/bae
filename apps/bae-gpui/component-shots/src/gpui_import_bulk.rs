@@ -162,6 +162,7 @@ fn pane(shown: Shown, window: &mut Window, cx: &mut App) -> AnyElement {
                     UnansweredCount::default(),
                     Rc::new(|error, _| panic!("{error}")),
                     |error| panic!("{error}"),
+                    |detail| panic!("{detail}"),
                 )
             });
             selection.update(cx, |selection, cx| {

@@ -62,6 +62,7 @@ impl Test {
                 count.clone(),
                 Rc::new(move |error, _| report.borrow_mut().push(error)),
                 |error| panic!("{error}"),
+                |detail| panic!("{detail}"),
             )
         });
         Self { line, count, settled, work, fake, selection, errors }
