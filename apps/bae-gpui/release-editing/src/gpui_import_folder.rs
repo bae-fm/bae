@@ -136,9 +136,9 @@ pub struct GpuiImportFolder<I: Importer, P: PreviewAudio, S: PersonSources, H: I
     parts: ImportFolderParts<I, P, S, H>,
     banners: ImportBannersFocus,
     shown: Option<Shown<I, S, H>>,
-    /// The writes of the pictures dropped on the cover, one at a time. core runs a cover write
-    /// to its end, so nothing cancels one, and the person is told of a refused one whatever the
-    /// pane shows by then.
+    /// The writes of the pictures dropped on the cover, one at a time, which commit requests
+    /// wait for. core runs a cover write to its end, so nothing cancels one, and the person is
+    /// told of a refused one whatever the pane shows by then.
     cover_writes: WriteQueue,
     _subscriptions: [Subscription; 6],
 }
@@ -163,13 +163,10 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             details: cx.focus_handle(),
             error_details: cx.focus_handle(),
         };
-        let mut folder = Self {
-            parts,
-            banners,
-            shown: None,
-            cover_writes: WriteQueue::default(),
-            _subscriptions: subscriptions,
-        };
+        let cover_writes = WriteQueue::default();
+        cover_writes.follow(&parts.editing, cx);
+        let mut folder =
+            Self { parts, banners, shown: None, cover_writes, _subscriptions: subscriptions };
         folder.follow(window, cx);
         folder
     }

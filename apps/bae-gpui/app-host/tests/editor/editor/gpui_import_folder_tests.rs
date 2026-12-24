@@ -359,22 +359,36 @@ async fn an_import_waits_for_the_text_a_field_shows_to_be_stored(_cx: &mut TestA
     stage.finish();
 }
 
+/// Makes `change`, whose write `name` core owes the answer to, and then presses Import.
+fn import_while_owed(stage: &mut FolderStage, name: &str, change: fn(&mut FolderStage)) {
+    stage.window.app.host.line.hold(name);
+    change(stage);
+    stage.window.input("Import", |input| input.click("release-editor-identify-import"));
+    assert_eq!(stage.calls(name).len(), 1);
+    assert!(stage.imported.borrow().is_empty());
+}
+
+/// Core answers the write `name`, whose answer it owes.
+fn answer_owed_write(stage: &mut FolderStage, name: &str) {
+    let line = stage.window.app.host.line.clone();
+    stage.window.app.counted(WorkBudget::discrete("Core answers the write"), |_| {
+        line.release(name);
+    });
+}
+
+const FIELD: &str = "set_candidate_edit_field";
+
+/// Types into the album title, which keeps the focus.
+fn change_the_album_title(stage: &mut FolderStage) {
+    stage.window.input("Focus the album title", |input| input.click("album-title"));
+    stage.type_text("2");
+}
+
 /// Presses Import while core still owes the answer to the write of the field with the focus.
 async fn importing_while_the_write_is_owed() -> FolderStage {
     let mut stage = over(one_side(vec![track_row(1)])).await;
-    stage.window.app.host.line.hold("set_candidate_edit_field");
-    stage.window.input("Focus the album title", |input| input.click("album-title"));
-    stage.type_text("2");
-    stage.window.input("Import", |input| input.click("release-editor-identify-import"));
+    import_while_owed(&mut stage, FIELD, change_the_album_title);
     stage
-}
-
-/// Core stores the field's text.
-fn store_the_field(stage: &mut FolderStage) {
-    let line = stage.window.app.host.line.clone();
-    stage.window.app.counted(WorkBudget::discrete("Core stores the field"), |_| {
-        line.release("set_candidate_edit_field");
-    });
 }
 
 #[gpui::test]
@@ -382,7 +396,7 @@ async fn a_second_press_while_the_field_is_stored_imports_once(_cx: &mut TestApp
     let mut stage = importing_while_the_write_is_owed().await;
 
     stage.window.input("Import again", |input| input.click("release-editor-identify-import"));
-    store_the_field(&mut stage);
+    answer_owed_write(&mut stage, FIELD);
 
     assert_eq!(stage.calls("set_candidate_edit_field").len(), 1);
     assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
@@ -399,7 +413,7 @@ async fn leaving_the_folder_while_the_field_is_stored_imports_nothing(_cx: &mut 
             pane.update(cx, |pane, cx| pane.selection_changed(Some(SECOND.to_vec()), cx));
         });
     });
-    store_the_field(&mut stage);
+    answer_owed_write(&mut stage, FIELD);
 
     assert!(stage.imported.borrow().is_empty());
     stage.finish();
@@ -410,16 +424,98 @@ async fn an_import_pressed_while_the_shown_folder_is_read_again_runs(_cx: &mut T
     let mut stage = over(one_side(vec![track_row(1)])).await;
     stage.select(SECOND);
     stage.select(FIRST);
-    stage.window.app.host.line.hold("set_candidate_edit_field");
-    stage.window.input("Focus the album title", |input| input.click("album-title"));
-    stage.type_text("2");
-    stage.window.input("Import", |input| input.click("release-editor-identify-import"));
+    import_while_owed(&mut stage, FIELD, change_the_album_title);
 
     let again = Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft);
     stage.answer_all_but_left_out(again);
     let swapped = WorkBudget::discrete("The last read answers while the import waits");
     stage.window.app.counted(swapped, |_| stage.candidates.left_out.answer(FIRST.to_vec(), None));
-    store_the_field(&mut stage);
+    answer_owed_write(&mut stage, FIELD);
+
+    assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
+    stage.finish();
+}
+
+/// Puts the sheet of the draft's table on the second disc.
+fn place_the_sheet(stage: &mut FolderStage) {
+    stage.window.input("Open the sides and discs", |input| input.click("sheet-place-disc.cue"));
+    stage.window.input("Pick Disc 2", |input| input.click("menu-line-1"));
+}
+
+/// Gives the sheet of the draft's table its audio.
+fn bind_the_sheet(stage: &mut FolderStage) {
+    stage.window.input("Open the audio choices", |input| input.click("sheet-audio-disc.cue"));
+    stage.window.input("Pick the container", |input| input.click("menu-line-0"));
+}
+
+#[gpui::test]
+async fn an_import_waits_for_a_sheet_placement(_cx: &mut TestAppContext) {
+    let mut stage = over(sheet_sides()).await;
+    import_while_owed(&mut stage, "set_sheet_place", place_the_sheet);
+
+    answer_owed_write(&mut stage, "set_sheet_place");
+
+    assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_refused_sheet_placement_stops_the_import(_cx: &mut TestAppContext) {
+    let mut stage = over(sheet_sides()).await;
+    stage.window.app.host.line.refuse_next("set_sheet_place", unreadable());
+    import_while_owed(&mut stage, "set_sheet_place", place_the_sheet);
+
+    answer_owed_write(&mut stage, "set_sheet_place");
+
+    assert!(stage.imported.borrow().is_empty());
+    assert_eq!(stage.errors.borrow().len(), 1);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_sheet_placement_goes_after_the_field_and_the_import_after_both(
+    _cx: &mut TestAppContext,
+) {
+    let mut stage = over(sheet_sides()).await;
+    stage.window.app.host.line.hold("set_sheet_place");
+    import_while_owed(&mut stage, FIELD, |stage| {
+        change_the_album_title(stage);
+        place_the_sheet(stage);
+    });
+    assert!(stage.calls("set_sheet_place").is_empty());
+
+    answer_owed_write(&mut stage, FIELD);
+    assert_eq!(stage.calls("set_sheet_place").len(), 1);
+    assert!(stage.imported.borrow().is_empty());
+    answer_owed_write(&mut stage, "set_sheet_place");
+
+    assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_import_waits_for_a_sheet_binding(_cx: &mut TestAppContext) {
+    let unbound =
+        vec![BridgeTrackTableRun::Sheet { sheet: sheet(false), rows: vec![track_row(1)] }];
+    let mut stage =
+        over(vec![BridgeTrackTableSide { side: BridgeTrackSide::Flat, runs: unbound }]).await;
+    import_while_owed(&mut stage, "set_sheet_binding", bind_the_sheet);
+
+    answer_owed_write(&mut stage, "set_sheet_binding");
+
+    assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_import_waits_for_a_dropped_cover(_cx: &mut TestAppContext) {
+    let mut stage = FolderStage::showing_a_draft().await;
+    import_while_owed(&mut stage, "set_candidate_cover", |stage| {
+        take_the_picture(stage);
+        drop_on_the_cover(stage);
+    });
+
+    answer_owed_write(&mut stage, "set_candidate_cover");
 
     assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
     stage.finish();

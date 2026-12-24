@@ -4252,8 +4252,9 @@ take the text of the field that has the focus. They also wait for the changes
 that core has not answered (on the Mac, those to the labels and barcodes, and in
 the Import window also those to the fields, the pressing's facts, the album, the
 credits and the tracks; on Windows and Linux, those to the fields, the
-pressing's facts, the album, the credits and the tracks), and stop when core
-refuses one.
+pressing's facts, the album, the credits, the tracks and the sheets' placements
+and bindings, and the covers that pictures dropped on the cover make), and stop
+when core refuses one.
 
 **The pressing's fields.** On macOS, Windows and Linux, the editor lists the
 year, the media with each one's count, the labels with their catalog numbers,
