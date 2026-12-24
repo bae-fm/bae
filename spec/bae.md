@@ -7380,7 +7380,9 @@ When the read of what's playing from's tracks fails, the rows it hasn't read
 stay placeholders, and under them the queue says it couldn't read the rest,
 with *Details* and *Retry*, which reads them again. Turning shuffle on or off
 opens the list in the other order, and the new list shows no failure of the old
-one.
+one. On Windows and Linux the heading of what's playing from and that message
+show also when not even the count of its tracks was read; a Mac then shows
+neither.
 
 On Android, the system's playlist (the notification, the lock screen and
 Android Auto) is the current track, then Up Next from its first track, then
