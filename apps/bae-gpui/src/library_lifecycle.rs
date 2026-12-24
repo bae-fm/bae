@@ -3,6 +3,7 @@ use std::io;
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
+    appearance_preferences::GpuiAppearancePreferences,
     bridge_words::{DisplayError, LocalizedFailure},
     restore_preference::GpuiRestorePreference,
     text, BridgeError, BridgeErrorCategory, BridgeOpenError, BridgeScreen, BridgeUnfinishedRemoval,
@@ -458,6 +459,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         first: FirstRequest,
         cx: &mut Context<Self>,
     ) {
+        self.report_unread_appearance(cx);
         self.report_unread_restore(&services, cx);
         self.lifecycle.services = Some(services);
         let request = match first {
@@ -466,6 +468,17 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             FirstRequest::DevReset { profile } => LibraryRequest::DevReset(profile),
         };
         self.request(request, cx);
+    }
+
+    /// Says in the window's alert that bae can't read the saved appearance, so it uses the default.
+    fn report_unread_appearance(&self, cx: &mut Context<Self>) {
+        let strings = self.strings.read(cx);
+        let preferences = cx.global::<GpuiAppearancePreferences>();
+        let Some(failure) = preferences.read_failure(strings) else { return };
+        let line = text!(strings, Core, "ui.gpui.settings.appearance.unread_alert");
+        let error = DisplayError { line: line.into_owned(), ..failure };
+        let window = self.window.window_id();
+        self.alert.update(cx, |alert, cx| alert.report(window, error, None, cx));
     }
 
     /// Says in the window's alert that bae can't read Restore on launch, so the library it opens

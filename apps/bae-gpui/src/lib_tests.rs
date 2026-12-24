@@ -18,7 +18,7 @@ pub(super) fn install_test_appearance(cx: &mut TestAppContext) -> tempfile::Temp
     let directory = tempfile::tempdir().unwrap();
     cx.update(|cx| {
         cx.set_reduce_motion(true);
-        cx.set_global(GpuiAppearancePreferences::open(directory.path()).unwrap());
+        cx.set_global(GpuiAppearancePreferences::open(directory.path()));
     });
     directory
 }
@@ -76,7 +76,7 @@ async fn theme_across_windows_updates_once(cx: &mut TestAppContext) {
     let counter = cx.update(ViewWorkCounter::install);
     cx.update(|cx| {
         cx.set_reduce_motion(true);
-        cx.set_global(GpuiAppearancePreferences::open(directory.path()).unwrap());
+        cx.set_global(GpuiAppearancePreferences::open(directory.path()));
     });
     let open = |cx: &mut App| {
         open_window_with_locales(
@@ -106,7 +106,7 @@ async fn theme_across_windows_updates_once(cx: &mut TestAppContext) {
         br#"{"mode":"dark","tone":"plum","accent":"mint"}"#,
     )
     .unwrap();
-    let updated = GpuiAppearancePreferences::open(directory.path()).unwrap();
+    let updated = GpuiAppearancePreferences::open(directory.path());
     assert_eq!(
         updated.appearance(),
         GpuiAppearance {
@@ -133,7 +133,7 @@ fn appearance_preferences_default_a_missing_accent() {
     let directory = tempfile::tempdir().unwrap();
     let file = directory.path().join("appearance.json");
     std::fs::write(&file, br#"{"mode":"light","tone":"plum"}"#).unwrap();
-    let preferences = GpuiAppearancePreferences::open(directory.path()).unwrap();
+    let preferences = GpuiAppearancePreferences::open(directory.path());
     assert_eq!(preferences.appearance().mode, GpuiAppearanceMode::Light);
     assert_eq!(preferences.appearance().accent, AccentChoice::STANDARD);
 }
@@ -147,13 +147,16 @@ fn appearance_preferences_report_an_unknown_accent() {
     let directory = tempfile::tempdir().unwrap();
     let file = directory.path().join("appearance.json");
     std::fs::write(&file, br#"{"mode":"light","tone":"plum","accent":"unknown"}"#).unwrap();
-    let error = GpuiAppearancePreferences::open(directory.path())
-        .err()
-        .expect("opening preferences rejects an unknown accent");
-    assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
-    let message = error.to_string();
-    assert!(message.contains(file.to_str().unwrap()));
-    assert!(message.contains("Unknown accent \"unknown\""));
+    let preferences = GpuiAppearancePreferences::open(directory.path());
+    assert_eq!(preferences.appearance(), GpuiAppearance::default());
+    let strings = Strings::new(
+        LocalePreferences::default().resolve(),
+        MessageBugs::new(|detail| panic!("{detail}")),
+    );
+    let failure = preferences.read_failure(&strings).expect("an unknown accent can't be read");
+    let cause = failure.detail.expect("the notice has its cause");
+    assert!(cause.contains(file.to_str().unwrap()));
+    assert!(cause.contains("Unknown accent \"unknown\""));
 }
 
 #[cfg(target_os = "linux")]

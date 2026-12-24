@@ -129,6 +129,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> Render for GpuiSettingsAppearance<H
         let tone_label: SharedString = text!(strings, Appearance, "Tone").into_owned().into();
         let accent_label: SharedString = text!(strings, Appearance, "Accent").into_owned().into();
         let detail_label: SharedString = text!(strings, Localizable, "Detail").into_owned().into();
+        let unread = cx.global::<GpuiAppearancePreferences>().read_failure(strings);
         let modes =
             [GpuiAppearanceMode::System, GpuiAppearanceMode::Light, GpuiAppearanceMode::Dark]
                 .map(|mode| (mode, mode_title(mode, strings)))
@@ -211,6 +212,12 @@ impl<H: LibrarySessionHandle + LibraryCalls> Render for GpuiSettingsAppearance<H
             (detail_label, pictures),
         ]
         .map(|(label, control)| control_row(label, Some(control)));
+        // Why the saved choices can't be read, above the controls that replace them.
+        let unread = unread.map(|failure| {
+            let id = "settings-appearance-unread";
+            let notice = self.parts.failure_notice(id, &failure, theme, window, cx);
+            GpuiSection { eyebrow: None, title: None, content: notice, footer: None }
+        });
         let strings = self.parts.strings.read(cx);
         let rows = GpuiBox { rows: rows.into(), empty: None }.element(theme, strings, window, cx);
         let section = GpuiSection {
@@ -219,7 +226,8 @@ impl<H: LibrarySessionHandle + LibraryCalls> Render for GpuiSettingsAppearance<H
             content: rows.into_any_element(),
             footer: None,
         };
-        pane_column("settings-pane-appearance", vec![section], theme, cx)
+        let sections = unread.into_iter().chain([section]).collect();
+        pane_column("settings-pane-appearance", sections, theme, cx)
     }
 }
 

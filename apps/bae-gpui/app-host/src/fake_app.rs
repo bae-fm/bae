@@ -240,6 +240,7 @@ impl FakeApp {
         let (counter, settling, opening) = cx.update(|cx| {
             cx.set_quit_mode(QuitMode::Explicit);
             cx.set_reduce_motion(true);
+            cx.set_global(GpuiAppearancePreferences::open(settings.path()));
             let counter = ViewWorkCounter::install(cx);
             let settling = Settling::install(cx, host.line.clone());
             let theme = GpuiTheme::resolve(GpuiAppearance::default(), WindowAppearance::Light);
@@ -320,6 +321,7 @@ impl FakeApp {
         let app_host = host.clone();
         let restore = GpuiRestorePreference::open(settings.path());
         let root = cx.update(|cx| {
+            cx.set_global(GpuiAppearancePreferences::open(settings.path()));
             player_root_with_host(
                 cx,
                 look.theme(),
@@ -499,7 +501,7 @@ impl FakeApp {
         let settings = crate::settings_directory();
         let sorts = BrowseSortPreferences::new(settings.path());
         let restore = GpuiRestorePreference::open(settings.path());
-        let mut chosen = GpuiAppearancePreferences::open(settings.path())?;
+        let mut chosen = GpuiAppearancePreferences::open(settings.path());
         chosen.change(|appearance| *appearance = preferences)?;
         let root = cx.update(|cx| {
             cx.set_global(chosen);
@@ -594,8 +596,7 @@ impl FakeApp {
             ) -> Option<Entity<GpuiSettingsWindow>>
             + 'static,
     ) -> HarnessWindow {
-        let preferences = GpuiAppearancePreferences::open(edition_config)
-            .expect("the test's preferences can be read");
+        let preferences = GpuiAppearancePreferences::open(edition_config);
         self.cx.update(|cx| {
             cx.set_global(preferences);
         });

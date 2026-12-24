@@ -137,7 +137,8 @@ async fn a_refused_restore_save_keeps_the_switch(_cx: &mut TestAppContext) {
     settings.finish();
 }
 
-const UNREAD_RESTORE: &str = "bae could not read your Restore on launch choice, so it did not \
+pub(super) const UNREAD_RESTORE: &str =
+    "bae could not read your Restore on launch choice, so it did not \
                               restore playback.";
 
 /// The app after its launch, over a Restore on launch choice it can't read.

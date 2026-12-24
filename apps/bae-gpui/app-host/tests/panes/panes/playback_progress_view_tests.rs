@@ -42,7 +42,7 @@ impl Render for Strip {
 pub(super) async fn open(clock: Rc<Cell<i64>>) -> ComponentWindow<Strip> {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let settings = crate::settings_directory();
-    let preferences = GpuiAppearancePreferences::open(settings.path()).unwrap();
+    let preferences = GpuiAppearancePreferences::open(settings.path());
     app.cx.update(|cx| cx.set_global(preferences));
     ComponentWindow::open_in(app, move |window, cx| {
         let followed = follow_playback(

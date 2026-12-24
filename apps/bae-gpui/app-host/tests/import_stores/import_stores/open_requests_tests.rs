@@ -62,7 +62,7 @@ async fn incoming_folders_are_answered_after_a_cancelled_listing(_cx: &mut TestA
 async fn ask_to_open_folders_with_no_library(host: FakeBridgeHost) {
     let directory = tempfile::tempdir().unwrap();
     let mut app = FakeApp::open(host).await;
-    let preferences = GpuiAppearancePreferences::open(directory.path()).unwrap();
+    let preferences = GpuiAppearancePreferences::open(directory.path());
     app.cx.update(|cx| cx.set_global(preferences));
     app.settle().unwrap();
     app.counted(WorkBudget::discrete("Say to open a library"), |app| {

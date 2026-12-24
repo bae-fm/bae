@@ -3,17 +3,95 @@ use bae_gpui_bae_kit::{
     theme::{AccentChoice, SurfaceTone},
     BridgeError, BridgeErrorCategory,
 };
-use bae_gpui_fake_core::FakeLibrary;
+use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
-use super::Settings;
+use super::{playback_settings_interaction_tests::UNREAD_RESTORE, Settings};
+use crate::FakeApp;
+
+const UNREAD_APPEARANCE: &str = "bae could not read your saved appearance, so it uses the default.";
+
+/// An appearance file with an accent that bae doesn't offer.
+const UNKNOWN_ACCENT: &str = r#"{"mode":"dark","tone":"plum","accent":"unknown"}"#;
+
+/// The app after its launch over an appearance file that holds `contents`, which it can't read,
+/// and a Restore on launch file that holds `restore`, if any.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the test writes bad files over its own temporary preferences"
+)]
+async fn launched_over(contents: &'static str, restore: Option<&'static str>) -> FakeApp {
+    let host = FakeBridgeHost::with_library(FakeLibrary::new("library-1"));
+    let mut app = FakeApp::open_prepared(host, |folder| {
+        std::fs::write(folder.join("appearance.json"), contents).expect("a bad preference file");
+        if let Some(restore) = restore {
+            std::fs::write(folder.join("restore.json"), restore).expect("a bad preference file");
+        }
+    })
+    .await;
+    app.settle().expect("the library opens");
+    app.window.activate_accessibility();
+    app.settle().expect("the window settles");
+    assert_eq!(app.window.alert_message().as_deref(), Some(UNREAD_APPEARANCE));
+    app
+}
+
+#[gpui::test]
+async fn an_unknown_accent_opens_the_window_and_says_why(_cx: &mut TestAppContext) {
+    // No work budget: the test starts the app and makes no input.
+    let app = launched_over(UNKNOWN_ACCENT, None).await;
+    let cause = app.shown_error_detail().expect("the alert has its cause");
+    assert!(cause.contains(r#"Unknown accent "unknown""#), "{cause}");
+    app.finish();
+}
+
+#[gpui::test]
+async fn an_appearance_file_that_is_not_json_opens_the_window_and_says_why(
+    _cx: &mut TestAppContext,
+) {
+    // No work budget: the test starts the app and makes no input.
+    let app = launched_over("not JSON", None).await;
+    let cause = app.shown_error_detail().expect("the alert has its cause");
+    assert!(cause.contains("appearance.json"), "{cause}");
+    app.finish();
+}
+
+#[gpui::test]
+async fn choosing_an_accent_replaces_an_unread_appearance_file(_cx: &mut TestAppContext) {
+    let mut app = launched_over(UNKNOWN_ACCENT, None).await;
+    app.window.screen_reader_click("DefaultButton", "OK");
+    app.settle().expect("the alert closes");
+    let mut settings = Settings::over(app).await;
+    let note = format!("{UNREAD_APPEARANCE} Choose a theme, tone or accent to save a new one.");
+    assert!(settings.texts().contains(&note));
+    assert_eq!(settings.chosen("Theme"), "System");
+    assert_eq!(settings.node("RadioButton", "Pink")["aria"]["toggled"], "True");
+
+    let budget = WorkBudget::discrete("choosing_an_accent_replaces_an_unread_appearance_file");
+    settings.interaction(budget, |window| window.click("mint"));
+
+    let texts = settings.texts();
+    assert!(!texts.contains(&note), "{texts:?}");
+    // A file that can't be read opens with Pink.
+    assert_eq!(stored(&settings).accent, AccentChoice::Mint);
+    settings.finish();
+}
+
+#[gpui::test]
+async fn unread_appearance_and_restore_files_each_show_an_alert(_cx: &mut TestAppContext) {
+    let mut app = launched_over("not JSON", Some("not JSON")).await;
+
+    let budget = WorkBudget::discrete("unread_appearance_and_restore_files_each_show_an_alert");
+    app.interaction(budget, |window| window.screen_reader_click("DefaultButton", "OK"));
+
+    assert_eq!(app.window.alert_message().as_deref(), Some(UNREAD_RESTORE));
+    app.finish();
+}
 
 /// The choices as the computer's preference file keeps them.
 fn stored(settings: &Settings) -> bae_gpui_bae_kit::appearance_preferences::GpuiAppearance {
-    GpuiAppearancePreferences::open(settings.preferences.path())
-        .expect("the saved preferences can be read")
-        .appearance()
+    GpuiAppearancePreferences::open(settings.app.preferences_folder()).appearance()
 }
 
 #[gpui::test]

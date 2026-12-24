@@ -12,8 +12,10 @@ use bae_gpui::{
     ApplicationServices, FirstRequest,
 };
 use bae_gpui_bae_kit::{
-    appearance_preferences::GpuiAppearancePreferences, configure_local_logging,
-    fonts::load_bundled_fonts, restore_preference::GpuiRestorePreference,
+    appearance_preferences::{GpuiAppearance, GpuiAppearancePreferences},
+    configure_local_logging,
+    fonts::load_bundled_fonts,
+    restore_preference::GpuiRestorePreference,
 };
 use bae_gpui_services::user_defaults_codable::BrowseSortPreferences;
 
@@ -87,8 +89,7 @@ fn main() -> io::Result<ExitCode> {
             let appearance = load_appearance(edition)
                 .map(|preferences| preferences.appearance())
                 .unwrap_or_default();
-            bae_gpui::show_launch_error(edition, &error, appearance, &reporter);
-            return Err(io::Error::other(error));
+            return fail_launch(edition, error, appearance, &reporter);
         }
     };
     #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -106,7 +107,13 @@ fn main() -> io::Result<ExitCode> {
     });
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     let update_service = updater.clone();
-    let preferences = load_appearance(edition)?;
+    let preferences = match load_appearance(edition) {
+        Ok(preferences) => preferences,
+        Err(error) => {
+            let error = LaunchError::Setup(error);
+            return fail_launch(edition, error, GpuiAppearance::default(), &reporter);
+        }
+    };
     let platform = gpui_platform::current_platform(false);
     let fonts = load_bundled_fonts(platform.text_system().as_ref());
     let sorts = BrowseSortPreferences::new(preferences.edition_config());
@@ -161,10 +168,22 @@ fn main() -> io::Result<ExitCode> {
     Ok(ExitCode::from(status))
 }
 
+/// Says in a window of its own why bae can't start, and ends the launch once the person closes it.
+fn fail_launch(
+    edition: Edition,
+    error: LaunchError,
+    appearance: GpuiAppearance,
+    reporter: &diagnostics::Reporter,
+) -> io::Result<ExitCode> {
+    bae_gpui::show_launch_error(edition, &error, appearance, reporter);
+    Err(io::Error::other(error))
+}
+
+/// The appearance preferences in the edition's configuration directory, or why there is none.
 fn load_appearance(edition: Edition) -> io::Result<GpuiAppearancePreferences> {
     config_directory(edition.name())
-        .and_then(|directory| GpuiAppearancePreferences::open(&directory))
-        .inspect_err(|error| diagnostics::log_failure("Load appearance preferences", error))
+        .map(|directory| GpuiAppearancePreferences::open(&directory))
+        .inspect_err(|error| diagnostics::log_failure("Find the configuration directory", error))
 }
 
 fn home_directory() -> io::Result<PathBuf> {

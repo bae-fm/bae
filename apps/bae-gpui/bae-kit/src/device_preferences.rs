@@ -1,6 +1,6 @@
 //! This device's own JSON files, such as its preferences, which are outside the library.
 
-use std::{fmt::Display, fs, io, path::Path};
+use std::{borrow::Cow, fmt::Display, fs, io, path::Path};
 
 use serde::{de::DeserializeOwned, Serialize};
 
@@ -40,6 +40,11 @@ pub fn replace_json_file(path: &Path, value: &impl Serialize) -> io::Result<()> 
 /// Logs that the device's preference file at `path` was not saved, and says so for an alert.
 pub fn not_saved(path: &Path, error: &io::Error, strings: &Strings) -> DisplayError {
     error_preference_save(path, error);
-    let line = text!(strings, Core, "ui.gpui.settings.not_saved");
+    failure_notice_words(text!(strings, Core, "ui.gpui.settings.not_saved"), error)
+}
+
+/// `line`, which says what a failed preference file means for the person, over `error` as its
+/// cause.
+pub(crate) fn failure_notice_words(line: Cow<'_, str>, error: &io::Error) -> DisplayError {
     DisplayError { detail: Some(error.to_string()), ..DisplayError::new(line.into_owned()) }
 }

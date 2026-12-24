@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     bridge_words::DisplayError,
-    device_preferences::{read_json_file, replace_json_file},
+    device_preferences::{failure_notice_words, read_json_file, replace_json_file},
     diagnostics::error_preference_read,
     strings::Strings,
 };
@@ -57,10 +57,7 @@ impl GpuiRestorePreference {
     pub fn read_failure(&self, strings: &Strings) -> Option<DisplayError> {
         let error = self.saved.as_ref().err()?;
         let line = text!(strings, Core, "ui.gpui.settings.playback.restore_unread");
-        Some(DisplayError {
-            detail: Some(error.to_string()),
-            ..DisplayError::new(line.into_owned())
-        })
+        Some(failure_notice_words(line, error))
     }
 
     /// Keeps the choice the person made. A failed write keeps the earlier one and answers with

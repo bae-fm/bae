@@ -5,8 +5,7 @@ use std::{cell::Cell, future::Future, rc::Rc};
 
 use bae_gpui_bae_kit::{
     bridge_words::{
-        side_pause_countdown_enabled, BridgeText, DisplayError, LocalizedFailure,
-        SIDE_PAUSE_CHOICES,
+        side_pause_countdown_enabled, BridgeText, LocalizedFailure, SIDE_PAUSE_CHOICES,
     },
     diagnostics::warn_replaced_write,
     restore_preference::GpuiRestorePreference,
@@ -21,8 +20,8 @@ use bae_gpui_bae_kit_services::{
     LibrarySessionHandle, Playback,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::kept_focus, view_work_counter::ViewWorkCounter, AlertButtonRole,
-    AlertRequest, FailureNotice, GpuiRow, GpuiSection, GpuiSpinner, NoticeLook, PopUpChoose,
+    control::Control, view_work_counter::ViewWorkCounter, AlertButtonRole, AlertRequest, GpuiRow,
+    GpuiSection, GpuiSpinner, PopUpChoose,
 };
 use bae_gpui_components::{BoxRow, GpuiBox, GpuiNote, GpuiRadio};
 use bae_gpui_now_playing::{CastRowPlace, GpuiCastRows};
@@ -401,7 +400,9 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
         cx: &mut App,
     ) -> Option<BoxRow> {
         let failure = self.stores.restore.read(cx).read_failure(self.parts.strings.read(cx))?;
-        Some(self.failure_notice("settings-restore-failed", &failure, theme, window, cx))
+        let notice =
+            self.parts.failure_notice("settings-restore-failed", &failure, theme, window, cx);
+        Some(BoxRow::Content(notice))
     }
 
     /// Off, Per track and Per album, each with what it does.
@@ -498,7 +499,8 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
             .and_then(|error| error.display_error(self.parts.strings.read(cx)));
         let rows = match failure {
             Some(failure) => {
-                vec![self.failure_notice("settings-receivers-failed", &failure, theme, window, cx)]
+                let id = "settings-receivers-failed";
+                vec![BoxRow::Content(self.parts.failure_notice(id, &failure, theme, window, cx))]
             }
             None if *store.lists_nothing().read(cx) => {
                 let strings = self.parts.strings.read(cx);
@@ -511,33 +513,6 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
         let title: SharedString =
             text!(strings, Localizable, "Receivers on your network").into_owned().into();
         self.section(Some(title), rows, None, theme, window, cx)
-    }
-
-    /// A notice of a failed read, with no Retry: the receivers' read answers again by itself, and
-    /// choosing again replaces an unread restore choice.
-    fn failure_notice(
-        &self,
-        id: &'static str,
-        failure: &DisplayError,
-        theme: GpuiTheme,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> BoxRow {
-        let details_focus = kept_focus(id, window, cx);
-        let notice = FailureNotice {
-            id,
-            title: None,
-            error: failure,
-            look: NoticeLook::Filled(Default::default()),
-            retry: None,
-            details_focus,
-        };
-        BoxRow::Content(notice.element(
-            self.parts.presentations.downgrade(),
-            &self.parts.strings,
-            theme,
-            cx,
-        ))
     }
 
     fn receiver_rows(&self, cx: &Context<Self>) -> Vec<BoxRow> {

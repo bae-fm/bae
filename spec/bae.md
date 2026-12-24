@@ -11729,14 +11729,23 @@ mode. Light and Dark keep the chosen mode when the desktop changes. Open
 windows and their in-app overlays use the chosen tone and bae accent. At
 startup, the app reads the edition's appearance preferences. The app uses the
 default choices when the file is missing and uses Pink when the file omits
-the accent. If the app cannot read the file or it contains an invalid
-choice, the app reports the error and exits. When the app cannot save a choice
-of theme, tone or accent, it says *Could not save that change.* with the cause
-behind *Details*, and keeps the choice it had. Native panels use the
-desktop's appearance. Before opening the player window, the Windows app
-reads the system's client-area animation setting and the Linux app reads
-the desktop portal's reduced-motion preference. On Linux, the app uses the
-portal's GNOME animation setting when the portal omits the standard setting.
+the accent. When the app cannot read the file or it contains an invalid
+choice, the app starts with the default choices and says in an alert *bae could
+not read your saved appearance, so it uses the default.* with the cause behind
+*Details*. Settings → Appearance says the same above its controls, followed by
+*Choose a theme, tone or accent to save a new one.* The file stays as it is
+until the person chooses a theme, tone or accent, which replaces it with the
+three choices that show. When the app also cannot read the saved Restore on
+launch choice, it says that in a second alert, after this one. When the app
+cannot find its configuration folder, it shows a window that says it could not
+start, with the cause behind *Details*, and exits when the person closes it.
+When the app cannot save a choice of theme, tone or accent, it says *Could not
+save that change.* with the cause behind *Details*, and keeps the choice it
+had. Native panels use the desktop's appearance. Before opening the player
+window, the Windows app reads the system's client-area animation setting and
+the Linux app reads the desktop portal's reduced-motion preference. On
+Linux, the app uses the portal's GNOME animation setting when the portal omits
+the standard setting.
 The apps follow changes while they run and use ordinary motion when they
 start without a desktop setting. With reduced motion, progress
 fills change immediately and the pill on a track with unknown length holds

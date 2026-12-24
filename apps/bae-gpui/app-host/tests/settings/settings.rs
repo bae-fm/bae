@@ -15,8 +15,6 @@ const PANE_LIST: &str = "bae_gpui_settings_window::settings_sidebar_view::Settin
 struct Settings {
     app: FakeApp,
     window: HarnessWindow,
-    /// This computer's preferences.
-    preferences: tempfile::TempDir,
 }
 
 impl Settings {
@@ -39,14 +37,10 @@ impl Settings {
     }
 
     /// The Settings window over `app`, whose library is open.
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test supplies its own temporary device preferences"
-    )]
     async fn over(mut app: FakeApp) -> Self {
-        let preferences = tempfile::tempdir().expect("make the preferences folder");
-        let window = app.open_settings(preferences.path()).await;
-        Self { app, window, preferences }
+        let preferences = app.preferences_folder().to_owned();
+        let window = app.open_settings(&preferences).await;
+        Self { app, window }
     }
 
     /// Sends `input` to the Settings window and holds its work to `budget`.

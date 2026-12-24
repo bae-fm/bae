@@ -9,6 +9,7 @@ use bae_gpui::{
     open_window_with_host, ApplicationServices, BuildStamp, FirstRequest,
 };
 use bae_gpui_bae_kit::{
+    appearance_preferences::GpuiAppearancePreferences,
     fonts::load_bundled_fonts,
     restore_preference::GpuiRestorePreference,
     strings::{LocalePreferences, MessageBugs},
@@ -57,6 +58,7 @@ fn native_app_child() {
         diagnostics::start(Ok(None), Ok(BridgeDiagnosticsConfig::Disabled));
     let sorts = BrowseSortPreferences::new(&private_home);
     let restore = GpuiRestorePreference::open(&private_home);
+    let appearance = GpuiAppearancePreferences::open(&private_home);
     let build = BuildStamp { version: "0.0-dev", revision: None };
     let services = ApplicationServices::new(
         Ok(private_home),
@@ -71,6 +73,7 @@ fn native_app_child() {
         .with_quit_mode(QuitMode::LastWindowClosed);
     let status =
         bae_gpui::run(application, primary, edition, services, reporter, move |cx, _, _, _| {
+            cx.set_global(appearance);
             let opening = open_window_with_host(
                 cx,
                 GpuiTheme::resolve(Default::default(), WindowAppearance::Light),

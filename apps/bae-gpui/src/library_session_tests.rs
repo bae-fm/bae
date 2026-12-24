@@ -60,6 +60,7 @@ async fn library_session_keeps_the_directory_failure_category_in_details(cx: &mu
         BridgeDiagnosticsConfig::Disabled,
         Arc::new(BugReports::default()),
     );
+    let _appearance = crate::tests::install_test_appearance(cx);
     let window = preview_window(cx).await;
     let mut visual = VisualTestContext::from_window(window.into(), cx);
     let root = window.root(&mut visual).unwrap();

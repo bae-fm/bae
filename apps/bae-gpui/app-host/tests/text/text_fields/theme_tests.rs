@@ -26,7 +26,7 @@ impl Render for OneField {
 /// and then took `to`.
 fn painted(from: GpuiAppearance, to: GpuiAppearance) -> Painted {
     let settings = crate::settings_directory();
-    let mut preferences = GpuiAppearancePreferences::open(settings.path()).unwrap();
+    let mut preferences = GpuiAppearancePreferences::open(settings.path());
     preferences.change(|appearance| *appearance = from).unwrap();
     let mut painter = Painter::new();
     painter.cx.update(|cx| cx.set_global(preferences));

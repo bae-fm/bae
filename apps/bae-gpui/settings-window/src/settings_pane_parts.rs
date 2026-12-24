@@ -1,14 +1,17 @@
 use std::{future::Future, io, path::Path};
 
 use bae_gpui_bae_kit::{
-    device_preferences::not_saved, strings::Strings, theme::GpuiWindowTheme, BridgeConfig,
-    BridgeError,
+    bridge_words::DisplayError,
+    device_preferences::not_saved,
+    strings::Strings,
+    theme::{GpuiTheme, GpuiWindowTheme},
+    BridgeConfig, BridgeError,
 };
 use bae_gpui_bae_kit_services::report_command;
 use bae_gpui_bae_kit_store::{UnansweredCommand, UnansweredCount};
-use bae_gpui_bae_kit_views::Presentations;
+use bae_gpui_bae_kit_views::{focus::kept_focus, FailureNotice, NoticeLook, Presentations};
 use bae_gpui_services::ui_store::UiStore;
-use gpui::{App, Entity, Window};
+use gpui::{AnyElement, App, Entity, Window};
 
 use crate::ReportFailure;
 
@@ -60,6 +63,28 @@ impl SettingsPaneParts {
     /// Where the reads and commands of a pane's stores count.
     pub(crate) fn unanswered(&self) -> &UnansweredCount {
         &self.unanswered
+    }
+
+    /// A pane's notice of a failed read, with no Retry: the receivers' read answers again by
+    /// itself, and choosing again replaces a saved choice that can't be read.
+    pub(crate) fn failure_notice(
+        &self,
+        id: &'static str,
+        failure: &DisplayError,
+        theme: GpuiTheme,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        let details_focus = kept_focus(id, window, cx);
+        let notice = FailureNotice {
+            id,
+            title: None,
+            error: failure,
+            look: NoticeLook::Filled(Default::default()),
+            retry: None,
+            details_focus,
+        };
+        notice.element(self.presentations.downgrade(), &self.strings, theme, cx)
     }
 
     /// Says in `window`'s alert that a choice bae keeps on this computer, in the file at `path`,
