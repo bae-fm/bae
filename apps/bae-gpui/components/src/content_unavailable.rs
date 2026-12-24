@@ -1,4 +1,8 @@
-use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
+use bae_gpui_bae_kit::{
+    strings::Strings,
+    text,
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
+};
 use bae_gpui_bae_kit_views::shot_elements::shot_text;
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, Div, IntoElement, ParentElement,
@@ -17,6 +21,28 @@ impl GpuiContentUnavailable {
     /// buttons of its own.
     pub fn actions_row() -> Div {
         div().flex().flex_wrap().justify_center().gap(ThemeSpace::EDGE + ThemeSpace::HAIRLINE)
+    }
+
+    /// The body of a window beside the main one while no library is open, where
+    /// `description` says what to open a library for.
+    pub fn no_library_loaded(
+        description: SharedString,
+        strings: &Strings,
+        theme: GpuiTheme,
+        cx: &App,
+    ) -> Div {
+        let unavailable = Self {
+            title: text!(strings, Localizable, "No library loaded").into_owned().into(),
+            description: Some(description),
+            actions: Vec::new(),
+        };
+        div()
+            .flex_1()
+            .min_h_0()
+            .flex()
+            .items_center()
+            .justify_center()
+            .child(unavailable.element(theme, cx))
     }
 
     pub fn element(self, theme: GpuiTheme, cx: &App) -> impl IntoElement {

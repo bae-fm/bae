@@ -246,20 +246,13 @@ impl GpuiStorageWindow {
         let strings = self.strings.read(cx);
         let direction = TextDirection::translated(strings);
         let Some(library) = &self.library else {
-            let unavailable = GpuiContentUnavailable {
-                title: text!(strings, Localizable, "No library loaded").into_owned().into(),
-                description: Some(
-                    text!(strings, Core, "ui.gpui.storage.no_library").into_owned().into(),
-                ),
-                actions: Vec::new(),
-            };
-            return div()
-                .flex_1()
-                .min_h_0()
-                .flex()
-                .items_center()
-                .justify_center()
-                .child(unavailable.element(theme, cx));
+            let description = text!(strings, Core, "ui.gpui.storage.no_library").into_owned();
+            return GpuiContentUnavailable::no_library_loaded(
+                description.into(),
+                strings,
+                theme,
+                cx,
+            );
         };
         let list =
             div().flex_1().min_w(px(440.)).min_h_0().flex().flex_col().children(library.list(

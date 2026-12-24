@@ -7,8 +7,8 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::{ErrorAlert, GpuiContentUnavailable, GpuiWindow, WindowFrame};
 use bae_gpui_services::app_error_alert::AppErrorAlert;
 use gpui::{
-    div, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render, Styled,
-    Subscription, Window,
+    AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render, Subscription,
+    Window,
 };
 
 /// What the Settings window shows while no library is open. A write that fails as its library
@@ -68,22 +68,10 @@ impl Render for GpuiSettingsNoLibrary {
         ViewWorkCounter::render(window, cx);
         let theme = self.theme.read(cx).theme();
         let strings = self.strings.read(cx);
-        let unavailable = GpuiContentUnavailable {
-            title: text!(strings, Localizable, "No library loaded").into_owned().into(),
-            description: Some(
-                text!(strings, Localizable, "Open a library first to access settings")
-                    .into_owned()
-                    .into(),
-            ),
-            actions: Vec::new(),
-        };
-        let body = div()
-            .flex_1()
-            .min_h_0()
-            .flex()
-            .items_center()
-            .justify_center()
-            .child(unavailable.element(theme, cx));
+        let description =
+            text!(strings, Localizable, "Open a library first to access settings").into_owned();
+        let body =
+            GpuiContentUnavailable::no_library_loaded(description.into(), strings, theme, cx);
         let frame = self.frame.frame(WindowFrame::for_window(window), body, theme, strings, cx);
         // Drawn last, so that an alert covers the window.
         let frame = frame.child(self.presentations.clone());
