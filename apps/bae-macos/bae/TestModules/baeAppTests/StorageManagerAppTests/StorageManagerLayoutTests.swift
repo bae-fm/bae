@@ -200,7 +200,8 @@ extension StorageManagerLayoutTests {
                 tableView.delegate as? MacTable.Coordinator
             )
 
-            let titles = coordinator.contextEntries(forRow: 0)
+            let menu = try #require(coordinator.rowMenu(forRow: 0))
+            let titles = menu.entries
                 .compactMap {
                     entry -> String? in
                     if case .item(let item) = entry { return item.title }

@@ -38,8 +38,7 @@ final class StorageContextMenu {
                 let coordinator = table.delegate as? MacTable.Coordinator,
                 table.numberOfRows > row
             else { continue }
-            let read = coordinator.contextEntries(forRow: row)
-            if !read.isEmpty { entries = read }
+            entries = coordinator.rowMenu(forRow: row)?.entries
         }
         return false
     }

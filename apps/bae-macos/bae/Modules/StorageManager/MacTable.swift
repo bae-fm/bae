@@ -523,30 +523,43 @@ extension MacTable.Coordinator {
         in tableView: NSTableView,
         at event: NSEvent
     ) {
-        guard let window = tableView.window, row >= 0,
-            let clicked = list.row(at: row)
+        guard let window = tableView.window, let rowMenu = rowMenu(forRow: row)
         else { return }
-        let offer = menuOffer(forClicked: clicked)
         let menu = MacMenus.present(
-            menuEntries(inspecting: clicked.id, offering: offer),
+            rowMenu.entries,
             over: window,
             at: .atClick(event),
             appearance: appearance
         )
-        if case .reading = offer, let menu {
-            showOfferOnceAnswered(in: menu, inspecting: clicked.id)
+        if let clickedId = rowMenu.readingFor, let menu {
+            showOfferOnceAnswered(in: menu, inspecting: clickedId)
         }
     }
 
-    /// The lines of the menu for a right click on `row`.
-    func contextEntries(forRow clickedRow: Int) -> [MacMenuEntry] {
-        guard clickedRow >= 0, let clicked = list.row(at: clickedRow) else {
-            return []
+    /// The menu for a right click on `row`; `nil` below the rows, and on a
+    /// row still loading.
+    func rowMenu(forRow row: Int) -> RowMenu? {
+        guard row >= 0 else { return nil }
+        guard let clicked = list.row(at: row) else {
+            logger.debug(
+                "A right click on row \(row) opens no menu: the row is still loading"
+            )
+            return nil
         }
-        return menuEntries(
-            inspecting: clicked.id,
-            offering: menuOffer(forClicked: clicked)
-        )
+        let offer = menuOffer(forClicked: clicked)
+        let entries = menuEntries(inspecting: clicked.id, offering: offer)
+        if case .reading = offer {
+            return RowMenu(entries: entries, readingFor: clicked.id)
+        }
+        return RowMenu(entries: entries, readingFor: nil)
+    }
+
+    /// The menu a right click on a row opens.
+    struct RowMenu {
+        let entries: [MacMenuEntry]
+        /// The clicked release, while the menu says it is reading and waits
+        /// for core's answer about the selection.
+        let readingFor: String?
     }
 
     /// The menu's lines: *Inspect* for the clicked release, then what
@@ -560,16 +573,15 @@ extension MacTable.Coordinator {
                 MacMenuItem("Inspect") { [self] in
                     setInspectorPresented(true, releaseId: clickedId)
                 }
-            ),
-            .divider,
+            )
         ]
         switch offer {
         case .reading:
-            entries.append(.reading)
+            entries += [.divider, .reading]
         case .nothing:
             break
         case .actions(let targets):
-            entries.append(contentsOf: actionEntries(for: targets))
+            entries += [.divider] + actionEntries(for: targets)
         }
         return entries
     }
