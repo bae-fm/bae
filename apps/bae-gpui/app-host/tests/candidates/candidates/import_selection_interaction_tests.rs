@@ -3,12 +3,13 @@
 use bae_gpui_app_host::import_fixtures::request;
 use bae_gpui_bae_kit::{BridgeImportListOpening, BridgeImportListViewChange};
 use bae_gpui_fake_core::FakeImportListFixtures;
-use bae_gpui_work_budgets::{import_list_delivery, import_list_selection};
+use bae_gpui_work_budgets::{import_list_delivery, import_list_selection, import_list_tab};
 use gpui::TestAppContext;
 
 use super::{
     sidebar_stage::{
-        entries, found_releases, on_tab, page, release_key, releases, selects, SidebarStage,
+        changes, entries, found_releases, on_tab, page, release_key, releases, selects,
+        SidebarStage,
     },
     table_stage::renders,
 };
@@ -37,6 +38,29 @@ async fn selects_all(_cx: &mut TestAppContext) {
     assert!(stage.lists("200 selected"));
     assert_eq!(stage.calls("keys"), [format!("{:?}", request())]);
     assert_eq!(stage.selected().len(), 200);
+    assert_eq!(stage.highlighted()[..3], ["Release 1", "Release 2", "Release 3"]);
+    stage.finish();
+}
+
+/// The picked row's focus goes with it out of view, so the list takes the keys, and the arrow
+/// picks the first release in view.
+#[gpui::test]
+async fn an_arrow_after_the_picked_row_scrolls_away_picks_the_first_in_view(
+    _cx: &mut TestAppContext,
+) {
+    let mut fixtures = two_hundred();
+    selects(&mut fixtures, vec![release_key(1)], Vec::new());
+    selects(&mut fixtures, vec![release_key(6)], Vec::new());
+    let mut stage = SidebarStage::open(fixtures).await;
+    stage.click("Release 1");
+    let pitch = stage.painted("Release 2").top() - stage.painted("Release 1").top();
+    stage.scroll(pitch * 5.);
+    stage.counted(import_list_selection("select the first row in view"), |stage| {
+        stage.keys("down");
+    });
+    let first = (request(), 5_u64, false);
+    assert_eq!(stage.calls("release_from"), [format!("{first:?}")]);
+    assert_eq!(stage.highlighted(), ["Release 6"]);
     stage.finish();
 }
 
@@ -60,12 +84,19 @@ async fn a_filter_drops_the_folders_it_hides(_cx: &mut TestAppContext) {
         left: vec![release_key(2)],
     };
     fixtures.change = Default::default();
-    fixtures.change.set((request(), skipped, vec![release_key(2)]), vec![Ok(hides)]);
+    fixtures.change.set((request(), skipped.clone(), vec![release_key(2)]), vec![Ok(hides)]);
     selects(&mut fixtures, Vec::new(), Vec::new());
+    changes(&mut fixtures, skipped.clone(), request(), Vec::new());
     let mut stage = SidebarStage::open(fixtures).await;
     stage.click("Release 2");
-    stage.click("Skipped");
+    stage.counted(import_list_tab("open the Skipped tab"), |stage| stage.click("Skipped"));
+    let change = (request(), skipped, vec![release_key(2)]);
+    assert_eq!(stage.calls("view_change"), [format!("{change:?}")]);
+    assert!(!stage.lists("Release 2"));
     assert_eq!(stage.selected(), Vec::<String>::new());
+    stage.click("Found");
+    assert!(stage.lists("Release 2"));
+    assert_eq!(stage.highlighted(), Vec::<String>::new());
     stage.finish();
 }
 

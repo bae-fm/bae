@@ -10,13 +10,13 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore};
 use bae_gpui_bae_kit_views::{
-    control::help_tip, focus::kept_focus, spoken_row_name, AnchorBounds, ContextMenu, GpuiMenuItem,
-    MenuEntry, MenuLines,
+    control::help_tip, spoken_row_name, AnchorBounds, ContextMenu, GpuiMenuItem, MenuEntry,
+    MenuLines,
 };
 use bae_gpui_release_editing::ImportReleaseSummary;
 use gpui::{
-    prelude::FluentBuilder, AnyElement, App, ElementId, InteractiveElement, IntoElement,
-    ParentElement, Role, SharedString, StatefulInteractiveElement, Styled, Window,
+    prelude::FluentBuilder, AnyElement, App, ElementId, FocusHandle, InteractiveElement,
+    IntoElement, ParentElement, Role, SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
 use crate::{
@@ -28,6 +28,8 @@ pub struct InvalidCandidateRow {
     pub id: ElementId,
     pub invalid: BridgeInvalidCandidate,
     pub selected: bool,
+    /// What has the keys while the person is on the row.
+    pub focus: FocusHandle,
 }
 
 impl InvalidCandidateRow {
@@ -39,8 +41,7 @@ impl InvalidCandidateRow {
         cx: &mut App,
     ) -> AnyElement {
         let theme = environment.theme.read(cx).theme();
-        let Self { id, invalid, selected } = self;
-        let focus = kept_focus(id.clone(), window, cx);
+        let Self { id, invalid, selected, focus } = self;
         let anchor = window
             .use_keyed_state((id.clone(), "anchor"), cx, |_, _| AnchorBounds::default())
             .read(cx)

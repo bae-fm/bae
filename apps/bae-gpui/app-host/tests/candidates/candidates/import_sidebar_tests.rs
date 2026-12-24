@@ -5,9 +5,10 @@ use bae_gpui_bae_kit::{
     BridgeImportListItem, BridgeImportListReveal, BridgeImportedRelease, BridgeTriageImportStatus,
 };
 use bae_gpui_services::settings_navigation::SettingsPage;
+use bae_gpui_work_budgets::import_list_add_discogs_key;
 use gpui::{Modifiers, MouseButton, MouseDownEvent, TestAppContext};
 
-use super::sidebar_stage::{found_releases, page, release_key, releases, SidebarStage};
+use super::sidebar_stage::{answered, found_releases, page, release_key, releases, SidebarStage};
 
 #[gpui::test]
 async fn a_reveal_selects_its_folder(_cx: &mut TestAppContext) {
@@ -26,10 +27,10 @@ async fn a_reveal_selects_its_folder(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn add_discogs_key_opens_the_import_settings(_cx: &mut TestAppContext) {
     let mut stage = SidebarStage::open(found_releases()).await;
-    let sidebar = stage.sidebar();
-    let invitation = stage.app.cx.update(|cx| sidebar.read(cx).empty_state(cx));
-    stage.window.visual.update(|window, cx| (invitation.on_add_discogs_key)(window, cx));
-    stage.app.settle().unwrap();
+    stage.show_empty_state();
+    stage.counted(import_list_add_discogs_key(), |stage| {
+        stage.click_named("Add Discogs key…");
+    });
     let page = stage.settings.read_with(&stage.app.cx, |settings, _| settings.selected_page());
     assert_eq!(page, SettingsPage::Import);
     assert_eq!(*stage.asked.borrow(), ["settings"]);
@@ -49,18 +50,17 @@ async fn a_double_press_opens_an_imported_rows_album(_cx: &mut TestAppContext) {
     fixtures.pages = Default::default();
     fixtures.pages.set(request(), vec![Ok(page(rows, (1, 0, 0)))]);
     let mut stage = SidebarStage::open(fixtures).await;
-    let painted = stage.window.painted_texts();
-    let row = painted.iter().find(|(words, _)| words == "Release 1").expect("the row");
-    let position = row.1.center();
+    let position = stage.painted("Release 1").center();
     stage.click("Release 1");
-    stage.window.visual.simulate_event(MouseDownEvent {
-        button: MouseButton::Left,
-        position,
-        modifiers: Modifiers::none(),
-        click_count: 2,
-        first_mouse: false,
+    stage.counted(answered("open an imported release's album", 0), |stage| {
+        stage.window.visual.simulate_event(MouseDownEvent {
+            button: MouseButton::Left,
+            position,
+            modifiers: Modifiers::none(),
+            click_count: 2,
+            first_mouse: false,
+        });
     });
-    stage.app.settle().unwrap();
     let asked = stage.ui.read_with(&stage.app.cx, |ui, _| ui.album_request());
     let asked = asked.expect("the album is asked for");
     assert_eq!(asked.album_id, "album");

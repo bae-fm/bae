@@ -29,6 +29,7 @@ mod import_selection_interaction_tests_single;
 mod import_sidebar_tests;
 mod import_standing_row_tests;
 mod import_watched_folder_tests;
+mod list_parts;
 mod pending_filter_menu_tests;
 mod redundant_icons_hidden_tests;
 mod sidebar_stage;

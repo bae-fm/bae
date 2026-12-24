@@ -1,16 +1,15 @@
 //! A window that draws the import list's table over a fake list that the test changes.
 
-use std::{cell::RefCell, rc::Rc, sync::Arc};
+use std::{cell::RefCell, rc::Rc};
 
-use bae_gpui_app_host::{import_fixtures::request, stage, test_strings::english, FakeApp};
+use bae_gpui_app_host::{import_fixtures::request, stage, FakeApp};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    theme::GpuiWindowTheme, BridgeError, BridgeFolderReleaseDecisionKey, BridgeImportGroupHeader,
-    BridgeImportGroupMember, BridgeImportListCount, BridgeImportListItem, BridgeImportQueueSummary,
-    BridgeSelectionSummary, BridgeTriageGroup, BridgeTriageRow, BridgeTriageTabCounts,
+    BridgeError, BridgeFolderReleaseDecisionKey, BridgeImportGroupHeader, BridgeImportGroupMember,
+    BridgeImportListCount, BridgeImportListItem, BridgeImportQueueSummary, BridgeSelectionSummary,
+    BridgeTriageGroup, BridgeTriageRow, BridgeTriageTabCounts,
 };
-use bae_gpui_bae_kit_services::{ImageStore, ImportKeys};
-use bae_gpui_bae_kit_store::{OutboxStore, UnansweredCount};
+use bae_gpui_bae_kit_services::ImportKeys;
 use bae_gpui_bae_kit_views::view_work_counter::WindowWork;
 use bae_gpui_fake_core::{
     FakeBridgeHost, FakeImages, FakeImportList, FakeImportListFixtures, FakeImportListPage,
@@ -19,21 +18,17 @@ use bae_gpui_import_window::{
     ImportCandidateTable, ImportCandidateTableLayout, ImportListEntryActions,
     ImportListRowEnvironment,
 };
-use bae_gpui_services::{
-    app_error_alert::AppErrorAlert,
-    import_list_slot::{ImportListPlace, ImportListSlot, ImportRows},
-    import_selection::ImportSelection,
-    import_store::ImportStore,
-    ui_store::UiStore,
-    user_defaults_codable::BrowseSortPreferences,
-};
+use bae_gpui_services::import_list_slot::{ImportListPlace, ImportListSlot, ImportRows};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, point, px, AppContext, Entity, IntoElement, Modifiers, ParentElement, Pixels, Point,
     ScrollDelta, ScrollEvent, Styled, WindowId,
 };
 
-use super::import_rows::{actions, folder_row, names, Asked};
+use super::{
+    import_rows::{actions, folder_row, names, Asked},
+    list_parts::{self, ListParts},
+};
 
 pub(super) const WIDTH: f32 = 420.;
 pub(super) const HEIGHT: f32 = 600.;
@@ -145,63 +140,16 @@ pub(super) struct TableStage {
 
 impl TableStage {
     /// A settled window over the table of a list of `fixtures`.
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test supplies its own temporary device preferences"
-    )]
     pub(super) async fn open(fixtures: FakeImportListFixtures) -> Self {
         let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
-        let line = app.host.line.clone();
-        let list = FakeImportList::new(line.clone(), fixtures);
-        let handle = Rc::new(list.handle());
-        let count = UnansweredCount::default();
-        let awaited = count.clone();
-        app.also_await(move |_| awaited.value());
-
         let table: Rc<RefCell<Option<Table>>> = Rc::default();
         let drawn = table.clone();
         let (window, menus) = stage::stacked(&app, move |_, _, _| {
             div().w(px(WIDTH)).h(px(HEIGHT)).children(drawn.borrow().clone()).into_any_element()
         })
         .await;
-
-        let directory = tempfile::tempdir().unwrap();
-        let preferences = BrowseSortPreferences::new(directory.path());
-        let images = ImageStore::new(Arc::new(FakeImages::new(line)), app.cx.executor());
-        let reported: Rc<RefCell<Vec<BridgeError>>> = Rc::default();
-        let reports = reported.clone();
-        let (slot, rows, environment) = app.cx.update(|cx| {
-            let alert = cx.new(AppErrorAlert::new);
-            let ui = cx.new(|cx| UiStore::new(alert, cx));
-            let selection = cx.new(|_| {
-                ImportSelection::new(handle.clone(), count.clone(), Rc::new(|_, _| {}), |error| {
-                    panic!("{error}")
-                })
-            });
-            let store = cx.new(|_| ImportStore::default());
-            let percents = store.read(cx).import_percents().clone();
-            let (slot, rows) = ImportListSlot::new(
-                handle,
-                store,
-                ui,
-                selection,
-                preferences.clone(),
-                preferences.import_order().unwrap(),
-                count,
-                Rc::new(move |error, _| reports.borrow_mut().push(error)),
-                |error| panic!("{error}"),
-                cx,
-            );
-            let environment = ImportListRowEnvironment::new(
-                GpuiWindowTheme::fixed(stage::theme(), cx),
-                cx.new(|_| english()),
-                images,
-                percents,
-                cx.new(|_| OutboxStore::new(false)),
-                menus,
-            );
-            (slot, rows, environment)
-        });
+        let parts = ListParts::new(&mut app, menus, fixtures);
+        let ListParts { list, slot, rows, environment, reported, directory, .. } = parts;
         slot.update(&mut app.cx, ImportListSlot::show);
 
         let asked = Asked::default();
@@ -228,8 +176,11 @@ impl TableStage {
     pub(super) fn mount(&mut self) {
         let (environment, actions) = (self.environment.clone(), self.actions.clone());
         let (slot, rows) = (self.slot.clone(), self.rows.clone());
-        let table = self.app.cx.update(|cx| {
-            cx.new(|cx| ImportCandidateTable::new(environment, actions, slot, rows, Vec::new(), cx))
+        let table = self.window.visual.update(|window, cx| {
+            cx.new(|cx| {
+                let selected = Vec::new();
+                ImportCandidateTable::new(environment, actions, slot, rows, selected, window, cx)
+            })
         });
         *self.table.borrow_mut() = Some(table);
         self.redraw();
@@ -264,13 +215,7 @@ impl TableStage {
         budget: WorkBudget,
         action: impl FnOnce(&mut Self),
     ) -> std::collections::HashMap<WindowId, WindowWork> {
-        self.app.settle().unwrap();
-        self.app.take_work();
-        action(self);
-        self.app.settle().unwrap();
-        let work = self.app.take_work();
-        budget.check(&work).unwrap_or_else(|error| panic!("{error}"));
-        work
+        list_parts::counted(self, |stage| &mut stage.app, budget, action)
     }
 
     /// One turn of the wheel that moves the rows up by `by`, or down when it is negative.
@@ -330,8 +275,7 @@ impl TableStage {
 
     /// The arguments of each call of the fake's `name` so far.
     pub(super) fn calls(&self, name: &str) -> Vec<String> {
-        let calls = self.app.host.line.calls();
-        calls.iter().filter(|call| call.name == name).map(|call| call.arguments.clone()).collect()
+        list_parts::calls(&self.app, name)
     }
 
     /// What the rows' handlers heard since the last call.

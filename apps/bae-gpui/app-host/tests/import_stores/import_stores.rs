@@ -4,7 +4,6 @@ mod find_online_source_switch_tests;
 mod folder_images_lightbox_tests;
 mod import_destination_tests;
 mod import_folder_entry_tests;
-mod import_list_selection_request_tests;
 mod import_list_slot_tests;
 mod import_selection_tests;
 mod import_store_pick_tests;

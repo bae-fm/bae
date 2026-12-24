@@ -253,9 +253,9 @@ pub use identify_service::IdentifyService;
 pub use list::{FollowedImportList, ImportListRead, ImportQueueSummary};
 pub use list::{
     ImportGroupHeader, ImportGroupMember, ImportListCount, ImportListFolds, ImportListItem,
-    ImportListOpening, ImportListOrder, ImportListRequest, ImportListReveal, ImportListView,
-    ImportListViewChange, ImportWindow, NarrowedCount, PendingFilter, PendingFilterEntry,
-    SearchText,
+    ImportListOpening, ImportListOrder, ImportListRelease, ImportListRequest, ImportListReveal,
+    ImportListView, ImportListViewChange, ImportWindow, NarrowedCount, PendingFilter,
+    PendingFilterEntry, SearchText,
 };
 #[cfg(any(test, feature = "test-utils"))]
 pub use release_editor::ReleaseEditParts;

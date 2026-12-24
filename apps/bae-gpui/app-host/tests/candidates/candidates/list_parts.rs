@@ -1,0 +1,138 @@
+//! What the stages that draw the import list share: the list, the stores that read it and the
+//! count of the answers it owes.
+
+use std::{cell::RefCell, rc::Rc, sync::Arc};
+
+use bae_gpui_app_host::{stage, test_strings::english, FakeApp};
+use bae_gpui_bae_kit::{strings::Strings, theme::GpuiWindowTheme, BridgeError};
+use bae_gpui_bae_kit_services::ImageStore;
+use bae_gpui_bae_kit_store::{OutboxStore, UnansweredCount};
+use bae_gpui_bae_kit_views::Presentations;
+use bae_gpui_fake_core::{FakeImages, FakeImportList, FakeImportListFixtures};
+use bae_gpui_import_window::ImportListRowEnvironment;
+use bae_gpui_services::{
+    app_error_alert::AppErrorAlert,
+    import_list_slot::{ImportListSlot, ImportRows},
+    import_selection::ImportSelection,
+    import_store::ImportStore,
+    ui_store::UiStore,
+    user_defaults_codable::BrowseSortPreferences,
+};
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::{AppContext, Entity, WindowId};
+
+pub(super) struct ListParts {
+    pub(super) list: Rc<FakeImportList>,
+    pub(super) slot: Entity<ImportListSlot>,
+    pub(super) rows: Entity<ImportRows>,
+    pub(super) store: Entity<ImportStore>,
+    pub(super) ui: Entity<UiStore>,
+    pub(super) selection: Entity<ImportSelection>,
+    pub(super) environment: ImportListRowEnvironment<FakeImages>,
+    /// The window's theme and words, which the environment draws the rows with.
+    pub(super) theme: Entity<GpuiWindowTheme>,
+    pub(super) strings: Entity<Strings>,
+    pub(super) count: UnansweredCount,
+    /// The failed reads that the slot reported.
+    pub(super) reported: Rc<RefCell<Vec<BridgeError>>>,
+    /// Where the list keeps the device's preferences.
+    pub(super) directory: tempfile::TempDir,
+}
+
+impl ListParts {
+    /// The list of `fixtures`, which the slot has not shown yet, in a window with `menus`.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the test supplies its own temporary device preferences"
+    )]
+    pub(super) fn new(
+        app: &mut FakeApp,
+        menus: Entity<Presentations>,
+        fixtures: FakeImportListFixtures,
+    ) -> Self {
+        let line = app.host.line.clone();
+        let list = FakeImportList::new(line.clone(), fixtures);
+        let handle = Rc::new(list.handle());
+        let count = UnansweredCount::default();
+        let awaited = count.clone();
+        app.also_await(move |_| awaited.value());
+
+        let directory = tempfile::tempdir().unwrap();
+        let preferences = BrowseSortPreferences::new(directory.path());
+        let images = ImageStore::new(Arc::new(FakeImages::new(line)), app.cx.executor());
+        let reported: Rc<RefCell<Vec<BridgeError>>> = Rc::default();
+        let reports = reported.clone();
+        let (theme, strings) =
+            app.cx.update(|cx| (GpuiWindowTheme::fixed(stage::theme(), cx), cx.new(|_| english())));
+        let words = (theme.clone(), strings.clone());
+        let (slot, rows, store, ui, selection, environment) = app.cx.update(|cx| {
+            let alert = cx.new(AppErrorAlert::new);
+            let ui = cx.new(|cx| UiStore::new(alert, cx));
+            let selection = cx.new(|_| {
+                ImportSelection::new(handle.clone(), count.clone(), Rc::new(|_, _| {}), |error| {
+                    panic!("{error}")
+                })
+            });
+            let store = cx.new(|_| ImportStore::default());
+            let percents = store.read(cx).import_percents().clone();
+            let (slot, rows) = ImportListSlot::new(
+                handle,
+                store.clone(),
+                ui.clone(),
+                selection.clone(),
+                preferences.clone(),
+                preferences.import_order().unwrap(),
+                count.clone(),
+                Rc::new(move |error, _| reports.borrow_mut().push(error)),
+                |error| panic!("{error}"),
+                cx,
+            );
+            let environment = ImportListRowEnvironment::new(
+                words.0,
+                words.1,
+                images,
+                percents,
+                cx.new(|_| OutboxStore::new(false)),
+                menus,
+            );
+            (slot, rows, store, ui, selection, environment)
+        });
+        Self {
+            list,
+            slot,
+            rows,
+            store,
+            ui,
+            selection,
+            environment,
+            theme,
+            strings,
+            count,
+            reported,
+            directory,
+        }
+    }
+}
+
+/// Run `action` on `stage`, whose app `app` answers, within `budget`, and answer what its
+/// windows drew.
+pub(super) fn counted<Stage>(
+    stage: &mut Stage,
+    app: fn(&mut Stage) -> &mut FakeApp,
+    budget: WorkBudget,
+    action: impl FnOnce(&mut Stage),
+) -> std::collections::HashMap<WindowId, bae_gpui_bae_kit_views::view_work_counter::WindowWork> {
+    app(stage).settle().unwrap();
+    app(stage).take_work();
+    action(stage);
+    app(stage).settle().unwrap();
+    let work = app(stage).take_work();
+    budget.check(&work).unwrap_or_else(|error| panic!("{error}"));
+    work
+}
+
+/// The arguments of each call of the fake's `name` so far.
+pub(super) fn calls(app: &FakeApp, name: &str) -> Vec<String> {
+    let calls = app.host.line.calls();
+    calls.iter().filter(|call| call.name == name).map(|call| call.arguments.clone()).collect()
+}

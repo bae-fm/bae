@@ -211,9 +211,7 @@ fn a_new_tab_keeps_the_previous_list_until_its_own_reads(cx: &mut TestAppContext
     test.settle(cx);
     test.assert_request(&request(), cx);
 
-    test.slot.update(cx, |slot, cx| {
-        slot.set_filters(ImportFilters { tab: BridgeTriageTab::Done, ..Default::default() }, cx)
-    });
+    test.slot.update(cx, |slot, cx| slot.set_tab(BridgeTriageTab::Done, cx));
     deliver(cx, &test.line);
     test.assert_request(&request(), cx);
     deliver(cx, &test.line);
@@ -243,7 +241,7 @@ fn a_view_change_opens_at_its_opening(cx: &mut TestAppContext) {
     test.settle(cx);
 
     let filters = ImportFilters { text: "folder".into(), ..Default::default() };
-    test.slot.update(cx, |slot, cx| slot.set_filters(filters.clone(), cx));
+    test.slot.update(cx, |slot, cx| slot.set_filter_text(filters.text.clone(), cx));
     test.settle(cx);
     test.assert_request(&next, cx);
     assert_eq!(test.scrolls.borrow().last(), Some(&opened(42)));
@@ -385,8 +383,7 @@ fn showing_hidden(
     let test = Test::new(fixtures, cx);
     test.show(cx);
     test.settle(cx);
-    let filters = ImportFilters { text: "hidden".into(), ..Default::default() };
-    test.slot.update(cx, |slot, cx| slot.set_filters(filters, cx));
+    test.slot.update(cx, |slot, cx| slot.set_filter_text("hidden".into(), cx));
     test.settle(cx);
     test.assert_request(&hidden, cx);
     (test, hidden, revealed)
@@ -537,8 +534,7 @@ fn view_changes_and_folds_take_out_what_they_hide(cx: &mut TestAppContext) {
     test.selection.update(cx, |selection, cx| selection.select_only(all.into_iter().collect(), cx));
     test.settle(cx);
 
-    let filters = ImportFilters { tab: BridgeTriageTab::Done, ..Default::default() };
-    test.slot.update(cx, |slot, cx| slot.set_filters(filters, cx));
+    test.slot.update(cx, |slot, cx| slot.set_tab(BridgeTriageTab::Done, cx));
     test.settle(cx);
     test.slot.update(cx, |slot, cx| slot.set_all_groups_expanded(false, cx));
     test.settle(cx);
@@ -632,8 +628,8 @@ fn a_chosen_entry_narrows_the_view(cx: &mut TestAppContext) {
     test.settle(cx);
 
     for expected in [needs_you, request()] {
-        let filters = ImportFilters { pending: expected.view.pending_filter, ..Default::default() };
-        test.slot.update(cx, |slot, cx| slot.set_filters(filters, cx));
+        let pending = expected.view.pending_filter;
+        test.slot.update(cx, |slot, cx| slot.set_pending_filter(pending, cx));
         test.settle(cx);
         test.assert_request(&expected, cx);
         test.assert_filters(&expected, cx);
@@ -654,8 +650,8 @@ fn counts_pending_view_change(cx: &mut TestAppContext) {
     test.show(cx);
     test.settle(cx);
 
-    let filters = ImportFilters { pending: next.view.pending_filter, ..Default::default() };
-    test.slot.update(cx, |slot, cx| slot.set_filters(filters, cx));
+    let pending = next.view.pending_filter;
+    test.slot.update(cx, |slot, cx| slot.set_pending_filter(pending, cx));
     while test.line.hand_on_next() {
         cx.run_until_parked();
         let published = test.slot.read_with(cx, |slot, _| slot.request() == Some(&next));

@@ -1,32 +1,25 @@
 //! A watched folder's *Refresh* and *Remove folder* in the list's menu.
 
-use bae_gpui_bae_kit::{
-    path_bytes, BridgeFolderScanStatus, BridgeFolderScans, BridgeWatchedFolder,
-    BridgeWatchedFolderScanStatus,
-};
+use bae_gpui_bae_kit::{BridgeFolderScanStatus, BridgeWatchedFolderScanStatus};
 use gpui::TestAppContext;
 
-use super::sidebar_stage::{answered, found_releases, SidebarStage};
+use super::{
+    sidebar_stage::{answered, found_releases, SidebarStage},
+    stage::{folder_scans, watched},
+};
+
+fn incoming() -> BridgeWatchedFolderScanStatus {
+    watched("Incoming", BridgeFolderScanStatus::NotScanned)
+}
 
 fn path() -> Vec<u8> {
-    path_bytes(std::path::Path::new("/incoming"))
+    incoming().folder.path
 }
 
 /// The list with the watched folder `Incoming`, its menu open over its commands.
 async fn folder_menu() -> SidebarStage {
     let mut stage = SidebarStage::open(found_releases()).await;
-    let folder = BridgeWatchedFolder {
-        path: path(),
-        path_text: "/incoming".into(),
-        name: "Incoming".into(),
-    };
-    let status = BridgeFolderScanStatus::NotScanned;
-    let scans = BridgeFolderScans {
-        statuses: vec![BridgeWatchedFolderScanStatus { folder, status }],
-        scanning: false,
-        has_problem: false,
-        alerts: Vec::new(),
-    };
+    let scans = folder_scans(vec![incoming()]);
     stage.app.cx.update(|cx| {
         stage.store.update(cx, |store, cx| store.apply_folder_scans(scans, cx)).unwrap();
     });

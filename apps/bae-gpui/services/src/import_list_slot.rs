@@ -3,7 +3,7 @@ use std::{future::Future, ops::Range, rc::Rc};
 use bae_gpui_bae_kit::{
     BridgeError, BridgeFolderReleaseDecisionKey, BridgeImportListCount, BridgeImportListFolds,
     BridgeImportListItem, BridgeImportListOpening, BridgeImportListOrder, BridgeImportListRequest,
-    BridgeImportListView, BridgeNarrowedCount,
+    BridgeImportListView, BridgeNarrowedCount, BridgePendingFilter, BridgeTriageTab,
 };
 use bae_gpui_bae_kit_services::{
     ImportErrorReporter, ImportKeys, ImportListHandle, ListReadFailed, PaginatedList,
@@ -25,6 +25,13 @@ pub struct ImportListPlace {
     pub candidate_key: Option<Vec<u8>>,
     pub position: usize,
     pub offset: Pixels,
+}
+
+/// One release of the list, and where it sits there.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ImportListRelease {
+    pub candidate_key: Vec<u8>,
+    pub position: usize,
 }
 
 /// Where the list's table is to scroll, said once for each list that opens at a place or reveals
@@ -257,6 +264,42 @@ impl ImportListSlot {
         }))
     }
 
+    /// Read the first release the list the rows show has at or past the position `start`,
+    /// going down it, or up it when `upward`: where an arrow key goes. `None` while the rows
+    /// still answer an earlier request. The read answers `None` when the list shows no release
+    /// there or the read failed, which the slot reports.
+    pub fn release_from(
+        &mut self,
+        start: usize,
+        upward: bool,
+        cx: &mut Context<Self>,
+    ) -> Option<Task<Option<ImportListRelease>>> {
+        let request = self.reading.clone().filter(|_| self.rows.read(cx).has_requested_window())?;
+        let start = u64::try_from(start).expect("a position of the list fits in 64 bits");
+        let read = (self.handle.release_from)(request, start, upward);
+        let mut command = self.count.command();
+        Some(cx.spawn(async move |slot, cx| {
+            let answer = command.run(read).await.and_then(|found| {
+                found
+                    .map(|release| {
+                        Ok(ImportListRelease {
+                            candidate_key: release.candidate_key,
+                            position: position(release.position)?,
+                        })
+                    })
+                    .transpose()
+            });
+            match answer {
+                Ok(found) => found,
+                Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => None,
+                Err(error) => {
+                    drop(slot.update(cx, |slot, cx| (slot.report)(error, cx)));
+                    None
+                }
+            }
+        }))
+    }
+
     pub fn report_viewport(
         &mut self,
         range: Range<usize>,
@@ -303,7 +346,21 @@ impl ImportListSlot {
         }
     }
 
-    pub fn set_filters(&mut self, filters: ImportFilters, cx: &mut Context<Self>) {
+    pub fn set_tab(&mut self, tab: BridgeTriageTab, cx: &mut Context<Self>) {
+        self.change_filters(|filters| filters.tab = tab, cx);
+    }
+
+    pub fn set_filter_text(&mut self, text: String, cx: &mut Context<Self>) {
+        self.change_filters(|filters| filters.text = text, cx);
+    }
+
+    pub fn set_pending_filter(&mut self, pending: BridgePendingFilter, cx: &mut Context<Self>) {
+        self.change_filters(|filters| filters.pending = pending, cx);
+    }
+
+    fn change_filters(&mut self, change: impl FnOnce(&mut ImportFilters), cx: &mut Context<Self>) {
+        let mut filters = self.ui.read(cx).import_filters().clone();
+        change(&mut filters);
         if self.ui.read(cx).import_filters() != &filters {
             self.ui.update(cx, |ui, cx| ui.set_import_filters(filters, cx));
             self.change_view(cx);

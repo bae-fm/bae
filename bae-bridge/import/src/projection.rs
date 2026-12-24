@@ -515,6 +515,12 @@ impl crate::types::BridgeImportListItem {
     }
 }
 
+impl crate::types::BridgeImportListRelease {
+    pub(crate) fn from_core(release: bae_import::ImportListRelease) -> Self {
+        Self { candidate_key: release.candidate_key.into(), position: release.position }
+    }
+}
+
 impl crate::types::BridgeImportListReveal {
     pub(crate) fn from_core(reveal: bae_import::ImportListReveal) -> Self {
         let bae_import::ImportListReveal { request, position } = reveal;

@@ -8,12 +8,9 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{FakeImportList, FakeImportListFixtures, OwedAnswers};
-use bae_gpui_services::{
-    import_list_selection_request::{SelectionAnswer, SelectionEdit, SelectionRun},
-    import_selection::ImportSelection,
-};
+use bae_gpui_services::import_selection::{ImportSelection, SelectionGesture};
 use bae_gpui_test_support::Settling;
-use gpui::{AppContext, Entity, Task, TestAppContext};
+use gpui::{AppContext, Entity, Modifiers, Task, TestAppContext};
 
 use super::{check_work, deliver};
 use crate::import_fixtures::request;
@@ -27,8 +24,17 @@ fn keys(values: &[&[u8]]) -> BTreeSet<Vec<u8>> {
     values.iter().map(|value| value.to_vec()).collect()
 }
 
-fn range(from: &[u8], to: &[u8]) -> SelectionRun {
-    SelectionRun { from: from.to_vec(), to: to.to_vec() }
+/// A range's two ends and the releases core lists between them.
+type Range<'a> = (&'a [u8], &'a [u8], &'a [&'a [u8]]);
+
+/// The fixtures whose list answers each range of `answers`.
+fn ranges(answers: &[Range<'_>]) -> FakeImportListFixtures {
+    let mut fixtures = FakeImportListFixtures::default();
+    for (from, to, listed) in answers {
+        let listed = listed.iter().map(|key| key.to_vec()).collect();
+        fixtures.range.set((request(), from.to_vec(), to.to_vec()), vec![Ok(listed)]);
+    }
+    fixtures
 }
 
 struct Test {
@@ -76,17 +82,8 @@ impl Test {
         self.selection.update(cx, |selection, cx| selection.select_only(keys(values), cx));
     }
 
-    fn adjust(
-        &self,
-        add: &[&[u8]],
-        remove: &[&[u8]],
-        range: Option<SelectionRun>,
-        cx: &mut TestAppContext,
-    ) {
-        let edit = SelectionEdit::Adjust { add: keys(add), remove: keys(remove), range };
-        self.selection.update(cx, |selection, cx| {
-            selection.apply(SelectionAnswer::Change { edit, anchor: None }, cx)
-        });
+    fn pick(&self, key: &[u8], gesture: SelectionGesture, cx: &mut TestAppContext) {
+        self.selection.update(cx, |selection, cx| selection.pick(key.to_vec(), gesture, cx));
     }
 
     fn assert_keys(&self, expected: &[&[u8]], cx: &TestAppContext) {
@@ -120,23 +117,17 @@ fn acting_before_a_list_fails(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn replacing_gestures_let_go_of_hidden_keys(cx: &mut TestAppContext) {
-    let mut fixtures = FakeImportListFixtures::default();
-    fixtures.range.set(
-        (request(), SHOWN.to_vec(), OTHER.to_vec()),
-        vec![Ok(vec![SHOWN.to_vec(), OTHER.to_vec()])],
-    );
+    let mut fixtures = ranges(&[(SHOWN, OTHER, &[SHOWN, OTHER])]);
     fixtures.keys.set(request(), vec![Ok(vec![SHOWN.to_vec(), OTHER.to_vec()])]);
     let test = Test::on_list(cx, fixtures);
     test.select(&[HIDDEN], cx);
-    test.adjust(&[SHOWN], &[], None, cx);
+    test.pick(SHOWN, SelectionGesture::Toggle, cx);
     test.assert_keys(&[HIDDEN, SHOWN], cx);
-    test.adjust(&[], &[SHOWN], None, cx);
-    test.assert_keys(&[HIDDEN], cx);
-    test.adjust(&[], &[], Some(range(SHOWN, OTHER)), cx);
+    test.pick(OTHER, SelectionGesture::Extend, cx);
     test.settle(cx);
     test.assert_keys(&[HIDDEN, SHOWN, OTHER], cx);
 
-    test.select(&[SHOWN], cx);
+    test.pick(SHOWN, SelectionGesture::Replace, cx);
     test.assert_keys(&[SHOWN], cx);
     test.select(&[HIDDEN], cx);
     test.selection.update(cx, |selection, cx| selection.select_all(cx));
@@ -337,16 +328,12 @@ fn click_cancels_select_all(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn click_cancels_range(cx: &mut TestAppContext) {
-    let from = b"/music/A";
-    let to = b"/music/C";
-    let mut fixtures = FakeImportListFixtures::default();
-    fixtures
-        .range
-        .set((request(), from.to_vec(), to.to_vec()), vec![Ok(vec![from.to_vec(), to.to_vec()])]);
-    let test = Test::on_list(cx, fixtures);
+    let from: &[u8] = b"/music/A";
+    let to: &[u8] = b"/music/C";
+    let test = Test::on_list(cx, ranges(&[(from, to, &[from, to])]));
+    test.select(&[from], cx);
     test.line.hold("keys_between");
-    test.adjust(&[from, to], &[], Some(range(from, to)), cx);
-    test.assert_keys(&[from, to], cx);
+    test.pick(to, SelectionGesture::Extend, cx);
     test.assert_waiting("keys_between", cx);
 
     test.select(&[CLICKED], cx);
@@ -358,27 +345,62 @@ fn click_cancels_range(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn range_joins_the_kept_keys(cx: &mut TestAppContext) {
-    let from = b"/music/A";
-    let to = b"/music/B";
-    let mut fixtures = FakeImportListFixtures::default();
-    fixtures
-        .range
-        .set((request(), from.to_vec(), to.to_vec()), vec![Ok(vec![from.to_vec(), to.to_vec()])]);
-    let test = Test::on_list(cx, fixtures);
+    let from: &[u8] = b"/music/A";
+    let to: &[u8] = b"/music/B";
+    let test = Test::on_list(cx, ranges(&[(from, to, &[from, to])]));
     test.select(&[CLICKED], cx);
-    test.adjust(&[from], &[], Some(range(from, to)), cx);
+    test.pick(from, SelectionGesture::Toggle, cx);
+    test.pick(to, SelectionGesture::Extend, cx);
     test.settle(cx);
     test.assert_keys(&[CLICKED, from, to], cx);
     test.check();
 }
 
+/// A Shift gesture's range replaces the one before it from the same anchor, on the same side of
+/// the anchor or the other, and leaves the releases selected otherwise.
 #[gpui::test]
-fn adjust_keeps_the_other_keys(cx: &mut TestAppContext) {
+fn a_shift_range_replaces_the_one_before(cx: &mut TestAppContext) {
+    let [a, b, c, d]: [&[u8]; 4] = [b"/music/A", b"/music/B", b"/music/C", b"/music/D"];
+    let test = Test::on_list(cx, ranges(&[(b, d, &[b, c, d]), (b, c, &[b, c]), (b, a, &[a, b])]));
+    test.select(&[CLICKED], cx);
+    test.pick(b, SelectionGesture::Toggle, cx);
+    let steps: [(&[u8], &[&[u8]]); 3] =
+        [(d, &[b, c, d, CLICKED]), (c, &[b, c, CLICKED]), (a, &[a, b, CLICKED])];
+    for (to, expected) in steps {
+        test.pick(to, SelectionGesture::Extend, cx);
+        test.settle(cx);
+        test.assert_keys(expected, cx);
+    }
+    test.check();
+}
+
+/// With no release picked before it, a Shift gesture starts its range at its own release.
+#[gpui::test]
+fn a_shift_gesture_without_an_anchor_adds_its_release(cx: &mut TestAppContext) {
+    let test = Test::on_list(cx, ranges(&[(SHOWN, SHOWN, &[SHOWN])]));
+    test.select(&[HIDDEN, OTHER], cx);
+    test.pick(SHOWN, SelectionGesture::Extend, cx);
+    test.settle(cx);
+    test.assert_keys(&[HIDDEN, OTHER, SHOWN], cx);
+    test.check();
+}
+
+/// A Ctrl-click adds its release, or takes it out, and leaves the others.
+#[gpui::test]
+fn command_click_toggles(cx: &mut TestAppContext) {
     let test = Test::on_list(cx, FakeImportListFixtures::default());
     test.select(&[HIDDEN, SHOWN], cx);
-    test.adjust(&[CLICKED], &[SHOWN], None, cx);
+    test.pick(CLICKED, SelectionGesture::Toggle, cx);
+    test.assert_keys(&[HIDDEN, SHOWN, CLICKED], cx);
+    test.pick(SHOWN, SelectionGesture::Toggle, cx);
     test.assert_keys(&[HIDDEN, CLICKED], cx);
-    test.select(&[SHOWN], cx);
-    test.assert_keys(&[SHOWN], cx);
     test.check();
+}
+
+#[test]
+fn modifiers_name_the_gesture() {
+    assert_eq!(SelectionGesture::from(Modifiers::default()), SelectionGesture::Replace);
+    assert_eq!(SelectionGesture::from(Modifiers::control()), SelectionGesture::Toggle);
+    assert_eq!(SelectionGesture::from(Modifiers::shift()), SelectionGesture::Extend);
+    assert_eq!(SelectionGesture::from(Modifiers::control_shift()), SelectionGesture::Toggle);
 }

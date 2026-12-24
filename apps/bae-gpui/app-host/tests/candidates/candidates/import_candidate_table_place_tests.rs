@@ -10,7 +10,6 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_fake_core::FakeImportListFixtures;
 use bae_gpui_import_window::ImportCandidateTableLayout;
-use bae_gpui_services::ui_store::ImportFilters;
 use bae_gpui_work_budgets::{
     import_list_delivery, import_list_scroll, import_list_scroll_ahead_of_rows,
     import_list_scroll_to_new_rows,
@@ -56,8 +55,7 @@ fn narrowed_request() -> BridgeImportListRequest {
 }
 
 fn narrow(table: &mut TableStage) {
-    let filters = ImportFilters { text: "release".into(), ..Default::default() };
-    table.slot.update(&mut table.app.cx, |slot, cx| slot.set_filters(filters, cx));
+    table.slot.update(&mut table.app.cx, |slot, cx| slot.set_filter_text("release".into(), cx));
     table.app.settle().unwrap();
 }
 

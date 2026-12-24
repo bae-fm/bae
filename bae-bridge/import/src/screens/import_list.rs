@@ -208,6 +208,29 @@ impl ImportList {
             .await
     }
 
+    /// The first release the list `request` shows at or past the position
+    /// `start`, going down the list, or up it when `upward`: where an arrow
+    /// key goes, past the headers there. Absent when the list shows no
+    /// release there.
+    pub async fn release_from(
+        self: std::sync::Arc<Self>,
+        request: crate::types::BridgeImportListRequest,
+        start: u64,
+        upward: bool,
+    ) -> Result<Option<crate::types::BridgeImportListRelease>, BridgeError> {
+        let runtime = self.runtime.clone();
+        runtime
+            .run("ImportList.release_from", move || async move {
+                Ok(self
+                    .library
+                    .import()
+                    .list_release_from(request.into_core()?, start, upward)
+                    .await?
+                    .map(crate::types::BridgeImportListRelease::from_core))
+            })
+            .await
+    }
+
     /// The first candidate still being identified, in the order `order` runs.
     pub async fn first_identifying_candidate(
         self: std::sync::Arc<Self>,

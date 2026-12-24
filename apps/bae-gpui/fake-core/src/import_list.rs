@@ -7,11 +7,11 @@ use std::{
 
 use bae_gpui_bae_kit::{
     BridgeCandidateAction, BridgeError, BridgeImportFastValueChange, BridgeImportListCount,
-    BridgeImportListFolds, BridgeImportListItem, BridgeImportListOrder, BridgeImportListRequest,
-    BridgeImportListReveal, BridgeImportListView, BridgeImportListViewChange,
-    BridgeImportQueueSummary, BridgePendingFilter, BridgePendingFilterEntry,
-    BridgeSelectionActionFailure, BridgeSelectionSummary, BridgeTriageTab, BridgeTriageTabCounts,
-    RecordingBugReporter,
+    BridgeImportListFolds, BridgeImportListItem, BridgeImportListOrder, BridgeImportListRelease,
+    BridgeImportListRequest, BridgeImportListReveal, BridgeImportListView,
+    BridgeImportListViewChange, BridgeImportQueueSummary, BridgePendingFilter,
+    BridgePendingFilterEntry, BridgeSelectionActionFailure, BridgeSelectionSummary,
+    BridgeTriageTab, BridgeTriageTabCounts, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     ImportAnswer, ImportKeys, ImportListHandle, ImportListQueries, ImportSelectionQuery,
@@ -169,6 +169,7 @@ impl FakeImportList {
         let selection = self.clone();
         let progress = self.clone();
         let positions = self.clone();
+        let releases = self.clone();
         ImportListHandle {
             queries: Box::new(move |request| list.queries(request)),
             summary: Box::new(move || {
@@ -190,6 +191,9 @@ impl FakeImportList {
             reveal_candidate: command!(self.call, reveal, "reveal_candidate", (request, key)),
             candidate_position: Box::new(move |request, key| {
                 positions.candidate_position(request, key)
+            }),
+            release_from: Box::new(move |request, start, upward| {
+                releases.release_from(request, start, upward)
             }),
             first_identifying_candidate: command!(
                 self.call, identifying, "first_identifying_candidate", order => order
@@ -302,6 +306,38 @@ impl FakeImportList {
                 at.map(|at| at as u64)
             });
             line.call("candidate_position", &arguments, || answer).await
+        })
+    }
+
+    /// The first release at or past `start` in the page the list under `request` answers from.
+    fn release_from(
+        &self,
+        request: BridgeImportListRequest,
+        start: u64,
+        upward: bool,
+    ) -> ImportAnswer<Option<BridgeImportListRelease>> {
+        let page = self.page(&request);
+        let (line, arguments) = (self.line.clone(), format!("{:?}", (&request, start, upward)));
+        Box::pin(async move {
+            let answer = page().map(|(rows, _)| {
+                let releases = rows.iter().enumerate().filter_map(|(at, row)| {
+                    let candidate_key = match row {
+                        BridgeImportListItem::Candidate { row, .. } => &row.candidate_key,
+                        BridgeImportListItem::Invalid { invalid_candidate, .. } => {
+                            &invalid_candidate.candidate_key
+                        }
+                        BridgeImportListItem::GroupHeader { .. } => return None,
+                    };
+                    let candidate_key = candidate_key.clone();
+                    Some(BridgeImportListRelease { candidate_key, position: at as u64 })
+                });
+                if upward {
+                    releases.take_while(|release| release.position <= start).last()
+                } else {
+                    releases.into_iter().find(|release| release.position >= start)
+                }
+            });
+            line.call("release_from", &arguments, || answer).await
         })
     }
 

@@ -19,7 +19,6 @@ mod import_candidate_table;
 mod import_candidate_table_layout;
 mod import_list_controls;
 mod import_list_entry_actions;
-mod import_list_pick;
 mod import_list_pinned_header;
 mod import_list_row_environment;
 mod import_list_row_layout;

@@ -11,6 +11,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_bae_kit_store::{LatestFeed, LatestStream, OutboxStore};
+use bae_gpui_bae_kit_views::focus::kept_focus;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeImages, FakeStream};
 use bae_gpui_import_window::{
     CandidateActionMenu, GpuiImportGroupHeader, GpuiImportRow, ImportListEntryActions,
@@ -142,7 +143,10 @@ impl ImportRows {
     pub(super) fn row(&mut self, row: BridgeTriageRow) -> Entity<GpuiImportRow<FakeImages>> {
         let (environment, actions) = (self.environment.clone(), self.actions.clone());
         let view = self.app.cx.update(|cx| {
-            cx.new(|cx| GpuiImportRow::new(environment, actions, row, false, false, cx))
+            cx.new(|cx| {
+                let focus = cx.focus_handle();
+                GpuiImportRow::new(environment, actions, row, false, false, focus, cx)
+            })
         });
         self.drawn.borrow_mut().push(Drawn::Row(view.clone()));
         self.redraw();
@@ -222,6 +226,7 @@ fn column(
             id: ("invalid", index).into(),
             invalid: invalid.clone(),
             selected: false,
+            focus: kept_focus(("invalid-focus", index), window, cx),
         }
         .element(environment, actions, window, cx),
     });

@@ -1,9 +1,13 @@
 //! A window that draws the import list's sidebar over a fake list and a fake importer, with the
 //! pane for several folders beside it where a test asks for one.
 
-use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::Arc};
+use std::{
+    cell::{Cell, RefCell},
+    collections::HashMap,
+    rc::Rc,
+};
 
-use bae_gpui_app_host::{import_fixtures::request, stage, test_strings::english, FakeApp};
+use bae_gpui_app_host::{import_fixtures::request, stage, FakeApp};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     theme::GpuiWindowTheme, BridgeConfig, BridgeError, BridgeImportListCount, BridgeImportListItem,
@@ -12,8 +16,7 @@ use bae_gpui_bae_kit::{
     BridgeRecordedStorage, BridgeSelectionOffer, BridgeSelectionSummary, BridgeTriageTab,
     BridgeTriageTabCounts,
 };
-use bae_gpui_bae_kit_services::{ConfigStore, ImageStore};
-use bae_gpui_bae_kit_store::{OutboxStore, UnansweredCount};
+use bae_gpui_bae_kit_services::ConfigStore;
 use bae_gpui_bae_kit_views::{shot_elements::Role, view_work_counter::WindowWork, Presentations};
 use bae_gpui_fake_core::{
     fake_config, fake_seed, FakeBridgeHost, FakeImages, FakeImportList, FakeImportListFixtures,
@@ -21,10 +24,9 @@ use bae_gpui_fake_core::{
 };
 use bae_gpui_import_window::{
     GpuiImportBulk, GpuiImportSidebar, ImportCandidateCommands, ImportFilePanels,
-    ImportListRowEnvironment, ImportSidebarActions, ImportSidebarStores, PerformOffer,
+    ImportSidebarActions, ImportSidebarStores, PerformOffer,
 };
 use bae_gpui_services::{
-    app_error_alert::AppErrorAlert,
     file_panels::{FilePanelSession, FilePanels},
     import_folder_entry::ImportFolderEntry,
     import_list_slot::ImportListSlot,
@@ -32,16 +34,17 @@ use bae_gpui_services::{
     import_store::ImportStore,
     settings_navigation::SettingsNavigation,
     ui_store::UiStore,
-    user_defaults_codable::BrowseSortPreferences,
 };
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, px, size, AnyView, AppContext, Entity, IntoElement, Modifiers, ParentElement,
-    StyleRefinement, Styled, WindowId,
+    div, point, px, size, AnyView, AppContext, Bounds, Entity, IntoElement, Modifiers,
+    ParentElement, Pixels, ScrollDelta, ScrollEvent, StyleRefinement, Styled, WindowId,
 };
 
 use super::{
     import_rows::names,
+    list_parts::{self, ListParts},
+    stage::entry,
     table_stage::{self, release_row},
 };
 
@@ -66,8 +69,7 @@ pub(super) fn entries(counts: [u32; 6]) -> Vec<BridgePendingFilterEntry> {
         BridgePendingFilter::Unmatched,
         BridgePendingFilter::NotLookedUp,
     ];
-    let entry = |(filter, count)| BridgePendingFilterEntry { filter, count, selectable: count > 0 };
-    filters.into_iter().zip(counts).map(entry).collect()
+    filters.into_iter().zip(counts).map(|(filter, count)| entry(filter, count)).collect()
 }
 
 /// The releases at `indices`, in the Found tab.
@@ -197,6 +199,8 @@ pub(super) struct SidebarStage {
     slot: Entity<ImportListSlot>,
     sidebar: Rc<RefCell<Option<Sidebar>>>,
     pane: Rc<RefCell<Option<Pane>>>,
+    /// Whether the window draws the sidebar's empty state in the list's place.
+    empty: Rc<Cell<bool>>,
     /// What the sidebar asked of the window around it, in order.
     pub(super) asked: Rc<RefCell<Vec<String>>>,
     reported: Rc<RefCell<Vec<BridgeError>>>,
@@ -214,24 +218,19 @@ impl SidebarStage {
         Self::open_with(fixtures, true).await
     }
 
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the test supplies its own temporary device preferences"
-    )]
     async fn open_with(fixtures: FakeImportListFixtures, with_pane: bool) -> Self {
         let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
-        let line = app.host.line.clone();
-        let list = FakeImportList::new(line.clone(), fixtures);
-        let handle = Rc::new(list.handle());
-        let count = UnansweredCount::default();
-        let awaited = count.clone();
-        app.also_await(move |_| awaited.value());
-
         let sidebar: Rc<RefCell<Option<Sidebar>>> = Rc::default();
         let pane: Rc<RefCell<Option<Pane>>> = Rc::default();
         let (drawn, drawn_pane) = (sidebar.clone(), pane.clone());
-        let (mut window, menus) = stage::stacked(&app, move |_, _, _| {
-            let list = div().w(px(420.)).h_full().children(drawn.borrow().clone());
+        let empty: Rc<Cell<bool>> = Rc::default();
+        let drawn_empty = empty.clone();
+        let (mut window, menus) = stage::stacked(&app, move |_, _, cx| {
+            let list = div().w(px(420.)).h_full();
+            let list = match drawn.borrow().clone() {
+                Some(sidebar) if drawn_empty.get() => list.child(sidebar.read(cx).empty_state(cx)),
+                sidebar => list.children(sidebar),
+            };
             let pane = drawn_pane.borrow().clone();
             let pane = pane.map(|pane| {
                 let pane = AnyView::from(pane).cached(StyleRefinement::default().size_full());
@@ -244,12 +243,22 @@ impl SidebarStage {
             window.resize(size(px(1000.), px(600.)));
         }
 
-        let directory = tempfile::tempdir().unwrap();
-        let preferences = BrowseSortPreferences::new(directory.path());
-        let images = ImageStore::new(Arc::new(FakeImages::new(line.clone())), app.cx.executor());
-        let importer = FakeImporter::new(line);
-        let reported: Rc<RefCell<Vec<BridgeError>>> = Rc::default();
-        let reports = reported.clone();
+        let parts = ListParts::new(&mut app, menus.clone(), fixtures);
+        let ListParts {
+            list,
+            slot,
+            rows,
+            store,
+            ui,
+            selection,
+            environment,
+            theme,
+            strings,
+            count,
+            reported,
+            directory,
+        } = parts;
+        let importer = FakeImporter::new(app.host.line.clone());
         let asked: Rc<RefCell<Vec<String>>> = Rc::default();
         let log = asked.clone();
         let panels: Rc<RefCell<Option<FilePanels>>> = Rc::default();
@@ -258,38 +267,8 @@ impl SidebarStage {
             *given.borrow_mut() = Some(FilePanels::new(window, cx));
         });
 
-        let (environment, stores, actions, held, pane_parts) = app.cx.update(|cx| {
-            let alert = cx.new(AppErrorAlert::new);
-            let ui = cx.new(|cx| UiStore::new(alert, cx));
-            let selection = cx.new(|_| {
-                ImportSelection::new(handle.clone(), count.clone(), Rc::new(|_, _| {}), |error| {
-                    panic!("{error}")
-                })
-            });
-            let store = cx.new(|_| ImportStore::default());
-            let percents = store.read(cx).import_percents().clone();
-            let (slot, rows) = ImportListSlot::new(
-                handle,
-                store.clone(),
-                ui.clone(),
-                selection.clone(),
-                preferences.clone(),
-                preferences.import_order().unwrap(),
-                count.clone(),
-                Rc::new(move |error, _| reports.borrow_mut().push(error)),
-                |error| panic!("{error}"),
-                cx,
-            );
-            let theme = GpuiWindowTheme::fixed(stage::theme(), cx);
-            let strings = cx.new(|_| english());
-            let environment = ImportListRowEnvironment::new(
-                theme.clone(),
-                strings.clone(),
-                images,
-                percents,
-                cx.new(|_| OutboxStore::new(false)),
-                menus.clone(),
-            );
+        let settings = app.cx.update(|cx| cx.new(|_| SettingsNavigation::default()));
+        let (stores, actions, pane_parts) = app.cx.update(|cx| {
             let revealed = log.clone();
             let commands = cx.new(|_| {
                 ImportCandidateCommands::new(
@@ -308,7 +287,6 @@ impl SidebarStage {
             let confirm: PerformOffer = Rc::new(move |offer, _, _| {
                 confirmed.borrow_mut().push(format!("confirm {:?}", offer.action));
             });
-            let settings = cx.new(|_| SettingsNavigation::default());
             let session = FilePanelSession::default();
             let (opened, bugs) = (log.clone(), log.clone());
             let folder_entry =
@@ -335,12 +313,10 @@ impl SidebarStage {
                 config,
                 settings.clone(),
             );
-            let held = (slot, store, ui, selection.clone(), settings);
             let pane_parts =
-                with_pane.then_some((selection, commands, confirm, menus, strings, theme));
-            (environment, stores, actions, held, pane_parts)
+                with_pane.then_some((selection.clone(), commands, confirm, menus, strings, theme));
+            (stores, actions, pane_parts)
         });
-        let (slot, store, ui, selection, settings) = held;
         slot.update(&mut app.cx, ImportListSlot::show);
         app.settle().unwrap();
 
@@ -365,6 +341,7 @@ impl SidebarStage {
             slot,
             sidebar,
             pane,
+            empty,
             asked,
             reported,
             _directory: directory,
@@ -384,13 +361,7 @@ impl SidebarStage {
         budget: WorkBudget,
         action: impl FnOnce(&mut Self),
     ) -> HashMap<WindowId, WindowWork> {
-        self.app.settle().unwrap();
-        self.app.take_work();
-        action(self);
-        self.app.settle().unwrap();
-        let work = self.app.take_work();
-        budget.check(&work).unwrap_or_else(|error| panic!("{error}"));
-        work
+        list_parts::counted(self, |stage| &mut stage.app, budget, action)
     }
 
     /// Press the control of id `id`.
@@ -411,17 +382,43 @@ impl SidebarStage {
         names(&mut self.window, role)
     }
 
-    pub(super) fn sidebar(&self) -> Sidebar {
-        self.sidebar.borrow().clone().expect("the sidebar is on screen")
+    /// Draw the sidebar's empty state in the list's place, as the window does while bae watches
+    /// no folder.
+    pub(super) fn show_empty_state(&mut self) {
+        self.empty.set(true);
+        self.redraw();
+    }
+
+    /// The names of the rows the screen shows as selected, each up to its first comma, with
+    /// accessibility active.
+    pub(super) fn highlighted(&mut self) -> Vec<String> {
+        self.window.activate_accessibility();
+        self.redraw();
+        let nodes = self.window.read_in_order();
+        let selected = nodes
+            .iter()
+            .filter(|node| node["aria"]["role"] == "ListItem" && node["aria"]["selected"] == true);
+        selected
+            .map(|node| {
+                let label = node["aria"]["label"].as_str().expect("a row has a name");
+                label.split(',').next().expect("a name has a part").to_owned()
+            })
+            .collect()
     }
 
     /// Press the words `text`, which the window paints once, holding `modifiers`.
     pub(super) fn press(&mut self, text: &str, modifiers: Modifiers) {
+        let at = self.painted(text).center();
+        self.window.visual.simulate_click(at, modifiers);
+        self.app.settle().unwrap();
+    }
+
+    /// Where the window paints the words `text`, which it paints once.
+    pub(super) fn painted(&mut self, text: &str) -> Bounds<Pixels> {
         let painted = self.window.painted_texts();
         let shown: Vec<_> = painted.iter().filter(|(words, _)| words == text).collect();
         let [(_, bounds)] = shown[..] else { panic!("{text} is painted {} times", shown.len()) };
-        self.window.visual.simulate_click(bounds.center(), modifiers);
-        self.app.settle().unwrap();
+        *bounds
     }
 
     pub(super) fn click(&mut self, text: &str) {
@@ -439,6 +436,23 @@ impl SidebarStage {
         boxes.dedup();
         let [bounds] = boxes[..] else { panic!("{name} is painted at {boxes:?}") };
         self.window.visual.simulate_click(bounds.center(), Modifiers::none());
+        self.app.settle().unwrap();
+    }
+
+    /// Scroll the list `by` further down, a turn of the wheel at a time, the pointer over its
+    /// rows.
+    pub(super) fn scroll(&mut self, by: Pixels) {
+        let mut left = by;
+        while left > px(0.) {
+            let step = left.min(px(100.));
+            self.window.visual.simulate_event(ScrollEvent {
+                position: point(px(210.), px(300.)),
+                delta: ScrollDelta::Pixels(point(px(0.), -step)),
+                ..Default::default()
+            });
+            self.app.cx.run_until_parked();
+            left -= step;
+        }
         self.app.settle().unwrap();
     }
 
@@ -460,12 +474,12 @@ impl SidebarStage {
 
     /// The arguments of each call of the fake's `name` so far.
     pub(super) fn calls(&self, name: &str) -> Vec<String> {
-        let calls = self.app.host.line.calls();
-        calls.iter().filter(|call| call.name == name).map(|call| call.arguments.clone()).collect()
+        list_parts::calls(&self.app, name)
     }
 
     pub(super) fn finish(mut self) {
         assert_eq!(*self.reported.borrow(), []);
+        self.empty.set(false);
         *self.sidebar.borrow_mut() = None;
         *self.pane.borrow_mut() = None;
         self.redraw();

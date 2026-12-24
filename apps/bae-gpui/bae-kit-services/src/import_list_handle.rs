@@ -2,10 +2,10 @@ use std::{future::Future, pin::Pin, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeCandidateAction, BridgeError, BridgeImportListCount, BridgeImportListItem,
-    BridgeImportListOrder, BridgeImportListRequest, BridgeImportListReveal,
-    BridgeImportListViewChange, BridgeImportQueueSummary, BridgePendingFilterEntry,
-    BridgeSelectionActionFailure, BridgeSelectionActionProgress, BridgeSelectionSummary,
-    BugReporter, ImportList,
+    BridgeImportListOrder, BridgeImportListRelease, BridgeImportListRequest,
+    BridgeImportListReveal, BridgeImportListViewChange, BridgeImportQueueSummary,
+    BridgePendingFilterEntry, BridgeSelectionActionFailure, BridgeSelectionActionProgress,
+    BridgeSelectionSummary, BugReporter, ImportList,
 };
 use bae_gpui_bae_kit_store::{pulled, LatestFeed, LatestStream, PulledValues};
 use gpui::App;
@@ -23,6 +23,9 @@ type ActionFeed =
 type Reveal =
     Box<dyn Fn(BridgeImportListRequest, Vec<u8>) -> ImportAnswer<Option<BridgeImportListReveal>>>;
 type Position = Box<dyn Fn(BridgeImportListRequest, Vec<u8>) -> ImportAnswer<Option<u64>>>;
+type ReleaseFrom = Box<
+    dyn Fn(BridgeImportListRequest, u64, bool) -> ImportAnswer<Option<BridgeImportListRelease>>,
+>;
 type KeysBetween =
     Box<dyn Fn(BridgeImportListRequest, Vec<u8>, Vec<u8>) -> ImportAnswer<ImportKeys>>;
 type FollowAction = Box<dyn Fn(ImportErrorReporter, &App) -> ActionFeed>;
@@ -47,6 +50,7 @@ pub struct ImportListHandle {
     >,
     pub reveal_candidate: Reveal,
     pub candidate_position: Position,
+    pub release_from: ReleaseFrom,
     pub first_identifying_candidate:
         Box<dyn Fn(BridgeImportListOrder) -> ImportAnswer<Option<Vec<u8>>>>,
     pub keys: Box<dyn Fn(BridgeImportListRequest) -> ImportAnswer<ImportKeys>>,
@@ -95,6 +99,7 @@ impl ImportListHandle {
             view_change: command!(list, view_change(before, after, selected)),
             reveal_candidate: command!(list, reveal_candidate(request, key)),
             candidate_position: command!(list, candidate_position(request, key)),
+            release_from: command!(list, release_from(request, start, upward)),
             first_identifying_candidate: command!(list, first_identifying_candidate(order)),
             keys: command!(list, keys(request)),
             keys_between: command!(list, keys_between(request, from, to)),

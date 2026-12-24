@@ -23,7 +23,7 @@ use bae_gpui_services::{
     import_store::ImportStore,
     importer::Importer,
     settings_navigation::{SettingsNavigation, SettingsPage},
-    ui_store::{show_error, ImportFilters, UiStore},
+    ui_store::{show_error, UiStore},
 };
 use gpui::{
     div, AnyElement, AnyView, App, AppContext, Context, Div, Entity, IntoElement, ParentElement,
@@ -31,11 +31,11 @@ use gpui::{
 };
 
 use crate::{
-    import_list_pick::pick_answer, CandidateActionMenu, CandidateListMenuActions,
-    CandidateListMenuState, GpuiImportEmptyState, GpuiImportFilterRow, GpuiImportTabs,
-    ImportCandidateCommands, ImportCandidateListSwitch, ImportCandidateTable, ImportListContent,
-    ImportListControls, ImportListControlsActions, ImportListControlsState, ImportListEntryActions,
-    ImportListGesture, ImportListRowEnvironment, PerformOffer, ReportBug,
+    CandidateActionMenu, CandidateListMenuActions, CandidateListMenuState, GpuiImportEmptyState,
+    GpuiImportFilterRow, GpuiImportTabs, ImportCandidateCommands, ImportCandidateListSwitch,
+    ImportCandidateTable, ImportListContent, ImportListControls, ImportListControlsActions,
+    ImportListControlsState, ImportListEntryActions, ImportListGesture, ImportListRowEnvironment,
+    PerformOffer, ReportBug,
 };
 
 /// Hands the window's file panels and the open library's session to `open`, and does nothing
@@ -170,7 +170,6 @@ impl<H: ImageCore> GpuiImportSidebar<H> {
             )
         });
         let list = stores.list.clone();
-        let ui = stores.ui.clone();
         let filter_row = cx.new(|cx| {
             GpuiImportFilterRow::new(
                 filtered.text.clone(),
@@ -179,8 +178,7 @@ impl<H: ImageCore> GpuiImportSidebar<H> {
                 theme.clone(),
                 strings.clone(),
                 Rc::new(move |text, _, cx| {
-                    let filters = ImportFilters { text, ..ui.read(cx).import_filters().clone() };
-                    list.update(cx, |list, cx| list.set_filters(filters, cx));
+                    list.update(cx, |list, cx| list.set_filter_text(text, cx));
                 }),
                 window,
                 cx,
@@ -191,10 +189,10 @@ impl<H: ImageCore> GpuiImportSidebar<H> {
         let selected = selected_keys(&stores.selection, cx);
         let (slot, rows) = (stores.list.clone(), stores.rows.clone());
         let table = cx.new(|cx| {
-            ImportCandidateTable::new(environment, entry_actions, slot, rows, selected, cx)
+            ImportCandidateTable::new(environment, entry_actions, slot, rows, selected, window, cx)
         });
         cx.subscribe(&table, |sidebar: &mut Self, _, gesture: &ImportListGesture, cx| {
-            sidebar.take(*gesture, cx);
+            sidebar.take(gesture.clone(), cx);
         })
         .detach();
 
@@ -263,22 +261,10 @@ impl<H: ImageCore> GpuiImportSidebar<H> {
     /// Edit the selection as the person picked in the table, which ends a reveal on its way.
     fn take(&mut self, gesture: ImportListGesture, cx: &mut Context<Self>) {
         self.stores.list.update(cx, ImportListSlot::cancel_reveal);
-        match gesture {
-            ImportListGesture::Pick { position, gesture } => {
-                let selection = self.stores.selection.read(cx);
-                let answer = pick_answer(
-                    self.stores.rows.read(cx),
-                    selection.keys(),
-                    selection.anchor(),
-                    position,
-                    gesture,
-                );
-                self.stores.selection.update(cx, |selection, cx| selection.apply(answer, cx));
-            }
-            ImportListGesture::SelectAll => {
-                self.stores.selection.update(cx, ImportSelection::select_all);
-            }
-        }
+        self.stores.selection.update(cx, |selection, cx| match gesture {
+            ImportListGesture::Pick { key, gesture } => selection.pick(key, gesture, cx),
+            ImportListGesture::SelectAll => selection.select_all(cx),
+        });
     }
 
     /// Show what the stores say now in each part that shows something else.
@@ -340,15 +326,14 @@ impl<H: ImageCore> Render for GpuiImportSidebar<H> {
         ViewWorkCounter::render(window, cx);
         let theme = self.theme.read(cx).theme();
         let tabs = {
-            let (list, ui) = (self.stores.list.clone(), self.stores.ui.clone());
+            let list = self.stores.list.clone();
             GpuiImportTabs {
                 tab: self.shown.tab,
                 counts: self.shown.counts,
                 theme,
                 strings: self.strings.clone(),
                 on_select: Rc::new(move |tab, _, cx| {
-                    let filters = ImportFilters { tab, ..ui.read(cx).import_filters().clone() };
-                    list.update(cx, |list, cx| list.set_filters(filters, cx));
+                    list.update(cx, |list, cx| list.set_tab(tab, cx));
                 }),
             }
         };
@@ -528,7 +513,7 @@ fn controls_actions<I: Importer>(
 
     let list = &stores.list;
     let sort = list.clone();
-    let filter = (list.clone(), stores.ui.clone());
+    let filter = list.clone();
     let groups = list.clone();
     let (refresh, reveal, remove) = (commands.clone(), commands.clone(), commands);
     let menu = CandidateListMenuActions {
@@ -536,9 +521,7 @@ fn controls_actions<I: Importer>(
             sort.update(cx, |list, cx| list.set_order(order, cx));
         }),
         on_set_pending_filter: Box::new(move |pending, _, cx| {
-            let (list, ui) = &filter;
-            let filters = ImportFilters { pending, ..ui.read(cx).import_filters().clone() };
-            list.update(cx, |list, cx| list.set_filters(filters, cx));
+            filter.update(cx, |list, cx| list.set_pending_filter(pending, cx));
         }),
         on_add_folder: Box::new(move |(), window, cx| import_folder(window, cx)),
         on_set_all_groups_expanded: Box::new(move |expanded, _, cx| {

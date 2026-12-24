@@ -244,7 +244,8 @@ fn draw(shown: Shown, window: &mut Window, cx: &mut App) -> AnyElement {
     let environment = preview_state.read(cx).environment.clone();
     let view = window.use_keyed_state("import-row", cx, |_, cx| {
         let (grouped, selected) = (shown.grouped, shown.selected);
-        GpuiImportRow::new(environment, idle_actions(), row(shown), grouped, selected, cx)
+        let focus = cx.focus_handle();
+        GpuiImportRow::new(environment, idle_actions(), row(shown), grouped, selected, focus, cx)
     });
     let size = StyleRefinement::default().w_full().h(view.read(cx).height());
     let drawn = AnyView::from(view).cached(size);

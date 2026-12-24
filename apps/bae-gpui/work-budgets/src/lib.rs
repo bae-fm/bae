@@ -877,6 +877,20 @@ pub fn import_list_selection(interaction: &'static str) -> WorkBudget {
         .allow_draws(3, "GPUI draws the press, the release and the rows picked")
 }
 
+/// A Shift-click on a row of the import list, whose rows core reads before any shows as picked.
+#[cfg(debug_assertions)]
+pub fn import_list_range(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(4, "GPUI draws the press, the release, the focus it moves and core's range")
+}
+
+/// A press on *Add Discogs key…* in the import list's empty state.
+#[cfg(debug_assertions)]
+pub fn import_list_add_discogs_key() -> WorkBudget {
+    WorkBudget::discrete("add a Discogs key")
+        .allow_draws(3, "GPUI draws the press, the release and the focus it moves")
+}
+
 /// A press on a tab of the import list.
 #[cfg(debug_assertions)]
 pub fn import_list_tab(interaction: &'static str) -> WorkBudget {

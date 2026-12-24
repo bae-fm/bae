@@ -74,6 +74,7 @@ impl<H: ImageCore> GpuiImportRow<H> {
         row: BridgeTriageRow,
         grouped: bool,
         selected: bool,
+        focus: FocusHandle,
         cx: &mut Context<Self>,
     ) -> Self {
         let theme = cx.observe(&environment.theme, |_, _, cx| cx.notify());
@@ -85,7 +86,7 @@ impl<H: ImageCore> GpuiImportRow<H> {
             grouped,
             selected,
             line: None,
-            focus: cx.focus_handle(),
+            focus,
             anchor: AnchorBounds::default(),
             _subscriptions: [theme, language],
         };
@@ -109,11 +110,6 @@ impl<H: ImageCore> GpuiImportRow<H> {
         self.selected = selected;
         self.follow_line(cx);
         cx.notify();
-    }
-
-    /// What has the keys while the person is on this row.
-    pub(crate) fn focus_handle(&self) -> &FocusHandle {
-        &self.focus
     }
 
     /// The row's height, which the table gives its place.

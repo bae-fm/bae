@@ -93,9 +93,9 @@ pub use candidate_detail::{
 pub use list::{FollowedImportList, ImportListRead, ImportQueueSummary};
 pub use list::{
     ImportGroupHeader, ImportGroupMember, ImportListCount, ImportListFolds, ImportListItem,
-    ImportListOpening, ImportListOrder, ImportListRequest, ImportListReveal, ImportListView,
-    ImportListViewChange, ImportWindow, NarrowedCount, PendingFilter, PendingFilterEntry,
-    SearchText,
+    ImportListOpening, ImportListOrder, ImportListRelease, ImportListRequest, ImportListReveal,
+    ImportListView, ImportListViewChange, ImportWindow, NarrowedCount, PendingFilter,
+    PendingFilterEntry, SearchText,
 };
 
 /// The library's store, as the import list reads and writes its own tables in

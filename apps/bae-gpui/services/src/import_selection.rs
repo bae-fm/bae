@@ -12,12 +12,47 @@ use bae_gpui_bae_kit_store::{
     await_answer, Delivery, LatestFeed, LatestStream, ScreenSubscription, SubscriptionEnd,
     UnansweredCount,
 };
-use gpui::{App, Context, Task};
+use gpui::{App, Context, Modifiers, Task};
 
-use crate::{
-    commit_fields::FieldNotStored,
-    import_list_selection_request::{SelectionAnswer, SelectionEdit},
-};
+use crate::commit_fields::FieldNotStored;
+
+/// How a press or an arrow key on a row changes the selection.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SelectionGesture {
+    /// Select the row alone.
+    Replace,
+    /// Add the row, or take it out.
+    Toggle,
+    /// Select the range from the row picked last without Shift to the row.
+    Extend,
+}
+
+impl From<Modifiers> for SelectionGesture {
+    fn from(modifiers: Modifiers) -> Self {
+        if modifiers.control {
+            Self::Toggle
+        } else if modifiers.shift {
+            Self::Extend
+        } else {
+            Self::Replace
+        }
+    }
+}
+
+/// Where a Shift gesture's range starts, and what the range from there selected last.
+struct ShiftRange {
+    /// The release picked last without Shift.
+    anchor: Vec<u8>,
+    /// The releases the last Shift gesture selected from `anchor`, which the next one's range
+    /// replaces.
+    selected: ImportKeys,
+}
+
+impl ShiftRange {
+    fn at(anchor: Vec<u8>) -> Self {
+        Self { anchor, selected: Vec::new() }
+    }
+}
 
 pub struct RunningSelectionAction {
     pub action: BridgeCandidateAction,
@@ -44,11 +79,12 @@ pub struct ImportSelection {
     on_cancel_error: Rc<dyn Fn(BridgeError)>,
     request: Option<BridgeImportListRequest>,
     keys: BTreeSet<Vec<u8>>,
-    anchor: Option<Vec<u8>>,
+    shift: Option<ShiftRange>,
     summary: Option<BridgeSelectionSummary>,
     query: Option<ImportSelectionQuery>,
     read: ScreenSubscription,
-    range: CancellableTaskSlot,
+    /// The read of the keys that Select All or a Shift gesture selects.
+    keys_read: CancellableTaskSlot,
     command: Option<Command>,
     failures: Vec<BridgeSelectionActionFailure>,
 }
@@ -67,11 +103,11 @@ impl ImportSelection {
             on_cancel_error: Rc::new(on_cancel_error),
             request: None,
             keys: BTreeSet::new(),
-            anchor: None,
+            shift: None,
             summary: None,
             query: None,
             read: ScreenSubscription::default(),
-            range: CancellableTaskSlot::default(),
+            keys_read: CancellableTaskSlot::default(),
             command: None,
             failures: Vec::new(),
         }
@@ -79,10 +115,6 @@ impl ImportSelection {
 
     pub fn keys(&self) -> &BTreeSet<Vec<u8>> {
         &self.keys
-    }
-
-    pub fn anchor(&self) -> Option<&[u8]> {
-        self.anchor.as_deref()
     }
 
     pub fn summary(&self) -> Option<&BridgeSelectionSummary> {
@@ -132,13 +164,13 @@ impl ImportSelection {
 
     pub fn show_request(&mut self, request: BridgeImportListRequest) {
         if self.request.as_ref() != Some(&request) {
-            self.range.cancel();
+            self.keys_read.cancel();
             self.request = Some(request);
         }
     }
 
     pub fn suspend(&mut self, cx: &mut Context<Self>) -> SubscriptionEnd {
-        self.range.cancel();
+        self.keys_read.cancel();
         self.cancel_action(cx);
         self.request = None;
         self.query = None;
@@ -150,39 +182,65 @@ impl ImportSelection {
     /// Selects `keys` alone, and answers whether the selection took them: core can refuse them,
     /// which the selection reports.
     pub fn select_only(&mut self, keys: BTreeSet<Vec<u8>>, cx: &mut Context<Self>) -> bool {
-        self.range.cancel();
-        let anchor = if keys.len() == 1 { keys.first().cloned() } else { None };
-        self.replace(keys, anchor, cx)
+        self.keys_read.cancel();
+        let shift = match keys.first() {
+            Some(key) if keys.len() == 1 => Some(ShiftRange::at(key.clone())),
+            Some(_) | None => None,
+        };
+        self.replace(keys, shift, cx)
     }
 
-    pub fn apply(&mut self, answer: SelectionAnswer, cx: &mut Context<Self>) {
-        let SelectionAnswer::Change { edit, anchor } = answer else { return };
-        self.range.cancel();
-        match edit {
-            SelectionEdit::Only(keys) => {
-                self.replace(keys, anchor, cx);
+    /// Change the selection as `gesture` on the release at `key` does.
+    pub fn pick(&mut self, key: Vec<u8>, gesture: SelectionGesture, cx: &mut Context<Self>) {
+        match gesture {
+            SelectionGesture::Replace => {
+                self.select_only([key].into(), cx);
             }
-            SelectionEdit::Adjust { add, remove, range } => {
+            SelectionGesture::Toggle => {
+                self.keys_read.cancel();
                 let mut keys = self.keys.clone();
-                keys.extend(add);
-                keys.retain(|key| !remove.contains(key));
-                self.replace(keys, anchor, cx);
-                if let Some(range) = range {
-                    match self.request() {
-                        Ok(request) => {
-                            let answer = (self.list.keys_between)(request, range.from, range.to);
-                            self.read_keys(answer, true, cx);
-                        }
-                        Err(error) => (self.report)(error, cx),
-                    }
+                if !keys.remove(&key) {
+                    keys.insert(key.clone());
                 }
+                self.replace(keys, Some(ShiftRange::at(key)), cx);
             }
+            SelectionGesture::Extend => self.extend(key, cx),
+        }
+    }
+
+    /// Select the releases core lists from the Shift range's anchor to `key`, in place of those
+    /// the range selected before. With no anchor, the range starts at `key`.
+    fn extend(&mut self, key: Vec<u8>, cx: &mut Context<Self>) {
+        let anchor = match &self.shift {
+            Some(shift) => shift.anchor.clone(),
+            None => key.clone(),
+        };
+        match self.request() {
+            Ok(request) => {
+                let answer = (self.list.keys_between)(request, anchor.clone(), key);
+                self.read_keys(answer, cx, move |selection, range, cx| {
+                    let mut keys = selection.keys.clone();
+                    if let Some(shift) = &selection.shift {
+                        for key in &shift.selected {
+                            keys.remove(key);
+                        }
+                    }
+                    keys.extend(range.iter().cloned());
+                    selection.replace(keys, Some(ShiftRange { anchor, selected: range }), cx);
+                });
+            }
+            Err(error) => (self.report)(error, cx),
         }
     }
 
     pub fn select_all(&mut self, cx: &mut Context<Self>) {
         match self.request() {
-            Ok(request) => self.read_keys((self.list.keys)(request), false, cx),
+            Ok(request) => {
+                let answer = (self.list.keys)(request);
+                self.read_keys(answer, cx, |selection, keys, cx| {
+                    selection.replace(keys.into_iter().collect(), None, cx);
+                });
+            }
             Err(error) => (self.report)(error, cx),
         }
     }
@@ -192,13 +250,13 @@ impl ImportSelection {
         if removed.is_empty() {
             return;
         }
-        self.range.cancel();
+        self.keys_read.cancel();
         let mut keys = self.keys.clone();
         for key in removed {
             keys.remove(key);
         }
-        let anchor = self.anchor.clone().filter(|anchor| !removed.contains(anchor));
-        self.replace(keys, anchor, cx);
+        let shift = self.shift.take().filter(|shift| !removed.contains(&shift.anchor));
+        self.replace(keys, shift, cx);
     }
 
     pub fn source_folders(&self) -> Result<ImportAnswer<ImportKeys>, BridgeError> {
@@ -259,20 +317,16 @@ impl ImportSelection {
         }
     }
 
+    /// Hand the keys `answer` reads to `take`, in place of any read of keys on its way.
     fn read_keys(
         &mut self,
         answer: ImportAnswer<ImportKeys>,
-        extend: bool,
         cx: &mut Context<Self>,
+        take: impl FnOnce(&mut Self, ImportKeys, &mut Context<Self>) + 'static,
     ) {
-        self.range.replace(|| {
+        self.keys_read.replace(|| {
             answer_command(&self.count, answer, cx, move |selection, answer, cx| match answer {
-                CommandAnswer::Returned(keys) => {
-                    let mut kept = if extend { selection.keys.clone() } else { BTreeSet::new() };
-                    kept.extend(keys);
-                    let anchor = selection.anchor.clone().filter(|_| extend);
-                    selection.replace(kept, anchor, cx);
-                }
+                CommandAnswer::Returned(keys) => take(selection, keys, cx),
                 CommandAnswer::Failed(error) => (selection.report)(error, cx),
             })
         });
@@ -281,11 +335,11 @@ impl ImportSelection {
     fn replace(
         &mut self,
         keys: BTreeSet<Vec<u8>>,
-        anchor: Option<Vec<u8>>,
+        shift: Option<ShiftRange>,
         cx: &mut Context<Self>,
     ) -> bool {
         if keys == self.keys {
-            self.anchor = anchor;
+            self.shift = shift;
             return true;
         }
         if let Some(query) = &self.query {
@@ -296,7 +350,7 @@ impl ImportSelection {
             self.read.expect_answer(&self.count);
         }
         self.keys = keys;
-        self.anchor = anchor;
+        self.shift = shift;
         cx.notify();
         true
     }
