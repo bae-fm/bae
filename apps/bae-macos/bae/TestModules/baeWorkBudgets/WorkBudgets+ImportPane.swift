@@ -38,6 +38,10 @@ enum ImportPaneInteraction: Hashable {
     case importTwiceOverTypedTitle
     /// The same, then the Library tab before core stores the title.
     case leaveImportWhileTitleStored
+    /// Import with a refused label name and a typed catalog number.
+    case importOverTypedLabel
+    /// Remove on a label row whose name core refused.
+    case removeLabelWithRefusedText
 }
 
 extension WorkBudgets {
@@ -61,6 +65,8 @@ extension WorkBudgets {
         openFindOnlineFailureDetailsExceptions,
         importOverTypedTitleExceptions,
         importTwiceOverTypedTitleExceptions,
+        importOverTypedLabelExceptions,
+        removeLabelWithRefusedTextExceptions,
     ]
 }
 
@@ -242,6 +248,19 @@ extension WorkBudgets {
         )
     }
 
+    static let importOverTypedTitleExceptions = exceptions(
+        of: .importPane(.importOverTypedTitle),
+        [
+            (
+                "The title's field runs as Import takes its focus and as the stored title arrives, and the pane's part runs as the title is stored and as the import starts.",
+                [
+                    "CommittedTextField": [.body: 2],
+                    "SplitPart": [.body: 2],
+                ]
+            )
+        ]
+    )
+
     static let importTwiceOverTypedTitleExceptions = exceptions(
         of: .importPane(.importTwiceOverTypedTitle),
         [
@@ -255,15 +274,22 @@ extension WorkBudgets {
         ]
     )
 
-    static let importOverTypedTitleExceptions = exceptions(
-        of: .importPane(.importOverTypedTitle),
+    static let importOverTypedLabelExceptions = exceptions(
+        of: .importPane(.importOverTypedLabel),
         [
             (
-                "The title's field runs as Import takes its focus and as the stored title arrives, and the pane's part runs as the title is stored and as the import starts.",
-                [
-                    "CommittedTextField": [.body: 2],
-                    "SplitPart": [.body: 2],
-                ]
+                "The catalog number's field runs as Import takes its focus and as the stored label arrives.",
+                ["CommittedTextField": [.body: 4]]
+            )
+        ]
+    )
+
+    static let removeLabelWithRefusedTextExceptions = exceptions(
+        of: .importPane(.removeLabelWithRefusedText),
+        [
+            (
+                "The removed row's Remove button leaves from under the pointer, and the next row's takes its place and the hover.",
+                ["IconHoverButtonStyle.Hovering": [.body: 2]]
             )
         ]
     )

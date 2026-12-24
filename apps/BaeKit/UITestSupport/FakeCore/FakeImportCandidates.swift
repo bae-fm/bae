@@ -43,6 +43,7 @@
         public enum Command: Equatable, Sendable {
             case selectRelease(BridgePressingLink)
             case setEditField(BridgeCandidateEditField, String)
+            case setLabels([BridgeRawLabelEdit])
             case setCover(BridgeCoverSelection)
             case startImport
         }

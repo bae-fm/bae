@@ -26,6 +26,8 @@ struct MacInlineField: View {
     var textColor = NSColor(Theme.textPrimary)
     var placeholderRole: CommittedTextField.PlaceholderRole = .hint
     var editingCommands: EditingCommitCommands?
+    /// The field's writes, where its caller reads what core has not stored.
+    var writes: CommittedFieldWrites?
     /// Send the typed value to wherever it lives, and answer whether it was
     /// stored there.
     let onCommit: @MainActor (String) async -> CommitAnswer
@@ -57,6 +59,7 @@ struct MacInlineField: View {
             textColor: textColor,
             placeholderRole: placeholderRole,
             editingCommands: editingCommands,
+            writes: writes,
             onCommit: onCommit
         )
     }

@@ -338,6 +338,18 @@
                 )
             }
 
+            public override func setCandidateLabels(
+                candidateKey: Data,
+                labels: [BridgeRawLabelEdit]
+            ) async throws {
+                try await candidates.run(
+                    .setLabels(labels),
+                    on: candidateKey,
+                    calling: "import.setCandidateLabels",
+                    ", \(labels)"
+                )
+            }
+
             public override func setCandidateCover(
                 candidateKey: Data,
                 cover: BridgeCoverSelection

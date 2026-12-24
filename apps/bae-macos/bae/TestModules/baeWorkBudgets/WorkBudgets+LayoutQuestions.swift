@@ -522,6 +522,8 @@ extension WorkBudgets {
         // The Details button's error box answers as it opens the alert.
         .importPane(.openDraftFailureDetails): 8,
         .importPane(.openFindOnlineFailureDetails): 8,
+        .importPane(.importOverTypedLabel): 0,
+        .importPane(.removeLabelWithRefusedText): 44,
         .importPane(.importOverTypedTitle): 34,
         .importPane(.refuseImportOverTypedTitle): 0,
         .importPane(.importTwiceOverTypedTitle): 34,

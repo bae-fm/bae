@@ -25,6 +25,18 @@ struct MacReleaseFields: View, @MainActor Equatable {
     let writer: ReleaseFieldWriter
     let editingCommands: EditingCommitCommands
 
+    @State
+    private var labelFields = PressingListRows<LabelFields>()
+    @State
+    private var barcodeFields = PressingListRows<CommittedFieldWrites>()
+
+    /// The writes of one label row's two fields.
+    @MainActor
+    private struct LabelFields {
+        let name = CommittedFieldWrites()
+        let catalogNumber = CommittedFieldWrites()
+    }
+
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.values.pressing == rhs.values.pressing
             && lhs.pressingOffers == rhs.pressingOffers
@@ -123,35 +135,57 @@ struct MacReleaseFields: View, @MainActor Equatable {
     @ViewBuilder
     private var labelRows: some View {
         let rows = values.pressing.labels
+        let fields = labelFields.showing(rows.count) { LabelFields() }
+        // The list as the fields show it, which each change to it sends
+        // whole: a text core has not stored goes with the others.
+        let shown: @MainActor () -> [BridgeRawLabelEdit] = {
+            zip(rows, fields)
+                .map { row, kept in
+                    var label = row.label
+                    if let name = kept.fields.name.unstoredText {
+                        label.name = name
+                    }
+                    if let number = kept.fields.catalogNumber.unstoredText {
+                        label.catalogNumber = number
+                    }
+                    return label
+                }
+        }
         if rows.isEmpty {
             GridRow {
                 rowLabel(String(localized: "Label"))
-                addLabel(rows: rows)
+                addLabel(to: shown)
             }
         }
-        ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+        ForEach(Array(zip(fields, rows).enumerated()), id: \.element.0.id) {
+            index,
+            entry in
+            let (kept, row) = entry
             GridRow {
                 rowLabel(row.place.labelled ? String(localized: "Label") : "")
                 HStack(spacing: ThemeSpace.compact) {
                     valueText(
                         row.label.name,
-                        name: String(localized: "Label")
+                        name: String(localized: "Label"),
+                        writes: kept.fields.name
                     ) { name in
-                        var next = rows.map(\.label)
+                        var next = shown()
                         next[index].name = name
                         return await writer.setLabels(next)
                     }
                     valueText(
                         row.label.catalogNumber,
-                        name: String(localized: "Catalog number")
+                        name: String(localized: "Catalog number"),
+                        writes: kept.fields.catalogNumber
                     ) { number in
-                        var next = rows.map(\.label)
+                        var next = shown()
                         next[index].catalogNumber = number
                         return await writer.setLabels(next)
                     }
                     MacIconButton.remove(row.removalName) {
-                        var next = rows.map(\.label)
+                        var next = shown()
                         next.remove(at: index)
+                        labelFields.remove(kept.id)
                         UnansweredCommand.task(counting: commandCount) {
                             await writer.setLabels(next)
                         }
@@ -161,17 +195,20 @@ struct MacReleaseFields: View, @MainActor Equatable {
             if row.place.addsRow {
                 GridRow {
                     rowLabel("")
-                    addLabel(rows: rows)
+                    addLabel(to: shown)
                 }
             }
         }
     }
 
-    private func addLabel(rows: [BridgeLabelRow]) -> some View {
+    private func addLabel(
+        to shown: @escaping @MainActor () -> [BridgeRawLabelEdit]
+    ) -> some View {
         Button {
             let blank = BridgeRawLabelEdit(name: "", catalogNumber: "")
+            let next = shown() + [blank]
             UnansweredCommand.task(counting: commandCount) {
-                await writer.setLabels(rows.map(\.label) + [blank])
+                await writer.setLabels(next)
             }
         } label: {
             AddEntryLabel(words: String(localized: "Add label"))
@@ -186,27 +223,40 @@ struct MacReleaseFields: View, @MainActor Equatable {
     @ViewBuilder
     private var barcodeRows: some View {
         let rows = values.pressing.barcodes
+        let fields = barcodeFields.showing(rows.count) {
+            CommittedFieldWrites()
+        }
+        // The list as the fields show it, as `labelRows` sends the labels.
+        let shown: @MainActor () -> [String] = {
+            zip(rows, fields)
+                .map { row, kept in kept.fields.unstoredText ?? row.barcode }
+        }
         if rows.isEmpty {
             GridRow {
                 rowLabel(String(localized: "Barcode"))
-                addBarcode(rows: rows)
+                addBarcode(to: shown)
             }
         }
-        ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+        ForEach(Array(zip(fields, rows).enumerated()), id: \.element.0.id) {
+            index,
+            entry in
+            let (kept, row) = entry
             GridRow {
                 rowLabel(row.place.labelled ? String(localized: "Barcode") : "")
                 HStack(spacing: ThemeSpace.compact) {
                     valueText(
                         row.barcode,
-                        name: String(localized: "Barcode")
+                        name: String(localized: "Barcode"),
+                        writes: kept.fields
                     ) { barcode in
-                        var next = rows.map(\.barcode)
+                        var next = shown()
                         next[index] = barcode
                         return await writer.setBarcodes(next)
                     }
                     MacIconButton.remove(row.barcode) {
-                        var next = rows.map(\.barcode)
+                        var next = shown()
                         next.remove(at: index)
+                        barcodeFields.remove(kept.id)
                         UnansweredCommand.task(counting: commandCount) {
                             await writer.setBarcodes(next)
                         }
@@ -216,16 +266,19 @@ struct MacReleaseFields: View, @MainActor Equatable {
             if row.place.addsRow {
                 GridRow {
                     rowLabel("")
-                    addBarcode(rows: rows)
+                    addBarcode(to: shown)
                 }
             }
         }
     }
 
-    private func addBarcode(rows: [BridgeBarcodeRow]) -> some View {
+    private func addBarcode(
+        to shown: @escaping @MainActor () -> [String]
+    ) -> some View {
         Button {
+            let next = shown() + [""]
             UnansweredCommand.task(counting: commandCount) {
-                await writer.setBarcodes(rows.map(\.barcode) + [""])
+                await writer.setBarcodes(next)
             }
         } label: {
             AddEntryLabel(words: String(localized: "Add barcode"))
@@ -239,6 +292,7 @@ struct MacReleaseFields: View, @MainActor Equatable {
     private func valueText(
         _ text: String,
         name: String,
+        writes: CommittedFieldWrites? = nil,
         onCommit: @escaping @MainActor (String) async -> CommitAnswer
     ) -> some View {
         MacInlineField(
@@ -249,6 +303,7 @@ struct MacReleaseFields: View, @MainActor Equatable {
             role: .body,
             placeholderRole: .emptyMark,
             editingCommands: editingCommands,
+            writes: writes,
             onCommit: onCommit
         )
         .valueCell()

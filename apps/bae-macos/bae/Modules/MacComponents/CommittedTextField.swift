@@ -46,10 +46,11 @@ public final class EditingCommitCommands {
 }
 
 /// The latest write of a committed field's text, and core's answer to it. They
-/// are outside the view's state, so that a write runs no body.
+/// are outside the view's state, so that a write runs no body. A list whose
+/// writes send the text of several fields keeps one for each of them.
 @MainActor
-private final class FieldWrites {
-    struct Write {
+public final class CommittedFieldWrites {
+    fileprivate struct Write {
         let text: String
         let task: Task<CommitAnswer, Never>
         /// Where the write of later text puts itself when it replaces this
@@ -62,12 +63,21 @@ private final class FieldWrites {
     }
 
     @MainActor
-    final class Replacement {
+    fileprivate final class Replacement {
         var task: Task<CommitAnswer, Never>?
     }
 
     /// The write in flight, or else the answered one.
-    var latest: Write?
+    fileprivate var latest: Write?
+
+    public init() {}
+
+    /// The text the field shows in place of the stored value, because core has
+    /// not stored it; `nil` while the field has none.
+    public var unstoredText: String? {
+        guard let latest, latest.answer != .stored else { return nil }
+        return latest.text
+    }
 }
 
 /// A text field for a value stored elsewhere, whose draft commits on blur,
@@ -116,6 +126,8 @@ public struct CommittedTextField: View {
     /// Set on surfaces that can replace the stored value while this field is
     /// focused.
     var editingCommands: EditingCommitCommands?
+    /// The field's writes, where its caller reads what core has not stored.
+    var keptWrites: CommittedFieldWrites?
     /// Send the typed value to wherever it lives, and answer whether it was
     /// stored there.
     let onCommit: @MainActor (String) async -> CommitAnswer
@@ -135,6 +147,7 @@ public struct CommittedTextField: View {
         savesOnlyWhenFinished: Bool = false,
         filter: @escaping @MainActor (String) -> String = { $0 },
         editingCommands: EditingCommitCommands? = nil,
+        writes: CommittedFieldWrites? = nil,
         onCommit: @escaping @MainActor (String) async -> CommitAnswer
     ) {
         self.placeholder = placeholder
@@ -151,6 +164,7 @@ public struct CommittedTextField: View {
         self.savesOnlyWhenFinished = savesOnlyWhenFinished
         self.filter = filter
         self.editingCommands = editingCommands
+        keptWrites = writes
         self.onCommit = onCommit
         // The field shows the stored value from its first body run, so
         // that it does not run again to replace an empty draft as it appears.
@@ -171,13 +185,15 @@ public struct CommittedTextField: View {
     @State
     private var pause = CancellableTaskSlot()
     @State
-    private var writes = FieldWrites()
+    private var ownWrites = CommittedFieldWrites()
     /// Whether AppKit's field editor is in the field; setting it false ends
     /// the editing.
     @State
     private var focused = false
     @State
     private var suppressNextBlurCommit = false
+
+    private var writes: CommittedFieldWrites { keptWrites ?? ownWrites }
 
     @ViewBuilder
     public var body: some View {
@@ -279,7 +295,7 @@ public struct CommittedTextField: View {
     @discardableResult
     func commit(_ text: String) -> Task<CommitAnswer, Never>? {
         pause.cancel()
-        var replaced: FieldWrites.Write?
+        var replaced: CommittedFieldWrites.Write?
         if let write = writes.latest, write.answer == nil {
             if write.text == text { return write.task }
             replaced = write
@@ -288,7 +304,7 @@ public struct CommittedTextField: View {
             writes.latest = nil
             return nil
         }
-        let replacement = FieldWrites.Replacement()
+        let replacement = CommittedFieldWrites.Replacement()
         let task = UnansweredCommand.task(counting: commandCount) {
             let answer = await onCommit(text)
             // A replaced write answers as the one that replaced it does.
@@ -300,7 +316,7 @@ public struct CommittedTextField: View {
         replaced?.task.cancel()
         // What this write sends replaces a value stored before it, so it
         // holds none back.
-        writes.latest = FieldWrites.Write(
+        writes.latest = CommittedFieldWrites.Write(
             text: text,
             task: task,
             replacement: replacement
@@ -321,7 +337,7 @@ public struct CommittedTextField: View {
     /// that core has not stored.
     private func show(_ stored: String) {
         guard !focused else { return }
-        if let write = writes.latest, write.answer != .stored {
+        if writes.unstoredText != nil {
             writes.latest?.heldBack = stored
         }
         else {
