@@ -9,10 +9,8 @@ use super::Settings;
 
 /// The About pane of a build of one version and revision.
 async fn about() -> Settings {
-    let mut settings = Settings::open(FakeLibrary::new("library-1")).await;
-    settings.app.cx.update(|cx| {
-        cx.set_global(BuildStamp { version: "1.2.3", revision: Some("0a1b2c3") });
-    });
+    let build = BuildStamp { version: "1.2.3", revision: Some("0a1b2c3") };
+    let mut settings = Settings::open_built(FakeLibrary::new("library-1"), build).await;
     settings.show_page("settings-pane-9");
     settings
 }

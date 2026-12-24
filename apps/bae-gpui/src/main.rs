@@ -92,7 +92,12 @@ fn main() -> io::Result<ExitCode> {
     let fonts = load_bundled_fonts(platform.text_system().as_ref());
     let sorts = BrowseSortPreferences::new(preferences.edition_config());
     let restore = GpuiRestorePreference::open(preferences.edition_config());
-    let services = ApplicationServices::new(home_directory(), bridge, sorts, restore);
+    let build = bae_gpui::BuildStamp {
+        // A release build stamps both; a development build has neither.
+        version: option_env!("BAE_VERSION").unwrap_or("0.0-dev"),
+        revision: option_env!("BAE_GIT_COMMIT"),
+    };
+    let services = ApplicationServices::new(home_directory(), bridge, sorts, restore, build);
     let primary = Rc::new(primary);
     let status = bae_gpui::run(
         gpui::Application::with_platform(platform),
@@ -109,11 +114,6 @@ fn main() -> io::Result<ExitCode> {
             let app_id = edition.app_id();
             cx.set_app_identity(app_id, edition.name());
             cx.set_global(preferences);
-            cx.set_global(bae_gpui::BuildStamp {
-                // A release build stamps both; a development build has neither.
-                version: option_env!("BAE_VERSION").unwrap_or("0.0-dev"),
-                revision: option_env!("BAE_GIT_COMMIT"),
-            });
             #[cfg(any(target_os = "linux", target_os = "windows"))]
             if let Some(updater) = updater {
                 cx.set_global(updater);

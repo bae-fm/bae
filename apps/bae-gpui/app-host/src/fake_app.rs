@@ -238,7 +238,16 @@ impl FakeApp {
 
     /// [`Self::open`] on a computer whose language is `language`.
     pub async fn open_in(host: FakeBridgeHost, language: &'static str) -> Self {
-        Self::open_over(host, language, crate::settings_directory()).await
+        Self::open_over(host, language, crate::settings_directory(), DEVELOPMENT_BUILD).await
+    }
+
+    /// [`Self::open_in`] as the build that `build` names.
+    pub async fn open_built(
+        host: FakeBridgeHost,
+        language: &'static str,
+        build: BuildStamp,
+    ) -> Self {
+        Self::open_over(host, language, crate::settings_directory(), build).await
     }
 
     /// [`Self::open`] on a computer whose preferences folder `prepare` has filled.
@@ -248,7 +257,7 @@ impl FakeApp {
     ) -> Self {
         let settings = crate::settings_directory();
         prepare(settings.path());
-        Self::open_over(host, "en-US", settings).await
+        Self::open_over(host, "en-US", settings, DEVELOPMENT_BUILD).await
     }
 
     /// The folder this computer keeps the app's preferences in.
@@ -260,6 +269,7 @@ impl FakeApp {
         host: FakeBridgeHost,
         language: &'static str,
         settings: tempfile::TempDir,
+        build: BuildStamp,
     ) -> Self {
         let fonts = Arc::new(CosmicTextSystem::new_without_system_fonts(TEXT_FAMILY));
         load_bundled_fonts(fonts.as_ref()).expect("the test uses the shipped fonts");
@@ -289,6 +299,7 @@ impl FakeApp {
                 restore,
                 report_screen,
                 camera.computer(),
+                build,
             );
             (counter, settling, opening)
         });
@@ -362,6 +373,7 @@ impl FakeApp {
                 restore,
                 Rc::new(|_| {}),
                 FakeScannerCamera::default().computer(),
+                DEVELOPMENT_BUILD,
             )
         });
         let window = cx.open_window(board.viewport(), root)?;
@@ -490,7 +502,6 @@ impl FakeApp {
         chosen.change(|appearance| *appearance = preferences)?;
         let root = cx.update(|cx| {
             cx.set_global(chosen);
-            cx.set_global(DEVELOPMENT_BUILD);
             player_root_with_host(
                 cx,
                 look.theme(),
@@ -501,6 +512,7 @@ impl FakeApp {
                 restore,
                 Rc::new(|_| {}),
                 FakeScannerCamera::default().computer(),
+                DEVELOPMENT_BUILD,
             )
         });
         let main = cx.open_window(board.viewport(), root)?;
@@ -546,7 +558,6 @@ impl FakeApp {
             .expect("the test's preferences can be read");
         self.cx.update(|cx| {
             cx.set_global(preferences);
-            cx.set_global(DEVELOPMENT_BUILD);
         });
         let app = self.root.entity(&self.cx).expect("the test window is open");
         let opening = self.cx.update(|cx| {

@@ -40,6 +40,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             theme,
             self.alert.clone(),
             self.bundled_fonts,
+            services.build,
             window,
             cx,
         );

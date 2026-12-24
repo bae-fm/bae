@@ -27,6 +27,7 @@ use bae_gpui_services::{
     this_computer::ThisComputer,
     user_defaults_codable::BrowseSortPreferences,
 };
+use bae_gpui_settings_window::BuildStamp;
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext, AsyncApp, BackgroundExecutor, Context, Entity,
     Task, WeakEntity, Window,
@@ -106,6 +107,7 @@ pub(super) struct HostServices<H: LibraryBootstrapHost<Handle: DesktopServices>>
     library_removals: Entity<LibraryRemovals<H>>,
     launch_problems: LaunchProblems,
     computer: ThisComputer,
+    build: BuildStamp,
     sorts: BrowseSortPreferences,
     /// Whether the next open restores the last session, which Settings › Playback changes.
     restore: Entity<GpuiRestorePreference>,
@@ -122,6 +124,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> HostServices<H> {
         restore: GpuiRestorePreference,
         report_screen: Rc<dyn Fn(BridgeScreen)>,
         computer: ThisComputer,
+        build: BuildStamp,
         cx: &mut App,
     ) -> Self {
         let restore = cx.new(|_| restore);
@@ -135,6 +138,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> HostServices<H> {
             library_removals,
             launch_problems,
             computer,
+            build,
             sorts,
             restore,
             report_screen,
@@ -151,6 +155,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Clone for HostServices<H>
             library_removals: self.library_removals.clone(),
             launch_problems: self.launch_problems.clone(),
             computer: self.computer.clone(),
+            build: self.build,
             sorts: self.sorts.clone(),
             restore: self.restore.clone(),
             report_screen: self.report_screen.clone(),
@@ -395,6 +400,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         restore: GpuiRestorePreference,
         report_screen: Rc<dyn Fn(BridgeScreen)>,
         computer: ThisComputer,
+        build: BuildStamp,
         cx: &mut Context<Self>,
     ) {
         let reporter = Arc::new(self.reporter.clone());
@@ -407,6 +413,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             restore,
             report_screen,
             computer,
+            build,
             cx,
         );
         self.load_services(services, cx);

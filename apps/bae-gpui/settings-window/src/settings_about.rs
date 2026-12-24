@@ -12,23 +12,23 @@ use bae_gpui_bae_kit_views::{
     FloatingLogo, GpuiButton, LogoSlot,
 };
 use gpui::{
-    div, px, AppContext, Context, Entity, FocusHandle, Global, IntoElement, ParentElement, Render, Styled,
+    div, px, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render, Styled,
     Subscription, Window,
 };
 
 use crate::settings_pane_parts::SettingsPaneParts;
 
-/// What the running build says it is, which the program sets as it starts.
+/// What the running build says it is.
+#[derive(Clone, Copy)]
 pub struct BuildStamp {
     pub version: &'static str,
     /// The commit the build is of, when the build names it.
     pub revision: Option<&'static str>,
 }
 
-impl Global for BuildStamp {}
-
 pub(crate) struct GpuiSettingsAbout {
     parts: SettingsPaneParts,
+    build: BuildStamp,
     /// Where the pane leaves room for the logo that `logo` draws.
     logo_slot: Rc<LogoSlot>,
     logo: Entity<FloatingLogo>,
@@ -37,7 +37,7 @@ pub(crate) struct GpuiSettingsAbout {
 }
 
 impl GpuiSettingsAbout {
-    pub(crate) fn new(parts: SettingsPaneParts, cx: &mut Context<Self>) -> Self {
+    pub(crate) fn new(parts: SettingsPaneParts, build: BuildStamp, cx: &mut Context<Self>) -> Self {
         let subscriptions = [
             cx.observe(&parts.strings, |_, _, cx| cx.notify()),
             cx.observe(&parts.theme, |_, _, cx| cx.notify()),
@@ -47,6 +47,7 @@ impl GpuiSettingsAbout {
             cx.new(|cx| FloatingLogo::new(logo_slot.clone(), false, parts.theme.clone(), cx));
         Self {
             parts,
+            build,
             logo_slot,
             logo,
             check_focus: cx.focus_handle(),
@@ -65,8 +66,7 @@ impl Render for GpuiSettingsAbout {
         ViewWorkCounter::render(window, cx);
         let theme = self.parts.theme.read(cx).theme();
         let strings = self.parts.strings.read(cx);
-        let stamp = cx.global::<BuildStamp>();
-        let version = text!(strings, Localizable, "Version %@", stamp.version).into_owned();
+        let version = text!(strings, Localizable, "Version %@", self.build.version).into_owned();
         let check = text!(strings, Localizable, "Check for updates…").into_owned();
 
         self.logo_slot.clear();
@@ -75,7 +75,7 @@ impl Render for GpuiSettingsAbout {
             .styled_div(true)
             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
             .child(shot_text(version, cx));
-        let revision = stamp.revision.map(|revision| {
+        let revision = self.build.revision.map(|revision| {
             GpuiThemeTextStyle::MONO
                 .styled_div(true)
                 .text_color(theme.color(GpuiThemeColor::TEXT_TERTIARY))

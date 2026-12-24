@@ -275,6 +275,7 @@ pub fn open_window_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     restore: bae_gpui_bae_kit::restore_preference::GpuiRestorePreference,
     report_screen: Rc<dyn Fn(BridgeScreen)>,
     computer: ThisComputer,
+    build: BuildStamp,
 ) -> Task<gpui::Result<WindowHandle<RootView<H>>>> {
     let root = player_root_with_host(
         cx,
@@ -286,6 +287,7 @@ pub fn open_window_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
         restore,
         report_screen,
         computer,
+        build,
     );
     cx.open_window(window_frame::primary_options(), root)
 }
@@ -315,6 +317,7 @@ pub fn player_root_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     restore: bae_gpui_bae_kit::restore_preference::GpuiRestorePreference,
     report_screen: Rc<dyn Fn(BridgeScreen)>,
     computer: ThisComputer,
+    build: BuildStamp,
 ) -> impl FnOnce(&mut Window, &mut App) -> Entity<RootView<H>> {
     let alert = cx.new(AppErrorAlert::new);
     window_root(
@@ -325,7 +328,7 @@ pub fn player_root_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
         Ok(()),
         alert,
         move |_, cx| GpuiWindowTheme::fixed(theme, cx),
-        move |root, _, cx| root.load_host(host, sorts, restore, report_screen, computer, cx),
+        move |root, _, cx| root.load_host(host, sorts, restore, report_screen, computer, build, cx),
     )
 }
 

@@ -15,12 +15,16 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_services::user_defaults_codable::BrowseSortPreferences;
 use bae_gpui_services::{scanner_camera::ScannerCamera, this_computer::ThisComputer};
+use bae_gpui_settings_window::BuildStamp;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{TestAppContext, VisualTestContext};
 
 use super::{app_service::CurrentProfile, *};
 
 /// An empty folder in place of the device's settings.
+/// The build that the session tests say they run.
+const TEST_BUILD: BuildStamp = BuildStamp { version: "0.0-dev", revision: None };
+
 #[expect(clippy::disallowed_methods, reason = "device preferences live outside the library")]
 pub(crate) fn settings_directory() -> tempfile::TempDir {
     tempfile::tempdir().expect("create a temporary settings folder")
@@ -64,7 +68,8 @@ async fn library_session_keeps_the_directory_failure_category_in_details(cx: &mu
         let preferences = settings_directory();
         let restore = GpuiRestorePreference::open(preferences.path());
         let home = Ok(file.path().to_path_buf());
-        root.start(ApplicationServices::new(home, diagnostics, sorts, restore), cx);
+        let services = ApplicationServices::new(home, diagnostics, sorts, restore, TEST_BUILD);
+        root.start(services, cx);
     });
     visual.run_until_parked();
     cx.read(|cx| {
@@ -210,7 +215,8 @@ async fn library_session_follows_a_profile_and_switches_in_the_same_window(
     };
     let restore = GpuiRestorePreference::open(settings.path());
     root.update(cx, |root, cx| {
-        root.load_host(host.clone(), sorts, restore, Rc::new(|_| {}), computer, cx)
+        let report_screen = Rc::new(|_| {});
+        root.load_host(host.clone(), sorts, restore, report_screen, computer, TEST_BUILD, cx)
     });
     let first_profile = profile(&root, None, cx).await;
     expect_profile(&first_profile, "First fixture", &mut visual, cx).await;

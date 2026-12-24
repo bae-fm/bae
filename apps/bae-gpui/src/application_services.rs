@@ -15,6 +15,7 @@ use bae_gpui_services::{
     oauth_linking::OAuthLinking, scanner_camera::system_camera, this_computer::ThisComputer,
     user_defaults_codable::BrowseSortPreferences,
 };
+use bae_gpui_settings_window::BuildStamp;
 use gpui::{App, BackgroundExecutor, Task};
 
 use crate::{diagnostics::log_failure, library_lifecycle::HostServices};
@@ -35,6 +36,7 @@ pub struct ApplicationServices {
     over_host: Rc<OnceCell<HostServices<BridgeHost>>>,
     sorts: BrowseSortPreferences,
     restore: GpuiRestorePreference,
+    build: BuildStamp,
 }
 
 impl ApplicationServices {
@@ -43,6 +45,7 @@ impl ApplicationServices {
         diagnostics: Arc<BridgeDiagnostics>,
         sorts: BrowseSortPreferences,
         restore: GpuiRestorePreference,
+        build: BuildStamp,
     ) -> Self {
         let home = home
             .and_then(|home| {
@@ -54,7 +57,15 @@ impl ApplicationServices {
                 })
             })
             .map_err(Arc::new);
-        Self { diagnostics, home, host: Arc::default(), over_host: Rc::default(), sorts, restore }
+        Self {
+            diagnostics,
+            home,
+            host: Arc::default(),
+            over_host: Rc::default(),
+            sorts,
+            restore,
+            build,
+        }
     }
 
     /// Start the process's host once, on a background thread: GPUI draws from the thread that
@@ -102,6 +113,7 @@ impl ApplicationServices {
                         scanner_camera: Rc::new(system_camera),
                         now: Rc::new(std::time::SystemTime::now),
                     },
+                    self.build,
                     cx,
                 )
             })

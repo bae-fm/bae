@@ -36,7 +36,7 @@ use bae_gpui_services::{
     ui_store::{self, UiStore},
     user_defaults_codable::BrowseSortPreferences,
 };
-use bae_gpui_settings_window::{GpuiSettingsWindow, LibrarySettingsStores};
+use bae_gpui_settings_window::{BuildStamp, GpuiSettingsWindow, LibrarySettingsStores};
 use bae_gpui_storage_manager::{ChooseFolder, GpuiStorageWindow, StorageWindowLibrary};
 use gpui::{
     div, AnyElement, App, AppContext, BackgroundExecutor, Context, Entity, IntoElement,
@@ -451,6 +451,7 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
         theme: Entity<GpuiWindowTheme>,
         alert: Entity<AppErrorAlert>,
         bundled_fonts: bool,
+        build: BuildStamp,
         window: &mut Window,
         cx: &mut App,
     ) -> Entity<GpuiSettingsWindow> {
@@ -477,6 +478,7 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
                 self.settings_navigation.clone(),
                 subsonic,
                 restore,
+                build,
                 window,
                 cx,
             )

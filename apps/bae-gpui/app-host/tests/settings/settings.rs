@@ -2,6 +2,7 @@
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, RecordedCall};
+use bae_gpui_settings_window::BuildStamp;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{px, size, TestAppContext};
 
@@ -22,6 +23,14 @@ impl Settings {
 
     async fn open_in(library: FakeLibrary, language: &'static str) -> Self {
         let app = FakeApp::open_in(FakeBridgeHost::with_library(library), language).await;
+        app.settle().expect("the library opens");
+        Self::over(app).await
+    }
+
+    /// [`Self::open`] in the build that `build` names.
+    async fn open_built(library: FakeLibrary, build: BuildStamp) -> Self {
+        let host = FakeBridgeHost::with_library(library);
+        let app = FakeApp::open_built(host, "en-US", build).await;
         app.settle().expect("the library opens");
         Self::over(app).await
     }

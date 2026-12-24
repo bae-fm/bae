@@ -6,7 +6,7 @@ use bae_gpui::RootView;
 use bae_gpui::{
     diagnostics,
     instance::{launch_in_test_home, Edition, Launch},
-    open_window_with_host, ApplicationServices,
+    open_window_with_host, ApplicationServices, BuildStamp,
 };
 use bae_gpui_bae_kit::{
     fonts::load_bundled_fonts,
@@ -55,8 +55,9 @@ fn native_app_child() {
     let (_diagnostics, bridge, reporter) = diagnostics::start(Ok(None));
     let sorts = BrowseSortPreferences::new(&private_home);
     let restore = GpuiRestorePreference::open(&private_home);
+    let build = BuildStamp { version: "0.0-dev", revision: None };
     let services =
-        ApplicationServices::new(Ok(private_home), bridge, sorts.clone(), restore.clone());
+        ApplicationServices::new(Ok(private_home), bridge, sorts.clone(), restore.clone(), build);
     let application = Application::with_platform(platform)
         .with_windowing(WindowingRequest::Windowed(display))
         .with_quit_mode(QuitMode::LastWindowClosed);
@@ -76,6 +77,7 @@ fn native_app_child() {
                     scanner_camera: std::rc::Rc::new(|| panic!("the launch test scans no code")),
                     now: std::rc::Rc::new(std::time::SystemTime::now),
                 },
+                build,
             );
 
             let ready_pipe = ready_pipe.clone();

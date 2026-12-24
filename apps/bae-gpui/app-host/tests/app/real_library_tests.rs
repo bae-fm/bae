@@ -5,7 +5,7 @@ use std::{
     time::Duration,
 };
 
-use bae_gpui::{open_window_with_host, RootView};
+use bae_gpui::{open_window_with_host, BuildStamp, RootView};
 use bae_gpui_bae_kit::{
     configure_rust_diagnostics,
     restore_preference::GpuiRestorePreference,
@@ -51,6 +51,7 @@ async fn open_app(
                 }),
                 now: std::rc::Rc::new(std::time::SystemTime::now),
             },
+            BuildStamp { version: "0.0-dev", revision: None },
         )
     })
     .await
