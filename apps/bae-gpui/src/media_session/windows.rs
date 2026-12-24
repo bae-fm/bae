@@ -13,7 +13,6 @@ use bae_gpui_bae_kit_services::media_session::{
     MediaCommand, MediaError, MediaEvent, MediaPlayback,
 };
 use gpui::{AnyWindowHandle, App, Subscription, Task, Window};
-use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows::{
     core::{factory, HSTRING},
     Foundation::{TimeSpan, TypedEventHandler},
@@ -34,6 +33,7 @@ use windows::{
 };
 
 use super::{encode_cover, report_async, DesktopPublication, Edition};
+use crate::windows_handle;
 
 pub(crate) struct DesktopSession {
     state: Rc<RefCell<State>>,
@@ -214,15 +214,11 @@ struct Binding {
 impl Binding {
     fn new(window: &Window, events: async_channel::Sender<MediaEvent>) -> Result<Self, MediaError> {
         let apartment = Apartment::open()?;
-        let handle = HasWindowHandle::window_handle(window)
-            .map_err(|error| io::Error::other(error.to_string()))?;
-        let RawWindowHandle::Win32(handle) = handle.as_raw() else {
-            return Err(io::Error::other("The window has no Windows handle").into());
-        };
+        let hwnd = windows_handle::hwnd(window)?;
         let interop =
             factory::<SystemMediaTransportControls, ISystemMediaTransportControlsInterop>()?;
         // The borrowed GPUI window keeps the HWND alive for GetForWindow.
-        let controls = unsafe { interop.GetForWindow(HWND(handle.hwnd.get() as _))? };
+        let controls = unsafe { interop.GetForWindow(HWND(hwnd as _))? };
         let mut binding = Self {
             controls,
             occurrence: Arc::new(AtomicU64::new(0)),

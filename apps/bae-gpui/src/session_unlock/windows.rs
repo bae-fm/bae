@@ -1,7 +1,6 @@
 use std::io;
 
 use gpui::Window;
-use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows_sys::Win32::{
     Foundation::{HWND, LPARAM, LRESULT, WPARAM},
     System::RemoteDesktop::{
@@ -13,18 +12,15 @@ use windows_sys::Win32::{
     },
 };
 
+use crate::windows_handle;
+
 /// This module's subclass of the window, apart from any other subclass of it.
 const SUBCLASS: usize = 1;
 
 /// Sends once for each unlock of the session that Windows reports to `window`, until the window
 /// is destroyed.
 pub(super) fn watch(window: &Window, unlocked: async_channel::Sender<()>) -> io::Result<()> {
-    let handle = HasWindowHandle::window_handle(window)
-        .map_err(|error| io::Error::other(error.to_string()))?;
-    let RawWindowHandle::Win32(handle) = handle.as_raw() else {
-        return Err(io::Error::other("The window has no Windows handle"));
-    };
-    let hwnd = handle.hwnd.get() as HWND;
+    let hwnd = windows_handle::hwnd(window)?;
     let unlocked = Box::into_raw(Box::new(unlocked));
     // SAFETY: the borrowed GPUI window keeps `hwnd` alive, this thread made it, and the
     // procedure frees `unlocked` as the window is destroyed.

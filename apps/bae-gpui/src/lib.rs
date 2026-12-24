@@ -25,6 +25,8 @@ mod startup_failure;
 pub mod updates;
 mod window_frame;
 mod window_titles;
+#[cfg(windows)]
+mod windows_handle;
 
 pub use application_services::ApplicationServices;
 pub use launch_notice::show_launch_error;
