@@ -19,28 +19,7 @@ fn click(
     selected: &[usize],
     answers: usize,
 ) {
-    let at = stage.point_of(album);
-    let storage = stage.storage.clone();
-    let line = stage.window.app.host.line.clone();
-    let inspecting = stage.inspecting;
-    let budget = WorkBudget::discrete("Click a release")
-        .allow_draws(2 + answers, "GPUI draws the press, the release and each answer");
-    stage.window.counted(budget, |input| {
-        WindowStage::press(input, at, modifiers, 1);
-        input.visual.run_until_parked();
-        // A click with Shift asks core for the range before it selects.
-        while line.hand_on_next() {
-            input.visual.run_until_parked();
-        }
-        storage.selection_read().owe(Ok(answered(selected)));
-        // The inspector asks about a sole release once the selection's answer names it.
-        while line.hand_on_next() {
-            input.visual.run_until_parked();
-        }
-        if let (true, [release]) = (inspecting, selected) {
-            WindowStage::owe_inspector(&storage, *release);
-        }
-    });
+    stage.click_release(album, modifiers, answered(selected), answers);
 }
 
 /// The window with its inspector open.
@@ -147,7 +126,7 @@ fn arrow(stage: &mut WindowStage, key: &str, selected: &[usize]) {
             input.visual.run_until_parked();
         }
         if let (true, [release]) = (inspecting, selected) {
-            WindowStage::owe_inspector(&storage, *release);
+            WindowStage::owe_inspector(&storage, id(*release));
         }
     });
 }

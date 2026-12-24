@@ -58,24 +58,6 @@ fn pinned(releases: &[usize]) -> BridgeStorageSelection {
     selection
 }
 
-/// Click the row of `album` with `modifiers`, and have core answer with `selection`.
-fn pick(
-    stage: &mut WindowStage,
-    album: &str,
-    modifiers: Modifiers,
-    selection: BridgeStorageSelection,
-) {
-    let at = stage.point_of(album);
-    let storage = stage.storage.clone();
-    let budget = WorkBudget::discrete("Click a release")
-        .allow_draws(4, "GPUI draws the press, the release and each answer");
-    stage.window.counted(budget, |input| {
-        WindowStage::press(input, at, modifiers, 1);
-        input.visual.run_until_parked();
-        storage.selection_read().owe(Ok(selection));
-    });
-}
-
 /// The names of the lines the open menu offers, from the top.
 fn menu_lines(input: &mut HarnessWindow) -> Vec<String> {
     let nodes = input.read_in_order();
@@ -88,8 +70,8 @@ fn menu_lines(input: &mut HarnessWindow) -> Vec<String> {
 #[gpui::test]
 async fn unpins_several_releases(_cx: &mut TestAppContext) {
     let mut stage = with_two_pinned().await;
-    pick(&mut stage, "Album 03", Modifiers::none(), pinned(&[3]));
-    pick(&mut stage, "Album 05", Modifiers::control(), pinned(&[3, 5]));
+    stage.click_release("Album 03", Modifiers::none(), pinned(&[3]), 2);
+    stage.click_release("Album 05", Modifiers::control(), pinned(&[3, 5]), 2);
     let at = stage.point_of("Album 05");
     let storage = stage.storage.clone();
     let budget = WorkBudget::discrete("Open the selection's menu")
@@ -120,7 +102,7 @@ async fn unpins_several_releases(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn an_early_right_click_keeps_the_selection(_cx: &mut TestAppContext) {
     let mut stage = with_two_pinned().await;
-    pick(&mut stage, "Album 03", Modifiers::none(), pinned(&[3]));
+    stage.click_release("Album 03", Modifiers::none(), pinned(&[3]), 2);
     let at = stage.point_of("Album 05");
     let storage = stage.storage.clone();
     let budget = WorkBudget::discrete("Open a menu before core answers")

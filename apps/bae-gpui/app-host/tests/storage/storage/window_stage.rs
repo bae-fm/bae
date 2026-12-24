@@ -402,6 +402,40 @@ impl WindowStage {
         input.visual.simulate_mouse_up(at, MouseButton::Right, Modifiers::none());
     }
 
+    /// Click the row of `album` with `modifiers` and have core answer the selection with
+    /// `selection`, within a budget of `answers` separate visible answers.
+    pub(super) fn click_release(
+        &mut self,
+        album: &str,
+        modifiers: Modifiers,
+        selection: BridgeStorageSelection,
+        answers: usize,
+    ) {
+        let at = self.point_of(album);
+        let storage = self.storage.clone();
+        let line = self.window.app.host.line.clone();
+        let inspecting = self.inspecting;
+        let sole = selection.held.as_ref().and_then(|held| held.sole.clone());
+        let budget = WorkBudget::discrete("Click a release")
+            .allow_draws(2 + answers, "GPUI draws the press, the release and each answer");
+        self.window.counted(budget, |input| {
+            Self::press(input, at, modifiers, 1);
+            input.visual.run_until_parked();
+            // A click with Shift asks core for the range before it selects.
+            while line.hand_on_next() {
+                input.visual.run_until_parked();
+            }
+            storage.selection_read().owe(Ok(selection));
+            // The inspector asks about a sole release once the selection's answer names it.
+            while line.hand_on_next() {
+                input.visual.run_until_parked();
+            }
+            if let (true, Some(sole)) = (inspecting, sole) {
+                Self::owe_inspector(&storage, sole.release_id);
+            }
+        });
+    }
+
     /// Press the menu button on the row of `album` and let the menu open, within a budget of
     /// `answers` separate visible answers. The row is release `index`, which the press selects
     /// while it is outside the selection.
@@ -432,15 +466,15 @@ impl WindowStage {
         self.window.counted(budget, |input| input.click(id));
     }
 
-    /// Owe the inspector's read of release `index`, which has no files.
-    pub(super) fn owe_inspector(storage: &FakeStorage, index: usize) {
+    /// Owe the inspector's read of `release`, which has no files.
+    pub(super) fn owe_inspector(storage: &FakeStorage, release: String) {
         let value = BridgeStorageInspector {
             transfers: Vec::new(),
             waiting_file: None,
             has_files: false,
             files: Vec::new(),
         };
-        let answer = KeyedDetailDelivery { id: Some(id(index)), value: Some(value) };
+        let answer = KeyedDetailDelivery { id: Some(release), value: Some(value) };
         storage.inspector_read().owe(Ok(answer));
     }
 

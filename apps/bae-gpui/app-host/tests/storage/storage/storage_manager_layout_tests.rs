@@ -58,7 +58,7 @@ mod window {
     use bae_gpui_work_budgets::WorkBudget;
     use gpui::{px, size, Modifiers, Pixels, TestAppContext};
 
-    use crate::storage::window_stage::{answered, WindowStage};
+    use crate::storage::window_stage::{answered, id, WindowStage};
 
     /// Press the row of `album` once, handing on the selection's answer of `selected`.
     fn press(stage: &mut WindowStage, album: &str, modifiers: Modifiers, selected: &[usize]) {
@@ -84,7 +84,7 @@ mod window {
             WindowStage::press(input, at, Modifiers::none(), 2);
             input.visual.run_until_parked();
             if let Some(index) = opens {
-                WindowStage::owe_inspector(&storage, index);
+                WindowStage::owe_inspector(&storage, id(index));
             }
         });
     }
