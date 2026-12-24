@@ -33,12 +33,11 @@ use gpui::{
 
 use super::ReleaseEditorSetup;
 use crate::{
-    CoverWellActions, CoverWellCommands, GpuiAlbumPicker,
-    GpuiIdentifyBar, GpuiImportDestination, GpuiReleaseMetadataHeader, IdentifyBarEnd,
-    ImportAction, ImportCommit, ImportCommitControls, LinkedRecords, MetadataAction,
-    ReleaseCoverWell, ReleaseEditorActionRow, ReleaseEditorCommands, ReleaseEditorContent,
-    ReleaseFormCommand, ReleaseIdentitySlots, ReleaseMetadataCommand, ReleaseMetadataLayout,
-    SourceAudioLine,
+    CoverWellActions, CoverWellCommands, GpuiAlbumPicker, GpuiIdentifyBar, GpuiImportDestination,
+    GpuiReleaseMetadataHeader, IdentifyBarEnd, ImportAction, ImportCommit, ImportCommitControls,
+    LinkedRecords, MetadataAction, ReleaseCoverWell, ReleaseEditorActionRow, ReleaseEditorCommands,
+    ReleaseEditorContent, ReleaseFormCommand, ReleaseIdentitySlots, ReleaseMetadataCommand,
+    ReleaseMetadataLayout, SourceAudioLine,
 };
 
 /// What the header's slots read, apart from the form's values.

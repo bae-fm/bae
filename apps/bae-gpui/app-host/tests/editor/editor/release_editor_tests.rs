@@ -3,11 +3,12 @@
 use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure, strings::LocalePreferences, text, BridgeError,
-    BridgeErrorCategory, BridgeTrackSide, BridgeTrackTableRun, BridgeTrackTableSide,
+    bridge_words::LocalizedFailure, strings::LocalePreferences, text, BridgeCandidateEditField,
+    BridgeError, BridgeErrorCategory, BridgeTrackSide, BridgeTrackTableRun, BridgeTrackTableSide,
 };
+use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_fake_core::{
-    FakeImages, FakeImporter, FakePeople, FakePeopleFixtures, FakeReleaseEditing,
+    FakeImages, FakeImporter, FakePeople, FakePeopleFixtures, FakeReleaseEdit, FakeReleaseEditing,
 };
 use bae_gpui_release_editing::{
     GpuiAlbumEdit, ReleaseEditorActionRow, ReleaseFormCommand, ReleaseSave, ReleaseSaveRow,
@@ -225,6 +226,37 @@ async fn save_commits_focused_field(_cx: &mut TestAppContext) {
     editor.retitle("Focused title");
     editor.press_answering("Save", SAVE, 2);
     assert_eq!(*titles.borrow(), ["Focused title"]);
+    editor.finish();
+}
+
+#[gpui::test]
+async fn a_refused_field_text_stops_the_save(_cx: &mut TestAppContext) {
+    let form = saved(one_side(vec![track_row(1)]));
+    let mut editor = SavedEditor::open_answering(
+        form,
+        |before, edit| match edit {
+            FakeReleaseEdit::Change(ReleaseFormChange::Field {
+                field: BridgeCandidateEditField::AlbumTitle,
+                ..
+            }) => Err(BridgeError::config("The title is refused".to_owned())),
+            _ => changed(before, edit),
+        },
+        |_| {},
+    )
+    .await;
+    // A year that is taken changes the form, which turns Save on.
+    editor.press("Focus the year", "album-year");
+    editor.window.input.type_text("1999");
+    editor.press_answering("Leave the year for the title", "album-title", 1);
+    editor.window.input.type_text(" refused");
+
+    // Core refuses the title as the field loses the focus, and again as Save stores it, and each
+    // refusal and each turn of the controls draws.
+    editor.press_answering("Save", SAVE, 6);
+    assert!(editor.calls("save_release_edit").is_empty());
+    // The notice names the refusal's category, and *Details* holds its words.
+    assert!(editor.paints("Something went wrong with your settings."));
+    assert!(editor.is_open());
     editor.finish();
 }
 

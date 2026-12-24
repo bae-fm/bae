@@ -184,8 +184,7 @@ where
         let writer = {
             let session = session.clone();
             ReleaseFieldWriter::new(move |change, _, cx| {
-                session.update(cx, |session, cx| session.change(change, cx));
-                Task::ready(())
+                Task::ready(session.update(cx, |session, cx| session.change(change, cx)))
             })
         };
         cx.observe(services.strings(), |view, _, cx| view.show_actions(cx)).detach();
@@ -263,8 +262,10 @@ where
             ReleaseSessionChange::Head => {
                 if let Some(head) = session.head() {
                     let (cover, source_audio, records) = head_parts(head);
-                    editor
-                        .update(cx, |editor, cx| editor.set_head(cover, source_audio, records, cx));
+                    let open = Some(self.cover_commands(cx));
+                    editor.update(cx, |editor, cx| {
+                        editor.set_head(cover, open, source_audio, records, cx)
+                    });
                 }
             }
             ReleaseSessionChange::AlbumArtists => {
@@ -362,12 +363,15 @@ where
     ) -> ReleaseEditorContent {
         let (cover, source_audio, records) = head_parts(head);
         let images = self.images(cx);
+        let cover_commands = Some(self.cover_commands(cx));
         let session = self.session.read(cx);
         ReleaseEditorContent {
             values: session.form().edit(),
             offers: session.form().pressing_offers(),
             album_artists: session.album_artists().cloned(),
             cover,
+            cover_commands,
+            can_identify: true,
             source_audio,
             records,
             album: session.filed_album().cloned(),
@@ -419,15 +423,6 @@ where
                 drop(writer.send(move |_| ReleaseFormChange::Album(pick), window, cx));
             })
         };
-        let cover = {
-            let view = view.clone();
-            CoverWellCommands {
-                open: Rc::new(move |window, cx| {
-                    drop(view.update(cx, |view, cx| view.change_cover(None, window, cx)));
-                }),
-                drop_picture: None,
-            }
-        };
         ReleaseEditorCommands {
             identify_automatically,
             search,
@@ -435,8 +430,19 @@ where
             unlink,
             pick_album,
             open_record: self.parts.open_record.clone(),
-            cover: Some(cover),
             tracks: Rc::new(self.table_actions(cx)),
+        }
+    }
+
+    /// A click on the cover opens its change, whether or not the release has one. A saved
+    /// release's cover takes no drop.
+    fn cover_commands(&self, cx: &mut Context<Self>) -> CoverWellCommands {
+        let view = cx.weak_entity();
+        CoverWellCommands {
+            open: Rc::new(move |window, cx| {
+                drop(view.update(cx, |view, cx| view.change_cover(None, window, cx)));
+            }),
+            drop_picture: None,
         }
     }
 

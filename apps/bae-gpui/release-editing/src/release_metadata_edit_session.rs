@@ -20,7 +20,10 @@ use bae_gpui_bae_kit_store::{
     Delivery, PulledSubscription, PulledValues, ScreenSubscription, UnansweredCount,
 };
 use bae_gpui_components::EditingCommitCommands;
-use bae_gpui_services::ui_store::UiStore;
+use bae_gpui_services::{
+    commit_fields::{FieldNotStored, Stored},
+    ui_store::UiStore,
+};
 use futures_util::future::{AbortHandle, Abortable};
 use gpui::{App, Context, Entity, EventEmitter, Window, WindowId};
 
@@ -323,13 +326,17 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
     }
 
     /// Makes one change of the form, at once.
-    pub(crate) fn change(&mut self, change: ReleaseFormChange, cx: &mut Context<Self>) {
+    pub(crate) fn change(&mut self, change: ReleaseFormChange, cx: &mut Context<Self>) -> Stored {
         match self.form.changing(change) {
             Ok(form) => {
                 self.failure = None;
                 self.hold(form, cx);
+                Ok(())
             }
-            Err(error) => self.fail(&error, cx),
+            Err(error) => {
+                self.fail(&error, cx);
+                Err(FieldNotStored)
+            }
         }
     }
 
@@ -483,7 +490,8 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
     }
 
     /// Runs `work` on the form as `operation`, once the field with the focus has sent its text
-    /// and the changes before it have answered. `operation` takes what ends the run.
+    /// and the changes before it have answered. The command does nothing when that text is
+    /// refused. `operation` takes what ends the run.
     fn command<T: 'static>(
         session: &Entity<Self>,
         writer: &ReleaseFieldWriter,
@@ -505,7 +513,14 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
         let (session, writer) = (session.clone(), writer.clone());
         window
             .spawn(cx, async move |cx| {
-                committed.await;
+                if committed.await.is_err() {
+                    // The refused write says why.
+                    session.update(cx, |session, cx| {
+                        session.operation = None;
+                        cx.emit(ReleaseSessionChange::Command);
+                    });
+                    return;
+                }
                 let run = cx.update(|window, cx| {
                     let step = move |_: &mut Window, cx: &mut App| {
                         let answer = {
@@ -514,19 +529,22 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
                         };
                         cx.spawn(async move |cx| {
                             let answer = Abortable::new(answer, stopped);
-                            // The editor closed and stopped the run.
-                            let Ok(answer) = command.run(answer).await else { return };
-                            session.update(cx, |session, cx| {
-                                session.operation = None;
-                                cx.emit(ReleaseSessionChange::Command);
-                                answered(session, answer, cx);
-                            });
+                            // Without an answer, the editor closed and stopped the run.
+                            if let Ok(answer) = command.run(answer).await {
+                                session.update(cx, |session, cx| {
+                                    session.operation = None;
+                                    cx.emit(ReleaseSessionChange::Command);
+                                    answered(session, answer, cx);
+                                });
+                            }
+                            Ok(())
                         })
                     };
                     writer.run(step, window, cx)
                 });
                 match run {
-                    Ok(run) => run.await,
+                    // The queue keeps the run going.
+                    Ok(run) => drop(run),
                     Err(error) => warn_unsent_write(&error),
                 }
             })

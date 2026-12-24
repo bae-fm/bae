@@ -14,7 +14,7 @@ use bae_gpui_bae_kit_services::{ImageCore, ImageStore, PersonSources};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use gpui::{
     div, AnyElement, AnyView, App, AppContext, Context, Entity, IntoElement, ParentElement, Render,
-    Styled, Window,
+    StyleRefinement, Styled, Window,
 };
 
 use crate::{

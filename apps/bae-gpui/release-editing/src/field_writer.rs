@@ -39,10 +39,10 @@ impl ReleaseFieldWriter {
     /// ones after it once it has.
     pub(crate) fn run(
         &self,
-        step: impl FnOnce(&mut Window, &mut App) -> Task<()> + 'static,
+        step: impl FnOnce(&mut Window, &mut App) -> Task<Stored> + 'static,
         window: &Window,
         cx: &App,
-    ) -> Shared<Task<()>> {
+    ) -> Shared<Task<Stored>> {
         self.writes.push(step, window, cx)
     }
 
