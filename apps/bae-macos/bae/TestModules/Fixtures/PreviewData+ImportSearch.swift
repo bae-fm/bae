@@ -744,13 +744,16 @@ extension PreviewData {
 
     /// The pane's state with everything but the given parts left default.
     public static func searchState(
-        identifyState: IdentifyState,
+        identifyState: IdentifyState?,
         groups: [ReleaseGroup] = [],
         search: TypedSearch? = nil,
         signals: Signals? = nil,
         loadingPick: LoadingPick? = nil,
         needsYou: BridgeNeedsYouReason? = nil,
         error: DisplayError? = nil,
+        runFailure: DisplayError? = nil,
+        matchesFailure: DisplayError? = nil,
+        searchFailure: DisplayError? = nil,
     ) -> ImportSearchState {
         ImportSearchState(
             identifyState: identifyState,
@@ -758,9 +761,9 @@ extension PreviewData {
             hasIdentifiedGroups: !groups.isEmpty,
             error: error,
             search: search,
-            runFailure: nil,
-            matchesFailure: nil,
-            searchFailure: nil,
+            runFailure: runFailure,
+            matchesFailure: matchesFailure,
+            searchFailure: searchFailure,
             loadingPick: loadingPick,
             isImporting: false,
             isActionable: true,

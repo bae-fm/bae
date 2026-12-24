@@ -268,7 +268,52 @@ extension ShotScene {
             ),
             openSection: .search
         ),
+        findOnlineScene(
+            "mac.component.find-online.matches-failed",
+            height: 208,
+            state: PreviewData.searchState(
+                identifyState: .found(
+                    run: PreviewData.identifyRunNothingFound,
+                    trackCount: 10,
+                    narrowedOutCount: 0,
+                    folderCheck: nil,
+                    offersSharedAlbum: false
+                ),
+                // Core says the run has matches, whose own read failed.
+                groups: [PreviewData.searchGroupExact],
+                signals: PreviewData.settledSignals,
+                matchesFailure: libraryFailure
+            )
+        ),
+        findOnlineScene(
+            "mac.component.find-online.run-state-failed",
+            height: 164,
+            state: PreviewData.searchState(
+                identifyState: nil,
+                runFailure: libraryFailure
+            )
+        ),
+        findOnlineScene(
+            "mac.component.find-online.search-failed",
+            height: 312,
+            state: PreviewData.searchState(
+                identifyState: .notFoundAnywhere(
+                    run: PreviewData.identifyRunNothingFound
+                ),
+                signals: PreviewData.settledSignals,
+                searchFailure: libraryFailure
+            ),
+            openSection: .search
+        ),
     ]
+
+    /// Why each failed read's row could not read the library.
+    private static let libraryFailure = DisplayError(
+        BridgeError.Diagnostic(
+            category: .database,
+            detail: "the library is locked"
+        )
+    )
 
     /// Both catalogs did not answer.
     private static let failureLines = BridgeFailureLines(
