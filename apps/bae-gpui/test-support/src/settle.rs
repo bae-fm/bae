@@ -103,9 +103,11 @@ impl Settling {
                 .iter()
                 .filter_map(|(_, work)| match work {
                     Work::Frame(_) => Some(frame_interval),
-                    Work::Timer(end) | Work::Countdown(end) => {
-                        Some(end.saturating_duration_since(now))
-                    }
+                    Work::Timer(end) => Some(end.saturating_duration_since(now)),
+                    // A shot shows a countdown as it stands, so its wait leaves the clock
+                    // short of the next second.
+                    Work::Countdown(end) => matches!(until, Until::CountdownsEnd)
+                        .then(|| end.saturating_duration_since(now)),
                     _ => None,
                 })
                 .min();
