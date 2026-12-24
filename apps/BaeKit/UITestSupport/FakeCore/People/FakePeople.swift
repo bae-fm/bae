@@ -3,9 +3,8 @@
     import BaeKitStore
     import Foundation
 
-    /// The people area, which answers the reads of a person's page, its
-    /// editor, the pictures sheet and the merge sheet from the state its test
-    /// gives (`FakePeopleState`), and records each write.
+    /// The merge sheet's search as the fake answers it: the people each text
+    /// finds, or the failure a test sets.
     public struct FakeMergeFind: Sendable {
         /// The people each text finds.
         let answers: [String: [BridgeMergeCandidate]]
@@ -13,6 +12,9 @@
         public let error = Recorded<BridgeError?>(nil)
     }
 
+    /// The people area, which answers the reads of a person's page, its
+    /// editor, the pictures sheet and the merge sheet from the state its test
+    /// gives (`FakePeopleState`), and records each write.
     public final class FakePeople: BridgePeople, @unchecked Sendable {
         private let line: OwedAnswers
         private let state: FakePeopleState?
