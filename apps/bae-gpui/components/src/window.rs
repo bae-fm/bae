@@ -3,7 +3,7 @@ use std::{cell::Cell, rc::Rc};
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
-    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon, ThemeRadius, ThemeSpace},
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
     control::Control,
@@ -205,7 +205,7 @@ impl GpuiWindow {
         };
         frame
             .round(body)
-            .when(frame.rounds_corners(), |body| body.child(hairline(theme)))
+            .when(!maximized, |body| body.child(hairline(frame, theme)))
             .when(cfg!(target_os = "linux") && resizable && !maximized, |body| {
                 body.children(resize_handles(tiling))
             })
@@ -283,12 +283,12 @@ impl GpuiWindow {
 /// The line around a window that is not maximized. It covers the window's content and takes no
 /// room from it. Deferred, so that it also covers the sheets and alerts that a window adds after
 /// its frame.
-fn hairline(theme: GpuiTheme) -> Deferred {
+fn hairline(frame: WindowFrame, theme: GpuiTheme) -> Deferred {
     deferred(
-        div()
+        frame
+            .round(div())
             .absolute()
             .inset_0()
-            .rounded(ThemeRadius::WINDOW)
             .border(ThemeSpace::HAIRLINE)
             .border_color(theme.color(GpuiThemeColor::HAIRLINE)),
     )

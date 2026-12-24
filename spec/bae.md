@@ -145,6 +145,11 @@ and window transitions. Windows supplies Snap through the caption's maximize
 button. When Linux supplies server decorations, the desktop draws the caption
 and resize handles.
 
+bae rounds the corners of a window whose frame it draws, and draws a line
+around it. A maximized or full-screen window has square corners and no line.
+On Linux, a window that the desktop tiles has a square corner wherever one of
+the corner's two edges is tiled, in each part that draws into that corner.
+
 On Windows and Linux, one player runs for the person's home directory. A
 later launch of the same edition asks the desktop to bring the main window
 forward or reopen it. The player queues launches that arrive while its window

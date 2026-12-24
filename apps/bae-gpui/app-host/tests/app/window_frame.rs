@@ -6,7 +6,7 @@ use bae_gpui::{
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     strings::{LocalePreferences, MessageBugs, Strings},
-    theme::{GpuiTheme, GpuiThemeColor, ThemeSize, ThemeSpace},
+    theme::{GpuiTheme, GpuiThemeColor, ThemeRadius, ThemeSize, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
     control::over,
@@ -15,7 +15,7 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::{GpuiWindow, WindowFrame, WindowToolbar};
 use bae_gpui_fake_core::FakeBridgeHost;
-use bae_gpui_work_budgets::WorkBudget;
+use bae_gpui_work_budgets::{self as budgets, WorkBudget};
 use gpui::{
     bounds, div, point, px, size, AppContext, Context, Decorations, EmptyView, Entity, FocusHandle,
     InteractiveElement, IntoElement, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent,
@@ -254,6 +254,65 @@ async fn caption_buttons_stay_their_inset_from_the_corner(_: &mut TestAppContext
         .allow_draws(1, "GPUI handles one resize notice");
     app.interaction(budget, |window| window.resize(size(px(1000.), px(640.))));
     assert_eq!(caption_places(&mut app, 1000.), places);
+    app.finish();
+}
+
+/// The radii that the painted shapes reaching each corner of the window have there, in the
+/// order top left, top right, bottom right, bottom left.
+fn radii_at_window_corners(app: &mut FakeApp) -> [Vec<Pixels>; 4] {
+    app.window.visual.update(|window, _| {
+        let scale = window.scale_factor();
+        let edges = bounds(point(px(0.), px(0.)), window.viewport_size()).scale(scale);
+        let mut radii: [Vec<Pixels>; 4] = Default::default();
+        for quad in window.painted_quads() {
+            // GPUI paints a rounded quad as strips, each masked from the whole quad.
+            let painted = quad.bounds.intersect(&quad.content_mask.bounds);
+            let top = painted.top() == edges.top();
+            let bottom = painted.bottom() == edges.bottom();
+            let left = painted.left() == edges.left();
+            let right = painted.right() == edges.right();
+            let corners = quad.corner_radii;
+            let reached = [
+                (top && left, corners.top_left),
+                (top && right, corners.top_right),
+                (bottom && right, corners.bottom_right),
+                (bottom && left, corners.bottom_left),
+            ];
+            for (at, (reaches, radius)) in radii.iter_mut().zip(reached) {
+                let radius = px(radius.as_f32() / scale);
+                if reaches && !at.contains(&radius) {
+                    at.push(radius);
+                }
+            }
+        }
+        radii
+    })
+}
+
+#[gpui::test]
+async fn a_tiled_window_squares_the_corners_at_its_tiled_edges(_: &mut TestAppContext) {
+    // A library's window paints its body, its page, the player bar and a sheet's scrim
+    // into its corners.
+    let mut app = framed(FakeBridgeHost::device_with_a_library()).await;
+    app.counted(budgets::rename_library_opens("Open Rename library"), |app| {
+        app.root.update(&mut app.cx, |root, window, cx| root.rename_library(window, cx)).unwrap();
+    });
+    let rounded = vec![ThemeRadius::WINDOW];
+    let square = vec![px(0.)];
+    assert_eq!(radii_at_window_corners(&mut app), [(); 4].map(|()| rounded.clone()));
+
+    let cx = app.cx.clone();
+    let window = app.cx.windows()[0];
+    app.interaction(WorkBudget::discrete("Tile the window to the left"), |_| {
+        cx.simulate_window_decorations_change(
+            window,
+            Decorations::Client { tiling: Tiling { left: true, ..Tiling::default() } },
+        );
+    });
+    assert_eq!(
+        radii_at_window_corners(&mut app),
+        [square.clone(), rounded.clone(), rounded, square]
+    );
     app.finish();
 }
 

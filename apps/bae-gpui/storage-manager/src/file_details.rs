@@ -3,7 +3,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     text_direction::TextDirection,
-    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeFile,
 };
 use bae_gpui_bae_kit_views::{shot_elements::shot_text, GpuiDivider, WindowAction};
@@ -64,9 +64,9 @@ impl GpuiFileDetails {
             )
         };
         let facts = folder.into_iter().chain([kind]).chain(format).chain([size]).collect();
-        // The panel reaches the window's bottom corner on its trailing side, which a frame that
-        // bae draws rounds while the window is not maximized.
-        let rounded = WindowFrame::for_window(window).rounds_corners();
+        // The panel reaches the window's bottom corner on its trailing side, so it takes that
+        // corner's radius.
+        let corners = WindowFrame::for_window(window).corner_radii();
         let body = div()
             .w_full()
             .flex()
@@ -76,9 +76,9 @@ impl GpuiFileDetails {
             .pt(ThemeSpace::GROUP + ThemeSpace::LINE)
             .pb(ThemeSpace::EDGE)
             .bg(theme.surfaces().elevated)
-            .when(rounded, |body| match direction.is_rtl() {
-                true => body.rounded_bl(ThemeRadius::WINDOW),
-                false => body.rounded_br(ThemeRadius::WINDOW),
+            .map(|body| match direction.is_rtl() {
+                true => body.rounded_bl(corners.bottom_left),
+                false => body.rounded_br(corners.bottom_right),
             })
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .child(
