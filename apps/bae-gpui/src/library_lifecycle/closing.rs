@@ -1,0 +1,143 @@
+//! Closing the open library: for another request, for the window's close and for the quit.
+use std::sync::Arc;
+
+use bae_gpui_bae_kit::{bridge_words::LocalizedFailure, text, BridgeError};
+use bae_gpui_bae_kit_services::{LibraryBootstrapHost, LibrarySessionHandle};
+use bae_gpui_services::desktop_services::DesktopServices;
+use gpui::{AnyWindowHandle, App, Context, Task};
+
+use super::{LibraryOperation, LibraryRequest, QuitChange};
+use crate::{
+    app_screen::{AppScreen, LoadingWork},
+    app_service::AppService,
+    diagnostics::log_failure,
+    library_shutdown_coordinator::LibraryShutdown,
+    RootView,
+};
+
+impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
+    /// The window's close quits bae on Windows and Linux, the platforms bae ships it on.
+    pub(super) fn start_closing_window(&mut self, cx: &mut Context<Self>) {
+        self.lifecycle.closing_window = true;
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
+        cx.emit(QuitChange::Started);
+        #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+        let _ = cx;
+    }
+
+    /// A close that the window asked for and that did not finish leaves the window open.
+    pub(super) fn stop_closing_window(&mut self, cx: &mut Context<Self>) {
+        if !self.lifecycle.closing_window {
+            return;
+        }
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
+        {
+            if let Some(updates) = cx.try_global::<crate::updates::UpdateService>() {
+                updates.cancel_quit();
+            }
+            cx.emit(QuitChange::Cancelled);
+        }
+        #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+        let _ = cx;
+        self.lifecycle.closing_window = false;
+    }
+
+    /// Says that closing a library failed, over whatever the window shows next.
+    pub(super) fn report_close_failure(&mut self, error: &BridgeError, cx: &mut Context<Self>) {
+        let strings = self.strings.read(cx);
+        let title = text!(strings, Core, "ui.gpui.library_close.title").into_owned();
+        // A cancelled close is no failure.
+        if let Some(shown) = error.display_error(strings) {
+            let window = self.window.window_id();
+            self.alert.update(cx, |alert, cx| alert.report(window, shown, Some(title), cx));
+        }
+    }
+
+    /// Closes the open library for this request and each one that comes while it closes. A
+    /// failure shows once, whichever request is the newest when the close gives it.
+    pub(super) fn close_open_library(
+        &mut self,
+        service: AppService<H::Handle>,
+        progress: Arc<<H::Handle as LibrarySessionHandle>::Closing>,
+        cx: &mut Context<Self>,
+    ) -> LibraryShutdown {
+        let close = service.close(cx.background_executor().clone(), Some(progress), cx);
+        let close = cx.spawn(async move |weak, cx| {
+            let result = close.await;
+            if let Err(error) = &result {
+                log_failure("Close the library", error);
+                drop(weak.update(cx, |root, cx| root.report_close_failure(error, cx)));
+            }
+            result
+        });
+        self.lifecycle.shutdown.begin(close)
+    }
+
+    pub(crate) fn should_close(&mut self, window: AnyWindowHandle, cx: &mut Context<Self>) -> bool {
+        if !self.file_panels.can_close() || self.lifecycle.closing_window {
+            return false;
+        }
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
+        if let Some(updates) = cx.try_global::<crate::updates::UpdateService>() {
+            updates.begin_quit();
+            if let Some(service) = &self.lifecycle.service {
+                let saving = service.save_playback();
+                self.start_closing_window(cx);
+                cx.spawn(async move |weak, cx| {
+                    let result = saving.await;
+                    drop(weak.update(cx, |root, cx| match result {
+                        Ok(()) => root.request(LibraryRequest::CloseWindow(window), cx),
+                        Err(error) => {
+                            log_failure("Save playback before quitting", &error);
+                            root.stop_closing_window(cx);
+                            root.report_close_failure(&error, cx);
+                        }
+                    }));
+                })
+                .detach();
+                return false;
+            }
+        }
+        let working = match &self.screen {
+            AppScreen::Loading(work) => !matches!(work, LoadingWork::FindingLibraries),
+            _ => false,
+        };
+        if self.lifecycle.service.is_some() || working {
+            self.start_closing_window(cx);
+            self.request(LibraryRequest::CloseWindow(window), cx);
+            return false;
+        }
+        finish_app_quit(cx);
+        true
+    }
+
+    pub(crate) fn shutdown(&mut self, cx: &mut App) -> Task<()> {
+        let prior = self.lifecycle.operation.take().map(LibraryOperation::supersede);
+        self.screen = AppScreen::Home;
+        let service = self.lifecycle.service.take();
+        let background = cx.background_executor().clone();
+        let closing = service.map(|service| service.close(background, None, cx));
+        cx.foreground_executor().spawn(async move {
+            if let Some(prior) = prior {
+                prior.await;
+            }
+            if let Some(closing) = closing {
+                if let Err(error) = closing.await {
+                    log_failure("Close the library on shutdown", &error);
+                }
+            }
+        })
+    }
+}
+
+pub(super) fn finish_app_quit(cx: &mut App) {
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    if let Some(updates) = cx.try_global::<crate::updates::UpdateService>() {
+        updates.finish_quit();
+        cx.defer(|cx| cx.quit());
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+    let () = {
+        let _ = cx;
+    };
+}
