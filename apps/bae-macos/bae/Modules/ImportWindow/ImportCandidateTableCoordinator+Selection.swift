@@ -2,6 +2,9 @@ import AppKit
 import BaeKit
 import BaeKitStore
 import MacServices
+import OSLog
+
+private let logger = Logger.bae("ImportCandidateTable")
 
 // MARK: - Selection
 
@@ -30,6 +33,9 @@ extension ImportCandidateTableCoordinator {
         )
         switch request.answer {
         case .unchanged:
+            logger.debug(
+                "The proposal of rows \(Array(proposed)) leaves the selection as it was: it names no change to the keys, as one that lands on a group header or a row still loading names none"
+            )
             return tableView.selectedRowIndexes
         case .change(let edit, let pick):
             endPendingPlace()
