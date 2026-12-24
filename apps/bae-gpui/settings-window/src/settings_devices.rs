@@ -111,7 +111,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
         let change = DeviceChange::new(cx.weak_entity(), self.library.clone(), &self.parts);
         let request = AlertRequest::confirmation(
             title,
-            message.into(),
+            Some(message.into()),
             remove,
             AlertButtonRole::Destructive,
             strings,
@@ -276,8 +276,6 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
         let membership = self.membership.clone();
         let notice = FailedReadNotice {
             id: "devices-failed",
-            title: None,
-            look: NoticeLook::Filled(Default::default()),
             error,
             retry: Rc::new(move |_, cx| {
                 membership.update(cx, |membership, cx| membership.retry(cx))
