@@ -26,11 +26,6 @@ pub fn error_upload_retry(error: &crate::BridgeError) {
     tracing::error!(target: "bae_gpui", ?error, "upload retry failed");
 }
 
-/// A playlist that core refused to make or change.
-pub fn error_playlist_save(error: &crate::BridgeError) {
-    tracing::error!(target: "bae_gpui", ?error, "playlist save failed");
-}
-
 /// A read of the save formats that could not be ended.
 pub fn warn_save_formats(detail: &str) {
     tracing::warn!(detail, "Save formats");

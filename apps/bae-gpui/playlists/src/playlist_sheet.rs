@@ -1,7 +1,7 @@
 //! The sheet that makes a playlist, or changes one's name and who sees it.
 
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, Label, LocalizedFailure, SharingWords, StatusTone},
+    bridge_words::{DisplayError, Label, LocalizedFailure, SharingWords},
     diagnostics, entered_name_is_blank, text,
     text_direction::TextDirection,
     theme::{GpuiThemeColor, ThemeSpace},
@@ -12,8 +12,8 @@ use bae_gpui_bae_kit_views::{
     choice_group::{Choice, ChoiceGroup},
     control::Control,
     view_work_counter::ViewWorkCounter,
-    ButtonAction, ButtonKind, EntitySheet, GpuiButton, GpuiNotice, NoticeDetails, NoticeHeading,
-    NoticeLook, NoticeRow, WindowAction,
+    ButtonAction, ButtonKind, EntitySheet, FailureNotice, GpuiButton, NoticeLook, NoticeRow,
+    WindowAction,
 };
 use bae_gpui_components::{
     FieldNote, GpuiFormField, GpuiSegmentedControl, GpuiSheet, GpuiSheetFooter, Segment,
@@ -189,7 +189,7 @@ impl<H: LibrarySessionHandle> PlaylistSheet<H> {
             }
             Ok(_) => {}
             Err(error) => {
-                diagnostics::error_playlist_save(&error);
+                diagnostics::error_failed_call("Save a playlist", &error);
                 let Some(failure) = error.display_error(self.parts.strings.read(cx)) else {
                     return;
                 };
@@ -289,19 +289,15 @@ impl<H: LibrarySessionHandle> Render for PlaylistSheet<H> {
             })
             .collect();
         let error = self.error.as_ref().map(|error| {
-            let mut notice = GpuiNotice::new(
-                "playlist-sheet-error",
-                NoticeHeading::Line(error.line.clone().into()),
-                StatusTone::Danger,
-                NoticeLook::Quiet(NoticeRow::default()),
-            );
-            notice.details = NoticeDetails::alert(
-                self.parts.stack.downgrade(),
-                self.parts.strings.clone(),
-                self.details.clone(),
+            FailureNotice {
+                id: "playlist-sheet-error",
+                title: None,
                 error,
-            );
-            notice.element(theme, strings, cx)
+                look: NoticeLook::Quiet(NoticeRow::default()),
+                retry: None,
+                details_focus: self.details.clone(),
+            }
+            .element(&self.parts.stack, &self.parts.strings, theme, cx)
         });
         let sheet = cx.entity().downgrade();
         let segmented = GpuiSegmentedControl { group, segments, fills_width: false }.element(

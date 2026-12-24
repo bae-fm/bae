@@ -381,6 +381,7 @@ async fn a_cancelled_create_does_not_open_the_playlist(_cx: &mut TestAppContext)
     stage.type_words("Evening");
     stage.window.app.host.line.hold("create_of_picked");
     stage.confirm(playlist_command("Create"));
+    assert_eq!(stage.calls("create_of_picked").len(), 1);
     stage.click(WorkBudget::discrete("Cancel"), "playlist-sheet-cancel");
     stage.window.app.host.line.release("create_of_picked");
     stage.settle();
