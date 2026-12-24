@@ -224,12 +224,48 @@ async fn cover_gallery_reports_unconfigured_discogs_as_failure() {
     let fetched =
         bae_records::test_fixtures::test_cover_lists(&records).fetched(&release.id).await.unwrap();
     shut_down(handle).await;
+    let error = result.unwrap_err();
     assert!(matches!(
-        result,
-        Err(crate::ImportError::Catalog(bae_catalogs::CatalogError::DiscogsNotConfigured))
+        error,
+        crate::ImportError::Catalog(bae_catalogs::CatalogError::DiscogsNotConfigured)
     ));
+    assert_eq!(error.category(), bae_diagnostics::UiErrorCategory::DiscogsKeyMissing);
     // The failed fetch stored no answer.
     assert_eq!(fetched, None);
+}
+
+/// Without a key Discogs is not asked, and a release that also has a
+/// MusicBrainz record offers the Cover Art Archive's pictures.
+#[tokio::test(flavor = "multi_thread")]
+async fn cover_gallery_without_a_discogs_key_offers_the_other_catalogs_pictures() {
+    use bae_catalogs::catalog::Catalog;
+    use bae_catalogs::records::{MetadataRef, ReleaseRecord};
+    let images = RemoteImageHost::start().await;
+    let picture = format!("https://{TEST_IMAGE_HOST}/front.png");
+    let gallery = serde_json::json!({"images": [{
+        "image": picture, "thumbnails": {}, "types": ["Front"], "comment": "", "front": true
+    }]});
+    images.serve_image("/release/gallery-release/", serde_json::to_vec(&gallery).unwrap());
+    let http = images.route(bae_util::http::Http::for_test());
+    let (parts, records, _tmp) =
+        setup_test_import_with(FakeCatalogs::over(http.clone()).providers(), http).await;
+    let artist = make_person("Artist Name", None, None);
+    bae_records::test_fixtures::test_records(&records).insert_person(&artist).await.unwrap();
+    let (_album, release) = insert_library_release(&records, &artist.id, "Album Title").await;
+    let record =
+        |catalog, key| ReleaseRecord::stored(&MetadataRef::new(catalog, key).unwrap(), None);
+    bae_records::test_fixtures::test_records(&records)
+        .insert_release_records(
+            &release.id,
+            &[record(Catalog::Discogs, "22"), record(Catalog::MusicBrainz, "gallery-release")],
+        )
+        .await
+        .unwrap();
+    let handle = parts.start().await.unwrap();
+    let offered = handle.release_covers(&release.id).await;
+    shut_down(handle).await;
+    let urls: Vec<_> = offered.unwrap().unwrap().into_iter().map(|cover| cover.image.url).collect();
+    assert_eq!(urls, [picture]);
 }
 
 #[tokio::test(flavor = "multi_thread")]

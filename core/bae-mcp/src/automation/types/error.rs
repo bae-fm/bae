@@ -155,6 +155,7 @@ impl From<bae_diagnostics::UiError> for AutomationError {
             }
             UiErrorCategory::Config
             | UiErrorCategory::NoCatalogAsked
+            | UiErrorCategory::DiscogsKeyMissing
             | UiErrorCategory::UnreadablePicture
             | UiErrorCategory::InvalidEdit(_)
             | UiErrorCategory::WatchedFolderOverlap

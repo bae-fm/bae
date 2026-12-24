@@ -17,6 +17,7 @@ fn every_failure_class_reads_back_as_itself() {
         C::DeviceRemoved,
         C::Import,
         C::ImportData,
+        C::DiscogsKeyMissing,
         C::CandidateImportInProgress,
         C::CandidateBeingIdentified,
         C::FilesAlreadyImported,

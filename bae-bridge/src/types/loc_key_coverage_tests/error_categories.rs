@@ -29,6 +29,7 @@ pub(super) fn keys() -> Vec<String> {
         BridgeErrorCategory::CandidateImportInProgress,
         BridgeErrorCategory::CandidateBeingIdentified,
         BridgeErrorCategory::NoCatalogAsked,
+        BridgeErrorCategory::DiscogsKeyMissing,
         BridgeErrorCategory::FilesAlreadyImported,
         BridgeErrorCategory::AlbumGone,
         BridgeErrorCategory::PlaylistGone,

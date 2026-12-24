@@ -20,6 +20,7 @@ pub enum UiErrorClass {
     UnreadablePicture,
     PersonLookupFailed,
     CatalogLookupFailed,
+    DiscogsKeyMissing,
     CandidateImportInProgress,
     CandidateBeingIdentified,
     NoCatalogAsked,
@@ -80,7 +81,7 @@ pub enum UiErrorClass {
 
 impl UiErrorClass {
     /// Every class, each once.
-    const ALL: [Self; 69] = [
+    const ALL: [Self; 70] = [
         Self::Database,
         Self::DatabaseBusy,
         Self::DatabaseDamaged,
@@ -94,6 +95,7 @@ impl UiErrorClass {
         Self::UnreadablePicture,
         Self::PersonLookupFailed,
         Self::CatalogLookupFailed,
+        Self::DiscogsKeyMissing,
         Self::CandidateImportInProgress,
         Self::CandidateBeingIdentified,
         Self::NoCatalogAsked,
@@ -168,6 +170,7 @@ impl UiErrorClass {
             Self::UnreadablePicture => "unreadable_picture",
             Self::PersonLookupFailed => "person_lookup_failed",
             Self::CatalogLookupFailed => "catalog_lookup_failed",
+            Self::DiscogsKeyMissing => "discogs_key_missing",
             Self::CandidateImportInProgress => "candidate_import_in_progress",
             Self::CandidateBeingIdentified => "candidate_being_identified",
             Self::NoCatalogAsked => "no_catalog_asked",
@@ -306,6 +309,7 @@ impl UiErrorClass {
             | Self::DeviceRemoved
             | Self::CandidateImportInProgress
             | Self::CandidateBeingIdentified
+            | Self::DiscogsKeyMissing
             | Self::NoCatalogAsked
             | Self::FilesAlreadyImported
             | Self::AlbumGone
@@ -358,6 +362,7 @@ impl UiErrorCategory {
             Self::UnreadablePicture => K::UnreadablePicture,
             Self::PersonLookupFailed { .. } => K::PersonLookupFailed,
             Self::CatalogLookupFailed { .. } => K::CatalogLookupFailed,
+            Self::DiscogsKeyMissing => K::DiscogsKeyMissing,
             Self::CandidateImportInProgress => K::CandidateImportInProgress,
             Self::CandidateBeingIdentified => K::CandidateBeingIdentified,
             Self::NoCatalogAsked => K::NoCatalogAsked,
@@ -436,6 +441,7 @@ impl UiErrorCategory {
             K::CandidateImportInProgress => Self::CandidateImportInProgress,
             K::CandidateBeingIdentified => Self::CandidateBeingIdentified,
             K::NoCatalogAsked => Self::NoCatalogAsked,
+            K::DiscogsKeyMissing => Self::DiscogsKeyMissing,
             K::FilesAlreadyImported => Self::FilesAlreadyImported,
             K::AlbumGone => Self::AlbumGone,
             K::PlaylistGone => Self::PlaylistGone,

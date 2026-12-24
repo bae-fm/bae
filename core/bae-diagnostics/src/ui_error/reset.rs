@@ -33,6 +33,7 @@ impl UiErrorCategory {
             | Self::Membership
             | Self::Config
             | Self::NoCatalogAsked
+            | Self::DiscogsKeyMissing
             | Self::Internal
             | Self::SyncUpdateRequired
             | Self::DeviceResetRequired

@@ -57,6 +57,7 @@ impl UiErrorCategory {
             | Self::DatabaseDamaged
             | Self::Config
             | Self::NoCatalogAsked
+            | Self::DiscogsKeyMissing
             | Self::Internal
             // Only another call answers these: updating the app, resetting
             // or removing this device, finishing a reset, a restore or a

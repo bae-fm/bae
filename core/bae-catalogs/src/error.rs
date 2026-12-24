@@ -60,7 +60,7 @@ impl CatalogError {
     pub fn category(&self) -> UiErrorCategory {
         match self {
             Self::SourceData { .. } | Self::InvalidKey(_) => UiErrorCategory::ImportData,
-            Self::DiscogsNotConfigured => UiErrorCategory::Import,
+            Self::DiscogsNotConfigured => UiErrorCategory::DiscogsKeyMissing,
             Self::MusicBrainz(error) => {
                 musicbrainz_failure(error).category(Catalog::MusicBrainz.display_name())
             }

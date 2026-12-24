@@ -7,6 +7,7 @@ use super::*;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::rate_limiter::CallClass;
 use bae_catalogs::remote_image::RemoteCover;
+use bae_catalogs::CatalogError;
 use bae_types::picture_slot::PictureSlot;
 
 impl ImportServiceHandle {
@@ -136,12 +137,15 @@ impl ImportServiceHandle {
     }
 
     /// Every image the lookup catalogs among `records` show for what each
-    /// record names, each once, in the records' order.
+    /// record names, each once, in the records' order. Without a Discogs key
+    /// Discogs is not asked, and the lookup fails for the missing key only
+    /// when no other record gives an image.
     async fn records_gallery(
         &self,
         records: &[bae_catalogs::records::ReleaseRecord],
     ) -> Result<Vec<bae_catalogs::remote_image::RemoteCover>, crate::ImportError> {
         let mut covers = Vec::new();
+        let mut discogs_unasked = false;
         for record in records {
             use bae_catalogs::records::ReleaseRecord;
             let Some(catalog) = record.catalog().lookup() else {
@@ -156,35 +160,38 @@ impl ImportServiceHandle {
                             release.key(),
                             album.as_ref().map(bae_catalogs::records::MetadataRef::key),
                         )
-                        .await?
+                        .await
                 }
                 (ReleaseRecord::Pressing { release, .. }, LookupCatalog::Discogs) => {
-                    self.services
-                        .catalogs
-                        .session()
-                        .await?
-                        .release_covers(release.key(), CallClass::AWAITED)
-                        .await?
+                    let session = self.services.catalogs.session().await?;
+                    session.release_covers(release.key(), CallClass::AWAITED).await
                 }
                 (ReleaseRecord::Album { album }, LookupCatalog::MusicBrainz) => {
                     self.services
                         .catalogs
                         .musicbrainz()
                         .musicbrainz_group_gallery(album.key())
-                        .await?
+                        .await
                 }
                 (ReleaseRecord::Album { album }, LookupCatalog::Discogs) => {
-                    self.services
-                        .catalogs
-                        .session()
-                        .await?
-                        .master_covers(album.key(), CallClass::AWAITED)
-                        .await?
+                    let session = self.services.catalogs.session().await?;
+                    session.master_covers(album.key(), CallClass::AWAITED).await
                 }
+            };
+            let gallery = match gallery {
+                Err(CatalogError::DiscogsNotConfigured) => {
+                    debug!("no Discogs key, so the covers of {record:?} are not asked of Discogs");
+                    discogs_unasked = true;
+                    continue;
+                }
+                gallery => gallery?,
             };
             for cover in gallery {
                 bae_catalogs::remote_image::push_unique_cover(&mut covers, cover);
             }
+        }
+        if discogs_unasked && covers.is_empty() {
+            return Err(CatalogError::DiscogsNotConfigured.into());
         }
         Ok(covers)
     }

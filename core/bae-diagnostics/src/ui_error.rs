@@ -58,6 +58,9 @@ pub enum UiErrorCategory {
     CandidateImportInProgress,
     /// Identification is still answering for the candidate.
     CandidateBeingIdentified,
+    /// A lookup needed Discogs, and this device has no Discogs key bae can
+    /// use.
+    DiscogsKeyMissing,
     /// A search has no usable source in Import settings.
     NoCatalogAsked,
     /// This device already imported a release from the candidate's files.

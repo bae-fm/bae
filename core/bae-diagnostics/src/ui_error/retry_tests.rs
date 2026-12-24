@@ -89,3 +89,9 @@ fn a_change_to_a_gone_playlist_or_entry_is_not_worth_retrying() {
     assert!(!UiErrorCategory::PlaylistGone.retry_can_help());
     assert!(!UiErrorCategory::PlaylistEntryGone.retry_can_help());
 }
+
+/// The lookup asks Discogs again with no key until the person adds one.
+#[test]
+fn a_missing_discogs_key_is_not_worth_retrying() {
+    assert!(!UiErrorCategory::DiscogsKeyMissing.retry_can_help());
+}

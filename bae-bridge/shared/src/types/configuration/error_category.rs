@@ -39,6 +39,9 @@ pub enum BridgeErrorCategory {
         catalog: String,
         failure: crate::BridgeLookupFailure,
     },
+    /// A lookup needed Discogs, and this device has no Discogs key bae can
+    /// use.
+    DiscogsKeyMissing,
     CandidateImportInProgress,
     /// A bulk import reached a row identification is still answering.
     CandidateBeingIdentified,
@@ -286,6 +289,7 @@ fn category_line(category: BridgeErrorCategory) -> CategoryLine {
             "core.error.category.person_lookup_failed"
         }
         BridgeErrorCategory::CatalogLookupFailed { failure, .. } => failure.catalog_key(),
+        BridgeErrorCategory::DiscogsKeyMissing => "core.error.discogs_key_missing",
         BridgeErrorCategory::CandidateImportInProgress => {
             "core.import.error.candidate_import_in_progress"
         }
@@ -471,6 +475,7 @@ mirror_enum! {
         UnreadablePicture,
         PersonLookupFailed { person },
         CatalogLookupFailed { catalog, failure: (crate::BridgeLookupFailure) },
+        DiscogsKeyMissing,
         CandidateImportInProgress,
         CandidateBeingIdentified,
         NoCatalogAsked,

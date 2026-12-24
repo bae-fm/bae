@@ -3954,7 +3954,9 @@ pictures shows its reason and *Retry* there, also where the lookup before it
 found no linked release. When a service did not answer, the reason names it and
 says what happened in the words Find online uses (§3.5): "Failed to load covers:
 Could not reach Discogs.". The Cover Art Archive goes by its own name there, not
-by MusicBrainz's. A scrolled list keeps the picture at its top in place
+by MusicBrainz's. On a device with no Discogs key the lookup does not ask
+Discogs, and offers the other catalogs' pictures. When they offer none, the
+reason says that Discogs needs a key in Import settings. A scrolled list keeps the picture at its top in place
 when the window's width or a picture's arrival regroups the rows.
 Clicking an entry shows it in the preview; double-clicking opens the lightbox at that picture.
 On Windows and Linux, clicking the preview's picture, or pressing Space while the
@@ -12057,6 +12059,7 @@ detail:
 | `FilenamePatternInvalid`, `FolderPatternInvalid` | fixes the file or folder name pattern in Settings: a save named by a pattern that can't make a name wrote nothing, and the detail says why |
 | `WatchedFolderOverlap` | watches another folder: the one they asked for lies in a watched folder, or holds one that bae started watching while it added theirs, and the detail names both |
 | `CandidateImportInProgress`, `CandidateBeingIdentified` | waits |
+| `DiscogsKeyMissing` | adds a Discogs API key in Import settings: a lookup needed Discogs, and this device has no key bae can use |
 | `NoCatalogAsked` | sets up a metadata source in Import settings before searching |
 | `FilesAlreadyImported` | finds the release this device already imported from these files; they aren't imported again |
 | `AlbumGone` | picks another album or New album: the album the import files under was deleted after the import was prepared, and nothing was written |
@@ -12094,6 +12097,7 @@ detail:
 
 These show their line alone, without the detail (§9.6): `SyncUpdateRequired`,
 `DeviceRemoved`, `CandidateImportInProgress`, `CandidateBeingIdentified`, `NoCatalogAsked`,
+`DiscogsKeyMissing`,
 `FilesAlreadyImported`, `AlbumGone`, `PlaylistGone`, `PlaylistEntryGone`,
 `MetadataTrackCount`, `TiedMediums`,
 `ReleaseChangedSinceOpened`, `TrackDataWouldBeLost`, `ChangedMeanwhile`, `InvalidEdit`,
