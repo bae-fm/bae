@@ -400,7 +400,9 @@ is reading the list, or why the read failed. A command is off while it cannot be
 the library with no library open, *Rename library…* for a member, *Go to Now
 Playing* with nothing playing, *Shuffle library* with no track, *Previous
 library* and *Next library* with no other library to open, and an *Edit*
-command while no text field has the keys.
+command while no text field has the keys. *Cut* and *Copy* are also off while
+the field has no text selected, or hides its text, and *Paste* and *Paste and
+match style* while the clipboard has no text.
 
 The Android app is the full phone app. On iOS, bae-ios contains the phone
 app's start-up and release machinery, the welcome and opening screens and

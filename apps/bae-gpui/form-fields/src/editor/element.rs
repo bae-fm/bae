@@ -159,14 +159,16 @@ impl Render for TextEditor {
                         .on_action(cx.listener(|editor, _: &Delete, window, cx| {
                             editor.delete(true, window, cx)
                         }))
-                        .on_action(cx.listener(|editor, _: &Copy, window, cx| {
-                            editor.copy(false, window, cx)
-                        }))
-                        .on_action(
-                            cx.listener(|editor, _: &Cut, window, cx| {
-                                editor.copy(true, window, cx)
-                            }),
-                        )
+                        // Handled only while there is text to copy, which the *Edit*
+                        // menu offers its commands by.
+                        .when(self.copies(), |view| {
+                            view.on_action(cx.listener(|editor, _: &Copy, window, cx| {
+                                editor.copy(false, window, cx)
+                            }))
+                            .on_action(cx.listener(
+                                |editor, _: &Cut, window, cx| editor.copy(true, window, cx),
+                            ))
+                        })
                         .on_action(cx.listener(|editor, _: &Paste, window, cx| {
                             editor.paste_from_clipboard(false, window, cx)
                         }))

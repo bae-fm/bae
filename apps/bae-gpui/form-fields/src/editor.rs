@@ -615,11 +615,19 @@ impl TextEditor {
         }
     }
 
+    /// Whether the field has text selected that may leave it.
+    fn copies(&self) -> bool {
+        self.kind() != InputKind::Secret
+            && !self.selection().range().is_empty()
+            && self.marked().is_none()
+    }
+
     fn copy(&mut self, cut: bool, window: &Window, cx: &mut Context<Self>) {
-        let range = self.selection().range();
-        if self.kind() == InputKind::Secret || range.is_empty() || self.marked().is_some() {
+        // A key may arrive before the field has drawn without its copy handlers.
+        if !self.copies() {
             return;
         }
+        let range = self.selection().range();
         match &self.chips {
             Some(values) => {
                 let item: ClipboardItem = chips::copied(&self.text()[range], values);

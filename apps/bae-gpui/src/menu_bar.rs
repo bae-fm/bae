@@ -233,7 +233,11 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
             MenuCommand::PreviousLibrary | MenuCommand::NextLibrary => {
                 opens() && library().is_some() && self.parts.libraries.neighbors(cx).is_some()
             }
-            MenuCommand::Edit(edit) => window.is_action_available(&*edit.action(), cx),
+            MenuCommand::Edit(edit) => {
+                let pastes = matches!(edit, EditCommand::Paste | EditCommand::PasteAndMatchStyle);
+                window.is_action_available(&*edit.action(), cx)
+                    && (!pastes || cx.read_from_clipboard().and_then(|item| item.text()).is_some())
+            }
             MenuCommand::Close
             | MenuCommand::Minimize
             | MenuCommand::Zoom(_)
