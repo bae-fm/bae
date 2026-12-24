@@ -63,7 +63,7 @@ trait FieldTests {
     /// Focus the field and give it `text` at once, as the input method commits it.
     fn complete(&mut self, text: &str);
     /// Focus the field and type `text` a key at a time.
-    fn type_keys(&mut self, text: &str);
+    fn focus_and_type(&mut self, text: &str);
     /// The field's text and its selection in UTF-16 units.
     fn contents(&self) -> (String, std::ops::Range<usize>);
     fn focused(&self) -> bool;
@@ -101,11 +101,9 @@ impl FieldTests for ComponentWindow<FieldWindow> {
         });
     }
 
-    fn type_keys(&mut self, text: &str) {
+    fn focus_and_type(&mut self, text: &str) {
         self.input("Focus the album field", |window| window.click("album"));
-        for character in text.chars() {
-            self.input("Type a character", |window| window.type_text(&character.to_string()));
-        }
+        self.type_keys("Type a character", text);
     }
 
     fn contents(&self) -> (String, std::ops::Range<usize>) {
@@ -166,7 +164,7 @@ async fn deleting_part_of_a_completion_completes_nothing(_cx: &mut TestAppContex
 #[gpui::test]
 async fn typing_over_a_completion_completes_again(_cx: &mut TestAppContext) {
     let mut fixture = ComponentWindow::with_field("", &["abcd"]).await;
-    fixture.type_keys("abc");
+    fixture.focus_and_type("abc");
     assert_eq!(fixture.contents(), ("abcd".to_owned(), 3..4));
     fixture.finish();
 }
@@ -188,7 +186,7 @@ async fn undoing_a_deletion_completes_nothing(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn undoing_a_completed_word_empties_the_field(_cx: &mut TestAppContext) {
     let mut fixture = ComponentWindow::with_field("", &["abcd"]).await;
-    fixture.type_keys("ab");
+    fixture.focus_and_type("ab");
     assert_eq!(fixture.contents(), ("abcd".to_owned(), 2..4));
     fixture.input("Undo the typing", |window| window.shortcut("ctrl-z"));
     assert_eq!(fixture.contents().0, "");
@@ -200,7 +198,7 @@ async fn undoing_a_completed_word_empties_the_field(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn redoing_typed_text_completes_nothing(_cx: &mut TestAppContext) {
     let mut fixture = ComponentWindow::with_field("", &[]).await;
-    fixture.type_keys("ab");
+    fixture.focus_and_type("ab");
     fixture.input("Undo the typing", |window| window.shortcut("ctrl-z"));
     assert_eq!(fixture.contents().0, "");
     fixture.update("A suggestion arrives", |view, _, cx| {

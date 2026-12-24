@@ -122,13 +122,6 @@ impl Fixture {
         Self { base, commits }
     }
 
-    /// Type `text` a key at a time.
-    fn type_keys(&mut self, label: &'static str, text: &str) {
-        for character in text.chars() {
-            self.input(label, |window| window.type_text(&character.to_string()));
-        }
-    }
-
     fn blur(&mut self) {
         self.update("Leave the name field", |view, window, cx| view.root.focus(window, cx));
     }

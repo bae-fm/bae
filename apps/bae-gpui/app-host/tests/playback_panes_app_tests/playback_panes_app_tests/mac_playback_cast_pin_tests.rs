@@ -98,11 +98,7 @@ impl Sheet {
 
     /// Type `text`, a key at a time.
     fn type_text(&mut self, text: &str) {
-        for character in text.chars() {
-            self.layers
-                .component
-                .input("Type a character", |window| window.type_text(&character.to_string()));
-        }
+        self.layers.component.type_keys("Type a character", text);
     }
 
     /// Press `keys`, and hand on what the cast owes for it.

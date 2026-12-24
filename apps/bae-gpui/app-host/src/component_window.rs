@@ -118,6 +118,13 @@ impl<View: Render> ComponentWindow<View> {
         self.counted(WorkBudget::discrete(label), action);
     }
 
+    /// Type `text` a key at a time, each character its own [`Self::input`].
+    pub fn type_keys(&mut self, label: &'static str, text: &str) {
+        for character in text.chars() {
+            self.input(label, |window| window.type_text(&character.to_string()));
+        }
+    }
+
     /// [`FakeApp::counted`] for input to this window.
     pub fn counted(&mut self, budget: WorkBudget, action: impl FnOnce(&mut HarnessWindow)) {
         let input = &mut self.input;
