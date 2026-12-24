@@ -150,7 +150,8 @@ async fn an_unread_restore_choice_shows_why_until_chosen_again(_cx: &mut TestApp
     .await;
     app.settle().expect("the library opens");
 
-    let notice = "bae could not read your Restore on launch choice.";
+    let notice = "bae could not read your Restore on launch choice, so it did not restore \
+                  playback. Turn on Restore on launch to save a new choice.";
     app.window.activate_accessibility();
     app.settle().expect("the window settles");
     assert_eq!(app.window.alert_message().as_deref(), Some(notice));
