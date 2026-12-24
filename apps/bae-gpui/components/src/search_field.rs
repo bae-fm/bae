@@ -72,7 +72,7 @@ impl GpuiSearchField {
         cx: &mut Context<Self>,
     ) {
         self.direction = direction;
-        self.editor.update(cx, |editor, cx| editor.set_words(words, cx));
+        self.editor.update(cx, |editor, cx| editor.set_words(words.clone(), words, cx));
         cx.notify();
     }
 }

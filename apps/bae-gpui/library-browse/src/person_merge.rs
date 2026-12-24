@@ -135,7 +135,7 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
         .detach();
         cx.observe(pictures.strings(), |sheet, strings, cx| {
             let label = Self::name_label(strings.read(cx));
-            sheet.name.update(cx, |name, cx| name.set_words(label, cx));
+            sheet.name.update(cx, |name, cx| name.set_words(label.clone(), label, cx));
             cx.notify();
         })
         .detach();

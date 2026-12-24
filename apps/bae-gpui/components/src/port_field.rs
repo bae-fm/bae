@@ -5,8 +5,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_form_fields::{BoxedField, EditorOptions, InputKind, TextEditor};
 use gpui::{
-    div, px, App, AppContext, Entity, IntoElement, ParentElement, SharedString, Styled, Task,
-    TextRun, Window,
+    div, px, App, AppContext, Context, Entity, IntoElement, ParentElement, SharedString, Styled,
+    Task, TextRun, Window,
 };
 
 use crate::CommittedTextField;
@@ -24,7 +24,7 @@ impl GpuiPortField {
     ) -> Entity<TextEditor> {
         let options = options(id, strings.read(cx));
         let editor = BoxedField::editor(options, value, theme, window, cx);
-        editor.update(cx, |editor, _| editor.set_font(GpuiThemeTextStyle::BODY.tabular_font()));
+        editor.update(cx, |editor, cx| set_up(editor, strings, cx));
         editor
     }
 
@@ -40,9 +40,7 @@ impl GpuiPortField {
         let options = options(id, strings.read(cx));
         cx.new(|cx| {
             let field = CommittedTextField::new(options, value, theme, save, window, cx);
-            field
-                .editor()
-                .update(cx, |editor, _| editor.set_font(GpuiThemeTextStyle::BODY.tabular_font()));
+            field.editor().update(cx, |editor, cx| set_up(editor, strings, cx));
             field
         })
     }
@@ -59,10 +57,23 @@ impl GpuiPortField {
     }
 }
 
+/// Gives a port field's editor its digits' font, and its name in each language the app turns to.
+fn set_up(editor: &mut TextEditor, strings: &Entity<Strings>, cx: &mut Context<TextEditor>) {
+    editor.set_font(GpuiThemeTextStyle::BODY.tabular_font());
+    cx.observe(strings, |editor, strings, cx| {
+        editor.set_words(label(strings.read(cx)), SharedString::default(), cx)
+    })
+    .detach();
+}
+
+fn label(strings: &Strings) -> SharedString {
+    text!(strings, Localizable, "Port").into()
+}
+
 fn options(id: impl Into<SharedString>, strings: &Strings) -> EditorOptions {
     EditorOptions {
         id: id.into(),
-        label: text!(strings, Localizable, "Port").into(),
+        label: label(strings),
         placeholder: SharedString::default(),
         input: InputKind::Digits(5),
     }

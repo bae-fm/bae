@@ -298,11 +298,10 @@ impl TextEditor {
         }
     }
 
-    /// Take `words` as the field's name and placeholder, as when the language changes.
-    pub fn set_words(&mut self, words: SharedString, cx: &mut Context<Self>) {
-        if self.options.label != words {
-            self.options.label = words.clone();
-            self.options.placeholder = words;
+    /// Take the field's name and placeholder, as when the language changes.
+    pub fn set_words(&mut self, label: SharedString, hint: SharedString, cx: &mut Context<Self>) {
+        if self.options.label != label || self.options.placeholder != hint {
+            (self.options.label, self.options.placeholder) = (label, hint);
             cx.notify();
         }
     }
