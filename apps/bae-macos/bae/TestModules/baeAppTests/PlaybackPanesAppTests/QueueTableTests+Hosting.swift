@@ -222,6 +222,50 @@ extension QueueTableTests {
 
     // MARK: - Helpers
 
+    /// The warnings that AppKit logs, while `body` runs, of a table changed
+    /// during its own work with its delegate. AppKit only logs them, with
+    /// `NSLog`, which writes to standard error; a file takes standard error
+    /// for the length of `body`, and its text then goes on to where standard
+    /// error went. The last line comes from `NSLog` too, so the read fails
+    /// when the file does not take what `NSLog` writes.
+    @MainActor
+    static func reentrancyWarnings(
+        during body: () async throws -> Void
+    ) async throws -> [String] {
+        let url = FileManager.default.temporaryDirectory
+            .appending(path: UUID().uuidString)
+        try Data().write(to: url)
+        defer {
+            #expect(throws: Never.self) {
+                try FileManager.default.removeItem(at: url)
+            }
+        }
+        let file = try FileHandle(forUpdating: url)
+        let standardError = dup(STDERR_FILENO)
+        try #require(standardError >= 0)
+        try #require(dup2(file.fileDescriptor, STDERR_FILENO) >= 0)
+        var failure: (any Error)?
+        do { try await body() }
+        catch { failure = error }
+        let end = "The capture of standard error ends."
+        NSLog("%@", end)
+        try #require(dup2(standardError, STDERR_FILENO) >= 0)
+        close(standardError)
+        try file.seek(toOffset: 0)
+        let written = try file.readToEnd() ?? Data()
+        try FileHandle.standardError.write(contentsOf: written)
+        if let failure { throw failure }
+        let text = try #require(String(bytes: written, encoding: .utf8))
+        let lines = text.split(separator: "\n").map(String.init)
+        try #require(
+            lines.contains { $0.hasSuffix(end) },
+            "the file takes what NSLog writes"
+        )
+        return lines.filter {
+            $0.contains("reentrant operation in its NSTableView delegate")
+        }
+    }
+
     /// The ids of the entries that the table's cells in `rows` show, in order.
     @MainActor
     static func shownEntries(

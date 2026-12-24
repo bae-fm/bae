@@ -159,7 +159,8 @@ struct QueueTableTests {
     }
 
     /// A heading wraps in a narrow table and takes one line in a wide one, so
-    /// its row is as tall as the heading at the table's current width.
+    /// its row is as tall as the heading at the table's current width. The
+    /// table asks for the heights outside AppKit's own update of them.
     @MainActor
     @Test("a heading's row is measured again when the table's width changes")
     func headingsFollowTheWidth() async throws {
@@ -177,34 +178,37 @@ struct QueueTableTests {
             onSetShuffle: nil
         )
         let width = Width(Self.size.width)
-        try await AppHostedWindow.with(
-            Sized(
-                width: width,
-                content: Self.table(
-                    [],
-                    context: context,
-                    calls: calls,
-                    recorder: recorder
+        let warnings = try await Self.reentrancyWarnings {
+            try await AppHostedWindow.with(
+                Sized(
+                    width: width,
+                    content: Self.table(
+                        [],
+                        context: context,
+                        calls: calls,
+                        recorder: recorder
+                    )
+                ),
+                in: .stores,
+                size: Self.size
+            ) { _, host in
+                try await SnapshotTestSupport.settle(host)
+                let table = try #require(
+                    host.firstDescendant(ofType: QueueNSTableView.self)
                 )
-            ),
-            in: .stores,
-            size: Self.size
-        ) { _, host in
-            try await SnapshotTestSupport.settle(host)
-            let table = try #require(
-                host.firstDescendant(ofType: QueueNSTableView.self)
-            )
-            // The manual lane's heading.
-            let wide = table.rect(ofRow: 0).height
+                // The manual lane's heading.
+                let wide = table.rect(ofRow: 0).height
 
-            width.value = 60
-            try await SnapshotTestSupport.settle(host)
-            #expect(table.rect(ofRow: 0).height > wide)
+                width.value = 60
+                try await SnapshotTestSupport.settle(host)
+                #expect(table.rect(ofRow: 0).height > wide)
 
-            width.value = Self.size.width
-            try await SnapshotTestSupport.settle(host)
-            #expect(table.rect(ofRow: 0).height == wide)
+                width.value = Self.size.width
+                try await SnapshotTestSupport.settle(host)
+                #expect(table.rect(ofRow: 0).height == wide)
+            }
         }
+        #expect(warnings == [])
     }
 
     /// One answer of core that drops two entries leaves the other rows in

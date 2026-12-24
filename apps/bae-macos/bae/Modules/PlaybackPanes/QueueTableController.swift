@@ -64,7 +64,6 @@ final class QueueTableController: NSObject {
         table.dataSource = self
         table.delegate = self
         table.onDragEnd = { [weak self] in self?.hideLine() }
-        table.onWidthChange = { [weak self] in self?.remeasureHeights() }
         scrollView.documentView = table
         scrollView.observeClipViewChanges(
             self,
@@ -230,7 +229,7 @@ final class QueueTableController: NSObject {
     }
 
     /// Asks the heights of the measured rows again, which depend on the
-    /// table's width: a heading wraps in a narrow table.
+    /// column's width: a heading wraps in a narrow table.
     private func remeasureHeights() {
         let measured = IndexSet(
             rows.indices.filter { rows[$0].hasMeasuredHeight }
@@ -696,7 +695,7 @@ extension QueueTableController: NSTableViewDataSource, NSTableViewDelegate {
         case .header, .failure:
             return measurer.height(
                 of: shown(rows[row]),
-                width: tableView.bounds.width
+                width: tableView.tableColumns[0].width
             ) { rowView(for: rows[row]) }
         }
     }
@@ -714,6 +713,13 @@ extension QueueTableController: NSTableViewDataSource, NSTableViewDelegate {
             ) as? QueueRowCell ?? QueueRowCell()
         configure(cell, row: rows[row])
         return cell
+    }
+
+    /// The column follows the table's width. The table's own frame also
+    /// changes while AppKit applies new row heights, when the table must not
+    /// be asked for heights again, so the column's width sets them.
+    func tableViewColumnDidResize(_: Notification) {
+        remeasureHeights()
     }
 
     func tableView(_: NSTableView, shouldSelectRow _: Int) -> Bool { false }

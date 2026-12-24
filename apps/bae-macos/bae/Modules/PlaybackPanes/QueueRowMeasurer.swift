@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// Measures the height of the rows that the table asks their content for, and
-/// keeps each answer for what the row shows and the table's width.
+/// keeps each answer for what the row shows and the column's width.
 @MainActor
 final class QueueRowMeasurer {
     private struct Key: Hashable {
