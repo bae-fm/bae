@@ -16,7 +16,7 @@ use gpui::{
     WeakEntity, Window,
 };
 
-use crate::{GpuiReleaseEditorView, SavedReleaseEditorEvent, SavedReleaseEditorParts};
+use super::{GpuiReleaseEditorView, SavedReleaseEditorEvent, SavedReleaseEditorParts};
 
 /// The sheet's header over the editor, which scrolls under it.
 pub struct GpuiAlbumEdit<E: ReleaseEditing, I: Importer, S, H: ImageCore> {
@@ -58,7 +58,7 @@ where
         window: &mut Window,
         cx: &mut App,
     ) -> Task<()> {
-        let mut command = parts.services.unanswered.command();
+        let mut command = parts.services.unanswered().command();
         let read = parts.editing.open(release.clone());
         window.spawn(cx, async move |cx| {
             let answer = command.run(read).await;
@@ -67,7 +67,7 @@ where
                 Err(error) => {
                     let id = window.window_handle().window_id();
                     let services = &parts.services;
-                    show_error(&services.ui, &services.strings, id, &error, None, cx)
+                    show_error(services.ui(), services.strings(), id, &error, None, cx)
                 }
             });
             if let Err(error) = shown {
@@ -86,8 +86,8 @@ where
         cx: &mut App,
     ) {
         let stack = parts.stack.clone();
-        let (strings, theme) = (parts.services.strings.clone(), parts.theme.clone());
-        let ui = parts.services.ui.clone();
+        let (strings, theme) = (parts.services.strings().clone(), parts.theme.clone());
+        let ui = parts.services.ui().clone();
         let sheet = cx.new(|cx| {
             let editor = {
                 let release = release.clone();

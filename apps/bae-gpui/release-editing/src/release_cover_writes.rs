@@ -7,7 +7,7 @@ use bae_gpui_bae_kit_services::ImportAnswer;
 use futures_util::{future::Shared, FutureExt};
 use gpui::{App, ForegroundExecutor, Task};
 
-type Write = Rc<dyn Fn(String, BridgeCoverSelection) -> ImportAnswer<()>>;
+type WriteCover = Rc<dyn Fn(String, BridgeCoverSelection) -> ImportAnswer<()>>;
 
 /// The save of one picked cover, which its caller and the release's next save wait for.
 type Save = Shared<Task<Result<(), BridgeError>>>;
@@ -17,7 +17,7 @@ type Save = Shared<Task<Result<(), BridgeError>>>;
 /// person made them. The app's release editors share one.
 #[derive(Clone)]
 pub struct ReleaseCoverWrites {
-    write: Write,
+    write: WriteCover,
     executor: ForegroundExecutor,
     /// Each release's last save asked for.
     last: Rc<RefCell<HashMap<String, Save>>>,

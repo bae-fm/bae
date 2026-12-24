@@ -20,7 +20,6 @@ mod find_online_result_area;
 mod find_online_search_results;
 mod find_online_section_header;
 mod form_heading;
-mod gpui_album_edit;
 mod gpui_answer_action;
 mod gpui_find_online;
 mod gpui_import_folder;
@@ -97,7 +96,6 @@ pub use find_online_header::{FindOnlineBack, FindOnlineHeader};
 pub use find_online_search_results::ShownPick;
 pub use find_online_section_header::{FindOnlineSectionGlyph, FindOnlineSectionHeader};
 pub use form_heading::GpuiFormHeading;
-pub use gpui_album_edit::GpuiAlbumEdit;
 pub use gpui_answer_action::GpuiAnswerAction;
 pub use gpui_find_online::{
     FindOnlineHost, FindOnlineWindow, GpuiFindOnline, GpuiFindOnlineContainer, ShownFindOnline,
@@ -106,7 +104,8 @@ pub use gpui_import_folder::{GpuiImportFolder, ImportFolderHost, ImportFolderPar
 pub use gpui_import_folder_skipped::{GpuiImportFolderSkipped, ImportFolderSkippedParts};
 pub use gpui_release_editor::{GpuiReleaseEditor, ReleaseEditorSetup};
 pub use gpui_release_editor_view::{
-    GpuiReleaseEditorView, ReleaseGalleryOpen, SavedReleaseEditorEvent, SavedReleaseEditorParts,
+    GpuiAlbumEdit, GpuiReleaseEditorView, ReleaseGalleryOpen, SavedReleaseEditorEvent,
+    SavedReleaseEditorParts,
 };
 pub use gpui_search_source_line::{GpuiSearchSourceLine, SearchSourceStatus};
 pub use identifier_band::{

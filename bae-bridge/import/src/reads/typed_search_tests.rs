@@ -1,8 +1,6 @@
 //! A candidate's typed search as the apps read it.
 
-use super::{
-    subscribe_search_cards, subscribe_search_head, subscribe_search_sources, SourceLine,
-};
+use super::{subscribe_search_cards, subscribe_search_head, subscribe_search_sources, SourceLine};
 use crate::reads::test_support::next_of;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_import::tables::ImportTables;

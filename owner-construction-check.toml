@@ -749,6 +749,9 @@ shared_pointer_types = ["std::sync::Arc", "std::sync::Weak"]
 # lifetime of it: a message sent to a thread or task, the parameters one
 # operation is started with, and an operation's result.
 non_owner_types = [
+    # What a saved release's editor session works with: the window's entities and stores.
+    # Each clone shares them, and none ends one.
+    "bae_gpui_release_editing::release_metadata_edit_session::ReleaseEditServices",
     # The fake library and the pictures of one screenshot scene of the lightbox or its
     # strip, which the scene's capture takes and uses.
     "bae_gpui_component_shots::gallery_pictures::Gallery",
@@ -1198,6 +1201,16 @@ task_types = [
     "bae_gpui_release_editing::gpui_release_editor::GpuiReleaseEditor",
     "bae_gpui_release_editing::gpui_release_editor::release_editor_card::ReleaseEditorCard",
     "bae_gpui_release_editing::gpui_release_editor::release_editor_card::Slots",
+    # A saved release's editor, with its sheet, its session and its catalog search, is built
+    # over the open library's services for as long as it shows, and keeps its live reads until
+    # it closes.
+    "bae_gpui_release_editing::gpui_release_editor_view::gpui_album_edit::GpuiAlbumEdit",
+    "bae_gpui_release_editing::gpui_release_editor_view::SavedReleaseEditorParts",
+    "bae_gpui_release_editing::gpui_release_editor_view::Calls",
+    "bae_gpui_release_editing::gpui_release_editor_view::GpuiReleaseEditorView",
+    "bae_gpui_release_editing::release_metadata_edit_session::ReleaseMetadataEditSession",
+    "bae_gpui_release_editing::release_editor_catalog_search::CatalogSearchParts",
+    "bae_gpui_release_editing::release_editor_catalog_search::ReleaseEditorCatalogSearch",
     # A cover picker and a folder's lightbox keep their reads while they show.
     "bae_gpui_services::cover_gallery_state::CoverGalleryState",
     "bae_gpui_services::cover_gallery_state::Reading",
@@ -2037,6 +2050,10 @@ task_types = [
 "apps/bae-gpui/release-editing/src/gpui_release_editor.rs" = ["GpuiReleaseEditor::new"]
 "apps/bae-gpui/release-editing/src/gpui_release_editor/release_editor_card.rs" = ["ReleaseEditorCard::new"]
 "apps/bae-gpui/release-editing/src/find_online_search_results.rs" = ["FindOnlineSearchResults::new"]
+# A saved release's search builds its reader of identification and its pane as it opens.
+"apps/bae-gpui/release-editing/src/release_editor_catalog_search.rs" = [
+    "ReleaseEditorCatalogSearch::new",
+]
 # A window's browser builds its reader of identification, and a pane for each folder it shows.
 "apps/bae-gpui/release-editing/src/import_online_metadata_browser.rs" = [
     "FindOnlineBrowserParts::new",

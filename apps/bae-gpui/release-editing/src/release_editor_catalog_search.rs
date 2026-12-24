@@ -4,7 +4,9 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{bridge_reidentify_key, BridgeConfig, BridgePressingLink};
-use bae_gpui_bae_kit_services::{send_command, CandidateIdentifyReads, CommandAnswer, ImageCore};
+use bae_gpui_bae_kit_services::{
+    send_command, CandidateIdentifyReads, CommandAnswer, ImageCore, ImportAnswer,
+};
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, WindowAction};
 use bae_gpui_services::{
     candidate_pane_state::{CandidatePaneState, FindOnlineSection, PaneMove},
@@ -27,12 +29,35 @@ const PANE_HEIGHT: f32 = 560.;
 
 /// What a saved release's catalog search reads and calls, beside what its editor does.
 pub struct CatalogSearchParts<I: Importer, H: ImageCore> {
-    pub importer: Arc<I>,
-    pub reads: Rc<dyn CandidateIdentifyReads>,
-    pub config: Entity<BridgeConfig>,
-    pub window: FindOnlineWindow<H>,
-    pub open_settings: WindowAction,
-    pub open_link: OpenLink,
+    importer: Arc<I>,
+    reads: Rc<dyn CandidateIdentifyReads>,
+    config: Entity<BridgeConfig>,
+    window: FindOnlineWindow<H>,
+    open_settings: WindowAction,
+    open_link: OpenLink,
+}
+
+impl<I: Importer, H: ImageCore> CatalogSearchParts<I, H> {
+    pub fn new(
+        importer: Arc<I>,
+        reads: Rc<dyn CandidateIdentifyReads>,
+        config: Entity<BridgeConfig>,
+        window: FindOnlineWindow<H>,
+        open_settings: WindowAction,
+        open_link: OpenLink,
+    ) -> Self {
+        Self { importer, reads, config, window, open_settings, open_link }
+    }
+
+    /// Starts identifying `release` from its files.
+    pub(crate) fn identify(&self, release: String) -> ImportAnswer<()> {
+        Box::pin(self.importer.clone().auto_identify_release(release))
+    }
+
+    /// Looks the catalogs up for the pictures of `release`.
+    pub(crate) fn refresh_covers(&self, release: String) -> ImportAnswer<()> {
+        Box::pin(self.importer.clone().refresh_release_covers(release))
+    }
 }
 
 impl<I: Importer, H: ImageCore> Clone for CatalogSearchParts<I, H> {
@@ -61,12 +86,14 @@ pub(crate) struct ReleaseEditorCatalogSearch<I: Importer, H: ImageCore> {
     _reads: Subscription,
 }
 
+/// Applies the pressing the link names to the form.
+type PickPressing = Rc<dyn Fn(BridgePressingLink, &mut Window, &mut gpui::App)>;
+
 /// What the search's controls do to the editor that opened it.
 pub(crate) struct CatalogSearchHost {
     /// Leaves the search for the card.
     pub back: WindowAction,
-    /// Applies the pressing the link names to the form.
-    pub pick: Rc<dyn Fn(BridgePressingLink, &mut Window, &mut gpui::App)>,
+    pub pick: PickPressing,
 }
 
 impl<I: Importer, H: ImageCore> ReleaseEditorCatalogSearch<I, H> {
@@ -85,10 +112,10 @@ impl<I: Importer, H: ImageCore> ReleaseEditorCatalogSearch<I, H> {
             state.move_pane(PaneMove::Open(section), cx);
             state
         });
-        let cancel_failed = services.cancel_failed.clone();
+        let cancel_failed = services.cancel_failed();
         let mut reader = CandidateRuntimeReader::new(
             parts.reads.clone(),
-            services.unanswered.clone(),
+            services.unanswered().clone(),
             move |error| cancel_failed(error),
             cx,
         );
@@ -145,7 +172,7 @@ impl<I: Importer, H: ImageCore> ReleaseEditorCatalogSearch<I, H> {
     }
 
     fn send(&mut self, call: SearchCall, cx: &mut Context<Self>) {
-        let (ui, strings) = (self.services.ui.clone(), self.services.strings.clone());
+        let (ui, strings) = (self.services.ui().clone(), self.services.strings().clone());
         let window = self.window;
         self.reader.send(
             &self.key,
@@ -160,9 +187,9 @@ impl<I: Importer, H: ImageCore> ReleaseEditorCatalogSearch<I, H> {
     /// Ends the release's identification in core, so a search opened again starts fresh.
     fn end(&mut self, cx: &mut gpui::App) {
         let command = self.parts.importer.clone().end_release_identification(self.release.clone());
-        let (ui, strings) = (self.services.ui.clone(), self.services.strings.clone());
+        let (ui, strings) = (self.services.ui().clone(), self.services.strings().clone());
         let window = self.window;
-        send_command(&self.services.unanswered, command, cx, move |answer, cx| match answer {
+        send_command(self.services.unanswered(), command, cx, move |answer, cx| match answer {
             CommandAnswer::Returned(()) => {}
             CommandAnswer::Failed(error) => show_error(&ui, &strings, window, &error, None, cx),
         });

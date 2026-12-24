@@ -28,14 +28,48 @@ use crate::ReleaseFieldWriter;
 #[derive(Clone)]
 pub struct ReleaseEditServices {
     /// Sends the text of the field with the focus before a command replaces the form.
-    pub commit: EditingCommitCommands,
-    pub strings: Entity<Strings>,
+    commit: EditingCommitCommands,
+    strings: Entity<Strings>,
     /// Shows why a save failed after its editor closed.
-    pub ui: Entity<UiStore>,
+    ui: Entity<UiStore>,
     /// Counts the reads and commands that have not answered.
-    pub unanswered: UnansweredCount,
+    unanswered: UnansweredCount,
     /// Takes the failure to cancel a live read.
-    pub cancel_failed: Rc<dyn Fn(BridgeError)>,
+    cancel_failed: Rc<dyn Fn(BridgeError)>,
+}
+
+impl ReleaseEditServices {
+    /// `commit` sends the field with the focus, `ui` shows why a save failed after its editor
+    /// closed, and `cancel_failed` takes the failure to cancel a live read.
+    pub fn new(
+        commit: EditingCommitCommands,
+        strings: Entity<Strings>,
+        ui: Entity<UiStore>,
+        unanswered: UnansweredCount,
+        cancel_failed: Rc<dyn Fn(BridgeError)>,
+    ) -> Self {
+        Self { commit, strings, ui, unanswered, cancel_failed }
+    }
+
+    pub(crate) fn commit(&self) -> &EditingCommitCommands {
+        &self.commit
+    }
+
+    pub(crate) fn strings(&self) -> &Entity<Strings> {
+        &self.strings
+    }
+
+    pub(crate) fn ui(&self) -> &Entity<UiStore> {
+        &self.ui
+    }
+
+    pub(crate) fn unanswered(&self) -> &UnansweredCount {
+        &self.unanswered
+    }
+
+    pub(crate) fn cancel_failed(&self) -> Rc<dyn Fn(BridgeError)> {
+        self.cancel_failed.clone()
+    }
 }
 
 /// What a session tells its editor changed.
@@ -136,7 +170,7 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
             open: true,
         };
         session.follow(editing.head(), cx, |session, head, cx| {
-            if matches!(head, None) {
+            if head.is_none() {
                 cx.emit(ReleaseSessionChange::Gone);
                 return Delivery::Unchanged;
             }

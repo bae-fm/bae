@@ -19,7 +19,8 @@ use super::{
     people_fixtures::{catalogs_find, field_of, library_finds, typed},
     release_table_fixtures::{one_side, track_row},
     saved_release_stage::{
-        changed, saved, Fixtures, SavedEditor, ALBUM, ALERT_CANCEL, ALERT_SAVE, CANCEL, RELEASE, SAVE,
+        changed, saved, Fixtures, SavedEditor, ALBUM, ALERT_CANCEL, ALERT_SAVE, CANCEL, RELEASE,
+        SAVE,
     },
 };
 

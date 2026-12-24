@@ -4,12 +4,13 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_app_host::{release_gallery, stage::theme};
 use bae_gpui_bae_kit::{
-    theme::GpuiWindowTheme, BridgeCandidateEditField, BridgeCoverImageSource, BridgeError, BridgeListRows,
-    BridgeReleaseEditHead, BridgeReleaseGallery, BridgeReleaseGalleryRequest, BridgeTrackTableSide,
-    RecordingBugReporter,
+    theme::GpuiWindowTheme, BridgeCandidateEditField, BridgeCoverImageSource, BridgeError,
+    BridgeListRows, BridgeReleaseEditHead, BridgeReleaseGallery, BridgeReleaseGalleryRequest,
+    BridgeTrackTableSide, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
-    album_search_rows, ImageContent, ImageStore, ImportAnswer, PersonReads, ReleaseEditing, ReleaseFormChange,
+    album_search_rows, ImageContent, ImageStore, ImportAnswer, PersonReads, ReleaseEditing,
+    ReleaseFormChange,
 };
 use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
@@ -255,13 +256,13 @@ impl SavedEditor {
                 let unanswered = UnansweredCount::default();
                 let cancel_failed: Rc<dyn Fn(BridgeError)> =
                     Rc::new(|error| panic!("A read did not cancel: {error}"));
-                let services = ReleaseEditServices {
-                    commit: EditingCommitCommands::new(cx),
-                    strings: strings.clone(),
-                    ui: ui.clone(),
-                    unanswered: unanswered.clone(),
-                    cancel_failed: cancel_failed.clone(),
-                };
+                let services = ReleaseEditServices::new(
+                    EditingCommitCommands::new(cx),
+                    strings.clone(),
+                    ui.clone(),
+                    unanswered.clone(),
+                    cancel_failed.clone(),
+                );
                 let people = Arc::new(FakePeople::new(line.clone(), Arc::new(people_fixtures)));
                 let pictures = PictureServices::new(
                     people.clone(),
@@ -299,11 +300,11 @@ impl SavedEditor {
                 let navigation = cx.new(|_| SettingsNavigation::default());
                 let mut config = fake_config("library");
                 config.discogs_usable = true;
-                let catalog = CatalogSearchParts {
-                    importer: FakeImporter::new(line.clone()),
-                    reads: search,
-                    config: cx.new(|_| config),
-                    window: FindOnlineWindow::new(
+                let catalog = CatalogSearchParts::new(
+                    FakeImporter::new(line.clone()),
+                    search,
+                    cx.new(|_| config),
+                    FindOnlineWindow::new(
                         images.clone(),
                         strings.clone(),
                         theme.clone(),
@@ -311,9 +312,9 @@ impl SavedEditor {
                         navigation,
                         ui.clone(),
                     ),
-                    open_settings: Rc::new(|_, _| panic!("Settings does not open")),
-                    open_link: Rc::new(|url, _, _| panic!("nothing opens {url}")),
-                };
+                    Rc::new(|_, _| panic!("Settings does not open")),
+                    Rc::new(|url, _, _| panic!("nothing opens {url}")),
+                );
                 let covers = CoverServices::new(
                     images.clone(),
                     ui.clone(),
@@ -350,11 +351,11 @@ impl SavedEditor {
                         read
                     })
                 };
-                let parts = SavedReleaseEditorParts {
+                let parts = SavedReleaseEditorParts::new(
                     editing,
                     services,
-                    search: catalog,
-                    stack: stack.clone(),
+                    catalog,
+                    stack.clone(),
                     theme,
                     people,
                     albums,
@@ -363,9 +364,9 @@ impl SavedEditor {
                     gallery,
                     cover_writes,
                     read_document,
-                    open_record: Rc::new(|_, _, _| panic!("no record opens")),
-                    play_track: Rc::new(|_, _, _| panic!("nothing plays")),
-                };
+                    Rc::new(|_, _, _| panic!("no record opens")),
+                    Rc::new(|_, _, _| panic!("nothing plays")),
+                );
                 let (opening, pane) = match opened {
                     Some(form) => {
                         let view = cx.new(|cx| {

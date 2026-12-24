@@ -38,6 +38,10 @@ use crate::{
     ReleaseTrackTableActions, SheetCaptionActions,
 };
 
+mod gpui_album_edit;
+
+pub use gpui_album_edit::GpuiAlbumEdit;
+
 /// Opens the live read of a release's cover gallery.
 pub type ReleaseGalleryOpen = Rc<
     dyn Fn(
@@ -48,25 +52,69 @@ pub type ReleaseGalleryOpen = Rc<
     >,
 >;
 
+/// Plays a release from a track: the release, then the track.
+type PlayFromTrack = Rc<dyn Fn(String, String, &mut App)>;
+
+/// Reads a document of a release: the release, then the file.
+type ReadDocument = Rc<dyn Fn(String, String) -> ImportAnswer<String>>;
+
 /// What a saved release's editor draws with, reads and calls.
 pub struct SavedReleaseEditorParts<E, I: Importer, S, H: ImageCore> {
-    pub editing: Rc<E>,
-    pub services: ReleaseEditServices,
-    pub search: CatalogSearchParts<I, H>,
+    editing: Rc<E>,
+    services: ReleaseEditServices,
+    search: CatalogSearchParts<I, H>,
     /// Where the menus, the alerts and the sheets open.
-    pub stack: Entity<Presentations>,
-    pub theme: Entity<GpuiWindowTheme>,
-    pub people: PeoplePickerServices<S, H>,
-    pub albums: AlbumSearchServices,
-    pub images: ImageStore<H>,
-    pub covers: CoverServices<H>,
-    pub gallery: ReleaseGalleryOpen,
-    pub cover_writes: ReleaseCoverWrites,
+    stack: Entity<Presentations>,
+    theme: Entity<GpuiWindowTheme>,
+    people: PeoplePickerServices<S, H>,
+    albums: AlbumSearchServices,
+    images: ImageStore<H>,
+    covers: CoverServices<H>,
+    gallery: ReleaseGalleryOpen,
+    cover_writes: ReleaseCoverWrites,
     /// Reads a document of the release: the release, then the file.
-    pub read_document: Rc<dyn Fn(String, String) -> ImportAnswer<String>>,
-    pub open_record: OpenRecord,
-    /// Plays the release from a track: the release, then the track.
-    pub play_track: Rc<dyn Fn(String, String, &mut App)>,
+    read_document: ReadDocument,
+    open_record: OpenRecord,
+    play_track: PlayFromTrack,
+}
+
+impl<E, I: Importer, S, H: ImageCore> SavedReleaseEditorParts<E, I, S, H> {
+    /// The menus, the alerts and the sheets open in `stack`. `gallery` reads the release's
+    /// cover gallery, `read_document` one of its documents, and `play_track` plays it from a
+    /// track.
+    pub fn new(
+        editing: Rc<E>,
+        services: ReleaseEditServices,
+        search: CatalogSearchParts<I, H>,
+        stack: Entity<Presentations>,
+        theme: Entity<GpuiWindowTheme>,
+        people: PeoplePickerServices<S, H>,
+        albums: AlbumSearchServices,
+        images: ImageStore<H>,
+        covers: CoverServices<H>,
+        gallery: ReleaseGalleryOpen,
+        cover_writes: ReleaseCoverWrites,
+        read_document: ReadDocument,
+        open_record: OpenRecord,
+        play_track: PlayFromTrack,
+    ) -> Self {
+        Self {
+            editing,
+            services,
+            search,
+            stack,
+            theme,
+            people,
+            albums,
+            images,
+            covers,
+            gallery,
+            cover_writes,
+            read_document,
+            open_record,
+            play_track,
+        }
+    }
 }
 
 /// What became of the release its editor shows.
@@ -86,9 +134,9 @@ struct Calls<I: Importer, H: ImageCore> {
     covers: CoverServices<H>,
     gallery: ReleaseGalleryOpen,
     cover_writes: ReleaseCoverWrites,
-    read_document: Rc<dyn Fn(String, String) -> ImportAnswer<String>>,
+    read_document: ReadDocument,
     open_record: OpenRecord,
-    play_track: Rc<dyn Fn(String, String, &mut App)>,
+    play_track: PlayFromTrack,
 }
 
 /// The one editor of a saved release.
@@ -162,13 +210,13 @@ where
         };
         let fields = ReleaseFieldsSetup {
             writer: writer.clone(),
-            commands: services.commit.clone(),
+            commands: services.commit().clone(),
             stack: stack.clone(),
-            strings: services.strings.clone(),
+            strings: services.strings().clone(),
             theme: theme.clone(),
         };
         let setup = ReleaseEditorSetup::new(fields, people, albums, images);
-        cx.observe(&services.strings, |view, _, cx| view.show_actions(cx)).detach();
+        cx.observe(services.strings(), |view, _, cx| view.show_actions(cx)).detach();
         cx.on_release(|view, cx| view.session.update(cx, |session, _| session.close())).detach();
         let calls = Calls {
             search,
@@ -323,7 +371,7 @@ where
 
     fn row(&self, cx: &App) -> ReleaseEditorActionRow {
         let session = self.session.read(cx);
-        let strings = self.services.strings.read(cx);
+        let strings = self.services.strings().read(cx);
         let command = if let Some(step) = session.applying_step() {
             ReleaseFormCommand::Applying(step)
         } else if session.is_busy() {
@@ -484,9 +532,9 @@ where
     fn identify_automatically(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.open_search(FindOnlineSection::Automatic, window, cx);
         let release = self.session.read(cx).release_id().to_owned();
-        let command = self.calls.search.importer.clone().auto_identify_release(release);
+        let command = self.calls.search.identify(release);
         let report = self.report(window.window_handle().window_id());
-        send_command(&self.services.unanswered, command, cx, move |answer, cx| match answer {
+        send_command(self.services.unanswered(), command, cx, move |answer, cx| match answer {
             CommandAnswer::Returned(()) => {}
             CommandAnswer::Failed(error) => report(error, cx),
         });
@@ -494,7 +542,7 @@ where
 
     /// States in the window's alert why a call failed.
     fn report(&self, window: WindowId) -> impl FnOnce(BridgeError, &mut App) + 'static {
-        let (ui, strings) = (self.services.ui.clone(), self.services.strings.clone());
+        let (ui, strings) = (self.services.ui().clone(), self.services.strings().clone());
         move |error, cx| show_error(&ui, &strings, window, &error, None, cx)
     }
 
@@ -548,10 +596,8 @@ where
         let owner =
             CoverGalleryOwner::Release { id: release.clone(), open: self.calls.gallery.clone() };
         let refresh = {
-            let (importer, release) = (self.calls.search.importer.clone(), release.clone());
-            Rc::new(move || -> ImportAnswer<()> {
-                Box::pin(importer.clone().refresh_release_covers(release.clone()))
-            })
+            let (search, release) = (self.calls.search.clone(), release.clone());
+            Rc::new(move || search.refresh_covers(release.clone()))
         };
         let view = cx.weak_entity();
         let find_release: WindowAction = Rc::new(move |window, cx| {
@@ -579,8 +625,12 @@ where
         let release = self.session.read(cx).release_id().to_owned();
         let read = (self.calls.read_document)(release, file);
         let window = window.window_handle().window_id();
-        let ReleaseEditServices { unanswered, strings, ui, .. } = self.services.clone();
-        ui.update(cx, |ui, cx| ui.open_document(window, name, read, &unanswered, strings, cx));
+        let services = &self.services;
+        let (unanswered, strings) = (services.unanswered().clone(), services.strings().clone());
+        services
+            .ui()
+            .clone()
+            .update(cx, |ui, cx| ui.open_document(window, name, read, &unanswered, strings, cx));
     }
 
     fn confirm_drop_tracks(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -588,7 +638,7 @@ where
         let save: WindowAction = Rc::new(move |window, cx| {
             ReleaseMetadataEditSession::save(&session, &writer, true, window, cx)
         });
-        let request = drop_tracks_confirmation(self.services.strings.read(cx), save);
+        let request = drop_tracks_confirmation(self.services.strings().read(cx), save);
         self.calls.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));
     }
 }
@@ -606,7 +656,7 @@ where
         if let Some(editor) = &self.editor {
             return content.child(editor.clone());
         }
-        let strings = self.services.strings.read(cx);
+        let strings = self.services.strings().read(cx);
         let failure = self.session.read(cx).notice(strings);
         content.children(failure.map(|failure| {
             let theme = self.calls.theme.read(cx).theme();
@@ -618,7 +668,7 @@ where
                 retry: None,
                 details_focus: self.details_focus.clone(),
             }
-            .element(self.calls.stack.downgrade(), &self.services.strings, theme, cx)
+            .element(self.calls.stack.downgrade(), self.services.strings(), theme, cx)
         }))
     }
 }
