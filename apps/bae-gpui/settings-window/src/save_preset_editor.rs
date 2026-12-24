@@ -345,16 +345,8 @@ impl<C: OutputCalls> SavePresetEditor<C> {
             format,
             self.parts.strings.read(cx),
         );
-        let sent = self.parts.command();
-        let report = self.parts.report.clone();
-        setting.send(
-            self,
-            format,
-            sent,
-            write,
-            move |error, cx| report("Change a save format", error, cx),
-            cx,
-        );
+        let parts = self.parts.clone();
+        setting.save(self, format, "Change a save format", write, &parts, cx);
     }
 
     fn choose_quality(&mut self, codec: BridgeSaveCodec, cx: &mut Context<Self>) {

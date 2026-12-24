@@ -265,16 +265,8 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
         write: impl Future<Output = Result<(), BridgeError>> + 'static,
         cx: &mut Context<Self>,
     ) {
-        let sent = self.parts.command();
-        let report = self.parts.report.clone();
-        setting.send(
-            self,
-            on,
-            sent,
-            write,
-            move |error, cx| report("Save an extra of saved files", error, cx),
-            cx,
-        );
+        let parts = self.parts.clone();
+        setting.save(self, on, "Save an extra of saved files", write, &parts, cx);
     }
 
     fn format_row(
