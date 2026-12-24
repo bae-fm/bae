@@ -169,8 +169,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
             cx.observe(&self_is_admin, |_, _, cx| cx.notify()),
             cx.observe(&invites, |_, _, cx| cx.notify()),
             cx.observe_in(&person, window, |page, _, window, cx| page.follow_person(window, cx)),
-            cx.observe(stores.sync_status.snapshot(), |_, _, cx| cx.notify()),
-            cx.observe(stores.config.recorded(), |_, _, cx| cx.notify()),
+            cx.observe(stores.sync_status.offline_state(), |_, _, cx| cx.notify()),
             cx.observe_in(&waiting, window, |page, _, window, cx| {
                 page.open_waiting_request(window, cx)
             }),

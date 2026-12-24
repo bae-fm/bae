@@ -11,11 +11,18 @@ pub struct SyncStatusStore {
     snapshot: Entity<Option<BridgeSyncStatusSnapshot>>,
     /// Why the sync status couldn't be read, until the next read succeeds.
     read_error: Entity<Option<BridgeError>>,
+    /// Whether the sync state says this device can't reach its storage, which notifies only
+    /// when that changes, not with each status.
+    offline: Entity<bool>,
 }
 
 impl SyncStatusStore {
     pub fn new(cx: &mut App) -> Self {
-        Self { snapshot: cx.new(|_| None), read_error: cx.new(|_| None) }
+        Self {
+            snapshot: cx.new(|_| None),
+            read_error: cx.new(|_| None),
+            offline: cx.new(|_| false),
+        }
     }
 
     pub fn snapshot(&self) -> &Entity<Option<BridgeSyncStatusSnapshot>> {
@@ -42,20 +49,32 @@ impl SyncStatusStore {
 
     /// Whether the sync state says this device can't reach its storage.
     pub fn offline(&self, cx: &App) -> bool {
-        self.shown(cx).is_some_and(|shown| {
-            matches!(
-                shown.status,
-                BridgeSyncStatusWord::Offline | BridgeSyncStatusWord::OfflineWithUnsentChanges
-            )
-        })
+        *self.offline.read(cx)
+    }
+
+    /// [`Self::offline`] for a view that draws nothing else of the status to observe.
+    pub fn offline_state(&self) -> &Entity<bool> {
+        &self.offline
     }
 
     pub fn apply(&self, snapshot: BridgeSyncStatusSnapshot, cx: &mut App) {
         write(&self.snapshot, Some(snapshot), cx);
         write(&self.read_error, None, cx);
+        self.follow_offline(cx);
     }
 
     pub fn fail(&self, error: BridgeError, cx: &mut App) {
         write(&self.read_error, Some(error), cx);
+        self.follow_offline(cx);
+    }
+
+    fn follow_offline(&self, cx: &mut App) {
+        let offline = self.shown(cx).is_some_and(|shown| {
+            matches!(
+                shown.status,
+                BridgeSyncStatusWord::Offline | BridgeSyncStatusWord::OfflineWithUnsentChanges
+            )
+        });
+        write(&self.offline, offline, cx);
     }
 }
