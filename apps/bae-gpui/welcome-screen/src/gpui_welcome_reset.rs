@@ -10,7 +10,7 @@ use bae_gpui_bae_kit_views::{
     NoticeHeading, NoticeLook, NoticeRow, Presentations,
 };
 use bae_gpui_components::{GpuiStep, GpuiStepActions};
-use bae_gpui_services::load_error::{LoadAction, LoadError};
+use bae_gpui_services::load_error::{LoadAction, LoadError, LoadStep};
 use gpui::{div, px, App, Entity, IntoElement, ParentElement, RenderOnce, Styled, Window};
 
 use crate::failure_notice::{
@@ -83,7 +83,7 @@ impl GpuiWelcomeReset {
 
     fn offer(&self, look: NoticeLook, window: &mut Window, cx: &mut App) -> gpui::AnyElement {
         let strings = self.strings.read(cx);
-        let title = text!(strings, Localizable, "Could not open").into_owned();
+        let title = LoadStep::open_title(strings).into_owned();
         let line = damaged_library_line(strings);
         let label = text!(strings, Localizable, "Reset from cloud…").into_owned();
         let focus = kept_focus("reset-from-cloud", window, cx);

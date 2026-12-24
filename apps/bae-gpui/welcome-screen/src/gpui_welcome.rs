@@ -17,10 +17,7 @@ use bae_gpui_bae_kit_views::{
     WindowAction,
 };
 use bae_gpui_components::{GpuiProgressContainer, ProgressLook, ProgressStep};
-use bae_gpui_services::{
-    load_error::{LoadError, LoadStep},
-    this_computer::ThisComputer,
-};
+use bae_gpui_services::{load_error::LoadError, this_computer::ThisComputer};
 use gpui::{
     div, AnyElement, AnyView, App, AppContext, Context, Entity, EventEmitter, IntoElement,
     ParentElement, Render, StyleRefinement, Styled, Subscription, WeakEntity, Window,
@@ -120,10 +117,8 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
     ) -> Self {
         let host = wiring.host().clone();
         let unanswered = wiring.unanswered().clone();
-        let failed_open = match &context.load_error {
-            Some(LoadError { step: LoadStep::Open { library_id }, .. }) => Some(library_id.clone()),
-            _ => None,
-        };
+        let failed_open =
+            context.load_error.as_ref().and_then(LoadError::failed_open).map(str::to_owned);
         context.listings.update(cx, |listings, cx| {
             listings.activate(failed_open, host, &removals, &unanswered, cx)
         });

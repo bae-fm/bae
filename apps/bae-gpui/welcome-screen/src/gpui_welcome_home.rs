@@ -72,16 +72,13 @@ impl RenderOnce for GpuiWelcomeHome {
                 !answer.listing.has_libraries && self.unreadable_installation.is_none()
             }
         };
-        let failed_open = match &self.load_error {
-            Some(LoadError { step: LoadStep::Open { library_id }, .. }) => Some(library_id),
-            _ => None,
-        };
+        let failed_open = self.load_error.as_ref().and_then(LoadError::failed_open);
         // Only the listing says whether a failed open's library has a row, so until one answers
         // for it the failure shows nowhere. A listing that failed has no rows.
         let (in_list, unplaced) = match (&self.listing, failed_open) {
             (_, None) | (LibraryListing::Failed(_), _) => (false, false),
             (LibraryListing::Listed(answer), failed_open)
-                if answer.asked.as_ref() == failed_open =>
+                if answer.asked.as_deref() == failed_open =>
             {
                 (answer.lists_asked, false)
             }

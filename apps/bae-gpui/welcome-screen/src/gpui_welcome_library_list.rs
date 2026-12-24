@@ -16,10 +16,7 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::{
     BoxRow, GpuiBox, GpuiMoreMenu, GpuiProgressContainer, GpuiSheetFooter, MoreMenuLook,
 };
-use bae_gpui_services::{
-    library_removal_confirmation::RemovalEnding,
-    load_error::{LoadError, LoadStep},
-};
+use bae_gpui_services::{library_removal_confirmation::RemovalEnding, load_error::LoadError};
 use gpui::{
     div, AnyElement, App, ElementId, Entity, FocusHandle, IntoElement, ParentElement, RenderOnce,
     Styled, Window,
@@ -57,10 +54,10 @@ impl RenderOnce for GpuiWelcomeLibraryList {
         let mut rows = Vec::with_capacity(self.libraries.len());
         for library in &self.libraries {
             rows.push(BoxRow::Control(self.row(library, window, cx)));
-            let failure = self.open_failure.as_ref().filter(|failure| {
-                matches!(&failure.step,
-                    LoadStep::Open { library_id } if *library_id == library.id)
-            });
+            let failure = self
+                .open_failure
+                .as_ref()
+                .filter(|failure| failure.failed_open() == Some(library.id.as_str()));
             if let Some(failure) = failure {
                 let look = NoticeLook::Filled(NoticeRow {
                     buttons: NoticeButtons::Below,

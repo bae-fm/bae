@@ -17,9 +17,14 @@ impl LoadStep {
     pub fn title(&self, strings: &Strings) -> Cow<'static, str> {
         match self {
             Self::List => text!(strings, Core, "ui.load_error.library_list.title"),
-            Self::Open { .. } => text!(strings, Localizable, "Could not open"),
+            Self::Open { .. } => Self::open_title(strings),
             Self::Reset { .. } => text!(strings, Core, "ui.load_error.device_reset.title"),
         }
+    }
+
+    /// The title of a failed open.
+    pub fn open_title(strings: &Strings) -> Cow<'static, str> {
+        text!(strings, Localizable, "Could not open")
     }
 }
 
@@ -87,6 +92,14 @@ impl LoadError {
             error,
             action,
         })
+    }
+
+    /// The library whose open failed, when the failed step is an open.
+    pub fn failed_open(&self) -> Option<&str> {
+        match &self.step {
+            LoadStep::Open { library_id } => Some(library_id),
+            LoadStep::List | LoadStep::Reset { .. } => None,
+        }
     }
 
     pub fn problem(&self, strings: &Strings) -> AppProblem {
