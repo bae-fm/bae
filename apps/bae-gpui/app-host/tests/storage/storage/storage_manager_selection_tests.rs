@@ -1,7 +1,9 @@
-use bae_gpui_work_budgets::WorkBudget;
-use gpui::{Modifiers, TestAppContext};
+use std::sync::Arc;
 
-use super::window_stage::{answered, WindowStage};
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::{Modifiers, ScrollDelta, ScrollEvent, TestAppContext};
+
+use super::window_stage::{answered, id, rows, WindowStage};
 
 /// Click the row of `album` with `modifiers`, handing on the selection's answer of
 /// `selected`, within a budget of `answers` separate visible answers.
@@ -136,6 +138,49 @@ async fn arrows_move_the_selection(_cx: &mut TestAppContext) {
     keys(&mut stage, "up", &[2], 1);
     assert_eq!(selected(&stage), r#"["rel-row-2"]"#);
     assert_eq!(stage.selected_rows(), [1]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_arrow_picks_the_first_row_in_view_when_the_picked_one_is_not(_cx: &mut TestAppContext) {
+    let many = |_: &_| {
+        (0..100)
+            .map(|index| {
+                let mut row = rows()[index % 4].clone();
+                row.release.id = id(index);
+                row
+            })
+            .collect()
+    };
+    let mut stage = WindowStage::answering(Some(Arc::new(many))).await;
+    // The list's first row, which the list also builds to measure its rows.
+    click(&mut stage, "Album 01", Modifiers::none(), &[0], 2);
+    let over = stage.point_of("Date added") + gpui::point(gpui::px(0.), gpui::px(100.));
+
+    let storage = stage.storage.clone();
+    let line = stage.window.app.host.line.clone();
+    let budget = WorkBudget::discrete("Scroll the picked row away and press an arrow key")
+        .allow_draws(5, "The scroll, the press, its selection, the answer and the new window");
+    stage.window.counted(budget, |input| {
+        // Five rows exactly, so the sixth is the first in view.
+        input.visual.simulate_event(ScrollEvent {
+            position: over,
+            delta: ScrollDelta::Pixels(gpui::point(gpui::px(0.), gpui::px(-140.))),
+            ..Default::default()
+        });
+        input.visual.run_until_parked();
+        // Core hasn't answered the scrolled window yet, so the first row is still loaded, as
+        // it is while it is inside the margin core keeps around the rows on screen.
+        input.shortcut("down");
+        input.visual.run_until_parked();
+        while line.hand_on_next() {
+            input.visual.run_until_parked();
+        }
+        storage.selection_read().owe(Ok(answered(&[5])));
+    });
+
+    assert_eq!(selected(&stage), format!("[{:?}]", id(5)));
+    assert_eq!(stage.selected_rows(), [5]);
     stage.finish();
 }
 

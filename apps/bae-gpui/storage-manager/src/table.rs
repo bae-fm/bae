@@ -228,6 +228,12 @@ impl<H: ImageCore> GpuiTable<H> {
         let manager = self.manager.read(cx);
         let id_at = |position| manager.row(position, cx).map(|row| row.release.id.clone());
         let top = id_at(range.start);
+        // The list also builds its first row to measure it, so only the visible range says
+        // whether the picked row is on screen.
+        if let Some(cursor) = &mut self.cursor {
+            let picked = Some(&cursor.release);
+            cursor.drawn_at = range.clone().find(|&position| id_at(position).as_ref() == picked);
+        }
         // The list measures its first row whether or not that row is on screen.
         let kept: BTreeSet<String> = range.clone().chain([0]).filter_map(id_at).collect();
         self.rows.retain(|id, _| kept.contains(id));
@@ -534,11 +540,6 @@ impl<H: ImageCore> GpuiTable<H> {
         let manager = self.manager.read(cx);
         let row = manager.row(position, cx);
         let selected = row.is_some_and(|row| manager.selected().contains(&row.release.id));
-        if let (Some(row), Some(cursor)) = (row, &mut self.cursor) {
-            if cursor.release == row.release.id {
-                cursor.drawn_at = Some(position);
-            }
-        }
         let line = direction
             .row(div())
             .id(("storage-row", position))
@@ -658,10 +659,6 @@ impl<H: ImageCore> UniformListDecoration for SeenRows<H> {
 impl<H: ImageCore> Render for GpuiTable<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        // The rows drawn from here say where the picked one is.
-        if let Some(cursor) = &mut self.cursor {
-            cursor.drawn_at = None;
-        }
         let theme = self.theme.read(cx).theme();
         let places = self.shown_places();
         let release = self.held_release_width();
