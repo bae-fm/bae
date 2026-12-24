@@ -21,9 +21,9 @@ extension WorkBudgets {
             (
                 "the flow runs its step as the join starts and again as its states arrive",
                 [
-                    "IosWelcomeAddCode": [.body: 3],
                     "IosScreen": [.body: 3],
                     "IosStep": [.body: 3],
+                    "IosWelcomeAddCodeRunning": [.body: 3],
                     "IosWelcomeJoinWaiting": [.body: 3],
                     "BootstrapStatusLine": [.body: 2],
                     "IosProgressContainer": [.body: 4],
@@ -53,8 +53,8 @@ extension WorkBudgets {
             (
                 "the flow takes the screen as the pairing starts, then draws the code to check as its state arrives",
                 [
-                    "IosWelcomeAddCode": [.body: 3],
                     "IosScreen": [.body: 3],
+                    "IosWelcomeAddCodeRunning": [.body: 3],
                     "IosWelcomeAddThisDeviceWaiting": [.body: 3],
                     "BootstrapStatusLine": [.body: 2],
                     "IosWelcomeAddCodeAdding": [.body: 2],
@@ -84,9 +84,9 @@ extension WorkBudgets {
             (
                 "the running step takes the sheet's place, and draws its line as it is made and again as the line takes its steps",
                 [
-                    "IosWelcomeAddCode": [.body: 2],
                     "IosScreen": [.body: 2],
                     "BootstrapStatusLine": [.body: 2],
+                    "IosWelcomeAddCodeRunning": [.body: 2],
                     "IosWelcomeAddCodeAdding": [.body: 2],
                     "InProgressScreen": [.body: 2],
                     "IosProgressContainer": [.body: 4],
@@ -102,9 +102,9 @@ extension WorkBudgets {
             (
                 "the running step takes the sheet's place as the restore starts, and draws its line again as the connecting state arrives",
                 [
-                    "IosWelcomeAddCode": [.body: 3],
                     "IosScreen": [.body: 3],
                     "BootstrapStatusLine": [.body: 2],
+                    "IosWelcomeAddCodeRunning": [.body: 3],
                     "IosWelcomeAddCodeAdding": [.body: 3],
                     "InProgressScreen": [.body: 3],
                     "IosProgressContainer": [.body: 4],
@@ -120,8 +120,9 @@ extension WorkBudgets {
             (
                 "the running step takes the screen over the welcome as the restore starts",
                 [
-                    "IosWelcomeAddCode": [.body: 3],
+                    "IosWelcomeAddCode": [.body: 2],
                     "IosScreen": [.body: 3],
+                    "IosWelcomeAddCodeRunning": [.body: 2],
                     "BootstrapStatusLine": [.body: 2],
                     "IosWelcomeAddCodeAdding": [.body: 2],
                     "InProgressScreen": [.body: 2],

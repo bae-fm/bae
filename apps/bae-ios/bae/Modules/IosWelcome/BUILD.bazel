@@ -10,6 +10,7 @@ bae_ios_swift_library(
         "IosWelcomeAddCode.swift",
         "IosWelcomeAddCodeAdding.swift",
         "IosWelcomeAddCodeEntering.swift",
+        "IosWelcomeAddCodeRunning.swift",
         "IosWelcomeAddCodeS3Key.swift",
         "IosWelcomeAddThisDeviceWaiting.swift",
         "IosWelcomeJoinName.swift",

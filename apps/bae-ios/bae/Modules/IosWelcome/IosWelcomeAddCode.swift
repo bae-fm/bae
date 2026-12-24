@@ -52,7 +52,7 @@ struct IosWelcomeAddCode<Background: View>: View {
         Group {
             switch form.stage {
             case .running:
-                running
+                IosWelcomeAddCodeRunning(form: form, onBack: onClose)
             case .pairingEnded:
                 IosWelcomeAddThisDeviceEnded(onOK: onClose)
             case .joinEnded(let invite):
@@ -147,45 +147,6 @@ struct IosWelcomeAddCode<Background: View>: View {
     }
 
     @ViewBuilder
-    private var running: some View {
-        if let invite = form.attempt?.invite {
-            // While the join's step shows, the join checks for approval every
-            // few seconds.
-            IosWelcomeJoinWaiting(
-                invite: invite,
-                status: form.status,
-                steps: form.steps,
-                error: form.error,
-                cancellable: form.cancellable,
-                onCancel: form.cancel,
-                onBack: onClose
-            )
-            .onAppear { form.setWaitingScreenShown(true) }
-            .onDisappear { form.setWaitingScreenShown(false) }
-        }
-        else if case .pair = form.attempt {
-            IosWelcomeAddThisDeviceWaiting(
-                status: form.status,
-                steps: form.steps,
-                cancellable: form.cancellable,
-                onCancel: form.cancel,
-                onBack: onClose
-            )
-            .onAppear { form.setWaitingScreenShown(true) }
-            .onDisappear { form.setWaitingScreenShown(false) }
-        }
-        else {
-            IosWelcomeAddCodeAdding(
-                status: form.status,
-                openSteps: form.openSteps,
-                steps: form.steps,
-                cancellable: form.cancellable,
-                onCancel: form.cancel
-            )
-        }
-    }
-
-    @ViewBuilder
     private var sheet: some View {
         if form.attempt?.needsS3Key == true {
             IosWelcomeAddCodeS3Key(form: form) {
@@ -234,13 +195,7 @@ public struct RestoreOverScreen: View {
     public var body: some View {
         Group {
             if form.isRunning {
-                IosWelcomeAddCodeAdding(
-                    status: form.status,
-                    openSteps: form.openSteps,
-                    steps: form.steps,
-                    cancellable: form.cancellable,
-                    onCancel: form.cancel
-                )
+                IosWelcomeAddCodeRunning(form: form, onBack: onBack)
             }
             else {
                 IosScreen(back: Text("Back")) {
