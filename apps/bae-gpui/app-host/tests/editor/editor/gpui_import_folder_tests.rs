@@ -363,7 +363,7 @@ async fn importing_while_the_write_is_owed() -> FolderStage {
     let mut stage = over(one_side(vec![track_row(1)])).await;
     stage.window.app.host.line.hold("set_candidate_edit_field");
     stage.window.input("Focus the album title", |input| input.click("album-title"));
-    stage.type_text(" Two");
+    stage.type_text("2");
     stage.window.input("Import", |input| input.click("release-editor-identify-import"));
     stage
 }
@@ -392,7 +392,12 @@ async fn a_second_press_while_the_field_is_stored_imports_once(_cx: &mut TestApp
 async fn leaving_the_folder_while_the_field_is_stored_imports_nothing(_cx: &mut TestAppContext) {
     let mut stage = importing_while_the_write_is_owed().await;
 
-    stage.select(SECOND);
+    let pane = stage.pane.clone();
+    stage.window.app.counted(WorkBudget::discrete("Another folder is selected"), |app| {
+        app.cx.update(|cx| {
+            pane.update(cx, |pane, cx| pane.selection_changed(Some(SECOND.to_vec()), cx));
+        });
+    });
     store_the_field(&mut stage);
 
     assert!(stage.imported.borrow().is_empty());
