@@ -14,6 +14,8 @@ enum ImportPaneInteraction: Hashable {
     case editAlbumTitle
     /// Use as cover in Change cover makes the picture the draft's cover.
     case changeCover
+    /// The left and right arrows in Change cover while a save runs.
+    case arrowsDuringCoverSave
     /// Import starts the import, and the pane shows its progress.
     case startImport
     /// Import, then the Library tab before core starts the import.

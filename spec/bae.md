@@ -3761,10 +3761,10 @@ Under the preview, *Use as cover* saves the picture and is off while the preview
 shows the saved cover or no picture, and while a save runs. On the Mac, Windows
 and Linux, Return saves the picture as *Use as cover* does, the left and right
 arrows show the pictures before and after the one in the preview, and browsing
-saves no cover. On Windows and Linux the arrows do nothing while a save runs. A
-press on a tile there gives it the keyboard, which follows the arrows from tile
-to tile, each tile coming into view below the heading, and stays with the tile as
-it scrolls out of view, as the rows are regrouped and through a save that fails.
+saves no cover. The arrows do nothing while a save runs. On Windows and Linux a
+press on a tile gives it the keyboard, which follows the arrows from tile to
+tile, each tile coming into view below the heading, and stays with the tile as it
+scrolls out of view, as the rows are regrouped and through a save that fails.
 A press beside the tiles leaves the keyboard where it is. When the control that
 has the keyboard goes, such as the *Retry* of a failed read or a tile of a
 release that left the library, the gallery takes the keyboard, so that the

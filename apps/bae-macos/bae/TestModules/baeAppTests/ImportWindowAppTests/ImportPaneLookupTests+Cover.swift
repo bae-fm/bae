@@ -22,23 +22,8 @@ extension ImportPaneLookupTests {
         ) { run in
             // The picker is a sheet, which takes the key focus for its life.
             try await run.withKeyFocus {
-                try run.press("Change cover")
-                _ = try await run.layerControl(
-                    named: "Done",
-                    "the cover picker's Done button"
-                )
-                let picker = try #require(run.window.attachedSheet)
-                try run.press(
-                    LayerControl(
-                        window: picker,
-                        node: try #require(
-                            try run.enabledLayerControl(
-                                named: Self.back.name,
-                                in: picker
-                            )
-                        )
-                    )
-                )
+                let picker = try await Self.openPicker(in: run)
+                try Self.pressInPicker(Self.back.name, picker, in: run)
                 let use = try await run.layerControl(
                     named: "Use as cover",
                     "the picker's Use as cover"
@@ -63,6 +48,70 @@ extension ImportPaneLookupTests {
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
+    }
+
+    @Test("The arrows leave the preview's picture while a save runs")
+    func arrowsWaitForTheSave() async throws {
+        try await ImportPaneFixture.open(
+            pictureBytes: BoardArtwork.gradient(named: "Import pane cover"),
+            prepare: Self.offerCovers
+        ) { run in
+            try await run.withKeyFocus {
+                let picker = try await Self.openPicker(in: run)
+                try Self.pressInPicker(Self.back.name, picker, in: run)
+                let use = try await run.layerControl(
+                    named: "Use as cover",
+                    "the picker's Use as cover"
+                )
+                run.app.line.hold(call: "import.setCandidateCover")
+                try run.press(use)
+                try await run.settled("the save to reach core") {
+                    run.calls("import.setCandidateCover").count == 1
+                }
+                let requests = run.calls("coverGallery.setCandidate")
+                let over = try await run.overBudget(
+                    .importPane(.arrowsDuringCoverSave)
+                ) {
+                    try HostedInput.keyDown(.leftArrow, in: picker)
+                    try HostedInput.keyDown(.rightArrow, in: picker)
+                }
+                #expect(run.calls("coverGallery.setCandidate") == requests)
+                #expect(try run.layerWords(in: picker).contains("2 of 2"))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                #expect(
+                    run.app.line.handOnHeld(call: "import.setCandidateCover")
+                )
+                try await run.settled("the picker to close on the new cover") {
+                    run.window.attachedSheet == nil
+                }
+            }
+        }
+    }
+
+    /// Presses the pane's *Change cover* and waits for the picker it opens.
+    static func openPicker(in run: HarnessWindow) async throws -> NSWindow {
+        try run.press("Change cover")
+        _ = try await run.layerControl(
+            named: "Done",
+            "the cover picker's Done button"
+        )
+        return try #require(run.window.attachedSheet)
+    }
+
+    /// Clicks the enabled button of `picker` named `name`.
+    static func pressInPicker(
+        _ name: String,
+        _ picker: NSWindow,
+        in run: HarnessWindow
+    ) throws {
+        try run.press(
+            LayerControl(
+                window: picker,
+                node: try #require(
+                    try run.enabledLayerControl(named: name, in: picker)
+                )
+            )
+        )
     }
 
     /// A fake whose folder has the front cover, whose picker offers the

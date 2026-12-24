@@ -503,6 +503,7 @@ extension WorkBudgets {
         // As the picker closes, the window becomes key again and the sheet
         // ends, and SwiftUI updates the window for the two.
         .importPane(.changeCover): 608,
+        .importPane(.arrowsDuringCoverSave): 0,
         .importPane(.startImport): 100,
         .importPane(.leaveImportWhileStarting): 258,
         .importPane(.leaveImportWhileSavingRelease): 258,

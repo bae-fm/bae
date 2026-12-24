@@ -179,14 +179,10 @@ struct MacCoverGallery: View {
                 if shown { previewFocused = true }
             }
             .onKeyPress(.leftArrow) {
-                guard !showsLightbox else { return .ignored }
-                focus(content?.shown?.neighbors?.previous)
-                return .handled
+                step(to: content?.shown?.neighbors?.previous)
             }
             .onKeyPress(.rightArrow) {
-                guard !showsLightbox else { return .ignored }
-                focus(content?.shown?.neighbors?.next)
-                return .handled
+                step(to: content?.shown?.neighbors?.next)
             }
             .countsLayout(countsBody)
     }
@@ -226,6 +222,15 @@ struct MacCoverGallery: View {
     /// Focus the picture `key` names, if any.
     private func focus(_ key: BridgeCoverKey?) {
         if let key { onFocus(key) }
+    }
+
+    /// An arrow's step to the picture `key` names, which an open lightbox
+    /// takes for itself. While a save runs the preview keeps the picture it
+    /// saves.
+    private func step(to key: BridgeCoverKey?) -> KeyPress.Result {
+        guard !showsLightbox else { return .ignored }
+        if !isSaving { focus(key) }
+        return .handled
     }
 
     private func tile(for picture: GalleryPicture) -> some View {
