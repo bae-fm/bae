@@ -373,6 +373,7 @@ extension MappingFixtures {
         metadataProvenance: BridgeMetadataProvenance? = provenance,
         releaseLink: BridgeReleaseLink? = releaseLink,
         failure: BridgeError? = nil,
+        paneFailure: BridgePaneFailure? = nil,
         presentation: BridgeMetadataPresentation = .draft,
         candidateKey key: Data = MappingFixtures.candidateKey,
         folderName: String = "Walkthrough",
@@ -403,7 +404,7 @@ extension MappingFixtures {
             takesPicks: true,
             stage: .drafting(
                 failure: failure,
-                paneFailure: nil,
+                paneFailure: paneFailure,
                 opensOn: presentation
             )
         )

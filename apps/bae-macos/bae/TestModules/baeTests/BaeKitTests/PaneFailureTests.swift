@@ -16,7 +16,7 @@ struct PaneFailureTests {
     }
 
     private static func line(_ command: BridgePaneCommand) -> String? {
-        BridgePaneFailure(command: command, error: refused).line
+        BridgePaneFailure(command: command, error: refused).displayError?.line
     }
 
     @Test("an import command's failure is stated as why it failed")
@@ -48,6 +48,16 @@ struct PaneFailureTests {
                         "Could not change what counts as an agreement: \(Self.why)"
                 )
         )
+    }
+
+    @Test("the stated failure keeps the error's cause")
+    func theCauseStays() {
+        let cause = "the lookups could not be saved"
+        let failure = BridgePaneFailure(
+            command: .changeLookups,
+            error: .Diagnostic(category: .database, detail: cause)
+        )
+        #expect(failure.displayError?.detail == cause)
     }
 
     @Test("reading the file tags says so")

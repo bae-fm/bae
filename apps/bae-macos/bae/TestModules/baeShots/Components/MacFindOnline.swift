@@ -18,6 +18,30 @@ extension ShotScene {
             findOnline(height: 340)
         },
         component(
+            "mac.component.find-online.command-failed",
+            width: 842,
+            height: 392,
+            images: PreviewData.artImageStore()
+        ) {
+            findOnline(
+                height: 392,
+                state: PreviewData.searchState(
+                    identifyState: .notFoundAnywhere(
+                        run: PreviewData.identifyRunNothingFound
+                    ),
+                    signals: PreviewData.settledSignals,
+                    error: BridgePaneFailure(
+                        command: .changeLookups,
+                        error: .Diagnostic(
+                            category: .database,
+                            detail: "the lookups could not be saved"
+                        )
+                    )
+                    .displayError
+                )
+            )
+        },
+        component(
             "mac.component.find-online.no-discogs-bar",
             width: 842,
             height: 240,

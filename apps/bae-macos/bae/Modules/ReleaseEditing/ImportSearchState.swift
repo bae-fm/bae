@@ -16,7 +16,8 @@ public struct ImportSearchState: Sendable {
     let identifiedGroups: [ReleaseGroup]
     /// Whether the identify state has any card, as core says.
     let hasIdentifiedGroups: Bool
-    let error: String?
+    /// The pane's failed command, while it states one.
+    let error: DisplayError?
     /// The typed search submitted for this candidate, as its providers land.
     /// `nil` before one is submitted and after it is cleared.
     let search: TypedSearch?

@@ -232,32 +232,34 @@ struct CandidatePaneState: Equatable, Sendable {
 }
 
 extension BridgePaneFailure {
-    /// The banner's line: what the command was doing, where saying so helps,
-    /// and why it failed.
-    public var line: String? {
-        guard let displayed = DisplayError(error) else { return nil }
-        let why = displayed.line
-        switch command {
-        case .import, .keepOwnDraft, .linkSharedAlbum, .unlink:
-            return why
-        case .readFileTags:
-            return String(localized: "Could not read file tags: \(why)")
-        case .changeLookups:
-            return String(
-                localized:
-                    "Could not change what identification looks up: \(why)"
-            )
-        case .changeSearchWords:
-            return String(
-                localized:
-                    "Could not change what identification searches by: \(why)"
-            )
-        case .changeAgreements:
-            return String(
-                localized:
-                    "Could not change what counts as an agreement: \(why)"
-            )
-        }
+    /// The failure as the pane states it: a line that says what the command
+    /// was doing, where saying so helps, and why it failed, with the error's
+    /// cause. `nil` when the error has no line to show.
+    public var displayError: DisplayError? {
+        DisplayError(error)?
+            .rewording { why in
+                switch command {
+                case .import, .keepOwnDraft, .linkSharedAlbum, .unlink:
+                    why
+                case .readFileTags:
+                    String(localized: "Could not read file tags: \(why)")
+                case .changeLookups:
+                    String(
+                        localized:
+                            "Could not change what identification looks up: \(why)"
+                    )
+                case .changeSearchWords:
+                    String(
+                        localized:
+                            "Could not change what identification searches by: \(why)"
+                    )
+                case .changeAgreements:
+                    String(
+                        localized:
+                            "Could not change what counts as an agreement: \(why)"
+                    )
+                }
+            }
     }
 }
 
@@ -344,8 +346,9 @@ public struct Candidate: Equatable, Identifiable, Sendable {
     }
     public var search: CandidateSearchState { pane.search }
     /// The last command this pane ran, when it failed, as core stored it.
-    /// Shown in the banner until the pane's next command clears it.
-    public var error: String? { paneFailure?.line }
+    /// The draft's banner or Find online states it until the pane's next
+    /// command clears it.
+    public var error: DisplayError? { paneFailure?.displayError }
 
     public var id: Data {
         key

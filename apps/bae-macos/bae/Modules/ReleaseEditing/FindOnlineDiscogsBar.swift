@@ -36,9 +36,6 @@ struct FindOnlineDiscogsBar: View, Equatable {
             action: ErrorAction("Open settings", perform: onOpenSettings),
             onDismiss: onDismiss
         )
-        // The pane's other rows never take the room the notice's words need.
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(ThemeSpace.group)
         .countsLayout(countsBody)
     }
 }

@@ -3,7 +3,7 @@ import BaeKitViews
 import SwiftUI
 
 /// The status banners above the confirm form: already in the library, the
-/// import's failure, and the commit-time error, each only when it applies.
+/// import's failure, and the pane's failed command, each only when it applies.
 /// Two are equal when they show the same; the retry and the way to the
 /// library name the candidate alone, so they stay out of the comparison.
 public struct ImportConfirmationBanners: View, @MainActor Equatable {
@@ -12,8 +12,8 @@ public struct ImportConfirmationBanners: View, @MainActor Equatable {
 
     let libraryStatus: BridgeLibraryStatus?
     let importStatus: BridgeCandidateImportStatus?
-    /// The error written to the candidate when committing the edit failed.
-    let error: String?
+    /// The pane's failed command, while the draft states it.
+    let error: DisplayError?
     /// The last failed import of this candidate, kept across relaunches.
     let failure: BridgeError?
     let canEdit: Bool
@@ -24,7 +24,7 @@ public struct ImportConfirmationBanners: View, @MainActor Equatable {
     public init(
         libraryStatus: BridgeLibraryStatus?,
         importStatus: BridgeCandidateImportStatus?,
-        error: String?,
+        error: DisplayError?,
         failure: BridgeError?,
         canEdit: Bool,
         onRetry: @escaping () -> Void,
@@ -76,7 +76,7 @@ public struct ImportConfirmationBanners: View, @MainActor Equatable {
             importFailureBanner
 
             if let error {
-                MacNotice(error: DisplayError(line: error))
+                MacNotice(error: error)
             }
         }
         .countsLayout(countsBody)

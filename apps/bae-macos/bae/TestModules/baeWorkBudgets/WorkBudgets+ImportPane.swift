@@ -25,6 +25,10 @@ enum ImportPaneInteraction: Hashable {
     /// Save on an imported folder's editor, then the Library tab before core
     /// refuses the save.
     case leaveImportWhileSavingRelease
+    /// Details in the draft's notice of a failed command opens its alert.
+    case openDraftFailureDetails
+    /// Details in Find online's notice of a failed command opens its alert.
+    case openFindOnlineFailureDetails
 }
 
 extension WorkBudgets {
@@ -44,6 +48,8 @@ extension WorkBudgets {
         pickImportPressingExceptions,
         openImportCoverPickerExceptions,
         changeImportCoverExceptions,
+        openDraftFailureDetailsExceptions,
+        openFindOnlineFailureDetailsExceptions,
     ]
 }
 
@@ -203,4 +209,25 @@ extension WorkBudgets {
         reason:
             "The click starts the import, then the folder's head answers with its importing status and the pane replaces the draft with the import's progress."
     )
+
+    static let openDraftFailureDetailsExceptions = failureDetailsExceptions(
+        .openDraftFailureDetails
+    )
+
+    static let openFindOnlineFailureDetailsExceptions =
+        failureDetailsExceptions(.openFindOnlineFailureDetails)
+
+    private static func failureDetailsExceptions(
+        _ interaction: ImportPaneInteraction
+    ) -> [Exception] {
+        exceptions(
+            of: .importPane(interaction),
+            [
+                (
+                    "the Details button redraws for its pressed state and release",
+                    ["MacBorderlessButtonStyle.Face": [.body: 2]]
+                )
+            ]
+        )
+    }
 }

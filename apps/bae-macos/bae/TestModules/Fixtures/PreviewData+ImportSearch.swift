@@ -750,12 +750,13 @@ extension PreviewData {
         signals: Signals? = nil,
         loadingPick: LoadingPick? = nil,
         needsYou: BridgeNeedsYouReason? = nil,
+        error: DisplayError? = nil,
     ) -> ImportSearchState {
         ImportSearchState(
             identifyState: identifyState,
             identifiedGroups: groups,
             hasIdentifiedGroups: !groups.isEmpty,
-            error: nil,
+            error: error,
             search: search,
             loadingPick: loadingPick,
             isImporting: false,

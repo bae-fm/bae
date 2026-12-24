@@ -111,8 +111,7 @@ struct MacFindOnline: View {
         VStack(spacing: 0) {
             FindOnlineHeader(onBack: onBack)
             MacDivider()
-            discogsBar
-            errorLine
+            notices
             FindOnlineSectionHeader(
                 section: .automatic,
                 isOpen: openSection == .automatic,
@@ -172,16 +171,28 @@ struct MacFindOnline: View {
         .countsLayout(countsBody)
     }
 
-    /// Above both sections, since neither asked Discogs; once dismissed it
-    /// stays hidden for the session.
+    /// Above both sections: the Discogs bar, since neither asked Discogs,
+    /// and the pane's failed command.
     @ViewBuilder
-    private var discogsBar: some View {
-        if showsDiscogsBar {
-            FindOnlineDiscogsBar(
-                onOpenSettings: onOpenSettings,
-                onDismiss: onDismissDiscogsBar
-            )
-            .equatable()
+    private var notices: some View {
+        if showsDiscogsBar || state.error != nil {
+            VStack(spacing: ThemeSpace.group) {
+                // Once dismissed the bar stays hidden for the session.
+                if showsDiscogsBar {
+                    FindOnlineDiscogsBar(
+                        onOpenSettings: onOpenSettings,
+                        onDismiss: onDismissDiscogsBar
+                    )
+                    .equatable()
+                }
+                if let error = state.error {
+                    MacNotice(error: error)
+                }
+            }
+            // The pane's other rows never take the room the notices' words
+            // need.
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(ThemeSpace.group)
         }
     }
 
@@ -189,17 +200,6 @@ struct MacFindOnline: View {
     /// person puts it away for the session.
     static func showsDiscogsBar(_ config: Config, dismissed: Bool) -> Bool {
         !config.discogsUsable && !dismissed
-    }
-
-    @ViewBuilder
-    private var errorLine: some View {
-        if let error = state.error {
-            MacErrorLine(error)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, ThemeSpace.group)
-                .padding(.vertical, ThemeSpace.compact)
-            MacDivider()
-        }
     }
 
     /// Open Search with the cursor in its first field, seeding Artist from the

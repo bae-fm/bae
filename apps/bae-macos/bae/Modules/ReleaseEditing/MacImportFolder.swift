@@ -229,7 +229,9 @@ public struct MacImportFolder: View {
             ImportConfirmationBanners(
                 libraryStatus: libraryStatus,
                 importStatus: candidate.importStatus,
-                error: candidate.error,
+                // Find online states the pane's failure while it stands in
+                // the editor's place.
+                error: searching ? nil : candidate.error,
                 failure: candidate.failure,
                 canEdit: head.actionable,
                 onRetry: commitActions.confirmImport,

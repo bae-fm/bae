@@ -15,6 +15,7 @@ bae_swift_test_library(
         "ImportListSplitResizeTests.swift",
         "ImportListViewTests.swift",
         "ImportMetadataSourceTests.swift",
+        "ImportPaneFailureTests.swift",
         "ImportPaneFixture.swift",
         "ImportPaneLookupTests.swift",
         "ImportPaneLookupTests+Cover.swift",

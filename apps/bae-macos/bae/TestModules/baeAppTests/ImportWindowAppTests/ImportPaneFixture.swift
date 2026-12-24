@@ -29,16 +29,21 @@ enum ImportPaneFixture {
         )
     )
 
-    /// Opens the window with `prepare`'s answers on the fake and
-    /// `pictureBytes` as its pictures, selects the folder's row, and runs
-    /// `body` once its pane shows the draft.
+    /// Opens the window with `candidate` as the folder's reads, `prepare`'s
+    /// answers on the fake and `pictureBytes` as its pictures, selects the
+    /// folder's row, and runs `body` once its pane shows the draft.
     static func open(
+        candidate: FakeImportCandidates.Candidate = ImportPaneFixture.candidate,
         pictureBytes: Data? = nil,
         prepare: (FakeImport) -> Void = { _ in },
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
         try await HarnessWindow.open(
-            handle: handle(pictureBytes: pictureBytes, prepare: prepare)
+            handle: handle(
+                candidate: candidate,
+                pictureBytes: pictureBytes,
+                prepare: prepare
+            )
         ) {
             ImportListFixture.window
         } _: { run in
