@@ -1074,11 +1074,12 @@ task_types = [
     "bae_gpui_settings_window::gpui_settings_sync_setup::Leaving",
     "bae_gpui_settings_window::gpui_settings_sync_setup::Page",
     "bae_gpui_settings_window::gpui_settings_sync_setup::Step",
-    # The Sync page, its S3 key sheet and its fix's button, each dropped when the page, the
-    # sheet or the fix's state goes.
+    # The Sync page, its sign-in, its S3 key sheet and its fix's button, each dropped when the
+    # page, the sheet or the fix's state goes.
     "bae_gpui_settings_window::gpui_settings_sync::GpuiSettingsSync",
     "bae_gpui_settings_window::gpui_settings_sync_s3_replace_key::GpuiSettingsSyncS3ReplaceKey",
     "bae_gpui_settings_window::sync_fix_button::SyncFixButton",
+    "bae_gpui_settings_window::sync_sign_in::SyncSignIn",
     # A window's menu bar and the commands it runs are built over the open library's stores for
     # as long as the window shows the bar.
     "bae_gpui::library_commands::LibraryCommands",

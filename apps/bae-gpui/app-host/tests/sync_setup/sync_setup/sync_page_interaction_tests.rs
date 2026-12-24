@@ -6,9 +6,10 @@ use bae_gpui::RootView;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     BridgeAccessKeyOutcome, BridgeError, BridgeStorageSetupStep, BridgeSyncStatusSnapshot,
+    BridgeSyncTone,
 };
 use bae_gpui_bae_kit_services::BootstrapOutcome;
-use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, FakeSetupReport, RecordedCall};
+use bae_gpui_fake_core::{sync_shown, FakeBridgeHost, FakeLibrary, FakeSetupReport, RecordedCall};
 use bae_gpui_fixtures::settings::{library, sync_page as fixture, sync_setup};
 use bae_gpui_work_budgets::{self as budgets, WorkBudget};
 use gpui::TestAppContext;
@@ -353,6 +354,55 @@ async fn a_failed_sign_in_says_why(_cx: &mut TestAppContext) {
 
     assert!(page.says(FAILURE));
     assert!(page.says("Sign in to Dropbox…"), "the person can try again");
+    page.finish();
+}
+
+/// Has core answer as a setup begins: it names the setup, and offers no fix.
+fn report_setting_up(page: &mut Page) {
+    let setting_up = BridgeSyncStatusSnapshot {
+        shown: sync_shown("core.sync.setting_up_storage", BridgeSyncTone::Neutral),
+        setup_running: true,
+        ..fixture::syncing()
+    };
+    page.app.counted(budgets::sync_page_setting_up(), |app| {
+        app.host.opened_settings().sync().set_status(setting_up)
+    });
+}
+
+#[gpui::test]
+async fn a_sign_in_runs_on_when_its_fix_leaves(_cx: &mut TestAppContext) {
+    let mut page = Page::open(fixture::signed_out_dropbox()).await;
+    report_a_connecting_setup(&mut page);
+    page.app.host.line.hold("sign_in_again");
+    let before = page.app.host.line.calls().len();
+    page.click("sync-fix");
+
+    report_setting_up(&mut page);
+
+    assert!(page.says("Setting up your cloud home…"));
+    assert!(!page.says("Sign in to Dropbox…"));
+    assert!(page.says("Connecting and checking your cloud home…"));
+    page.answer(budgets::sync_page_signed_in(), "sign_in_again");
+    assert!(page.says("Synced"));
+    assert!(!page.says("Connecting and checking your cloud home…"));
+    assert_eq!(page.calls_since(before), [RecordedCall::new("sign_in_again", "")]);
+    page.finish();
+}
+
+#[gpui::test]
+async fn a_sign_in_that_fails_after_its_fix_leaves_says_why(_cx: &mut TestAppContext) {
+    let mut page = Page::open(fixture::signed_out_dropbox()).await;
+    report_a_connecting_setup(&mut page);
+    page.app.host.opened_settings().sync().replies.lock().unwrap().setup =
+        Err(BridgeError::internal("the provider refused the sign-in"));
+    page.app.host.line.hold("sign_in_again");
+    page.click("sync-fix");
+    report_setting_up(&mut page);
+
+    page.answer(budgets::sync_page_sign_in_failed(), "sign_in_again");
+
+    assert!(page.says(FAILURE));
+    assert!(!page.says("Connecting and checking your cloud home…"));
     page.finish();
 }
 

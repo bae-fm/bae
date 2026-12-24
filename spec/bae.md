@@ -7336,7 +7336,9 @@ coven then reports the state Signed out, with no cause
 and the Sync page shows it as it shows any sign-out: the recorded storage's
 rows and the fix that connects that location again, never other storage: a
 new access key for its S3 storage, the provider's sign-in for Dropbox and
-OneDrive, iCloud's own setup for iCloud. On macOS, Windows and Linux,
+OneDrive, iCloud's own setup for iCloud. A provider sign-in started there
+shows its steps until it ends, and why if it fails, even while the status
+offers no fix, as while the cloud home sets up. On macOS, Windows and Linux,
 the Sync page shows *Not synced* and offers cloud setup when the library
 has no cloud home.
 

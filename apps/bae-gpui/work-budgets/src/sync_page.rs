@@ -60,6 +60,12 @@ pub fn sync_page_signed_in() -> WorkBudget {
         .allow_draws(2, "GPUI draws the ended sign-in and the connected status")
 }
 
+/// Core naming the setup that a sign-in runs, which takes the sign-in's button.
+pub fn sync_page_setting_up() -> WorkBudget {
+    WorkBudget::discrete("Core names the setup a sign-in runs")
+        .allow_draws(1, "GPUI draws the status once, with the sign-in's steps under it")
+}
+
 /// Core failing the sign-in.
 pub fn sync_page_sign_in_failed() -> WorkBudget {
     WorkBudget::discrete("Core fails the sign-in").allow_draws(1, "GPUI draws the failure once")

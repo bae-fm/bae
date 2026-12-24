@@ -57,6 +57,7 @@ mod settings_window;
 mod settings_your_name;
 mod start_failed_notice;
 mod sync_fix_button;
+mod sync_sign_in;
 mod undone_setup_line;
 
 pub use admin_changes_section::AdminChangesSection;

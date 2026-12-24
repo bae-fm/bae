@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LastSyncedWords, StatusTone, StatusWords, SyncWords},
     diagnostics::report_bug,
     text,
-    theme::{GpuiThemeColor, GpuiThemeTextStyle},
+    theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeCountdown, BridgeError, BridgeMemberAccess, BridgeStorageLocation, BridgeSyncFix,
     BugReporter,
 };
@@ -37,6 +37,7 @@ use crate::{
     pane_column::pane_column,
     settings_pane_parts::SettingsPaneParts,
     sync_fix_button::{SyncFixActions, SyncFixButton, SyncFixParts},
+    sync_sign_in::SyncSignIn,
     undone_setup_line::UndoneSetupLine,
 };
 
@@ -99,11 +100,13 @@ pub(crate) struct GpuiSettingsSync<S: LibrarySync, C> {
     key_sheet_open: bool,
     countdown: Option<(BridgeCountdown, Entity<CountdownLine>)>,
     fix: Option<(BridgeSyncFix, Entity<SyncFixButton<S, C>>)>,
+    /// The sign-in that a fix starts, which goes as the page closes.
+    sign_in: Entity<SyncSignIn<S, C>>,
     undone: Entity<UndoneSetupLine<S>>,
     set_up: FocusHandle,
     /// The print dialog's request, which closing the page or its window drops.
     printing: Task<()>,
-    _subscriptions: [Subscription; 6],
+    _subscriptions: [Subscription; 7],
 }
 
 impl<S, C> GpuiSettingsSync<S, C>
@@ -121,15 +124,16 @@ where
             UndoneSetupLine::new(of.parts.clone(), of.status.clone(), of.sync.clone(), cx)
         });
         let restore_code = Self::restore_code(&of, cx);
+        let sign_in = cx.new(|cx| {
+            let (parts, sync, cloud) = (of.parts.clone(), of.sync.clone(), of.cloud.clone());
+            SyncSignIn::new(parts, sync, cloud, of.reporter.clone(), cx)
+        });
         let subscriptions = [
             cx.observe(&of.parts.strings, |page, _, cx| page.name_restore_code(cx)),
             cx.observe(&of.parts.theme, |_, _, cx| cx.notify()),
-            cx.observe_in(of.status.snapshot(), window, |page, _, window, cx| {
-                page.status_changed(window, cx)
-            }),
-            cx.observe_in(of.status.read_error(), window, |page, _, window, cx| {
-                page.status_changed(window, cx)
-            }),
+            cx.observe(of.status.snapshot(), |page, _, cx| page.status_changed(cx)),
+            cx.observe(of.status.read_error(), |page, _, cx| page.status_changed(cx)),
+            cx.observe(&sign_in, |_, _, cx| cx.notify()),
             cx.observe(of.config.recorded(), |page, _, cx| page.storage_changed(cx)),
             cx.observe_in(&key, window, Self::key_changed),
         ];
@@ -139,6 +143,7 @@ where
             key_sheet_open: false,
             countdown: None,
             fix: None,
+            sign_in,
             undone,
             set_up: cx.focus_handle(),
             printing: Task::ready(()),
@@ -146,7 +151,7 @@ where
             of,
         };
         page.storage_changed(cx);
-        page.status_changed(window, cx);
+        page.status_changed(cx);
         page
     }
 
@@ -228,7 +233,7 @@ where
 
     /// Makes the countdown and the fix's button of what the status says now, and drops those of
     /// what it said before.
-    fn status_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn status_changed(&mut self, cx: &mut Context<Self>) {
         let shown = self.of.status.shown(cx);
         let countdown = shown.and_then(|shown| shown.cause_countdown()).cloned();
         let fix = shown.and_then(|shown| shown.fix.clone());
@@ -259,7 +264,7 @@ where
             let of = self.fix_parts();
             let reporter = self.of.reporter.clone();
             self.fix = fix.map(|fix| {
-                let button = cx.new(|cx| SyncFixButton::new(fix.clone(), of, reporter, window, cx));
+                let button = cx.new(|cx| SyncFixButton::new(fix.clone(), of, reporter, cx));
                 (fix, button)
             });
         }
@@ -271,7 +276,7 @@ where
         SyncFixParts::new(
             self.of.parts.clone(),
             self.of.sync.clone(),
-            self.of.cloud.clone(),
+            self.sign_in.clone(),
             self.of.zone.clone(),
             self.of.actions.clone(),
             Rc::new(move |_, cx| {
@@ -311,7 +316,7 @@ where
                 tone: Some(StatusTone::Danger),
                 cause: Some(cause.into_owned().into()),
                 countdown: None,
-                fix: None,
+                fix: self.under_cause(None, cx),
                 last_synced: None,
             });
         }
@@ -329,12 +334,23 @@ where
         let cause = cause.map(|cause| cause.into_owned().into());
         let last_synced = shown.last_synced_line((self.of.now)(), strings).map(SharedString::from);
         let countdown = self.countdown.as_ref().map(|(_, line)| CountdownLine::element(line, cx));
-        let fix = if no_cloud_home {
+        let button = if no_cloud_home {
             Some(self.set_up_button(cx))
         } else {
             self.fix.as_ref().map(|(_, button)| button.clone().into_any_element())
         };
+        let fix = self.under_cause(button, cx);
         Some(GpuiSyncStatus { status, tone, cause, countdown, fix, last_synced })
+    }
+
+    /// What shows under the cause: `button`, then the sign-in's steps or failure, which stay
+    /// while core offers no fix. None when there is neither.
+    fn under_cause(&self, button: Option<AnyElement>, cx: &App) -> Option<AnyElement> {
+        if !self.sign_in.read(cx).has_content() {
+            return button;
+        }
+        let column = div().w_full().flex().flex_col().gap(ThemeSpace::RELATED);
+        Some(column.children(button).child(self.sign_in.clone()).into_any_element())
     }
 
     fn set_up_button(&self, cx: &App) -> AnyElement {

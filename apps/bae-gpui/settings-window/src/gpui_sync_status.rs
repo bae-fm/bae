@@ -18,7 +18,7 @@ pub struct GpuiSyncStatus {
     pub cause: Option<SharedString>,
     /// The line under the cause that counts down to when sync goes on.
     pub countdown: Option<AnyElement>,
-    /// The fix's button, with what its press runs.
+    /// The fix's button, with what its press runs, and the steps or failure of a sign-in.
     pub fix: Option<AnyElement>,
     pub last_synced: Option<SharedString>,
 }

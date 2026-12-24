@@ -1,4 +1,4 @@
-//! The button of a sync state's fix, and the progress or failure of what it runs.
+//! The button of a sync state's fix, and the failure of what it runs.
 
 use std::{future::Future, rc::Rc, sync::Arc};
 
@@ -8,28 +8,25 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::ThemeSpace,
-    BridgeError, BridgeStorageSetupProgress, BridgeSyncFix, BridgeSyncResetCause,
+    BridgeError, BridgeSyncFix, BridgeSyncResetCause,
 };
-use bae_gpui_bae_kit_services::{
-    DeviceTimeZone, StorageSetupEnd, StorageSetupRunner, Sync as LibrarySync,
-};
+use bae_gpui_bae_kit_services::{DeviceTimeZone, Sync as LibrarySync};
 use bae_gpui_bae_kit_views::{
     control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, GpuiButton,
     WindowAction,
 };
-use bae_gpui_components::{GpuiProgressContainer, ProgressLook, ProgressStep};
 use bae_gpui_services::{
     cloud_sync_setup::CloudSyncSetup,
     web_links::{open_website, OpenPage},
 };
 use gpui::{
-    div, AnyView, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement,
-    Render, SharedString, StyleRefinement, Styled, Subscription, Window,
+    div, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render,
+    SharedString, Styled, Subscription, Window,
 };
 
 use crate::{
     cloud_home::FolderPage, gpui_invite_parts::sheet_failure,
-    settings_pane_parts::SettingsPaneParts,
+    settings_pane_parts::SettingsPaneParts, sync_sign_in::SyncSignIn,
 };
 
 /// A [`WindowAction`] that takes why this computer needs a reset.
@@ -52,7 +49,8 @@ pub struct SyncFixActions {
 pub(crate) struct SyncFixParts<S, C> {
     parts: SettingsPaneParts,
     pub(crate) sync: Arc<S>,
-    pub(crate) cloud: Arc<C>,
+    /// The page's sign-in, which the sign-in fix starts.
+    sign_in: Entity<SyncSignIn<S, C>>,
     /// The zone a wait's end is written in.
     pub(crate) zone: Entity<DeviceTimeZone>,
     pub(crate) actions: SyncFixActions,
@@ -64,24 +62,21 @@ impl<S, C> SyncFixParts<S, C> {
     pub(crate) fn new(
         parts: SettingsPaneParts,
         sync: Arc<S>,
-        cloud: Arc<C>,
+        sign_in: Entity<SyncSignIn<S, C>>,
         zone: Entity<DeviceTimeZone>,
         actions: SyncFixActions,
         enter_access_key: WindowAction,
     ) -> Self {
-        Self { parts, sync, cloud, zone, actions, enter_access_key }
+        Self { parts, sync, sign_in, zone, actions, enter_access_key }
     }
 }
 
-/// The button of one fix. The page makes another for another fix, and dropping it cancels a
-/// sign-in that runs.
+/// The button of one fix. The page makes another for another fix. A sign-in that a button
+/// starts is the page's, so it runs on as the button goes.
 pub(crate) struct SyncFixButton<S: LibrarySync, C> {
     fix: BridgeSyncFix,
     of: SyncFixParts<S, C>,
     bugs: Arc<dyn bae_gpui_bae_kit::BugReporter>,
-    /// The sign-in again, while one runs.
-    sign_in: Entity<StorageSetupRunner>,
-    steps: Option<Entity<GpuiProgressContainer>>,
     /// The folder's page at its provider.
     folder: Entity<FolderPage>,
     open_page: OpenPage,
@@ -92,7 +87,7 @@ pub(crate) struct SyncFixButton<S: LibrarySync, C> {
     presses: u64,
     focus: FocusHandle,
     details: FocusHandle,
-    _subscriptions: [Subscription; 5],
+    _subscriptions: [Subscription; 4],
 }
 
 impl<S, C> SyncFixButton<S, C>
@@ -104,7 +99,6 @@ where
         fix: BridgeSyncFix,
         of: SyncFixParts<S, C>,
         bugs: Arc<dyn bae_gpui_bae_kit::BugReporter>,
-        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
         // iCloud alone signs in from the system's settings, and these desktops have none.
@@ -112,31 +106,17 @@ where
             let detail = "Sync asks for the system's settings on a computer with no iCloud";
             report_bug(bugs.as_ref(), "Offer a sync fix", detail, detail);
         }
-        let sign_in = cx.new(|_| StorageSetupRunner::default());
         let folder = cx.new(|_| FolderPage::default());
         let subscriptions = [
             cx.observe(&of.parts.strings, |_, _, cx| cx.notify()),
             cx.observe(&of.parts.theme, |_, _, cx| cx.notify()),
             cx.observe(&folder, |_, _, cx| cx.notify()),
-            cx.observe(&sign_in, |button, sign_in, cx| {
-                if !sign_in.read(cx).is_running() {
-                    button.steps = None;
-                }
-                cx.notify();
-            }),
-            cx.subscribe_in(&sign_in, window, |button, _, end, _, cx| {
-                if let StorageSetupEnd::Failed(error) = end {
-                    button.error = error.display_error(button.of.parts.strings.read(cx));
-                    cx.notify();
-                }
-            }),
+            cx.observe(&of.sign_in, |_, _, cx| cx.notify()),
         ];
         Self {
             fix,
             of,
             bugs,
-            sign_in,
-            steps: None,
             folder,
             open_page: std::rc::Rc::new(open_website),
             error: None,
@@ -193,7 +173,9 @@ where
                 let call = self.of.sync.clone().reconnect_sync();
                 self.run("Reconnect sync", call, cx, |_, (), _| None);
             }
-            BridgeSyncFix::SignIn { .. } => self.sign_in_again(cx),
+            BridgeSyncFix::SignIn { .. } => {
+                self.of.sign_in.update(cx, |sign_in, cx| sign_in.start(cx))
+            }
             BridgeSyncFix::EnterAccessKey => (self.of.enter_access_key)(window, cx),
             BridgeSyncFix::ResetDevice { cause } => {
                 (self.of.actions.reset_device)(cause, window, cx)
@@ -244,37 +226,6 @@ where
         })
         .detach();
     }
-
-    /// Sign in to the library's provider again and connect the recorded location.
-    fn sign_in_again(&mut self, cx: &mut Context<Self>) {
-        let (sync, cancel) = (self.of.sync.clone(), self.of.sync.clone());
-        let cloud = self.of.cloud.clone();
-        let unanswered = self.of.parts.unanswered().clone();
-        let bugs = self.bugs.clone();
-        let read_failed = move |error: BridgeError| {
-            let detail = error.to_string();
-            report_bug(bugs.as_ref(), "Follow a sign-in to storage", &detail, &detail);
-        };
-        self.sign_in.update(cx, |runner, cx| {
-            runner.run(
-                move || sync.follow_storage_setup(),
-                move |run| cloud.sign_in_again(run),
-                move || cancel.cancel_storage_setup(),
-                &unanswered,
-                read_failed,
-                cx,
-            )
-        });
-        let steps = self.sign_in.read(cx).steps(cx).expect("the sign-in just started has steps");
-        let (strings, theme) = (self.of.parts.strings.clone(), self.of.parts.theme.clone());
-        let progress = cx.new(|cx| {
-            let idle = |_: &Strings, _: &App| div().into_any_element();
-            GpuiProgressContainer::new(strings, theme, ProgressLook::Line, idle, cx)
-        });
-        let step = |step: Option<&BridgeStorageSetupProgress>| step.map(ProgressStep::setup);
-        GpuiProgressContainer::follow_values(&progress, &steps, step, cx);
-        self.steps = Some(progress);
-    }
 }
 
 impl<S, C> Render for SyncFixButton<S, C>
@@ -293,7 +244,7 @@ where
             .or_else(|| self.folder.read(cx).failure_line(strings).map(DisplayError::new));
         let button = title.map(|title| {
             let button = cx.weak_entity();
-            let enabled = !self.sign_in.read(cx).is_running();
+            let enabled = !self.of.sign_in.read(cx).is_running(cx);
             div().flex().child(
                 GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
                     Control::new("sync-fix", title, &self.focus).enabled(enabled),
@@ -307,10 +258,6 @@ where
                 ),
             )
         });
-        let steps = self.steps.clone().map(|steps| {
-            let line = StyleRefinement::default().w_full().h(GpuiProgressContainer::line_height());
-            AnyView::from(steps).cached(line)
-        });
         let failure = error.map(|error| {
             sheet_failure(
                 "sync-fix-failure",
@@ -322,13 +269,6 @@ where
                 cx,
             )
         });
-        div()
-            .w_full()
-            .flex()
-            .flex_col()
-            .gap(ThemeSpace::RELATED)
-            .children(button)
-            .children(steps)
-            .children(failure)
+        div().w_full().flex().flex_col().gap(ThemeSpace::RELATED).children(button).children(failure)
     }
 }
