@@ -37,32 +37,43 @@ const COLUMN: AlbumArtistFieldLook = AlbumArtistFieldLook {
 
 const LIBRARY: Shows = Shows::Own(&[("Mara Quill", false)]);
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 8] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 9] = [
     component("gpui.component.album-artist-field.library-artist", |w, cx| {
-        draw(LIBRARY, VALUE, w, cx)
+        draw(LIBRARY, VALUE, true, w, cx)
     }),
     component("gpui.component.album-artist-field.new-artist", |w, cx| {
-        draw(Shows::Own(&[("Mara Quill", true)]), VALUE, w, cx)
+        draw(Shows::Own(&[("Mara Quill", true)]), VALUE, true, w, cx)
     }),
     component("gpui.component.album-artist-field.new-artists", |w, cx| {
-        draw(Shows::Own(&[("Mara Quill", false), ("Juno Vale", true)]), VALUE, w, cx)
+        draw(Shows::Own(&[("Mara Quill", false), ("Juno Vale", true)]), VALUE, true, w, cx)
     }),
     component("gpui.component.album-artist-field.no-artist", |w, cx| {
-        draw(Shows::Nothing, VALUE, w, cx)
+        draw(Shows::Nothing, VALUE, true, w, cx)
     }),
     component("gpui.component.album-artist-field.secondary", |w, cx| {
-        draw(LIBRARY, AlbumArtistFieldLook { secondary: true, ..VALUE }, w, cx)
+        draw(LIBRARY, AlbumArtistFieldLook { secondary: true, ..VALUE }, true, w, cx)
     }),
-    component("gpui.component.album-artist-field.column", |w, cx| draw(LIBRARY, COLUMN, w, cx)),
+    component("gpui.component.album-artist-field.column", |w, cx| {
+        draw(LIBRARY, COLUMN, true, w, cx)
+    }),
     component("gpui.component.album-artist-field.inherited", |w, cx| {
-        draw(Shows::AlbumArtist, COLUMN, w, cx)
+        draw(Shows::AlbumArtist, COLUMN, true, w, cx)
     }),
     component("gpui.component.album-artist-field.column-with-no-artist", |w, cx| {
-        draw(Shows::Nothing, COLUMN, w, cx)
+        draw(Shows::Nothing, COLUMN, true, w, cx)
+    }),
+    component("gpui.component.album-artist-field.turned-off", |w, cx| {
+        draw(Shows::AlbumArtist, COLUMN, false, w, cx)
     }),
 ];
 
-fn draw(shows: Shows, look: AlbumArtistFieldLook, window: &mut Window, cx: &mut App) -> AnyElement {
+fn draw(
+    shows: Shows,
+    look: AlbumArtistFieldLook,
+    enabled: bool,
+    window: &mut Window,
+    cx: &mut App,
+) -> AnyElement {
     let stack = stack(window, cx);
     let artist_field = window.use_keyed_state("album-artist-field", cx, |window, cx| {
         let shown = match shows {
@@ -76,7 +87,13 @@ fn draw(shows: Shows, look: AlbumArtistFieldLook, window: &mut Window, cx: &mut 
         };
         let services = services(None, &[], window, cx);
         cx.new(|cx| {
-            GpuiAlbumArtistField::new(shown, look, services, stack, Rc::new(|_, _, _| ()), cx)
+            let field =
+                GpuiAlbumArtistField::new(shown, look, services, stack, Rc::new(|_, _, _| ()), cx);
+            if enabled {
+                field
+            } else {
+                field.disabled()
+            }
         })
     });
     // A track's column is 240 wide in the preview.

@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, StatusTone},
     strings::Strings,
     text,
-    theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
+    theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeOpacity, ThemeSpace},
     BridgeArtistField, BridgeCredited, BridgePeopleStanding, BridgeTrackArtistDisplay,
 };
 use bae_gpui_bae_kit_services::{ImageCore, PersonSources};
@@ -151,7 +151,7 @@ impl<S: PersonSources, H: ImageCore> GpuiAlbumArtistField<S, H> {
     }
 
     /// A field that shows its artists and opens no picker, for credits that cannot change.
-    pub(crate) fn disabled(mut self) -> Self {
+    pub fn disabled(mut self) -> Self {
         self.enabled = false;
         self
     }
@@ -208,6 +208,7 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiAlbumArtistField<S, H> {
         };
         let chrome = FieldChrome::Inline
             .element(theme, self.enabled, is_open, false)
+            .when(!self.enabled, |field| field.opacity(ThemeOpacity::OFF))
             .gap(ThemeSpace::INLINE)
             .min_w_0()
             .when(self.look.width == AlbumArtistFieldWidth::Column, |field| field.w_full())
