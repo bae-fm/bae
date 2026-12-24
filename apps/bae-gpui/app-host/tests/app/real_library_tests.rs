@@ -7,6 +7,7 @@ use std::{
 
 use bae_gpui::{open_window_with_host, BuildStamp, FirstRequest, RootView};
 use bae_gpui_bae_kit::{
+    appearance_preferences::GpuiAppearancePreferences,
     configure_rust_diagnostics,
     restore_preference::GpuiRestorePreference,
     strings::{LocalePreferences, MessageBugs},
@@ -35,6 +36,7 @@ async fn open_app(
     cx.update(|cx| {
         cx.set_quit_mode(QuitMode::Explicit);
         cx.set_reduce_motion(true);
+        cx.set_global(GpuiAppearancePreferences::open(settings));
         open_window_with_host(
             cx,
             GpuiTheme::resolve(Default::default(), WindowAppearance::Light),
