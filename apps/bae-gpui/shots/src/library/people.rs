@@ -1,0 +1,109 @@
+//! The pages of people, and the menu of the person who uses the library.
+
+use bae_gpui_app_host::SceneHands;
+use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
+use bae_gpui_fixtures::library::{
+    self as fixture,
+    people::{self as person_fixture, Person},
+};
+use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
+use gpui::px;
+
+use super::{choose_view, grid, playing, window};
+use crate::{shot, Draw};
+
+pub(super) const SCENES: [Scene<Draw>; 10] = [
+    shot("gpui.library.artists", artists),
+    shot("gpui.library.person.composer", composer),
+    shot("gpui.library.person.band", band),
+    shot("gpui.library.person.link-ask", link_ask),
+    shot("gpui.library.person.menu", menu),
+    shot("gpui.library.person.merged", merged),
+    shot("gpui.library.person.scrolled", scrolled),
+    shot("gpui.library.avatar-menu", avatar_menu),
+    shot("gpui.library.avatar-menu.no-cloud-home-asks", no_cloud_home_asks),
+    shot("gpui.library.avatar-menu.no-cloud-home-sheet", no_cloud_home_sheet),
+];
+
+/// The page of `person`, opened from the list `view`, after `act`.
+fn page(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+    view: &str,
+    person: Person,
+    act: impl FnOnce(&mut SceneHands<'_>) -> gpui::Result<()>,
+) -> gpui::Result<CapturedShot> {
+    let host = FakeBridgeHost::with_library(person_fixture::library(&person));
+    window(renderer, name, board, host, |hands| {
+        choose_view(hands, view)?;
+        hands.press(person.name)?;
+        act(hands)
+    })
+}
+
+fn artists(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    page(r, name, board, "Artists", person_fixture::juno(), |_| Ok(()))
+}
+
+fn composer(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    page(r, name, board, "Composers", person_fixture::ada(), |_| Ok(()))
+}
+
+fn band(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    page(r, name, board, "Artists", person_fixture::quartet(), |_| Ok(()))
+}
+
+fn link_ask(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    page(r, name, board, "Artists", person_fixture::juno(), |hands| hands.press("Website"))
+}
+
+fn menu(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    let person = person_fixture::juno_without_sections();
+    page(r, name, board, "Artists", person, |hands| hands.press("More"))
+}
+
+fn merged(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    page(r, name, board, "Artists", person_fixture::mara_merged(), |_| Ok(()))
+}
+
+fn scrolled(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    page(r, name, board, "Artists", person_fixture::juno(), |hands| {
+        hands.scroll("From Wikipedia", px(426.))
+    })
+}
+
+/// The window over `library` after the person's menu opened and `act`.
+fn person_menu(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+    library: FakeLibrary,
+    act: impl FnOnce(&mut SceneHands<'_>) -> gpui::Result<()>,
+) -> gpui::Result<CapturedShot> {
+    playing(renderer, name, board, library, |hands| {
+        hands.press("Your menu")?;
+        act(hands)
+    })
+}
+
+fn avatar_menu(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    let library = fixture::on_dropbox(grid());
+    person_menu(r, name, board, library, |hands| hands.hover("Playlists"))
+}
+
+fn no_cloud_home_asks(
+    r: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    person_menu(r, name, board, grid(), |hands| hands.hover("Add device…"))
+}
+
+fn no_cloud_home_sheet(
+    r: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    person_menu(r, name, board, grid(), |hands| hands.press("Add device…"))
+}

@@ -140,18 +140,27 @@ impl<'a> SceneHands<'a> {
         self.settle()
     }
 
-    /// Turns the wheel over the first control or line that says `label`, which scrolls what
-    /// is under it `down` further, and waits for the app to settle.
+    /// Turns the wheel over the first control or line that says `label` until what is under
+    /// it has scrolled `down` further, and waits for the app to settle.
     pub fn scroll(&mut self, label: &str, down: Pixels) -> gpui::Result<()> {
-        self.cx.update_window(self.window.into(), |_, window, cx| {
-            let position = center_of(label, 0, window, cx)?;
-            let delta = ScrollDelta::Pixels(point(px(0.), -down));
+        let position = self
+            .cx
+            .update_window(self.window.into(), |_, window, cx| center_of(label, 0, window, cx))??;
+        // A list scrolls no further in one turn than the rows it has laid out.
+        let notch = px(100.);
+        let mut left = down;
+        while left > px(0.) {
+            let turn = left.min(notch);
+            let delta = ScrollDelta::Pixels(point(px(0.), -turn));
             let wheel = ScrollEvent { position, delta, ..Default::default() };
-            window.dispatch_event(PlatformInput::Scroll(wheel), cx);
-            pointer_leaves(window, cx);
-            Ok::<_, std::io::Error>(())
-        })??;
-        self.settle()
+            self.cx.update_window(self.window.into(), |_, window, cx| {
+                window.dispatch_event(PlatformInput::Scroll(wheel), cx);
+                pointer_leaves(window, cx);
+            })?;
+            self.settle()?;
+            left -= turn;
+        }
+        Ok(())
     }
 
     /// Lets `time` pass on the app's clock, as while a person waits, and waits for the app
@@ -163,6 +172,20 @@ impl<'a> SceneHands<'a> {
 
     /// Types `text` into the focused field, as the keyboard does.
     pub fn type_text(&mut self, text: &str) -> gpui::Result<()> {
+        self.keys(text)?;
+        self.settle()
+    }
+
+    /// Types `text` into the focused field and lets `pause` pass, leaving what the app then
+    /// asked of the fake core for the scene to answer before it settles.
+    pub fn type_and_pause(&mut self, text: &str, pause: Duration) -> gpui::Result<()> {
+        self.keys(text)?;
+        self.cx.background_executor().advance_clock(pause);
+        self.cx.run_until_parked();
+        Ok(())
+    }
+
+    fn keys(&mut self, text: &str) -> gpui::Result<()> {
         for typed in text.chars() {
             self.cx.update_window(self.window.into(), |_, window, cx| {
                 let os = cx.platform_info().os;
@@ -172,7 +195,7 @@ impl<'a> SceneHands<'a> {
                 Ok::<_, std::io::Error>(())
             })??;
         }
-        self.settle()
+        Ok(())
     }
 
     pub fn settle(&mut self) -> gpui::Result<()> {

@@ -1,4 +1,4 @@
-use std::{io::Cursor, rc::Rc, sync::Arc, time::Duration};
+use std::{rc::Rc, sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{
     text_direction::TextDirection,
@@ -21,14 +21,13 @@ use bae_gpui_services::{app_error_alert::AppErrorAlert, ui_store::UiStore};
 use bae_gpui_shots_harness::{component_settle, BaeShotLook, Scene};
 use bae_gpui_test_support::Settling;
 use gpui::{
-    div, hsla, px, AnyElement, AnyWindowHandle, App, AppContext, Global, HeadlessAppContext,
-    IntoElement, ParentElement, Rgba, Styled, Window,
+    div, px, AnyElement, AnyWindowHandle, App, AppContext, Global, HeadlessAppContext, IntoElement,
+    ParentElement, Styled, Window,
 };
-use image::{DynamicImage, ImageFormat, RgbaImage};
 
 use crate::{
     gpui_presentations::stack,
-    scenes::{board_picture_bytes, component, preview, ComponentDraw},
+    scenes::{board_picture_bytes, component, preview, stand_in_picture_bytes, ComponentDraw},
 };
 
 /// What the catalogs answer for the typed name.
@@ -197,27 +196,6 @@ fn cataloged(name: &str, says: BridgeCatalogSays) -> BridgeCatalogPerson {
     }
 }
 
-/// The picture the board draws for a name with no picture file: a gradient from its top left
-/// corner to its bottom right one, in the hue of the name.
-fn gradient(name: &str) -> Vec<u8> {
-    const SIDE: u32 = 120;
-    let hue = name.encode_utf16().fold(0, |hue, unit| (hue * 31 + u32::from(unit)) % 360);
-    let stop = |hue: u32, saturation, lightness| {
-        Rgba::from(hsla((hue % 360) as f32 / 360., saturation, lightness, 1.))
-    };
-    let (from, to) = (stop(hue, 0.42, 0.52), stop(hue + 48, 0.46, 0.24));
-    let picture = RgbaImage::from_fn(SIDE, SIDE, |x, y| {
-        let along = (x + y) as f32 / (2 * (SIDE - 1)) as f32;
-        let mixed = |from: f32, to: f32| ((from + (to - from) * along) * 255.).round() as u8;
-        image::Rgba([mixed(from.r, to.r), mixed(from.g, to.g), mixed(from.b, to.b), 255])
-    });
-    let mut bytes = Vec::new();
-    DynamicImage::ImageRgba8(picture)
-        .write_to(&mut Cursor::new(&mut bytes), ImageFormat::Png)
-        .expect("a PNG writes to memory");
-    bytes
-}
-
 /// What the fake library and catalogs answer a search for [`TYPED`] with.
 fn answers(fixtures: &mut FakePeopleFixtures, catalogs: Catalogs) {
     let key = format!("{:?}", BridgePeopleList::ArtistSearch { text: TYPED.into() });
@@ -234,7 +212,10 @@ fn answers(fixtures: &mut FakePeopleFixtures, catalogs: Catalogs) {
     fixtures.counts.set(key, vec![Ok(BridgePeopleListCount { rows: total, items: total })]);
 
     let thumbnail = "https://example.invalid/mara-quinn".to_owned();
-    fixtures.editor.picture_bytes.set(thumbnail.clone(), vec![Ok(gradient("Mara Quinn"))]);
+    fixtures
+        .editor
+        .picture_bytes
+        .set(thumbnail.clone(), vec![Ok(stand_in_picture_bytes("Mara Quinn"))]);
     let answer = match catalogs {
         Catalogs::Answering => Ok(BridgeCatalogPeopleState::Searching),
         Catalogs::Answered => Ok(BridgeCatalogPeopleState::Answered {

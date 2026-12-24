@@ -641,7 +641,7 @@ mod scenes {
             .into_any_element()
     }
 
-    pub(super) use bae_gpui_fixtures::board_picture_bytes;
+    pub(super) use bae_gpui_fixtures::{board_picture_bytes, stand_in_picture_bytes};
 
     pub(super) fn board_picture(
         name: &'static str,

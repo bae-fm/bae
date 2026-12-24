@@ -3,12 +3,18 @@
 #[cfg(all(debug_assertions, target_os = "linux"))]
 mod activity;
 mod album;
+#[cfg(all(debug_assertions, target_os = "linux"))]
+mod errors;
 mod history;
 #[cfg(all(debug_assertions, target_os = "linux"))]
 mod import;
 #[cfg(all(debug_assertions, target_os = "linux"))]
+mod library;
+#[cfg(all(debug_assertions, target_os = "linux"))]
 mod playback;
 mod playlists;
+#[cfg(all(debug_assertions, target_os = "linux"))]
+mod search;
 #[cfg(all(debug_assertions, target_os = "linux"))]
 mod settings;
 #[cfg(all(debug_assertions, target_os = "linux"))]
@@ -72,10 +78,13 @@ pub fn take() -> gpui::Result<()> {
                 .chain(activity::SCENES)
                 .chain(album::SCENES)
                 .chain(album::save_as::SCENES)
+                .chain(errors::SCENES)
                 .chain(history::SCENES)
                 .chain(import::SCENES)
+                .chain(library::SCENES.iter().copied().flatten().copied())
                 .chain(playback::SCENES)
                 .chain(playlists::SCENES)
+                .chain(search::SCENES)
                 .chain(settings::SCENES.iter().copied().flatten().copied())
                 .chain(storage::SCENES)
                 .chain(updates::SCENES)

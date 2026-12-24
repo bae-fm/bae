@@ -116,7 +116,7 @@ fn showing_in(mut library: FakeLibrary, page: AlbumDetail) -> FakeLibrary {
 }
 
 /// The page of [`LOW_TIDE_HOURS`], whose fourth track plays.
-fn page() -> AlbumDetail {
+pub(crate) fn page() -> AlbumDetail {
     let mut page = page_of(LOW_TIDE_HOURS, &TRACKS, Some(5));
     page.choices.releases[0].holds_current_track = true;
     for track in &mut page.track_list.track_groups[0].tracks {

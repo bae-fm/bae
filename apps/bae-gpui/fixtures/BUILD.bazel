@@ -79,6 +79,7 @@ rust_library(
             "//apps/bae-gpui/settings-window:bae-gpui-settings-window",
             "//apps/bae-gpui/shots-harness:bae-gpui-shots-harness",
             "@crates//:gpui-0.3.0",
+            "@crates//:image-0.25.10",
             "@crates//:tempfile-3.27.0",
         ],
         "//bazel/config:dev_baeium": [
@@ -96,6 +97,7 @@ rust_library(
             "//apps/bae-gpui/settings-window:bae-gpui-settings-window",
             "//apps/bae-gpui/shots-harness:bae-gpui-shots-harness",
             "@crates//:gpui-0.3.0",
+            "@crates//:image-0.25.10",
             "@crates//:tempfile-3.27.0",
         ],
         "//bazel/config:dev_linux": [
@@ -113,6 +115,7 @@ rust_library(
             "//apps/bae-gpui/settings-window:bae-gpui-settings-window",
             "//apps/bae-gpui/shots-harness:bae-gpui-shots-harness",
             "@crates//:gpui-0.3.0",
+            "@crates//:image-0.25.10",
             "@crates//:tempfile-3.27.0",
         ],
         "//bazel/config:dev_windows": [
@@ -130,6 +133,7 @@ rust_library(
             "//apps/bae-gpui/settings-window:bae-gpui-settings-window",
             "//apps/bae-gpui/shots-harness:bae-gpui-shots-harness",
             "@crates//:gpui-0.3.0",
+            "@crates//:image-0.25.10",
             "@crates//:tempfile-3.27.0",
         ],
         "//bazel/config:dev_windows_baeium": [
@@ -147,6 +151,7 @@ rust_library(
             "//apps/bae-gpui/settings-window:bae-gpui-settings-window",
             "//apps/bae-gpui/shots-harness:bae-gpui-shots-harness",
             "@crates//:gpui-0.3.0",
+            "@crates//:image-0.25.10",
             "@crates//:tempfile-3.27.0",
         ],
         "//bazel/config:app_lint": [
@@ -164,6 +169,7 @@ rust_library(
             "//apps/bae-gpui/settings-window:bae-gpui-settings-window",
             "//apps/bae-gpui/shots-harness:bae-gpui-shots-harness",
             "@crates//:gpui-0.3.0",
+            "@crates//:image-0.25.10",
             "@crates//:tempfile-3.27.0",
         ],
         "//conditions:default": [],

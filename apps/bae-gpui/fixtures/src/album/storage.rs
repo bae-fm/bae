@@ -9,6 +9,7 @@ use bae_gpui_bae_kit::{
     BridgeReleaseStorageState, BridgeReleaseUploadTransfer, BridgeStorageRowStatus,
     BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeUploadBar, BridgeUploadStep,
 };
+use bae_gpui_bae_kit_store::AlbumDetail;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 
 use super::{library_showing, page, showing_in};
@@ -53,8 +54,7 @@ pub fn uploading() -> FakeBridgeHost {
 /// this computer cannot play it while it plays another track.
 pub fn on_another_device() -> FakeBridgeHost {
     let mut page = page();
-    let device = BridgeOtherDevice::Active { name: OTHER_DEVICE.into() };
-    page.release.playability = BridgeReleasePlayability::OnOtherDevice { device };
+    keep_elsewhere(&mut page);
     page.choices.releases[0].holds_current_track = false;
     for track in &mut page.track_list.track_groups[0].tracks {
         track.current = None;
@@ -67,6 +67,12 @@ pub fn on_another_device() -> FakeBridgeHost {
         args: vec![BridgeMessageArg::new("device", OTHER_DEVICE.into())],
     });
     stocked(library, band, None)
+}
+
+/// Has the files of `page`'s release be on another device of the person's.
+pub(crate) fn keep_elsewhere(page: &mut AlbumDetail) {
+    let device = BridgeOtherDevice::Active { name: OTHER_DEVICE.into() };
+    page.release.playability = BridgeReleasePlayability::OnOtherDevice { device };
 }
 
 /// `library` whose Storage sheet reads `band` over the release's files, with `sent` as how

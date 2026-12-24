@@ -1792,6 +1792,7 @@ dependencies = [
  "bae-gpui-settings-window",
  "bae-gpui-shots-harness",
  "gpui",
+ "image",
  "tempfile",
 ]
 

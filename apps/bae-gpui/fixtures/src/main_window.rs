@@ -16,7 +16,7 @@ use bae_gpui_fake_core::{
     fake_alone, fake_now, FakeAlbumBrowse, FakeBridgeHost, FakeLibrary, OwedAnswers,
 };
 
-use crate::{album::editor, board_picture_bytes, settings::playback::receiver};
+use crate::{album::editor, board_picture_bytes, library::people, settings::playback::receiver};
 
 /// The album that the boards open and play.
 pub const ALBUM: &str = "Low Tide Hours";
@@ -28,14 +28,14 @@ pub const PLAYING_TRACK_ID: &str = "track-4";
 const ARTIST: &str = "Mara Quill";
 
 /// A track that plays, and how far the player has got with it.
-struct Playing {
-    track_id: &'static str,
-    title: &'static str,
-    album: GridAlbum,
-    duration_ms: u64,
-    position_ms: i64,
+pub(crate) struct Playing {
+    pub(crate) track_id: &'static str,
+    pub(crate) title: &'static str,
+    pub(crate) album: GridAlbum,
+    pub(crate) duration_ms: u64,
+    pub(crate) position_ms: i64,
     /// The share of the track that the player has.
-    buffered: f64,
+    pub(crate) buffered: f64,
 }
 
 /// The track that [`library`] plays.
@@ -160,8 +160,16 @@ pub(crate) fn show_grid(library: &mut FakeLibrary, albums: &[GridAlbum], unplaya
 
 /// Has `library` answer the cover of the board picture `title` at every size.
 pub(crate) fn answer_cover(library: &FakeLibrary, title: &str) {
-    let picture = board_picture_bytes(title);
-    let source = BridgeCoverImageSource::Library { image: cover(title) };
+    answer_library_picture(library, &cover(title), board_picture_bytes(title));
+}
+
+/// Has `library` answer its picture `image` with `picture` at every size.
+pub(crate) fn answer_library_picture(
+    library: &FakeLibrary,
+    image: &BridgeImageRef,
+    picture: Vec<u8>,
+) {
+    let source = BridgeCoverImageSource::Library { image: image.clone() };
     library.images.answer_picture_at_every_size(&source, Ok(Some(picture)));
 }
 
@@ -188,8 +196,6 @@ fn grid_library(first: GridAlbum, unplayable: Option<&str>, playing: &Playing) -
     let mut library = FakeLibrary::new("library-1");
     let grid: Vec<_> = [first].into_iter().chain(GRID.into_iter().skip(1)).collect();
     show_grid(&mut library, &grid, unplayable);
-    // The bar draws the playing album's cover, whether or not the grid begins with it.
-    answer_cover(&library, playing.album.title);
     library.set_members(Ok(fake_alone(person())));
     // Casting turned on and a receiver found, so the bar offers Play on….
     library.config.as_mut().expect("the fixture has settings").cast_enabled = true;
@@ -197,25 +203,34 @@ fn grid_library(first: GridAlbum, unplayable: Option<&str>, playing: &Playing) -
     let living_room = receiver("Living Room", kind, None, "192.0.2.10", false);
     library.set_receivers(vec![living_room]);
     library.publish_volume(0.7);
+    play(&mut library, playing);
+    library
+}
+
+/// Has `library` play `playing`.
+pub(crate) fn play(library: &mut FakeLibrary, playing: &Playing) {
+    // The bar draws the playing album's cover, whether or not the grid has it.
+    answer_cover(library, playing.album.title);
     library.playback = BridgePlaybackValueState::Playing { track: now_playing(playing) };
     let held = BridgeTrackSpan { start: 0., end: playing.buffered };
     library.buffered = vec![BridgeTrackBufferedChange {
         key: playing.track_id.into(),
         value: Some(BridgeTrackBuffered { ranges: vec![held] }),
     }];
-    library
 }
 
 /// Has the core of `host`'s first library say where the track that it plays stands: 1:28
-/// into the track of [`library_without_the_first`], and 1:42 into another. A library that
-/// plays nothing says no place.
+/// into the track of [`library_without_the_first`], 1:12 into the track of the people
+/// boards, and 1:42 into another. A library that plays nothing says no place.
 pub fn publish_position(host: &FakeBridgeHost) {
     match &host.libraries[0].playback {
         BridgePlaybackValueState::Stopped => {}
-        BridgePlaybackValueState::Playing { track }
-            if track.track.track_id == NORTHBOUND.track_id =>
-        {
-            publish(host, &NORTHBOUND, NORTHBOUND.position_ms);
+        BridgePlaybackValueState::Playing { track } => {
+            let playing = [&NORTHBOUND, &people::PLAYING]
+                .into_iter()
+                .find(|playing| playing.track_id == track.track.track_id)
+                .unwrap_or(&FOURTH_TRACK);
+            publish(host, playing, playing.position_ms);
         }
         _ => publish_position_at(host, FOURTH_TRACK.position_ms),
     }
