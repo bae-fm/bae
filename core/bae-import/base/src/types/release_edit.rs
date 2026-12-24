@@ -347,6 +347,15 @@ impl ReleaseEditForm {
             || self.opened.display.files.iter().any(|file| file.file_id == id)
     }
 
+    /// The form with `edit` made to its album credits, which it keeps as a
+    /// stored list is kept (see [`crate::RawReleaseEdit::set_album_people`]).
+    pub fn with_album_people_edit(mut self, edit: crate::CreditsEdit) -> Self {
+        let mut credits = std::mem::take(&mut self.edit.album_person_assignments);
+        edit.apply(&mut credits);
+        self.edit.set_album_people(credits);
+        self
+    }
+
     /// The form with `change` made to the row `id` names. A row the form
     /// holds takes the change. Any other row names the audio file of a track
     /// that a save adds, which takes only its title.

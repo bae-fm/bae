@@ -104,12 +104,7 @@ impl BridgeReleaseEditForm {
         &self,
         edit: bae_bridge_shared::BridgeCreditsEdit,
     ) -> std::sync::Arc<Self> {
-        let edit = edit.into_core();
-        self.changing(|form| {
-            let mut credits = std::mem::take(&mut form.edit.album_person_assignments);
-            edit.apply(&mut credits);
-            form.edit.set_album_people(credits);
-        })
+        Self::of(self.inner.clone().with_album_people_edit(edit.into_core()))
     }
 
     /// The form with `change` made to one track row, by the row's id: a row
