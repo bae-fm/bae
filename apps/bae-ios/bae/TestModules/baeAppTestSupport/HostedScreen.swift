@@ -250,9 +250,9 @@ final class HostedScreen {
     }
 
     /// Fails the test when a call that the fake core took after the screen
-    /// first settled, a screen's read apart (`OwedAnswers.read`), came from no
-    /// counted command (`UnansweredCommand`): a wait can find the app settled
-    /// while such a call is on its way.
+    /// first settled came from no counted command (`UnansweredCommand`): a
+    /// wait can find the app settled while such a call is on its way. The
+    /// calls that are no command are left out (`OwedAnswers.uncountedCalls`).
     private func expectCounted() {
         guard let fake, let uncountedAsShown else { return }
         XCTAssertEqual(

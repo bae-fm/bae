@@ -49,7 +49,7 @@
         /// Core decides a copy is behind at most once: the line holds the call
         /// until a test hands it on as that decision, or the app cancels it.
         public override func copyReset() async throws -> BridgeCopyReset {
-            try await line.cancellableCall("copyReset") {
+            try await line.cancellableCall("copyReset", isCommand: false) {
                 BridgeCopyReset(notice: nil)
             }
         }

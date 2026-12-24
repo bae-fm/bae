@@ -104,10 +104,11 @@
     public final class OwedAnswers: @unchecked Sendable {
         /// Every call the screen made, in the order they reached the fake.
         public let calls = CallLog<RecordedCall>()
-        /// The suspending calls, reads apart (`read`), that no command
-        /// counting in `unanswered` made (`UnansweredCommand`), in the order
-        /// they reached the fake. A wait can find the app settled while such
-        /// a call is on its way here.
+        /// The suspending calls that no command counting in `unanswered` made
+        /// (`UnansweredCommand`), in the order they reached the fake. Reads
+        /// (`read`) and the waits that are no command (`cancellableCall`) are
+        /// not among them. A wait can find the app settled while such a call
+        /// is on its way here.
         public let uncountedCalls = CallLog<RecordedCall>()
         /// Screen reads and images waiting for this fake's answers.
         public let unanswered = UnansweredCount(includesInProcessTotal: false)
@@ -739,14 +740,22 @@
         /// restore: once the task that made it is cancelled, the call leaves
         /// the line and throws `CancellationError`, as a cancelled call to
         /// core ends. Until then it waits for its turn as `call` does.
+        /// `isCommand` is false for a wait that the app starts outside any
+        /// command, such as an open library's wait for a copy reset.
         public func cancellableCall<Value: Sendable>(
             _ name: String,
             _ arguments: String = "",
+            isCommand: Bool = true,
             answer: @Sendable () throws -> Value
         ) async throws -> Value {
             let cancel = CallCancel()
             _ = try await withTaskCancellationHandler {
-                try await waitForCall(name, arguments, cancel: cancel)
+                try await waitForCall(
+                    name,
+                    arguments,
+                    isCommand: isCommand,
+                    cancel: cancel
+                )
             } onCancel: {
                 end(cancel)
             }
