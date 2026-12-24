@@ -2,14 +2,12 @@
 
 use std::{rc::Rc, sync::Arc};
 
-use bae_gpui_album_tracks::ChooseSaveFile;
 use bae_gpui_bae_kit_services::LibraryBootstrapHost;
 use bae_gpui_bae_kit_views::WindowAction;
-use bae_gpui_picture_gallery::PictureDialog;
-use bae_gpui_services::{desktop_services::DesktopServices, file_panels::FilePanel};
-use bae_gpui_storage_manager::ChooseFolder;
+use bae_gpui_services::desktop_services::DesktopServices;
 use gpui::{App, Context, WeakEntity, Window};
 
+use super::panel_openers;
 use crate::{
     app_screen::AppScreen,
     gpui_main_window::{GpuiMainWindow, MainWindowHost},
@@ -28,31 +26,9 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             return;
         };
         let root = cx.weak_entity();
-        let choose_file: ChooseSaveFile = {
-            let root = root.clone();
-            Rc::new(move |folder, name, answer, _, cx| {
-                let panel = FilePanel::save(folder, name);
-                let asked =
-                    root.update(cx, |root, cx| root.open_library_file_panel(panel, answer, cx));
-                asked.ok().flatten()
-            })
-        };
-        let choose_folder: ChooseFolder = {
-            let root = root.clone();
-            Rc::new(move |panel, answer, _, cx| {
-                let asked =
-                    root.update(cx, |root, cx| root.open_library_file_panel(panel, answer, cx));
-                asked.ok().flatten()
-            })
-        };
-        let picture_root = root.clone();
-        let choose_picture: PictureDialog = Rc::new(move |chosen, _, cx| {
-            let panel = FilePanel::image(None);
-            let asked =
-                picture_root.update(cx, |root, cx| root.open_library_file_panel(panel, chosen, cx));
-            // A closed library asks for no picture.
-            asked.ok().flatten().unwrap_or(Ok(()))
-        });
+        let choose_file = panel_openers::save_panel(root.clone());
+        let choose_folder = panel_openers::folder_panel(root.clone());
+        let choose_picture = panel_openers::picture_dialog(root.clone());
         let open_settings = root_window_action(&root, RootView::show_settings);
         let open_storage_manager = root_window_action(&root, RootView::show_storage_manager);
         let host = MainWindowHost {
@@ -79,9 +55,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 // A released view has no library to rename.
                 drop(root.update(cx, |root, cx| root.rename_library(window, cx)));
             });
-        if let Some(bar) = self.menu_bar(handlers, self.presentations.clone(), window, cx) {
-            main.update(cx, |main, _| main.set_menu_bar(bar));
-        }
+        let bar = self.menu_bar_over(services, handlers, self.presentations.clone(), window, cx);
+        main.update(cx, |main, _| main.set_menu_bar(bar));
         self.main_window = Some(main);
         cx.notify();
     }

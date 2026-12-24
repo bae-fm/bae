@@ -9,6 +9,7 @@ use bae_gpui_services::app_error_alert::AppErrorAlert;
 use bae_gpui_services::desktop_services::DesktopServices;
 use gpui::{App, Entity, Window};
 
+use super::HostServices;
 use crate::{
     diagnostics::log_failure,
     menu_bar::{GpuiMenuBarContainer, MenuBarParts},
@@ -38,6 +39,21 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         H::Handle: LibraryCalls,
     {
         let services = self.lifecycle.services.as_ref()?;
+        Some(self.menu_bar_over(services, handlers, presentations, window, cx))
+    }
+
+    /// The menu bar of [`Self::menu_bar`], once the library host has started `services`.
+    pub(super) fn menu_bar_over(
+        &self,
+        services: &HostServices<H>,
+        handlers: MenuHandlers,
+        presentations: Entity<Presentations>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Entity<GpuiMenuBarContainer<H::Handle>>
+    where
+        H::Handle: LibraryCalls,
+    {
         let listing = services.library_listing.clone();
         let refresh = {
             let (listing, host) = (listing.clone(), services.host.clone());
@@ -68,6 +84,6 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             self.theme.clone(),
             Arc::new(self.reporter.clone()),
         );
-        Some(GpuiMenuBarContainer::new(parts, window, cx))
+        GpuiMenuBarContainer::new(parts, window, cx)
     }
 }

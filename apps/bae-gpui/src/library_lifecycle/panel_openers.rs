@@ -1,0 +1,69 @@
+//! The file panels that the parts of an open library's windows ask the app's window for.
+
+use std::rc::Rc;
+
+use bae_gpui_album_tracks::ChooseSaveFile;
+use bae_gpui_bae_kit_services::LibraryBootstrapHost;
+use bae_gpui_picture_gallery::PictureDialog;
+use bae_gpui_services::{
+    desktop_services::DesktopServices,
+    file_panels::{FilePanel, FilePanelError, FilePanelResult},
+};
+use bae_gpui_settings_window::ChoosePicture;
+use bae_gpui_storage_manager::ChooseFolder;
+use gpui::{App, WeakEntity, Window};
+
+use crate::RootView;
+
+/// Opens `panel` over the app's window, and answers `None` once the library or the app's view
+/// has closed. `asked` names in the log what was asked for.
+fn open_panel<H: LibraryBootstrapHost<Handle: DesktopServices>, T: Send + 'static>(
+    root: &WeakEntity<RootView<H>>,
+    asked: &'static str,
+    panel: FilePanel<T>,
+    answer: impl FnOnce(FilePanelResult<T>, &mut Window, &mut App) + 'static,
+    cx: &mut App,
+) -> Option<Result<(), FilePanelError>> {
+    match root.update(cx, |root, cx| root.open_library_file_panel(panel, answer, cx)) {
+        Ok(Some(opened)) => Some(opened),
+        Ok(None) => {
+            tracing::debug!("{asked} was asked for after the library closed");
+            None
+        }
+        Err(error) => {
+            tracing::debug!(%error, "{asked} was asked for after the app's view closed");
+            None
+        }
+    }
+}
+
+pub(super) fn save_panel<H: LibraryBootstrapHost<Handle: DesktopServices>>(
+    root: WeakEntity<RootView<H>>,
+) -> ChooseSaveFile {
+    Rc::new(move |folder, name, answer, _, cx| {
+        open_panel(&root, "A file to save to", FilePanel::save(folder, name), answer, cx)
+    })
+}
+
+pub(super) fn folder_panel<H: LibraryBootstrapHost<Handle: DesktopServices>>(
+    root: WeakEntity<RootView<H>>,
+) -> ChooseFolder {
+    Rc::new(move |panel, answer, _, cx| open_panel(&root, "A folder", panel, answer, cx))
+}
+
+/// The picture dialog of the Settings window.
+pub(super) fn settings_picture_panel<H: LibraryBootstrapHost<Handle: DesktopServices>>(
+    root: WeakEntity<RootView<H>>,
+) -> ChoosePicture {
+    Rc::new(move |answer, cx| open_panel(&root, "A picture", FilePanel::image(None), answer, cx))
+}
+
+/// The picture dialog of the main window.
+pub(super) fn picture_dialog<H: LibraryBootstrapHost<Handle: DesktopServices>>(
+    root: WeakEntity<RootView<H>>,
+) -> PictureDialog {
+    Rc::new(move |chosen, _, cx| {
+        // A library that has closed, as the log then says, asks for no picture.
+        open_panel(&root, "A picture", FilePanel::image(None), chosen, cx).unwrap_or(Ok(()))
+    })
+}

@@ -5,17 +5,17 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageCore, LibraryBootstrapHost, LibraryCalls};
 use bae_gpui_bae_kit_views::WindowAction;
+use bae_gpui_services::desktop_services::DesktopServices;
 #[cfg(any(test, feature = "test-utils"))]
 use bae_gpui_services::settings_navigation::SettingsPage;
-use bae_gpui_services::{desktop_services::DesktopServices, file_panels::FilePanel};
 use bae_gpui_settings_window::{
     ChoosePicture, GpuiSettingsNoLibrary, GpuiSettingsWindow, SyncFixActions, SyncPageApp,
 };
-use bae_gpui_storage_manager::{ChooseFolder, GpuiStorageWindow, StorageWindowApp};
+use bae_gpui_storage_manager::{GpuiStorageWindow, StorageWindowApp};
 use bae_gpui_welcome_screen::ResetCause;
 use gpui::{App, AppContext, Context, Entity, Task, WeakEntity, Window};
 
-use super::{AfterClose, LibraryChanged, LibraryRequest};
+use super::{panel_openers, AfterClose, LibraryChanged, LibraryRequest};
 use crate::{app_screen::AppScreen, companion_root::CompanionContent, CompanionWindow, RootView};
 
 impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
@@ -88,20 +88,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     where
         H::Handle: LibraryCalls + ImageCore,
     {
-        let root = cx.weak_entity();
         // The picker is the app window's, which keeps it across library changes.
-        let choose_picture: ChoosePicture = Rc::new(move |answer, cx| {
-            let picker = FilePanel::image(None);
-            let asked =
-                root.update(cx, |root, cx| root.open_library_file_panel(picker, answer, cx));
-            match asked {
-                Ok(asked) => asked,
-                Err(error) => {
-                    tracing::debug!(%error, "A picture was asked for after the app's view closed");
-                    None
-                }
-            }
-        });
+        let choose_picture = panel_openers::settings_picture_panel(cx.weak_entity());
         self.settings_window_choosing(theme, choose_picture, window, cx)
     }
 
@@ -251,17 +239,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let Some(service) = self.lifecycle.service.as_ref() else {
             return view;
         };
-        let root = cx.weak_entity();
-        let choose_folder: ChooseFolder = Rc::new(move |panel, answer, _, cx| {
-            let asked = root.update(cx, |root, cx| root.open_library_file_panel(panel, answer, cx));
-            match asked {
-                Ok(asked) => asked,
-                Err(error) => {
-                    tracing::debug!(%error, "A folder was asked for after the app's view closed");
-                    None
-                }
-            }
-        });
+        let choose_folder = panel_openers::folder_panel(cx.weak_entity());
         service.open_in_storage_window(&view, open_settings, choose_folder, window, cx);
         view
     }

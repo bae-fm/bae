@@ -57,6 +57,7 @@ mod discovery;
 /// The windows that show the open library beside its main window.
 mod library_main_window;
 mod library_windows;
+mod panel_openers;
 mod setup_screens;
 mod window_limits;
 mod window_menu_bar;
