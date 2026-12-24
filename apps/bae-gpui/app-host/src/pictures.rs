@@ -15,6 +15,13 @@ pub fn cover(id: &str, version: &str) -> ImageContent {
     .into()
 }
 
+/// A blank PNG, `width` by `height`.
+pub fn blank_png(width: u32, height: u32) -> Vec<u8> {
+    let mut png = std::io::Cursor::new(Vec::new());
+    image::RgbaImage::new(width, height).write_to(&mut png, image::ImageFormat::Png).unwrap();
+    png.into_inner()
+}
+
 pub fn png() -> Vec<u8> {
     // A 1 × 1 opaque red RGBA image.
     vec![

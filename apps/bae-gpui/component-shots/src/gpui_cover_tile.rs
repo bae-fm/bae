@@ -1,5 +1,7 @@
 //! The cover gallery's tiles, and the sample pictures the gallery and its preview draw too.
 
+use std::rc::Rc;
+
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
@@ -162,6 +164,7 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
         cover: row.cover,
         selected: row.selected,
         width,
+        open: Rc::new(|_, _| {}),
         theme,
     }
     .element("cover-tile", &focus, true, picture, |_, _| {}, &strings, cx);

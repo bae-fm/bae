@@ -1062,12 +1062,14 @@ task_types = [
     "bae_gpui_services::candidate_picks::PickState",
     # The Change cover sheet is opened with the window's pictures and stores. It and its gallery
     # keep their reads and the save in flight while the sheet shows, and each frame lays the
-    # gallery's list out through an element of its own.
+    # gallery's list out through an element of its own. The gallery builds its lightbox as it
+    # opens one, over the same reads and pictures.
     "bae_gpui_import_confirmation::CoverServices",
     "bae_gpui_import_confirmation::cover_picker_state::CoverPickerState",
     "bae_gpui_import_confirmation::gpui_album_change_cover::GpuiAlbumChangeCover",
     "bae_gpui_import_confirmation::gpui_cover_gallery::GpuiCoverGallery",
-    "bae_gpui_import_confirmation::gpui_cover_gallery::Sections",
+    "bae_gpui_import_confirmation::gpui_cover_gallery::sections::Sections",
+    "bae_gpui_import_confirmation::gpui_cover_gallery::gpui_cover_lightbox::GpuiCoverLightbox",
     # The pictures sheet keeps a person's live reads and writes until it closes. A source's
     # picture keeps its read while its window draws it.
     "bae_gpui_picture_gallery::kept_pictures::KeptPictures",

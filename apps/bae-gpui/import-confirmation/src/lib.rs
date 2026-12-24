@@ -6,12 +6,12 @@ mod gpui_cover_gallery;
 mod gpui_cover_preview;
 mod gpui_cover_tile;
 
-use std::rc::Rc;
+use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{strings::Strings, theme::GpuiWindowTheme, BridgeError};
 use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_services::ui_store::UiStore;
+use bae_gpui_services::{artwork::PictureTextReader, ui_store::UiStore};
 use gpui::Entity;
 
 pub use cover_picker_state::{CoverPickerState, CoverSaved};
@@ -30,6 +30,10 @@ pub struct CoverServices<H> {
     unanswered: UnansweredCount,
     /// Takes the failure to cancel a live read.
     cancel_failed: Rc<dyn Fn(BridgeError)>,
+    /// Reads the text of a picture the lightbox shows.
+    text_reader: Arc<dyn PictureTextReader>,
+    /// Takes the bugs the lightbox finds as it draws a picture or reads its text.
+    report_bug: Rc<dyn Fn(&str)>,
 }
 
 impl<H> Clone for CoverServices<H> {
@@ -41,13 +45,17 @@ impl<H> Clone for CoverServices<H> {
             theme: self.theme.clone(),
             unanswered: self.unanswered.clone(),
             cancel_failed: self.cancel_failed.clone(),
+            text_reader: self.text_reader.clone(),
+            report_bug: self.report_bug.clone(),
         }
     }
 }
 
 impl<H> CoverServices<H> {
     /// `unanswered` counts the reads and writes that have not answered, and `cancel_failed`
-    /// takes the failure to cancel a live read.
+    /// takes the failure to cancel a live read. The lightbox reads a picture's text with
+    /// `text_reader`, and `report_bug` takes what it finds wrong.
+    #[expect(clippy::too_many_arguments, reason = "what the cover views read and report with")]
     pub fn new(
         images: ImageStore<H>,
         ui: Entity<UiStore>,
@@ -55,7 +63,9 @@ impl<H> CoverServices<H> {
         theme: Entity<GpuiWindowTheme>,
         unanswered: UnansweredCount,
         cancel_failed: Rc<dyn Fn(BridgeError)>,
+        text_reader: Arc<dyn PictureTextReader>,
+        report_bug: Rc<dyn Fn(&str)>,
     ) -> Self {
-        Self { images, ui, strings, theme, unanswered, cancel_failed }
+        Self { images, ui, strings, theme, unanswered, cancel_failed, text_reader, report_bug }
     }
 }

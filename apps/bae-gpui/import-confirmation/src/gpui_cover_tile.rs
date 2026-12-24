@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{
     control::{help_tip, Control},
     shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
-    StatusChip,
+    StatusChip, WindowAction,
 };
 use bae_gpui_components::{Artwork, ArtworkMask};
 use gpui::{
@@ -33,6 +33,8 @@ pub struct GpuiCoverTile {
     pub selected: bool,
     /// The picture's width, which its lines take.
     pub width: Pixels,
+    /// What a second press in a row does, after it chose the picture.
+    pub open: WindowAction,
     pub theme: GpuiTheme,
 }
 
@@ -57,7 +59,7 @@ impl GpuiCoverTile {
         strings: &Strings,
         cx: &App,
     ) -> AnyElement {
-        let Self { name, count_line, cover, selected, width, theme } = self;
+        let Self { name, count_line, cover, selected, width, open, theme } = self;
         let cover_word = text!(strings, Localizable, "Cover").into_owned();
         let direction = TextDirection::translated(strings);
         let label: SharedString = if cover {
@@ -114,8 +116,16 @@ impl GpuiCoverTile {
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
                     .child(shot_text(line, cx))
             }));
+        // The press that chooses the picture stops at the button, so the second in a row is
+        // read inside it.
+        let pressed =
+            div().id("cover-tile-face").child(column).on_click(move |event, window, cx| {
+                if event.click_count() == 2 {
+                    open(window, cx);
+                }
+            });
         let view = control
-            .element(column, Role::Button, theme)
+            .element(div().flex_none().child(pressed), Role::Button, theme)
             // A disabled tile goes on tracking its focus, so that the one with the keyboard
             // keeps it through a save, and the list goes on drawing its row.
             .when(!enabled, |view| view.track_focus(focus))

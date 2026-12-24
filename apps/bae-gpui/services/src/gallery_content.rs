@@ -32,6 +32,7 @@ pub struct GalleryPicture {
 impl PartialEq for GalleryPicture {
     fn eq(&self, other: &Self) -> bool {
         self.id == other.id
+            && self.image == other.image
             && self.is_cover == other.is_cover
             && self.label == other.label
             && self.source_label == other.source_label

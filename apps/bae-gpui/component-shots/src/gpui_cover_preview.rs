@@ -60,7 +60,7 @@ fn draw(picture: &'static str, saved: bool, window: &mut Window, cx: &mut App) -
         total: 6,
         steps: Some(CoverSteps { previous: press.clone(), next: press.clone() }),
         use_cover: (!saved).then(|| press.clone()),
-        view: Some(press),
+        view: press,
         theme,
     };
     preview(

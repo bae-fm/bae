@@ -1,8 +1,14 @@
-use bae_gpui_bae_kit::BridgeCoverImageType;
-use bae_gpui_work_budgets::{cover_browse, cover_save};
+use bae_gpui_bae_kit::{
+    BridgeCoverImageSource, BridgeCoverImageType, BridgeCoverKey, BridgeGalleryGroupKind,
+    BridgeGallerySource, BridgeImageRef, BridgeLibraryImageType, BridgePictureName,
+    BridgeReleasePicture,
+};
+use bae_gpui_bae_kit_services::ImageContent;
+use bae_gpui_work_budgets::{cover_browse, cover_lightbox_open, cover_lightbox_update, cover_save};
 use gpui::TestAppContext;
 
-use super::cover_sheet::{discogs, file, CoverSheet};
+use super::cover_sheet::{discogs, file, gallery, request, CoverSheet, Sample, RELEASE};
+use crate::pictures::png;
 
 /// The right arrow shows the next picture without looking the covers up again, and Return then
 /// saves it.
@@ -19,5 +25,55 @@ async fn grid_saves_the_pick(_cx: &mut TestAppContext) {
     assert_eq!(Some(&sheet.saved.borrow()[0]), art.picture.selection.as_ref());
     assert!(!sheet.shows("Change cover"));
     assert!(sheet.lookups.borrow().is_empty(), "the lookup ran once");
+    sheet.finish();
+}
+
+/// The release's saved cover at `version`.
+fn saved_cover(version: &str) -> Sample {
+    let image = BridgeImageRef {
+        id: RELEASE.into(),
+        version: version.into(),
+        image_type: BridgeLibraryImageType::Cover,
+    };
+    let picture = BridgeReleasePicture {
+        key: BridgeCoverKey::Saved,
+        image: BridgeCoverImageSource::ReleaseImage {
+            release_id: RELEASE.into(),
+            source: BridgeGallerySource::Cover { image },
+        },
+        name: BridgePictureName::Cover,
+        selection: None,
+        is_cover: true,
+    };
+    Sample { picture, group: BridgeGalleryGroupKind::Cover }
+}
+
+/// A new version of the cover in the open lightbox is read, both as large as the window and as
+/// its thumbnail.
+#[gpui::test]
+async fn updated_cover(_cx: &mut TestAppContext) {
+    let art = discogs("Booklet", BridgeCoverImageType::Booklet);
+    let mut sheet = CoverSheet::open(vec![saved_cover("v1"), art.clone()]).await;
+    sheet.press(cover_lightbox_open("open_the_saved_cover", 3), "space");
+    let before = sheet.image_reads().len();
+
+    let updated = saved_cover("v2");
+    let content = ImageContent::from(updated.picture.image.clone());
+    for side in [112, 224, 600, 1200] {
+        sheet.images.answer_image(&content, side, Ok(Some(png())));
+    }
+    let samples = vec![updated, art];
+    let answered = gallery(&samples, &samples[0].picture.key);
+    let reads = sheet.reads.clone();
+    sheet.counted(cover_lightbox_update("a_new_version_of_the_cover"), |_| {
+        reads.answer(request(None), Some(answered));
+    });
+
+    let new = &sheet.image_reads()[before..];
+    let asked = |side: u32| {
+        let ends = format!(", {side}");
+        new.iter().any(|call| call.arguments.contains("v2") && call.arguments.ends_with(&ends))
+    };
+    assert!(asked(1200) && asked(112), "{new:?}");
     sheet.finish();
 }

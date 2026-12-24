@@ -2,14 +2,14 @@
 
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{text, BridgeCoverSelection};
+use bae_gpui_bae_kit::{text, BridgeCoverKey, BridgeCoverSelection};
 use bae_gpui_bae_kit_services::{ImageCore, ImportAnswer};
 use bae_gpui_bae_kit_views::{EntitySheet, Presentations, WindowAction};
 use bae_gpui_components::{GpuiSheet, SheetLayout};
 use bae_gpui_services::cover_gallery_state::{CoverGalleryOwner, CoverGalleryState};
 use gpui::{
     div, px, AnyElement, App, AppContext, Context, Entity, IntoElement, ParentElement, Pixels,
-    Styled, Window,
+    Styled, Subscription, Window,
 };
 
 use crate::{
@@ -31,6 +31,8 @@ pub struct CoverSheetParts {
     /// Looks the catalogs up for their pictures.
     pub refresh: Rc<dyn Fn() -> ImportAnswer<()>>,
     pub find_release: Option<WindowAction>,
+    /// The picture the sheet opens on, with the lightbox up once the gallery arrives.
+    pub opens_on: Option<BridgeCoverKey>,
     pub save: Rc<dyn Fn(BridgeCoverSelection) -> ImportAnswer<()>>,
 }
 
@@ -42,6 +44,8 @@ pub struct GpuiAlbumChangeCover<H> {
     gallery: Entity<GpuiCoverGallery<H>>,
     picker: Entity<CoverPickerState>,
     presented: Option<EntitySheet>,
+    /// Waits for the gallery, to open the lightbox the caller asked for.
+    awaits_lightbox: Option<Subscription>,
 }
 
 impl<H: ImageCore> GpuiAlbumChangeCover<H> {
@@ -53,12 +57,13 @@ impl<H: ImageCore> GpuiAlbumChangeCover<H> {
         window: &mut Window,
         cx: &mut App,
     ) {
-        let CoverSheetParts { owner, saved_cover, refresh, find_release, save } = parts;
+        let CoverSheetParts { owner, saved_cover, refresh, find_release, opens_on, save } = parts;
+        let opens_lightbox = opens_on.is_some();
         let covers = cx.new(|cx| {
             let cancel_failed = services.cancel_failed.clone();
             CoverGalleryState::new(
                 owner,
-                None,
+                opens_on,
                 move || refresh(),
                 services.strings.clone(),
                 services.unanswered.clone(),
@@ -74,7 +79,15 @@ impl<H: ImageCore> GpuiAlbumChangeCover<H> {
                 // A released sheet has closed.
                 drop(done.update(cx, |sheet: &mut Self, cx| sheet.close(window, cx)));
             });
-            let actions = CoverActions { saved_cover, save, find_release, view: None, done };
+            let actions = CoverActions { saved_cover, save, find_release, done };
+            let awaits_lightbox = opens_lightbox.then(|| {
+                cx.observe_in(&covers, window, |sheet: &mut Self, covers, window, cx| {
+                    if covers.read(cx).content().is_some() {
+                        sheet.awaits_lightbox = None;
+                        sheet.gallery.update(cx, |gallery, cx| gallery.open_lightbox(window, cx));
+                    }
+                })
+            });
             let gallery = cx.new(|cx| {
                 GpuiCoverGallery::new(
                     services.clone(),
@@ -91,7 +104,8 @@ impl<H: ImageCore> GpuiAlbumChangeCover<H> {
                 sheet.close(window, cx);
             })
             .detach();
-            Self { services: services.clone(), gallery, picker, presented: None }
+            let services = services.clone();
+            Self { services, gallery, picker, presented: None, awaits_lightbox }
         });
         let focus = sheet.read(cx).gallery.read(cx).focus_handle();
         let presented =

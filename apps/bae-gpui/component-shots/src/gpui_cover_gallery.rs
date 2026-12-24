@@ -1,6 +1,6 @@
 //! The cover gallery, over the sample release whose pictures the board lists.
 
-use std::rc::Rc;
+use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     theme::GpuiWindowTheme, BridgeCatalog, BridgeCoverImageSource, BridgeCoverImageType,
@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::ImportAnswer;
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_fake_core::{FakeDetailAnswers, OwedAnswers};
+use bae_gpui_fake_core::{FakeDetailAnswers, FakePictureText, OwedAnswers};
 use bae_gpui_import_confirmation::{
     CoverActions, CoverPickerState, CoverServices, GpuiCoverGallery, GpuiCoverPreview,
     GpuiCoverTile,
@@ -348,6 +348,8 @@ fn staged(
         theme,
         UnansweredCount::default(),
         Rc::new(|error| unreachable!("a shot cancelled no read: {error}")),
+        Arc::new(FakePictureText::default()),
+        Rc::new(|bug| unreachable!("a shot opens no lightbox: {bug}")),
     );
     let picker = cx.new(|_| CoverPickerState::new(UnansweredCount::default(), strings));
     let list = GpuiCoverGallery::<bae_gpui_fake_core::FakeImages>::sections_list();
@@ -356,7 +358,6 @@ fn staged(
         saved_cover: None,
         save: Rc::new(|_| unreachable!("a shot saves nothing")),
         find_release: Some(Rc::new(|_, _| {})),
-        view: Some(Rc::new(|_, _| {})),
         done: Rc::new(|_, _| {}),
     };
     // No shot presses a failure's Details.

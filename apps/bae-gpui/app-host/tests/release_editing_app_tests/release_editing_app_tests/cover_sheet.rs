@@ -12,13 +12,18 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore, ImportAnswer};
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_fake_core::{FakeBridgeHost, FakeDetailAnswers, FakeImages, RecordedCall};
+use bae_gpui_fake_core::{
+    FakeBridgeHost, FakeDetailAnswers, FakeImages, FakePictureText, RecordedCall,
+};
 use bae_gpui_import_confirmation::{CoverServices, CoverSheetParts, GpuiAlbumChangeCover};
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert, cover_gallery_state::CoverGalleryOwner, ui_store::UiStore,
 };
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{div, px, size, AppContext, Entity, IntoElement, WindowId};
+use gpui::{
+    div, px, size, AppContext, Entity, IntoElement, Modifiers, MouseButton, MouseDownEvent,
+    MouseUpEvent, WindowId,
+};
 
 use crate::{
     pictures::png,
@@ -28,8 +33,9 @@ use crate::{
 };
 
 pub(super) const RELEASE: &str = "release-test";
-/// The sides a tile's picture and the preview's are asked for at, in a window at scale 1.
-const PIXELS: [f32; 2] = [224., 600.];
+/// The sides a picture is asked for at in a window at scale 1: the lightbox's thumbnail, the
+/// tile, the preview and the lightbox's own.
+const PIXELS: [f32; 4] = [112., 224., 600., 1200.];
 
 /// One picture of the sample release.
 #[derive(Clone)]
@@ -141,6 +147,10 @@ pub(super) struct CoverSheet {
     saves: Calls,
     alert: Entity<AppErrorAlert>,
     window_id: WindowId,
+    /// Reads the text of the pictures the lightbox shows.
+    pub(super) text: Arc<FakePictureText>,
+    /// Answers the pictures' reads.
+    pub(super) images: Arc<FakeImages>,
 }
 
 impl CoverSheet {
@@ -161,6 +171,12 @@ impl CoverSheet {
 
     /// The sheet with its first read of the gallery and its lookup still running.
     pub(super) async fn open_reading(samples: Vec<Sample>) -> Self {
+        Self::start(samples, None).await
+    }
+
+    /// The sheet asked to open on the picture `focus` names, with the lightbox up, with its
+    /// first read of the gallery and its lookup still running.
+    pub(super) async fn start(samples: Vec<Sample>, focus: Option<BridgeCoverKey>) -> Self {
         let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
         let line = app.host.line.clone();
         let core = Arc::new(FakeImages::new(line.clone()));
@@ -170,6 +186,7 @@ impl CoverSheet {
                 core.answer_image(&content, side as u32, Ok(Some(png())));
             }
         }
+        let answers = core.clone();
         let images = ImageStore::new(core, app.cx.executor());
         let decoding = images.clone();
         app.also_await(move |_| decoding.unanswered_images());
@@ -199,8 +216,11 @@ impl CoverSheet {
             saved_cover: None,
             refresh: Rc::new(refresh),
             find_release: None,
+            opens_on: focus,
             save: Rc::new(save),
         };
+        let text = Arc::new(FakePictureText::default());
+        let reader = text.clone();
         let (alert, window_id) = window.visual.update(|window, cx| {
             let alert = cx.new(AppErrorAlert::new);
             let services = CoverServices::new(
@@ -210,13 +230,27 @@ impl CoverSheet {
                 GpuiWindowTheme::fixed(theme(), cx),
                 UnansweredCount::default(),
                 Rc::new(|error| panic!("A read did not cancel: {error}")),
+                reader,
+                Rc::new(|bug| panic!("The lightbox found a bug: {bug}")),
             );
             GpuiAlbumChangeCover::open(&stack, services, parts, window, cx);
             let window_id = window.window_handle().window_id();
             alert.update(cx, |alert, cx| alert.place_pending(window_id, cx));
             (alert, window_id)
         });
-        Self { app, window, reads, samples, saved, lookups, saves, alert, window_id }
+        Self {
+            app,
+            window,
+            reads,
+            samples,
+            saved,
+            lookups,
+            saves,
+            alert,
+            window_id,
+            text,
+            images: answers,
+        }
     }
 
     /// Answer the gallery asked for `focus`, which shows it, or the first picture.
@@ -272,6 +306,94 @@ impl CoverSheet {
             reads.answer(request(Some(focus.clone())), Some(gallery(&samples, &focus)));
             app.settle().expect("the gallery shows the picture");
         });
+    }
+
+    /// Press twice in a row on the tile of the picture `focus` names, which the preview shows,
+    /// as a double-click does, all of which `budget` bounds.
+    pub(super) fn double_press_tile(&mut self, budget: WorkBudget, focus: &BridgeCoverKey) {
+        let tile: &'static str = format!("cover-tile:{focus:?}").leak();
+        let window = &mut self.window;
+        let at = window.visual.debug_bounds(tile).expect("the tile is drawn").center();
+        self.app.counted(budget, |app| {
+            for click_count in [1, 2] {
+                window.visual.simulate_event(MouseDownEvent {
+                    position: at,
+                    button: MouseButton::Left,
+                    modifiers: Modifiers::none(),
+                    click_count,
+                    first_mouse: false,
+                });
+                window.visual.simulate_event(MouseUpEvent {
+                    position: at,
+                    button: MouseButton::Left,
+                    modifiers: Modifiers::none(),
+                    click_count,
+                });
+            }
+            app.settle().expect("the lightbox opens");
+        });
+    }
+
+    /// The name of the picture the lightbox shows, or none while it is closed. A screen reader's
+    /// tree is active.
+    pub(super) fn lightbox_shows(&mut self) -> Option<String> {
+        let tree = self.window.tree();
+        let nodes = tree["nodes"].as_object().expect("GPUI reports nodes");
+        let mut dialogs = nodes.values().filter(|node| {
+            node["element_id"].as_str().is_some_and(|id| id.contains("lightbox"))
+                && node["aria"]["role"] == "Dialog"
+        });
+        let shown = dialogs
+            .next()
+            .map(|node| node["aria"]["label"].as_str().unwrap_or_default().to_owned());
+        assert!(dialogs.next().is_none(), "one lightbox is up at a time: {tree}");
+        shown
+    }
+
+    /// Whether the lightbox is up, by its picture or its message.
+    pub(super) fn lightbox_is_up(&mut self) -> bool {
+        let window = &mut self.window.visual;
+        window.debug_bounds("lightbox-picture").is_some()
+            || window.debug_bounds("cover-lightbox-done").is_some()
+    }
+
+    /// Do `input` in the sheet's window, whose work `budget` bounds.
+    pub(super) fn counted(&mut self, budget: WorkBudget, input: impl FnOnce(&mut HarnessWindow)) {
+        let window = &mut self.window;
+        self.app.counted(budget, |app| {
+            input(window);
+            app.settle().expect("the input is handled");
+        });
+    }
+
+    /// Press `keys`, whose work `budget` bounds.
+    pub(super) fn press(&mut self, budget: WorkBudget, keys: &str) {
+        let window = &mut self.window;
+        self.app.counted(budget, |app| {
+            window.shortcut(keys);
+            app.settle().expect("the press is handled");
+        });
+    }
+
+    /// Click the control `id` names, whose work `budget` bounds.
+    pub(super) fn click(&mut self, budget: WorkBudget, id: &'static str) {
+        let window = &mut self.window;
+        self.app.counted(budget, |app| {
+            window.click(id);
+            app.settle().expect("the press is handled");
+        });
+    }
+
+    /// The image reads of the catalog's pictures, in the order they started.
+    pub(super) fn remote_reads(&self) -> Vec<String> {
+        let calls = self.app.host.line.calls();
+        let reads = calls.into_iter().filter(|call| call.name == "fetch_remote_image_bytes");
+        reads.map(|call| call.arguments).collect()
+    }
+
+    /// The names of the calls that went to core.
+    pub(super) fn calls(&self) -> Vec<String> {
+        self.app.host.line.calls().into_iter().map(|call| call.name.to_string()).collect()
     }
 
     /// The image reads of the release's files, in the order they started.

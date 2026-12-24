@@ -14,8 +14,8 @@ use bae_gpui_bae_kit_services::{ImageCore, ImageStore, ImportAnswer};
 use bae_gpui_bae_kit_views::{
     control::Control, focus::ConfirmControl, shot_elements::shot_text,
     view_work_counter::ViewWorkCounter, ButtonAction, GpuiButton, GpuiDivider, GpuiNotice,
-    GpuiSpinner, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook, NoticeRow, Presentations,
-    WindowAction,
+    GpuiSpinner, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook, NoticeRow, PresentationId,
+    Presentations, WindowAction,
 };
 use bae_gpui_components::{Artwork, GpuiBalancedText, GpuiContentUnavailable, GpuiModalHeader};
 use bae_gpui_services::{
@@ -23,13 +23,16 @@ use bae_gpui_services::{
     gallery_content::{GalleryContent, GalleryPicture},
 };
 use gpui::{
-    div, list, prelude::FluentBuilder, px, AnyElement, App, Bounds, ContentMask, Context, Div,
-    Element, ElementId, Entity, FocusHandle, GlobalElementId, InspectorElementId,
-    InteractiveElement, IntoElement, KeyDownEvent, LayoutId, ListAlignment, ListOffset, ListState,
-    ParentElement, Pixels, Point, Render, Role, SharedString, StatefulInteractiveElement, Style,
-    Styled, TextAlign, WeakEntity, Window,
+    div, list, prelude::FluentBuilder, px, AnyElement, App, Bounds, Context, Div, ElementId,
+    Entity, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, ListAlignment, ListOffset,
+    ListState, ParentElement, Pixels, Point, Render, Role, SharedString,
+    StatefulInteractiveElement, Styled, TextAlign, WeakEntity, Window,
 };
 
+mod gpui_cover_lightbox;
+mod sections;
+
+use self::sections::Sections;
 use crate::{
     cover_picker_state::CoverPickerState,
     gpui_cover_preview::{use_cover_button, CoverPreviewFocus, CoverSteps, GpuiCoverPreview},
@@ -50,8 +53,6 @@ pub struct CoverActions {
     pub save: Rc<dyn Fn(BridgeCoverSelection) -> ImportAnswer<()>>,
     /// Finds the release to link, where the owner can.
     pub find_release: Option<WindowAction>,
-    /// What pressing the picture in view does; none leaves the picture as no button.
-    pub view: Option<WindowAction>,
     pub done: WindowAction,
 }
 
@@ -127,6 +128,8 @@ pub struct GpuiCoverGallery<H> {
     read_details_focus: FocusHandle,
     lookup_focus: FocusHandle,
     preview_focus: CoverPreviewFocus,
+    /// The lightbox's sheet, while it is up.
+    lightbox: Option<PresentationId>,
 }
 
 impl<H: ImageCore> GpuiCoverGallery<H> {
@@ -188,6 +191,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
                 next: cx.focus_handle(),
                 use_cover: cx.focus_handle(),
             },
+            lightbox: None,
         }
     }
 
@@ -505,6 +509,11 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             cx,
         );
         let gallery = cx.weak_entity();
+        let open: WindowAction = Rc::new(move |window, cx| {
+            // A released gallery has closed.
+            drop(gallery.update(cx, |gallery, cx| gallery.open_lightbox(window, cx)));
+        });
+        let gallery = cx.weak_entity();
         let id = picture.id.clone();
         let enabled = !self.picker.read(cx).is_saving();
         GpuiCoverTile {
@@ -513,6 +522,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             cover: picture.is_cover,
             selected,
             width,
+            open,
             theme,
         }
         .element(
@@ -799,7 +809,15 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
                     total: shown.total,
                     steps,
                     use_cover,
-                    view: self.actions.view.clone(),
+                    view: {
+                        let gallery = cx.weak_entity();
+                        Rc::new(move |window, cx| {
+                            // A released gallery has closed.
+                            drop(gallery.update(cx, |gallery, cx| {
+                                gallery.open_lightbox(window, cx);
+                            }));
+                        })
+                    },
                     theme,
                 };
                 column.push(preview.element(
@@ -861,7 +879,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             .gap(ThemeSpace::COMPACT)
             .bg(theme.surfaces().well)
             .children(preview);
-        body.child(div().flex_1().min_w_0().h_full().child(Sections { gallery: cx.entity() }))
+        body.child(div().flex_1().min_w_0().h_full().child(Sections::new(cx.entity())))
             .child(GpuiDivider::vertical().element(theme, window))
             .child(column)
     }
@@ -895,6 +913,12 @@ impl<H: ImageCore> Render for GpuiCoverGallery<H> {
                     return;
                 }
                 let forward = match event.keystroke.key.as_str() {
+                    // Space on a focused button presses it; with the keys on the gallery
+                    // itself, it views the picture in view.
+                    "space" if gallery.focus.is_focused(window) => {
+                        gallery.open_lightbox(window, cx);
+                        return cx.stop_propagation();
+                    }
                     "left" => rtl,
                     "right" => !rtl,
                     _ => return,
@@ -908,92 +932,5 @@ impl<H: ImageCore> Render for GpuiCoverGallery<H> {
             }))
             .child(header)
             .child(body)
-    }
-}
-
-/// The list of sections with the heading that stays over it, laid out at the width it is given.
-struct Sections<H> {
-    gallery: Entity<GpuiCoverGallery<H>>,
-}
-
-/// The list of sections, and the heading that stays over it with where the list shows below it.
-struct SectionsDrawn {
-    list: AnyElement,
-    stuck: Option<(Pixels, AnyElement)>,
-}
-
-impl<H: ImageCore> Element for Sections<H> {
-    type RequestLayoutState = ();
-    type PrepaintState = SectionsDrawn;
-
-    fn id(&self) -> Option<ElementId> {
-        None
-    }
-
-    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
-        None
-    }
-
-    fn request_layout(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> (LayoutId, ()) {
-        let mut style = Style::default();
-        style.size.width = gpui::relative(1.).into();
-        style.size.height = gpui::relative(1.).into();
-        (window.request_layout(style, [], cx), ())
-    }
-
-    fn prepaint(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        bounds: Bounds<Pixels>,
-        _: &mut (),
-        window: &mut Window,
-        cx: &mut App,
-    ) -> SectionsDrawn {
-        let mut list =
-            self.gallery.update(cx, |gallery, cx| gallery.sections(bounds.size.width, window, cx));
-        window.with_content_mask(Some(ContentMask { bounds }), |window| {
-            list.prepaint_as_root(bounds.origin, bounds.size.into(), window, cx);
-            let stuck = self.gallery.read(cx).stuck_heading(bounds, cx).map(|(at, mut heading)| {
-                let width = gpui::AvailableSpace::Definite(bounds.size.width);
-                let height = gpui::AvailableSpace::MinContent;
-                heading.prepaint_as_root(at, gpui::size(width, height), window, cx);
-                (at.y + heading_height() + ThemeSpace::HAIRLINE, heading)
-            });
-            SectionsDrawn { list, stuck }
-        })
-    }
-
-    fn paint(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        bounds: Bounds<Pixels>,
-        _: &mut (),
-        drawn: &mut SectionsDrawn,
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        window.with_content_mask(Some(ContentMask { bounds }), |window| {
-            // The heading paints before the list, so that a screen's words read in order, and
-            // the list paints below it, so that the pictures scroll under it.
-            let mut below = bounds;
-            if let Some((bottom, heading)) = &mut drawn.stuck {
-                heading.paint(window, cx);
-                below = Bounds::from_corners(
-                    Point { x: bounds.left(), y: *bottom },
-                    bounds.bottom_right(),
-                );
-            }
-            window.with_content_mask(Some(ContentMask { bounds: below }), |window| {
-                drawn.list.paint(window, cx);
-            });
-        });
     }
 }

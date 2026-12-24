@@ -49,8 +49,8 @@ pub struct GpuiCoverPreview {
     pub steps: Option<CoverSteps>,
     /// None turns Use as cover off.
     pub use_cover: Option<WindowAction>,
-    /// What pressing the picture does; none leaves the picture as no button.
-    pub view: Option<WindowAction>,
+    /// What pressing the picture does.
+    pub view: WindowAction,
     pub theme: GpuiTheme,
 }
 
@@ -75,10 +75,7 @@ impl GpuiCoverPreview {
         let theme = self.theme;
         let secondary = theme.color(GpuiThemeColor::TEXT_SECONDARY);
         let direction = TextDirection::translated(strings);
-        let picture = match self.view {
-            Some(view) => view_button(picture, view, &focus.view, theme, strings, cx),
-            None => picture,
-        };
+        let picture = view_button(picture, self.view, &focus.view, theme, strings, cx);
         let caption = div()
             .w_full()
             .flex()

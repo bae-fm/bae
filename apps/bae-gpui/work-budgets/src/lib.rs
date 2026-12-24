@@ -461,6 +461,48 @@ pub fn cover_save(interaction: &'static str) -> WorkBudget {
         .allow_draws(3, "GPUI draws the key, its release and the save's answer")
 }
 
+/// A press that opens the cover sheet's lightbox, for which `images` pictures and thumbnails
+/// arrive, each on its own.
+#[cfg(debug_assertions)]
+pub fn cover_lightbox_open(interaction: &'static str, images: usize) -> WorkBudget {
+    WorkBudget::discrete(interaction).allow_draws(
+        images + 4,
+        "GPUI draws the press, the release, the lightbox, each image and the picture's text",
+    )
+}
+
+/// Two presses in a row on a tile, which open the lightbox, for which `images` pictures and
+/// thumbnails arrive.
+#[cfg(debug_assertions)]
+pub fn cover_lightbox_double_press(interaction: &'static str, images: usize) -> WorkBudget {
+    WorkBudget::discrete(interaction).allow_draws(
+        images + 5,
+        "GPUI draws the two presses and releases, the lightbox and each image",
+    )
+}
+
+/// A press that closes the cover sheet's lightbox.
+#[cfg(debug_assertions)]
+pub fn cover_lightbox_close(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(3, "GPUI draws the press, the release and the sheet again")
+}
+
+/// A new version of the picture in the cover sheet's lightbox, which reaches the lightbox, the
+/// preview and the tile.
+#[cfg(debug_assertions)]
+pub fn cover_lightbox_update(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(5, "GPUI draws the gallery, then each new image as it arrives")
+}
+
+/// A drag that selects text in the cover sheet's lightbox.
+#[cfg(debug_assertions)]
+pub fn cover_lightbox_select(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(3, "GPUI draws the press, the drag and the release")
+}
+
 /// A press on a button of the cover sheet that writes nothing to wait for.
 #[cfg(debug_assertions)]
 pub fn cover_press(interaction: &'static str) -> WorkBudget {
