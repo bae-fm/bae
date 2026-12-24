@@ -35,6 +35,9 @@ pub(crate) struct ScanCounts {
     pub(crate) report_bug: ReportBug,
 }
 
+/// The digits of the 100,000 folders the import list handles.
+const FOUND_DIGITS: u32 = 6;
+
 pub(crate) struct RunningWorkDetails {
     work: Work,
     controls: Entity<ImportListControls>,
@@ -83,8 +86,8 @@ impl RunningWorkDetails {
         cx.notify();
     }
 
-    /// Show how many folders each scan has stored, each in a label that keeps its width while
-    /// the count keeps its number of digits.
+    /// Show how many folders each scan has stored, each in a label sized for the six digits of
+    /// the 100,000 folders the list handles, and for more once a count has more.
     fn count_found(&mut self, counts: ScanCounts, cx: &mut Context<Self>) {
         if self.work != Work::Scans {
             return;
@@ -99,7 +102,7 @@ impl RunningWorkDetails {
         let shown: Vec<_> = scans
             .iter()
             .map(|scan| {
-                let digits = scan.found.max(1).ilog10() + 1;
+                let digits = (scan.found.max(1).ilog10() + 1).max(FOUND_DIGITS);
                 let widest = found_words(10_u64.saturating_pow(digits) - 1);
                 (scan.folder.path.clone(), found_words(scan.found), widest)
             })

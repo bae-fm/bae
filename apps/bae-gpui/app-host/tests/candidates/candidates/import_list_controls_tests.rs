@@ -103,18 +103,21 @@ async fn the_scan_popover_lists_each_folder_with_its_count(_cx: &mut TestAppCont
 }
 
 #[gpui::test]
-async fn the_scan_popover_widens_a_count_that_gains_a_digit(_cx: &mut TestAppContext) {
+async fn the_scan_popover_keeps_one_width_up_to_six_digits(_cx: &mut TestAppContext) {
     let folders = |found| ImportListControlsState {
         folder_scans: scan_running(),
         scanning_folders: vec![scanning("Music", found)],
         ..Default::default()
     };
-    let mut stage = controls(folders(99_999)).await;
+    let mut stage = controls(folders(9)).await;
     stage.press(WorkBudget::discrete("open the scan's popover"), "import-scanning");
-    let five_digits = width_of(&mut stage, "99,999 found");
+    let one_digit = width_of(&mut stage, "9 found");
 
     show(&mut stage, "a scan stores its hundred thousandth folder", folders(100_000));
-    assert!(width_of(&mut stage, "100,000 found") > five_digits);
+    assert_eq!(width_of(&mut stage, "100,000 found"), one_digit);
+
+    show(&mut stage, "a scan stores its millionth folder", folders(1_000_000));
+    assert!(width_of(&mut stage, "1,000,000 found") > one_digit);
     stage.close();
 }
 
