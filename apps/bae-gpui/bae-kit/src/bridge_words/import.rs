@@ -3,13 +3,14 @@
 use std::borrow::Cow;
 
 use bae_bridge_import::{
-    bridge_import_phase_key, bridge_invalid_reason_advice_key, bridge_invalid_reason_key,
-    bridge_prepare_step_key, BridgeBadgeTone, BridgeImportStep, BridgeInvalidReason,
-    BridgeNeedsYouReason, BridgePendingBadge,
+    bridge_folder_check_key, bridge_import_phase_key, bridge_invalid_reason_advice_key,
+    bridge_invalid_reason_key, bridge_prepare_step_key, BridgeBadgeTone, BridgeFolderCheck,
+    BridgeImportStep, BridgeInvalidReason, BridgeMediumConflict, BridgeNeedsYouReason,
+    BridgePendingBadge,
 };
 use bae_bridge_shared::BridgeMessage;
 
-use super::{BridgeText, StatusTone};
+use super::{metadata::kilohertz_number, BridgeText, StatusTone};
 use crate::strings::{Argument, Strings};
 
 /// Why a Found row waits on the person.
@@ -56,6 +57,31 @@ impl NeedsYouWords for BridgeNeedsYouReason {
         match self {
             Self::Matches { .. } | Self::NoTracklist => true,
             Self::NotFound | Self::NothingToLookUp => false,
+        }
+    }
+}
+
+/// What a failed check of the found release against the folder says.
+pub trait FolderCheckWords {
+    /// The check's sentence. None for audio no CD holds whose rate is not at hand, since the
+    /// sentence states the rate.
+    fn line(&self, strings: &Strings) -> Option<String>;
+}
+
+impl FolderCheckWords for BridgeFolderCheck {
+    fn line(&self, strings: &Strings) -> Option<String> {
+        let key = bridge_folder_check_key(self);
+        match self {
+            Self::MediumDisagrees {
+                folder: BridgeMediumConflict::NotCdAudio { sample_rate_hz },
+            } => {
+                let rate = kilohertz_number(i64::from((*sample_rate_hz)?), strings);
+                Some(strings.core(&key, &[("rate", Argument::Text(&rate))]).into_owned())
+            }
+            Self::SourceTracksUnknown
+            | Self::MediumDisagrees { folder: BridgeMediumConflict::CdRip } => {
+                Some(strings.core(&key, &[]).into_owned())
+            }
         }
     }
 }

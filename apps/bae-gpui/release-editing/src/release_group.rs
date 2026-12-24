@@ -52,19 +52,33 @@ impl<'a> GpuiReleaseGroup<'a> {
         )
     }
 
-    /// The group, or nothing while none of its rows shows.
-    pub fn element(
-        self,
-        columns: &PressingColumns,
-        strings: &Strings,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> Option<AnyElement> {
-        let Self { group, cover, shows_narrowed_out, importing, loading, failure, actions, theme } =
-            self;
+    /// The lines the group draws: its card, then each album's heading and rows. None while none
+    /// of its rows shows.
+    pub(crate) fn lines(
+        group: &'a BridgeReleaseGroup,
+        shows_narrowed_out: bool,
+    ) -> Vec<GroupLine<'a>> {
         if !shows_narrowed_out && !group.offers_rows {
-            return None;
+            return Vec::new();
         }
+        let mut lines = vec![GroupLine::Card];
+        for (album, rows) in Self::shown(group, shows_narrowed_out) {
+            lines.extend(album.map(GroupLine::Heading));
+            lines.extend(rows.into_iter().map(GroupLine::Pressing));
+        }
+        lines
+    }
+
+    /// The card that heads a group's lines.
+    pub(crate) fn card(
+        group: &BridgeReleaseGroup,
+        cover: AnyElement,
+        columns: &PressingColumns,
+        theme: GpuiTheme,
+        strings: &Strings,
+        window: &Window,
+        cx: &App,
+    ) -> AnyElement {
         let artists: Vec<String> =
             group.artists.iter().map(|artist| artist.text(strings)).collect();
         let card = GpuiReleaseCard {
@@ -79,31 +93,59 @@ impl<'a> GpuiReleaseGroup<'a> {
                 .map(|source| source.source)
                 .collect(),
         };
-        let mut lines = vec![card.element(columns, theme, strings, window, cx).into_any_element()];
-        for (album, rows) in Self::shown(group, shows_narrowed_out) {
-            if let Some(album) = album {
-                lines.push(section_heading(group, album, actions, theme, strings, window, cx));
-            }
-            for pressing in rows {
-                let row = GpuiPressingRow { pressing, importing, loading, failure, actions, theme };
-                lines.push(row.element(columns, strings, window, cx));
-            }
-        }
-        Some(
+        card.element(columns, theme, strings, window, cx).into_any_element()
+    }
+
+    /// The group, or nothing while none of its rows shows.
+    pub fn element(
+        self,
+        columns: &PressingColumns,
+        strings: &Strings,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Option<AnyElement> {
+        let Self { group, cover, shows_narrowed_out, importing, loading, failure, actions, theme } =
+            self;
+        let mut cover = Some(cover);
+        let lines: Vec<_> = Self::lines(group, shows_narrowed_out)
+            .into_iter()
+            .map(|line| match line {
+                GroupLine::Card => {
+                    let cover = cover.take().expect("a group has one card");
+                    Self::card(group, cover, columns, theme, strings, window, cx)
+                }
+                GroupLine::Heading(album) => {
+                    section_heading(group, album, actions, theme, strings, window, cx)
+                }
+                GroupLine::Pressing(pressing) => {
+                    GpuiPressingRow { pressing, importing, loading, failure, actions, theme }
+                        .element(columns, strings, window, cx)
+                }
+            })
+            .collect();
+        (!lines.is_empty()).then(|| {
             div()
                 .w_full()
                 .flex()
                 .flex_col()
                 .gap(ThemeSpace::LINE)
                 .children(lines)
-                .into_any_element(),
-        )
+                .into_any_element()
+        })
     }
+}
+
+/// One line of a group, which the table draws in a column and a list draws one at a time.
+#[derive(Clone, Copy)]
+pub(crate) enum GroupLine<'a> {
+    Card,
+    Heading(&'a BridgeAlbumHeading),
+    Pressing(&'a BridgePressing),
 }
 
 /// The album a section of a card's rows are pressings of: its own title, and its catalog's
 /// name opening its page there.
-fn section_heading(
+pub(crate) fn section_heading(
     group: &BridgeReleaseGroup,
     album: &BridgeAlbumHeading,
     actions: &PressingActions,

@@ -4,6 +4,7 @@ use bae_gpui_bae_kit::{
 };
 use gpui::TestAppContext;
 
+use super::browser_stage::{found, BrowserStage};
 use super::*;
 
 const FIRST_DETAILS: &str = "pressing:MusicBrainz:hr-1042-mb-failure-details";
@@ -120,4 +121,54 @@ async fn unread_row_says_so_and_retries_the_run(_cx: &mut TestAppContext) {
     assert_eq!(stage.retried_unread(), 1);
     assert!(stage.picks().is_empty());
     stage.window.finish();
+}
+
+/// A browser whose pick of the first row fails with `error`.
+async fn browser_failing(error: BridgeError) -> BrowserStage {
+    let (state, cards) = found(two_pressings());
+    let mut stage = BrowserStage::open(state, cards).await;
+    stage.importer.outcomes.lock().unwrap().push_back(Err(error));
+    stage.press_and_answer("Press a row whose read fails", FIRST);
+    stage
+}
+
+#[gpui::test]
+async fn failure_does_not_become_pane_error(_cx: &mut TestAppContext) {
+    let mut stage =
+        browser_failing(diagnostic(BridgeErrorCategory::Import, "Release details unavailable"))
+            .await;
+
+    assert!(!stage.has("find-online-failure"));
+    assert!(!stage.applying(), "no row waits on a pick");
+    assert!(stage.failure_detail().is_some());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn track_count_refusal_states_both_counts(_cx: &mut TestAppContext) {
+    let category =
+        BridgeErrorCategory::MetadataTrackCount { folder_tracks: 12, release_tracks: 10 };
+    let detail = "12 tracks in the folder, 10 on the release";
+    let mut stage = browser_failing(diagnostic(category, detail)).await;
+
+    let line = stage.failure_line();
+    assert!(line.contains("12") && line.contains("10"), "{line}");
+    assert_eq!(stage.failure_detail(), None);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn retry_replaces_failure(_cx: &mut TestAppContext) {
+    let mut stage = browser_failing(diagnostic(BridgeErrorCategory::Import, "First failure")).await;
+    stage.answer_head();
+    assert_eq!(stage.failure_detail().as_deref(), Some("First failure"));
+
+    stage.window.app.host.line.hold(SELECT);
+    stage.press("Press Retry", FIRST_RETRY);
+
+    assert!(!stage.has(FIRST_RETRY), "the retry takes the failure's place");
+    stage.window.app.host.line.release(SELECT);
+    stage.window.app.settle().unwrap();
+    assert_eq!(stage.times_painted("Retry"), 0);
+    stage.finish();
 }

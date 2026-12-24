@@ -52,6 +52,8 @@ pub struct CandidatePaneState {
     presentation: Option<BridgeMetadataPresentation>,
     section: FindOnlineSection,
     search: CandidateSearchState,
+    /// Whether the releases that agreement set aside show beneath the offered ones.
+    shows_set_aside: bool,
 }
 
 impl CandidatePaneState {
@@ -71,6 +73,17 @@ impl CandidatePaneState {
 
     pub fn search(&self) -> &CandidateSearchState {
         &self.search
+    }
+
+    pub fn shows_set_aside(&self) -> bool {
+        self.shows_set_aside
+    }
+
+    pub fn show_set_aside(&mut self, shown: bool, cx: &mut Context<Self>) {
+        if self.shows_set_aside != shown {
+            self.shows_set_aside = shown;
+            cx.notify();
+        }
     }
 
     /// Move the pane as `paneMove` says. A move that names no section leaves the one last

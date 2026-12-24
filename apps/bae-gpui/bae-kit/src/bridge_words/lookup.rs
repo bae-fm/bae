@@ -1,10 +1,18 @@
 use bae_bridge_import::{
-    bridge_catalog_failure_key, bridge_lookup_failure_key, BridgeCatalogFailure,
-    BridgeLookupFailure,
+    bridge_catalog_failure_key, bridge_lookup_failure_key, bridge_unusable_barcode_key,
+    BridgeCatalogFailure, BridgeLookupFailure, BridgeUnusableBarcode,
 };
 use bae_bridge_shared::bridge_catalog_name;
 
+use super::BridgeText;
 use crate::strings::{Argument, Strings};
+
+/// Why a barcode names no product.
+impl BridgeText for BridgeUnusableBarcode {
+    fn text(&self, strings: &Strings) -> String {
+        strings.core(&bridge_unusable_barcode_key(*self), &[]).into_owned()
+    }
+}
 
 /// The words for a lookup that failed.
 pub trait LookupFailureWords {

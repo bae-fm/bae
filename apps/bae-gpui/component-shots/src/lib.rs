@@ -72,6 +72,8 @@ mod gpui_field_row;
 mod gpui_file_details;
 #[cfg(target_os = "linux")]
 mod gpui_file_row;
+#[cfg(target_os = "linux")]
+mod gpui_find_online;
 mod gpui_folder_picker;
 #[cfg(target_os = "linux")]
 mod gpui_heart;
@@ -372,6 +374,7 @@ mod scenes {
             &super::gpui_welcome_home::SCENES,
             &super::gpui_welcome_library_list::SCENES,
             &super::gpui_welcome_window::SCENES,
+            &super::gpui_find_online::SCENES,
             &super::gpui_album_tile::SCENES,
             &super::gpui_artist_group_heading::SCENES,
             &super::gpui_library_heading::SCENES,

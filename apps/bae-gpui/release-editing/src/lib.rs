@@ -9,11 +9,19 @@ mod credits_edit;
 mod discogs_details_editor;
 mod fact_button;
 mod field_writer;
+mod find_online_automatic_section;
 mod find_online_discogs_bar;
+mod find_online_empty_zone;
+mod find_online_error_notice;
+mod find_online_failure_lines;
 mod find_online_header;
+mod find_online_result_area;
+mod find_online_search_results;
 mod find_online_section_header;
 mod form_heading;
 mod gpui_answer_action;
+mod gpui_find_online;
+mod gpui_find_online_container;
 mod gpui_search_source_line;
 mod identifier_band;
 mod identifier_chip;
@@ -24,6 +32,7 @@ mod import_folder_line;
 mod import_images;
 mod import_mapping_actions;
 mod import_mapping_flow;
+mod import_online_metadata_browser;
 mod import_progress;
 mod import_queued_line;
 mod import_release_summary;
@@ -75,9 +84,12 @@ pub use credits_edit::CreditsEdit;
 pub use field_writer::ReleaseFieldWriter;
 pub use find_online_discogs_bar::FindOnlineDiscogsBar;
 pub use find_online_header::{FindOnlineBack, FindOnlineHeader};
+pub use find_online_search_results::ShownPick;
 pub use find_online_section_header::{FindOnlineSectionGlyph, FindOnlineSectionHeader};
 pub use form_heading::GpuiFormHeading;
 pub use gpui_answer_action::GpuiAnswerAction;
+pub use gpui_find_online::{FindOnlineHost, FindOnlineWindow, GpuiFindOnline, ShownFindOnline};
+pub use gpui_find_online_container::GpuiFindOnlineContainer;
 pub use gpui_search_source_line::{GpuiSearchSourceLine, SearchSourceStatus};
 pub use identifier_band::{
     CatalogCandidateFold, GpuiIdentifierBand, IdentifierBandActions, IdentifierBandWindow,
@@ -100,6 +112,7 @@ pub use import_mapping_actions::{ImportMappingActions, OpenFile, SheetCaptionAct
 pub use import_mapping_flow::{
     ImportMappingFlow, ImportMappingServices, OpenDocumentOfCandidate, OpenImagesOfCandidate,
 };
+pub use import_online_metadata_browser::{FindOnlineBrowserParts, ImportOnlineMetadataBrowser};
 pub use import_progress::{follow_import, import_progress, import_progress_line};
 pub use import_queued_line::GpuiImportQueuedLine;
 pub use import_release_summary::{

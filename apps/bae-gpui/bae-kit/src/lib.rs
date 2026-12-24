@@ -186,15 +186,16 @@ pub use bae_bridge_import::{
     BridgeWatchedFolderScanStatus, ImportFastValueStream, ImportList,
 };
 pub use bae_bridge_import::{
-    BridgeCandidateCards, BridgeCandidateRuntimeSnapshot, BridgeCoverFetch, BridgeCoverGallery,
-    BridgeCoverGalleryRequest, BridgeCoverGallerySnapshot, BridgeCoverItemLabel,
-    BridgeDraftReleaseLines, BridgeFolderCheck, BridgeFolderImageFocus, BridgeFolderImageNeighbors,
-    BridgeFolderImages, BridgeFolderImagesRequest, BridgeFolderImagesSnapshot, BridgeGalleryCover,
-    BridgeIdentifyRun, BridgeIdentifyState, BridgeLookupChoiceEdit, BridgeLookupStep,
-    BridgePaneOutcome, BridgeSearchCards, BridgeSearchHead, BridgeSearchQuery, BridgeSearchSources,
-    BridgeSearchWords, BridgeShownIdentifyState, BridgeSignals, BridgeSourceSearch,
-    BridgeSourceSearchEntry, BridgeTermsStatement, BridgeTextSignal, BridgeTextStatement,
-    BridgeYearStatement,
+    BridgeCandidateCards, BridgeCandidateRuntimeSnapshot, BridgeCatalogFailure, BridgeCoverFetch,
+    BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeCoverGallerySnapshot,
+    BridgeCoverItemLabel, BridgeDraftReleaseLines, BridgeFailureLines, BridgeFolderCheck,
+    BridgeFolderImageFocus, BridgeFolderImageNeighbors, BridgeFolderImages,
+    BridgeFolderImagesRequest, BridgeFolderImagesSnapshot, BridgeGalleryCover, BridgeIdentifyRun,
+    BridgeIdentifyState, BridgeLookupChoiceEdit, BridgeLookupStep, BridgeMediumConflict,
+    BridgePaneFailure, BridgePaneOutcome, BridgeSearchCards, BridgeSearchHead, BridgeSearchQuery,
+    BridgeSearchSources, BridgeSearchStatus, BridgeSearchWords, BridgeShownIdentifyState,
+    BridgeSignals, BridgeSourceSearch, BridgeSourceSearchEntry, BridgeTermsStatement,
+    BridgeTextSignal, BridgeTextStatement, BridgeTypedSearchHead, BridgeYearStatement,
 };
 pub use bae_bridge_search::BridgeAlbumSearchResult;
 pub use bae_bridge_shared::{bridge_credit_line, BridgeTrackArtistDisplay};

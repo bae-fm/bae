@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{BridgeError, BridgeLookupChoiceEdit, BridgeSearchQuery};
 use bae_gpui_bae_kit_services::{report_command, CandidateIdentifyReads};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_services::importer::Importer;
-use gpui::{App, AppContext, Context, Entity, Subscription};
+use gpui::{App, AppContext, Context, Entity, Subscription, Window};
 
 use crate::{candidate_identify_follower::CandidateIdentifyFollower, ShownCandidate};
 
@@ -89,12 +89,13 @@ impl<C: Clone> CandidateRuntimeReader<C> {
     }
 
     /// Run `answered` on `view` each time the reads' answers change.
-    pub fn observe<V: 'static>(
+    pub fn observe_in<V: 'static>(
         &self,
+        window: &mut Window,
         cx: &mut Context<V>,
-        mut answered: impl FnMut(&mut V, &mut Context<V>) + 'static,
+        mut answered: impl FnMut(&mut V, &mut Window, &mut Context<V>) + 'static,
     ) -> Subscription {
-        cx.observe(&self.follower, move |view, _, cx| answered(view, cx))
+        cx.observe_in(&self.follower, window, move |view, _, window, cx| answered(view, window, cx))
     }
 
     /// Show the candidate under its key; none clears the pane.

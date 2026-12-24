@@ -214,8 +214,12 @@ impl BridgeText for BridgeCoveredTracks {
 }
 
 pub fn sample_rate_text(hz: i64, strings: &Strings) -> String {
-    let tenths = (i128::from(hz) + 50) / 100;
-    text!(strings, Core, "core.audio.sample_rate_khz", strings.tenths(tenths)).into_owned()
+    text!(strings, Core, "core.audio.sample_rate_khz", kilohertz_number(hz, strings)).into_owned()
+}
+
+/// A sample rate as a number of kilohertz, to one place.
+pub(super) fn kilohertz_number(hz: i64, strings: &Strings) -> String {
+    strings.tenths((i128::from(hz) + 50) / 100)
 }
 
 fn channels_text(channels: i64, strings: &Strings) -> String {

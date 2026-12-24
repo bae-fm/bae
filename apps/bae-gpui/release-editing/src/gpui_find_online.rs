@@ -1,0 +1,435 @@
+//! Find online: the automatic section and the typed search, one open at a time.
+
+use std::rc::Rc;
+
+use bae_gpui_bae_kit::{
+    bridge_words::{LocalizedFailure, PaneFailureLine},
+    strings::Strings,
+    theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
+    BridgeError, BridgeNeedsYouReason, BridgePaneFailure, BridgePressingLink, BridgeSearchQuery,
+};
+use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
+use bae_gpui_bae_kit_views::{
+    view_work_counter::ViewWorkCounter, GpuiDivider, GpuiErrorLine, Presentations, WindowAction,
+};
+use bae_gpui_services::{
+    candidate_pane_state::{CandidatePaneState, FindOnlineSection, PaneMove},
+    settings_navigation::{SettingsNavigation, SettingsPage},
+    signals::Signals,
+    ui_store::UiStore,
+};
+use gpui::{
+    div, AnyElement, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
+    IntoElement, ParentElement, Render, Styled, Window,
+};
+use url::Url;
+
+use crate::{
+    find_online_automatic_section::{AutomaticActions, FindOnlineAutomaticSection, ShownAutomatic},
+    find_online_search_results::{FindOnlineSearchResults, ShownPick, ShownSearch},
+    CandidateIdentifyRead, FindOnlineBack, FindOnlineDiscogsBar, FindOnlineHeader,
+    FindOnlineSectionGlyph, FindOnlineSectionHeader, IdentifierBandActions, IdentifierBandWindow,
+    ImportSearchFormView, PressingActions, SearchCall,
+};
+
+/// What the pane's controls ask of the surface that opened it.
+#[derive(Clone)]
+pub struct FindOnlineHost {
+    /// Leave the pane, back to the draft; none where the surface has its own way out.
+    pub back: Option<WindowAction>,
+    /// Take the folder off the identification queue and leave the pane; none where nothing is
+    /// ever queued.
+    pub cancel_identification: Option<WindowAction>,
+    /// Keep the folder's own draft over what the lookup offered; none where there is no draft.
+    pub keep_own_draft: Option<WindowAction>,
+    /// Link the folder to the album the offered pressings are of, its pressing unknown; none
+    /// where there is no folder to link.
+    pub link_shared_album: Option<WindowAction>,
+    pub open_settings: WindowAction,
+    /// Make a call of the search or of the lookup choices.
+    pub call: Rc<dyn Fn(SearchCall, &mut Window, &mut App)>,
+    /// Apply the pressing the link names.
+    pub pick: Rc<dyn Fn(BridgePressingLink, &mut Window, &mut App)>,
+    /// Open an album's page on its catalog.
+    pub open_link: Rc<dyn Fn(Url, &mut Window, &mut App)>,
+}
+
+/// What of its window the pane draws with.
+pub struct FindOnlineWindow<H: ImageCore> {
+    pub images: ImageStore<H>,
+    pub strings: Entity<Strings>,
+    pub theme: Entity<GpuiWindowTheme>,
+    pub stack: Entity<Presentations>,
+    pub navigation: Entity<SettingsNavigation>,
+    pub ui: Entity<UiStore>,
+}
+
+impl<H: ImageCore> Clone for FindOnlineWindow<H> {
+    fn clone(&self) -> Self {
+        Self {
+            images: self.images.clone(),
+            strings: self.strings.clone(),
+            theme: self.theme.clone(),
+            stack: self.stack.clone(),
+            navigation: self.navigation.clone(),
+            ui: self.ui.clone(),
+        }
+    }
+}
+
+/// What the pane draws of its candidate, from the reads and what the surface knows of it.
+#[derive(Debug, Clone, Default)]
+pub struct ShownFindOnline {
+    /// None until the candidate's reads have answered.
+    pub read: Option<CandidateIdentifyRead>,
+    /// The failure the pane states for its last command.
+    pub pane_failure: Option<BridgePaneFailure>,
+    pub needs_you: Option<BridgeNeedsYouReason>,
+    pub pick: ShownPick,
+    pub importing: bool,
+    /// Off for the pane of a candidate the person has left, whose controls send nothing.
+    pub enabled: bool,
+    /// Whether any catalog can be asked.
+    pub has_source: bool,
+    /// Whether the Discogs bar shows.
+    pub shows_discogs_bar: bool,
+}
+
+#[derive(Clone)]
+struct Focus {
+    back: FocusHandle,
+    open_discogs: FocusHandle,
+    dismiss_discogs: FocusHandle,
+    automatic: FocusHandle,
+    search: FocusHandle,
+}
+
+/// The pane. It reads nothing: its surface shows it each answer.
+pub struct GpuiFindOnline<H: ImageCore> {
+    pane: Entity<CandidatePaneState>,
+    host: FindOnlineHost,
+    window: FindOnlineWindow<H>,
+    shown: ShownFindOnline,
+    form: Entity<ImportSearchFormView>,
+    automatic: Entity<FindOnlineAutomaticSection<H>>,
+    results: Option<Entity<FindOnlineSearchResults<H>>>,
+    focus: Focus,
+}
+
+impl<H: ImageCore> GpuiFindOnline<H> {
+    pub fn new(
+        pane: Entity<CandidatePaneState>,
+        host: FindOnlineHost,
+        parts: FindOnlineWindow<H>,
+        shown: ShownFindOnline,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        cx.observe(&pane, |_, _, cx| cx.notify()).detach();
+        cx.observe(&parts.strings, |_, _, cx| cx.notify()).detach();
+        cx.observe(&parts.theme, |_, _, cx| cx.notify()).detach();
+        let call = host.call.clone();
+        let form = cx.new(|cx| {
+            ImportSearchFormView::new(
+                pane.clone(),
+                parts.strings.clone(),
+                parts.theme.clone(),
+                move |query: BridgeSearchQuery, window, cx| {
+                    call(SearchCall::Search(query), window, cx)
+                },
+                window,
+                cx,
+            )
+        });
+        let automatic = {
+            let actions = automatic_actions(&host, &parts, &pane, form.clone());
+            let band_window = IdentifierBandWindow {
+                theme: parts.theme.clone(),
+                strings: parts.strings.clone(),
+                stack: parts.stack.clone(),
+            };
+            let images = parts.images.clone();
+            let section = automatic_shown(&shown);
+            let pane = pane.clone();
+            cx.new(|cx| {
+                FindOnlineAutomaticSection::new(
+                    section,
+                    actions,
+                    band_window,
+                    images,
+                    pane,
+                    window,
+                    cx,
+                )
+            })
+        };
+        let focus = Focus {
+            back: cx.focus_handle(),
+            open_discogs: cx.focus_handle(),
+            dismiss_discogs: cx.focus_handle(),
+            automatic: cx.focus_handle(),
+            search: cx.focus_handle(),
+        };
+        let mut view = Self {
+            pane,
+            host,
+            window: parts,
+            shown: ShownFindOnline::default(),
+            form,
+            automatic,
+            results: None,
+            focus,
+        };
+        view.show(shown, window, cx);
+        view
+    }
+
+    /// Draw what the surface now knows of the candidate.
+    pub fn show(&mut self, shown: ShownFindOnline, window: &mut Window, cx: &mut Context<Self>) {
+        self.shown = shown;
+        let section = automatic_shown(&self.shown);
+        self.automatic.update(cx, |automatic, cx| automatic.show(section, window, cx));
+        let signals = self.shown.read.as_ref().and_then(|read| {
+            let head = read.search.head.as_ref().ok()?;
+            head.signals.clone().map(Signals::from)
+        });
+        self.form.update(cx, |form, cx| form.set_signals(signals, cx));
+        self.follow_search(cx);
+        cx.notify();
+    }
+
+    fn follow_search(&mut self, cx: &mut Context<Self>) {
+        let Some(search) = shown_search(&self.shown) else {
+            self.results = None;
+            return;
+        };
+        let pick = self.shown.pick.clone();
+        let importing = self.shown.importing || !self.shown.enabled;
+        let results = match &self.results {
+            Some(results) => {
+                results.update(cx, |results, cx| results.show(search, cx));
+                results.clone()
+            }
+            None => {
+                let actions = pressing_actions(&self.host, &self.window, None);
+                let images = self.window.images.clone();
+                let strings = self.window.strings.clone();
+                let theme = self.window.theme.clone();
+                let call = self.host.call.clone();
+                let retry: WindowAction =
+                    Rc::new(move |window, cx| call(SearchCall::RetryCatalogs, window, cx));
+                let results = cx.new(|cx| {
+                    FindOnlineSearchResults::new(search, images, strings, theme, actions, retry, cx)
+                });
+                self.results = Some(results.clone());
+                results
+            }
+        };
+        results.update(cx, |results, cx| results.show_pick(pick, importing, cx));
+    }
+
+    /// The failed read of the typed search, if one of its three reads failed.
+    fn search_error(&self) -> Option<&BridgeError> {
+        let search = &self.shown.read.as_ref()?.search;
+        search
+            .head
+            .as_ref()
+            .err()
+            .or_else(|| search.sources.as_ref().err())
+            .or_else(|| search.cards.as_ref().err())
+    }
+
+    fn section_header(
+        &self,
+        section: FindOnlineSection,
+        glyph: FindOnlineSectionGlyph,
+        open: FindOnlineSection,
+        theme: GpuiTheme,
+        strings: &Strings,
+        cx: &App,
+    ) -> AnyElement {
+        let pane = self.pane.clone();
+        let focus = match section {
+            FindOnlineSection::Automatic => &self.focus.automatic,
+            FindOnlineSection::Search => &self.focus.search,
+        };
+        FindOnlineSectionHeader { section, open: open == section, glyph, focus }.element(
+            theme,
+            strings,
+            Rc::new(move |section, _, cx| {
+                pane.update(cx, |pane, cx| pane.move_pane(PaneMove::Open(section), cx));
+            }),
+            cx,
+        )
+    }
+}
+
+impl<H: ImageCore> Render for GpuiFindOnline<H> {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let theme = self.window.theme.read(cx).theme();
+        let strings = self.window.strings.read(cx);
+        let open = self.pane.read(cx).section();
+        let divider = || GpuiDivider::horizontal().element(theme, window);
+        let back =
+            self.host.back.clone().map(|press| FindOnlineBack { focus: &self.focus.back, press });
+        let header = FindOnlineHeader::element(back, theme, strings, cx);
+        let bar = self.shown.shows_discogs_bar.then(|| {
+            FindOnlineDiscogsBar {
+                open_focus: &self.focus.open_discogs,
+                dismiss_focus: &self.focus.dismiss_discogs,
+            }
+            .element(
+                self.window.navigation.clone(),
+                self.window.ui.clone(),
+                theme,
+                strings,
+                self.host.open_settings.clone(),
+                cx,
+            )
+        });
+        let failure = self.shown.pane_failure.as_ref().and_then(|failure| failure.line(strings));
+        let glyph = FindOnlineSectionGlyph::of(
+            automatic_shown(&self.shown).state(),
+            automatic_shown(&self.shown).has_groups(),
+        );
+        let mut pane = div()
+            .debug_selector(|| "find-online".into())
+            .size_full()
+            .min_h_0()
+            .flex()
+            .flex_col()
+            .child(header)
+            .child(divider())
+            .children(bar);
+        if let Some(line) = failure {
+            pane = pane
+                .child(
+                    div()
+                        .flex_none()
+                        .px(ThemeSpace::GROUP)
+                        .py(ThemeSpace::COMPACT)
+                        .child(GpuiErrorLine::element("find-online-failure", line, theme, cx)),
+                )
+                .child(divider());
+        }
+        pane = pane.child(self.section_header(
+            FindOnlineSection::Automatic,
+            glyph,
+            open,
+            theme,
+            strings,
+            cx,
+        ));
+        if open == FindOnlineSection::Automatic {
+            pane = pane.child(div().flex_1().min_h_0().child(self.automatic.clone()));
+        }
+        pane = pane.child(divider()).child(self.section_header(
+            FindOnlineSection::Search,
+            // The typed search's state shows in its section, not in its header.
+            FindOnlineSectionGlyph::None,
+            open,
+            theme,
+            strings,
+            cx,
+        ));
+        if open == FindOnlineSection::Search {
+            let error = self.search_error().and_then(|error| error.localized_line(strings));
+            let mut content = div()
+                .flex_1()
+                .min_h_0()
+                .flex()
+                .flex_col()
+                .child(div().flex_none().child(self.form.clone()));
+            if let Some(line) = error {
+                content =
+                    content.child(div().px(ThemeSpace::GROUP).py(ThemeSpace::COMPACT).child(
+                        GpuiErrorLine::element("find-online-search-error", line, theme, cx),
+                    ));
+            }
+            content = match &self.results {
+                Some(results) => content.child(div().flex_1().min_h_0().child(results.clone())),
+                None => content.pb(ThemeSpace::GROUP),
+            };
+            pane = pane.child(content);
+        }
+        pane
+    }
+}
+
+/// The typed search the candidate holds, once its three reads have answered without failing.
+fn shown_search(shown: &ShownFindOnline) -> Option<ShownSearch> {
+    let search = &shown.read.as_ref()?.search;
+    let head = search.head.as_ref().ok()?.typed.clone()?;
+    Some(ShownSearch {
+        head,
+        sources: search.sources.as_ref().ok()?.sources.clone(),
+        groups: search.cards.as_ref().ok()?.groups.clone(),
+    })
+}
+
+fn automatic_shown(shown: &ShownFindOnline) -> ShownAutomatic {
+    ShownAutomatic {
+        runtime: shown.read.as_ref().map(|read| read.runtime.clone()),
+        cards: shown.read.as_ref().map(|read| read.cards.clone()),
+        needs_you: shown.needs_you,
+        pick: shown.pick.clone(),
+        importing: shown.importing,
+        enabled: shown.enabled,
+        has_source: shown.has_source,
+    }
+}
+
+fn pressing_actions<H: ImageCore>(
+    host: &FindOnlineHost,
+    parts: &FindOnlineWindow<H>,
+    retry_unread: Option<WindowAction>,
+) -> PressingActions {
+    PressingActions {
+        pick: host.pick.clone(),
+        retry_unread,
+        open_link: host.open_link.clone(),
+        stack: parts.stack.clone(),
+        strings: parts.strings.clone(),
+    }
+}
+
+fn automatic_actions<H: ImageCore>(
+    host: &FindOnlineHost,
+    parts: &FindOnlineWindow<H>,
+    pane: &Entity<CandidatePaneState>,
+    form: Entity<ImportSearchFormView>,
+) -> AutomaticActions {
+    let call = host.call.clone();
+    let retry_failed: WindowAction =
+        Rc::new(move |window, cx| call(SearchCall::IdentifyAgain, window, cx));
+    let call = host.call.clone();
+    let pane = pane.clone();
+    let navigation = parts.navigation.clone();
+    let open_settings = host.open_settings.clone();
+    AutomaticActions {
+        band: IdentifierBandActions {
+            edit: Rc::new(move |edit, window, cx| {
+                call(SearchCall::EditLookupChoices(edit), window, cx)
+            }),
+            retry_failed: retry_failed.clone(),
+        },
+        search_manually: Rc::new(move |window, cx| {
+            pane.update(cx, |pane, cx| {
+                pane.move_pane(PaneMove::Open(FindOnlineSection::Search), cx)
+            });
+            form.update(cx, |form, cx| form.search_manually(window, cx));
+        }),
+        cancel_identification: host.cancel_identification.clone(),
+        keep_own_draft: host.keep_own_draft.clone(),
+        link_shared_album: host.link_shared_album.clone(),
+        open_settings: Rc::new(move |window, cx| {
+            navigation.update(cx, |navigation, cx| {
+                navigation.select(SettingsPage::Import);
+                cx.notify();
+            });
+            open_settings(window, cx);
+        }),
+        pressings: pressing_actions(host, parts, Some(retry_failed)),
+    }
+}

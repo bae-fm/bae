@@ -87,22 +87,26 @@ impl<I: Importer> CandidatePicks<I> {
         }
     }
 
-    /// Link the candidate at `key` to the release `link` names and read its draft from it.
+    /// Link the candidate at `key` to the release `link` names and read its draft from it, once
+    /// `before` stores the field with the focus. The candidate counts as applying from now on.
     /// A newer pick replaces an older one and cancels its read.
     pub fn pick(
         &mut self,
         key: Vec<u8>,
         audio: String,
         link: BridgePressingLink,
+        before: Task<Result<(), FieldNotStored>>,
         cx: &mut Context<Self>,
     ) {
         let apply = self.importer.catalog_apply();
         let release = link.record.clone();
-        let command = Box::pin(self.importer.clone().apply_candidate_external_metadata(
-            key.clone(),
-            link,
-            apply.apply,
-        ));
+        let importer = self.importer.clone();
+        let asked = key.clone();
+        let sink = apply.apply;
+        let command = Box::pin(async move {
+            before.await?;
+            importer.apply_candidate_external_metadata(asked, link, sink).await
+        });
         let mut steps = ScreenSubscription::default();
         let on_cancel_error = self.on_cancel_error.clone();
         let step_key = key.clone();

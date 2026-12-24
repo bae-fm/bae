@@ -26,7 +26,7 @@ pub use errors::{
     PlayOutcomeLine, SyncRetryFailure,
 };
 pub use files::DamageWords;
-pub use import::{bridge_import_step_line, InvalidReasonNotice, NeedsYouWords};
+pub use import::{bridge_import_step_line, FolderCheckWords, InvalidReasonNotice, NeedsYouWords};
 pub use lookup::{CatalogFailureWords, LookupFailureWords};
 pub use measurements::{
     percent_points, transfer_throughput, ShownBytesProgress, ShownFileSize, ShownText,

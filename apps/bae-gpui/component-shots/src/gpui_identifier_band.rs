@@ -171,7 +171,7 @@ fn show(
 }
 
 /// A run of a folder that states nothing.
-fn silent() -> BridgeIdentifyRun {
+pub(super) fn silent() -> BridgeIdentifyRun {
     BridgeIdentifyRun {
         providers: Vec::new(),
         disc_id: BridgeDiscIdStep::Absent,
@@ -188,11 +188,11 @@ fn silent() -> BridgeIdentifyRun {
     }
 }
 
-fn chip(look: BridgeChipLook) -> BridgeChipState {
+pub(super) fn chip(look: BridgeChipLook) -> BridgeChipState {
     BridgeChipState { look, trailing: BridgeChipTrailing::Nothing }
 }
 
-fn value_row(value: &str, look: BridgeChipLook) -> BridgeSignalValueRow {
+pub(super) fn value_row(value: &str, look: BridgeChipLook) -> BridgeSignalValueRow {
     BridgeSignalValueRow {
         value: value.into(),
         excluded: look == BridgeChipLook::Off,

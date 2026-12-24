@@ -371,7 +371,13 @@ fn a_gone_folder_cancels_the_pick(cx: &mut TestAppContext) {
     test.reads.left_out.answer(key.to_vec(), None);
     test.settle(cx);
     picks.update(cx, |picks, cx| {
-        picks.pick(key.to_vec(), "audio".into(), super::pressing_link(), cx);
+        picks.pick(
+            key.to_vec(),
+            "audio".into(),
+            super::pressing_link(),
+            gpui::Task::ready(Ok(())),
+            cx,
+        );
     });
     test.settle(cx);
     assert!(picks.read_with(cx, |picks, _| picks.is_applying(key)));

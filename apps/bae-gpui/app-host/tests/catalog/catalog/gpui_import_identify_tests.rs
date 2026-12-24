@@ -20,11 +20,16 @@ use gpui::{
     TestAppContext, Window,
 };
 
+use super::{
+    browser_stage::{found, BrowserStage},
+    two_pressings, FIRST, FIRST_RETRY, KEY, SECOND, SELECT,
+};
 use crate::{
     component_window::{dark_theme, ComponentWindow},
     selection_observation::Test,
     test_strings::english,
 };
+use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeSideHeading};
 
 struct BarWindow {
     root: FocusHandle,
@@ -148,4 +153,175 @@ fn a_picked_candidate_shows_its_cover(cx: &mut TestAppContext) {
         assert_eq!(shown.selection, cover().selection);
         assert_eq!(shown.image, cover().image);
     });
+}
+
+/// Two pressings on one card, whose rows take picks.
+async fn matching_browser() -> BrowserStage {
+    let (state, cards) = found(two_pressings());
+    BrowserStage::open(state, cards).await
+}
+
+/// A browser whose pick of the first row's release fails with `error`.
+async fn failed_pick(error: BridgeError) -> BrowserStage {
+    let mut stage = matching_browser().await;
+    stage.importer.outcomes.lock().unwrap().push_back(Err(error));
+    stage.press_and_answer("Press a row whose read fails", FIRST);
+    stage
+}
+
+fn diagnostic(category: BridgeErrorCategory, detail: &str) -> BridgeError {
+    BridgeError::Diagnostic { category, detail: detail.into() }
+}
+
+#[gpui::test]
+async fn the_row_spins_while_the_read_runs(_cx: &mut TestAppContext) {
+    let mut stage = matching_browser().await;
+    stage.window.app.host.line.hold(SELECT);
+
+    stage.press("Press a row", FIRST);
+
+    let picks = stage.picks.clone();
+    let loading = stage
+        .window
+        .app
+        .cx
+        .update(|cx| picks.read(cx).loading_pick(KEY).map(|pick| pick.release.key.clone()));
+    assert_eq!(loading.as_deref(), Some("hr-1042-mb"));
+
+    stage.window.app.host.line.release(SELECT);
+    stage.window.app.settle().unwrap();
+    assert!(!stage.applying());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_candidate_re_read_does_not_end_the_pick(_cx: &mut TestAppContext) {
+    let mut stage = matching_browser().await;
+    stage.window.app.host.line.hold(SELECT);
+    stage.press("Press a row", FIRST);
+
+    stage.answer_head();
+
+    assert!(stage.applying());
+    stage.press("Press the row being read", FIRST);
+    assert_eq!(stage.picks_asked().len(), 1);
+    stage.window.app.host.line.release(SELECT);
+    stage.window.app.settle().unwrap();
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_pick_commits_the_focused_field_before_it_writes(_cx: &mut TestAppContext) {
+    let mut stage = matching_browser().await;
+    stage.window.app.host.line.hold("end_editing");
+
+    stage.press("Press a row", FIRST);
+
+    assert_eq!(stage.calls("end_editing").len(), 1);
+    assert!(stage.picks_asked().is_empty(), "the field is stored first");
+
+    stage.window.app.host.line.release("end_editing");
+    stage.window.app.settle().unwrap();
+    assert_eq!(stage.picks_asked().len(), 1);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn failed_read_keeps_its_error_on_the_release(_cx: &mut TestAppContext) {
+    let error = diagnostic(BridgeErrorCategory::Import, "Provider returned 500");
+    let mut stage = failed_pick(error).await;
+
+    assert!(stage.has(FIRST_RETRY), "the row offers the retry");
+    assert!(!stage.has("find-online-failure"), "the pane states no failure");
+    assert!(stage.errors.borrow().is_empty(), "the person is told on the row alone");
+    stage.finish();
+}
+
+/// The detail of a failure whose line leaves something out.
+async fn keeps_detail(category: BridgeErrorCategory) {
+    let detail = "Downloaded image could not be decoded: unsupported format";
+    let mut stage = failed_pick(diagnostic(category, detail)).await;
+
+    assert_eq!(stage.failure_detail().as_deref(), Some(detail));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_internal_failure_detail_adding_to_its_line_is_kept(_cx: &mut TestAppContext) {
+    keeps_detail(BridgeErrorCategory::Internal).await;
+}
+
+#[gpui::test]
+async fn a_database_failure_detail_adding_to_its_line_is_kept(_cx: &mut TestAppContext) {
+    keeps_detail(BridgeErrorCategory::Database).await;
+}
+
+#[gpui::test]
+async fn a_config_failure_detail_adding_to_its_line_is_kept(_cx: &mut TestAppContext) {
+    keeps_detail(BridgeErrorCategory::Config).await;
+}
+
+#[gpui::test]
+async fn an_import_data_failure_detail_adding_to_its_line_is_kept(_cx: &mut TestAppContext) {
+    keeps_detail(BridgeErrorCategory::ImportData).await;
+}
+
+#[gpui::test]
+async fn an_import_failure_detail_adding_to_its_line_is_kept(_cx: &mut TestAppContext) {
+    keeps_detail(BridgeErrorCategory::Import).await;
+}
+
+#[gpui::test]
+async fn failure_line_saying_it_all_has_no_diagnostic(_cx: &mut TestAppContext) {
+    let tied = BridgeErrorCategory::TiedMediums {
+        sides: vec![BridgeSideHeading::Disc { disc: 2 }, BridgeSideHeading::Disc { disc: 4 }],
+    };
+    let detail =
+        "the release's [Disc { disc: 2 }, Disc { disc: 4 }] fit the folder's audio equally";
+    let mut stage = failed_pick(diagnostic(tied, detail)).await;
+
+    assert_eq!(stage.failure_detail(), None);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn replacement_failure_replaces_diagnostic(_cx: &mut TestAppContext) {
+    let first = diagnostic(BridgeErrorCategory::Database, "Failure for first-release");
+    let mut stage = failed_pick(first).await;
+    let second = diagnostic(BridgeErrorCategory::Database, "Failure for second-release");
+    stage.importer.outcomes.lock().unwrap().push_back(Err(second));
+
+    stage.press_and_answer("Press another row whose read fails", SECOND);
+
+    assert_eq!(stage.failure_detail().as_deref(), Some("Failure for second-release"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn cancelled_read_has_no_failure(_cx: &mut TestAppContext) {
+    let mut stage = failed_pick(BridgeError::Cancelled).await;
+
+    assert!(!stage.has(FIRST_RETRY));
+    assert!(!stage.applying());
+    assert!(stage.errors.borrow().is_empty());
+    stage.finish();
+}
+
+/// A failed pick retried on its row writes once a press, shows the failure once, and the reads
+/// answering again start no search of their own.
+#[gpui::test]
+async fn a_failed_pressing_retries_and_is_accepted_over_re_reads(_cx: &mut TestAppContext) {
+    let error = diagnostic(BridgeErrorCategory::Import, "Provider returned 500");
+    let mut stage = failed_pick(error).await;
+    stage.answer_head();
+    assert_eq!(stage.times_painted("Retry"), 1);
+
+    stage.press_and_answer("Press Retry", FIRST_RETRY);
+    stage.answer_head();
+
+    assert_eq!(stage.picks_asked().len(), 2);
+    assert_eq!(stage.times_painted("Retry"), 0);
+    assert!(stage.calls("start_candidate_search").is_empty());
+    assert!(stage.calls("rerun_identify_for_candidate").is_empty());
+    stage.finish();
 }

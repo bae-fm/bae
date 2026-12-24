@@ -1,6 +1,7 @@
 use bae_gpui_bae_kit::{
-    BridgeCatalog, BridgeCatalogApplyStep, BridgeErrorCategory, BridgeIdentifierKind,
-    BridgeLookupCatalog, BridgeLookupRef, BridgeYearStatement,
+    BridgeCandidateCards, BridgeCatalog, BridgeCatalogApplyStep, BridgeErrorCategory,
+    BridgeIdentifierKind, BridgeIdentifyState, BridgeLookupCatalog, BridgeLookupRef,
+    BridgeYearStatement,
 };
 use bae_gpui_fake_core::fake_config;
 use bae_gpui_release_editing::FindOnlineDiscogsBar;
@@ -9,6 +10,7 @@ use bae_gpui_work_budgets::pressing_answer;
 use gpui::{px, Bounds, Pixels, TestAppContext};
 
 use super::{
+    browser_stage::{found, BrowserStage},
     import_search_form_view_tests::{FormTests, FormWindow},
     *,
 };
@@ -228,4 +230,47 @@ async fn each_request_moves_the_cursor(_cx: &mut TestAppContext) {
     fixture.blur();
     assert_eq!(fixture.kept().artist, "z");
     fixture.finish();
+}
+
+/// The 1992 CD with three pressings that agreement set aside.
+fn set_aside() -> (BridgeIdentifyState, BridgeCandidateCards) {
+    let (mut state, mut cards) = found(vec![pressings::pressing(pressings::cd())]);
+    let excluded = ["hr-2000", "hr-2001", "hr-2002"]
+        .map(|id| pressings::pressing(pressings::Listed { id, catalog: id, ..pressings::cd() }));
+    cards.groups[0].sections[0].narrowed_out = excluded.to_vec();
+    if let BridgeIdentifyState::Found { narrowed_out_count, .. } = &mut state {
+        *narrowed_out_count = 3;
+    }
+    (state, cards)
+}
+
+#[gpui::test]
+async fn collapsed_preview_counts_its_excluded_pressings(_cx: &mut TestAppContext) {
+    let (state, cards) = set_aside();
+    let mut stage = BrowserStage::open(state, cards).await;
+
+    assert_eq!(stage.times_painted("3 more releases"), 1);
+    stage.finish();
+}
+
+/// A folder nobody has looked up offers Search manually and the collapsed search alone.
+#[gpui::test]
+async fn a_pane_with_nothing_to_offer_has_no_results_scroller(_cx: &mut TestAppContext) {
+    let cards = BridgeCandidateCards { groups: Vec::new() };
+    let mut stage = BrowserStage::open(BridgeIdentifyState::Idle, cards).await;
+
+    assert!(stage.has("search-manually"));
+    assert!(!stage.has("find-online-automatic-scroll"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn landed_matches_list_under_the_band(_cx: &mut TestAppContext) {
+    let (_, cards) = found(two_pressings());
+    let state = BridgeIdentifyState::Triangulating { run: bare_run(), narrowed_out_count: 0 };
+    let mut stage = BrowserStage::open(state, cards).await;
+
+    assert!(stage.has("find-online-automatic-scroll"));
+    assert!(stage.has(FIRST));
+    stage.finish();
 }

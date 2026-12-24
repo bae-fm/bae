@@ -3,8 +3,10 @@
 
 mod autocomplete_prefix_match_tests;
 mod autocomplete_text_field_tests;
+mod browser_stage;
 mod candidate_identify_follower_tests;
 mod find_online_pane_tests;
+mod find_online_searching_tests;
 mod gpui_identifier_chip_values_tests;
 mod gpui_identify_bar_tests;
 mod gpui_identify_bar_wrap_tests;
@@ -14,6 +16,7 @@ mod gpui_import_progress_tests;
 mod identifier_band_tests;
 mod import_search_form_view_tests;
 mod needs_you_reason_tests;
+mod redundant_icons_hidden_tests;
 mod release_selection_failure_tests;
 mod title_search_chip_off_tests;
 mod triage_row_identified_tests;
@@ -92,7 +95,9 @@ impl Render for Pane {
         let retried = self.retried_unread.clone();
         let actions = PressingActions {
             pick: Rc::new(move |link: BridgePressingLink, _, cx| {
-                pick.update(cx, |picks, cx| picks.pick(KEY.to_vec(), AUDIO.into(), link, cx));
+                pick.update(cx, |picks, cx| {
+                    picks.pick(KEY.to_vec(), AUDIO.into(), link, gpui::Task::ready(Ok(())), cx)
+                });
             }),
             retry_unread: Some(Rc::new(move |_, _| retried.set(retried.get() + 1))),
             open_link: Rc::new(|url, _, _| panic!("nothing opens {url}")),
