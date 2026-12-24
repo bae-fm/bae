@@ -228,6 +228,9 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             return;
         };
         if self.focused_tile(window).is_some() {
+            // A click can run before the frame that draws a gallery that just arrived, so the
+            // rows are grouped again to have the picture core named.
+            self.regroup(window, cx);
             let focus = self.tile_focus(&key, cx);
             window.focus(&focus, cx);
             self.reveal(&key);
@@ -250,9 +253,11 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
 
     /// Scroll the row of the picture `key` names into view, below the heading at the top.
     fn reveal(&mut self, key: &BridgeCoverKey) {
-        let Some(row) = self.rows.iter().position(|row| row.has_tile(key)) else {
-            return;
-        };
+        let row = self
+            .rows
+            .iter()
+            .position(|row| row.has_tile(key))
+            .expect("each picture of the gallery has a tile's row");
         let top = self.list.logical_scroll_top().item_ix;
         // The list knows how far a row below is only once it has laid out each row up to it.
         if row > top && (top..=row).all(|row| self.list.bounds_for_item(row).is_some()) {
@@ -345,7 +350,19 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
     fn sections(&mut self, width: Pixels, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         self.width = width;
         self.measure(window, cx);
-        let rows = self.rows_at(width, cx);
+        self.regroup(window, cx);
+        list(
+            self.list.clone(),
+            cx.processor(|gallery, index, window, cx| gallery.row(index, window, cx)),
+        )
+        .size_full()
+        .into_any_element()
+    }
+
+    /// Group the sections' rows again at the list's width, and give the list the ones that
+    /// changed.
+    fn regroup(&mut self, window: &Window, cx: &mut Context<Self>) {
+        let rows = self.rows_at(self.width, cx);
         if rows != self.rows {
             let before = self.rows.iter().zip(&rows).take_while(|(old, new)| old == new).count();
             let after = self.rows[before..]
@@ -382,12 +399,6 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             }
             self.rows = rows;
         }
-        list(
-            self.list.clone(),
-            cx.processor(|gallery, index, window, cx| gallery.row(index, window, cx)),
-        )
-        .size_full()
-        .into_any_element()
     }
 
     fn row(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
