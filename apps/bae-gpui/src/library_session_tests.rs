@@ -21,10 +21,10 @@ use gpui::{TestAppContext, VisualTestContext};
 
 use super::{app_service::CurrentProfile, *};
 
-/// An empty folder in place of the device's settings.
 /// The build that the session tests say they run.
 const TEST_BUILD: BuildStamp = BuildStamp { version: "0.0-dev", revision: None };
 
+/// An empty folder in place of the device's settings.
 #[expect(clippy::disallowed_methods, reason = "device preferences live outside the library")]
 pub(crate) fn settings_directory() -> tempfile::TempDir {
     tempfile::tempdir().expect("create a temporary settings folder")
