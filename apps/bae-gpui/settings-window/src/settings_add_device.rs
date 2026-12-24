@@ -156,11 +156,16 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R
 
     fn shows(&self, cx: &App) -> Shows {
         let pairing = self.pairing.read(cx);
-        if let Some(error) = pairing.read_error(cx) {
-            let error = error.display_error(self.parts.strings.read(cx));
-            return Shows::Step(Step::Failed(error));
+        let face = pairing.face(cx);
+        // A failed read of the status takes the place of the code or the prompt. The later steps
+        // stay.
+        if matches!(face, AddDeviceFace::Code | AddDeviceFace::Request { .. }) {
+            if let Some(error) = pairing.read_error(cx) {
+                let error = error.display_error(self.parts.strings.read(cx));
+                return Shows::Step(Step::Failed(error));
+            }
         }
-        let step = match pairing.face(cx) {
+        let step = match face {
             AddDeviceFace::Request { device_name, confirmation } => {
                 return Shows::Request {
                     device_name: device_name.clone(),
