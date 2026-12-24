@@ -5,9 +5,8 @@ use bae_gpui_fake_core::FakeLibrary;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
-use super::Settings;
+use super::{Settings, PANE_LIST};
 
-const PANE_LIST: &str = "bae_gpui_settings_window::settings_sidebar_view::SettingsSidebarView";
 const APPEARANCE: &str = "bae_gpui_settings_window::settings_appearance::GpuiSettingsAppearance";
 
 /// Chooses the pane that the window already shows, which redraws the pane list

@@ -141,7 +141,9 @@ mod session_read;
 mod stored_settings;
 #[cfg(any(test, feature = "test-utils"))]
 pub use {
-    config_settings::FakeConfigSettings, servers::FakeServers, stored_settings::FakeStoredSettings,
+    config_settings::{FakeConfigSettings, FakeDiscogs},
+    servers::FakeServers,
+    stored_settings::FakeStoredSettings,
 };
 
 #[cfg(any(test, feature = "test-utils"))]

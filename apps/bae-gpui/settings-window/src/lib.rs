@@ -3,6 +3,7 @@
 mod admin_changes_section;
 mod cloud_home;
 mod device_change;
+mod discogs_key;
 mod gpui_folder_picker;
 mod gpui_invite;
 mod gpui_invite_fields;
@@ -13,7 +14,9 @@ mod gpui_settings_invite;
 mod gpui_settings_invite_code;
 mod gpui_settings_invite_request;
 mod gpui_welcome_add_code_scanning;
+mod info_tip;
 mod library_rename;
+mod linked_paragraph;
 mod page_heading;
 mod pane_column;
 mod paused_transfers;
@@ -26,6 +29,7 @@ mod settings_add_device;
 mod settings_appearance;
 mod settings_automation;
 mod settings_devices;
+mod settings_import;
 mod settings_library;
 mod settings_pane_parts;
 mod settings_playback;
@@ -47,11 +51,13 @@ pub use gpui_s3_form::{GpuiS3Form, SetUpS3};
 pub use gpui_settings_invite::GpuiSettingsInvite;
 pub use gpui_settings_invite_code::GpuiSettingsInviteCode;
 pub use gpui_welcome_add_code_scanning::{AcceptCode, GpuiWelcomeAddCodeScanning, ScanCode};
+pub use info_tip::GpuiInfoTip;
 pub use library_rename::LibraryRename;
 pub use page_heading::{GpuiPageHeading, PageBack};
 pub use setting_toggle_row::SettingToggleRow;
 pub use settings_about::BuildStamp;
 pub use settings_devices::GpuiSettingsDevices;
+pub use settings_import::{GpuiSettingsImport, ImportPaneCalls};
 pub use settings_library::{
     FolderOpener, GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores, LibrarySettingsStores,
     MakeLibraryPage, OpenFolder,

@@ -190,6 +190,14 @@ gpui.settings.devices.cut-off
 gpui.settings.devices.cut-off-not-here
 gpui.settings.devices.cut-off-other
 gpui.settings.devices.cut-off-running
+gpui.settings.import
+gpui.settings.import.checking-key
+gpui.settings.import.discogs-connected
+gpui.settings.import.discogs-info
+gpui.settings.import.key-rejected
+gpui.settings.import.key-unvalidated
+gpui.settings.import.musicbrainz-info
+gpui.settings.import.turn-off-discogs
 gpui.settings.playback
 gpui.settings.playback.receiver-details
 gpui.settings.playback.receiver-menu

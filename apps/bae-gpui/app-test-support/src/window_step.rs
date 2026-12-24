@@ -14,6 +14,9 @@ pub enum WindowStep {
     /// Clicks the first control whose painted label starts with this, so that a
     /// status after a pane's name does not change the step.
     Click(&'static str),
+    /// Clicks the control whose painted label is this, then moves the pointer out
+    /// of the window, so that no control draws as hovered.
+    ClickAndLeave(&'static str),
     /// Clicks the first painted text that says this.
     Press(&'static str),
     /// Clicks the first painted text that says this, with Ctrl held.
@@ -43,6 +46,14 @@ impl WindowStep {
                     .find(|(role, painted, _)| *role != Role::Text && painted.starts_with(label))
                     .unwrap_or_else(|| panic!("The window paints no control {label}"));
                 click(bounds.center(), MouseButton::Left, Modifiers::none(), 1, window, cx);
+            }
+            Self::ClickAndLeave(label) => {
+                let (_, _, bounds) = painted_elements(window, cx)
+                    .into_iter()
+                    .find(|(role, painted, _)| *role != Role::Text && painted == label)
+                    .unwrap_or_else(|| panic!("The window paints no control {label}"));
+                click(bounds.center(), MouseButton::Left, Modifiers::none(), 1, window, cx);
+                window.simulate_mouse_move(point(px(-1.), px(-1.)), cx);
             }
             Self::Press(text) => {
                 let at = text_at(text, window, cx);

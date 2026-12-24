@@ -38,7 +38,7 @@ use bae_gpui_services::{
     user_defaults_codable::BrowseSortPreferences,
 };
 use bae_gpui_settings_window::{
-    BuildStamp, GpuiSettingsWindow, LibrarySettingsStores, ServerPaneStores,
+    BuildStamp, GpuiSettingsWindow, ImportPaneCalls, LibrarySettingsStores, ServerPaneStores,
 };
 use bae_gpui_storage_manager::{ChooseFolder, GpuiStorageWindow, StorageWindowLibrary};
 use gpui::{
@@ -69,6 +69,8 @@ pub(super) struct AppService<H: DesktopServices> {
     automation_calls: Arc<H::Automation>,
     subsonic_calls: Arc<H::SubsonicServer>,
     reporter: Arc<dyn BugReporter>,
+    /// What the Settings window's Import pane calls.
+    import_calls: ImportPaneCalls<H>,
     unanswered: UnansweredCount,
     discogs_check: Task<()>,
     file_panel_session: FilePanelSession,
@@ -236,6 +238,11 @@ impl<H: DesktopServices> AppService<H> {
         };
         let automation_calls = shared.handle().automation();
         let subsonic_calls = shared.handle().subsonic();
+        let import_calls = ImportPaneCalls::new(
+            shared.handle().importer(),
+            shared.handle().settings(),
+            Rc::new(bae_gpui_services::web_links::open_website),
+        );
         Self {
             shared,
             library,
@@ -254,6 +261,7 @@ impl<H: DesktopServices> AppService<H> {
             automation_calls,
             subsonic_calls,
             reporter,
+            import_calls,
             unanswered,
             discogs_check,
             file_panel_session: FilePanelSession::default(),
@@ -492,6 +500,7 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
                 &self.shared,
                 library_stores,
                 self.device_storage.clone(),
+                self.import_calls.clone(),
                 self.library.clone(),
                 strings,
                 theme,

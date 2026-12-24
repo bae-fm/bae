@@ -218,6 +218,8 @@ pub struct FakeLibrary {
     pub(super) config_refusals: Arc<Mutex<Vec<BridgeError>>>,
     pub(super) download_counts: Mutex<SessionRead<BridgeDownloadCounts>>,
     pub(super) device_storage: Arc<Mutex<SessionRead<BridgeDeviceStorage>>>,
+    /// The stored key and Discogs' answers, which a test changes while the library is open.
+    pub discogs: Arc<Mutex<crate::FakeDiscogs>>,
     pub seed: Result<LibrarySessionSeed, BridgeError>,
     pub open: Result<(), BridgeOpenError>,
     /// What the next open fails with; the opens after it answer `open`.
@@ -336,6 +338,7 @@ impl FakeLibrary {
             device_storage: Arc::new(Mutex::new(SessionRead::new(Err(BridgeError::internal(
                 "The fixture needs device storage usage",
             ))))),
+            discogs: Arc::default(),
             seed: Ok(fake_seed()),
             open: Ok(()),
             first_open: Mutex::new(None),

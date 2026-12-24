@@ -80,6 +80,12 @@ impl GpuiIconButton {
         let primary = theme.color(GpuiThemeColor::TEXT_PRIMARY);
         let secondary = theme.color(GpuiThemeColor::TEXT_SECONDARY);
         let accent = theme.accent_colors();
+        // Cancel's and Info's glyphs are drawn in circles, which fill more of their boxes.
+        let glyph_side = if matches!(icon, "cancel.svg" | "info.svg") {
+            icon_size.circle_symbol_size()
+        } else {
+            icon_size.symbol_size()
+        };
         let (side, fill, color) = match look {
             IconButtonLook::Hover { active: true, .. }
             | IconButtonLook::DropTarget { active: true, targeted: false } => {
@@ -121,11 +127,9 @@ impl GpuiIconButton {
                 (ButtonSize::Regular.height(), theme.surfaces().control, primary)
             }
             IconButtonLook::Close => (ThemeSize::HIT_TARGET, hover, secondary),
-            IconButtonLook::Glyph { muted } => (
-                icon_size.symbol_size(),
-                transparent.into(),
-                if muted { secondary } else { primary },
-            ),
+            IconButtonLook::Glyph { muted } => {
+                (glyph_side, transparent.into(), if muted { secondary } else { primary })
+            }
             IconButtonLook::Borderless | IconButtonLook::RowRemove => {
                 (ButtonSize::Regular.height(), transparent.into(), secondary)
             }
@@ -137,12 +141,6 @@ impl GpuiIconButton {
             hover
         };
         let changes_on_hover = control.enabled && !active && !targeted && !overlay && !stage;
-        // Cancel's glyph is drawn in a circle, which fills more of its box.
-        let glyph_side = if icon == "cancel.svg" {
-            icon_size.circle_symbol_size()
-        } else {
-            icon_size.symbol_size()
-        };
         // A glyph in the danger color keeps it under the pointer.
         let removes_entry = matches!(look, IconButtonLook::RemoveEntry);
         let glyph = symbol(icon, glyph_side, color)

@@ -118,6 +118,9 @@ mod gpui_import_sheet_caption;
 mod gpui_import_tabs;
 mod gpui_import_track_row;
 #[cfg(target_os = "linux")]
+#[cfg(target_os = "linux")]
+mod gpui_info_tip;
+#[cfg(target_os = "linux")]
 mod gpui_inline_field;
 #[cfg(target_os = "linux")]
 mod gpui_invalid_candidate_card;
@@ -155,7 +158,6 @@ mod gpui_merge_preview;
 mod gpui_modal_header;
 #[cfg(target_os = "linux")]
 mod gpui_more_menu;
-#[cfg(target_os = "linux")]
 mod gpui_narrowed_out;
 #[cfg(target_os = "linux")]
 mod gpui_nested;
@@ -479,6 +481,7 @@ mod scenes {
             &super::gpui_import_tabs::SCENES,
             &super::gpui_import_filter_row::SCENES,
             &super::gpui_import_empty_state::SCENES,
+            &super::gpui_info_tip::SCENES,
             &super::gpui_note::SCENES,
             &super::gpui_picture_choice::SCENES,
             &super::gpui_progress_line::SCENES,

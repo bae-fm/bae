@@ -75,6 +75,11 @@ pub fn error_failed_call(operation: &str, error: &dyn std::fmt::Debug) {
     tracing::error!(operation, ?error, "Operation failed");
 }
 
+/// The Discogs status says a key is saved, and the keyring has none.
+pub fn warn_discogs_key_missing() {
+    tracing::warn!("The Discogs status says a key is saved, but the keyring returned none");
+}
+
 /// An error that the app's error alert already shows or has waiting.
 pub fn info_repeated_error(line: &str) {
     tracing::info!(line, "An error alert already says this");

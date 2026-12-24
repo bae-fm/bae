@@ -894,11 +894,12 @@ non_owner_types = [
     # calls, the membership store the code's sheet reads through it, the count
     # of unanswered commands and the failure report. None of it ends with a sheet.
     "bae_gpui_settings_window::gpui_invite_parts::GpuiInviteParts",
-    # What the Settings window takes for its Library pane and for its server
-    # panes, what the Library and Playback panes are started with, and what one
-    # press of Rename… opens the sheet with. Each shares its parts with what it
-    # was made from, and none ends one.
+    # What the Settings window takes for its Import and Library panes and for its
+    # server panes, what the Import, Library and Playback panes are started with,
+    # and what one press of Rename… opens the sheet with. Each shares its parts
+    # with what it was made from, and none ends one.
     "bae_gpui_settings_window::settings_window::ServerPaneStores",
+    "bae_gpui_settings_window::settings_import::ImportPaneCalls",
     "bae_gpui_settings_window::settings_library::LibrarySettingsStores",
     "bae_gpui_settings_window::settings_library::LibraryPaneStores",
     "bae_gpui_settings_window::settings_playback::PlaybackPaneStores",
@@ -1024,6 +1025,7 @@ task_types = [
     # The Settings window and its panes are built over the open library's stores and
     # writes for as long as the window is open.
     "bae_gpui_settings_window::settings_appearance::GpuiSettingsAppearance",
+    "bae_gpui_settings_window::settings_import::GpuiSettingsImport",
     "bae_gpui_settings_window::settings_window::GpuiSettingsWindow",
     "bae_gpui_settings_window::settings_library::GpuiSettingsLibrary",
     "bae_gpui_settings_window::settings_playback::GpuiSettingsPlayback",

@@ -1,0 +1,437 @@
+//! The Discogs key under the Search Discogs switch: the field that takes it, and what Discogs said
+//! of the key saved.
+
+use std::sync::Arc;
+
+use bae_gpui_bae_kit::{
+    bridge_words::{DisplayError, LocalizedFailure, StatusTone},
+    diagnostics::{error_failed_call, warn_discogs_key_missing},
+    text,
+    text_direction::TextDirection,
+    theme::GpuiTheme,
+    BridgeDiscogsSaveOutcome, BridgeDiscogsTokenStatus, BridgeError, BridgeLookupCatalog,
+    BridgeSourceAvailability,
+};
+use bae_gpui_bae_kit_services::LibrarySettings;
+use bae_gpui_bae_kit_views::{
+    control::Control, ButtonAction, ButtonKind, FailedReadNotice, FailureNotice, GpuiButton,
+    GpuiNotice, GpuiSpinner, NoticeAction, NoticeHeading, NoticeLook,
+};
+use bae_gpui_components::{FieldRowLabel, GpuiFieldRow, GpuiNested, GpuiTextField, NestedPart};
+use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, InputKind, TextEditor};
+use gpui::{
+    px, App, Context, Entity, FocusHandle, Focusable, IntoElement, SharedString, Subscription,
+    Task, Window,
+};
+
+use crate::settings_pane_parts::SettingsPaneParts;
+
+pub(crate) struct DiscogsKey<S: LibrarySettings> {
+    parts: SettingsPaneParts,
+    settings: Arc<S>,
+    /// The key being typed, seeded from the keyring and kept after a rejected save, so that a typo
+    /// can be fixed.
+    field: Entity<TextEditor>,
+    save_focus: FocusHandle,
+    check_focus: FocusHandle,
+    details_focus: FocusHandle,
+    /// Whether the field has any text, which Save needs.
+    has_draft: bool,
+    /// Whether a save of the typed key runs.
+    saving: bool,
+    /// Whether the check that `check` runs asks Discogs about the stored key.
+    checking: bool,
+    /// The read of the stored key, which closing the pane ends.
+    read: Task<()>,
+    /// The check of the stored key, which closing the pane ends.
+    check: Task<()>,
+    /// Whether Discogs turned down the key last saved. Core keeps no rejected key, so its status
+    /// does not say so.
+    was_rejected: bool,
+    save_error: Option<DisplayError>,
+    read_error: Option<DisplayError>,
+    /// Whether the rows show.
+    shows: bool,
+    /// Whether the field shows and is on, so that it takes the keyboard as this turns true.
+    takes_keys: bool,
+    _subscriptions: [Subscription; 2],
+}
+
+impl<S: LibrarySettings> DiscogsKey<S> {
+    pub(crate) fn new(
+        parts: SettingsPaneParts,
+        settings: Arc<S>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let strings = parts.strings.read(cx);
+        let options = EditorOptions {
+            id: "discogs-key".into(),
+            label: text!(strings, Localizable, "API key").into_owned().into(),
+            placeholder: text!(strings, Localizable, "Your free Discogs key").into_owned().into(),
+            input: InputKind::Text,
+        };
+        let field = BoxedField::editor(options, String::new(), parts.theme.clone(), window, cx);
+        let subscriptions = [
+            cx.subscribe(&field, |key, field, event, cx| {
+                if matches!(event, EditorEvent::Edited { .. }) {
+                    let has_draft = !field.read(cx).text().is_empty();
+                    if key.was_rejected || has_draft != key.has_draft {
+                        key.was_rejected = false;
+                        key.has_draft = has_draft;
+                        cx.notify();
+                    }
+                }
+            }),
+            cx.observe_in(&parts.config, window, |key, _, window, cx| key.follow(window, cx)),
+        ];
+        let mut key = Self {
+            settings,
+            field,
+            save_focus: cx.focus_handle(),
+            check_focus: cx.focus_handle(),
+            details_focus: cx.focus_handle(),
+            has_draft: false,
+            saving: false,
+            checking: false,
+            read: Task::ready(()),
+            check: Task::ready(()),
+            was_rejected: false,
+            save_error: None,
+            read_error: None,
+            shows: false,
+            takes_keys: false,
+            parts,
+            _subscriptions: subscriptions,
+        };
+        key.follow(window, cx);
+        key
+    }
+
+    fn status(&self, cx: &App) -> BridgeDiscogsTokenStatus {
+        self.parts.config.read(cx).discogs_token_status
+    }
+
+    /// Whether Search Discogs is switched on, key or no key.
+    fn is_on(&self, cx: &App) -> bool {
+        let catalogs = &self.parts.config.read(cx).lookup_catalogs;
+        catalogs.iter().any(|setting| {
+            setting.catalog == BridgeLookupCatalog::Discogs
+                && setting.availability != BridgeSourceAvailability::Off
+        })
+    }
+
+    fn takes_key(&self, cx: &App) -> bool {
+        let status = self.status(cx);
+        !self.is_on(cx)
+            || matches!(
+                status,
+                BridgeDiscogsTokenStatus::NotConfigured | BridgeDiscogsTokenStatus::Rejected
+            )
+    }
+
+    /// Whether a save or a check of the key runs.
+    fn runs(&self) -> bool {
+        self.saving || self.checking
+    }
+
+    /// Nothing to show: a key that works, which the switch's row says, with no check running and
+    /// nothing gone wrong.
+    fn is_blank(&self, cx: &App) -> bool {
+        self.is_on(cx)
+            && self.status(cx) == BridgeDiscogsTokenStatus::Valid
+            && !self.runs()
+            && !self.was_rejected
+            && self.save_error.is_none()
+            && self.read_error.is_none()
+    }
+
+    /// Takes what the config says now. The rows that start to show read the stored key and check
+    /// it, and the field that starts to take keys takes the keyboard.
+    fn follow(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let on = self.is_on(cx);
+        self.field.update(cx, |field, cx| field.set_enabled(on, window, cx));
+        let takes_keys = on && self.takes_key(cx);
+        if takes_keys && !self.takes_keys {
+            self.field.focus_handle(cx).focus(window, cx);
+        }
+        self.takes_keys = takes_keys;
+        let shows = !self.is_blank(cx);
+        if shows && !self.shows {
+            if self.status(cx) == BridgeDiscogsTokenStatus::NotConfigured {
+                self.recheck(cx);
+            } else {
+                self.read_key(true, window, cx);
+            }
+        }
+        self.shows = shows;
+    }
+
+    /// Fills the field with the stored key, and then checks it where `then_check`.
+    fn read_key(&mut self, then_check: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let read = self.settings.clone().get_discogs_token();
+        let mut sent = self.parts.command();
+        self.read = cx.spawn_in(window, async move |key, cx| {
+            let outcome = sent.run(read).await;
+            // A closed pane dropped this task, so the pane is open.
+            drop(key.update_in(cx, |key, window, cx| {
+                key.took_key(outcome, window, cx);
+                if then_check {
+                    key.recheck(cx);
+                }
+            }));
+            drop(sent);
+        });
+    }
+
+    fn took_key(
+        &mut self,
+        outcome: Result<Option<String>, BridgeError>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match outcome {
+            Ok(Some(stored)) => {
+                self.has_draft = !stored.is_empty();
+                self.field.update(cx, |field, cx| field.set_text(stored, window, cx));
+                self.read_error = None;
+            }
+            Ok(None) => warn_discogs_key_missing(),
+            Err(error) => {
+                error_failed_call("Read the stored Discogs key", &error);
+                let strings = self.parts.strings.read(cx);
+                self.read_error = error.display_error(strings).map(|error| {
+                    error.rewording(|line| {
+                        text!(
+                            strings,
+                            Localizable,
+                            "Could not read the stored Discogs key: %@",
+                            line
+                        )
+                        .into_owned()
+                    })
+                });
+            }
+        }
+        cx.notify();
+    }
+
+    /// Asks core to check the stored key, which it does only for one it has not checked yet. The
+    /// check takes the place of one that runs.
+    fn recheck(&mut self, cx: &mut Context<Self>) {
+        self.checking = self.status(cx) == BridgeDiscogsTokenStatus::Unvalidated;
+        let call = self.settings.clone().revalidate_discogs_token();
+        let mut sent = self.parts.command();
+        self.check = cx.spawn(async move |key, cx| {
+            let outcome = sent.run(call).await;
+            // A closed pane dropped this task, so the pane is open.
+            drop(key.update(cx, |key, cx| key.rechecked(outcome, cx)));
+            drop(sent);
+        });
+        cx.notify();
+    }
+
+    fn rechecked(&mut self, outcome: Result<(), BridgeError>, cx: &mut Context<Self>) {
+        let changed = std::mem::take(&mut self.checking) || outcome.is_err();
+        if let Err(error) = outcome {
+            error_failed_call("Re-check the Discogs key", &error);
+            let strings = self.parts.strings.read(cx);
+            self.save_error = error.display_error(strings).map(|error| {
+                error.rewording(|line| {
+                    text!(strings, Localizable, "Could not re-check the Discogs key: %@", line)
+                        .into_owned()
+                })
+            });
+        }
+        self.shows = !self.is_blank(cx);
+        if changed {
+            cx.notify();
+        }
+    }
+
+    /// Asks Discogs about the typed key and stores it. A save goes on when the pane closes, and
+    /// what goes wrong then shows in the window's alert.
+    fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.save_error = None;
+        self.read_error = None;
+        self.was_rejected = false;
+        self.saving = true;
+        let token = self.field.read(cx).text().to_owned();
+        let save = self.settings.clone().save_discogs_token(token);
+        let mut sent = self.parts.command();
+        let (ui, strings) = (self.parts.ui.clone(), self.parts.strings.clone());
+        let window = window.window_handle().window_id();
+        cx.spawn(async move |key, cx| {
+            let outcome = sent.run(save).await;
+            cx.update(|cx| {
+                let rejected = matches!(outcome, Ok(BridgeDiscogsSaveOutcome::Rejected));
+                let strings = strings.read(cx);
+                let failure = match outcome {
+                    Ok(BridgeDiscogsSaveOutcome::Rejected) => {
+                        Some(DisplayError::new(text!(strings, Localizable, "Invalid key").into()))
+                    }
+                    Ok(_) => None,
+                    Err(error) => {
+                        error_failed_call("Save the Discogs key", &error);
+                        error.display_error(strings)
+                    }
+                };
+                let failure = failure.map(|failure| {
+                    failure.rewording(|line| {
+                        text!(strings, Localizable, "Could not save the Discogs key: %@", line)
+                            .into_owned()
+                    })
+                });
+                let shown = key.update(cx, |key, cx| key.saved(rejected, failure.clone(), cx));
+                // The pane closed, so the window's alert says what went wrong.
+                if let (Err(_), Some(failure)) = (shown, failure) {
+                    ui.update(cx, |ui, cx| ui.show_error(window, failure, None, cx));
+                }
+            });
+            drop(sent);
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn saved(&mut self, rejected: bool, failure: Option<DisplayError>, cx: &mut Context<Self>) {
+        self.saving = false;
+        // A rejected key says so under the field, and every other failure in a notice of its own.
+        if rejected {
+            self.was_rejected = true;
+        } else {
+            self.save_error = failure;
+        }
+        self.shows = !self.is_blank(cx);
+        cx.notify();
+    }
+
+    /// The key's rows under the Discogs switch, or none for a key that works.
+    pub(crate) fn rows(
+        &self,
+        theme: GpuiTheme,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<GpuiNested> {
+        if self.is_blank(cx) {
+            return None;
+        }
+        let on = self.is_on(cx);
+        let status = self.status(cx);
+        let mut parts = Vec::new();
+        if self.takes_key(cx) {
+            parts.push(NestedPart::Field(self.field_row(on, theme, cx)));
+        }
+        if on && (status == BridgeDiscogsTokenStatus::Rejected || self.was_rejected) {
+            let strings = self.parts.strings.read(cx);
+            let title: SharedString =
+                text!(strings, Localizable, "Invalid key").into_owned().into();
+            let notice = GpuiNotice::new(
+                "discogs-key-invalid",
+                NoticeHeading::Line(title),
+                StatusTone::Danger,
+                NoticeLook::Filled(Default::default()),
+            );
+            parts.push(NestedPart::Content(notice.element(theme, strings, cx)));
+        }
+        if on && status == BridgeDiscogsTokenStatus::Unvalidated {
+            parts.push(NestedPart::Content(self.unchecked_notice(theme, cx)));
+        }
+        let strings = self.parts.strings.read(cx);
+        if self.runs() {
+            let checking: SharedString =
+                text!(strings, Localizable, "Checking the key with Discogs…").into_owned().into();
+            let spinner = GpuiSpinner::new(checking, theme).sized(px(12.));
+            parts.push(NestedPart::Content(spinner.into_any_element()));
+        }
+        if let Some(error) = &self.save_error {
+            let notice = FailureNotice {
+                id: "discogs-key-save-failed",
+                title: None,
+                error,
+                look: NoticeLook::Filled(Default::default()),
+                retry: None,
+                details_focus: self.details_focus.clone(),
+            };
+            parts.push(NestedPart::Content(notice.element(
+                self.parts.presentations.downgrade(),
+                &self.parts.strings,
+                theme,
+                cx,
+            )));
+        }
+        if let Some(error) = self.read_error.clone() {
+            let key = cx.weak_entity();
+            let notice = FailedReadNotice {
+                id: "discogs-key-read-failed",
+                error,
+                retry: std::rc::Rc::new(move |window, cx| {
+                    // A released key belongs to a pane that closed.
+                    drop(key.update(cx, |key, cx| {
+                        key.read_error = None;
+                        key.read_key(false, window, cx);
+                        cx.notify();
+                    }));
+                }),
+            };
+            parts.push(NestedPart::Content(notice.element(
+                &self.parts.presentations,
+                &self.parts.strings,
+                theme,
+                window,
+                cx,
+            )));
+        }
+        Some(GpuiNested { parts })
+    }
+
+    /// The field and Save, off while Search Discogs is off.
+    fn field_row(&self, on: bool, theme: GpuiTheme, cx: &mut Context<Self>) -> GpuiFieldRow {
+        let strings = self.parts.strings.read(cx);
+        let direction = TextDirection::translated(strings);
+        let save: SharedString = text!(strings, Localizable, "Save").into_owned().into();
+        let enabled = on && self.has_draft && !self.runs();
+        let key = cx.weak_entity();
+        let save = GpuiButton { kind: ButtonKind::FieldAction, ..Default::default() }.element(
+            Control::new("discogs-key-save", save, &self.save_focus).enabled(enabled),
+            theme,
+            ButtonAction::Press,
+            move |window, cx| {
+                // The button of a closed pane is not on screen.
+                drop(key.update(cx, |key, cx| key.save(window, cx)));
+            },
+            cx,
+        );
+        let field = GpuiTextField { label: None, editor: self.field.clone(), note: None }
+            .element(None, direction, theme, cx);
+        GpuiFieldRow { label: FieldRowLabel::Hidden, field, after: Some(save) }
+    }
+
+    /// That the saved key has not been checked, with Check now.
+    fn unchecked_notice(&self, theme: GpuiTheme, cx: &mut Context<Self>) -> gpui::AnyElement {
+        let strings = self.parts.strings.read(cx);
+        let title: SharedString =
+            text!(strings, Localizable, "Key not checked").into_owned().into();
+        let advice: SharedString =
+            text!(strings, Localizable, "Your key is saved.").into_owned().into();
+        let check: SharedString = text!(strings, Localizable, "Check now").into_owned().into();
+        let mut notice = GpuiNotice::new(
+            "discogs-key-unchecked",
+            NoticeHeading::Titled { title, advice: Some(advice), listed: Vec::new() },
+            StatusTone::Warning,
+            NoticeLook::Filled(Default::default()),
+        );
+        let key = cx.weak_entity();
+        notice.action = Some(
+            NoticeAction::new(
+                Control::new("discogs-check-now", check, &self.check_focus),
+                move |_, cx| {
+                    // The button of a closed pane is not on screen.
+                    drop(key.update(cx, |key, cx| key.recheck(cx)));
+                },
+            )
+            .enabled(!self.runs()),
+        );
+        notice.element(theme, strings, cx)
+    }
+}

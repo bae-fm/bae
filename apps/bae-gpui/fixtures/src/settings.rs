@@ -4,6 +4,7 @@
 pub mod appearance;
 pub mod automation;
 pub mod devices;
+pub mod import;
 pub mod library;
 pub mod playback;
 pub mod storage;

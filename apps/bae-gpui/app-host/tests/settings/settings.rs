@@ -8,6 +8,9 @@ use gpui::{px, size, TestAppContext};
 
 use crate::FakeApp;
 
+/// The view of the window's pane list, for a budget that says it does not render.
+const PANE_LIST: &str = "bae_gpui_settings_window::settings_sidebar_view::SettingsSidebarView";
+
 /// The app with the fake core's library open and its Settings window over it.
 struct Settings {
     app: FakeApp,
@@ -170,13 +173,23 @@ mod appearance_settings_tab_tests_order;
 
 mod cast_settings_interaction_tests;
 
+mod discogs_key_focus_tests;
+
+mod find_online_source_switch_tests;
+
+mod info_tip_tests;
+
 mod library_settings_interaction_tests;
+
+mod mac_settings_import_tests;
 
 mod mac_settings_playback_tests;
 
 mod mac_settings_transfers_tests;
 
 mod playback_settings_interaction_tests;
+
+mod redundant_icons_hidden_tests;
 
 mod screen_reader_tests;
 

@@ -2952,13 +2952,16 @@ everything it asked has answered.
 
 Discogs needs an API key; without one it is not asked. Its switch moves
 without a key: switched on with none, Discogs waits for one, and switched off,
-its key is cleared (Settings asks first when one is saved). On the Mac, Import
-settings dims and disables the key field while Search Discogs is off. Saving a
-key, or checking a stored one again, asks Discogs whether it works, and the key's
-setting says so while it asks, with Save off until Discogs answers. On the Mac,
-a save goes on when the person leaves the pane, and a key Discogs rejects or a
-save that fails after they left shows in an alert; leaving the pane ends a check
-of the stored key. When a
+its key is cleared (Settings asks first when one is saved). bae keeps the key in
+the system keyring. On macOS, Windows and Linux, Import settings dims and
+disables the key field while Search Discogs is off, the field takes the keyboard
+as it shows and as Search Discogs is switched on, and the field starts with the
+stored key. On Windows and Linux, a stored key that bae cannot read shows why,
+with *Retry*. Saving a key, or checking a stored one again, asks Discogs whether
+it works, and the key's setting says so while it asks, with Save off until
+Discogs answers. On macOS, Windows and Linux, a save goes on when the person
+leaves the pane, and a key Discogs rejects or a save that fails after they left
+shows in an alert; leaving the pane ends a check of the stored key. When a
 check cannot reach Discogs, bae keeps the key and marks it unvalidated. On
 macOS, Windows and Linux, Import settings shows *Key not checked*, says
 “Your key is saved.” and offers *Check now* to ask Discogs again. On these
@@ -2979,10 +2982,11 @@ loses the " (2)" Discogs adds to tell two of one name apart: the
 id tells them apart, and the name is what a release prints. Either catalog can be
 switched off, but not the last one asked. A library left asking none, its
 last asked catalog having lost its key, has nothing to search, and Find online
-says so. On a Mac, the ⓘ after each catalog's search setting in Import settings
-opens a popover that says what the catalog is, with its name a link to its
-site; Discogs's also links to the page that gives a free API key. VoiceOver
-reads each of these links as a link, and a link underlines under the pointer.
+says so. On macOS, Windows and Linux, the ⓘ after each catalog's search setting
+in Import settings opens a popover that says what the catalog is, with its name a
+link to its site; Discogs's also links to the page that gives a free API key and
+says where bae keeps the key. A screen reader reads each of these links as a
+link, and a link underlines under the pointer.
 A catalog switched off is asked nothing: a read
 of a release asks its own catalog, and of the documents its pages link, only
 those on a catalog switched on; the rest it names as not asked, and a later

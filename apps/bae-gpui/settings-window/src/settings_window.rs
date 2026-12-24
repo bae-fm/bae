@@ -9,7 +9,9 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
     BridgeError, BugReporter,
 };
-use bae_gpui_bae_kit_services::{AppService, DeviceStorageStore, Library, LibraryCalls};
+use bae_gpui_bae_kit_services::{
+    AppService, ConfigStore, DeviceStorageStore, Library, LibraryCalls,
+};
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
 use bae_gpui_bae_kit_views::{
     focus::{self, CloseWindow},
@@ -37,6 +39,7 @@ use crate::{
     settings_about::{BuildStamp, GpuiSettingsAbout},
     settings_appearance::GpuiSettingsAppearance,
     settings_automation::GpuiSettingsAutomation,
+    settings_import::{GpuiSettingsImport, ImportPaneCalls},
     settings_library::{
         FolderOpener, GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores,
         LibrarySettingsStores, MakeLibraryPage,
@@ -105,6 +108,8 @@ fn pane_maker<H: DesktopServices + LibraryCalls>(
     storage: Entity<DeviceStorageStore>,
     build: BuildStamp,
     servers: ServerPaneStores<H>,
+    config: ConfigStore,
+    import: ImportPaneCalls<H>,
 ) -> MakePane {
     // A page of the Library pane that is not built shows its heading alone.
     let unbuilt: MakeLibraryPage = Rc::new(|_, cx| cx.new(|_| Empty).into());
@@ -191,7 +196,13 @@ fn pane_maker<H: DesktopServices + LibraryCalls>(
             let logo = pane.read(cx).logo();
             Some(Pane::UnderLogo(pane.into(), logo.into()))
         }
-        SettingsPage::Import | SettingsPage::SaveAs => None,
+        SettingsPage::Import => {
+            let pane = cx.new(|cx| {
+                GpuiSettingsImport::new(parts.clone(), config.clone(), import.clone(), window, cx)
+            });
+            Some(Pane::Titled(pane.into()))
+        }
+        SettingsPage::SaveAs => None,
     })
 }
 
@@ -258,6 +269,7 @@ impl GpuiSettingsWindow {
         stores: &AppService<H>,
         library_stores: LibrarySettingsStores<H>,
         device_storage: Entity<DeviceStorageStore>,
+        import: ImportPaneCalls<H>,
         library: Rc<Library<H>>,
         strings: Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
@@ -328,6 +340,8 @@ impl GpuiSettingsWindow {
             device_storage,
             build,
             servers,
+            stores.config_store().clone(),
+            import,
         );
         let page = navigation.read(cx).selected_page();
         // The window takes the keys before the pane is made, so that a pane can take them.

@@ -14,13 +14,28 @@ pub struct FakeConfigSettings {
     refusals: Arc<Mutex<Vec<BridgeError>>>,
     servers: Arc<FakeServers>,
     mcp_token: Mutex<String>,
-    discogs: Mutex<Discogs>,
+    discogs: Arc<Mutex<FakeDiscogs>>,
 }
 
-struct Discogs {
-    token: Option<String>,
-    save: BridgeDiscogsSaveOutcome,
-    recheck: Option<BridgeDiscogsTokenStatus>,
+/// The stored Discogs key, and what Discogs answers about a key.
+pub struct FakeDiscogs {
+    pub token: Option<String>,
+    /// Why the keyring does not give the stored key, when it does not.
+    pub read_refusal: Option<BridgeError>,
+    pub save: BridgeDiscogsSaveOutcome,
+    /// The status a check gives the stored key, or none where it leaves the status.
+    pub recheck: Option<BridgeDiscogsTokenStatus>,
+}
+
+impl Default for FakeDiscogs {
+    fn default() -> Self {
+        Self {
+            token: None,
+            read_refusal: None,
+            save: BridgeDiscogsSaveOutcome::Valid,
+            recheck: None,
+        }
+    }
 }
 
 impl FakeConfigSettings {
@@ -30,6 +45,7 @@ impl FakeConfigSettings {
         edit_result: Result<(), BridgeError>,
         refusals: Arc<Mutex<Vec<BridgeError>>>,
         servers: Arc<FakeServers>,
+        discogs: Arc<Mutex<FakeDiscogs>>,
     ) -> Self {
         Self {
             refusals,
@@ -38,11 +54,7 @@ impl FakeConfigSettings {
             edit_result,
             servers,
             mcp_token: Mutex::new("fixture-token".into()),
-            discogs: Mutex::new(Discogs {
-                token: None,
-                save: BridgeDiscogsSaveOutcome::Valid,
-                recheck: None,
-            }),
+            discogs,
         }
     }
 
@@ -203,7 +215,13 @@ impl FakeConfigSettings {
 
     pub async fn get_discogs_token(&self) -> Result<Option<String>, BridgeError> {
         self.line
-            .call("get_discogs_token", "", || Ok(self.discogs.lock().unwrap().token.clone()))
+            .call("get_discogs_token", "", || {
+                let discogs = self.discogs.lock().unwrap();
+                match &discogs.read_refusal {
+                    Some(refusal) => Err(refusal.clone()),
+                    None => Ok(discogs.token.clone()),
+                }
+            })
             .await
     }
 

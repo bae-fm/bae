@@ -4,6 +4,7 @@ mod about;
 mod appearance;
 mod automation;
 mod devices;
+mod import;
 mod library;
 mod playback;
 mod storage;
@@ -23,6 +24,7 @@ pub(super) const SCENES: &[&[Scene<Draw>]] = &[
     &appearance::SCENES,
     &automation::SCENES,
     &devices::SCENES,
+    &import::SCENES,
     &library::SCENES,
     &playback::SCENES,
     &storage::SCENES,
