@@ -2,7 +2,7 @@
 //! and what closing it drops.
 
 use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory};
-use bae_gpui_work_budgets::album_page_in_grid;
+use bae_gpui_work_budgets::{album_page_in_grid, album_page_read_again};
 use gpui::TestAppContext;
 
 use super::stage::{page, PageStage};
@@ -75,6 +75,26 @@ async fn a_failed_read_of_a_picked_release_shows_its_error(_cx: &mut TestAppCont
     assert!(stage.grid.bounds("album-panel-read-failure-retry").is_none());
     let request = stage.calls("subscribe_album_track_list.set_id");
     assert!(request.last().unwrap().contains("release-4b"), "{request:?}");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_read_that_answers_after_it_failed_shows_the_page_again(_cx: &mut TestAppContext) {
+    let mut stage = PageStage::open(Albums::flat(6), |_| {}).await;
+    let answered = page(4, &["release-4"], "release-4");
+    stage.open_page(4, &answered);
+    let failure = BridgeError::diagnostic(BridgeErrorCategory::Network, "offline");
+    stage.fail_release_read(failure);
+    assert!(stage.grid.bounds("album-panel-read-failure-retry").is_some());
+
+    // The read's next answer is the one it gave before it failed.
+    stage.within(album_page_read_again(), |stage| {
+        stage.answer_release_read(&answered);
+    });
+
+    assert!(stage.grid.bounds("album-panel-read-failure-retry").is_none());
+    let words = stage.words();
+    assert!(words.iter().any(|word| word == "Album 4 Track 1-01"), "{words:?}");
     stage.finish();
 }
 

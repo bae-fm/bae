@@ -14,6 +14,20 @@ use gpui::{App, Context, Entity};
 
 use crate::{KeyedDetailQuery, KeyedDetailReader, LibraryProjectionState};
 
+/// What one live read of the page answered so far.
+struct Read<V> {
+    /// Its last value, which a failure after it keeps.
+    value: Option<Option<V>>,
+    /// Why it failed, none once it answered again.
+    failure: Option<DisplayError>,
+}
+
+impl<V> Default for Read<V> {
+    fn default() -> Self {
+        Self { value: None, failure: None }
+    }
+}
+
 macro_rules! album_reads {
     ($album_id:ident, $request:ident; $($field:ident, $id:ty, $key:ident, $subscribe:ident => $answer:ty),+ $(,)?) => {
         pub trait AlbumPageReads: Send + Sync + 'static {
@@ -30,7 +44,14 @@ macro_rules! album_reads {
 
         #[derive(Default)]
         struct Answers {
-            $($field: Option<Option<$answer>>,)+
+            $($field: Read<$answer>,)+
+        }
+
+        impl Answers {
+            /// Why a read that has not answered since it failed did so.
+            fn failure(&self) -> Option<DisplayError> {
+                [$(self.$field.failure.as_ref()),+].into_iter().flatten().next().cloned()
+            }
         }
 
         /// Follows the current album and release selection while the page shows.
@@ -85,12 +106,14 @@ macro_rules! album_reads {
                 let $album_id = $request.album_id.clone();
                 if previous != Some(&$request) {
                     let same_album = previous.is_some_and(|old| old.album_id == $album_id);
-                    let head = same_album.then(|| self.answers.head.take()).flatten();
-                    self.answers = Answers { head, ..Answers::default() };
+                    // The head's read goes on for another release of the same album, with
+                    // what it answered and whether it failed.
+                    let head = same_album.then(|| std::mem::take(&mut self.answers.head));
+                    self.answers = Answers { head: head.unwrap_or_default(), ..Answers::default() };
                     if !same_album && self.state != LibraryProjectionState::default() {
                         self.state = LibraryProjectionState::default();
                         cx.notify();
-                    } else if self.set_error(None) == Delivery::Changed {
+                    } else if self.set_error(self.answers.failure()) == Delivery::Changed {
                         cx.notify();
                     }
                 }
@@ -103,21 +126,22 @@ macro_rules! album_reads {
                         |id| reads.$subscribe(id.clone()),
                         &self.count,
                         cx,
-                        |page, _, answer, cx| match answer {
-                            Ok(value) => {
-                                page.answers.$field = Some(value);
-                                page.publish()
+                        |page, _, answer, cx| {
+                            match answer {
+                                Ok(value) => {
+                                    page.answers.$field = Read { value: Some(value), failure: None };
+                                }
+                                Err(error) => {
+                                    page.answers.$field.failure = page.display_error(error, cx);
+                                }
                             }
-                            Err(error) => {
-                                let error = page.display_error(error, cx);
-                                page.set_error(error)
-                            }
+                            page.publish()
                         },
                         move |error| on_cancel_error(error),
                     );
                     if let Err(error) = opened {
-                        let error = self.display_error(error, cx);
-                        if self.set_error(error) == Delivery::Changed {
+                        self.answers.$field.failure = self.display_error(error, cx);
+                        if self.publish() == Delivery::Changed {
                             cx.notify();
                         }
                     }
@@ -154,7 +178,7 @@ album_reads! {
 impl Answers {
     fn page(&self) -> Option<Option<AlbumDetail>> {
         let (Some(head), Some(choices), Some(release), Some(track_list)) =
-            (&self.head, &self.choices, &self.release, &self.track_list)
+            (&self.head.value, &self.choices.value, &self.release.value, &self.track_list.value)
         else {
             return None;
         };
@@ -216,17 +240,22 @@ impl AlbumPageReader {
         .detach();
     }
 
+    /// Show what the reads answered: the page once each has answered, unless a delete is
+    /// unanswered, and the failure of a read that has not answered since it failed.
     fn publish(&mut self) -> Delivery {
-        if self.deletes > 0 {
-            return Delivery::Unchanged;
+        let mut delivery = Delivery::Unchanged;
+        if self.deletes == 0 {
+            if let Some(page) = self.answers.page() {
+                if self.state.answer() != Some(page.as_ref()) {
+                    self.state.apply(Ok(page));
+                    delivery = Delivery::Changed;
+                }
+            }
         }
-        let Some(page) = self.answers.page() else { return Delivery::Unchanged };
-        if self.state.answer() == Some(page.as_ref()) {
-            return Delivery::Unchanged;
+        // `apply` clears the error, so the reads' failure is set after it.
+        if self.set_error(self.answers.failure()) == Delivery::Changed {
+            delivery = Delivery::Changed;
         }
-        let error = self.state.error().cloned();
-        self.state.apply(Ok(page));
-        self.state.set_error(error);
-        Delivery::Changed
+        delivery
     }
 }

@@ -389,6 +389,19 @@ impl PageStage {
         self.grid.settle();
     }
 
+    /// Have the live read of the open album's release fail with `error`.
+    pub(super) fn fail_release_read(&mut self, error: BridgeError) {
+        self.handle.album_page_reads().answer_release_failure(error);
+        self.grid.settle();
+    }
+
+    /// Have the live read of the open album's release answer with the release of `page`.
+    pub(super) fn answer_release_read(&mut self, page: &AlbumDetail) {
+        let release = Some(page.release.clone());
+        self.handle.album_page_reads().answer_release(self.request(), release);
+        self.grid.settle();
+    }
+
     /// What the window asks core to show on the open album's page.
     pub(super) fn request(&self) -> BridgeAlbumDetailRequest {
         let ui = self.grid.ui.clone();

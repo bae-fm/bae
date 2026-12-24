@@ -19,6 +19,11 @@ pub fn album_page_in_grid(interaction: &'static str, answers: usize) -> WorkBudg
     )
 }
 
+/// A live read of the album page that answers again after it failed, with no press.
+pub fn album_page_read_again() -> WorkBudget {
+    WorkBudget::discrete("Show the page again").allow_draws(1, "GPUI draws the page again")
+}
+
 /// A press on the album's ⋯ in the library's grid, which opens its menu.
 pub fn album_options_open() -> WorkBudget {
     WorkBudget::discrete("Open the album's options").allow_draws(
