@@ -25,7 +25,7 @@ use crate::{
 
 use bae_gpui_bae_kit_store::PulledValues;
 
-use crate::FakeStream;
+use crate::{storage::StockStorage, FakeStream};
 
 pub struct FakeBridgeHost {
     pub line: OwedAnswers,
@@ -280,6 +280,8 @@ pub struct FakeLibrary {
     pub admin_changes: BridgeAdminChanges,
     /// The pairing that Add device starts.
     pub pairing: BridgeAddDevice,
+    /// Fills the open library's storage, which otherwise has no releases.
+    pub storage: Option<StockStorage>,
 }
 
 impl FakeLibrary {
@@ -383,6 +385,7 @@ impl FakeLibrary {
                 code: "PAIR-CODE".into(),
                 qr_text: "PAIR-CODE".into(),
             },
+            storage: None,
             membership: Ok(BridgeMembership {
                 members: vec![people
                     .own
@@ -452,7 +455,7 @@ impl FakeLibrary {
             people: Arc::new(FakePeople::new(session.clone(), self.people.clone())),
             images: self.images.for_session(session.clone()),
             history: self.history.clone(),
-            storage: crate::FakeStorage::new(session.clone()),
+            storage: crate::FakeStorage::stocked(session.clone(), self.storage.as_ref()),
             settings,
         }))
     }
@@ -533,6 +536,8 @@ impl LibrarySessionHandle for FakeAppHandle {
     fn transfer_sources(&self) -> TransferSources<Self::Transfers> {
         let line = &self.settings.line;
         let outbox = crate::FakeOutbox::new(line);
+        let download_releases = FakeStream::new(line, "feed_download_transfers");
+        self.storage.transfers.start_library(&outbox, &download_releases);
         TransferSources {
             uploads_paused: self.sync().subscribe_uploads_paused(),
             download_counts: self
@@ -544,7 +549,7 @@ impl LibrarySessionHandle for FakeAppHandle {
                 .subscribe(line, "subscribe_download_counts"),
             upload_releases: outbox.releases,
             upload_total: outbox.total,
-            download_releases: FakeStream::new(line, "feed_download_transfers"),
+            download_releases,
         }
     }
 
@@ -785,7 +790,9 @@ impl DesktopServices for FakeAppHandle {
     fn desktop_sources(
         &self,
     ) -> DesktopSources<FakeStream<BridgeTransfersFastValueChange>, Self::ImportPercents> {
-        self.desktop.sources(self.settings.config.subscribe_subsonic())
+        let sources = self.desktop.sources(self.settings.config.subscribe_subsonic());
+        self.storage.transfers.start_desktop(&sources);
+        sources
     }
 
     fn import_list(&self, _: Arc<dyn BugReporter>) -> ImportListHandle {

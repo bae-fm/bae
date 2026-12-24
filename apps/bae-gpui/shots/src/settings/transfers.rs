@@ -1,6 +1,6 @@
 //! The Settings window on its Transfers pane.
 
-use bae_gpui_app_host::SettingsStep;
+use bae_gpui_app_test_support::WindowStep;
 use bae_gpui_fixtures::settings as fixture;
 use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
 
@@ -12,7 +12,7 @@ pub(super) const SCENES: [Scene<Draw>; 2] = [
     shot("gpui.settings.transfers.uploads-paused", uploads_paused),
 ];
 
-const OPEN: [SettingsStep; 1] = [SettingsStep::Click("Transfers")];
+const OPEN: [WindowStep; 1] = [WindowStep::Click("Transfers")];
 
 fn transfers(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
     window(renderer, name, board, fixture::library(), &OPEN)

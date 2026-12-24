@@ -107,7 +107,10 @@ pub use {
         ReleaseEditPart,
     },
     search::FakeSearch,
-    storage::{Answers, FakeDeviceStorage, FakeStorage, FakeStorageSetupRun},
+    storage::{
+        Answers, FakeDeviceStorage, FakeStorage, FakeStorageSetupRun, FakeTransferValues,
+        Selections, StockStorage,
+    },
     track_lists::FakeTrackLists,
     transfers::{FakeAppHandleDownloads, FakeDownloads, FakeOutbox, FakeReleaseEditor},
     works::FakeWorkReads,

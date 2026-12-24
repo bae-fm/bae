@@ -5,8 +5,9 @@ use std::rc::Rc;
 
 use bae_gpui_app_host::{
     devices_window::{DevicesWindow, OpenDevices},
-    FakeApp, SceneWindow, SettingsStep,
+    FakeApp, SceneWindow,
 };
+use bae_gpui_app_test_support::WindowStep;
 use bae_gpui_bae_kit::{
     BridgeAddDeviceEnd, BridgeAddDeviceRequest, BridgeAddDeviceStatus, BridgeCloudProvider,
     BridgeProviderSignOut,
@@ -119,7 +120,7 @@ fn sheet(
     then: impl FnOnce(&mut SceneWindow<'_, DevicesWindow>, &OpenDevices) -> gpui::Result<()>,
 ) -> gpui::Result<CapturedShot> {
     page(renderer, name, board, fixture::library(), |scene, open| {
-        scene.step(SettingsStep::Click("Add device…"))?;
+        scene.step(WindowStep::Click("Add device…"))?;
         then(scene, open)
     })
 }

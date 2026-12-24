@@ -1,7 +1,11 @@
-//! Windows that interaction tests open.
+//! Windows that interaction tests and scenes open, and what a person does to them.
 
 #[cfg(debug_assertions)]
 mod harness_window;
+#[cfg(debug_assertions)]
+mod window_step;
 
 #[cfg(debug_assertions)]
 pub use harness_window::{painted_elements, HarnessWindow};
+#[cfg(debug_assertions)]
+pub use window_step::WindowStep;

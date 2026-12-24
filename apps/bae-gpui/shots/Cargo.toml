@@ -53,7 +53,6 @@ ignored = [
     "bae-gpui-album-grid",
     "bae-gpui-album-page",
     "bae-gpui-album-tracks",
-    "bae-gpui-app-test-support",
     "bae-gpui-bae-kit-services",
     "bae-gpui-bae-kit-store",
     "bae-gpui-bae-kit-views",

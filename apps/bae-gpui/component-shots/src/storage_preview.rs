@@ -8,11 +8,17 @@ use bae_gpui_bae_kit::{
     BridgeReleaseUploadTransfer, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
     BridgeUploadBar, BugReporter, RecordingBugReporter,
 };
-use bae_gpui_bae_kit_store::{DownloadStore, LatestFeed, OutboxStore};
-use bae_gpui_fake_core::{FakeDownloads, FakeOutbox, FakeStream, OwedAnswers, SettleStep};
+use bae_gpui_bae_kit_services::{PreparedLibrary, StorageManagerStore};
+use bae_gpui_bae_kit_store::{DownloadStore, LatestFeed, OutboxStore, UnansweredCount};
+use bae_gpui_fake_core::{
+    FakeAppHandle, FakeBridgeHost, FakeDownloads, FakeLibrary, FakeOutbox, FakeStream, OwedAnswers,
+    SettleStep,
+};
+use bae_gpui_fixtures::storage::StorageBoard;
+use bae_gpui_services::desktop_services::DesktopServices;
 use bae_gpui_shots_harness::{component_settle, BaeShotLook};
 use bae_gpui_storage_cells::StorageChipParts;
-use gpui::{AnyWindowHandle, App, AppContext, Global, HeadlessAppContext, Window};
+use gpui::{AnyWindowHandle, App, AppContext, Entity, Global, HeadlessAppContext, Window};
 
 /// The line a preview's transfers answer on, and the feeds that fill its stores until the
 /// capture ends. A capture draws one scene in its own app, so this global is that scene's.
@@ -40,8 +46,19 @@ pub(super) fn chip_parts(
     window: &mut Window,
     cx: &mut App,
 ) -> StorageChipParts {
+    chip_parts_on(OwedAnswers::default(), uploads, pins, moves, window, cx)
+}
+
+/// [`chip_parts`], whose transfers answer on `line`.
+fn chip_parts_on(
+    line: OwedAnswers,
+    uploads: &[(&str, f64)],
+    pins: &[(&str, f64)],
+    moves: &[(&str, f64)],
+    window: &mut Window,
+    cx: &mut App,
+) -> StorageChipParts {
     let parts = window.use_keyed_state("storage-preview", cx, |_, cx| {
-        let line = OwedAnswers::default();
         let outbox = FakeOutbox::new(&line);
         let downloads = FakeDownloads::new(&line);
         let moving = FakeStream::new(&line, "feed_download_transfers.moves");
@@ -111,6 +128,42 @@ pub(super) fn chip_parts(
         }
     });
     parts.read(cx).clone()
+}
+
+/// The open library that the previews of the table and of the window read: a board's releases
+/// over a fake core, whose answers [`settle_with_transfers`] delivers.
+pub(super) struct PreviewLibrary {
+    pub host: Arc<FakeBridgeHost>,
+    pub library: Arc<FakeLibrary>,
+    pub handle: Arc<FakeAppHandle>,
+    pub chips: StorageChipParts,
+    pub manager: Entity<StorageManagerStore>,
+    pub unanswered: UnansweredCount,
+}
+
+/// The library of `board`'s releases, with Field Recordings on its way to the cloud.
+pub(super) fn preview_library(
+    board: fn() -> StorageBoard,
+    window: &mut Window,
+    cx: &mut App,
+) -> PreviewLibrary {
+    let host = window.use_keyed_state("storage-preview-core", cx, |_, _| Arc::new(board().host()));
+    let host = host.read(cx).clone();
+    let uploads = [("rel-field-recordings", 0.62)];
+    let chips = chip_parts_on(host.line.clone(), &uploads, &[], &[], window, cx);
+    let opened = window.use_keyed_state("storage-preview-library", cx, |_, cx| {
+        let library = host.libraries[0].clone();
+        let handle = host.prepared(library.clone()).open(false).expect("the fake library opens");
+        let unanswered = UnansweredCount::default();
+        let reporter: Arc<dyn BugReporter> = Arc::new(RecordingBugReporter::default());
+        let reads = handle.storage_manager_reads(reporter);
+        let manager = cx.new(|_| {
+            StorageManagerStore::new(reads, unanswered.clone(), |error| panic!("{error}"))
+        });
+        (library, handle, manager, unanswered)
+    });
+    let (library, handle, manager, unanswered) = opened.read(cx).clone();
+    PreviewLibrary { host, library, handle, chips, manager, unanswered }
 }
 
 /// Settle a component, first delivering the transfers its preview stated if it built chip

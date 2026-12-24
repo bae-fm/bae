@@ -306,6 +306,8 @@ mod gpui_storage_toolbar;
 #[cfg(target_os = "linux")]
 mod gpui_storage_usage;
 #[cfg(target_os = "linux")]
+mod gpui_storage_window;
+#[cfg(target_os = "linux")]
 mod gpui_switch;
 #[cfg(target_os = "linux")]
 mod gpui_thumbnail_strip;
@@ -362,6 +364,8 @@ mod gpui_release_identity;
 #[cfg(target_os = "linux")]
 mod gpui_search_field;
 #[cfg(target_os = "linux")]
+mod gpui_table;
+#[cfg(target_os = "linux")]
 mod gpui_text_field;
 #[cfg(target_os = "linux")]
 mod gpui_token;
@@ -398,6 +402,8 @@ mod scenes {
         const COMPONENTS: &[&[Scene<ComponentDraw>]] = &[
             &super::gpui_storage_footer::SCENES,
             &super::gpui_storage_toolbar::SCENES,
+            &super::gpui_storage_window::SCENES,
+            &super::gpui_table::SCENES,
             &super::gpui_transfer_queue_rate::SCENES,
             &super::gpui_window::SCENES,
             &super::gpui_welcome_actions::SCENES,
@@ -666,7 +672,18 @@ mod scenes {
                 |cx, window| super::gpui_folder_picker::settle(scene.name, cx, window),
             );
         }
-        let settle = if scene.name == super::gpui_icon_button::BOXED_HOVER.name {
+        if scene.name.starts_with("gpui.component.storage-window.") {
+            return renderer.capture(
+                scene.name,
+                board,
+                BaeShotLook::COMPONENT,
+                |_, cx| ShotStaging::open_component(cx, scene.draw),
+                |cx, window| super::gpui_storage_window::settle(scene.name, cx, window),
+            );
+        }
+        let settle = if scene.name == super::gpui_table::SELECTED.name {
+            super::gpui_table::settle_selected
+        } else if scene.name == super::gpui_icon_button::BOXED_HOVER.name {
             super::gpui_icon_button::settle_boxed_hover
         } else if scene.name == super::gpui_album_header::UNPLAYABLE_HOVERED.name {
             super::gpui_album_header::settle_hovered

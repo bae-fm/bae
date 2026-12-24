@@ -8,7 +8,8 @@ mod playback;
 mod storage;
 mod transfers;
 
-use bae_gpui_app_host::{FakeApp, SettingsStep};
+use bae_gpui_app_host::FakeApp;
+use bae_gpui_app_test_support::WindowStep;
 use bae_gpui_bae_kit::appearance_preferences::{GpuiAppearance, GpuiAppearanceMode};
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, Scene, ShotRenderer};
@@ -32,7 +33,7 @@ fn window(
     name: &str,
     board: BoardSize,
     host: FakeBridgeHost,
-    steps: &[SettingsStep],
+    steps: &[WindowStep],
 ) -> gpui::Result<CapturedShot> {
     FakeApp::capture_settings(renderer, name, board, host, system(), steps)
 }

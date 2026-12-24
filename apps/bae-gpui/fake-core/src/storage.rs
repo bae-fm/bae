@@ -1,15 +1,17 @@
 use std::sync::{Arc, Mutex};
 
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeFile, BridgeReleaseFilesRequest, BridgeReleaseQueueRun,
-    BridgeReleaseStorageBand, BridgeStorageInspector, BridgeStorageRow, BridgeStorageSelection,
-    BridgeTransfersListCountExtra, BridgeUploadQueueRun,
+    BridgeError, BridgeFile, BridgeImportFastValueChange, BridgeReleaseFilesRequest,
+    BridgeReleaseQueueRun, BridgeReleaseStorageBand, BridgeStorageInspector, BridgeStorageRow,
+    BridgeStorageSelection, BridgeTransfersFastValueChange, BridgeTransfersListCountExtra,
+    BridgeUploadQueueRun,
 };
 use bae_gpui_bae_kit_services::{
     KeyedDetailDelivery, KeyedDetailQuery, LibraryListCount, StorageListRequest,
     StorageManagerReads, StorageReads, StorageSelectionQuery,
 };
-use bae_gpui_bae_kit_store::PulledValues;
+use bae_gpui_bae_kit_store::{FastStream, PulledValues};
+use bae_gpui_services::desktop_subscriptions::DesktopSources;
 
 use crate::{
     list_reads::{fixed, live_list_reads, Changes},
@@ -43,7 +45,63 @@ pub struct FakeStorage {
     pub answers: Option<Answers>,
     /// The error the list's next count read answers with.
     pub count_failure: Arc<Mutex<Option<BridgeError>>>,
+    /// How many releases the list counts, where it counts more than its reads answer.
+    pub count: Option<usize>,
+    /// Core's answer to each selection, in place of one the test owes.
+    pub selections: Option<Selections>,
+    /// What the inspector reads of any release, in place of an answer the test owes.
+    pub inspected: Option<BridgeStorageInspector>,
+    /// What the read of any file's details answers, in place of one the test owes.
+    pub file_details: Option<BridgeFile>,
+    pub transfers: FakeTransferValues,
 }
+
+/// The values each of the library's transfer streams starts with.
+#[derive(Clone, Default)]
+pub struct FakeTransferValues {
+    pub upload_releases: Vec<BridgeTransfersFastValueChange>,
+    pub upload_total: Vec<BridgeTransfersFastValueChange>,
+    pub upload_files: Vec<BridgeTransfersFastValueChange>,
+    pub pin_releases: Vec<BridgeTransfersFastValueChange>,
+    pub pin_files: Vec<BridgeTransfersFastValueChange>,
+    pub move_releases: Vec<BridgeTransfersFastValueChange>,
+    pub move_files: Vec<BridgeTransfersFastValueChange>,
+}
+
+type FastTransfers = crate::FakeStream<BridgeTransfersFastValueChange>;
+
+impl FakeTransferValues {
+    /// Owes the library's upload and pin streams their values.
+    pub(crate) fn start_library(&self, outbox: &crate::FakeOutbox, pins: &FastTransfers) {
+        start(&outbox.releases, &self.upload_releases);
+        start(&outbox.total, &self.upload_total);
+        start(pins, &self.pin_releases);
+    }
+
+    /// Owes the desktop's file and move streams their values.
+    pub(crate) fn start_desktop<I>(&self, sources: &DesktopSources<FastTransfers, I>)
+    where
+        I: FastStream<Change = BridgeImportFastValueChange>,
+    {
+        start(&sources.upload_file_shares, &self.upload_files);
+        start(&sources.pin_file_shares, &self.pin_files);
+        start(&sources.move_releases, &self.move_releases);
+        start(&sources.move_file_shares, &self.move_files);
+    }
+}
+
+/// Owe `stream` the values it starts with, where it has any.
+fn start(stream: &FastTransfers, values: &[BridgeTransfersFastValueChange]) {
+    if !values.is_empty() {
+        stream.owe(Ok(values.to_vec()));
+    }
+}
+
+/// Gives the fake storage of an opening library what it shows.
+pub type StockStorage = Arc<dyn Fn(&mut FakeStorage) + Send + Sync>;
+
+/// Core's answer to a selection of these releases.
+pub type Selections = Arc<dyn Fn(&[String]) -> BridgeStorageSelection + Send + Sync>;
 
 /// The rows a test has the list answer each request with.
 pub type Answers = Arc<dyn Fn(&StorageListRequest) -> Vec<BridgeStorageRow> + Send + Sync>;
@@ -60,7 +118,21 @@ impl FakeStorage {
             output_queue: None,
             answers: None,
             count_failure: Arc::default(),
+            count: None,
+            selections: None,
+            inspected: None,
+            file_details: None,
+            transfers: FakeTransferValues::default(),
         }
+    }
+
+    /// The storage of an opening library, which `stock` fills where there is one.
+    pub(crate) fn stocked(line: OwedAnswers, stock: Option<&StockStorage>) -> Self {
+        let mut storage = Self::new(line);
+        if let Some(stock) = stock {
+            stock(&mut storage);
+        }
+        storage
     }
 
     pub fn selection_read(&self) -> Arc<PullQueue<BridgeStorageSelection>> {
@@ -103,9 +175,10 @@ impl FakeStorage {
                     Some(answers) => answers(&request),
                     None => list.rows.clone(),
                 };
+                let counted = list.count.unwrap_or(rows.len());
                 let count = LibraryListCount {
-                    rows: rows.len(),
-                    items: rows.len(),
+                    rows: counted,
+                    items: counted,
                     extra: BridgeTransfersListCountExtra::Storage {
                         total_size: list.total_size,
                         searching: !request.search.is_empty(),
@@ -134,6 +207,7 @@ impl FakeStorage {
                 selection.reads.lock().unwrap().selection = Some(source.clone());
                 let line = selection.line.clone();
                 let read = source.clone();
+                let selections = selection.selections.clone();
                 let values = PulledValues::map(source, std::convert::identity);
                 StorageSelectionQuery {
                     set_selected: Box::new(move |ids| {
@@ -143,6 +217,9 @@ impl FakeStorage {
                         ))?;
                         // Core answers each selection it is told of.
                         read.expect_answer();
+                        if let Some(answer) = &selections {
+                            read.owe(Ok(answer(&ids)));
+                        }
                         Ok(())
                     }),
                     values,
@@ -201,16 +278,19 @@ impl FakeStorage {
                     &inspector.line,
                     "subscribe_storage_inspector",
                     &mut inspector.reads.lock().unwrap().inspector,
+                    inspector.inspected.clone(),
                 )
             }),
             file: Box::new(move || {
-                detail(&file.line, "subscribe_storage_file", &mut file.reads.lock().unwrap().file)
+                let opened = &mut file.reads.lock().unwrap().file;
+                detail(&file.line, "subscribe_storage_file", opened, file.file_details.clone())
             }),
             release_band: Box::new(move || {
                 detail(
                     &band.line,
                     "subscribe_release_storage_band",
                     &mut band.reads.lock().unwrap().release_band,
+                    None,
                 )
             }),
             release_files: Box::new(move || {
@@ -218,17 +298,24 @@ impl FakeStorage {
                     &files.line,
                     "subscribe_release_files",
                     &mut files.reads.lock().unwrap().release_files,
+                    None,
                 )
             }),
         }
     }
 }
 
-fn detail<I: Clone + PartialEq + Send + std::fmt::Debug + 'static, V: Send + 'static>(
+/// A keyed read, which answers each request with `answered` where the fake has it.
+fn detail<I, V>(
     line: &OwedAnswers,
     name: &str,
     opened: &mut Option<DetailSource<I, V>>,
-) -> KeyedDetailQuery<I, V> {
+    answered: Option<V>,
+) -> KeyedDetailQuery<I, V>
+where
+    I: Clone + PartialEq + Send + std::fmt::Debug + 'static,
+    V: Clone + Send + Sync + 'static,
+{
     let source = PullQueue::new(line, name);
     *opened = Some(source.clone());
     let name = format!("{name}.set_request");
@@ -239,8 +326,11 @@ fn detail<I: Clone + PartialEq + Send + std::fmt::Debug + 'static, V: Send + 'st
         set_id: Box::new(move |id: I| {
             line.record(&RecordedCall::new(&name, &format!("{id:?}")))?;
             // The read owes an answer to this request, whatever it answered before.
-            *requested.lock().unwrap() = Some(id);
+            *requested.lock().unwrap() = Some(id.clone());
             read.expect_answer();
+            if let Some(value) = &answered {
+                read.owe(Ok(KeyedDetailDelivery { id: Some(id), value: Some(value.clone()) }));
+            }
             Ok(())
         }),
         values: detail_values(source, awaiting),

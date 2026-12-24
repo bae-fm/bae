@@ -4,7 +4,7 @@ use bae_gpui::{
     instance::{Edition, OpenRequest},
     open_window_with_host, player_root_with_host, RootView,
 };
-use bae_gpui_app_test_support::{painted_elements, HarnessWindow};
+use bae_gpui_app_test_support::{painted_elements, HarnessWindow, WindowStep};
 use bae_gpui_bae_kit::{
     appearance_preferences::{GpuiAppearance, GpuiAppearancePreferences},
     fonts::{load_bundled_fonts, TEXT_FAMILY},
@@ -14,10 +14,7 @@ use bae_gpui_bae_kit::{
     BridgeScreen,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_bae_kit_views::{
-    shot_elements::Role,
-    view_work_counter::{ViewWorkCounter, WindowWork},
-};
+use bae_gpui_bae_kit_views::view_work_counter::{ViewWorkCounter, WindowWork};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, FakeScannerCamera};
 use bae_gpui_services::{
     settings_navigation::SettingsPage, user_defaults_codable::BrowseSortPreferences,
@@ -28,9 +25,9 @@ use bae_gpui_test_support::{HeldCommand, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     point, px, App, AppContext, Context, Decorations, Entity, HeadlessAppContext, InputEvent,
-    Keystroke, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels,
-    PlatformInput, Point, QuitMode, Render, TestAppContext, TestDispatcher, Tiling,
-    VisualTestContext, Window, WindowAppearance, WindowHandle, WindowId,
+    Keystroke, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, PlatformInput,
+    Point, QuitMode, Render, TestAppContext, TestDispatcher, Tiling, VisualTestContext, Window,
+    WindowAppearance, WindowHandle, WindowId,
 };
 use gpui_renderer_wgpu::CosmicTextSystem;
 
@@ -41,48 +38,6 @@ type Awaited = Box<dyn Fn(&App) -> usize>;
 
 /// The build that shots and tests say they run.
 const DEVELOPMENT_BUILD: BuildStamp = BuildStamp { version: "0.0-dev", revision: None };
-
-/// What a shot does to the Settings window before it is drawn.
-#[derive(Clone, Copy)]
-pub enum SettingsStep {
-    /// Clicks the first control whose painted label starts with this, so that a
-    /// status after a pane's name does not change the step.
-    Click(&'static str),
-    /// Presses a shortcut.
-    Key(&'static str),
-    /// Types into the field that has the keys.
-    Type(&'static str),
-}
-
-fn perform(step: SettingsStep, window: &mut Window, cx: &mut App) {
-    match step {
-        SettingsStep::Click(label) => {
-            let (_, _, bounds) = painted_elements(window, cx)
-                .into_iter()
-                .find(|(role, painted, _)| *role != Role::Text && painted.starts_with(label))
-                .unwrap_or_else(|| panic!("The window paints no control {label}"));
-            click_at(bounds.center(), window, cx);
-        }
-        SettingsStep::Key(shortcut) => {
-            let keystroke = Keystroke::parse(shortcut).expect("a step names a shortcut");
-            window.dispatch_keystroke(keystroke, cx);
-        }
-        SettingsStep::Type(text) => {
-            for character in text.chars() {
-                // What the platform sends for a key that types `character`.
-                let keystroke = Keystroke {
-                    modifiers: Modifiers { shift: character.is_uppercase(), ..Default::default() },
-                    key: match character {
-                        ' ' => "space".into(),
-                        _ => character.to_lowercase().to_string(),
-                    },
-                    key_char: Some(character.to_string()),
-                };
-                window.dispatch_keystroke(keystroke, cx);
-            }
-        }
-    }
-}
 
 /// Clicks at `position` of `window`, as the pointer does.
 fn click_at(position: Point<Pixels>, window: &mut Window, cx: &mut App) {
@@ -103,8 +58,8 @@ pub struct SceneWindow<'a, V> {
 
 impl<V: Render> SceneWindow<'_, V> {
     /// Does `step` and waits for the window to settle.
-    pub fn step(&mut self, step: SettingsStep) -> gpui::Result<()> {
-        self.cx.update_window(self.window.into(), |_, window, cx| perform(step, window, cx))?;
+    pub fn step(&mut self, step: WindowStep) -> gpui::Result<()> {
+        self.cx.update_window(self.window.into(), |_, window, cx| step.perform(window, cx))?;
         self.settle()
     }
 
@@ -418,7 +373,7 @@ impl FakeApp {
         board: BoardSize,
         fixture: FakeBridgeHost,
         preferences: GpuiAppearance,
-        steps: &[SettingsStep],
+        steps: &[WindowStep],
     ) -> gpui::Result<CapturedShot> {
         Self::capture_second_window(
             renderer,
@@ -431,6 +386,34 @@ impl FakeApp {
                 let window = cx.open_window(board.viewport(), |window, cx| {
                     app.update(cx, |app, cx| app.settings_window(theme, window, cx))
                         .expect("a library is open")
+                })?;
+                Ok((window, |_: &App| 0))
+            },
+            |scene| steps.iter().try_for_each(|step| scene.step(*step)),
+        )
+    }
+
+    /// Draws the Storage Manager window over `fixture` after `steps`. A device with no
+    /// open library draws the window that says so.
+    pub fn capture_storage(
+        renderer: &ShotRenderer,
+        name: &str,
+        board: BoardSize,
+        fixture: FakeBridgeHost,
+        steps: &[WindowStep],
+    ) -> gpui::Result<CapturedShot> {
+        Self::capture_second_window(
+            renderer,
+            name,
+            board,
+            Arc::new(fixture),
+            BaeShotLook::SCREEN.preferences(),
+            |app, cx| {
+                let theme = cx.update(|cx| GpuiWindowTheme::fixed(BaeShotLook::SCREEN.theme(), cx));
+                let window = cx.open_window(board.viewport(), |window, cx| {
+                    app.update(cx, |app, cx| {
+                        app.storage_window(theme, Rc::new(|_, _| {}), window, cx)
+                    })
                 })?;
                 Ok((window, |_: &App| 0))
             },

@@ -1,6 +1,6 @@
 //! The Settings window on its Library pane.
 
-use bae_gpui_app_host::SettingsStep;
+use bae_gpui_app_test_support::WindowStep;
 use bae_gpui_bae_kit::BridgeAdminChangeState;
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_fixtures::settings::library as fixture;
@@ -21,7 +21,7 @@ pub(super) const SCENES: [Scene<Draw>; 8] = [
 ];
 
 /// Chooses the Library pane in the list.
-const LIBRARY: SettingsStep = SettingsStep::Click("Library");
+const LIBRARY: WindowStep = WindowStep::Click("Library");
 
 fn pane(
     renderer: &ShotRenderer,
@@ -55,9 +55,9 @@ fn sync_problem(
 fn rename(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
     let steps = [
         LIBRARY,
-        SettingsStep::Click("Rename…"),
-        SettingsStep::Type("Our music"),
-        SettingsStep::Key("ctrl-a"),
+        WindowStep::Click("Rename…"),
+        WindowStep::Type("Our music"),
+        WindowStep::Key("ctrl-a"),
     ];
     window(renderer, name, board, fixture::admin(), &steps)
 }

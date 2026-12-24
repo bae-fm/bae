@@ -3,6 +3,8 @@
 #[cfg(all(debug_assertions, target_os = "linux"))]
 mod settings;
 #[cfg(all(debug_assertions, target_os = "linux"))]
+mod storage;
+#[cfg(all(debug_assertions, target_os = "linux"))]
 mod welcome_opening;
 #[cfg(all(debug_assertions, target_os = "linux"))]
 mod welcome_screen;
@@ -57,6 +59,7 @@ pub fn take() -> gpui::Result<()> {
                 .into_iter()
                 .chain(welcome_screen::SCENES)
                 .chain(settings::SCENES.iter().copied().flatten().copied())
+                .chain(storage::SCENES)
                 .map(|scene| Scene { name: scene.name, draw: SceneDraw::Screen(scene.draw) }),
         )
         .collect();

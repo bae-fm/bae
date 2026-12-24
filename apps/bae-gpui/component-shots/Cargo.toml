@@ -55,7 +55,6 @@ ignored = [
     "bae-gpui-bae-kit",
     "bae-gpui",
     "bae-gpui-album-grid",
-    "bae-gpui-app-test-support",
     "bae-gpui-bae-kit-services",
     "bae-gpui-bae-kit-views",
     "bae-gpui-import-window",

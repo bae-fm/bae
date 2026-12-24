@@ -1,6 +1,6 @@
 //! The Settings window on its Storage pane.
 
-use bae_gpui_app_host::SettingsStep;
+use bae_gpui_app_test_support::WindowStep;
 use bae_gpui_fixtures::settings as fixture;
 use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
 
@@ -13,7 +13,7 @@ pub(super) const SCENES: [Scene<Draw>; 3] = [
     shot("gpui.settings.storage.delete-from-before-reset", delete_from_before_reset),
 ];
 
-const OPEN: SettingsStep = SettingsStep::Click("Storage");
+const OPEN: WindowStep = WindowStep::Click("Storage");
 
 fn storage(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
     window(renderer, name, board, fixture::storage::measured(), &[OPEN])
@@ -32,6 +32,6 @@ fn delete_from_before_reset(
     name: &str,
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
-    let steps = [OPEN, SettingsStep::Click("Delete…")];
+    let steps = [OPEN, WindowStep::Click("Delete…")];
     window(renderer, name, board, fixture::storage::from_before_reset(), &steps)
 }

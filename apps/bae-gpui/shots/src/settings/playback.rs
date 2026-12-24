@@ -1,6 +1,6 @@
 //! The Settings window on its Playback pane.
 
-use bae_gpui_app_host::SettingsStep;
+use bae_gpui_app_test_support::WindowStep;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 use bae_gpui_fixtures::settings::playback as fixture;
 use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
@@ -17,20 +17,20 @@ pub(super) const SCENES: [Scene<Draw>; 5] = [
 ];
 
 /// Chooses the Playback pane in the list.
-const PLAYBACK: SettingsStep = SettingsStep::Click("Playback");
+const PLAYBACK: WindowStep = WindowStep::Click("Playback");
 
 /// Turns Restore on launch on, as the boards draw it.
-const RESTORE: SettingsStep = SettingsStep::Click("Restore on launch");
+const RESTORE: WindowStep = WindowStep::Click("Restore on launch");
 
 /// Opens the menu of the first receiver.
-const MORE: SettingsStep = SettingsStep::Click("More");
+const MORE: WindowStep = WindowStep::Click("More");
 
 fn pane(
     renderer: &ShotRenderer,
     name: &str,
     board: BoardSize,
     library: FakeLibrary,
-    then: &[SettingsStep],
+    then: &[WindowStep],
 ) -> gpui::Result<CapturedShot> {
     let steps = [&[PLAYBACK, RESTORE], then].concat();
     window(renderer, name, board, FakeBridgeHost::with_library(library), &steps)
@@ -58,6 +58,6 @@ fn menu(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<C
 
 fn details(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
     // The menu paints its items as text, so the keys choose its first one.
-    let steps = [MORE, SettingsStep::Key("down"), SettingsStep::Key("enter")];
+    let steps = [MORE, WindowStep::Key("down"), WindowStep::Key("enter")];
     pane(renderer, name, board, fixture::found(), &steps)
 }
