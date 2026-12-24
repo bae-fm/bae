@@ -291,7 +291,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
         let Some(content) = self.content(cx) else { return };
         let commands = self.commands();
         let parts = &self.parts;
-        let Some(shown) = &mut self.shown else { return };
+        let shown = self.shown.as_mut().expect("the editor's content is a shown candidate's");
         let fields = ReleaseFieldsSetup {
             writer: shown.actions.mapping.writer.clone(),
             commands: parts.editing.clone(),

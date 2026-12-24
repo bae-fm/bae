@@ -110,7 +110,9 @@ impl<I: Importer, P: PreviewAudio> ImportMappingServices<I, P> {
     /// The reads of the candidate the pane shows, and where its pane stands.
     pub(crate) fn shown(&self, cx: &App) -> Option<(Candidate, Entity<CandidatePaneState>)> {
         let pane = self.pane.read(cx);
-        pane.shown(cx).cloned().zip(pane.state().cloned())
+        let reads = pane.shown(cx)?.clone();
+        let state = pane.state().expect("a candidate the pane shows has a pane state");
+        Some((reads, state.clone()))
     }
 
     /// Whether the candidate at `key` is the one selected.
