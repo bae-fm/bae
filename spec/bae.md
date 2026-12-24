@@ -4214,7 +4214,10 @@ person typed when they press Return, leave it or stop typing for 400
 milliseconds. An undo or a redo changes what the form has, as typing does.
 Changes reach the form in the order the person made them. A save,
 an import and applying metadata first take the text of the field that has the
-focus.
+focus. They also wait for the changes that core has not answered (on the Mac,
+those to the labels and barcodes; on Windows and Linux, those to the fields, the
+pressing's facts, the album, the credits and the tracks), and stop when core
+refuses one.
 
 **The pressing's fields.** On macOS, Windows and Linux, the editor lists the
 year, the media with each one's count, the labels with their catalog numbers,

@@ -3,12 +3,16 @@ use std::{cell::RefCell, rc::Rc};
 use bae_gpui_bae_kit::diagnostics::warn_unsent_write;
 use bae_gpui_services::commit_fields::{FieldNotStored, Stored};
 use futures_util::future::{FutureExt, Shared};
-use gpui::{App, Task, Window};
+use gpui::{App, Context, Task, Window};
+
+use crate::EditingCommitCommands;
 
 /// Writes that leave one at a time, in the order they were asked for. Clones share the order.
 #[derive(Clone, Default)]
 pub struct WriteQueue {
-    last: Rc<RefCell<Option<Shared<Task<Stored>>>>>,
+    /// The writes that had not answered when the latest one was asked for, and that one, in
+    /// their order.
+    writes: Rc<RefCell<Vec<Shared<Task<Stored>>>>>,
 }
 
 impl WriteQueue {
@@ -20,7 +24,8 @@ impl WriteQueue {
         window: &Window,
         cx: &App,
     ) -> Shared<Task<Stored>> {
-        let previous = self.last.borrow_mut().take();
+        self.writes.borrow_mut().retain(|write| write.peek().is_none());
+        let previous = self.writes.borrow().last().cloned();
         let task = window
             .spawn(cx, async move |cx| {
                 if let Some(previous) = previous {
@@ -41,7 +46,20 @@ impl WriteQueue {
             async move |_| task.await
         })
         .detach();
-        *self.last.borrow_mut() = Some(task.clone());
+        self.writes.borrow_mut().push(task.clone());
         task
+    }
+
+    /// Has each request of `commands` also wait for the writes that have not answered when the
+    /// request arrives, for as long as the view that follows lives.
+    pub fn follow<T: 'static>(&self, commands: &EditingCommitCommands, cx: &mut Context<T>) {
+        let queue = self.clone();
+        cx.subscribe(commands.requests(), move |_, _, request, cx| {
+            let writes = queue.writes.borrow();
+            for write in writes.iter().filter(|write| write.peek().is_none()).cloned() {
+                request.add(cx.spawn(async move |_, _| write.await));
+            }
+        })
+        .detach();
     }
 }

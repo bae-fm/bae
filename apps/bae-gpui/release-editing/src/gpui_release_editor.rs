@@ -79,6 +79,8 @@ impl<S: PersonSources, H: ImageCore> GpuiReleaseEditor<S, H> {
         let strings = setup.people.strings().clone();
         cx.observe(&theme, |_, _, cx| cx.notify()).detach();
         cx.observe(&strings, |_, _, cx| cx.notify()).detach();
+        // A command that stores the fields first also waits for the changes of the presses.
+        setup.fields.writer.follow(&setup.fields.commands, cx);
         let table_setup = TrackTableSetup::new(
             setup.fields.writer.clone(),
             setup.fields.commands.clone(),

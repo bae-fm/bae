@@ -2,13 +2,14 @@
 //! typed search, a pressing, a field and *Import*.
 
 use bae_gpui_app_host::{
-    folder_fixtures::{owe_identify, FIRST},
+    folder_fixtures::{owe_identify, Reads, FIRST},
     import_fixtures::{candidate_head, candidate_summary},
 };
 use bae_gpui_bae_kit::{
-    BridgeCandidateImportStatus, BridgeImportPhase, BridgeImportStep, BridgeMetadataPresentation,
-    BridgePrepareStep, BridgeSearchCards, BridgeSearchHead, BridgeSearchQuery, BridgeSearchSources,
-    BridgeSearchStatus, BridgeTypedSearchHead,
+    BridgeCandidateDraftSummary, BridgeCandidateImportStatus, BridgeError, BridgeImportPhase,
+    BridgeImportStep, BridgeLabelRow, BridgeListPlace, BridgeMetadataPresentation,
+    BridgePrepareStep, BridgeRawLabelEdit, BridgeSearchCards, BridgeSearchHead, BridgeSearchQuery,
+    BridgeSearchSources, BridgeSearchStatus, BridgeTypedSearchHead,
 };
 use bae_gpui_fixtures::pressings;
 use bae_gpui_work_budgets::{
@@ -173,6 +174,65 @@ async fn starts_import(_cx: &mut TestAppContext) {
     stage.counted(import_pane_step(), |_| {
         candidates.head.answer(FIRST.to_vec(), Some(importing(running)));
     });
+    stage.finish();
+}
+
+/// The draft of the folder at [`FIRST`], whose pressing has `labels`.
+fn labelled_draft(labels: Vec<BridgeLabelRow>) -> BridgeCandidateDraftSummary {
+    let mut summary = candidate_summary("Northern Sound", "1987");
+    summary.metadata_draft.pressing.labels = labels;
+    summary
+}
+
+/// Presses Remove on the draft's one label and then Import, while the removal waits for core.
+async fn removes_a_label_and_imports() -> SectionStage {
+    let mut stage = SectionStage::open().await;
+    stage.select(&[FIRST]);
+    let mut reads = Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft);
+    reads.summary = Some(labelled_draft(vec![BridgeLabelRow {
+        label: BridgeRawLabelEdit { name: "Label A".into(), catalog_number: "AB 100".into() },
+        place: BridgeListPlace { labelled: true, adds_row: true },
+        removal_name: "Label A".into(),
+    }]));
+    stage.answer(reads);
+
+    stage.app.host.line.hold("set_candidate_labels");
+    stage.click("Remove a label", "remove-label-0", 0);
+    stage.click("Import", "release-editor-identify-import", 0);
+    assert_eq!(stage.calls("set_candidate_labels").len(), 1);
+    assert_eq!(stage.calls("start_import"), Vec::<String>::new());
+    stage
+}
+
+#[gpui::test]
+async fn import_waits_for_a_removal(_cx: &mut TestAppContext) {
+    let mut stage = removes_a_label_and_imports().await;
+    let candidates = stage.candidates.clone();
+    stage.app.host.line.change_on_next_write("set_candidate_labels", move || {
+        candidates.summary.answer(FIRST.to_vec(), Some(labelled_draft(Vec::new())));
+    });
+
+    stage.app.host.line.release("set_candidate_labels");
+    stage.settle();
+
+    assert_eq!(stage.calls("start_import"), [key()]);
+    assert!(!stage.shows("remove-label-0"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn import_stops_at_a_refused_removal(_cx: &mut TestAppContext) {
+    let mut stage = removes_a_label_and_imports().await;
+    let refusal = BridgeError::config("The disk is full");
+    stage.app.host.line.refuse_next_write("set_candidate_labels", refusal);
+
+    stage.app.host.line.release("set_candidate_labels");
+    stage.settle();
+
+    assert_eq!(stage.calls("start_import"), Vec::<String>::new());
+    let refused = "Could not save that change: Something went wrong with your settings.";
+    assert_eq!(stage.error().as_deref(), Some(refused));
+    assert!(stage.shows("remove-label-0"));
     stage.finish();
 }
 

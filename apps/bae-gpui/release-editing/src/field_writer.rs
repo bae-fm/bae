@@ -1,10 +1,10 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit_services::ReleaseFormChange;
-use bae_gpui_components::WriteQueue;
+use bae_gpui_components::{EditingCommitCommands, WriteQueue};
 use bae_gpui_services::commit_fields::Stored;
 use futures_util::future::Shared;
-use gpui::{App, Task, Window};
+use gpui::{App, Context, Task, Window};
 
 type Apply = dyn Fn(ReleaseFormChange, &mut Window, &mut App) -> Task<Stored>;
 
@@ -24,6 +24,12 @@ impl ReleaseFieldWriter {
         apply: impl Fn(ReleaseFormChange, &mut Window, &mut App) -> Task<Stored> + 'static,
     ) -> Self {
         Self { apply: Rc::new(apply), writes: WriteQueue::default() }
+    }
+
+    /// Has each commit request of `commands` also wait for the changes sent before it that the
+    /// form has not answered, for as long as the view that follows lives.
+    pub(crate) fn follow<T: 'static>(&self, commands: &EditingCommitCommands, cx: &mut Context<T>) {
+        self.writes.follow(commands, cx);
     }
 
     pub fn send(
