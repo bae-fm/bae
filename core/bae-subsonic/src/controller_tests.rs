@@ -466,7 +466,7 @@ async fn a_changed_username_or_password_applies_to_the_next_sign_in_without_a_re
     assert!(signs_in(port, "listener", "first").await);
 
     *password.lock().unwrap() = Some("second".to_string());
-    controller.password_changed().await;
+    controller.read_password_again().await;
     assert!(!signs_in(port, "listener", "first").await);
     assert!(signs_in(port, "listener", "second").await);
 
@@ -496,7 +496,7 @@ async fn a_saved_password_starts_a_server_that_was_waiting_for_it() {
     assert!(!controller.view().await.password_saved);
 
     *password.lock().unwrap() = Some("s3cret".to_string());
-    controller.password_changed().await;
+    controller.read_password_again().await;
     let view = controller.view().await;
     assert!(view.password_saved);
     assert!(matches!(view.status, SubsonicStatus::Running { .. }));

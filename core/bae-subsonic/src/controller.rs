@@ -116,9 +116,10 @@ impl SubsonicServerController {
             .await;
     }
 
-    /// The password in the keyring changed: read it again. A running server
-    /// checks the next sign-in against it; one that lacked it starts.
-    pub async fn password_changed(&self) {
+    /// Read the password in the keyring again, and try a server that isn't
+    /// running: after the password changed, and when the person asks for
+    /// another try. A running server checks the next sign-in against it.
+    pub async fn read_password_again(&self) {
         {
             let mut inputs = self.inputs.lock().await;
             inputs.password = (self.password_provider)().await;

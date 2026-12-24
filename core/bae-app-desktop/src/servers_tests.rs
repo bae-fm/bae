@@ -102,3 +102,37 @@ fn the_subsonic_switch_stays_on_while_the_server_cannot_run() {
         desktop.shutdown().await;
     });
 }
+
+/// Turning on a Subsonic server that is already on tries to start it again, as
+/// *Retry* asks, with the password as the keyring holds it now.
+#[test]
+#[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
+fn turning_subsonic_on_again_tries_to_start_it() {
+    let (runtime, library, _tmp) = bae_app_base::test_libraries::runtime_with_open_library();
+    runtime.block_on(async {
+        let desktop = DesktopServices::start(
+            &library,
+            tokio::runtime::Handle::current(),
+            Diagnostics::noop(),
+        )
+        .await;
+        let free_port = {
+            let spare = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            spare.local_addr().unwrap().port()
+        };
+        desktop.set_subsonic_port(u32::from(free_port)).await.unwrap();
+        desktop.set_subsonic_username("listener".to_string()).await.unwrap();
+        desktop.set_subsonic_enabled(true).await.unwrap();
+        let without_password = SubsonicStatus::not_running(vec![NotRunning::MissingPassword]);
+        let subsonic = desktop.subscribe_subsonic();
+        while subsonic.next().await.expect("the view arrives").status != without_password {}
+
+        // Stored past the server, so nothing has told it to read it.
+        library.secrets().set_subsonic_password("s3cret".to_string()).await.unwrap();
+        desktop.set_subsonic_enabled(true).await.unwrap();
+
+        let view = desktop.subscribe_subsonic().next().await.expect("the view arrives");
+        assert!(matches!(view.status, SubsonicStatus::Running { .. }), "{:?}", view.status);
+        desktop.shutdown().await;
+    });
+}

@@ -196,8 +196,14 @@ impl DesktopServices {
         self.manager.values_until_closed(self.subsonic_controller.watch())
     }
 
+    /// Store the switch. Turning it on also tries to start the server, so that
+    /// turning on one that is already on and failed to start tries it again.
     pub async fn set_subsonic_enabled(&self, enabled: bool) -> Result<(), PreferencesError> {
-        self.preferences.set_subsonic_enabled(enabled).await
+        self.preferences.set_subsonic_enabled(enabled).await?;
+        if enabled {
+            self.subsonic_controller.read_password_again().await;
+        }
+        Ok(())
     }
 
     pub async fn set_subsonic_port(&self, port: u32) -> Result<(), PreferencesError> {
@@ -223,7 +229,7 @@ impl DesktopServices {
         password: &str,
     ) -> Result<(), bae_preferences::SecretError> {
         self.secrets.set_subsonic_password(password.to_string()).await?;
-        self.subsonic_controller.password_changed().await;
+        self.subsonic_controller.read_password_again().await;
         Ok(())
     }
 
