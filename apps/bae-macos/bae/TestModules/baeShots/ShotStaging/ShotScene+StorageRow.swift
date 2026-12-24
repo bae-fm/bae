@@ -16,17 +16,18 @@ extension ShotScene {
     }
 
     /// A row of the Storage Manager's table: `row` as release `releaseId` of
-    /// album `albumId`, with `upload` where its files are being sent and
-    /// `picture` as the release's cover.
+    /// album `albumId`, with `picture` as the release's cover.
     static func storageRow(
         _ row: BoardRow,
         releaseId: String,
         albumId: String,
-        upload: BridgeReleaseUpload? = nil,
         picture: BridgeImageRef? = nil
     ) -> BridgeStorageRow {
         let transitioning =
-            upload != nil || row.status == .pinning(step: .running)
+            switch row.status {
+            case .uploading, .pinning(.running): true
+            default: false
+            }
         guard
             let added = ISO8601DateFormatter()
                 .date(from: "\(row.added)T12:00:00Z")
@@ -40,7 +41,6 @@ extension ShotScene {
                 media: row.media,
                 mediaTerms: bridgeMediaTerms(media: row.media),
                 storageActions: [],
-                upload: upload,
                 fileCount: row.files,
                 totalSize: row.megabytes * 1_000_000,
                 cover: picture

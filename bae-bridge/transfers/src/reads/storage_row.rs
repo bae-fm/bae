@@ -2,6 +2,7 @@
 //! storage state shows.
 
 use crate::types::{BridgeAlbum, BridgeReleaseSummary, BridgeStorageRowStatus};
+use bae_bridge_shared::{BridgeMediaCount, BridgeReleaseStorageAction};
 use bae_records::records::fragments::AlbumSummary;
 use bae_records::release_storage::ReleaseStorage;
 use bae_records::UploadStep;
@@ -27,7 +28,6 @@ coven::fragment!(
                 row_release_id,
                 storage,
                 actions,
-                download,
                 release_media,
                 album,
                 release_cover_version,
@@ -61,33 +61,28 @@ coven::fragment!(
 "#
 );
 
-/// The release's half of the row: its media, files, upload and storage
-/// actions, with its own cover.
+/// The release's half of the row: its media, files and storage actions, with
+/// its own cover.
 pub(crate) fn release(
     id: String,
     storage: ReleaseStorage,
     actions: ReleaseStorageActions,
-    download: Option<QueuedDownloadEntry>,
     media: Vec<bae_types::pressing::MediaCount>,
     album: AlbumSummary,
     cover_version: Option<String>,
 ) -> Result<BridgeReleaseSummary, DbError> {
-    let cover = bae_records::cover_ref(&id, cover_version);
-    let raw = bae_views::DbReleaseSummary {
+    let media: Vec<BridgeMediaCount> = media.into_iter().map(BridgeMediaCount::from_core).collect();
+    let offered = actions.actions().offered.list();
+    Ok(BridgeReleaseSummary {
         album_id: album.album_id().to_string(),
+        cover: bae_records::cover_ref(&id, cover_version),
         id,
+        media_terms: bae_bridge_shared::bridge_media_terms(media.clone()),
         media,
-        remote: storage.stored()?,
-        pinned: storage.pinned(),
-        upload: storage.upload()?,
-        download: download.map(|queued| queued.entry()).transpose()?,
+        storage_actions: offered.into_iter().map(BridgeReleaseStorageAction::from_core).collect(),
         file_count: storage.file_count(),
         total_size: storage.total_size()?,
-        actions: actions.actions(),
-    };
-    Ok(BridgeReleaseSummary::from_core(bae_views::album_detail::ReleaseSummary::from_raw(
-        raw, cover,
-    )))
+    })
 }
 
 /// The album's half of the row.

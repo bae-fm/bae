@@ -113,17 +113,14 @@ extension ShotScene {
             ("07 Breakwater.flac", 76_300_000),
         ] + glassHarborFiles.suffix(2)
 
-    /// The board's releases with Glass Harbor's storage state `status` and
-    /// its upload `upload`.
+    /// The board's releases with Glass Harbor's storage state `status`.
     private static func rows(
-        glassHarbor status: BridgeStorageRowStatus,
-        upload: BridgeReleaseUpload? = nil
+        glassHarbor status: BridgeStorageRowStatus
     ) -> [BridgeStorageRow] {
         boardStorageRows.map { row in
             var row = row
             if row.id == "rel-row-5" {
                 row.status = status
-                row.release.upload = upload
             }
             return row
         }
@@ -441,10 +438,7 @@ extension ShotScene {
             step: missing.map { .waitingForFile(fileName: $0) } ?? .queued
         )
         return inspectorStage(
-            rows: rows(
-                glassHarbor: .uploading(step: upload.step),
-                upload: upload
-            ),
+            rows: rows(glassHarbor: .uploading(step: upload.step)),
             transfers: [
                 .upload(release: inspectedGlassHarbor, upload: upload)
             ],
@@ -534,30 +528,12 @@ extension ShotScene {
     }()
 
     private static func everyRowStateStage() -> ShotStage {
-        let uploads = [
-            "Field Recordings": shotUpload(
-                queued: 0,
-                uploading: 1,
-                step: .sending
-            ),
-            "Harbor Bells": shotUpload(
-                queued: 10,
-                uploading: 0,
-                step: .queued
-            ),
-            "Small Hours": shotUpload(
-                queued: 8,
-                uploading: 0,
-                step: .waitingForFile(fileName: "01 Small Hours.flac")
-            ),
-        ]
         let rows = everyState.enumerated()
             .map { offset, row in
                 storageRow(
                     row,
                     releaseId: "rel-row-\(offset + 1)",
                     albumId: "album-row-\(offset + 1)",
-                    upload: uploads[row.title],
                     picture: BridgeImageRef(
                         id: row.title,
                         version: "1",

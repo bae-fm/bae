@@ -66,14 +66,10 @@ extension ShotScene {
         ]
     }
 
-    /// Field Recordings, its upload moving unless `upload` says otherwise.
+    /// Field Recordings, its upload moving unless `step` says otherwise.
     public static func fieldRecordingsRow(
         _ number: Int,
-        upload: BridgeReleaseUpload = ShotScene.shotUpload(
-            queued: 0,
-            uploading: 1,
-            step: .sending
-        ),
+        step: BridgeUploadStep = .sending,
         picture: BridgeImageRef? = nil
     ) -> BridgeStorageRow {
         storageRow(
@@ -81,14 +77,13 @@ extension ShotScene {
                 title: "Field Recordings",
                 artist: "Mara Quill",
                 media: PreviewData.media(.cd, 2),
-                status: .uploading(step: upload.step),
+                status: .uploading(step: step),
                 files: 24,
                 megabytes: 902,
                 added: "2026-11-06"
             ),
             releaseId: "rel-shot-\(number)",
             albumId: "album-shot-\(number)",
-            upload: upload,
             picture: picture
         )
     }
@@ -721,23 +716,6 @@ extension ShotScene {
         component(id, height: 40) {
             MacStorageState(state: state)
         }
-    }
-
-    /// A release's upload with `queued` files waiting and `uploading` moving.
-    public static func shotUpload(
-        queued: UInt32,
-        uploading: UInt32,
-        step: BridgeUploadStep
-    ) -> BridgeReleaseUpload {
-        BridgeReleaseUpload(
-            progress: BridgeUploadProgress(
-                queued: queued,
-                uploading: uploading,
-                activity: uploading > 0 ? .uploading : .queued
-            ),
-            summary: [],
-            step: step
-        )
     }
 
     public static let moveFailure = "The network connection was lost."

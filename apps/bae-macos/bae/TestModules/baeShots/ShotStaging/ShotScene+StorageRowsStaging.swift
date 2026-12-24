@@ -124,9 +124,6 @@ extension ShotScene {
                 row,
                 releaseId: "rel-row-\(offset + 1)",
                 albumId: "album-row-\(offset + 1)",
-                upload: row.status == .uploading(step: .sending)
-                    ? shotUpload(queued: 0, uploading: 1, step: .sending)
-                    : nil,
                 picture: BridgeImageRef(
                     id: row.title,
                     version: "1",

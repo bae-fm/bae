@@ -5,12 +5,10 @@ import Foundation
 /// release pickers) render one row per release, built from the
 /// `BridgeReleaseSummary` their read returned.
 ///
-/// What of the release waits in the upload queue is `upload`, read with the
-/// row; how fast its files go is its transfer in `OutboxStore`.
-///
-/// Where a release stands in the download queue (a pin, or moving to This Mac)
-/// is not here: it is in the release's storage read and the Storage Manager
-/// row's status.
+/// Where a release stands in the upload queue or the download queue (a pin, or
+/// moving to This Mac) is not here: it is in the release's storage read and the
+/// Storage Manager row's status. How fast its files go is its transfer in
+/// `OutboxStore`.
 public struct ReleaseSummary: Identifiable, Sendable {
     public let id: String
     /// What the release is made of, each carrier with its count.
@@ -24,9 +22,6 @@ public struct ReleaseSummary: Identifiable, Sendable {
     /// renders its own art; `Artwork` fetches the bytes by id and caches the
     /// decoded image under the version.
     public let cover: BridgeImageRef?
-    /// What of the release waits in this device's upload queue; `nil` when
-    /// nothing does.
-    public let upload: BridgeReleaseUpload?
 
     /// The media in the current locale's words: "2×CD", "Vinyl".
     public var mediaText: String {
@@ -46,6 +41,5 @@ public struct ReleaseSummary: Identifiable, Sendable {
         fileCount = bridge.fileCount
         totalSize = bridge.totalSize
         cover = bridge.cover
-        upload = bridge.upload
     }
 }

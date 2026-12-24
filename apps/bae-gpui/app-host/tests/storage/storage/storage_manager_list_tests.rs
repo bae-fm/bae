@@ -2,10 +2,9 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
     strings::DesktopTimeZone, BridgeError, BridgeErrorCategory, BridgeReleaseQueueRun,
-    BridgeReleaseUpload, BridgeReleaseUploadTransfer, BridgeStorageFilter, BridgeStorageRow,
-    BridgeStorageRowStatus, BridgeStorageSortField, BridgeTransfersFastValue,
-    BridgeTransfersFastValueChange, BridgeUploadActivity, BridgeUploadBar, BridgeUploadProgress,
-    BridgeUploadQueueRun, BridgeUploadQueueWait, BridgeUploadStep,
+    BridgeReleaseUploadTransfer, BridgeStorageFilter, BridgeStorageRow, BridgeStorageRowStatus,
+    BridgeStorageSortField, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
+    BridgeUploadBar, BridgeUploadQueueRun, BridgeUploadQueueWait, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_services::StorageListRequest;
 use bae_gpui_work_budgets::WorkBudget;
@@ -159,15 +158,6 @@ async fn pushed_progress_draws_once_and_reads_no_list(_cx: &mut TestAppContext) 
     let mut stage = open(|_| {
         let mut all = releases(&[1, 2]);
         all[0].status = BridgeStorageRowStatus::Uploading { step: BridgeUploadStep::Sending };
-        all[0].release.upload = Some(BridgeReleaseUpload {
-            progress: BridgeUploadProgress {
-                queued: 0,
-                uploading: 1,
-                activity: BridgeUploadActivity::Uploading,
-            },
-            summary: Vec::new(),
-            step: BridgeUploadStep::Sending,
-        });
         all
     })
     .await;

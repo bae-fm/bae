@@ -26,7 +26,6 @@ private func makeBridgeReleaseSummary(
         media: media,
         mediaTerms: bridgeMediaTerms(media: media),
         storageActions: storageActions,
-        upload: nil,
         fileCount: fileCount,
         totalSize: totalSize,
         cover: cover

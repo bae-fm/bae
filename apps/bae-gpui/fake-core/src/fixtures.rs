@@ -252,8 +252,8 @@ pub fn fake_album_page(album_id: &str, release: &str) -> bae_gpui_bae_kit_store:
     }
 }
 
-/// A Storage Manager row of the release `release_id`: nine files, 356 MB, with no media, cover
-/// or upload.
+/// A Storage Manager row of the release `release_id`: nine files, 356 MB, with no media or
+/// cover.
 pub fn fake_storage_row(
     release_id: &str,
     title: &str,
@@ -268,7 +268,6 @@ pub fn fake_storage_row(
             media: Vec::new(),
             media_terms: Vec::new(),
             storage_actions: Vec::new(),
-            upload: None,
             file_count: 9,
             total_size: 356_000_000,
             cover: None,

@@ -262,7 +262,6 @@ extension PreviewData {
                 })
             else { return row }
             var row = row
-            row.release.upload = upload.upload
             row.cancelOnly = true
             row.status = .uploading(step: upload.upload.step)
             return row
@@ -318,7 +317,6 @@ extension PreviewData {
         id: String = "rel-store-1",
         albumId: String = "album-store-1",
         media: [BridgeMediaCount] = PreviewData.media(.cd),
-        upload: BridgeReleaseUpload? = nil,
         fileCount: Int64 = 12,
         totalSize: UInt64 = 367_000_000,
         cover: BridgeImageRef? = nil
@@ -330,7 +328,6 @@ extension PreviewData {
                 media: media,
                 mediaTerms: bridgeMediaTerms(media: media),
                 storageActions: [],
-                upload: upload,
                 fileCount: fileCount,
                 totalSize: totalSize,
                 cover: cover
@@ -410,7 +407,6 @@ extension PreviewData {
         transitioning: Bool = false,
         status: BridgeStorageRowStatus,
         actions: [BridgeReleaseStorageAction] = [],
-        upload: BridgeReleaseUpload? = nil,
         fileCount: Int64 = 12,
         totalSize: UInt64 = 210_000_000
     ) -> BridgeStorageRow {
@@ -423,7 +419,6 @@ extension PreviewData {
                 media: media,
                 mediaTerms: bridgeMediaTerms(media: media),
                 storageActions: actions,
-                upload: upload,
                 fileCount: fileCount,
                 totalSize: totalSize,
                 cover: nil
@@ -438,7 +433,7 @@ extension PreviewData {
                 cover: nil
             ),
             status: status,
-            cancelOnly: upload != nil || transitioning,
+            cancelOnly: transitioning,
             dateAdded: Date(
                 timeIntervalSince1970: 1_700_000_000 + Double(index)
                     * 86_400
