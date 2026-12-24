@@ -131,7 +131,9 @@ fn answer_one(stage: &mut SidebarStage, command: &str) {
 #[gpui::test]
 async fn a_held_arrow_moves_one_release_for_each_answered_read(_cx: &mut TestAppContext) {
     let mut stage = holding_the_arrow().await;
-    stage.keys("down down down");
+    stage.counted(import_list_selection("press the arrow while core reads"), |stage| {
+        stage.keys("down down down");
+    });
     stage.counted(import_list_selection("move for the first press"), |stage| {
         answer_one(stage, BESIDE);
     });
