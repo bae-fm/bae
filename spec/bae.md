@@ -2701,23 +2701,26 @@ and Select All every release it shows, including releases not yet on screen.
 Command-click on macOS and Ctrl-click on Windows and Linux toggle a row.
 These gestures, Shift-click and Shift with an arrow key change selection
 among the rows the list shows and keep selected rows that left the list.
+On macOS a Shift gesture adds the range from the release the person picked
+last without Shift to the selection, and Shift with an arrow key back toward
+that release takes out the release it leaves.
 A plain click, an arrow key and Select All replace the selection. On Windows and
 Linux a Shift gesture selects from the release the person picked last without
 Shift, or selects only its own release when they picked none. Its range takes
 the place of the one the Shift gesture before it selected from there, the
 releases of that range that left the list included.
 An arrow key picks the next row from the selected one and passes over a group's
-header. On Windows and Linux an arrow key moves from the release the person
-picked last, wherever the list is scrolled, and the list scrolls to show the
-release the key picks. When the person picked none, as after Select All, the
+header. On macOS, Windows and Linux an arrow key moves from the release the
+person picked last, wherever the list is scrolled, and the list scrolls to show
+the release the key picks. When the person picked none, as after Select All, the
 Down key moves from the last selected release in the list's order and the Up
 key from the first. With no release past the one it moves from, the key picks
 that one. When the list doesn't show the release the key would move from, or
 the person picked none and no release is selected, the key picks the first
-release in view. On Windows and Linux a held arrow key moves the selection as
-fast as the list answers: a press that arrives while the list still finds the
-release for the press before it waits, in place of any press that waited
-already. A click, Select All or a scroll by the person drops the presses that
+release in view. On macOS, Windows and Linux a held arrow key moves the
+selection as fast as the list answers: a press that arrives while the list
+still finds the release for the press before it waits, in place of any press
+that waited already. A click, Select All or a scroll by the person drops the presses that
 have not moved the selection yet. On Windows and Linux a Shift gesture moves
 the release picked last at once and selects its range once the list has read
 it. A Shift gesture made while the list still reads a range does not stop that

@@ -16,7 +16,7 @@ import SwiftUI
 /// selected, and each update sets the table's highlight from them. What a
 /// person does to the rows (clicks, Command- and Shift-clicks, arrow keys,
 /// typing a row's first letters, Select All) changes the kept keys. A
-/// Shift-click and Select All take their keys from core.
+/// Shift-click, Select All and the arrow keys take their keys from core.
 struct ImportCandidateTable: NSViewRepresentable {
     let list: PaginatedList<BridgeImportListItem>
     let importStore: ImportStore
@@ -43,6 +43,8 @@ struct ImportCandidateTable: NSViewRepresentable {
     private var tone
     @Environment(\.accentChoice)
     private var accent
+    @Environment(\.commandCount)
+    private var commandCount
 
     private var rowEnvironment: ImportListRowEnvironment {
         ImportListRowEnvironment(
@@ -64,7 +66,8 @@ struct ImportCandidateTable: NSViewRepresentable {
             listSlot: listSlot,
             actions: actions,
             environment: rowEnvironment,
-            onPersonSelected: onPersonSelected
+            onPersonSelected: onPersonSelected,
+            counting: commandCount
         )
     }
 

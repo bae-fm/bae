@@ -18,6 +18,15 @@
             public typealias RangeKeysAnswer =
                 @Sendable (BridgeImportListRequest, Data, Data) throws -> [Data]
             public let rangeKeys = Recorded<RangeKeysAnswer?>(nil)
+            /// The answer for the release an arrow key picks: the request,
+            /// the releases it moves from, the position at the top of the
+            /// view, and whether it moves up.
+            public typealias ReleaseBesideAnswer =
+                @Sendable (BridgeImportListRequest, [Data], UInt64, Bool)
+                throws -> BridgeImportListRelease?
+            public let releaseBesideAnswer = Recorded<ReleaseBesideAnswer?>(
+                nil
+            )
             public let selectionSummary = Recorded<
                 (@Sendable ([Data]) throws -> BridgeSelectionSummary)?
             >(nil)
@@ -32,44 +41,6 @@
             private let countReads =
                 CallLog<(BridgeImportListRequest, FakeImportListCount)>()
             private let selectionReads = CallLog<FakeImportSelection>()
-
-            public func publishSelection(_ summary: BridgeSelectionSummary) {
-                for read in selectionReads.all { read.values.owe(summary) }
-            }
-
-            public func publish(
-                _ answer: Answer,
-                for request: BridgeImportListRequest
-            ) {
-                for (readRequest, read) in rowReads.all
-                where readRequest == request {
-                    read.deliver(answer.rows)
-                }
-                for (readRequest, read) in countReads.all
-                where readRequest == request {
-                    read.values.owe(answer.count)
-                }
-            }
-
-            private func answer(_ request: BridgeImportListRequest) throws
-                -> Answer
-            {
-                if let fixture = fixture.value {
-                    return try fixture.list(request)
-                }
-                return Answer(
-                    rows: [],
-                    count: BridgeImportListCount(
-                        rows: 0,
-                        narrowed: nil,
-                        tabs: BridgeTriageTabCounts(
-                            pending: 0,
-                            done: 0,
-                            skipped: 0
-                        )
-                    )
-                )
-            }
 
             public init(line: OwedAnswers) {
                 self.line = line
@@ -244,6 +215,30 @@
                 }
             }
 
+            public override func releaseBeside(
+                request: BridgeImportListRequest,
+                keys: [Data],
+                top: UInt64,
+                upward: Bool
+            ) async throws -> BridgeImportListRelease? {
+                let from = keys.map { $0.base64EncodedString() }
+                let arguments =
+                    "\(FakeImportList.recorded(request)), \(from), \(top), \(upward)"
+                return try await line.call(
+                    "importList.releaseBeside",
+                    arguments
+                ) {
+                    guard let answer = releaseBesideAnswer.value else {
+                        throw BridgeError.Diagnostic(
+                            category: .internal,
+                            detail:
+                                "The fake import list has no answer for an arrow key."
+                        )
+                    }
+                    return try answer(request, keys, top, upward)
+                }
+            }
+
             public override func selectionActionProgress()
                 -> ImportFastValueStream
             {
@@ -278,6 +273,44 @@
         }
 
         extension FakeImportList {
+            public func publishSelection(_ summary: BridgeSelectionSummary) {
+                for read in selectionReads.all { read.values.owe(summary) }
+            }
+
+            public func publish(
+                _ answer: Answer,
+                for request: BridgeImportListRequest
+            ) {
+                for (readRequest, read) in rowReads.all
+                where readRequest == request {
+                    read.deliver(answer.rows)
+                }
+                for (readRequest, read) in countReads.all
+                where readRequest == request {
+                    read.values.owe(answer.count)
+                }
+            }
+
+            private func answer(_ request: BridgeImportListRequest) throws
+                -> Answer
+            {
+                if let fixture = fixture.value {
+                    return try fixture.list(request)
+                }
+                return Answer(
+                    rows: [],
+                    count: BridgeImportListCount(
+                        rows: 0,
+                        narrowed: nil,
+                        tabs: BridgeTriageTabCounts(
+                            pending: 0,
+                            done: 0,
+                            skipped: 0
+                        )
+                    )
+                )
+            }
+
             /// `request` as the call log writes it: `Data` describes itself
             /// by its length, so the folded groups' paths follow in base64.
             public static func recorded(_ request: BridgeImportListRequest)

@@ -3,7 +3,7 @@ import BaeKit
 
 /// How a person pointed at rows of the list.
 public enum SelectionGesture {
-    /// A plain click or arrow key: select exactly what it names.
+    /// A plain click: select exactly what it names.
     case replace
     /// Command held: add and take out, keeping the rest.
     case toggle
@@ -27,7 +27,7 @@ extension SelectionGesture {
 }
 
 /// What the table's own selection handling proposed for a person's click or
-/// key, read as the change it makes to the keys the screen keeps selected.
+/// typed letters, read as the change it makes to the keys the screen keeps selected.
 ///
 /// The table's own selection only proposes rows by position, some of them
 /// headers or rows whose page has not loaded, and ImportListSelectionRequest
@@ -40,10 +40,10 @@ public struct ImportListSelectionRequest {
     let gesture: SelectionGesture
     /// The row the pointer pressed, for a click.
     let target: Int?
-    /// The row the last gesture without Shift landed on, which a Shift
-    /// gesture extends from when the run it proposes starts at a row whose
-    /// page has gone.
-    let anchor: Data?
+    /// The releases the keys and gestures move from now. A Shift gesture
+    /// extends from their anchor when the run it proposes starts at a row
+    /// whose page has gone.
+    let picked: Picked<Data>?
     /// The candidate key the row at a position selects: `nil` for a group
     /// header and for a row whose page has not landed.
     let key: (Int) -> Data?
@@ -53,14 +53,14 @@ public struct ImportListSelectionRequest {
         current: IndexSet,
         gesture: SelectionGesture,
         target: Int?,
-        anchor: Data?,
+        picked: Picked<Data>?,
         key: @escaping (Int) -> Data?
     ) {
         self.proposed = proposed
         self.current = current
         self.gesture = gesture
         self.target = target
-        self.anchor = anchor
+        self.picked = picked
         self.key = key
     }
 
@@ -88,8 +88,8 @@ public struct ImportListSelectionRequest {
         case rejected
         /// It changes nothing.
         case unchanged
-        /// Make `edit` to the kept keys, and extend from `anchor` next.
-        case change(Edit, anchor: Data?)
+        /// Make `edit` to the kept keys, and move from `picked` next.
+        case change(Edit, picked: Picked<Data>?)
     }
 
     public var answer: Answer {
@@ -100,10 +100,14 @@ public struct ImportListSelectionRequest {
         let highlighted = Set(current.compactMap(key))
         switch gesture {
         case .replace:
+            // The row the pointer pressed, or else the one row proposed.
+            // Several rows proposed with no pressed row pick none.
+            let pointed =
+                target.flatMap(key)
+                ?? (proposedKeys.count == 1 ? proposedKeys.first : nil)
             return .change(
                 .only(proposedKeys),
-                anchor: target.flatMap(key)
-                    ?? (proposedKeys.count == 1 ? proposedKeys.first : anchor)
+                picked: pointed.map(Picked.alone)
             )
         case .toggle:
             let add = proposedKeys.subtracting(highlighted)
@@ -111,17 +115,17 @@ public struct ImportListSelectionRequest {
             guard !add.isEmpty || !remove.isEmpty else { return .unchanged }
             return .change(
                 .adjust(add: add, remove: remove, range: nil),
-                anchor: target.flatMap(key) ?? anchor
+                picked: target.flatMap(key).map(Picked.alone) ?? picked
             )
         case .extend:
             return extended(proposedKeys, highlighted: highlighted)
         }
     }
 
-    /// A Shift-click or Shift-arrow: the rows it proposes join the kept keys
-    /// at once, and core gets the two ends of the rows it spans, to read
-    /// every row between them, loaded or not. A Shift gesture that only
-    /// shrinks the rows it spans takes out the rows it drops.
+    /// A Shift gesture: the rows it proposes join the kept keys at once, and
+    /// core gets the two ends of the rows it spans, to read every row between
+    /// them, loaded or not. A Shift gesture that only shrinks the rows it
+    /// spans takes out the rows it drops.
     private func extended(
         _ proposedKeys: Set<Data>,
         highlighted: Set<Data>
@@ -132,7 +136,8 @@ public struct ImportListSelectionRequest {
             guard !remove.isEmpty else { return .unchanged }
             return .change(
                 .adjust(add: [], remove: remove, range: nil),
-                anchor: anchor
+                picked: target.flatMap(key)
+                    .map { .extended(picked, to: $0) } ?? picked
             )
         }
         let end = target ?? (last > (current.last ?? -1) ? last : first)
@@ -143,7 +148,9 @@ public struct ImportListSelectionRequest {
             end == run.upperBound - 1 ? run.lowerBound : run.upperBound - 1
         // The run's far end is where the selection already stood; its page
         // may have gone while the person scrolled to this end.
-        guard let from = key(start) ?? anchor ?? firstKey(from: start, to: end)
+        guard
+            let from = key(start) ?? picked?.anchor
+                ?? firstKey(from: start, to: end)
         else { return .rejected }
         return .change(
             .adjust(
@@ -151,7 +158,7 @@ public struct ImportListSelectionRequest {
                 remove: [],
                 range: Run(from: from, to: to)
             ),
-            anchor: anchor ?? from
+            picked: .extended(picked, to: to)
         )
     }
 

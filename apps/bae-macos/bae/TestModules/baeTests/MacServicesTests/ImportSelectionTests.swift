@@ -49,20 +49,27 @@ struct ImportSelectionTests {
         )
 
         selection.select([hidden])
-        selection.edit(.adjust(add: [shown], remove: [], range: nil))
+        selection.edit(
+            .adjust(add: [shown], remove: [], range: nil),
+            picked: .alone(shown)
+        )
         #expect(selection.keys == [hidden, shown])
-        selection.edit(.adjust(add: [], remove: [shown], range: nil))
+        selection.edit(
+            .adjust(add: [], remove: [shown], range: nil),
+            picked: .alone(shown)
+        )
         #expect(selection.keys == [hidden])
         selection.edit(
             .adjust(
                 add: [],
                 remove: [],
                 range: ImportListSelectionRequest.Run(from: shown, to: other)
-            )
+            ),
+            picked: .extended(.alone(shown), to: other)
         )
         try await Wait.until { selection.keys == [hidden, shown, other] }
 
-        selection.edit(.only([shown]))
+        selection.edit(.only([shown]), picked: .alone(shown))
         #expect(selection.keys == [shown])
 
         selection.select([hidden])
@@ -338,7 +345,8 @@ struct ImportSelectionKeysReadTests {
                 add: [from, to],
                 remove: [],
                 range: .init(from: from, to: to)
-            )
+            ),
+            picked: .extended(.alone(from), to: to)
         )
         #expect(selection.keys == [from, to])
         var iterator = entered.stream.makeAsyncIterator()
@@ -360,7 +368,8 @@ struct ImportSelectionKeysReadTests {
                 add: [between[0]],
                 remove: [],
                 range: .init(from: between[0], to: between[1])
-            )
+            ),
+            picked: .extended(.alone(between[0]), to: between[1])
         )
         try await Wait.until { selection.keys.count == 3 }
         #expect(selection.keys == Set(between + [Self.clicked]))
@@ -381,10 +390,70 @@ struct ImportSelectionEditTests {
         let selection = ImportSelection.onList()
         selection.select([hidden, shown])
         selection.edit(
-            .adjust(add: [clicked], remove: [shown], range: nil)
+            .adjust(add: [clicked], remove: [shown], range: nil),
+            picked: .alone(clicked)
         )
         #expect(selection.keys == [hidden, clicked])
-        selection.edit(.only([shown]))
+        selection.edit(.only([shown]), picked: .alone(shown))
         #expect(selection.keys == [shown])
+    }
+}
+
+/// What the arrow keys and Shift gestures move from after each change of the
+/// selection.
+@MainActor
+@Suite("The releases the keys and gestures move from", .timeLimit(.minutes(1)))
+struct ImportSelectionPickedTests {
+    nonisolated private static let first = Data("/music/A".utf8)
+    nonisolated private static let second = Data("/music/B".utf8)
+    nonisolated private static let third = Data("/music/C".utf8)
+
+    @Test("one release selected alone is picked, several and none are not")
+    func oneSelectedAloneIsPicked() {
+        let selection = ImportSelection.onList()
+        selection.select([Self.first])
+        #expect(selection.picked == .alone(Self.first))
+        selection.select([Self.first, Self.second])
+        #expect(selection.picked == nil)
+        selection.select([Self.first])
+        selection.select([])
+        #expect(selection.picked == nil)
+    }
+
+    @Test("Select All picks none once core answers it")
+    func selectAllPicksNone() async throws {
+        let selection = ImportSelection.onList(
+            operations: .stub(allKeys: { _ in [Self.first, Self.second] })
+        )
+        selection.select([Self.first])
+        selection.selectAll()
+        try await Wait.until { selection.keys.count == 2 }
+        #expect(selection.picked == nil)
+    }
+
+    @Test("a change of view keeps the release picked last")
+    func aViewChangeKeepsTheReleasePickedLast() {
+        let selection = ImportSelection.onList()
+        selection.edit(
+            .only([Self.first, Self.second]),
+            picked: .extended(.alone(Self.first), to: Self.second)
+        )
+        selection.remove([Self.first])
+        #expect(selection.picked?.cursor == Self.second)
+        #expect(selection.picked?.anchor == nil)
+    }
+
+    @Test("a Shift press with no release picked without Shift takes none out")
+    func aShiftPressWithNoAnchorTakesNoneOut() {
+        let picked = Picked.extended(.alone(Self.first), to: Self.second)
+            .removing([Self.first])
+        let arrow = ShiftArrow(
+            from: picked,
+            to: Self.third,
+            range: [Self.third]
+        )
+        #expect(arrow.left == nil)
+        #expect(arrow.added == [Self.third])
+        #expect(arrow.picked.anchor == Self.third)
     }
 }

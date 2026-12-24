@@ -31,14 +31,14 @@ struct ImportListSelectionRequestTests {
         current: IndexSet,
         gesture: SelectionGesture,
         target: Int? = nil,
-        anchor: Data? = nil
+        picked: Picked<Data>? = nil
     ) -> ImportListSelectionRequest.Answer {
         ImportListSelectionRequest(
             proposed: proposed,
             current: current,
             gesture: gesture,
             target: target,
-            anchor: anchor,
+            picked: picked,
             key: key
         )
         .answer
@@ -53,7 +53,10 @@ struct ImportListSelectionRequestTests {
                 gesture: .replace,
                 target: 2
             )
-                == .change(.only([Self.row(2)]), anchor: Self.row(2))
+                == .change(
+                    .only([Self.row(2)]),
+                    picked: .alone(Self.row(2))
+                )
         )
     }
 
@@ -61,7 +64,7 @@ struct ImportListSelectionRequestTests {
     func clickOnNothingClears() {
         #expect(
             Self.answer(proposed: [], current: [1], gesture: .replace)
-                == .change(.only([]), anchor: nil)
+                == .change(.only([]), picked: nil)
         )
     }
 
@@ -76,7 +79,7 @@ struct ImportListSelectionRequestTests {
             )
                 == .change(
                     .adjust(add: [Self.row(4)], remove: [], range: nil),
-                    anchor: Self.row(4)
+                    picked: .alone(Self.row(4))
                 )
         )
         #expect(
@@ -88,7 +91,7 @@ struct ImportListSelectionRequestTests {
             )
                 == .change(
                     .adjust(add: [], remove: [Self.row(1)], range: nil),
-                    anchor: Self.row(1)
+                    picked: .alone(Self.row(1))
                 )
         )
     }
@@ -115,7 +118,7 @@ struct ImportListSelectionRequestTests {
                 current: [2],
                 gesture: .extend,
                 target: 9,
-                anchor: Self.row(2)
+                picked: .alone(Self.row(2))
             )
                 == .change(
                     .adjust(
@@ -125,7 +128,7 @@ struct ImportListSelectionRequestTests {
                         remove: [],
                         range: .init(from: Self.row(2), to: Self.row(9))
                     ),
-                    anchor: Self.row(2)
+                    picked: .extended(.alone(Self.row(2)), to: Self.row(9))
                 )
         )
     }
@@ -140,7 +143,7 @@ struct ImportListSelectionRequestTests {
                 current: [],
                 gesture: .extend,
                 target: 9,
-                anchor: Self.row(2)
+                picked: .alone(Self.row(2))
             )
                 == .change(
                     .adjust(
@@ -148,15 +151,16 @@ struct ImportListSelectionRequestTests {
                         remove: [],
                         range: .init(from: Self.row(2), to: Self.row(9))
                     ),
-                    anchor: Self.row(2)
+                    picked: .extended(.alone(Self.row(2)), to: Self.row(9))
                 )
         )
     }
 
-    /// Shift with the down arrow adds the row below; with nothing added, it
-    /// takes out what it drops.
-    @Test("a Shift-arrow extends to the row it adds, or takes one out")
-    func shiftArrow() {
+    /// A Shift gesture with no pressed row, as a typed capital letter makes,
+    /// adds the row it proposes; with nothing added, it takes out what it
+    /// drops.
+    @Test("a Shift gesture with no press extends to its row, or takes one out")
+    func shiftWithNoPress() {
         #expect(
             Self.answer(
                 proposed: [1, 2],
@@ -169,7 +173,7 @@ struct ImportListSelectionRequestTests {
                         remove: [],
                         range: .init(from: Self.row(1), to: Self.row(2))
                     ),
-                    anchor: Self.row(1)
+                    picked: .alone(Self.row(2))
                 )
         )
         #expect(
@@ -177,11 +181,11 @@ struct ImportListSelectionRequestTests {
                 proposed: [1],
                 current: [1, 2],
                 gesture: .extend,
-                anchor: Self.row(1)
+                picked: .alone(Self.row(1))
             )
                 == .change(
                     .adjust(add: [], remove: [Self.row(2)], range: nil),
-                    anchor: Self.row(1)
+                    picked: .alone(Self.row(1))
                 )
         )
     }

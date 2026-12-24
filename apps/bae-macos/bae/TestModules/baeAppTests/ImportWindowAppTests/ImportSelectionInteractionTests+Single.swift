@@ -200,6 +200,15 @@ extension ImportSelectionInteractionTests {
                 )
             }
         }
+        // The release after the one the key moves from, or the first.
+        fake.list.releaseBesideAnswer.change {
+            $0 = { _, from, _, _ in
+                let next =
+                    from.first.flatMap { keys.firstIndex(of: $0) }
+                    .map { $0 + 1 } ?? 0
+                return .init(candidateKey: keys[next], position: UInt64(next))
+            }
+        }
         fake.list.rangeKeys.change {
             $0 = { request, from, to in
                 guard request.view.tab == .skipped, from == keys[0],

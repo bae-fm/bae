@@ -17,6 +17,13 @@ extension ImportSelectionOperations {
         allKeys:
             @escaping @Sendable (BridgeImportListRequest) async throws -> [Data] =
             { _ in [] },
+        releaseBeside:
+            @escaping @Sendable (
+                BridgeImportListRequest, [Data], UInt64, Bool
+            ) async throws -> BridgeImportListRelease? = { _, _, _, _ in nil },
+        position:
+            @escaping @Sendable (BridgeImportListRequest, Data) async throws
+            -> UInt64? = { _, _ in nil },
         combine:
             @escaping @Sendable (BridgeImportListRequest, [Data]) async throws
             -> Data = { _, _ in
@@ -44,6 +51,8 @@ extension ImportSelectionOperations {
         ImportSelectionOperations(
             keysBetween: keysBetween,
             allKeys: allKeys,
+            releaseBeside: releaseBeside,
+            position: position,
             sourceFolders: inert.sourceFolders,
             combine: combine,
             separate: separate,

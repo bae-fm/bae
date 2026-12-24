@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import Combine
 import MacComponents
@@ -38,8 +39,8 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
     /// Each row drawn for display before its page landed asking for the
     /// page, by row, for as long as the table draws it.
     private var drawnHolds: [Int: Task<Void, Never>] = [:]
-    /// The key of the row the person last pointed at without Shift.
-    var anchorKey: Data?
+    /// Runs the arrow presses one at a time.
+    let keyStep: KeyStep
     /// Set while an update moves the rows and scrolls to keep the place, so
     /// the scrolling it does is not taken for the person's.
     private var updating = false
@@ -79,8 +80,10 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
         listSlot: ImportListSlot,
         actions: ImportListEntryActions,
         environment: ImportListRowEnvironment,
-        onPersonSelected: @escaping () -> Void
+        onPersonSelected: @escaping () -> Void,
+        counting commandCount: UnansweredCount?
     ) {
+        keyStep = KeyStep(counting: commandCount)
         self.list = list
         self.importStore = importStore
         self.listSlot = listSlot
@@ -108,6 +111,8 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
         tableView.target = self
         tableView.doubleAction = #selector(openClickedRow(_:))
         tableView.onSelectAll = { [weak self] in self?.selectAllShown() }
+        tableView.onPointerPress = { [weak self] in self?.keyStep.drop() }
+        tableView.onArrow = { [weak self] in self?.pressArrow($0) }
         placement =
             listSlot.place.map { .goingBack(to: $0, locating: nil) }
             ?? .settled
@@ -148,12 +153,21 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
             .sink { [weak self] _ in
                 MainActor.assumeIsolated { self?.endPendingPlace() }
             },
+            // Only the person's scrolls post this, not the table's own.
+            center.publisher(
+                for: NSScrollView.didLiveScrollNotification,
+                object: scrollView
+            )
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated { self?.keyStep.drop() }
+            },
         ]
     }
 
     /// The table is going away: its holds, its wait for core and what it
     /// listens to end.
     func detach() {
+        keyStep.drop()
         releaseHolds()
         settle()
         subscriptions = []
@@ -176,11 +190,10 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
             recordPlace()
         }
         if list !== self.list {
-            // The rows held the replaced list's pages, a rebuilt list's
-            // selection starts empty, so nothing extends from the anchor,
-            // and the table loads its rows again.
+            // The rows held the replaced list's pages, a press that runs
+            // reads the replaced list, and the table loads its rows again.
+            keyStep.drop()
             releaseHolds()
-            anchorKey = nil
             shownRows = nil
             self.list = list
         }
@@ -283,7 +296,7 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
 
     /// The rows of the list as it stands, whatever the last update loaded:
     /// a reveal's position may come before the update that loads its rows.
-    private func loadCurrentRows() {
+    func loadCurrentRows() {
         load(
             ImportCandidateTableRows(
                 count: list.positionCount,
@@ -324,7 +337,6 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
     /// query returns, and the new table goes to that place when it mounts.
     private func showOpening(_ row: Int) {
         settle()
-        anchorKey = nil
         loadCurrentRows()
         scroll(toTop: row, offset: 0)
     }
@@ -640,6 +652,22 @@ extension ImportCandidateTableCoordinator {
         scroll(toY: tableView.rect(ofRow: row).midY - height / 2)
     }
 
+    /// Scroll as far as it takes to show the whole of `row` below the header
+    /// pinned over the rows.
+    func showBelowPinnedHeader(_ row: Int) {
+        guard let tableView, let clipView = scrollView?.contentView,
+            row >= 0, row < tableView.numberOfRows
+        else { return }
+        let rect = tableView.rect(ofRow: row)
+        let top = rect.minY - ImportCandidateTableLayout.headerRowHeight
+        if top < clipView.bounds.minY {
+            scroll(toY: top)
+        }
+        else if rect.maxY > clipView.bounds.maxY {
+            scroll(toY: rect.maxY - clipView.bounds.height)
+        }
+    }
+
     private func scroll(toY y: CGFloat) {
         guard let tableView, let scrollView else { return }
         let clipView = scrollView.contentView
@@ -655,7 +683,7 @@ extension ImportCandidateTableCoordinator {
 
 extension ImportCandidateTableCoordinator {
     /// The row under the table's top edge, not the header pinned over it.
-    fileprivate var topRow: Int? {
+    var topRow: Int? {
         guard let tableView, let clipView = scrollView?.contentView,
             rowCount > 0
         else {

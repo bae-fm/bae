@@ -27,6 +27,15 @@ struct ImportSelectionOperations: Sendable {
     /// The keys of every row the list `request` shows: what Select All
     /// selects.
     let allKeys: @Sendable (BridgeImportListRequest) async throws -> [Data]
+    /// The release an arrow key picks in the list `request` shows, from the
+    /// releases it moves from, the position at the top of the view, and
+    /// whether it moves up.
+    let releaseBeside:
+        @Sendable (BridgeImportListRequest, [Data], UInt64, Bool) async throws
+            -> BridgeImportListRelease?
+    /// Where the list `request` shows a release; nil when it doesn't.
+    let position:
+        @Sendable (BridgeImportListRequest, Data) async throws -> UInt64?
     let sourceFolders:
         @Sendable (BridgeImportListRequest, [Data]) async throws -> [Data]
     let combine:
@@ -56,6 +65,20 @@ struct ImportSelectionOperations: Sendable {
                 try await list.keysBetween(request: request, from: from, to: to)
             },
             allKeys: { try await list.keys(request: $0) },
+            releaseBeside: { request, keys, top, upward in
+                try await list.releaseBeside(
+                    request: request,
+                    keys: keys,
+                    top: top,
+                    upward: upward
+                )
+            },
+            position: {
+                try await list.candidatePosition(
+                    request: $0,
+                    candidateKey: $1
+                )
+            },
             sourceFolders: {
                 try await list.selectionSourceFolders(
                     request: $0,
@@ -89,6 +112,8 @@ struct ImportSelectionOperations: Sendable {
     static let inert = ImportSelectionOperations(
         keysBetween: { _, _, _ in [] },
         allKeys: { _ in [] },
+        releaseBeside: { _, _, _, _ in nil },
+        position: { _, _ in nil },
         sourceFolders: { _, _ in [] },
         combine: { _, _ in throw StubError.notImplemented },
         separate: { _, _ in throw StubError.notImplemented },
@@ -109,6 +134,9 @@ public final class ImportSelection {
     /// The keys of the rows the person selected. A row the list hides by a
     /// change to the row itself keeps its key here.
     public private(set) var keys: Set<Data> = []
+    /// The releases the arrow keys and Shift gestures move from.
+    @ObservationIgnored
+    public private(set) var picked: Picked<Data>?
     /// What the selected rows hold and which actions they offer, as core
     /// last said.
     public private(set) var summary = BridgeSelectionSummary(
@@ -163,6 +191,7 @@ public final class ImportSelection {
         generation += 1
         self.query = query
         keys = []
+        picked = nil
     }
 
     /// Take `request` as the list the sidebar shows: the reads and actions
@@ -184,23 +213,35 @@ public final class ImportSelection {
         self.summary = summary
     }
 
-    /// Make `keys` the selection. A read for a Shift-click or Select All
-    /// that core has not answered yet stops, because the newer choice
-    /// replaces it.
+    /// Make `keys` the selection, picked alone when they are one release.
     public func select(_ keys: Set<Data>) {
+        change(
+            to: keys,
+            picked: keys.count == 1 ? keys.first.map(Picked.alone) : nil
+        )
+    }
+
+    /// Make `keys` the selection and `picked` what the keys and gestures move
+    /// from. A read for a Shift-click or Select All that core has not
+    /// answered yet stops, because the newer choice replaces it.
+    private func change(to keys: Set<Data>, picked: Picked<Data>?) {
         keysRead.cancel()
+        self.picked = picked
         replace(keys)
     }
 
-    /// Make `edit`, the change a click or key made, to the keys the
-    /// selection holds now. Core reads the rows a Shift-click adds in the
-    /// list the screen shows.
-    func edit(_ edit: ImportListSelectionRequest.Edit) {
+    /// Make `edit`, the change a click made, to the keys the selection holds
+    /// now, and move from `picked` afterward. Core reads the rows a
+    /// Shift-click adds in the list the screen shows.
+    func edit(
+        _ edit: ImportListSelectionRequest.Edit,
+        picked: Picked<Data>?
+    ) {
         switch edit {
         case .only(let keys):
-            select(keys)
+            change(to: keys, picked: picked)
         case .adjust(let add, let remove, let range):
-            select(keys.union(add).subtracting(remove))
+            change(to: keys.union(add).subtracting(remove), picked: picked)
             guard let range else { return }
             readKeys(adding: true) { operations, request in
                 try await operations.keysBetween(request, range.from, range.to)
@@ -243,7 +284,13 @@ public final class ImportSelection {
             work: { try await read(operations, request) },
             onSuccess: { [weak self] found in
                 guard let self else { return }
-                replace(adding ? keys.union(found) : Set(found))
+                if adding {
+                    replace(keys.union(found))
+                }
+                else {
+                    picked = nil
+                    replace(Set(found))
+                }
             },
             onError: { [weak self] in self?.onError($0) }
         )
@@ -263,7 +310,7 @@ public final class ImportSelection {
     /// Take `left` out of the selection.
     func remove(_ left: [Data]) {
         guard !left.isEmpty else { return }
-        select(keys.subtracting(left))
+        change(to: keys.subtracting(left), picked: picked?.removing(left))
     }
 
     public func sourceFolders() async throws -> [Data] {
@@ -353,6 +400,78 @@ public final class ImportSelection {
                     ? nil : details.joined(separator: "\n\n")
             )
         )
+    }
+}
+
+// MARK: - Arrow keys
+
+extension ImportSelection {
+    /// Move the selection as the arrow `press` says, with `top` the position
+    /// of the row at the top of the view, and answer with the release it
+    /// picks. Core says which release that is, and with Shift which rows lie
+    /// between the release picked last without Shift and it. Answers nil,
+    /// with the selection as it was, when core answers no release, a read
+    /// fails, or the press is cancelled.
+    public func press(
+        _ press: ArrowPress,
+        top: Int
+    ) async -> BridgeImportListRelease? {
+        let from = picked.map { [$0.cursor] } ?? keys.inByteOrder
+        do {
+            let request = try shownRequest()
+            let release = try await operations.releaseBeside(
+                request,
+                from,
+                UInt64(top),
+                !press.down
+            )
+            try Task.checkCancellation()
+            guard let release else { return nil }
+            if press.extend {
+                try await extend(to: release.candidateKey, in: request)
+            }
+            else {
+                select([release.candidateKey])
+            }
+            return release
+        }
+        catch is CancellationError {
+            importSelectionLogger.debug("an arrow press was cancelled")
+            return nil
+        }
+        catch {
+            onError(error)
+            return nil
+        }
+    }
+
+    /// A Shift press of an arrow key reaching the release `reached`: add the
+    /// rows from the release picked last without Shift to it, and take out
+    /// the release the press leaves on its way back.
+    private func extend(
+        to reached: Data,
+        in request: BridgeImportListRequest
+    ) async throws {
+        let range = try await operations.keysBetween(
+            request,
+            picked?.anchor ?? reached,
+            reached
+        )
+        try Task.checkCancellation()
+        let arrow = ShiftArrow(from: picked, to: reached, range: range)
+        var left = arrow.left
+        // A selected release that left the list stays selected.
+        if let key = left,
+            try await operations.position(request, key) == nil
+        {
+            left = nil
+        }
+        try Task.checkCancellation()
+        var kept = keys.union(arrow.added)
+        if let left {
+            kept.remove(left)
+        }
+        change(to: kept, picked: arrow.picked)
     }
 }
 

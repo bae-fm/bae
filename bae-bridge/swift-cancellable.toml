@@ -477,6 +477,7 @@ every_build = []
     "ImportList.first_identifying_candidate",
     "ImportList.keys",
     "ImportList.keys_between",
+    "ImportList.release_beside",
     "ImportList.reveal_candidate",
     "ImportList.run_selection_action",
     "ImportList.selection_source_folders",

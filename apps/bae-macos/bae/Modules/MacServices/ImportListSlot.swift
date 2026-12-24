@@ -625,10 +625,14 @@ extension ImportListSlot {
         selection.select([candidateKey])
     }
 
-    /// Make `edit`, the change a click or key made, to the selection. Core
-    /// reads the rows a Shift-click adds in the list the slot shows.
-    public func editSelection(_ edit: ImportListSelectionRequest.Edit) {
-        selection.edit(edit)
+    /// Make `edit`, the change a click made, to the selection, which moves
+    /// from `picked` afterward. Core reads the rows a Shift-click adds in the
+    /// list the slot shows.
+    public func editSelection(
+        _ edit: ImportListSelectionRequest.Edit,
+        picked: Picked<Data>?
+    ) {
+        selection.edit(edit, picked: picked)
     }
 }
 
