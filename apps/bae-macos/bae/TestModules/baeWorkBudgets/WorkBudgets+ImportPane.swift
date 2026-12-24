@@ -29,6 +29,15 @@ enum ImportPaneInteraction: Hashable {
     case openDraftFailureDetails
     /// Details in Find online's notice of a failed command opens its alert.
     case openFindOnlineFailureDetails
+    /// Import with a typed album title in the focused field, which core
+    /// stores before the import starts.
+    case importOverTypedTitle
+    /// The same, where core refuses the title and an alert says why.
+    case refuseImportOverTypedTitle
+    /// The same, pressed twice before core stores the title.
+    case importTwiceOverTypedTitle
+    /// The same, then the Library tab before core stores the title.
+    case leaveImportWhileTitleStored
 }
 
 extension WorkBudgets {
@@ -50,6 +59,8 @@ extension WorkBudgets {
         changeImportCoverExceptions,
         openDraftFailureDetailsExceptions,
         openFindOnlineFailureDetailsExceptions,
+        importOverTypedTitleExceptions,
+        importTwiceOverTypedTitleExceptions,
     ]
 }
 
@@ -230,4 +241,30 @@ extension WorkBudgets {
             ]
         )
     }
+
+    static let importTwiceOverTypedTitleExceptions = exceptions(
+        of: .importPane(.importTwiceOverTypedTitle),
+        [
+            (
+                "The title's field runs as Import takes its focus and as the stored title arrives, and the pane's part runs as the title is stored and as the import starts.",
+                [
+                    "CommittedTextField": [.body: 2],
+                    "SplitPart": [.body: 2],
+                ]
+            )
+        ]
+    )
+
+    static let importOverTypedTitleExceptions = exceptions(
+        of: .importPane(.importOverTypedTitle),
+        [
+            (
+                "The title's field runs as Import takes its focus and as the stored title arrives, and the pane's part runs as the title is stored and as the import starts.",
+                [
+                    "CommittedTextField": [.body: 2],
+                    "SplitPart": [.body: 2],
+                ]
+            )
+        ]
+    )
 }

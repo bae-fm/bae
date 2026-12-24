@@ -72,22 +72,28 @@ struct ImportWindowLeavingTests {
                     in: run
                 )
                 run.app.line.hold(call: "import.setCandidateEditField")
-                try HostedInput.click(
-                    try run.control("Import"),
-                    in: run.window
-                )
-                try await run.settled("the title to be sent") {
-                    !run.calls("import.setCandidateEditField").isEmpty
+                let start = try run.control("Import")
+                let over = try await run.overBudget(
+                    .importPane(.leaveImportWhileTitleStored),
+                    settling: "the Library to show",
+                    until: {
+                        run.target.uiStore.activeSection == .library
+                    }
+                ) {
+                    try HostedInput.click(start, in: run.window)
+                    try await run.settled("the title to be sent") {
+                        !run.calls("import.setCandidateEditField").isEmpty
+                    }
+                    try await Self.showLibrary(in: run)
+                    #expect(
+                        run.app.line.handOnHeld(
+                            call: "import.setCandidateEditField"
+                        ),
+                        "Leaving Import ended the title's write"
+                    )
                 }
-                try await Self.showLibrary(in: run)
-                #expect(
-                    run.app.line.handOnHeld(
-                        call: "import.setCandidateEditField"
-                    ),
-                    "Leaving Import ended the title's write"
-                )
-                try await run.settled()
                 #expect(run.calls("import.startImport").isEmpty)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
     }

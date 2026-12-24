@@ -8,77 +8,152 @@ import Testing
 @testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// *Import* pressed while the field with the focus has text that core has yet
 /// to store. Spec §3.6.
 extension ImportPaneLookupTests {
+    private nonisolated static let importStep = BridgeImportStep.preparing(
+        step: .validatingSourceFiles
+    )
+    nonisolated static let titleRefusal = BridgeError.Diagnostic(
+        category: .databaseBusy,
+        detail: "The title cannot be stored."
+    )
+
     @Test("Import waits for the typed album title to be stored")
     func anImportWaitsForTheFieldToBeStored() async throws {
-        try await Self.pressImportOverTypedTitle { run in
-            #expect(run.calls("import.startImport").isEmpty)
-            #expect(
-                run.app.line.handOnHeld(call: "import.setCandidateEditField")
-            )
-            try await run.settled("the import to be asked for") {
-                run.calls("import.startImport").count == 1
+        try await Self.withTypedTitle { run in
+            let start = try run.control("Import")
+            let over = try await run.overBudget(
+                .importPane(.importOverTypedTitle),
+                settling: "the import to be asked for",
+                until: { run.calls("import.startImport").count == 1 }
+            ) {
+                try HostedInput.click(start, in: run.window)
+                try await run.settled("the title to be sent") {
+                    run.calls("import.setCandidateEditField").count == 1
+                }
+                #expect(run.calls("import.startImport").isEmpty)
+                #expect(
+                    run.app.line.handOnHeld(
+                        call: "import.setCandidateEditField"
+                    )
+                )
             }
             #expect(run.calls("import.setCandidateEditField").count == 1)
+            #expect(try run.lists(Self.importStep.localizedText))
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
     @Test("Import starts nothing when the typed album title is refused")
     func anImportWhoseFieldIsNotStoredSendsNothing() async throws {
-        try await Self.pressImportOverTypedTitle(refusingTitle: true) { run in
-            #expect(
-                run.app.line.handOnHeld(call: "import.setCandidateEditField")
-            )
-            try await run.settled("the refusal to be said") {
-                !run.target.uiStore.alert.errors.isEmpty
+        try await Self.withTypedTitle(refusingTitle: true) { run in
+            let start = try run.control("Import")
+            let over = try await run.overBudget(
+                .importPane(.refuseImportOverTypedTitle),
+                settling: "the refusal to show",
+                until: { run.window.attachedSheet != nil }
+            ) {
+                try HostedInput.click(start, in: run.window)
+                try await run.settled("the title to be sent") {
+                    run.calls("import.setCandidateEditField").count == 1
+                }
+                #expect(
+                    run.app.line.handOnHeld(
+                        call: "import.setCandidateEditField"
+                    )
+                )
             }
+            let alert = try #require(run.window.attachedSheet)
+            let line = try #require(DisplayError(Self.titleRefusal)).line
+            #expect(
+                try run.alertWords(in: alert)
+                    .contains {
+                        $0.contains("Could not save that change: \(line)")
+                    }
+            )
             #expect(run.calls("import.startImport").isEmpty)
-            #expect(run.target.uiStore.alert.errors.count == 1)
+            HostedInput.press(try run.button("OK", of: alert))
+            try await run.settled("the alert to close") {
+                run.window.attachedSheet == nil
+            }
+            // The field keeps the text core refused.
+            #expect(
+                try Self.field(
+                    "Album title",
+                    shows: "Edited Album Title",
+                    in: run
+                )
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
     @Test("A second Import while the title is stored imports once")
     func aSecondPressWhileTheFieldIsStoredImportsOnce() async throws {
-        try await Self.pressImportOverTypedTitle { run in
-            try HostedInput.click(try run.control("Import"), in: run.window)
-            try await run.settled()
-            #expect(
-                run.app.line.handOnHeld(call: "import.setCandidateEditField")
-            )
-            try await run.settled("the import to be asked for") {
-                !run.calls("import.startImport").isEmpty
+        try await Self.withTypedTitle { run in
+            let start = try run.control("Import")
+            let over = try await run.overBudget(
+                .importPane(.importTwiceOverTypedTitle),
+                settling: "the import to be asked for",
+                until: { !run.calls("import.startImport").isEmpty }
+            ) {
+                try HostedInput.click(start, in: run.window)
+                try await run.settled("the title to be sent") {
+                    run.calls("import.setCandidateEditField").count == 1
+                }
+                try HostedInput.click(start, in: run.window)
+                try await run.settled()
+                #expect(
+                    run.app.line.handOnHeld(
+                        call: "import.setCandidateEditField"
+                    )
+                )
             }
             #expect(run.calls("import.startImport").count == 1)
+            #expect(try run.lists(Self.importStep.localizedText))
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
-    /// Types a new album title and presses *Import* with the title's field
-    /// still focused, then runs `body` while core has yet to answer the
-    /// title's write.
-    private static func pressImportOverTypedTitle(
+    /// Types a new album title, whose field keeps the focus, then runs `body`
+    /// with core's answer to the title's write held.
+    private static func withTypedTitle(
         refusingTitle: Bool = false,
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
-        // Never advanced, so the press asks for the write, not a pause.
-        try await ImportPaneFixture.open(debounceClock: ManualClock()) { fake in
+        try await openInMainWindow { fake in
             storeTitleAndImport(on: fake, refusingTitle: refusingTitle)
         } _: { run in
             try await run.withKeyFocus {
                 try await typeAlbumTitle("Edited Album Title", in: run)
                 run.app.line.hold(call: "import.setCandidateEditField")
-                try HostedInput.click(
-                    try run.control("Import"),
-                    in: run.window
-                )
-                try await run.settled("the title to be sent") {
-                    run.calls("import.setCandidateEditField").count == 1
-                }
                 try await body(run)
             }
+        }
+    }
+
+    /// Opens the pane in the main window, which shows the app's alerts, with
+    /// `prepare`'s answers on the fake. No pause in typing ends, so a field
+    /// sends its text only when a command or a focus change asks.
+    static func openInMainWindow(
+        prepare: (FakeImport) -> Void,
+        _ body: (HarnessWindow) async throws -> Void
+    ) async throws {
+        try await GridWindow.openFake(
+            .landscape,
+            handle: ImportPaneFixture.handle(prepare: prepare),
+            minimumCardRows: 0,
+            debounceClock: ManualClock()
+        ) { run in
+            run.target.uiStore.navigateToImport()
+            try await run.settled()
+            try await ImportPaneFixture.selectFolder(in: run)
+            try await body(run)
         }
     }
 
@@ -91,10 +166,11 @@ extension ImportPaneLookupTests {
             $0 = { command, candidate in
                 var after = candidate
                 switch command {
-                case .setEditField(.albumTitle, let value) where !refusingTitle:
+                case .setEditField(.albumTitle, let value):
+                    if refusingTitle { throw titleRefusal }
                     after.summary?.metadataDraft.albumTitle = value
                 case .startImport:
-                    break
+                    after.head.importStatus = .importing(step: importStep)
                 default:
                     throw unexpected(command)
                 }
