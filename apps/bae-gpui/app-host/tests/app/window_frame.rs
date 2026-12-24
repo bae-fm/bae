@@ -26,7 +26,12 @@ use gpui::{
 use crate::FakeApp;
 
 async fn framed_app() -> FakeApp {
-    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    framed(FakeBridgeHost::empty_device()).await
+}
+
+/// The app over `host`, whose window draws its own caption.
+async fn framed(host: FakeBridgeHost) -> FakeApp {
+    let app = FakeApp::open(host).await;
     app.cx.simulate_window_decorations_change(
         app.cx.windows()[0],
         Decorations::Client { tiling: Tiling::default() },
@@ -176,7 +181,8 @@ async fn closing_lets_the_window_go(_: &mut TestAppContext) {
 
 #[gpui::test]
 async fn caption_buttons_paint_hover_and_press_states(_: &mut TestAppContext) {
-    let mut app = framed_app().await;
+    // A library's window can grow, so its Maximize is on.
+    let mut app = framed(FakeBridgeHost::device_with_a_library()).await;
     let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
     let transparent = gpui::transparent_black().into();
     let hover = over(transparent, theme.color(GpuiThemeColor::HOVER)).into();
@@ -207,6 +213,15 @@ async fn caption_buttons_paint_hover_and_press_states(_: &mut TestAppContext) {
         assert!(!app.window.paints_fill(target, hover), "{id} kept its hover fill");
         assert!(!app.window.paints_fill(target, pressed), "{id} kept its press fill");
     }
+    app.finish();
+
+    // A setup screen keeps the window at its size, so its Maximize is off.
+    let mut app = framed_app().await;
+    let target = app.window.visual.debug_bounds("window-zoom").unwrap();
+    app.interaction(WorkBudget::discrete("Hover over a disabled caption button"), |window| {
+        window.visual.simulate_mouse_move(target.center(), None, modifiers);
+    });
+    assert!(!app.window.paints_fill(target, hover), "a disabled Maximize paints a hover fill");
     app.finish();
 }
 
