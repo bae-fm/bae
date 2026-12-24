@@ -7271,12 +7271,18 @@ storage* where the line names the place the library is kept.
     requests because its clock is off.* / *Set the date and time automatically
     in System Settings.*; on Android, *in Settings*. With *Reconnect*.
   - Cloud full: *Changes, new music and covers cannot upload until there is
-    space in Dropbox.*, with *Open in browser* for a Dropbox or OneDrive library whose folder has a
-    label to open, and *Open System Settings…* for iCloud. *Open in browser*
-    opens the folder from the same storage location bae used to show that
-    sync status. An S3 library reads *Your S3 service
-    has no space left for this library.* / *Ask whoever manages it for more.*,
-    with no button. bae tries again by itself and syncs once there is space.
+    space in Dropbox.*, with *Open in browser* for a Dropbox or OneDrive
+    library whose folder has a label to open. *Open in browser* opens the
+    folder from the same storage location bae used to show that sync status.
+    An iCloud library has *Open System Settings…* on the Mac, and no button on
+    iOS: an app opens only its own page in Settings, not iCloud's. A library
+    with neither a folder to open nor iCloud, such as an S3 library or a
+    Dropbox library in the app's own folder, has *Retry now*, or *Reconnect*
+    while sync also holds a failure until the person has fixed its cause. An
+    S3 library reads *Your S3 service has no space left for this library.* /
+    *Ask whoever manages it for more.* bae tries again by itself, waiting up
+    to five minutes between tries unless the provider asks for longer, and
+    syncs once there is space.
   - Sync failed, for any failure with no state of its own, always with a
     button. Sync holds some failures until the person has fixed their cause,
     such as a request the provider refused: their button is *Reconnect*, which
@@ -7431,7 +7437,8 @@ it has. While Android removes a release's download, its control says so.
   *Could not reconnect sync:* followed by why. Core offers it after a failed
   start with storage set up on this device, whether or not sync runs, and while
   sync runs and a failure waits for the person to fix its cause: No access, Folder
-  missing, Clock is wrong, and a Sync failed that sync holds. The apps show it
+  missing, Clock is wrong, a Sync failed that sync holds, and a Cloud full with
+  no page or setting to open while sync also holds a failure. The apps show it
   where core offers it. A running loop retries any other failed pass by itself,
   and with no storage set up on this device there is nothing to start, so signing
   in again to the recorded storage is the way back instead. A start that breaks on a

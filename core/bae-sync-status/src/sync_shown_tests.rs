@@ -238,11 +238,18 @@ fn every_state_shows_its_words_color_cause_and_fix() {
         Some(F::OpenInBrowser(folder_label())),
     );
     check(
+        shown_on(P::CloudKit, full.clone()),
+        W::StorageFull,
+        T::Danger,
+        Some(C::FreeStorageSpace),
+        Some(F::OpenSystemSettings),
+    );
+    check(
         shown_on(P::S3, full.clone()),
         W::StorageFull,
         T::Danger,
         Some(C::FreeStorageSpace),
-        None,
+        Some(F::RetryNow),
     );
     // Dropbox's App folder has no folder label, so no page to open.
     let app_folder = |state| {
@@ -255,21 +262,32 @@ fn every_state_shows_its_words_color_cause_and_fix() {
             state,
         )
     };
-    check(app_folder(full), W::StorageFull, T::Danger, Some(C::FreeStorageSpace), None);
+    check(
+        app_folder(full),
+        W::StorageFull,
+        T::Danger,
+        Some(C::FreeStorageSpace),
+        Some(F::RetryNow),
+    );
 }
 
-/// Sync failed offers Reconnect while sync holds the failure until the person
-/// has fixed its cause, since a retry then runs no pass, and Retry now
-/// otherwise.
+/// Sync failed, and Cloud full with no page or setting to open, offer
+/// Reconnect while sync holds a failure until the person has fixed its cause,
+/// since a retry then runs no pass, and Retry now otherwise.
 #[test]
-fn sync_failed_offers_reconnect_for_a_held_failure() {
-    let refused = coven::StatusFailure::Storage(coven::StorageFailure::Protocol);
-    let fix = |effect| {
-        let state = failed_status(refused.clone(), coven::SyncState::Failed);
-        read(state, effect, None).shown().fix
-    };
-    assert_eq!(fix(coven::RetryEffect::Failed), Some(SyncFix::Reconnect));
-    assert_eq!(fix(coven::RetryEffect::Pass), Some(SyncFix::RetryNow));
+fn a_held_failure_turns_retry_now_into_reconnect() {
+    use coven::StorageFailure as S;
+    for (failure, named) in [
+        (S::Protocol, coven::SyncState::Failed as Names),
+        (S::QuotaExceeded, coven::SyncState::StorageFull),
+    ] {
+        let fix = |effect| {
+            let state = failed_status(coven::StatusFailure::Storage(failure), named);
+            read(state, effect, None).shown().fix
+        };
+        assert_eq!(fix(coven::RetryEffect::Failed), Some(SyncFix::Reconnect), "{failure:?}");
+        assert_eq!(fix(coven::RetryEffect::Pass), Some(SyncFix::RetryNow), "{failure:?}");
+    }
 }
 
 /// Sync failed always offers a button, and says why in the words of its

@@ -210,15 +210,9 @@ impl SyncStatusSnapshot {
             SyncState::NoAccess(_) => SyncShown::new(W::NoAccess, T::Danger)
                 .because(SyncCauseLine::AskForAccess)
                 .fixed_by(SyncFix::Reconnect),
-            SyncState::StorageFull(_) => {
-                let shown = SyncShown::new(W::StorageFull, T::Danger)
-                    .because(SyncCauseLine::FreeStorageSpace);
-                if let Some(folder) = self.folder_to_open() {
-                    shown.fixed_by(SyncFix::OpenInBrowser(folder.clone()))
-                } else {
-                    shown
-                }
-            }
+            SyncState::StorageFull(_) => SyncShown::new(W::StorageFull, T::Danger)
+                .because(SyncCauseLine::FreeStorageSpace)
+                .fixed_by(self.full_storage_fix()),
             SyncState::FolderMissing(_) => {
                 SyncShown::new(W::FolderMissing, T::Danger).fixed_by(SyncFix::Reconnect)
             }
@@ -258,15 +252,25 @@ impl SyncStatusSnapshot {
                 }
                 line => SyncShown::new(W::SyncFailed, T::Danger)
                     .because(line)
-                    .fixed_by(self.failed_pass_fix()),
+                    .fixed_by(self.retry_fix()),
             },
         }
     }
 
-    /// The fix of a failure no state of its own names. A retry runs no pass
-    /// while sync holds the failure until the person has fixed its cause, and
-    /// starting sync tries it again.
-    fn failed_pass_fix(&self) -> SyncFix {
+    /// The fix of full storage: the folder's page in the browser or the
+    /// system's iCloud settings, and where bae can open neither, a retry.
+    fn full_storage_fix(&self) -> SyncFix {
+        match (self.folder_to_open(), self.provider()) {
+            (Some(folder), _) => SyncFix::OpenInBrowser(folder.clone()),
+            (None, Some(CloudProvider::CloudKit)) => SyncFix::OpenSystemSettings,
+            (None, _) => self.retry_fix(),
+        }
+    }
+
+    /// The fix that tries sync again. A retry runs no pass while sync holds a
+    /// failure until the person has fixed its cause, and starting sync tries
+    /// it again.
+    fn retry_fix(&self) -> SyncFix {
         if self.retry_effect == RetryEffect::Failed {
             SyncFix::Reconnect
         } else {
