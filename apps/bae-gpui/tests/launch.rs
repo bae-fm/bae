@@ -88,6 +88,8 @@ fn native_app_child() {
                 }
                 None
             }));
+            // The test reads painted frames and their layout, so nothing on them animates.
+            cx.set_reduce_motion(true);
             let opening = open_window_with_host(
                 cx,
                 GpuiTheme::resolve(Default::default(), WindowAppearance::Light),
