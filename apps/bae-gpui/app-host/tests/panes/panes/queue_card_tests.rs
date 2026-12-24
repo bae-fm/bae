@@ -59,35 +59,40 @@ async fn the_cards_pause_pauses_and_goes_nowhere(_cx: &mut TestAppContext) {
     queue.finish();
 }
 
-/// The card is as tall as what it shows: with an artist line its words are the
-/// taller column, so its padding is all the space under its strip, and without
-/// one its cover is.
-#[gpui::test]
-async fn the_card_ends_under_its_strip(_cx: &mut TestAppContext) {
+/// The queue whose card shows the playing track, with `artist_line` as its
+/// credit.
+async fn card_of(artist_line: impl FnOnce(&mut BridgeCreditLine)) -> QueueWindow {
     let mut queue = QueueWindow::open(Vec::new(), None).await;
-    for artist in [true, false] {
-        let mut state = playing("Current song");
-        if let BridgePlaybackValueState::Playing { track } = &mut state {
-            if let BridgeNowPlayingDisplay::Library { track } = &mut track.display {
-                if !artist {
-                    track.display.artist_line = BridgeCreditLine { names: Vec::new() };
-                }
-            }
-        }
-        let store = queue.store.clone();
-        queue.window.app.cx.update(|cx| store.update(cx, |store, cx| store.apply(state, cx)));
-        queue.settle();
-        let card = queue.painted("Go to now playing");
-        let bar = queue.painted("Playback position");
-        if artist {
-            // The strip is 10 points tall around its bar.
-            let under = card.bottom() - (bar.center().y + px(5.));
-            assert!((under - ThemeSpace::GROUP).abs() < px(1.), "{under:?}");
-        } else {
-            let tall = ThemeSize::BAR_ARTWORK + ThemeSpace::GROUP * 2.;
-            assert!((card.size.height - tall).abs() < px(1.), "{:?}", card.size.height);
+    let mut state = playing("Current song");
+    if let BridgePlaybackValueState::Playing { track } = &mut state {
+        if let BridgeNowPlayingDisplay::Library { track } = &mut track.display {
+            artist_line(&mut track.display.artist_line);
         }
     }
+    let store = queue.store.clone();
+    queue.window.app.cx.update(|cx| store.update(cx, |store, cx| store.apply(state, cx)));
+    queue.settle();
+    queue
+}
+
+#[gpui::test]
+async fn a_card_with_an_artist_line_ends_under_its_strip(_cx: &mut TestAppContext) {
+    let mut queue = card_of(|_| {}).await;
+    // The words are the taller column, so the card's padding is all the space
+    // under its strip, which is 10 points tall around its bar.
+    let card = queue.painted("Go to now playing");
+    let bar = queue.painted("Playback position");
+    let under = card.bottom() - (bar.center().y + px(5.));
+    assert!((under - ThemeSpace::GROUP).abs() < px(1.), "{under:?}");
+    queue.finish();
+}
+
+#[gpui::test]
+async fn a_card_without_an_artist_line_is_as_tall_as_its_cover(_cx: &mut TestAppContext) {
+    let mut queue = card_of(|line| line.names.clear()).await;
+    let card = queue.painted("Go to now playing");
+    let tall = ThemeSize::BAR_ARTWORK + ThemeSpace::GROUP * 2.;
+    assert!((card.size.height - tall).abs() < px(1.), "{:?}", card.size.height);
     queue.finish();
 }
 
