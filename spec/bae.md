@@ -8633,7 +8633,9 @@ no unlock keeps *Try again*.
 
 On Windows and Linux, bae reads the computer's libraries again when the person
 comes back to its window, for the menu that switches libraries. A read that
-fails keeps the list it had, and with no list the menu shows why.
+fails keeps the list it had. With no list, or with a list that says nothing
+about the library a screen asks about, such as one that failed to open, the
+menu and that screen show why the read failed.
 
 On Windows and Linux, bae checks for unfinished removals and uses the
 device's library order, which puts the active library first. When a removal

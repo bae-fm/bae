@@ -82,8 +82,8 @@ impl WelcomeListings {
         self.read_again(FailedRead::Shows, host, unanswered, cx)
     }
 
-    /// [`Self::refresh`] for a read that nobody asked for: a list that is showing stays when the
-    /// read fails.
+    /// [`Self::refresh`] for a read that nobody asked for: when the read fails, a list that is
+    /// showing stays if it answers about the library asked for.
     pub fn reload(
         &mut self,
         host: Arc<impl LibraryHost>,
@@ -115,7 +115,8 @@ impl WelcomeListings {
                 };
                 match (&answer, failed, &list.state) {
                     (Ok(listing), ..) => list.state = LibraryListing::Listed(listing.clone()),
-                    (Err(_), FailedRead::KeepsList, LibraryListing::Listed(_)) => {}
+                    (Err(_), FailedRead::KeepsList, LibraryListing::Listed(kept))
+                        if kept.asked.as_ref().map(|asked| &asked.id) == list.asked.as_ref() => {}
                     (Err(error), ..) => list.state = LibraryListing::Failed(error.clone()),
                 }
                 cx.notify();
