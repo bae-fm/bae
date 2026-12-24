@@ -26,6 +26,28 @@ struct MacPlaybackCastPinTests {
         try await expectRefusedCodeSelected(.password, typed: "gardenwall")
     }
 
+    @Test("a password asked for after a PIN starts empty")
+    func aPasswordAfterAPinStartsEmpty() async throws {
+        let asking = Asking(Self.sheet(.pin, lastTry: nil, pairing: false))
+        try await SnapshotTestSupport.withHostedWindow(
+            AskingSheet(asking: asking, typed: "")
+                .environment(BugReports.recording()),
+            size: NSSize(width: 420, height: 260)
+        ) { window, host in
+            try await SnapshotTestSupport.settle(host)
+            try HostedInput.type("4821", in: window)
+            try await SnapshotTestSupport.settle(host)
+            #expect(Self.editor(in: window)?.string == "4821")
+
+            asking.sheet = Self.sheet(.pin, lastTry: nil, pairing: true)
+            try await SnapshotTestSupport.settle(host)
+            asking.sheet = Self.sheet(.password, lastTry: nil, pairing: false)
+            try await SnapshotTestSupport.settle(host)
+            let editor = try #require(Self.editor(in: window))
+            #expect(editor.string == "")
+        }
+    }
+
     /// Sends `typed`, has the receiver refuse it, and checks that the field
     /// has the keyboard with all of `typed` selected.
     private func expectRefusedCodeSelected(

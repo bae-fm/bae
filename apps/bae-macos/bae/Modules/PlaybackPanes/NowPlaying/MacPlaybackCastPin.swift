@@ -15,17 +15,9 @@ public struct MacPlaybackCastPin: View {
     private var countsBody
 
     let sheet: CastStart.CodeSheet
+    let typed: String
     let onPair: (String) -> Void
     let onCancel: () -> Void
-
-    /// What the person typed. A wrong code stays in the field, under core's
-    /// line saying it was wrong.
-    @State
-    private var code = ""
-    /// Whether the person changed the code since core last asked, which
-    /// takes away core's line about the code it refused.
-    @State
-    private var editedSinceAsked = false
 
     /// The sheet for `sheet`, its field holding `typed`.
     public init(
@@ -35,12 +27,57 @@ public struct MacPlaybackCastPin: View {
         onCancel: @escaping () -> Void
     ) {
         self.sheet = sheet
+        self.typed = typed
+        self.onPair = onPair
+        self.onCancel = onCancel
+    }
+
+    public var body: some View {
+        MacPlaybackCastCodeEntry(
+            sheet: sheet,
+            typed: typed,
+            onPair: onPair,
+            onCancel: onCancel
+        )
+        // One cast's sheet stays open across its requests, so each kind of
+        // code gets a field and state of its own.
+        .id(sheet.request.code)
+        .countsLayout(countsBody)
+    }
+}
+
+/// What the sheet shows while the receiver asks for one kind of code, with
+/// what the person typed for it.
+private struct MacPlaybackCastCodeEntry: View {
+    @CountsBody(MacPlaybackCastCodeEntry.self)
+    private var countsBody
+
+    let sheet: CastStart.CodeSheet
+    let onPair: (String) -> Void
+    let onCancel: () -> Void
+
+    /// What the person typed. A wrong code stays in the field, under core's
+    /// line saying it was wrong.
+    @State
+    private var code: String
+    /// Whether the person changed the code since core last asked, which
+    /// takes away core's line about the code it refused.
+    @State
+    private var editedSinceAsked = false
+
+    init(
+        sheet: CastStart.CodeSheet,
+        typed: String,
+        onPair: @escaping (String) -> Void,
+        onCancel: @escaping () -> Void
+    ) {
+        self.sheet = sheet
         self.onPair = onPair
         self.onCancel = onCancel
         _code = State(initialValue: typed)
     }
 
-    public var body: some View {
+    var body: some View {
         MacSheet(
             title: Text("Pair with \(sheet.receiver.name)"),
             message: Text(
