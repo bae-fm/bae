@@ -64,6 +64,12 @@ pub(super) async fn open(script: impl FnOnce(&mut FakeLibrary)) -> FakeApp {
     app
 }
 
+/// The arguments of each call of `name` that the app made.
+pub(super) fn called(app: &FakeApp, name: &str) -> Vec<String> {
+    let calls = app.host.line.calls().into_iter();
+    calls.filter(|call| call.name == name).map(|call| call.arguments).collect()
+}
+
 /// Draws the window again, so that the words of its cached views are recorded.
 fn redraw(app: &mut FakeApp) {
     app.window.visual.update(|window, _| window.refresh());

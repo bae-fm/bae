@@ -11,16 +11,11 @@ use bae_gpui_work_budgets::{
 };
 use gpui::{px, size, TestAppContext};
 
-use super::app_stage::{at, choose, click, open, paints, FIRST_ALBUM, PLAYLIST};
+use super::app_stage::{at, called, choose, click, open, paints, FIRST_ALBUM, PLAYLIST};
 
 /// Clicks `tab`, which shows its section.
 fn show(app: &mut FakeApp, tab: &'static str) {
     app.interaction(show_section(), |window| window.click(tab));
-}
-
-fn called(app: &FakeApp, name: &str) -> Vec<String> {
-    let calls = app.host.line.calls().into_iter();
-    calls.filter(|call| call.name == name).map(|call| call.arguments).collect()
 }
 
 #[gpui::test]

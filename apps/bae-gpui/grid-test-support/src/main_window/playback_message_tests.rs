@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_work_budgets::{answer_playback_alert, pair_again_refused, show_playback_failure};
 use gpui::TestAppContext;
 
-use super::app_stage::{at, click, open, says};
+use super::app_stage::{at, called, click, open, says};
 
 fn receiver() -> BridgeCastReceiver {
     BridgeCastReceiver {
@@ -30,11 +30,6 @@ fn forget(app: &mut FakeApp) {
             problem: BridgeAudioOutputProblem::AirPlayPairingLost { receiver: receiver() },
         }));
     });
-}
-
-fn called(app: &FakeApp, name: &str) -> Vec<String> {
-    let calls = app.host.line.calls().into_iter();
-    calls.filter(|call| call.name == name).map(|call| call.arguments).collect()
 }
 
 #[gpui::test]
