@@ -10,8 +10,6 @@ use std::{
 
 use bae_gpui_bae_kit::BridgeDiagnosticsConfig;
 
-use crate::instance::Edition;
-
 const CHILD: &str = "BAE_TEST_STARTUP_LOGS";
 const STARTUP: &str = "Starting bae";
 const APP_DEBUG: &str = "app debug marker";
@@ -236,7 +234,7 @@ fn datadog() -> super::DatadogStamps<'static> {
 
 #[test]
 fn a_release_of_bae_sends_telemetry() {
-    let telemetry = super::telemetry(true, Edition::Bae, datadog(), Some("0.7"), Some("abc1234"))
+    let telemetry = super::telemetry(true, Some(datadog()), Some("0.7"), Some("abc1234"))
         .expect("the release set every value");
     let BridgeDiagnosticsConfig::Enabled { config } = telemetry else {
         panic!("a release of bae sends no telemetry");
@@ -253,9 +251,9 @@ fn a_release_of_bae_sends_telemetry() {
 
 #[test]
 fn baeium_and_a_development_build_send_no_telemetry() {
-    let baeium = super::telemetry(true, Edition::Baeium, datadog(), Some("0.7"), Some("abc1234"));
+    let baeium = super::telemetry(true, None, Some("0.7"), Some("abc1234"));
     assert!(matches!(baeium, Ok(BridgeDiagnosticsConfig::Disabled)), "{baeium:?}");
-    let development = super::telemetry(false, Edition::Bae, datadog(), None, None);
+    let development = super::telemetry(false, Some(datadog()), None, None);
     assert!(matches!(development, Ok(BridgeDiagnosticsConfig::Disabled)), "{development:?}");
 }
 
@@ -266,8 +264,7 @@ fn a_release_names_the_telemetry_stamps_it_lacks() {
         client_token: None,
         environment: Some("production"),
     };
-    let Err(error) = super::telemetry(true, Edition::Bae, datadog, Some("0.7"), Some("abc1234"))
-    else {
+    let Err(error) = super::telemetry(true, Some(datadog), Some("0.7"), Some("abc1234")) else {
         panic!("a release with no Datadog site or token left telemetry on");
     };
     assert_eq!(

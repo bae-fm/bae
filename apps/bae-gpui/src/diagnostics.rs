@@ -57,18 +57,17 @@ pub struct DatadogStamps<'a> {
 }
 
 /// The telemetry this program sends. A release of bae sends it where its stamps say, and gives
-/// an error that names each value the release did not set. Baeium and a development build send
-/// none.
+/// an error that names each value the release did not set. A development build sends none, and
+/// neither does baeium, whose program has no Datadog settings.
 pub fn telemetry(
     release: bool,
-    edition: Edition,
-    datadog: DatadogStamps<'_>,
+    datadog: Option<DatadogStamps<'_>>,
     version: Option<&str>,
     commit: Option<&str>,
 ) -> io::Result<BridgeDiagnosticsConfig> {
-    if !release || edition != Edition::Bae {
+    let (true, Some(datadog)) = (release, datadog) else {
         return Ok(BridgeDiagnosticsConfig::Disabled);
-    }
+    };
     let [site, client_token, environment, version, commit] = release_stamps::require([
         ("BAE_DATADOG_SITE", datadog.site),
         ("BAE_DATADOG_CLIENT_TOKEN", datadog.client_token),
@@ -85,7 +84,7 @@ pub fn telemetry(
                 service: "bae".to_owned(),
                 environment: environment.to_owned(),
                 app_version: version.to_owned(),
-                edition: edition.name().to_owned(),
+                edition: Edition::Bae.name().to_owned(),
                 git_commit: commit.to_owned(),
             },
         },

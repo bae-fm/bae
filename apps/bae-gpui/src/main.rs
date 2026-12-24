@@ -33,16 +33,15 @@ use release_diagnostics::start_capture;
 #[cfg(not(feature = "baeium"))]
 const SIGN_IN_SETTINGS: Option<&str> = option_env!("BAE_OAUTH_CONFIG");
 #[cfg(not(feature = "baeium"))]
-const DATADOG: DatadogStamps<'static> = DatadogStamps {
+const DATADOG: Option<DatadogStamps<'static>> = Some(DatadogStamps {
     site: option_env!("BAE_DATADOG_SITE"),
     client_token: option_env!("BAE_DATADOG_CLIENT_TOKEN"),
     environment: option_env!("BAE_ENVIRONMENT"),
-};
+});
 #[cfg(feature = "baeium")]
 const SIGN_IN_SETTINGS: Option<&str> = None;
 #[cfg(feature = "baeium")]
-const DATADOG: DatadogStamps<'static> =
-    DatadogStamps { site: None, client_token: None, environment: None };
+const DATADOG: Option<DatadogStamps<'static>> = None;
 
 #[cfg(not(bae_native_crashes))]
 fn start_capture() -> io::Result<Option<Box<dyn diagnostics::CrashCapture>>> {
@@ -71,7 +70,6 @@ fn main() -> io::Result<ExitCode> {
     };
     let telemetry = diagnostics::telemetry(
         cfg!(bae_release),
-        edition,
         DATADOG,
         option_env!("BAE_VERSION"),
         option_env!("BAE_GIT_COMMIT"),
