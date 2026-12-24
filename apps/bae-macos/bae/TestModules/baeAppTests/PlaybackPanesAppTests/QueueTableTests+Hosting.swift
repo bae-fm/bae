@@ -1,5 +1,7 @@
 import AppKit
 import BaeKit
+import BaeKitConcurrency
+import BaeKitServices
 import FakeCore
 import SwiftUI
 import Testing
@@ -221,7 +223,7 @@ extension QueueTableTests {
                     as? QueueRowCell,
                 "the table has a cell at row \(row)"
             )
-            guard case .entry(_, _, let item?, _)? = cell.shown?.content
+            guard case .entry(_, let item?)? = cell.shown?.content
             else {
                 Issue.record("row \(row) shows no entry")
                 return ""
@@ -270,14 +272,83 @@ extension QueueTableTests {
         ) {}
     }
 
-    /// Every place the hosted table held in the list.
+    /// The places the hosted table holds in the list.
     @MainActor
     final class HoldRecorder {
-        private(set) var holds: [Int] = []
+        /// Every place the table held, in the order it took them.
+        private(set) var taken: [Int] = []
+        private var counts: [Int: Int] = [:]
 
-        func record(_ index: Int) {
-            holds.append(index)
+        /// The places the table holds now.
+        var held: Set<Int> { Set(counts.keys) }
+
+        /// Holds `index` for as long as the calling task runs.
+        func hold(_ index: Int) async {
+            taken.append(index)
+            counts[index, default: 0] += 1
+            await Task.untilCancelled()
+            counts[index, default: 0] -= 1
+            if counts[index] == 0 { counts[index] = nil }
         }
+    }
+
+    /// The list the context lane reads, which a test replaces as the store
+    /// does.
+    @MainActor
+    @Observable
+    final class ListName {
+        private(set) var list = NSObject()
+        /// The replaced lists, kept so that no new one takes their identity.
+        private var replaced: [NSObject] = []
+
+        var epoch: LoadEpoch {
+            LoadEpoch(instance: ObjectIdentifier(list))
+        }
+
+        func replace() {
+            replaced.append(list)
+            list = NSObject()
+        }
+    }
+
+    /// The table over a context lane of `count` unread rows of the list
+    /// `name` names, whose holds `holds` records.
+    struct UnreadTable: View {
+        let count: Int
+        let name: ListName
+        let holds: HoldRecorder
+        let calls: Calls
+        let recorder: MotionRecorder
+
+        var body: some View {
+            QueueTableTests.table(
+                [],
+                context: QueueLane(
+                    id: .context,
+                    title: nil,
+                    shuffled: false,
+                    count: count,
+                    itemAt: { _ in nil },
+                    loadEpoch: name.epoch,
+                    holdRow: { await holds.hold($0) },
+                    onClear: {},
+                    onSetShuffle: nil
+                ),
+                calls: calls,
+                recorder: recorder
+            )
+        }
+    }
+
+    /// The places in the context lane of the rows in view of a table with
+    /// none up next: the rows after the context lane's heading.
+    @MainActor
+    static func placesInView(_ table: NSTableView) -> Set<Int> {
+        let range = table.rows(in: table.visibleRect)
+        return Set(
+            (range.location..<NSMaxRange(range)).filter { $0 > 0 }
+                .map { $0 - 1 }
+        )
     }
 
     /// A right click at `point` (in the window's coordinates) on the view

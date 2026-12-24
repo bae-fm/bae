@@ -204,10 +204,9 @@ extension QueueTableTests {
             try await SnapshotTestSupport.settle(host)
             #expect(table.numberOfRows == 5)
             #expect(try Self.shownEntries(of: table, rows: 1...4) == moved)
-            // The two moved rows then each read their new place of the lane.
-            #expect(
-                try Self.bodies(recorder) == [before[0] + 2, before[1]]
-            )
+            // The rows show the same entries in the same places, though the
+            // two moved ones now read other places of the lane.
+            #expect(try Self.bodies(recorder) == before)
         }
     }
 

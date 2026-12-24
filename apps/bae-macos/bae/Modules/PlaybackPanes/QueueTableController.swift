@@ -28,8 +28,9 @@ private struct HeldMove {
 }
 
 /// Owns the queue's table: it makes the rows from the lanes, applies a change
-/// of them as the table's own row insertions, removals and moves, and takes
-/// the drags that start in a row and the drops over the table.
+/// of them as the table's own row insertions, removals and moves, holds the
+/// places of the context rows in view, and takes the drags that start in a row
+/// and the drops over the table.
 @MainActor
 final class QueueTableController: NSObject {
     let scrollView = QueueScrollView()
@@ -54,6 +55,8 @@ final class QueueTableController: NSObject {
     private let insertLine = QueueInsertLine()
     private let measurer = QueueRowMeasurer()
     private let rowHover = QueueRowHover()
+    /// Each context row in view's hold on its place in the lane's list.
+    private let rowHolds = PageHolds()
 
     override init() {
         super.init()
@@ -62,6 +65,7 @@ final class QueueTableController: NSObject {
         table.onDragEnd = { [weak self] in self?.hideLine() }
         table.onWidthChange = { [weak self] in self?.remeasureHeights() }
         scrollView.documentView = table
+        observeScrolling()
     }
 
     /// Takes the lanes and what the person can do with them, and brings the
@@ -73,6 +77,10 @@ final class QueueTableController: NSObject {
         inside surroundings: QueueTableSurroundings
     ) {
         let first = self.content == nil
+        // The holds read around rows of the list they were taken on.
+        if content.context?.loadEpoch != self.content?.context?.loadEpoch {
+            releasePages()
+        }
         self.content = content
         self.actions = actions
         if surroundings.displayScale != self.surroundings?.displayScale
@@ -148,6 +156,7 @@ final class QueueTableController: NSObject {
     /// table's removal animation when the person removed it, the others with
     /// none.
     private func reconcile(reloading: Bool = false) {
+        defer { holdRowsInView() }
         let (new, newLayout) = makeRows()
         let old = rows
         let oldLayout = layout
@@ -258,7 +267,7 @@ final class QueueTableController: NSObject {
     /// drop has not returned, and the lane's new order has another entry at
     /// that row's place.
     private func isHeld(_ cell: QueueRowCell) -> Bool {
-        guard case .entry(let lane, _, .some, _)? = cell.shown?.content else {
+        guard case .entry(let lane, .some)? = cell.shown?.content else {
             return false
         }
         return held[lane] != nil
@@ -297,6 +306,61 @@ final class QueueTableController: NSObject {
     }
 }
 
+// MARK: - Page holds
+
+extension QueueTableController {
+    /// Holds the places in view as the table scrolls or is resized.
+    private func observeScrolling() {
+        let clipView = scrollView.contentView
+        clipView.postsBoundsChangedNotifications = true
+        clipView.postsFrameChangedNotifications = true
+        for name in [
+            NSView.boundsDidChangeNotification,
+            NSView.frameDidChangeNotification,
+        ] {
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(clipViewMoved),
+                name: name,
+                object: clipView
+            )
+        }
+    }
+
+    @objc
+    private func clipViewMoved() {
+        holdRowsInView()
+    }
+
+    /// Each context row in view holds its place in the lane's list, which has
+    /// the list read the rows around it; a row leaving the view lets its hold
+    /// go. The table holds the places, not the rows' views, so a row whose
+    /// place changes and whose content doesn't runs no body.
+    private func holdRowsInView() {
+        guard let holdRow = content?.context?.holdRow else {
+            releasePages()
+            return
+        }
+        let range = table.rows(in: table.visibleRect)
+        let places = (range.location..<NSMaxRange(range))
+            .compactMap { index -> Int? in
+                guard rows.indices.contains(index),
+                    case .entry(.context, let source, _) = rows[index]
+                else { return nil }
+                return source
+            }
+        rowHolds.hold(Set(places)) { place in
+            Task { await holdRow(place) }
+        }
+    }
+
+    /// Lets go of every place the table holds: the lane's list was replaced,
+    /// or the table is going away.
+    func releasePages() {
+        rowHolds.releaseAll()
+    }
+}
+
 // MARK: - Row content
 
 extension QueueTableController {
@@ -317,10 +381,7 @@ extension QueueTableController {
                 AnyView(
                     QueueEntryRowView(
                         item: item(of: lane, at: source, id: entryId),
-                        source: source,
                         picksIn: lane.picksIn,
-                        loadEpoch: lane.loadEpoch,
-                        holdRow: lane.holdRow,
                         isHovered: isHovered,
                         onSkipTo: { [weak self] in self?.actions?.onSkipTo($0)
                         },
@@ -388,11 +449,9 @@ extension QueueTableController {
             let lane = self.lane(id)
             content = .entry(
                 lane: id,
-                source: source,
                 item: lane.flatMap {
                     item(of: $0, at: source, id: entryId)
-                },
-                loadEpoch: lane?.loadEpoch
+                }
             )
         case .failure:
             content = .failure(line: self.content?.failure?.error.line)
@@ -434,7 +493,7 @@ extension QueueTableController {
         let row = table.row(for: cell)
         // The drag takes the entry the cell shows, which the person pressed.
         guard rows.indices.contains(row),
-            case .entry(let id, _, let item?, _)? = cell.shown?.content,
+            case .entry(let id, let item?)? = cell.shown?.content,
             let start = layout.entries(of: id)?.start,
             held[id] == nil,
             // An entry whose removal has not returned is still in core's
@@ -582,6 +641,7 @@ extension QueueTableController {
             // The row moves to where it will stay: the table plays the move.
             table.moveRow(at: lane.start + index, to: lane.start + to)
             refreshVisibleRows()
+            holdRowsInView()
         }
         else {
             var moved = rows[range]

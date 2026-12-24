@@ -66,27 +66,20 @@ struct QueueTableTests {
 
     /// The context lane counts the whole rest of the library, so opening the
     /// pane must not mount, and must not hold places for, rows thousands of
-    /// slots below the viewport: each row the table shows makes the list read
-    /// the rows around it.
+    /// slots below the viewport: each place the table holds makes the list
+    /// read the rows around it.
     @MainActor
     @Test("only rows near the viewport ask the list to read around them")
     func holdsOnlyNearTheViewport() async throws {
         let holds = HoldRecorder()
-        let calls = Calls()
-        let recorder = MotionRecorder()
-        let context = QueueLane(
-            id: .context,
-            title: nil,
-            shuffled: false,
-            count: 5_000,
-            itemAt: { _ in nil },
-            loadEpoch: nil,
-            holdRow: { holds.record($0) },
-            onClear: {},
-            onSetShuffle: nil
-        )
         try await AppHostedWindow.with(
-            Self.table([], context: context, calls: calls, recorder: recorder),
+            UnreadTable(
+                count: 5_000,
+                name: ListName(),
+                holds: holds,
+                calls: Calls(),
+                recorder: MotionRecorder()
+            ),
             in: .stores,
             size: NSSize(width: 420, height: 565)
         ) { _, host in
@@ -94,8 +87,54 @@ struct QueueTableTests {
             // 565 points of 62-point rows are about nine rows; 600 leaves
             // room for the rows the table prepares past the viewport while
             // still failing a mount of the whole lane.
-            #expect(!holds.holds.isEmpty)
-            #expect(holds.holds.allSatisfy { $0 < 600 })
+            try await Wait.until { !holds.held.isEmpty }
+            #expect(holds.taken.allSatisfy { $0 < 600 })
+        }
+    }
+
+    /// A scroll lets go of the places of the rows that leave the view and
+    /// holds those that enter it, and a list that replaces the lane's is held
+    /// at the same places, with no row drawn again.
+    @MainActor
+    @Test("the holds follow the rows in view and the lane's list")
+    func holdsFollowTheView() async throws {
+        let holds = HoldRecorder()
+        let name = ListName()
+        let recorder = MotionRecorder()
+        try await AppHostedWindow.with(
+            UnreadTable(
+                count: 100,
+                name: name,
+                holds: holds,
+                calls: Calls(),
+                recorder: recorder
+            ),
+            in: .stores,
+            size: Self.size
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            let table = try #require(
+                host.firstDescendant(ofType: QueueNSTableView.self)
+            )
+            let top = Self.placesInView(table)
+            try await Wait.until { holds.held == top }
+
+            table.scrollRowToVisible(60)
+            try await SnapshotTestSupport.settle(host)
+            let scrolled = Self.placesInView(table)
+            #expect(scrolled.isDisjoint(with: top))
+            try await Wait.until { holds.held == scrolled }
+
+            let taken = holds.taken.count
+            let before = try Self.bodies(recorder)
+            name.replace()
+            try await SnapshotTestSupport.settle(host)
+            try await Wait.until {
+                holds.taken.count == taken + scrolled.count
+                    && holds.held == scrolled
+            }
+            #expect(Set(holds.taken.dropFirst(taken)) == scrolled)
+            #expect(try Self.bodies(recorder) == before)
         }
     }
 

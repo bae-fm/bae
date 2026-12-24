@@ -79,6 +79,13 @@ struct QueueTable: NSViewRepresentable {
         )
     }
 
+    static func dismantleNSView(
+        _: QueueScrollView,
+        coordinator: QueueTableController
+    ) {
+        coordinator.releasePages()
+    }
+
     func updateNSView(_: QueueScrollView, context: Context) {
         let hosted = context.environment.hostedEnvironment
         // A detached cell reports 1× until AppKit puts it back in the
@@ -328,12 +335,7 @@ struct QueueRowShown: Hashable {
             hasShuffle: Bool
         )
         /// A lane's entry, once its list has read it.
-        case entry(
-            lane: BridgeQueueLane,
-            source: Int,
-            item: BridgeQueueEntry?,
-            loadEpoch: LoadEpoch?
-        )
+        case entry(lane: BridgeQueueLane, item: BridgeQueueEntry?)
         /// The notice that the context lane's read stopped.
         case failure(line: String?)
     }
