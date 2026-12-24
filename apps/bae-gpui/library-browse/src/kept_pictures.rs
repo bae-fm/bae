@@ -86,18 +86,20 @@ impl<S: PersonWrites, H: ImageCore> GpuiKeptPictures<S, H> {
             .entry(id.clone())
             .or_insert_with(|| (cx.focus_handle(), AnchorBounds::default()))
             .clone();
+        // The tile rings the main picture, so its face draws no ring of its own.
+        let style = Artwork { mask: ArtworkMask::Round, ..Artwork::square(TILE, theme) };
         let face = kept_face(
             &self.services,
             ElementId::Name(format!("editor-picture-face:{id}").into()),
             picture,
-            tile_style(picture.is_main, theme),
+            style,
             ImageTurn::Visible,
             window,
             cx,
         );
         let strings = self.services.strings().read(cx);
         let tile = PictureTile {
-            artwork: tile_style(picture.is_main, theme),
+            artwork: Artwork { selected: picture.is_main, ..style },
             chip: picture.is_main.then_some(PictureTileChip::Main),
         }
         .element(move |_| face, strings, cx);
@@ -183,10 +185,6 @@ impl<S: PersonWrites, H: ImageCore> GpuiKeptPictures<S, H> {
         );
         [browses, adds]
     }
-}
-
-fn tile_style(is_main: bool, theme: GpuiTheme) -> Artwork {
-    Artwork { mask: ArtworkMask::Round, selected: is_main, ..Artwork::square(TILE, theme) }
 }
 
 impl<S: PersonWrites, H: ImageCore> Render for GpuiKeptPictures<S, H> {
