@@ -7304,9 +7304,9 @@ storage* where the line names the place the library is kept.
       image or an avatar) failing its check, or a bug in bae: *bae ran into a
       problem on this Mac.* / *If it does not clear, restart bae.*; on Android,
       *this device*
-    - a start that failed: *bae could not connect to Dropbox when it
-      started.* / *Check the internet connection, then reconnect.*, with
-      *Reconnect*.
+    - a start that failed: the line for the kind of failure the start met, such
+      as *Could not reach the cloud. Check your connection.* for a network
+      failure, with *Reconnect*.
 
 A file that can't be uploaded, missing or changed since import, shows on its
 release in the Storage manager, not on the Sync page.
