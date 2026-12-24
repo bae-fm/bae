@@ -14,10 +14,12 @@ public final class AlbumCardMarks {
         /// What the view's last answer says of the card, nil when it doesn't
         /// name it.
         private(set) var row: BridgeAlbumMarkedRow?
-        /// Whether the last answer names the card anywhere but where the view
-        /// draws it: in another row than `drawnRow`, in none of the window's,
-        /// or in another artist's group than the card's.
-        private(set) var isElsewhere = false
+        /// What a view that draws the card observes until an answer names it:
+        /// `take` says it changed for an answer that names the card anywhere
+        /// but where the view draws it, which is another row than
+        /// `drawnRow`, none of the window's, or another artist's group than
+        /// the card's. The mark stores no value for it.
+        var elsewhere: Void { access(keyPath: \.elsewhere) }
         /// The row of the window that the view which reads the mark draws the
         /// card in, nil when it draws it in none.
         @ObservationIgnored
@@ -32,9 +34,8 @@ public final class AlbumCardMarks {
             if row != next {
                 row = next
             }
-            let elsewhere = next.map { !isDrawn($0) } ?? false
-            if isElsewhere != elsewhere {
-                isElsewhere = elsewhere
+            if let next, !isDrawn(next) {
+                withMutation(keyPath: \.elsewhere) {}
             }
         }
 
@@ -109,7 +110,7 @@ public final class AlbumCardMarks {
         let mark = mark(of: card)
         mark.drawnRow = drawnRow
         guard answer(for: card) == nil else { return mark.row }
-        _ = mark.isElsewhere
+        mark.elsewhere
         return nil
     }
 
