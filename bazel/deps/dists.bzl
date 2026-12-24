@@ -171,6 +171,11 @@ def _native_dists_impl(mctx):
 
 native_dists = module_extension(implementation = _native_dists_impl)
 
+# GNU's server and a mirror of it, which a download tries in turn: each release
+# downloads from it, and it does not always answer.
+_GNU = "https://ftp.gnu.org/pub/gnu/"
+_GNU_MIRROR = "https://mirrors.kernel.org/gnu/"
+
 def _libvips_downloads(mctx, ninjas):
     """The downloads of scripts/build-libvips.sh, with Ninja for the build hosts."""
     downloads = {}
@@ -180,7 +185,8 @@ def _libvips_downloads(mctx, ninjas):
             continue
         name, filename, sha256, url = line.split(" ")
         if not name.startswith("ninja-") or name in ninjas:
-            downloads["libvips/" + filename] = ([url], sha256)
+            mirrors = [url.replace(_GNU, _GNU_MIRROR)] if url.startswith(_GNU) else []
+            downloads["libvips/" + filename] = ([url] + mirrors, sha256)
 
     wraps = mctx.path(Label("//scripts:libvips/deps/meson.build")).dirname.get_child("subprojects")
     for wrap in wraps.readdir():
