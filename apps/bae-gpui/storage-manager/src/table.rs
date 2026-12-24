@@ -472,9 +472,7 @@ impl<H: ImageCore> GpuiTable<H> {
         let offset = base.offset().y.max(-top).min(view.size.height - top - ROW_HEIGHT);
         base.set_offset(point(base.offset().x, offset));
         let at = view.origin + point(ThemeSpace::EDGE, top + ROW_HEIGHT + offset);
-        if !self.manager.read(cx).selected().contains(&release) {
-            self.select(release.clone(), cx);
-        }
+        self.manager.update(cx, |manager, cx| manager.select_unless_selected(release.clone(), cx));
         let offer = self.selection_offer(cx);
         // A menu opened from the keyboard starts on its first line.
         self.show_menu(release, offer, at, Some(0), window, cx);

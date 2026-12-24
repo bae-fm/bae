@@ -12,8 +12,8 @@ use bae_gpui_bae_kit_store::{Delivery, PulledValues, ScreenSubscription, Unanswe
 use gpui::{App, AppContext, Context, Entity, Pixels, Subscription, Task};
 
 use crate::{
-    answer_command, command_answer::answer_of, list_answers, BridgeListQueries, CommandAnswer,
-    LibraryListCount, ListAnchor, ListReadFailed, PaginatedList,
+    answer_command, counted_find, list_answers, BridgeListQueries, CommandAnswer, LibraryListCount,
+    ListAnchor, ListReadFailed, PaginatedList,
 };
 
 type StorageList = PaginatedList<BridgeStorageRow, String, BridgeTransfersListCountExtra>;
@@ -324,6 +324,13 @@ impl StorageManagerStore {
         self.pick(picked, selected, cx);
     }
 
+    /// Select `release` alone, unless the selection holds it.
+    pub fn select_unless_selected(&mut self, release: String, cx: &mut Context<Self>) {
+        if !self.selected.contains(&release) {
+            self.select(BTreeSet::from([release]), cx);
+        }
+    }
+
     /// Add `release` to the selection, or take it out.
     pub fn set_release_selected(
         &mut self,
@@ -425,24 +432,20 @@ impl StorageManagerStore {
     }
 
     /// Run `read` of the list under `request`, counted until it answers.
-    fn counted_read<V: 'static>(
+    fn counted_read(
         &self,
         request: Rc<StorageListRequest>,
-        read: Answer<Option<V>>,
+        read: Beside,
         cx: &Context<Self>,
-    ) -> Task<Option<V>> {
-        let mut sent = self.unanswered.command();
-        cx.spawn(async move |store, cx| match answer_of(sent.run(read).await)? {
-            CommandAnswer::Returned(found) => {
-                let current = store.read_with(cx, |store, _| {
-                    store.request.as_ref().is_some_and(|now| Rc::ptr_eq(now, &request))
-                });
-                found.filter(|_| matches!(current, Ok(true)))
-            }
-            CommandAnswer::Failed(error) => {
-                drop(store.update(cx, |store, _| (store.on_error)(error)));
-                None
-            }
+    ) -> Task<Option<BridgeStorageListRelease>> {
+        let found =
+            counted_find(&self.unanswered, read, cx, |store, error, _| (store.on_error)(error));
+        cx.spawn(async move |store, cx| {
+            let found = found.await?;
+            let current = store.read_with(cx, |store, _| {
+                store.request.as_ref().is_some_and(|now| Rc::ptr_eq(now, &request))
+            });
+            matches!(current, Ok(true)).then_some(found)
         })
     }
 
@@ -464,10 +467,7 @@ impl StorageManagerStore {
     /// Select the range from `anchor` to `end` once core lists it, then read the range to the
     /// release a later Shift gesture reached meanwhile.
     fn read_range(&mut self, anchor: String, end: String, cx: &Context<Self>) {
-        let Some(request) = &self.request else {
-            self.ids_read = None;
-            return;
-        };
+        let Some(request) = &self.request else { return };
         let request = StorageListRequest::clone(request);
         let ids = (self.reads.ids_between)(request, anchor.clone(), end);
         let read = answer_command(&self.unanswered, ids, cx, move |store, answer, cx| {

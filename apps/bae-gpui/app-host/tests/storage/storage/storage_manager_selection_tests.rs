@@ -168,6 +168,22 @@ fn press_while_held(stage: &mut WindowStage, keys: &str) {
     });
 }
 
+/// Click the row of `album` with `modifiers` while core holds what the click waits for, which
+/// changes no selection.
+fn click_while_held(stage: &mut WindowStage, album: &str, modifiers: Modifiers) {
+    let at = stage.point_of(album);
+    let line = stage.window.app.host.line.clone();
+    let budget = WorkBudget::discrete("Click a release while core reads a range")
+        .allow_draws(2, "GPUI draws the press and the release");
+    stage.window.counted(budget, |input| {
+        WindowStage::press(input, at, modifiers, 1);
+        input.visual.run_until_parked();
+        while line.hand_on_next() {
+            input.visual.run_until_parked();
+        }
+    });
+}
+
 /// Hand on the held answer to the oldest read of `command`, hold the read that follows it, and
 /// hand on the selection's answer of `selected`.
 fn answer_one(stage: &mut WindowStage, command: &str, selected: &[usize]) {
@@ -392,6 +408,22 @@ async fn a_held_shift_arrow_extends_the_range_as_fast_as_core_reads_it(_cx: &mut
     assert_eq!(ranges.len(), 2, "{ranges:?}");
     assert!(ranges[0].ends_with(r#""rel-row-1", "rel-row-2""#), "{ranges:?}");
     assert!(ranges[1].ends_with(r#""rel-row-1", "rel-row-4""#), "{ranges:?}");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_click_on_the_selected_release_ends_the_range_on_its_way(_cx: &mut TestAppContext) {
+    let mut stage = WindowStage::open().await;
+    click(&mut stage, "Album 01", Modifiers::none(), &[1], 2);
+    stage.window.app.host.line.hold(RANGE);
+    click_while_held(&mut stage, "Album 03", Modifiers { shift: true, ..Modifiers::none() });
+    click_while_held(&mut stage, "Album 01", Modifiers::none());
+
+    answer_late(&mut stage, RANGE);
+
+    assert_eq!(stage.calls(RANGE).len(), 1);
+    assert_eq!(selected(&stage), r#"["rel-row-1"]"#);
+    assert_eq!(stage.selected_rows(), [0]);
     stage.finish();
 }
 

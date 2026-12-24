@@ -88,7 +88,7 @@ pub use cast_start::CastStart;
 pub use cast_store::CastStore;
 pub use cloud_providers::app_cloud_providers;
 pub use command_answer::{
-    answer_command, report_command, send_command, CommandAnswer, SectionLoad,
+    answer_command, counted_find, report_command, send_command, CommandAnswer, SectionLoad,
 };
 pub use common_subscriptions::{
     read, CancelError, CommonSources, CommonSubscriptions, PlaybackSources, ReadError,

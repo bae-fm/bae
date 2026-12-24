@@ -1,20 +1,12 @@
 //! The release an arrow key picks in the Storage Manager list, and where the
 //! list shows a release.
 
-use super::tests::{by_title, listed_rows};
+use super::tests::{by_title, listed_rows, LIBRARY};
 use super::*;
-use bae_records::test_fixtures::bulk_library;
-use bae_store::test_fixtures::temp_db;
 
 /// A library of six releases, and their ids in the order of the list by title.
 async fn six() -> (Store, Vec<String>, bae_util::test_files::TestFolder) {
-    let (db, tmp) = temp_db(bae_app_base::SCHEMA).await;
-    db.write(|sql| {
-        bulk_library::insert_on(&sql, 0, 6)?;
-        Ok::<(), bae_records::IdentityWriteError>(())
-    })
-    .await
-    .unwrap();
+    let (db, tmp) = LIBRARY.seeded_copy(6).await;
     let read = listed_rows(&db, &by_title(), BridgeStorageFilter::All, "").await;
     let all: Vec<_> = read.rows.iter().map(|(row, _)| row.release.id.clone()).collect();
     assert_eq!(all.len(), 6);

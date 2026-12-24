@@ -42,12 +42,12 @@ fn both_ways(field: Fields) -> [(Fields, Direction); 2] {
     [(field, Direction::Ascending), (field, Direction::Descending)]
 }
 
-/// A library of 300 releases, each with an album, an artist and zero to three
-/// files, made once and copied by each test.
-static LIBRARY: KeptSeeds = KeptSeeds {
+/// Libraries of 6 and of 300 releases, each release with an album, an artist
+/// and zero to three files, made once and copied by each test.
+pub(super) static LIBRARY: KeptSeeds = KeptSeeds {
     schema: bae_app_base::SCHEMA,
     version: 2,
-    sizes: &[300],
+    sizes: &[6, 300],
     seed: |store, originals, start, end| {
         Box::pin(super::cost_tests::seed(store, originals, start, end))
     },
@@ -511,13 +511,7 @@ async fn the_storage_list_shows_credits_in_order_and_allows_none() {
 /// holds only one end, and every release it shows.
 #[tokio::test]
 async fn the_storage_list_answers_the_releases_between_two_and_all_of_them() {
-    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
-    db.write(|sql| {
-        bulk_library::insert_on(&sql, 0, 6)?;
-        Ok::<(), bae_records::IdentityWriteError>(())
-    })
-    .await
-    .unwrap();
+    let (db, _tmp) = LIBRARY.seeded_copy(6).await;
     let all = page(&db, Fields::AlbumTitle).await;
     assert_eq!(all.len(), 6);
     let sort = by_title();

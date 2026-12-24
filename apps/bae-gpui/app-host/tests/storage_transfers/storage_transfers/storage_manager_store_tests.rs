@@ -370,21 +370,6 @@ fn another_sort_or_search_keeps_the_picked_release(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn a_click_on_the_selected_release_ends_the_range_on_its_way(cx: &mut TestAppContext) {
-    let test = ManagerTest::listing(cx);
-    test.select(cx, &["rel-1"]);
-    test.extend_to(cx, "rel-3");
-
-    test.select(cx, &["rel-1"]);
-    cx.run_until_parked();
-    test.hand_on(cx);
-
-    test.manager.read_with(cx, |store, _| {
-        assert_eq!(store.selected(), &BTreeSet::from(["rel-1".into()]));
-    });
-}
-
-#[gpui::test]
 fn confirmation_waits_for_current_membership(cx: &mut TestAppContext) {
     let test = ManagerTest::new(cx);
     test.open(cx, request(BridgeStorageFilter::Local));

@@ -56,8 +56,27 @@ pub fn report_command<V: 'static>(
     });
 }
 
+/// Run `find`, counted until it ends, for a caller that takes what it found from the task.
+/// `report` takes a failure. The task answers none for a failure, and for a find that the closing
+/// library ended.
+pub fn counted_find<T: 'static, V: 'static>(
+    count: &UnansweredCount,
+    find: impl Future<Output = Result<Option<V>, BridgeError>> + 'static,
+    cx: &Context<T>,
+    report: impl FnOnce(&mut T, BridgeError, &mut Context<T>) + 'static,
+) -> Task<Option<V>> {
+    let mut sent = count.command();
+    cx.spawn(async move |owner, cx| match answer_of(sent.run(find).await)? {
+        CommandAnswer::Returned(found) => found,
+        CommandAnswer::Failed(error) => {
+            drop(owner.update(cx, |owner, cx| report(owner, error, cx)));
+            None
+        }
+    })
+}
+
 /// What a command's result answers; none once the closing library ended the command.
-pub(crate) fn answer_of<V>(result: Result<V, BridgeError>) -> Option<CommandAnswer<V>> {
+fn answer_of<V>(result: Result<V, BridgeError>) -> Option<CommandAnswer<V>> {
     match result {
         Ok(value) => Some(CommandAnswer::Returned(value)),
         Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => None,

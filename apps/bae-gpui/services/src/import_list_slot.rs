@@ -6,7 +6,8 @@ use bae_gpui_bae_kit::{
     BridgeImportListView, BridgeNarrowedCount, BridgePendingFilter, BridgeTriageTab,
 };
 use bae_gpui_bae_kit_services::{
-    ImportAnswer, ImportErrorReporter, ImportKeys, ImportListHandle, ListReadFailed, PaginatedList,
+    counted_find, ImportAnswer, ImportErrorReporter, ImportKeys, ImportListHandle, ListReadFailed,
+    PaginatedList,
 };
 use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription, SubscriptionEnd, UnansweredCount};
 use gpui::{App, AppContext, Context, Entity, EventEmitter, Pixels, Task};
@@ -309,18 +310,8 @@ impl ImportListSlot {
         convert: fn(Found) -> Result<Shown, BridgeError>,
         cx: &mut Context<Self>,
     ) -> Task<Option<Shown>> {
-        let mut command = self.count.command();
-        cx.spawn(async move |slot, cx| {
-            let answer = command.run(read).await;
-            match answer.and_then(|found| found.map(convert).transpose()) {
-                Ok(found) => found,
-                Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => None,
-                Err(error) => {
-                    drop(slot.update(cx, |slot, cx| (slot.report)(error, cx)));
-                    None
-                }
-            }
-        })
+        let shown = async move { read.await?.map(convert).transpose() };
+        counted_find(&self.count, shown, cx, |slot, error, cx| (slot.report)(error, cx))
     }
 
     pub fn report_viewport(
