@@ -135,6 +135,24 @@ extension ReleaseEditorInteractionTests {
                 )
             )
             #expect(try !run.layerWords(in: sheet).contains("Play"))
+            // A track a save adds takes only its title: its artist field is
+            // off, and a press on it opens no picker and sends no change.
+            let artist = try #require(
+                AccessibilityTree.layerNodes(in: sheet)
+                    .first {
+                        $0.role == "AXButton"
+                            && run.names($0).contains("Album artist")
+                    },
+                "the editor lists no artist field on the added track"
+            )
+            #expect(!artist.enabled)
+            try run.press(LayerControl(window: sheet, node: artist))
+            try await run.settled()
+            #expect(
+                sheet.childWindows?.contains { $0 is NSPanel && $0.isVisible }
+                    != true
+            )
+            #expect(run.calls("releaseEdit.withTrack").isEmpty)
             #expect(run.calls("saveReleaseEdit").isEmpty)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }

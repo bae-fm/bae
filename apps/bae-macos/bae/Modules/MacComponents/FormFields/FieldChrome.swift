@@ -28,6 +28,8 @@ public struct FieldChrome: ViewModifier {
     /// token names.
     static let inlineMinHeight: CGFloat = 22
 
+    @Environment(\.isEnabled)
+    private var isEnabled
     @State
     private var hovering = false
     /// Whether this field pushed the I-beam cursor and owes it a pop.
@@ -71,7 +73,7 @@ public struct FieldChrome: ViewModifier {
             // Assistive technology sees the box and not the glow around it.
             .contentShape(.accessibility, outline)
             .onHover { hovering = $0 }
-            .onChange(of: hovering && style == .inline) { _, wantsIBeam in
+            .onChange(of: pointed && style == .inline) { _, wantsIBeam in
                 // The I-beam covers the inline field's padding too.
                 if wantsIBeam, !cursorPushed {
                     NSCursor.iBeam.push()
@@ -89,6 +91,10 @@ public struct FieldChrome: ViewModifier {
                 }
             }
     }
+
+    /// The pointer is over a field that is on: a field that is off shows no
+    /// box for it.
+    private var pointed: Bool { hovering && isEnabled }
 
     /// How far a style's text sits inside its chrome, on each side.
     public static func padding(of style: Style) -> NSSize {
@@ -138,7 +144,7 @@ public struct FieldChrome: ViewModifier {
             else if focused {
                 AnyShapeStyle(Theme.hover)
             }
-            else if hovering {
+            else if pointed {
                 AnyShapeStyle(Theme.hover)
             }
             else {
