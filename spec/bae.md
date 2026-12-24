@@ -11270,6 +11270,10 @@ the iPhone app and the Windows and Linux folders, and in `assets/licenses` in
 the APK. The iPhone app bundles FFmpeg and no libvips. A release whose app
 lacks one of the texts fails.
 
+Each app loads FFmpeg from shared libraries in the app, so that a person can
+put their own build of FFmpeg in their place. The iPhone app has them as
+frameworks, in its `Frameworks` folder.
+
 bae publishes a Mac, iPhone, Android or Windows release once the platform's
 tests pass. Each release has its build log attached, which shows what GitHub
 built and which tests ran and passed. A published release also has the source of

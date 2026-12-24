@@ -27,7 +27,7 @@ _LIBVIPS_APPS = ["macos", "android", "windows", "linux"]
 # What bae-ffmpeg compiles into FFmpeg for desktop computers.
 _DESKTOP_APPS = ["macos", "windows", "linux"]
 
-_BAE_FFMPEG = "v8.1.2-bae8"
+_BAE_FFMPEG = "v8.1.2-bae10"
 
 # The download with bae-ffmpeg's build scripts.
 BAE_FFMPEG_SCRIPTS = "bae-ffmpeg-%s.tar.gz" % _BAE_FFMPEG

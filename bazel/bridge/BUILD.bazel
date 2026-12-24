@@ -80,8 +80,8 @@ mac_bridge_library(
 )
 
 # The iOS app's bridge, device and simulator (debug, or release under `-c opt`).
-# The app links FFmpeg's static libraries beside each (@ffmpeg_ios//:all and
-# @ffmpeg_ios_sim//:all).
+# The app links FFmpeg's shared libraries beside each, and embeds them
+# (//bazel/ios:BaeBridgeFFI).
 bridge_library(
     name = "ios_library",
     apple_arch = "arm64",
