@@ -20,8 +20,6 @@ struct MacPlaylistPage: View {
 
     @Environment(\.commandCount)
     private var commandCount
-    @Environment(Library.self)
-    private var library
     @Environment(UiStore.self)
     private var uiStore
     @Environment(LibraryProjectionStore.self)
