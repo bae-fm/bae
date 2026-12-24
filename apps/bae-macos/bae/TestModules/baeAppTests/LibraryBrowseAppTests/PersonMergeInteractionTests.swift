@@ -195,8 +195,7 @@ struct PersonMergeInteractionTests {
                     try run.enabledLayerControl(named: "Merge…", in: sheet)
                         != nil
                 }
-                let filled = try await run.foundFills()
-                #expect(filled.picked != filled.other)
+                #expect(try await run.foundSelected() == [true, false])
                 try await run.focusField(of: sheet, named: "Name")
                 let typing = try #require(sheet.firstResponder as? NSTextView)
 
@@ -216,8 +215,7 @@ struct PersonMergeInteractionTests {
                     )
                 }
 
-                let dropped = try await run.foundFills()
-                #expect(dropped.picked == dropped.other)
+                #expect(try await run.foundSelected() == [false, false])
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
@@ -279,42 +277,20 @@ extension HarnessWindow {
         return sheet
     }
 
-    /// The colours the merge sheet draws behind the rows of Composer 01,
-    /// whom the test picks, and Composer 02.
-    fileprivate func foundFills() async throws
-        -> (picked: NSColor, other: NSColor)
-    {
-        (
-            picked: try fill(
-                of: try await layerControl(
-                    containing: "Composer 01",
-                    "the found Composer 01"
-                )
-            ),
-            other: try fill(
-                of: try await layerControl(
-                    containing: "Composer 02",
-                    "the found Composer 02"
-                )
+    /// Whether the merge sheet's rows of Composer 01, whom the test picks,
+    /// and Composer 02 read as selected.
+    fileprivate func foundSelected() async throws -> [Bool] {
+        [
+            try await layerControl(
+                containing: "Composer 01",
+                "the found Composer 01"
             )
-        )
-    }
-
-    /// The colour a sheet draws in `row`, right of the row's words.
-    private func fill(of row: LayerControl) throws -> NSColor {
-        let view = try #require(row.window.contentView)
-        let point = view.convert(
-            HostedInput.point(
-                of: row.node,
-                in: row.window,
-                xOffset: row.node.width / 2 - 16
-            ),
-            from: nil
-        )
-        let pixel = NSRect(origin: point, size: NSSize(width: 1, height: 1))
-        return try SnapshotTestSupport.colour(
-            in: try SnapshotTestSupport.bitmap(of: view, in: pixel),
-            across: 0
-        )
+            .node.selected == true,
+            try await layerControl(
+                containing: "Composer 02",
+                "the found Composer 02"
+            )
+            .node.selected == true,
+        ]
     }
 }

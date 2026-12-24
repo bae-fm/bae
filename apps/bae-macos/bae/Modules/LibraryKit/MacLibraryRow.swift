@@ -283,6 +283,7 @@ public struct MacLibraryRowButton: View {
             )
         }
         .buttonStyle(.accentPlain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
         // The board boxes the row by its fill, which a bleed row draws 8pt
         // past its layout on each side, a part's left side excepted.
         .accessibilityBox(leading: reach.leading, trailing: reach.trailing)

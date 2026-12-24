@@ -4,6 +4,7 @@ import Testing
 
 @testable import LibraryKit
 @testable import MacServices
+@testable import ShotsHarness
 @testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
@@ -65,6 +66,14 @@ struct PersonListInteractionTests {
                 try run.element(startingWith: "Work 01", as: .button) != nil,
                 "the page shows \(run.shownWords())"
             )
+            let rows = try ["Composer 01", "Composer 02"]
+                .map {
+                    try #require(
+                        try run.element(startingWith: $0, as: .button),
+                        "the list shows no \($0): \(run.shownWords())"
+                    )
+                }
+            #expect(rows.map { $0.selected == true } == [true, false])
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }

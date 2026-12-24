@@ -1484,7 +1484,8 @@ the person's name and listing the section's rows. Its Back returns to the person
 macOS, Windows and Linux it is named *Back to* and the person's name. On Android and
 macOS, the back button of a person's page opened from the artists or composers
 list is named *Back to artists* or *Back to composers*, and on a Mac it clears the selected artist or composer; on iOS it shows the
-list's title. A page opened from an album, a credit, search or another page
+list's title. On a Mac, a screen reader reads the artist or composer whose page
+is open as selected in the list. A page opened from an album, a credit, search or another page
 goes back there. On a Mac such a page opens in the Library in place of what it
 showed, and its Back is named *Back to* and the album's title, the page's title
 or the view's name (§2.1, *Browsing*). A person
@@ -1670,9 +1671,10 @@ rows, up to a height past which it scrolls. Each found person shows the sections
 their page has in place of a count. While the field finds anew, the screen
 keeps showing the people it found last until the new ones arrive. On a Mac,
 Windows and Linux a new text in the field drops the picked person. On a Mac the
-sheet's title follows the person's name. On Windows and Linux a failed search
-says why in the list's place, with **Retry** and **Details**. Picking one shows,
-before anything merges, both people, each with
+sheet's title follows the person's name, and a screen reader reads the picked
+person as selected. On Windows and Linux a failed search says why in the list's
+place, with **Retry** and **Details**. Picking one shows, before anything
+merges, both people, each with
 the sections their page has and how many tiles or rows each lists, the one page
 they become with its main picture (the survivor's, else the other's) and the
 sections of both, each counted once for what both list, and asks which of the
