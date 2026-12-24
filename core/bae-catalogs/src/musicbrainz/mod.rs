@@ -154,6 +154,10 @@ pub enum MusicBrainzError {
     /// search answer missing a field.
     #[error("MusicBrainz API error: {0}")]
     Other(String),
+    /// MusicBrainz answered a search with an error of its own in place of
+    /// results.
+    #[error("MusicBrainz answered with an error: {0}")]
+    ErrorAnswer(String),
     /// A search was asked for with nothing to search by, so no request was
     /// made.
     #[error("MusicBrainz was asked for nothing: {0}")]
@@ -604,7 +608,7 @@ impl MusicBrainz {
 
         if let Some(ref error_msg) = search_response.error {
             warn!("MusicBrainz API returned error: {}", error_msg);
-            return Err(MusicBrainzError::Other(format!("MusicBrainz error: {}", error_msg)));
+            return Err(MusicBrainzError::ErrorAnswer(error_msg.clone()));
         }
 
         let releases = search_response.releases;

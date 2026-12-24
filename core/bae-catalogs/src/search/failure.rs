@@ -58,6 +58,9 @@ pub(crate) fn musicbrainz_failure(error: &MusicBrainzError) -> RequestFailure {
         MusicBrainzError::NotFound(_) => {
             RequestFailure::Catalog(LookupFailure::Provider { status: Some(404) })
         }
+        MusicBrainzError::ErrorAnswer(_) => {
+            RequestFailure::Catalog(LookupFailure::Provider { status: None })
+        }
         MusicBrainzError::Request(_) => RequestFailure::Other(UiErrorCategory::Internal),
         MusicBrainzError::NothingAsked(_) => RequestFailure::Other(UiErrorCategory::Internal),
         MusicBrainzError::Other(_) => RequestFailure::Unreadable,

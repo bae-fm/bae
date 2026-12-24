@@ -799,3 +799,24 @@ async fn a_held_lookup_waits_for_its_host_however_long_it_holds() {
     assert_eq!(json, r#"{"id":"rg-held"}"#);
     assert_eq!(host.count_containing("release-group/rg-held"), 1);
 }
+
+/// MusicBrainz can answer a search with an error of its own. bae reads it, so
+/// the failure is MusicBrainz's and not an answer bae cannot read.
+#[tokio::test]
+async fn an_error_answer_to_a_search_is_musicbrainzs_failure() {
+    let (url, requests) =
+        response_server(vec![(200, r#"{"error":"Search is down"}"#.into())]).await;
+    let params = ReleaseSearchParams { album: Some("Album".to_string()), ..Default::default() };
+    let error = served_by(&url)
+        .search_releases_with_params(&params, CallClass::REQUESTED)
+        .await
+        .expect_err("the answer is an error");
+    assert_eq!(
+        crate::CatalogError::from(error).category(),
+        bae_diagnostics::UiErrorCategory::CatalogLookupFailed {
+            catalog: "MusicBrainz".to_string(),
+            failure: bae_diagnostics::LookupFailure::Provider { status: None },
+        }
+    );
+    assert_eq!(requests.load(Ordering::SeqCst), 1);
+}

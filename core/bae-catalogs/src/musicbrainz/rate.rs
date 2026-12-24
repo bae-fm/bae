@@ -24,7 +24,9 @@ pub(super) const RATE_WINDOW: Duration = Duration::from_secs(2);
 
 /// Retry only what a retry can fix. `NotFound` is MusicBrainz's answer, not a
 /// fault — and it's the ordinary answer for a disc it doesn't have, so retrying
-/// buys a round trip and a rate-limit wait per try to learn it again. `Request`
+/// buys a round trip and a rate-limit wait per try to learn it again.
+/// `ErrorAnswer` came with a success status, so the response cache keeps it and
+/// a repeat reads the same one. `Request`
 /// and `Other` are local (a request reqwest would not build, a JSON parse, a
 /// missing search field): either no request was made, or the same bytes will
 /// parse the same way.
@@ -40,6 +42,7 @@ pub(super) fn repeat_mb(error: &MusicBrainzError) -> Repeat {
         MusicBrainzError::NotFound(_)
         | MusicBrainzError::Request(_)
         | MusicBrainzError::Other(_)
+        | MusicBrainzError::ErrorAnswer(_)
         | MusicBrainzError::NothingAsked(_) => Repeat::Never,
     }
 }
