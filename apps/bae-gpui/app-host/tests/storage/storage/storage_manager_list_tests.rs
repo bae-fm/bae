@@ -264,15 +264,7 @@ async fn an_arrow_steps_from_where_a_sort_put_the_picked_row(_cx: &mut TestAppCo
         _ => releases(&[1, 2, 3, 4]),
     })
     .await;
-    let at = stage.point_of("Album 02");
-    let storage = stage.storage.clone();
-    let budget = WorkBudget::discrete("Click a release")
-        .allow_draws(3, "The press, the release and the selection's answer");
-    stage.window.counted(budget, |input| {
-        WindowStage::press(input, at, gpui::Modifiers::none(), 1);
-        input.visual.run_until_parked();
-        storage.selection_read().owe(Ok(answered(&[2])));
-    });
+    stage.click_release("Album 02", gpui::Modifiers::none(), answered(&[2]), 1);
     let heading = stage.point_of("Size");
     let storage = stage.storage.clone();
     let budget = WorkBudget::discrete("Sort by size")

@@ -60,19 +60,6 @@ mod window {
 
     use crate::storage::window_stage::{answered, id, WindowStage};
 
-    /// Press the row of `album` once, handing on the selection's answer of `selected`.
-    fn press(stage: &mut WindowStage, album: &str, modifiers: Modifiers, selected: &[usize]) {
-        let at = stage.point_of(album);
-        let storage = stage.storage.clone();
-        let budget = WorkBudget::discrete("Click a release")
-            .allow_draws(4, "GPUI draws the press, the release and the selection");
-        stage.window.counted(budget, |input| {
-            WindowStage::press(input, at, modifiers, 1);
-            input.visual.run_until_parked();
-            storage.selection_read().owe(Ok(answered(selected)));
-        });
-    }
-
     /// Double-click the row of `album`, handing on the inspector's read of the release
     /// `opens` when that opens the inspector on it.
     fn double_click(stage: &mut WindowStage, album: &str, opens: Option<usize>) {
@@ -107,7 +94,7 @@ mod window {
         stage.window.app.settle().unwrap();
         let before = footer_top(&mut stage);
 
-        press(&mut stage, "Album 04", Modifiers::none(), &[4]);
+        stage.click_release("Album 04", Modifiers::none(), answered(&[4]), 2);
 
         assert_eq!(footer_top(&mut stage), before);
         stage.finish();
@@ -118,7 +105,7 @@ mod window {
         let mut stage = WindowStage::open().await;
         let before = stage.bounds_of("Date added");
 
-        press(&mut stage, "Album 01", Modifiers::none(), &[1]);
+        stage.click_release("Album 01", Modifiers::none(), answered(&[1]), 2);
 
         assert_eq!(stage.bounds_of("Date added"), before);
         assert!(!inspector_is_open(&mut stage));
@@ -158,11 +145,16 @@ mod window {
     #[gpui::test]
     async fn clearing_selection_keeps_inspector_open(_cx: &mut TestAppContext) {
         let mut stage = WindowStage::open().await;
-        press(&mut stage, "Album 02", Modifiers::none(), &[2]);
+        stage.click_release("Album 02", Modifiers::none(), answered(&[2]), 2);
         double_click(&mut stage, "Album 02", Some(2));
         assert!(inspector_is_open(&mut stage));
 
-        press(&mut stage, "Album 02", Modifiers { control: true, ..Modifiers::none() }, &[]);
+        stage.click_release(
+            "Album 02",
+            Modifiers { control: true, ..Modifiers::none() },
+            answered(&[]),
+            2,
+        );
 
         assert!(inspector_is_open(&mut stage));
         stage.point_of("Select a release");
@@ -172,12 +164,12 @@ mod window {
     #[gpui::test]
     async fn double_clicking_release_toggles_inspector(_cx: &mut TestAppContext) {
         let mut stage = WindowStage::open().await;
-        press(&mut stage, "Album 01", Modifiers::none(), &[1]);
+        stage.click_release("Album 01", Modifiers::none(), answered(&[1]), 2);
 
         double_click(&mut stage, "Album 01", Some(1));
         assert!(inspector_is_open(&mut stage));
 
-        press(&mut stage, "Album 01", Modifiers::none(), &[1]);
+        stage.click_release("Album 01", Modifiers::none(), answered(&[1]), 2);
         double_click(&mut stage, "Album 01", None);
         assert!(!inspector_is_open(&mut stage));
         stage.finish();
