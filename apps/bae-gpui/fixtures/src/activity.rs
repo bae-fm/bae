@@ -90,14 +90,9 @@ pub fn unreadable(sync: &FakeSync) {
 /// How far each of `lines` is, as core's fast values say it.
 pub fn progress(sync: &FakeSync, lines: &[(BridgeActivityLine, f64)]) {
     let change = |&(line, fraction): &(BridgeActivityLine, f64)| {
-        let number = match line {
-            BridgeActivityLine::Uploads => 0,
-            BridgeActivityLine::Pins => 1,
-            BridgeActivityLine::MovingToThisDevice => 2,
-        };
         let bar = BridgeActivityBar::Share { fraction };
         BridgeFastValueChange {
-            key: number.to_string().into_bytes(),
+            key: line.stream_key(),
             value: Some(BridgeFastValue::ActivityBar { bar }),
         }
     };

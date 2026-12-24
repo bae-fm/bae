@@ -109,11 +109,12 @@ pub(crate) fn listed_track(index: usize) -> BridgeListedTrack {
         album_title: album.into(),
         cover_image: Some(cover(album)),
     };
+    let duration_ms = u64::from(minutes * 60 + seconds) * 1_000;
     BridgeListedTrack {
         track_id: format!("entry-track-{index}"),
         display,
-        duration_clock: BridgeDurationClock { negative: false, hours: None, minutes, seconds },
-        duration_ms: u64::from(minutes * 60 + seconds) * 1_000,
+        duration_clock: BridgeDurationClock::of_length(duration_ms),
+        duration_ms,
         // The boards rate the first track five stars.
         rating: BridgeTrackRating::Stars { mine: (index == 0).then_some(BridgeStars::Five) },
     }
