@@ -396,6 +396,8 @@ private struct CommittedTextEditor: NSViewRepresentable {
     /// How far the text sits inside the field's frame.
     let insets: NSSize
     let onSubmit: () -> Void
+    @Environment(BugReports.self)
+    private var bugReports: BugReports?
 
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
@@ -412,7 +414,10 @@ private struct CommittedTextEditor: NSViewRepresentable {
         case .plain(let filter):
             let editor = UndimmedTextField()
             editor.onEditingChange = reportEditing
-            editor.rewrite = NSTextView.rewrite(keeping: filter)
+            editor.rewrite = TextRewrite(
+                keeping: filter,
+                reportingTo: bugReports
+            )
             field = editor
             cell = InsetTextFieldCell(textCell: "")
         }

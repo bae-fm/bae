@@ -118,6 +118,8 @@ private struct InlineCompletionTextFieldNS: NSViewRepresentable {
     var focused: Bool
     var onSubmit: (() -> Void)?
     var onEditingEnded: (() -> Void)?
+    @Environment(BugReports.self)
+    var bugReports: BugReports?
 
     func makeNSView(context: Context) -> NSTextField {
         let field = context.coordinator.field
@@ -206,8 +208,13 @@ private struct InlineCompletionTextFieldNS: NSViewRepresentable {
             // The completion posts its own change, which hands it on. That
             // change finds all of the match typed, so it completes nothing.
             userTypedPrefix = match
-            editor.replaceText(with: match)
+            let filled = editor.replaceText(
+                with: match,
+                reportingTo: parent.bugReports
+            )
             userTypedPrefix = currentText
+            // A refused fill is reported, and leaves nothing to select.
+            guard filled else { return }
             editor.selectedRange =
                 AutocompleteTextField
                 .completionSelectionRange(

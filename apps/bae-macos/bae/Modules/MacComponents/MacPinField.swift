@@ -145,9 +145,10 @@ private struct PinEditor: NSViewRepresentable {
         field.cell?.wraps = false
         field.setAccessibilityLabel(String(localized: "PIN"))
         field.delegate = coordinator
-        field.rewrite = NSTextView.rewrite(keeping: { [digits] in
-            $0.asciiDigits(upTo: digits)
-        })
+        field.rewrite = TextRewrite(
+            keeping: { [digits] in $0.asciiDigits(upTo: digits) },
+            reportingTo: bugReporter
+        )
         field.stringValue = text
         field.isEnabled = context.environment.isEnabled
         if focusesWhenOn {

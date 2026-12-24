@@ -1,4 +1,8 @@
 import AppKit
+import BaeKit
+import OSLog
+
+private let logger = Logger.bae("TextViewEdits")
 
 extension NSView {
     /// Has `action` take the notification of each undo and redo, of any undo
@@ -26,26 +30,41 @@ extension NSView {
     }
 }
 
-/// What a field that doesn't take each edit as typed keeps of one that would
-/// leave `text` with the caret at `caret`, a UTF-16 offset: the text, and
-/// where the caret goes. A rewrite leaves its own text as it is.
-public typealias TextRewrite =
-    @MainActor (_ text: String, _ caret: Int) -> (text: String, caret: Int)
+/// How a field that doesn't take each edit as typed rewrites one.
+public struct TextRewrite {
+    /// What the field keeps of an edit that would leave `text` with the caret
+    /// at `caret`, a UTF-16 offset: the text, and where the caret goes. A
+    /// rewrite leaves its own text as it is.
+    let kept:
+        @MainActor (_ text: String, _ caret: Int) -> (text: String, caret: Int)
+    /// Takes the report when the view refuses the rewritten text.
+    let bugReporter: (any BridgeBugReporter)?
 
-extension NSTextView {
+    public init(
+        reportingTo bugReporter: (any BridgeBugReporter)?,
+        kept:
+            @escaping @MainActor (String, Int) -> (text: String, caret: Int)
+    ) {
+        self.kept = kept
+        self.bugReporter = bugReporter
+    }
+
     /// The rewrite of a field that keeps only some characters, which leaves
     /// the caret after the ones it kept before it.
-    public static func rewrite(
-        keeping filter: @escaping @MainActor (String) -> String
-    ) -> TextRewrite {
-        { text, caret in
+    public init(
+        keeping filter: @escaping @MainActor (String) -> String,
+        reportingTo bugReporter: (any BridgeBugReporter)?
+    ) {
+        self.init(reportingTo: bugReporter) { text, caret in
             (
                 filter(text),
                 filter((text as NSString).substring(to: caret)).utf16.count
             )
         }
     }
+}
 
+extension NSTextView {
     /// The answer to `textView(_:shouldChangeTextIn:replacementString:)` of a
     /// field with a `rewrite`: whether the edit goes ahead as typed. When the
     /// rewrite changes what the edit would leave, the view takes the rewritten
@@ -58,9 +77,16 @@ extension NSTextView {
     ) -> Bool {
         let typed = (string as NSString)
             .replacingCharacters(in: range, with: replacement)
-        let kept = rewrite(typed, range.location + replacement.utf16.count)
+        let kept = rewrite.kept(
+            typed,
+            range.location + replacement.utf16.count
+        )
         guard kept.text != typed else { return true }
-        if kept.text != string { replaceText(with: kept.text) }
+        if kept.text != string,
+            !replaceText(with: kept.text, reportingTo: rewrite.bugReporter)
+        {
+            return false
+        }
         setSelectedRange(NSRange(location: kept.caret, length: 0))
         return false
     }
@@ -68,14 +94,27 @@ extension NSTextView {
     /// Replaces the text as an edit that Undo takes back, whose change the
     /// view posts. Setting `string`, or a field's `stringValue`, records no
     /// edit, so Undo's earlier edits would change the wrong characters.
-    public func replaceText(with text: String) {
+    ///
+    /// The view refusing the edit is a bug, which goes to `bugReporter`. The
+    /// text then stays as it was, and the answer is false.
+    public func replaceText(
+        with text: String,
+        reportingTo bugReporter: (any BridgeBugReporter)?
+    ) -> Bool {
         breakUndoCoalescing()
         let whole = NSRange(location: 0, length: (string as NSString).length)
         guard shouldChangeText(in: whole, replacementString: text) else {
-            return
+            // The text isn't logged: it can be a password.
+            logger.reportBug(
+                operation: "replace a field's text",
+                detail: "the text view refused it, editable: \(isEditable)",
+                to: bugReporter
+            )
+            return false
         }
         replaceCharacters(in: whole, with: text)
         didChangeText()
+        return true
     }
 
     /// Posts a text change when `notification` is an undo or a redo of this
