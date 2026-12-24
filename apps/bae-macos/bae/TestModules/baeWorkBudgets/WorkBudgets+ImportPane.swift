@@ -68,6 +68,9 @@ enum ImportPaneInteraction: Hashable {
     case removeTwoAlbumArtists
     /// A name added to a track's artists before core stores its typed title.
     case pickTrackArtistWhileTitleStored
+    /// Remove on one of the album's artists, which core refuses, then Import
+    /// before core's answer.
+    case importDuringRefusedCreditRemoval
 }
 
 extension WorkBudgets {

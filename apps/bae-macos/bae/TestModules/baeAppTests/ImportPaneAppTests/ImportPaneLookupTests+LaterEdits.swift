@@ -145,6 +145,48 @@ extension ImportPaneLookupTests {
         }
     }
 
+    @Test("Import does not run after core refuses a removal it waited for")
+    func anImportStopsAtARefusedCreditRemoval() async throws {
+        try await Self.withDraft(refusingCredits: true) { run in
+            let call = "import.editCandidateAlbumPeople"
+            var over: [String] = []
+            try await run.withKeyFocus {
+                let field = try #require(
+                    try run.element(
+                        startingWith: Self.artists[0],
+                        as: .button
+                    )
+                )
+                try HostedInput.click(field, in: run.window)
+                let remove = try await run.layerControl(
+                    named: "Remove \(Self.artists[0])",
+                    "the first credit's Remove button"
+                )
+                run.app.line.hold(call: call)
+                over = try await run.overBudget(
+                    .importPane(.importDuringRefusedCreditRemoval)
+                ) {
+                    try run.press(remove)
+                    try await run.settled("the removal to be sent") {
+                        run.calls(call).count == 1
+                    }
+                    try HostedInput.click(
+                        try run.control("Import"),
+                        in: run.window
+                    )
+                    try await run.settled()
+                    #expect(run.app.line.handOnHeld(call: call))
+                    try await run.settled("the refusal to show") {
+                        run.window.attachedSheet != nil
+                    }
+                }
+            }
+            try await Self.dismissAlert(in: run)
+            #expect(run.calls("import.startImport").isEmpty)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
     /// Hands on core's answers to the two writes asked for while `call` is
     /// held, each with its new rows before it, in the order they arrive.
     private static func handOnBoth(
@@ -161,8 +203,10 @@ extension ImportPaneLookupTests {
 
     /// Opens the pane on a draft with three album artists and one track, which
     /// takes them, and runs `body`. Core stores the album's artists and the
-    /// track.
+    /// track, or with `refusingCredits` refuses a change to the album's
+    /// artists.
     private static func withDraft(
+        refusingCredits: Bool = false,
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
         var candidate = FakeImportCandidates.Candidate(
@@ -190,16 +234,41 @@ extension ImportPaneLookupTests {
         )
         var people = FakePeopleState()
         people.artistMatches = ["": [], typedArtist: []]
-        try await ImportPaneFixture.open(
-            candidate: candidate,
-            people: people,
-            debounceClock: ManualClock()
-        ) { fake in
-            fake.candidates.write.change { $0 = store }
-        } _: { run in
-            try await body(run)
+        let prepare: (FakeImport) -> Void = { fake in
+            fake.candidates.write.change {
+                $0 = { command, candidate in
+                    if refusingCredits, case .editAlbumPeople = command {
+                        throw creditRefusal
+                    }
+                    if case .startImport = command { return candidate }
+                    return try store(command, in: candidate)
+                }
+            }
+        }
+        // The main window shows the alert that states a refusal.
+        if refusingCredits {
+            try await openInMainWindow(
+                candidate: candidate,
+                people: people,
+                prepare: prepare,
+                body
+            )
+        }
+        else {
+            try await ImportPaneFixture.open(
+                candidate: candidate,
+                people: people,
+                debounceClock: ManualClock(),
+                prepare: prepare,
+                body
+            )
         }
     }
+
+    private nonisolated static let creditRefusal = BridgeError.Diagnostic(
+        category: .databaseBusy,
+        detail: "the artists are not saved"
+    )
 
     private nonisolated static func store(
         _ command: FakeImportCandidates.Command,

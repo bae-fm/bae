@@ -141,13 +141,19 @@ extension ImportPaneLookupTests {
     /// caller advances `debounceClock`; until then a field sends its text only
     /// when a command or a focus change asks.
     static func openInMainWindow(
+        candidate: FakeImportCandidates.Candidate = ImportPaneFixture.candidate,
+        people: FakePeopleState? = nil,
         debounceClock: ManualClock = ManualClock(),
         prepare: (FakeImport) -> Void,
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
         try await GridWindow.openFake(
             .landscape,
-            handle: ImportPaneFixture.handle(prepare: prepare),
+            handle: ImportPaneFixture.handle(
+                candidate: candidate,
+                people: people,
+                prepare: prepare
+            ),
             minimumCardRows: 0,
             debounceClock: debounceClock
         ) { run in

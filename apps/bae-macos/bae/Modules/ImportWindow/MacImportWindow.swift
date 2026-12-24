@@ -80,13 +80,16 @@ public struct MacImportWindow: View {
 
     /// Store the field with the focus and end its editing. Returns once the
     /// pane's earlier draft writes have ended too, so that what the caller
-    /// asks core next comes after them.
+    /// asks core next comes after them, and answers `notStored` when core
+    /// refused one of them.
     func commitAndEndEditing() async -> CommitAnswer {
+        let failedBefore = importer.draftWrites.failures
         let answer = await editingCommands.commitActiveEdits()
         endEditing()
         await importer.draftWrites.enqueue(counting: importer.unanswered) {}
             .value
-        return answer
+        return importer.draftWrites.failures == failedBefore
+            ? answer : .notStored
     }
 
     public var body: some View {

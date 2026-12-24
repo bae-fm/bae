@@ -30,6 +30,9 @@ public final class SerialCommands {
     private let tasks = SerialTasks()
     /// What the commands that have not ended count as.
     private weak var command: UnansweredCommand?
+    /// How many of the calls of `perform` have thrown, so that what waits for
+    /// those before it can tell whether one of them failed.
+    public private(set) var failures = 0
 
     public nonisolated init() {}
 
@@ -42,7 +45,10 @@ public final class SerialCommands {
         try await enqueue(counting: unanswered) {
             () async -> Result<Value, any Error> in
             do { return .success(try await work()) }
-            catch { return .failure(error) }
+            catch {
+                self.failures += 1
+                return .failure(error)
+            }
         }
         .value.get()
     }
