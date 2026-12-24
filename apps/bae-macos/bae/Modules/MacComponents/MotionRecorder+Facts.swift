@@ -73,6 +73,15 @@
             return name
         }
 
+        /// The opacity of the slot `slot`, which each recorder writes with
+        /// the slot's frame.
+        public func opacity(ofSlot slot: String) -> Double {
+            guard let opacity = opacities[slot] else {
+                preconditionFailure("\(slot) has a place and no opacity")
+            }
+            return opacity
+        }
+
         /// The record of these facts that the grid model's frame checks
         /// judge: each card in the visible area by its name (`cardNames`),
         /// the open album's detail, the tallest detail that closes and still
@@ -89,14 +98,13 @@
             let cards = cardNames.compactMap {
                 slot,
                 name -> (String, BridgeAlbumGridFrameCard)? in
-                guard let place = slots[slot], place.intersects(visible),
-                    let opacity = opacities[slot]
+                guard let place = slots[slot], place.intersects(visible)
                 else { return nil }
                 return (
                     name,
                     BridgeAlbumGridFrameCard(
                         rect: rect(place),
-                        opacity: opacity
+                        opacity: opacity(ofSlot: slot)
                     )
                 )
             }
@@ -107,7 +115,7 @@
             let closing =
                 slots.filter { name, _ in
                     name.hasPrefix("detail") && name != openDetail
-                        && opacities[name].map { $0 > 0 } == true
+                        && opacity(ofSlot: name) > 0
                 }
                 .values.max { $0.height < $1.height }
             return BridgeAlbumGridFrame(

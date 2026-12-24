@@ -396,7 +396,13 @@ extension GridMotionChecks {
                 b.pinned.map { between(x, $0, share) }
             },
             slots: slots,
-            opacities: near.opacities,
+            // A detail that only the farther sample has begins to open or
+            // ends its close here, and paints nothing yet.
+            opacities: Dictionary(
+                uniqueKeysWithValues: slots.keys.map {
+                    ($0, near.opacities[$0] ?? 0)
+                }
+            ),
             stack: near.stack,
             albums: a.albums.merging(b.albums) { album, _ in album },
             openDetail: near.openDetail

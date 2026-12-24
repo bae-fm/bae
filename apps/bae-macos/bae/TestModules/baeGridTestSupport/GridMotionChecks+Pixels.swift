@@ -772,12 +772,7 @@ extension GridMotionChecks {
             // The panel's last row is its border.
             guard detail.frame.maxY - 1 > Double(Panel.probeRow(of: slot))
             else { return true }
-            // A refined sample takes the opacities of the recorded sample
-            // nearer it, which draws no detail where the detail begins to
-            // open or ends its close.
-            guard let opacity = sample.opacities[detail.name] else {
-                return true
-            }
+            let opacity = sample.opacity(ofSlot: detail.name)
             let seen = zip(fill, page)
                 .map { fill, page in
                     UInt8(

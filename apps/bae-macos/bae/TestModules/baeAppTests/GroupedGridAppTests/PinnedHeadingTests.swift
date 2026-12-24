@@ -152,7 +152,7 @@ struct PinnedHeadingTests {
             for (name, frame) in headings
             where frame.minY < line - 0.5
                 && frame.maxY > facts.visible.minY
-                && (facts.opacities[name] ?? 1) > 0
+                && facts.opacity(ofSlot: name) > 0
             {
                 found.append(
                     "\(GridMotionChecks.at(facts)): \(name) is past the line at \(frame.minY) with no strip; \(state)"
