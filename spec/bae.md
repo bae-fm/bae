@@ -10766,10 +10766,9 @@ library's host gives the screens. A read that a press asks for with a call,
 such as a shift-click's range or a list's Retry, counts as a command does, and
 so do the call that opens a person's source menus, source pictures, catalog
 search or catalog people and the call that ends a screen's read. A command that
-first asks the person a question counts from their answer, one that waits for
-the person to come back to bae, as signing in to iCloud again does, counts from
-their return, and one that waits for the person to stop typing counts from the
-end of that wait. A write that waits for an earlier one to save, such as a
+first asks the person a question counts from their answer, and one that waits
+for the person to stop typing counts from the end of that wait. A write that
+waits for an earlier one to save, such as a
 Detail choice in Settings or a change of the release editor's form, is part of
 that one's command: the two count once, and not while a call of either waits in
 the fake. The end of an Add device pairing counts from the press that closes the
