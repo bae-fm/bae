@@ -785,7 +785,7 @@ async fn a_release_picked_from_a_typed_search_is_not_imported() {
         .await_search_sources(&key, |parts| {
             parts.iter().any(|(catalog, part)| {
                 *catalog == bae_catalogs::catalog::LookupCatalog::MusicBrainz
-                    && matches!(part, crate::SourceSearch::Done { .. })
+                    && matches!(part, crate::SourceSearch::Done)
             })
         })
         .await;
