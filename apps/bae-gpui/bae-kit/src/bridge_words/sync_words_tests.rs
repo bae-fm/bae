@@ -94,8 +94,7 @@ fn unreadable_keys_name_the_system_keyring() {
 fn a_problem_of_baes_is_worded_for_the_computer() {
     assert_eq!(
         computer_line(BridgeSyncCause::BaeProblemOnDevice),
-        "bae ran into a problem on this computer and keeps trying. If it does not clear, \
-         restart bae."
+        "bae ran into a problem on this computer. If it does not clear, restart bae."
     );
 }
 

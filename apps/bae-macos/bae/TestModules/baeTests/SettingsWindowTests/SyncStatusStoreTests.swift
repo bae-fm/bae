@@ -98,7 +98,7 @@ struct SyncStatusStoreTests {
         )
         #expect(
             BridgeSyncCause.baeProblemOnDevice.macLine
-                == "bae ran into a problem on this Mac and keeps trying. If it does not clear, restart bae."
+                == "bae ran into a problem on this Mac. If it does not clear, restart bae."
         )
         #expect(
             BridgeSyncCause.enterNewRestoreCode(madeOn: nil).macLine

@@ -30,9 +30,9 @@ extension BridgeSyncCause {
         case .baeProblemOnDevice:
             String(
                 localized:
-                    "bae ran into a problem on this device and keeps trying. If it does not clear, restart bae.",
+                    "bae ran into a problem on this device. If it does not clear, restart bae.",
                 comment:
-                    "Sync failed: bae ran into a problem of its own on this iPhone and retries by itself."
+                    "Sync failed: bae ran into a problem of its own on this iPhone."
             )
         case .enterNewRestoreCode(let madeOn):
             [

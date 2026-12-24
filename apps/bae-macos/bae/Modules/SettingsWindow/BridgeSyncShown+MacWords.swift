@@ -32,9 +32,9 @@ extension BridgeSyncCause {
         case .baeProblemOnDevice:
             String(
                 localized:
-                    "bae ran into a problem on this Mac and keeps trying. If it does not clear, restart bae.",
+                    "bae ran into a problem on this Mac. If it does not clear, restart bae.",
                 comment:
-                    "Sync failed: bae's own copy of an image it made failed its check on this Mac; bae retries by itself."
+                    "Sync failed: bae ran into a problem of its own on this Mac."
             )
         case .enterNewRestoreCode(let madeOn):
             [

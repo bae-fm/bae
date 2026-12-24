@@ -8272,175 +8272,175 @@
         }
       }
     },
-    "bae ran into a problem on this device and keeps trying. If it does not clear, restart bae." : {
-      "comment" : "Sync failed: bae ran into a problem of its own on this iPhone and retries by itself.",
+    "bae ran into a problem on this device. If it does not clear, restart bae." : {
+      "comment" : "Sync failed: bae ran into a problem of its own on this iPhone.",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "واجه bae مشكلة على هذا الجهاز وما زال يحاول. إذا لم تزل المشكلة، أعد تشغيل bae."
+            "value" : "واجه bae مشكلة على هذا الجهاز. إذا لم تزل المشكلة، أعد تشغيل bae."
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae срещна проблем на това устройство и продължава да опитва. Ако проблемът не изчезне, рестартирайте bae."
+            "value" : "bae срещна проблем на това устройство. Ако проблемът не изчезне, рестартирайте bae."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae narazil na tomto zařízení na problém a stále to zkouší. Pokud problém nezmizí, restartujte bae."
+            "value" : "bae narazil na tomto zařízení na problém. Pokud problém nezmizí, restartujte bae."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae stødte på et problem på denne enhed og prøver igen. Hvis det ikke går væk, så genstart bae."
+            "value" : "bae stødte på et problem på denne enhed. Hvis det ikke går væk, så genstart bae."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae hat auf diesem Gerät ein Problem festgestellt und versucht es weiter. Wenn das Problem bleibt, starte bae neu."
+            "value" : "bae hat auf diesem Gerät ein Problem festgestellt. Wenn das Problem bleibt, starte bae neu."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Το bae αντιμετώπισε πρόβλημα σε αυτή τη συσκευή και συνεχίζει να προσπαθεί. Αν δεν λυθεί, κάντε επανεκκίνηση του bae."
+            "value" : "Το bae αντιμετώπισε πρόβλημα σε αυτή τη συσκευή. Αν δεν λυθεί, κάντε επανεκκίνηση του bae."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae ran into a problem on this device and keeps trying. If it does not clear, restart bae."
+            "value" : "bae ran into a problem on this device. If it does not clear, restart bae."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae tuvo un problema en este dispositivo y sigue intentándolo. Si no se resuelve, reinicia bae."
+            "value" : "bae tuvo un problema en este dispositivo. Si no se resuelve, reinicia bae."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae kohtasi ongelman tällä laitteella ja yrittää edelleen. Jos ongelma ei poistu, käynnistä bae uudelleen."
+            "value" : "bae kohtasi ongelman tällä laitteella. Jos ongelma ei poistu, käynnistä bae uudelleen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae a rencontré un problème sur cet appareil et réessaie. Si le problème persiste, redémarrez bae."
+            "value" : "bae a rencontré un problème sur cet appareil. Si le problème persiste, redémarrez bae."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae נתקל בבעיה במכשיר הזה וממשיך לנסות. אם הבעיה לא נעלמת, הפעל מחדש את bae."
+            "value" : "bae נתקל בבעיה במכשיר הזה. אם הבעיה לא נעלמת, הפעל מחדש את bae."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae je naišao na problem na ovom uređaju i nastavlja pokušavati. Ako se problem ne riješi, ponovno pokrenite bae."
+            "value" : "bae je naišao na problem na ovom uređaju. Ako se problem ne riješi, ponovno pokrenite bae."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A bae problémába ütközött ezen az eszközön, és tovább próbálkozik. Ha a hiba nem szűnik meg, indítsd újra a baet."
+            "value" : "A bae problémába ütközött ezen az eszközön. Ha a hiba nem szűnik meg, indítsd újra a baet."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae ha riscontrato un problema su questo dispositivo e continua a riprovare. Se il problema non si risolve, riavvia bae."
+            "value" : "bae ha riscontrato un problema su questo dispositivo. Se il problema non si risolve, riavvia bae."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae でこのデバイス上の問題が発生しました。bae は再試行を続けます。解消しない場合は bae を再起動してください。"
+            "value" : "bae でこのデバイス上の問題が発生しました。解消しない場合は bae を再起動してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae가 이 기기에서 문제를 만났고 계속 다시 시도합니다. 해결되지 않으면 bae를 다시 시작하세요."
+            "value" : "이 기기에서 문제가 발생했습니다. 해결되지 않으면 bae를 다시 시작하세요."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae støtte på et problem på denne enheten og prøver videre. Hvis det ikke går over, start bae på nytt."
+            "value" : "bae støtte på et problem på denne enheten. Hvis det ikke går over, start bae på nytt."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae is op dit apparaat een probleem tegengekomen en blijft het proberen. Als het niet verdwijnt, start bae opnieuw."
+            "value" : "bae is op dit apparaat een probleem tegengekomen. Als het niet verdwijnt, start bae opnieuw."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae napotkał problem na tym urządzeniu i próbuje dalej. Jeśli problem nie zniknie, uruchom bae ponownie."
+            "value" : "bae napotkał problem na tym urządzeniu. Jeśli problem nie zniknie, uruchom bae ponownie."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O bae encontrou um problema neste dispositivo e continua tentando. Se não se resolver, reinicie o bae."
+            "value" : "O bae encontrou um problema neste dispositivo. Se não se resolver, reinicie o bae."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O bae encontrou um problema neste dispositivo e continua a tentar. Se não se resolver, reinicie o bae."
+            "value" : "O bae encontrou um problema neste dispositivo. Se não se resolver, reinicie o bae."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae a întâmpinat o problemă pe acest dispozitiv și continuă să încerce. Dacă nu se rezolvă, repornește bae."
+            "value" : "bae a întâmpinat o problemă pe acest dispozitiv. Dacă nu se rezolvă, repornește bae."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae narazil na tomto zariadení na problém a stále to skúša. Ak problém nezmizne, reštartujte bae."
+            "value" : "bae narazil na tomto zariadení na problém. Ak problém nezmizne, reštartujte bae."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae stötte på ett problem på den här enheten och försöker igen. Om det inte går över, starta om bae."
+            "value" : "bae stötte på ett problem på den här enheten. Om det inte går över, starta om bae."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae bu cihazda bir sorunla karşılaştı ve denemeye devam ediyor. Sorun geçmezse bae’yi yeniden başlatın."
+            "value" : "bae bu cihazda bir sorunla karşılaştı. Sorun geçmezse bae’yi yeniden başlatın."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae зіткнувся з проблемою на цьому пристрої і продовжує спроби. Якщо проблема не зникне, перезапустіть bae."
+            "value" : "bae зіткнувся з проблемою на цьому пристрої. Якщо проблема не зникне, перезапустіть bae."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae 在此设备上遇到了问题，并会继续尝试。如果问题没有消除，请重新启动 bae。"
+            "value" : "bae 在此设备上遇到了问题。如果问题没有消除，请重新启动 bae。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae 在此裝置上遇到了問題，並會繼續嘗試。如果問題沒有消除，請重新啟動 bae。"
+            "value" : "bae 在此裝置上遇到了問題。如果問題沒有消除，請重新啟動 bae。"
           }
         }
       }
