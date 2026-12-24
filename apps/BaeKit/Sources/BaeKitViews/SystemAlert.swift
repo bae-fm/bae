@@ -202,7 +202,6 @@ import BaeKit
             let alert = makeAlert()
             modals.alertsUp[key] = self
             state = .showing(alert, on: window, root: modals.root(of: window))
-            if !modals.animates { alert.window.animationBehavior = .none }
             alert.beginSheetModal(for: window) {
                 [weak self, weak alert] response in
                 MainActor.assumeIsolated {

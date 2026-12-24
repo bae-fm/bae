@@ -7,7 +7,6 @@ import SwiftUI
 @testable import MacServices
 @testable import ShotStaging
 @testable import ShotsHarness
-@testable import baeAppTestSupport
 
 extension ShotScene {
     /// The album page's cover sheet (`mac.album.change-cover`), over the
@@ -66,7 +65,6 @@ extension ShotScene {
                 onDone: {}
             )
             .environment(images)
-            .background { DisableSheetAnimation() }
         }
         return ShotStage(
             ShotScenes.libraryWindow(

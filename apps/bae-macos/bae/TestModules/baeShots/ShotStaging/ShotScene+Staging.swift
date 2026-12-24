@@ -8,7 +8,6 @@ import SwiftUI
 @testable import MacServices
 @testable import SettingsWindow
 @testable import ShotsHarness
-@testable import baeAppTestSupport
 @testable import baeTestSupport
 
 /// A dialog over the window it opens on, as the boards draw it: the window as
@@ -23,7 +22,7 @@ enum OverWindow {
         over window: some View
     ) -> some View {
         window.sheet(isPresented: .constant(true)) {
-            dialog.background { DisableSheetAnimation() }
+            dialog
         }
     }
 

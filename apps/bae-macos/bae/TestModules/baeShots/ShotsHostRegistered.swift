@@ -6,9 +6,9 @@ import XCTest
 
 /// The shots bundle's principal class. It registers the bundle with the runner
 /// of the Mac's foreground turns before XCTest starts a test, as the runner
-/// requires of a bundle that opens windows, and tells the runner when the
-/// bundle ends. XCTest makes it before any test, so the tests take the turns
-/// from `foreground`.
+/// requires of a bundle that opens windows, turns off the slide of AppKit's
+/// sheets, and tells the runner when the bundle ends. XCTest makes it before
+/// any test, so the tests take the turns from `foreground`.
 @objc(ShotsHostRegistered)
 final class ShotsHostRegistered: NSObject, XCTestObservation {
     @MainActor
@@ -28,6 +28,7 @@ final class ShotsHostRegistered: NSObject, XCTestObservation {
     private let session: HostForeground
 
     override init() {
+        SheetSlide.turnOff()
         session = MainActor.assumeIsolated {
             let session = HostForeground(
                 address: ProcessInfo.processInfo.environment["BAE_FOREGROUND"]

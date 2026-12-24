@@ -7,7 +7,7 @@ import Testing
 @testable import baeTestSupport
 
 /// The test host's sheets open and close with no slide
-/// (`AppHost.register`).
+/// (`SheetSlide`).
 @MainActor
 @Suite("Sheets without a slide")
 struct SheetSlideTests {

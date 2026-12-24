@@ -192,8 +192,8 @@ import BaeKitServices
             }
         }
 
-        /// Whether layers fade in and out and alerts slide in. A host that
-        /// captures a layer or an alert partway through turns this off.
+        /// Whether layers fade in and out. A host that captures a layer partway
+        /// through turns this off.
         public let animates: Bool
         let keyboardFocus: KeyboardFocus
         /// Where the stack reports a presentation it cannot show.

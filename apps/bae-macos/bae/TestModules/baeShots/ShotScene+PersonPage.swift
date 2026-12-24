@@ -12,7 +12,6 @@ import SwiftUI
 @testable import PictureGallery
 @testable import ShotStaging
 @testable import ShotsHarness
-@testable import baeAppTestSupport
 
 /// A person's page in the artists and composers views, as the boards draw
 /// it: an artist with albums, works and a role, the same with sections long
@@ -655,7 +654,6 @@ extension ShotScene {
                 onClose: {}
             )
             .background(Theme.surfaceElevated)
-            .background { DisableSheetAnimation() }
         }
         uiStore.presentSheet(size: MacPictureSections.sheetSize(in:)) { _ in
             MacPictureSections(
@@ -666,7 +664,6 @@ extension ShotScene {
                 onClose: {}
             )
             .background(Theme.surfaceElevated)
-            .background { DisableSheetAnimation() }
         }
     }
 
@@ -714,7 +711,6 @@ extension ShotScene {
                     pickedId: confirming ? "Mara Quil" : nil,
                     onClose: {}
                 )
-                .background { DisableSheetAnimation() }
             }
         }
     }
@@ -738,9 +734,7 @@ extension ShotScene {
                     catalog: .musicBrainz,
                     onClose: {}
                 )
-                .background { DisableSheetAnimation() }
             }
-            .background { DisableSheetAnimation() }
         }
     }
 
@@ -763,7 +757,6 @@ extension ShotScene {
                 )
                 .background(Theme.surfaceElevated)
             )
-            .background { DisableSheetAnimation() }
         }
     }
 }

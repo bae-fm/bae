@@ -10,7 +10,6 @@ import SwiftUI
 @testable import MacServices
 @testable import ShotStaging
 @testable import ShotsHarness
-@testable import baeAppTestSupport
 
 extension ShotScene {
     /// The album's Details sheet over the album page (`mac.album.credits`),
@@ -68,7 +67,6 @@ extension ShotScene {
             )
             .frame(width: 1_100, height: 820)
             .background(Theme.surfaceElevated)
-            .background { DisableSheetAnimation() }
         }
         let images = coverGalleryImages()
         return ShotStage(

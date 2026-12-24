@@ -9,7 +9,6 @@ import SwiftUI
 @testable import ShotStaging
 @testable import ShotsHarness
 @testable import StorageManager
-@testable import baeAppTestSupport
 
 extension ShotScene {
     static let albumStorageScenes: [ShotScene] = [
@@ -81,26 +80,23 @@ extension ShotScene {
             )
             .frame(width: 640, height: 600)
             .background(Theme.surfaceElevated)
-            Group {
-                // The sheet raises the alert that asks before Unpin over
-                // itself.
-                if stage == .askingToUnpin {
-                    OverWindow.alert(
-                        UnpinConfirmation.alert(
-                            for: PendingUnpin(
-                                releaseIds: [release.id],
-                                naming: .release(title: title)
-                            ),
-                            dontShowAgain: .constant(false)
-                        ) { _ in },
-                        over: sheet
-                    )
-                }
-                else {
-                    sheet
-                }
+            // The sheet raises the alert that asks before Unpin over
+            // itself.
+            if stage == .askingToUnpin {
+                OverWindow.alert(
+                    UnpinConfirmation.alert(
+                        for: PendingUnpin(
+                            releaseIds: [release.id],
+                            naming: .release(title: title)
+                        ),
+                        dontShowAgain: .constant(false)
+                    ) { _ in },
+                    over: sheet
+                )
             }
-            .background { DisableSheetAnimation() }
+            else {
+                sheet
+            }
         }
         let images = coverGalleryImages()
         let window = ShotScenes.libraryWindow(

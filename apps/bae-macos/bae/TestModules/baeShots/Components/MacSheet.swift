@@ -5,7 +5,6 @@ import SwiftUI
 @testable import MacComponents
 @testable import ShotStaging
 @testable import ShotsHarness
-@testable import baeAppTestSupport
 
 extension ShotScene {
     /// `MacSheet`, one shot for each row of its preview.
@@ -43,7 +42,6 @@ extension ShotScene {
                     largeSheet()
                         .sheet(isPresented: .constant(true)) {
                             cloudHomeSheet()
-                                .background { DisableSheetAnimation() }
                         },
                     over: Rectangle().fill(Theme.background)
                 )

@@ -43,7 +43,6 @@ struct WindowsOnTheLeasedDisplayTests {
                 }
                 .sheet(isPresented: $shown.sheet) {
                     Color.clear.frame(width: 300, height: 200)
-                        .background { DisableSheetAnimation() }
                 }
         }
     }

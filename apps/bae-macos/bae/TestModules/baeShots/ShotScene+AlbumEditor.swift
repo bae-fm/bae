@@ -339,7 +339,6 @@ extension ShotScene {
                 .environment(images),
                 stage: stage
             )
-            .background { DisableSheetAnimation() }
         }
     }
 
@@ -392,7 +391,6 @@ extension ShotScene {
                 onDone: {}
             )
             .environment(images)
-            .background { DisableSheetAnimation() }
         }
     }
 
