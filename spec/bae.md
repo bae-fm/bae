@@ -6543,7 +6543,8 @@ print one page: the
 QR code, the code in groups of four, where the library is stored, the date, and
 how to use and keep the code. The page names no library and holds no S3 key,
 and its QR code holds the code to type. bae writes no copy of the page to
-disk. Windows and Linux print the same page, in the person's language.
+disk. Windows and Linux print the same page, in the person's language, and
+without the device's time zone it shows no date.
 Cancelling the dialog prints nothing, and closing the window drops a request
 the dialog has not answered. Where a Linux desktop has no print service, bae
 says so, and **Copy** still works. bae drops the code when the person

@@ -7,7 +7,7 @@ use gpui::AsyncWindowContext;
 use windows::{
     core::PCWSTR,
     Win32::{
-        Foundation::{GlobalFree, COLORREF, POINT},
+        Foundation::{GlobalFree, COLORREF, ERROR_CANCELLED, POINT},
         Graphics::Gdi::{
             BeginPath, CloseFigure, CreateSolidBrush, DeleteDC, DeleteObject, EndPath, FillPath,
             GetDeviceCaps, LineTo, MoveToEx, PolyBezierTo, SelectObject, SetPolyFillMode,
@@ -91,7 +91,14 @@ pub(super) async fn print(
     };
     // SAFETY: The surface is live, and the name lives through the call.
     if unsafe { StartDocW(job.0, &document) } <= 0 {
-        return Err(last_error());
+        let error = windows::core::Error::from_thread();
+        // A printer that saves to a file asks where in a dialog of its own, which the person
+        // can cancel.
+        return if error.code() == ERROR_CANCELLED.to_hresult() {
+            Ok(RestoreCodePrintAnswer::Cancelled)
+        } else {
+            Err(failed(error))
+        };
     }
     if let Err(error) = draw_page(job.0, page) {
         // SAFETY: The surface is live and has a document open.
@@ -177,8 +184,14 @@ fn fill(
             return Err(last_error());
         }
         let previous = SelectObject(surface, brush.into());
-        let filled = check(FillPath(surface));
-        SelectObject(surface, previous);
+        // Without the brush the fill takes the surface's white one and prints nothing to see.
+        let filled = if previous.is_invalid() {
+            Err(last_error())
+        } else {
+            let filled = check(FillPath(surface));
+            SelectObject(surface, previous);
+            filled
+        };
         if !DeleteObject(brush.into()).as_bool() {
             tracing::warn!("Windows did not delete a print brush");
         }

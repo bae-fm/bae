@@ -8,10 +8,7 @@ use std::{
 };
 
 use ashpd::{
-    desktop::{
-        print::{PageSetup, PreparePrintOptions, PrintOptions, PrintProxy, Settings},
-        ResponseError,
-    },
+    desktop::print::{PageSetup, PreparePrintOptions, PrintOptions, PrintProxy, Settings},
     WindowIdentifier,
 };
 use bae_gpui_bae_kit_views::{PagePoint, PageSegment, RestoreCodePage};
@@ -19,7 +16,7 @@ use gpui::AsyncWindowContext;
 use pdf_writer::{Content, Finish, Pdf, Rect, Ref};
 
 use super::{RestoreCodePrintAnswer, RestoreCodePrintError};
-use crate::portal_owner::portal_owner;
+use crate::portal_owner::{cancelled, portal_owner};
 
 /// The portal's answer to its dialog.
 pub struct Job {
@@ -75,14 +72,6 @@ pub(super) async fn print(
         Err(error) if cancelled(&error) => Ok(RestoreCodePrintAnswer::Cancelled),
         Err(error) => Err(portal_error(error)),
     }
-}
-
-fn cancelled(error: &ashpd::Error) -> bool {
-    matches!(
-        error,
-        ashpd::Error::Response(ResponseError::Cancelled)
-            | ashpd::Error::Portal(ashpd::PortalError::Cancelled(_))
-    )
 }
 
 /// The desktop has no print service when the bus or its print portal cannot be reached. A

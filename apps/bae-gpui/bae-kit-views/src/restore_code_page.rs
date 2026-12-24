@@ -4,6 +4,7 @@
 use std::{sync::Arc, time::SystemTime};
 
 use bae_gpui_bae_kit::{
+    code_as_entered,
     fonts::{bundled_font_files, fallback_families, MONOSPACE_FAMILY, TEXT_FAMILY},
     strings::{DesktopTimeZone, Strings},
     text,
@@ -48,17 +49,47 @@ pub struct PageShape {
     pub segments: Vec<PageSegment>,
 }
 
-/// One part of the page's words and their outlines.
-pub struct PageText {
-    pub text: String,
-    pub shape: PageShape,
+/// The words of the restore code's page, in the person's language. They name neither the library
+/// nor an S3 key.
+pub struct PageWords {
+    pub title: String,
+    pub location: String,
+    /// `None` without the device's time zone, and the page then shows no date.
+    pub date: Option<String>,
+    /// The code in groups of four.
+    pub code: String,
+    pub advice: String,
+}
+
+impl PageWords {
+    pub fn new(
+        code: &str,
+        location: &str,
+        printed: SystemTime,
+        zone: Option<&DesktopTimeZone>,
+        strings: &Strings,
+    ) -> Self {
+        let date = zone.and_then(|zone| strings.long_date(printed, zone));
+        Self {
+            title: text!(strings, RestoreCode, "bae restore code").into_owned(),
+            location: location.to_owned(),
+            date: date.map(|date| text!(strings, RestoreCode, "Printed %@", date).into_owned()),
+            code: code.to_owned(),
+            advice: text!(
+                strings,
+                RestoreCode,
+                "If you lose all your devices, open bae on a new one and choose Scan code to scan this, or Enter code to type the code. Anyone who has this page and access to your cloud can open your library: keep it somewhere private."
+            )
+            .into_owned(),
+        }
+    }
 }
 
 /// The restore code's page, on white paper of [`WIDTH`](Self::WIDTH) by
-/// [`HEIGHT`](Self::HEIGHT) points. It names neither the library nor an S3 key.
+/// [`HEIGHT`](Self::HEIGHT) points.
 pub struct RestoreCodePage {
-    /// The words from the top of the page down.
-    pub texts: Vec<PageText>,
+    /// The outlines of the words, part by part from the top of the page down.
+    pub texts: Vec<PageShape>,
     /// The code's QR code, or why none is on the page, where the page says so.
     pub qr: Result<PageShape, String>,
 }
@@ -67,36 +98,20 @@ impl RestoreCodePage {
     pub const WIDTH: f32 = 612.;
     pub const HEIGHT: f32 = 792.;
 
-    /// Lays out the page for `code`, given in groups of four, in the person's language.
-    pub fn new(
-        code: &str,
-        location: &str,
-        printed: SystemTime,
-        zone: &DesktopTimeZone,
-        strings: &Strings,
-    ) -> Self {
+    /// Lays out `words`. An error says why some of them cannot be drawn, and a page that lacks
+    /// them is not printed.
+    pub fn new(words: &PageWords, strings: &Strings) -> Result<Self, String> {
         let mut setter = Typesetter::new(strings);
         let heading = Style { family: TEXT_FAMILY, size: 22., line: 28., weight: 600, gray: 0.07 };
         let detail = Style { family: TEXT_FAMILY, size: 13., line: 18., weight: 400, gray: 0.27 };
         let typed =
             Style { family: MONOSPACE_FAMILY, size: 12., line: 18., weight: 400, gray: 0.07 };
 
-        let title = setter
-            .translated(text!(strings, RestoreCode, "bae restore code").into_owned(), heading);
-        let location = setter.data(location.to_owned(), detail);
-        let date = strings.long_date(printed, zone).map(|date| {
-            setter.translated(text!(strings, RestoreCode, "Printed %@", date).into_owned(), detail)
-        });
-        let code_words = setter.data(code.to_owned(), typed);
-        let advice = setter.translated(
-            text!(
-                strings,
-                RestoreCode,
-                "If you lose all your devices, open bae on a new one and choose Scan code to scan this, or Enter code to type the code. Anyone who has this page and access to your cloud can open your library: keep it somewhere private."
-            )
-            .into_owned(),
-            detail,
-        );
+        let title = setter.translated(&words.title, heading)?;
+        let location = setter.data(&words.location, detail)?;
+        let date = words.date.as_deref().map(|date| setter.translated(date, detail)).transpose()?;
+        let code_words = setter.data(&words.code, typed)?;
+        let advice = setter.translated(&words.advice, detail)?;
 
         let mut page = Column { texts: Vec::new(), top: MARGIN_TOP };
         page.add(title);
@@ -115,15 +130,13 @@ impl RestoreCodePage {
             - code_words.height
             - SPACING
             - advice.height;
-        let scanned: String = code.chars().filter(|c| !c.is_whitespace()).collect();
+        let scanned = code_as_entered(words.code.clone());
         let qr = qr_shape(&scanned, page.top, height.min(CONTENT_WIDTH));
         match &qr {
             Ok((_, side)) => page.top += side,
             Err(_) => {
-                let failure = setter.translated(
-                    text!(strings, Core, "ui.qr_code.failed_print").into_owned(),
-                    detail,
-                );
+                let failure =
+                    setter.translated(&text!(strings, Core, "ui.qr_code.failed_print"), detail)?;
                 page.add(failure);
             }
         }
@@ -131,12 +144,12 @@ impl RestoreCodePage {
         page.add(code_words);
         page.top += SPACING;
         page.add(advice);
-        Self { texts: page.texts, qr: qr.map(|(shape, _)| shape) }
+        Ok(Self { texts: page.texts, qr: qr.map(|(shape, _)| shape) })
     }
 
     /// Every outline of the page.
     pub fn shapes(&self) -> impl Iterator<Item = &PageShape> {
-        self.texts.iter().map(|text| &text.shape).chain(self.qr.as_ref().ok())
+        self.texts.iter().chain(self.qr.as_ref().ok())
     }
 }
 
@@ -144,8 +157,7 @@ impl RestoreCodePage {
 /// its top at `top`, and the side it takes with its quiet zone, at most `room`. The quiet zone
 /// is the paper around the modules.
 fn qr_shape(payload: &str, top: f32, room: f32) -> Result<(PageShape, f32), String> {
-    let modules = encode(payload)
-        .map_err(|error| format!("No QR symbol holds a {}-byte payload: {error}", payload.len()))?;
+    let modules = encode(payload)?;
     let count = modules.side + 2 * QUIET_ZONE;
     let module = MODULE_SIDE.min(room / count as f32);
     if module < SMALLEST_MODULE_SIDE {
@@ -181,25 +193,25 @@ struct Style {
 
 /// Words shaped into lines, with their outlines measured from their own top left corner.
 struct Set {
-    text: PageText,
+    shape: PageShape,
     height: f32,
 }
 
 /// The page's words from the top down.
 struct Column {
-    texts: Vec<PageText>,
+    texts: Vec<PageShape>,
     top: f32,
 }
 
 impl Column {
     fn add(&mut self, set: Set) {
-        let mut text = set.text;
+        let mut shape = set.shape;
         let (left, top) = (MARGIN_SIDE, self.top);
         let shift = |point: &mut PagePoint| {
             point.x += left;
             point.y += top;
         };
-        for segment in &mut text.shape.segments {
+        for segment in &mut shape.segments {
             match segment {
                 PageSegment::Move(to) | PageSegment::Line(to) => shift(to),
                 PageSegment::Curve(first, second, to) => {
@@ -210,7 +222,7 @@ impl Column {
                 PageSegment::Close => {}
             }
         }
-        self.texts.push(text);
+        self.texts.push(shape);
         self.top += set.height;
     }
 }
@@ -260,22 +272,20 @@ impl Typesetter {
 
     /// Words of the person's language, whose lines read in its direction even when they begin
     /// with a word of another, such as bae.
-    fn translated(&mut self, text: String, style: Style) -> Set {
-        let shaped = match self.direction {
-            TextDirection::LeftToRight => text.clone(),
-            TextDirection::RightToLeft => format!("\u{200F}{text}"),
-        };
-        self.set(text, &shaped, style)
+    fn translated(&mut self, text: &str, style: Style) -> Result<Set, String> {
+        match self.direction {
+            TextDirection::LeftToRight => self.set(text, style),
+            TextDirection::RightToLeft => self.set(&format!("\u{200F}{text}"), style),
+        }
     }
 
     /// Words that no translation wrote, such as the code.
-    fn data(&mut self, text: String, style: Style) -> Set {
-        let shaped = text.clone();
-        self.set(text, &shaped, style)
+    fn data(&mut self, text: &str, style: Style) -> Result<Set, String> {
+        self.set(text, style)
     }
 
-    /// `shaped` wrapped to the page's width and set against the side the language starts at.
-    fn set(&mut self, text: String, shaped: &str, style: Style) -> Set {
+    /// `text` wrapped to the page's width and set against the side the language starts at.
+    fn set(&mut self, text: &str, style: Style) -> Result<Set, String> {
         let align = match self.direction {
             TextDirection::LeftToRight => Align::Left,
             TextDirection::RightToLeft => Align::Right,
@@ -287,7 +297,7 @@ impl Typesetter {
             .cache_key_flags(CacheKeyFlags::DISABLE_HINTING);
         let mut buffer = Buffer::new_empty(Metrics::new(style.size, style.line));
         buffer.set_size(Some(CONTENT_WIDTH), None);
-        buffer.set_text(shaped, &attrs, Shaping::Advanced, Some(align));
+        buffer.set_text(text, &attrs, Shaping::Advanced, Some(align));
         buffer.shape_until_scroll(&mut self.fonts, false);
 
         let mut segments = Vec::new();
@@ -296,11 +306,12 @@ impl Typesetter {
             height += line.line_height;
             for glyph in line.glyphs {
                 let key = glyph.physical((0., 0.), 1.).cache_key;
-                // A space has no outline.
-                let Some(commands) = self.outlines.get_outline_commands(&mut self.fonts, key)
-                else {
-                    continue;
-                };
+                // A space has an empty outline, so a glyph with none is one whose face did not
+                // load or did not scale. The reason names no glyph, which could be the code's.
+                let commands = self
+                    .outlines
+                    .get_outline_commands(&mut self.fonts, key)
+                    .ok_or_else(|| format!("Face {} gave a glyph no outline", key.font_id))?;
                 let origin = PagePoint {
                     x: glyph.x + glyph.x_offset * glyph.font_size,
                     y: line.line_y + glyph.y - glyph.y_offset * glyph.font_size,
@@ -308,7 +319,7 @@ impl Typesetter {
                 outline(origin, commands, &mut segments);
             }
         }
-        Set { text: PageText { text, shape: PageShape { gray: style.gray, segments } }, height }
+        Ok(Set { shape: PageShape { gray: style.gray, segments }, height })
     }
 }
 

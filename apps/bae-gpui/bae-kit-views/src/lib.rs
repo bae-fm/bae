@@ -106,7 +106,7 @@ pub use presentations::{
 };
 pub use progress_indicator::progress_indicator;
 pub use qr_code::GpuiQrCode;
-pub use restore_code_page::{PagePoint, PageSegment, PageShape, PageText, RestoreCodePage};
+pub use restore_code_page::{PagePoint, PageSegment, PageShape, PageWords, RestoreCodePage};
 pub use row::{spoken_row_name, GpuiRow, RowPress, RowPressKind, RowText, RowValue, ROW_HEIGHT};
 pub use search_failure::search_failure;
 pub use section::GpuiSection;

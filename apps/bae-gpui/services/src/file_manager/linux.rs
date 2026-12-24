@@ -1,14 +1,14 @@
 use std::{fmt::Display, fs::File, path::PathBuf};
 
 use ashpd::{
-    desktop::{open_uri::OpenDirectoryRequest, ResponseError},
+    desktop::open_uri::OpenDirectoryRequest,
     zbus::{self, Connection},
 };
 use gpui::{App, Task, Window};
 use url::Url;
 
 use super::FileManagerError;
-use crate::portal_owner::{portal_owner, PortalOwner};
+use crate::portal_owner::{cancelled, portal_owner, PortalOwner};
 
 /// The errors of a session whose file manager does not take a method.
 const NO_METHOD: [&str; 4] = [
@@ -102,10 +102,7 @@ async fn ask_portal(folder: PathBuf, owner: PortalOwner) -> Result<PortalAnswer,
     let request = OpenDirectoryRequest::default().identifier(owner).send(&directory).await;
     match request.and_then(|request| request.response()) {
         Ok(()) => Ok(PortalAnswer::Opened),
-        Err(
-            ashpd::Error::Response(ResponseError::Cancelled)
-            | ashpd::Error::Portal(ashpd::PortalError::Cancelled(_)),
-        ) => Ok(PortalAnswer::Closed),
+        Err(error) if cancelled(&error) => Ok(PortalAnswer::Closed),
         Err(error) => Err(failed(&error)),
     }
 }

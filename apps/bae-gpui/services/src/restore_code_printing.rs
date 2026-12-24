@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     strings::{DesktopTimeZone, Strings},
     text, BridgeStorageLocation, BugReporter,
 };
-use bae_gpui_bae_kit_views::RestoreCodePage;
+use bae_gpui_bae_kit_views::{PageWords, RestoreCodePage};
 use gpui::{App, AsyncWindowContext, Task, Window};
 
 #[cfg(target_os = "linux")]
@@ -134,36 +134,32 @@ impl<P: PrintSystem> RestoreCodePrinting<P> {
     }
 
     /// Opens the print dialog over `window` and prints the page of `code`, given in groups of
-    /// four, of a library stored at `location`. Dropping the task drops a request that the
-    /// dialog has not answered, and the page with it: the caller keeps the task in a view of
-    /// `window`, so that closing the window drops it. A dialog that answers after the window
-    /// closed prints nothing.
+    /// four, of a library stored at `location`, dated in `zone`, the device's time zone.
+    /// Dropping the task drops a request that the dialog has not answered, and the page with it:
+    /// the caller keeps the task in a view of `window`, so that closing the window drops it. A
+    /// dialog that answers after the window closed prints nothing.
     pub fn print(
         &self,
         code: &str,
         location: &BridgeStorageLocation,
+        zone: Option<&DesktopTimeZone>,
         strings: &Strings,
         window: &mut Window,
         cx: &mut App,
     ) -> Task<Result<RestoreCodePrintAnswer, RestoreCodePrintError>> {
-        let zone = match DesktopTimeZone::try_system() {
-            Ok(zone) => zone,
-            Err(error) => {
-                warn_restore_code_print(&error.to_string());
-                return Task::ready(Err(RestoreCodePrintError::Failed(error.to_string())));
+        let location = location.account_line(strings);
+        let words = PageWords::new(code, &location, SystemTime::now(), zone, strings);
+        let page = match RestoreCodePage::new(&words, strings) {
+            Ok(page) => page,
+            Err(reason) => {
+                report_bug(self.bugs.as_ref(), "print the restore code", &reason, &reason);
+                return Task::ready(Err(RestoreCodePrintError::Failed(reason)));
             }
         };
-        let page = RestoreCodePage::new(
-            code,
-            &location.account_line(strings),
-            SystemTime::now(),
-            &zone,
-            strings,
-        );
         if let Err(reason) = &page.qr {
             report_bug(self.bugs.as_ref(), "print the restore code", reason, reason);
         }
-        let job_name = text!(strings, RestoreCode, "bae restore code").into_owned();
+        let job_name = words.title;
         let system = self.system.clone();
         window.spawn(cx, async move |cx| {
             let printed = async {

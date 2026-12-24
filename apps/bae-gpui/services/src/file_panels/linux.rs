@@ -5,10 +5,7 @@ use std::{
 };
 
 use ashpd::{
-    desktop::{
-        file_chooser::{FileFilter, SelectedFiles},
-        ResponseError,
-    },
+    desktop::file_chooser::{FileFilter, SelectedFiles},
     WindowIdentifier,
 };
 use bae_gpui_bae_kit::picture_mime_types;
@@ -16,6 +13,7 @@ use gpui::AsyncWindowContext;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 
 use super::{FilePanelError, FilePanelMode, NativeResult};
+use crate::portal_owner::cancelled;
 
 pub(super) async fn pick(
     mode: &FilePanelMode,
@@ -76,10 +74,7 @@ pub(super) async fn pick(
     let response = request.and_then(|request| request.response());
     let files = match response {
         Ok(files) => files,
-        Err(
-            ashpd::Error::Response(ResponseError::Cancelled)
-            | ashpd::Error::Portal(ashpd::PortalError::Cancelled(_)),
-        ) => return Ok(None),
+        Err(error) if cancelled(&error) => return Ok(None),
         Err(ashpd::Error::Response(error)) => {
             return Err(FilePanelError::Dialog(error.to_string()))
         }

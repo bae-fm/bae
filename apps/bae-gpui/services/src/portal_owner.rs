@@ -1,6 +1,6 @@
-//! The window that owns a desktop portal's dialog.
+//! The window that owns a desktop portal's dialog, and whether the person cancelled it.
 
-use ashpd::WindowIdentifier;
+use ashpd::{desktop::ResponseError, WindowIdentifier};
 use gpui::Window;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle, RawDisplayHandle, RawWindowHandle};
 
@@ -25,4 +25,13 @@ impl PortalOwner {
         let (window, display) = self.0?;
         WindowIdentifier::from_raw_handle(&window, Some(&display)).await
     }
+}
+
+/// Whether a portal request failed because the person cancelled its dialog.
+pub(crate) fn cancelled(error: &ashpd::Error) -> bool {
+    matches!(
+        error,
+        ashpd::Error::Response(ResponseError::Cancelled)
+            | ashpd::Error::Portal(ashpd::PortalError::Cancelled(_))
+    )
 }

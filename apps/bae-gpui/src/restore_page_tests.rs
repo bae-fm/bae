@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     strings::{DesktopTimeZone, LocalePreferences, MessageBugs, Strings},
     BridgeStorageLocation, RecordingBugReporter,
 };
-use bae_gpui_bae_kit_views::{PagePoint, PageSegment, PageShape, RestoreCodePage};
+use bae_gpui_bae_kit_views::{PagePoint, PageSegment, PageShape, PageWords, RestoreCodePage};
 use bae_gpui_services::{
     qr_code_decoder::qr_payload,
     restore_code_printing::{
@@ -83,26 +83,24 @@ fn picture(qr: &PageShape) -> CameraFrame {
     CameraFrame::new(paper)
 }
 
+/// The words of a made-up code's page, printed at noon on 3 March 2026.
+fn words(strings: &Strings, zone: Option<&DesktopTimeZone>) -> PageWords {
+    let printed = SystemTime::UNIX_EPOCH + Duration::from_secs(1_772_539_200);
+    PageWords::new(&code(), &location().account_line(strings), printed, zone, strings)
+}
+
 /// The page of a made-up code in `language`, checked for what every language's page holds: the
 /// five parts of its words inside the margins, a QR code of the code, and one sheet.
-fn checked_page(language: &str, title: &str) -> RestoreCodePage {
-    let code = code();
-    // Noon on 3 March 2026.
-    let printed = SystemTime::UNIX_EPOCH + Duration::from_secs(1_772_539_200);
+fn checked_page(language: &str, title: &str) -> (PageWords, RestoreCodePage) {
     let strings = strings(language);
-    let location = location().account_line(&strings).into_owned();
-    let page = RestoreCodePage::new(&code, &location, printed, &DesktopTimeZone::UTC, &strings);
+    let words = words(&strings, Some(&DesktopTimeZone::UTC));
+    assert_eq!(words.title, title);
+    assert_eq!(words.location, location().account_line(&strings));
+    assert_eq!(words.code, code());
+    assert!(words.advice.contains("bae"), "{}", words.advice);
 
-    // The words are these five and no others.
-    let words: Vec<_> = page.texts.iter().map(|text| text.text.as_str()).collect();
-    let [shown_title, shown_location, date, shown_code, advice] = words[..] else {
-        panic!("the page's words: {words:?}");
-    };
-    assert_eq!(shown_title, title);
-    assert_eq!(shown_location, location);
-    assert!(date.contains("2026"), "{date}");
-    assert_eq!(shown_code, code);
-    assert!(advice.contains("bae"), "{advice}");
+    let page = RestoreCodePage::new(&words, &strings).expect("every glyph has an outline");
+    assert_eq!(page.texts.len(), 5);
     for point in page.shapes().flat_map(points) {
         assert!((63. ..=549.).contains(&point.x), "{point:?}");
         assert!((55. ..=737.).contains(&point.y), "{point:?}");
@@ -110,28 +108,34 @@ fn checked_page(language: &str, title: &str) -> RestoreCodePage {
 
     let qr = page.qr.as_ref().expect("the page holds a QR code");
     let scanned = qr_payload(&picture(qr)).expect("the picture can be read");
-    assert_eq!(scanned, Some(code.replace(' ', "")));
+    // The groups run together, with the dash after the prefix.
+    assert_eq!(scanned, Some(code().replacen(' ', "-", 1).replace(' ', "")));
     let pdf = restore_code_pdf(&page);
     assert!(pdf.windows(8).any(|bytes| bytes == b"/Count 1"));
-    page
+    (words, page)
 }
 
 #[test]
 fn restore_page_omits_library_and_keys() {
-    let page = checked_page("de", "bae-Wiederherstellungscode");
+    let (words, page) = checked_page("de", "bae-Wiederherstellungscode");
 
-    let date = &page.texts[2].text;
+    let date = words.date.expect("the page has a date");
     assert!(date.contains("3. März 2026"), "{date}");
-    let (left, _) = sides(&page.texts[0].shape);
+    let (left, _) = sides(&page.texts[0]);
     assert!(left < 68., "{left}");
 }
 
 #[test]
 fn restore_page_reads_right_to_left() {
-    let page = checked_page("ar", "رمز استعادة bae");
+    let (_, page) = checked_page("ar", "رمز استعادة bae");
 
-    let (left, right) = sides(&page.texts[0].shape);
+    let (left, right) = sides(&page.texts[0]);
     assert!(left > 300. && right > 544., "{left} {right}");
+}
+
+#[test]
+fn restore_page_without_a_time_zone_has_no_date() {
+    assert_eq!(words(&strings("en-US"), None).date, None);
 }
 
 /// What the person or the portal does with the dialog.
@@ -191,8 +195,9 @@ async fn request(
         Arc::new(RecordingBugReporter::default()),
     );
     let window = cx.add_empty_window();
-    let request =
-        window.update(|window, cx| printing.print(&code(), &location(), &strings, window, cx));
+    let zone = Some(&DesktopTimeZone::UTC);
+    let request = window
+        .update(|window, cx| printing.print(&code(), &location(), zone, &strings, window, cx));
     (request.await, jobs.get())
 }
 

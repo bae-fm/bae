@@ -5,7 +5,7 @@ use gpui::{
     canvas, div, fill, point, px, size, App, Bounds, InteractiveElement, IntoElement,
     ParentElement, Pixels, Rgba, SharedString, Styled, Window,
 };
-use qrcode::{types::QrError, Color, EcLevel, QrCode};
+use qrcode::{Color, EcLevel, QrCode};
 
 use crate::{shot_elements::labelled_image, GpuiNotice, NoticeHeading, NoticeLook};
 
@@ -48,11 +48,8 @@ impl GpuiQrCode {
         let report_bug = self.report_bug;
         let modules = window.use_keyed_state(payload.clone(), cx, |_, _| match encode(&payload) {
             Ok(modules) => Some(modules),
-            Err(error) => {
-                report_bug(&format!(
-                    "No QR symbol holds a {}-byte payload: {error}",
-                    payload.len()
-                ));
+            Err(reason) => {
+                report_bug(&reason);
                 None
             }
         });
@@ -82,8 +79,10 @@ impl GpuiQrCode {
     }
 }
 
-pub(crate) fn encode(payload: &str) -> Result<Modules, QrError> {
-    let code = QrCode::with_error_correction_level(payload.as_bytes(), EcLevel::L)?;
+/// The modules of the QR code that holds `payload`, or why none holds it.
+pub(crate) fn encode(payload: &str) -> Result<Modules, String> {
+    let code = QrCode::with_error_correction_level(payload.as_bytes(), EcLevel::L)
+        .map_err(|error| format!("No QR symbol holds a {}-byte payload: {error}", payload.len()))?;
     Ok(Modules {
         side: code.width(),
         dark: code.to_colors().into_iter().map(|color| color == Color::Dark).collect(),
