@@ -149,22 +149,25 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
         cx: &mut Context<Self>,
     ) -> Self {
         let membership = stores.membership.read(cx);
-        let (people, self_is_admin, invites, person, error, waiting) = (
+        let (people, self_is_admin, invites, person, waiting) = (
             membership.people().clone(),
             membership.self_is_admin().clone(),
             membership.invite_entries().clone(),
             membership.person().clone(),
-            membership.error().clone(),
             membership.waiting_request().clone(),
         );
-        let subscriptions = vec![
+        let read_errors = [
+            membership.error().clone(),
+            membership.people_error().clone(),
+            membership.self_is_admin_error().clone(),
+        ];
+        let mut subscriptions = vec![
             cx.observe(&parts.strings, |_, _, cx| cx.notify()),
             cx.observe(&parts.theme, |_, _, cx| cx.notify()),
             cx.observe(&people, |_, _, cx| cx.notify()),
             cx.observe(&self_is_admin, |_, _, cx| cx.notify()),
             cx.observe(&invites, |_, _, cx| cx.notify()),
             cx.observe_in(&person, window, |page, _, window, cx| page.follow_person(window, cx)),
-            cx.observe(&error, |_, _, cx| cx.notify()),
             cx.observe(stores.sync_status.snapshot(), |_, _, cx| cx.notify()),
             cx.observe(stores.config.recorded(), |_, _, cx| cx.notify()),
             cx.observe_in(&waiting, window, |page, _, window, cx| {
@@ -175,6 +178,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
                 page.open_waiting_request(window, cx)
             }),
         ];
+        subscriptions.extend(read_errors.map(|error| cx.observe(&error, |_, _, cx| cx.notify())));
         stores
             .membership
             .update(cx, |membership, cx| membership.show_waiting_request(BTreeSet::new(), cx));
@@ -529,7 +533,13 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
         cx: &mut Context<Self>,
     ) -> Option<GpuiSection> {
         let mut rows = Vec::new();
-        let read = self.stores.membership.read(cx).error().read(cx).clone();
+        // The people and this person's role are read for as long as the library is open, so a
+        // failure of theirs outlasts the screen that first showed it.
+        let membership = self.stores.membership.read(cx);
+        let read =
+            [membership.error(), membership.people_error(), membership.self_is_admin_error()]
+                .into_iter()
+                .find_map(|error| error.read(cx).clone());
         if let Some(error) = read.and_then(|error| error.display_error(self.parts.strings.read(cx)))
         {
             let membership = self.stores.membership.clone();
@@ -586,20 +596,16 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
         Avatar::load(id, member_id, initials, version, side, theme, turn, images, window, cx)
     }
 
-    /// The other people, then the invites, with *Invite…* under them for an admin.
+    /// The other people, then the invites, with *Invite…* under them for an admin. None before
+    /// the people are read.
     fn people_section(
         &mut self,
         theme: GpuiTheme,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> GpuiSection {
+    ) -> Option<GpuiSection> {
         let membership = self.stores.membership.read(cx);
-        let others = membership
-            .people()
-            .read(cx)
-            .as_ref()
-            .map(|people| people.others.clone())
-            .unwrap_or_default();
+        let others = membership.people().read(cx).as_ref()?.others.clone();
         let entries = membership.invite_entries().read(cx).clone();
         let is_admin = *membership.self_is_admin().read(cx);
         let mut rows = Vec::new();
@@ -632,9 +638,9 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
             GpuiSheetFooter { leading: Vec::new(), trailing: vec![invite] }.into_any_element()
         });
         let strings = self.parts.strings.clone();
-        strings.update(cx, |strings, cx| {
+        Some(strings.update(cx, |strings, cx| {
             Self::section(Some(title), rows, footer, theme, strings, window, cx)
-        })
+        }))
     }
 
     fn person_row(
@@ -848,7 +854,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> Render for GpuiSettings
                 let changes = AdminChangesSection::section(&admin_changes, theme, window, cx);
                 let you = self.you_section(theme, window, cx);
                 let people = self.people_section(theme, window, cx);
-                let sections = [failures, changes, you, Some(people)];
+                let sections = [failures, changes, you, people];
                 let sections = sections.into_iter().flatten().collect();
                 pane_column("settings-people", sections, theme, cx)
             }

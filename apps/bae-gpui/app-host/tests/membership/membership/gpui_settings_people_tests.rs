@@ -2,9 +2,10 @@
 
 use bae_gpui_bae_kit::{
     BridgeAdminChange, BridgeAdminChangeKind, BridgeAdminChangePlace, BridgeAdminChangeState,
-    BridgeAdminChanges,
+    BridgeAdminChanges, BridgeError, BridgeErrorCategory,
 };
 use bae_gpui_fixtures::settings::people;
+use bae_gpui_services::settings_navigation::SettingsPage;
 use gpui::TestAppContext;
 
 use super::settings_people::SettingsPeople;
@@ -34,5 +35,24 @@ async fn first_page_shows_its_changes_once_the_open_person_has_left(_cx: &mut Te
     let texts = settings.texts();
     assert!(texts.contains(&"Remove Ben".to_string()), "{texts:?}");
     assert!(texts.contains(&"Invite…".to_string()), "{texts:?}");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn a_failed_read_of_the_people_shows_on_the_reopened_page(_cx: &mut TestAppContext) {
+    let library = people::library();
+    library
+        .set_members(Err(BridgeError::diagnostic(BridgeErrorCategory::Network, "Fixture failure")));
+    let mut settings = SettingsPeople::open(library).await;
+    settings.app.select_settings_page(SettingsPage::Playback);
+    settings.settle();
+    settings.app.select_settings_page(SettingsPage::Library);
+    settings.settle();
+
+    settings.click("library-people");
+
+    let texts = settings.texts();
+    assert!(texts.contains(&"Retry".to_string()), "{texts:?}");
+    assert!(!texts.contains(&"People".to_string()), "{texts:?}");
     settings.finish();
 }
