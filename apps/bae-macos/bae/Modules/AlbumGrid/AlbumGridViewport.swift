@@ -217,6 +217,7 @@ final class AlbumGridViewport {
     ) {
         let laid = drawn
         var changed = false
+        if metrics != self.metrics { state.widthChanges(in: names) }
         takeLoaded(names)
         let measures = measures(of: names, at: metrics)
         if let albumPlace {
@@ -502,7 +503,7 @@ extension AlbumGridViewport {
 
     /// Keeps the slot on top from now on, when the grid keeps none.
     func keepTopSlot() {
-        state.anchor = held
+        if state.anchor == nil { state.anchor = topSlot() }
     }
 
     private func applyDuringLayout(_ change: () -> Void) {
@@ -526,15 +527,21 @@ extension AlbumGridViewport {
     /// content cannot reach. A reveal's scroll to its album keeps the album's
     /// card the anchor: the album's detail opens under the card and gives the
     /// content the room that brings the card to the top, on the opening's
-    /// spring.
-    private func anchorAtStop() {
+    /// spring. A change of the columns' width (`widthChanged`) also keeps the
+    /// anchor it did not reach, for the width that comes back.
+    private func anchorAtStop(widthChanged: Bool) {
         if case .toAlbum = revealScroll { return }
         guard let drawn, let anchor = state.anchor,
             !awaitsAnchoredAlbum(in: drawn),
             let frame = drawn.frame(of: anchor.slot),
             abs(frame.minY + anchor.delta - state.offset) >= 0.5
         else { return }
-        state.anchor = topSlot()
+        if widthChanged {
+            state.widthStopped(at: topSlot())
+        }
+        else {
+            state.anchor = topSlot()
+        }
     }
 
     /// Whether the grid keeps an album on top that `drawn`'s rows have no
@@ -564,6 +571,7 @@ extension AlbumGridViewport {
         placeSlots: (AlbumGridDrawn?) -> Void
     ) {
         let clip = scrollView.contentView
+        let widthChanged = metrics != self.metrics
         self.metrics = metrics
         writing = true
         // How far the scroll view lets the person scroll before the heading
@@ -597,7 +605,7 @@ extension AlbumGridViewport {
         if let target {
             applyPending = awaitsAnchoredAlbum(in: drawn)
             state.offset = target
-            anchorAtStop()
+            anchorAtStop(widthChanged: widthChanged)
         }
         writeOffset(to: scrollView)
         writing = false
