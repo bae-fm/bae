@@ -1,10 +1,10 @@
 //! The Import pane's switches, its import destination and its Discogs key.
 
+use bae_gpui_app_host::component_window::enabled;
 use bae_gpui_app_test_support::{HarnessWindow, WindowStep};
 use bae_gpui_bae_kit::{
     BridgeDiscogsSaveOutcome, BridgeDiscogsTokenStatus, BridgeError, BridgeErrorCategory,
 };
-use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_fake_core::FakeLibrary;
 use bae_gpui_fixtures::settings::import as fixture;
 use bae_gpui_services::settings_navigation::SettingsPage;
@@ -24,15 +24,6 @@ pub(super) async fn open_import(library: FakeLibrary) -> Settings {
 /// Whether the switch `label` is on.
 pub(super) fn is_on(settings: &mut Settings, label: &str) -> bool {
     settings.node("Switch", label)["aria"]["toggled"] == "True"
-}
-
-/// Whether the control painted with the name `label` can be used.
-pub(super) fn enabled(settings: &mut Settings, label: &str) -> bool {
-    let painted = settings.window.painted_semantics();
-    let found = painted.into_iter().find(|(semantics, _)| {
-        semantics.role != Role::Text && semantics.label.as_deref() == Some(label)
-    });
-    found.unwrap_or_else(|| panic!("The window paints no control {label}")).0.enabled
 }
 
 /// The budget of a switch or choice whose write core answers.
@@ -93,7 +84,7 @@ async fn saving_a_refused_key_shows_invalid_key(_cx: &mut TestAppContext) {
         "save_discogs_token",
         |settings| {
             assert!(settings.texts().contains(&"Checking the key with Discogs…".to_string()));
-            assert!(!enabled(settings, "Save"));
+            assert!(!enabled(&mut settings.window, "Save"));
         },
         core_answers,
     );
@@ -115,7 +106,7 @@ async fn saving_a_valid_key_shows_it_was_saved(_cx: &mut TestAppContext) {
         "save_discogs_token",
         |settings| {
             assert!(settings.texts().contains(&"Checking the key with Discogs…".to_string()));
-            assert!(!enabled(settings, "Save"));
+            assert!(!enabled(&mut settings.window, "Save"));
         },
         a_saved_key_answers,
     );
@@ -138,7 +129,7 @@ async fn turning_off_identification_leaves_import_available(_cx: &mut TestAppCon
     assert_eq!(calls, ["set_identify_automatically", "subscribe_config.next"]);
     assert_eq!(settings.writes("set_identify_automatically"), ["false"]);
     assert!(!is_on(&mut settings, "Identify automatically"));
-    assert!(enabled(&mut settings, "Import automatically when identified"));
+    assert!(enabled(&mut settings.window, "Import automatically when identified"));
     settings.finish();
 }
 
@@ -165,7 +156,7 @@ async fn disabling_music_brainz_keeps_discogs_enabled(_cx: &mut TestAppContext) 
     settings.interaction(budget, |window| window.click("settings-search-musicbrainz"));
     assert_eq!(settings.writes("set_metadata_source_enabled"), ["MusicBrainz, false"]);
     assert!(is_on(&mut settings, "Search Discogs"));
-    assert!(!enabled(&mut settings, "Search Discogs"));
+    assert!(!enabled(&mut settings.window, "Search Discogs"));
     settings.finish();
 }
 
@@ -324,12 +315,12 @@ async fn disabling_automatic_import_disables_the_destination(_cx: &mut TestAppCo
     let mut library = fixture::synced_library();
     library.config.as_mut().unwrap().import_when_identified = true;
     let mut settings = open_import(library).await;
-    assert!(enabled(&mut settings, "Import to"));
+    assert!(enabled(&mut settings.window, "Import to"));
 
     let budget = writes_once("disabling_automatic_import_disables_the_destination");
     settings.interaction(budget, |window| window.click("settings-import-when-identified"));
     assert_eq!(settings.writes("set_import_when_identified"), ["false"]);
-    assert!(!enabled(&mut settings, "Import to"));
+    assert!(!enabled(&mut settings.window, "Import to"));
     settings.finish();
 }
 
@@ -406,7 +397,7 @@ async fn check_now_while_the_key_is_read_ends_its_spinner(_cx: &mut TestAppConte
     });
 
     assert!(!settings.texts().contains(&"Checking the key with Discogs…".to_string()));
-    assert!(enabled(&mut settings, "Check now"));
+    assert!(enabled(&mut settings.window, "Check now"));
     settings.finish();
 }
 
@@ -415,8 +406,8 @@ async fn check_now_while_the_key_is_read_ends_its_spinner(_cx: &mut TestAppConte
 async fn a_library_with_no_key_shows_the_empty_field(_cx: &mut TestAppContext) {
     let mut settings = open_import(fixture::synced_library()).await;
     assert!(is_on(&mut settings, "Search Discogs"));
-    assert!(enabled(&mut settings, "API key"));
-    assert!(!enabled(&mut settings, "Save"));
+    assert!(enabled(&mut settings.window, "API key"));
+    assert!(!enabled(&mut settings.window, "Save"));
     let field = settings
         .window
         .painted_semantics()

@@ -5,7 +5,9 @@ use bae_gpui_bae_kit::{
     appearance_preferences::{GpuiAppearance, GpuiAppearanceMode},
     theme::{AccentChoice, GpuiTheme, SurfaceTone},
 };
-use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
+use bae_gpui_bae_kit_views::{
+    focus, shot_elements::Role, view_work_counter::ViewWorkCounter, Presentations,
+};
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_services::app_error_alert::AppErrorAlert;
 use bae_gpui_work_budgets::WorkBudget;
@@ -24,13 +26,13 @@ pub fn dark_theme(accent: AccentChoice) -> GpuiTheme {
     )
 }
 
-/// Whether the control that the window calls `label` takes input.
+/// Whether the control that the window calls `label` takes input. A plain text with the same
+/// words does not answer for the control.
 pub fn enabled(window: &mut HarnessWindow, label: &str) -> bool {
-    let control = window
-        .painted_semantics()
-        .into_iter()
-        .find(|(semantics, _)| semantics.label.as_deref() == Some(label));
-    control.unwrap_or_else(|| panic!("the window draws {label}")).0.enabled
+    let control = window.painted_semantics().into_iter().find(|(semantics, _)| {
+        semantics.role != Role::Text && semantics.label.as_deref() == Some(label)
+    });
+    control.unwrap_or_else(|| panic!("the window draws no control {label}")).0.enabled
 }
 
 /// Move the keyboard with Tab to the control that a screen reader names `label`.
