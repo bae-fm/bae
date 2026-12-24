@@ -33,7 +33,7 @@ use gpui::{
     Pixels, Point, Render, Styled, Task, TestAppContext, Window,
 };
 
-use crate::{library_kit_tests::Browse, stage::theme, test_strings::english};
+use crate::{browse::Browse, stage::theme, test_strings::english};
 
 pub(super) type Page = GpuiPersonPage<FakePeople, FakeImages>;
 

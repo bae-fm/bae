@@ -7,6 +7,9 @@ mod fake_app;
 pub use fake_app::{FakeApp, SettingsStep};
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
+pub mod browse;
+
+#[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
 pub mod component_window;
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
