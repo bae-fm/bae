@@ -334,18 +334,14 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
                 .element(theme, strings, cx)
             });
         let left_out = commit.left_out_audio.as_ref().map(|left_out| {
+            let advice = if left_out.file_count == 1 {
+                text!(strings, Core, "ui.gpui.editor.audio_left_out_advice_one")
+            } else {
+                text!(strings, Core, "ui.gpui.editor.audio_left_out_advice_several")
+            };
             let heading = NoticeHeading::Titled {
                 title: text!(strings, Localizable, "Audio left out").into_owned().into(),
-                advice: Some(
-                    text!(
-                        strings,
-                        Core,
-                        "ui.gpui.editor.audio_left_out_advice",
-                        left_out.file_count
-                    )
-                    .into_owned()
-                    .into(),
-                ),
+                advice: Some(advice.into_owned().into()),
                 listed: left_out.files.iter().map(|file| file.clone().into()).collect(),
             };
             let mut notice = GpuiNotice::new(
