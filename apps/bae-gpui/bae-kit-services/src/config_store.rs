@@ -1,16 +1,18 @@
 use bae_gpui_bae_kit::{
-    BridgeConfig, BridgeMemberAccess, BridgeRecordedStorage, BridgeSaveFilenamePattern,
-    BridgeSaveFolderPattern, BridgeSavePreset, BridgeSaving, BridgeStorageLocation,
+    BridgeConfig, BridgeMemberAccess, BridgeRecordedStorage, BridgeSaveExtras,
+    BridgeSaveFilenamePattern, BridgeSaveFolderPattern, BridgeSavePreset, BridgeSaving,
+    BridgeStorageLocation,
 };
 use gpui::{App, AppContext, Entity};
 
 use crate::playback_store::write;
 
-/// Mirrors core's live reads of preferences, saving and recorded storage. The saving read updates
-/// each value when it changes.
+/// Mirrors core's live reads of preferences, saving and recorded storage. Each value of the saving
+/// read, and the preferences read's extras of saved files, notifies when that value changes.
 #[derive(Clone)]
 pub struct ConfigStore {
     config: Entity<BridgeConfig>,
+    save_extras: Entity<BridgeSaveExtras>,
     save_presets: Entity<Vec<BridgeSavePreset>>,
     can_delete_save_preset: Entity<bool>,
     last_save_preset: Entity<BridgeSavePreset>,
@@ -27,6 +29,7 @@ impl ConfigStore {
         cx: &mut App,
     ) -> Self {
         Self {
+            save_extras: cx.new(|_| config.save_extras.clone()),
             config: cx.new(|_| config),
             save_presets: cx.new(|_| saving.save_presets),
             can_delete_save_preset: cx.new(|_| saving.can_delete_save_preset),
@@ -39,6 +42,10 @@ impl ConfigStore {
 
     pub fn config(&self) -> &Entity<BridgeConfig> {
         &self.config
+    }
+
+    pub fn save_extras(&self) -> &Entity<BridgeSaveExtras> {
+        &self.save_extras
     }
 
     pub fn save_presets(&self) -> &Entity<Vec<BridgeSavePreset>> {
@@ -80,6 +87,7 @@ impl ConfigStore {
     }
 
     pub fn apply_config_snapshot(&self, config: BridgeConfig, cx: &mut App) {
+        write(&self.save_extras, config.save_extras.clone(), cx);
         write(&self.config, config, cx);
     }
 

@@ -105,7 +105,7 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
                 pane.show_names(window, cx)
             }),
             cx.observe(&parts.theme, |_, _, cx| cx.notify()),
-            cx.observe(&parts.config, |_, _, cx| cx.notify()),
+            cx.observe(store.save_extras(), |_, _, cx| cx.notify()),
             cx.observe(store.save_presets(), |_, _, cx| cx.notify()),
             cx.observe(store.can_delete_save_preset(), |_, _, cx| cx.notify()),
         ];
@@ -277,7 +277,7 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
             }
             // A closed pane has no switch left to release.
             drop(pane.update(cx, |pane, cx| {
-                let stored = extra.stored(&pane.parts.config.read(cx).save_extras);
+                let stored = extra.stored(pane.store.save_extras().read(cx));
                 if HeldWhileWriting::release(&mut pane.extras[extra as usize], &stored) {
                     cx.notify();
                 }
@@ -480,7 +480,7 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
     fn extras(&self, theme: GpuiTheme, window: &mut Window, cx: &mut Context<Self>) -> GpuiSection {
         let strings = self.parts.strings.read(cx);
         let direction = TextDirection::translated(strings);
-        let extras = self.parts.config.read(cx).save_extras.clone();
+        let extras = self.store.save_extras().read(cx).clone();
         let switches = [
             (
                 Extra::EmbedCover,
