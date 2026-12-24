@@ -159,6 +159,13 @@ def bae_mac_test(
     run_env = foreground_limit(timeout) if own_limit else {}
     run_timeout = FOREGROUND_TEST_TIMEOUT if own_limit else timeout
 
+    # AutoFill opens a window of its own beside a focused text field, which
+    # takes the Mac's key focus from whichever run holds the foreground, so a
+    # hosted test's app starts with AutoFill's field heuristics off. A shots
+    # run launches without the setting, since the boards draw AutoFill's button
+    # under an empty focused secure field.
+    if hosted and not shots:
+        command_line_args = command_line_args + ["-NSAutoFillHeuristicsEnabled", "NO"]
     host_args = ["--command_line_args=" + ",".join(command_line_args)] if command_line_args else []
 
     # The cases each target runs, which CI's test report counts

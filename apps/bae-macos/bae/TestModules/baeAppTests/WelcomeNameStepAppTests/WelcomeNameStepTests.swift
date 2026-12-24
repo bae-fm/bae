@@ -9,7 +9,7 @@ import Testing
 /// step's window out once more as its name field takes focus for each
 /// earlier case of the launch that gave a text field focus in its own window,
 /// and nothing that a case can close or reset ends that: not the windows and
-/// their sheets, AutoFill's windows or the first responders. The step counts
+/// their sheets or the first responders. The step counts
 /// 215 layout questions in a launch where no field took focus, 260 after the
 /// welcome's invite case and 305 after the cases of the welcome's module, so
 /// this module holds no other case.
