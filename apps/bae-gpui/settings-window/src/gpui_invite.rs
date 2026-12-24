@@ -36,8 +36,8 @@ pub(crate) fn waits_for_sharing(invite: &BridgeInvite, offline: bool) -> bool {
     matches!(invite.shown, BridgeInviteShown::Granting) && offline && invite.held.is_none()
 }
 
-/// Below the title, while this computer can't reach its storage and sync hasn't shared the
-/// library with the invited address: the sheet says this in place of a bar.
+/// While this computer can't reach its storage and sync hasn't shared the library with the
+/// invited address, the sheet says this in place of a bar.
 pub(crate) fn code_waits_message(
     invite: &BridgeInvite,
     offline: bool,
@@ -57,11 +57,11 @@ pub(crate) fn code_waits_message(
 }
 
 /// What the invite's sheet shows: while sync shares the library with the invited address, a bar
-/// saying so, or what holds it; then the code to scan or enter on their device.
+/// saying so, what holds it or why the code waits; then the code to scan or enter on their device.
 pub(crate) struct GpuiInvite<'a> {
     pub invite: &'a BridgeInvite,
-    /// Whether the sync state says this computer can't reach its storage.
-    pub offline: bool,
+    /// What [`code_waits_message`] says, when the code waits for this computer to reconnect.
+    pub waits: Option<SharedString>,
     /// Why coven holds the invite's work, when it does.
     pub held: Option<AnyElement>,
     pub failure: Option<AnyElement>,
@@ -79,13 +79,16 @@ impl GpuiInvite<'_> {
         cx: &mut App,
     ) -> AnyElement {
         let body = match &self.invite.shown {
-            BridgeInviteShown::Granting => match self.held.take() {
-                Some(held) => Some(held),
-                None if !self.offline => Some(self.sharing(theme, strings, window, cx)),
-                None => None,
+            BridgeInviteShown::Granting => match (self.held.take(), self.waits.take()) {
+                (Some(held), _) => held,
+                (None, Some(message)) => div()
+                    .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
+                    .child(shot_text(message, cx))
+                    .into_any_element(),
+                (None, None) => self.sharing(theme, strings, window, cx),
             },
             BridgeInviteShown::Code { code, .. } => {
-                Some(self.code(code.clone(), theme, strings, window, cx))
+                self.code(code.clone(), theme, strings, window, cx)
             }
         };
         div()
@@ -93,7 +96,7 @@ impl GpuiInvite<'_> {
             .flex()
             .flex_col()
             .gap(ThemeSpace::GROUP)
-            .children(body)
+            .child(body)
             .children(self.failure.take())
             .into_any_element()
     }

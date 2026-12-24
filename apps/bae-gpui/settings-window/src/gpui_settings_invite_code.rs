@@ -431,10 +431,7 @@ where
                 let (leading, trailing) = answers.elements(theme, strings, cx);
                 (request_heading(&info.name, strings), REQUEST_WIDTH, leading, trailing)
             }
-            Showing::Invite(invite) => {
-                let offline = self.parts.sync_status.offline(cx);
-                let provider = self.storage.display_name(strings);
-                let message = code_waits_message(invite, offline, &provider, strings);
+            Showing::Invite(_) => {
                 let cancel = SheetButton {
                     focus: self.cancel_invite.clone(),
                     press: press(Self::ask_to_cancel),
@@ -450,7 +447,7 @@ where
                     cx,
                 );
                 (
-                    SheetHeading { title, message },
+                    SheetHeading { title, message: None },
                     INVITE_WIDTH,
                     Vec::new(),
                     vec![cancel, done_button(close, theme, strings, cx)],
@@ -520,9 +517,11 @@ where
                 });
                 let invite = invite.clone();
                 let reporter = self.parts.bug_reporter.clone();
+                let offline = self.parts.sync_status.offline(cx);
+                let provider = self.storage.display_name(strings.read(cx));
                 let content = GpuiInvite {
                     invite: &invite,
-                    offline: self.parts.sync_status.offline(cx),
+                    waits: code_waits_message(&invite, offline, &provider, strings.read(cx)),
                     held,
                     failure: failed,
                     share,
