@@ -1,6 +1,5 @@
 import AppKit
 
-@testable import MacComponents
 @testable import baeTestSupport
 
 /// A drag of a hosted window's edge, in steps of a point or more. The window
@@ -9,15 +8,6 @@ import AppKit
 /// Steps made in one turn of the run loop would reach SwiftUI as one change.
 @MainActor
 enum HostedResize {
-    /// A recorder that counts work and records no window, for a view hosted
-    /// outside the main window.
-    static func counter() throws -> MotionRecorder {
-        try MotionRecorder(
-            folder: FileManager.default.temporaryDirectory
-                .appendingPathComponent(UUID().uuidString, isDirectory: true)
-        )
-    }
-
     /// Drags the window's side edge in `steps` steps of `stride` points,
     /// narrower each time.
     static func narrow(

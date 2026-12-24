@@ -105,11 +105,11 @@ struct LibraryPixelMotionTests {
             let title = try #require(recording.cardRows().first?.first).title
             let opened = try await run.click(
                 card: title,
-                then: .open,
-                pictures: true
+                then: .open
             )
             let rest = try #require(opened.passes.last)
             let slot = try #require(rest.detail)
+            try await recording.picturesCatchUp()
             // A point of the panel clear of its contents.
             let x = Int(slot.maxX) - 70
             let y = Int(slot.minY) + 150
@@ -121,20 +121,23 @@ struct LibraryPixelMotionTests {
             let away = try #require(recording.passes().last)
             #expect(away.detail == nil, "the scroll away kept the detail")
 
-            let time = CACurrentMediaTime()
-            try await run.scroll(by: rest.offset)
-            try await Wait.until("the panel to show again") {
-                // A picture taken since the scroll back began.
-                guard let last = recording.frames().last, last.time >= time
-                else { return false }
-                let pixels = try last.pixels()
-                return MotionRecording.Pixels.similar(
-                    pixels.colour(x: x, y: y),
-                    panel
-                )
+            let back = try await recording.stretch {
+                let time = CACurrentMediaTime()
+                try await run.scroll(by: rest.offset)
+                try await Wait.until("the panel to show again") {
+                    // A picture taken since the scroll back began.
+                    guard let last = recording.frames().last, last.time >= time
+                    else { return false }
+                    let pixels = try last.pixels()
+                    return MotionRecording.Pixels.similar(
+                        pixels.colour(x: x, y: y),
+                        panel
+                    )
+                }
+                return recording.frames().filter { $0.time >= time }
             }
             let found = GridMotionChecks.loneShadow(
-                recording.frames().filter { $0.time >= time },
+                back,
                 x: x,
                 slot: slot,
                 visible: rest.visible

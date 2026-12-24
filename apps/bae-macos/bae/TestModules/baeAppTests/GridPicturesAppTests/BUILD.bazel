@@ -4,6 +4,7 @@ bae_swift_test_library(
     name = "GridPicturesAppTests",
     srcs = [
         "LibraryPixelMotionTests.swift",
+        "MotionRecordingStretchTests.swift",
         "PanelCheckTests.swift",
     ],
     module_name = "GridPicturesAppTests",

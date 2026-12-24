@@ -88,11 +88,6 @@ import BaeKit
             catch {
                 log.error("the stream of the window did not stop: \(error)")
             }
-            // The pictures the stream delivered are written before the
-            // recorder's folder goes.
-            await withCheckedContinuation { done in
-                output.async { done.resume() }
-            }
         }
 
         /// The stream's settings for a window of `size` in points: a picture
@@ -112,24 +107,6 @@ import BaeKit
             configuration.showsCursor = false
             configuration.queueDepth = 8
             return configuration
-        }
-
-        /// Writes the window's pixels, `height` rows of `stride` bytes from
-        /// `base`, compressed with LZ4, at `file`. LZ4 keeps every pixel and
-        /// takes a few milliseconds of one core for a picture, so the
-        /// stream's one queue writes each picture as it comes, in order.
-        private nonisolated static func write(
-            _ base: UnsafeRawPointer,
-            height: Int,
-            stride: Int,
-            to file: URL
-        ) throws {
-            let bytes = NSData(
-                bytesNoCopy: UnsafeMutableRawPointer(mutating: base),
-                length: stride * height,
-                freeWhenDone: false
-            )
-            try bytes.compressed(using: .lz4).write(to: file)
         }
 
         public nonisolated func stream(
@@ -169,50 +146,73 @@ import BaeKit
             let time = CMTimeGetSeconds(
                 CMSampleBufferGetPresentationTimeStamp(buffer)
             )
-            number += 1
-            let name = String(format: "%06d-%.4f.bgra.lz4", number, time)
-            let frame = Frame(
-                time: time,
-                file: folder.appendingPathComponent("frames")
-                    .appendingPathComponent(name),
-                width: CVPixelBufferGetWidth(pixels),
-                height: CVPixelBufferGetHeight(pixels),
-                stride: CVPixelBufferGetBytesPerRow(pixels)
-            )
-            do {
-                try Self.write(
-                    base,
-                    height: frame.height,
-                    stride: frame.stride,
-                    to: frame.file
+            let height = CVPixelBufferGetHeight(pixels)
+            let stride = CVPixelBufferGetBytesPerRow(pixels)
+            // LZ4 keeps every pixel and takes a few milliseconds of one core
+            // for a picture, so the stream's one queue compresses each
+            // picture as it comes. The main queue then takes the pictures in
+            // the same order.
+            let picture = Result {
+                try Frame(
+                    time: time,
+                    width: CVPixelBufferGetWidth(pixels),
+                    height: height,
+                    stride: stride,
+                    pixels: NSData(
+                        bytesNoCopy: base,
+                        length: stride * height,
+                        freeWhenDone: false
+                    )
                 )
-                Task { @MainActor [weak self] in self?.addFrame(frame) }
             }
-            catch {
-                Task { @MainActor [weak self] in
-                    self?
-                        .fail(
-                            "a picture of the window cannot be written: \(error)"
-                        )
+            DispatchQueue.main.async { [weak self] in
+                MainActor.assumeIsolated {
+                    switch picture {
+                    case .success(let frame):
+                        self?.addFrame(frame)
+                    case .failure(let error):
+                        self?
+                            .fail(
+                                "a picture of the window cannot be compressed: \(error)"
+                            )
+                    }
                 }
             }
         }
     }
 
     extension MotionRecorder.Frame {
-        /// A picture whose file does not hold the pixels of its size.
+        /// The picture whose `pixels` are `height` rows of `stride` bytes,
+        /// compressed with LZ4.
+        init(
+            time: Double,
+            width: Int,
+            height: Int,
+            stride: Int,
+            pixels: NSData
+        ) throws {
+            self.init(
+                time: time,
+                lz4: try pixels.compressed(using: .lz4) as Data,
+                width: width,
+                height: height,
+                stride: stride
+            )
+        }
+
+        /// A picture whose bytes are not the pixels of its size.
         struct Unreadable: Error, CustomStringConvertible {
             let description: String
         }
 
-        /// The picture's pixels, as the recorder wrote them to `file`.
+        /// The picture, from its compressed pixels.
         func image() throws -> CGImage {
             let bytes =
-                try NSData(contentsOf: file).decompressed(using: .lz4) as Data
+                try (lz4 as NSData).decompressed(using: .lz4) as Data
             guard bytes.count == stride * height else {
                 throw Unreadable(
                     description:
-                        "\(file.lastPathComponent) holds \(bytes.count) bytes, not \(height) rows of \(stride)"
+                        "the picture at \(time) has \(bytes.count) bytes, not \(height) rows of \(stride)"
                 )
             }
             guard let provider = CGDataProvider(data: bytes as CFData),
@@ -235,7 +235,7 @@ import BaeKit
             else {
                 throw Unreadable(
                     description:
-                        "\(file.lastPathComponent) makes no picture of \(width) by \(height)"
+                        "the bytes at \(time) make no picture of \(width) by \(height)"
                 )
             }
             return image

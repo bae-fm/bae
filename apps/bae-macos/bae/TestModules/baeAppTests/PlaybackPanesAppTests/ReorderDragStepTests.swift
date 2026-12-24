@@ -37,7 +37,7 @@ struct ReorderDragStepTests {
     func playlistFloatingRowFollowsInAppKit() async throws {
         let reorder = PlaylistReorderDrag()
         let entries = PlaylistEntryListResizeTests.entries()
-        let recorder = try HostedResize.counter()
+        let recorder = MotionRecorder()
         try await HostedInApp.hosting(
             ScrollView {
                 PlaylistEntryList(

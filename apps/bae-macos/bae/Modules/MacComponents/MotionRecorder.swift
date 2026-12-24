@@ -13,14 +13,15 @@ import BaeKitViews
     import os.log
 
     /// What a grid test reads of the window it drives, to judge its motion
-    /// from outside the views: a picture of the window for every display frame
-    /// that changes it (`frames/<number>-<time>.bgra.lz4` in the folder it is
-    /// made with, the time in seconds on `CACurrentMediaTime`'s clock), the facts
-    /// of every layout pass of the album grid, a sample of what the screen
-    /// shows of the grid at every display frame, the events the app announces
-    /// when a change has finished showing, and the title of each album the
-    /// grid has drawn. The app reads its own window, which needs no Screen
-    /// Recording permission.
+    /// from outside the views: the window's newest picture, and in a stretch
+    /// that the test begins and ends (`beginStretch()`), a picture for every
+    /// display frame that changes the window; the facts of every layout pass
+    /// of the album grid, a sample of what the screen shows of the grid at
+    /// every display frame, the events the app announces when a change has
+    /// finished showing, and the title of each album the grid has drawn. The
+    /// recorder keeps all of it in memory. Times are in seconds on
+    /// `CACurrentMediaTime`'s clock. The app reads its own window, which
+    /// needs no Screen Recording permission.
     ///
     /// The views report to the recorder their window's environment holds
     /// (`motionRecorder`): the test makes one, opens its window with it and
@@ -30,16 +31,12 @@ import BaeKitViews
     public final class MotionRecorder: NSObject, SCStreamOutput,
         SCStreamDelegate
     {
-        @ObservationIgnored
-        let folder: URL
         /// The stream of the window's pictures while it runs.
         var stream: SCStream?
         @ObservationIgnored
         let output = DispatchQueue(label: "MotionRecorder.frames")
         @ObservationIgnored
         let log = Logger.bae("MotionRecorder")
-        @ObservationIgnored
-        nonisolated(unsafe) var number = 0
 
         // The facts below are written during a layout pass or a view's
         // body, where AppKit and SwiftUI track what is read: they are kept
@@ -65,7 +62,7 @@ import BaeKitViews
         @ObservationIgnored
         private var storedEvents: [Announcement] = []
         @ObservationIgnored
-        private var storedFrames: [Frame] = []
+        private var pictures = Pictures.newest(nil)
         @ObservationIgnored
         private var storedTitles: [String: String] = [:]
         @ObservationIgnored
@@ -154,10 +151,22 @@ import BaeKitViews
             return storedEvents
         }
 
-        /// The pictures of the window written so far.
+        /// The pictures of the window that the recorder keeps, oldest first.
         var frames: [Frame] {
             access(keyPath: \.frames)
-            return storedFrames
+            return pictures.frames
+        }
+
+        /// How many bytes the pictures of the stretch take, compressed, once
+        /// they pass `Pictures.cap`; nil in a stretch within it and outside
+        /// a stretch.
+        var bytesPastCap: Int? {
+            if case .pastCap(_, let bytes) = pictures {
+                bytes
+            }
+            else {
+                nil
+            }
         }
 
         /// The title of each album the grid has drawn, by album id.
@@ -180,13 +189,8 @@ import BaeKitViews
         /// on another section shows none, and takes no samples.
         private(set) var samplingGrids = 0
 
-        public init(folder: URL) throws {
-            self.folder = folder
+        override public init() {
             super.init()
-            try FileManager.default.createDirectory(
-                at: folder.appendingPathComponent("frames"),
-                withIntermediateDirectories: true
-            )
         }
 
         /// Starts recording `window` once it is on screen.
@@ -376,9 +380,22 @@ import BaeKitViews
             }
         }
 
-        /// Records that the picture of the window `frame` names is written.
+        /// Records `frame`, the window's newest picture.
         func addFrame(_ frame: Frame) {
-            withMutation(keyPath: \.frames) { storedFrames.append(frame) }
+            withMutation(keyPath: \.frames) { pictures.add(frame) }
+        }
+
+        /// Keeps each picture of the window from now on, beside the newest
+        /// one so far, until `endStretch()`. Throws while a stretch runs.
+        func beginStretch() throws {
+            try withMutation(keyPath: \.frames) {
+                try pictures.beginStretch()
+            }
+        }
+
+        /// Drops the stretch's pictures but the newest.
+        func endStretch() {
+            withMutation(keyPath: \.frames) { pictures.endStretch() }
         }
     }
 #endif

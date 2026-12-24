@@ -133,13 +133,12 @@ class HarnessWindow {
         _ body: (HarnessWindow) async throws -> Result
     ) async throws -> Result {
         // It counts the views' work, and records no pictures.
-        let temporary = try TemporaryRecorder()
-        defer { temporary.removeFolder() }
+        let recorder = MotionRecorder()
         let panels = SystemPanel.Asked()
         let content = app.primaryContent(
             MainWindowChrome { screen() },
             searchFocusRequests: PassthroughSubject(),
-            motionRecorder: temporary.recorder,
+            motionRecorder: recorder,
             filePanels: panels,
             debounceClock: debounceClock
         )
@@ -148,7 +147,7 @@ class HarnessWindow {
             on: app,
             size: CGSize(width: 1_400, height: 900),
             bridging: bridging,
-            viewWork: temporary.recorder.viewWork,
+            viewWork: recorder.viewWork,
             panels: panels,
             configureWindow: configureWindow,
             body

@@ -20,7 +20,7 @@ struct MacWelcomeResizeTests {
 
     @Test("Resizing the window builds the welcome content no more often")
     func resizeBuildsNoContent() async throws {
-        let recorder = try HostedResize.counter()
+        let recorder = MotionRecorder()
         let view = MacWelcomeHome(
             loadError: nil,
             canDeleteActiveLibrary: true,

@@ -6,6 +6,7 @@ import Testing
 
 @testable import LibraryBrowse
 @testable import LibraryKit
+@testable import MacComponents
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
@@ -61,7 +62,7 @@ struct PersonPageResizeTests {
 
     @Test("a step of the drag reruns the page's body only at a column change")
     func pageBody() async throws {
-        let recorder = try HostedResize.counter()
+        let recorder = MotionRecorder()
         try await HostedInApp.hosting(
             MacPersonPage(personId: "person-0")
                 .environment(Library(personReads: Self.reads()))
@@ -84,7 +85,7 @@ struct PersonPageResizeTests {
 
     @Test("a step of the drag reruns See all's body only at a column change")
     func seeAllBody() async throws {
-        let recorder = try HostedResize.counter()
+        let recorder = MotionRecorder()
         try await HostedInApp.hosting(
             MacPersonSeeAll(
                 seeAll: PersonSeeAll(

@@ -21,7 +21,7 @@ extension GridWindow {
 
     /// Runs `change`, waits until the app has settled and `shows` holds,
     /// and returns what the app recorded from the start. `what` names the
-    /// change's result for the failure. With `pictures`, it also waits for
+    /// change's result for the failure. With `pictures`, the recording has
     /// the window's pictures of the change.
     func change(
         settling what: @autoclosure () -> String,
@@ -29,12 +29,10 @@ extension GridWindow {
         until shows: @MainActor () throws -> Bool = { true },
         _ change: () throws -> Void
     ) async throws -> RecordedChange {
-        let roots = recorder.count(of: .windowRoots)
-        let time = CACurrentMediaTime()
-        try change()
-        try await settled(what(), shows)
-        if pictures { try await recording.picturesCatchUp() }
-        return try await recorded(since: time, roots: roots)
+        try await recorded(pictures: pictures) {
+            try change()
+            try await settled(what(), shows)
+        }
     }
 
     /// Performs `interaction` with `perform`, counts its view work as
@@ -59,7 +57,10 @@ extension GridWindow {
             time = CACurrentMediaTime()
             try await perform()
         }
-        return (try await recorded(since: time, roots: roots), over)
+        return (
+            try await recorded(since: time, roots: roots, pictures: false),
+            over
+        )
     }
 
     /// Runs `change`, which closes the open album, and waits until the app
@@ -92,22 +93,52 @@ extension GridWindow {
         until done: (MotionRecording.Pass) -> Bool,
         perform change: () throws -> Void
     ) async throws -> RecordedChange {
-        let roots = recorder.count(of: .windowRoots)
-        let time = CACurrentMediaTime()
-        try change()
-        try await settled("the grid to show the change") {
-            guard let pass = recording.passes().last else { return false }
-            return pass.time > time && !pass.motion && done(pass)
+        try await recorded(pictures: false) {
+            let time = CACurrentMediaTime()
+            try change()
+            try await settled("the grid to show the change") {
+                guard let pass = recording.passes().last else { return false }
+                return pass.time > time && !pass.motion && done(pass)
+            }
         }
-        return try await recorded(since: time, roots: roots)
+    }
+
+    /// Runs `change`, which sends its input and waits until the app has
+    /// settled, and returns what the app recorded from the start. With
+    /// `pictures`, the change is a stretch of the recording
+    /// (`MotionRecording.stretch(_:)`), which ends once the pictures show the
+    /// grid's last pass.
+    private func recorded(
+        pictures: Bool,
+        _ change: @MainActor () async throws -> Void
+    ) async throws -> RecordedChange {
+        let roots = recorder.count(of: .windowRoots)
+        guard pictures else {
+            let time = CACurrentMediaTime()
+            try await change()
+            return try await recorded(
+                since: time,
+                roots: roots,
+                pictures: false
+            )
+        }
+        return try await recording.stretch {
+            let time = CACurrentMediaTime()
+            try await change()
+            try await recording.picturesCatchUp()
+            return try await recorded(since: time, roots: roots, pictures: true)
+        }
     }
 
     /// What the app recorded from `time` on, once the samples show the
     /// grid's last pass, when the window had given its hosting views new
-    /// roots `roots` times before it.
-    func recorded(since time: CFTimeInterval, roots: Int) async throws
-        -> RecordedChange
-    {
+    /// roots `roots` times before it. The recording has pictures only of a
+    /// change that ran in a stretch, which `pictures` says.
+    private func recorded(
+        since time: CFTimeInterval,
+        roots: Int,
+        pictures: Bool
+    ) async throws -> RecordedChange {
         try await recording.samplesCatchUp()
         let passes = recording.passes()
         let samples = recording.samples()
@@ -116,7 +147,8 @@ extension GridWindow {
             windowRoots: recorder.count(of: .windowRoots) - roots,
             before: passes.last { $0.time < time },
             sampleBefore: samples.last { $0.time < time },
-            frames: recording.frames().filter { $0.time >= time },
+            frames: pictures
+                ? recording.frames().filter { $0.time >= time } : [],
             passes: passes.filter { $0.time >= time },
             samples: samples.filter { $0.time >= time }
         )
@@ -148,11 +180,9 @@ extension GridWindow {
         then end: DetailEnd,
         pictures: Bool = false
     ) async throws -> RecordedChange {
-        let roots = recorder.count(of: .windowRoots)
-        let time = CACurrentMediaTime()
-        try await clickAndSettle(card: title, then: end)
-        if pictures { try await recording.picturesCatchUp() }
-        return try await recorded(since: time, roots: roots)
+        try await recorded(pictures: pictures) {
+            try await clickAndSettle(card: title, then: end)
+        }
     }
 
     /// Clicks a card and waits until the app has settled with the requested detail.
@@ -210,6 +240,8 @@ struct RecordedChange {
     let windowRoots: Int
     let before: MotionRecording.Pass?
     let sampleBefore: MotionRecording.Sample?
+    /// The window's pictures from the change on, of a change that the test
+    /// asked the pictures of; a change without them has none.
     let frames: [MotionRecording.Frame]
     let passes: [MotionRecording.Pass]
     /// What the screen showed of the grid at each display frame from the

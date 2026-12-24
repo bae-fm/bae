@@ -3,6 +3,7 @@ import BaeKit
 import SwiftUI
 import Testing
 
+@testable import MacComponents
 @testable import Playlists
 @testable import baeAppTestSupport
 @testable import baeTestSupport
@@ -48,7 +49,7 @@ struct PlaylistEntryListResizeTests {
 
     @Test("a step of the drag reruns no body of the list")
     func resizeRerunsNoBody() async throws {
-        let recorder = try HostedResize.counter()
+        let recorder = MotionRecorder()
         try await HostedInApp.hosting(
             ScrollView {
                 PlaylistEntryList(

@@ -253,10 +253,7 @@ struct LibraryModeScrollTests {
     /// view: SwiftUI gives the heading no new input.
     @Test("A scroll of a list through the collapse gives the heading no input")
     func scrollGivesTheHeadingNoInput() async throws {
-        let recorder = try MotionRecorder(
-            folder: FileManager.default.temporaryDirectory
-                .appendingPathComponent(UUID().uuidString)
-        )
+        let recorder = MotionRecorder()
         try await open(Self.library(), recorder: recorder) {
             app,
             window,

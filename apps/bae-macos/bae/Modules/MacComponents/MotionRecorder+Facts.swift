@@ -288,14 +288,73 @@
 
         /// One picture of the window: its pixels as the stream gave them,
         /// `height` rows of `stride` bytes, each pixel four bytes of blue,
-        /// green, red and an unused byte, compressed with LZ4 in `file`
+        /// green, red and an unused byte, compressed with LZ4 in `lz4`
         /// (`image()` reads them).
         struct Frame: Sendable {
             public let time: Double
-            let file: URL
+            let lz4: Data
             let width: Int
             let height: Int
             let stride: Int
+        }
+
+        /// The pictures of the window that the recorder keeps.
+        enum Pictures {
+            /// The most bytes that the compressed pictures of one stretch
+            /// may take.
+            static let cap = 256_000_000
+
+            /// Outside a stretch: the newest picture, once there is one.
+            case newest(Frame?)
+            /// In a stretch: the picture that was the newest as the stretch
+            /// began, and each one since, oldest first.
+            case stretch([Frame])
+            /// In a stretch whose pictures passed the cap: the newest
+            /// picture, and the bytes of the stretch's pictures so far.
+            case pastCap(newest: Frame, bytes: Int)
+
+            var frames: [Frame] {
+                switch self {
+                case .newest(let frame): frame.map { [$0] } ?? []
+                case .stretch(let frames): frames
+                case .pastCap(let newest, _): [newest]
+                }
+            }
+
+            mutating func add(_ frame: Frame) {
+                switch self {
+                case .newest:
+                    self = .newest(frame)
+                case .stretch(var frames):
+                    frames.append(frame)
+                    let bytes = frames.reduce(0) { $0 + $1.lz4.count }
+                    self =
+                        bytes > Self.cap
+                        ? .pastCap(newest: frame, bytes: bytes)
+                        : .stretch(frames)
+                case .pastCap(_, let bytes):
+                    self = .pastCap(
+                        newest: frame,
+                        bytes: bytes + frame.lz4.count
+                    )
+                }
+            }
+
+            mutating func beginStretch() throws {
+                guard case .newest = self else { throw StretchRuns() }
+                self = .stretch(frames)
+            }
+
+            mutating func endStretch() {
+                self = .newest(frames.last)
+            }
+        }
+
+        /// A test began a stretch of pictures inside another one.
+        struct StretchRuns: Error, CustomStringConvertible {
+            var description: String {
+                "a stretch of the window's pictures runs already"
+            }
         }
     }
 #endif

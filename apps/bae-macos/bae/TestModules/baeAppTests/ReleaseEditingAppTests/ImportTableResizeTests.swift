@@ -26,10 +26,7 @@ struct ImportTableResizeTests {
             releaseId: "release-test",
             release: release
         )
-        let recorder = try MotionRecorder(
-            folder: FileManager.default.temporaryDirectory
-                .appendingPathComponent("table-resize-\(UUID().uuidString)")
-        )
+        let recorder = MotionRecorder()
         let size = NSSize(width: 1_000, height: 900)
         try await AppHostedWindow.with(
             ScrollView {

@@ -7,6 +7,7 @@ import SwiftUI
 import Testing
 
 @testable import LibraryBrowse
+@testable import MacComponents
 @testable import MacServices
 @testable import PlaybackPanes
 @testable import ShotsHarness
@@ -44,7 +45,7 @@ struct ListResizeTests {
     @Test("a step of the drag reruns no body of a browse list")
     func browseListBody() async throws {
         let list = try await albums()
-        let recorder = try HostedResize.counter()
+        let recorder = MotionRecorder()
         try await SnapshotTestSupport.withHostedWindow(
             BrowseList(list: list) { index in
                 Text("Row \(index)").frame(height: 30)
@@ -86,7 +87,7 @@ struct ListResizeTests {
             history.cancel()
             handle.line.close()
         }
-        let recorder = try HostedResize.counter()
+        let recorder = MotionRecorder()
         try await HostedInApp.hosting(
             MacHistoryPage()
                 .environment(history)

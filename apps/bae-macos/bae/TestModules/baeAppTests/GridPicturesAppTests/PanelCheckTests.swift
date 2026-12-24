@@ -163,15 +163,12 @@ struct PanelCheckTests {
                         )
                     }
                 }
-                let file = FileManager.default.temporaryDirectory
-                    .appendingPathComponent(UUID().uuidString)
-                try (bytes as NSData).compressed(using: .lz4).write(to: file)
-                return MotionRecording.Frame(
+                return try MotionRecording.Frame(
                     time: Double(index + 1),
-                    file: file,
                     width: 160,
                     height: 160,
-                    stride: 640
+                    stride: 640,
+                    pixels: bytes as NSData
                 )
             }
         let change = RecordedChange(
@@ -183,7 +180,7 @@ struct PanelCheckTests {
             passes: [],
             samples: samples
         )
-        let found = GridMotionChecks.panelProblems(
+        return GridMotionChecks.panelProblems(
             change,
             slot: slot,
             rest: GridMotionChecks.PanelColours(
@@ -191,9 +188,5 @@ struct PanelCheckTests {
                 page: [0, 0, 0]
             )
         )
-        for frame in frames {
-            try FileManager.default.removeItem(at: frame.file)
-        }
-        return found
     }
 }

@@ -23,7 +23,7 @@ struct QueueTableTests {
     )
     func removeLeavesAtOnce() async throws {
         let calls = Calls()
-        let recorder = try HostedResize.counter()
+        let recorder = MotionRecorder()
         let items = Array(PreviewData.queueEntries.prefix(3))
         try await AppHostedWindow.with(
             Self.table(items, calls: calls, recorder: recorder),
@@ -73,7 +73,7 @@ struct QueueTableTests {
     func holdsOnlyNearTheViewport() async throws {
         let holds = HoldRecorder()
         let calls = Calls()
-        let recorder = try HostedResize.counter()
+        let recorder = MotionRecorder()
         let context = QueueLane(
             id: .context,
             title: nil,
@@ -105,7 +105,7 @@ struct QueueTableTests {
     @Test("a heading's row is measured again when the table's width changes")
     func headingsFollowTheWidth() async throws {
         let calls = Calls()
-        let recorder = try HostedResize.counter()
+        let recorder = MotionRecorder()
         let context = QueueLane(
             id: .context,
             title: "Playing from · Blue Room Sessions at the Glass Harbor",
@@ -154,7 +154,7 @@ struct QueueTableTests {
     @Test("a row dropped in its lane moves and is sent to core")
     func dropReorders() async throws {
         let calls = Calls()
-        let recorder = try HostedResize.counter()
+        let recorder = MotionRecorder()
         let items = Array(PreviewData.queueEntries.prefix(4))
         try await AppHostedWindow.with(
             Self.table(items, calls: calls, recorder: recorder),
@@ -204,7 +204,7 @@ struct QueueTableTests {
     @Test("two rows removed at once are the two rows that leave")
     func removesSeveralRows() async throws {
         let calls = Calls()
-        let recorder = try HostedResize.counter()
+        let recorder = MotionRecorder()
         let items = Array(PreviewData.queueEntries.prefix(5))
         let lane = Lane(items)
         try await AppHostedWindow.with(
@@ -237,7 +237,7 @@ struct QueueTableTests {
     )
     func noDragDuringRemoval() async throws {
         let calls = Calls()
-        let recorder = try HostedResize.counter()
+        let recorder = MotionRecorder()
         let items = Array(PreviewData.queueEntries.prefix(3))
         try await AppHostedWindow.with(
             Self.table(items, calls: calls, recorder: recorder),

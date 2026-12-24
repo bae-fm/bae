@@ -8,9 +8,9 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 
-/// What a grid test reads of its window's `MotionRecorder`: a picture of the
-/// window for every display frame that changed it, the album grid's facts for
-/// every layout pass, and a sample of what the screen shows of the grid at
+/// What a grid test reads of its window's `MotionRecorder`: the window's
+/// pictures, one for every display frame that changed it in a stretch and the
+/// newest outside one, the album grid's facts for every layout pass, and a sample of what the screen shows of the grid at
 /// every display frame. Times are on `CACurrentMediaTime`'s clock, which the
 /// app and the test share.
 @MainActor
@@ -149,9 +149,26 @@ struct MotionRecording {
     /// how long its followers took, and its display frame.
     func ticks() -> [MotionRecorder.Tick] { recorder.ticks }
 
-    /// The pictures recorded so far, oldest first.
-    func frames() -> [Frame] {
-        recorder.frames.sorted { $0.time < $1.time }
+    /// The pictures the recorder keeps now, oldest first: each one of the
+    /// stretch that runs (`stretch(_:)`), or the newest alone outside one.
+    func frames() -> [Frame] { recorder.frames }
+
+    /// Runs `body` while the recorder keeps each picture of the window, for
+    /// the steps whose pictures a test reads. `body` returns what the test
+    /// keeps of them. Throws when the pictures pass the recorder's cap.
+    func stretch<Result>(_ body: @MainActor () async throws -> Result)
+        async throws -> Result
+    {
+        try recorder.beginStretch()
+        defer { recorder.endStretch() }
+        let result = try await body()
+        if let bytes = recorder.bytesPastCap {
+            throw StretchPastCap(
+                test: Test.current?.name ?? "no running test",
+                bytes: bytes
+            )
+        }
+        return result
     }
 }
 
@@ -199,8 +216,7 @@ extension GridFacts {
 extension MotionRecorder.Frame {
     /// Attaches the picture to the running test's result as a PNG, named
     /// for the problem a check found in it, so that a failure's pictures can
-    /// be read where the test ran. The recording's folder goes when the test
-    /// ends.
+    /// be read where the test ran.
     func attach(named problem: String) {
         do {
             let png = NSMutableData()

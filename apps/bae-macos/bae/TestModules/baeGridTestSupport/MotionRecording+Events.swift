@@ -116,6 +116,17 @@ extension MotionRecording {
     }
 }
 
+/// A test recorded a stretch whose pictures passed the recorder's cap, so the
+/// recorder dropped them.
+struct StretchPastCap: Error, CustomStringConvertible {
+    let test: String
+    let bytes: Int
+
+    var description: String {
+        "\(test) records \(bytes / 1_000_000) MB of its window's pictures in one stretch, more than \(MotionRecorder.Pictures.cap / 1_000_000) MB: shorten the stretch"
+    }
+}
+
 /// A test read the window's pictures, which the window takes only when
 /// the test opens it with `pictures: true`.
 struct PicturesNotRecorded: Error, CustomStringConvertible {

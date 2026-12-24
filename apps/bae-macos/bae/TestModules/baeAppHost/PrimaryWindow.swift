@@ -17,11 +17,10 @@ enum PrimaryWindow {
         afterShutdown: () -> Void = {},
         _ body: (NSWindow, ViewWorkCounter) async throws -> Result
     ) async throws -> Result {
-        let temporary = try TemporaryRecorder()
-        defer { temporary.removeFolder() }
+        let recorder = MotionRecorder()
         let controller = controller(
             over: delegate,
-            recorder: temporary.recorder,
+            recorder: recorder,
             panels: SystemPanel.Asked()
         )
         let window = try #require(controller.window)
@@ -37,7 +36,7 @@ enum PrimaryWindow {
         // The window opens in the inactive app, and a case takes the key
         // focus only for its steps that need it (`KeyFocusScope`).
         try await HarnessWindow.show(window)
-        return try await body(window, temporary.recorder.viewWork)
+        return try await body(window, recorder.viewWork)
     }
 
     /// Builds the test's primary window with the clock and animations fixed.

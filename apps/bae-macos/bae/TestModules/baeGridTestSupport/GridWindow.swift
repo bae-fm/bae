@@ -157,13 +157,12 @@ private struct LibraryOnly: View {
 final class GridWindow: HarnessWindow {
     let recorder: MotionRecorder
     let recording: MotionRecording
-    private let temporary: TemporaryRecorder
     private let delegate: AppDelegate?
 
     override var libraryChange: String? { delegate?.libraryChange }
 
     /// Shows a window of `size` that hosts `content` on the virtual display,
-    /// whose pictures the recorder records when `pictures` asks for them.
+    /// whose pictures the recorder takes when `pictures` asks for them.
     private init(
         _ size: GridWindowSize,
         session windowSession: GridWindowSession,
@@ -179,8 +178,7 @@ final class GridWindow: HarnessWindow {
             target = try await GridHost.library()
         }
         let area = try LeasedDisplay.area()
-        let temporary = try TemporaryRecorder()
-        let recorder = temporary.recorder
+        let recorder = MotionRecorder()
         // The window starts on the Import section, so that the grid's views
         // are first made once the window has its size: a grid made at the
         // window's first size keeps an album on top as a person's scroll
@@ -213,12 +211,10 @@ final class GridWindow: HarnessWindow {
         catch {
             window.close()
             window.contentViewController = nil
-            temporary.removeFolder()
             if fake == nil { target.uiStore.navigateToLibraryRoot() }
             throw error
         }
         if pictures { recorder.record(window) }
-        self.temporary = temporary
         self.delegate = windowSession.delegate
         self.recorder = recorder
         self.recording = MotionRecording(recorder: recorder)
@@ -323,11 +319,9 @@ final class GridWindow: HarnessWindow {
         }
     }
 
-    /// Removes the recording and, on the started bae's own library, puts
-    /// back the view state that its session keeps. A fake core's app is the test's own and goes with it,
+    /// On the started bae's own library, puts back the view state that its session keeps. A fake core's app is the test's own and goes with it,
     /// and putting its state back would start reads that nothing answers.
     override func windowClosed() {
-        temporary.removeFolder()
         guard fake == nil else { return }
         let uiStore = target.uiStore
         uiStore.selectAlbum(nil)
@@ -348,9 +342,9 @@ extension GridWindow {
     /// the window, with the view state the test touched put back. The
     /// library is the started bae's own, or the one `fake` shows, whose
     /// answers the test's waits hand on. With `pictures`, the recorder also
-    /// keeps a picture of the window for every display frame that changes
-    /// it, which a test that reads the window's pixels needs and every other
-    /// test runs without.
+    /// takes pictures of the window, which a test that reads the window's
+    /// pixels needs and every other test runs without: it keeps the newest,
+    /// and each one of a stretch (`MotionRecording.stretch(_:)`).
     static func open<Result>(
         _ size: GridWindowSize,
         hosting content: GridWindowContent = .mainWindow,

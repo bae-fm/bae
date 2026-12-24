@@ -4,6 +4,7 @@ import SwiftUI
 import Testing
 
 @testable import ImportWindow
+@testable import MacComponents
 @testable import MacServices
 @testable import baeAppTestSupport
 @testable import baeTestSupport
@@ -19,7 +20,7 @@ struct MacImportBulkResizeTests {
 
     @Test("Resizing the window builds the bulk card no more often")
     func resizeBuildsNoCard() async throws {
-        let recorder = try HostedResize.counter()
+        let recorder = MotionRecorder()
         let view = MacImportBulk(
             onSelectDestination: { _ in },
             onPerform: { _ in }
