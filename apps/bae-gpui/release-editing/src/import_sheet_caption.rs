@@ -13,10 +13,11 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{
     control::{help_tip, Control},
     focus::kept_focus,
+    line_width,
     shot_elements::shot_text,
     GpuiDivider, MenuLines, Presentations,
 };
-use bae_gpui_components::{cut_words, line_width, GpuiMenuPopUp, GpuiSheetPlaceMenu, LineCut};
+use bae_gpui_components::{cut_words, GpuiMenuPopUp, GpuiSheetPlaceMenu, LineCut};
 use gpui::{
     div, prelude::FluentBuilder, px, App, Div, ElementId, Entity, InteractiveElement, IntoElement,
     ParentElement, RenderOnce, Role, SharedString, StatefulInteractiveElement, Styled, Window,

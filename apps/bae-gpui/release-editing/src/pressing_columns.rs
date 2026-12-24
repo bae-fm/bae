@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeTextStyle, ThemeSpace},
     BridgeIdentifierKind, BridgePressing,
 };
-use bae_gpui_bae_kit_views::shaped_width;
+use bae_gpui_bae_kit_views::line_width;
 use gpui::{div, px, AnyElement, Div, Font, ParentElement, Pixels, SharedString, Styled, Window};
 
 use crate::{pressing_words::PressingWords, IdentifierColumn};
@@ -27,6 +27,8 @@ pub(crate) const COLUMN_GAP: Pixels = ThemeSpace::EDGE;
 /// The widths of a table's columns. Each is as wide as its widest cell among the rows the
 /// table shows, and the details take the width the others leave.
 pub struct PressingColumns {
+    /// The window's scale, whose device pixels the widths are rounded up to.
+    pub(crate) scale: f32,
     pub(crate) year: Pixels,
     /// The widest label with the space after it.
     label: Pixels,
@@ -71,13 +73,11 @@ impl PressingColumns {
     ) -> Self {
         let body = GpuiThemeTextStyle::BODY;
         let strong = GpuiThemeTextStyle::STRONG;
-        // A text lays out to the next device pixel, and so does its column.
-        let scale = window.scale_factor();
         let width = |text: &SharedString, font: Font, style: &GpuiThemeTextStyle| {
-            let shaped = shaped_width(text.clone(), font, style.size, window);
-            px((f32::from(shaped) * scale).ceil() / scale)
+            line_width(text.clone(), font, style.size, window)
         };
         let mut columns = Self {
+            scale: window.scale_factor(),
             year: YEAR_LEAST,
             label: Pixels::ZERO,
             catalog: Pixels::ZERO,

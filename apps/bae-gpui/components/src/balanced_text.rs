@@ -123,7 +123,7 @@ fn balanced_size(
     let WrappedText { lines, longest, line_height } = wrapped_text(text, style, widest, window);
     let height = line_height * lines as f32;
     if lines == 1 {
-        return size(longest.ceil(), height);
+        return size(longest, height);
     }
     let mut narrow = Pixels::ZERO;
     let mut wide = widest;

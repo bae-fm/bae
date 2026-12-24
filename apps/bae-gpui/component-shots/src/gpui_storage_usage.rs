@@ -15,22 +15,14 @@ const LIBRARY: (BridgeStorageKind, u64) = (Library, 420_000_000);
 const BEFORE_RESET: (BridgeStorageKind, u64) = (BeforeReset, 960_000_000);
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 3] = [
-    component("gpui.component.storage-usage.usual", |window, cx| {
-        draw(&[PINNED, CACHE, LIBRARY], window, cx)
+    component("gpui.component.storage-usage.usual", |_, cx| draw(&[PINNED, CACHE, LIBRARY], cx)),
+    component("gpui.component.storage-usage.from-before-a-reset", |_, cx| {
+        draw(&[PINNED, CACHE, LIBRARY, BEFORE_RESET], cx)
     }),
-    component("gpui.component.storage-usage.from-before-a-reset", |window, cx| {
-        draw(&[PINNED, CACHE, LIBRARY, BEFORE_RESET], window, cx)
-    }),
-    component("gpui.component.storage-usage.nothing-pinned", |window, cx| {
-        draw(&[CACHE, LIBRARY], window, cx)
-    }),
+    component("gpui.component.storage-usage.nothing-pinned", |_, cx| draw(&[CACHE, LIBRARY], cx)),
 ];
 
-fn draw(
-    parts: &[(BridgeStorageKind, u64)],
-    window: &gpui::Window,
-    cx: &gpui::App,
-) -> gpui::AnyElement {
+fn draw(parts: &[(BridgeStorageKind, u64)], cx: &gpui::App) -> gpui::AnyElement {
     let storage = BridgeDeviceStorage {
         total: parts.iter().map(|(_, bytes)| bytes).sum(),
         parts: parts.iter().map(|&(kind, bytes)| BridgeStoragePart { kind, bytes }).collect(),
@@ -45,5 +37,5 @@ fn draw(
     };
     let look = BaeShotLook::COMPONENT;
     let usage = GpuiStorageUsage(StorageUsage::new(&storage));
-    preview(div().w_full().child(usage.element(look.theme(), &look.strings(), window, cx)))
+    preview(div().w_full().child(usage.element(look.theme(), &look.strings(), cx)))
 }

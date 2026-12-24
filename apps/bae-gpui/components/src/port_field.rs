@@ -3,13 +3,14 @@ use bae_gpui_bae_kit::{
     text,
     theme::{GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
 };
+use bae_gpui_bae_kit_views::line_width;
 use bae_gpui_form_fields::{BoxedField, EditorOptions, InputKind, TextEditor};
 use gpui::{
     div, px, App, AppContext, Context, Entity, IntoElement, ParentElement, SharedString, Styled,
     Task, Window,
 };
 
-use crate::{line_width, CommittedTextField};
+use crate::CommittedTextField;
 
 pub struct GpuiPortField;
 

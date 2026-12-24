@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     BridgeStorageKind, StorageUsage,
 };
 use bae_gpui_bae_kit_views::shot_elements::{labelled_image, shot_text};
-use gpui::{div, px, App, Div, ParentElement, SharedString, Styled, Window};
+use gpui::{div, px, App, Div, ParentElement, SharedString, Styled};
 
 use crate::GpuiUsageKey;
 
@@ -16,7 +16,7 @@ use crate::GpuiUsageKey;
 pub struct GpuiStorageUsage<'a>(pub StorageUsage<'a>);
 
 impl GpuiStorageUsage<'_> {
-    pub fn element(self, theme: GpuiTheme, strings: &Strings, window: &Window, cx: &App) -> Div {
+    pub fn element(self, theme: GpuiTheme, strings: &Strings, cx: &App) -> Div {
         let direction = TextDirection::translated(strings);
         let size = |bytes| SharedString::from(ShownFileSize::new(bytes).text(strings));
         let parts = self
@@ -74,9 +74,9 @@ impl GpuiStorageUsage<'_> {
         );
         let bar = labelled_image("storage-usage-bar", spoken.into(), segments, cx);
 
-        let keys = parts.into_iter().map(|(_, color, title, size)| {
-            GpuiUsageKey { color, title, size }.element(theme, window, cx)
-        });
+        let keys = parts
+            .into_iter()
+            .map(|(_, color, title, size)| GpuiUsageKey { color, title, size }.element(theme, cx));
         let legend = direction
             .row(div())
             .flex_wrap()

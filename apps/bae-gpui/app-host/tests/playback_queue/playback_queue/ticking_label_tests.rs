@@ -102,6 +102,16 @@ async fn new_text_lays_nothing_out(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn a_new_scale_measures_the_label_again(_cx: &mut TestAppContext) {
+    // These words are 41.04 points wide: 41.5 in pixels of half a point, 41.25 in quarters.
+    let mut test = Fixture::mount("0:00:00").await;
+    let edge = test.edge();
+    test.window.scale(4.);
+    test.settling.wait(&test.cx, |_| 0).unwrap();
+    assert!(test.edge() < edge);
+}
+
+#[gpui::test]
 async fn new_widest_text_resizes(_cx: &mut TestAppContext) {
     let mut test = Fixture::mount("0:00").await;
     let narrow = test.edge();

@@ -11,11 +11,11 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::ImageCore;
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control},
+    line_width,
     shot_elements::shot_text,
     view_work_counter::ViewWorkCounter,
     GpuiMenuItem, MenuEntry, MenuKind, MenuPlacement, MenuRequest,
 };
-use bae_gpui_components::line_width;
 use bae_gpui_storage_cells::{StorageColumnPlace, StorageTableColumn};
 use gpui::{
     canvas, div, prelude::FluentBuilder, px, App, AppContext, ClickEvent, Context, Div,
@@ -83,9 +83,6 @@ impl<H: ImageCore> GpuiTable<H> {
                         .whitespace_nowrap()
                         .overflow_hidden()
                         .text_ellipsis()
-                        // GPUI rounds a text's box up to a whole point, so a heading at the
-                        // trailing edge ends its glyphs at the box's end.
-                        .when(column.numeric() && !direction.is_rtl(), |words| words.text_right())
                         .child(shot_text(title.clone(), cx)),
                 )
                 .children(ascending.map(|ascending| {

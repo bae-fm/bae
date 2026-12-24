@@ -9,8 +9,9 @@ use bae_gpui_bae_kit::{
     BridgeStorageRow,
 };
 use bae_gpui_bae_kit_services::{DeviceTimeZone, ImageCore, ImageStore};
-use bae_gpui_bae_kit_views::{shot_elements::shot_text, view_work_counter::ViewWorkCounter};
-use bae_gpui_components::line_width;
+use bae_gpui_bae_kit_views::{
+    line_width, shot_elements::shot_text, view_work_counter::ViewWorkCounter,
+};
 use gpui::{
     div, AnyElement, AnyView, App, AppContext, Context, Entity, InteractiveElement, IntoElement,
     ParentElement, Pixels, Render, Role, SharedString, StatefulInteractiveElement, StyleRefinement,

@@ -2,10 +2,10 @@ use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeTextStyle},
 };
-use bae_gpui_bae_kit_views::GpuiDivider;
+use bae_gpui_bae_kit_views::{line_width, GpuiDivider};
 use gpui::{div, App, IntoElement, ParentElement, Pixels, Styled, Window};
 
-use crate::{line_width::line_width, GpuiTextField};
+use crate::GpuiTextField;
 
 pub struct FieldColumn;
 

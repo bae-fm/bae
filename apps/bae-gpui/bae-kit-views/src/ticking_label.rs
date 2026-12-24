@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     BridgeDurationClock,
 };
 
-use crate::shaped_width;
+use crate::line_width;
 
 /// Shapes each value within a box sized by separate samples.
 pub struct TickingLabel {
@@ -22,9 +22,16 @@ pub struct TickingLabel {
     height: Pixels,
     color: Hsla,
     align: TextAlign,
-    width: Option<Pixels>,
+    width: Option<MeasuredWidth>,
     report_bug: Rc<dyn Fn(&str)>,
     clock_text: ShownText<BridgeDurationClock>,
+}
+
+/// A label's width at a window's scale, whose device pixels it was rounded up to.
+#[derive(Clone, Copy)]
+struct MeasuredWidth {
+    width: Pixels,
+    scale: f32,
 }
 
 impl TickingLabel {
@@ -112,16 +119,16 @@ impl TickingLabel {
 
     /// The label's width, that of the widest words it can show.
     pub fn width(&mut self, window: &Window) -> Pixels {
-        if let Some(width) = self.width {
-            return width;
+        let scale = window.scale_factor();
+        if let Some(measured) = self.width.filter(|measured| measured.scale == scale) {
+            return measured.width;
         }
         let width = self
             .widest
             .iter()
-            .map(|words| shaped_width(words.clone(), self.font.clone(), self.size, window))
-            .fold(Pixels::ZERO, Pixels::max)
-            .ceil();
-        self.width = Some(width);
+            .map(|words| line_width(words.clone(), self.font.clone(), self.size, window))
+            .fold(Pixels::ZERO, Pixels::max);
+        self.width = Some(MeasuredWidth { width, scale });
         width
     }
 

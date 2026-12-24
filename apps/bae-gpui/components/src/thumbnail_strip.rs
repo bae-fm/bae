@@ -12,6 +12,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageCore, ImageResult, ImageStore};
 use bae_gpui_bae_kit_views::{
     control::Control,
+    line_width,
     shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
     view_work_counter::ViewWorkCounter,
     GpuiSpinner,
@@ -24,7 +25,7 @@ use gpui::{
     StyleRefinement, Styled, StyledImage, WeakEntity, Window,
 };
 
-use crate::{artwork::LoadWords, line_width::line_width, Artwork, ArtworkMask, PictureLoad};
+use crate::{artwork::LoadWords, Artwork, ArtworkMask, PictureLoad};
 
 mod element;
 
@@ -128,8 +129,9 @@ struct Bound<Item: LightboxImage, H> {
     words: LoadWords,
     /// What the spinner of a source still waiting is named.
     waiting: SharedString,
-    /// Each group's title as wide as it is written.
+    /// Each group's title as wide as it is written at `scale`, the window's.
     titles: Vec<Pixels>,
+    scale: f32,
     row: Row,
 }
 
@@ -330,15 +332,16 @@ where
             };
             self.thumbnails.push(thumbnail);
         }
-        // A title is shaped once, when the sources change.
+        // A title is shaped when the sources or the window's scale change.
         let titles = match self.bound.take() {
             Some(bound)
-                if bound
-                    .strip
-                    .groups
-                    .iter()
-                    .map(|group| &group.title)
-                    .eq(strip.groups.iter().map(|group| &group.title)) =>
+                if bound.scale == scale
+                    && bound
+                        .strip
+                        .groups
+                        .iter()
+                        .map(|group| &group.title)
+                        .eq(strip.groups.iter().map(|group| &group.title)) =>
             {
                 bound.titles
             }
@@ -355,7 +358,7 @@ where
         let row = Row::measure(&strip, &titles, &self.thumbnails);
         // A strip bound to something new has a new view, which draws it. A notice from here
         // would draw a strip that stays as it is on the next frame.
-        self.bound = Some(Bound { strip, words, waiting, titles, row });
+        self.bound = Some(Bound { strip, words, waiting, titles, scale, row });
     }
 
     /// Read what the caller last gave `strip`, for a control of its view, which outlasts a

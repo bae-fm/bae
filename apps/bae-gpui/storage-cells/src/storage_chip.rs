@@ -18,9 +18,9 @@ use bae_gpui_bae_kit_store::{
     DownloadStore, FastValueArrival, FastValueGlide, LatestSource, OutboxStore,
 };
 use bae_gpui_bae_kit_views::{
-    control::help_tip, shot_elements::shot_text, view_work_counter::ViewWorkCounter, GlideFrames,
+    control::help_tip, line_width, shot_elements::shot_text, view_work_counter::ViewWorkCounter,
+    GlideFrames,
 };
-use bae_gpui_components::line_width;
 use gpui::{
     canvas, div, fill, point, prelude::FluentBuilder, size, App, Bounds, ContentMask, Context, Div,
     Empty, Entity, InteractiveElement, IntoElement, ParentElement, Pixels, Render, Role,

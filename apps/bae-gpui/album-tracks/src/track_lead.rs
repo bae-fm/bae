@@ -7,10 +7,10 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control},
+    line_width,
     shot_elements::{labelled_image, labelled_text},
     WindowAction,
 };
-use bae_gpui_components::line_width;
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, Div, FocusHandle, IntoElement, ParentElement,
     Pixels, Role, SharedString, StatefulInteractiveElement, Styled, Window,

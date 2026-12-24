@@ -324,7 +324,7 @@ impl<H: LibrarySessionHandle> Render for GpuiSettingsStorage<H> {
         if let Some(storage) = &storage {
             let strings = self.parts.strings.read(cx);
             let usage = GpuiStorageUsage(StorageUsage::new(storage))
-                .element(theme, strings, window, cx)
+                .element(theme, strings, cx)
                 .into_any_element();
             sections.push(GpuiSection {
                 eyebrow: None,

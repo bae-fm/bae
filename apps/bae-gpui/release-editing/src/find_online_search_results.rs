@@ -262,7 +262,8 @@ impl<H: ImageCore> FindOnlineSearchResults<H> {
 impl<H: ImageCore> Render for FindOnlineSearchResults<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        if self.columns.is_none() {
+        let scale = window.scale_factor();
+        if self.columns.as_ref().is_none_or(|columns| columns.scale != scale) {
             let strings = self.strings.read(cx);
             let pressings = self
                 .search

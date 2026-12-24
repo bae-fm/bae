@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
-use bae_gpui_bae_kit_views::{shaped_width, shot_elements::shot_text};
+use bae_gpui_bae_kit_views::{line_width, shot_elements::shot_text};
 use gpui::{
     div, px, App, Font, FontFeatures, IntoElement, ParentElement, Pixels, SharedString, Styled,
     Window,
@@ -46,7 +46,7 @@ impl GpuiProgressLine {
         let measure = |text: &SharedString, font: &Font| {
             let text: SharedString =
                 text.split('\n').next().expect("a split yields its first line").to_owned().into();
-            shaped_width(text, font.clone(), style.size, window)
+            line_width(text, font.clone(), style.size, window)
         };
         let (line, count) = match form {
             ProgressLineForm::Row { direction } => {

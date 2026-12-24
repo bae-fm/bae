@@ -12,11 +12,11 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_store::{DownloadStore, LatestSource, OutboxStore};
 use bae_gpui_bae_kit_views::{
     control::symbol,
+    line_width,
     shot_elements::{labelled_image, shot_painted_text, shot_text},
     view_work_counter::ViewWorkCounter,
     TickingLabel,
 };
-use bae_gpui_components::line_width;
 use bae_gpui_services::output_store::OutputStore;
 use gpui::{
     div, size, AnyView, App, AppContext, Context, Div, Entity, InteractiveElement, IntoElement,
