@@ -61,7 +61,9 @@ pub use bae_bridge::{
     BridgeTelemetryEvent, BridgeUnfinishedRemoval, BugReporter, CauseChain, FastValueStream,
     OpenedLibrary, PanicDetails,
 };
-pub use bae_bridge::{BridgeDay, BridgeHistoryPlay, BridgeHistoryShown, BridgeListCountExtra};
+pub use bae_bridge::{
+    BridgeDay, BridgeHistoryMember, BridgeHistoryPlay, BridgeHistoryShown, BridgeListCountExtra,
+};
 
 pub use bae_bridge::bridge_recovery_lines;
 pub use bae_bridge::{picture_extensions, picture_mime_types, BridgePictureTiles, BridgeTileLevel};

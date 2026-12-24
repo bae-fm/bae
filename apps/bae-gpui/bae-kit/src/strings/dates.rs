@@ -131,23 +131,34 @@ impl HistoryWords {
     }
 
     /// Formats the recorded calendar date and uses the current zone for relative headings.
+    /// Without a zone, as after the device's zone lookup fails, no date is relative.
     pub fn day(
         day: &BridgeDay,
         now: SystemTime,
-        zone: &DesktopTimeZone,
+        zone: Option<&DesktopTimeZone>,
         strings: &Strings,
     ) -> Option<String> {
         strings.show_date("The History day", || {
             let date = Date::try_new_iso(day.year, day.month, day.day).ok()?;
-            let today = Timestamp::try_from(now).ok()?.to_zoned(zone.clone()).date();
-            if local_date(today) == Some(date) {
-                return Some(text!(strings, History, "Today").into_owned());
-            }
-            if today.yesterday().ok().and_then(local_date) == Some(date) {
-                return Some(text!(strings, History, "Yesterday").into_owned());
+            if let Some(zone) = zone {
+                let today = Timestamp::try_from(now).ok()?.to_zoned(zone.clone()).date();
+                if local_date(today) == Some(date) {
+                    return Some(text!(strings, History, "Today").into_owned());
+                }
+                if today.yesterday().ok().and_then(local_date) == Some(date) {
+                    return Some(text!(strings, History, "Yesterday").into_owned());
+                }
             }
             Some(strings.dates.heading.format(&date).to_string())
         })
+    }
+
+    /// When the calendar date in `zone` next changes after `now`, both as milliseconds since
+    /// the Unix epoch; `None` at the end of the calendar.
+    pub fn next_day_start(now_ms: i64, zone: &DesktopTimeZone) -> Option<i64> {
+        let today = Timestamp::from_millisecond(now_ms).ok()?.to_zoned(zone.clone()).date();
+        let tomorrow = today.tomorrow().ok()?.to_zoned(zone.clone()).ok()?;
+        Some(tomorrow.timestamp().as_millisecond())
     }
 
     pub fn everyone(strings: &Strings) -> String {

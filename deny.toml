@@ -424,6 +424,7 @@ deny = [
         "bae-gpui-release-editing",
         "bae-gpui-library-browse",
         "bae-gpui-playlists",
+        "bae-gpui-playback-panes",
         "bae-gpui-album-page",
         "bae-gpui-library-screen",
         "bae-gpui-playback-panes",

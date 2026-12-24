@@ -5422,9 +5422,15 @@ day *Today* or *Yesterday* when the date matches the viewer's calendar day
 or the preceding day. Older headings show the weekday and date.
 GPUI reads the device's time zone before opening its playback reads and
 refreshes the zone when the app becomes active or the device wakes. Playback
-continues if the device's time zone lookup fails.
+continues if the device's time zone lookup fails, and History then shows no
+times and words each day heading as its date.
 When a person changes the History filter, GPUI keeps showing the previous
-plays and filter menu until the new rows and count arrive.
+plays and filter menu until the new rows and count arrive. GPUI reads the plays
+near the ones on screen. A play that arrives while the person has scrolled past
+the newest day's heading leaves the plays on screen in their place; with that
+heading on screen, the new play shows under it. When the read fails before any
+plays show, or the read for a newly chosen filter fails, GPUI says *Could not
+read your library* with *Retry* in their place.
 
 bae records plays and syncs them by their audience. Plays show in *History* and
 nowhere else: no page in Settings lists them. *History*, from the person's
@@ -5441,7 +5447,7 @@ of §5.3 draws it. Core gives each play its track as every list that shows
 tracks does (§9.7), beside the play's id, start, day, whether it opens its day,
 and whose it is. With no plays to show, History
 says *No plays yet*, or *No plays from* and the person's name if the filter
-names one person. The filter remains available when there are no plays. On a Mac, the first day's heading ends with the selected filter, and a click on it opens the choice; with no plays, the choice stands under the line that says so. Choosing a person's name shows only that person's plays.
+names one person. The filter remains available when there are no plays. On macOS, Windows and Linux, the first day's heading ends with the selected filter, and a click on it opens the choice; with no plays, the choice stands under the line that says so. Choosing a person's name shows only that person's plays.
 
 If the selected person leaves the household, the menu still lists them, marked,
 while History shows their plays.

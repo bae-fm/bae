@@ -11,7 +11,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
-use crate::{albums::keyed_detail, FakeAppHandle, RecordedCall};
+use crate::{albums::keyed_detail, FakeAppHandle};
 
 impl LibraryCalls for FakeAppHandle {
     fn album_list(
@@ -88,13 +88,12 @@ impl LibraryCalls for FakeAppHandle {
         self.browse.album_selection()
     }
 
-    /// The fake holds no plays, so opening History's reads fails the test.
     fn history_list(
         self: &Arc<Self>,
         member: Option<String>,
         _: Arc<dyn BugReporter>,
     ) -> HistoryQueries {
-        self.settings.line.unexpected(RecordedCall::new("history_list", &format!("{member:?}")))
+        self.history.list(&self.settings.line, member)
     }
 
     fn track_ids_of_choices(

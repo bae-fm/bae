@@ -218,6 +218,7 @@ pub struct FakeLibrary {
     pub galleries: Arc<FakeAnswers<BridgeReleaseGalleryRequest, Option<BridgeReleaseGallery>>>,
     pub album_writes: FakeAlbumCommands,
     pub playlists: FakePlaylists,
+    pub history: Arc<crate::FakeHistory>,
     pub track_lists: FakeTrackLists,
     pub tracks_of_choices: Option<Result<Vec<String>, BridgeError>>,
     /// What each start of playback answers.
@@ -294,6 +295,7 @@ impl FakeLibrary {
                 pages: Arc::default(),
             },
             track_lists: FakeTrackLists { line: OwedAnswers::default(), range: None },
+            history: Arc::default(),
             tracks_of_choices: None,
             play: None,
             playback_write: None,
@@ -364,6 +366,7 @@ impl FakeLibrary {
             track_lists: self.track_lists.for_session(session.clone()),
             people: Arc::new(FakePeople::new(session.clone(), self.people.clone())),
             images: self.images.for_session(session.clone()),
+            history: self.history.clone(),
             storage: crate::FakeStorage::new(session.clone()),
             settings,
         }))
@@ -378,6 +381,7 @@ pub struct FakeAppHandle {
     playlists: Arc<FakePlaylists>,
     track_lists: Arc<FakeTrackLists>,
     pub(super) people: Arc<FakePeople>,
+    pub(super) history: Arc<crate::FakeHistory>,
     pub(super) settings: Arc<FakeSettings>,
     storage: crate::FakeStorage,
     images: Arc<FakeImages>,

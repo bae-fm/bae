@@ -21,6 +21,8 @@ mod fake_queue;
 #[cfg(any(test, feature = "test-utils"))]
 mod fixtures;
 #[cfg(any(test, feature = "test-utils"))]
+mod history;
+#[cfg(any(test, feature = "test-utils"))]
 mod host;
 #[cfg(any(test, feature = "test-utils"))]
 mod images;
@@ -79,6 +81,7 @@ pub use {
     fake_preview_audio::FakePreviewAudio,
     fake_queue::FakeQueue,
     fixtures::*,
+    history::FakeHistory,
     host::*,
     images::FakeImages,
     import_candidates::{

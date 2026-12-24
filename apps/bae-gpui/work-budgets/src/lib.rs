@@ -220,6 +220,80 @@ pub fn person_drag(
     )
 }
 
+
+/// A press on History's page: its choice of whose plays or a play's menu line, whose answers
+/// each draw once.
+#[cfg(debug_assertions)]
+pub fn history_press(answers: usize) -> WorkBudget {
+    WorkBudget::discrete("history_press")
+        .allow_draws(2 + answers, "GPUI draws the press, the release and each answer")
+}
+
+/// A Ctrl-click that picks a play, which then shows as picked.
+#[cfg(debug_assertions)]
+pub fn history_pick() -> WorkBudget {
+    WorkBudget::discrete("history_pick")
+        .allow_draws(3, "GPUI draws the press, the release and the picked row")
+}
+
+/// A press on a person in History's choice, whose menu closes over the rows.
+#[cfg(debug_assertions)]
+pub fn history_choice() -> WorkBudget {
+    WorkBudget::discrete("history_choice").allow_draws(
+        5,
+        "GPUI draws the press, the release, the row the closed menu leaves under the pointer, \
+         the new count and the new plays",
+    )
+}
+
+/// A press on History's Retry, whose plays appear where the button was.
+#[cfg(debug_assertions)]
+pub fn history_retry() -> WorkBudget {
+    WorkBudget::discrete("history_retry").allow_draws(
+        5,
+        "GPUI draws the press, the release, the count, the plays and the row that appears \
+         under the pointer",
+    )
+}
+
+/// A right press on a play, whose menu opens over the rows.
+#[cfg(debug_assertions)]
+pub fn history_menu_open() -> WorkBudget {
+    WorkBudget::discrete("history_menu_open").allow_draws(
+        3,
+        "GPUI draws the press, the release and the row that the menu takes the hover from",
+    )
+}
+
+/// A press on a line of a play's menu, which closes over the rows.
+#[cfg(debug_assertions)]
+pub fn history_menu_line() -> WorkBudget {
+    WorkBudget::discrete("history_menu_line").allow_draws(
+        3,
+        "GPUI draws the press, the release and the row the closed menu leaves under the pointer",
+    )
+}
+
+/// Two presses on a play, which open its album.
+#[cfg(debug_assertions)]
+pub fn history_double_click() -> WorkBudget {
+    WorkBudget::discrete("history_double_click")
+        .allow_draws(4, "GPUI draws each of the two presses and releases")
+}
+
+/// Local midnight passing under History's page.
+#[cfg(debug_assertions)]
+pub fn history_midnight() -> WorkBudget {
+    WorkBudget::discrete("history_midnight").allow_draws(1, "The page words its day headings again")
+}
+
+/// A drag that shortens History's window by `draws` steps and changes of the rows in view.
+#[cfg(debug_assertions)]
+pub fn resize_history(draws: usize) -> WorkBudget {
+    WorkBudget::discrete("resize_history")
+        .allow_draws(draws, "GPUI draws each size and each change of the rows in view")
+}
+
 /// A press on a tile of the pictures sheet: the viewer's picture and flag arrive in one answer,
 /// and a source's picture in one more.
 #[cfg(debug_assertions)]

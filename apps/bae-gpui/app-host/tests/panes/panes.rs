@@ -1,5 +1,8 @@
 //! The side pane's cases.
 
+mod history_pane_interaction_tests;
+mod history_stage;
+mod list_resize_tests;
 mod playback_progress_view_tests;
 mod progress_track_tests;
 mod queue_card_tests;

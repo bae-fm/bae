@@ -1,0 +1,254 @@
+//! History's page: the plays by day, the choice of a person, and what a play
+//! does, as the Mac's `HistoryPaneInteractionTests` states them.
+
+use gpui::{Modifiers, TestAppContext};
+use std::time::Duration;
+
+use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeTrackList};
+use bae_gpui_work_budgets::{history_choice, history_midnight, history_press, history_retry};
+
+use super::history_stage::{give_three, menu, play, three_plays, title, Stage, GUEST, NOON, OTHER};
+
+fn titles(numbers: &[usize]) -> Vec<String> {
+    numbers.iter().map(|number| title(*number)).collect()
+}
+
+#[gpui::test]
+async fn history_in_the_persons_menu_lists_the_plays(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(give_three).await;
+
+    assert_eq!(stage.titles(), titles(&[1, 2, 3]));
+    let today = stage.words("Today").origin.y;
+    let yesterday = stage.words("Yesterday").origin.y;
+    let rows = stage.window.input.painted_texts();
+    let top = |number: usize| {
+        rows.iter().find(|(text, _)| *text == title(number)).expect("the play is drawn").1.origin.y
+    };
+    assert!(today < top(1) && top(2) < yesterday && yesterday < top(3));
+    assert!(stage.shows("Everyone"));
+    assert_eq!(stage.window.calls("subscribe_list_count"), ["history None"]);
+
+    stage.window.input.activate_accessibility();
+    stage.window.app.settle().unwrap();
+    let read = stage.window.input.read_in_order();
+    let names = |role: &str| {
+        read.iter()
+            .filter(|node| node["aria"]["role"] == role)
+            .map(|node| node["aria"]["label"].as_str().expect("a name").to_owned())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(names("Button"), ["Everyone"]);
+    assert_eq!(names("ListItem"), titles(&[1, 2, 3]));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_persons_name_in_the_choice_shows_their_plays(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(give_three).await;
+
+    stage.click_words("Everyone", history_press(0));
+    // The new person's count and rows each draw once.
+    // Everyone, First Name, Guest Name, Other Name. The guest's name is also on a row.
+    stage.window.counted(history_choice(), |window| window.click("menu-line-2"));
+
+    assert_eq!(stage.titles(), titles(&[3]));
+    assert!(stage.shows("Guest Name"));
+    let reads = stage.window.calls("subscribe_list_count");
+    assert_eq!(reads.last().map(String::as_str), Some("history Some(\"member-2\")"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_quick_second_choice_drops_the_first_ones_answer(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(|history| {
+        give_three(history);
+        history.give(Some(OTHER), vec![play(4, OTHER, 1, true)], menu(Some(OTHER)));
+    })
+    .await;
+    let line = stage.window.app.host.line.clone();
+    let ui = stage.ui.clone();
+    for operation in ["subscribe_list_count", "subscribe_list_view"] {
+        line.hold(operation);
+    }
+
+    for member in [GUEST, OTHER] {
+        stage
+            .window
+            .app
+            .cx
+            .update(|cx| ui.update(cx, |ui, cx| ui.show_history(Some(member.into()), cx)));
+        stage.window.app.cx.run_until_parked();
+    }
+    assert_eq!(stage.titles(), titles(&[1, 2, 3]));
+    for operation in ["subscribe_list_count", "subscribe_list_view"] {
+        line.release(operation);
+    }
+    stage.window.app.settle().unwrap();
+
+    assert_eq!(stage.titles(), titles(&[4]));
+    assert!(stage.shows("Other Name"));
+    assert!(!stage.shows("Guest Name"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn midnight_changes_today_once(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(give_three).await;
+    assert!(stage.shows("Today") && stage.shows("Yesterday"));
+    // A minute and more past the midnight after the noon the stage opens at.
+    let past = 12 * 60 * 60 * 1000 + 90_000;
+    let now = stage.now.clone();
+    stage.window.app.counted(history_midnight(), |app| {
+        now.set(NOON + past);
+        app.cx.executor().advance_clock(Duration::from_millis(past.unsigned_abs()));
+    });
+
+    assert!(!stage.shows("Today"));
+    assert!(stage.shows("Yesterday"));
+    assert!(stage.shows("Wednesday, December 31, 2025"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_play_above_moves_no_row_on_the_screen(_cx: &mut TestAppContext) {
+    let plays = |from: usize| {
+        (from..=30).map(|number| play(number, "member-1", 1, number == from)).collect::<Vec<_>>()
+    };
+    let mut stage = Stage::open(|history| history.give(None, plays(2), menu(None))).await;
+    stage.scroll_down(12.);
+    let before = stage.placed_titles();
+    assert!(!before.iter().any(|(text, _)| *text == title(2)), "{before:?}");
+
+    stage.history.give(None, plays(1), menu(None));
+    stage.window.app.settle().unwrap();
+
+    assert_eq!(stage.placed_titles(), before);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_play_above_the_first_row_of_the_list_shows_at_the_top(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(give_three).await;
+    let mut plays = three_plays();
+    plays[0].opens_day = false;
+    plays.insert(0, play(4, "member-1", 1, true));
+
+    stage.history.give(None, plays, menu(None));
+    stage.window.app.settle().unwrap();
+
+    assert_eq!(stage.titles(), titles(&[4, 1, 2, 3]));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn the_page_reads_the_rows_near_the_view(_cx: &mut TestAppContext) {
+    let plays: Vec<_> = (1..=200).map(|number| play(number, "member-1", 1, number == 1)).collect();
+    let stage = Stage::open(|history| history.give(None, plays, menu(None))).await;
+
+    let moves = stage.window.calls("history_list_view.set_visible");
+    let last = moves.last().expect("the page reports the rows it shows");
+    let (first, end) = last.split_once(", ").expect("two positions");
+    assert_eq!(first, "0");
+    assert!(end.parse::<usize>().expect("a position") < 20, "{moves:?}");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_failed_first_read_offers_retry(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(|history| {
+        give_three(history);
+        let busy = BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "busy");
+        history.fail(Some(busy));
+    })
+    .await;
+    assert!(stage.shows("Could not read your library"));
+    assert_eq!(stage.logged.borrow().len(), 1);
+
+    stage.history.fail(None);
+    let at = stage.button("Retry").center();
+    stage.point_at(at);
+    stage.window.counted(history_retry(), |window| {
+        window.visual.simulate_click(at, Modifiers::none());
+    });
+
+    assert_eq!(stage.titles(), titles(&[1, 2, 3]));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn double_click_opens_the_tracks_album(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(give_three).await;
+    let at = stage.words(&title(1)).center();
+
+    stage.double_click(at);
+
+    expect_album(&mut stage, 1);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn go_to_album_in_the_menu_opens_the_tracks_album(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(give_three).await;
+
+    // Play, Play next, Add to queue, a divider, Credits, Save as…, a divider.
+    stage.choose(1, "menu-line-7");
+
+    expect_album(&mut stage, 1);
+    stage.finish();
+}
+
+fn expect_album(stage: &mut Stage, number: usize) {
+    let ui = stage.ui.clone();
+    let request = stage.window.app.cx.read(|cx| ui.read(cx).album_request());
+    let request = request.expect("the album is shown");
+    assert_eq!(request.album_id, format!("album-{number}"));
+    assert_eq!(request.chosen_release_id, Some(format!("release-{number}")));
+    assert_eq!(request.track_id, Some(format!("track-{number}")));
+}
+
+#[gpui::test]
+async fn play_in_the_menu_plays_the_track(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(give_three).await;
+
+    stage.choose(2, "menu-line-0");
+
+    assert_eq!(stage.window.calls("play_release"), [r#"release-2, Some("track-2"), false"#]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn play_next_in_the_menu_puts_the_track_first(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(give_three).await;
+
+    stage.choose(1, "menu-line-1");
+
+    let added = format!("{:?}, {:?}", BridgeTrackList::Release, ["track-1"]);
+    assert_eq!(stage.window.calls("add_picked_next"), [added]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn add_to_queue_in_the_menu_puts_the_track_last(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(give_three).await;
+
+    stage.choose(1, "menu-line-2");
+
+    let added = format!("{:?}, {:?}", BridgeTrackList::Release, ["track-1"]);
+    assert_eq!(stage.window.calls("add_picked_to_queue"), [added]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn picked_plays_act_in_the_history_of_the_shown_person(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(give_three).await;
+    for number in [1, 3] {
+        stage.pick(&title(number));
+    }
+
+    stage.choose(3, "menu-line-0");
+
+    let list = BridgeTrackList::History { member: None };
+    let picked = format!("{list:?}, {:?}", ["track-1", "track-3"]);
+    assert_eq!(stage.window.calls("play_picked_tracks"), [picked]);
+    stage.finish();
+}

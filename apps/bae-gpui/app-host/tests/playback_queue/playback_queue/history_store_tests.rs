@@ -153,8 +153,13 @@ fn day_headings() {
     );
     let now = SystemTime::UNIX_EPOCH + Duration::from_millis(1_767_225_605_000);
     let day = |year, month, day| {
-        HistoryWords::day(&BridgeDay { year, month, day }, now, &DesktopTimeZone::UTC, &strings)
-            .unwrap()
+        HistoryWords::day(
+            &BridgeDay { year, month, day },
+            now,
+            Some(&DesktopTimeZone::UTC),
+            &strings,
+        )
+        .unwrap()
     };
     assert_eq!(day(2026, 1, 1), "Today");
     assert_eq!(day(2025, 12, 31), "Yesterday");

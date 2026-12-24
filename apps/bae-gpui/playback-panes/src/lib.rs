@@ -1,5 +1,6 @@
 //! The side pane’s play queue and history.
 
+mod history_page;
 mod playback_queue;
 mod progress_strip;
 mod queue_now_playing_card;
@@ -9,6 +10,7 @@ mod queue_table;
 mod queue_table_layout;
 mod shuffle_button;
 
+pub use history_page::GpuiHistoryPage;
 pub use playback_queue::GpuiPlaybackQueue;
 pub use progress_strip::GpuiProgressStrip;
 pub use queue_now_playing_card::{GoToNowPlaying, GpuiQueueNowPlayingCard};

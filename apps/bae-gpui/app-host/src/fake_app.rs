@@ -483,6 +483,12 @@ impl FakeApp {
         counts
     }
 
+    /// The draws and renders since they were last counted, for a budget that
+    /// depends on what an interaction did.
+    pub fn take_work(&mut self) -> HashMap<WindowId, WindowWork> {
+        self.counter.take()
+    }
+
     pub fn finish(self) {
         for handle in self.cx.windows().into_iter().rev() {
             let mut window = VisualTestContext::from_window(handle, &self.cx);
