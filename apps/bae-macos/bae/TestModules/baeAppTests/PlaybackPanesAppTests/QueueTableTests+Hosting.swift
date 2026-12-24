@@ -351,17 +351,6 @@ extension QueueTableTests {
         }
     }
 
-    /// The places in the context lane of the rows in view of a table with
-    /// none up next: the rows after the context lane's heading.
-    @MainActor
-    static func placesInView(_ table: NSTableView) -> Set<Int> {
-        let range = table.rows(in: table.visibleRect)
-        return Set(
-            (range.location..<NSMaxRange(range)).filter { $0 > 0 }
-                .map { $0 - 1 }
-        )
-    }
-
     /// A right click at `point` (in the window's coordinates) on the view
     /// that takes right clicks there.
     @MainActor

@@ -133,13 +133,16 @@ struct QueueTableTests {
             let table = try #require(
                 host.firstDescendant(ofType: QueueNSTableView.self)
             )
-            let top = Self.placesInView(table)
+            // The pane's 400 points show the heading and seven 53-point rows,
+            // the last of them in part.
+            let top = Set(0..<7)
             try await Wait.until { holds.held == top }
 
             table.scrollRowToVisible(60)
             try await SnapshotTestSupport.settle(host)
-            let scrolled = Self.placesInView(table)
-            #expect(scrolled.isDisjoint(with: top))
+            // Row 60 lands just above the table's 8-point bottom inset, so
+            // the view shows nine rows, the first and the last in part.
+            let scrolled = Set(52..<61)
             try await Wait.until { holds.held == scrolled }
 
             let taken = holds.taken.count
