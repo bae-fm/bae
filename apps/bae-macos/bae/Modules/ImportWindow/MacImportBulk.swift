@@ -117,15 +117,12 @@ struct MacImportSeveral: View {
     }
 
     private var groupedList: some View {
-        let previousGroups = [nil] + offers.map(\.group)
-        return VStack(spacing: 0) {
-            ForEach(zip(offers, previousGroups).map(FollowingOffer.init)) {
-                following in
-                let offer = following.offer
-                if following.startsGroup && following.previousGroup != nil {
+        VStack(spacing: 0) {
+            ForEach(parts) { part in
+                switch part {
+                case .divider:
                     MacDivider()
-                }
-                if following.startsGroup, let title = offer.group.title {
+                case .title(let title, _):
                     MacEyebrow(title)
                         .padding(.top, ThemeSpace.related)
                         .padding(
@@ -134,17 +131,18 @@ struct MacImportSeveral: View {
                         )
                         .padding(.bottom, ThemeSpace.line)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                case .row(let offer):
+                    MacBulkActionRow(
+                        offer: offer,
+                        importDestination: offer.action == .import
+                            && showsStorageChoices ? importDestination : nil,
+                        onSelectDestination: onSelectDestination
+                    ) { onPerform(offer) }
+                    // A running action leaves the rows as they are, and takes
+                    // no second one.
+                    .allowsHitTesting(!isRunning)
+                    .disabled(!offer.enabled)
                 }
-                MacBulkActionRow(
-                    offer: offer,
-                    importDestination: offer.action == .import
-                        && showsStorageChoices ? importDestination : nil,
-                    onSelectDestination: onSelectDestination
-                ) { onPerform(offer) }
-                // A running action leaves the rows as they are, and takes no
-                // second one.
-                .allowsHitTesting(!isRunning)
-                .disabled(!offer.enabled)
             }
         }
         .background(Theme.hover)
@@ -154,20 +152,49 @@ struct MacImportSeveral: View {
                 .strokeBorder(Theme.hairline, lineWidth: 1)
         }
     }
+
+    /// The card's parts from top to bottom: a row for each offer in the order
+    /// core sends them, and before an offer whose group differs from the
+    /// previous offer's, the divider and the group's title.
+    private var parts: [CardPart] {
+        let previousGroups = [nil] + offers.map(\.group)
+        return zip(offers, previousGroups)
+            .flatMap { offer, previous in
+                var parts: [CardPart] = []
+                if offer.group != previous {
+                    if previous != nil {
+                        parts.append(.divider(above: offer.group))
+                    }
+                    if let title = offer.group.title {
+                        parts.append(.title(title, of: offer.group))
+                    }
+                }
+                parts.append(.row(offer))
+                return parts
+            }
+    }
 }
 
-/// An offer as the card's walk reaches it, after the offer before it.
-private struct FollowingOffer: Identifiable {
-    let offer: ImportCandidateActionOffer
-    /// The group of the offer before this one; `nil` for the first offer.
-    let previousGroup: BridgeCandidateActionGroup?
+/// One part of the card of a selection of several folders.
+private enum CardPart: Identifiable {
+    case divider(above: BridgeCandidateActionGroup)
+    case title(LocalizedStringKey, of: BridgeCandidateActionGroup)
+    case row(ImportCandidateActionOffer)
 
-    var startsGroup: Bool { offer.group != previousGroup }
+    /// A divider and a title go by their group, so they stay while the group's
+    /// actions change. A row goes by its action.
+    enum Identity: Hashable {
+        case divider(BridgeCandidateActionGroup)
+        case title(BridgeCandidateActionGroup)
+        case row(BridgeCandidateAction)
+    }
 
-    /// A group's first row goes by its group, so the title above it stays when
-    /// another action comes first in the group.
-    var id: AnyHashable {
-        startsGroup ? AnyHashable(offer.group) : AnyHashable(offer.action)
+    var id: Identity {
+        switch self {
+        case .divider(let group): .divider(group)
+        case .title(_, let group): .title(group)
+        case .row(let offer): .row(offer.id)
+        }
     }
 }
 
