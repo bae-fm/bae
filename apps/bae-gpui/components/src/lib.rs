@@ -83,7 +83,7 @@ pub use artwork::{Artwork, ArtworkMask, ArtworkShadow};
 pub use avatar::Avatar;
 pub use back_button::GpuiBackButton;
 pub use balanced_text::{wrapped_text, GpuiBalancedText, WrappedText};
-pub use clock_label::{clock_color, clock_label};
+pub use clock_label::{clock_color, clock_label, measure_clock};
 pub use close_button::GpuiCloseButton;
 pub use committed_text_field::CommittedTextField;
 pub use content_unavailable::GpuiContentUnavailable;

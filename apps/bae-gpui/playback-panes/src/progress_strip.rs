@@ -10,14 +10,14 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     text_direction::TextDirection,
-    theme::{GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
+    theme::{GpuiWindowTheme, ThemeSpace},
 };
 use bae_gpui_bae_kit_services::PlaybackStore;
 use bae_gpui_bae_kit_views::{
     playback_fill, shot_elements::shot_painted_text, view_work_counter::ViewWorkCounter,
     GlideFrames, TickingLabel,
 };
-use bae_gpui_components::{clock_color, clock_label, GpuiProgress, ProgressFill};
+use bae_gpui_components::{clock_color, clock_label, measure_clock, GpuiProgress, ProgressFill};
 use gpui::{
     div, px, AnyView, App, Context, Entity, IntoElement, ParentElement, Pixels, Render,
     StyleRefinement, Styled, TextAlign, ViewElement, Window,
@@ -92,10 +92,7 @@ impl GpuiProgressStrip {
 
     /// The language sets how wide the clock can read, and its words.
     fn follow_strings(&mut self, cx: &mut Context<Self>) {
-        let widest = self.strings.read(cx).widest_duration_clock(true).into();
-        self.elapsed.update(cx, |label, cx| {
-            label.measure(widest, Some(GpuiThemeTextStyle::FINE.tabular_font()), cx)
-        });
+        measure_clock(&self.elapsed, true, &self.strings, cx);
         self.show_elapsed(cx);
         cx.notify();
     }

@@ -22,7 +22,7 @@ use gpui::{
 };
 
 use crate::{
-    clock_label::{clock_color, clock_label},
+    clock_label::{clock_color, clock_label, measure_clock},
     slim_track::{GpuiSlimTrack, SlimTrackEvent, TrackLevel},
 };
 
@@ -232,10 +232,7 @@ impl GpuiSeekBar {
         let label = SharedString::from(position_label(self.strings.read(cx)));
         self.track.update(cx, |track, cx| track.set_label(label, cx));
         for (label, counts_down) in [(&self.elapsed, true), (&self.duration, false)] {
-            let widest = self.strings.read(cx).widest_duration_clock(counts_down).into();
-            label.update(cx, |label, cx| {
-                label.measure(widest, Some(GpuiThemeTextStyle::FINE.tabular_font()), cx)
-            });
+            measure_clock(label, counts_down, &self.strings, cx);
         }
         self.update_clocks(cx);
         cx.notify();
