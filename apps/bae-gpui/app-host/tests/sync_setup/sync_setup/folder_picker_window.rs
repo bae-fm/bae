@@ -14,12 +14,11 @@ pub(super) use bae_gpui_fixtures::settings::sync_setup::{
     dropbox_folder as dropbox, one_drive_folder as one_drive,
 };
 
-use super::hosted::Hosted;
-use crate::{layer_window::LayerWindow, FakeApp};
+use crate::{component_window::PaneHost, layer_window::LayerWindow, FakeApp};
 
 /// The picker over its window, signed in and showing the provider's first folders.
 pub(super) struct FolderPickerWindow {
-    pub window: LayerWindow<Hosted<GpuiFolderPicker>>,
+    pub window: LayerWindow<PaneHost<GpuiFolderPicker>>,
     pub fake: Arc<FakeSync>,
     pub browser: Entity<StorageFolderBrowser>,
 }
@@ -63,7 +62,7 @@ impl FolderPickerWindow {
         let browser = app.cx.update(|cx| cx.new(|_| browser));
         let shown = browser.clone();
         let window = LayerWindow::open_in(app, "en-US", move |parts, window, cx| {
-            Hosted::new(parts, window, cx, |parts, window, cx| {
+            let pane = cx.new(|cx| {
                 GpuiFolderPicker::new(
                     shown,
                     parts.stack.downgrade(),
@@ -72,7 +71,8 @@ impl FolderPickerWindow {
                     window,
                     cx,
                 )
-            })
+            });
+            PaneHost { pane, stack: parts.stack, root: parts.root, following: Vec::new() }
         })
         .await;
         let mut picker = Self { window, fake, browser };
@@ -110,13 +110,13 @@ impl FolderPickerWindow {
 
     pub(super) fn start_naming(&mut self) {
         self.window.component.update("Press New folder", |hosted, window, cx| {
-            hosted.view.update(cx, |picker, cx| picker.start_naming(window, cx));
+            hosted.pane.update(cx, |picker, cx| picker.start_naming(window, cx));
         });
     }
 
     pub(super) fn is_naming(&mut self) -> bool {
         let view = self.window.view.clone();
-        self.window.component.app.cx.read(|cx| view.read(cx).view.read(cx).is_naming())
+        self.window.component.app.cx.read(|cx| view.read(cx).pane.read(cx).is_naming())
     }
 
     pub(super) fn path(&mut self) -> Vec<String> {

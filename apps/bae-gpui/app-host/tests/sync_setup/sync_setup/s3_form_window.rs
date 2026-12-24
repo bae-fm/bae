@@ -3,9 +3,11 @@ use std::{cell::RefCell, rc::Rc};
 use bae_gpui_bae_kit::{BridgeSaveSyncConfig, BridgeStorageFailure};
 use bae_gpui_bae_kit_services::S3SetupFields;
 use bae_gpui_settings_window::GpuiS3Form;
+use gpui::AppContext;
 
-use super::hosted::Hosted;
-use crate::{layer_window::LayerWindow, storage_fixtures::storage_refusal};
+use crate::{
+    component_window::PaneHost, layer_window::LayerWindow, storage_fixtures::storage_refusal,
+};
 
 /// The endpoint, region, bucket, access key ID and secret access key of a setup.
 pub(super) type Values = (Option<String>, String, String, String, String);
@@ -18,7 +20,7 @@ pub(super) fn values(config: BridgeSaveSyncConfig) -> Values {
 
 /// The form over its window, with what its handlers were asked.
 pub(super) struct S3FormWindow {
-    pub window: LayerWindow<Hosted<GpuiS3Form>>,
+    pub window: LayerWindow<PaneHost<GpuiS3Form>>,
     pub set_up: Rc<RefCell<Vec<Values>>>,
     pub cancelled: Rc<RefCell<usize>>,
 }
@@ -39,7 +41,7 @@ impl S3FormWindow {
         let cancelled = Rc::new(RefCell::new(0));
         let (asked, left) = (set_up.clone(), cancelled.clone());
         let window = LayerWindow::open("en-US", move |parts, window, cx| {
-            Hosted::new(parts, window, cx, |parts, window, cx| {
+            let pane = cx.new(|cx| {
                 GpuiS3Form::new(
                     fields,
                     Rc::new(move |config, _, _| asked.borrow_mut().push(values(config))),
@@ -50,7 +52,8 @@ impl S3FormWindow {
                     window,
                     cx,
                 )
-            })
+            });
+            PaneHost { pane, stack: parts.stack, root: parts.root, following: Vec::new() }
         })
         .await;
         Self { window, set_up, cancelled }
@@ -63,7 +66,7 @@ impl S3FormWindow {
     pub(super) fn refuse(&mut self, failure: BridgeStorageFailure) {
         let error = storage_refusal(failure);
         self.window.component.update("Show the refusal", |hosted, _, cx| {
-            hosted.view.update(cx, |form, cx| form.refuse(&error, cx));
+            hosted.pane.update(cx, |form, cx| form.refuse(&error, cx));
         });
     }
 
