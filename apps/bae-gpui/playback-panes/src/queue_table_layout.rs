@@ -1,73 +1,47 @@
 //! What the queue table's rows are and what a drag over them does: the Mac's
-//! `QueueTableRow`, `QueueRowMove` and `QueueTableLayout`.
+//! `QueueTableRow` and `QueueTableLayout`.
 
 use bae_gpui_bae_kit::BridgeQueueLane;
 
-/// One row of a lane moved from index `from` to slot `to`, the rest keeping
-/// their order around it: the only reorder a drag makes. A lane's order while a
-/// reorder's write is out is this move, read one slot at a time, so it costs
-/// the same however many rows the lane has.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct QueueRowMove {
-    pub from: usize,
-    pub to: usize,
-    /// The lane's row count the move was made over; a lane of another length no
-    /// longer has these slots.
-    pub count: usize,
-}
-
-impl QueueRowMove {
-    /// The index of the row shown at `slot`.
-    pub fn source(&self, slot: usize) -> usize {
-        let Self { from, to, .. } = *self;
-        if slot == to {
-            from
-        } else if (from..to).contains(&slot) {
-            slot + 1
-        } else if to < from && (to + 1..=from).contains(&slot) {
-            slot - 1
-        } else {
-            slot
-        }
-    }
-
-    /// The slot that shows the row at index `source`.
-    fn slot(&self, source: usize) -> usize {
-        Self { from: self.to, to: self.from, count: self.count }.source(source)
-    }
-}
-
-/// The rows one lane shows: its entries in the order of a reorder whose write
-/// is out, without the entries the person removed.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct LaneRows {
+/// One lane's items: one for each of the lane's entries and, while a reorder's
+/// write is out, one more for the moved entry, above the entry it was dropped
+/// above. The table draws nothing for the moved entry where the lane's rows
+/// have it, so the lane shows the move whether or not core's rows do yet.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct LaneItems {
     count: usize,
-    movement: Option<QueueRowMove>,
-    /// The slots of the removed entries, in order.
-    hidden: Vec<usize>,
+    /// The index of the lane's entry that the moved entry shows above, which is
+    /// `count` below the last entry.
+    moved: Option<usize>,
 }
 
-impl LaneRows {
-    /// A lane of `count` entries, `movement` made over it, leaving out the
-    /// entries at the `removed` indices.
-    pub(crate) fn new(count: usize, movement: Option<QueueRowMove>, removed: &[usize]) -> Self {
-        let movement = movement.filter(|movement| movement.count == count);
-        let mut hidden: Vec<usize> = removed
-            .iter()
-            .map(|source| movement.map_or(*source, |movement| movement.slot(*source)))
-            .collect();
-        hidden.sort_unstable();
-        Self { count, movement, hidden }
+/// What one of a lane's items shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LaneItem {
+    /// The lane's entry at this index.
+    Entry(usize),
+    /// The entry of the reorder whose write is out.
+    Moved,
+}
+
+impl LaneItems {
+    /// A lane of `count` entries, with a moved entry dropped in the gap
+    /// `moved`; a lane that has since lost entries shows it last.
+    pub fn new(count: usize, moved: Option<usize>) -> Self {
+        Self { count, moved: moved.map(|gap| gap.min(count)) }
     }
 
     pub(crate) fn len(&self) -> usize {
-        self.count - self.hidden.len()
+        self.count + usize::from(self.moved.is_some())
     }
 
-    /// The index in the lane of the entry that the lane's row `row` shows.
-    pub(crate) fn source(&self, row: usize) -> usize {
-        let slot = self.hidden.iter().fold(row, |slot, hidden| slot + usize::from(*hidden <= slot));
-        self.movement.map_or(slot, |movement| movement.source(slot))
+    /// What the lane's item `at` shows.
+    pub fn item(&self, at: usize) -> LaneItem {
+        match self.moved {
+            Some(gap) if at == gap => LaneItem::Moved,
+            Some(gap) if at > gap => LaneItem::Entry(at - 1),
+            _ => LaneItem::Entry(at),
+        }
     }
 }
 
@@ -75,13 +49,20 @@ impl LaneRows {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum QueueRow {
     Header(BridgeQueueLane),
-    /// The entry at index `source` of `lane`.
-    Entry {
+    Item {
         lane: BridgeQueueLane,
-        source: usize,
+        item: LaneItem,
     },
     /// The read of the context's tracks failed.
     Failure,
+}
+
+/// The context lane's rows under its heading.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct ContextRows {
+    pub(crate) entries: LaneItems,
+    /// A row after the entries says that reading them failed.
+    pub(crate) failure: bool,
 }
 
 /// The table's rows: Up next's heading and entries, then the context's.
@@ -89,10 +70,8 @@ pub(crate) enum QueueRow {
 pub(crate) struct QueueRows {
     /// Up next has a heading only while it holds entries.
     pub(crate) manual_header: bool,
-    pub(crate) manual: LaneRows,
-    pub(crate) context: Option<LaneRows>,
-    /// A row after the context's entries says that reading them failed.
-    pub(crate) failure: bool,
+    pub(crate) manual: LaneItems,
+    pub(crate) context: Option<ContextRows>,
 }
 
 impl QueueRows {
@@ -103,8 +82,8 @@ impl QueueRows {
             usize::from(self.manual_header),
             self.manual.len(),
             usize::from(self.context.is_some()),
-            self.context.as_ref().map_or(0, LaneRows::len),
-            usize::from(self.context.is_some() && self.failure),
+            self.context.map_or(0, |context| context.entries.len()),
+            usize::from(self.context.is_some_and(|context| context.failure)),
         ]
     }
 
@@ -123,16 +102,16 @@ impl QueueRows {
         if within(manual_header).is_some() {
             return Some(QueueRow::Header(BridgeQueueLane::Manual));
         }
-        if let Some(row) = within(manual) {
-            let source = self.manual.source(row);
-            return Some(QueueRow::Entry { lane: BridgeQueueLane::Manual, source });
+        if let Some(at) = within(manual) {
+            let item = self.manual.item(at);
+            return Some(QueueRow::Item { lane: BridgeQueueLane::Manual, item });
         }
         if within(context_header).is_some() {
             return Some(QueueRow::Header(BridgeQueueLane::Context));
         }
-        if let Some(row) = within(context) {
-            let source = self.context.as_ref()?.source(row);
-            return Some(QueueRow::Entry { lane: BridgeQueueLane::Context, source });
+        if let Some(at) = within(context) {
+            let item = self.context?.entries.item(at);
+            return Some(QueueRow::Item { lane: BridgeQueueLane::Context, item });
         }
         within(failure).map(|_| QueueRow::Failure)
     }
@@ -163,8 +142,8 @@ pub enum QueuePayload {
 /// What the person's drag over the queue would do if dropped at a row.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum QueueDrop {
-    /// Move a row of its lane.
-    Reorder { lane: BridgeQueueLane, movement: QueueRowMove },
+    /// Move a row of its lane, dropped in the lane's gap `gap`, to index `to`.
+    Reorder { lane: BridgeQueueLane, to: usize, gap: usize },
     /// Put tracks in Up next before its row `gap`.
     Insert { gap: usize },
     /// The row would stay where it is.
@@ -206,8 +185,7 @@ impl QueueTableLayout {
                     return Some((QueueDrop::Stay, line));
                 }
                 let to = if gap > from { gap - 1 } else { gap };
-                let movement = QueueRowMove { from, to, count };
-                Some((QueueDrop::Reorder { lane, movement }, line))
+                Some((QueueDrop::Reorder { lane, to, gap }, line))
             }
         }
     }

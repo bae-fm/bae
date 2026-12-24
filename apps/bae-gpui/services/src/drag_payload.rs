@@ -1,16 +1,25 @@
 use std::{
+    cell::Cell,
     future::Future,
     rc::{Rc, Weak},
 };
 
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeQueueLane, BridgeSortCriterion, BridgeTrackChoice, BridgeTrackList,
+    BridgeError, BridgeQueueEntry, BridgeQueueLane, BridgeSortCriterion, BridgeTrackChoice,
+    BridgeTrackList,
 };
 use bae_gpui_bae_kit_services::{Library, LibraryCalls, LibrarySessionHandle};
 
 /// The open library keeps this token. Closing it invalidates the drags it started.
 #[derive(Default)]
 pub struct DragSession(Rc<()>);
+
+impl DragSession {
+    /// Whether a drag that kept `session` began in this library.
+    fn started(&self, session: &Weak<()>) -> bool {
+        session.ptr_eq(&Rc::downgrade(&self.0))
+    }
+}
 
 pub struct AlbumDragPayload {
     session: Weak<()>,
@@ -46,7 +55,7 @@ impl AlbumDragPayload {
         destination: &DragSession,
         library: &Library<H>,
     ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static + use<H> {
-        let query = self.session.ptr_eq(&Rc::downgrade(&destination.0)).then(|| {
+        let query = destination.started(&self.session).then(|| {
             library.track_ids_of_choices(vec![self.choice.clone()], self.sort.clone(), self.grouped)
         });
         resolve(self.session.clone(), query)
@@ -78,9 +87,8 @@ impl TrackDragPayload {
         library: &Library<H>,
     ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static + use<H> {
         // A track choice carries its own source order. Grid sort applies to album choices.
-        let query = self
-            .session
-            .ptr_eq(&Rc::downgrade(&destination.0))
+        let query = destination
+            .started(&self.session)
             .then(|| library.track_ids_of_choices(vec![self.choice.clone()], Vec::new(), false));
         resolve(self.session.clone(), query)
     }
@@ -91,26 +99,25 @@ impl TrackDragPayload {
 pub struct QueueEntryDragPayload {
     session: Weak<()>,
     pub lane: BridgeQueueLane,
-    pub entry_id: String,
-    pub track_id: String,
-    /// The entry's index among its lane's entries as the drag began.
-    pub from: usize,
+    pub entry: BridgeQueueEntry,
+    /// The entry's index among its lane's entries as the table last drew its
+    /// row, which playback moves while the drag goes on.
+    pub from: Rc<Cell<usize>>,
 }
 
 impl QueueEntryDragPayload {
     pub fn new(
         session: &DragSession,
         lane: BridgeQueueLane,
-        entry_id: String,
-        track_id: String,
-        from: usize,
+        entry: BridgeQueueEntry,
+        from: Rc<Cell<usize>>,
     ) -> Self {
-        Self { session: Rc::downgrade(&session.0), lane, entry_id, track_id, from }
+        Self { session: Rc::downgrade(&session.0), lane, entry, from }
     }
 
     /// Whether the drag began in `destination`'s open library.
     pub fn began_in(&self, destination: &DragSession) -> bool {
-        self.session.ptr_eq(&Rc::downgrade(&destination.0))
+        destination.started(&self.session)
     }
 }
 

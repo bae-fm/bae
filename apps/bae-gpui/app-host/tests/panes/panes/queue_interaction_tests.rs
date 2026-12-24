@@ -201,6 +201,7 @@ async fn drag_queued_entry_moves_it_to_the_drop_gap(_cx: &mut TestAppContext) {
     assert_eq!(queue.window.calls("reorder_entry"), ["m1, Manual, 1"]);
     // Core's rows arrive before its write returns.
     queue.status(entries(&["m2", "m1", "m3"]), false);
+    assert_eq!(queue.titles(), moved);
     queue.window.app.host.line.release("reorder_entry");
     queue.settle();
     assert_eq!(queue.titles(), moved);

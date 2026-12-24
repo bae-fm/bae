@@ -163,7 +163,7 @@ impl QueueWindow {
         fake.queue_move = Some(Ok(true));
         fake.queue_add = Some(Ok(std::num::NonZeroU32::new(1)));
         let has_context = upcoming.is_some();
-        fake.upcoming = upcoming;
+        fake.upcoming = upcoming.map(Ok);
         fake.tracks_of_choices = Some(Ok(ELSEWHERE.map(str::to_owned).to_vec()));
         change(&mut fake);
         let preset = fake.seed.as_ref().unwrap().saving.last_save_preset.clone();
@@ -330,8 +330,8 @@ impl QueueWindow {
         end
     }
 
-    /// Drag the tracks from elsewhere to `end` and let go.
-    pub(super) fn drop_tracks(&mut self, end: Point<Pixels>) {
+    /// Drag the tracks from elsewhere to `end`, without letting go.
+    pub(super) fn drag_tracks(&mut self, end: Point<Pixels>) {
         let visual = &mut self.window.input.visual;
         let start = visual.debug_bounds("tracks-elsewhere").expect("the tracks show").center();
         visual.simulate_mouse_down(start, MouseButton::Left, Modifiers::none());
@@ -342,7 +342,17 @@ impl QueueWindow {
         );
         visual.simulate_mouse_move(end, MouseButton::Left, Modifiers::none());
         self.settle();
-        self.release(end);
+    }
+
+    /// Where the element named `name` is painted.
+    pub(super) fn painted(&mut self, name: &str) -> Bounds<Pixels> {
+        let found = self
+            .window
+            .input
+            .painted_elements()
+            .into_iter()
+            .find(|(_, painted, _)| painted == name);
+        found.unwrap_or_else(|| panic!("{name} shows")).2
     }
 
     pub(super) fn release(&mut self, at: Point<Pixels>) {

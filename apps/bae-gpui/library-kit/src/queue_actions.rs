@@ -1,10 +1,12 @@
 //! Reads the tracks a choice of albums or tracks names and plays or queues them,
 //! and shows the failures: the Mac's `QueueActions`.
 
-use std::{future::Future, num::NonZeroU32, pin::Pin, rc::Rc};
+use std::{cell::Cell, future::Future, num::NonZeroU32, pin::Pin, rc::Rc};
 
 use bae_gpui_album_grid::{AlbumDrag, AlbumTargets};
-use bae_gpui_bae_kit::{strings::Strings, BridgeError, BridgeQueueLane, BridgeTrackChoice};
+use bae_gpui_bae_kit::{
+    strings::Strings, BridgeError, BridgeQueueEntry, BridgeQueueLane, BridgeTrackChoice,
+};
 use bae_gpui_bae_kit_services::{
     Library, LibraryCalls, LibrarySessionHandle, Playback, PlaybackStore, Queue,
 };
@@ -110,11 +112,10 @@ impl<H: LibrarySessionHandle + LibraryCalls> QueueActions<H> {
     pub fn entry_drag(
         &self,
         lane: BridgeQueueLane,
-        entry_id: String,
-        track_id: String,
-        from: usize,
+        entry: BridgeQueueEntry,
+        from: Rc<Cell<usize>>,
     ) -> QueueEntryDragPayload {
-        QueueEntryDragPayload::new(&self.drag, lane, entry_id, track_id, from)
+        QueueEntryDragPayload::new(&self.drag, lane, entry, from)
     }
 
     /// Whether `drag` began in the open library.

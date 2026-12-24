@@ -222,8 +222,9 @@ pub struct FakeLibrary {
     pub queue_edit: Option<Result<(), BridgeError>>,
     pub queue_move: Option<Result<bool, BridgeError>>,
     /// The context's upcoming entries, which the upcoming list reads, reversed
-    /// while shuffled; without them opening the list fails the test.
-    pub upcoming: Option<Vec<BridgeQueueEntry>>,
+    /// while shuffled, or what its reads fail with; without them opening the
+    /// list fails the test.
+    pub upcoming: Option<Result<Vec<BridgeQueueEntry>, BridgeError>>,
     /// What each write of a playlist answers.
     pub playlist_write: Option<Result<(), BridgeError>>,
     /// What the Up Next read answers first.
@@ -895,14 +896,15 @@ fn no_rows(list: BridgeAlbumsList) -> BridgeAlbumsListRows {
 /// The upcoming list's queries over `rows`, in each order.
 fn upcoming_reads(
     line: OwedAnswers,
-    rows: Vec<BridgeQueueEntry>,
+    rows: Result<Vec<BridgeQueueEntry>, BridgeError>,
 ) -> Box<dyn Fn(bool) -> UpcomingQueries + Send + Sync> {
     Box::new(move |shuffled| {
         let mut rows = rows.clone();
-        if shuffled {
+        if let (true, Ok(rows)) = (shuffled, &mut rows) {
             rows.reverse();
         }
-        let count = LibraryListCount { rows: rows.len(), items: rows.len(), extra: () };
-        list_reads(&line, "upcoming", format!("upcoming {shuffled}"), Ok(rows), Ok(count), None)
+        let count = rows.as_ref().map(|rows| rows.len()).map_err(Clone::clone);
+        let count = count.map(|rows| LibraryListCount { rows, items: rows, extra: () });
+        list_reads(&line, "upcoming", format!("upcoming {shuffled}"), rows, count, None)
     })
 }

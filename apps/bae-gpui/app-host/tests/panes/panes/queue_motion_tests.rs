@@ -15,6 +15,8 @@ async fn remove_moving(interval: Duration, draws: usize) {
     queue.window.app.host.line.hold("remove_entry");
     queue.point_at(1);
     let at = queue.button("Remove from queue").expect("the row under the pointer has Remove");
+    // Once removed, the first entry's item draws nothing, and the second
+    // entry's row, item 2, moves up into its place.
     let resting = queue.row(1).top();
     // The press draws apart from the motion, which the release starts.
     let pointer = &mut queue.window.input.visual;
@@ -27,7 +29,7 @@ async fn remove_moving(interval: Duration, draws: usize) {
         |app| {
             let pointer = &mut queue.window.input.visual;
             pointer.simulate_mouse_up(at, MouseButton::Left, Modifiers::none());
-            let row = pointer.debug_bounds("queue-row-1");
+            let row = pointer.debug_bounds("queue-row-2");
             // The row under the removed one has not moved yet.
             moving = row.is_some_and(|row| row.top() > resting);
             app.settle_frames(interval).unwrap();
@@ -35,7 +37,7 @@ async fn remove_moving(interval: Duration, draws: usize) {
     );
     assert!(moving);
     assert_eq!(work.values().map(|window| window.draws).sum::<usize>(), draws);
-    assert_eq!(queue.row(1).top(), resting);
+    assert_eq!(queue.row(2).top(), resting);
     queue.window.app.host.line.release("remove_entry");
     queue.finish();
 }
@@ -57,7 +59,7 @@ async fn reduced_motion_shows_the_end_at_once(_cx: &mut TestAppContext) {
     let resting = queue.row(1).top();
     queue.point_at(1);
     queue.press("Remove from queue");
-    assert_eq!(queue.row(1).top(), resting);
+    assert_eq!(queue.row(2).top(), resting);
     queue.window.app.host.line.release("remove_entry");
     queue.finish();
 }

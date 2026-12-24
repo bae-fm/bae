@@ -7404,6 +7404,11 @@ is queued. While a remove is out, no row of the queue starts a drag. A
 removed row leaves at once; on Windows and Linux the rows under it move up over
 200 ms, and with reduced motion they're there at once.
 
+While nothing is to play after the playing track, the queue says so under the
+track's card in place of its two parts: a Mac says *Queue is empty*, with *Drag
+tracks here or play an album* under it, and Windows and Linux say *No tracks in
+the queue*. Tracks and albums dropped there go into Up next.
+
 The queue screens keep a row dragged to a new place there until its move
 returns. During the move, the iPhone keeps the lifted track in the gap
 where the person dropped it, even if playback advances. The lane accepts
