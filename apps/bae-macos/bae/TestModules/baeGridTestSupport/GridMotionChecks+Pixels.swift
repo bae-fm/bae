@@ -883,18 +883,16 @@ extension GridMotionChecks {
     }
 
     /// What the picture `frame` shows wrong of the detail's panel while the
-    /// test holds the window's motion at `sample`: no panel at the top of
-    /// `slot`, where it stood at rest, a panel that ends off the sample's
-    /// slot or over the cards, or a square corner.
+    /// test holds the window's motion at `sample`, whose detail has the frame
+    /// `drawn`: no panel at the top of `slot`, where it stood at rest, a panel
+    /// that ends off `drawn` or over the cards, or a square corner.
     static func heldPanelProblems(
         _ frame: MotionRecording.Frame,
         at sample: MotionRecording.Sample,
+        drawn: CGRect,
         slot: CGRect
     ) throws -> [String] {
         let pixels = try frame.pixels()
-        guard let drawn = sample.detail else {
-            return ["the grid draws no detail"]
-        }
         guard let panel = Panel(in: pixels, slot: slot) else {
             return ["the picture shows no panel at row \(Int(slot.minY))"]
         }

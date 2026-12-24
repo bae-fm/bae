@@ -91,17 +91,19 @@ struct LibraryPixelMotionTests {
                         "a picture of the panel above row \(above): \(found)"
                     ) {
                         guard let sample = recording.samples().last,
-                            let end = sample.detail?.maxY, end < above - 4,
+                            let drawn = sample.detail, drawn.maxY < above - 4,
                             let frame = recording.frames().last
                         else { return false }
                         found = try GridMotionChecks.heldPanelProblems(
                             frame,
                             at: sample,
+                            drawn: drawn,
                             slot: detail.slot
                         )
-                        return found.isEmpty
+                        guard found.isEmpty else { return false }
+                        above = drawn.maxY
+                        return true
                     }
-                    above = try #require(recording.samples().last?.detail).maxY
                 }
             }
         }
