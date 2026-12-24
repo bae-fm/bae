@@ -92,14 +92,15 @@ struct MacSettingsYourName: View {
         let (sync, presence, uiStore) = (sync, presence, uiStore)
         let onDismiss = onDismiss
         UnansweredCommand.task(counting: commandCount) {
-            defer { isSaving = false }
             do {
                 try await sync.renameProfile(name)
+                // The sheet closes as it stands, with its controls still off.
                 if presence.isPresented {
                     onDismiss()
                 }
             }
             catch {
+                isSaving = false
                 logger.error(
                     "profile rename failed: \(String(reflecting: error))"
                 )

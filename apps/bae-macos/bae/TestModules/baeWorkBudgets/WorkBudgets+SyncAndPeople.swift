@@ -136,7 +136,7 @@ extension WorkBudgets {
             of: .peoplePage(.saveProfileName),
             [
                 (
-                    "\(pageReruns); the sheet's fields draw again as Save closes the sheet, and the page draws the new name when it arrives; in one of six runs the page's heading ran again with it",
+                    "\(pageReruns); the sheet turns its controls off as Save starts, and the sheet's title and the page draw the new name when it arrives, before the save returns and the sheet closes; in one of six runs the page's heading ran again with it",
                     [
                         "FieldColumn": [.body: 2],
                         "MacBackButton": [.body: 2],
