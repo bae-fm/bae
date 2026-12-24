@@ -2,6 +2,7 @@ use std::{cell::RefCell, future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui::{
     instance::{Edition, OpenRequest},
+    updates::UpdateService,
     QuitChange,
 };
 use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeOpenError, RecordingBugReporter};
@@ -210,6 +211,29 @@ async fn library_session_closes_the_window_after_a_switch_replaces_its_close(
     assert!(!app.window.visual.simulate_close(), "the library closes before the window");
     app.settle().unwrap();
     assert!(app.cx.windows().is_empty());
+    app.finish();
+}
+
+#[gpui::test]
+async fn library_session_stays_open_when_a_switch_replaces_a_saving_quit(_cx: &mut TestAppContext) {
+    // No work budget: the switch arrives before the quit draws an answer.
+    let host = FakeBridgeHost::with_library(FakeLibrary::new("kept"));
+    let mut app = FakeApp::open(host).await;
+    app.settle().unwrap();
+    app.cx.update(|cx| cx.set_global(UpdateService::unchecked_for_test()));
+
+    app.host.line.hold("save_playback");
+    assert!(!app.window.visual.simulate_close(), "playback saves before the window closes");
+    app.root
+        .update(&mut app.cx, |root, _, cx| root.switch_library("kept".into(), cx))
+        .expect("the test window is open")
+        .expect("the host has started");
+    app.host.line.release("save_playback");
+    app.settle().unwrap();
+
+    assert_eq!(app.cx.windows().len(), 1, "the switch cancelled the quit");
+    let calls = app.host.line.calls();
+    assert!(!calls.iter().any(|call| call.name == "close_library"));
     app.finish();
 }
 

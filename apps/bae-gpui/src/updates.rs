@@ -163,6 +163,39 @@ impl UpdateService {
         })))))
     }
 
+    /// The service of an installed release for the test of a quit, which checks for no update.
+    #[cfg(all(debug_assertions, feature = "test-utils"))]
+    pub fn unchecked_for_test() -> Self {
+        let installation = installation::Installation {
+            distribution: release::Distribution {
+                edition: Edition::Bae,
+                target: release::Target::LinuxX64,
+            },
+            version: semver::Version::new(0, 0, 0),
+            key: ed25519_dalek::SigningKey::from_bytes(&[1; 32]).verifying_key(),
+            locator: velopack::locator::VelopackLocatorConfig {
+                RootAppDir: Default::default(),
+                UpdateExePath: Default::default(),
+                PackagesDir: Default::default(),
+                ManifestPath: Default::default(),
+                CurrentBinaryDir: Default::default(),
+                IsPortable: false,
+            },
+            storage: Default::default(),
+            #[cfg(windows)]
+            application_id: String::new(),
+        };
+        Self(Rc::new(RefCell::new(Service {
+            installation,
+            github: transport::Github::new().expect("the client of the tests starts"),
+            failed_attempt: None,
+            staged: None,
+            active: None,
+            quitting: false,
+            apply_on_exit: false,
+        })))
+    }
+
     /// Use the installer’s taskbar identity for this process.
     #[cfg(windows)]
     pub fn application_id(&self) -> String {

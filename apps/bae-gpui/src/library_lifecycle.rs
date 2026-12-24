@@ -45,7 +45,7 @@ use crate::{
 };
 
 mod closing;
-use closing::finish_app_quit;
+use closing::{finish_app_quit, WindowClose};
 /// The windows that show the open library beside its main window.
 mod library_windows;
 mod setup_screens;
@@ -59,7 +59,8 @@ pub struct SwitchLibraryError;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum QuitChange {
     Started,
-    /// The close or the save failed, so bae stays open.
+    /// bae stays open: the close or the save failed, or another request replaced the window's
+    /// close.
     Cancelled,
 }
 
@@ -163,7 +164,7 @@ pub(super) struct LibraryLifecycle<H: LibraryBootstrapHost<Handle: DesktopServic
     operation: Option<LibraryOperation>,
     shutdown: LibraryShutdownCoordinator,
     load_error: Option<LoadError>,
-    closing_window: bool,
+    closing_window: Option<WindowClose>,
 }
 
 impl<H: LibraryBootstrapHost<Handle: DesktopServices>> LibraryLifecycle<H> {
@@ -174,7 +175,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> LibraryLifecycle<H> {
             operation: None,
             shutdown: LibraryShutdownCoordinator::default(),
             load_error: None,
-            closing_window: false,
+            closing_window: None,
         }
     }
 }

@@ -15,10 +15,19 @@ use crate::{
     RootView,
 };
 
+/// What a close that the window asked for waits on.
+pub(super) enum WindowClose {
+    /// Playback saves before the library closes. Dropping the task stops what follows the save.
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    Saving { _then_close: Task<()> },
+    /// The library closes, or the open that runs ends.
+    Closing,
+}
+
 impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     /// The window's close quits bae on Windows and Linux, the platforms bae ships it on.
-    pub(super) fn start_closing_window(&mut self, cx: &mut Context<Self>) {
-        self.lifecycle.closing_window = true;
+    pub(super) fn start_closing_window(&mut self, close: WindowClose, cx: &mut Context<Self>) {
+        self.lifecycle.closing_window = Some(close);
         #[cfg(any(target_os = "linux", target_os = "windows"))]
         cx.emit(QuitChange::Started);
         #[cfg(not(any(target_os = "linux", target_os = "windows")))]
@@ -27,7 +36,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
 
     /// A close that the window asked for and that did not finish leaves the window open.
     pub(super) fn stop_closing_window(&mut self, cx: &mut Context<Self>) {
-        if !self.lifecycle.closing_window {
+        if self.lifecycle.closing_window.is_none() {
             return;
         }
         #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -39,7 +48,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         }
         #[cfg(not(any(target_os = "linux", target_os = "windows")))]
         let _ = cx;
-        self.lifecycle.closing_window = false;
+        self.lifecycle.closing_window = None;
     }
 
     /// Says that closing a library failed, over whatever the window shows next.
@@ -74,7 +83,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     }
 
     pub(crate) fn should_close(&mut self, window: AnyWindowHandle, cx: &mut Context<Self>) -> bool {
-        if !self.file_panels.can_close() || self.lifecycle.closing_window {
+        if !self.file_panels.can_close() || self.lifecycle.closing_window.is_some() {
             return false;
         }
         #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -82,8 +91,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             updates.begin_quit();
             if let Some(service) = &self.lifecycle.service {
                 let saving = service.save_playback();
-                self.start_closing_window(cx);
-                cx.spawn(async move |weak, cx| {
+                let then_close = cx.spawn(async move |weak, cx| {
                     let result = saving.await;
                     drop(weak.update(cx, |root, cx| match result {
                         Ok(()) => root.request(LibraryRequest::CloseWindow(window), cx),
@@ -93,8 +101,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                             root.report_close_failure(&error, cx);
                         }
                     }));
-                })
-                .detach();
+                });
+                self.start_closing_window(WindowClose::Saving { _then_close: then_close }, cx);
                 return false;
             }
         }
@@ -103,7 +111,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             _ => false,
         };
         if self.lifecycle.service.is_some() || working {
-            self.start_closing_window(cx);
+            self.start_closing_window(WindowClose::Closing, cx);
             self.request(LibraryRequest::CloseWindow(window), cx);
             return false;
         }
