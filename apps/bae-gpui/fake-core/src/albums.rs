@@ -13,11 +13,15 @@ use crate::{pull_queue::detail_values, FakeAnswers, OwedAnswers, PullQueue, Reco
 
 type AlbumRead<K, V> = PullQueue<KeyedDetailDelivery<K, V>>;
 
-pub struct FakeDetailAnswers<K, V>(Mutex<Vec<Weak<AlbumRead<K, V>>>>);
+pub struct FakeDetailAnswers<K, V> {
+    reads: Mutex<Vec<Weak<AlbumRead<K, V>>>>,
+    /// The error with which the next open is refused.
+    refusal: Mutex<Option<BridgeError>>,
+}
 
 impl<K, V> Default for FakeDetailAnswers<K, V> {
     fn default() -> Self {
-        Self(Mutex::default())
+        Self { reads: Mutex::default(), refusal: Mutex::default() }
     }
 }
 
@@ -44,12 +48,20 @@ where
             Ok(())
         });
         set_id(id)?;
-        self.0.lock().unwrap().push(Arc::downgrade(&source));
+        if let Some(error) = self.refusal.lock().unwrap().take() {
+            return Err(error);
+        }
+        self.reads.lock().unwrap().push(Arc::downgrade(&source));
         Ok(KeyedDetailQuery { set_id, values: detail_values(source, awaiting) })
     }
 
+    /// Refuse the next open with `error` at once, after its calls are recorded.
+    pub fn refuse_next_open(&self, error: BridgeError) {
+        self.refusal.lock().unwrap().replace(error);
+    }
+
     fn owe(&self, answer: Result<KeyedDetailDelivery<K, V>, BridgeError>) {
-        self.0.lock().unwrap().retain(|read| {
+        self.reads.lock().unwrap().retain(|read| {
             let Some(read) = read.upgrade() else { return false };
             read.owe(answer.clone());
             true

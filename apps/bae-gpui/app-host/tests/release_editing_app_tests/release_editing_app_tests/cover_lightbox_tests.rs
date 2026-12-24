@@ -266,6 +266,7 @@ async fn a_read_that_fails_closes_the_lightbox(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn a_second_failed_read_closes_the_lightbox(_cx: &mut TestAppContext) {
     let [front, booklet, _] = three_pictures();
+    let next = format!("{:?}", request(Some(booklet.picture.key.clone())));
     let mut sheet = CoverSheet::open(vec![front, booklet]).await;
     let offline = || BridgeError::diagnostic(BridgeErrorCategory::Network, "offline");
     sheet.reads.fail(offline());
@@ -273,9 +274,10 @@ async fn a_second_failed_read_closes_the_lightbox(_cx: &mut TestAppContext) {
     sheet.press(cover_lightbox_open("open_over_a_failed_read", 3), "space");
     assert!(sheet.lightbox_is_up());
 
-    sheet.refused_open.replace(Some(offline()));
+    sheet.reads.refuse_next_open(offline());
     sheet.press(cover_press("a_second_failed_read_closes_the_lightbox"), "right");
 
+    assert_eq!(sheet.gallery_requests().last(), Some(&next));
     assert!(!sheet.lightbox_is_up());
     assert!(sheet.has("cover-read-failure-retry"));
     sheet.finish();

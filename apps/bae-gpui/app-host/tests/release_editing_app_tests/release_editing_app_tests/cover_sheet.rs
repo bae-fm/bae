@@ -144,8 +144,6 @@ pub(super) struct CoverSheet {
     pub(super) reads: Rc<FakeDetailAnswers<BridgeReleaseGalleryRequest, BridgeReleaseGallery>>,
     pub(super) samples: Vec<Sample>,
     pub(super) saved: Rc<RefCell<Vec<BridgeCoverSelection>>>,
-    /// The error with which core refuses to open the gallery's read the next time, at once.
-    pub(super) refused_open: Rc<RefCell<Option<BridgeError>>>,
     /// The lookups of the catalogs' pictures that started, each still to answer.
     pub(super) lookups: Calls,
     /// The saves that started, each still to answer.
@@ -202,13 +200,9 @@ impl CoverSheet {
         let saved: Rc<RefCell<Vec<BridgeCoverSelection>>> = Rc::default();
         let lookups = Calls::default();
         let saves = Calls::default();
-        let refused_open: Rc<RefCell<Option<BridgeError>>> = Rc::default();
         let open = {
-            let (reads, line, refused) = (reads.clone(), line.clone(), refused_open.clone());
-            move |request| match refused.borrow_mut().take() {
-                Some(error) => Err(error),
-                None => reads.open(&line, "subscribe_release_gallery", request),
-            }
+            let (reads, line) = (reads.clone(), line.clone());
+            move |request| reads.open(&line, "subscribe_release_gallery", request)
         };
         let refresh = {
             let lookups = lookups.clone();
@@ -254,7 +248,6 @@ impl CoverSheet {
             reads,
             samples,
             saved,
-            refused_open,
             lookups,
             saves,
             stack,
@@ -395,9 +388,17 @@ impl CoverSheet {
 
     /// The image reads of the catalog's pictures, in the order they started.
     pub(super) fn remote_reads(&self) -> Vec<String> {
-        let calls = self.app.host.line.calls();
-        let reads = calls.into_iter().filter(|call| call.name == "fetch_remote_image_bytes");
-        reads.map(|call| call.arguments).collect()
+        self.arguments_of("fetch_remote_image_bytes")
+    }
+
+    /// The requests of the gallery's read that went to core, in order.
+    pub(super) fn gallery_requests(&self) -> Vec<String> {
+        self.arguments_of("subscribe_release_gallery.set_id")
+    }
+
+    fn arguments_of(&self, name: &str) -> Vec<String> {
+        let calls = self.app.host.line.calls().into_iter();
+        calls.filter(|call| call.name == name).map(|call| call.arguments).collect()
     }
 
     /// The names of the calls that went to core.
