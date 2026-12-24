@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use bae_gpui_album_tracks::read_failure;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure, StatusTone},
     strings::Strings,
@@ -16,14 +17,14 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::{Delivery, UnansweredCount};
 use bae_gpui_bae_kit_views::{
-    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, EntitySheet, GpuiButton,
-    GpuiDivider, GpuiEyebrow, GpuiNotice, NoticeAction, NoticeCentered, NoticeHeading, NoticeLook,
-    Presentations, WindowAction,
+    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, EntitySheet,
+    GpuiButton, GpuiDivider, GpuiEyebrow, GpuiNotice, NoticeAction, NoticeDetails, NoticeHeading,
+    NoticeLook, Presentations, WindowAction,
 };
 use bae_gpui_components::{GpuiModalHeader, GpuiSheet, SheetLayout};
 use bae_gpui_services::outputs::OutputCalls;
 use bae_gpui_storage_cells::StorageChipParts;
-use bae_gpui_storage_manager::{notice_details, StorageActionRunner, StorageActionTargets};
+use bae_gpui_storage_manager::{StorageActionRunner, StorageActionTargets};
 use gpui::{
     div, px, AnyElement, AnyView, App, AppContext, Context, Entity, FocusHandle, IntoElement,
     ParentElement, Render, StyleRefinement, Styled, Subscription, Window,
@@ -293,20 +294,17 @@ impl Render for SheetBand {
         let strings = self.parts.chips.strings.read(cx);
         let view = div().w_full().flex_none();
         let Some(failure) = &self.failure else { return view.children(self.band.clone()) };
-        let title: gpui::SharedString = failure.line.clone().into();
         let mut notice = GpuiNotice::new(
             "storage-band-error",
-            NoticeHeading::Line(title.clone()),
+            NoticeHeading::Line(failure.line.clone().into()),
             StatusTone::Danger,
             NoticeLook::Filled(Default::default()),
         );
-        notice.details = notice_details(
-            failure.clone(),
-            title,
-            None,
-            &self.details,
-            &self.parts.presentations,
-            &self.parts.chips.strings,
+        notice.details = NoticeDetails::alert(
+            self.parts.presentations.downgrade(),
+            self.parts.chips.strings.clone(),
+            self.details.clone(),
+            failure,
         );
         view.p(ThemeSpace::EDGE).child(notice.element(theme, strings, cx))
     }
@@ -395,7 +393,6 @@ impl SheetFiles {
         drop(self.reader.close());
         let order = self.table.read(cx).order();
         self.read(order, cx);
-        cx.notify();
     }
 
     fn receive(
@@ -423,21 +420,13 @@ impl SheetFiles {
     fn failed(&self, failure: &DisplayError, cx: &Context<Self>) -> AnyElement {
         let theme = self.reading.theme.read(cx).theme();
         let strings = self.reading.strings.read(cx);
-        let title: gpui::SharedString = failure.line.clone().into();
-        let mut notice = GpuiNotice::new(
-            "release-files-error",
-            NoticeHeading::Line(title.clone()),
-            StatusTone::Danger,
-            NoticeLook::Centered(NoticeCentered::default()),
+        let causes = NoticeDetails::alert(
+            self.reading.presentations.downgrade(),
+            self.reading.strings.clone(),
+            self.details.clone(),
+            failure,
         );
-        notice.details = notice_details(
-            failure.clone(),
-            title,
-            None,
-            &self.details,
-            &self.reading.presentations,
-            &self.reading.strings,
-        );
+        let mut notice = read_failure("release-files-error", failure, causes);
         let files = cx.weak_entity();
         notice.action = NoticeAction::retry(
             failure,
