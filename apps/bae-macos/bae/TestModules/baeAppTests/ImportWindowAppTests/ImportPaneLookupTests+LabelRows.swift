@@ -278,6 +278,8 @@ extension ImportPaneLookupTests {
                 run.calls("import.setCandidateLabels").last?
                     .hasSuffix("\([BridgeRawLabelEdit]())") == true
             )
+            #expect(try !Self.field("Catalog number", shows: "CAT-1", in: run))
+            #expect(try !Self.field("Catalog number", shows: "CAT-2", in: run))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
