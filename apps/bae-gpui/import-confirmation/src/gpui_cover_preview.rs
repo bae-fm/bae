@@ -153,7 +153,8 @@ pub(crate) fn use_cover_button(
     cx: &App,
 ) -> AnyElement {
     let label = text!(strings, Localizable, "Use as cover").into_owned();
-    let control = Control::new("cover-use", label, focus).enabled(save.is_some());
+    // A save turns the button off, and one with the keyboard keeps it.
+    let control = Control::new("cover-use", label, focus).enabled(save.is_some()).keeps_focus();
     GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
         control,
         theme,

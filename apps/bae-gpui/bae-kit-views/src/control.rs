@@ -29,6 +29,7 @@ pub struct Control {
     pub label: SharedString,
     pub focus: FocusHandle,
     pub enabled: bool,
+    keeps_focus: bool,
 }
 
 impl Control {
@@ -42,11 +43,19 @@ impl Control {
             label: label.into(),
             focus: focus.clone().tab_stop(true),
             enabled: true,
+            keeps_focus: false,
         }
     }
 
     pub fn enabled(mut self, enabled: bool) -> Self {
         self.enabled = enabled;
+        self
+    }
+
+    /// Go on tracking the focus while off, out of Tab's order, so that a control with the
+    /// keyboard keeps it until it is on again.
+    pub fn keeps_focus(mut self) -> Self {
+        self.keeps_focus = true;
         self
     }
 
@@ -64,7 +73,10 @@ impl Control {
             .debug_selector(|| debug_id)
             .role(role)
             .aria_label(self.label.clone())
-            .when(self.enabled, |view| view.track_focus(&self.focus).cursor_pointer());
+            .when(self.enabled, |view| view.track_focus(&self.focus).cursor_pointer())
+            .when(!self.enabled && self.keeps_focus, |view| {
+                view.track_focus(&self.focus.clone().tab_stop(false))
+            });
         let ring =
             self.enabled.then(|| Ring::KeyboardFocus(self.focus.clone(), focus_color(theme)));
         ControlView { view, ring }

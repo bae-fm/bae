@@ -3747,10 +3747,9 @@ to tile, each tile coming into view below the heading, and stays with the tile a
 it scrolls out of view, as the rows are regrouped and through a save that fails.
 A press beside the tiles leaves the keyboard where it is. When the control that
 has the keyboard goes, such as the *Retry* of a failed read or a tile of a
-release that left the library, or when a button that has it turns off, such as
-*Use as cover* while its picture saves, the gallery takes the keyboard, so that
-the arrows, Return and Esc go on working. A section that waits for its catalog's
-list shows *Fetching pictures…* in its place. A failed lookup of the catalogs'
+release that left the library, the gallery takes the keyboard, so that the
+arrows, Return and Esc go on working. *Use as cover* keeps the keyboard while it
+is off. A section that waits for its catalog's list shows *Fetching pictures…* in its place. A failed lookup of the catalogs'
 pictures shows its reason and *Retry* there, also where the lookup before it
 found no linked release. A scrolled list keeps the picture at its top in place
 when the window's width or a picture's arrival regroups the rows.

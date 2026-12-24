@@ -192,7 +192,7 @@ async fn a_removed_release_takes_the_keys_from_a_tile(_cx: &mut TestAppContext) 
     sheet.finish();
 }
 
-/// Use as cover turns off while its picture saves, and the gallery takes the keys from it.
+/// Use as cover turns off while its picture saves, and keeps the keyboard until it is on again.
 #[gpui::test]
 async fn a_save_from_use_as_cover_keeps_the_keys(_cx: &mut TestAppContext) {
     let samples = vec![file("front", true), file("back", false), file("disc", false)];
@@ -202,11 +202,12 @@ async fn a_save_from_use_as_cover_keeps_the_keys(_cx: &mut TestAppContext) {
     tab_to(&mut sheet, "Use as cover");
 
     let window = &mut sheet.window;
-    sheet.app.counted(cover_press("return_on_use_as_cover_starts_a_save"), |_| {
-        window.shortcut("enter")
-    });
+    sheet
+        .app
+        .counted(cover_press("return_on_use_as_cover_starts_a_save"), |_| window.shortcut("enter"));
     assert!(sheet.shows("Saving the cover…"));
     sheet.answer_save(Err(offline()));
+    assert_eq!(focused_button(&mut sheet), "Use as cover");
 
     keys_reach_the_sheet(&mut sheet, &samples[2], 0);
     sheet.finish();
@@ -233,13 +234,18 @@ fn tab_to(sheet: &mut CoverSheet, label: &str) {
     for _ in 0..12 {
         sheet.window.shortcut("tab");
         sheet.app.settle().expect("the focus moves");
-        let tree = sheet.window.tree();
-        let focused = tree["gpui_focus"].as_str().expect("a control takes the keyboard");
-        if tree["nodes"][focused]["aria"]["label"] == label {
+        if focused_button(sheet) == label {
             return;
         }
     }
     panic!("Tab reaches no button {label}");
+}
+
+/// The label of the button with the keyboard, once accessibility reads the window.
+fn focused_button(sheet: &mut CoverSheet) -> String {
+    let tree = sheet.window.tree();
+    let focused = tree["gpui_focus"].as_str().expect("a control takes the keyboard");
+    tree["nodes"][focused]["aria"]["label"].as_str().expect("a button has a label").to_owned()
 }
 
 /// A sheet whose read failed after its gallery arrived, with the alert of the causes open, and

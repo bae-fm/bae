@@ -68,7 +68,9 @@ impl GpuiCoverTile {
         } else {
             name.clone()
         };
-        let control = Control::new(id, label, focus).enabled(enabled);
+        // A save turns the tiles off. The one with the keyboard keeps it, and the list goes on
+        // drawing its row.
+        let control = Control::new(id, label, focus).enabled(enabled).keeps_focus();
         let ring = ThemeSpace::LINE + RING;
         let ring = div()
             .absolute()
@@ -126,9 +128,6 @@ impl GpuiCoverTile {
             });
         let view = control
             .element(div().flex_none().child(pressed), Role::Button, theme)
-            // A disabled tile goes on tracking its focus, so that the one with the keyboard
-            // keeps it through a save, and the list goes on drawing its row.
-            .when(!enabled, |view| view.track_focus(focus))
             .aria_selected(selected)
             .tooltip(help_tip(name, theme));
         let mut semantics = Semantics::new(ShotRole::Button, "Button");
