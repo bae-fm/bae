@@ -287,6 +287,25 @@ impl Stage {
         self.window.counted(budget, |window| window.click(line));
     }
 
+    /// The heart line of the menu of the row `id`, which the person opens and closes
+    /// again.
+    fn heart_line(&mut self, id: &'static str) -> &'static str {
+        self.open_menu(id);
+        let lines = ["Add heart", "Remove heart"].into_iter();
+        let shown: Vec<_> = lines.filter(|line| self.window.paints(line)).collect();
+        self.window.input("Close the menu", |window| window.shortcut("escape"));
+        let [line] = shown[..] else { panic!("the menu has no one heart line: {shown:?}") };
+        line
+    }
+
+    /// The list's read answers with the first row's track rated `rating`.
+    fn answer_first_row(&mut self, rating: BridgeTrackRating) {
+        self.window.update("Answer the list's read", |stage, _, cx| {
+            stage.rows.as_mut().expect("the rows are shown").tracks[0].0.rating = rating;
+            cx.notify();
+        });
+    }
+
     fn show_rows(&mut self, row_of: RowOf) {
         self.window.update("Show other rows", |stage, _, cx| {
             stage.rows.as_mut().expect("the rows are shown").row_of = row_of;
@@ -347,6 +366,39 @@ async fn failed_heart_write_returns_the_row_to_its_stored_heart(_cx: &mut TestAp
 
     assert_eq!(stage.drawn.borrow()[0], stored);
     assert!(stage.window.shown_error(&stage.alert).is_some());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn hearting_a_listed_track_draws_the_choice_once(_cx: &mut TestAppContext) {
+    let stored = BridgeTrackRating::Heart { hearted: false };
+    let chosen = BridgeTrackRating::Heart { hearted: true };
+    let mut stage = Stage::open(stored, |library| {
+        library.album_writes.write = Some(Ok(()));
+    })
+    .await;
+    let line = stage.window.app.host.line.clone();
+    line.hold("set_hearted");
+
+    stage.open_menu("row-1");
+    // Play, Play next, Add to queue, a divider, Add heart.
+    stage.choose("menu-line-4", 0);
+    let mut drawn = vec![stage.drawn.borrow()[0]];
+    let mut lines = vec![stage.heart_line("row-1")];
+    // Core's order: the list's new read before the save returns.
+    stage.answer_first_row(chosen);
+    drawn.push(stage.drawn.borrow()[0]);
+    lines.push(stage.heart_line("row-1"));
+    stage.window.counted(WorkBudget::discrete("Answer the write"), |_| {
+        line.release("set_hearted");
+    });
+    drawn.push(stage.drawn.borrow()[0]);
+    lines.push(stage.heart_line("row-1"));
+
+    assert_eq!(drawn, [chosen; 3]);
+    assert_eq!(lines, ["Remove heart"; 3]);
+    let target = BridgeRatingTarget::Track { id: "track-1".into() };
+    assert_eq!(stage.window.calls("set_hearted"), [format!("{target:?}, true")]);
     stage.finish();
 }
 

@@ -62,27 +62,42 @@ async fn clearing_a_tracks_rating_takes_its_stars_off(_cx: &mut TestAppContext) 
     stage.finish();
 }
 
-#[gpui::test]
-async fn hearting_a_track_shows_a_heart(_cx: &mut TestAppContext) {
+/// Choose Add heart or Remove heart in the menu of track `number`, which gives it the heart
+/// `hearted`, and read what the window draws at the choice and after each answer of the save
+/// in core's order, the page's new tracks before the save returns. The row draws the choice
+/// from the click on.
+async fn choose_heart(number: usize, hearted: bool) {
     let heart = |hearted| BridgeTrackRating::Heart { hearted };
-    let mut stage = Stage::open(one_side(4, heart(false)), |_| {}).await;
-    stage.open_menu(3);
-    stage.window.press_in_menu(TO_HEART, 2);
-    assert_eq!(stage.window.calls("set_hearted"), [heart_call(3, true)]);
-    stage.show(album_page_press("Show the heart", 0), rated(3, heart(true), heart(false)));
-    assert!(stage.row_labels(3).contains(&"Hearted".to_owned()));
+    let tracks = |hearted| rated(number, heart(hearted), heart(false));
+    let mut stage = Stage::open(tracks(!hearted), |_| {}).await;
+    let line = stage.window.app.host.line.clone();
+    line.hold("set_hearted");
+    // The accessibility tree says what the last frame drew, and reading it draws no frame.
+    stage.window.input.activate_accessibility();
+    stage.open_menu(number);
+    assert_eq!(stage.draws_a_heart(), !hearted);
+
+    stage.window.press_in_menu(TO_HEART, 0);
+    let mut drawn = vec![stage.draws_a_heart()];
+    stage.show(album_page_press("Show the new tracks", 0), tracks(hearted));
+    drawn.push(stage.draws_a_heart());
+    stage.window.counted(WorkBudget::discrete("Answer the write"), |_| {
+        line.release("set_hearted");
+    });
+    drawn.push(stage.draws_a_heart());
+
+    assert_eq!(drawn, [hearted; 3]);
+    assert_eq!(stage.window.calls("set_hearted"), [heart_call(number, hearted)]);
+    assert_eq!(stage.row_labels(number).contains(&"Hearted".to_owned()), hearted);
     stage.finish();
 }
 
 #[gpui::test]
+async fn hearting_a_track_shows_a_heart(_cx: &mut TestAppContext) {
+    choose_heart(3, true).await;
+}
+
+#[gpui::test]
 async fn unhearting_a_track_takes_the_heart_off(_cx: &mut TestAppContext) {
-    let heart = |hearted| BridgeTrackRating::Heart { hearted };
-    let mut stage = Stage::open(rated(4, heart(true), heart(false)), |_| {}).await;
-    assert!(stage.row_labels(4).contains(&"Hearted".to_owned()));
-    stage.open_menu(4);
-    stage.window.press_in_menu(TO_HEART, 2);
-    assert_eq!(stage.window.calls("set_hearted"), [heart_call(4, false)]);
-    stage.show(album_page_press("Show no heart", 0), one_side(4, heart(false)));
-    assert!(!stage.row_labels(4).contains(&"Hearted".to_owned()));
-    stage.finish();
+    choose_heart(4, false).await;
 }

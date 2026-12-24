@@ -246,6 +246,12 @@ impl Stage {
             .collect()
     }
 
+    /// Whether the last frame drew a heart on a row. The window's accessibility tree is
+    /// active.
+    fn draws_a_heart(&mut self) -> bool {
+        self.window.input.read_aria().iter().any(|aria| aria["label"] == "Hearted")
+    }
+
     /// The numbers, among the first `count`, of the rows that paint the picked
     /// fill.
     fn picked_rows(&mut self, count: usize) -> Vec<usize> {
