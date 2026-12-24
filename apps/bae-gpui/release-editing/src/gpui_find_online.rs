@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     bridge_words::{LocalizedFailure, PaneFailureLine},
     strings::Strings,
     theme::{GpuiTheme, GpuiThemeColor, GpuiWindowTheme, ThemeSpace},
-    BridgeError, BridgeNeedsYouReason, BridgePaneFailure, BridgePressingLink, BridgeSearchQuery,
+    BridgeError, BridgeNeedsYouReason, BridgePaneFailure, BridgeSearchQuery,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
@@ -22,15 +22,22 @@ use gpui::{
     div, AnyElement, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
     IntoElement, ParentElement, Render, Styled, Window,
 };
-use url::Url;
+
+mod gpui_find_online_container;
+
+pub use gpui_find_online_container::GpuiFindOnlineContainer;
 
 use crate::{
     find_online_automatic_section::{AutomaticActions, FindOnlineAutomaticSection, ShownAutomatic},
     find_online_search_results::{FindOnlineSearchResults, ShownPick, ShownSearch},
+    pressing_actions::{OpenLink, Pick},
     CandidateIdentifyRead, FindOnlineBack, FindOnlineDiscogsBar, FindOnlineHeader,
     FindOnlineSectionGlyph, FindOnlineSectionHeader, IdentifierBandActions, IdentifierBandWindow,
     ImportSearchFormView, PressingActions, SearchCall,
 };
+
+/// Makes a call of the search or of the lookup choices.
+pub(crate) type SendSearchCall = Rc<dyn Fn(SearchCall, &mut Window, &mut App)>;
 
 /// What the pane's controls ask of the surface that opened it.
 #[derive(Clone)]
@@ -47,21 +54,34 @@ pub struct FindOnlineHost {
     pub link_shared_album: Option<WindowAction>,
     pub open_settings: WindowAction,
     /// Make a call of the search or of the lookup choices.
-    pub call: Rc<dyn Fn(SearchCall, &mut Window, &mut App)>,
+    pub call: SendSearchCall,
     /// Apply the pressing the link names.
-    pub pick: Rc<dyn Fn(BridgePressingLink, &mut Window, &mut App)>,
+    pub pick: Pick,
     /// Open an album's page on its catalog.
-    pub open_link: Rc<dyn Fn(Url, &mut Window, &mut App)>,
+    pub open_link: OpenLink,
 }
 
 /// What of its window the pane draws with.
 pub struct FindOnlineWindow<H: ImageCore> {
-    pub images: ImageStore<H>,
-    pub strings: Entity<Strings>,
-    pub theme: Entity<GpuiWindowTheme>,
-    pub stack: Entity<Presentations>,
-    pub navigation: Entity<SettingsNavigation>,
-    pub ui: Entity<UiStore>,
+    images: ImageStore<H>,
+    strings: Entity<Strings>,
+    theme: Entity<GpuiWindowTheme>,
+    stack: Entity<Presentations>,
+    navigation: Entity<SettingsNavigation>,
+    ui: Entity<UiStore>,
+}
+
+impl<H: ImageCore> FindOnlineWindow<H> {
+    pub fn new(
+        images: ImageStore<H>,
+        strings: Entity<Strings>,
+        theme: Entity<GpuiWindowTheme>,
+        stack: Entity<Presentations>,
+        navigation: Entity<SettingsNavigation>,
+        ui: Entity<UiStore>,
+    ) -> Self {
+        Self { images, strings, theme, stack, navigation, ui }
+    }
 }
 
 impl<H: ImageCore> Clone for FindOnlineWindow<H> {

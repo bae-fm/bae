@@ -7,8 +7,8 @@ use bae_gpui_bae_kit_views::{Presentations, WindowAction};
 use gpui::{App, Entity, Window};
 use url::Url;
 
-type Pick = Rc<dyn Fn(BridgePressingLink, &mut Window, &mut App)>;
-type OpenLink = Rc<dyn Fn(Url, &mut Window, &mut App)>;
+pub(crate) type Pick = Rc<dyn Fn(BridgePressingLink, &mut Window, &mut App)>;
+pub(crate) type OpenLink = Rc<dyn Fn(Url, &mut Window, &mut App)>;
 
 /// The handlers of the folder whose pressings the table lists.
 #[derive(Clone)]

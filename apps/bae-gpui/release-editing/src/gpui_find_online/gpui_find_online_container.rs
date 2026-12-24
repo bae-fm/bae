@@ -3,12 +3,12 @@
 
 use bae_gpui_bae_kit::BridgeConfig;
 use bae_gpui_bae_kit_services::ImageCore;
+use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_services::{candidate_pane_state::CandidatePaneState, ui_store::UiStore};
 use gpui::{AppContext, Context, Entity, IntoElement, Render, Window};
 
-use crate::{
-    FindOnlineDiscogsBar, FindOnlineHost, FindOnlineWindow, GpuiFindOnline, ShownFindOnline,
-};
+use super::{FindOnlineHost, FindOnlineWindow, GpuiFindOnline, ShownFindOnline};
+use crate::FindOnlineDiscogsBar;
 
 /// The pane with its Discogs bar and its empty section following the config and the dismissal,
 /// which change while the pane is open.
@@ -20,17 +20,16 @@ pub struct GpuiFindOnlineContainer<H: ImageCore> {
 }
 
 impl<H: ImageCore> GpuiFindOnlineContainer<H> {
-    #[expect(clippy::too_many_arguments, reason = "the pane's parts and the two it reads")]
     pub fn new(
         pane_state: Entity<CandidatePaneState>,
         host: FindOnlineHost,
         parts: FindOnlineWindow<H>,
         config: Entity<BridgeConfig>,
-        ui: Entity<UiStore>,
         shown: ShownFindOnline,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        let ui = parts.ui.clone();
         let shown = with_settings(shown, &config, &ui, cx);
         let pane =
             cx.new(|cx| GpuiFindOnline::new(pane_state, host, parts, shown.clone(), window, cx));
@@ -69,7 +68,8 @@ impl<H: ImageCore> GpuiFindOnlineContainer<H> {
 }
 
 impl<H: ImageCore> Render for GpuiFindOnlineContainer<H> {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
         self.pane.clone()
     }
 }

@@ -460,7 +460,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 22] = [
         )
     }),
     component("gpui.component.find-online.search-reading-artwork", |window, cx| {
-        draw("find-online-search-reading-artwork", || artwork_read(), window, cx)
+        draw("find-online-search-reading-artwork", artwork_read, window, cx)
     }),
 ];
 
@@ -478,14 +478,14 @@ fn draw(key: &'static str, build: fn() -> Board, window: &mut Window, cx: &mut A
         let art = GpuiReleaseCard::artwork(BaeShotLook::COMPONENT.theme());
         let content = cover().cover_choice.image.into();
         pictures.answer(&content, "Low Tide Hours", art.decode_side(), window);
-        let window_parts = FindOnlineWindow {
-            images: pictures.images(),
-            strings: parts.strings,
-            theme: parts.theme,
-            stack: parts.stack,
-            navigation: cx.new(|_| SettingsNavigation::default()),
-            ui: cx.new(|cx| UiStore::new(alert, cx)),
-        };
+        let window_parts = FindOnlineWindow::new(
+            pictures.images(),
+            parts.strings,
+            parts.theme,
+            parts.stack,
+            cx.new(|_| SettingsNavigation::default()),
+            cx.new(|cx| UiStore::new(alert, cx)),
+        );
         GpuiFindOnline::new(pane, host(keeps_draft), window_parts, shown, window, cx)
     });
     let surface = BaeShotLook::COMPONENT.theme().surfaces().surface;

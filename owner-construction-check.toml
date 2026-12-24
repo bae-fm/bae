@@ -1620,6 +1620,7 @@ task_types = [
 # The restore code's screenshot scene opens its own reveal, so it counts that
 # reveal's answer itself.
 "apps/bae-gpui/component-shots/src/gpui_restore_code.rs" = ["draw"]
+"apps/bae-gpui/component-shots/src/gpui_find_online.rs" = ["draw"]
 # The folder picker's screenshot scenes build a browser over fixed folders, so each
 # scene takes it to the state its board shows.
 "apps/bae-gpui/component-shots/src/gpui_folder_picker.rs" = ["draw", "browser"]
@@ -1889,6 +1890,23 @@ task_types = [
 "apps/bae-gpui/release-editing/src/candidate_identify_follower.rs" = [
     "CandidateIdentifyFollower::new",
     "CandidateIdentifyFollower::follow",
+]
+# The Find online pane builds its two sections over its window's parts, the typed search's
+# results once a search has answered, and the container that follows the two settings it reads.
+"apps/bae-gpui/release-editing/src/gpui_find_online.rs" = [
+    "FindOnlineWindow::new",
+    "GpuiFindOnline::new",
+    "GpuiFindOnline::follow_search",
+]
+"apps/bae-gpui/release-editing/src/gpui_find_online/gpui_find_online_container.rs" = ["GpuiFindOnlineContainer::new"]
+"apps/bae-gpui/release-editing/src/find_online_automatic_section.rs" = ["FindOnlineAutomaticSection::new"]
+"apps/bae-gpui/release-editing/src/find_online_search_results.rs" = ["FindOnlineSearchResults::new"]
+# A window's browser builds its reader of identification, and a pane for each folder it shows.
+"apps/bae-gpui/release-editing/src/import_online_metadata_browser.rs" = [
+    "FindOnlineBrowserParts::new",
+    "ImportOnlineMetadataBrowser::new",
+    "ImportOnlineMetadataBrowser::refresh",
+    "ImportOnlineMetadataBrowser::open",
 ]
 # The open library's sort language, whose writes the app's service starts.
 "apps/bae-gpui/services/src/sort_language.rs" = ["SortLanguage::new"]

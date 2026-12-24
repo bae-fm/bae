@@ -21,7 +21,6 @@ mod find_online_section_header;
 mod form_heading;
 mod gpui_answer_action;
 mod gpui_find_online;
-mod gpui_find_online_container;
 mod gpui_search_source_line;
 mod identifier_band;
 mod identifier_chip;
@@ -88,8 +87,9 @@ pub use find_online_search_results::ShownPick;
 pub use find_online_section_header::{FindOnlineSectionGlyph, FindOnlineSectionHeader};
 pub use form_heading::GpuiFormHeading;
 pub use gpui_answer_action::GpuiAnswerAction;
-pub use gpui_find_online::{FindOnlineHost, FindOnlineWindow, GpuiFindOnline, ShownFindOnline};
-pub use gpui_find_online_container::GpuiFindOnlineContainer;
+pub use gpui_find_online::{
+    FindOnlineHost, FindOnlineWindow, GpuiFindOnline, GpuiFindOnlineContainer, ShownFindOnline,
+};
 pub use gpui_search_source_line::{GpuiSearchSourceLine, SearchSourceStatus};
 pub use identifier_band::{
     CatalogCandidateFold, GpuiIdentifierBand, IdentifierBandActions, IdentifierBandWindow,

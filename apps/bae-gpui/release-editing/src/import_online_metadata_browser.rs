@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{answer_command, CandidateIdentifyReads, CommandAnswer, ImageCore};
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_bae_kit_views::WindowAction;
+use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, WindowAction};
 use bae_gpui_services::{
     candidate_pane_state::{CandidatePaneState, PaneMove},
     candidate_picks::CandidatePicks,
@@ -20,31 +20,64 @@ use gpui::{
     div, App, AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled,
     Subscription, Window,
 };
-use url::Url;
 
 use crate::{
-    CandidateRuntimeReader, FindOnlineHost, FindOnlineWindow, GpuiFindOnlineContainer,
-    IdentifySubject, SearchCall, ShownFindOnline, ShownPick,
+    pressing_actions::OpenLink, CandidateRuntimeReader, FindOnlineHost, FindOnlineWindow,
+    GpuiFindOnlineContainer, IdentifySubject, SearchCall, ShownFindOnline, ShownPick,
 };
+
+/// Tells the person of a command core refused.
+type ReportError = Rc<dyn Fn(BridgeError, &mut App)>;
 
 /// What the browser draws with and calls.
 pub struct FindOnlineBrowserParts<I: Importer, H: ImageCore> {
-    pub importer: Arc<I>,
-    pub unanswered: UnansweredCount,
-    pub reads: Rc<dyn CandidateIdentifyReads>,
+    importer: Arc<I>,
+    unanswered: UnansweredCount,
+    reads: Rc<dyn CandidateIdentifyReads>,
     /// The folder the window has selected.
-    pub selection: Entity<ImportSelectionObservation>,
-    pub picks: Entity<CandidatePicks<I>>,
+    selection: Entity<ImportSelectionObservation>,
+    picks: Entity<CandidatePicks<I>>,
     /// Stores the field with the focus, before a command replaces what it edits.
-    pub commit: CommitFields,
-    pub config: Entity<BridgeConfig>,
-    pub window: FindOnlineWindow<H>,
-    pub open_settings: WindowAction,
-    pub open_link: Rc<dyn Fn(Url, &mut Window, &mut App)>,
-    /// Tells the person of a command core refused.
-    pub on_error: Rc<dyn Fn(BridgeError, &mut App)>,
+    commit: CommitFields,
+    config: Entity<BridgeConfig>,
+    window: FindOnlineWindow<H>,
+    open_settings: WindowAction,
+    open_link: OpenLink,
+    on_error: ReportError,
     /// Hears a read whose cancel core refused.
-    pub on_cancel_error: Rc<dyn Fn(BridgeError)>,
+    on_cancel_error: Rc<dyn Fn(BridgeError)>,
+}
+
+impl<I: Importer, H: ImageCore> FindOnlineBrowserParts<I, H> {
+    pub fn new(
+        importer: Arc<I>,
+        unanswered: UnansweredCount,
+        reads: Rc<dyn CandidateIdentifyReads>,
+        selection: Entity<ImportSelectionObservation>,
+        picks: Entity<CandidatePicks<I>>,
+        commit: CommitFields,
+        config: Entity<BridgeConfig>,
+        window: FindOnlineWindow<H>,
+        open_settings: WindowAction,
+        open_link: OpenLink,
+        on_error: ReportError,
+        on_cancel_error: Rc<dyn Fn(BridgeError)>,
+    ) -> Self {
+        Self {
+            importer,
+            unanswered,
+            reads,
+            selection,
+            picks,
+            commit,
+            config,
+            window,
+            open_settings,
+            open_link,
+            on_error,
+            on_cancel_error,
+        }
+    }
 }
 
 /// A candidate as the pane draws it, which the pane of a candidate the person has left keeps.
@@ -168,28 +201,26 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
             Some(pane) if pane.key == drawn.key => {
                 pane.pane.update(cx, |pane, cx| pane.show(shown, window, cx));
             }
-            _ => {
-                let pane = self.open(&drawn.key, drawn.candidate.state, shown, window, cx);
-                self.drawn = Some(DrawnPane { key: drawn.key, pane });
-            }
+            _ => self.open(drawn.key, drawn.candidate.state, shown, window, cx),
         }
         cx.notify();
     }
 
     /// A new candidate's pane, whose controls act on that candidate.
     fn open(
-        &self,
-        key: &[u8],
+        &mut self,
+        key: Vec<u8>,
         state: Entity<CandidatePaneState>,
         shown: ShownFindOnline,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> Entity<GpuiFindOnlineContainer<H>> {
-        let host = self.host(key, cx);
+    ) {
+        let host = self.host(&key, cx);
         let parts = self.parts.window.clone();
         let config = self.parts.config.clone();
-        let ui = self.parts.window.ui.clone();
-        cx.new(|cx| GpuiFindOnlineContainer::new(state, host, parts, config, ui, shown, window, cx))
+        let pane = cx
+            .new(|cx| GpuiFindOnlineContainer::new(state, host, parts, config, shown, window, cx));
+        self.drawn = Some(DrawnPane { key, pane });
     }
 
     fn host(&self, key: &[u8], cx: &Context<Self>) -> FindOnlineHost {
@@ -330,7 +361,8 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
 }
 
 impl<I: Importer, H: ImageCore> Render for ImportOnlineMetadataBrowser<I, H> {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
         div().size_full().children(self.drawn.as_ref().map(|drawn| drawn.pane.clone()))
     }
 }

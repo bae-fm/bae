@@ -127,29 +127,29 @@ impl BrowserStage {
             let commit = committing(&line);
             let browser = cx.new(|cx| {
                 ImportOnlineMetadataBrowser::new(
-                    FindOnlineBrowserParts {
-                        importer: commands,
+                    FindOnlineBrowserParts::new(
+                        commands,
                         unanswered,
                         reads,
-                        selection: selection.clone(),
-                        picks: picks.clone(),
+                        selection.clone(),
+                        picks.clone(),
                         commit,
                         config,
-                        window: FindOnlineWindow {
+                        FindOnlineWindow::new(
                             images,
                             strings,
-                            theme: window_theme,
-                            stack: stack.clone(),
+                            window_theme,
+                            stack.clone(),
                             navigation,
                             ui,
-                        },
-                        open_settings: Rc::new(|_, _| panic!("Settings does not open")),
-                        open_link: Rc::new(|url, _, _| panic!("nothing opens {url}")),
-                        on_error: Rc::new(move |error: BridgeError, _| {
+                        ),
+                        Rc::new(|_, _| panic!("Settings does not open")),
+                        Rc::new(|url, _, _| panic!("nothing opens {url}")),
+                        Rc::new(move |error: BridgeError, _| {
                             shown.borrow_mut().push(format!("{error}"))
                         }),
-                        on_cancel_error: Rc::new(|error| panic!("{error}")),
-                    },
+                        Rc::new(|error| panic!("{error}")),
+                    ),
                     window,
                     cx,
                 )
