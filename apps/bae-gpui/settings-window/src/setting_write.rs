@@ -7,8 +7,8 @@ use gpui::{App, Context};
 use crate::settings_pane_parts::SettingsPaneParts;
 
 /// What a control shows: the choice held while its setting's write runs, else `stored`.
-pub(crate) fn held_or<V: Copy + PartialEq>(held: &Option<HeldWhileWriting<V>>, stored: V) -> V {
-    held.as_ref().map_or(stored, |held| *held.value())
+pub(crate) fn held_or<V: Clone + PartialEq>(held: &Option<HeldWhileWriting<V>>, stored: V) -> V {
+    held.as_ref().map_or(stored, |held| held.value().clone())
 }
 
 /// The setting one of a pane's controls writes.
@@ -19,7 +19,7 @@ pub(crate) struct SettingWrite<P, V> {
     pub(crate) stored: fn(&P, &App) -> V,
 }
 
-impl<P: 'static, V: Copy + PartialEq + 'static> SettingWrite<P, V> {
+impl<P: 'static, V: Clone + PartialEq + 'static> SettingWrite<P, V> {
     /// [`Self::send`] for a write whose failure the window reports as `operation`'s.
     pub(crate) fn save(
         self,
@@ -55,7 +55,7 @@ impl<P: 'static, V: Copy + PartialEq + 'static> SettingWrite<P, V> {
             }
             // A closed pane has no choice left to release.
             drop(pane.update(cx, |pane, cx| {
-                let shown = held(pane).as_ref().map(|held| *held.value());
+                let shown = held(pane).as_ref().map(|held| held.value().clone());
                 // The control already shows a choice that the read has answered.
                 if HeldWhileWriting::end(held(pane)) && shown != Some(stored(pane, cx)) {
                     cx.notify();
