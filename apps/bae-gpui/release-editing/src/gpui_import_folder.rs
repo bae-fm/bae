@@ -237,10 +237,13 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             play_track: None,
         });
         // Find online follows the selection itself. Another read of the same candidate keeps its
-        // editor, with what the person is typing.
-        let (previous, browser) = match self.shown.take() {
-            Some(shown) => (shown.editor.filter(|_| shown.reads.key == reads.key), shown.browser),
-            None => (None, None),
+        // editor, with what the person is typing, and the import that waits for that text.
+        let (previous, browser, import) = match self.shown.take() {
+            Some(shown) => {
+                let same = shown.reads.key == reads.key;
+                (shown.editor.filter(|_| same), shown.browser, shown.import.filter(|_| same))
+            }
+            None => (None, None, None),
         };
         let kept = previous.is_some();
         let actions = Actions { mapping, tracks };
@@ -250,7 +253,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             actions,
             editor: previous,
             browser,
-            import: None,
+            import,
             _reads: subscriptions,
         };
         self.shown = Some(shown);

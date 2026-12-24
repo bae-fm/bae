@@ -399,6 +399,23 @@ async fn leaving_the_folder_while_the_field_is_stored_imports_nothing(_cx: &mut 
     stage.finish();
 }
 
+#[gpui::test]
+async fn an_import_pressed_while_the_shown_folder_is_read_again_runs(_cx: &mut TestAppContext) {
+    let mut stage = over(one_side(vec![track_row(1)])).await;
+    stage.select(SECOND);
+    stage.select(FIRST);
+    stage.window.app.host.line.hold("set_candidate_edit_field");
+    stage.window.input("Focus the album title", |input| input.click("album-title"));
+    stage.type_text("2");
+    stage.window.input("Import", |input| input.click("release-editor-identify-import"));
+
+    stage.answer(Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft));
+    store_the_field(&mut stage);
+
+    assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
+    stage.finish();
+}
+
 /// The head of the folder, whose last command in the pane failed.
 fn failed_head(opens_on: BridgeMetadataPresentation) -> BridgeImportCandidateHead {
     let mut head = Reads::draft(FIRST, "Northern Sound", opens_on).head;
