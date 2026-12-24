@@ -264,10 +264,7 @@ fn close_during_a_switch(app: &mut FakeApp, draws: usize, answered: impl FnOnce(
     app.counted(budget, |app| {
         app.host.line.hold("save_playback");
         app.host.line.hold("open_library");
-        app.root
-            .update(&mut app.cx, |root, _, cx| root.switch_library("library-2".into(), cx))
-            .expect("the test window is open")
-            .expect("the host has started");
+        app.switch_library("library-2");
         app.cx.run_until_parked();
         assert!(!app.window.visual.simulate_close(), "playback saves before the window closes");
         app.host.line.release("open_library");
