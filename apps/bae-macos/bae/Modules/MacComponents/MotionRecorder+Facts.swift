@@ -6,36 +6,88 @@
     import Foundation
     import SwiftUI
 
-    /// Where the album grid stands at one moment, in points from the
-    /// window's top left: what a layout pass sets, and what a sample reads
-    /// on screen.
+    extension MotionRecorder {
+        /// Where the album grid stands at one moment, in points from the
+        /// window's top left: what a layout pass sets, and what a sample
+        /// reads on screen.
+        public struct Facts: Sendable {
+            /// The moment, on `CACurrentMediaTime`'s clock.
+            public let time: Double
+            /// How far the grid's content is scrolled.
+            public let offset: Double
+            /// Whether a motion of the grid runs.
+            public let motion: Bool
+            /// The grid's visible area.
+            public let visible: CGRect
+            /// The height of the grid's content.
+            public let content: Double
+            /// Where the library's heading draws its words, when it shows.
+            public var heading: CGRect?
+            /// Where the pinned strip stands, when it shows.
+            public let pinned: CGRect?
+            /// Each slot's frame, by the slot's name.
+            public let slots: [String: CGRect]
+            /// Each slot's opacity, by the slot's name.
+            public let opacities: [String: Double]
+            /// The slots and the panel shadows ("shadow <slot>") by name,
+            /// from the bottom of the stack to the top.
+            public let stack: [String]
+            /// The album's id of each card, by the name of its slot.
+            public let albums: [String: String]
+            /// The name of the open album's detail slot, where the grid has
+            /// placed one.
+            public let openDetail: String?
+
+            public init(
+                time: Double,
+                offset: Double,
+                motion: Bool,
+                visible: CGRect,
+                content: Double,
+                heading: CGRect? = nil,
+                pinned: CGRect?,
+                slots: [String: CGRect],
+                opacities: [String: Double],
+                stack: [String],
+                albums: [String: String],
+                openDetail: String?
+            ) {
+                self.time = time
+                self.offset = offset
+                self.motion = motion
+                self.visible = visible
+                self.content = content
+                self.heading = heading
+                self.pinned = pinned
+                self.slots = slots
+                self.opacities = opacities
+                self.stack = stack
+                self.albums = albums
+                self.openDetail = openDetail
+            }
+        }
+    }
+
+    /// A record of the grid's facts, each of which it gives under its name in
+    /// `MotionRecorder.Facts`.
+    @dynamicMemberLookup
     public protocol GridFacts: Sendable {
-        /// The moment, on `CACurrentMediaTime`'s clock.
-        var time: Double { get }
-        /// How far the grid's content is scrolled.
-        var offset: Double { get }
-        /// Whether a motion of the grid runs.
-        var motion: Bool { get }
-        /// The grid's visible area.
-        var visible: CGRect { get }
-        /// The height of the grid's content.
-        var content: Double { get }
-        /// Where the library's heading draws its words, when it shows.
-        var heading: CGRect? { get }
-        /// Where the pinned strip stands, when it shows.
-        var pinned: CGRect? { get }
-        /// Each slot's frame, by the slot's name.
-        var slots: [String: CGRect] { get }
-        /// Each slot's opacity, by the slot's name.
-        var opacities: [String: Double] { get }
-        /// The slots and the panel shadows ("shadow <slot>") by name, from
-        /// the bottom of the stack to the top.
-        var stack: [String] { get }
-        /// The album's id of each card, by the name of its slot.
-        var albums: [String: String] { get }
-        /// The name of the open album's detail slot, where the grid has
-        /// placed one.
-        var openDetail: String? { get }
+        var facts: MotionRecorder.Facts { get set }
+    }
+
+    extension GridFacts {
+        public subscript<Value>(
+            dynamicMember path: KeyPath<MotionRecorder.Facts, Value>
+        ) -> Value {
+            facts[keyPath: path]
+        }
+
+        public subscript<Value>(
+            dynamicMember path: WritableKeyPath<MotionRecorder.Facts, Value>
+        ) -> Value {
+            get { facts[keyPath: path] }
+            set { facts[keyPath: path] = newValue }
+        }
     }
 
     extension GridFacts {
@@ -45,8 +97,9 @@
         /// further card of one album, from the top, adds its number.
         private var cardNames: [String: String] {
             let placed =
-                albums.compactMap { slot, albumId in
-                    slots[slot]
+                facts.albums
+                .compactMap { slot, albumId in
+                    facts.slots[slot]
                         .map { (slot: slot, albumId: albumId, place: $0) }
                 }
                 .sorted {
@@ -76,7 +129,7 @@
         /// The opacity of the slot `slot`, which each recorder writes with
         /// the slot's frame.
         public func opacity(ofSlot slot: String) -> Double {
-            guard let opacity = opacities[slot] else {
+            guard let opacity = facts.opacities[slot] else {
                 preconditionFailure("\(slot) has a place and no opacity")
             }
             return opacity
@@ -89,8 +142,8 @@
         public var frame: BridgeAlbumGridFrame {
             func rect(_ place: CGRect) -> BridgeAlbumGridRect {
                 BridgeAlbumGridRect(
-                    left: place.minX - visible.minX,
-                    top: place.minY - visible.minY,
+                    left: place.minX - facts.visible.minX,
+                    top: place.minY - facts.visible.minY,
                     width: place.width,
                     height: place.height
                 )
@@ -98,7 +151,8 @@
             let cards = cardNames.compactMap {
                 slot,
                 name -> (String, BridgeAlbumGridFrameCard)? in
-                guard let place = slots[slot], place.intersects(visible)
+                guard let place = facts.slots[slot],
+                    place.intersects(facts.visible)
                 else { return nil }
                 return (
                     name,
@@ -109,20 +163,21 @@
                 )
             }
             let closing =
-                slots.filter { name, _ in
-                    name.hasPrefix("detail") && name != openDetail
+                facts.slots
+                .filter { name, _ in
+                    name.hasPrefix("detail") && name != facts.openDetail
                         && opacity(ofSlot: name) > 0
                 }
                 .values.max { $0.height < $1.height }
             return BridgeAlbumGridFrame(
-                offset: offset,
-                contentHeight: content,
-                viewWidth: visible.width,
-                viewHeight: visible.height,
+                offset: facts.offset,
+                contentHeight: facts.content,
+                viewWidth: facts.visible.width,
+                viewHeight: facts.visible.height,
                 cards: Dictionary(uniqueKeysWithValues: cards),
-                detail: openDetail.flatMap { slots[$0] }.map(rect),
+                detail: facts.openDetail.flatMap { facts.slots[$0] }.map(rect),
                 closing: closing.map(rect),
-                heading: heading.map(rect)
+                heading: facts.heading.map(rect)
             )
         }
     }
@@ -169,59 +224,26 @@
         /// One layout pass of the album grid: the facts it set. The frames
         /// the person sees are drawn from these.
         public struct Pass: GridFacts {
-            public let time: Double
-            public let offset: Double
-            public let motion: Bool
+            public var facts: Facts
             /// The running motion's spring, nil when no motion runs.
             public let spring: PassSpring?
-            public let visible: CGRect
             /// What the grid keeps where it is on screen: "album <id>" or
             /// "detail", empty for none.
             public let anchor: String
-            public let content: Double
-            public var heading: CGRect?
-            public let pinned: CGRect?
-            public let slots: [String: CGRect]
-            public let opacities: [String: Double]
             /// The height each detail slot's content lays out at, by the
             /// slot's name.
             let contentHeights: [String: Double]
-            public let stack: [String]
-            public let albums: [String: String]
-            public let openDetail: String?
 
             public init(
-                time: Double,
-                offset: Double,
-                motion: Bool,
+                facts: Facts,
                 spring: PassSpring?,
-                visible: CGRect,
                 anchor: String,
-                content: Double,
-                heading: CGRect? = nil,
-                pinned: CGRect?,
-                slots: [String: CGRect],
-                opacities: [String: Double],
-                contentHeights: [String: Double],
-                stack: [String],
-                albums: [String: String],
-                openDetail: String?
+                contentHeights: [String: Double]
             ) {
-                self.time = time
-                self.offset = offset
-                self.motion = motion
+                self.facts = facts
                 self.spring = spring
-                self.visible = visible
                 self.anchor = anchor
-                self.content = content
-                self.heading = heading
-                self.pinned = pinned
-                self.slots = slots
-                self.opacities = opacities
                 self.contentHeights = contentHeights
-                self.stack = stack
-                self.albums = albums
-                self.openDetail = openDetail
             }
         }
 
@@ -230,45 +252,10 @@
         /// the screen draws each slot, whatever layout pass or animation put
         /// it there.
         public struct Sample: GridFacts {
-            public let time: Double
-            public let offset: Double
-            public let motion: Bool
-            public let visible: CGRect
-            public let content: Double
-            public var heading: CGRect?
-            public let pinned: CGRect?
-            public let slots: [String: CGRect]
-            public let opacities: [String: Double]
-            public let stack: [String]
-            public let albums: [String: String]
-            public let openDetail: String?
+            public var facts: Facts
 
-            public init(
-                time: Double,
-                offset: Double,
-                motion: Bool,
-                visible: CGRect,
-                content: Double,
-                heading: CGRect? = nil,
-                pinned: CGRect?,
-                slots: [String: CGRect],
-                opacities: [String: Double],
-                stack: [String],
-                albums: [String: String],
-                openDetail: String?
-            ) {
-                self.time = time
-                self.offset = offset
-                self.motion = motion
-                self.visible = visible
-                self.content = content
-                self.heading = heading
-                self.pinned = pinned
-                self.slots = slots
-                self.opacities = opacities
-                self.stack = stack
-                self.albums = albums
-                self.openDetail = openDetail
+            public init(facts: Facts) {
+                self.facts = facts
             }
         }
 

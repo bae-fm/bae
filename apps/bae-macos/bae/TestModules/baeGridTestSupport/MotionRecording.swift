@@ -17,6 +17,7 @@ import Testing
 struct MotionRecording {
     let recorder: MotionRecorder
 
+    typealias Facts = MotionRecorder.Facts
     typealias Pass = MotionRecorder.Pass
     typealias Sample = MotionRecorder.Sample
     typealias Frame = MotionRecorder.Frame
@@ -179,7 +180,7 @@ extension GridFacts {
     /// offset. A smaller change, or one of a slot's parts out of view,
     /// draws the same pixels.
     func looksDifferent(from other: Self) -> Bool {
-        if abs(offset - other.offset) >= 0.5 { return true }
+        if abs(self.offset - other.offset) >= 0.5 { return true }
         func inView(_ pass: Self) -> [String: CGRect] {
             pass.slots.compactMapValues {
                 let part = $0.intersection(pass.visible)
@@ -204,7 +205,7 @@ extension GridFacts {
     /// The name and frame of the tallest detail slot: the open one while a
     /// closing one shrinks.
     var detailSlot: (name: String, frame: CGRect)? {
-        slots.filter { $0.key.hasPrefix("detail") }
+        self.slots.filter { $0.key.hasPrefix("detail") }
             .max { $0.value.height < $1.value.height }
             .map { (name: $0.key, frame: $0.value) }
     }

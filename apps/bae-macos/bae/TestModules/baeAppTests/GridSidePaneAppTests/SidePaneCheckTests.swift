@@ -56,17 +56,19 @@ struct SidePaneCheckTests {
             times.map { time in
                 let share = shown(time)
                 return MotionRecording.Sample(
-                    time: time,
-                    offset: 0,
-                    motion: true,
-                    visible: visible(share),
-                    content: 900,
-                    pinned: nil,
-                    slots: slots(share),
-                    opacities: [:],
-                    stack: [],
-                    albums: [:],
-                    openDetail: nil
+                    facts: MotionRecording.Facts(
+                        time: time,
+                        offset: 0,
+                        motion: true,
+                        visible: visible(share),
+                        content: 900,
+                        pinned: nil,
+                        slots: slots(share),
+                        opacities: [:],
+                        stack: [],
+                        albums: [:],
+                        openDetail: nil
+                    )
                 )
             },
             slide: GridMotionChecks.PaneSlide(
@@ -79,20 +81,22 @@ struct SidePaneCheckTests {
 
     private func pass(_ share: Double) -> MotionRecording.Pass {
         MotionRecording.Pass(
-            time: 0,
-            offset: 0,
-            motion: false,
+            facts: MotionRecording.Facts(
+                time: 0,
+                offset: 0,
+                motion: false,
+                visible: visible(share),
+                content: 900,
+                pinned: nil,
+                slots: slots(share),
+                opacities: [:],
+                stack: [],
+                albums: [:],
+                openDetail: nil
+            ),
             spring: nil,
-            visible: visible(share),
             anchor: "",
-            content: 900,
-            pinned: nil,
-            slots: slots(share),
-            opacities: [:],
-            contentHeights: [:],
-            stack: [],
-            albums: [:],
-            openDetail: nil
+            contentHeights: [:]
         )
     }
 

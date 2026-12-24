@@ -384,28 +384,30 @@ extension GridMotionChecks {
             slots[key] = place(key)
         }
         return MotionRecording.Sample(
-            time: time,
-            offset: line(a.offset, b.offset),
-            motion: a.motion || b.motion,
-            visible: between(a.visible, b.visible, share),
-            content: line(a.content, b.content),
-            heading: a.heading.flatMap { x in
-                b.heading.map { between(x, $0, share) }
-            },
-            pinned: a.pinned.flatMap { x in
-                b.pinned.map { between(x, $0, share) }
-            },
-            slots: slots,
-            // A detail that only the farther sample has begins to open or
-            // ends its close here, and paints nothing yet.
-            opacities: Dictionary(
-                uniqueKeysWithValues: slots.keys.map {
-                    ($0, near.opacities[$0] ?? 0)
-                }
-            ),
-            stack: near.stack,
-            albums: a.albums.merging(b.albums) { album, _ in album },
-            openDetail: near.openDetail
+            facts: MotionRecording.Facts(
+                time: time,
+                offset: line(a.offset, b.offset),
+                motion: a.motion || b.motion,
+                visible: between(a.visible, b.visible, share),
+                content: line(a.content, b.content),
+                heading: a.heading.flatMap { x in
+                    b.heading.map { between(x, $0, share) }
+                },
+                pinned: a.pinned.flatMap { x in
+                    b.pinned.map { between(x, $0, share) }
+                },
+                slots: slots,
+                // A detail that only the farther sample has begins to open or
+                // ends its close here, and paints nothing yet.
+                opacities: Dictionary(
+                    uniqueKeysWithValues: slots.keys.map {
+                        ($0, near.opacities[$0] ?? 0)
+                    }
+                ),
+                stack: near.stack,
+                albums: a.albums.merging(b.albums) { album, _ in album },
+                openDetail: near.openDetail
+            )
         )
     }
 }

@@ -137,17 +137,19 @@ struct PanelCheckTests {
             opacities["detail"] = opacity
         }
         return MotionRecording.Sample(
-            time: time,
-            offset: 0,
-            motion: true,
-            visible: CGRect(x: 0, y: 0, width: 160, height: 160),
-            content: 400,
-            pinned: nil,
-            slots: slots,
-            opacities: opacities,
-            stack: slots.keys.sorted(),
-            albums: [:],
-            openDetail: nil
+            facts: MotionRecording.Facts(
+                time: time,
+                offset: 0,
+                motion: true,
+                visible: CGRect(x: 0, y: 0, width: 160, height: 160),
+                content: 400,
+                pinned: nil,
+                slots: slots,
+                opacities: opacities,
+                stack: slots.keys.sorted(),
+                albums: [:],
+                openDetail: nil
+            )
         )
     }
 

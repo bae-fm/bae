@@ -24,30 +24,38 @@
             }
             recorder.pass(
                 MotionRecorder.Pass(
-                    time: CACurrentMediaTime(),
-                    offset: scroll.contentView.bounds.origin.y,
-                    motion: moves,
+                    facts: MotionRecorder.Facts(
+                        time: CACurrentMediaTime(),
+                        offset: scroll.contentView.bounds.origin.y,
+                        motion: moves,
+                        visible: fromTop(visible),
+                        content: bounds.height,
+                        heading: nil,
+                        pinned: pinned.view.flatMap {
+                            $0.isHidden
+                                ? nil : fromTop(convert($0.frame, to: nil))
+                        },
+                        slots: Dictionary(
+                            uniqueKeysWithValues: slots.map {
+                                (
+                                    "\($0.key)",
+                                    fromTop(
+                                        convert($0.value.view.frame, to: nil)
+                                    )
+                                )
+                            }
+                        ),
+                        opacities: Dictionary(
+                            uniqueKeysWithValues: slots.map {
+                                ("\($0.key)", Double($0.value.view.alphaValue))
+                            }
+                        ),
+                        stack: stackNames(),
+                        albums: albumNames(),
+                        openDetail: openDetailSlot.map { "\($0)" }
+                    ),
                     spring: passSpring(),
-                    visible: fromTop(visible),
                     anchor: anchor,
-                    content: bounds.height,
-                    heading: nil,
-                    pinned: pinned.view.flatMap {
-                        $0.isHidden ? nil : fromTop(convert($0.frame, to: nil))
-                    },
-                    slots: Dictionary(
-                        uniqueKeysWithValues: slots.map {
-                            (
-                                "\($0.key)",
-                                fromTop(convert($0.value.view.frame, to: nil))
-                            )
-                        }
-                    ),
-                    opacities: Dictionary(
-                        uniqueKeysWithValues: slots.map {
-                            ("\($0.key)", Double($0.value.view.alphaValue))
-                        }
-                    ),
                     contentHeights: Dictionary(
                         uniqueKeysWithValues: slots.compactMap { id, slot in
                             guard id.isDetail, let detail = slot.hosted else {
@@ -55,10 +63,7 @@
                             }
                             return ("\(id)", Double(detail.contentHeight))
                         }
-                    ),
-                    stack: stackNames(),
-                    albums: albumNames(),
-                    openDetail: openDetailSlot.map { "\($0)" }
+                    )
                 )
             )
         }
@@ -184,6 +189,34 @@
             guard let time = clock.time() else { return nil }
             // A layer with no sublayers, as an empty grid's, has none listed.
             let stacked = layer.presentation()?.sublayers ?? []
+            let (frames, opacities) = try shownSlots()
+            let stack = stacked.compactMap { sublayer in
+                subviews.first { $0.layer === sublayer.model() }
+                    .flatMap(name(of:))
+            }
+            let facts = MotionRecorder.Facts(
+                time: time,
+                offset: visible.minY - document.minY,
+                motion: moves,
+                visible: visible,
+                content: document.height,
+                heading: nil,
+                pinned: try pinned.view.flatMap {
+                    $0.isHidden ? nil : try MotionRecorder.shown($0)
+                },
+                slots: frames,
+                opacities: opacities,
+                stack: stack,
+                albums: albumNames(),
+                openDetail: openDetailSlot.map { "\($0)" }
+            )
+            return MotionRecorder.Sample(facts: facts)
+        }
+
+        /// The frame and opacity of each slot on screen, by the slot's name.
+        private func shownSlots() throws
+            -> (frames: [String: CGRect], opacities: [String: Double])
+        {
             var frames: [String: CGRect] = [:]
             var opacities: [String: Double] = [:]
             for (id, slot) in slots {
@@ -213,26 +246,7 @@
                     : frame
                 opacities["\(id)"] = Double(shown.opacity)
             }
-            let stack = stacked.compactMap { sublayer in
-                subviews.first { $0.layer === sublayer.model() }
-                    .flatMap(name(of:))
-            }
-            return MotionRecorder.Sample(
-                time: time,
-                offset: visible.minY - document.minY,
-                motion: moves,
-                visible: visible,
-                content: document.height,
-                heading: nil,
-                pinned: try pinned.view.flatMap {
-                    $0.isHidden ? nil : try MotionRecorder.shown($0)
-                },
-                slots: frames,
-                opacities: opacities,
-                stack: stack,
-                albums: albumNames(),
-                openDetail: openDetailSlot.map { "\($0)" }
-            )
+            return (frames, opacities)
         }
     }
 

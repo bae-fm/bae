@@ -190,18 +190,20 @@ struct LibrarySidePaneSpringTests {
         var slots = sample.slots
         slots[key] = slots[key]?.offsetBy(dx: distance, dy: 0)
         return MotionRecording.Sample(
-            time: sample.time,
-            offset: sample.offset,
-            motion: sample.motion,
-            visible: sample.visible,
-            content: sample.content,
-            heading: sample.heading,
-            pinned: sample.pinned,
-            slots: slots,
-            opacities: sample.opacities,
-            stack: sample.stack,
-            albums: sample.albums,
-            openDetail: sample.openDetail
+            facts: MotionRecording.Facts(
+                time: sample.time,
+                offset: sample.offset,
+                motion: sample.motion,
+                visible: sample.visible,
+                content: sample.content,
+                heading: sample.heading,
+                pinned: sample.pinned,
+                slots: slots,
+                opacities: sample.opacities,
+                stack: sample.stack,
+                albums: sample.albums,
+                openDetail: sample.openDetail
+            )
         )
     }
 
