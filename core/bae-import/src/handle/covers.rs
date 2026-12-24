@@ -39,9 +39,12 @@ impl ImportServiceHandle {
         };
         let (width, height) =
             bae_util::stored_image::dimensions(&fetched.bytes).map_err(|reason| {
-                bae_catalogs::remote_image::RemoteImageError::Unusable {
-                    detail: format!("reading the size of {}: {reason}", copy.url),
-                }
+                bae_catalogs::remote_image::RemoteImageError::at(
+                    &copy.url,
+                    bae_catalogs::remote_image::RemoteImageFailure::Unusable {
+                        detail: format!("reading the size of {}: {reason}", copy.url),
+                    },
+                )
             })?;
         match slot.longer_copy_edge(copy.max_edge, width, height) {
             Some(longer) => Ok(images.fetch(image.url_covering(longer)).await?),

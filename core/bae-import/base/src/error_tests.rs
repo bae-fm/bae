@@ -2,37 +2,47 @@ use super::*;
 use bae_catalogs::musicbrainz::MusicBrainzError;
 use bae_catalogs::CatalogError;
 
-/// A remote-image fetch that failed shows as an import failure when the
-/// artwork host answered or could not be reached, as unusable import
-/// data when the bytes are no image, and as bae's own failure when bae
-/// could not build the request or finish its cache task.
+/// A remote-image fetch that failed names the service that serves the
+/// address when the service did not give the image or sent bytes that are no
+/// image, and shows as bae's own failure when bae could not build the request
+/// or finish its cache task.
 #[tokio::test]
 async fn a_failed_remote_image_fetch_shows_as_whose_failure_it_is() {
-    use bae_catalogs::remote_image::RemoteImageError;
-    use bae_diagnostics::UiErrorCategory;
+    use bae_catalogs::remote_image::{RemoteImageError, RemoteImageFailure};
+    use bae_diagnostics::{LookupFailure, UiErrorCategory};
     use bae_local_cache::images::ImageCacheError;
-    let category = |error: RemoteImageError| ImportError::from(error).category();
-    let transport = |error: reqwest::Error| RemoteImageError::Transport {
+    let category = |failure: RemoteImageFailure| {
+        let url = "https://coverartarchive.org/release/release-1/front";
+        ImportError::from(RemoteImageError::at(url, failure)).category()
+    };
+    let transport = |error: reqwest::Error| RemoteImageFailure::Transport {
         context: "Failed to fetch image",
         error,
     };
+    let lookup_failed = |failure| UiErrorCategory::CatalogLookupFailed {
+        catalog: "Cover Art Archive".to_string(),
+        failure,
+    };
 
-    let answered = RemoteImageError::Status { status: 503, detail: "unavailable".to_string() };
-    assert_eq!(category(answered), UiErrorCategory::Import);
-    let absent = RemoteImageError::NoImage { url: "https://example.com/front".to_string() };
-    assert_eq!(category(absent), UiErrorCategory::Import);
+    let answered = RemoteImageFailure::Status { status: 503, detail: "unavailable".to_string() };
+    assert_eq!(category(answered), lookup_failed(LookupFailure::Provider { status: Some(503) }));
+    let absent = RemoteImageFailure::NoImage { url: "https://example.com/front".to_string() };
+    assert_eq!(category(absent), lookup_failed(LookupFailure::Provider { status: Some(404) }));
     let unreached = reqwest::Client::new()
         .get("http://127.0.0.1:1/cover.jpg")
         .send()
         .await
         .expect_err("nothing listens on port 1");
-    assert_eq!(category(transport(unreached)), UiErrorCategory::Import);
+    assert_eq!(category(transport(unreached)), lookup_failed(LookupFailure::Network));
     let unbuilt =
         reqwest::Client::new().get("not a URL").build().expect_err("a relative URL does not build");
     assert_eq!(category(transport(unbuilt)), UiErrorCategory::Internal);
     let unusable =
-        RemoteImageError::Unusable { detail: "Downloaded file is not a valid image".to_string() };
-    assert_eq!(category(unusable), UiErrorCategory::ImportData);
+        RemoteImageFailure::Unusable { detail: "Downloaded file is not a valid image".to_string() };
+    assert_eq!(
+        category(unusable),
+        UiErrorCategory::CatalogAnswerUnreadable { catalog: "Cover Art Archive".to_string() }
+    );
     let unfinished = ImageCacheError::Task(bae_util::task_failure::TaskFailed::Panicked(
         bae_util::task_failure::Bug::new("read the remote image cache", "the cache task fails"),
     ));

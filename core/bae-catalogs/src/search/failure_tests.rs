@@ -4,17 +4,21 @@
 
 use super::*;
 
+fn failed(failure: RemoteImageFailure) -> RemoteImageError {
+    RemoteImageError::at("https://images.example/front", failure)
+}
+
 fn transport(error: reqwest::Error) -> RemoteImageError {
-    RemoteImageError::Transport { context: "Failed to fetch image", error }
+    failed(RemoteImageFailure::Transport { context: "Failed to fetch image", error })
 }
 
 #[test]
 fn a_status_the_host_answered_with_is_its_failure() {
     for status in [400, 401, 404, 429, 500] {
-        let error = RemoteImageError::Status {
+        let error = failed(RemoteImageFailure::Status {
             status,
             detail: format!("Image download failed with status {status}"),
-        };
+        });
         assert_eq!(
             remote_image_failure(&error),
             Some(LookupFailure::Provider { status: Some(status) })
@@ -63,13 +67,14 @@ fn a_request_bae_could_not_build_is_its_own_failure() {
 /// failure.
 #[test]
 fn no_image_at_an_address_is_no_failure_of_its_host() {
-    let error = RemoteImageError::NoImage { url: "https://example.com/front".to_string() };
+    let error = RemoteImageError::no_image("https://example.com/front");
     assert_eq!(remote_image_failure(&error), None);
 }
 
 #[test]
 fn bytes_that_are_not_an_image_are_unusable_data() {
-    let error =
-        RemoteImageError::Unusable { detail: "Downloaded file is not a valid image".to_string() };
+    let error = failed(RemoteImageFailure::Unusable {
+        detail: "Downloaded file is not a valid image".to_string(),
+    });
     assert_eq!(remote_image_failure(&error), None);
 }

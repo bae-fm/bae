@@ -176,13 +176,19 @@ fn a_search_without_catalogs_has_its_own_localized_settings_notice() {
 #[test]
 fn artwork_request_conditions_remain_expected_at_the_bridge() {
     for status in [403, 500] {
-        let error = ImportError::from(bae_catalogs::remote_image::RemoteImageError::Status {
-            status,
-            detail: "artwork request failed".into(),
-        });
+        let error = ImportError::from(bae_catalogs::remote_image::RemoteImageError::at(
+            "https://coverartarchive.org/release/release-1/front",
+            bae_catalogs::remote_image::RemoteImageFailure::Status {
+                status,
+                detail: "artwork request failed".into(),
+            },
+        ));
         assert!(matches!(
             BridgeError::from(error),
-            BridgeError::Diagnostic { category: BridgeErrorCategory::Import, .. }
+            BridgeError::Diagnostic {
+                category: BridgeErrorCategory::CatalogLookupFailed { catalog, .. },
+                ..
+            } if catalog == "Cover Art Archive"
         ));
     }
 }
@@ -220,7 +226,12 @@ async fn actual_artwork_data_failure_reaches_the_bridge_with_its_detail() {
     assert!(detail.contains("not a valid image"), "{detail}");
     assert_eq!(
         BridgeError::from(error),
-        BridgeError::Diagnostic { category: BridgeErrorCategory::ImportData, detail }
+        BridgeError::Diagnostic {
+            category: BridgeErrorCategory::CatalogAnswerUnreadable {
+                catalog: "images.example".to_string(),
+            },
+            detail,
+        }
     );
     server.await.unwrap();
 }

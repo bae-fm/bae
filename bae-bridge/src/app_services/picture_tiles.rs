@@ -105,10 +105,9 @@ impl AppServices {
                             .await
                             .map_err(|error| CategorizedError::new(error.category(), error))?
                             .ok_or_else(|| {
-                                CategorizedError::new(
-                                    bae_diagnostics::UiErrorCategory::Import,
-                                    std::io::Error::other(format!("{url} serves no image")),
-                                )
+                                let error =
+                                    bae_catalogs::remote_image::RemoteImageError::no_image(&url);
+                                CategorizedError::new(error.category(), error)
                             })?;
                         Ok(Box::new(std::io::Cursor::new(original.bytes)) as Box<dyn PictureOrigin>)
                     })

@@ -1,6 +1,17 @@
 use super::*;
 
 #[test]
+fn a_picture_address_names_the_service_that_serves_it() {
+    assert_eq!(service_of(&format!("{ARCHIVE}/release/rel-1/front")), "Cover Art Archive");
+    assert_eq!(service_of("https://i.discogs.com/picture.jpg"), "Discogs");
+    assert_eq!(
+        service_of("https://commons.wikimedia.org/wiki/Special:FilePath/Picture.jpg"),
+        "Wikimedia Commons"
+    );
+    assert_eq!(service_of("https://images.example/picture.jpg"), "images.example");
+}
+
+#[test]
 fn cover_art_archive_addresses_are_derived_from_the_entity_id() {
     let base = ARCHIVE;
 

@@ -11,8 +11,8 @@ mod fetch;
 pub use archive::{musicbrainz_gallery, musicbrainz_group_gallery};
 pub use covers::{musicbrainz_album_cover, musicbrainz_release_cover, push_unique_cover};
 pub use covers::{
-    offered_covers, preferred_cover, CoverImageType, CoverLabel, CoverStanding, DownscaledCopy,
-    RemoteCover, RemoteImageSet, ARCHIVE,
+    offered_covers, preferred_cover, service_of, CoverImageType, CoverLabel, CoverStanding,
+    DownscaledCopy, RemoteCover, RemoteImageSet, ARCHIVE,
 };
 pub use fetch::{send_image_request, ImageResponse};
 
@@ -23,9 +23,31 @@ pub struct RemoteImage {
     pub content_type: ContentType,
 }
 
-/// Why a catalog's image or an archive gallery could not be read.
+/// Why a catalog's image or an archive gallery could not be read, and which
+/// service serves its address.
 #[derive(thiserror::Error)]
-pub enum RemoteImageError {
+#[error("{service}: {failure}")]
+pub struct RemoteImageError {
+    /// The service, by its own name ([`service_of`]).
+    pub service: String,
+    pub failure: RemoteImageFailure,
+}
+
+impl RemoteImageError {
+    /// The failure to read what is at `url`.
+    pub fn at(url: &str, failure: RemoteImageFailure) -> Self {
+        Self { service: service_of(url), failure }
+    }
+
+    /// No image is served at `url`, where the caller needs one.
+    pub fn no_image(url: &str) -> Self {
+        Self::at(url, RemoteImageFailure::NoImage { url: url.to_string() })
+    }
+}
+
+/// What went wrong reading a catalog's image or an archive gallery.
+#[derive(thiserror::Error)]
+pub enum RemoteImageFailure {
     /// What the host served is not a usable answer: bytes that are not an
     /// image bae can decode, a body over its size cap, a gallery document
     /// that does not parse.
@@ -58,6 +80,12 @@ pub enum RemoteImageError {
 impl std::fmt::Debug for RemoteImageError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         bae_util::error_text::debug_as_text(f, "RemoteImageError", self)
+    }
+}
+
+impl std::fmt::Debug for RemoteImageFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        bae_util::error_text::debug_as_text(f, "RemoteImageFailure", self)
     }
 }
 

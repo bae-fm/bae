@@ -29,7 +29,7 @@ async fn download_rejects_short_non_image_response() {
     let url = start_mock(vec![(200, vec![0u8; 50])]).await;
     let error = failure(&url).await;
     assert!(
-        matches!(&error, RemoteImageError::Unusable { detail } if detail.contains("valid image")),
+        matches!(&error.failure, RemoteImageFailure::Unusable { detail } if detail.contains("valid image")),
         "got: {error}"
     );
 }
@@ -39,7 +39,7 @@ async fn download_rejects_bytes_that_are_not_an_image() {
     let url = start_mock(vec![(200, vec![b'x'; 256])]).await;
     let error = failure(&url).await;
     assert!(
-        matches!(&error, RemoteImageError::Unusable { detail } if detail.contains("valid image")),
+        matches!(&error.failure, RemoteImageFailure::Unusable { detail } if detail.contains("valid image")),
         "got: {error}"
     );
 }
@@ -51,7 +51,7 @@ async fn download_rejects_declared_over_cap_response() {
         .await
         .expect("oversized response should fail before reading the body");
     assert!(
-        matches!(&error, RemoteImageError::Unusable { detail } if detail.contains("too large")),
+        matches!(&error.failure, RemoteImageFailure::Unusable { detail } if detail.contains("too large")),
         "got: {error}"
     );
 }
@@ -70,7 +70,7 @@ async fn status_kept_after(status: u16, attempts: usize) {
     let error = failure(&url).await;
     assert_eq!(host.hits(), attempts, "status {status}");
     assert!(
-        matches!(error, RemoteImageError::Status { status: answered, .. } if answered == status),
+        matches!(error.failure, RemoteImageFailure::Status { status: answered, .. } if answered == status),
         "{error}"
     );
 }
@@ -100,7 +100,7 @@ async fn artwork_interrupted_body_is_a_transport_failure() {
     let url = truncated_body_url().await;
     let error = failure(&url).await;
     assert!(
-        matches!(&error, RemoteImageError::Transport { error, .. } if error.is_decode()),
+        matches!(&error.failure, RemoteImageFailure::Transport { error, .. } if error.is_decode()),
         "{error}"
     );
 }
@@ -120,7 +120,7 @@ async fn artwork_stalled_body_is_a_timeout() {
         Ok(_) => panic!("stalled body should time out"),
     };
     assert!(
-        matches!(&error, RemoteImageError::Transport { error, .. } if error.is_timeout()),
+        matches!(&error, RemoteImageFailure::Transport { error, .. } if error.is_timeout()),
         "{error}"
     );
 }
@@ -129,7 +129,7 @@ async fn artwork_stalled_body_is_a_timeout() {
 async fn artwork_invalid_request_is_a_request_bae_could_not_build() {
     let error = failure("not a URL").await;
     assert!(
-        matches!(&error, RemoteImageError::Transport { error, .. } if error.is_builder()),
+        matches!(&error.failure, RemoteImageFailure::Transport { error, .. } if error.is_builder()),
         "{error}"
     );
     assert!(error.to_string().contains("relative URL without a base"), "{error}");
@@ -143,7 +143,7 @@ async fn artwork_unresolvable_host_names_its_dns_failure() {
         .await
         .expect("the resolver answers");
     assert!(
-        matches!(&error, RemoteImageError::Transport { error, .. } if error.is_connect()),
+        matches!(&error.failure, RemoteImageFailure::Transport { error, .. } if error.is_connect()),
         "{error}"
     );
     assert!(error.to_string().contains("dns error"), "{error}");
@@ -184,7 +184,7 @@ async fn remote_cover_dimensions_are_bounded() {
     let url = start_mock(vec![(200, bytes.into_inner())]).await;
     let error = failure(&url).await;
     assert!(
-        matches!(&error, RemoteImageError::Unusable { detail } if detail.contains("limit")),
+        matches!(&error.failure, RemoteImageFailure::Unusable { detail } if detail.contains("limit")),
         "{error}"
     );
 }
@@ -196,7 +196,7 @@ async fn refused_as_cut_off(bytes: Vec<u8>) {
     let url = start_mock(vec![(200, bytes)]).await;
     let error = failure(&url).await;
     assert!(
-        matches!(&error, RemoteImageError::Unusable { detail } if detail.contains("cut off")),
+        matches!(&error.failure, RemoteImageFailure::Unusable { detail } if detail.contains("cut off")),
         "{error}"
     );
 }

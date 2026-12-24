@@ -9,6 +9,24 @@ use crate::catalog::Catalog;
 /// asking the archive anything.
 pub const ARCHIVE: &str = "https://coverartarchive.org";
 
+/// The own name of the service that serves `url`: the Cover Art Archive,
+/// Discogs, Wikimedia Commons, or else the address's host. An address with no
+/// host names itself: no request can be made for it, which is bae's own fault
+/// and names no service.
+pub fn service_of(url: &str) -> String {
+    let parsed = url::Url::parse(url);
+    match parsed.as_ref().map(url::Url::host_str) {
+        Ok(Some("coverartarchive.org")) => Catalog::MusicBrainz.cover_source_name(),
+        Ok(Some("commons.wikimedia.org")) => "Wikimedia Commons",
+        Ok(Some(host)) if host == "discogs.com" || host.ends_with(".discogs.com") => {
+            Catalog::Discogs.display_name()
+        }
+        Ok(Some(host)) => host,
+        Ok(None) | Err(_) => url,
+    }
+    .to_string()
+}
+
 /// A remote cover art option from an external source: where the image and its
 /// downscaled copies live, and which service is offering them.
 ///

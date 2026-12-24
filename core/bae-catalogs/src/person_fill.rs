@@ -267,7 +267,9 @@ impl PersonLookupFailed {
             PersonFetchError::Picture(PictureFetchError::Image(error)) => error.category.clone(),
             PersonFetchError::Picture(PictureFetchError::Resize(
                 bae_diagnostics::ResizeError::Image { .. },
-            )) => C::ImportData,
+            )) => C::CatalogAnswerUnreadable {
+                catalog: crate::catalog::Catalog::Discogs.display_name().to_string(),
+            },
             PersonFetchError::Picture(PictureFetchError::Resize(
                 bae_diagnostics::ResizeError::Unfinished(_),
             )) => C::Internal,

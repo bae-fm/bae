@@ -348,12 +348,11 @@ impl RemoteImageCache {
         self.disk.put(url, DiskImageEntry::Image(image)).await.expect("the cache writes the image");
     }
 
-    /// The image at `url`, which the caller needs: [`RemoteImageError::NoImage`]
-    /// where its host serves none.
+    /// The image at `url`, which the caller needs:
+    /// [`bae_catalogs::remote_image::RemoteImageFailure::NoImage`] where its
+    /// host serves none.
     pub async fn fetch_required(&self, url: &str) -> Result<RemoteImage, ImageCacheError> {
-        self.fetch(url)
-            .await?
-            .ok_or_else(|| RemoteImageError::NoImage { url: url.to_string() }.into())
+        self.fetch(url).await?.ok_or_else(|| RemoteImageError::no_image(url).into())
     }
 }
 

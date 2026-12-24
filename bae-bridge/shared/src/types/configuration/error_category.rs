@@ -33,14 +33,15 @@ pub enum BridgeErrorCategory {
         person: String,
     },
     /// A catalog, or an archive bae reads its pictures from, did not answer a
-    /// lookup; the line takes the catalog's name, which is the same in every
-    /// language.
+    /// lookup, or the service that serves a picture did not give it; the line
+    /// takes its name, which is the same in every language.
     CatalogLookupFailed {
         catalog: String,
         failure: crate::BridgeLookupFailure,
     },
     /// A catalog, or an archive bae reads its pictures from, answered with
-    /// something bae cannot read; the line takes the catalog's name.
+    /// something bae cannot read, or the service that serves a picture sent
+    /// bytes that are no image; the line takes its name.
     CatalogAnswerUnreadable {
         catalog: String,
     },

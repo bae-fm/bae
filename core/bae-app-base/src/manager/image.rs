@@ -256,9 +256,12 @@ impl LibraryManager {
                 let copies = self
                     .picked_cover_copies(bytes.clone(), |reason| {
                         bae_import::ImportError::from(
-                            bae_catalogs::remote_image::RemoteImageError::Unusable {
-                                detail: format!("{url}: {reason}"),
-                            },
+                            bae_catalogs::remote_image::RemoteImageError::at(
+                                &url,
+                                bae_catalogs::remote_image::RemoteImageFailure::Unusable {
+                                    detail: format!("{url}: {reason}"),
+                                },
+                            ),
                         )
                         .into()
                     })

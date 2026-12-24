@@ -1,7 +1,7 @@
 //! Asking an artwork host for an image or a gallery document: the retries,
 //! the answers that mean no image, and the checks on what comes back.
 
-use super::RemoteImageError;
+use super::{RemoteImageError, RemoteImageFailure};
 use bae_util::content_type::ContentType;
 use bae_util::http::Http;
 use bae_util::retry::{retry_classified, ClassifiedAttempt, Repeat, RetryPolicy};
@@ -27,8 +27,9 @@ pub async fn send_image_request(
     image_url: &str,
     operation: &str,
 ) -> Result<ImageResponse, RemoteImageError> {
-    match send_artwork_request(http, image_url, operation).await? {
-        Some(response) => read_image_response(response).await,
+    let at = |failure| RemoteImageError::at(image_url, failure);
+    match send_artwork_request(http, image_url, operation).await.map_err(at)? {
+        Some(response) => read_image_response(response).await.map_err(at),
         None => Ok(ImageResponse::Nothing),
     }
 }
@@ -38,13 +39,13 @@ pub(super) async fn send_artwork_request(
     http: &Http,
     url: &str,
     operation: &str,
-) -> Result<Option<reqwest::Response>, RemoteImageError> {
+) -> Result<Option<reqwest::Response>, RemoteImageFailure> {
     retry_classified(http.clock().as_ref(), RETRY, operation, || async {
         let request = match http.get(url).build() {
             Ok(request) => request,
             Err(error) => {
                 return ClassifiedAttempt::Failed(
-                    RemoteImageError::Transport { context: "Failed to fetch image", error },
+                    RemoteImageFailure::Transport { context: "Failed to fetch image", error },
                     Repeat::Never,
                 );
             }
@@ -58,7 +59,7 @@ pub(super) async fn send_artwork_request(
                     Repeat::AfterBackoff
                 };
                 return ClassifiedAttempt::Failed(
-                    RemoteImageError::Transport { context: "Failed to fetch image", error },
+                    RemoteImageFailure::Transport { context: "Failed to fetch image", error },
                     repeat,
                 );
             }
@@ -74,7 +75,7 @@ pub(super) async fn send_artwork_request(
         let told_wait = bae_util::http::told_wait(response.headers(), http.clock().now());
         let repeat = Repeat::for_status(status, told_wait);
         ClassifiedAttempt::Failed(
-            RemoteImageError::Status {
+            RemoteImageFailure::Status {
                 status: status.as_u16(),
                 detail: format!("Image download failed with status {status}"),
             },
@@ -94,13 +95,13 @@ fn is_permanent_request_error(error: &reqwest::Error) -> bool {
 pub(super) fn artwork_body_error(
     error: bae_util::http::HttpBodyError,
     context: &'static str,
-) -> RemoteImageError {
+) -> RemoteImageFailure {
     match error {
         bae_util::http::HttpBodyError::Read(error) => {
-            RemoteImageError::Transport { context, error }
+            RemoteImageFailure::Transport { context, error }
         }
         bae_util::http::HttpBodyError::TooLarge { .. } => {
-            RemoteImageError::Unusable { detail: format!("{context}: {error}") }
+            RemoteImageFailure::Unusable { detail: format!("{context}: {error}") }
         }
     }
 }
@@ -108,12 +109,12 @@ pub(super) fn artwork_body_error(
 /// Read bytes and content type from a successful image response.
 async fn read_image_response(
     response: reqwest::Response,
-) -> Result<ImageResponse, RemoteImageError> {
+) -> Result<ImageResponse, RemoteImageFailure> {
     let bytes = bae_util::http::read_body_capped(response, bae_util::http::MAX_IMAGE_BYTES)
         .await
         .map_err(|error| artwork_body_error(error, "Failed to read image response"))?;
     let content_type = bae_util::stored_image::inspect_image(&bytes).map_err(|error| {
-        RemoteImageError::Unusable {
+        RemoteImageFailure::Unusable {
             detail: format!("Downloaded file is not a valid image: {error}"),
         }
     })?;

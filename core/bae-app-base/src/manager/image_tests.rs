@@ -192,7 +192,7 @@ async fn an_embedded_picture_the_release_no_longer_has_changed_meanwhile() {
 }
 
 /// The person has no file to fix when a catalog's picture doesn't decode: the
-/// failure is the catalog's.
+/// failure is that of the service that serves it, and names the service.
 #[tokio::test]
 async fn an_undecodable_catalog_picture_is_the_catalogs_failure() {
     let (test, _temp_dir) = setup_test_manager().await;
@@ -212,17 +212,11 @@ async fn an_undecodable_catalog_picture_is_the_catalogs_failure() {
         .await
         .expect_err("bytes that are no image make no cover");
 
-    assert_ne!(error.category(), bae_diagnostics::UiErrorCategory::UnreadablePicture, "{error}");
-    assert!(
-        matches!(
-            &error,
-            LibraryError::Import(import) if matches!(
-                &**import,
-                bae_import::ImportError::Catalog(bae_catalogs::CatalogError::RemoteImage(
-                    bae_catalogs::remote_image::RemoteImageError::Unusable { .. }
-                ))
-            )
-        ),
+    assert_eq!(
+        error.category(),
+        bae_diagnostics::UiErrorCategory::CatalogAnswerUnreadable {
+            catalog: "images.example".to_string()
+        },
         "{error}"
     );
     assert!(manager.records.cover_source_for_test(&release.id).await.unwrap().is_none());

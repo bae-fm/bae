@@ -3,7 +3,7 @@
 use super::fetch::send_artwork_request;
 use super::{
     push_unique_cover, CoverImageType, CoverLabel, CoverStanding, DownscaledCopy, RemoteCover,
-    RemoteImageError, RemoteImageSet, ARCHIVE,
+    RemoteImageError, RemoteImageFailure, RemoteImageSet, ARCHIVE,
 };
 use crate::catalog::Catalog;
 use crate::CatalogError;
@@ -50,10 +50,12 @@ pub async fn musicbrainz_group_gallery(
 }
 
 async fn fetch_gallery(http: &Http, url: &str) -> Result<Vec<RemoteCover>, CatalogError> {
-    read_gallery(http, url).await.map_err(CatalogError::CoverArtArchive)
+    read_gallery(http, url)
+        .await
+        .map_err(|failure| CatalogError::RemoteImage(RemoteImageError::at(url, failure)))
 }
 
-async fn read_gallery(http: &Http, url: &str) -> Result<Vec<RemoteCover>, RemoteImageError> {
+async fn read_gallery(http: &Http, url: &str) -> Result<Vec<RemoteCover>, RemoteImageFailure> {
     let Some(response) = send_artwork_request(http, url, "Cover Art Archive gallery").await? else {
         return Ok(Vec::new());
     };
@@ -64,10 +66,11 @@ async fn read_gallery(http: &Http, url: &str) -> Result<Vec<RemoteCover>, Remote
     parse_gallery(&bytes)
 }
 
-fn parse_gallery(bytes: &[u8]) -> Result<Vec<RemoteCover>, RemoteImageError> {
-    let mut gallery: ArchiveGallery = serde_json::from_slice(bytes).map_err(|error| {
-        RemoteImageError::Unusable { detail: format!("Invalid Cover Art Archive gallery: {error}") }
-    })?;
+fn parse_gallery(bytes: &[u8]) -> Result<Vec<RemoteCover>, RemoteImageFailure> {
+    let mut gallery: ArchiveGallery =
+        serde_json::from_slice(bytes).map_err(|error| RemoteImageFailure::Unusable {
+            detail: format!("Invalid Cover Art Archive gallery: {error}"),
+        })?;
     gallery.images.sort_by_key(|image| !image.front);
     let mut covers = Vec::new();
     for image in gallery.images {

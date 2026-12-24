@@ -43,12 +43,8 @@ pub enum CatalogError {
     #[error(transparent)]
     InvalidKey(#[from] crate::records::InvalidCatalogKey),
 
-    /// The Cover Art Archive's list of an album's or a release's pictures
-    /// could not be read.
-    #[error("Cover Art Archive request failed: {0}")]
-    CoverArtArchive(#[source] crate::remote_image::RemoteImageError),
-
-    /// A catalog's image could not be read.
+    /// A catalog's image, or the Cover Art Archive's list of an album's or a
+    /// release's pictures, could not be read.
     #[error(transparent)]
     RemoteImage(#[from] crate::remote_image::RemoteImageError),
 }
@@ -73,9 +69,6 @@ impl CatalogError {
                 wikidata_failure(error).category(Catalog::Wikidata.display_name())
             }
             Self::Discogs(error) => error.category(),
-            Self::CoverArtArchive(error) => {
-                artwork_failure(error).category(Catalog::MusicBrainz.cover_source_name())
-            }
             Self::RemoteImage(error) => error.category(),
         }
     }
@@ -89,14 +82,11 @@ impl crate::discogs::client::DiscogsError {
 }
 
 impl crate::remote_image::RemoteImageError {
-    /// The class a surface words a catalog's image that could not be read in.
-    /// The error names no catalog, so a host's failure is an import's.
+    /// The class a surface words this failure in: the failure of the service
+    /// that serves the address, or an answer of it bae cannot read, names the
+    /// service.
     pub fn category(&self) -> UiErrorCategory {
-        match artwork_failure(self) {
-            RequestFailure::Catalog(_) => UiErrorCategory::Import,
-            RequestFailure::Unreadable => UiErrorCategory::ImportData,
-            RequestFailure::Other(category) => category,
-        }
+        artwork_failure(self).category(&self.service)
     }
 }
 

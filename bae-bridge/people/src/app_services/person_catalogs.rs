@@ -62,7 +62,8 @@ impl PersonCatalogError {
         match self {
             Self::Database(error) => bae_diagnostics::database_category(error),
             Self::PersonMissing(_) => C::ChangedMeanwhile,
-            Self::Catalog(_) | Self::Image(_) => C::Import,
+            Self::Catalog(error) => error.category(),
+            Self::Image(error) => error.category(),
             #[cfg(desktop)]
             Self::Session(_) => C::Config,
             Self::Library(error) => error.category(),
@@ -291,3 +292,7 @@ impl PeopleServices {
             .map_err(bae_app_base::LibraryError::from)?)
     }
 }
+
+#[cfg(test)]
+#[path = "person_catalogs_tests.rs"]
+mod tests;

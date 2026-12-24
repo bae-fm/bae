@@ -1,4 +1,5 @@
 use super::*;
+use bae_catalogs::remote_image::RemoteImageFailure;
 use bae_catalogs::test_image_host::{cover_png, RemoteImageHost};
 
 /// A test store of the local cache's part, which the returned folder holds.
@@ -166,7 +167,10 @@ async fn required_missing_artwork_is_no_image() {
     let error = cache.fetch_required(&url).await.unwrap_err();
 
     assert!(
-        matches!(&error, ImageCacheError::Image(RemoteImageError::NoImage { url: missing }) if *missing == url),
+        matches!(&error, ImageCacheError::Image(RemoteImageError {
+            failure: RemoteImageFailure::NoImage { url: missing },
+            ..
+        }) if *missing == url),
         "{error}"
     );
 }

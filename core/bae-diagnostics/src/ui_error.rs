@@ -48,15 +48,16 @@ pub enum UiErrorCategory {
         person: String,
     },
     /// A catalog, or an archive bae reads its pictures from, did not answer a
-    /// lookup. The line names it by `catalog`, its own name, which is the same
-    /// in every language, and says which `failure` it was.
+    /// lookup, or the service that serves a picture did not give it. The line
+    /// names it by `catalog`, its own name, which is the same in every
+    /// language, and says which `failure` it was.
     CatalogLookupFailed {
         catalog: String,
         failure: LookupFailure,
     },
     /// A catalog, or an archive bae reads its pictures from, answered with
-    /// something bae cannot read. The line names it by `catalog`, its own
-    /// name.
+    /// something bae cannot read, or the service that serves a picture sent
+    /// bytes that are no image. The line names it by `catalog`, its own name.
     CatalogAnswerUnreadable {
         catalog: String,
     },

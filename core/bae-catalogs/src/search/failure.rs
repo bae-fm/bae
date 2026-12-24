@@ -4,7 +4,7 @@
 
 use crate::discogs::client::DiscogsError;
 use crate::musicbrainz::MusicBrainzError;
-use crate::remote_image::RemoteImageError;
+use crate::remote_image::{RemoteImageError, RemoteImageFailure};
 use crate::wikidata::WikidataError;
 use crate::CatalogError;
 use crate::{Failure, InternalFailure, LookupFailure};
@@ -98,15 +98,17 @@ pub(crate) fn discogs_failure(error: &DiscogsError) -> RequestFailure {
 }
 
 /// Whose failure an artwork host's error is. An address with no image where
-/// the caller needed one is no failure of the host.
+/// the caller needed one is the host's answer, as a 404.
 pub(crate) fn artwork_failure(error: &RemoteImageError) -> RequestFailure {
-    match error {
-        RemoteImageError::Transport { error, .. } => transport_failure(error),
-        RemoteImageError::Status { status, .. } => {
+    match &error.failure {
+        RemoteImageFailure::Transport { error, .. } => transport_failure(error),
+        RemoteImageFailure::Status { status, .. } => {
             RequestFailure::Catalog(LookupFailure::Provider { status: Some(*status) })
         }
-        RemoteImageError::Unusable { .. } => RequestFailure::Unreadable,
-        RemoteImageError::NoImage { .. } => RequestFailure::Other(UiErrorCategory::Import),
+        RemoteImageFailure::Unusable { .. } => RequestFailure::Unreadable,
+        RemoteImageFailure::NoImage { .. } => {
+            RequestFailure::Catalog(LookupFailure::Provider { status: Some(404) })
+        }
     }
 }
 
@@ -152,21 +154,24 @@ pub fn provider_failure(error: &CatalogError) -> Option<LookupFailure> {
         CatalogError::MusicBrainz(error) => musicbrainz_failure(error).lookup_failure(),
         CatalogError::Wikidata(error) => wikidata_failure(error).lookup_failure(),
         CatalogError::Discogs(error) => discogs_failure(error).lookup_failure(),
-        CatalogError::CoverArtArchive(error) | CatalogError::RemoteImage(error) => {
-            remote_image_failure(error)
-        }
+        CatalogError::RemoteImage(error) => remote_image_failure(error),
         CatalogError::DiscogsNotConfigured
         | CatalogError::SourceData { .. }
         | CatalogError::InvalidKey(_) => None,
     }
 }
 
-/// The failure an artwork host answered with, or `None` for an answer that
-/// is no failure of the host (no image where the caller needed one) or for
-/// one bae met on its own side: a request it could not build, bytes that are
-/// not an image.
+/// The failure an artwork host answered with, or `None` for an address with
+/// no image where the caller needed one, which is no failed lookup, and for
+/// what bae cannot read or met on its own side: bytes that are not an image, a
+/// request it could not build.
 pub fn remote_image_failure(error: &RemoteImageError) -> Option<LookupFailure> {
-    artwork_failure(error).lookup_failure()
+    match error.failure {
+        RemoteImageFailure::NoImage { .. } => None,
+        RemoteImageFailure::Transport { .. }
+        | RemoteImageFailure::Status { .. }
+        | RemoteImageFailure::Unusable { .. } => artwork_failure(error).lookup_failure(),
+    }
 }
 
 #[cfg(test)]

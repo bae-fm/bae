@@ -123,7 +123,10 @@ async fn gallery_interrupted_body_is_a_transport_failure() {
     assert!(
         matches!(
             &error,
-            CatalogError::CoverArtArchive(RemoteImageError::Transport { error, .. })
+            CatalogError::RemoteImage(RemoteImageError {
+                failure: RemoteImageFailure::Transport { error, .. },
+                ..
+            })
                 if error.is_decode()
         ),
         "{error}"

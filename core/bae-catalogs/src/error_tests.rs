@@ -101,8 +101,11 @@ async fn a_failed_cover_art_archive_request_names_the_archive() {
 /// answered.
 #[test]
 fn an_unreadable_picture_list_names_the_archive() {
-    let error = CatalogError::CoverArtArchive(crate::remote_image::RemoteImageError::Unusable {
-        detail: "Invalid Cover Art Archive gallery".to_string(),
-    });
+    let error = CatalogError::RemoteImage(crate::remote_image::RemoteImageError::at(
+        &format!("{}/release/release-1/", crate::remote_image::ARCHIVE),
+        crate::remote_image::RemoteImageFailure::Unusable {
+            detail: "Invalid Cover Art Archive gallery".to_string(),
+        },
+    ));
     assert_eq!(error.category(), unreadable("Cover Art Archive"));
 }

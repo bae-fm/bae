@@ -279,15 +279,16 @@ fn a_failed_lookup_names_the_person_only_when_trying_again_can_pass() {
             .category(),
         named
     );
+    let unavailable = crate::remote_image::RemoteImageError::at(
+        "https://i.discogs.com/person.jpg",
+        crate::remote_image::RemoteImageFailure::Status {
+            status: 503,
+            detail: "unavailable".to_string(),
+        },
+    );
     assert_eq!(
         failed(PersonFetchError::Picture(PictureFetchError::Image(
-            bae_diagnostics::CategorizedError::new(
-                C::Import,
-                crate::remote_image::RemoteImageError::Status {
-                    status: 503,
-                    detail: "unavailable".to_string()
-                }
-            )
+            bae_diagnostics::CategorizedError::new(unavailable.category(), unavailable)
         )))
         .category(),
         named
@@ -297,7 +298,7 @@ fn a_failed_lookup_names_the_person_only_when_trying_again_can_pass() {
             bae_diagnostics::ResizeError::Image { detail: "not an image".to_string() }
         )))
         .category(),
-        C::ImportData
+        C::CatalogAnswerUnreadable { catalog: "Discogs".to_string() }
     );
 }
 
