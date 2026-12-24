@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use bae_gpui_app_host::component_window::enabled;
 use bae_gpui_bae_kit::{
     BridgeBootstrapState, BridgeBootstrapStatus, BridgeError, BridgeErrorCategory, BridgeMessage,
     BridgePendingReason, BridgePendingRecord,
@@ -180,6 +181,34 @@ async fn continue_on_a_restore_code_restores_the_library(_cx: &mut TestAppContex
     app.settle().unwrap();
     assert_eq!(calls(&app, "open").len(), 1);
     assert!(!has(&mut app, "welcome-setup-cancel"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn undo_and_redo_change_the_code(_cx: &mut TestAppContext) {
+    let mut app = enter_code(new_computer()).await;
+    app.window.activate_accessibility();
+    app.host.line.hold("restore_from_code");
+    answer_with_library(&mut app);
+    type_code(&mut app, RESTORE_CODE);
+    let typed = code_value(&mut app);
+
+    app.interaction(
+        WorkBudget::discrete("Undo the code").allow_draws(3, "The field and Continue change"),
+        |window| window.shortcut("ctrl-z"),
+    );
+    assert_eq!(code_value(&mut app), "");
+    assert!(!enabled(&mut app.window, "Continue"));
+
+    app.interaction(
+        WorkBudget::discrete("Redo the code").allow_draws(3, "The field and Continue change"),
+        |window| window.shortcut("ctrl-shift-z"),
+    );
+    assert_eq!(code_value(&mut app), typed);
+    press(&mut app, "welcome-code-continue");
+    assert!(calls(&app, "restore_from_code")[0].contains("credentials=false"));
+    app.host.line.release("restore_from_code");
+    app.settle().unwrap();
     app.finish();
 }
 

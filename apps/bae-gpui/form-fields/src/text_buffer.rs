@@ -1,5 +1,6 @@
 use std::ops::Range;
 
+use bae_gpui_bae_kit::bridge_code_editor_text;
 use unicode_segmentation::UnicodeSegmentation;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -219,50 +220,50 @@ impl TextBuffer {
         true
     }
 
+    /// The text the field stores for `text`, and where the byte offset `cursor` falls in it.
     fn normalized(&self, text: &str, cursor: usize) -> (String, usize) {
-        let mut output = String::new();
-        let mut cursor_in_output = 0;
-        let mut count = 0;
-        for (offset, grapheme) in text.grapheme_indices(true) {
-            match self.kind {
-                InputKind::Digits(limit) => {
-                    if count >= limit || !grapheme.bytes().all(|byte| byte.is_ascii_digit()) {
-                        continue;
-                    }
-                    count += 1;
-                    output.push_str(grapheme);
-                }
-                InputKind::GroupedCode => {
-                    if grapheme.chars().all(char::is_whitespace) {
-                        continue;
-                    }
-                    if count > 0 && count % 4 == 0 {
-                        output.push(' ');
-                    }
-                    count += 1;
-                    output.push_str(grapheme);
-                }
-                InputKind::Multiline => {
-                    output.push_str(if grapheme == "\r\n" || grapheme == "\r" {
-                        "\n"
-                    } else {
-                        grapheme
-                    });
-                }
-                InputKind::Text | InputKind::Secret => {
-                    output.push_str(if matches!(grapheme, "\r" | "\n" | "\r\n") {
-                        " "
-                    } else {
-                        grapheme
-                    });
-                }
+        let mut digits = 0;
+        match self.kind {
+            // Core groups a code, as the form that takes the field's text does.
+            InputKind::GroupedCode => {
+                let grouped = bridge_code_editor_text(text.to_owned());
+                let cursor = to_utf16(text, 0..cursor).end;
+                let cursor = grouped.original_to_display[cursor] as usize;
+                let cursor = from_utf16(&grouped.text, cursor..cursor).start;
+                (grouped.text, cursor)
             }
-            if offset < cursor {
-                cursor_in_output = output.len();
-            }
+            InputKind::Digits(limit) => rewritten(text, cursor, |grapheme| {
+                let kept = digits < limit && grapheme.bytes().all(|byte| byte.is_ascii_digit());
+                digits += usize::from(kept);
+                kept.then_some(grapheme)
+            }),
+            InputKind::Multiline => rewritten(text, cursor, |grapheme| {
+                Some(if grapheme == "\r\n" || grapheme == "\r" { "\n" } else { grapheme })
+            }),
+            InputKind::Text | InputKind::Secret => rewritten(text, cursor, |grapheme| {
+                Some(if matches!(grapheme, "\r" | "\n" | "\r\n") { " " } else { grapheme })
+            }),
         }
-        (output, cursor_in_output)
     }
+}
+
+/// `text` with what `keep` answers for each grapheme in its place, and where the byte offset
+/// `cursor` falls in the result.
+fn rewritten<'a>(
+    text: &'a str,
+    cursor: usize,
+    mut keep: impl FnMut(&'a str) -> Option<&'a str>,
+) -> (String, usize) {
+    let mut output = String::new();
+    let mut cursor_in_output = 0;
+    for (offset, grapheme) in text.grapheme_indices(true) {
+        let Some(kept) = keep(grapheme) else { continue };
+        output.push_str(kept);
+        if offset < cursor {
+            cursor_in_output = output.len();
+        }
+    }
+    (output, cursor_in_output)
 }
 
 pub(super) fn from_utf16(text: &str, range: Range<usize>) -> Range<usize> {
