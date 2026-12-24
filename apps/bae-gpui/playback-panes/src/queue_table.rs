@@ -73,6 +73,8 @@ struct Leaving {
     index: usize,
     entry_id: String,
     began: Instant,
+    /// The space's height in this frame.
+    height: Pixels,
 }
 
 /// What a mounted entry's row keeps from one frame to the next.
@@ -108,8 +110,6 @@ pub struct GpuiQueueTable<H: LibrarySessionHandle, C: OutputCalls, E: TrackSave,
     /// nothing.
     removing: BTreeSet<String>,
     leaving: Option<Leaving>,
-    /// The space that `leaving` takes in this frame.
-    space: Option<(usize, Pixels)>,
     /// The item under the pointer, whose row keeps the hover as another entry
     /// takes its place.
     hovered: Option<usize>,
@@ -187,7 +187,6 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             held: Vec::new(),
             removing: BTreeSet::new(),
             leaving: None,
-            space: None,
             hovered: None,
             hover_drawn: None,
             line: None,
@@ -329,7 +328,8 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         cx.notify();
         if !cx.reduce_motion() {
             let began = cx.background_executor().now();
-            self.leaving = Some(Leaving { index, entry_id: entry_id.clone(), began });
+            self.leaving =
+                Some(Leaving { index, entry_id: entry_id.clone(), began, height: PITCH });
         }
         let table = cx.entity();
         let returned = entry_id.clone();
@@ -467,11 +467,9 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     fn step_motion(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let now = cx.background_executor().now();
         self.leaving = self.leaving.take().filter(|leaving| now - leaving.began < MOTION);
-        self.space = self.leaving.as_ref().map(|leaving| {
+        if let Some(leaving) = &mut self.leaving {
             let phase = (now - leaving.began).as_secs_f32() / MOTION.as_secs_f32();
-            (leaving.index, PITCH * (1. - gpui::ease_out_quint()(phase)))
-        });
-        if self.space.is_some() {
+            leaving.height = PITCH * (1. - gpui::ease_out_quint()(phase));
             let table = cx.entity_id();
             on_next_frame(window, cx, "Move the rows under a removed row", move |_, cx| {
                 cx.notify(table);
@@ -496,7 +494,8 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let count = self.rows.len();
         let last = index + 1 == count;
         let line = self.line.filter(|_| cx.has_active_drag());
-        let space = self.space.filter(|(at, _)| *at == index).map(|(_, space)| space);
+        let space =
+            self.leaving.as_ref().filter(|leaving| leaving.index == index).map(|left| left.height);
         let drop_line = || div().absolute().left_0().right_0();
         div()
             // The item, with the space a removed row still takes above it, so
@@ -580,7 +579,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         // A removed entry that shows again is back in its lane, with no space
         // left to close above it.
         if self.leaving.as_ref().is_some_and(|leaving| leaving.entry_id == entry_id) {
-            (self.leaving, self.space) = (None, None);
+            self.leaving = None;
         }
         let handles = self
             .handles
