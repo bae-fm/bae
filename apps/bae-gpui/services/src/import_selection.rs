@@ -73,9 +73,16 @@ impl ShiftRange {
 
 /// A read of keys that has no answer yet.
 struct KeysRead {
-    /// The release where the range it reads ends. None for Select All, which reads each key.
-    range_end: Option<Vec<u8>>,
+    selects: KeysSelected,
     _task: Task<()>,
+}
+
+/// The keys a read of them selects.
+enum KeysSelected {
+    /// The range a Shift gesture selects.
+    Range,
+    /// Each key, as Select All does.
+    All,
 }
 
 pub struct RunningSelectionAction {
@@ -265,7 +272,7 @@ impl ImportSelection {
         picked.cursor = key.clone();
         let anchor = picked.shift.get_or_insert_with(|| ShiftRange::at(key.clone())).anchor.clone();
         self.picked = Some(picked);
-        if !matches!(self.keys_read, Some(KeysRead { range_end: Some(_), .. })) {
+        if !matches!(self.keys_read, Some(KeysRead { selects: KeysSelected::Range, .. })) {
             self.read_range(request, anchor, key, cx);
         }
     }
@@ -280,7 +287,7 @@ impl ImportSelection {
         cx: &mut Context<Self>,
     ) {
         let answer = (self.list.keys_between)(request.clone(), anchor, end.clone());
-        self.read_keys(Some(end.clone()), answer, cx, move |selection, range, cx| {
+        self.read_keys(KeysSelected::Range, answer, cx, move |selection, range, cx| {
             if let Some(range) = range {
                 selection.take_range(range, cx);
             }
@@ -310,7 +317,7 @@ impl ImportSelection {
         match self.request() {
             Ok(request) => {
                 let answer = (self.list.keys)(request);
-                self.read_keys(None, answer, cx, |selection, keys, cx| {
+                self.read_keys(KeysSelected::All, answer, cx, |selection, keys, cx| {
                     if let Some(keys) = keys {
                         selection.replace(keys.into_iter().collect(), None, cx);
                     }
@@ -400,7 +407,7 @@ impl ImportSelection {
     /// reports. The read takes the place of any read of keys on its way.
     fn read_keys(
         &mut self,
-        range_end: Option<Vec<u8>>,
+        selects: KeysSelected,
         answer: ImportAnswer<ImportKeys>,
         cx: &mut Context<Self>,
         take: impl FnOnce(&mut Self, Option<ImportKeys>, &mut Context<Self>) + 'static,
@@ -416,7 +423,7 @@ impl ImportSelection {
             };
             take(selection, keys, cx);
         });
-        self.keys_read = Some(KeysRead { range_end, _task: task });
+        self.keys_read = Some(KeysRead { selects, _task: task });
     }
 
     fn replace(
