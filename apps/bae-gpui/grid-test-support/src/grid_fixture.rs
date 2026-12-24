@@ -898,36 +898,33 @@ impl GridFixture {
     /// List `albums` from now on, handing the grid the artists' groups, core's
     /// places of cards and the window of the new list before its count.
     pub(crate) fn change_before_the_count(&mut self, albums: Albums) {
-        let (rows, sections) = albums.listed();
-        self.listing.change(rows, sections);
-        self.app.cx.run_until_parked();
-        for read in ["subscribe_album_sections", "subscribe_album_place", "subscribe_list_view"] {
-            assert!(self.line.hand_on(read), "{read} has a new answer");
-            self.app.cx.run_until_parked();
-        }
+        let first = ["subscribe_album_sections", "subscribe_album_place", "subscribe_list_view"];
+        self.change_answering(albums, &first);
         self.settle();
     }
 
     /// List `albums` from now on, handing the grid the artists' groups and the
     /// count of the new list, and holding back its window.
     pub(crate) fn change_before_the_rows(&mut self, albums: Albums) {
-        let (rows, sections) = albums.listed();
-        self.listing.change(rows, sections);
-        self.app.cx.run_until_parked();
-        for read in ["subscribe_album_sections", "subscribe_list_count"] {
-            assert!(self.line.hand_on(read), "{read} has a new answer");
-            self.app.cx.run_until_parked();
-        }
+        self.change_answering(albums, &["subscribe_album_sections", "subscribe_list_count"]);
     }
 
     /// List `albums` from now on, handing the grid the window of the new list
     /// and holding back its count and the artists' groups.
     pub(crate) fn change_before_the_groups(&mut self, albums: Albums) {
+        self.change_answering(albums, &["subscribe_list_view"]);
+    }
+
+    /// List `albums` from now on, handing the grid the new answers of `reads`
+    /// one at a time and holding back the others.
+    fn change_answering(&mut self, albums: Albums, reads: &[&'static str]) {
         let (rows, sections) = albums.listed();
         self.listing.change(rows, sections);
         self.app.cx.run_until_parked();
-        assert!(self.line.hand_on("subscribe_list_view"), "the list's window has a new answer");
-        self.app.cx.run_until_parked();
+        for read in reads {
+            assert!(self.line.hand_on(read), "{read} has a new answer");
+            self.app.cx.run_until_parked();
+        }
     }
 
     pub(crate) fn finish(mut self) {
