@@ -2,6 +2,7 @@
 //! them.
 
 use bae_gpui_app_host::SceneHands;
+use bae_gpui_bae_kit_views::GpuiMenu;
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_fixtures::{album, main_window::ALBUM, playback as fixture};
 use bae_gpui_shot_staging::MainWindowStage;
@@ -119,6 +120,7 @@ fn add_to_playlist(
     let stage = MainWindowStage { host: album::rated_library(), open_album: Some(ALBUM) };
     stage.capture(renderer, name, board, |hands| {
         hands.press_secondary_at(point(px(520.), px(692.)))?;
-        hands.hover("Add to playlist")
+        hands.hover("Add to playlist")?;
+        hands.pass(GpuiMenu::SUBMENU_WAIT)
     })
 }

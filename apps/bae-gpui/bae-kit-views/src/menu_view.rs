@@ -29,7 +29,6 @@ use crate::{
 
 /// The room a face keeps from the window's edges.
 const WINDOW_MARGIN: Pixels = px(4.);
-const SUBMENU_WAIT: Duration = Duration::from_millis(180);
 const TYPING_PAUSE: Duration = Duration::from_secs(1);
 
 /// What a menu's face is for, which sets how its lines end.
@@ -220,6 +219,9 @@ impl Focusable for GpuiMenu {
 }
 
 impl GpuiMenu {
+    /// How long the pointer rests on a submenu's line before the submenu opens.
+    pub const SUBMENU_WAIT: Duration = Duration::from_millis(180);
+
     pub fn new(
         request: MenuRequest,
         theme: Entity<GpuiWindowTheme>,
@@ -325,7 +327,7 @@ impl GpuiMenu {
             self.levels.truncate(depth + 1);
         } else if !open {
             self.hover = Some(cx.spawn(async move |menu, cx| {
-                cx.background_executor().timer(SUBMENU_WAIT).await;
+                cx.background_executor().timer(Self::SUBMENU_WAIT).await;
                 // The menu closed while this waited, so it has no submenu to open.
                 let _closed = menu.update(cx, |menu, cx| menu.open_submenu(depth, row, cx));
             }));

@@ -156,6 +156,13 @@ impl SceneHands<'_> {
         self.settle()
     }
 
+    /// Lets `time` pass on the app's clock, as while a person waits, and waits for the app
+    /// to settle.
+    pub fn pass(&mut self, time: Duration) -> gpui::Result<()> {
+        self.cx.background_executor().advance_clock(time);
+        self.settle()
+    }
+
     /// Types `text` into the focused field, as the keyboard does.
     pub fn type_text(&mut self, text: &str) -> gpui::Result<()> {
         for typed in text.chars() {
