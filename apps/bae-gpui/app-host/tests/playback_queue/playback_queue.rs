@@ -9,5 +9,6 @@ mod playback_session_tests;
 mod playback_side_pause_answer_tests;
 mod playback_store_tests;
 mod preview_tests;
+mod queue_addition_tests;
 mod side_pause_countdown_tests;
 mod ticking_label_tests;

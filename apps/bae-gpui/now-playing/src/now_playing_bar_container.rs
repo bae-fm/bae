@@ -1,0 +1,289 @@
+//! The now playing bar over the stores: the Mac's `MacNowPlayingBarContainer`. Each part is a
+//! view of its own over what it shows, so that a new playback line renders the seek bar alone.
+
+use std::{future::Future, rc::Rc, sync::Arc};
+
+use bae_gpui_bae_kit::{
+    diagnostics::report_bug, line_clock::LineNow, strings::Strings, theme::GpuiWindowTheme,
+    theme::ThemeSize, BridgeConfig, BridgeError, BugReporter,
+};
+use bae_gpui_bae_kit_services::{
+    Cast, CastStore, ImageCore, ImageStore, Playback, PlaybackStore, Queue,
+};
+use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, WindowAction};
+use bae_gpui_services::{
+    now_playing_navigation_action::NowPlayingNavigationAction,
+    ui_store::{self, UiStore},
+};
+use gpui::{
+    div, px, App, AppContext, Context, Entity, IntoElement, ParentElement, Pixels, Render,
+    StyleRefinement, Styled, Window, WindowId,
+};
+
+use crate::{
+    now_playing_bar::GpuiNowPlayingBar,
+    queue_button::{DropOnQueue, GpuiQueueButton},
+    track_button::{PlayingTrackMenu, TrackButton},
+    transport_controls::{TransportActions, TransportControls},
+    volume_slider::{receiver_volume_line, volume_controls_width},
+    CastControls, GpuiCastButton, GpuiPlaybackProgress, GpuiVolumeSlider,
+};
+
+/// The transport's height, which is Play's.
+const TRANSPORT_HEIGHT: Pixels = px(48.);
+const SEEK_HEIGHT: Pixels = px(20.);
+
+/// What the layout around the parts shows.
+#[derive(PartialEq)]
+struct Shown {
+    casting_enabled: bool,
+    /// The receiver playback is on when it takes no volume from bae.
+    receiver_without_volume: Option<String>,
+}
+
+pub struct GpuiNowPlayingBarContainer<P: Playback, C: Cast, H: ImageCore> {
+    track: Entity<TrackButton<H>>,
+    transport: Entity<TransportControls>,
+    progress: Entity<GpuiPlaybackProgress>,
+    queue: Entity<GpuiQueueButton>,
+    volume: Entity<GpuiVolumeSlider<P>>,
+    cast: CastControls<C>,
+    cast_store: CastStore,
+    config: Entity<BridgeConfig>,
+    shown: Shown,
+    strings: Entity<Strings>,
+    theme: Entity<GpuiWindowTheme>,
+}
+
+/// Runs the calls the person makes on the bar, and shows why one failed.
+#[derive(Clone)]
+struct Calls {
+    ui: Entity<UiStore>,
+    strings: Entity<Strings>,
+    unanswered: UnansweredCount,
+    window: WindowId,
+}
+
+impl Calls {
+    fn run(&self, call: impl Future<Output = Result<(), BridgeError>> + 'static, cx: &mut App) {
+        let Self { ui, strings, unanswered, window } = self;
+        ui_store::run_command(unanswered, ui, strings, *window, call, cx, |(), _| ()).detach();
+    }
+
+    fn show(&self, error: &BridgeError, cx: &mut App) {
+        ui_store::show_error(&self.ui, &self.strings, self.window, error, None, cx);
+    }
+}
+
+impl<P: Playback, C: Cast, H: ImageCore> GpuiNowPlayingBarContainer<P, C, H> {
+    /// The bar over the stores it reads and the services it calls. `cast` is the Play on
+    /// control's sources, `track_menu` adds the playing track's menu to its button,
+    /// `on_drop_on_queue` queues what was dropped on the Queue button, and `now` is the time the
+    /// seek bar's lines are read at.
+    pub fn new<Q: Queue>(
+        store: Entity<PlaybackStore>,
+        config: Entity<BridgeConfig>,
+        ui: Entity<UiStore>,
+        cast_store: CastStore,
+        cast: CastControls<C>,
+        images: ImageStore<H>,
+        playback: Arc<P>,
+        queue: Arc<Q>,
+        unanswered: UnansweredCount,
+        bugs: Arc<dyn BugReporter>,
+        track_menu: PlayingTrackMenu,
+        on_drop_on_queue: DropOnQueue,
+        now: LineNow,
+        strings: Entity<Strings>,
+        theme: Entity<GpuiWindowTheme>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let calls = Calls {
+            ui: ui.clone(),
+            strings: strings.clone(),
+            unanswered: unanswered.clone(),
+            window: window.window_handle().window_id(),
+        };
+
+        let track = {
+            let navigation = NowPlayingNavigationAction::new(
+                store.clone(),
+                ui.clone(),
+                strings.clone(),
+                bugs.clone(),
+            );
+            let window = calls.window;
+            let open: WindowAction = Rc::new(move |_, cx| navigation.perform(window, cx));
+            cx.new(|cx| {
+                TrackButton::new(
+                    store.clone(),
+                    images,
+                    track_menu,
+                    open,
+                    strings.clone(),
+                    theme.clone(),
+                    cx,
+                )
+            })
+        };
+        let actions = transport_actions(&playback, queue, &calls);
+        let transport = cx.new(|cx| {
+            TransportControls::new(store.clone(), actions, strings.clone(), theme.clone(), cx)
+        });
+        let progress = {
+            let (seeks, choices, choice_calls) =
+                (playback.clone(), playback.clone(), calls.clone());
+            let seek_bugs = bugs.clone();
+            cx.new(|cx| {
+                GpuiPlaybackProgress::new(
+                    &store,
+                    &config,
+                    strings.clone(),
+                    theme.clone(),
+                    now,
+                    Rc::new(move |detail| {
+                        report_bug(seek_bugs.as_ref(), "Seek bar", detail, detail)
+                    }),
+                    move |ratio, _| seeks.seek_by_ratio(ratio),
+                    move |show, cx| {
+                        choice_calls.run(choices.clone().set_show_remaining_time(show), cx)
+                    },
+                    cx,
+                )
+            })
+        };
+        let queue_button = cx.new(|cx| {
+            GpuiQueueButton::new(ui, &store, on_drop_on_queue, strings.clone(), theme.clone(), cx)
+        });
+        let volume = {
+            let calls = calls.clone();
+            cx.new(|cx| {
+                GpuiVolumeSlider::new(
+                    &store,
+                    cast_store.clone(),
+                    playback,
+                    unanswered,
+                    move |error, cx| {
+                        // Every way playback can fail to store a volume is a bug.
+                        let detail = format!("{error:?}");
+                        report_bug(bugs.as_ref(), "set the volume", &detail, &detail);
+                        calls.show(&error, cx);
+                    },
+                    strings.clone(),
+                    theme.clone(),
+                    cx,
+                )
+            })
+        };
+
+        cx.observe(&config, |bar, _, cx| bar.follow(cx)).detach();
+        cx.observe(cast_store.status(), |bar, _, cx| bar.follow(cx)).detach();
+        cx.observe(&theme, |_, _, cx| cx.notify()).detach();
+        cx.observe(&strings, |_, _, cx| cx.notify()).detach();
+        let shown = Shown::read(&config, &cast_store, cx);
+        Self {
+            track,
+            transport,
+            progress,
+            queue: queue_button,
+            volume,
+            cast,
+            cast_store,
+            config,
+            shown,
+            strings,
+            theme,
+        }
+    }
+
+    fn follow(&mut self, cx: &mut Context<Self>) {
+        let shown = Shown::read(&self.config, &self.cast_store, cx);
+        if self.shown != shown {
+            self.shown = shown;
+            cx.notify();
+        }
+    }
+}
+
+impl Shown {
+    fn read(config: &Entity<BridgeConfig>, cast: &CastStore, cx: &App) -> Self {
+        Self {
+            casting_enabled: config.read(cx).cast_enabled,
+            receiver_without_volume: cast.receiver_without_volume(cx).map(str::to_owned),
+        }
+    }
+}
+
+fn transport_actions<P: Playback, Q: Queue>(
+    playback: &Arc<P>,
+    queue: Arc<Q>,
+    calls: &Calls,
+) -> TransportActions {
+    let (playing, next, previous, repeat) =
+        (playback.clone(), playback.clone(), playback.clone(), playback.clone());
+    let (shuffle_calls, repeat_calls) = (calls.clone(), calls.clone());
+    TransportActions {
+        on_set_playing: Rc::new(move |wanted, _, _| playing.set_playing(wanted)),
+        on_next: Rc::new(move |_, _| next.next_track()),
+        on_previous: Rc::new(move |_, _| previous.previous_track()),
+        on_set_shuffle: Rc::new(move |on, _, cx| {
+            shuffle_calls.run(queue.clone().set_shuffle(on), cx)
+        }),
+        on_set_repeat_mode: Rc::new(move |mode, _, cx| {
+            repeat_calls.run(repeat.clone().set_repeat_mode(mode), cx)
+        }),
+    }
+}
+
+impl<P: Playback, C: Cast, H: ImageCore> Render for GpuiNowPlayingBarContainer<P, C, H> {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let theme = self.theme.read(cx).theme();
+        let button = || StyleRefinement::default().flex_none().size(ThemeSize::HIT_TARGET);
+        // Casting is opt-in, and while it is off core browses nothing and refuses every session,
+        // so the bar has no Play on control.
+        let cast = self
+            .shown
+            .casting_enabled
+            .then(|| GpuiCastButton::new(self.cast.clone()).into_any_element());
+        let volume = match &self.shown.receiver_without_volume {
+            Some(name) => div()
+                .flex_none()
+                .child(receiver_volume_line(name, theme, self.strings.read(cx), cx))
+                .into_any_element(),
+            None => self
+                .volume
+                .clone()
+                .cached(
+                    StyleRefinement::default()
+                        .flex_none()
+                        .w(volume_controls_width())
+                        .h(ThemeSize::HIT_TARGET),
+                )
+                .into_any_element(),
+        };
+        GpuiNowPlayingBar {
+            track: self
+                .track
+                .clone()
+                .cached(StyleRefinement::default().w_full().h(ThemeSize::BAR_ARTWORK))
+                .into_any_element(),
+            transport: self
+                .transport
+                .clone()
+                .cached(StyleRefinement::default().w_full().h(TRANSPORT_HEIGHT))
+                .into_any_element(),
+            progress: self
+                .progress
+                .clone()
+                .cached(StyleRefinement::default().w_full().h(SEEK_HEIGHT))
+                .into_any_element(),
+            cast,
+            queue: self.queue.clone().cached(button()).into_any_element(),
+            volume,
+            theme,
+        }
+    }
+}

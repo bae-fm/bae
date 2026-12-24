@@ -7609,8 +7609,8 @@ short silence.
 There is an optional pause between sides or discs. Ben plays his 2×Vinyl rip.
 When side A ends, playback pauses and shows "Side A ended"; he presses Play,
 or Next, to start side B. A CD box set pauses between discs the same way. On
-the Mac and on iOS, the now-playing bar keeps showing the artist while the
-prompt is open. Once the prompt closes, the bar says "Side A ended" in
+macOS, Windows, Linux and iOS, the now-playing bar keeps showing the artist
+while the prompt is open. Once the prompt closes, the bar says "Side A ended" in
 place of the artist.
 
 The prompt is a dialog that a screen reader names by its title, such as "Side A
@@ -8860,9 +8860,19 @@ reported as a bug, so the row, the audio and the screens agree.
 
 Each command that puts tracks into Up next (add to queue, play next, add a
 release, insert) adds only the tracks the library holds, and the screen that
-sent the command shows how many it added, on the queue button on macOS, in a
-snackbar on Android or in an alert on iOS. When an add puts no tracks in, no screen shows a count,
-and only the screen that sent an add shows its count.
+sent the command shows how many it added, on the queue button on macOS, Windows
+and Linux, in a snackbar on Android or in an alert on iOS. When an add puts no
+tracks in, no screen shows a count, and only the screen that sent an add shows
+its count.
+
+On macOS, Windows and Linux the now-playing bar runs along the bottom of the
+main window. The playing track's cover, title and second line are one button,
+which a screen reader names *Now playing, <title> by <artist>*, and which opens
+the playing album at the track. A right click on the button opens the track's
+menu (§9.7). While no track plays, the bar shows no such button. When bae can't
+read what playback is doing, the bar shows *Could not read what is playing.* in
+the track's place. The queue button opens and closes the side pane, and albums
+or tracks dropped on the queue button go to the end of Up next.
 
 Five live queries, each its own, give the apps what the queue and the
 now-playing surfaces show, so a change to one concern reruns only its query:

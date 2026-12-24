@@ -409,6 +409,7 @@ deny = [
     ] },
     { crate = "bae-gpui-album-grid", wrappers = [
         "bae-gpui-library-kit",
+        "bae-gpui-now-playing",
         "bae-gpui-page-heading",
         "bae-gpui-library-browse",
         "bae-gpui-album-page",
@@ -423,6 +424,7 @@ deny = [
     ] },
     { crate = "bae-gpui-library-kit", wrappers = [
         "bae-gpui-page-heading",
+        "bae-gpui-now-playing",
         "bae-gpui-release-editing",
         "bae-gpui-library-browse",
         "bae-gpui-playlists",

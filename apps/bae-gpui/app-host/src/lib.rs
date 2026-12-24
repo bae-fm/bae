@@ -22,6 +22,9 @@ pub mod import_fixtures;
 pub mod layer_window;
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
+pub mod now_playing_window;
+
+#[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
 pub mod painted_scene;
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]

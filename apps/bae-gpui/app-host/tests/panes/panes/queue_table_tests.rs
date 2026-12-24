@@ -3,7 +3,7 @@
 use std::sync::{Arc, Mutex};
 
 use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeQueueEntry};
-use bae_gpui_work_budgets::queue_input;
+use bae_gpui_work_budgets::answered_input;
 use gpui::{point, px, Modifiers, MouseButton, TestAppContext};
 
 use super::queue_window::{answer, entries, entry, QueueWindow};
@@ -145,7 +145,7 @@ async fn tracks_from_elsewhere_go_into_up_next_at_the_gap(_cx: &mut TestAppConte
     let end = point(row.center().x, row.top() + px(2.));
     queue.drag_tracks(end);
     queue.counted(
-        queue_input("drop_tracks_into_up_next", 1),
+        answered_input("drop_tracks_into_up_next", 1),
         |window| window.visual.simulate_mouse_up(end, MouseButton::Left, Modifiers::none()),
         |store, cx| answer(store, entries(&["a", "x", "y", "b", "c"]), false, false, cx),
     );
@@ -161,7 +161,7 @@ async fn a_playing_from_row_dropped_on_up_next_adds_its_track(_cx: &mut TestAppC
     // Item 4 is the first of Playing from; the gap before the second of Up next.
     let end = queue.drag(4, 2);
     queue.counted(
-        queue_input("drop_playing_from_entry_into_up_next", 1),
+        answered_input("drop_playing_from_entry_into_up_next", 1),
         |window| window.visual.simulate_mouse_up(end, MouseButton::Left, Modifiers::none()),
         |store, cx| answer(store, entries(&["a", "c", "b"]), true, false, cx),
     );
@@ -197,7 +197,7 @@ async fn retry_reads_what_is_playing_from_again(_cx: &mut TestAppContext) {
     queue.counted(
         // The count and the rows each answer, and the row that appears under the
         // pointer takes the hover.
-        queue_input("retry_upcoming", 3),
+        answered_input("retry_upcoming", 3),
         |window| window.visual.simulate_click(at, Modifiers::none()),
         |_, _| {},
     );
@@ -212,7 +212,7 @@ async fn details_opens_why_the_read_failed(_cx: &mut TestAppContext) {
     let (mut queue, _) = failed_read().await;
     let at = queue.button("Details").expect("the failure offers Details");
     queue.counted(
-        queue_input("queue_failure_details", 0),
+        answered_input("queue_failure_details", 0),
         |window| window.visual.simulate_click(at, Modifiers::none()),
         |_, _| {},
     );
@@ -230,7 +230,7 @@ async fn tracks_from_elsewhere_go_into_an_empty_queue(_cx: &mut TestAppContext) 
     let end = point(px(100.), px(100.));
     queue.drag_tracks(end);
     queue.counted(
-        queue_input("drop_tracks_into_empty_queue", 1),
+        answered_input("drop_tracks_into_empty_queue", 1),
         |window| window.visual.simulate_mouse_up(end, MouseButton::Left, Modifiers::none()),
         |store, cx| answer(store, entries(&["x", "y"]), false, false, cx),
     );
@@ -252,7 +252,7 @@ async fn tracks_dropped_during_a_move_go_where_the_line_shows(_cx: &mut TestAppC
     let end = point(row.center().x, row.top() + px(2.));
     queue.drag_tracks(end);
     queue.counted(
-        queue_input("drop_tracks_into_up_next", 1),
+        answered_input("drop_tracks_into_up_next", 1),
         |window| window.visual.simulate_mouse_up(end, MouseButton::Left, Modifiers::none()),
         |store, cx| answer(store, entries(&["b", "a", "x", "y", "c", "d"]), false, false, cx),
     );
@@ -273,7 +273,7 @@ async fn tracks_dropped_below_a_removed_row_go_where_the_line_shows(_cx: &mut Te
     queue.counted(
         // Core's answer has the tracks and no removed entry, so the rows under
         // the pointer move and take the hover once more.
-        queue_input("drop_tracks_below_a_removed_row", 2),
+        answered_input("drop_tracks_below_a_removed_row", 2),
         |window| window.visual.simulate_mouse_up(end, MouseButton::Left, Modifiers::none()),
         |store, cx| answer(store, entries(&["b", "x", "y", "c"]), false, false, cx),
     );

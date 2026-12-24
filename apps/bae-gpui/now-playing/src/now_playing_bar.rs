@@ -1,0 +1,68 @@
+//! The docked playback strip's layout: the Mac's `MacNowPlayingBar`.
+
+use bae_gpui_bae_kit::theme::{GpuiTheme, ThemeSpace};
+use bae_gpui_bae_kit_views::GpuiDivider;
+use gpui::{
+    div, px, AnyElement, App, IntoElement, ParentElement, Pixels, RenderOnce, Styled, Window,
+};
+
+/// The width of the transport and the seek bar in the middle.
+const CENTRE: Pixels = px(460.);
+
+/// The track at the left, the transport over the seek bar in the middle, then casting, the queue
+/// button and the volume. `GpuiNowPlayingBarContainer` makes each part.
+#[derive(IntoElement)]
+pub(crate) struct GpuiNowPlayingBar {
+    pub track: AnyElement,
+    pub transport: AnyElement,
+    pub progress: AnyElement,
+    /// `None` while casting is off in Settings.
+    pub cast: Option<AnyElement>,
+    pub queue: AnyElement,
+    pub volume: AnyElement,
+    pub theme: GpuiTheme,
+}
+
+impl RenderOnce for GpuiNowPlayingBar {
+    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
+        let row = div()
+            .flex()
+            .items_center()
+            .gap(ThemeSpace::SECTION)
+            .py(ThemeSpace::GROUP)
+            .px(ThemeSpace::SECTION)
+            // In a narrow window the track gives up its room: the right side never narrows past
+            // its controls.
+            .child(div().flex_1().min_w_0().child(self.track))
+            .child(
+                div()
+                    .flex_none()
+                    .w(CENTRE)
+                    .flex()
+                    .flex_col()
+                    .gap(ThemeSpace::RELATED)
+                    .child(self.transport)
+                    .child(self.progress),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .flex()
+                    .justify_end()
+                    .items_center()
+                    .gap(ThemeSpace::GROUP)
+                    .children(self.cast)
+                    .child(self.queue)
+                    .child(self.volume),
+            );
+        // Docked in the window's bottom row, so a flat surface with a hairline along its top.
+        div()
+            .w_full()
+            .flex_none()
+            .flex()
+            .flex_col()
+            .bg(self.theme.surfaces().surface)
+            .child(GpuiDivider::horizontal().element(self.theme, window))
+            .child(row)
+    }
+}

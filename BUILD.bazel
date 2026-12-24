@@ -60,6 +60,7 @@ gpui_theme_assets(
         "design/system/assets/Symbols/expand_more.svg",
         "design/system/assets/Symbols/info.svg",
         "design/system/assets/Symbols/keyboard_arrow_down.svg",
+        "design/system/assets/Symbols/list.svg",
         "design/system/assets/Symbols/more_horiz.svg",
         "design/system/assets/Symbols/shuffle.svg",
         "design/system/assets/Symbols/close.svg",

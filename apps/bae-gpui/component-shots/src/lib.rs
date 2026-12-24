@@ -137,10 +137,11 @@ mod gpui_more_menu;
 mod gpui_narrowed_out;
 #[cfg(target_os = "linux")]
 mod gpui_nested;
-#[cfg(target_os = "linux")]
 mod gpui_note;
 #[cfg(target_os = "linux")]
 mod gpui_notice;
+#[cfg(target_os = "linux")]
+mod gpui_now_playing_bar;
 #[cfg(target_os = "linux")]
 mod gpui_page_heading;
 #[cfg(target_os = "linux")]
@@ -523,6 +524,7 @@ mod scenes {
             &super::gpui_transfer_summary::SCENES,
             &super::gpui_seek_bar::SCENES,
             &super::gpui_volume_slider::SCENES,
+            &super::gpui_now_playing_bar::SCENES,
             &super::gpui_album_header::SCENES,
             &super::gpui_release_picker::SCENES,
             &super::gpui_release_details::SCENES,
@@ -634,6 +636,8 @@ mod scenes {
             || scene.name.starts_with("gpui.component.cover-preview.")
         {
             super::gpui_cover_tile::settle
+        } else if scene.name.starts_with("gpui.component.now-playing-bar.") {
+            super::gpui_now_playing_bar::settle
         } else if scene.name.starts_with("gpui.component.thumbnail-strip.") {
             super::gpui_thumbnail_strip::settle
         } else if scene.name.starts_with("gpui.component.picture-sections.")

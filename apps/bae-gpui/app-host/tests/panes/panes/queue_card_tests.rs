@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     BridgeCreditLine, BridgeNowPlayingDisplay, BridgePlaybackPauseReason, BridgePlaybackValueState,
 };
 use bae_gpui_fake_core::fake_current_track;
-use bae_gpui_work_budgets::queue_input;
+use bae_gpui_work_budgets::answered_input;
 use gpui::{px, Modifiers, MouseButton, TestAppContext};
 
 use super::queue_window::{entries, playing, QueueWindow};
@@ -20,7 +20,7 @@ fn press_counted(
 ) {
     let at = queue.button(label).expect("the button shows");
     queue.counted(
-        queue_input(interaction, usize::from(answer.is_some())),
+        answered_input(interaction, usize::from(answer.is_some())),
         |window| window.visual.simulate_click(at, Modifiers::none()),
         |store, cx| {
             if let Some(state) = answer {

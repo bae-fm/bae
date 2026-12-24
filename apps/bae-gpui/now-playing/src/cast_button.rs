@@ -8,7 +8,8 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{
-        GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace,
+        GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSize,
+        ThemeSpace,
     },
     BridgeBrowsingFor, BridgeCastReceiver, BridgeError, BridgeListedCastReceiver,
 };
@@ -26,7 +27,7 @@ use bae_gpui_components::{GpuiIconButton, IconButtonLook};
 use gpui::{
     div, px, App, AppContext, Bounds, Context, Div, Entity, FocusHandle, InteractiveElement,
     IntoElement, ParentElement, Pixels, Render, RenderOnce, Role, SharedString,
-    StatefulInteractiveElement, Styled, Window,
+    StatefulInteractiveElement, StyleRefinement, Styled, Window,
 };
 
 use crate::{CastReceiverAction, CastRowPlace, GpuiCastRows};
@@ -83,7 +84,10 @@ impl<C: Cast> GpuiCastButton<C> {
 impl<C: Cast> RenderOnce for GpuiCastButton<C> {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         // The window keeps the view while the button is drawn, and drops it when it is not.
-        window.use_keyed_state("cast-button", cx, |window, cx| CastButton::new(self.0, window, cx))
+        window
+            .use_keyed_state("cast-button", cx, |window, cx| CastButton::new(self.0, window, cx))
+            // A draw of what is around the button renders it only when it changed.
+            .cached(StyleRefinement::default().flex_none().size(ThemeSize::HIT_TARGET))
     }
 }
 

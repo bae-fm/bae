@@ -1,3 +1,4 @@
+mod now_playing_bar_order_tests;
 mod sort_criteria_row_tests;
 
 use bae_gpui_bae_kit::BridgeSortDirection;

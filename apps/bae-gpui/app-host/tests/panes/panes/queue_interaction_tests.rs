@@ -1,6 +1,6 @@
 //! What a person does in the queue: the Mac's `QueueInteractionTests`.
 
-use bae_gpui_work_budgets::queue_input;
+use bae_gpui_work_budgets::answered_input;
 use gpui::{Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, TestAppContext};
 
 use super::queue_window::{answer, entries, playing, QueueWindow};
@@ -36,7 +36,7 @@ async fn play_queued_entry_shows_it_now_playing(_cx: &mut TestAppContext) {
         queue.open_menu(1);
         queue.window.input.shortcut("down");
         queue.settle();
-        queue.counted(queue_input("play_queued_entry", 0), |w| w.shortcut("enter"), |_, _| {});
+        queue.counted(answered_input("play_queued_entry", 0), |w| w.shortcut("enter"), |_, _| {});
     })
     .await;
 }
@@ -48,7 +48,7 @@ async fn double_click_queued_entry_shows_it_now_playing(_cx: &mut TestAppContext
         let position = queue.row(1).center();
         let (button, modifiers) = (MouseButton::Left, Modifiers::none());
         queue.counted(
-            queue_input("play_queued_entry_by_double_click", 0),
+            answered_input("play_queued_entry_by_double_click", 0),
             |window| {
                 let down = MouseDownEvent {
                     button,
@@ -87,7 +87,7 @@ async fn remove_queued_entry_leaves_the_other_entries(_cx: &mut TestAppContext) 
         queue.open_menu(2);
         queue.window.input.shortcut("up");
         queue.settle();
-        queue.counted(queue_input("remove_queued_entry", 1), |w| w.shortcut("enter"), |_, _| {});
+        queue.counted(answered_input("remove_queued_entry", 1), |w| w.shortcut("enter"), |_, _| {});
     })
     .await;
 }
@@ -99,7 +99,7 @@ async fn remove_hovered_entry_leaves_the_other_entries(_cx: &mut TestAppContext)
         queue.point_at(2);
         let at = queue.button("Remove from queue").expect("the row under the pointer has Remove");
         queue.counted(
-            queue_input("remove_hovered_queue_entry", 1),
+            answered_input("remove_hovered_queue_entry", 1),
             |window| window.visual.simulate_click(at, Modifiers::none()),
             |_, _| {},
         );
@@ -118,7 +118,7 @@ async fn clear_lane(up_next: bool) {
     let at = queue.button(label).expect("the lane offers Clear");
     let (left, has_context) = if up_next { (Vec::new(), true) } else { (entries(&UP_NEXT), false) };
     queue.counted(
-        queue_input(budget, 1),
+        answered_input(budget, 1),
         |window| window.visual.simulate_click(at, Modifiers::none()),
         move |store, cx| answer(store, left, has_context, false, cx),
     );
@@ -162,7 +162,7 @@ async fn shuffle(shuffled: bool) {
     let at = queue.button(label).expect("the context lane offers shuffle");
     queue.counted(
         // The status shows first, then the other order's rows.
-        queue_input(budget, 2),
+        answered_input(budget, 2),
         |window| window.visual.simulate_click(at, Modifiers::none()),
         move |store, cx| answer(store, entries(&UP_NEXT), true, !shuffled, cx),
     );
@@ -192,7 +192,7 @@ async fn drag_queued_entry_moves_it_to_the_drop_gap(_cx: &mut TestAppContext) {
     let end = queue.drag(1, 3);
     assert!(queue.window.calls("reorder_entry").is_empty());
     queue.counted(
-        queue_input("reorder_queued_entry", 0),
+        answered_input("reorder_queued_entry", 0),
         |window| window.visual.simulate_mouse_up(end, MouseButton::Left, Modifiers::none()),
         |_, _| {},
     );

@@ -1926,12 +1926,14 @@ dependencies = [
 name = "bae-gpui-now-playing"
 version = "0.0.0-dev"
 dependencies = [
+ "bae-gpui-album-grid",
  "bae-gpui-bae-kit",
  "bae-gpui-bae-kit-services",
  "bae-gpui-bae-kit-store",
  "bae-gpui-bae-kit-views",
  "bae-gpui-components",
  "bae-gpui-form-fields",
+ "bae-gpui-library-kit",
  "bae-gpui-playback-panes",
  "bae-gpui-services",
  "gpui",

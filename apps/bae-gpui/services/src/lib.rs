@@ -37,6 +37,7 @@ pub mod library_name_store;
 pub mod library_removal_confirmation;
 pub mod lightbox_place;
 pub mod load_error;
+pub mod now_playing_navigation_action;
 pub mod oauth_linking;
 pub mod output_store;
 pub mod outputs;

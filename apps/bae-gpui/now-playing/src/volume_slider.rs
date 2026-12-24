@@ -22,8 +22,8 @@ use bae_gpui_components::{
     GpuiIconButton, GpuiSlimTrack, IconButtonLook, SlimTrackEvent, TrackLevel,
 };
 use gpui::{
-    div, px, AnyElement, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement,
-    Pixels, Render, SharedString, Styled, Subscription, Window,
+    div, px, AnyElement, App, AppContext, Context, Div, Entity, FocusHandle, IntoElement,
+    ParentElement, Pixels, Render, SharedString, Styled, Subscription, Window,
 };
 
 const TRACK_WIDTH: Pixels = px(96.);
@@ -173,6 +173,27 @@ impl<P: Playback> GpuiVolumeSlider<P> {
     }
 }
 
+/// The width of the mute button and the slider beside it.
+pub(crate) fn volume_controls_width() -> Pixels {
+    ThemeSize::HIT_TARGET + ThemeSpace::GROUP + TRACK_WIDTH
+}
+
+/// The line in the controls' place while playback is on the receiver `name`, which takes no
+/// volume from bae.
+pub(crate) fn receiver_volume_line(
+    name: &str,
+    theme: GpuiTheme,
+    strings: &Strings,
+    cx: &App,
+) -> Div {
+    let line = text!(strings, Localizable, "Volume is set on %@", name).into_owned();
+    GpuiThemeTextStyle::DETAIL
+        .styled_div(true)
+        .whitespace_nowrap()
+        .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
+        .child(shot_text(line, cx))
+}
+
 fn volume_label(strings: &Strings) -> SharedString {
     text!(strings, Localizable, "Volume").into_owned().into()
 }
@@ -184,14 +205,7 @@ impl<P: Playback> Render for GpuiVolumeSlider<P> {
         let row = div().flex().flex_none().items_center().gap(ThemeSpace::GROUP);
         if let Some(name) = self.cast.receiver_without_volume(cx) {
             let strings = self.strings.read(cx);
-            let line = text!(strings, Localizable, "Volume is set on %@", name).into_owned();
-            return row.child(
-                GpuiThemeTextStyle::DETAIL
-                    .styled_div(true)
-                    .whitespace_nowrap()
-                    .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(line, cx)),
-            );
+            return row.child(receiver_volume_line(name, theme, strings, cx));
         }
         match self.mute_button(theme, cx) {
             Some(mute) => row

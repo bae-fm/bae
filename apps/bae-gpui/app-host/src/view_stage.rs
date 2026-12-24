@@ -271,9 +271,14 @@ impl<View: Render> ViewStage<View> {
     /// Run the window's frames for `time`, as a 60 Hz display does. A line that moves never lets
     /// the window settle, so a test of one steps its frames.
     pub fn run(&mut self, time: Duration) {
+        self.run_at(FRAME, time);
+    }
+
+    /// [`Self::run`] on a display that draws a frame each `frame`.
+    pub fn run_at(&mut self, frame: Duration, time: Duration) {
         let mut left = time;
         while !left.is_zero() {
-            let step = left.min(FRAME);
+            let step = left.min(frame);
             left -= step;
             self.advance(step);
             self.window.visual.update(|window, cx| {
