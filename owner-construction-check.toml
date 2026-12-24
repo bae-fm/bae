@@ -1877,7 +1877,9 @@ task_types = [
 "apps/bae-gpui/src/app_service.rs" = [
     "AppService::new",
     "AppService::open_media",
-    # The Storage Manager window's downloads and outputs, made as the window opens.
+    # The library's outputs, made once as the first window that reads them opens.
+    "AppService::outputs",
+    # The Storage Manager window's downloads, made as the window opens.
     "AppService::open_in_storage_window",
     "AppService::shared",
     "AppService::shared_mut",

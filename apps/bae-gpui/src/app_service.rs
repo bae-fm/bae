@@ -1,4 +1,4 @@
-use std::{future::Future, path::PathBuf, rc::Rc, sync::Arc, time::SystemTime};
+use std::{cell::OnceCell, future::Future, path::PathBuf, rc::Rc, sync::Arc, time::SystemTime};
 
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
 use bae_gpui_bae_kit::AppHandle;
@@ -30,6 +30,7 @@ use bae_gpui_services::{
     library_name_store::LibraryNameStore,
     network_names::ReadNetworkNames,
     output_store::OutputStore,
+    outputs::Outputs,
     rating_systems_store::RatingSystemsStore,
     settings_navigation::SettingsNavigation,
     sort_language::SortLanguage,
@@ -71,6 +72,9 @@ pub(super) struct AppService<H: DesktopServices> {
     reporter: Arc<dyn BugReporter>,
     /// What the Settings window's Import pane calls.
     import_calls: ImportPaneCalls<H>,
+    /// The save formats' reads and writes and the export queue's controls, one for every
+    /// window, made by the first that needs it.
+    outputs: OnceCell<Entity<Outputs<H::Outputs>>>,
     unanswered: UnansweredCount,
     discogs_check: Task<()>,
     file_panel_session: FilePanelSession,
@@ -262,6 +266,7 @@ impl<H: DesktopServices> AppService<H> {
             subsonic_calls,
             reporter,
             import_calls,
+            outputs: OnceCell::new(),
             unanswered,
             discogs_check,
             file_panel_session: FilePanelSession::default(),
@@ -271,6 +276,15 @@ impl<H: DesktopServices> AppService<H> {
             import_folder_entry,
             drag_session: DragSession::default(),
         }
+    }
+
+    /// The library's [`Outputs`], whose new save formats `host` makes.
+    fn outputs(&self, host: Arc<H::Host>, cx: &mut App) -> Entity<Outputs<H::Outputs>> {
+        let outputs = self.outputs.get_or_init(|| {
+            let calls = self.shared.handle().outputs(host);
+            cx.new(|_| Outputs::new(calls))
+        });
+        outputs.clone()
     }
 
     /// The services and stores that BaeKit's `AppService` has.
@@ -532,6 +546,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
         window: &mut Window,
         cx: &mut App,
     ) {
+        let outputs = self.outputs(host, cx);
         let handle = self.shared.handle();
         let config_store = self.shared.config_store();
         let inspector = handle.clone();
@@ -540,7 +555,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
             release_editor: handle.release_editor(),
             sync: self.library.sync(),
             downloads: self.library.downloads(),
-            outputs: handle.outputs(host),
+            outputs,
             config: config_store.config().clone(),
             last_save_preset: config_store.last_save_preset().clone(),
             time_zone: self.shared.device_time_zone().clone(),

@@ -18,7 +18,7 @@ use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{FailureNotice, NoticeLook, Presentations, WindowAction};
 use bae_gpui_components::GpuiContentUnavailable;
 use bae_gpui_services::{
-    outputs::{OutputCalls, Outputs},
+    outputs::OutputCalls,
     ui_store::{show_error, UiStore},
 };
 use bae_gpui_storage_cells::{StorageCellParts, StorageChipParts, StorageTableLayoutFile};
@@ -98,7 +98,7 @@ impl LibraryContent {
             release_editor,
             sync,
             downloads,
-            outputs: output_calls,
+            outputs,
             config,
             last_save_preset,
             time_zone,
@@ -132,7 +132,7 @@ impl LibraryContent {
             let (ui, strings) = (ui.clone(), strings.clone());
             Rc::new(move |error, cx| show_error(&ui, &strings, window_id, &error, None, cx))
         };
-        let outputs = cx.new(|_| Outputs::new(output_calls.clone()));
+        let output_calls = outputs.read(cx).calls();
         let runner = StorageActionRunner::new(
             release_editor,
             sync.clone(),

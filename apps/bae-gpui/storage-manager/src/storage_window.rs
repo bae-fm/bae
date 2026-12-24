@@ -25,8 +25,11 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::{ErrorAlert, GpuiContentUnavailable, GpuiWindow, WindowFrame};
 use bae_gpui_services::{
-    app_error_alert::AppErrorAlert, output_store::OutputStore, outputs::OutputCalls,
-    settings_navigation::SettingsNavigation, ui_store::UiStore,
+    app_error_alert::AppErrorAlert,
+    output_store::OutputStore,
+    outputs::{OutputCalls, Outputs},
+    settings_navigation::SettingsNavigation,
+    ui_store::UiStore,
 };
 use gpui::{
     div, prelude::FluentBuilder, px, size, App, AppContext, Context, Div, Entity, FocusHandle,
@@ -57,7 +60,9 @@ pub struct StorageWindowLibrary<E, S, D, C: OutputCalls> {
     pub release_editor: Arc<E>,
     pub sync: Arc<S>,
     pub downloads: Arc<D>,
-    pub outputs: Arc<C>,
+    /// The library's, which every window shares, so that a format added in one is the choice
+    /// of each open Save as panel.
+    pub outputs: Entity<Outputs<C>>,
     pub config: Entity<BridgeConfig>,
     pub last_save_preset: Entity<BridgeSavePreset>,
     /// The device's, in which dates and times are worded.

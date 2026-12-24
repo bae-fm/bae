@@ -25,6 +25,7 @@ use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
     desktop_services::DesktopServices,
     output_store::OutputStore,
+    outputs::Outputs,
     settings_navigation::SettingsNavigation,
     ui_store::{show_error, UiStore},
 };
@@ -224,7 +225,7 @@ impl WindowStage {
                         release_editor,
                         sync: LibrarySessionHandle::sync(handle.as_ref()),
                         downloads: handle.downloads(),
-                        outputs: handle.outputs(host),
+                        outputs: cx.new(|_| Outputs::new(handle.outputs(host))),
                         config: cx.new(|_| fake_config("storage")),
                         last_save_preset: cx.new(|_| save_preset),
                         time_zone,
