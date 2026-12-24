@@ -24,8 +24,8 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_views::{
     next_frame::on_next_frame, resize_run, view_work_counter::ViewWorkCounter, AnchorBounds,
-    GpuiNotice, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook, VisiblePositions,
-    WindowAction,
+    GpuiNotice, MovedDown, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook,
+    VisiblePositions, WindowAction,
 };
 use bae_gpui_components::GpuiQueueInsertLine;
 use bae_gpui_library_kit::{clear_picks_while_shown, Dropped, ListedTrackActions, QueueActions};
@@ -40,7 +40,7 @@ use gpui::{
 use crate::{
     list_anchor::{keep_anchor, top_anchor},
     queue_entry_row::{entry_frame, QueueEntryDrag, QueueEntryRow},
-    queue_shifted_item::{RowsShift, ShiftedItem},
+    queue_rows_shift::RowsShift,
     queue_table_layout::{ContextRows, QueueDrop, QueuePayload, QueueRow, QueueRows},
     GpuiQueuePlaceholderRow, GpuiQueueSection, QueueClear, QueueSectionKind, QueueShuffle,
 };
@@ -691,7 +691,9 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let count = self.rows.len();
         let last = index + 1 == count;
         let line = self.line.filter(|_| cx.has_active_drag());
-        let content = ShiftedItem { index, shift: self.shift.clone(), child: content };
+        let shift = self.shift.clone();
+        // The list lays out for where the motion ends, and no view reads how far the motion is.
+        let content = MovedDown::new(content, move |_| shift.get().down(index));
         let drop_line = || div().absolute().left_0().right_0();
         div()
             // The item where the motion of a removal ends, so that the hover

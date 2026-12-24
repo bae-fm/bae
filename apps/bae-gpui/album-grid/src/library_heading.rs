@@ -6,13 +6,13 @@ use bae_gpui_bae_kit::theme::{
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control, OnReturn},
     shot_elements::{Role, Semantics},
-    AnchorBounds, GpuiCheckbox,
+    AnchorBounds, GpuiCheckbox, MovedDown,
 };
 use bae_gpui_services::header_collapse::HeaderCollapse;
 use gpui::{
-    div, point, prelude::FluentBuilder, px, AnyElement, App, Bounds, Element, ElementId,
-    GlobalElementId, InspectorElementId, IntoElement, LayoutId, ParentElement, Pixels,
-    SharedString, StatefulInteractiveElement, Styled, Window,
+    div, prelude::FluentBuilder, px, AnyElement, App, Bounds, Element, ElementId, GlobalElementId,
+    InspectorElementId, IntoElement, LayoutId, ParentElement, Pixels, SharedString,
+    StatefulInteractiveElement, Styled, Window,
 };
 
 type OpenMenu = Box<dyn Fn(&mut Window, &mut App)>;
@@ -161,20 +161,14 @@ impl TitledParts {
         // As tall as the row, which tells the name how much taller than its
         // line the row is.
         let button = div().self_stretch().flex().flex_col().items_start().child(button);
-        let button = MovedDown {
-            element: button.into_any_element(),
-            down: Box::new(move |row| ((row - line) / 2. - apart).max(px(0.))),
-        };
+        let button = MovedDown::new(button, move |row| ((row - line) / 2. - apart).max(px(0.)));
         let controls = controls.map(|GpuiHeadingControls { row, .. }| {
             let row = div().ml_auto().flex().items_center().gap(ThemeSpace::RELATED).child(row);
-            MovedDown {
-                element: row.into_any_element(),
-                // Controls taller than the name's line make the row taller,
-                // which already puts their middle lower.
-                down: Box::new(move |height| {
-                    (apart - (height - line).max(px(0.)) / 2.).max(px(0.))
-                }),
-            }
+            // Controls taller than the name's line make the row taller, which
+            // already puts their middle lower.
+            MovedDown::new(row, move |height| {
+                (apart - (height - line).max(px(0.)) / 2.).max(px(0.))
+            })
         });
         GpuiLibraryHeading::row(full_width)
             .pt(top)
@@ -184,64 +178,6 @@ impl TitledParts {
             .child(button)
             .children(controls)
             .into_any_element()
-    }
-}
-
-/// An element drawn below the place its layout gives it, by a distance that its
-/// height decides.
-struct MovedDown {
-    element: AnyElement,
-    down: Box<dyn Fn(Pixels) -> Pixels>,
-}
-
-impl Element for MovedDown {
-    type RequestLayoutState = ();
-    type PrepaintState = ();
-
-    fn id(&self) -> Option<ElementId> {
-        None
-    }
-
-    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
-        None
-    }
-
-    fn request_layout(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> (LayoutId, ()) {
-        (self.element.request_layout(window, cx), ())
-    }
-
-    fn prepaint(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        bounds: Bounds<Pixels>,
-        _: &mut (),
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        let down = (self.down)(bounds.size.height);
-        window.with_element_offset(point(px(0.), down), |window| {
-            self.element.prepaint(window, cx);
-        });
-    }
-
-    fn paint(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        _: Bounds<Pixels>,
-        _: &mut (),
-        _: &mut (),
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        self.element.paint(window, cx);
     }
 }
 

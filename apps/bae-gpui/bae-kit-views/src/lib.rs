@@ -37,6 +37,7 @@ mod menu_opener;
 mod menu_view;
 mod modal_overlay;
 mod motion_settings;
+mod moved_down;
 pub mod next_frame;
 mod notice;
 mod pasteboard;
@@ -102,6 +103,7 @@ pub use menu_opener::MenuOpener;
 pub use menu_view::{GpuiMenu, GpuiMenuInPlace, MenuEvent, MenuKind, MenuPlacement, MenuRequest};
 pub use modal_overlay::{face_shadow, modal_overlay, raised_shadow};
 pub use motion_settings::MotionSettings;
+pub use moved_down::MovedDown;
 pub use notice::{
     notice_glyph_icon, GpuiNotice, NoticeAction, NoticeButtons, NoticeCentered, NoticeDetails,
     NoticeDismiss, NoticeHeading, NoticeLook, NoticeOpening, NoticeRow,
