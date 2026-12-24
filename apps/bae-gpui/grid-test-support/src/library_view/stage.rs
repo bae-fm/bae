@@ -14,8 +14,8 @@ use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     theme::GpuiWindowTheme, BridgeAlbumAppearance, BridgeAlbumsList, BridgeAlbumsListRows,
     BridgeArtistSortField, BridgeArtistSummary, BridgeComposerSortField, BridgeComposerSummary,
-    BridgeCreditedName, BridgeError, BridgeErrorCategory, BridgeLibraryBrowseSection,
-    BridgeReleaseDetails, BridgeSortDirection, BridgeSortField, RecordingBugReporter,
+    BridgeCreditedName, BridgeError, BridgeErrorCategory, BridgeReleaseDetails,
+    BridgeSortDirection, BridgeSortField, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageStore, LibrarySessionHandle};
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
@@ -39,7 +39,7 @@ use gpui::{
 
 use crate::{
     album_page::stage::{page, page_parts, Wiring},
-    grid_fixture::HostedLibrary,
+    grid_fixture::{artist_sections, HostedLibrary},
     grid_window::GridWindowParts,
 };
 
@@ -420,22 +420,7 @@ impl LibraryStage {
     /// While the grid is grouped, list its albums under `groups`, each an artist and how many
     /// albums they have, in the order the albums are sorted.
     pub(super) fn group_albums(&mut self, numbers: Vec<usize>, groups: &[(&str, u64)]) {
-        let mut first_position = 0;
-        let sections = groups
-            .iter()
-            .map(|&(artist, album_count)| {
-                let section = BridgeLibraryBrowseSection {
-                    id: artist.into(),
-                    title: artist.into(),
-                    image: None,
-                    first_position,
-                    album_count,
-                    artist_lines: vec![true; album_count as usize],
-                };
-                first_position += album_count;
-                section
-            })
-            .collect();
+        let sections = artist_sections(groups.iter().copied());
         let rows = rows(numbers, self.artists.clone(), self.composers.clone());
         self.browse.listing.change(rows, sections);
         self.settle();

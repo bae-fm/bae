@@ -127,23 +127,33 @@ impl Albums {
     }
 
     fn sections(&self) -> Vec<BridgeLibraryBrowseSection> {
-        let mut first = 0;
-        self.groups
-            .iter()
-            .map(|(artist, albums)| {
-                let section = BridgeLibraryBrowseSection {
-                    id: artist.clone(),
-                    title: artist.clone(),
-                    image: None,
-                    first_position: first,
-                    album_count: albums.len() as u64,
-                    artist_lines: vec![true; albums.len()],
-                };
-                first += albums.len() as u64;
-                section
-            })
-            .collect()
+        artist_sections(
+            self.groups.iter().map(|(artist, albums)| (artist.as_str(), albums.len() as u64)),
+        )
     }
+}
+
+/// The sections of a grid grouped by artist, over `groups`, each an artist and how many albums
+/// they have, in the order the albums are listed.
+pub(crate) fn artist_sections<'a>(
+    groups: impl IntoIterator<Item = (&'a str, u64)>,
+) -> Vec<BridgeLibraryBrowseSection> {
+    let mut first_position = 0;
+    groups
+        .into_iter()
+        .map(|(artist, album_count)| {
+            let section = BridgeLibraryBrowseSection {
+                id: artist.into(),
+                title: artist.into(),
+                image: None,
+                first_position,
+                album_count,
+                artist_lines: vec![true; album_count as usize],
+            };
+            first_position += album_count;
+            section
+        })
+        .collect()
 }
 
 /// A frame at 60 Hz.
