@@ -1,6 +1,7 @@
 //! The queue's table: the Mac's `QueueTableTests`.
 
 use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeTrackRating};
+use bae_gpui_fake_core::FakeUpcomingAnswer;
 use bae_gpui_work_budgets::{answered_input, WorkBudget};
 use gpui::{
     point, px, Modifiers, MouseButton, Pixels, Point, ScrollDelta, ScrollEvent, TestAppContext,
@@ -180,7 +181,7 @@ async fn a_playing_from_row_dropped_on_up_next_adds_its_track(_cx: &mut TestAppC
 /// The queue whose read of what's playing from failed.
 async fn failed_read() -> QueueWindow {
     QueueWindow::open_with(Vec::new(), Some(Vec::new()), |fake| {
-        fake.upcoming = Some(Err(BridgeError::Diagnostic {
+        fake.upcoming = Some(FakeUpcomingAnswer::Fails(BridgeError::Diagnostic {
             category: BridgeErrorCategory::DatabaseBusy,
             detail: "Test read failure".into(),
         }));

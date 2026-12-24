@@ -24,7 +24,7 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_fake_core::{
     FakeAlbumCommands, FakeAppHandle, FakeHistory, FakeImages, FakeLibrary, FakeOutputs,
-    FakePlaylistPage,
+    FakePlaylistPage, FakeUpcomingAnswer,
 };
 use bae_gpui_library_kit::{Commands, QueueActions};
 use bae_gpui_playback_panes::{GpuiSidePaneContainer, SidePaneParts};
@@ -168,7 +168,7 @@ impl SidePaneWindow {
         let mut fake = FakeLibrary::new("side-pane");
         fake.play = Some(Ok(BridgePlayOutcome::Playing));
         fake.queue_add = Some(Ok(std::num::NonZeroU32::new(1)));
-        fake.upcoming = Some(Ok(Vec::new()));
+        fake.upcoming = Some(FakeUpcomingAnswer::Entries(Vec::new()));
         fake.playlists.can_create = BridgeCanCreatePlaylist { can_create: true };
         let history = fake.history.clone();
         give(&history);

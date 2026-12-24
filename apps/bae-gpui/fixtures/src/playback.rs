@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     BridgeSideHeading, BridgeSidePausePrompt, BridgeStars, BridgeTrackBuffered,
     BridgeTrackBufferedChange, BridgeTrackDisplay, BridgeTrackRating, BridgeTrackSpan,
 };
-use bae_gpui_fake_core::{fake_now, FakeLibrary};
+use bae_gpui_fake_core::{fake_now, FakeLibrary, FakeUpcomingAnswer};
 
 use crate::{
     board_picture_bytes,
@@ -159,14 +159,14 @@ pub fn queue() -> FakeLibrary {
         source_title: Some(ALBUM.into()),
     });
     library.up_next = Ok(entries("up-next", &UP_NEXT));
-    library.upcoming = Some(Ok(entries("upcoming", &UPCOMING)));
+    library.upcoming = Some(FakeUpcomingAnswer::Entries(entries("upcoming", &UPCOMING)));
     library
 }
 
 /// The library on a queue with nothing to come.
 pub fn nothing_up_next() -> FakeLibrary {
     let mut library = library();
-    library.upcoming = Some(Ok(Vec::new()));
+    library.upcoming = Some(FakeUpcomingAnswer::Entries(Vec::new()));
     library
 }
 
@@ -175,9 +175,9 @@ pub fn nothing_up_next() -> FakeLibrary {
 pub fn tail_failed() -> FakeLibrary {
     let mut library = queue();
     library.up_next = Ok(Vec::new());
-    library.upcoming = Some(Ok(entries("upcoming", &UPCOMING[..3])));
     let error = BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "database is locked");
-    library.upcoming_fails_after = Some((2, error));
+    let entries = entries("upcoming", &UPCOMING[..3]);
+    library.upcoming = Some(FakeUpcomingAnswer::FailsAfter { entries, read: 2, error });
     library
 }
 

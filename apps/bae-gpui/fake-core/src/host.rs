@@ -16,7 +16,8 @@ use crate::{
     fake_alone, fake_config, fake_library, fake_seed, FakeAlbumBrowse, FakeAlbumCommands,
     FakeAlbums, FakeAnswers, FakeCast, FakeCastSettingWrites, FakeClosing, FakeOpening, FakePeople,
     FakePeopleFixtures, FakePlayback, FakePlaylistWrites, FakePlaylists, FakePreviewAudio,
-    FakeQueue, FakeSearch, FakeSettings, FakeTrackLists, FakeUpcoming, OwedAnswers, RecordedCall,
+    FakeQueue, FakeSearch, FakeSettings, FakeTrackLists, FakeUpcoming, FakeUpcomingAnswer,
+    OwedAnswers, RecordedCall,
 };
 
 use crate::{storage::StockStorage, FakeStream};
@@ -282,12 +283,9 @@ pub struct FakeLibrary {
     /// What each other write of the queue answers, and what a reorder answers.
     pub queue_edit: Option<Result<(), BridgeError>>,
     pub queue_move: Option<Result<Option<u64>, BridgeError>>,
-    /// The context's upcoming entries, which the upcoming list reads, reversed
-    /// while shuffled, or what its reads fail with; without them opening the
-    /// list fails the test.
-    pub upcoming: Option<Result<Vec<BridgeQueueEntry>, BridgeError>>,
-    /// How many of `upcoming`'s entries read, and what the read of the rest fails with.
-    pub upcoming_fails_after: Option<(usize, BridgeError)>,
+    /// What the upcoming list's reads answer, with the entries reversed while
+    /// shuffled; without it opening the list fails the test.
+    pub upcoming: Option<FakeUpcomingAnswer>,
     /// What playback plays from, `None` for a queue with no context.
     pub playing_from: Option<BridgePlaybackContext>,
     /// What making a playlist answers: the new playlist's id.
@@ -412,7 +410,6 @@ impl FakeLibrary {
             queue_edit: None,
             queue_move: None,
             upcoming: None,
-            upcoming_fails_after: None,
             playing_from: None,
             playlist_create: None,
             upcoming_given: FakeUpcoming::default(),
@@ -675,11 +672,8 @@ impl LibrarySessionHandle for FakeAppHandle {
     fn queue(&self) -> Arc<FakeQueue> {
         let library = &self.settings.library;
         let line = self.settings.line.clone();
-        let fails_after = library.upcoming_fails_after.clone();
-        let upcoming = library
-            .upcoming
-            .clone()
-            .map(|rows| library.upcoming_given.reads(&line, rows, fails_after));
+        let upcoming =
+            library.upcoming.clone().map(|answer| library.upcoming_given.reads(&line, answer));
         Arc::new(FakeQueue {
             line,
             add: library.queue_add.clone(),

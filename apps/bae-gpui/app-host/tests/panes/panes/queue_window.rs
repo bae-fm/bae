@@ -24,7 +24,7 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_fake_core::{
     fake_current_track, fake_queue_entry, FakeAlbumCommands, FakeAppHandle, FakeImages,
-    FakeLibrary, FakeOutputs, FakeUpcoming,
+    FakeLibrary, FakeOutputs, FakeUpcoming, FakeUpcomingAnswer,
 };
 use bae_gpui_library_kit::{QueueActions, TrackDrag};
 use bae_gpui_playback_panes::GpuiPlaybackQueue;
@@ -199,7 +199,7 @@ impl QueueWindow {
         fake.queue_edit = Some(Ok(()));
         fake.queue_move = Some(Ok(Some(0)));
         fake.queue_add = Some(Ok(std::num::NonZeroU32::new(1)));
-        fake.upcoming = upcoming.map(Ok);
+        fake.upcoming = upcoming.map(FakeUpcomingAnswer::Entries);
         fake.tracks_of_choices = Some(Ok(ELSEWHERE.map(str::to_owned).to_vec()));
         change(&mut fake);
         let upcoming = fake.upcoming_given.clone();

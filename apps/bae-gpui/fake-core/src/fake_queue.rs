@@ -12,6 +12,18 @@ use crate::{
     OwedAnswers, RecordedCall,
 };
 
+/// What the upcoming list's reads answer.
+#[derive(Clone)]
+pub enum FakeUpcomingAnswer {
+    /// The reads give these entries.
+    Entries(Vec<BridgeQueueEntry>),
+    /// A window reads the first `read` of `entries`, and its read of the rest
+    /// fails with `error`.
+    FailsAfter { entries: Vec<BridgeQueueEntry>, read: usize, error: BridgeError },
+    /// The reads fail.
+    Fails(BridgeError),
+}
+
 /// The entries that a test gives the upcoming list in place of the ones it
 /// opened with.
 #[derive(Clone, Default)]
@@ -30,14 +42,19 @@ impl FakeUpcoming {
     }
 
     /// The upcoming list's queries in each order, over `first` until a test
-    /// gives entries. Where `fails_after` is `Some`, a window reads that many entries, and
-    /// its read of the rest fails.
+    /// gives entries.
     pub(super) fn reads(
         &self,
         line: &OwedAnswers,
-        first: Result<Vec<BridgeQueueEntry>, BridgeError>,
-        fails_after: Option<(usize, BridgeError)>,
+        first: FakeUpcomingAnswer,
     ) -> Box<dyn Fn(bool) -> UpcomingQueries + Send + Sync> {
+        let (first, fails_after) = match first {
+            FakeUpcomingAnswer::Entries(entries) => (Ok(entries), None),
+            FakeUpcomingAnswer::FailsAfter { entries, read, error } => {
+                (Ok(entries), Some((read, error)))
+            }
+            FakeUpcomingAnswer::Fails(error) => (Err(error), None),
+        };
         let (given, line) = (self.clone(), line.clone());
         Box::new(move |shuffled| {
             let (entries, first) = (given.entries.clone(), first.clone());
