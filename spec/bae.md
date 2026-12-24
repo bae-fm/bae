@@ -8796,7 +8796,11 @@ window closes, and quits bae. A failure to close leaves the window open on the
 welcome view and shows *Could not close the library* with the cause, and the
 next close of the window quits. A request that comes while a library closes
 waits for that close and gets its result: bae closes a library once. A request
-to open a library while the window closes cancels the quit. bae accepts no later
+to open a library while the window closes cancels the quit. A request made
+before the close does not: the quit goes on whether that request ends on a
+locked keychain, an unfinished reset or restore, or a newly opened library. A
+playback save that fails after a switch has replaced its library does not stop
+the quit, since closing that library saved its playback. bae accepts no later
 launch from the start of a quit, and accepts later launches again when the quit
 is cancelled or a save or close fails. bae finishes closing a replaced library
 before it starts the next open.

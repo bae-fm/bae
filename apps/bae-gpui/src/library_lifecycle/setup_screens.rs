@@ -114,11 +114,10 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     ) {
         match by {
             BridgeReplacedBy::Reset => {
-                self.request(LibraryRequest::Reset(ResetLibrary::Resume { library_id }), cx)
+                self.perform(LibraryRequest::Reset(ResetLibrary::Resume { library_id }), None, cx)
             }
             BridgeReplacedBy::Restore => {
                 self.lifecycle.load_error = None;
-                self.stop_closing_window(cx);
                 self.set_screen(AppScreen::RestoreUnfinished { library_id }, cx);
             }
         }
@@ -140,6 +139,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let reset = match (choice, prompt) {
             (ResetChoice::Leave, _) => {
                 self.lifecycle.load_error = None;
+                self.stop_closing_window(cx);
                 self.show_home(cx);
                 return;
             }
@@ -229,7 +229,6 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 AppScreen::ResetUnfinished { library_id }
             }
         };
-        self.stop_closing_window(cx);
         self.set_screen(screen, cx);
     }
 }

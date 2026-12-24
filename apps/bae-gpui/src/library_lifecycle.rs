@@ -363,7 +363,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         Ok(())
     }
 
-    /// Opens the store a create, restore, join or reset returned, as [`Self::switch_library`] does.
+    /// Opens the store a create, restore, join or reset returned, as [`Self::switch_library`] does,
+    /// except that a quit that the window's close waits on goes on.
     pub fn open_prepared_library<P: PreparedLibrary<Handle = H::Handle>>(
         &mut self,
         prepared: Arc<P>,
@@ -514,13 +515,11 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
 
     /// The home, for a request that ends with nothing to report.
     fn show_home(&mut self, cx: &mut Context<Self>) {
-        self.stop_closing_window(cx);
         self.set_screen(AppScreen::Home, cx);
     }
 
     /// A locked keychain takes the window until the person retries.
     fn show_keychain_locked(&mut self, library_id: String, cx: &mut Context<Self>) {
-        self.stop_closing_window(cx);
         self.set_screen(AppScreen::KeychainLocked { library_id }, cx);
     }
 
@@ -555,7 +554,6 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         if let Some(cleanup) = cleanup {
             self.report_close_failure(&cleanup, cx);
         }
-        self.stop_closing_window(cx);
         match load {
             Some(load) if load.action == Some(LoadAction::FinishDeletion) => {
                 self.record_unfinished_removal(
@@ -588,7 +586,12 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             .update(cx, |removals, _| removals.record_unfinished(Some(removal)));
     }
 
+    /// A new request, which cancels a quit that the window's close waits on unless it is that
+    /// close. What follows from an earlier request runs through `perform`, and the quit goes on.
     pub(super) fn request(&mut self, request: LibraryRequest, cx: &mut Context<Self>) {
+        if !matches!(request, LibraryRequest::CloseWindow(_)) {
+            self.stop_closing_window(cx);
+        }
         self.perform(request, None, cx);
     }
 
@@ -603,10 +606,6 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let key = Rc::new(());
         let wanted = Rc::downgrade(&key);
         let prior = self.lifecycle.operation.take().map(LibraryOperation::supersede);
-        // A request that replaces the window's close cancels the quit.
-        if !matches!(request, LibraryRequest::CloseWindow(_)) {
-            self.stop_closing_window(cx);
-        }
         self.lifecycle.load_error = None;
         let open_id =
             self.lifecycle.service.as_ref().map(|service| service.shared().library_id(cx));
@@ -676,7 +675,10 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 // stays open to say why, and the next close quits.
                 if closing.await.is_err() && matches!(request, LibraryRequest::CloseWindow(_)) {
                     if wanted.strong_count() != 0 {
-                        drop(weak.update(cx, |root, cx| root.show_home(cx)));
+                        drop(weak.update(cx, |root, cx| {
+                            root.stop_closing_window(cx);
+                            root.show_home(cx);
+                        }));
                     }
                     return;
                 }

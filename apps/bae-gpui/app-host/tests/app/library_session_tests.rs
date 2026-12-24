@@ -5,8 +5,12 @@ use bae_gpui::{
     updates::UpdateService,
     QuitChange,
 };
-use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeOpenError, RecordingBugReporter};
-use bae_gpui_bae_kit_services::{CreateLibraryForm, HostWiring, LibrarySessionOpener, Outcome};
+use bae_gpui_bae_kit::{
+    BridgeError, BridgeErrorCategory, BridgeOpenError, BridgeReplacedBy, RecordingBugReporter,
+};
+use bae_gpui_bae_kit_services::{
+    BootstrapOutcome, CreateLibraryForm, HostWiring, LibrarySessionOpener, Outcome,
+};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{
     FakeAppHandle, FakeBridgeHost, FakeLibrary, FakePreparedLibrary, OwedAnswers, RecordedCall,
@@ -234,6 +238,104 @@ async fn library_session_stays_open_when_a_switch_replaces_a_saving_quit(_cx: &m
     assert_eq!(app.cx.windows().len(), 1, "the switch cancelled the quit");
     let calls = app.host.line.calls();
     assert!(!calls.iter().any(|call| call.name == "close_library"));
+    app.finish();
+}
+
+/// A running app with `second` beside the library it opened, which quits as Windows and Linux do.
+async fn quitting_app(second: FakeLibrary) -> FakeApp {
+    let mut host = FakeBridgeHost::device_with_a_library();
+    host.libraries.push(Arc::new(second));
+    let app = FakeApp::open(host).await;
+    app.settle().unwrap();
+    app.cx.update(|cx| cx.set_global(UpdateService::unchecked_for_test()));
+    app
+}
+
+/// Asks for library-2, closes the window while its open runs and playback has yet to save, and
+/// hands on each answer but the save's. `answered` checks the app then. The window closes once
+/// the save ends.
+fn quit_during_a_switch(app: &mut FakeApp, draws: usize, answered: impl FnOnce(&mut FakeApp)) {
+    let budget = WorkBudget::discrete("Close the window while a switch runs")
+        .allow_draws(draws, "The switch shows its opening and each answer before the quit");
+    app.counted(budget, |app| {
+        app.host.line.hold("save_playback");
+        app.host.line.hold("open_library");
+        app.root
+            .update(&mut app.cx, |root, _, cx| root.switch_library("library-2".into(), cx))
+            .expect("the test window is open")
+            .expect("the host has started");
+        app.cx.run_until_parked();
+        assert!(!app.window.visual.simulate_close(), "playback saves before the window closes");
+        app.host.line.release("open_library");
+        while app.host.line.hand_on_next() {
+            app.cx.run_until_parked();
+        }
+        answered(app);
+        app.host.line.release("save_playback");
+    });
+    assert!(app.cx.windows().is_empty(), "no newer request replaced the quit");
+}
+
+fn assert_shows(app: &mut FakeApp, id: &'static str) {
+    assert!(app.window.visual.debug_bounds(id).is_some(), "{id} shows");
+}
+
+fn stopped_replacement(by: BridgeReplacedBy) -> FakeLibrary {
+    let mut library = FakeLibrary::new("library-2");
+    library.open = Err(BridgeOpenError::ReplacementUnfinished {
+        by,
+        error: BridgeError::diagnostic(
+            BridgeErrorCategory::ReplacementUnfinished { by },
+            "The fixture stopped partway",
+        ),
+    });
+    library
+}
+
+#[gpui::test]
+async fn library_session_quits_after_a_switch_ends_on_a_locked_keychain(_cx: &mut TestAppContext) {
+    let mut locked = FakeLibrary::new("library-2");
+    locked.open = Err(BridgeOpenError::KeychainLocked {
+        error: BridgeError::diagnostic(BridgeErrorCategory::KeyringLocked, "The fixture is locked"),
+    });
+    let mut app = quitting_app(locked).await;
+    quit_during_a_switch(&mut app, 4, |app| assert_shows(app, "library-locked-title"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn library_session_quits_after_a_switch_finds_an_unfinished_restore(
+    _cx: &mut TestAppContext,
+) {
+    let mut app = quitting_app(stopped_replacement(BridgeReplacedBy::Restore)).await;
+    app.host
+        .bootstrap
+        .answer(Err(BridgeError::diagnostic(BridgeErrorCategory::Network, "offline")));
+    quit_during_a_switch(&mut app, 7, |app| assert_shows(app, "welcome-code-scan"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn library_session_quits_after_a_switch_finds_a_reset_that_fails(_cx: &mut TestAppContext) {
+    let mut app = quitting_app(stopped_replacement(BridgeReplacedBy::Reset)).await;
+    app.host
+        .bootstrap
+        .answer(Err(BridgeError::diagnostic(BridgeErrorCategory::Network, "offline")));
+    quit_during_a_switch(&mut app, 6, |app| assert_shows(app, "reset-close"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn library_session_quits_after_a_switch_finds_a_reset_that_succeeds(
+    _cx: &mut TestAppContext,
+) {
+    let mut app = quitting_app(stopped_replacement(BridgeReplacedBy::Reset)).await;
+    let library = Arc::new(app.host.prepared(Arc::new(FakeLibrary::new("library-2"))));
+    app.host.bootstrap.answer(Ok(BootstrapOutcome::Prepared { library, warning: None }));
+    quit_during_a_switch(&mut app, 9, |app| {
+        // Opening the reset's library closes the one whose save is pending, which ends the save.
+        assert!(app.cx.windows().is_empty(), "the quit went on");
+    });
     app.finish();
 }
 
