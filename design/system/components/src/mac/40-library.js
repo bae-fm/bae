@@ -1,9 +1,10 @@
   // ---- Library and playback ----
-  function windowButtons(P, inactive, maximized) {
+  // `fixed`: the window keeps its size, so Maximize is off.
+  function windowButtons(P, inactive, maximized, fixed) {
     var zoom = maximized ? ['Restore', 'restore'] : ['Maximize', 'maximize'];
     return h('div', { className: 'bae-g-window-buttons' }, [['Minimize', 'minimize'], zoom, ['Close', 'close']].map(function (button) {
       var label = button[0];
-      return h(P.IconButton, { key: label, icon: button[1], size: 'medium', label: label, faint: inactive });
+      return h(P.IconButton, { key: label, icon: button[1], size: 'medium', label: label, faint: inactive, off: fixed && button === zoom });
     }));
   }
   // The library and playback components that the Mac app and its Windows and Linux port draw alike, made for the platform P (desktopParts).

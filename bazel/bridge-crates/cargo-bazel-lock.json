@@ -1,5 +1,5 @@
 {
-  "checksum": "9e52cab6c74daedb71b52ddddaedfce13bd5ba5d6822de0207033d8dc0513f7b",
+  "checksum": "8dbf3ffdf8f917f6283489ddc29d0ca964641926d9d3c80a1c59e09e47b1a45a",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -40483,6 +40483,7 @@
           ],
           "patches": [
             "@@//bazel/patches:gpui-reused-view-accessibility.patch",
+            "@@//bazel/patches:gpui-size-limits.patch",
             "@@//bazel/patches:gpui-text-baseline.patch",
             "@@//bazel/patches:gpui-text-width.patch",
             "@@//bazel/patches:gpui-text-wrap.patch"
@@ -41192,6 +41193,12 @@
       "package_url": "https://github.com/zed-industries/gpui",
       "repository": {
         "Http": {
+          "patch_args": [
+            "-p1"
+          ],
+          "patches": [
+            "@@//bazel/patches:gpui-size-limits-linux.patch"
+          ],
           "sha256": "661f1ddbc3dd778f083f4bdffc931dfc13ad02c6d4c1b6b434c4b85dbcf12f51",
           "url": "https://static.crates.io/crates/gpui_platform_linux/0.3.0/download"
         }
@@ -41604,6 +41611,12 @@
       "package_url": "https://github.com/zed-industries/gpui",
       "repository": {
         "Http": {
+          "patch_args": [
+            "-p1"
+          ],
+          "patches": [
+            "@@//bazel/patches:gpui-size-limits-windows.patch"
+          ],
           "sha256": "95287a8a84146797f782a341fabb59650cb433cb24c5b02711406c3a5b30b700",
           "url": "https://static.crates.io/crates/gpui_platform_windows/0.3.0/download"
         }

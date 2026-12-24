@@ -1011,9 +1011,16 @@ crate.annotation(
             "//bazel/patches:gpui-text-baseline.patch",
             "//bazel/patches:gpui-text-width.patch",
             "//bazel/patches:gpui-text-wrap.patch",
+            "//bazel/patches:gpui-size-limits.patch",
         ]),
-        ("gpui_platform_linux", ["//bazel/patches:gpui-motion-linux.patch"]),
-        ("gpui_platform_windows", ["//bazel/patches:gpui-motion-windows.patch"]),
+        ("gpui_platform_linux", [
+            "//bazel/patches:gpui-motion-linux.patch",
+            "//bazel/patches:gpui-size-limits-linux.patch",
+        ]),
+        ("gpui_platform_windows", [
+            "//bazel/patches:gpui-motion-windows.patch",
+            "//bazel/patches:gpui-size-limits-windows.patch",
+        ]),
         ("gpui_renderer_wgpu", [
             "//bazel/patches:gpui-headless-transparent.patch",
             "//bazel/patches:gpui-motion-wgpu.patch",
@@ -1053,6 +1060,7 @@ filegroup(name = "rust_sources", srcs = glob(["src/**/*.rs"]), visibility = ["//
         "//bazel/patches:gpui-text-baseline.patch",
         "//bazel/patches:gpui-text-width.patch",
         "//bazel/patches:gpui-text-wrap.patch",
+        "//bazel/patches:gpui-size-limits.patch",
     ],
     repositories = ["crates"],
 )
@@ -1066,9 +1074,21 @@ crate.annotation(
         "//bazel/patches:gpui-text-baseline.patch",
         "//bazel/patches:gpui-text-width.patch",
         "//bazel/patches:gpui-text-wrap.patch",
+        "//bazel/patches:gpui-size-limits.patch",
     ],
     repositories = ["crates_bridge"],
 )
+
+# GPUI's Linux and Windows windows take size limits after they open.
+[
+    crate.annotation(
+        crate = "gpui_platform_" + platform,
+        patch_args = ["-p1"],
+        patches = ["//bazel/patches:gpui-size-limits-%s.patch" % platform],
+        repositories = ["crates", "crates_bridge"],
+    )
+    for platform in ["linux", "windows"]
+]
 
 crate.annotation(
     build_script_data = [

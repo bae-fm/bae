@@ -10,6 +10,7 @@ mod launch_window;
 mod library_commands;
 mod library_lifecycle;
 mod library_shutdown_coordinator;
+mod main_window;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 mod media_session;
 mod menu_bar;
@@ -36,6 +37,7 @@ pub use launch_notice::show_launch_error;
 pub use launch_notice::{launch_notice_for_shot, ShotLaunchFailure};
 pub use launch_window::run;
 pub use library_lifecycle::{FirstRequest, QuitChange, SwitchLibraryError};
+pub use main_window::{MainWindow, MainWindowLimits, WelcomeWindow};
 pub use menu_bar::{CommandState, GpuiMenuBar, GpuiMenuBarContainer};
 pub use menu_command::{EditCommand, MenuCommand};
 pub use menu_handlers::MenuHandlers;
@@ -103,6 +105,8 @@ pub struct RootView<H: LibraryBootstrapHost<Handle: DesktopServices> = BridgeHos
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     media: Option<media_session::OpenMediaSession<H::Handle>>,
     window: gpui::AnyWindowHandle,
+    /// The size limits the window has, none until a library or a setup screen opens.
+    limits: Option<MainWindowLimits>,
     /// Open requests that wait for the library that is opening.
     opens: Vec<PendingOpen>,
     /// The app's error alert, which each library's `UiStore` writes.
@@ -166,7 +170,11 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Render for RootView<H> {
                 welcome_element(welcome, cx)
             }
         };
-        let frame = WindowFrame::for_window(window);
+        let mut frame = WindowFrame::for_window(window);
+        let fixed = matches!(self.limits, Some(MainWindowLimits::Fixed(_)));
+        if let WindowFrame::Client { resizable, .. } = &mut frame {
+            *resizable &= !fixed;
+        }
         let frame = GpuiWelcomeWindow { chrome: &self.frame, frame, content }.element(
             theme,
             self.strings.read(cx),
@@ -181,8 +189,10 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Render for RootView<H> {
         // Drawn last, so that an alert covers the startup notice too.
         let frame = frame.child(self.presentations.clone());
         let root = focus::window_root(frame, &self.focus)
-            .on_action(|_: &ToggleWindowMaximized, window, _| {
-                window_frame::toggle_maximize(window);
+            .on_action(move |_: &ToggleWindowMaximized, window, _| {
+                if !fixed {
+                    window_frame::toggle_maximize(window);
+                }
             })
             .on_action(cx.listener(|view, _: &CloseWindow, window, cx| {
                 if view.should_close(window.window_handle(), cx) {
@@ -293,7 +303,7 @@ pub fn open_window_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
         build,
         first,
     );
-    cx.open_window(window_frame::primary_options(), root)
+    cx.open_window(main_window::options(cx), root)
 }
 
 fn open_themed_window<H: LibraryBootstrapHost<Handle: DesktopServices>>(
@@ -307,7 +317,7 @@ fn open_themed_window<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     start: impl FnOnce(&mut RootView<H>, &mut Window, &mut Context<RootView<H>>) + 'static,
 ) -> Task<gpui::Result<WindowHandle<RootView<H>>>> {
     let root = window_root(cx, preferences, bugs, reporter, fonts, alert, window_theme, start);
-    cx.open_window(window_frame::primary_options(), root)
+    cx.open_window(main_window::options(cx), root)
 }
 
 #[cfg(any(test, feature = "test-utils"))]
@@ -484,6 +494,7 @@ fn window_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
                 #[cfg(any(target_os = "linux", target_os = "windows"))]
                 media: None,
                 window: window.window_handle(),
+                limits: None,
                 opens: Vec::new(),
                 alert,
                 presentations,
@@ -493,6 +504,7 @@ fn window_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
             if matches!(root.screen, AppScreen::Loading(_)) {
                 start(&mut root, window, cx);
             }
+            root.follow_screen_limits(window, cx);
             root
         })
     }

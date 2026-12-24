@@ -28,8 +28,8 @@ use std::{
 
 use bae_gpui_bae_kit::{strings::Strings, text};
 use gpui::{
-    App, AppContext, Context, Entity, Pixels, SharedString, Size, Subscription, Task, Window,
-    WindowBounds,
+    App, AppContext, Bounds, Context, DisplayId, Entity, Pixels, SharedString, Size, Subscription,
+    Task, Window, WindowBounds,
 };
 
 use crate::window_titles::set_window_title;
@@ -200,6 +200,24 @@ impl WindowFrameAutosave {
         }
         Ok(())
     }
+}
+
+/// The usable area of the display that shows `window`, or else of the primary display, with
+/// GPUI's id of it. None when the desktop names no display.
+pub(super) fn usable_display(
+    window: Option<&Window>,
+    cx: &App,
+) -> Option<(Bounds<Pixels>, Option<DisplayId>)> {
+    let displays = platform::displays(cx, window).unwrap_or_else(|error| {
+        crate::diagnostics::log_failure("Read the desktop's displays", &error);
+        platform::gpui_displays(cx)
+    });
+    let shown =
+        window.and_then(|window| platform::find_display(cx, &displays, window, window.bounds()));
+    shown
+        .or_else(|| displays.iter().find(|display| display.primary))
+        .or_else(|| displays.first())
+        .map(|display| (display.usable, display.gpui_id))
 }
 
 pub(super) fn toggle_maximize(window: &Window) {

@@ -14,7 +14,7 @@ pub(super) fn welcome_window(content: impl IntoElement, cx: &App) -> Div {
     let frame = WindowFrame::Client {
         maximized: false,
         tiling: Tiling::default(),
-        resizable: true,
+        resizable: false,
         minimizable: true,
     };
     GpuiWelcomeWindow { chrome: &GpuiWindow::new(cx), frame, content }.element(

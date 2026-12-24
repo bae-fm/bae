@@ -1,0 +1,55 @@
+Set an open X11 or Wayland window's size limits.
+diff --git a/src/linux/x11/window.rs b/src/linux/x11/window.rs
+--- a/src/linux/x11/window.rs
++++ b/src/linux/x11/window.rs
+@@ -1490,6 +1490,27 @@
+         xcb_flush(&self.0.xcb);
+     }
+ 
++    fn set_size_limits(&mut self, min: Size<Pixels>, max: Option<Size<Pixels>>) {
++        let state = self.0.state.borrow();
++        let device = |size: Size<Pixels>| {
++            let size = size.to_device_pixels(state.scale_factor);
++            (size.width.0, size.height.0)
++        };
++        let mut size_hints = WmSizeHints::new();
++        size_hints.min_size = Some(device(min));
++        // Without a `max`, the largest the GPU can draw, as at open.
++        size_hints.max_size = max.map(device).or_else(|| {
++            let side = state.renderer.as_ref()?.max_texture_size() as i32;
++            Some((side, side))
++        });
++        check_reply(
++            || "X11 change of WM_SIZE_HINTS failed".to_string(),
++            size_hints.set_normal_hints(&self.0.xcb, self.0.x_window),
++        )
++        .log_err();
++        xcb_flush(&self.0.xcb);
++    }
++
+     fn scale_factor(&self) -> f32 {
+         self.0.state.borrow().scale_factor
+     }
+diff --git a/src/linux/wayland/window.rs b/src/linux/wayland/window.rs
+--- a/src/linux/wayland/window.rs
++++ b/src/linux/wayland/window.rs
+@@ -1849,6 +1849,19 @@
+             .detach();
+     }
+ 
++    fn set_size_limits(&mut self, min: Size<Pixels>, max: Option<Size<Pixels>>) {
++        let state = self.borrow();
++        if let Some(toplevel) = state.surface_state.toplevel() {
++            toplevel.set_min_size(f32::from(min.width) as i32, f32::from(min.height) as i32);
++            // Zero leaves a side with no maximum.
++            let (width, height) = max.map_or((0, 0), |max| {
++                (f32::from(max.width) as i32, f32::from(max.height) as i32)
++            });
++            toplevel.set_max_size(width, height);
++            state.surface.commit();
++        }
++    }
++
+     fn scale_factor(&self) -> f32 {
+         self.borrow().scale
+     }

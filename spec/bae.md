@@ -8890,6 +8890,17 @@ library too. bae accepts no later launch from the start of a quit, and accepts
 later launches again when the quit is cancelled or a save or close fails. bae
 finishes closing a replaced library before it starts the next open.
 
+**The main window's size on Windows and Linux.** The main window opens at the
+size a library opens at, in the middle of the primary display: 1350 × 850
+logical points, cut down to the display's usable area, and never under
+900 × 600. A Wayland compositor places the window itself. While a library is
+open, the person can't make the window smaller than 900 × 600. A setup screen,
+which is the welcome, a locked keychain, a reset, an unfinished restore or a
+failed start, keeps the window at 690 × 600 with *Maximize* off, and keeps its
+top left corner where the platform lets an app place a window. A loading screen
+keeps the size and limits the window has. A library that opens after a setup
+screen takes the size a library opens at on the window's display.
+
 ### 9.2 Reading and watching
 
 Every screen shows the library as it stands, and changes as soon as a write

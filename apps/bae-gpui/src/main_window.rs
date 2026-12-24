@@ -1,0 +1,108 @@
+//! The main window's sizes and size limits. The window takes them from what it shows, never
+//! from its content's measured sizes.
+
+use gpui::{
+    bounds, point, px, size, App, Bounds, DisplayId, Pixels, Size, Window, WindowBounds,
+    WindowOptions,
+};
+
+use crate::window_frame;
+
+/// The main window's sizes while a library is open.
+pub struct MainWindow;
+
+impl MainWindow {
+    pub const MIN_SIZE: Size<Pixels> = size(px(900.), px(600.));
+    /// The size a library opens at on a display with room for it.
+    pub const DEFAULT_SIZE: Size<Pixels> = size(px(1350.), px(850.));
+
+    /// The size a library opens at on a display whose usable area is `area`: the default size,
+    /// cut down to fit in the area, and never under the minimum size.
+    pub fn size_fitting(area: Size<Pixels>) -> Size<Pixels> {
+        Self::DEFAULT_SIZE.min(&area).max(&Self::MIN_SIZE)
+    }
+}
+
+/// The setup screens' size.
+pub struct WelcomeWindow;
+
+impl WelcomeWindow {
+    pub const SIZE: Size<Pixels> = size(px(690.), px(600.));
+}
+
+/// The main window's size limits for what it shows.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum MainWindowLimits {
+    /// The library: never under [`MainWindow::MIN_SIZE`], and as large as the person makes it.
+    Library,
+    /// A setup screen, fixed at its size.
+    Fixed(Size<Pixels>),
+}
+
+impl MainWindowLimits {
+    fn min_size(self) -> Size<Pixels> {
+        match self {
+            Self::Library => MainWindow::MIN_SIZE,
+            Self::Fixed(size) => size,
+        }
+    }
+
+    fn max_size(self) -> Option<Size<Pixels>> {
+        match self {
+            Self::Library => None,
+            Self::Fixed(size) => Some(size),
+        }
+    }
+
+    /// Gives `window` these limits, and sizes its content into them where its size falls
+    /// outside them. The platforms that let an app place a window keep its top left corner.
+    pub fn apply(self, window: &mut Window) {
+        // A full screen or maximized window has the display's size, whatever its limits.
+        if matches!(self, Self::Fixed(_)) {
+            if window.is_fullscreen() {
+                window.toggle_fullscreen();
+            } else if window.is_maximized() {
+                window_frame::toggle_maximize(window);
+            }
+        }
+        window.set_size_limits(self.min_size(), self.max_size());
+        let shown = window.viewport_size();
+        let mut fitted = shown.max(&self.min_size());
+        if let Some(max) = self.max_size() {
+            fitted = fitted.min(&max);
+        }
+        if fitted != shown {
+            window.resize(fitted);
+        }
+    }
+}
+
+/// The size a library opens at on a display, or without one, as on a Wayland desktop that
+/// names none.
+fn opening_size(display: Option<(Bounds<Pixels>, Option<DisplayId>)>) -> Size<Pixels> {
+    display.map_or(MainWindow::DEFAULT_SIZE, |(area, _)| MainWindow::size_fitting(area.size))
+}
+
+/// Gives `window`, which shows a setup screen as a library opens, the library's limits and
+/// the size a library opens at on its display.
+pub(crate) fn open_library_size(window: &mut Window, cx: &App) {
+    let size = opening_size(window_frame::usable_display(Some(window), cx));
+    window.set_size_limits(MainWindow::MIN_SIZE, None);
+    window.resize(size);
+}
+
+/// The options the main window opens with: the size a library opens at, in the middle of the
+/// primary display.
+pub(crate) fn options(cx: &App) -> WindowOptions {
+    let mut options = window_frame::primary_options();
+    let display = window_frame::usable_display(None, cx);
+    let size = opening_size(display);
+    if let Some((area, id)) = display {
+        let centre = area.center();
+        let origin = point(centre.x - size.width / 2., centre.y - size.height / 2.);
+        options.window_bounds =
+            Some(WindowBounds::Windowed(bounds(origin.max(&area.origin), size)));
+        options.display_id = id;
+    }
+    options
+}

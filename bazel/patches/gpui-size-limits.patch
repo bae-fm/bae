@@ -1,0 +1,54 @@
+Give an open window the smallest and largest content sizes a person can
+resize it to.
+diff --git a/src/platform.rs b/src/platform.rs
+--- a/src/platform.rs
++++ b/src/platform.rs
+@@ -1313,6 +1313,9 @@
+         false
+     }
+     fn resize(&mut self, size: Size<Pixels>);
++    /// Keeps the content's size between `min` and `max`, without a `max` as
++    /// large as the person makes it.
++    fn set_size_limits(&mut self, _min: Size<Pixels>, _max: Option<Size<Pixels>>) {}
+     fn scale_factor(&self) -> f32;
+     fn appearance(&self) -> WindowAppearance;
+     fn display(&self) -> Option<Rc<dyn PlatformDisplay>>;
+diff --git a/src/window.rs b/src/window.rs
+--- a/src/window.rs
++++ b/src/window.rs
+@@ -1520,6 +1520,7 @@
+     pub(crate) display_observers: SingleSubscriberSet<AnyObserver>,
+     is_resizable: bool,
+     is_minimizable: bool,
++    size_limits: Option<(Size<Pixels>, Option<Size<Pixels>>)>,
+     sprite_atlas: Arc<dyn PlatformAtlas>,
+     image_atlas_cache: WindowImageAtlasCache,
+     last_atlas_scale_factor: f32,
+@@ -2727,6 +2728,7 @@
+             handle,
+             invalidator,
+             removed: false,
++            size_limits: None,
+             platform_window,
+             display_id,
+             display_observers: SingleSubscriberSet::new(),
+@@ -3583,6 +3585,19 @@
+         self.platform_window.resize(size);
+     }
+ 
++    /// Keeps the content's size between `min` and `max`, without a `max` as
++    /// large as the person makes it. A window outside the new limits keeps its
++    /// size until it is resized.
++    pub fn set_size_limits(&mut self, min: Size<Pixels>, max: Option<Size<Pixels>>) {
++        self.size_limits = Some((min, max));
++        self.platform_window.set_size_limits(min, max);
++    }
++
++    /// The limits `set_size_limits` gave the window, none before it was called.
++    pub fn size_limits(&self) -> Option<(Size<Pixels>, Option<Size<Pixels>>)> {
++        self.size_limits
++    }
++
+     /// Returns whether or not the window is currently fullscreen
+     pub fn is_fullscreen(&self) -> bool {
+         self.platform_window.is_fullscreen()

@@ -43,6 +43,7 @@ use crate::{
     instance::{Edition, OpenRequest},
     launch_notice::show_folder_without_library,
     library_shutdown_coordinator::LibraryShutdownCoordinator,
+    main_window::{self, MainWindowLimits, WelcomeWindow},
     restore_choice::choose_restore,
     startup_failure::StartupFailure,
     RootView,
@@ -476,6 +477,29 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         self.alert.update(cx, |alert, cx| alert.report_with_fix(window, error, fix, cx));
     }
 
+    /// The window's size limits for what it shows: the library's, or a setup screen's. Loading
+    /// keeps the limits the window has.
+    fn screen_limits(&self) -> Option<MainWindowLimits> {
+        match &self.screen {
+            AppScreen::Loading(_) => None,
+            AppScreen::Home if self.lifecycle.service.is_some() => Some(MainWindowLimits::Library),
+            _ => Some(MainWindowLimits::Fixed(WelcomeWindow::SIZE)),
+        }
+    }
+
+    pub(super) fn follow_screen_limits(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(limits) = self.screen_limits() else { return };
+        let leaves_setup = matches!(self.limits, Some(MainWindowLimits::Fixed(_)));
+        if leaves_setup && limits == MainWindowLimits::Library {
+            main_window::open_library_size(window, cx);
+        } else {
+            limits.apply(window);
+        }
+        if self.limits.replace(limits) != Some(limits) {
+            cx.notify();
+        }
+    }
+
     fn set_screen(&mut self, screen: AppScreen, cx: &mut Context<Self>) {
         // A welcome screen lasts as long as the screen that shows it.
         self.welcome = match (&screen, &self.lifecycle.service) {
@@ -488,6 +512,14 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         self.screen = screen;
         cx.notify();
         self.deliver_opens(cx);
+        // The screen changes without its window at hand.
+        let (window, root) = (self.window, cx.weak_entity());
+        cx.defer(move |cx| {
+            // A window that closed meanwhile has no size to limit.
+            drop(window.update(cx, |_, window, cx| {
+                root.update(cx, |root, cx| root.follow_screen_limits(window, cx))
+            }));
+        });
     }
 
     /// Take in the folders a launch names once a library is open, or say that one must be.

@@ -431,7 +431,7 @@
     // The welcome window: the rounded window, 690 by 600 unless given, with its screens stacked inside the window frame.
     function WelcomeWindow(props) {
       return h('div', { className: 'bae-m-window bae-m-window-column bae-m-welcomewin', style: { width: Number(props.width || 690), height: Number(props.height || 600) } },
-        P.windowControls === 'lights' ? macLights() : windowButtons(P), props.children);
+        P.windowControls === 'lights' ? macLights() : windowButtons(P, false, false, true), props.children);
     }
     // The camera's picture in the Scan a code sheet, 300pt tall with a card's corners. `state`: `starting` (the default) while the camera opens, `denied` when camera access is off, `unavailable` with no camera, `no-media-foundation` on a Windows without the Media Feature Pack, `camera` once its picture shows. Until the picture shows, the area says why in secondary text on the well.
     function QRScanner(props) {
