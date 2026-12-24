@@ -477,11 +477,15 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         // rows' positions would take the list off the rows the anchor asked
         // for, which the next draw asks for again.
         let wanted = visible.filter(|_| !awaits_detail).map(|visible| {
+            // A card that a long scroll left more than a view away is not on its way out
+            // of this one, and keeping its row would ask for every row in between.
+            let near = visible.start.saturating_sub(visible.len())..visible.end + visible.len();
             let kept = self
                 .posed
                 .values()
                 .filter(|posed| posed.shows(height))
                 .filter_map(|posed| posed.place.card_position())
+                .filter(|position| near.contains(position))
                 .fold(visible.clone(), |kept, position| {
                     kept.start.min(position)..kept.end.max(position + 1)
                 });

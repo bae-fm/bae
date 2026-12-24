@@ -7,9 +7,9 @@
 use bae_gpui_bae_kit::{frame_checks, BridgeAlbumGridSpring};
 use gpui::TestAppContext;
 
-use super::{bounds, first_column, main_window, toggle};
+use super::{bounds, first_column, main_window, still_main_window, toggle};
 use crate::{
-    grid_fixture::GridFixture,
+    grid_fixture::{Albums, GridFixture},
     grid_motion_frame::{holds, in_both_windows, shares, FAR, WIDE},
 };
 
@@ -129,5 +129,32 @@ async fn cards_built_after_the_detail(_cx: &mut TestAppContext) {
         })
     });
     assert!(crossed, "no card crosses under the panel");
+    fixture.finish();
+}
+
+/// A scroll far from where the cards of a toggle stood asks for the rows near the view, not
+/// for every row between.
+#[gpui::test]
+async fn a_far_scroll_during_the_motion_asks_for_rows_near_the_view(_cx: &mut TestAppContext) {
+    let mut fixture = still_main_window(Albums::flat(400), WIDE).await;
+    fixture.allow_motion();
+    toggle(&mut fixture, true);
+    fixture.frame();
+    let before = fixture.line.calls().len();
+    fixture.scroll_before_answers(FAR);
+    fixture.frame();
+    let asked: Vec<_> = fixture
+        .line
+        .calls()
+        .split_off(before)
+        .into_iter()
+        .filter(|call| call.name == "albums_list_view.set_visible")
+        .collect();
+    assert!(!asked.is_empty(), "the grid asked for no rows");
+    for call in asked {
+        let (first, last) = call.arguments.split_once(", ").expect("a first and a last row");
+        let rows: usize = last.parse::<usize>().unwrap() - first.parse::<usize>().unwrap() + 1;
+        assert!(rows <= 100, "the grid asked for rows {}", call.arguments);
+    }
     fixture.finish();
 }

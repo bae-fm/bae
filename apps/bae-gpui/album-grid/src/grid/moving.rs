@@ -46,6 +46,11 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             self.begin_motion(before, cx);
         }
         if let Some(moving) = &mut self.motion {
+            // The pane may have turned before this grid drew it, as while another section
+            // shows, and the springs are then that far along.
+            if let Some(began) = self.stores.side_pane.began().filter(|_| moving.with_pane) {
+                moving.springs.begin(began);
+            }
             moving.springs.sample_at(now);
         }
         self.posed.clear();
@@ -145,7 +150,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         if let Some(moving) = &mut self.motion {
             let now = cx.background_executor().now();
             let began = if moving.with_pane { self.stores.side_pane.begin(now) } else { now };
-            moving.springs.built(began);
+            moving.springs.begin(began);
         }
         self.reveal_row(cx);
     }

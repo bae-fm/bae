@@ -72,6 +72,11 @@ impl SidePaneMotion {
         true
     }
 
+    /// When the springs of the last turn began, none until a draw begins them.
+    pub fn began(&self) -> Option<Instant> {
+        self.turn.get().began
+    }
+
     /// When the springs of the last turn began, which the first call after it sets to `now`.
     pub fn begin(&self, now: Instant) -> Instant {
         let mut turn = self.turn.get();

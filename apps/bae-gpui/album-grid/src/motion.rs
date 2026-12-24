@@ -189,10 +189,9 @@ impl GridMotion {
         self.heading
     }
 
-    /// The draw has built the views it moves: the springs begin at `now`,
-    /// unless an earlier draw began them.
-    pub(crate) fn built(&mut self, now: Instant) {
-        self.began.get_or_insert(now);
+    /// The springs begin at `at`, unless they already began.
+    pub(crate) fn begin(&mut self, at: Instant) {
+        self.began.get_or_insert(at);
     }
 
     pub(crate) fn is_moving(&self) -> bool {
