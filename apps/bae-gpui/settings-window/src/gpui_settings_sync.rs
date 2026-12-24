@@ -7,9 +7,7 @@ use std::{rc::Rc, sync::Arc, time::SystemTime};
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LastSyncedWords, StatusTone, StatusWords, SyncWords},
     diagnostics::report_bug,
-    text,
-    theme::ThemeSpace,
-    BridgeCountdown, BridgeMemberAccess, BridgeStorageLocation, BridgeSyncFix,
+    text, BridgeCountdown, BridgeMemberAccess, BridgeStorageLocation, BridgeSyncFix,
     BridgeSyncStatusWord, BugReporter,
 };
 use bae_gpui_bae_kit_services::{
@@ -40,7 +38,7 @@ use crate::{
 
 /// What the Sync page takes from the window and the Library pane.
 pub(crate) struct SyncPageParts<S, C> {
-    pub(crate) parts: SettingsPaneParts,
+    parts: SettingsPaneParts,
     pub(crate) sync: Arc<S>,
     pub(crate) cloud: Arc<C>,
     pub(crate) status: SyncStatusStore,
@@ -55,6 +53,38 @@ pub(crate) struct SyncPageParts<S, C> {
     pub(crate) actions: SyncFixActions,
     /// Opens the sheet of *Set up a cloud home…*.
     pub(crate) set_up: WindowAction,
+}
+
+impl<S, C> SyncPageParts<S, C> {
+    pub(crate) fn new(
+        parts: SettingsPaneParts,
+        sync: Arc<S>,
+        cloud: Arc<C>,
+        status: SyncStatusStore,
+        config: ConfigStore,
+        reveal: Entity<RestoreCodeReveal>,
+        print: PrintRestoreCode,
+        reporter: Arc<dyn BugReporter>,
+        zone: Entity<DeviceTimeZone>,
+        now: Rc<dyn Fn() -> SystemTime>,
+        actions: SyncFixActions,
+        set_up: WindowAction,
+    ) -> Self {
+        Self {
+            parts,
+            sync,
+            cloud,
+            status,
+            config,
+            reveal,
+            print,
+            reporter,
+            zone,
+            now,
+            actions,
+            set_up,
+        }
+    }
 }
 
 pub(crate) struct GpuiSettingsSync<S: LibrarySync, C> {
@@ -209,17 +239,17 @@ where
 
     fn fix_parts(&self) -> SyncFixParts<S, C> {
         let key = self.key.downgrade();
-        SyncFixParts {
-            parts: self.of.parts.clone(),
-            sync: self.of.sync.clone(),
-            cloud: self.of.cloud.clone(),
-            zone: self.of.zone.clone(),
-            actions: self.of.actions.clone(),
-            enter_access_key: Rc::new(move |_, cx| {
+        SyncFixParts::new(
+            self.of.parts.clone(),
+            self.of.sync.clone(),
+            self.of.cloud.clone(),
+            self.of.zone.clone(),
+            self.of.actions.clone(),
+            Rc::new(move |_, cx| {
                 // A released page has closed.
                 drop(key.update(cx, |key, cx| key.open(cx)));
             }),
-        }
+        )
     }
 
     fn key_changed(

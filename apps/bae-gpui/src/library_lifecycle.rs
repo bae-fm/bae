@@ -646,11 +646,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 }
                 None
             }
-            LibraryRequest::Reset(ref reset, _)
-                if open_id.as_deref() != Some(reset.library_id()) =>
-            {
-                None
-            }
+            LibraryRequest::Reset(ref reset, _) if open_id != Some(reset.library_id()) => None,
             _ => self.lifecycle.service.take(),
         };
         // A close that runs keeps its steps on screen until it answers.

@@ -46,7 +46,7 @@ pub struct SyncFixActions {
 
 /// What a fix calls and reads.
 pub(crate) struct SyncFixParts<S, C> {
-    pub(crate) parts: SettingsPaneParts,
+    parts: SettingsPaneParts,
     pub(crate) sync: Arc<S>,
     pub(crate) cloud: Arc<C>,
     /// The zone a wait's end is written in.
@@ -54,6 +54,19 @@ pub(crate) struct SyncFixParts<S, C> {
     pub(crate) actions: SyncFixActions,
     /// Opens the S3 key sheet.
     pub(crate) enter_access_key: WindowAction,
+}
+
+impl<S, C> SyncFixParts<S, C> {
+    pub(crate) fn new(
+        parts: SettingsPaneParts,
+        sync: Arc<S>,
+        cloud: Arc<C>,
+        zone: Entity<DeviceTimeZone>,
+        actions: SyncFixActions,
+        enter_access_key: WindowAction,
+    ) -> Self {
+        Self { parts, sync, cloud, zone, actions, enter_access_key }
+    }
 }
 
 impl<S, C> Clone for SyncFixParts<S, C> {

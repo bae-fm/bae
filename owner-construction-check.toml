@@ -900,6 +900,10 @@ non_owner_types = [
     # What the cloud home setup sheet is started with: the window's entities, the sync calls and
     # what prints the restore code. None of it ends with the sheet.
     "bae_gpui_settings_window::gpui_settings_sync_setup::SyncSetupParts",
+    # What the Sync page and its fix button are started with: the window's entities, the
+    # library's sync and cloud calls and its stores. None of it ends with the page.
+    "bae_gpui_settings_window::gpui_settings_sync::SyncPageParts",
+    "bae_gpui_settings_window::sync_fix_button::SyncFixParts",
     # What the Settings window takes for its Import and Library panes and for its
     # server panes, what the Import, Library and Playback panes are started with,
     # and what one press of Rename… opens the sheet with. Each shares its parts
@@ -1070,6 +1074,11 @@ task_types = [
     "bae_gpui_settings_window::gpui_settings_sync_setup::Leaving",
     "bae_gpui_settings_window::gpui_settings_sync_setup::Page",
     "bae_gpui_settings_window::gpui_settings_sync_setup::Step",
+    # The Sync page, its S3 key sheet and its fix's button, each dropped when the page, the
+    # sheet or the fix's state goes.
+    "bae_gpui_settings_window::gpui_settings_sync::GpuiSettingsSync",
+    "bae_gpui_settings_window::gpui_settings_sync_s3_replace_key::GpuiSettingsSyncS3ReplaceKey",
+    "bae_gpui_settings_window::sync_fix_button::SyncFixButton",
     # A window's menu bar and the commands it runs are built over the open library's stores for
     # as long as the window shows the bar.
     "bae_gpui::library_commands::LibraryCommands",

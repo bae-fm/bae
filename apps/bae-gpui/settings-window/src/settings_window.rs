@@ -106,20 +106,20 @@ struct SyncPageSources<H: DesktopServices + LibraryCalls> {
 
 fn sync_page_maker<H: DesktopServices + LibraryCalls>(from: SyncPageSources<H>) -> MakeSyncPage {
     Rc::new(move |reveal, set_up, window, cx| {
-        let of = SyncPageParts {
-            parts: from.parts.clone(),
-            sync: from.library.sync(),
-            cloud: from.cloud.clone(),
-            status: from.status.clone(),
-            config: from.config.clone(),
+        let of = SyncPageParts::new(
+            from.parts.clone(),
+            from.library.sync(),
+            from.cloud.clone(),
+            from.status.clone(),
+            from.config.clone(),
             reveal,
-            print: from.print.clone(),
-            reporter: from.reporter.clone(),
-            zone: from.zone.clone(),
-            now: from.sync_page.now.clone(),
-            actions: from.sync_page.actions.clone(),
+            from.print.clone(),
+            from.reporter.clone(),
+            from.zone.clone(),
+            from.sync_page.now.clone(),
+            from.sync_page.actions.clone(),
             set_up,
-        };
+        );
         cx.new(|cx| GpuiSettingsSync::new(of, window, cx)).into()
     })
 }
