@@ -22,8 +22,8 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::{GpuiProgress, GpuiProgressTrack, ProgressFill, ProgressStep};
 use bae_gpui_services::candidate_picks::{LoadingPick, ReleaseSelectionFailure};
 use gpui::{
-    div, prelude::FluentBuilder, px, AnyElement, App, Div, ElementId, Entity, FocusHandle,
-    FontStyle, IntoElement, ParentElement, Pixels, Role, SharedString, Styled, Window,
+    div, prelude::FluentBuilder, AnyElement, App, Div, ElementId, Entity, FocusHandle, FontStyle,
+    IntoElement, ParentElement, Role, SharedString, Styled, Window,
 };
 
 use crate::{
@@ -33,8 +33,6 @@ use crate::{
 };
 
 const IN_LIBRARY_OPACITY: f32 = 0.55;
-/// The chevron's glyph box.
-const CHEVRON: Pixels = px(11.);
 
 /// A row of the pressing table: each fact in a column of its own and a dot in the column of
 /// each identifier kind that names the pressing. A press anywhere on the cells picks it.
@@ -321,11 +319,11 @@ fn cells(
         .child(words.year.element(theme, cx));
     let chevron_color =
         if pressing.chosen { theme.accent() } else { theme.color(GpuiThemeColor::TEXT_TERTIARY) };
-    let chevron = div().w(CHEVRON).flex().justify_center().child(symbol(
+    let chevron = symbol(
         TextDirection::translated(strings).forward_symbol(),
         GpuiThemeIcon::SMALL.symbol_size(),
         chevron_color,
-    ));
+    );
     let marks = columns
         .kinds
         .iter()

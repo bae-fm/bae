@@ -77,7 +77,7 @@ impl FindOnlineSectionGlyph {
                 SharedString::from(text!(strings, Localizable, "Queued").into_owned()),
                 symbol(
                     "schedule.svg",
-                    GpuiThemeIcon::SMALL.symbol_size(),
+                    GpuiThemeIcon::SMALL.circle_symbol_size(),
                     theme.color(GpuiThemeColor::TEXT_SECONDARY),
                 ),
                 cx,

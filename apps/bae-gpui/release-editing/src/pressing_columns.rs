@@ -19,7 +19,7 @@ pub(crate) const DOT: Pixels = px(6.);
 /// The width of the label column where the table has room.
 const LABEL_ROOMY: Pixels = px(200.);
 const DETAILS_LEAST: Pixels = px(100.);
-/// The chevron's glyph and a section's space before it, less the row's inset.
+/// The chevron and the space before it.
 const CHEVRON_COLUMN: Pixels = px(27.);
 /// The space between a row's box and its text.
 pub(crate) const INSET: Pixels = ThemeSpace::RELATED;

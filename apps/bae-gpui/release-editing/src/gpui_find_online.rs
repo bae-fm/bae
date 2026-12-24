@@ -5,7 +5,7 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{
     bridge_words::{LocalizedFailure, PaneFailureLine},
     strings::Strings,
-    theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
+    theme::{GpuiTheme, GpuiThemeColor, GpuiWindowTheme, ThemeSpace},
     BridgeError, BridgeNeedsYouReason, BridgePaneFailure, BridgePressingLink, BridgeSearchQuery,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
@@ -299,6 +299,7 @@ impl<H: ImageCore> Render for GpuiFindOnline<H> {
             .min_h_0()
             .flex()
             .flex_col()
+            .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .child(header)
             .child(divider())
             .children(bar);

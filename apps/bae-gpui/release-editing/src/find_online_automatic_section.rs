@@ -351,8 +351,14 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
             Some(BridgeIdentifyState::Failed { failure_lines, .. }) => failure_lines.as_ref(),
             _ => None,
         };
+        // Each part under the matches stands a group apart from the one above it.
         let padded = |content: AnyElement| {
-            div().w_full().px(ThemeSpace::GROUP).child(content).into_any_element()
+            div()
+                .w_full()
+                .px(ThemeSpace::GROUP)
+                .pt(ThemeSpace::GROUP)
+                .child(content)
+                .into_any_element()
         };
         let direction = TextDirection::translated(strings);
         let note = |text: SharedString, warning: bool, cx: &App| {
@@ -364,9 +370,8 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
                 if self.shown.has_groups() {
                     lines.extend(self.matches(theme, strings, window, cx).map(padded));
                     lines.extend(self.narrowed_out(theme, strings, cx).map(padded));
-                } else {
-                    lines.push(div().h(ThemeSpace::GROUP).into_any_element());
                 }
+                lines.push(div().h(ThemeSpace::GROUP).into_any_element());
             }
             FindOnlineResultArea::Matches => {
                 lines.extend(self.matches(theme, strings, window, cx).map(padded));
@@ -407,6 +412,7 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
                     lines.push(padded(note(words.into_owned().into(), false, cx)));
                 }
                 lines.extend(self.keep_own_draft(theme, strings, cx).map(padded));
+                lines.push(div().h(ThemeSpace::GROUP).into_any_element());
             }
             FindOnlineResultArea::NoMatch => {
                 let words = text!(strings, Localizable, "No results").into_owned();
