@@ -279,3 +279,22 @@ pub fn choose_edit_line() -> WorkBudget {
 pub fn dismiss_search() -> WorkBudget {
     WorkBudget::discrete("dismiss_search")
 }
+
+/// *Close library*, which closes the open library for the welcome screen.
+pub fn close_library() -> WorkBudget {
+    WorkBudget::discrete("close_library").allow_draws(
+        5,
+        "GPUI draws the closing screen, its step, the welcome and the welcome's reads",
+    )
+}
+
+/// *Open library folder* in the File menu, which hands the folder to the file manager.
+pub fn open_library_folder() -> WorkBudget {
+    WorkBudget::discrete("open_library_folder")
+}
+
+/// *About bae* in the Help menu, which opens Settings on its About page.
+pub fn about_from_help_menu() -> WorkBudget {
+    WorkBudget::discrete("about_from_help_menu")
+        .allow_draws(4, "The window's first frame and its reads' answers")
+}

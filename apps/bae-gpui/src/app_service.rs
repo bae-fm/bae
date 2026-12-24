@@ -13,8 +13,6 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{Presentations, WindowAction};
 use bae_gpui_library_kit::{BrowseLists, LibraryBrowseSession};
-#[cfg(any(test, feature = "test-utils"))]
-use bae_gpui_services::settings_navigation::SettingsPage;
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
     desktop_services::DesktopServices,
@@ -28,7 +26,7 @@ use bae_gpui_services::{
     output_store::OutputStore,
     outputs::Outputs,
     rating_systems_store::RatingSystemsStore,
-    settings_navigation::SettingsNavigation,
+    settings_navigation::{SettingsNavigation, SettingsPage},
     sort_language::SortLanguage,
     subsonic_store::SubsonicStore,
     ui_store::{self, UiStore},
@@ -516,7 +514,6 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
     }
 
     /// Shows `page` in the Settings window, as another window of the app does.
-    #[cfg(any(test, feature = "test-utils"))]
     pub(super) fn select_settings_page(&self, page: SettingsPage, cx: &mut App) {
         self.settings_navigation.update(cx, |navigation, cx| {
             navigation.select(page);

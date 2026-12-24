@@ -366,7 +366,11 @@ updates…*, *Settings…* and *Quit bae* are under *bae*, and *About bae* is un
 Services or Hide commands, a help book, or the *Edit* menu's Find, spelling,
 substitution, transformation and speech submenus. *File* offers *Open library
 folder* where the Mac reveals the library in Finder. *Window* offers
-*Minimize*, *Maximize* or *Restore*, and each open window of the app.
+*Minimize*, *Maximize* or *Restore*, and each open window of the app. *About
+bae* opens *Settings* on its About page. *Open library folder* opens the open
+library's folder in the desktop's file manager, and an alert says why when it
+does not open. *Close library* closes the open library and shows the welcome
+view.
 
 Each line shows its keys, with the names the keyboard prints in the app's
 language:
@@ -398,7 +402,7 @@ library by its id, so the open of a library that has gone since fails as any
 other open does. bae reads the list again when the window
 comes to the front. In place of the libraries, *Open library* shows that bae
 is reading the list, or why the read failed. A command is off while it cannot be used: each command for
-the library with no library open, *Rename library…* for a member, *Go to Now
+the library and *About bae* with no library open, *Rename library…* for a member, *Go to Now
 Playing* with nothing playing, *Shuffle library* with no track, *Previous
 library* and *Next library* with no other library to open, and an *Edit*
 command while no text field has the keys. *Cut* and *Copy* are also off while

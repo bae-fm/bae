@@ -22,7 +22,7 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::{BoxRow, GpuiBox};
 use bae_gpui_services::{
     desktop_services::DesktopServices,
-    file_manager::FileManagerError,
+    file_manager::OpenFolder,
     library_name_store::{LibraryNameCalls, LibraryNameFollower, LibraryNameStore},
     rating_systems_store::RatingSystemsStore,
     ui_store::UiStore,
@@ -55,10 +55,6 @@ pub type SetUpCloudHome =
 /// Makes the view of People and devices, which draws its own heading over its pages, with the
 /// way back to the pane.
 pub type MakePeoplePage = Rc<dyn Fn(LibraryBack, &mut Window, &mut App) -> AnyView>;
-
-/// What opens a folder: `open_in_file_manager`, outside tests.
-pub type OpenFolder =
-    Rc<dyn Fn(PathBuf, &mut Window, &mut App) -> Task<Result<(), FileManagerError>>>;
 
 /// Opens the folders the Settings window's panes ask for, and shows in the window why one did not
 /// open. The window keeps it, so selecting another pane ends no opening.

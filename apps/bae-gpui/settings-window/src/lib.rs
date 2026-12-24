@@ -87,7 +87,7 @@ pub use settings_devices::GpuiSettingsDevices;
 pub use settings_import::{GpuiSettingsImport, ImportPaneCalls};
 pub use settings_library::{
     FolderOpener, GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores, LibrarySettingsStores,
-    MakePeoplePage, MakeSyncPage, OpenFolder, SetUpCloudHome,
+    MakePeoplePage, MakeSyncPage, SetUpCloudHome,
 };
 pub use settings_no_library::GpuiSettingsNoLibrary;
 pub use settings_pane_parts::SettingsPaneParts;

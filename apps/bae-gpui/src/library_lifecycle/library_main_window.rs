@@ -13,7 +13,6 @@ use crate::{
     app_service::DrawnMainWindow,
     gpui_main_window::{GpuiMainWindow, MainWindowHost},
     menu_bar::GpuiMenuBarContainer,
-    menu_command::MenuCommand,
     RootView,
 };
 
@@ -42,8 +41,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             launch: services.launch_problems.clone(),
             load_error: self.lifecycle.load_error.clone(),
             read_names: services.computer.network_names.clone(),
-            open_settings: open_settings.clone(),
-            open_storage_manager: open_storage_manager.clone(),
+            open_settings,
+            open_storage_manager,
             choose_file,
             choose_folder,
             choose_picture,
@@ -51,13 +50,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             now: services.computer.now.clone(),
         };
         let main = service.main_window(host, window, cx);
-        let handlers = GpuiMainWindow::menu_handlers(&main)
-            .on(MenuCommand::Settings, move |window, cx| open_settings(window, cx))
-            .on(MenuCommand::StorageManager, move |window, cx| open_storage_manager(window, cx))
-            .on(MenuCommand::RenameLibrary, move |window, cx| {
-                // A released view has no library to rename.
-                drop(root.update(cx, |root, cx| root.rename_library(window, cx)));
-            });
+        let handlers = Self::app_menu_handlers(GpuiMainWindow::menu_handlers(&main), cx);
+        let handlers = Self::library_menu_handlers(handlers, cx);
         let bar = self.menu_bar_over(services, handlers, self.presentations.clone(), window, cx);
         main.update(cx, |main, cx| main.set_menu_bar(bar.clone(), cx));
         let menu_keys = Box::new(move |root: Div, window: &Window| {

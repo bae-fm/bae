@@ -1,8 +1,10 @@
 #![cfg(all(debug_assertions, target_os = "linux"))]
 
 mod app_delegate_tests;
+mod app_menu_tests;
 mod app_shell;
 mod artwork_scan_tests;
+mod close_library_tests;
 #[cfg(all(feature = "dev-reset", unix))]
 mod dev_reset_tests;
 mod interaction_harness_tests;

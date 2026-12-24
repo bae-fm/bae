@@ -17,13 +17,16 @@ use bae_gpui_fake_core::{
     fake_config, fake_with_other_person, with_storage, FakeAppHandle, FakeLibrary,
 };
 use bae_gpui_services::{
-    app_error_alert::AppErrorAlert, desktop_services::DesktopServices,
-    file_manager::FileManagerError, library_name_store::LibraryNameStore,
-    rating_systems_store::RatingSystemsStore, ui_store::UiStore,
+    app_error_alert::AppErrorAlert,
+    desktop_services::DesktopServices,
+    file_manager::{FileManagerError, OpenFolder},
+    library_name_store::LibraryNameStore,
+    rating_systems_store::RatingSystemsStore,
+    ui_store::UiStore,
 };
 use bae_gpui_settings_window::{
     FolderOpener, GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores, LibrarySettingsStores,
-    OpenFolder, SettingsPaneParts,
+    SettingsPaneParts,
 };
 use bae_gpui_work_budgets::{self as budgets, WorkBudget};
 use gpui::{

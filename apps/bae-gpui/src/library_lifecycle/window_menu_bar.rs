@@ -7,7 +7,7 @@ use bae_gpui_bae_kit_views::Presentations;
 #[cfg(any(test, feature = "test-utils"))]
 use bae_gpui_services::app_error_alert::AppErrorAlert;
 use bae_gpui_services::desktop_services::DesktopServices;
-use gpui::{App, Entity, Window};
+use gpui::{App, Context, Entity, WeakEntity, Window};
 
 use super::HostServices;
 use crate::{
@@ -24,6 +24,41 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     #[cfg(any(test, feature = "test-utils"))]
     pub fn error_alert(&self) -> Entity<AppErrorAlert> {
         self.alert.clone()
+    }
+
+    /// Adds to `handlers` the commands that the app carries out whether or not a library is open.
+    pub(super) fn app_menu_handlers(handlers: MenuHandlers, cx: &Context<Self>) -> MenuHandlers {
+        let root = cx.weak_entity();
+        let handlers =
+            on_root(handlers, &root, MenuCommand::Settings, |root, _, cx| root.show_settings(cx));
+        handlers.open_library(move |id, _, cx| {
+            // A released view has no library to switch from.
+            drop(root.update(cx, |root, cx| {
+                root.switch_library(id, cx).expect("a menu shows once the library host has started")
+            }));
+        })
+    }
+
+    /// Adds to `handlers` the commands on the open library that the app carries out.
+    pub(super) fn library_menu_handlers(handlers: MenuHandlers, cx: &Context<Self>) -> MenuHandlers
+    where
+        H::Handle: LibraryCalls,
+    {
+        let root = cx.weak_entity();
+        let handlers = on_root(handlers, &root, MenuCommand::StorageManager, |root, _, cx| {
+            root.show_storage_manager(cx)
+        });
+        let handlers = on_root(handlers, &root, MenuCommand::RenameLibrary, |root, window, cx| {
+            root.rename_library(window, cx)
+        });
+        let handlers = on_root(handlers, &root, MenuCommand::CloseLibrary, |root, _, cx| {
+            root.close_library(cx)
+        });
+        let handlers =
+            on_root(handlers, &root, MenuCommand::OpenLibraryFolder, |root, window, cx| {
+                root.open_library_folder(window, cx)
+            });
+        on_root(handlers, &root, MenuCommand::About, |root, _, cx| root.show_about(cx))
     }
 
     /// The menu bar that a test puts in a window of its own, built as the main window's is. `None`
@@ -94,4 +129,18 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         );
         GpuiMenuBarContainer::new(parts, window, cx)
     }
+}
+
+/// Adds to `handlers` one for `command` that runs `act` on the app's view.
+fn on_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
+    handlers: MenuHandlers,
+    root: &WeakEntity<RootView<H>>,
+    command: MenuCommand,
+    act: fn(&mut RootView<H>, &mut Window, &mut Context<RootView<H>>),
+) -> MenuHandlers {
+    let root = root.clone();
+    handlers.on(command, move |window, cx| {
+        // A released view has nothing left to act on.
+        drop(root.update(cx, |root, cx| act(root, window, cx)));
+    })
 }

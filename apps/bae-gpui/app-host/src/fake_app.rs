@@ -1,4 +1,4 @@
-use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::Arc, time::Duration};
+use std::{cell::RefCell, collections::HashMap, path::PathBuf, rc::Rc, sync::Arc, time::Duration};
 
 use bae_gpui::{
     instance::{Edition, OpenRequest},
@@ -27,7 +27,7 @@ use bae_gpui_test_support::{HeldCommand, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     point, px, AnyWindowHandle, App, AppContext, Context, Decorations, Entity, HeadlessAppContext,
-    InputEvent, Keystroke, Modifiers, MouseButton, MouseMoveEvent, QuitMode, Render,
+    InputEvent, Keystroke, Modifiers, MouseButton, MouseMoveEvent, QuitMode, Render, Task,
     TestAppContext, TestDispatcher, Tiling, VisualTestContext, Window, WindowAppearance,
     WindowHandle, WindowId,
 };
@@ -203,6 +203,8 @@ pub struct FakeApp {
     pub screens: Rc<RefCell<Vec<BridgeScreen>>>,
     /// The camera the app scans codes with.
     pub camera: FakeScannerCamera,
+    /// The folders the app asked the file manager to open, in order.
+    pub folders: Rc<RefCell<Vec<PathBuf>>>,
     settling: Settling,
     counter: ViewWorkCounter,
     _settings: tempfile::TempDir,
@@ -295,6 +297,13 @@ impl FakeApp {
         let reported = screens.clone();
         let report_screen = Rc::new(move |screen: BridgeScreen| reported.borrow_mut().push(screen));
         let camera = FakeScannerCamera::default();
+        let folders = Rc::new(RefCell::new(Vec::new()));
+        let mut computer = camera.computer();
+        let opened = folders.clone();
+        computer.open_folder = Rc::new(move |folder, _, _| {
+            opened.borrow_mut().push(folder);
+            Task::ready(Ok(()))
+        });
         let (counter, settling, opening) = cx.update(|cx| {
             cx.set_quit_mode(QuitMode::Explicit);
             cx.set_reduce_motion(true);
@@ -314,7 +323,7 @@ impl FakeApp {
                 sorts,
                 restore,
                 report_screen,
-                camera.computer(),
+                computer,
                 build,
                 first,
                 updates,
@@ -333,6 +342,7 @@ impl FakeApp {
             host,
             screens,
             camera,
+            folders,
             settling,
             counter,
             _settings: settings,

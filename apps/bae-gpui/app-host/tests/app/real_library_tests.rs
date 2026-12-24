@@ -55,6 +55,9 @@ async fn open_app(
                 }),
                 now: std::rc::Rc::new(std::time::SystemTime::now),
                 network_names: std::rc::Rc::new(|_, _| gpui::Task::ready(Default::default())),
+                open_folder: std::rc::Rc::new(|_, _, _| {
+                    panic!("no test of a real library opens a folder")
+                }),
             },
             BuildStamp { version: "0.0-dev", revision: None },
             FirstRequest::Discover,

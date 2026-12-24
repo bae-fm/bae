@@ -95,6 +95,7 @@ fn native_app_child() {
                     scanner_camera: std::rc::Rc::new(|| panic!("the launch test scans no code")),
                     now: std::rc::Rc::new(std::time::SystemTime::now),
                     network_names: std::rc::Rc::new(|_, _| gpui::Task::ready(Default::default())),
+                    open_folder: std::rc::Rc::new(|_, _, _| panic!("the launch opens no folder")),
                 },
                 build,
                 FirstRequest::Discover,

@@ -48,6 +48,7 @@ impl FakeScannerCamera {
                 let names = names.map(|(interface, name)| (interface.into(), name.into()));
                 Task::ready(NetworkNames(names.into()))
             }),
+            open_folder: Rc::new(|_, _, _| panic!("this test opens no folder")),
         }
     }
 

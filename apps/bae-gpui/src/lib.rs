@@ -150,6 +150,8 @@ pub struct RootView<H: LibraryBootstrapHost<Handle: DesktopServices> = BridgeHos
     storage_companion: Option<CompanionSlot<H>>,
     /// Reads the library's name for *Rename library…*, which then opens its sheet.
     rename_read: Task<()>,
+    /// Opens the library's folder for *Open library folder*, until the file manager answers.
+    folder_opening: Task<()>,
     _error_alert: Entity<ErrorAlert>,
 }
 
@@ -577,6 +579,7 @@ fn window_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
                 settings_companion: None,
                 storage_companion: None,
                 rename_read: Task::ready(()),
+                folder_opening: Task::ready(()),
                 _error_alert: error_alert,
             };
             if matches!(root.screen, AppScreen::Loading(_)) {

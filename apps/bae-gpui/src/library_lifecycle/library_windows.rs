@@ -1,13 +1,15 @@
-use std::{path::Path, rc::Rc};
+use std::{
+    path::{Path, PathBuf},
+    rc::Rc,
+};
 
 use bae_gpui_bae_kit::{
-    diagnostics::report_bug, theme::GpuiWindowTheme, BridgeError, BridgeScreen,
+    bridge_words::DisplayError, diagnostics::report_bug, theme::GpuiWindowTheme, BridgeError,
+    BridgeScreen,
 };
 use bae_gpui_bae_kit_services::{ImageCore, LibraryBootstrapHost, LibraryCalls};
 use bae_gpui_bae_kit_views::WindowAction;
-use bae_gpui_services::desktop_services::DesktopServices;
-#[cfg(any(test, feature = "test-utils"))]
-use bae_gpui_services::settings_navigation::SettingsPage;
+use bae_gpui_services::{desktop_services::DesktopServices, settings_navigation::SettingsPage};
 use bae_gpui_settings_window::{
     ChoosePicture, GpuiSettingsNoLibrary, GpuiSettingsWindow, SyncFixActions, SyncPageApp,
 };
@@ -50,11 +52,54 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         });
     }
 
-    /// Closes the open library for the welcome screen, as a command of the app does, which a
-    /// test stands in for.
-    #[cfg(any(test, feature = "test-utils"))]
+    /// *Close library*: closes the open library for the welcome screen.
     pub fn close_library(&mut self, cx: &mut Context<Self>) {
         self.request(LibraryRequest::Close(AfterClose::Welcome), cx)
+    }
+
+    /// *About bae*: Settings on its About page.
+    pub(super) fn show_about(&mut self, cx: &mut Context<Self>) {
+        if let Some(service) = &self.lifecycle.service {
+            service.select_settings_page(SettingsPage::About, cx);
+        }
+        self.show_settings(cx);
+    }
+
+    /// *Open library folder*: opens the library's folder in the desktop's file manager, and says
+    /// in `window`, the main window, why it did not open. A newer press replaces one that the
+    /// file manager has not answered.
+    pub(super) fn open_library_folder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let (Some(services), Some(service)) = (&self.lifecycle.services, &self.lifecycle.service)
+        else {
+            let detail = "Open library folder was chosen with no library open";
+            self.report_no_library("Open the library's folder", detail, window, cx);
+            return;
+        };
+        let folder = PathBuf::from(&service.shared().config_store().config().read(cx).library_path);
+        let opening = (services.computer.open_folder)(folder, window, cx);
+        let pressed = window.window_handle().window_id();
+        self.folder_opening = cx.spawn(async move |root, cx| {
+            let Err(error) = opening.await else { return };
+            // A released view has no window to say it in.
+            drop(root.update(cx, |root, cx| {
+                let line = error.message(root.strings.read(cx)).into_owned();
+                let shown = DisplayError::new(line);
+                root.alert.update(cx, |alert, cx| alert.report(pressed, shown, None, cx));
+            }));
+        });
+    }
+
+    /// Reports a command of the library that ran with no library open, and says so in `window`.
+    fn report_no_library(
+        &mut self,
+        operation: &str,
+        detail: &str,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) {
+        report_bug(&self.reporter, operation, detail, detail);
+        let pressed = window.window_handle().window_id();
+        self.alert_failure(pressed, &BridgeError::internal(detail), None, cx);
     }
 
     /// *Rename library…* over `window`, the main window: reads the library's name, then opens
@@ -65,9 +110,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     {
         let Some(service) = &self.lifecycle.service else {
             let detail = "Rename library was chosen with no library open";
-            report_bug(&self.reporter, "Rename the library", detail, detail);
-            let pressed = window.window_handle().window_id();
-            self.alert_failure(pressed, &BridgeError::internal(detail), None, cx);
+            self.report_no_library("Rename the library", detail, window, cx);
             return;
         };
         self.rename_read = service.rename_library(

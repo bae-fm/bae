@@ -4,6 +4,7 @@ use std::{
     borrow::Cow,
     io::ErrorKind,
     path::{Path, PathBuf},
+    rc::Rc,
 };
 
 use bae_gpui_bae_kit::{
@@ -24,6 +25,10 @@ use linux as platform;
 use macos as platform;
 #[cfg(target_os = "windows")]
 use windows as platform;
+
+/// What opens a folder: [`open_in_file_manager`], outside tests.
+pub type OpenFolder =
+    Rc<dyn Fn(PathBuf, &mut Window, &mut App) -> Task<Result<(), FileManagerError>>>;
 
 /// Why a folder did not show or open in the file manager.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

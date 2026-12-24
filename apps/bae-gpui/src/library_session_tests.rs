@@ -215,6 +215,7 @@ async fn library_session_follows_a_profile_and_switches_in_the_same_window(
         scanner_camera,
         now: Rc::new(std::time::SystemTime::now),
         network_names: Rc::new(|_, _| gpui::Task::ready(Default::default())),
+        open_folder: Rc::new(|_, _, _| panic!("no test of a session opens a folder")),
     };
     let restore = GpuiRestorePreference::open(settings.path());
     root.update(cx, |root, cx| {
