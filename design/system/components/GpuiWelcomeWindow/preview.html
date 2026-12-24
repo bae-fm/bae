@@ -1,4 +1,4 @@
-<!-- @dsCard section="Windows and Linux" group="Windows and screens" height=300 -->
+<!-- @dsCard section="Windows and Linux" group="Windows and screens" height=600 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>GpuiWelcomeWindow</title></head>
@@ -9,7 +9,8 @@
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell bae-preview-cell-fit' }, c)); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    W('Window', h(B.GpuiWelcomeWindow, { width: 600, height: 260 }, slot('The window’s content')))));
+    W('Window', h(B.GpuiWelcomeWindow, { width: 600, height: 260 }, slot('The window’s content'))),
+    W('No menu bar', h(B.GpuiWelcomeWindow, { width: 600, height: 260, menuBar: false }, slot('The window’s content')))));
 </script>
 </body>
 </html>

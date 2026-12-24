@@ -6,12 +6,21 @@ use bae_gpui_bae_kit::{strings::Strings, BridgeLibrary};
 use bae_gpui_components::{GpuiWindow, WindowFrame};
 use bae_gpui_shots_harness::BaeShotLook;
 use bae_gpui_welcome_screen::{GpuiWelcomeWindow, WelcomeChoose};
-use gpui::{App, Div, Entity, IntoElement, Tiling, Window};
+use gpui::{AnyElement, App, Div, Entity, IntoElement, Tiling, Window};
 
 use crate::gpui_menu_bar;
 
 /// The welcome window around `content`, whose title bar shows no name.
 pub(super) fn welcome_window(content: impl IntoElement, cx: &App) -> Div {
+    framed(Some(gpui_menu_bar::element(None).into_any_element()), content, cx)
+}
+
+/// [`welcome_window`] as it shows before the library host has started.
+pub(super) fn welcome_window_without_menu_bar(content: impl IntoElement, cx: &App) -> Div {
+    framed(None, content, cx)
+}
+
+fn framed(menu_bar: Option<AnyElement>, content: impl IntoElement, cx: &App) -> Div {
     let look = BaeShotLook::COMPONENT;
     let frame = WindowFrame::Client {
         maximized: false,
@@ -19,7 +28,6 @@ pub(super) fn welcome_window(content: impl IntoElement, cx: &App) -> Div {
         resizable: false,
         minimizable: true,
     };
-    let menu_bar = Some(gpui_menu_bar::element(None).into_any_element());
     GpuiWelcomeWindow { chrome: &GpuiWindow::new(cx), frame, menu_bar, content }.element(
         look.theme(),
         &look.strings(),
