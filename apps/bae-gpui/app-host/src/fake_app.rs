@@ -28,8 +28,7 @@ use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     point, px, AnyWindowHandle, App, AppContext, Context, Decorations, Entity, HeadlessAppContext,
     InputEvent, Keystroke, Modifiers, MouseButton, MouseMoveEvent, Pixels, Point, QuitMode, Render,
-    Task,
-    TestAppContext, TestDispatcher, Tiling, VisualTestContext, Window, WindowAppearance,
+    Task, TestAppContext, TestDispatcher, Tiling, VisualTestContext, Window, WindowAppearance,
     WindowHandle, WindowId,
 };
 use gpui_renderer_wgpu::CosmicTextSystem;
