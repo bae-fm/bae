@@ -14,7 +14,6 @@ extension WorkBudgets {
             (
                 "The join's screens run again as the join starts, then as each state core reports for it arrives.",
                 [
-                    "BoxedField": [.body: 2],
                     "MacWelcomeAddCode": [.body: 3],
                     "MacWelcomeJoinWaiting": [.body: 3],
                     "MacStep": [.body: 3],

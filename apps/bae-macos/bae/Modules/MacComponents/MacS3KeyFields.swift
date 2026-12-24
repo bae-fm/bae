@@ -12,10 +12,8 @@ public struct MacS3KeyFields<Above: View>: View {
     @CountsBody(MacS3KeyFields.self)
     private var countsBody
 
-    @Binding
-    var accessKey: String
-    @Binding
-    var secretKey: String
+    let accessKey: EditedText
+    let secretKey: EditedText
     private let above: Above
 
     private enum Field {
@@ -31,8 +29,8 @@ public struct MacS3KeyFields<Above: View>: View {
         secretKey: Binding<String>,
         @ViewBuilder above: () -> Above = { EmptyView() }
     ) {
-        _accessKey = accessKey
-        _secretKey = secretKey
+        self.accessKey = EditedText(accessKey)
+        self.secretKey = EditedText(secretKey)
         self.above = above()
     }
 
@@ -48,14 +46,14 @@ public struct MacS3KeyFields<Above: View>: View {
             ) {
                 MacTextField("Access key ID") {
                     BoxedField(
-                        text: $accessKey,
+                        text: accessKey.binding,
                         focus: $focused,
                         equals: .accessKey
                     )
                 }
                 MacTextField("Secret access key") {
                     BoxedField(
-                        text: $secretKey,
+                        text: secretKey.binding,
                         focus: $focused,
                         equals: .secretKey,
                         secret: true
@@ -63,7 +61,11 @@ public struct MacS3KeyFields<Above: View>: View {
                 }
             }
         }
-        .onAppear { focused = accessKey.isEmpty ? .accessKey : .secretKey }
+        .onAppear {
+            focused =
+                accessKey.binding.wrappedValue.isEmpty
+                ? .accessKey : .secretKey
+        }
         .countsLayout(countsBody)
     }
 }

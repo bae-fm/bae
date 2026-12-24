@@ -18,7 +18,6 @@ extension WorkBudgets {
         chooseAlbumRatingSystemExceptions,
         chooseTrackRatingSystemExceptions,
         openRenameLibraryExceptions,
-        renameLibraryExceptions,
         addSettingsSaveFormatExceptions,
         changeAlbumDetailExceptions,
         changeSettingsAccentExceptions,

@@ -26,7 +26,6 @@ extension WorkBudgets {
             (
                 "the sheet's views draw again as AppKit moves the keyboard focus into the name field and the field shows the library's name",
                 [
-                    "BoxedField": [.body: 11],
                     "FieldColumn": [.body: 8],
                     "MacButton": [.body: 4],
                     "MacIconButton": [.body: 8],

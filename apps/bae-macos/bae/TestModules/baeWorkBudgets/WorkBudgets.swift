@@ -892,7 +892,6 @@ extension WorkBudgets {
         cancelDeleteBeforeResetExceptions,
         confirmDeleteBeforeResetExceptions,
         manageStorageExceptions,
-        newPlaylistWithTrackExceptions,
         openArtistFromAlbumExceptions,
         openArtistFromDetailsExceptions,
         openDetailsExceptions,

@@ -27,7 +27,6 @@ extension WorkBudgets {
     ]
 
     static let welcomeExceptions: [[Exception]] = [
-        startNewLibraryExceptions,
         showWelcomeLibraryDetailsExceptions,
         cancelWelcomeCodeEntryExceptions,
         cancelLibraryCreationExceptions,

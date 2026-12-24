@@ -27,7 +27,7 @@ public struct BoxedField<Focus: Hashable>: View {
     }
 
     let placeholder: LocalizedStringKey?
-    let text: Binding<String>
+    let text: EditedText
     let font: ThemeText
     let secret: Bool
     let invalid: Bool
@@ -54,7 +54,7 @@ public struct BoxedField<Focus: Hashable>: View {
         field
             .labelsHidden()
             .textFieldStyle(.plain)
-            .fieldText(text, font, secret: secret)
+            .fieldText(text.binding, font, secret: secret)
     }
 
     /// The field, titled with an empty String, not a literal, so the title
@@ -62,10 +62,10 @@ public struct BoxedField<Focus: Hashable>: View {
     @ViewBuilder
     private var field: some View {
         if secret {
-            SecureField(String(), text: text, prompt: prompt)
+            SecureField(String(), text: text.binding, prompt: prompt)
         }
         else {
-            TextField(String(), text: text, prompt: prompt)
+            TextField(String(), text: text.binding, prompt: prompt)
         }
     }
 
@@ -86,7 +86,7 @@ public struct BoxedField<Focus: Hashable>: View {
         focusesWhenOn: Bool = false
     ) where Focus == Bool {
         self.placeholder = placeholder
-        self.text = text
+        self.text = EditedText(text)
         self.font = font
         self.secret = secret
         self.invalid = invalid
@@ -104,7 +104,7 @@ public struct BoxedField<Focus: Hashable>: View {
         invalid: Bool = false
     ) {
         self.placeholder = placeholder
-        self.text = text
+        self.text = EditedText(text)
         font = .body
         self.secret = secret
         self.invalid = invalid
