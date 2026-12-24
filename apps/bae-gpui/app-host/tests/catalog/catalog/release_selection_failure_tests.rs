@@ -7,7 +7,6 @@ use gpui::TestAppContext;
 use super::browser_stage::{found, BrowserStage};
 use super::*;
 
-const FIRST_DETAILS: &str = "pressing:MusicBrainz:hr-1042-mb-failure-details";
 const SECOND_RETRY: &str = "pressing:MusicBrainz:hr-1043-mb-retry-button";
 
 impl Stage {
@@ -153,7 +152,8 @@ async fn track_count_refusal_states_both_counts(_cx: &mut TestAppContext) {
 
     let line = stage.failure_line();
     assert!(line.contains("12") && line.contains("10"), "{line}");
-    assert_eq!(stage.failure_detail(), None);
+    assert_eq!(stage.times_painted(&line), 1, "the row states both counts");
+    assert!(!stage.has(FIRST_DETAILS));
     stage.finish();
 }
 

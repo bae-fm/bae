@@ -4,8 +4,9 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     theme::GpuiWindowTheme, BridgeCandidateCards, BridgeCandidateRuntimeSnapshot, BridgeError,
-    BridgeIdentifyState, BridgeMetadataPresentation, BridgeSearchCards, BridgeSearchHead,
-    BridgeSearchSources, BridgeShownIdentifyState, BridgeSourceSearchEntry, BridgeTypedSearchHead,
+    BridgeIdentifyState, BridgeMetadataPresentation, BridgeNeedsYouReason, BridgeSearchCards,
+    BridgeSearchHead, BridgeSearchSources, BridgeShownIdentifyState, BridgeSourceSearchEntry,
+    BridgeTypedSearchHead,
 };
 use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -104,12 +105,13 @@ impl BrowserStage {
                     |error| panic!("{error}"),
                 )
             });
+            let told = shown.clone();
             let picks = cx.new(|_| {
                 CandidatePicks::new(
                     commands.clone(),
                     strings.clone(),
                     unanswered.clone(),
-                    Rc::new(|error, _| panic!("{error}")),
+                    Rc::new(move |error, _| told.borrow_mut().push(format!("{error}"))),
                     |error| panic!("{error}"),
                 )
             });
@@ -186,7 +188,13 @@ impl BrowserStage {
 
     /// Answer the folder's head read again, as a change to anything about it does.
     pub(super) fn answer_head(&mut self) {
-        let head = candidate_head(KEY, "audio", BridgeMetadataPresentation::FindOnline);
+        self.answer_head_needing(None);
+    }
+
+    /// Answer the folder's head read with what the folder waits on the person for.
+    pub(super) fn answer_head_needing(&mut self, needs_you: Option<BridgeNeedsYouReason>) {
+        let mut head = candidate_head(KEY, "audio", BridgeMetadataPresentation::FindOnline);
+        head.live.needs_you = needs_you;
         self.candidates.head.answer(KEY.to_vec(), Some(head));
         self.window.app.settle().unwrap();
     }
@@ -197,16 +205,38 @@ impl BrowserStage {
         state: BridgeIdentifyState,
         cards: BridgeCandidateCards,
     ) {
-        let has_groups = !cards.groups.is_empty();
-        self.identify.owe_runtime(BridgeCandidateRuntimeSnapshot {
-            identify_state: BridgeShownIdentifyState::State { state },
-            has_groups,
-        });
-        self.identify.owe_cards(cards);
+        self.answer_runtime(BridgeShownIdentifyState::State { state }, cards);
         self.identify.owe_search_head(BridgeSearchHead { typed: None, signals: None });
         self.identify.owe_search_sources(BridgeSearchSources { sources: Vec::new() });
         self.identify.owe_search_cards(BridgeSearchCards { groups: Vec::new() });
         self.window.app.settle().unwrap();
+    }
+
+    /// Answer what the folder's identification is at, and its matches.
+    fn answer_runtime(
+        &mut self,
+        identify_state: BridgeShownIdentifyState,
+        cards: BridgeCandidateCards,
+    ) {
+        let has_groups = !cards.groups.is_empty();
+        self.identify.owe_runtime(BridgeCandidateRuntimeSnapshot { identify_state, has_groups });
+        self.identify.owe_cards(cards);
+        self.window.app.settle().unwrap();
+    }
+
+    /// Put the folder on the identification queue.
+    pub(super) fn answer_queued(&mut self) {
+        let cards = BridgeCandidateCards { groups: Vec::new() };
+        self.answer_runtime(BridgeShownIdentifyState::Queued, cards);
+    }
+
+    /// Where the folder's pane stands, which core opens on Find online.
+    pub(super) fn presentation(&mut self) -> BridgeMetadataPresentation {
+        let selection = self.selection.clone();
+        self.window.app.cx.update(|cx| {
+            let state = selection.read(cx).state().expect("the folder's pane shows");
+            state.read(cx).presentation(Some(BridgeMetadataPresentation::FindOnline))
+        })
     }
 
     /// Answer the head and the sources of a typed search.
@@ -253,7 +283,9 @@ impl BrowserStage {
     }
 
     pub(super) fn times_painted(&mut self, words: &str) -> usize {
-        self.window.input.painted_words().iter().filter(|painted| *painted == words).count()
+        let painted = self.window.input.painted_words().into_iter();
+        // A block of text ties its last words together with a space that does not break.
+        painted.filter(|painted| painted.replace('\u{a0}', " ") == words).count()
     }
 
     /// The line of the failure the folder's row states.
@@ -275,10 +307,22 @@ impl BrowserStage {
 
     /// Press `id`, whose pick core is asked for, then hand on the answer of its read.
     pub(super) fn press_and_answer(&mut self, interaction: &'static str, id: &'static str) {
+        self.press_and_answer_call(interaction, id, SELECT);
+    }
+
+    /// Press `id`, which asks core for `call`, then hand on its answer.
+    pub(super) fn press_and_answer_call(
+        &mut self,
+        interaction: &'static str,
+        id: &'static str,
+        call: &'static str,
+    ) {
         let line = self.window.app.host.line.clone();
-        line.hold(SELECT);
+        line.hold(call);
+        let asked = self.calls(call).len();
         self.window.input(interaction, |input| input.click(id));
-        self.window.app.counted(pressing_answer("The read ends"), |_| line.release(SELECT));
+        assert_eq!(self.calls(call).len(), asked + 1, "{call}");
+        self.window.app.counted(pressing_answer("Core answers"), |_| line.release(call));
     }
 
     /// The diagnostic under the failure the folder's row states.

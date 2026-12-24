@@ -67,6 +67,9 @@ const FIRST: &str = "pressing:MusicBrainz:hr-1042-mb";
 const SECOND: &str = "pressing:MusicBrainz:hr-1043-mb";
 /// The Retry under the first row's failure.
 const FIRST_RETRY: &str = "pressing:MusicBrainz:hr-1042-mb-retry-button";
+/// The Details of each row's failure.
+const FIRST_DETAILS: &str = "pressing:MusicBrainz:hr-1042-mb-failure-details";
+const SECOND_DETAILS: &str = "pressing:MusicBrainz:hr-1043-mb-failure-details";
 
 fn two_pressings() -> Vec<BridgePressing> {
     let second = pressings::Listed { id: "hr-1043", catalog: "HR-1043", ..pressings::cd() };

@@ -22,14 +22,19 @@ use gpui::{
 
 use super::{
     browser_stage::{found, BrowserStage},
-    two_pressings, FIRST, FIRST_RETRY, KEY, SECOND, SELECT,
+    two_pressings, FIRST, FIRST_DETAILS, FIRST_RETRY, SECOND, SECOND_DETAILS, SELECT,
 };
 use crate::{
     component_window::{dark_theme, ComponentWindow},
     selection_observation::Test,
     test_strings::english,
 };
-use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeSideHeading};
+use bae_gpui_bae_kit::{
+    BridgeCatalog, BridgeCatalogApplyStep, BridgeError, BridgeErrorCategory, BridgeIdentifyState,
+    BridgeMetadataPresentation, BridgeNeedsYouReason, BridgeSideHeading,
+};
+use bae_gpui_components::ProgressStep;
+use bae_gpui_work_budgets::pressing_answer;
 
 struct BarWindow {
     root: FocusHandle,
@@ -177,17 +182,17 @@ fn diagnostic(category: BridgeErrorCategory, detail: &str) -> BridgeError {
 async fn the_row_spins_while_the_read_runs(_cx: &mut TestAppContext) {
     let mut stage = matching_browser().await;
     stage.window.app.host.line.hold(SELECT);
-
     stage.press("Press a row", FIRST);
 
-    let picks = stage.picks.clone();
-    let loading = stage
+    let step = BridgeCatalogApplyStep::ReadingRelease { catalog: BridgeCatalog::MusicBrainz };
+    let importer = stage.importer.clone();
+    stage
         .window
-        .app
-        .cx
-        .update(|cx| picks.read(cx).loading_pick(KEY).map(|pick| pick.release.key.clone()));
-    assert_eq!(loading.as_deref(), Some("hr-1042-mb"));
+        .counted(pressing_answer("The read names its step"), |_| importer.owe_step(Some(step)));
 
+    let words = english().message(&ProgressStep::catalog(step).message).into_owned();
+    assert_eq!(stage.times_painted(&words), 1);
+    assert_eq!(stage.spinners(), 1);
     stage.window.app.host.line.release(SELECT);
     stage.window.app.settle().unwrap();
     assert!(!stage.applying());
@@ -237,12 +242,16 @@ async fn failed_read_keeps_its_error_on_the_release(_cx: &mut TestAppContext) {
     stage.finish();
 }
 
-/// The detail of a failure whose line leaves something out.
+/// The detail of a failure whose line leaves something out shows under its row's Details.
 async fn keeps_detail(category: BridgeErrorCategory) {
     let detail = "Downloaded image could not be decoded: unsupported format";
     let mut stage = failed_pick(diagnostic(category, detail)).await;
+    let line = stage.failure_line();
+    assert_eq!(stage.times_painted(&line), 1);
 
-    assert_eq!(stage.failure_detail().as_deref(), Some(detail));
+    stage.press("Open a failure's details", FIRST_DETAILS);
+
+    assert_eq!(stage.times_painted(detail), 1);
     stage.finish();
 }
 
@@ -280,7 +289,10 @@ async fn failure_line_saying_it_all_has_no_diagnostic(_cx: &mut TestAppContext) 
         "the release's [Disc { disc: 2 }, Disc { disc: 4 }] fit the folder's audio equally";
     let mut stage = failed_pick(diagnostic(tied, detail)).await;
 
-    assert_eq!(stage.failure_detail(), None);
+    let line = stage.failure_line();
+    assert_eq!(stage.times_painted(&line), 1);
+    assert!(!stage.has(FIRST_DETAILS));
+    assert_eq!(stage.times_painted("Details"), 0);
     stage.finish();
 }
 
@@ -293,7 +305,11 @@ async fn replacement_failure_replaces_diagnostic(_cx: &mut TestAppContext) {
 
     stage.press_and_answer("Press another row whose read fails", SECOND);
 
-    assert_eq!(stage.failure_detail().as_deref(), Some("Failure for second-release"));
+    assert!(!stage.has(FIRST_DETAILS), "the first row states no failure");
+    assert!(stage.has(SECOND_DETAILS));
+    stage.press("Open a failure's details", SECOND_DETAILS);
+    assert_eq!(stage.times_painted("Failure for second-release"), 1);
+    assert_eq!(stage.times_painted("Failure for first-release"), 0);
     stage.finish();
 }
 
@@ -323,5 +339,95 @@ async fn a_failed_pressing_retries_and_is_accepted_over_re_reads(_cx: &mut TestA
     assert_eq!(stage.times_painted("Retry"), 0);
     assert!(stage.calls("start_candidate_search").is_empty());
     assert!(stage.calls("rerun_identify_for_candidate").is_empty());
+    stage.finish();
+}
+
+/// A browser of a folder that waits on the person, whose two matches are pressings of one album.
+async fn waiting_browser() -> BrowserStage {
+    let (mut state, cards) = found(two_pressings());
+    let BridgeIdentifyState::Found { offers_shared_album, .. } = &mut state else {
+        unreachable!("`found` answers a found state")
+    };
+    *offers_shared_album = true;
+    let mut stage = BrowserStage::open(state, cards).await;
+    stage.answer_head_needing(Some(BridgeNeedsYouReason::Matches { count: 2 }));
+    stage
+}
+
+/// Press `id`, which sends `call` once and then shows the draft.
+async fn answers_with_the_draft(id: &'static str, call: &'static str) {
+    let mut stage = waiting_browser().await;
+
+    stage.press_and_answer_call("Answer with the draft", id, call);
+
+    assert_eq!(stage.calls(call).len(), 1);
+    assert_eq!(stage.presentation(), BridgeMetadataPresentation::Draft);
+    assert!(stage.errors.borrow().is_empty());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn keep_my_info_keeps_the_draft_and_shows_it(_cx: &mut TestAppContext) {
+    answers_with_the_draft("find-online-keep-own-draft", "keep_candidate_draft").await;
+}
+
+#[gpui::test]
+async fn not_sure_links_the_shared_album_and_shows_the_draft(_cx: &mut TestAppContext) {
+    answers_with_the_draft("find-online-link-shared-album", "link_candidate_shared_album").await;
+}
+
+#[gpui::test]
+async fn a_failed_keep_my_info_is_told_and_keeps_the_pane(_cx: &mut TestAppContext) {
+    let mut stage = waiting_browser().await;
+    let error = diagnostic(BridgeErrorCategory::Database, "The draft could not be kept");
+    stage.importer.outcomes.lock().unwrap().push_back(Err(error.clone()));
+
+    stage.press_and_answer_call(
+        "Keep my info and fail",
+        "find-online-keep-own-draft",
+        "keep_candidate_draft",
+    );
+
+    assert_eq!(*stage.errors.borrow(), [format!("{error}")]);
+    assert_eq!(stage.presentation(), BridgeMetadataPresentation::FindOnline);
+    stage.finish();
+}
+
+/// A browser of a folder on the identification queue.
+async fn queued_browser() -> BrowserStage {
+    let mut stage = matching_browser().await;
+    stage.answer_queued();
+    stage
+}
+
+#[gpui::test]
+async fn cancel_takes_the_folder_off_the_queue_and_shows_the_draft(_cx: &mut TestAppContext) {
+    let mut stage = queued_browser().await;
+
+    stage.press_and_answer_call(
+        "Cancel identification",
+        "find-online-cancel",
+        "cancel_candidate_identification",
+    );
+
+    assert_eq!(stage.presentation(), BridgeMetadataPresentation::Draft);
+    assert!(stage.errors.borrow().is_empty());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_failed_cancel_is_told_and_keeps_the_pane(_cx: &mut TestAppContext) {
+    let mut stage = queued_browser().await;
+    let error = diagnostic(BridgeErrorCategory::Database, "The queue could not be read");
+    stage.importer.failures.lock().unwrap().push_back(error.clone());
+
+    stage.press_and_answer_call(
+        "Cancel identification and fail",
+        "find-online-cancel",
+        "cancel_candidate_identification",
+    );
+
+    assert_eq!(*stage.errors.borrow(), [format!("{error}")]);
+    assert_eq!(stage.presentation(), BridgeMetadataPresentation::FindOnline);
     stage.finish();
 }
