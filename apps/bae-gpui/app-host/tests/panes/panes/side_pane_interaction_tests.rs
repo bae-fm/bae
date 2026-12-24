@@ -6,7 +6,7 @@ use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_fake_core::fake_current_track;
 use bae_gpui_services::ui_store::SidePaneTab;
 use bae_gpui_work_budgets::{
-    side_pane_card_press, side_pane_close, side_pane_history_change, side_pane_left_tab_answers,
+    answered_input, side_pane_close, side_pane_history_change, side_pane_left_tab_answers,
     side_pane_queue_button, side_pane_queue_heart, side_pane_tab, WorkBudget,
 };
 use gpui::TestAppContext;
@@ -126,7 +126,7 @@ async fn card_playback(was_playing: bool, call: &str) {
     window.reports(before);
     let (pressed, offered) = if was_playing { ("Pause", "Play") } else { ("Play", "Pause") };
 
-    let budget = side_pane_card_press("card_playback", 1);
+    let budget = answered_input("card_playback", 1);
     window.press_answered(Role::Button, pressed, Some(after), budget);
 
     assert_eq!(window.window.calls(call).len(), 1);
@@ -150,7 +150,7 @@ async fn queue_card_reveals_the_playing_track(_cx: &mut TestAppContext) {
     window.press(
         Role::Button,
         "Go to now playing",
-        side_pane_card_press("go_to_now_playing_from_queue", 0),
+        answered_input("go_to_now_playing_from_queue", 0),
     );
 
     let ui = window.ui.clone();

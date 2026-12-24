@@ -88,12 +88,6 @@ pub fn side_pane_queue_button(interaction: &'static str, answers: usize) -> Work
         .allow_draws(1 + answers, "GPUI draws the changed window and each of core's answers")
 }
 
-/// A press on the queue's card or its Play and Pause, which core answers with `answers` values.
-pub fn side_pane_card_press(interaction: &'static str, answers: usize) -> WorkBudget {
-    WorkBudget::discrete(interaction)
-        .allow_draws(2 + answers, "GPUI draws the press, the release and each of core's answers")
-}
-
 /// Core's answers to reads whose tab the person has left.
 pub fn side_pane_left_tab_answers() -> WorkBudget {
     WorkBudget::discrete("side_pane_left_tab_answers")
