@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     text_direction::TextDirection,
-    theme::{GpuiThemeColor, GpuiWindowTheme},
+    theme::{GpuiThemeColor, GpuiWindowTheme, ThemeSpace},
     BridgeConfig, BridgeError, BridgeSavePreset, BridgeStorageFilter,
 };
 use bae_gpui_bae_kit_services::{
@@ -269,7 +269,8 @@ impl GpuiStorageWindow {
             div()
                 .id("storage-inspector-pane")
                 .debug_selector(|| "storage-inspector-pane".into())
-                .w(px(440.))
+                // The pane is 440 wide beside its divider, as the Mac's is.
+                .w(px(440.) + ThemeSpace::HAIRLINE)
                 .flex_none()
                 .h_full()
                 .flex()
