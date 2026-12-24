@@ -85,6 +85,29 @@ async fn a_new_sort_sends_one_request_and_keeps_the_rows(_cx: &mut TestAppContex
 }
 
 #[gpui::test]
+async fn a_second_press_on_a_heading_reverses_the_sort(_cx: &mut TestAppContext) {
+    let mut sheet = Sheet::open_with(resting(), vec![file("a.log"), file("b.log")], |_| {}).await;
+    let storage = sheet.storage.clone();
+    // The table opens sorted by name, so one press on it reverses the sort.
+    let budget = WorkBudget::discrete("Reverse the sort by name")
+        .allow_draws(3, "GPUI draws the press, the release and the sorted files");
+    sheet.actions.stage.counted(budget, |window| {
+        window.click("release-files-name");
+        window.visual.run_until_parked();
+        let request = request(BridgeReleaseFileColumn::Name, true);
+        let files = vec![file("b.log"), file("a.log")];
+        storage
+            .release_files_read()
+            .owe(Ok(KeyedDetailDelivery { id: Some(request), value: Some(files) }));
+    });
+    let row = |sheet: &mut Sheet, id| {
+        sheet.actions.stage.input.visual.debug_bounds(id).expect("the row is drawn").origin.y
+    };
+    assert!(row(&mut sheet, "release-file-b.log") < row(&mut sheet, "release-file-a.log"));
+    sheet.finish();
+}
+
+#[gpui::test]
 async fn scrolling_a_long_list_reads_no_file(_cx: &mut TestAppContext) {
     let files = (0..200).map(|number| file(&format!("{number:03}.log"))).collect();
     let mut sheet = Sheet::open_with(resting(), files, |_| {}).await;
