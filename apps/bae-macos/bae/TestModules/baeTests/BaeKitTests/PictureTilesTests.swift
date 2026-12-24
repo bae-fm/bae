@@ -227,12 +227,17 @@ struct PictureTilesTests {
     func readsKeepTheAppUnsettled() async throws {
         let line = OwedAnswers()
         let png = try PngFixture.bytes(width: 512, height: 512)
+        // Each read waits at its gate, on its way to the fake.
+        let levelsGate = FetchGate()
+        let tileGate = FetchGate()
         let images = ImageStore(
             fetchPictureTiles: { _ in
-                try await line.call("pictureTiles") { Self.tiles }
+                await levelsGate.pass()
+                return try await line.call("pictureTiles") { Self.tiles }
             },
             fetchPictureTile: { _, _, _, _ in
-                try await line.call("pictureTile") { png }
+                await tileGate.pass()
+                return try await line.call("pictureTile") { png }
             },
             unanswered: line.unanswered
         )
@@ -259,8 +264,8 @@ struct PictureTilesTests {
         )
 
         source.readLevels()
-        // The read's task has yet to run.
         #expect(pendingWork() != nil)
+        await levelsGate.open()
         try await Wait.until { line.owed == 1 && pendingWork() == nil }
         #expect(line.handOnNext())
         try await Wait.until { pendingWork() == nil }
@@ -269,6 +274,7 @@ struct PictureTilesTests {
         let key = PictureTileKey(level: 0, x: 0, y: 0)
         source.request(key)
         #expect(pendingWork() != nil)
+        await tileGate.open()
         try await Wait.until { line.owed == 1 && pendingWork() == nil }
         #expect(line.handOnNext())
         try await Wait.until { pendingWork() == nil }
