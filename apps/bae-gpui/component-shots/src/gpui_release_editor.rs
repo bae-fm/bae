@@ -277,6 +277,7 @@ fn tracks(row: Row) -> Vec<BridgeTrackTableSide> {
             } else {
                 BridgeTrackArtistDisplay::AlbumArtist
             },
+            artist_editable: true,
         }
     });
     let sheet = sheet(1, "Northbound.cue", Some("Northbound (2019 rip).flac"));
