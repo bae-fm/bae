@@ -221,6 +221,52 @@ struct PersonMergeInteractionTests {
         }
     }
 
+    @Test("Merge… shows both people and asks which name the page keeps")
+    func mergeShowsThePreview() async throws {
+        try await PeopleWindow.open(.artists, listing: "Artist") { run in
+            try await run.pickPerson("Artist", showing: "Albums")
+            try await run.withKeyFocus {
+                let sheet = try await run.openMergeSheet()
+                try await run.type(
+                    "Composer 0",
+                    intoFieldOf: sheet,
+                    named: "Name"
+                )
+                try run.press(
+                    try await run.layerControl(
+                        containing: "Composer 01",
+                        "the found Composer 01"
+                    )
+                )
+                let merge = try await run.layerControl(
+                    named: "Merge…",
+                    "the sheet's Merge…"
+                )
+
+                let over = try await run.overBudget(
+                    .previewMerge,
+                    settling: "the preview to show",
+                    until: { true }
+                ) {
+                    try run.press(merge)
+                    try await run.settled("the preview to show") {
+                        try run.layerWords(in: sheet)
+                            .contains("Merge Artist and Composer 01?")
+                    }
+                }
+
+                let words = try run.layerWords(in: sheet)
+                #expect(
+                    words.contains("Which name does the page keep?"),
+                    "the sheet shows \(words)"
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+}
+
+extension PersonMergeInteractionTests {
     @Test(
         "A failed search says why in the list's place, and Retry runs it again"
     )
@@ -284,50 +330,6 @@ struct PersonMergeInteractionTests {
                 )
                 let words = try run.layerWords(in: sheet)
                 #expect(!words.contains(line), "the sheet shows \(words)")
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-            }
-        }
-    }
-
-    @Test("Merge… shows both people and asks which name the page keeps")
-    func mergeShowsThePreview() async throws {
-        try await PeopleWindow.open(.artists, listing: "Artist") { run in
-            try await run.pickPerson("Artist", showing: "Albums")
-            try await run.withKeyFocus {
-                let sheet = try await run.openMergeSheet()
-                try await run.type(
-                    "Composer 0",
-                    intoFieldOf: sheet,
-                    named: "Name"
-                )
-                try run.press(
-                    try await run.layerControl(
-                        containing: "Composer 01",
-                        "the found Composer 01"
-                    )
-                )
-                let merge = try await run.layerControl(
-                    named: "Merge…",
-                    "the sheet's Merge…"
-                )
-
-                let over = try await run.overBudget(
-                    .previewMerge,
-                    settling: "the preview to show",
-                    until: { true }
-                ) {
-                    try run.press(merge)
-                    try await run.settled("the preview to show") {
-                        try run.layerWords(in: sheet)
-                            .contains("Merge Artist and Composer 01?")
-                    }
-                }
-
-                let words = try run.layerWords(in: sheet)
-                #expect(
-                    words.contains("Which name does the page keep?"),
-                    "the sheet shows \(words)"
-                )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
