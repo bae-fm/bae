@@ -62,7 +62,7 @@ impl WordMask {
         let word = std::str::from_utf8(LOGO_WORD).expect("the bundled word is UTF-8");
         Self {
             path: format!("logo-word-{width}-{height}").into(),
-            // Keep the SVG's aspect ratio inside the rounded slot.
+            // The word keeps its aspect ratio inside the whole pixels of this size.
             svg: format!(
                 r#"<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}">{word}</svg>"#
             )
@@ -72,6 +72,8 @@ impl WordMask {
 }
 
 const SHEEP_ASPECT: f32 = 545. / 584.;
+/// The width and height of the word's drawing, its SVG's view box.
+const WORD_VIEW_BOX: (f32, f32) = (1556., 736.);
 const GLOW_WIDTH: f32 = 2.6;
 const GLOW_CENTRE: f32 = 0.65;
 const POOL_CENTRE: f32 = 0.90;
@@ -83,7 +85,9 @@ impl Logo {
 
     /// The box the logo takes: its sheep over its word.
     pub fn size(side: Pixels) -> Size<Pixels> {
-        let word_height = px((f32::from(Self::word_width(side)) * (736. / 1556.)).round());
+        let (drawn_width, drawn_height) = WORD_VIEW_BOX;
+        let word_height =
+            px((f32::from(Self::word_width(side)) * (drawn_height / drawn_width)).round());
         let gap = px((f32::from(side) * 0.06).round());
         size(side, side * SHEEP_ASPECT + gap + word_height)
     }
@@ -111,9 +115,16 @@ impl Logo {
         let device_pixels =
             |side: Pixels| DevicePixels::from((f32::from(side) * scale).round() as i32);
         let glow_side = side * GLOW_WIDTH;
+        let word = fitted_word(
+            Bounds::new(
+                bounds.origin + point((side - word_width) / 2., sheep_height + gap),
+                size(word_width, word_height),
+            ),
+            scale,
+        );
         let key = LogoRasterKey {
             sheep: device_pixels(side),
-            word: size(word_width, word_height),
+            word: word.size,
             glow: glow.then(|| (device_pixels(glow_side), theme)),
         };
         let cache = window.use_keyed_state(id, cx, |_, cx| LogoRaster::new(key, cx));
@@ -145,10 +156,6 @@ impl Logo {
             theme.color(GpuiThemeColor::TEXT_PRIMARY)
         };
         let sheep = Bounds::new(bounds.origin, size(side, sheep_height));
-        let word = Bounds::new(
-            bounds.origin + point((side - word_width) / 2., sheep_height + gap),
-            size(word_width, word_height),
-        );
         let clip = window.content_mask().bounds;
         let sheep_visible = !sheep.intersect(&clip).is_empty();
         let word_visible = !word.intersect(&clip).is_empty();
@@ -193,6 +200,19 @@ impl Logo {
                 .expect("the bundled word paints");
         }
     }
+}
+
+/// Where the word's drawing fills `slot`: the largest rectangle of the drawing's shape, centred,
+/// and a whole number of device pixels wide and high, as the board's browser draws it.
+fn fitted_word(slot: Bounds<Pixels>, scale: f32) -> Bounds<Pixels> {
+    let (drawn_width, drawn_height) = WORD_VIEW_BOX;
+    let fit =
+        (f32::from(slot.size.width) / drawn_width).min(f32::from(slot.size.height) / drawn_height);
+    let exact = size(px(drawn_width * fit), px(drawn_height * fit));
+    let origin = slot.origin
+        + point((slot.size.width - exact.width) / 2., (slot.size.height - exact.height) / 2.);
+    let whole = |side: Pixels| px((f32::from(side) * scale).round() / scale);
+    Bounds::new(origin, size(whole(exact.width), whole(exact.height)))
 }
 
 fn centre_transform(bounds: Bounds<Pixels>, pose: LogoPose, scale: f32) -> TransformationMatrix {
