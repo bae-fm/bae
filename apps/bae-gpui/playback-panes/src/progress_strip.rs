@@ -84,9 +84,6 @@ impl GpuiProgressStrip {
 
     /// Draw `line` from now on, or nothing.
     fn follow(&mut self, line: Option<PlaybackLine>, cx: &mut Context<Self>) {
-        if self.line == line {
-            return;
-        }
         self.line = line;
         self.show_elapsed(cx);
         self.schedule_tick(cx);

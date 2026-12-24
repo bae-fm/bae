@@ -198,15 +198,14 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         table
     }
 
-    /// Open the context's list when a context appears or shuffle changes.
+    /// Ask the store for the context's list when a context comes or goes and
+    /// when shuffle changes. The store opens the list while a context plays.
     fn open_upcoming(&mut self, cx: &mut Context<Self>) {
         let store = self.store.read(cx);
         let wanted = (store.queue_context(cx).is_some(), store.shuffled(cx));
         if wanted != self.opened {
             self.opened = wanted;
-            if wanted.0 {
-                self.queue.show_upcoming(&self.store, cx);
-            }
+            self.queue.show_upcoming(&self.store, cx);
         }
     }
 
