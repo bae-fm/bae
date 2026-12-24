@@ -208,7 +208,8 @@ impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
             }
             .into_any_element()
         });
-        let request = SheetRequest { face, focus, cancel: Some(cancel), scrim: true };
+        let request =
+            SheetRequest { face, focus, cancel: Some(cancel), scrim: true, independent: false };
         let id = self.services.stack.update(cx, |stack, cx| stack.open_sheet(request, window, cx));
         presented.set(Some(id));
     }

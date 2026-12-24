@@ -115,6 +115,7 @@ impl GpuiSidePause {
             focus,
             cancel: None,
             scrim: false,
+            independent: true,
         }
     }
 

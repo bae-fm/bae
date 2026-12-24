@@ -50,7 +50,13 @@ impl GpuiDocumentViewer {
         let viewer =
             Self { name, text, done: done.clone(), done_focus: done_focus.clone(), strings, theme };
         let face: SheetFace = Rc::new(move |covered, window, cx| viewer.face(covered, window, cx));
-        let request = SheetRequest { face, focus: done_focus, cancel: Some(done), scrim: true };
+        let request = SheetRequest {
+            face,
+            focus: done_focus,
+            cancel: Some(done),
+            scrim: true,
+            independent: false,
+        };
         stack.update(cx, |stack, cx| stack.open_sheet(request, window, cx))
     }
 

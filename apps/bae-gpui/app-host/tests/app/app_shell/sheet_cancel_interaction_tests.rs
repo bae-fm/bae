@@ -1,7 +1,10 @@
 //! The sheet that renames the library, over the main window.
 
-use bae_gpui_bae_kit::BridgeError;
-use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
+use bae_gpui_bae_kit::{
+    BridgeError, BridgePlaybackPauseReason, BridgePlaybackValueState, BridgeSideHeading,
+    BridgeSidePausePrompt,
+};
+use bae_gpui_fake_core::{fake_current_track, FakeBridgeHost, FakeLibrary};
 use bae_gpui_work_budgets as budgets;
 use gpui::TestAppContext;
 
@@ -21,6 +24,24 @@ fn rename_library(app: &mut FakeApp) {
 
 fn sheet_is_up(app: &mut FakeApp) -> bool {
     app.window.visual.debug_bounds(NAME_FIELD).is_some()
+}
+
+fn card_is_up(app: &mut FakeApp) -> bool {
+    app.window.visual.debug_bounds("side-pause").is_some()
+}
+
+/// Core says side A ended, which asks the person what to do next.
+fn end_side_a(app: &mut FakeApp) {
+    let prompt = BridgeSidePausePrompt {
+        id: "pause-1".into(),
+        ended: BridgeSideHeading::Sided { side_letter: "A".into() },
+        countdown: None,
+    };
+    app.host.libraries[0].publish_playback(BridgePlaybackValueState::Paused {
+        track: fake_current_track("track-1"),
+        reason: BridgePlaybackPauseReason::SideEnded { prompt },
+    });
+    app.settle().unwrap();
 }
 
 fn calls(app: &FakeApp, name: &str) -> usize {
@@ -95,5 +116,46 @@ async fn rename_library_closes_with_a_replaced_library(_cx: &mut TestAppContext)
 
     assert!(!sheet_is_up(&mut app), "the replaced library's Rename library stayed up");
     assert_eq!(calls(&app, "close_library"), 1);
+    app.finish();
+}
+
+#[gpui::test]
+async fn the_side_pause_card_stays_when_a_save_closes_the_sheet_under_it(_cx: &mut TestAppContext) {
+    let mut app = FakeApp::open(FakeBridgeHost::device_with_a_library()).await;
+    app.settle().expect("the library opens");
+    rename_library(&mut app);
+    app.window.type_text("Music");
+    app.settle().unwrap();
+    app.host.line.hold("rename_library");
+    app.window.click("library-rename-commit");
+    app.cx.run_until_parked();
+    end_side_a(&mut app);
+    assert!(card_is_up(&mut app), "the card opens over the sheet");
+
+    app.host.line.release("rename_library");
+    app.settle().unwrap();
+    assert!(!sheet_is_up(&mut app), "the save closes Rename library");
+    assert!(card_is_up(&mut app), "the card went with the sheet under it");
+
+    app.interaction(budgets::WorkBudget::discrete("Play the next side"), |window| {
+        window.click("side-pause-play")
+    });
+    assert!(!card_is_up(&mut app));
+    assert_eq!(calls(&app, "resume"), 1);
+    app.finish();
+}
+
+/// *Rename library…* opens once its read of the name answers, which can be after a side ended.
+#[gpui::test]
+async fn a_sheet_over_the_side_pause_card_stays_when_the_pause_ends(_cx: &mut TestAppContext) {
+    let mut app = FakeApp::open(FakeBridgeHost::device_with_a_library()).await;
+    app.settle().expect("the library opens");
+    end_side_a(&mut app);
+    rename_library(&mut app);
+
+    app.host.libraries[0].publish_playback(BridgePlaybackValueState::Stopped);
+    app.settle().unwrap();
+    assert!(!card_is_up(&mut app), "the card goes with its pause");
+    assert!(sheet_is_up(&mut app), "Rename library went with the card under it");
     app.finish();
 }

@@ -113,7 +113,8 @@ impl<H: ImageCore> GpuiCoverLightbox<H> {
             let size = StyleRefinement::default().size_full();
             AnyView::from(lightbox.clone()).cached(size).into_any_element()
         });
-        let request = SheetRequest { face, focus, cancel: Some(dismiss), scrim: false };
+        let request =
+            SheetRequest { face, focus, cancel: Some(dismiss), scrim: false, independent: false };
         stack.update(cx, |stack, cx| stack.open_sheet(request, window, cx))
     }
 

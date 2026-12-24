@@ -119,7 +119,13 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R
             Self::face(&shown, covered, window, cx)
         });
         let focus = sheet.read(cx).done.clone();
-        let request = SheetRequest { face: drawn, focus, cancel: Some(cancel), scrim: true };
+        let request = SheetRequest {
+            face: drawn,
+            focus,
+            cancel: Some(cancel),
+            scrim: true,
+            independent: false,
+        };
         let id = presentations.update(cx, |stack, cx| stack.open_sheet(request, window, cx));
         sheet.update(cx, |sheet, _| sheet.presented = Some(id));
         pairing.update(cx, |pairing, cx| pairing.open(cx));

@@ -341,7 +341,8 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
             drop(view.update(cx, |view, cx| view.escape(window, cx)));
         });
         let focus = self.code.focus_handle(cx);
-        let request = SheetRequest { face, focus, cancel: Some(cancel), scrim: true };
+        let request =
+            SheetRequest { face, focus, cancel: Some(cancel), scrim: true, independent: false };
         self.sheet =
             Some(self.context.stack.update(cx, |stack, cx| stack.open_sheet(request, window, cx)));
     }

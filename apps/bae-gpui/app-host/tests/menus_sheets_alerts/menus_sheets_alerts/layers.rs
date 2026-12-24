@@ -97,7 +97,8 @@ fn open_sheet(
             }
         });
         let id = stage.stack.update(cx, |stack, cx| {
-            let request = SheetRequest { face, focus, cancel: Some(cancel), scrim: true };
+            let request =
+                SheetRequest { face, focus, cancel: Some(cancel), scrim: true, independent: false };
             stack.open_sheet(request, window, cx)
         });
         shown.set(Some(id));

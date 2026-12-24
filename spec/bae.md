@@ -8085,8 +8085,10 @@ Disabled checkboxes and plain buttons dim to 40% opacity.
 - **Answering.** On Windows and Linux the prompt is a card at the top of the
   window, over a scrim that dims the window. A click on the scrim, Escape or
   **Close** stops the countdown and waits; Return or **Play** starts the next
-  side or disc. The card takes one answer. A failure to save the cleared box
-  still plays or waits as answered, and bae states the failure.
+  side or disc. The card stays until the person answers it or the pause ends,
+  also when a sheet under it closes, and a sheet that opens over the card stays
+  open when the card closes. The card takes one answer. A failure to save the
+  cleared box still plays or waits as answered, and bae states the failure.
 - **Settings.** Pausing is on by default: a side break is part of how the
   record was made. Turning it on also catches a crossing already prepared.
   Playback settings show *Pause between sides and discs*, then *Resume

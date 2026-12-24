@@ -48,6 +48,10 @@ pub struct SheetRequest {
     pub cancel: Option<WindowAction>,
     /// Whether the sheet dims the window when no sheet is under it.
     pub scrim: bool,
+    /// Whether the sheet is independent of the other sheets, as the side-pause card is: none
+    /// under it opened it and it opens none, so closing one under it leaves it open, and
+    /// closing it leaves those over it open.
+    pub independent: bool,
 }
 
 /// A sheet that an entity draws, which the entity keeps to close it.
@@ -99,7 +103,8 @@ impl EntitySheet {
         let face: SheetFace = Rc::new(move |covered, window, cx| {
             face(shown.read(cx), &shown, &close, covered, window, cx)
         });
-        let request = SheetRequest { face, focus, cancel: Some(cancel), scrim: true };
+        let request =
+            SheetRequest { face, focus, cancel: Some(cancel), scrim: true, independent: false };
         let id = stack.update(cx, |stack, cx| stack.open_sheet(request, window, cx));
         Self { stack: stack.downgrade(), id }
     }
@@ -499,7 +504,8 @@ impl Presentations {
     /// back to the control that opened it, or to the entry under it once that
     /// control left the window. A sheet also takes the sheets and
     /// alerts over it: an alert that states no failure answers as cancelled,
-    /// and one that states a failure stays.
+    /// and one that states a failure stays. An independent sheet
+    /// ([SheetRequest::independent]) takes none and is not taken.
     pub fn withdraw(&mut self, id: PresentationId, window: &mut Window, cx: &mut Context<Self>) {
         let Some(at) = self.open.iter().position(|presented| presented.id == id) else {
             return;
@@ -507,14 +513,14 @@ impl Presentations {
         let top = self.open.last().map(|presented| presented.id);
         let mut over = self.open.split_off(at);
         let closing = over.remove(0);
-        let sheet = matches!(closing.face, Face::Sheet(_));
+        let sheet = matches!(&closing.face, Face::Sheet(request) if !request.independent);
         let mut kept: Vec<Presented> = Vec::new();
         let mut cancelled = Vec::new();
         for presented in over {
             match &presented.face {
                 // With nothing kept under it, it was opened over what closes.
                 Face::Menu { .. } | Face::Popover(_) if sheet || kept.is_empty() => {}
-                Face::Sheet(_) if sheet => {}
+                Face::Sheet(request) if sheet && !request.independent => {}
                 Face::Alert(alert) if sheet && !alert.request.states_failure => {
                     cancelled.extend(alert.cancelled_answer());
                 }

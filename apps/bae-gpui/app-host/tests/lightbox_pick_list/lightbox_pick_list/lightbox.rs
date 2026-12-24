@@ -113,7 +113,8 @@ impl Fixture {
         });
         let focus = self.lightbox.clone();
         self.open = Some(self.stack.update(cx, |stack, cx| {
-            let request = SheetRequest { face, focus, cancel: None, scrim: false };
+            let request =
+                SheetRequest { face, focus, cancel: None, scrim: false, independent: false };
             stack.open_sheet(request, window, cx)
         }));
     }
@@ -123,7 +124,8 @@ impl Fixture {
         let face: SheetFace = Rc::new(|_, _, _| div().size(px(400.)).into_any_element());
         let focus = cx.focus_handle();
         self.sheet = Some(self.stack.update(cx, |stack, cx| {
-            let request = SheetRequest { face, focus, cancel: None, scrim: true };
+            let request =
+                SheetRequest { face, focus, cancel: None, scrim: true, independent: false };
             stack.open_sheet(request, window, cx)
         }));
     }

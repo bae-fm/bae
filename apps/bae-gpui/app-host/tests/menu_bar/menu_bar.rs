@@ -281,6 +281,7 @@ impl MenuWindow {
                     focus,
                     cancel: None,
                     scrim: true,
+                    independent: false,
                 };
                 stage.presentations.update(cx, |stack, cx| stack.open_sheet(request, window, cx))
             })
