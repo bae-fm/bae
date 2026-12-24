@@ -564,32 +564,53 @@ fn dropbox_location() -> coven::StorageConfig {
     }
 }
 
+/// The Sync page's block for a state.
+fn sync_shown(status: bae_sync_status::SyncStatusWord) -> bae_bridge_shared::BridgeSyncShown {
+    bae_bridge_shared::BridgeSyncShown::from_core(bae_sync_status::SyncShown {
+        status,
+        tone: bae_sync_status::SyncTone::Warning,
+        cause: None,
+        fix: None,
+        last_synced: None,
+    })
+}
+
 /// A sign-out of any storage has Signed out as its short words, while the
-/// full words name the provider; every other state says the same either way.
+/// full words name the provider.
+fn assert_a_sign_out_is_short(provider: coven::CloudProvider) {
+    let shown = sync_shown(bae_sync_status::SyncStatusWord::SignedOut(provider));
+    assert_eq!(shown.short_status_key, "core.sync.status.signed_out");
+    assert_ne!(shown.status_key, shown.short_status_key);
+}
+
 #[test]
-fn a_sign_out_says_only_signed_out_where_room_is_short() {
-    use bae_sync_status::SyncStatusWord as Word;
-    let shown = |status| {
-        bae_bridge_shared::BridgeSyncShown::from_core(bae_sync_status::SyncShown {
-            status,
-            tone: bae_sync_status::SyncTone::Warning,
-            cause: None,
-            fix: None,
-            last_synced: None,
-        })
-    };
-    for provider in [
-        coven::CloudProvider::Dropbox,
-        coven::CloudProvider::OneDrive,
-        coven::CloudProvider::CloudKit,
-        coven::CloudProvider::S3,
-    ] {
-        let signed_out = shown(Word::SignedOut(provider));
-        assert_eq!(signed_out.short_status_key, "core.sync.status.signed_out", "{provider:?}");
-        assert_ne!(signed_out.status_key, signed_out.short_status_key, "{provider:?}");
-    }
-    for word in [Word::WaitingToSync, Word::SyncFailed] {
-        let other = shown(word);
-        assert_eq!(other.short_status_key, other.status_key, "{word:?}");
-    }
+fn a_dropbox_sign_out_says_only_signed_out_where_room_is_short() {
+    assert_a_sign_out_is_short(coven::CloudProvider::Dropbox);
+}
+
+#[test]
+fn a_onedrive_sign_out_says_only_signed_out_where_room_is_short() {
+    assert_a_sign_out_is_short(coven::CloudProvider::OneDrive);
+}
+
+#[test]
+fn an_icloud_sign_out_says_only_signed_out_where_room_is_short() {
+    assert_a_sign_out_is_short(coven::CloudProvider::CloudKit);
+}
+
+#[test]
+fn an_s3_sign_out_says_only_signed_out_where_room_is_short() {
+    assert_a_sign_out_is_short(coven::CloudProvider::S3);
+}
+
+#[test]
+fn waiting_to_sync_says_the_same_where_room_is_short() {
+    let shown = sync_shown(bae_sync_status::SyncStatusWord::WaitingToSync);
+    assert_eq!(shown.short_status_key, shown.status_key);
+}
+
+#[test]
+fn a_failed_sync_says_the_same_where_room_is_short() {
+    let shown = sync_shown(bae_sync_status::SyncStatusWord::SyncFailed);
+    assert_eq!(shown.short_status_key, shown.status_key);
 }
