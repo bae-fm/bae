@@ -68,14 +68,15 @@ struct StorageManagerListTests {
     func saysNoReleasesInTheCloud() async throws {
         try await StorageManagerFixture.open(
             rows: [StorageManagerFixture.local]
-        ) { run, _ in
+        ) { run, table in
             let over = try await run.overBudget(
                 .storageManager(.showCloudReleases),
-                settling: "the list to say it has no releases",
-                until: { (try? run.lists("No releases")) == true }
+                settling: "the list to keep no release",
+                until: { table.numberOfRows == 0 }
             ) {
                 try run.press("Cloud", as: .tab)
             }
+            #expect(try run.lists("No releases"))
             #expect(try !run.lists("No matches"))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
