@@ -4090,8 +4090,7 @@ reader reads the lightbox's top row first, then the back arrow, the image or the
 message in its place, the forward arrow, the caption and the strip. The folder's lightbox covers
 the whole main window, and its caption is the image's file name alone. Clicking an image in the
 *Edit release* sheet opens the lightbox at that image,
-with the lightbox's arrows (§3.7). Dragging one of these images onto the
-editor's cover makes it the cover.
+with the lightbox's arrows (§3.7).
 
 **Files.** A release's *Files* list is one list, the same in all three places:
 the files no track plays from, such as a rip log, a track sheet that carves no
