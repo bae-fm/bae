@@ -23,7 +23,8 @@ pub use album_header::{
 pub use album_menu::GpuiAlbumMenu;
 pub use album_panel::GpuiAlbumPanel;
 pub use album_panel_container::{
-    AlbumPageParts, EditRelease, EditedRelease, GpuiAlbumPanelContainer, RefreshCovers,
+    AlbumPageParts, EditRelease, EditedRelease, EditorOpened, GpuiAlbumPanelContainer,
+    RefreshCovers,
 };
 pub use album_storage::{AlbumStorageServices, GpuiAlbumStorage};
 pub use details_credits::DrawPicture;

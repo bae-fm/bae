@@ -51,13 +51,14 @@ where
         size(width, height)
     }
 
-    /// Reads `release` of `album`, then shows its editor in a sheet; a failed read says why
-    /// in the window's alert. Dropping the task cancels the read.
+    /// Reads `release` of `album`, then shows its editor in a sheet, which `opened` takes; a
+    /// failed read says why in the window's alert. Dropping the task cancels the read.
     pub fn open(
         parts: SavedReleaseEditorParts<E, I, S, H>,
         release: String,
         name: String,
         album: String,
+        opened: impl FnOnce(EntitySheet, &mut App) + 'static,
         window: &mut Window,
         cx: &mut App,
     ) -> Task<()> {
@@ -65,7 +66,9 @@ where
         window.spawn(cx, async move |cx| {
             let answer = read.await;
             let shown = cx.update(|window, cx| match answer {
-                Ok(form) => Self::present(parts, release, name, album, form, window, cx),
+                Ok(form) => {
+                    opened(Self::present(parts, release, name, album, form, window, cx), cx)
+                }
                 Err(error) => {
                     let id = window.window_handle().window_id();
                     let services = &parts.services;
@@ -86,7 +89,7 @@ where
         form: E::Form,
         window: &mut Window,
         cx: &mut App,
-    ) {
+    ) -> EntitySheet {
         let stack = parts.view.stack.clone();
         let (strings, theme) = (parts.services.strings().clone(), parts.view.theme.clone());
         let ui = parts.services.ui().clone();
@@ -122,7 +125,8 @@ where
         let focus = sheet.read(cx).focus.clone();
         let presented =
             EntitySheet::open_in_window(&stack, &sheet, focus, Self::face, Self::close, window, cx);
-        sheet.update(cx, |sheet, _| sheet.presented = Some(presented));
+        sheet.update(cx, |sheet, _| sheet.presented = Some(presented.clone()));
+        presented
     }
 
     fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {

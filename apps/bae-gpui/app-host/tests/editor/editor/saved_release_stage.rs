@@ -266,6 +266,7 @@ impl SavedEditor {
                             RELEASE.into(),
                             "Harbor Songs".into(),
                             ALBUM.into(),
+                            |_, _| {},
                             window,
                             cx,
                         );

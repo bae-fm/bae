@@ -53,8 +53,12 @@ pub struct EditedRelease {
     pub album_id: String,
 }
 
-/// Open the release editor on a release. Dropping the task ends the editor's opening.
-pub type EditRelease = Rc<dyn Fn(EditedRelease, &mut Window, &mut App) -> Task<()>>;
+/// Takes the release editor's sheet once it shows.
+pub type EditorOpened = Box<dyn FnOnce(EntitySheet, &mut App)>;
+
+/// Open the release editor on a release. Dropping the task ends the editor's opening, and
+/// `opened` takes the sheet the editor shows in.
+pub type EditRelease = Rc<dyn Fn(EditedRelease, EditorOpened, &mut Window, &mut App) -> Task<()>>;
 
 /// Look the catalogs up for the pictures of the release with this id.
 pub type RefreshCovers = Rc<dyn Fn(String) -> ImportAnswer<()>>;
@@ -169,7 +173,7 @@ where
     columns: Entity<GpuiTrackColumnsContainer<H, C, E>>,
     /// What the reads were opened with, while the album is the open one.
     request: Option<BridgeAlbumDetailRequest>,
-    /// The Details and Storage sheets the page opened.
+    /// The Details, Storage and release editor sheets the page opened.
     sheets: Vec<EntitySheet>,
     /// The alert that asked last before a delete.
     confirmation: Option<PresentationId>,
@@ -528,7 +532,12 @@ where
     }
 
     fn edit(&mut self, release: EditedRelease, window: &mut Window, cx: &mut Context<Self>) {
-        self.edit = Some((self.parts.edit)(release, window, cx));
+        let page = cx.weak_entity();
+        let opened: EditorOpened = Box::new(move |sheet, cx| {
+            // A released page closed its overlays, which ended the editor's opening.
+            drop(page.update(cx, |page, cx| page.keep_sheet(sheet, cx)));
+        });
+        self.edit = Some((self.parts.edit)(release, opened, window, cx));
     }
 
     fn menu(&self, head: &Head, cx: &mut Context<Self>) -> GpuiAlbumMenu {
