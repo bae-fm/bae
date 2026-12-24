@@ -9,8 +9,8 @@ use bae_gpui_album_grid::{
 use bae_gpui_album_page::{AlbumPageParts, GpuiAlbumPanelContainer};
 use bae_gpui_bae_kit::{strings::Strings, text, theme::GpuiWindowTheme, BridgeConfig, BridgeError};
 use bae_gpui_bae_kit_services::{
-    AlbumWrites, Downloads, ImageCore, ImageStore, Library, LibraryCalls, LibrarySessionHandle,
-    ReleaseEditor, Sync,
+    AlbumWrites, Downloads, ImageCore, Library, LibraryCalls, LibrarySessionHandle, ReleaseEditor,
+    Sync,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, Presentations};
@@ -18,6 +18,7 @@ use bae_gpui_library_kit::{
     delete_album_confirmation, list_read_failure, LibraryBrowseSession, LibraryEmptyState,
     QueueActions, ReadFailureFocus,
 };
+use bae_gpui_picture_gallery::PictureServices;
 use bae_gpui_services::{
     drag_payload::DragSession,
     header_collapse::HeaderCollapse,
@@ -72,29 +73,12 @@ pub(crate) struct GpuiLibraryAlbums<H: LibrarySessionHandle, I: ImageCore> {
     play: Option<Task<()>>,
 }
 
-/// What the view draws with.
-pub(crate) struct LibraryAlbumsLook<I> {
-    images: ImageStore<I>,
-    strings: Entity<Strings>,
-    theme: Entity<GpuiWindowTheme>,
-}
-
-impl<I> LibraryAlbumsLook<I> {
-    pub(crate) fn new(
-        images: ImageStore<I>,
-        strings: Entity<Strings>,
-        theme: Entity<GpuiWindowTheme>,
-    ) -> Self {
-        Self { images, strings, theme }
-    }
-}
-
 impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryAlbums<H, I> {
     /// `album_page` is what the page of the open album reads and draws with, and
     /// `open_key_settings` opens the settings where a person adds their Discogs key.
-    pub(crate) fn new<C, E, R, S, D>(
+    pub(crate) fn new<C, E, R, S, D, P>(
         stores: LibraryAlbumsStores,
-        look: LibraryAlbumsLook<I>,
+        pictures: &PictureServices<P, I>,
         library: Rc<Library<H>>,
         queue: Rc<QueueActions<H>>,
         album_page: Rc<AlbumPageParts<H, C, E, R, S, D, I>>,
@@ -111,7 +95,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryAlbums<H, 
         D: Downloads,
     {
         let LibraryAlbumsStores { session, ui, config, stack, drag, unanswered } = stores;
-        let LibraryAlbumsLook { images, strings, theme } = look;
+        let (strings, theme) = (pictures.strings().clone(), pictures.theme().clone());
         let (slot, list, selection) = {
             let session = session.read(cx);
             let (slot, list) = session.albums();
@@ -136,7 +120,8 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryAlbums<H, 
                 drag,
                 stack.clone(),
             );
-            let look = AlbumGridLook::new(images, strings.clone(), theme.clone());
+            let look =
+                AlbumGridLook::new(pictures.images().clone(), strings.clone(), theme.clone());
             let library = library.clone();
             let unanswered = unanswered.clone();
             cx.new(|cx| GpuiAlbumGrid::new(stores, look, library, unanswered, host, window, cx))

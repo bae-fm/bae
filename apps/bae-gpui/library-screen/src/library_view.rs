@@ -6,8 +6,9 @@ use std::{cell::RefCell, rc::Rc};
 use bae_gpui_album_grid::GpuiLibraryHeading;
 use bae_gpui_album_page::AlbumPageParts;
 use bae_gpui_bae_kit::{
-    strings::Strings, theme::GpuiWindowTheme, BridgeArtistSummary, BridgeComposerSummary,
-    BridgeConfig, BridgeError,
+    strings::Strings,
+    theme::{GpuiWindowTheme, ThemeSpace},
+    BridgeArtistSummary, BridgeComposerSummary, BridgeConfig, BridgeError,
 };
 use bae_gpui_bae_kit_services::{
     Downloads, ImageCore, Library, LibraryCalls, LibraryProjectionStore, LibrarySessionHandle,
@@ -33,12 +34,12 @@ use bae_gpui_services::{
 };
 use gpui::{
     div, AnyElement, AnyView, App, AppContext, Context, Entity, FocusHandle, IntoElement,
-    ParentElement, Render, Styled, Window,
+    ParentElement, Render, StyleRefinement, Styled, Window,
 };
 
 use crate::{
     heading_controls::{group_by_artist, sort_row, view_title, SortFailures},
-    library_albums::{GpuiLibraryAlbums, LibraryAlbumsLook, LibraryAlbumsStores},
+    library_albums::{GpuiLibraryAlbums, LibraryAlbumsStores},
 };
 
 /// The stores of the open library that the view shows and changes.
@@ -243,13 +244,11 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> LibraryView<H, I> {
                 drag,
                 unanswered,
             );
-            let look =
-                LibraryAlbumsLook::new(pictures.images().clone(), strings.clone(), theme.clone());
             let open_key_settings = open_key_settings.clone();
             cx.new(|cx| {
                 GpuiLibraryAlbums::new(
                     stores,
-                    look,
+                    &pictures,
                     library,
                     queue,
                     album_page,
@@ -404,7 +403,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> LibraryView<H, I> {
     ) -> AnyElement {
         let theme = self.theme.read(cx).theme();
         let failures = SortFailures { ui: self.ui.clone(), strings: self.strings.clone() };
-        let row = div().flex().items_center().gap(bae_gpui_bae_kit::theme::ThemeSpace::GROUP);
+        let row = div().flex().items_center().gap(ThemeSpace::RELATED);
         let session = self.session.read(cx);
         match mode {
             LibraryBrowserMode::Albums => {
@@ -533,10 +532,14 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> Render for LibraryVie
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let heading = self.heading(window, cx);
+        // The lists and pages are cached, so that a change that only the heading shows does not
+        // render them again. A cached albums view leaves the grid's open page undrawn after its
+        // reads answer.
+        let size = || StyleRefinement::default().size_full();
         let content = match &self.shown {
-            Shown::Albums => AnyView::from(self.albums.clone()),
-            Shown::People(_, view) => view.clone(),
-            Shown::Page(_, page) => page.view.clone(),
+            Shown::Albums => AnyView::from(self.albums.clone()).into_any_element(),
+            Shown::People(_, view) => view.clone().cached(size()).into_any_element(),
+            Shown::Page(_, page) => page.view.clone().cached(size()).into_any_element(),
         };
         div()
             .size_full()
