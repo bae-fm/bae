@@ -27,6 +27,8 @@ pub mod playlists;
 #[cfg(all(debug_assertions, target_os = "linux"))]
 pub mod pressings;
 #[cfg(all(debug_assertions, target_os = "linux"))]
+pub mod release_gallery;
+#[cfg(all(debug_assertions, target_os = "linux"))]
 pub mod settings;
 #[cfg(all(debug_assertions, target_os = "linux"))]
 pub mod storage;

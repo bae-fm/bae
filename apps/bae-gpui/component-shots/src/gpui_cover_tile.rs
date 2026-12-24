@@ -4,13 +4,11 @@ use std::rc::Rc;
 
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::{
-    theme::GpuiThemeColor, BridgeCoverImageSource, BridgeGallerySource, BridgeImageRef,
-    BridgeLibraryImageType, ImageTurn,
-};
+use bae_gpui_bae_kit::{theme::GpuiThemeColor, ImageTurn};
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_components::Artwork;
 use bae_gpui_fake_core::{FakeImages, OwedAnswers};
+use bae_gpui_fixtures::release_gallery::{release_file, ALBUM};
 use bae_gpui_import_confirmation::GpuiCoverTile;
 use bae_gpui_shots_harness::{component_settle, BaeShotLook, Scene};
 use bae_gpui_test_support::Settling;
@@ -20,9 +18,6 @@ use gpui::{
 };
 
 use crate::scenes::{board_picture_bytes, component, preview, ComponentDraw};
-
-/// The sample album, whose cover the board's saved picture is.
-pub(super) const ALBUM: &str = "Low Tide Hours";
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 7] = [
     component("gpui.component.cover-tile.resting", |w, cx| draw(Row::default(), w, cx)),
@@ -95,28 +90,6 @@ impl Pictures {
             ImageStore::<FakeImages>::pixel_width(art.decode_side().into(), window.scale_factor());
         let answer = Ok(Some(board_picture_bytes(name)));
         self.core.answer_image(content, pixels, art.picture_fit(), answer);
-    }
-}
-
-/// The picture of the release file `id`.
-pub(super) fn release_file(id: &str) -> BridgeCoverImageSource {
-    BridgeCoverImageSource::ReleaseImage {
-        release_id: "release".into(),
-        source: BridgeGallerySource::ReleaseFile { file_id: id.into() },
-    }
-}
-
-/// The library's own copy of the release's cover.
-pub(super) fn saved_picture() -> BridgeCoverImageSource {
-    BridgeCoverImageSource::ReleaseImage {
-        release_id: "release".into(),
-        source: BridgeGallerySource::Cover {
-            image: BridgeImageRef {
-                id: "release".into(),
-                version: "1".into(),
-                image_type: BridgeLibraryImageType::Cover,
-            },
-        },
     }
 }
 

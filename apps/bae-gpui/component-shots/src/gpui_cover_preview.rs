@@ -7,12 +7,13 @@ use bae_gpui_bae_kit::{
     ImageTurn,
 };
 use bae_gpui_bae_kit_views::WindowAction;
+use bae_gpui_fixtures::release_gallery::{release_file, ALBUM};
 use bae_gpui_import_confirmation::{CoverPreviewFocus, CoverSteps, GpuiCoverPreview};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, px, AnyElement, App, Entity, ParentElement, Styled, Window};
 
 use crate::{
-    gpui_cover_tile::{release_file, Pictures, ALBUM},
+    gpui_cover_tile::Pictures,
     scenes::{component, preview, ComponentDraw},
 };
 
