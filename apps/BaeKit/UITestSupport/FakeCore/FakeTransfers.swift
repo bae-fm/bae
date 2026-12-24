@@ -349,6 +349,13 @@
                 storage.deliverInspector(inspector, of: id)
             }
 
+            /// Core's Storage upload queue changes to `queue`.
+            public func deliverStorageUploadQueue(
+                _ queue: BridgeUploadQueueRun?
+            ) {
+                storage.deliverUploadQueue(queue)
+            }
+
             public override func subscribeStorageFile()
                 -> StorageFileSubscription
             {

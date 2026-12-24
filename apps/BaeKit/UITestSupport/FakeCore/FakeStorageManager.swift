@@ -39,6 +39,9 @@
     final class FakeStorageManager: Sendable {
         private let line: OwedAnswers
         private let fixture: FakeStorageFixture
+        private let uploadQueueReads = CallLog<FakeStorageUploadQueueRead>()
+        /// The upload queue's value now.
+        private let currentUploadQueue: Recorded<BridgeUploadQueueRun?>
         #if os(macOS)
             private let inspectorReads = CallLog<FakeStorageInspectorRead>()
             /// The inspector values that have changed since the fixture.
@@ -49,6 +52,7 @@
         init(line: OwedAnswers, fixture: FakeStorageFixture) {
             self.line = line
             self.fixture = fixture
+            currentUploadQueue = Recorded(fixture.uploadQueue)
         }
 
         // MARK: The list
@@ -183,8 +187,21 @@
         // MARK: The queues
 
         func uploadQueue() -> FakeStorageUploadQueueRead {
-            FakeStorageUploadQueueRead(line: line, value: fixture.uploadQueue)
+            let read = FakeStorageUploadQueueRead(
+                line: line,
+                value: currentUploadQueue.value
+            )
+            uploadQueueReads.record(read)
+            return read
         }
+
+        #if os(macOS)
+            /// Core's upload queue changes to `queue`.
+            func deliverUploadQueue(_ queue: BridgeUploadQueueRun?) {
+                currentUploadQueue.change { $0 = queue }
+                for read in uploadQueueReads.all { read.changed(to: queue) }
+            }
+        #endif
 
         func downloadQueue() -> FakeStorageDownloadQueueRead {
             FakeStorageDownloadQueueRead(line: line)
@@ -354,7 +371,8 @@
     {
         private let values: PullQueue<BridgeUploadQueueRun?>
 
-        /// Answers once with `value`, the queue while it holds a file.
+        /// Answers `value`, the queue while it holds a file, and then each
+        /// value the queue changes to.
         init(line: OwedAnswers, value: BridgeUploadQueueRun?) {
             values = PullQueue(
                 line: line,
@@ -368,6 +386,10 @@
 
         required init(unsafeFromHandle handle: UInt64) {
             preconditionFailure("a fake read is made by init(line:)")
+        }
+
+        func changed(to value: BridgeUploadQueueRun?) {
+            values.owe(value)
         }
 
         override func next() async throws -> BridgeUploadQueueRun? {

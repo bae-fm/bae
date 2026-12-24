@@ -192,12 +192,22 @@ struct StorageManagerActionTests {
             }
             let over = try await run.overBudget(
                 .storageManager(.pauseUploads),
-                settling: "the pause to reach core",
+                settling: "the footer to take the paused queue",
                 until: { !run.calls("setSyncPaused").isEmpty }
             ) {
                 try run.pressElement { $0 == "Pause uploads" }
+                try await run.settled("the pause to reach core") {
+                    !run.calls("setSyncPaused").isEmpty
+                }
+                run.app.handle.fakeTransfers.deliverStorageUploadQueue(
+                    BridgeUploadQueueRun(wait: .paused, paused: true)
+                )
             }
             #expect(run.calls("setSyncPaused") == ["true"])
+            #expect(try run.texts().contains { $0.text == "Paused" })
+            #expect(
+                try run.element(named: "Resume uploads", as: .button) != nil
+            )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -212,12 +222,22 @@ struct StorageManagerActionTests {
             }
             let over = try await run.overBudget(
                 .storageManager(.resumeUploads),
-                settling: "the resume to reach core",
+                settling: "the footer to take the resumed queue",
                 until: { !run.calls("setSyncPaused").isEmpty }
             ) {
                 try run.pressElement { $0 == "Resume uploads" }
+                try await run.settled("the resume to reach core") {
+                    !run.calls("setSyncPaused").isEmpty
+                }
+                run.app.handle.fakeTransfers.deliverStorageUploadQueue(
+                    BridgeUploadQueueRun(wait: nil, paused: false)
+                )
             }
             #expect(run.calls("setSyncPaused") == ["false"])
+            #expect(try !run.texts().contains { $0.text == "Paused" })
+            #expect(
+                try run.element(named: "Pause uploads", as: .button) != nil
+            )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }

@@ -119,6 +119,7 @@ impl Downloads for FakeAppHandleDownloads {
             .write("set_downloads_paused", &paused.to_string(), || {
                 self.settings.library.download_counts.lock().unwrap().change(|counts| {
                     counts.wait = paused.then_some(BridgeQueueWait::Paused);
+                    counts.paused = paused;
                     Ok(())
                 })
             })

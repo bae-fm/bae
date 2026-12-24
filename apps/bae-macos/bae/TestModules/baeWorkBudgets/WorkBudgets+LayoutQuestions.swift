@@ -158,9 +158,10 @@ extension WorkBudgets {
         .storageManager(.pinRelease): 1,
         .storageManager(.askToUnpin): 98,
         .storageManager(.confirmUnpin): 98,
-        // A press in the footer changes no view until core's queue answers.
-        .storageManager(.pauseUploads): 0,
-        .storageManager(.resumeUploads): 0,
+        // Core's queue answers the press: the footer draws the upload queue's
+        // hold in place of its rate, or its rate again, and turns its control.
+        .storageManager(.pauseUploads): 30,
+        .storageManager(.resumeUploads): 35,
         // Named runs count 611 for the one row left on screen, and CI's runs
         // of the whole target count 660: there the list's table and the
         // hairlines each count 11 more, and the rows' cells count the same.
