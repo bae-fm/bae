@@ -1,0 +1,248 @@
+//! What the tests of the release editor's views build them over: the form a test opens on, and
+//! what the pickers and a saved release's editor read with.
+
+use std::{rc::Rc, sync::Arc};
+
+use bae_gpui_bae_kit::{
+    strings::Strings, theme::GpuiWindowTheme, BridgeBarcodeRow, BridgeDiscogsDetail, BridgeError,
+    BridgeLabelRow, BridgeListPlace, BridgeListRows, BridgeMediaCount, BridgeMedium,
+    BridgePressingFacts, BridgePressingOffers, BridgeRawLabelEdit, BridgeRawPressingEdit,
+    BridgeRawReleaseEdit, BridgeReleaseArea, BridgeReleaseGallery, BridgeReleaseGalleryRequest,
+    RecordingBugReporter,
+};
+use bae_gpui_bae_kit_services::{album_search_rows, ImageStore, ImportAnswer, PersonReads};
+use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
+use bae_gpui_bae_kit_views::Presentations;
+use bae_gpui_components::EditingCommitCommands;
+use bae_gpui_fake_core::{
+    fake_config, FakeCandidateSearch, FakeDetailAnswers, FakeImages, FakeImporter, FakePeople,
+    FakePeopleFixtures, FakePictureText, FakeReleaseEditSnapshot, FakeReleaseEditing, OwedAnswers,
+    PullQueue,
+};
+use bae_gpui_import_confirmation::CoverServices;
+use bae_gpui_picture_gallery::PictureServices;
+use bae_gpui_release_editing::{
+    AlbumSearchServices, CatalogSearchParts, FindOnlineWindow, PeoplePickerServices,
+    ReleaseCoverWrites, ReleaseEditServices, SavedReleaseEditorParts,
+};
+use bae_gpui_services::{
+    app_error_alert::AppErrorAlert, settings_navigation::SettingsNavigation, ui_store::UiStore,
+};
+use gpui::{App, AppContext, Entity};
+
+/// The form a test opens on: a CD of two labels and one barcode, pressed in the US, whose status
+/// and packaging nobody stated.
+pub fn opening() -> FakeReleaseEditSnapshot {
+    let label = |name: &str, catalog_number: &str, labelled, adds_row| BridgeLabelRow {
+        label: BridgeRawLabelEdit { name: name.into(), catalog_number: catalog_number.into() },
+        place: BridgeListPlace { labelled, adds_row },
+        removal_name: name.into(),
+    };
+    let values = BridgeRawReleaseEdit {
+        album_title: "Northern Sound".into(),
+        album_year: "1991".into(),
+        pressing: BridgeRawPressingEdit {
+            year: "1997".into(),
+            labels: vec![
+                label("Label A", "AB 100", true, false),
+                label("Label B", "CL 719", false, true),
+            ],
+            barcodes: vec![BridgeBarcodeRow {
+                barcode: "000000000000".into(),
+                place: BridgeListPlace { labelled: true, adds_row: true },
+            }],
+            facts: BridgePressingFacts {
+                area: Some(BridgeReleaseArea::Country { code: "US".into() }),
+                media: vec![BridgeMediaCount { medium: BridgeMedium::Cd, count: 1 }],
+                status: None,
+                packaging: None,
+                discogs_details: Vec::new(),
+            },
+            media_is_empty: false,
+            discogs_details_are_empty: true,
+        },
+    };
+    let offers = BridgePressingOffers {
+        media: vec![BridgeMedium::Vinyl, BridgeMedium::Cassette],
+        discogs_details: vec![BridgeDiscogsDetail::Lp, BridgeDiscogsDetail::Remastered],
+    };
+    FakeReleaseEditSnapshot::new(values, offers)
+}
+
+/// What a people picker reads with, over `fixtures`.
+pub fn people_services(
+    line: OwedAnswers,
+    images: ImageStore<FakeImages>,
+    theme: Entity<GpuiWindowTheme>,
+    strings: Entity<Strings>,
+    unanswered: UnansweredCount,
+    fixtures: FakePeopleFixtures,
+    cx: &mut App,
+) -> PeoplePickerServices<FakePeople, FakeImages> {
+    let people = Arc::new(FakePeople::new(line, Arc::new(fixtures)));
+    let alert = cx.new(AppErrorAlert::new);
+    let pictures = PictureServices::new(
+        people.clone(),
+        images.clone(),
+        cx.new(|cx| UiStore::new(alert, cx)),
+        strings,
+        theme,
+        Arc::new(RecordingBugReporter::default()),
+        Rc::new(|error| panic!("A read did not cancel: {error}")),
+        unanswered.clone(),
+    );
+    let artist_search = Rc::new(move |text| {
+        people.clone().artist_search(text, Arc::new(RecordingBugReporter::default()))
+    });
+    PeoplePickerServices::new(pictures, images, unanswered, artist_search)
+}
+
+/// What an album picker reads with: a library that finds no album.
+pub fn album_services(
+    line: OwedAnswers,
+    theme: Entity<GpuiWindowTheme>,
+    strings: Entity<Strings>,
+    unanswered: UnansweredCount,
+) -> AlbumSearchServices {
+    let search = Rc::new(move |_| {
+        let pages = PullQueue::new(&line, "subscribe_list_page");
+        pages.owe(Ok(BridgeListRows::SearchAlbums { rows: Vec::new() }));
+        let pages = PulledValues::map(pages, std::convert::identity);
+        album_search_rows(pages, Arc::new(RecordingBugReporter::default()))
+    });
+    let cancel = Rc::new(|error| panic!("A read did not cancel: {error}"));
+    AlbumSearchServices::new(search, theme, strings, unanswered, cancel)
+}
+
+/// The galleries' reads of a saved release's cover sheet.
+pub type Galleries = Rc<FakeDetailAnswers<BridgeReleaseGalleryRequest, BridgeReleaseGallery>>;
+
+/// What a saved release's editor reads and calls, over `editing` and the fake core's other
+/// reads.
+pub fn saved_release_parts(
+    line: OwedAnswers,
+    editing: Rc<FakeReleaseEditing>,
+    search: Rc<FakeCandidateSearch>,
+    galleries: Galleries,
+    images: ImageStore<FakeImages>,
+    people_fixtures: FakePeopleFixtures,
+    ui: Entity<UiStore>,
+    stack: Entity<Presentations>,
+    theme: Entity<GpuiWindowTheme>,
+    strings: Entity<Strings>,
+    cx: &mut App,
+) -> SavedReleaseEditorParts<FakeReleaseEditing, FakeImporter, FakePeople, FakeImages> {
+    let unanswered = UnansweredCount::default();
+    let cancel_failed: Rc<dyn Fn(BridgeError)> =
+        Rc::new(|error| panic!("A read did not cancel: {error}"));
+    let services = ReleaseEditServices::new(
+        EditingCommitCommands::new(cx),
+        strings.clone(),
+        ui.clone(),
+        unanswered.clone(),
+        cancel_failed.clone(),
+    );
+    let people = Arc::new(FakePeople::new(line.clone(), Arc::new(people_fixtures)));
+    let pictures = PictureServices::new(
+        people.clone(),
+        images.clone(),
+        ui.clone(),
+        strings.clone(),
+        theme.clone(),
+        Arc::new(RecordingBugReporter::default()),
+        cancel_failed.clone(),
+        unanswered.clone(),
+    );
+    let artist_search = Rc::new(move |text| {
+        people.clone().artist_search(text, Arc::new(RecordingBugReporter::default()))
+    });
+    let people =
+        PeoplePickerServices::new(pictures, images.clone(), unanswered.clone(), artist_search);
+    let pages_line = line.clone();
+    let album_search = Rc::new(move |_| {
+        let pages = PullQueue::new(&pages_line, "subscribe_list_page");
+        pages.owe(Ok(BridgeListRows::SearchAlbums { rows: Vec::new() }));
+        let pages = PulledValues::map(pages, std::convert::identity);
+        album_search_rows(pages, Arc::new(RecordingBugReporter::default()))
+    });
+    let albums = AlbumSearchServices::new(
+        album_search,
+        theme.clone(),
+        strings.clone(),
+        unanswered.clone(),
+        cancel_failed.clone(),
+    );
+    let navigation = cx.new(|_| SettingsNavigation::default());
+    let mut config = fake_config("library");
+    config.discogs_usable = true;
+    let catalog = CatalogSearchParts::new(
+        FakeImporter::new(line.clone()),
+        search,
+        cx.new(|_| config),
+        FindOnlineWindow::new(
+            images.clone(),
+            strings.clone(),
+            theme.clone(),
+            stack.clone(),
+            navigation,
+            ui.clone(),
+        ),
+        Rc::new(|_, _| panic!("Settings does not open")),
+        Rc::new(|url, _, _| panic!("nothing opens {url}")),
+    );
+    let covers = CoverServices::new(
+        images.clone(),
+        ui.clone(),
+        strings.clone(),
+        theme.clone(),
+        unanswered,
+        cancel_failed,
+        Arc::new(FakePictureText::default()),
+        Rc::new(|bug| panic!("The lightbox found a bug: {bug}")),
+    );
+    let gallery = {
+        let line = line.clone();
+        Rc::new(move |request| galleries.open(&line, "subscribe_release_gallery", request))
+    };
+    let cover_writes = {
+        let line = line.clone();
+        ReleaseCoverWrites::new(
+            move |release, selection| {
+                held(&line, "change_cover", format!("{release}, {selection:?}"))
+            },
+            cx,
+        )
+    };
+    let read_document = {
+        let line = line.clone();
+        Rc::new(move |release: String, file: String| {
+            let line = line.clone();
+            let arguments = format!("{release}, {file}");
+            let read: ImportAnswer<String> = Box::pin(async move {
+                line.call("read_document", &arguments, || Ok("The log".into())).await
+            });
+            read
+        })
+    };
+    SavedReleaseEditorParts::new(
+        editing,
+        services,
+        catalog,
+        stack.clone(),
+        theme,
+        people,
+        albums,
+        images,
+        covers,
+        gallery,
+        cover_writes,
+        read_document,
+        Rc::new(|_, _, _| panic!("no record opens")),
+        Rc::new(|_, _, _| panic!("nothing plays")),
+    )
+}
+
+fn held(line: &OwedAnswers, name: &'static str, arguments: String) -> ImportAnswer<()> {
+    let line = line.clone();
+    Box::pin(async move { line.call(name, &arguments, || Ok(())).await })
+}

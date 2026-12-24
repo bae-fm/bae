@@ -4,11 +4,7 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     theme::{AccentChoice, GpuiWindowTheme},
-    BridgeCandidateCards, BridgeCandidateDraftSummary, BridgeCandidateImages,
-    BridgeCandidateRuntimeSnapshot, BridgeCandidateTracks, BridgeCoverImageSource, BridgeError,
-    BridgeFileVersion, BridgeIdentifyState, BridgeImportCandidateHead, BridgeMappingImage,
-    BridgeMetadataPresentation, BridgePictureFit, BridgeSearchCards, BridgeSearchHead,
-    BridgeSearchSources, BridgeShownIdentifyState,
+    BridgeCoverImageSource, BridgeError, BridgeMetadataPresentation, BridgePictureFit,
 };
 use bae_gpui_bae_kit_services::{ConfigStore, ImageStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -19,7 +15,6 @@ use bae_gpui_fake_core::{
     FakeImportCandidateQueries, FakeImportPictures, FakeImporter, FakePeople, FakePeopleFixtures,
     FakePictureText, FakePreviewAudio, RecordedCall,
 };
-use bae_gpui_fixtures::pressings;
 use bae_gpui_import_confirmation::CoverServices;
 use bae_gpui_release_editing::{
     FindOnlineBrowserParts, FindOnlineWindow, GpuiImportFolder, ImportFolderHost,
@@ -35,83 +30,19 @@ use bae_gpui_services::{
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{px, size, AppContext, Entity, Task};
 
-use super::{
-    host::people_services,
-    release_editor_stage::album_services,
-    release_table_fixtures::{one_side, track_row},
-};
+use super::{host::people_services, release_editor_stage::album_services};
 use crate::{
     component_window::{dark_theme, ComponentWindow, PaneHost},
-    import_fixtures::{candidate_head, candidate_summary},
     pictures,
     test_strings::strings_in,
     FakeApp,
 };
 
-/// The two folders the tests select between.
-pub(super) const FIRST: &[u8] = b"first";
-pub(super) const SECOND: &[u8] = b"second";
-
-/// The folder's one picture file.
-pub(super) fn picture_of(key: &[u8]) -> BridgeFileVersion {
-    BridgeFileVersion { path: key.to_vec(), size: 1, modified_at_ns: 0 }
-}
+pub(super) use bae_gpui_app_host::folder_fixtures::{
+    owe_identify, picture_of, Reads, FIRST, SECOND,
+};
 
 pub(super) type Folder = GpuiImportFolder<FakeImporter, FakePreviewAudio, FakePeople, FakeImages>;
-
-/// One folder as each of its reads answers it.
-pub(super) struct Reads {
-    pub(super) head: BridgeImportCandidateHead,
-    pub(super) summary: Option<BridgeCandidateDraftSummary>,
-    pub(super) tracks: Option<BridgeCandidateTracks>,
-    pub(super) images: Option<BridgeCandidateImages>,
-    /// Whether the pane opens on Find online, which then reads the folder's matches.
-    finds: bool,
-}
-
-impl Reads {
-    /// A draft of two tracks beside one picture, whose pane opens where `opens_on` says.
-    pub(super) fn draft(key: &[u8], title: &str, opens_on: BridgeMetadataPresentation) -> Self {
-        let picture = BridgeMappingImage {
-            file_id: "cover.jpg".into(),
-            name: "cover.jpg".into(),
-            file: picture_of(key),
-        };
-        Self {
-            finds: matches!(opens_on, BridgeMetadataPresentation::FindOnline),
-            head: candidate_head(key, "audio", opens_on),
-            summary: Some(candidate_summary(title, "1987")),
-            tracks: Some(BridgeCandidateTracks {
-                sides: one_side(vec![track_row(1), track_row(2)]),
-            }),
-            // A pane that opens on Find online shows no picture.
-            images: (!matches!(opens_on, BridgeMetadataPresentation::FindOnline))
-                .then(|| BridgeCandidateImages { images: vec![picture] }),
-        }
-    }
-}
-
-/// Owes what Find online reads of the folder once it opens: one album of two pressings.
-fn owe_identify(identify: &FakeCandidateSearch) {
-    let second = pressings::Listed { id: "hr-1043", catalog: "HR-1043", ..pressings::cd() };
-    let rows = vec![pressings::pressing(pressings::cd()), pressings::pressing(second)];
-    let groups = vec![pressings::low_tide_hours(&["Low Tide Hours"], rows)];
-    let state = BridgeIdentifyState::Found {
-        run: None,
-        track_count: 2,
-        narrowed_out_count: 0,
-        folder_check: None,
-        offers_shared_album: false,
-    };
-    identify.owe_runtime(BridgeCandidateRuntimeSnapshot {
-        identify_state: BridgeShownIdentifyState::State { state },
-        has_groups: true,
-    });
-    identify.owe_cards(BridgeCandidateCards { groups });
-    identify.owe_search_head(BridgeSearchHead { typed: None, signals: None });
-    identify.owe_search_sources(BridgeSearchSources { sources: Vec::new() });
-    identify.owe_search_cards(BridgeSearchCards { groups: Vec::new() });
-}
 
 pub(super) struct FolderStage {
     pub(super) window: ComponentWindow<PaneHost<Folder>>,
@@ -324,14 +255,7 @@ impl FolderStage {
     /// Answers each read of the selected folder but the one of its left out audio, without
     /// whose answer the pane goes on showing what it showed.
     pub(super) fn answer_all_but_left_out(&mut self, reads: Reads) {
-        let key = reads.head.candidate.candidate_key.clone();
-        self.candidates.head.answer(key.clone(), Some(reads.head));
-        self.candidates.summary.answer(key.clone(), reads.summary);
-        self.candidates.album_artists.answer(key.clone(), None);
-        self.candidates.tracks.answer(key.clone(), reads.tracks);
-        self.candidates.files.answer(key.clone(), None);
-        self.candidates.images.answer(key.clone(), reads.images);
-        self.candidates.filed_album.answer(key, None);
+        reads.answer_all_but_left_out(&self.candidates);
         self.window.app.settle().unwrap();
     }
 

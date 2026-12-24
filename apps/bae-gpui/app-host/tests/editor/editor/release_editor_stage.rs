@@ -1,23 +1,19 @@
 //! The whole release editor over a saved release's fake form.
 
-use std::{rc::Rc, sync::Arc};
+use std::rc::Rc;
 
-use bae_gpui_bae_kit::{
-    strings::Strings, theme::GpuiWindowTheme, BridgeListRows, BridgeTrackTableSide,
-    RecordingBugReporter,
-};
-use bae_gpui_bae_kit_services::album_search_rows;
-use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
-use bae_gpui_fake_core::{FakeImages, FakePeople, FakePeopleFixtures, OwedAnswers, PullQueue};
+use bae_gpui_bae_kit::BridgeTrackTableSide;
+use bae_gpui_fake_core::{FakeImages, FakePeople, FakePeopleFixtures};
 use bae_gpui_release_editing::{
-    AlbumSearchServices, AuditionActions, GpuiReleaseEditor, ReleaseEditorActionRow,
-    ReleaseEditorCommands, ReleaseEditorContent, ReleaseEditorSetup, ReleaseFieldsSetup,
-    ReleaseFormCommand, ReleaseSave, ReleaseSaveRow, ReleaseTrackTableActions, SheetCaptionActions,
+    AuditionActions, GpuiReleaseEditor, ReleaseEditorActionRow, ReleaseEditorCommands,
+    ReleaseEditorContent, ReleaseEditorSetup, ReleaseFieldsSetup, ReleaseFormCommand, ReleaseSave,
+    ReleaseSaveRow, ReleaseTrackTableActions, SheetCaptionActions,
 };
-use gpui::{Context, Entity, Window};
+use gpui::{Context, Window};
 
 use super::host::{opening, EditorHost, PartSetup};
 use crate::component_window::ComponentWindow;
+pub(super) use bae_gpui_app_host::editor_fixtures::album_services;
 
 pub(super) type Editor = GpuiReleaseEditor<FakePeople, FakeImages>;
 pub(super) type EditorWindow = ComponentWindow<EditorHost<Editor>>;
@@ -43,23 +39,6 @@ fn commands() -> ReleaseEditorCommands {
             play_track: None,
         }),
     }
-}
-
-/// What an album picker reads with: a library that finds no album.
-pub(super) fn album_services(
-    line: OwedAnswers,
-    theme: Entity<GpuiWindowTheme>,
-    strings: Entity<Strings>,
-    unanswered: UnansweredCount,
-) -> AlbumSearchServices {
-    let search = Rc::new(move |_| {
-        let pages = PullQueue::new(&line, "subscribe_list_page");
-        pages.owe(Ok(BridgeListRows::SearchAlbums { rows: Vec::new() }));
-        let pages = PulledValues::map(pages, std::convert::identity);
-        album_search_rows(pages, Arc::new(RecordingBugReporter::default()))
-    });
-    let cancel = Rc::new(|error| panic!("A read did not cancel: {error}"));
-    AlbumSearchServices::new(search, theme, strings, unanswered, cancel)
 }
 
 /// The saved release's editor over `sides`, with nothing changed.

@@ -7,7 +7,11 @@ use std::{
     rc::Rc,
 };
 
-use bae_gpui_app_host::{import_fixtures::request, stage, FakeApp};
+use bae_gpui_app_host::{
+    import_fixtures::request,
+    list_parts::{self, ListParts},
+    stage, FakeApp,
+};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     theme::GpuiWindowTheme, BridgeConfig, BridgeError, BridgeImportListCount, BridgeImportListItem,
@@ -46,7 +50,6 @@ use gpui::{
 
 use super::{
     import_rows::names,
-    list_parts::{self, ListParts},
     stage::entry,
     table_stage::{self, release_row},
 };
@@ -265,6 +268,7 @@ impl SidebarStage {
             count,
             reported,
             directory,
+            ..
         } = parts;
         let importer = FakeImporter::new(app.host.line.clone());
         let asked: Rc<RefCell<Vec<String>>> = Rc::default();

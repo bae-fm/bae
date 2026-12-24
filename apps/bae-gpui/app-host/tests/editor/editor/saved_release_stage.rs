@@ -2,34 +2,20 @@
 
 use std::{rc::Rc, sync::Arc};
 
-use bae_gpui_app_host::{release_gallery, stage::theme};
+pub(super) use bae_gpui_app_host::editor_fixtures::Galleries;
+use bae_gpui_app_host::{editor_fixtures::saved_release_parts, release_gallery, stage::theme};
 use bae_gpui_bae_kit::{
     theme::GpuiWindowTheme, BridgeCandidateEditField, BridgeCoverImageSource, BridgeError,
-    BridgeListRows, BridgePictureFit, BridgeReleaseEditHead, BridgeReleaseGallery,
-    BridgeReleaseGalleryRequest, BridgeTrackTableSide, RecordingBugReporter,
+    BridgePictureFit, BridgeReleaseEditHead, BridgeTrackTableSide,
 };
-use bae_gpui_bae_kit_services::{
-    album_search_rows, ImageContent, ImageStore, ImportAnswer, PersonReads, ReleaseEditing,
-    ReleaseFormChange,
-};
-use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
+use bae_gpui_bae_kit_services::{ImageContent, ImageStore, ReleaseEditing, ReleaseFormChange};
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
-use bae_gpui_components::EditingCommitCommands;
 use bae_gpui_fake_core::{
-    fake_config, FakeBridgeHost, FakeCandidateSearch, FakeDetailAnswers, FakeImages, FakeImporter,
-    FakePeople, FakePeopleFixtures, FakePictureText, FakeReleaseEdit, FakeReleaseEditSnapshot,
-    FakeReleaseEditing, OwedAnswers, PullQueue,
+    FakeBridgeHost, FakeCandidateSearch, FakeImages, FakePeopleFixtures, FakeReleaseEdit,
+    FakeReleaseEditSnapshot, FakeReleaseEditing,
 };
-use bae_gpui_import_confirmation::CoverServices;
-use bae_gpui_picture_gallery::PictureServices;
-use bae_gpui_release_editing::{
-    AlbumSearchServices, CatalogSearchParts, EditorPictures, FindOnlineWindow, GpuiAlbumEdit,
-    GpuiReleaseEditorView, PeoplePickerServices, ReleaseCoverWrites, ReleaseEditServices,
-    SavedReleaseEditorParts,
-};
-use bae_gpui_services::{
-    app_error_alert::AppErrorAlert, settings_navigation::SettingsNavigation, ui_store::UiStore,
-};
+use bae_gpui_release_editing::{EditorPictures, GpuiAlbumEdit, GpuiReleaseEditorView};
+use bae_gpui_services::{app_error_alert::AppErrorAlert, ui_store::UiStore};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, px, size, AnyView, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement,
@@ -103,9 +89,6 @@ pub(super) struct SavedEditor {
     pub(super) images: Arc<FakeImages>,
 }
 
-pub(super) type Galleries =
-    Rc<FakeDetailAnswers<BridgeReleaseGalleryRequest, BridgeReleaseGallery>>;
-
 /// What the window's people pickers and pictures read, beside the form.
 #[derive(Default)]
 pub(super) struct Fixtures {
@@ -132,11 +115,6 @@ fn image_store(app: &mut FakeApp, core: Arc<FakeImages>) -> ImageStore<FakeImage
     let decoding = images.clone();
     app.also_await(move |_| decoding.unanswered_images());
     images
-}
-
-fn held(line: &OwedAnswers, name: &'static str, arguments: String) -> ImportAnswer<()> {
-    let line = line.clone();
-    Box::pin(async move { line.call(name, &arguments, || Ok(())).await })
 }
 
 impl SavedEditor {
@@ -254,119 +232,18 @@ impl SavedEditor {
                 });
                 let alert = cx.new(AppErrorAlert::new);
                 let ui = cx.new(|cx| UiStore::new(alert.clone(), cx));
-                let unanswered = UnansweredCount::default();
-                let cancel_failed: Rc<dyn Fn(BridgeError)> =
-                    Rc::new(|error| panic!("A read did not cancel: {error}"));
-                let services = ReleaseEditServices::new(
-                    EditingCommitCommands::new(cx),
-                    strings.clone(),
-                    ui.clone(),
-                    unanswered.clone(),
-                    cancel_failed.clone(),
-                );
-                let people = Arc::new(FakePeople::new(line.clone(), Arc::new(people_fixtures)));
-                let pictures = PictureServices::new(
-                    people.clone(),
-                    images.clone(),
-                    ui.clone(),
-                    strings.clone(),
-                    theme.clone(),
-                    Arc::new(RecordingBugReporter::default()),
-                    cancel_failed.clone(),
-                    unanswered.clone(),
-                );
-                let artist_search = Rc::new(move |text| {
-                    people.clone().artist_search(text, Arc::new(RecordingBugReporter::default()))
-                });
-                let people = PeoplePickerServices::new(
-                    pictures,
-                    images.clone(),
-                    unanswered.clone(),
-                    artist_search,
-                );
-                let pages_line = line.clone();
-                let album_search = Rc::new(move |_| {
-                    let pages = PullQueue::new(&pages_line, "subscribe_list_page");
-                    pages.owe(Ok(BridgeListRows::SearchAlbums { rows: Vec::new() }));
-                    let pages = PulledValues::map(pages, std::convert::identity);
-                    album_search_rows(pages, Arc::new(RecordingBugReporter::default()))
-                });
-                let albums = AlbumSearchServices::new(
-                    album_search,
-                    theme.clone(),
-                    strings.clone(),
-                    unanswered.clone(),
-                    cancel_failed.clone(),
-                );
-                let navigation = cx.new(|_| SettingsNavigation::default());
-                let mut config = fake_config("library");
-                config.discogs_usable = true;
-                let catalog = CatalogSearchParts::new(
-                    FakeImporter::new(line.clone()),
-                    search,
-                    cx.new(|_| config),
-                    FindOnlineWindow::new(
-                        images.clone(),
-                        strings.clone(),
-                        theme.clone(),
-                        stack.clone(),
-                        navigation,
-                        ui.clone(),
-                    ),
-                    Rc::new(|_, _| panic!("Settings does not open")),
-                    Rc::new(|url, _, _| panic!("nothing opens {url}")),
-                );
-                let covers = CoverServices::new(
-                    images.clone(),
-                    ui.clone(),
-                    strings.clone(),
-                    theme.clone(),
-                    unanswered,
-                    cancel_failed,
-                    Arc::new(FakePictureText::default()),
-                    Rc::new(|bug| panic!("The lightbox found a bug: {bug}")),
-                );
-                let gallery = {
-                    let line = line.clone();
-                    Rc::new(move |request| {
-                        galleries.open(&line, "subscribe_release_gallery", request)
-                    })
-                };
-                let cover_writes = {
-                    let line = line.clone();
-                    ReleaseCoverWrites::new(
-                        move |release, selection| {
-                            held(&line, "change_cover", format!("{release}, {selection:?}"))
-                        },
-                        cx,
-                    )
-                };
-                let read_document = {
-                    let line = line.clone();
-                    Rc::new(move |release: String, file: String| {
-                        let line = line.clone();
-                        let arguments = format!("{release}, {file}");
-                        let read: ImportAnswer<String> = Box::pin(async move {
-                            line.call("read_document", &arguments, || Ok("The log".into())).await
-                        });
-                        read
-                    })
-                };
-                let parts = SavedReleaseEditorParts::new(
+                let parts = saved_release_parts(
+                    line.clone(),
                     editing,
-                    services,
-                    catalog,
+                    search,
+                    galleries,
+                    images,
+                    people_fixtures,
+                    ui,
                     stack.clone(),
                     theme,
-                    people,
-                    albums,
-                    images,
-                    covers,
-                    gallery,
-                    cover_writes,
-                    read_document,
-                    Rc::new(|_, _, _| panic!("no record opens")),
-                    Rc::new(|_, _, _| panic!("nothing plays")),
+                    strings,
+                    cx,
                 );
                 let (opening, pane) = match opened {
                     Some(form) => {

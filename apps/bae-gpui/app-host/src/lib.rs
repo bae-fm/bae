@@ -16,6 +16,12 @@ pub mod component_window;
 pub mod devices_window;
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
+pub mod editor_fixtures;
+
+#[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
+pub mod folder_fixtures;
+
+#[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
 pub mod followed_stores;
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
@@ -23,6 +29,9 @@ pub mod import_fixtures;
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
 pub mod layer_window;
+
+#[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
+pub mod list_parts;
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
 pub mod now_playing_window;

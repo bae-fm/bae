@@ -6,13 +6,9 @@ use std::{collections::VecDeque, rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{
     strings::Strings,
     theme::{AccentChoice, GpuiWindowTheme},
-    BridgeBarcodeRow, BridgeCredited, BridgeDiscogsDetail, BridgeLabelRow, BridgeListPlace,
-    BridgeMediaCount, BridgeMedium, BridgePressingFacts, BridgePressingOffers, BridgeRawLabelEdit,
-    BridgeRawPressingEdit, BridgeRawReleaseEdit, BridgeReleaseArea, RecordingBugReporter,
+    BridgeCredited, BridgePressingOffers, BridgeRawReleaseEdit,
 };
-use bae_gpui_bae_kit_services::{
-    ImageStore, PersonReads, ReleaseEditForm, ReleaseEditing, ReleaseFormChange,
-};
+use bae_gpui_bae_kit_services::{ImageStore, ReleaseEditForm, ReleaseEditing, ReleaseFormChange};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, Presentations};
 use bae_gpui_components::EditingCommitCommands;
@@ -20,9 +16,7 @@ use bae_gpui_fake_core::{
     FakeBridgeHost, FakeImages, FakePeople, FakePeopleFixtures, FakeReleaseEdit,
     FakeReleaseEditForm, FakeReleaseEditSnapshot, FakeReleaseEditing, OwedAnswers,
 };
-use bae_gpui_picture_gallery::PictureServices;
 use bae_gpui_release_editing::{CreditsEditAction, PeoplePickerServices, ReleaseFieldWriter};
-use bae_gpui_services::{app_error_alert::AppErrorAlert, ui_store::UiStore};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, px, App, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
@@ -35,6 +29,7 @@ use crate::{
     test_strings::strings_in,
     FakeApp,
 };
+pub(super) use bae_gpui_app_host::editor_fixtures::{opening, people_services};
 
 /// Reads the album's credits as the form has them.
 pub(super) type AlbumCredits = Rc<dyn Fn(&App) -> Vec<BridgeCredited>>;
@@ -100,34 +95,6 @@ impl PartSetup {
         let (line, images) = (self.line.clone(), self.images.clone());
         people_services(line, images, theme, strings, self.unanswered.clone(), fixtures, cx)
     }
-}
-
-/// What a people picker reads with, over `fixtures`.
-pub(super) fn people_services(
-    line: OwedAnswers,
-    images: ImageStore<FakeImages>,
-    theme: Entity<GpuiWindowTheme>,
-    strings: Entity<Strings>,
-    unanswered: UnansweredCount,
-    fixtures: FakePeopleFixtures,
-    cx: &mut App,
-) -> PeoplePickerServices<FakePeople, FakeImages> {
-    let people = Arc::new(FakePeople::new(line, Arc::new(fixtures)));
-    let alert = cx.new(AppErrorAlert::new);
-    let pictures = PictureServices::new(
-        people.clone(),
-        images.clone(),
-        cx.new(|cx| UiStore::new(alert, cx)),
-        strings,
-        theme,
-        Arc::new(RecordingBugReporter::default()),
-        Rc::new(|error| panic!("A read did not cancel: {error}")),
-        unanswered.clone(),
-    );
-    let artist_search = Rc::new(move |text| {
-        people.clone().artist_search(text, Arc::new(RecordingBugReporter::default()))
-    });
-    PeoplePickerServices::new(pictures, images, unanswered, artist_search)
 }
 
 /// Shows a part the form that a change returned.
@@ -282,43 +249,4 @@ pub(super) fn answer<Part: Render>(
     fixture.app.counted(WorkBudget::discrete("The form answers"), |_| {
         held.send_blocking(()).unwrap();
     });
-}
-
-/// The form a test opens on: a CD of two labels and one barcode, pressed in the US, whose status
-/// and packaging nobody stated.
-pub(super) fn opening() -> FakeReleaseEditSnapshot {
-    let label = |name: &str, catalog_number: &str, labelled, adds_row| BridgeLabelRow {
-        label: BridgeRawLabelEdit { name: name.into(), catalog_number: catalog_number.into() },
-        place: BridgeListPlace { labelled, adds_row },
-        removal_name: name.into(),
-    };
-    let values = BridgeRawReleaseEdit {
-        album_title: "Northern Sound".into(),
-        album_year: "1991".into(),
-        pressing: BridgeRawPressingEdit {
-            year: "1997".into(),
-            labels: vec![
-                label("Label A", "AB 100", true, false),
-                label("Label B", "CL 719", false, true),
-            ],
-            barcodes: vec![BridgeBarcodeRow {
-                barcode: "000000000000".into(),
-                place: BridgeListPlace { labelled: true, adds_row: true },
-            }],
-            facts: BridgePressingFacts {
-                area: Some(BridgeReleaseArea::Country { code: "US".into() }),
-                media: vec![BridgeMediaCount { medium: BridgeMedium::Cd, count: 1 }],
-                status: None,
-                packaging: None,
-                discogs_details: Vec::new(),
-            },
-            media_is_empty: false,
-            discogs_details_are_empty: true,
-        },
-    };
-    let offers = BridgePressingOffers {
-        media: vec![BridgeMedium::Vinyl, BridgeMedium::Cassette],
-        discogs_details: vec![BridgeDiscogsDetail::Lp, BridgeDiscogsDetail::Remastered],
-    };
-    FakeReleaseEditSnapshot::new(values, offers)
 }

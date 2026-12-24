@@ -3,10 +3,8 @@
 use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    BridgeArtistField, BridgeDurationClock, BridgeFileAudition, BridgePeopleStanding,
-    BridgePreviewTarget, BridgeRawTrackEdit, BridgeTrackArtistDisplay, BridgeTrackAudition,
-    BridgeTrackPersonAssignments, BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRow,
-    BridgeTrackTableRun, BridgeTrackTableSide,
+    BridgeArtistField, BridgePeopleStanding, BridgeTrackArtistDisplay,
+    BridgeTrackPersonAssignments, BridgeTrackTableRun, BridgeTrackTableSide,
 };
 use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -27,6 +25,7 @@ use super::{
     people_fixtures::field_of,
 };
 use crate::component_window::ComponentWindow;
+pub(super) use bae_gpui_app_host::folder_fixtures::{one_side, preview, track_row};
 
 pub(super) type Table = GpuiImportTable<FakePeople, FakeImages>;
 pub(super) type Header = GpuiReleaseMetadataHeader<FakePeople, FakeImages>;
@@ -83,42 +82,6 @@ impl Render for TableStage {
             .track_scroll(&self.scroll)
             .child(self.table.clone())
     }
-}
-
-/// Track `number` of a release, on a file of its own that a folder's row plays.
-pub(super) fn track_row(number: u32) -> BridgeTrackTableRow {
-    let file = format!("track-{number}.flac");
-    BridgeTrackTableRow {
-        track: BridgeRawTrackEdit {
-            id: format!("track-{number}"),
-            title: format!("Track Title {number}"),
-            person_assignments: BridgeTrackPersonAssignments::AlbumPeople,
-            file: None,
-        },
-        source: BridgeTrackSource::File { name: file.clone() },
-        audition: preview(&file, false),
-        position: number.to_string(),
-        length: BridgeDurationClock { negative: false, hours: None, minutes: 3, seconds: 0 },
-        listed_length: None,
-        artist: BridgeTrackArtistDisplay::AlbumArtist,
-        artist_editable: true,
-    }
-}
-
-pub(super) fn preview(file: &str, previewing: bool) -> BridgeTrackAudition {
-    let target = BridgePreviewTarget {
-        path: file.as_bytes().to_vec(),
-        name: file.into(),
-        start_sample: 0,
-        end_sample: None,
-    };
-    BridgeTrackAudition::Preview { audition: BridgeFileAudition { target, previewing } }
-}
-
-/// The rows as the tracks of a release with one side.
-pub(super) fn one_side(rows: Vec<BridgeTrackTableRow>) -> Vec<BridgeTrackTableSide> {
-    let runs = rows.into_iter().map(|row| BridgeTrackTableRun::Track { row }).collect();
-    vec![BridgeTrackTableSide { side: BridgeTrackSide::Flat, runs }]
 }
 
 /// What a change to a track makes of the form, as core makes its row.

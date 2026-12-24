@@ -25,6 +25,9 @@ bae-gpui-bae-kit-views = { workspace = true }
 bae-gpui-components = { workspace = true }
 bae-gpui-document-viewer = { workspace = true }
 bae-gpui-fake-core = { workspace = true }
+bae-gpui-fixtures = { workspace = true, features = ["test-utils"] }
+bae-gpui-import-confirmation = { workspace = true }
+bae-gpui-import-window = { workspace = true }
 bae-gpui-library-browse = { workspace = true }
 bae-gpui-library-kit = { workspace = true }
 bae-gpui-now-playing = { workspace = true }
@@ -53,10 +56,7 @@ image = { workspace = true }
 qrcode = { workspace = true }
 bae-gpui-form-fields = { workspace = true }
 async-channel = { workspace = true }
-bae-gpui-fixtures = { workspace = true, features = ["test-utils"] }
-bae-gpui-import-confirmation = { workspace = true }
 bae-gpui-import-preview = { workspace = true }
-bae-gpui-import-window = { workspace = true }
 
 [lints]
 workspace = true

@@ -2,7 +2,11 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use bae_gpui_app_host::{import_fixtures::request, stage, FakeApp};
+use bae_gpui_app_host::{
+    import_fixtures::request,
+    list_parts::{self, ListParts},
+    stage, FakeApp,
+};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     BridgeError, BridgeFolderReleaseDecisionKey, BridgeImportGroupHeader, BridgeImportGroupMember,
@@ -25,10 +29,7 @@ use gpui::{
     Styled, WindowId,
 };
 
-use super::{
-    import_rows::{actions, folder_row, names, Asked},
-    list_parts::{self, ListParts},
-};
+use super::import_rows::{actions, folder_row, names, Asked};
 
 pub(super) const WIDTH: f32 = 420.;
 pub(super) const HEIGHT: f32 = 600.;

@@ -58,7 +58,9 @@ rust_library(
         "//bazel/config:dev_windows_baeium": [
             "test-utils",
         ],
-        "//bazel/config:app_lint": [],
+        "//bazel/config:app_lint": [
+            "test-utils",
+        ],
         "//conditions:default": [],
     }),
     deps = select({

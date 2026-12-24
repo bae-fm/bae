@@ -1,0 +1,476 @@
+//! The Import section in a window of its own over a fake core.
+
+use std::{cell::RefCell, path::Path, rc::Rc, sync::Arc};
+
+use bae_gpui_app_host::{
+    editor_fixtures::{album_services, opening, people_services, saved_release_parts},
+    folder_fixtures::{owe_identify, picture_of, Reads, FIRST, SECOND},
+    import_fixtures::request,
+    list_parts::{self, ListParts},
+    pictures, release_gallery, stage, FakeApp,
+};
+use bae_gpui_app_test_support::HarnessWindow;
+use bae_gpui_bae_kit::{
+    BridgeCandidateAction, BridgeCandidateActionGroup, BridgeCoverImageSource, BridgeError,
+    BridgeFolderImageFocus, BridgeFolderImages, BridgeFolderImagesRequest,
+    BridgeFolderImagesSnapshot, BridgeImportListCount, BridgeImportQueueSummary,
+    BridgeMappingImage, BridgePictureFit, BridgeReleaseEditHead, BridgeSelectionOffer,
+    BridgeSelectionSummary, BridgeSingleSelection, BridgeTriageTabCounts,
+};
+use bae_gpui_bae_kit_services::{ConfigStore, ImageContent, ImageStore};
+use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_bae_kit_views::view_work_counter::WindowWork;
+use bae_gpui_components::EditingCommitCommands;
+use bae_gpui_fake_core::{
+    fake_config, fake_seed, FakeBridgeHost, FakeCandidateSearch, FakeImages,
+    FakeImportCandidateQueries, FakeImportListFixtures, FakeImportListPage, FakeImportPictures,
+    FakeImporter, FakeInvalidCandidateQueries, FakePeopleFixtures, FakePictureText,
+    FakePreviewAudio, FakeReleaseEditing,
+};
+use bae_gpui_import_confirmation::CoverServices;
+use bae_gpui_import_window::{GpuiImportWindow, GpuiImportWindowParts, ImportWindowHost};
+use bae_gpui_release_editing::{FindOnlineBrowserParts, FindOnlineWindow};
+use bae_gpui_services::{
+    app_error_alert::AppErrorAlert,
+    candidate_picks::{follow_picks, CandidatePicks},
+    commit_fields::CommitFields,
+    desktop_subscriptions::{
+        follow_selected_row, ImportSelectionObservation, InvalidCandidateSelectionObservation,
+    },
+    import_folder_entry::ImportFolderEntry,
+    import_list_slot::ImportListSlot,
+    import_selection::ImportSelection,
+    settings_navigation::SettingsNavigation,
+};
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::{
+    div, px, size, AppContext, Entity, IntoElement, ParentElement, Styled, Subscription, Task,
+    WindowId,
+};
+use tempfile::TempDir;
+
+/// The key of the folder that failed the scan's checks.
+pub(super) const BROKEN: &[u8] = b"broken";
+pub(super) const RELEASE: &str = "release";
+pub(super) const ALBUM: &str = "album";
+
+pub(super) type Section = GpuiImportWindow<FakeImages>;
+
+type Mounted = Rc<RefCell<Option<Entity<Section>>>>;
+
+pub(super) struct SectionStage {
+    pub(super) app: FakeApp,
+    pub(super) window: HarnessWindow,
+    mounted: Mounted,
+    pub(super) candidates: Arc<FakeImportCandidateQueries>,
+    pub(super) invalid: Arc<FakeInvalidCandidateQueries>,
+    pub(super) identify: Rc<FakeCandidateSearch>,
+    pub(super) cover_reads: Rc<FakeImportPictures>,
+    pub(super) selection: Entity<ImportSelection>,
+    alert: Entity<AppErrorAlert>,
+    slot: Entity<ImportListSlot>,
+    /// What the section asked of the window around it, in order.
+    pub(super) asked: Rc<RefCell<Vec<String>>>,
+    _following: Vec<Subscription>,
+    _directory: TempDir,
+}
+
+fn summary(count: u64, single: Option<BridgeSingleSelection>) -> BridgeSelectionSummary {
+    BridgeSelectionSummary { count, single, offers: Vec::new() }
+}
+
+/// Two folders selected, whose metadata the person can clear.
+fn both() -> BridgeSelectionSummary {
+    let offer = BridgeSelectionOffer {
+        action: BridgeCandidateAction::ClearMetadata,
+        count: 2,
+        enabled: true,
+        group: BridgeCandidateActionGroup::Metadata,
+    };
+    BridgeSelectionSummary { offers: vec![offer], ..summary(2, None) }
+}
+
+/// An import list of a library that watches a folder, or none, and lists no row, whose
+/// selection answers for each set of folders the tests select.
+fn fixtures(has_watched_folders: bool) -> FakeImportListFixtures {
+    let mut fixtures = FakeImportListFixtures {
+        summary: Some(BridgeImportQueueSummary { has_watched_folders, has_groups: false }),
+        filters: Some(Vec::new()),
+        ..Default::default()
+    };
+    let candidate = |key: &[u8]| Some(BridgeSingleSelection::Candidate { key: key.to_vec() });
+    let selections = [
+        (vec![], summary(0, None)),
+        (vec![FIRST.to_vec()], summary(1, candidate(FIRST))),
+        (vec![SECOND.to_vec()], summary(1, candidate(SECOND))),
+        (vec![FIRST.to_vec(), SECOND.to_vec()], both()),
+        (
+            vec![BROKEN.to_vec()],
+            summary(1, Some(BridgeSingleSelection::InvalidCandidate { key: BROKEN.to_vec() })),
+        ),
+    ];
+    for (keys, answer) in selections {
+        fixtures.selection.set(keys, vec![Ok(answer)]);
+    }
+    let count = BridgeImportListCount {
+        rows: 0,
+        narrowed: None,
+        tabs: BridgeTriageTabCounts { pending: 0, done: 0, skipped: 0 },
+    };
+    fixtures.pages.set(request(), vec![Ok(FakeImportListPage { rows: Vec::new(), count })]);
+    let keys = vec![FIRST.to_vec(), SECOND.to_vec()];
+    let clear = (request(), BridgeCandidateAction::ClearMetadata, keys);
+    fixtures.action.set(clear, vec![Ok(Vec::new())]);
+    fixtures
+}
+
+impl SectionStage {
+    /// The section of a library that watches a folder, with no folder selected.
+    pub(super) async fn open() -> Self {
+        Self::open_over(true).await
+    }
+
+    pub(super) async fn open_over(has_watched_folders: bool) -> Self {
+        let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+        let mounted: Mounted = Rc::default();
+        let drawn = mounted.clone();
+        let (mut window, menus) = stage::stacked(&app, move |_, _, _| {
+            div().size_full().children(drawn.borrow().clone()).into_any_element()
+        })
+        .await;
+        window.resize(size(px(1100.), px(1600.)));
+        let parts = ListParts::new(&mut app, menus.clone(), fixtures(has_watched_folders));
+        let ListParts {
+            slot,
+            rows,
+            store,
+            ui,
+            alert,
+            selection,
+            outbox,
+            images,
+            pictures: pictured,
+            theme,
+            strings,
+            directory,
+            ..
+        } = parts;
+        let line = app.host.line.clone();
+        // The sides the pane's tiles, the lightbox and its strip ask for in this window at
+        // scale 1.
+        let thumbnail = ImageStore::<FakeImages>::pixel_width(128., 1.);
+        let sides = release_gallery::PIXELS.map(|side| side as u32);
+        for key in [FIRST, SECOND] {
+            let source = BridgeCoverImageSource::Local { file: picture_of(key) };
+            let content = ImageContent::from(source);
+            for side in sides.into_iter().chain([128, thumbnail, 1556]) {
+                for fit in [BridgePictureFit::Cover, BridgePictureFit::Contain] {
+                    pictured.answer_image(&content, side, fit, Ok(Some(pictures::png())));
+                }
+            }
+        }
+        let decoding = images.clone();
+        app.also_await(move |_| decoding.unanswered_images());
+        let importer = FakeImporter::new(line.clone());
+        let candidates = Arc::new(FakeImportCandidateQueries::new(line.clone()));
+        let invalid = Arc::new(FakeInvalidCandidateQueries::new(line.clone()));
+        let identify = Rc::new(FakeCandidateSearch::new(line.clone()));
+        let cover_reads = Rc::new(FakeImportPictures::new(line.clone()));
+        let asked: Rc<RefCell<Vec<String>>> = Rc::default();
+        let settings = app.cx.update(|cx| cx.new(|_| SettingsNavigation::default()));
+        // The pane's reads, which the tests answer one at a time, as the settling does not.
+        let unanswered = UnansweredCount::default();
+
+        let (section_parts, following) = app.cx.update(|cx| {
+            let observation = cx.new(|_| {
+                ImportSelectionObservation::new(
+                    candidates.clone(),
+                    unanswered.clone(),
+                    |error, _| panic!("{error}"),
+                    |error| panic!("{error}"),
+                )
+            });
+            let invalid_observation = cx.new(|_| {
+                InvalidCandidateSelectionObservation::new(
+                    invalid.clone(),
+                    unanswered.clone(),
+                    |error, _| panic!("{error}"),
+                    |error| panic!("{error}"),
+                )
+            });
+            let followed = follow_selected_row(
+                &selection,
+                observation.clone(),
+                invalid_observation.clone(),
+                cx,
+            );
+            let picks = cx.new(|_| {
+                CandidatePicks::new(
+                    importer.clone(),
+                    strings.clone(),
+                    unanswered.clone(),
+                    Rc::new(|error, _| panic!("{error}")),
+                    |error| panic!("{error}"),
+                )
+            });
+            let picking = follow_picks(&picks, &observation, cx);
+            let editing = EditingCommitCommands::new(cx);
+            let commit: CommitFields = {
+                let editing = editing.clone();
+                Rc::new(move |cx| editing.commit_active_edits(cx))
+            };
+            let seed = fake_seed();
+            let mut config = fake_config("library");
+            config.discogs_usable = true;
+            let config = ConfigStore::new(config, seed.saving, seed.recorded_storage, cx);
+            let browser = FindOnlineBrowserParts::new(
+                importer.clone(),
+                unanswered.clone(),
+                identify.clone(),
+                observation.clone(),
+                picks.clone(),
+                commit,
+                config.config().clone(),
+                FindOnlineWindow::new(
+                    images.clone(),
+                    strings.clone(),
+                    theme.clone(),
+                    menus.clone(),
+                    settings.clone(),
+                    ui.clone(),
+                ),
+                Rc::new(|_, _| panic!("Settings does not open")),
+                Rc::new(|url, _, _| panic!("nothing opens {url}")),
+                Rc::new(|error: BridgeError, _| panic!("{error}")),
+                Rc::new(|error| panic!("{error}")),
+            );
+            let people = people_services(
+                line.clone(),
+                images.clone(),
+                theme.clone(),
+                strings.clone(),
+                unanswered.clone(),
+                FakePeopleFixtures::default(),
+                cx,
+            );
+            let albums =
+                album_services(line.clone(), theme.clone(), strings.clone(), unanswered.clone());
+            let covers = CoverServices::new(
+                images.clone(),
+                ui.clone(),
+                strings.clone(),
+                theme.clone(),
+                unanswered.clone(),
+                Rc::new(|error| panic!("{error}")),
+                Arc::new(FakePictureText::default()),
+                Rc::new(|bug| panic!("The lightbox found a bug: {bug}")),
+            );
+            let mut form = opening();
+            form.head =
+                Some(BridgeReleaseEditHead { cover: None, source_audio: None, records: None });
+            form.tracks = Some(Vec::new());
+            let editor = saved_release_parts(
+                line.clone(),
+                FakeReleaseEditing::new(line.clone(), RELEASE.into(), form, |form, _| {
+                    Ok(form.clone())
+                }),
+                Rc::new(FakeCandidateSearch::new(line.clone())),
+                Default::default(),
+                images.clone(),
+                FakePeopleFixtures::default(),
+                ui.clone(),
+                menus.clone(),
+                theme.clone(),
+                strings.clone(),
+                cx,
+            );
+            let folder_entry =
+                Rc::new(ImportFolderEntry::new(importer.clone(), ui.clone(), strings.clone()));
+            let (viewed, shown) = (asked.clone(), asked.clone());
+            let host = ImportWindowHost {
+                file_panels: Rc::new(|_, _| panic!("no file picker opens")),
+                show_folder: Rc::new(move |folder, _, _| {
+                    let folder = String::from_utf8_lossy(&folder).into_owned();
+                    shown.borrow_mut().push(format!("show {folder}"));
+                    Task::ready(Ok(()))
+                }),
+                reveal: Rc::new(|folder: &Path, _| panic!("nothing reveals {folder:?}")),
+                report_file_manager: Rc::new(|error, _, _| panic!("{error:?}")),
+                view_in_library: Rc::new(move |album, _, _| {
+                    viewed.borrow_mut().push(format!("view {album}"));
+                }),
+                open_record: Rc::new(|_, _, _| panic!("no record opens")),
+                open_settings: Rc::new(|_, _| panic!("Settings does not open")),
+                report_bug: Rc::new(|bug| panic!("The section found a bug: {bug}")),
+            };
+            let section_parts = GpuiImportWindowParts::new(
+                importer.clone(),
+                Arc::new(FakePreviewAudio { line: line.clone(), play: Some(Ok(())) }),
+                store,
+                slot.clone(),
+                rows,
+                selection.clone(),
+                ui.clone(),
+                settings,
+                observation,
+                invalid_observation,
+                picks,
+                theme.clone(),
+                strings.clone(),
+                menus.clone(),
+                images.clone(),
+                outbox,
+                browser,
+                editing,
+                people,
+                albums,
+                covers,
+                cover_reads.clone(),
+                editor,
+                config,
+                folder_entry,
+                host,
+                unanswered.clone(),
+            );
+            (section_parts, [followed].into_iter().chain(picking).collect::<Vec<_>>())
+        });
+
+        slot.update(&mut app.cx, ImportListSlot::show);
+        // The window has an alert, so an error it reports waits for it.
+        let id = window.visual.update(|window, _| window.window_handle().window_id());
+        alert.update(&mut app.cx, |alert, cx| alert.place_pending(id, cx));
+        app.settle().unwrap();
+        let section = window
+            .visual
+            .update(|window, cx| cx.new(|cx| GpuiImportWindow::new(section_parts, window, cx)));
+        *mounted.borrow_mut() = Some(section);
+        let mut stage = Self {
+            app,
+            window,
+            mounted,
+            candidates,
+            invalid,
+            identify,
+            cover_reads,
+            selection,
+            alert,
+            slot,
+            asked,
+            _following: following,
+            _directory: directory,
+        };
+        stage.redraw();
+        stage
+    }
+
+    pub(super) fn redraw(&mut self) {
+        self.window.visual.update(|window, _| window.refresh());
+        self.app.settle().unwrap();
+    }
+
+    pub(super) fn settle(&mut self) {
+        self.app.settle().unwrap();
+    }
+
+    /// Run `action` within `budget`.
+    pub(super) fn counted(
+        &mut self,
+        budget: WorkBudget,
+        action: impl FnOnce(&mut Self),
+    ) -> std::collections::HashMap<WindowId, WindowWork> {
+        list_parts::counted(self, |stage| &mut stage.app, budget, action)
+    }
+
+    /// Click the control `id`, held to a discrete input's budget with `answers` draws beyond
+    /// the press's own.
+    pub(super) fn click(&mut self, interaction: &'static str, id: &'static str, answers: usize) {
+        let budget = WorkBudget::discrete(interaction)
+            .allow_draws(2 + answers, "GPUI draws the press, the release and each answer");
+        self.counted(budget, |stage| stage.window.click(id));
+    }
+
+    /// Makes `keys` the selected folders.
+    pub(super) fn select(&mut self, keys: &[&[u8]]) {
+        let keys = keys.iter().map(|key| key.to_vec()).collect();
+        let selection = self.selection.clone();
+        self.app.cx.update(|cx| {
+            selection.update(cx, |selection, cx| assert!(selection.select_only(keys, cx)))
+        });
+        self.app.settle().unwrap();
+    }
+
+    /// Answers each read of the selected folder.
+    pub(super) fn answer(&mut self, reads: Reads) {
+        let (key, finds) = (reads.head.candidate.candidate_key.clone(), reads.finds);
+        reads.answer_all_but_left_out(&self.candidates);
+        self.app.settle().unwrap();
+        self.candidates.left_out.answer(key, None);
+        self.app.settle().unwrap();
+        // Find online reads the folder's matches once the pane has opened on it.
+        if finds {
+            owe_identify(&self.identify);
+            self.app.settle().unwrap();
+        }
+    }
+
+    pub(super) fn paints(&mut self, words: &str) -> bool {
+        self.window.painted_words().iter().any(|painted| painted.contains(words))
+    }
+
+    pub(super) fn shows(&mut self, id: &'static str) -> bool {
+        self.window.visual.debug_bounds(id).is_some()
+    }
+
+    pub(super) fn calls(&self, name: &str) -> Vec<String> {
+        list_parts::calls(&self.app, name)
+    }
+
+    /// The line of the error the window's alert shows, if it shows one.
+    pub(super) fn error(&mut self) -> Option<String> {
+        let window = self.window.visual.update(|window, _| window.window_handle().window_id());
+        self.alert.read_with(&self.app.cx, |alert, _| {
+            alert.shown_error(window).map(|error| error.line.clone())
+        })
+    }
+
+    /// Takes the section out of the window, as closing its library does.
+    pub(super) fn close_section(&mut self) {
+        *self.mounted.borrow_mut() = None;
+        self.redraw();
+    }
+
+    /// Hands the folder lightbox the images of the folder at `key`, showing its one image.
+    pub(super) fn show_folder_images(&mut self, key: &[u8]) {
+        let image = BridgeMappingImage {
+            file_id: "cover.jpg".into(),
+            name: "cover.jpg".into(),
+            file: picture_of(key),
+        };
+        let images = BridgeFolderImages {
+            images: vec![image.clone()],
+            focus: Some(BridgeFolderImageFocus { image, neighbors: None }),
+        };
+        self.cover_reads.owe_folder_images(BridgeFolderImagesSnapshot {
+            request: Some(BridgeFolderImagesRequest {
+                candidate_key: key.to_vec(),
+                focus: Some("cover.jpg".into()),
+            }),
+            images: Some(images),
+        });
+        self.app.settle().unwrap();
+    }
+
+    /// Leave the folder, which ends its reads, close the section and close the window.
+    pub(super) fn finish(mut self) {
+        self.select(&[]);
+        self.close_section();
+        self.window.visual.update(|window, _| window.remove_window());
+        let ends = self.slot.update(&mut self.app.cx, |slot, cx| slot.suspend(cx));
+        drop(ends);
+        let selection = self.selection.clone();
+        let end = selection.update(&mut self.app.cx, |selection, cx| selection.suspend(cx));
+        drop(end);
+        self.app.settle().unwrap();
+        self.app.finish();
+    }
+}

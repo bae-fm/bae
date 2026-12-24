@@ -340,6 +340,26 @@ struct Feeds {
     _move_file_shares: LatestFeed<f64>,
 }
 
+/// Keeps the observations on the one row `selection`'s read says is selected, until the
+/// subscription drops.
+pub fn follow_selected_row(
+    selection: &Entity<ImportSelection>,
+    candidate: Entity<ImportSelectionObservation>,
+    invalid: Entity<InvalidCandidateSelectionObservation>,
+    cx: &mut App,
+) -> Subscription {
+    cx.observe(selection, move |selection, cx| {
+        let single = selection.read(cx).summary().and_then(|summary| summary.single.clone());
+        let (folder, failed) = match single {
+            Some(BridgeSingleSelection::Candidate { key }) => (Some(key), None),
+            Some(BridgeSingleSelection::InvalidCandidate { key }) => (None, Some(key)),
+            None => (None, None),
+        };
+        candidate.update(cx, |observation, cx| observation.selection_changed(folder, cx));
+        invalid.update(cx, |observation, cx| observation.selection_changed(failed, cx));
+    })
+}
+
 /// The desktop reads that last as long as the open library, which write into its stores, and the
 /// import list and its selection.
 pub struct DesktopSubscriptions<H: DesktopServices> {
@@ -454,7 +474,12 @@ impl<H: DesktopServices> DesktopSubscriptions<H> {
             )
         });
         cx.new(|cx| {
-            let selected = cx.observe(&import_selection, Self::selection_changed);
+            let selected = follow_selected_row(
+                &import_selection,
+                import_selection_observation.clone(),
+                invalid_selection_observation.clone(),
+                cx,
+            );
             Self {
                 handle,
                 unanswered,
@@ -505,20 +530,6 @@ impl<H: DesktopServices> DesktopSubscriptions<H> {
 
     pub fn invalid_selection_observation(&self) -> &Entity<InvalidCandidateSelectionObservation> {
         &self.invalid_selection_observation
-    }
-
-    /// Keep the observations on the one row the selection's read says is selected.
-    fn selection_changed(&mut self, selection: Entity<ImportSelection>, cx: &mut Context<Self>) {
-        let single = selection.read(cx).summary().and_then(|summary| summary.single.clone());
-        let (folder, failed) = match single {
-            Some(BridgeSingleSelection::Candidate { key }) => (Some(key), None),
-            Some(BridgeSingleSelection::InvalidCandidate { key }) => (None, Some(key)),
-            None => (None, None),
-        };
-        self.import_selection_observation
-            .update(cx, |observation, cx| observation.selection_changed(folder, cx));
-        self.invalid_selection_observation
-            .update(cx, |observation, cx| observation.selection_changed(failed, cx));
     }
 
     /// Start each read and feed, and load the import list.

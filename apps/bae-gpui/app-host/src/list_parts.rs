@@ -3,7 +3,7 @@
 
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
-use bae_gpui_app_host::{stage, test_strings::english, FakeApp};
+use crate::{stage, test_strings::english, FakeApp};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{strings::Strings, theme::GpuiWindowTheme, BridgeError};
 use bae_gpui_bae_kit_services::ImageStore;
@@ -22,23 +22,28 @@ use bae_gpui_services::{
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{point, px, AppContext, Entity, Pixels, Point, ScrollDelta, ScrollEvent, WindowId};
 
-pub(super) struct ListParts {
-    pub(super) list: Rc<FakeImportList>,
-    pub(super) slot: Entity<ImportListSlot>,
-    pub(super) rows: Entity<ImportRows>,
-    pub(super) store: Entity<ImportStore>,
-    pub(super) ui: Entity<UiStore>,
-    pub(super) alert: Entity<AppErrorAlert>,
-    pub(super) selection: Entity<ImportSelection>,
-    pub(super) environment: ImportListRowEnvironment<FakeImages>,
+pub struct ListParts {
+    pub list: Rc<FakeImportList>,
+    pub slot: Entity<ImportListSlot>,
+    pub rows: Entity<ImportRows>,
+    pub store: Entity<ImportStore>,
+    pub ui: Entity<UiStore>,
+    pub alert: Entity<AppErrorAlert>,
+    pub selection: Entity<ImportSelection>,
+    pub environment: ImportListRowEnvironment<FakeImages>,
+    /// The uploads a Done row's line follows, which the environment reads.
+    pub outbox: Entity<OutboxStore>,
+    /// Loads the rows' pictures, and answers them.
+    pub images: ImageStore<FakeImages>,
+    pub pictures: Arc<FakeImages>,
     /// The window's theme and words, which the environment draws the rows with.
-    pub(super) theme: Entity<GpuiWindowTheme>,
-    pub(super) strings: Entity<Strings>,
-    pub(super) count: UnansweredCount,
+    pub theme: Entity<GpuiWindowTheme>,
+    pub strings: Entity<Strings>,
+    pub count: UnansweredCount,
     /// The failed reads that the slot reported.
-    pub(super) reported: Rc<RefCell<Vec<BridgeError>>>,
+    pub reported: Rc<RefCell<Vec<BridgeError>>>,
     /// Where the list keeps the device's preferences.
-    pub(super) directory: tempfile::TempDir,
+    pub directory: tempfile::TempDir,
 }
 
 impl ListParts {
@@ -47,7 +52,7 @@ impl ListParts {
         clippy::disallowed_methods,
         reason = "the test supplies its own temporary device preferences"
     )]
-    pub(super) fn new(
+    pub fn new(
         app: &mut FakeApp,
         menus: Entity<Presentations>,
         fixtures: FakeImportListFixtures,
@@ -61,13 +66,15 @@ impl ListParts {
 
         let directory = tempfile::tempdir().unwrap();
         let preferences = BrowseSortPreferences::new(directory.path());
-        let images = ImageStore::new(Arc::new(FakeImages::new(line)), app.cx.executor());
+        let pictures = Arc::new(FakeImages::new(line));
+        let images = ImageStore::new(pictures.clone(), app.cx.executor());
+        let kept = images.clone();
         let reported: Rc<RefCell<Vec<BridgeError>>> = Rc::default();
         let reports = reported.clone();
         let (theme, strings) =
             app.cx.update(|cx| (GpuiWindowTheme::fixed(stage::theme(), cx), cx.new(|_| english())));
         let words = (theme.clone(), strings.clone());
-        let (slot, rows, store, ui, alert, selection, environment) = app.cx.update(|cx| {
+        let (slot, rows, store, ui, alert, selection, environment, outbox) = app.cx.update(|cx| {
             let alert = cx.new(AppErrorAlert::new);
             let ui = cx.new(|cx| UiStore::new(alert.clone(), cx));
             let selection = cx.new(|_| {
@@ -93,15 +100,16 @@ impl ListParts {
                 |error| panic!("{error}"),
                 cx,
             );
+            let outbox = cx.new(|_| OutboxStore::new(false));
             let environment = ImportListRowEnvironment::new(
                 words.0,
                 words.1,
                 images,
                 percents,
-                cx.new(|_| OutboxStore::new(false)),
+                outbox.clone(),
                 menus,
             );
-            (slot, rows, store, ui, alert, selection, environment)
+            (slot, rows, store, ui, alert, selection, environment, outbox)
         });
         Self {
             list,
@@ -112,6 +120,9 @@ impl ListParts {
             alert,
             selection,
             environment,
+            outbox,
+            images: kept,
+            pictures,
             theme,
             strings,
             count,
@@ -123,7 +134,7 @@ impl ListParts {
 
 /// Run `action` on `stage`, whose app `app` answers, within `budget`, and answer what its
 /// windows drew.
-pub(super) fn counted<Stage>(
+pub fn counted<Stage>(
     stage: &mut Stage,
     app: fn(&mut Stage) -> &mut FakeApp,
     budget: WorkBudget,
@@ -140,7 +151,7 @@ pub(super) fn counted<Stage>(
 
 /// One turn of the wheel in `window`, the pointer at `at`, that moves the rows up by `by`, or
 /// down when it is negative.
-pub(super) fn wheel(window: &mut HarnessWindow, app: &mut FakeApp, at: Point<Pixels>, by: Pixels) {
+pub fn wheel(window: &mut HarnessWindow, app: &mut FakeApp, at: Point<Pixels>, by: Pixels) {
     window.visual.simulate_event(ScrollEvent {
         position: at,
         delta: ScrollDelta::Pixels(point(px(0.), -by)),
@@ -151,7 +162,7 @@ pub(super) fn wheel(window: &mut HarnessWindow, app: &mut FakeApp, at: Point<Pix
 
 /// Scroll the rows under `at` `by` further down, or up when it is negative, a turn of the wheel
 /// at a time.
-pub(super) fn scroll(window: &mut HarnessWindow, app: &mut FakeApp, at: Point<Pixels>, by: Pixels) {
+pub fn scroll(window: &mut HarnessWindow, app: &mut FakeApp, at: Point<Pixels>, by: Pixels) {
     let mut left = by;
     while left != px(0.) {
         let step = left.min(px(100.)).max(px(-100.));
@@ -162,7 +173,7 @@ pub(super) fn scroll(window: &mut HarnessWindow, app: &mut FakeApp, at: Point<Pi
 }
 
 /// The arguments of each call of the fake's `name` so far.
-pub(super) fn calls(app: &FakeApp, name: &str) -> Vec<String> {
+pub fn calls(app: &FakeApp, name: &str) -> Vec<String> {
     let calls = app.host.line.calls();
     calls.iter().filter(|call| call.name == name).map(|call| call.arguments.clone()).collect()
 }
