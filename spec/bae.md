@@ -7254,9 +7254,9 @@ storage* where the line names the place the library is kept.
       image or an avatar) failing its check, or a bug in bae: *bae ran into a
       problem on this Mac.* / *If it does not clear, restart bae.*; on Android,
       *this device*
-    - a start that failed with sync not running: *bae could not connect to
-      Dropbox when it started.* / *Check the internet connection, then
-      reconnect.*, with *Reconnect*.
+    - a start that failed: *bae could not connect to Dropbox when it
+      started.* / *Check the internet connection, then reconnect.*, with
+      *Reconnect*.
 
 A file that can't be uploaded, missing or changed since import, shows on its
 release in the Storage manager, not on the Sync page.
@@ -7384,9 +7384,9 @@ it has. While Android removes a release's download, its control says so.
   sync not running, and the Sync page says why, with *Reconnect* as the fix,
   which starts sync again. A reconnect runs to its end when the person leaves
   the page, and on iOS one that fails after they left shows in an alert,
-  *Could not reconnect sync:* followed by why. Core offers it while a failed
-  start leaves sync stopped with storage set up on this device, and while sync
-  runs and a failure waits for the person to fix its cause: No access, Folder
+  *Could not reconnect sync:* followed by why. Core offers it after a failed
+  start with storage set up on this device, whether or not sync runs, and while
+  sync runs and a failure waits for the person to fix its cause: No access, Folder
   missing, Clock is wrong, and a Sync failed that sync holds. The apps show it
   where core offers it. A running loop retries any other failed pass by itself,
   and with no storage set up on this device there is nothing to start, so signing
@@ -7397,9 +7397,11 @@ it has. While Android removes a release's download, its control says so.
   made it. bae deletes the row as each attempt to start sync begins: a
   reconnect's, the start as the library opens, and each storage setup call,
   which starts sync inside coven, signing in again among them. A failed
-  attempt puts its own row in place of the old one, so the line never shows a
-  failed start beside sync that runs, even when the new start's passes end
-  the way the last one's did. The row holds the failure's class, and
+  attempt puts its own row in place of the old one, and an attempt that
+  succeeds leaves no row, even when its passes end the way the last one's did.
+  A reconnect can also fail while sync runs, such as when this device lacks the
+  newest store key, and the line then shows that failure until a later attempt
+  succeeds. The row holds the failure's class, and
   for a storage failure coven's reason with what that reason names (the
   access a sign-in lacks, a size and its limit), each in a column of its own,
   so the line words it as it words the same failure from a pass. A read

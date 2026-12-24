@@ -419,7 +419,8 @@ fn last_synced_shows_under_a_problem_state_only() {
 }
 
 /// A start that failed with storage set up shows as a failure with the
-/// start's error as its cause, and Reconnect while sync isn't running.
+/// start's error as its cause, and Reconnect, also beside a running loop.
+/// With no storage set up, the failed start shows nowhere.
 #[test]
 fn a_failed_start_shows_why_and_offers_reconnect() {
     let error =
@@ -430,7 +431,9 @@ fn a_failed_start_shows_why_and_offers_reconnect() {
     assert_eq!(stopped.tone, SyncTone::Danger);
     assert_eq!(stopped.cause, Some(SyncCauseLine::Failure(error.clone())));
     assert_eq!(stopped.fix, Some(SyncFix::Reconnect));
-    assert_eq!(status(coven::RetryEffect::Pass).fix, Some(SyncFix::RetryNow));
+    assert_eq!(status(coven::RetryEffect::Pass).fix, Some(SyncFix::Reconnect));
+    let unset = read(disconnected(), coven::RetryEffect::NotSyncing, Some(error.clone())).shown();
+    assert_eq!((unset.status, unset.fix), (SyncStatusWord::NotSynced, None));
 }
 
 /// While a setup runs, the state names it in place of every state that is

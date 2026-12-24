@@ -216,7 +216,7 @@ async fn a_failed_start_offers_reconnect_only_with_storage_set_up() {
         "{status:?}"
     );
     assert!(status.error.is_some(), "the failed start is recorded: {status:?}");
-    assert!(status.failed_start_offers_reconnect(), "{status:?}");
+    assert_eq!(status.shown().fix, Some(bae_sync_status::SyncFix::Reconnect), "{status:?}");
 
     let manager = reopen_without_credentials(test, &temp).await;
     manager.library.manager().start().unwrap();
@@ -224,7 +224,7 @@ async fn a_failed_start_offers_reconnect_only_with_storage_set_up() {
     manager.library.manager().attach_and_start_sync_at_startup().await;
     let status = manager.library.manager().sync_status().await.unwrap();
     assert!(status.error.is_some(), "the failed start is recorded: {status:?}");
-    assert!(!status.failed_start_offers_reconnect(), "{status:?}");
+    assert_ne!(status.shown().fix, Some(bae_sync_status::SyncFix::Reconnect), "{status:?}");
     manager.library.manager().close().await.unwrap();
 }
 

@@ -133,30 +133,6 @@ fn a_moving_pass_shows_no_earlier_failure() {
     assert_eq!(status.failure(), None);
 }
 
-/// A failed start offers Reconnect where it left sync not running with
-/// storage set up, and nowhere else: not without a failed start, not while
-/// a loop runs, and not with no storage on this device to start sync with.
-#[test]
-fn a_failed_start_offers_reconnect_only_with_storage_set_up() {
-    let start_failed = || {
-        Some(UiError::diagnostic(
-            bae_diagnostics::UiErrorCategory::Internal,
-            "the store key is missing",
-        ))
-    };
-    let offered = |state, effect, error| read(state, effect, error).failed_start_offers_reconnect();
-    let stopped = coven::RetryEffect::NotSyncing;
-    assert!(offered(synced(), stopped, start_failed()));
-    assert!(offered(offline(), stopped, start_failed()));
-    assert!(!offered(synced(), stopped, None));
-    assert!(!offered(disconnected(), stopped, start_failed()));
-    for running in [coven::RetryEffect::Pass, coven::RetryEffect::Failed] {
-        assert!(!offered(moving(), running, start_failed()));
-        assert!(!offered(offline(), running, start_failed()));
-        assert!(!offered(synced(), running, start_failed()));
-    }
-}
-
 pub(crate) fn record(reason: coven::PendingReason) -> coven::PendingRecord {
     coven::PendingRecord::new(coven::PendingSubject::Connection, reason)
 }

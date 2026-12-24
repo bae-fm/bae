@@ -165,8 +165,8 @@ impl SyncShown {
 impl SyncStatusSnapshot {
     /// The state to show: coven's, in words, with its cause and fix. While a
     /// storage setup runs it names the setup in place of any state that is
-    /// no problem. A start that failed, with sync not running, is a failure
-    /// with that start's error as its cause and Reconnect as its fix.
+    /// no problem. A start that failed with storage set up is a failure with
+    /// that start's error as its cause and Reconnect as its fix.
     pub fn shown(&self) -> SyncShown {
         let mut shown = self.shown_state();
         if shown.tone == SyncTone::Warning || shown.tone == SyncTone::Danger {
@@ -274,16 +274,13 @@ impl SyncStatusSnapshot {
         }
     }
 
-    /// A start that failed with storage set up on this device: sync is not
-    /// running, and starting it again is what retries it.
+    /// A start that failed with storage set up on this device. Only another
+    /// start drops the recorded failure, whether or not a loop runs beside
+    /// it, so the fix is Reconnect.
     fn start_failed(&self, error: UiError) -> SyncShown {
-        let shown = SyncShown::new(SyncStatusWord::SyncFailed, SyncTone::Danger)
-            .because(SyncCauseLine::Failure(error));
-        if self.failed_start_offers_reconnect() {
-            shown.fixed_by(SyncFix::Reconnect)
-        } else {
-            shown.fixed_by(SyncFix::RetryNow)
-        }
+        SyncShown::new(SyncStatusWord::SyncFailed, SyncTone::Danger)
+            .because(SyncCauseLine::Failure(error))
+            .fixed_by(SyncFix::Reconnect)
     }
 
     fn waiting(&self, wait: &SyncWait) -> SyncShown {

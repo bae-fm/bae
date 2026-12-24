@@ -325,16 +325,6 @@ impl SyncStatusSnapshot {
         }
     }
 
-    /// Whether a failed start offers Reconnect: it left sync not running with
-    /// storage set up on this device, and starting it again is what retries
-    /// it. With a loop running, the start's error offers Retry now, which
-    /// ends the loop's wait; with no storage set up on this device there is no
-    /// sync to start, and signing in to the recorded storage again is the way
-    /// back.
-    pub fn failed_start_offers_reconnect(&self) -> bool {
-        self.error.is_some() && self.storage_set_up() && !self.running()
-    }
-
     /// The failure to log as this status follows `last`: one coven doesn't
     /// log itself, as it appears or changes. The same failure read again, or
     /// a change to anything else, logs nothing more.
