@@ -28,10 +28,6 @@ impl OpenLibraryMenu {
         }
     }
 
-    pub(crate) fn lists(&self, id: &str, cx: &App) -> bool {
-        self.libraries(cx).iter().any(|library| library.id == id)
-    }
-
     /// The libraries that *Next Library* and *Previous Library* open.
     pub(crate) fn neighbors<'a>(&self, cx: &'a App) -> Option<&'a BridgeLibraryNeighbors> {
         match self.listing(cx) {

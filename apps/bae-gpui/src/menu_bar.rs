@@ -29,10 +29,14 @@ use gpui::{
 
 use crate::{
     library_commands::LibraryCommands,
-    menu_command::{bind_keys, key_words, EditCommand, MenuCommand, OpenMenuBar, RunMenuCommand},
+    menu_command::{
+        bind_keys, key_words, EditCommand, MenuCommand, OpenMenuBar, RunMenuCommand,
+        ToggleFullScreen,
+    },
     menu_handlers::MenuHandlers,
     open_library_menu::OpenLibraryMenu,
     window_frame,
+    window_titles::window_title,
 };
 
 /// The bar's menus, in its order.
@@ -95,12 +99,7 @@ pub struct CommandState {
 /// A window's menu bar over the library that was open when it was made, and the commands it and
 /// their keys run.
 pub struct GpuiMenuBarContainer<H: LibrarySessionHandle + LibraryCalls> {
-    library: Option<LibraryCommands<H>>,
-    handlers: MenuHandlers,
-    libraries: OpenLibraryMenu,
-    presentations: Entity<Presentations>,
-    strings: Entity<Strings>,
-    theme: Entity<GpuiWindowTheme>,
+    parts: MenuBarParts<H>,
     anchors: [AnchorBounds; Menu::ALL.len()],
     /// The menu that the bar opened last, which the person may have closed since.
     opened: Option<(Menu, PresentationId)>,
@@ -136,7 +135,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> MenuBarParts<H> {
 impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
     pub(crate) fn new(parts: MenuBarParts<H>, window: &mut Window, cx: &mut App) -> Entity<Self> {
         bind_keys(cx);
-        let refresh = parts.refresh_libraries;
+        let refresh = parts.refresh_libraries.clone();
         cx.new(|cx| {
             let changes = [
                 cx.observe(&parts.presentations, |_, _, cx| cx.notify()),
@@ -149,17 +148,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
                     }
                 }),
             ];
-            Self {
-                library: parts.library,
-                handlers: parts.handlers,
-                libraries: parts.libraries,
-                presentations: parts.presentations,
-                strings: parts.strings,
-                theme: parts.theme,
-                anchors: Default::default(),
-                opened: None,
-                _changes: changes,
-            }
+            Self { parts, anchors: Default::default(), opened: None, _changes: changes }
         })
     }
 
@@ -168,32 +157,25 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
         element
             .on_action(window.listener_for(bar, |bar, run: &RunMenuCommand, window, cx| {
                 // A key whose command is off goes on to what else takes it.
-                if bar.enabled(&run.0, window, cx) {
-                    bar.run(run.0.clone(), window, cx);
-                } else {
+                if !bar.run(run.0.clone(), window, cx) {
                     cx.propagate();
                 }
+            }))
+            .on_action(window.listener_for(bar, |bar, _: &ToggleFullScreen, window, cx| {
+                bar.run(MenuCommand::FullScreen(!window.is_fullscreen()), window, cx);
             }))
             .on_action(window.listener_for(bar, |bar, _: &OpenMenuBar, window, cx| {
                 bar.open(Menu::Bae, true, window, cx);
             }))
     }
 
-    /// What `command`'s line and buttons show now.
+    /// What `command`'s line and buttons show now. A library's line takes its words and its check
+    /// mark from the library's row instead.
     pub fn command_state(&self, command: &MenuCommand, window: &Window, cx: &App) -> CommandState {
-        let checked = match command {
-            MenuCommand::RestoreOnLaunch(_) => {
-                self.handlers.restoring().is_some_and(|restore| (restore.restores)(cx))
-            }
-            MenuCommand::OpenLibrary(id) => self
-                .libraries
-                .libraries(cx)
-                .iter()
-                .any(|library| library.id == *id && library.is_active),
-            command => self.library.as_ref().is_some_and(|library| library.checked(command, cx)),
-        };
+        let checked =
+            self.parts.library.as_ref().is_some_and(|library| library.checked(command, cx));
         CommandState {
-            title: command.title(self.strings.read(cx), window),
+            title: command.title(self.parts.strings.read(cx)),
             enabled: self.enabled(command, window, cx),
             checked,
         }
@@ -201,9 +183,9 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
 
     /// Whether `command` can be used now.
     fn enabled(&self, command: &MenuCommand, window: &Window, cx: &App) -> bool {
-        let handled = || self.handlers.of(command).is_some();
-        let library = || self.library.as_ref();
-        let opens = || self.handlers.opens_libraries().is_some();
+        let handled = || self.parts.handlers.of(command).is_some();
+        let library = || self.parts.library.as_ref();
+        let opens = || self.parts.handlers.opens_libraries().is_some();
         match command {
             MenuCommand::Settings
             | MenuCommand::Quit
@@ -221,46 +203,57 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
             MenuCommand::RenameLibrary | MenuCommand::GoToNowPlaying => {
                 library().is_some_and(|library| library.enabled(command, cx)) && handled()
             }
-            MenuCommand::OpenLibrary(id) => opens() && self.libraries.lists(id, cx),
-            MenuCommand::OpenListed(place) => {
-                opens() && self.libraries.libraries(cx).len() > *place
-            }
+            MenuCommand::OpenLibrary(_) | MenuCommand::OpenListed(_) => opens(),
             MenuCommand::PreviousLibrary | MenuCommand::NextLibrary => {
-                opens() && library().is_some() && self.libraries.neighbors(cx).is_some()
+                opens() && library().is_some() && self.parts.libraries.neighbors(cx).is_some()
             }
-            MenuCommand::RestoreOnLaunch(_) => self.handlers.restoring().is_some(),
             MenuCommand::Edit(edit) => window.is_action_available(&*edit.action(), cx),
             MenuCommand::Close
             | MenuCommand::Minimize
-            | MenuCommand::Zoom
-            | MenuCommand::FullScreen => true,
+            | MenuCommand::Zoom(_)
+            | MenuCommand::FullScreen(_) => true,
             command => library().is_some_and(|library| library.enabled(command, cx)),
         }
     }
 
-    /// Run `command`, if it can still be used. The command carries what the person asked for, such
-    /// as the check mark to set.
-    fn run(&mut self, command: MenuCommand, window: &mut Window, cx: &mut Context<Self>) {
+    /// Run `command` if it can still be used, and answer whether it ran. The command carries what
+    /// the person asked for, such as the check mark to set.
+    fn run(&mut self, command: MenuCommand, window: &mut Window, cx: &mut Context<Self>) -> bool {
         // An *Edit* command goes to the field that has the keys as the menu closes.
         if let MenuCommand::Edit(edit) = command {
             window.dispatch_action(edit.action(), cx);
-            return;
+            return true;
         }
         if !self.enabled(&command, window, cx) {
-            return;
+            tracing::debug!("the menu command {command:?} is off, so it did not run");
+            return false;
         }
         match &command {
             MenuCommand::Close => window.dispatch_action(Box::new(CloseWindow), cx),
             MenuCommand::Minimize => window.minimize_window(),
-            MenuCommand::Zoom => window_frame::toggle_maximize(window),
-            MenuCommand::FullScreen => window.toggle_fullscreen(),
+            MenuCommand::Zoom(maximized) => {
+                if window.is_maximized() != *maximized {
+                    window_frame::toggle_maximize(window);
+                }
+            }
+            MenuCommand::FullScreen(full_screen) => {
+                if window.is_fullscreen() != *full_screen {
+                    window.toggle_fullscreen();
+                }
+            }
             MenuCommand::OpenLibrary(id) => self.open_library(id.clone(), window, cx),
             MenuCommand::OpenListed(place) => {
-                let id = self.libraries.libraries(cx)[*place].id.clone();
+                let row = self.parts.libraries.libraries(cx).get(*place);
+                let Some(id) = row.map(|library| library.id.clone()) else {
+                    tracing::debug!(
+                        "no library is listed at place {place}, so its key opened none"
+                    );
+                    return false;
+                };
                 self.open_library(id, window, cx);
             }
             MenuCommand::PreviousLibrary | MenuCommand::NextLibrary => {
-                let neighbors = self.libraries.neighbors(cx).expect("the command is on");
+                let neighbors = self.parts.libraries.neighbors(cx).expect("the command is on");
                 let id = if command == MenuCommand::NextLibrary {
                     neighbors.next_id.clone()
                 } else {
@@ -268,24 +261,33 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
                 };
                 self.open_library(id, window, cx);
             }
-            MenuCommand::RestoreOnLaunch(restores) => {
-                let restore = self.handlers.restoring().expect("the command is on");
-                (restore.set.clone())(*restores, window, cx);
+            MenuCommand::Settings
+            | MenuCommand::Quit
+            | MenuCommand::About
+            | MenuCommand::NewLibrary
+            | MenuCommand::ScanCode
+            | MenuCommand::EnterCode
+            | MenuCommand::ImportFolder
+            | MenuCommand::ShowLibrary
+            | MenuCommand::ShowImport
+            | MenuCommand::StorageManager
+            | MenuCommand::Search
+            | MenuCommand::CloseLibrary
+            | MenuCommand::OpenLibraryFolder
+            | MenuCommand::RenameLibrary
+            | MenuCommand::GoToNowPlaying => {
+                let handler = self.parts.handlers.of(&command).expect("the command is on").clone();
+                handler(window, cx);
             }
-            command => match self.handlers.of(command) {
-                Some(handler) => handler.clone()(window, cx),
-                None => self.library.as_ref().expect("the command is on").run(
-                    command,
-                    window.window_handle().window_id(),
-                    &self.strings,
-                    cx,
-                ),
-            },
+            command => {
+                self.parts.library.as_ref().expect("the command is on").run(command, window, cx);
+            }
         }
+        true
     }
 
     fn open_library(&self, id: String, window: &mut Window, cx: &mut App) {
-        let open = self.handlers.opens_libraries().expect("the command is on");
+        let open = self.parts.handlers.opens_libraries().expect("the command is on");
         open.clone()(id, window, cx);
     }
 
@@ -310,6 +312,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
             }
         });
         let id = self
+            .parts
             .presentations
             .update(cx, |stack, cx| stack.open_bar_menu(request, beside, window, cx));
         self.opened = id.map(|id| (menu, id));
@@ -317,7 +320,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
     }
 
     /// What `menu` lists, in order.
-    fn parts(&self, menu: Menu, window: &Window, cx: &App) -> Vec<Part> {
+    fn menu_parts(&self, menu: Menu, window: &Window, cx: &App) -> Vec<Part> {
         use EditCommand::*;
         use MenuCommand as Command;
         use Part::{Divider, Line};
@@ -368,7 +371,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
                 Line(Command::GoToNowPlaying),
                 Line(Command::ToggleQueue),
                 Divider,
-                Line(Command::FullScreen),
+                Line(Command::FullScreen(!window.is_fullscreen())),
             ],
             Menu::Playback => vec![
                 Line(Command::PlayPause),
@@ -380,21 +383,20 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
                 Part::Repeat,
                 Divider,
                 Line(Command::PauseBetweenSides(unchecked(Command::PauseBetweenSides(true)))),
-                Line(Command::RestoreOnLaunch(unchecked(Command::RestoreOnLaunch(true)))),
                 Divider,
                 Line(Command::ShuffleLibrary),
             ],
             Menu::Window => {
-                vec![Line(Command::Minimize), Line(Command::Zoom), Divider, Part::OpenWindows]
+                let zoom = Command::Zoom(!window.is_maximized());
+                vec![Line(Command::Minimize), Line(zoom), Divider, Part::OpenWindows]
             }
-            // The place of *Check for Updates…* is under *About bae*.
             Menu::Help => vec![Line(Command::About)],
         }
     }
 
     fn entries(&self, menu: Menu, window: &mut Window, cx: &mut Context<Self>) -> Vec<MenuEntry> {
         let mut entries = Vec::new();
-        for part in self.parts(menu, window, cx) {
+        for part in self.menu_parts(menu, window, cx) {
             match part {
                 Part::Line(command) => entries.push(self.line(command, window, cx)),
                 Part::Divider => entries.push(MenuEntry::Divider),
@@ -407,7 +409,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
     }
 
     fn repeat_submenu(&self, window: &mut Window, cx: &mut Context<Self>) -> MenuEntry {
-        let title = text!(self.strings.read(cx), Localizable, "Repeat").into_owned();
+        let title = text!(self.parts.strings.read(cx), Localizable, "Repeat").into_owned();
         let entries: Vec<_> =
             [BridgeRepeatMode::Off, BridgeRepeatMode::Context, BridgeRepeatMode::Track]
                 .into_iter()
@@ -434,9 +436,10 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> GpuiMenuItem {
-        let shortcut = command.keys().map(|keys| key_words(keys, self.strings.read(cx)));
-        let choose = window
-            .handler_for(&cx.entity(), move |bar, window, cx| bar.run(command.clone(), window, cx));
+        let shortcut = command.keys().map(|keys| key_words(keys, self.parts.strings.read(cx)));
+        let choose = window.handler_for(&cx.entity(), move |bar, window, cx| {
+            bar.run(command.clone(), window, cx);
+        });
         GpuiMenuItem::new(state.title, choose)
             .enabled(state.enabled)
             .checked(state.checked)
@@ -445,7 +448,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
 
     /// *Open Library*: each library by its name, then the neighbours of the open one.
     fn open_library_submenu(&self, window: &mut Window, cx: &mut Context<Self>) -> MenuEntry {
-        let strings = self.strings.read(cx);
+        let strings = self.parts.strings.read(cx);
         let title = text!(strings, Core, "ui.gpui.menu.open_library").into_owned();
         let mut entries = self.listed_libraries(window, cx);
         entries.push(MenuEntry::Divider);
@@ -461,33 +464,39 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
 
     /// A line for each library, or one that says why there is none.
     fn listed_libraries(&self, window: &mut Window, cx: &mut Context<Self>) -> Vec<MenuEntry> {
-        let strings = self.strings.read(cx);
-        let listed: Vec<_> = match self.libraries.listing(cx) {
+        let strings = self.parts.strings.read(cx);
+        let listed: Vec<_> = match self.parts.libraries.listing(cx) {
             LibraryListing::Loading => return vec![MenuEntry::Waiting],
             LibraryListing::Failed(error) => {
                 let line = error.display_error(strings).expect("a failed read has words");
                 return vec![MenuEntry::Note(line.line.into())];
             }
+            LibraryListing::Listed(listing) if !listing.has_libraries => {
+                let none = text!(strings, Core, "ui.gpui.menu.no_libraries").into_owned();
+                return vec![MenuEntry::Item(GpuiMenuItem::new(none, |_, _| {}).enabled(false))];
+            }
             LibraryListing::Listed(listing) => listing
                 .libraries
                 .iter()
-                .map(|library| (library.id.clone(), library.title(strings).into_owned()))
+                .map(|library| {
+                    let title = library.title(strings).into_owned();
+                    (library.id.clone(), title, library.is_active)
+                })
                 .collect(),
         };
-        if listed.is_empty() {
-            let none = text!(strings, Core, "ui.gpui.menu.no_libraries").into_owned();
-            return vec![MenuEntry::Item(GpuiMenuItem::new(none, |_, _| {}).enabled(false))];
-        }
         listed
             .into_iter()
             .enumerate()
-            .map(|(place, (id, name))| {
+            .map(|(place, (id, name, is_active))| {
                 let command = MenuCommand::OpenLibrary(id);
-                let mut state = self.command_state(&command, window, cx);
-                state.title = name.into();
+                let state = CommandState {
+                    title: name.into(),
+                    enabled: self.enabled(&command, window, cx),
+                    checked: is_active,
+                };
                 let keys = MenuCommand::OpenListed(place)
                     .keys()
-                    .map(|keys| key_words(keys, self.strings.read(cx)));
+                    .map(|keys| key_words(keys, self.parts.strings.read(cx)));
                 MenuEntry::Item(self.item(command, state, window, cx).shortcut(keys))
             })
             .collect()
@@ -495,32 +504,26 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
 }
 
 /// The app's open windows, `window` checked, each of which its line brings forward.
-fn open_windows(window: &mut Window, cx: &mut App) -> Vec<MenuEntry> {
+fn open_windows(window: &Window, cx: &App) -> Vec<MenuEntry> {
     let current = window.window_handle();
     cx.windows()
         .into_iter()
-        .map(|handle| {
-            let is_current = handle == current;
-            let title = if is_current {
-                window.window_title()
-            } else {
-                handle
-                    .update(cx, |_, window, _| window.window_title())
-                    .expect("an open window can be read")
+        .filter_map(|handle| {
+            let Some(title) = window_title(handle.window_id(), cx) else {
+                tracing::error!("an open window has no title, so the menu does not list it");
+                return None;
             };
-            MenuEntry::Item(
-                GpuiMenuItem::new(title, move |window, cx| {
-                    if handle == window.window_handle() {
-                        window.activate_window();
-                    } else {
-                        let raised = handle.update(cx, |_, window, _| window.activate_window());
-                        if let Err(error) = raised {
-                            tracing::debug!("a window closed while the menu was open: {error}");
-                        }
+            let item = GpuiMenuItem::new(title, move |window, cx| {
+                if handle == window.window_handle() {
+                    window.activate_window();
+                } else {
+                    let raised = handle.update(cx, |_, window, _| window.activate_window());
+                    if let Err(error) = raised {
+                        tracing::debug!("a window closed while the menu was open: {error}");
                     }
-                })
-                .checked(is_current),
-            )
+                }
+            });
+            Some(MenuEntry::Item(item.checked(handle == current)))
         })
         .collect()
 }
@@ -528,10 +531,10 @@ fn open_windows(window: &mut Window, cx: &mut App) -> Vec<MenuEntry> {
 impl<H: LibrarySessionHandle + LibraryCalls> Render for GpuiMenuBarContainer<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
-        let strings = self.strings.read(cx);
+        let strings = self.parts.strings.read(cx);
         let open = self
             .opened
-            .filter(|(_, id)| self.presentations.read(cx).is_open(*id))
+            .filter(|(_, id)| self.parts.presentations.read(cx).is_open(*id))
             .map(|(menu, _)| menu.place());
         let titles = Menu::ALL.map(|menu| menu.title(strings)).into();
         let direction = TextDirection::translated(strings);
@@ -544,7 +547,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> Render for GpuiMenuBarContainer<H> 
             anchors: self.anchors.to_vec(),
             press: Rc::new(press),
             direction,
-            theme: self.theme.read(cx).theme(),
+            theme: self.parts.theme.read(cx).theme(),
         }
     }
 }

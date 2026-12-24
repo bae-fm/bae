@@ -9,7 +9,20 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::PlaybackStore;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_services::ui_store::{self, UiStore};
-use gpui::{App, Entity, Window};
+use gpui::{App, Entity, Window, WindowId};
+
+/// Says in `window` what a play left out, or that it did not start.
+pub fn show_play_outcome(
+    outcome: BridgePlayOutcome,
+    ui: &Entity<UiStore>,
+    strings: &Entity<Strings>,
+    window: WindowId,
+    cx: &mut App,
+) {
+    if let Some(shown) = outcome.shown(strings.read(cx)) {
+        ui.update(cx, |ui, cx| ui.show_error(window, shown, None, cx));
+    }
+}
 
 /// Shows a failed call's error.
 pub(crate) type Report = Rc<dyn Fn(&BridgeError, &mut App)>;
@@ -86,9 +99,7 @@ impl Commands {
         let strings = self.strings.clone();
         let window_id = window.window_handle().window_id();
         self.run(play, window, cx, move |outcome, cx| {
-            if let Some(shown) = outcome.shown(strings.read(cx)) {
-                ui.update(cx, |ui, cx| ui.show_error(window_id, shown, None, cx));
-            }
+            show_play_outcome(outcome, &ui, &strings, window_id, cx);
         });
     }
 

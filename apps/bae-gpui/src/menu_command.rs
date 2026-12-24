@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{strings::Strings, text, BridgeRepeatMode};
 use bae_gpui_bae_kit_views::{control, focus, PRESENTED_CONTEXT};
 use bae_gpui_form_fields::{edit_actions, EDITOR_CONTEXT};
 use bae_gpui_services::ui_store::LibraryBrowserMode;
-use gpui::{Action, App, KeyBinding, KeyBindingContextPredicate, SharedString, Window};
+use gpui::{Action, App, KeyBinding, KeyBindingContextPredicate, SharedString};
 
 /// One command of the app's menus.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -37,7 +37,8 @@ pub enum MenuCommand {
     Search,
     GoToNowPlaying,
     ToggleQueue,
-    FullScreen,
+    /// Enter full screen (`true`) or leave it.
+    FullScreen(bool),
     PlayPause,
     NextTrack,
     PreviousTrack,
@@ -45,11 +46,10 @@ pub enum MenuCommand {
     CycleRepeat,
     Repeat(BridgeRepeatMode),
     PauseBetweenSides(bool),
-    RestoreOnLaunch(bool),
     ShuffleLibrary,
     Minimize,
-    /// Maximize the window, or restore a maximized one.
-    Zoom,
+    /// Maximize the window (`true`), or restore it.
+    Zoom(bool),
     About,
 }
 
@@ -90,7 +90,10 @@ gpui::actions!(
     bae,
     [
         /// Open the menu bar's first menu.
-        OpenMenuBar
+        OpenMenuBar,
+        /// Enter full screen, or leave it. Its key runs it, since a key shows no words that say
+        /// which of the two it does.
+        ToggleFullScreen
     ]
 );
 
@@ -161,7 +164,7 @@ impl MenuCommand {
             Self::Search => "/",
             Self::GoToNowPlaying => "ctrl-l",
             Self::ToggleQueue => "ctrl-shift-s",
-            Self::FullScreen => "f11",
+            Self::FullScreen(_) => "f11",
             Self::PlayPause => "space",
             Self::NextTrack => "ctrl-shift-right",
             Self::PreviousTrack => "ctrl-shift-left",
@@ -171,9 +174,8 @@ impl MenuCommand {
         })
     }
 
-    /// The command's words, which follow the window's state where the command
-    /// does the opposite in it.
-    pub(crate) fn title(&self, strings: &Strings, window: &Window) -> SharedString {
+    /// The command's words.
+    pub(crate) fn title(&self, strings: &Strings) -> SharedString {
         let words = match self {
             Self::Settings => text!(strings, Localizable, "Settings…"),
             Self::Quit => text!(strings, Localizable, "Quit bae"),
@@ -217,10 +219,8 @@ impl MenuCommand {
             Self::Search => text!(strings, Localizable, "Search"),
             Self::GoToNowPlaying => text!(strings, Localizable, "Go to Now Playing"),
             Self::ToggleQueue => text!(strings, Core, "ui.gpui.menu.toggle_queue"),
-            Self::FullScreen if window.is_fullscreen() => {
-                text!(strings, Core, "ui.gpui.menu.exit_full_screen")
-            }
-            Self::FullScreen => text!(strings, Core, "ui.gpui.menu.enter_full_screen"),
+            Self::FullScreen(true) => text!(strings, Core, "ui.gpui.menu.enter_full_screen"),
+            Self::FullScreen(false) => text!(strings, Core, "ui.gpui.menu.exit_full_screen"),
             Self::PlayPause => text!(strings, Core, "ui.gpui.menu.play_pause"),
             Self::NextTrack => text!(strings, Core, "ui.gpui.menu.next_track"),
             Self::PreviousTrack => text!(strings, Core, "ui.gpui.menu.previous_track"),
@@ -232,13 +232,10 @@ impl MenuCommand {
             Self::PauseBetweenSides(_) => {
                 text!(strings, Localizable, "Pause between sides and discs")
             }
-            Self::RestoreOnLaunch(_) => text!(strings, Localizable, "Restore on launch"),
             Self::ShuffleLibrary => text!(strings, Core, "ui.gpui.menu.shuffle_library"),
             Self::Minimize => text!(strings, Localizable, "Minimize"),
-            Self::Zoom if window.is_maximized() => {
-                text!(strings, Core, "ui.gpui.window.restore")
-            }
-            Self::Zoom => text!(strings, Core, "ui.gpui.window.maximize"),
+            Self::Zoom(true) => text!(strings, Core, "ui.gpui.window.maximize"),
+            Self::Zoom(false) => text!(strings, Core, "ui.gpui.window.restore"),
             Self::About => text!(strings, Localizable, "About bae"),
         };
         words.into_owned().into()
@@ -262,10 +259,10 @@ pub(crate) fn key_words(keys: &str, strings: &Strings) -> SharedString {
         .into()
 }
 
-/// The commands that the menu bar binds keys to, beside the libraries' keys.
+/// The commands that the menu bar binds keys to, beside the libraries' keys and full screen's.
 /// A text field binds the keys of the *Edit* commands, and the window binds
 /// *Close*'s.
-const BOUND: [(MenuCommand, Yields); 19] = [
+const BOUND: [(MenuCommand, Yields); 18] = [
     (MenuCommand::Settings, Yields::Presented),
     (MenuCommand::Quit, Yields::Presented),
     (MenuCommand::NewLibrary, Yields::Presented),
@@ -279,7 +276,6 @@ const BOUND: [(MenuCommand, Yields); 19] = [
     (MenuCommand::Search, Yields::Text),
     (MenuCommand::GoToNowPlaying, Yields::Presented),
     (MenuCommand::ToggleQueue, Yields::Presented),
-    (MenuCommand::FullScreen, Yields::Presented),
     (MenuCommand::PlayPause, Yields::Control),
     (MenuCommand::NextTrack, Yields::Text),
     (MenuCommand::PreviousTrack, Yields::Text),
@@ -329,6 +325,8 @@ pub(crate) fn bind_keys(cx: &mut App) {
     );
     let context = Yields::Presented.context();
     bindings.push(KeyBinding::new("f10", OpenMenuBar, Some(&context)));
+    let full_screen = MenuCommand::FullScreen(true).keys().expect("full screen has a key");
+    bindings.push(KeyBinding::new(full_screen, ToggleFullScreen, Some(&context)));
     cx.bind_keys(bindings);
 }
 

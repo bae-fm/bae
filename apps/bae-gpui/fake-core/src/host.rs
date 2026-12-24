@@ -216,6 +216,10 @@ pub struct FakeLibrary {
     pub tracks_of_choices: Option<Result<Vec<String>, BridgeError>>,
     /// What each start of playback answers.
     pub play: Option<Result<BridgePlayOutcome, BridgeError>>,
+    /// What each write of a playback setting answers.
+    pub playback_write: Option<Result<(), BridgeError>>,
+    /// What the playback read answers first.
+    pub playback: BridgePlaybackValueState,
     /// What each add to the queue answers.
     pub queue_add: Option<Result<Option<std::num::NonZeroU32>, BridgeError>>,
     /// What each other write of the queue answers, and what a reorder answers.
@@ -285,6 +289,8 @@ impl FakeLibrary {
             track_lists: FakeTrackLists { line: OwedAnswers::default(), range: None },
             tracks_of_choices: None,
             play: None,
+            playback_write: None,
+            playback: BridgePlaybackValueState::Stopped,
             queue_add: None,
             queue_edit: None,
             queue_move: None,
@@ -469,8 +475,12 @@ impl LibrarySessionHandle for FakeAppHandle {
     }
 
     fn playback(&self) -> Arc<FakePlayback> {
-        let play = self.settings.library.play.clone();
-        Arc::new(FakePlayback { line: self.settings.line.clone(), play, ..Default::default() })
+        let library = &self.settings.library;
+        Arc::new(FakePlayback {
+            line: self.settings.line.clone(),
+            write: library.playback_write.clone(),
+            play: library.play.clone(),
+        })
     }
 
     fn preview_audio(&self) -> Arc<FakePreviewAudio> {
@@ -539,8 +549,9 @@ impl LibrarySessionHandle for FakeAppHandle {
     }
 
     fn playback_sources(&self) -> PlaybackSources {
-        crate::fake_playback::stopped_sources(
+        crate::fake_playback::opening_sources(
             &self.settings.line,
+            self.settings.library.playback.clone(),
             self.settings.library.up_next.clone(),
             self.settings.library.repeat_mode.clone(),
         )

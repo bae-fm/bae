@@ -1,47 +1,14 @@
 //! The commands of the open library: off without it, and enabled and checked from its stores.
 
 use bae_gpui::{EditCommand, MenuCommand};
-use bae_gpui_bae_kit::{
-    BridgeAlbumAppearance, BridgeAlbumsList, BridgeAlbumsListRows, BridgeMemberRef,
-    BridgeMemberRole, BridgeRepeatMode,
-};
-use bae_gpui_fake_core::{
-    fake_album_page, fake_alone, FakeAlbumBrowse, FakeBridgeHost, FakeLibrary,
-};
+use bae_gpui_bae_kit::{BridgeMemberRef, BridgeMemberRole, BridgeRepeatMode};
+use bae_gpui_fake_core::{fake_alone, FakeBridgeHost};
 use bae_gpui_services::ui_store::LibraryBrowserMode;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
-use super::{handlers, open_menu_bar, Handled};
+use super::{handlers, library, open_menu_bar, Handled};
 use crate::FakeApp;
-
-/// A library with one album, which the queue repeats one track of, shown full width and paused
-/// between sides.
-fn library() -> FakeLibrary {
-    let mut library = FakeLibrary::new("library-1");
-    library.repeat_mode = BridgeRepeatMode::Track;
-    let config = library.config.as_mut().expect("the fixture has a config");
-    config.library_full_width = true;
-    config.pause_between_sides = true;
-    library.browse = FakeAlbumBrowse::new(
-        Default::default(),
-        |list| match list {
-            BridgeAlbumsList::AlbumGrid { .. } => BridgeAlbumsListRows::Albums {
-                rows: vec![BridgeAlbumAppearance {
-                    album: fake_album_page("album-1", "release-1").head.album,
-                    primary_release_unplayable: false,
-                    display_artist_line: None,
-                }],
-            },
-            BridgeAlbumsList::Artists { .. } => BridgeAlbumsListRows::Artists { rows: Vec::new() },
-            BridgeAlbumsList::Composers { .. } => {
-                BridgeAlbumsListRows::Composers { rows: Vec::new() }
-            }
-        },
-        Vec::new(),
-    );
-    library
-}
 
 #[gpui::test]
 async fn library_commands_need_the_library(_cx: &mut TestAppContext) {
@@ -89,14 +56,7 @@ async fn library_commands_follow_the_library(_cx: &mut TestAppContext) {
     assert_eq!(repeats, [false, false, true]);
 
     // Choose *Artists* in the *View* menu.
-    app.counted(WorkBudget::discrete("Open a menu of the bar"), |_| {
-        menu.input.click("menu-title-3")
-    });
-    menu.input.type_text("art");
-    app.settle().unwrap();
-    app.counted(WorkBudget::discrete("Choose a command in a menu"), |_| {
-        menu.input.shortcut("enter")
-    });
+    menu.choose(&mut app, "menu-title-3", "art");
     let modes =
         [LibraryBrowserMode::Albums, LibraryBrowserMode::Artists, LibraryBrowserMode::Composers]
             .map(|mode| menu.state(&mut app, Browse(mode)).checked);
@@ -165,16 +125,17 @@ async fn library_menu_commands_leave_a_fields_keys_to_it(_cx: &mut TestAppContex
     let calls = line.calls().len();
     app.counted(WorkBudget::discrete("Type a slash in a field"), |_| menu.input.type_text("/"));
     app.counted(WorkBudget::discrete("Type a space in a field"), |_| menu.input.type_text(" "));
-    menu.input.shortcut("ctrl-shift-right");
-    app.settle().unwrap();
+    app.counted(WorkBudget::discrete("Select a word in a field"), |_| {
+        menu.input.shortcut("ctrl-shift-right")
+    });
     assert_eq!(menu.field_text(&mut app), "/ ");
     assert!(handled.borrow().is_empty());
     assert_eq!(line.calls().len(), calls);
     app.finish();
 }
 
-#[gpui::test]
-async fn library_menu_commands_leave_a_sheets_keys_to_it(_cx: &mut TestAppContext) {
+/// `keys` does nothing while a sheet is over the window: no command runs and no window closes.
+async fn a_sheet_keeps(keys: &str) {
     let handled = Handled::default();
     let host = FakeBridgeHost::device_with_a_library();
     let line = host.line.clone();
@@ -184,13 +145,44 @@ async fn library_menu_commands_leave_a_sheets_keys_to_it(_cx: &mut TestAppContex
     menu.open_sheet(&mut app);
     app.settle().unwrap();
     let calls = line.calls().len();
-    for keys in ["space", "/", "ctrl-shift-n", "ctrl-shift-right", "f10"] {
-        menu.input.shortcut(keys);
-        app.settle().unwrap();
-    }
+    let windows = app.cx.windows().len();
+    app.counted(WorkBudget::discrete("Press a key that a sheet keeps"), |_| {
+        menu.input.shortcut(keys)
+    });
     assert!(handled.borrow().is_empty());
     assert_eq!(line.calls().len(), calls);
+    assert_eq!(app.cx.windows().len(), windows);
     app.finish();
+}
+
+#[gpui::test]
+async fn library_menu_commands_leave_space_to_a_sheet(_cx: &mut TestAppContext) {
+    a_sheet_keeps("space").await;
+}
+
+#[gpui::test]
+async fn library_menu_commands_leave_slash_to_a_sheet(_cx: &mut TestAppContext) {
+    a_sheet_keeps("/").await;
+}
+
+#[gpui::test]
+async fn library_menu_commands_leave_the_new_library_key_to_a_sheet(_cx: &mut TestAppContext) {
+    a_sheet_keeps("ctrl-shift-n").await;
+}
+
+#[gpui::test]
+async fn library_menu_commands_leave_the_next_track_key_to_a_sheet(_cx: &mut TestAppContext) {
+    a_sheet_keeps("ctrl-shift-right").await;
+}
+
+#[gpui::test]
+async fn library_menu_commands_leave_f10_to_a_sheet(_cx: &mut TestAppContext) {
+    a_sheet_keeps("f10").await;
+}
+
+#[gpui::test]
+async fn library_menu_commands_leave_the_close_key_to_a_sheet(_cx: &mut TestAppContext) {
+    a_sheet_keeps("ctrl-w").await;
 }
 
 #[gpui::test]
@@ -200,8 +192,7 @@ async fn library_menu_commands_leave_space_to_a_focused_button(_cx: &mut TestApp
     let mut menu = open_menu_bar(&mut app, handlers(&Handled::default())).await;
     menu.focus_button(&mut app);
     app.settle().unwrap();
-    menu.input.press_space();
-    app.settle().unwrap();
+    app.counted(WorkBudget::discrete("Press the focused button"), |_| menu.input.press_space());
     assert_eq!(menu.presses(&mut app), 1);
     app.finish();
 }

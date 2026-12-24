@@ -349,7 +349,8 @@ and *Quit bae* are under *bae*, and *About bae* is under *Help*. No menu offers
 Services or Hide commands, a help book, or the *Edit* menu's Find, spelling,
 substitution, transformation and speech submenus. *File* offers *Open library
 folder* where the Mac reveals the library in Finder. *Window* offers
-*Minimize*, *Maximize* or *Restore*, and each open window of the app.
+*Minimize*, *Maximize* or *Restore*, and each open window of the app. *Playback*
+has no *Restore on launch*.
 
 Each line shows its keys, with the names the keyboard prints in the app's
 language:
@@ -368,7 +369,7 @@ language:
 | *Library*, *Import*, *Storage manager* | Ctrl+1, Ctrl+2, Ctrl+0 |
 | *Search* | / |
 | *Go to Now Playing*, *Toggle queue* | Ctrl+L and Ctrl+Shift+S |
-| *Enter full screen* | F11 |
+| *Enter full screen*, *Exit full screen* | F11 |
 | *Play / pause* | Space |
 | *Next track*, *Previous track* | Ctrl+Shift+Right and Ctrl+Shift+Left |
 | *Mute*, *Cycle repeat mode* | Ctrl+Shift+M and Ctrl+R |
@@ -376,8 +377,9 @@ language:
 A focused text field takes slash, Space and Ctrl+Shift with Left or Right, a
 focused control takes Space, and an open menu, sheet or alert keeps every key.
 *Open library* lists the computer's libraries as the menu opens, with the open
-one checked, and keeps that order while the menu is open. A choice of a library
-that has gone since does nothing. bae reads the list again when the window
+one checked, and keeps that order while the menu is open. A choice opens that
+library by its id, so the open of a library that has gone since fails as any
+other open does. bae reads the list again when the window
 comes to the front. In place of the libraries, *Open library* shows that bae
 is reading the list, or why the read failed. A command is off while it cannot be used: each command for
 the library with no library open, *Rename library…* for a member, *Go to Now

@@ -3,20 +3,20 @@
 use std::{future::Future, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    bridge_next_repeat_mode, bridge_words::PlayOutcomeLine, strings::Strings, BridgeConfig,
-    BridgeError, BridgePlayOutcome, BridgePlaybackValueState, BridgeRepeatMode,
+    bridge_next_repeat_mode, strings::Strings, BridgeConfig, BridgeError, BridgePlaybackValueState,
+    BridgeRepeatMode,
 };
 use bae_gpui_bae_kit_services::{
-    answer_command, CommandAnswer, Library, LibraryCalls, LibrarySessionHandle, Playback,
-    PlaybackReadings, PlaybackSettings, SyncNudges,
+    Library, LibraryCalls, LibrarySessionHandle, Playback, PlaybackReadings, PlaybackSettings,
+    SyncNudges,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::Pasteboard;
-use bae_gpui_library_kit::LibraryBrowseSession;
-use bae_gpui_services::ui_store::UiStore;
-use gpui::{App, Entity, WindowId};
+use bae_gpui_library_kit::{show_play_outcome, LibraryBrowseSession};
+use bae_gpui_services::ui_store::{self, UiStore};
+use gpui::{App, Entity, Window};
 
-use crate::{app_service::failure_report, menu_command::MenuCommand};
+use crate::menu_command::MenuCommand;
 
 /// The state of the open library's commands, read from its stores, which the menus, their keys and
 /// the buttons of the same commands share.
@@ -27,6 +27,7 @@ pub(crate) struct LibraryCommands<H: LibrarySessionHandle + LibraryCalls> {
     browse: Entity<LibraryBrowseSession>,
     ui: Entity<UiStore>,
     self_is_admin: Entity<bool>,
+    strings: Entity<Strings>,
     unanswered: UnansweredCount,
 }
 
@@ -38,9 +39,10 @@ impl<H: LibrarySessionHandle + LibraryCalls> LibraryCommands<H> {
         browse: Entity<LibraryBrowseSession>,
         ui: Entity<UiStore>,
         self_is_admin: Entity<bool>,
+        strings: Entity<Strings>,
         unanswered: UnansweredCount,
     ) -> Self {
-        Self { library, playback, config, browse, ui, self_is_admin, unanswered }
+        Self { library, playback, config, browse, ui, self_is_admin, strings, unanswered }
     }
 
     /// Whether `command`, one that acts on the library, can be used now.
@@ -72,14 +74,8 @@ impl<H: LibrarySessionHandle + LibraryCalls> LibraryCommands<H> {
     }
 
     /// Carry out `command`, which the stores can do with no window of its own, and show a failure
-    /// in the window `window`.
-    pub(crate) fn run(
-        &self,
-        command: &MenuCommand,
-        window: WindowId,
-        strings: &Entity<Strings>,
-        cx: &mut App,
-    ) {
+    /// in `window`.
+    pub(crate) fn run(&self, command: &MenuCommand, window: &Window, cx: &mut App) {
         match command {
             MenuCommand::PlayPause => {
                 self.library.playback().play_pause(self.playback.now_playing(cx));
@@ -92,17 +88,17 @@ impl<H: LibrarySessionHandle + LibraryCalls> LibraryCommands<H> {
             }
             MenuCommand::CycleRepeat => {
                 let next = bridge_next_repeat_mode(self.required_settings(cx).repeat_mode);
-                self.set_repeat_mode(next, window, strings, cx);
+                self.set_repeat_mode(next, window, cx);
             }
-            MenuCommand::Repeat(mode) => self.set_repeat_mode(mode.clone(), window, strings, cx),
-            MenuCommand::ShuffleLibrary => self.shuffle(window, strings, cx),
+            MenuCommand::Repeat(mode) => self.set_repeat_mode(mode.clone(), window, cx),
+            MenuCommand::ShuffleLibrary => self.shuffle(window, cx),
             MenuCommand::PauseBetweenSides(enabled) => {
                 let write = self.library.playback().set_pause_between_sides(*enabled);
-                self.write("set pause between sides", write, window, strings, cx);
+                self.call(write, window, cx, |(), _| {});
             }
             MenuCommand::FullWidth(enabled) => {
                 let write = self.library.set_library_full_width(*enabled);
-                self.write("set the library's full width", write, window, strings, cx);
+                self.call(write, window, cx, |(), _| {});
             }
             MenuCommand::Browse(mode) => self.ui.update(cx, |ui, cx| {
                 ui.navigate_to_library_root(cx);
@@ -127,62 +123,30 @@ impl<H: LibrarySessionHandle + LibraryCalls> LibraryCommands<H> {
         self.playback_settings(cx).expect("a playback setting command ran before core said them")
     }
 
-    fn set_repeat_mode(
-        &self,
-        mode: BridgeRepeatMode,
-        window: WindowId,
-        strings: &Entity<Strings>,
-        cx: &mut App,
-    ) {
+    fn set_repeat_mode(&self, mode: BridgeRepeatMode, window: &Window, cx: &mut App) {
         let write = self.library.playback().set_repeat_mode(mode);
-        self.write("set the repeat mode", write, window, strings, cx);
+        self.call(write, window, cx, |(), _| {});
     }
 
-    fn write(
-        &self,
-        operation: &'static str,
-        write: impl Future<Output = Result<(), BridgeError>> + 'static,
-        window: WindowId,
-        strings: &Entity<Strings>,
-        cx: &mut App,
-    ) {
-        let report = failure_report(&self.ui, strings, window);
-        // The UI store outlives each view of the menus, and a command goes on once sent.
-        self.ui.update(cx, |_, cx| {
-            answer_command(&self.unanswered, write, cx, move |_, answer, cx| {
-                if let CommandAnswer::Failed(error) = answer {
-                    report(operation, &error, cx);
-                }
-            })
-            .detach();
-        });
-    }
-
-    fn shuffle(&self, window: WindowId, strings: &Entity<Strings>, cx: &mut App) {
+    fn shuffle(&self, window: &Window, cx: &mut App) {
         let play = self.library.playback().play_library_shuffled();
-        let report = failure_report(&self.ui, strings, window);
-        let (ui, strings) = (self.ui.clone(), strings.clone());
-        self.ui.update(cx, |_, cx| {
-            answer_command(&self.unanswered, play, cx, move |_, answer, cx| match answer {
-                CommandAnswer::Returned(outcome) => {
-                    show_outcome(outcome, &ui, &strings, window, cx)
-                }
-                CommandAnswer::Failed(error) => report("shuffle the library", &error, cx),
-            })
-            .detach();
+        let (ui, strings) = (self.ui.clone(), self.strings.clone());
+        let window_id = window.window_handle().window_id();
+        self.call(play, window, cx, move |outcome, cx| {
+            show_play_outcome(outcome, &ui, &strings, window_id, cx);
         });
     }
-}
 
-/// Say what a play left out, or that it had nothing to play.
-fn show_outcome(
-    outcome: BridgePlayOutcome,
-    ui: &Entity<UiStore>,
-    strings: &Entity<Strings>,
-    window: WindowId,
-    cx: &mut App,
-) {
-    if let Some(line) = outcome.shown(strings.read(cx)) {
-        ui.update(cx, |ui, cx| ui.show_error(window, line, None, cx));
+    /// Make `call`, which goes on whether or not the menus stay, and show a failure in `window`.
+    fn call<T: 'static>(
+        &self,
+        call: impl Future<Output = Result<T, BridgeError>> + 'static,
+        window: &Window,
+        cx: &mut App,
+        done: impl FnOnce(T, &mut App) + 'static,
+    ) {
+        let window = window.window_handle().window_id();
+        ui_store::run_command(&self.unanswered, &self.ui, &self.strings, window, call, cx, done)
+            .detach();
     }
 }

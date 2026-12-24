@@ -2,6 +2,8 @@
 
 use gpui::{actions, App, Div, ElementId, FocusHandle, InteractiveElement, KeyBinding, Window};
 
+use crate::PRESENTED_CONTEXT;
+
 actions!(
     bae,
     [FocusNext, FocusPrevious, CloseWindow, ToggleWindowMaximized, ConfirmControl, Leaving]
@@ -12,10 +14,12 @@ pub const WINDOW: &str = "BaeWindow";
 
 /// Install the app's keyboard bindings.
 pub fn bind_keys(cx: &mut App) {
+    // A menu, a sheet and an alert keep the key that closes the window.
+    let unpresented = format!("{WINDOW} && !{PRESENTED_CONTEXT}");
     cx.bind_keys([
         KeyBinding::new("tab", FocusNext, Some(WINDOW)),
         KeyBinding::new("shift-tab", FocusPrevious, Some(WINDOW)),
-        KeyBinding::new("ctrl-w", CloseWindow, Some(WINDOW)),
+        KeyBinding::new("ctrl-w", CloseWindow, Some(&unpresented)),
         KeyBinding::new("enter", ConfirmControl, Some(WINDOW)),
     ]);
 }

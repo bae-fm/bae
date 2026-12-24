@@ -6,15 +6,19 @@ use std::{
     rc::Rc,
 };
 
-use bae_gpui::{CommandState, GpuiMenuBarContainer, MenuCommand, MenuHandlers};
+use bae_gpui::{set_window_title, CommandState, GpuiMenuBarContainer, MenuCommand, MenuHandlers};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiWindowTheme};
+use bae_gpui_bae_kit::{
+    BridgeAlbumAppearance, BridgeAlbumsList, BridgeAlbumsListRows, BridgeRepeatMode,
+};
 use bae_gpui_bae_kit_views::{
     control::Control, focus, view_work_counter::ViewWorkCounter, PresentationId, Presentations,
     SheetRequest,
 };
-use bae_gpui_fake_core::FakeAppHandle;
+use bae_gpui_fake_core::{fake_album_page, FakeAlbumBrowse, FakeAppHandle, FakeLibrary};
 use bae_gpui_form_fields::{EditorOptions, InputKind, TextEditor};
+use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, AppContext, Context, Entity, FocusHandle, Focusable, InteractiveElement, IntoElement,
     ParentElement, Render, Role, Styled, Window, WindowHandle,
@@ -30,6 +34,37 @@ mod menu_bar_interaction_tests;
 
 #[path = "menu_bar/open_library_menu_tests.rs"]
 mod open_library_menu_tests;
+
+#[path = "menu_bar/store_command_tests.rs"]
+mod store_command_tests;
+
+/// A library with one album, which the queue repeats one track of, shown full width and paused
+/// between sides.
+pub(crate) fn library() -> FakeLibrary {
+    let mut library = FakeLibrary::new("library-1");
+    library.repeat_mode = BridgeRepeatMode::Track;
+    let config = library.config.as_mut().expect("the fixture has a config");
+    config.library_full_width = true;
+    config.pause_between_sides = true;
+    library.browse = FakeAlbumBrowse::new(
+        Default::default(),
+        |list| match list {
+            BridgeAlbumsList::AlbumGrid { .. } => BridgeAlbumsListRows::Albums {
+                rows: vec![BridgeAlbumAppearance {
+                    album: fake_album_page("album-1", "release-1").head.album,
+                    primary_release_unplayable: false,
+                    display_artist_line: None,
+                }],
+            },
+            BridgeAlbumsList::Artists { .. } => BridgeAlbumsListRows::Artists { rows: Vec::new() },
+            BridgeAlbumsList::Composers { .. } => {
+                BridgeAlbumsListRows::Composers { rows: Vec::new() }
+            }
+        },
+        Vec::new(),
+    );
+    library
+}
 
 /// The window the menu bar stands in.
 pub(crate) struct MenuStage {
@@ -132,6 +167,7 @@ pub(crate) async fn open_menu_bar(app: &mut FakeApp, handlers: MenuHandlers) -> 
                 )
             });
             window.focus(&focus, cx);
+            set_window_title(window, "Menu", cx);
             // The test closes the window as the app's last step.
             window.on_window_should_close(cx, |_, _| true);
             let button = cx.focus_handle();
@@ -150,6 +186,17 @@ pub(crate) async fn open_menu_bar(app: &mut FakeApp, handlers: MenuHandlers) -> 
 }
 
 impl MenuWindow {
+    /// Open the menu at the title `title` of the bar and choose the line whose words start with
+    /// `words`.
+    pub(crate) fn choose(&mut self, app: &mut FakeApp, title: &'static str, words: &str) {
+        app.counted(WorkBudget::discrete("Open a menu of the bar"), |_| self.input.click(title));
+        self.input.type_text(words);
+        app.settle().unwrap();
+        app.counted(WorkBudget::discrete("Choose a command in a menu"), |_| {
+            self.input.shortcut("enter")
+        });
+    }
+
     pub(crate) fn state(&self, app: &mut FakeApp, command: MenuCommand) -> CommandState {
         self.handle
             .update(&mut app.cx, |stage, window, cx| {

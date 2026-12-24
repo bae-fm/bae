@@ -178,7 +178,7 @@ fn notice_root(
     window: &mut Window,
     cx: &mut App,
 ) -> gpui::Entity<LaunchNotice> {
-    window.set_window_title(edition.name());
+    crate::window_titles::set_window_title(window, edition.name(), cx);
     if let Some(dismiss) = dismiss.clone() {
         window.on_window_should_close(cx, move |_, _| dismiss());
     }

@@ -21,6 +21,7 @@ mod startup_failure;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 pub mod updates;
 mod window_frame;
+mod window_titles;
 
 pub use application_services::ApplicationServices;
 pub use launch_notice::show_launch_error;
@@ -34,6 +35,7 @@ pub use menu_handlers::MenuHandlers;
 pub use window_frame::{
     CompanionPlacement, CompanionWindow, WindowFrameAutosave, WindowPlacementError,
 };
+pub use window_titles::set_window_title;
 
 #[cfg(any(test, feature = "test-utils"))]
 use bae_gpui_bae_kit::BridgeScreen;
@@ -327,7 +329,7 @@ fn window_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     focus::bind_keys(cx);
     let bundled_fonts = font_failure.is_none();
     move |window, cx| {
-        window.set_window_title(WINDOW_TITLE);
+        window_titles::set_window_title(window, WINDOW_TITLE, cx);
         let theme = window_theme(window, cx);
         let opening = match (&font_failure, &locale_failure) {
             (None, None) => AppScreen::Loading(LoadingWork::FindingLibraries),

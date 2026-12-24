@@ -46,7 +46,10 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             })
         };
         let parts = MenuBarParts::new(
-            self.lifecycle.service.as_ref().map(|service| service.library_commands(cx)),
+            self.lifecycle
+                .service
+                .as_ref()
+                .map(|service| service.library_commands(self.strings.clone(), cx)),
             handlers,
             OpenLibraryMenu::new(listing),
             refresh,

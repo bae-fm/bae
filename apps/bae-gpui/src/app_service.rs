@@ -354,7 +354,11 @@ fn scan_alert(ui: &Entity<UiStore>, window: WindowId) -> impl Fn(DisplayError, &
 
 impl<H: DesktopServices + LibraryCalls> AppService<H> {
     /// The open library's commands, over its stores.
-    pub(super) fn library_commands(&self, cx: &App) -> LibraryCommands<H> {
+    pub(super) fn library_commands(
+        &self,
+        strings: Entity<Strings>,
+        cx: &App,
+    ) -> LibraryCommands<H> {
         LibraryCommands::new(
             self.library.clone(),
             self.shared.playback_readings(),
@@ -362,6 +366,7 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
             self.browse.clone(),
             self.ui_store.clone(),
             self.shared.membership_store().read(cx).self_is_admin().clone(),
+            strings,
             self.unanswered.clone(),
         )
     }

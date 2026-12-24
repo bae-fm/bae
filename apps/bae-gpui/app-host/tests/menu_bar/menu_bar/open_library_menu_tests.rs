@@ -1,6 +1,5 @@
 //! *File ▸ Open Library* lists the libraries as it opens, and keeps them while it is open.
 
-use bae_gpui::MenuCommand;
 use bae_gpui_bae_kit::{bridge_words::LocalizedFailure, BridgeError, BridgeErrorCategory};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 use bae_gpui_work_budgets::WorkBudget;
@@ -37,10 +36,9 @@ async fn open_library_follows_the_libraries(_cx: &mut TestAppContext) {
     app.settle().unwrap();
     let mut menu = open_menu_bar(&mut app, handlers(&handled)).await;
 
-    assert!(menu.state(&mut app, MenuCommand::OpenLibrary("library-1".into())).checked);
-    assert!(!menu.state(&mut app, MenuCommand::OpenLibrary("library-2".into())).checked);
-    menu.input.shortcut("ctrl-shift-2");
-    app.settle().unwrap();
+    app.counted(WorkBudget::discrete("Open a library by its key"), |_| {
+        menu.input.shortcut("ctrl-shift-2")
+    });
     assert_eq!(handled.borrow_mut().drain(..).collect::<Vec<_>>(), ["open library-2"]);
 
     // The window coming to the front reads the listing again, and the answer arrives while the
@@ -57,13 +55,21 @@ async fn open_library_follows_the_libraries(_cx: &mut TestAppContext) {
         assert!(shows(&mut menu, words), "{words}");
     }
     menu.input.shortcut("down");
-    menu.input.shortcut("enter");
     app.settle().unwrap();
-    assert_eq!(*handled.borrow(), Vec::<String>::new(), "the library has gone");
+    app.counted(WorkBudget::discrete("Choose a command in a menu"), |_| {
+        menu.input.shortcut("enter")
+    });
+    // The open answers for a library that has gone.
+    assert_eq!(handled.borrow_mut().drain(..).collect::<Vec<_>>(), ["open library-2"]);
 
     open_submenu(&mut app, &mut menu);
     assert!(shows(&mut menu, "Home"));
     assert!(!shows(&mut menu, "Work"));
+    // The open library's line is checked.
+    menu.input.activate_accessibility();
+    app.settle().unwrap();
+    let home = menu.input.accessible_node("MenuItemRadio", "Home");
+    assert_eq!(home["aria"]["toggled"], "True", "{home}");
     menu.input.shortcut("escape");
     menu.input.shortcut("escape");
     app.settle().unwrap();

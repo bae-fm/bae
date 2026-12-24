@@ -11,8 +11,9 @@ use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::{OwedAnswers, PullQueue};
 
-pub(super) fn stopped_sources(
+pub(super) fn opening_sources(
     line: &OwedAnswers,
+    state: BridgePlaybackValueState,
     up_next: Result<Vec<BridgeQueueEntry>, BridgeError>,
     repeat_mode: BridgeRepeatMode,
 ) -> PlaybackSources {
@@ -21,7 +22,7 @@ pub(super) fn stopped_sources(
             line,
             "subscribe_playback_values",
             BridgePlaybackValues {
-                state: BridgePlaybackValueState::Stopped,
+                state,
                 volume: 1.,
                 is_muted: false,
                 remote: BridgeRemotePlayback::Local,

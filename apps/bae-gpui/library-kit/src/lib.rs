@@ -8,7 +8,7 @@ mod library_row;
 mod listed_track_actions;
 mod queue_actions;
 
-pub use commands::Commands;
+pub use commands::{show_play_outcome, Commands};
 pub use delete_confirmations::{
     delete_album_confirmation, delete_playlist_confirmation, delete_release_confirmation,
 };

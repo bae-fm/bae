@@ -15,7 +15,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 13] = [
     }),
     component("gpui.component.menu-item.plain", |_, cx| menu(vec![item("Only me")], None, cx)),
     component("gpui.component.menu-item.with-keys", |_, cx| {
-        let keyed = GpuiMenuItem::new("Import folder…", |_, _| {}).shortcut(Some("Ctrl+I".into()));
+        let keyed = GpuiMenuItem::new("Only me", |_, _| {}).shortcut(Some("Ctrl+I".into()));
         menu(vec![MenuEntry::Item(keyed)], None, cx)
     }),
     component("gpui.component.menu-item.checked", |_, cx| menu(vec![checked("Only me")], None, cx)),
