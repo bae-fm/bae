@@ -1,6 +1,7 @@
 use bae_gpui_bae_kit::theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme};
 use bae_gpui_components::{CommittedTextField, EditingCommitCommands};
 use bae_gpui_form_fields::{EditorOptions, FieldChrome};
+use bae_gpui_services::commit_fields::Stored;
 use futures_util::future::Shared;
 use gpui::{
     div, px, App, AppContext, Context, Entity, IntoElement, ParentElement, Pixels, Render, Styled,
@@ -38,7 +39,7 @@ impl GpuiInlineField {
         value: String,
         theme: Entity<GpuiWindowTheme>,
         commands: &EditingCommitCommands,
-        save: impl Fn(String, &mut Window, &mut App) -> Shared<Task<()>> + 'static,
+        save: impl Fn(String, &mut Window, &mut App) -> Shared<Task<Stored>> + 'static,
         window: &mut Window,
         cx: &mut App,
     ) -> Self {

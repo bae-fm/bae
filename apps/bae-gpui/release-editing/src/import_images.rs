@@ -36,13 +36,23 @@ pub type OpenCover = Rc<dyn Fn(BridgeCoverKey, &mut Window, &mut App)>;
 #[derive(Clone)]
 pub enum ImportImageList {
     /// A folder's pictures, at the versions the scan read. A click names one by its file id.
-    Folder { images: Rc<[BridgeMappingImage]>, open: OpenFile },
+    Folder { key: Vec<u8>, images: Rc<[BridgeMappingImage]>, open: OpenFile },
     /// The pictures among a library release's files.
     Release { release_id: String, images: Rc<[BridgeReleaseImage]>, open: OpenCover },
 }
 
+/// Whose pictures a list shows.
+#[derive(Clone, PartialEq, Eq)]
+pub enum PictureOrigin {
+    /// The folder of the candidate with this key.
+    Folder(Vec<u8>),
+    /// The library release with this id.
+    Release(String),
+}
+
 /// What a drag of a picture carries to the cover well.
 pub struct PictureDrag {
+    pub origin: PictureOrigin,
     pub file_id: String,
 }
 
@@ -63,9 +73,16 @@ struct Picture {
 }
 
 impl ImportImageList {
+    fn origin(&self) -> PictureOrigin {
+        match self {
+            Self::Folder { key, .. } => PictureOrigin::Folder(key.clone()),
+            Self::Release { release_id, .. } => PictureOrigin::Release(release_id.clone()),
+        }
+    }
+
     fn pictures(&self) -> Vec<Picture> {
         match self {
-            Self::Folder { images, open } => images
+            Self::Folder { images, open, .. } => images
                 .iter()
                 .map(|image| {
                     let (open, file_id) = (open.clone(), image.file_id.clone());
@@ -101,11 +118,12 @@ impl<H: ImageCore> RenderOnce for GpuiImportImages<H> {
         let title = text!(self.strings.read(cx), Localizable, "Images").into_owned();
         let heading = GpuiFormHeading { title: title.into(), theme: self.theme };
         let direction = TextDirection::translated(self.strings.read(cx));
+        let origin = self.list.origin();
         let tiles: Vec<AnyElement> = self
             .list
             .pictures()
             .into_iter()
-            .map(|picture| self.tile(picture, window, cx))
+            .map(|picture| self.tile(picture, origin.clone(), window, cx))
             .collect();
         let row = direction.row(div()).flex_wrap().items_start().gap(ThemeSpace::RELATED);
         div()
@@ -128,7 +146,13 @@ impl<H: ImageCore> GpuiImportImages<H> {
         Self { list, images, strings, theme }
     }
 
-    fn tile(&self, picture: Picture, window: &mut Window, cx: &mut App) -> AnyElement {
+    fn tile(
+        &self,
+        picture: Picture,
+        origin: PictureOrigin,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
         let Picture { file_id, name, source, open } = picture;
         let id = |part: &str| {
             ElementId::from(SharedString::from(format!("import-image-{part}-{file_id}")))
@@ -164,7 +188,7 @@ impl<H: ImageCore> GpuiImportImages<H> {
             .child(button)
             .child(ring)
             .tooltip(help_tip(name, self.theme))
-            .on_drag(PictureDrag { file_id }, move |drag, _, _, cx| {
+            .on_drag(PictureDrag { origin, file_id }, move |drag, _, _, cx| {
                 let preview = DragPreview {
                     artwork,
                     id: SharedString::from(format!("import-image-drag-{}", drag.file_id)).into(),

@@ -1,0 +1,71 @@
+//! Applying metadata to a found folder while one of its fields has the focus.
+
+use bae_gpui_bae_kit::BridgeMetadataPresentation;
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::TestAppContext;
+
+use super::import_folder_stage::{FolderStage, Reads, FIRST};
+use crate::import_fixtures::candidate_summary;
+
+/// Types a title into the field with the focus, which nothing has stored yet.
+async fn typing_a_title() -> FolderStage {
+    let mut stage = FolderStage::showing_a_draft().await;
+    stage.window.input("Focus the album title", |input| input.click("album-title"));
+    stage.window.input("Select it", |input| input.visual.simulate_keystrokes("ctrl-a"));
+    stage.type_text("Typed Before Applying");
+    stage
+}
+
+/// The calls that store a field and that apply metadata, in the order the pane made them.
+fn writes(stage: &FolderStage, applying: &'static str) -> Vec<String> {
+    let calls = stage.window.app.host.line.calls().into_iter().map(|call| call.name);
+    calls.filter(|name| *name == "set_candidate_edit_field" || *name == applying).collect()
+}
+
+/// Core answers with the draft the metadata was applied to.
+fn answer_applied(stage: &mut FolderStage) {
+    let applied = candidate_summary("Applied Album Title", "1987");
+    stage.window.app.counted(WorkBudget::discrete("Core answers the draft"), |_| {
+        stage.candidates.summary.answer(FIRST.to_vec(), Some(applied));
+    });
+    assert!(stage.fills("Applied Album Title"));
+    assert!(!stage.fills("Typed Before Applying"));
+}
+
+#[gpui::test]
+async fn applying_file_metadata_replaces_the_focused_field(_cx: &mut TestAppContext) {
+    let mut stage = typing_a_title().await;
+
+    stage
+        .window
+        .input("Open the Metadata menu", |input| input.click("release-editor-identify-metadata"));
+    stage.window.input("Reset to file metadata", |input| input.click("menu-line-0"));
+    stage.confirm();
+
+    assert_eq!(
+        writes(&stage, "read_candidate_file_tags"),
+        ["set_candidate_edit_field", "read_candidate_file_tags"]
+    );
+    answer_applied(&mut stage);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn applying_a_picks_metadata_replaces_the_focused_field(_cx: &mut TestAppContext) {
+    let mut stage = typing_a_title().await;
+
+    stage.open_find_online("Search", "release-editor-identify-search");
+    stage.window.input("Back to identification", |input| input.click("find-online-automatic"));
+    stage.pick_a_pressing();
+
+    assert_eq!(
+        writes(&stage, "select_candidate_release"),
+        ["set_candidate_edit_field", "select_candidate_release"]
+    );
+    let head = Reads::draft(FIRST, "", BridgeMetadataPresentation::Draft).head;
+    stage.window.app.counted(WorkBudget::discrete("The pick is stored"), |_| {
+        stage.candidates.head.answer(FIRST.to_vec(), Some(head));
+    });
+    answer_applied(&mut stage);
+    stage.finish();
+}

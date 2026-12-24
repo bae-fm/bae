@@ -1,16 +1,17 @@
 use std::{cell::RefCell, rc::Rc};
 
+use bae_gpui_services::commit_fields::Stored;
 use gpui::{App, AppContext, Entity, EventEmitter, Task};
 
 /// One request to finish the active field edits of a form. Each field that takes it adds the
 /// wait for its writes.
 #[derive(Clone, Default)]
 pub(crate) struct CommitRequest {
-    writes: Rc<RefCell<Vec<Task<()>>>>,
+    writes: Rc<RefCell<Vec<Task<Stored>>>>,
 }
 
 impl CommitRequest {
-    pub(crate) fn add(&self, write: Task<()>) {
+    pub(crate) fn add(&self, write: Task<Stored>) {
         self.writes.borrow_mut().push(write);
     }
 }
@@ -35,16 +36,20 @@ impl EditingCommitCommands {
         &self.requests
     }
 
-    /// Sends the text of the field with the focus, and answers once the fields' writes have.
-    pub fn commit_active_edits(&self, cx: &mut App) -> Task<()> {
+    /// Sends the text of the field with the focus, and answers once the fields' writes have:
+    /// whether core stored each, as [`CommittedTextField::drain`](crate::CommittedTextField::drain)
+    /// counts them.
+    pub fn commit_active_edits(&self, cx: &mut App) -> Task<Stored> {
         let request = CommitRequest::default();
         self.requests.update(cx, |_, cx| cx.emit(request.clone()));
         // The fields take the request before this task first runs.
         cx.spawn(async move |_| {
             let writes = std::mem::take(&mut *request.writes.borrow_mut());
+            let mut stored = Ok(());
             for write in writes {
-                write.await;
+                stored = stored.and(write.await);
             }
+            stored
         })
     }
 }

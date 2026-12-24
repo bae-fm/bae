@@ -12,6 +12,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter};
 use bae_gpui_components::{CommittedTextField, FieldNote, GpuiTextField, GpuiToken};
 use bae_gpui_form_fields::{BoxedField, EditorOptions, InputKind, TextEditor};
+use bae_gpui_services::commit_fields::Stored;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, prelude::FluentBuilder, px, App, AppContext, Context, Entity, FocusHandle, IntoElement,
@@ -104,10 +105,11 @@ impl Fixture {
                     move |text, _, cx| {
                         sent.borrow_mut().push(text);
                         let Some(held) = held.clone() else {
-                            return Task::ready(());
+                            return Task::ready(Ok(()));
                         };
                         cx.spawn(async move |_| {
                             held.recv().await.expect("the test answers each write");
+                            Ok(())
                         })
                     },
                     window,
@@ -144,7 +146,7 @@ impl Fixture {
         self.app.settle().unwrap();
     }
 
-    fn drain(&mut self) -> Task<()> {
+    fn drain(&mut self) -> Task<Stored> {
         let done = self
             .app
             .cx
@@ -221,7 +223,7 @@ async fn pending_edit_drains_once_before_blur(_cx: &mut TestAppContext) {
     let mut fixture = Fixture::open("Home music".into(), None, AccentChoice::Mint).await;
     fixture.input("Focus the name field", |window| window.click("name"));
     fixture.input("Edit the name", |window| window.type_text("A"));
-    fixture.drain().await;
+    fixture.drain().await.expect("the name is stored");
     fixture.blur();
     fixture.advance(400);
     assert_eq!(&*fixture.commits.borrow(), &[fixture.text()]);
@@ -377,7 +379,7 @@ async fn assert_a_drain_waits_for_a_turned_off_field(input: InputKind) {
         .cx
         .foreground_executor()
         .spawn(async move {
-            drain.await;
+            drain.await.expect("the text is stored");
             mark.set(true);
         })
         .detach();

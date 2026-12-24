@@ -53,6 +53,7 @@ macro_rules! candidate_pane {
         head: $head_read:ident => $head_value:ty;
         $($part:ident: $read:ident => $value:ty),+ $(,)?
     ) => {
+        #[derive(Clone)]
         pub struct $candidate {
             pub key: Vec<u8>,
             pub head: Entity<Option<$head_value>>,
@@ -99,6 +100,12 @@ macro_rules! candidate_pane {
                 }
             }
 
+            /// The key of the selected folder, whose rows `shown` holds once each of its
+            /// reads has answered and the previous folder's until then.
+            pub fn selected(&self) -> Option<&[u8]> {
+                self.selected.as_deref()
+            }
+
             pub fn shown(&self, cx: &App) -> Option<&$candidate> {
                 self.shown.as_ref().filter(|shown| shown.head.read(cx).is_some())
             }
@@ -119,8 +126,8 @@ macro_rules! candidate_pane {
                     self.first = None;
                     self.shown = None;
                     self.cleared();
-                    cx.notify();
                 }
+                cx.notify();
             }
 
             pub fn retry(&mut self, cx: &mut Context<Self>) {

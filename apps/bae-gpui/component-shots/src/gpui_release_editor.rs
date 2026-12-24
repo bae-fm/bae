@@ -363,13 +363,22 @@ fn content(row: Row) -> ReleaseEditorContent {
             name: "cover.jpg".into(),
             file: cover_file(),
         }];
-        ImportImageList::Folder { images: images.into(), open: Rc::new(|_, _, _| {}) }
+        ImportImageList::Folder {
+            key: b"folder".to_vec(),
+            images: images.into(),
+            open: Rc::new(|_, _, _| {}),
+        }
     });
     ReleaseEditorContent {
         values: values(row),
         offers: BridgePressingOffers { media: Vec::new(), discogs_details: Vec::new() },
         album_artists,
         cover: (!row.unread).then(|| BridgeCoverImageSource::Library { image: cover_image() }),
+        cover_commands: (!row.unread).then(|| CoverWellCommands {
+            open: Rc::new(|_: &mut Window, _: &mut App| {}),
+            drop_picture: None,
+        }),
+        can_identify: true,
         source_audio,
         records: (!row.blank).then(|| LinkedRecords {
             records: vec![BridgeReleaseRecord {
@@ -386,7 +395,7 @@ fn content(row: Row) -> ReleaseEditorContent {
     }
 }
 
-fn commands(unread: bool) -> ReleaseEditorCommands {
+fn commands() -> ReleaseEditorCommands {
     let sheet_caption = SheetCaptionActions {
         open: Rc::new(|_, _, _, _| {}),
         place: Rc::new(|_, _, _, _| {}),
@@ -399,10 +408,6 @@ fn commands(unread: bool) -> ReleaseEditorCommands {
         unlink: Rc::new(|_, _| {}),
         pick_album: Rc::new(|_, _, _| {}),
         open_record: Rc::new(|_, _, _| {}),
-        cover: (!unread).then(|| CoverWellCommands {
-            open: Rc::new(|_: &mut Window, _: &mut App| {}),
-            drop_picture: None,
-        }),
         tracks: Rc::new(ReleaseTrackTableActions {
             sheet_caption,
             audition: AuditionActions {
@@ -424,7 +429,7 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
     let search = row.searching.then(|| release_search(window, cx));
     let editor = window.use_keyed_state("release-editor", cx, |window, cx| {
         let fields = ReleaseFieldsSetup {
-            writer: ReleaseFieldWriter::new(|_, _, _| Task::ready(())),
+            writer: ReleaseFieldWriter::new(|_, _, _| Task::ready(Ok(()))),
             commands: EditingCommitCommands::new(cx),
             stack: stack.clone(),
             strings: Rc::new(look.strings()),
@@ -443,7 +448,7 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
         );
         let setup = ReleaseEditorSetup::new(fields, people, albums, images);
         let content = content(row);
-        let mut editor = GpuiReleaseEditor::new(setup, commands(row.unread), content, window, cx);
+        let mut editor = GpuiReleaseEditor::new(setup, commands(), content, window, cx);
         editor.set_search(search, cx);
         if row.reading {
             editor.set_editable(false, window, cx);

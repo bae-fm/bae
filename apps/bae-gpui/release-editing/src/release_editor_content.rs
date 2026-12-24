@@ -30,8 +30,6 @@ pub struct ReleaseEditorCommands {
     pub pick_album: AlbumPickAction,
     /// Opens a catalog record's page.
     pub open_record: OpenRecord,
-    /// What the cover does; `None` where there is no artwork to pick from.
-    pub cover: Option<CoverWellCommands>,
     /// What the track table's and the files' controls do.
     pub tracks: Rc<ReleaseTrackTableActions>,
 }
@@ -43,6 +41,10 @@ pub struct ReleaseEditorContent {
     /// The album's artists; `None` while the album names none.
     pub album_artists: Option<BridgeArtistField>,
     pub cover: Option<BridgeCoverImageSource>,
+    /// What the cover does; `None` where there is no artwork to pick from.
+    pub cover_commands: Option<CoverWellCommands>,
+    /// Off while a source's metadata is being read into the release.
+    pub can_identify: bool,
     /// The audio's codec, rate and depth; `None` where nothing has read the files.
     pub source_audio: Option<BridgeSourceAudioSummary>,
     /// `None` while no catalog record describes the release.

@@ -253,9 +253,21 @@ pub(super) fn assert_named_in_order<View: Render>(
         .map(|aria| role_and_name(&aria))
         .take(expected.len())
         .collect();
-    let expected: Vec<_> =
-        expected.iter().map(|(role, name)| ((*role).into(), (*name).into())).collect();
-    assert_eq!(named, expected);
+    assert_eq!(named, owned(expected));
+}
+
+/// The role and name of each node a screen reader reads that has both, in order.
+pub(super) fn named<View: Render>(window: &mut ComponentWindow<View>) -> Vec<(String, String)> {
+    let nodes = window.input.read_aria().into_iter();
+    nodes
+        .filter_map(|aria| {
+            Some((aria["role"].as_str()?.to_owned(), aria["label"].as_str()?.to_owned()))
+        })
+        .collect()
+}
+
+pub(super) fn owned(expected: &[(&str, &str)]) -> Vec<(String, String)> {
+    expected.iter().map(|(role, name)| ((*role).into(), (*name).into())).collect()
 }
 
 /// Asserts that moving the focus on from nothing, as Tab does, reaches `expected` in order.

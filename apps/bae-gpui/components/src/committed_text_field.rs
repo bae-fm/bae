@@ -2,16 +2,17 @@ use std::{rc::Rc, time::Duration};
 
 use bae_gpui_bae_kit::{diagnostics::debug_answered_field_gone, theme::GpuiWindowTheme};
 use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, TextEditor};
+use bae_gpui_services::commit_fields::{FieldNotStored, Stored};
 use futures_util::future::Shared;
 use gpui::{App, Context, Entity, Focusable, IntoElement, Render, Subscription, Task, Window};
 
 use crate::{EditingCommitCommands, WriteQueue};
 
-type Save = dyn Fn(String, &mut Window, &mut App) -> Shared<Task<()>>;
+type Save = dyn Fn(String, &mut Window, &mut App) -> Shared<Task<Stored>>;
 
 /// The latest write a field sent.
 struct SentWrite {
-    answer: Shared<Task<()>>,
+    answer: Shared<Task<Stored>>,
     /// Shows the stored value once the write has answered.
     _shows_stored: Task<()>,
 }
@@ -42,7 +43,7 @@ impl CommittedTextField {
         options: EditorOptions,
         stored: String,
         theme: Entity<GpuiWindowTheme>,
-        save: impl Fn(String, &mut Window, &mut App) -> Task<()> + 'static,
+        save: impl Fn(String, &mut Window, &mut App) -> Task<Stored> + 'static,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -67,7 +68,7 @@ impl CommittedTextField {
         options: EditorOptions,
         stored: String,
         theme: Entity<GpuiWindowTheme>,
-        save: impl Fn(String, &mut Window, &mut App) -> Shared<Task<()>> + 'static,
+        save: impl Fn(String, &mut Window, &mut App) -> Shared<Task<Stored>> + 'static,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -138,16 +139,22 @@ impl CommittedTextField {
         self.show_stored(window, cx);
     }
 
-    pub fn drain(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Task<()> {
+    /// Sends what was typed, takes the focus, and answers whether core stored the text of the
+    /// field with the focus and of each write that has not answered. A refused write of a field
+    /// the person has left does not count: the field shows the stored value again.
+    pub fn drain(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Task<Stored> {
         self.commit(window, cx);
-        if self.editor.read(cx).focus_handle(cx).is_focused(window) {
+        let focused = self.editor.read(cx).focus_handle(cx).is_focused(window);
+        let answer = self.write.as_ref().map(|write| write.answer.clone());
+        let answer = answer.filter(|answer| focused || answer.peek().is_none());
+        if focused {
             self.suppress_blur = true;
             self.editor.update(cx, |editor, cx| editor.cancel_preedit(window, cx));
             window.blur(cx);
         }
-        match self.write.as_ref().map(|write| write.answer.clone()) {
+        match answer {
             Some(answer) => cx.spawn(async move |_, _| answer.await),
-            None => Task::ready(()),
+            None => Task::ready(Ok(())),
         }
     }
 
@@ -225,7 +232,8 @@ impl CommittedTextField {
         let answer = save(next, window, cx);
         let answered = answer.clone();
         let shows_stored = cx.spawn_in(window, async move |field, cx| {
-            answered.await;
+            // Stored or refused, the field shows what is stored.
+            let (Ok(()) | Err(FieldNotStored)) = answered.await;
             if let Err(error) =
                 field.update_in(cx, |field, window, cx| field.show_stored(window, cx))
             {

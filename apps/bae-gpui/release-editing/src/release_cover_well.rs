@@ -16,7 +16,7 @@ use gpui::{
     Role, Styled, Window,
 };
 
-use crate::PictureDrag;
+use crate::{PictureDrag, PictureOrigin};
 
 /// The release header's sizes, shared with the surfaces that show it.
 pub struct ReleaseMetadataLayout;
@@ -33,8 +33,7 @@ impl ReleaseMetadataLayout {
 pub struct CoverWellCommands {
     /// Opens the change of the cover.
     pub open: WindowAction,
-    /// Makes a dropped picture, named by its file id, the cover; `None` where the well takes no
-    /// drop.
+    /// `None` where the well takes no drop.
     pub drop_picture: Option<DropPicture>,
 }
 
@@ -45,7 +44,17 @@ pub struct CoverWellActions {
     pub enabled: bool,
 }
 
-pub type DropPicture = Rc<dyn Fn(String, &mut Window, &mut App)>;
+/// Makes the picture with this file id the cover.
+type MakeCover = Rc<dyn Fn(String, &mut Window, &mut App)>;
+
+/// The pictures a well takes, and what makes one of them the cover. A picture from anywhere
+/// else is refused.
+#[derive(Clone)]
+pub struct DropPicture {
+    pub from: PictureOrigin,
+    /// Makes the dropped picture, named by its file id, the cover.
+    pub set: MakeCover,
+}
 
 /// A card's cover, or a plain tile where the release has none.
 pub struct ReleaseCoverWell {
@@ -95,12 +104,14 @@ impl ReleaseCoverWell {
             return button.into_any_element();
         };
         let ring = self.theme.accent();
+        let DropPicture { from, set } = drop_picture;
         div()
             .rounded(ThemeRadius::ARTWORK)
-            .drag_over::<PictureDrag>(move |style, _, _, _| style.border_2().border_color(ring))
-            .on_drop(move |drag: &PictureDrag, window, cx| {
-                drop_picture(drag.file_id.clone(), window, cx)
+            .can_drop(move |drag, _, _| {
+                drag.downcast_ref::<PictureDrag>().is_some_and(|drag| drag.origin == from)
             })
+            .drag_over::<PictureDrag>(move |style, _, _, _| style.border_2().border_color(ring))
+            .on_drop(move |drag: &PictureDrag, window, cx| set(drag.file_id.clone(), window, cx))
             .child(button)
             .into_any_element()
     }

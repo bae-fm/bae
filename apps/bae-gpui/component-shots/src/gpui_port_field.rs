@@ -25,7 +25,7 @@ fn draw(invalid: bool, window: &mut Window, cx: &mut App) -> AnyElement {
         "4533".into(),
         window_theme,
         &strings,
-        |_, _, _| Task::ready(()),
+        |_, _, _| Task::ready(Ok(())),
         window,
         cx,
     );

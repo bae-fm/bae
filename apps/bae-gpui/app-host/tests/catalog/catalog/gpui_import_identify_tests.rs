@@ -4,9 +4,8 @@
 use std::{cell::Cell, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    theme::AccentChoice, BridgeAlbumLine, BridgeCandidateDraftSummary, BridgeCoverImageSource,
-    BridgeImageRef, BridgeLibraryImageType, BridgePressingFacts, BridgePressingOffers,
-    BridgeRawPressingEdit, BridgeRawReleaseEdit,
+    theme::AccentChoice, BridgeCandidateDraftSummary, BridgeCoverImageSource, BridgeImageRef,
+    BridgeLibraryImageType,
 };
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter};
 use bae_gpui_release_editing::FindOnlineDiscogsBar;
@@ -26,6 +25,7 @@ use super::{
 };
 use crate::{
     component_window::{dark_theme, ComponentWindow},
+    import_fixtures::candidate_summary,
     selection_observation::Test,
     test_strings::english,
 };
@@ -104,39 +104,7 @@ fn cover() -> BridgeCoverImageSource {
 }
 
 fn summary_with_cover() -> BridgeCandidateDraftSummary {
-    BridgeCandidateDraftSummary {
-        picked_library_status: None,
-        metadata_draft: BridgeRawReleaseEdit {
-            album_title: "Album Title".into(),
-            album_year: String::new(),
-            pressing: BridgeRawPressingEdit {
-                year: String::new(),
-                labels: Vec::new(),
-                barcodes: Vec::new(),
-                facts: BridgePressingFacts {
-                    area: None,
-                    media: Vec::new(),
-                    status: None,
-                    packaging: None,
-                    discogs_details: Vec::new(),
-                },
-                media_is_empty: true,
-                discogs_details_are_empty: true,
-            },
-        },
-        album_line: BridgeAlbumLine::TitleAlone { title: "Album Title".into() },
-        pressing_offers: BridgePressingOffers { media: Vec::new(), discogs_details: Vec::new() },
-        release_lines: None,
-        metadata_draft_is_blank: false,
-        metadata_provenance: None,
-        release_link: None,
-        cover: Some(cover()),
-        has_cover_files: true,
-        source_audio: None,
-        track_count: 0,
-        untitled_track_count: 0,
-        records: None,
-    }
+    BridgeCandidateDraftSummary { cover: Some(cover()), ..candidate_summary("Album Title", "") }
 }
 
 #[gpui::test]

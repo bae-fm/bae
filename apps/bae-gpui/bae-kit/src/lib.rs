@@ -180,7 +180,7 @@ pub use bae_bridge_import::{
     BridgeImportedRelease, BridgeInternalFailure, BridgeInvalidCandidate,
     BridgeInvalidCandidateFiles, BridgeInvalidReason, BridgeLeftOutAudio, BridgeLibraryAlbumLinks,
     BridgeLibraryAlbumMatch, BridgeLibraryStatus, BridgeMetadataPresentation, BridgeNarrowedCount,
-    BridgeNeedsYouReason, BridgePendingBadge, BridgePendingFilter, BridgePendingFilterEntry,
+    BridgeNeedsYouReason, BridgePendingBadge, BridgePendingFilter, BridgePendingFilterEntry, BridgeReleaseLink,
     BridgeRowBadge, BridgeScanningFolder, BridgeSelectionActionFailure,
     BridgeSelectionActionProgress, BridgeSelectionOffer, BridgeSelectionSummary,
     BridgeSingleSelection, BridgeSkippedTags, BridgeTriageGroup, BridgeTriageImportStatus,

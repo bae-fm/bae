@@ -2016,6 +2016,8 @@ task_types = [
 "apps/bae-gpui/release-editing/src/gpui_find_online/gpui_find_online_container.rs" = ["GpuiFindOnlineContainer::new"]
 "apps/bae-gpui/release-editing/src/find_online_automatic_section.rs" = ["FindOnlineAutomaticSection::new"]
 # The release editor builds its card, and the card the slots its header reads.
+"apps/bae-gpui/release-editing/src/gpui_import_folder.rs" = ["ImportFolderParts::new", "GpuiImportFolder::new", "GpuiImportFolder::show", "GpuiImportFolder::show_search"]
+"apps/bae-gpui/release-editing/src/gpui_import_folder_skipped.rs" = ["ImportFolderSkippedParts::new", "GpuiImportFolderSkipped::new"]
 "apps/bae-gpui/release-editing/src/gpui_release_editor.rs" = ["GpuiReleaseEditor::new"]
 "apps/bae-gpui/release-editing/src/gpui_release_editor/release_editor_card.rs" = ["ReleaseEditorCard::new"]
 "apps/bae-gpui/release-editing/src/find_online_search_results.rs" = ["FindOnlineSearchResults::new"]

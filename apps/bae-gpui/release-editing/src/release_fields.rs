@@ -15,6 +15,7 @@ use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_bae_kit_views::{shot_elements::shot_text, Presentations, WindowAction};
 use bae_gpui_components::EditingCommitCommands;
 use bae_gpui_form_fields::{EditorOptions, InputKind};
+use bae_gpui_services::commit_fields::Stored;
 use futures_util::future::Shared;
 use gpui::{
     div, prelude::FluentBuilder, px, relative, AnyElement, App, AppContext, Context, Entity,
@@ -695,7 +696,7 @@ fn field(
     id: SharedString,
     name: String,
     value: String,
-    save: impl Fn(String, &mut Window, &mut App) -> Shared<Task<()>> + 'static,
+    save: impl Fn(String, &mut Window, &mut App) -> Shared<Task<Stored>> + 'static,
     window: &mut Window,
     cx: &mut Context<GpuiReleaseFields>,
 ) -> Entity<GpuiInlineField> {

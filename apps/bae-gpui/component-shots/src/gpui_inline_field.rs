@@ -76,7 +76,7 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
             row.value.into(),
             theme,
             &EditingCommitCommands::new(cx),
-            move |_, window, cx| writes.push(|_, _| Task::ready(()), window, cx),
+            move |_, window, cx| writes.push(|_, _| Task::ready(Ok(())), window, cx),
             window,
             cx,
         );

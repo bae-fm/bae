@@ -1,0 +1,469 @@
+//! What a person does in a found folder's pane, over a fake core.
+
+use bae_gpui_bae_kit::{
+    BridgeCandidateImportStatus, BridgeCandidateStage, BridgeCandidateTracks, BridgeCoverFetch,
+    BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeDurationClock, BridgeError,
+    BridgeErrorCategory, BridgeMetadataPresentation, BridgeSheetBindingOffer, BridgeSheetGroup,
+    BridgeSheetPlace, BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun,
+    BridgeTrackTableSide,
+};
+use bae_gpui_work_budgets::{pressing_answer, WorkBudget};
+use gpui::{Modifiers, MouseButton, TestAppContext};
+
+use super::{
+    import_folder_stage::{FolderStage, Reads, FIRST, SECOND},
+    release_table_fixtures::{assert_focus_order, named, one_side, owned, preview, track_row},
+    sheet_caption_part::{container, offer, one_line_sheet},
+};
+
+const PRESSING: &str = "pressing:MusicBrainz:hr-1042-mb";
+const PICK: &str = "select_candidate_release";
+
+fn unreadable() -> BridgeError {
+    BridgeError::Diagnostic {
+        category: BridgeErrorCategory::Import,
+        detail: "the disc would not read".into(),
+    }
+}
+
+/// The pane on Find online, listing the matches.
+pub(super) async fn searching() -> FolderStage {
+    let mut stage = FolderStage::open().await;
+    stage.select(FIRST);
+    stage.answer(Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::FindOnline));
+    stage
+}
+
+#[gpui::test]
+async fn a_failed_pick_leaves_the_pane_as_it_was(_cx: &mut TestAppContext) {
+    let mut stage = searching().await;
+    stage.importer.outcomes.lock().unwrap().push_back(Err(unreadable()));
+    let line = stage.window.app.host.line.clone();
+    line.hold(PICK);
+
+    stage.window.input("Pick a pressing", |input| input.click(PRESSING));
+    stage.window.app.counted(pressing_answer("Core refuses the pick"), |_| line.release(PICK));
+
+    // The row states why, and nothing else of the pane changed.
+    let picks = stage.picks.clone();
+    let failure = stage.window.app.cx.update(|cx| picks.read(cx).failure(FIRST).cloned());
+    let failure = failure.expect("the row states a failure");
+    assert_eq!(failure.release.key, "hr-1042-mb");
+    assert!(!failure.error.line.is_empty());
+    assert!(stage.errors.borrow().is_empty());
+    let pane = stage.pane.clone();
+    stage.window.app.cx.update(|cx| {
+        assert!(!picks.read(cx).is_applying(FIRST));
+        let shown = pane.read(cx).shown(cx).expect("the folder shows");
+        let head = shown.head.read(cx).as_ref().expect("the folder is listed");
+        let BridgeCandidateStage::Drafting { pane_failure, .. } = &head.stage else {
+            panic!("the folder is being drafted");
+        };
+        assert!(pane_failure.is_none());
+        let summary = shown.summary.read(cx).clone().expect("the draft has a summary");
+        assert_eq!(summary.metadata_draft.album_title, "Northern Sound");
+    });
+    assert!(stage.has(PRESSING));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn unseeded_candidate_keeps_mapping_visible(_cx: &mut TestAppContext) {
+    let mut stage = FolderStage::open().await;
+    stage.select(FIRST);
+    let mut reads = Reads::draft(FIRST, "", BridgeMetadataPresentation::Draft);
+    let summary = reads.summary.as_mut().expect("the draft has a summary");
+    summary.metadata_draft_is_blank = true;
+
+    stage.answer(reads);
+
+    assert!(stage.fills("Track Title 1"));
+    assert!(stage.fills("Track Title 2"));
+    // A blank draft has nothing to import.
+    assert!(!stage.has("release-editor-identify-import"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn match_lists_appear_inline_until_identity_settles(_cx: &mut TestAppContext) {
+    let mut stage = searching().await;
+    assert!(stage.has(PRESSING));
+    assert!(!stage.has("release-editor-identify-search"));
+
+    // A stored pick settles the identity: core opens the pane on the draft.
+    let reads = Reads::draft(FIRST, "Low Tide Hours", BridgeMetadataPresentation::Draft);
+    stage.window.app.counted(WorkBudget::discrete("The pick is stored"), |_| {
+        stage.candidates.head.answer(FIRST.to_vec(), Some(reads.head));
+    });
+
+    assert!(!stage.has(PRESSING));
+    assert!(stage.fills("Northern Sound"));
+    stage.finish();
+}
+
+/// The sheet of one FILE line over `disc.flac`, bound to it or not.
+fn sheet(bound: bool) -> BridgeSheetGroup {
+    let options = vec![offer("disc.flac", "Disc audio.flac", BridgeSheetBindingOffer::Offered)];
+    let mut sheet = one_line_sheet(container("disc.flac", "Disc audio.flac"), options);
+    if !bound {
+        let requested = vec!["Disc audio.wav".into()];
+        sheet.bound = bae_gpui_bae_kit::BridgeSheetBound::Unresolved { requested };
+        let bae_gpui_bae_kit::BridgeSheetLines::One { reference } = &mut sheet.bound_audio else {
+            panic!("the sheet has one FILE line");
+        };
+        reference.bound = None;
+    }
+    sheet
+}
+
+/// Twelve rows the bound sheet cuts, on one side.
+fn sheet_sides() -> Vec<BridgeTrackTableSide> {
+    let rows: Vec<BridgeTrackTableRow> = (1..=12)
+        .map(|number| {
+            let mut row = track_row(number);
+            let start =
+                BridgeDurationClock { negative: false, hours: None, minutes: number, seconds: 0 };
+            row.source = BridgeTrackSource::SheetSlice { start };
+            row.audition = preview("disc.flac", false);
+            row
+        })
+        .collect();
+    let runs = vec![BridgeTrackTableRun::Sheet { sheet: sheet(true), rows }];
+    vec![BridgeTrackTableSide { side: BridgeTrackSide::Flat, runs }]
+}
+
+/// The pane over a draft whose table is `sides`.
+async fn over(sides: Vec<BridgeTrackTableSide>) -> FolderStage {
+    let mut stage = FolderStage::open().await;
+    stage.select(FIRST);
+    let mut reads = Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft);
+    reads.tracks = Some(BridgeCandidateTracks { sides });
+    reads.images = None;
+    stage.answer(reads);
+    stage
+}
+
+fn answer_tracks(stage: &mut FolderStage, sides: Vec<BridgeTrackTableSide>) {
+    stage.window.app.counted(WorkBudget::discrete("Core answers the table"), |_| {
+        stage.candidates.tracks.answer(FIRST.to_vec(), Some(BridgeCandidateTracks { sides }));
+    });
+}
+
+#[gpui::test]
+async fn binding_a_sheet_is_written(_cx: &mut TestAppContext) {
+    let unbound =
+        vec![BridgeTrackTableRun::Sheet { sheet: sheet(false), rows: vec![track_row(1)] }];
+    let mut stage =
+        over(vec![BridgeTrackTableSide { side: BridgeTrackSide::Flat, runs: unbound }]).await;
+
+    stage.window.input("Open the audio choices", |input| input.click("sheet-audio-disc.cue"));
+    stage.window.input("Pick the container", |input| input.click("menu-line-0"));
+
+    let calls = stage.calls("set_sheet_binding");
+    assert_eq!(calls.len(), 1);
+    assert_eq!(
+        calls[0].arguments,
+        format!("{FIRST:?}, \"disc.cue\", \"Disc audio.wav\", Some(\"disc.flac\")")
+    );
+    // The pane shows what it was handed until the next read replaces it whole.
+    assert!(!stage.fills("Track Title 12"));
+    answer_tracks(&mut stage, sheet_sides());
+    assert!(stage.fills("Track Title 1"));
+    assert!(stage.has("sheet-audio-disc.cue"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn naming_an_unmatched_row_writes_the_row(_cx: &mut TestAppContext) {
+    let mut unnamed = track_row(2);
+    unnamed.track.title = String::new();
+    let mut stage = over(one_side(vec![track_row(1), unnamed.clone()])).await;
+
+    stage.window.input("Focus the unnamed row", |input| input.click("track-title-track-2"));
+    stage.type_text("Hidden Track");
+    stage.window.input("Return", |input| input.visual.simulate_keystrokes("enter"));
+
+    let calls = stage.calls("set_candidate_track_edit");
+    assert_eq!(calls.len(), 1);
+    let mut named = unnamed.track.clone();
+    named.title = "Hidden Track".into();
+    assert_eq!(calls[0].arguments, format!("{FIRST:?}, {named:?}"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn files_and_containers_give_track_rows(_cx: &mut TestAppContext) {
+    let mut stage = over(one_side(vec![track_row(1), track_row(2)])).await;
+    assert!(stage.fills("Track Title 1"));
+    assert!(stage.fills("Track Title 2"));
+
+    // An inactive CUE sheet leaves one whole container track.
+    let unbacked =
+        vec![BridgeTrackTableRun::Sheet { sheet: sheet(false), rows: vec![track_row(1)] }];
+    answer_tracks(
+        &mut stage,
+        vec![BridgeTrackTableSide { side: BridgeTrackSide::Flat, runs: unbacked }],
+    );
+    assert!(stage.fills("Track Title 1"));
+    assert!(!stage.fills("Track Title 2"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn leaving_release_fields_writes_each_distinct_year(_cx: &mut TestAppContext) {
+    let mut stage = over(one_side(vec![track_row(1)])).await;
+
+    for (field, year) in [("album-year", "2001"), ("release-year", "2011")] {
+        stage.window.input("Focus a year", |input| input.click(field));
+        stage.window.input("Select it", |input| input.visual.simulate_keystrokes("ctrl-a"));
+        stage.type_text(year);
+    }
+    stage.window.input("Leave the field", |input| input.click("track-title-track-1"));
+
+    let written: Vec<_> =
+        stage.calls("set_candidate_edit_field").into_iter().map(|call| call.arguments).collect();
+    assert_eq!(
+        written,
+        [format!("{FIRST:?}, AlbumYear, \"2001\""), format!("{FIRST:?}, PressingYear, \"2011\""),]
+    );
+    // The pane holds no copy of the form: it shows what core last answered.
+    let pane = stage.pane.clone();
+    stage.window.app.cx.update(|cx| {
+        let shown = pane.read(cx).shown(cx).expect("the folder shows");
+        let summary = shown.summary.read(cx).clone().expect("the draft has a summary");
+        assert_eq!(summary.metadata_draft.album_year, "1987");
+    });
+    stage.finish();
+}
+
+#[gpui::test]
+async fn auditioning_a_row_plays_its_audio(_cx: &mut TestAppContext) {
+    let mut stage = over(sheet_sides()).await;
+
+    stage.window.input("Play the fifth row", |input| input.click("track-audition-track-5"));
+
+    let played = stage.calls("preview_play");
+    assert_eq!(played.len(), 1);
+    assert!(played[0].arguments.contains("name: \"disc.flac\""), "{}", played[0].arguments);
+    let mut sides = sheet_sides();
+    let BridgeTrackTableRun::Sheet { rows, .. } = &mut sides[0].runs[0] else {
+        panic!("the side is the sheet's");
+    };
+    rows[4].audition = preview("disc.flac", true);
+    answer_tracks(&mut stage, sides);
+
+    stage.window.input("Stop it", |input| input.click("track-audition-track-5"));
+    assert_eq!(stage.calls("preview_stop").len(), 1);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn assigning_a_cue_to_a_disc(_cx: &mut TestAppContext) {
+    let mut stage = over(sheet_sides()).await;
+
+    stage.window.input("Open the sides and discs", |input| input.click("sheet-place-disc.cue"));
+    stage.window.input("Pick Disc 2", |input| input.click("menu-line-1"));
+
+    let side = bae_gpui_bae_kit::BridgeMediumSide { medium: 2, side: 1 };
+    let calls = stage.calls("set_sheet_place");
+    assert_eq!(calls.len(), 1);
+    let place = BridgeSheetPlace::On { side };
+    assert_eq!(calls[0].arguments, format!("{FIRST:?}, \"disc.cue\", {place:?}"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn ignoring_a_cue(_cx: &mut TestAppContext) {
+    let mut stage = over(sheet_sides()).await;
+
+    stage.window.input("Open the sides and discs", |input| input.click("sheet-place-disc.cue"));
+    stage.window.input("Ignore the sheet", |input| input.click("menu-line-3"));
+
+    let calls = stage.calls("set_sheet_place");
+    assert_eq!(calls.len(), 1);
+    let place = BridgeSheetPlace::Ignored;
+    assert_eq!(calls[0].arguments, format!("{FIRST:?}, \"disc.cue\", {place:?}"));
+    // Its container is loose audio again.
+    answer_tracks(&mut stage, one_side(vec![track_row(1)]));
+    assert!(!stage.has("sheet-place-disc.cue"));
+    assert!(!stage.fills("Track Title 12"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn applying_metadata_sources_writes_both_sources(_cx: &mut TestAppContext) {
+    let mut stage = over(one_side(vec![track_row(1)])).await;
+
+    stage
+        .window
+        .input("Open the Metadata menu", |input| input.click("release-editor-identify-metadata"));
+    stage.window.input("Reset to file metadata", |input| input.click("menu-line-0"));
+    stage.confirm();
+    assert_eq!(stage.calls("read_candidate_file_tags").len(), 1);
+
+    stage.open_find_online("Search", "release-editor-identify-search");
+    stage.window.input("Back to identification", |input| input.click("find-online-automatic"));
+    stage.pick_a_pressing();
+    assert_eq!(stage.calls(PICK).len(), 1);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn the_commit_bar_offers_import_or_retry(_cx: &mut TestAppContext) {
+    let mut stage = over(one_side(vec![track_row(1)])).await;
+    assert!(stage.paints("Import"));
+    assert!(!stage.paints("Retry import"));
+
+    let mut head = Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft).head;
+    head.import_status = Some(BridgeCandidateImportStatus::Error { error: unreadable() });
+    stage.window.app.counted(WorkBudget::discrete("The import fails"), |_| {
+        stage.candidates.head.answer(FIRST.to_vec(), Some(head));
+    });
+    assert!(stage.paints("Retry import"));
+
+    stage.window.input("Retry", |input| input.click("release-editor-identify-import"));
+    assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_import_waits_for_the_focused_field_to_be_stored(_cx: &mut TestAppContext) {
+    let mut stage = over(one_side(vec![track_row(1)])).await;
+    stage.importer.failures.lock().unwrap().push_back(unreadable());
+
+    stage.window.input("Focus the album title", |input| input.click("album-title"));
+    stage.type_text(" Two");
+    stage.window.input("Import", |input| input.click("release-editor-identify-import"));
+
+    // Core refused the field's text, so nothing imports and the person hears why.
+    assert_eq!(stage.calls("set_candidate_edit_field").len(), 1);
+    assert!(stage.imported.borrow().is_empty());
+    assert_eq!(stage.errors.borrow().len(), 1);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_second_candidates_partial_answers_show_no_row_of_both(_cx: &mut TestAppContext) {
+    let mut stage = FolderStage::showing_a_draft().await;
+    stage.select(SECOND);
+    let mut second = Reads::draft(SECOND, "Southern Sound", BridgeMetadataPresentation::Draft);
+    let mut row = track_row(1);
+    row.track.title = "Second Track".into();
+    second.tracks = Some(BridgeCandidateTracks { sides: one_side(vec![row]) });
+    let key = SECOND.to_vec();
+    stage.candidates.head.answer(key.clone(), Some(second.head));
+    stage.candidates.summary.answer(key.clone(), second.summary);
+    stage.candidates.album_artists.answer(key.clone(), None);
+    stage.candidates.tracks.answer(key.clone(), second.tracks);
+    stage.candidates.files.answer(key.clone(), None);
+    stage.candidates.images.answer(key.clone(), second.images);
+    stage.candidates.filed_album.answer(key.clone(), None);
+    stage.window.app.settle().unwrap();
+
+    // The first folder stays whole, and takes no input.
+    assert!(stage.fills("Northern Sound"));
+    assert!(stage.fills("Track Title 1"));
+    assert!(!stage.fills("Southern Sound"));
+    assert!(!stage.fills("Second Track"));
+    stage.window.input("Press the previous folder's Import", |input| {
+        input.click("release-editor-identify-import")
+    });
+    assert!(stage.imported.borrow().is_empty());
+
+    let swapped = WorkBudget::discrete("The last read answers")
+        .allow_draws(3, "GPUI draws the new folder and then its picture");
+    stage.window.app.counted(swapped, |_| {
+        stage.candidates.left_out.answer(key, None);
+    });
+    assert!(stage.fills("Southern Sound"));
+    assert!(stage.fills("Second Track"));
+    assert!(!stage.fills("Northern Sound"));
+    assert!(!stage.fills("Track Title 2"));
+    stage.finish();
+}
+
+/// Drags the folder's picture and holds it, past the distance that starts a drag.
+fn take_the_picture(stage: &mut FolderStage) {
+    let visual = &mut stage.window.input.visual;
+    let tile = visual.debug_bounds("import-image-button-cover.jpg").expect("the picture shows");
+    let cover = visual.debug_bounds("release-editor-cover").expect("the cover shows");
+    visual.simulate_mouse_down(tile.center(), MouseButton::Left, Modifiers::none());
+    visual.simulate_mouse_move(cover.center(), Some(MouseButton::Left), Modifiers::none());
+}
+
+/// Lets the picture go over the cover the window shows.
+fn drop_on_the_cover(stage: &mut FolderStage) {
+    let visual = &mut stage.window.input.visual;
+    let cover = visual.debug_bounds("release-editor-cover").expect("the cover shows");
+    visual.simulate_mouse_move(cover.center(), Some(MouseButton::Left), Modifiers::none());
+    visual.simulate_mouse_up(cover.center(), MouseButton::Left, Modifiers::none());
+    stage.window.app.settle().unwrap();
+}
+
+#[gpui::test]
+async fn a_picture_dragged_onto_the_cover_becomes_it(_cx: &mut TestAppContext) {
+    let mut stage = FolderStage::showing_a_draft().await;
+
+    take_the_picture(&mut stage);
+    drop_on_the_cover(&mut stage);
+
+    let calls = stage.calls("set_candidate_cover");
+    assert_eq!(calls.len(), 1);
+    assert!(calls[0].arguments.contains("cover.jpg"), "{}", calls[0].arguments);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_picture_dragged_from_another_candidate_sends_no_call(_cx: &mut TestAppContext) {
+    let mut stage = FolderStage::showing_a_draft().await;
+
+    take_the_picture(&mut stage);
+    stage.select(SECOND);
+    stage.answer(Reads::draft(SECOND, "Southern Sound", BridgeMetadataPresentation::Draft));
+    drop_on_the_cover(&mut stage);
+
+    assert!(stage.calls("set_candidate_cover").is_empty());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_click_on_the_cover_opens_its_sheet_for_the_candidate(_cx: &mut TestAppContext) {
+    let mut stage = FolderStage::showing_a_draft().await;
+
+    stage.window.input.click("release-editor-cover");
+    let request = BridgeCoverGalleryRequest { candidate_key: FIRST.to_vec(), focus: None };
+    let gallery = BridgeCoverGallery {
+        fetch: BridgeCoverFetch::NotFetched,
+        groups: Vec::new(),
+        shows_strip: false,
+        shown: None,
+    };
+    stage.cover_reads.galleries.answer(request, Some(gallery));
+    stage.window.app.settle().unwrap();
+
+    assert!(stage.paints("Change cover"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn the_pane_names_its_controls_in_order(_cx: &mut TestAppContext) {
+    let mut stage = FolderStage::showing_a_draft().await;
+    stage.window.input.activate_accessibility();
+    stage.window.app.settle().unwrap();
+
+    let controls = [
+        ("Button", "Found"),
+        ("Button", "Show in file manager"),
+        ("Button", "Automatic"),
+        ("Button", "Search"),
+        ("Button", "Metadata"),
+        ("Button", "Import"),
+        ("Button", "Change cover"),
+        ("TextInput", "Album title"),
+        ("Button", "Album artist"),
+        ("TextInput", "Album year"),
+    ];
+    assert_eq!(named(&mut stage.window)[..controls.len()], owned(&controls));
+    assert_focus_order(&mut stage.window, &controls);
+    stage.finish();
+}

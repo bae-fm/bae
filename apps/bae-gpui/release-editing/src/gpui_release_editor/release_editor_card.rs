@@ -33,7 +33,7 @@ use gpui::{
 
 use super::ReleaseEditorSetup;
 use crate::{
-    CoverWellActions, GpuiAlbumPicker, GpuiIdentifyBar, GpuiImportDestination,
+    CoverWellActions, CoverWellCommands, GpuiAlbumPicker, GpuiIdentifyBar, GpuiImportDestination,
     GpuiReleaseMetadataHeader, IdentifyBarEnd, ImportAction, ImportCommit, ImportCommitControls,
     LinkedRecords, MetadataAction, ReleaseCoverWell, ReleaseEditorActionRow, ReleaseEditorCommands,
     ReleaseEditorContent, ReleaseFormCommand, ReleaseIdentitySlots, ReleaseMetadataCommand,
@@ -43,6 +43,7 @@ use crate::{
 /// What the header's slots read, apart from the form's values.
 struct Slots<H> {
     cover: Option<BridgeCoverImageSource>,
+    cover_commands: Option<CoverWellCommands>,
     source_audio: Option<BridgeSourceAudioSummary>,
     picker: Option<Entity<GpuiAlbumPicker>>,
     editable: bool,
@@ -88,6 +89,8 @@ pub(crate) struct ReleaseEditorCard<S, H> {
     /// The step of the catalog apply that runs.
     applying: Entity<GpuiProgressContainer>,
     editable: bool,
+    /// Off while a source's metadata is being read into the release.
+    can_identify: bool,
     /// The height the card last laid out at.
     height: Rc<Cell<Option<Pixels>>>,
     unlink_focus: FocusHandle,
@@ -111,6 +114,7 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
         let picker = content.album.map(|album| album_picker(&setup, &commands, album, cx));
         let slots = cx.new(|_| Slots {
             cover: content.cover,
+            cover_commands: content.cover_commands,
             source_audio: content.source_audio,
             picker,
             editable: true,
@@ -143,6 +147,7 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
             actions: content.actions,
             applying,
             editable: true,
+            can_identify: content.can_identify,
             height: Rc::default(),
             unlink_focus: cx.focus_handle(),
             destination_focus: cx.focus_handle(),
@@ -173,12 +178,14 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
     pub(crate) fn set_head(
         &mut self,
         cover: Option<BridgeCoverImageSource>,
+        cover_commands: Option<CoverWellCommands>,
         source_audio: Option<BridgeSourceAudioSummary>,
         records: Option<LinkedRecords>,
         cx: &mut Context<Self>,
     ) {
         self.slots.update(cx, |slots, cx| {
             slots.cover = cover;
+            slots.cover_commands = cover_commands;
             slots.source_audio = source_audio;
             cx.notify();
         });
@@ -216,6 +223,13 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
             cx.notify();
         });
         cx.notify();
+    }
+
+    pub(crate) fn set_can_identify(&mut self, can_identify: bool, cx: &mut Context<Self>) {
+        if self.can_identify != can_identify {
+            self.can_identify = can_identify;
+            cx.notify();
+        }
     }
 
     fn show_step(&mut self, arrival: FastValueArrival, cx: &mut Context<Self>) {
@@ -261,7 +275,7 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
         };
         let bar = GpuiIdentifyBar {
             id: "release-editor-identify".into(),
-            identify_enabled: self.editable,
+            identify_enabled: self.editable && self.can_identify,
             reading,
             automatic: self.commands.identify_automatically.clone(),
             search: self.commands.search.clone(),
@@ -486,8 +500,7 @@ fn header_slots<H: ImageCore>(
             let theme = theme.read(cx).theme();
             let slots = slots.read(cx);
             let actions = slots
-                .commands
-                .cover
+                .cover_commands
                 .clone()
                 .map(|commands| CoverWellActions { commands, enabled: slots.editable });
             let well = ReleaseCoverWell {

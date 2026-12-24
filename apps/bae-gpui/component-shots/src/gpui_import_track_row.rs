@@ -143,7 +143,7 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
             play_track: None,
         };
         let setup = TrackTableSetup::new(
-            ReleaseFieldWriter::new(|_, _, _| Task::ready(())),
+            ReleaseFieldWriter::new(|_, _, _| Task::ready(Ok(()))),
             EditingCommitCommands::new(cx),
             Rc::new(actions),
             services(None, &[], window, cx),

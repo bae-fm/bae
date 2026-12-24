@@ -22,6 +22,7 @@ use bae_gpui_components::{
 };
 use bae_gpui_form_fields::{EditorOptions, InputKind, TextEditor};
 use bae_gpui_services::{
+    commit_fields::{FieldNotStored, Stored},
     network_names::{NetworkNames, ReadNetworkNames},
     subsonic_server::SubsonicServer,
     subsonic_store::SubsonicStore,
@@ -121,7 +122,7 @@ impl<S: SubsonicServer> GpuiSettingsSubsonic<S> {
                 let save = move |text: String, window: &mut Window, cx: &mut App| {
                     // An emptied field keeps the saved password, which it never showed.
                     if text.is_empty() {
-                        return Task::ready(());
+                        return Task::ready(Ok(()));
                     }
                     let write = calls.clone().set_password(text.clone());
                     let pane = pane.clone();
@@ -523,13 +524,14 @@ fn send(
     operation: &'static str,
     write: impl Future<Output = Result<(), BridgeError>> + 'static,
     cx: &mut App,
-) -> Task<()> {
+) -> Task<Stored> {
     let mut sent = parts.command();
     let report = parts.report.clone();
     cx.spawn(async move |cx| {
-        if let Err(error) = sent.run(write).await {
+        sent.run(write).await.map_err(|error| {
             cx.update(|cx| report(operation, &error, cx));
-        }
+            FieldNotStored
+        })
     })
 }
 

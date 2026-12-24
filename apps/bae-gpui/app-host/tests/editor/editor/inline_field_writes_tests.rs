@@ -250,7 +250,8 @@ async fn a_commit_of_the_focused_field_sends_its_text_once(_cx: &mut TestAppCont
     fixture.update("Commit the field with the focus", |host, _, cx| {
         committed = Some(host.commands.commit_active_edits(cx));
     });
-    committed.expect("the form's host asked for a commit").await;
+    let committed = committed.expect("the form's host asked for a commit").await;
+    committed.expect("the form takes the field's text");
     fixture.app.counted(
         WorkBudget::discrete("Wait past the typing pause")
             .allow_draws(0, "The committed field has no pending visible work"),

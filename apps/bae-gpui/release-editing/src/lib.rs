@@ -21,6 +21,8 @@ mod find_online_section_header;
 mod form_heading;
 mod gpui_answer_action;
 mod gpui_find_online;
+mod gpui_import_folder;
+mod gpui_import_folder_skipped;
 mod gpui_release_editor;
 mod gpui_search_source_line;
 mod identifier_band;
@@ -29,6 +31,7 @@ mod identifier_column;
 mod identify_bar;
 mod import_destination;
 mod import_folder_line;
+mod import_folder_pane;
 mod import_images;
 mod import_mapping_actions;
 mod import_mapping_flow;
@@ -92,6 +95,8 @@ pub use gpui_answer_action::GpuiAnswerAction;
 pub use gpui_find_online::{
     FindOnlineHost, FindOnlineWindow, GpuiFindOnline, GpuiFindOnlineContainer, ShownFindOnline,
 };
+pub use gpui_import_folder::{GpuiImportFolder, ImportFolderHost, ImportFolderParts};
+pub use gpui_import_folder_skipped::{GpuiImportFolderSkipped, ImportFolderSkippedParts};
 pub use gpui_release_editor::{GpuiReleaseEditor, ReleaseEditorSetup};
 pub use gpui_search_source_line::{GpuiSearchSourceLine, SearchSourceStatus};
 pub use identifier_band::{
@@ -110,7 +115,8 @@ pub use identify_bar::{
 };
 pub use import_destination::GpuiImportDestination;
 pub use import_folder_line::{GpuiImportFolderLine, ReportFileManagerError, ShowFolder};
-pub use import_images::{GpuiImportImages, ImportImageList, OpenCover, PictureDrag};
+pub use import_folder_pane::ImportFolderPlaces;
+pub use import_images::{GpuiImportImages, ImportImageList, OpenCover, PictureDrag, PictureOrigin};
 pub use import_mapping_actions::{ImportMappingActions, OpenFile, SheetCaptionActions};
 pub use import_mapping_flow::{
     ImportMappingFlow, ImportMappingServices, OpenDocumentOfCandidate, OpenImagesOfCandidate,

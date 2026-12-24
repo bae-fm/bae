@@ -97,28 +97,36 @@ impl PartSetup {
         fixtures: FakePeopleFixtures,
         cx: &mut App,
     ) -> PeoplePickerServices<FakePeople, FakeImages> {
-        let people = Arc::new(FakePeople::new(self.line.clone(), Arc::new(fixtures)));
-        let alert = cx.new(AppErrorAlert::new);
-        let pictures = PictureServices::new(
-            people.clone(),
-            self.images.clone(),
-            cx.new(|cx| UiStore::new(alert, cx)),
-            cx.new(|_| strings_in("en-US")),
-            self.theme.clone(),
-            Arc::new(RecordingBugReporter::default()),
-            Rc::new(|error| panic!("A read did not cancel: {error}")),
-            self.unanswered.clone(),
-        );
-        let artist_search = Rc::new(move |text| {
-            people.clone().artist_search(text, Arc::new(RecordingBugReporter::default()))
-        });
-        PeoplePickerServices::new(
-            pictures,
-            self.images.clone(),
-            self.unanswered.clone(),
-            artist_search,
-        )
+        let (theme, unanswered) = (self.theme.clone(), self.unanswered.clone());
+        people_services(self.line.clone(), self.images.clone(), theme, unanswered, fixtures, cx)
     }
+}
+
+/// What a people picker reads with, over `fixtures`.
+pub(super) fn people_services(
+    line: OwedAnswers,
+    images: ImageStore<FakeImages>,
+    theme: Entity<GpuiWindowTheme>,
+    unanswered: UnansweredCount,
+    fixtures: FakePeopleFixtures,
+    cx: &mut App,
+) -> PeoplePickerServices<FakePeople, FakeImages> {
+    let people = Arc::new(FakePeople::new(line, Arc::new(fixtures)));
+    let alert = cx.new(AppErrorAlert::new);
+    let pictures = PictureServices::new(
+        people.clone(),
+        images.clone(),
+        cx.new(|cx| UiStore::new(alert, cx)),
+        cx.new(|_| strings_in("en-US")),
+        theme,
+        Arc::new(RecordingBugReporter::default()),
+        Rc::new(|error| panic!("A read did not cancel: {error}")),
+        unanswered.clone(),
+    );
+    let artist_search = Rc::new(move |text| {
+        people.clone().artist_search(text, Arc::new(RecordingBugReporter::default()))
+    });
+    PeoplePickerServices::new(pictures, images, unanswered, artist_search)
 }
 
 /// Shows a part the form that a change returned.
@@ -187,6 +195,7 @@ impl<Part: Render> EditorHost<Part> {
                             .expect("the host's window is open");
                     })
                     .expect("the host's window is open");
+                    Ok(())
                 })
             });
             let commands = EditingCommitCommands::new(cx);

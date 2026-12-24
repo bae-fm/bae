@@ -73,7 +73,11 @@ fn draw(files: &'static [(&str, &str)], window: &mut Window, cx: &mut App) -> An
         cx.set_global(pictures.clone());
         pictures
     });
-    let list = ImportImageList::Folder { images: rows.into(), open: Rc::new(|_, _, _| {}) };
+    let list = ImportImageList::Folder {
+        key: b"folder".to_vec(),
+        images: rows.into(),
+        open: Rc::new(|_, _, _| {}),
+    };
     let images = pictures.read(cx).images.clone();
     let images = GpuiImportImages::new(list, images, strings(window, cx), look.theme());
     preview(div().w(px(842.)).child(images)).into_any_element()

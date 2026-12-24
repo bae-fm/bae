@@ -5,6 +5,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::line_width;
 use bae_gpui_form_fields::{BoxedField, EditorOptions, InputKind, TextEditor};
+use bae_gpui_services::commit_fields::Stored;
 use gpui::{
     div, px, App, AppContext, Context, Entity, IntoElement, ParentElement, SharedString, Styled,
     Task, Window,
@@ -34,7 +35,7 @@ impl GpuiPortField {
         value: String,
         theme: Entity<GpuiWindowTheme>,
         strings: &Entity<Strings>,
-        save: impl Fn(String, &mut Window, &mut App) -> Task<()> + 'static,
+        save: impl Fn(String, &mut Window, &mut App) -> Task<Stored> + 'static,
         window: &mut Window,
         cx: &mut App,
     ) -> Entity<CommittedTextField> {

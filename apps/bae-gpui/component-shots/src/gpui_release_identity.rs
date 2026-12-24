@@ -134,7 +134,7 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
     let identity = window.use_keyed_state("release-identity", cx, |window, cx| {
         let look = BaeShotLook::COMPONENT;
         let setup = ReleaseFieldsSetup {
-            writer: ReleaseFieldWriter::new(|_, _, _| Task::ready(())),
+            writer: ReleaseFieldWriter::new(|_, _, _| Task::ready(Ok(()))),
             commands: EditingCommitCommands::new(cx),
             stack,
             strings: Rc::new(look.strings()),

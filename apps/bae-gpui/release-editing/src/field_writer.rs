@@ -2,10 +2,11 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_components::WriteQueue;
+use bae_gpui_services::commit_fields::Stored;
 use futures_util::future::Shared;
 use gpui::{App, Task, Window};
 
-type Apply = dyn Fn(ReleaseFormChange, &mut Window, &mut App) -> Task<()>;
+type Apply = dyn Fn(ReleaseFormChange, &mut Window, &mut App) -> Task<Stored>;
 
 /// The changes the parts of a release editor send, which the host applies to its form. Each
 /// leaves once the form has answered the one before it, and is made then, so it builds on the
@@ -17,9 +18,10 @@ pub struct ReleaseFieldWriter {
 }
 
 impl ReleaseFieldWriter {
-    /// `apply` makes one change to the host's form, and answers once the parts show it.
+    /// `apply` makes one change to the host's form, and answers once the parts show it or the
+    /// form has refused it.
     pub fn new(
-        apply: impl Fn(ReleaseFormChange, &mut Window, &mut App) -> Task<()> + 'static,
+        apply: impl Fn(ReleaseFormChange, &mut Window, &mut App) -> Task<Stored> + 'static,
     ) -> Self {
         Self { apply: Rc::new(apply), writes: WriteQueue::default() }
     }
@@ -29,7 +31,7 @@ impl ReleaseFieldWriter {
         change: impl FnOnce(&mut App) -> ReleaseFormChange + 'static,
         window: &Window,
         cx: &App,
-    ) -> Shared<Task<()>> {
+    ) -> Shared<Task<Stored>> {
         self.send_then(change, |_| {}, window, cx)
     }
 
@@ -41,15 +43,16 @@ impl ReleaseFieldWriter {
         answered: impl FnOnce(&mut App) + 'static,
         window: &Window,
         cx: &App,
-    ) -> Shared<Task<()>> {
+    ) -> Shared<Task<Stored>> {
         let apply = self.apply.clone();
         self.writes.push(
             move |window, cx| {
                 let change = change(cx);
                 let applied = apply(change, window, cx);
                 cx.spawn(async move |cx| {
-                    applied.await;
+                    let stored = applied.await;
                     cx.update(answered);
+                    stored
                 })
             },
             window,

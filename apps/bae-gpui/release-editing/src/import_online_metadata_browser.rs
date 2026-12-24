@@ -47,6 +47,25 @@ pub struct FindOnlineBrowserParts<I: Importer, H: ImageCore> {
     on_cancel_error: Rc<dyn Fn(BridgeError)>,
 }
 
+impl<I: Importer, H: ImageCore> Clone for FindOnlineBrowserParts<I, H> {
+    fn clone(&self) -> Self {
+        Self {
+            importer: self.importer.clone(),
+            unanswered: self.unanswered.clone(),
+            reads: self.reads.clone(),
+            selection: self.selection.clone(),
+            picks: self.picks.clone(),
+            commit: self.commit.clone(),
+            config: self.config.clone(),
+            window: self.window.clone(),
+            open_settings: self.open_settings.clone(),
+            open_link: self.open_link.clone(),
+            on_error: self.on_error.clone(),
+            on_cancel_error: self.on_cancel_error.clone(),
+        }
+    }
+}
+
 impl<I: Importer, H: ImageCore> FindOnlineBrowserParts<I, H> {
     pub fn new(
         importer: Arc<I>,
@@ -185,8 +204,7 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
             }
             return;
         };
-        let selected = self.parts.selection.read(cx).shown(cx).map(|shown| shown.key.clone());
-        let previous = selected.as_ref() != Some(&drawn.key);
+        let previous = self.parts.selection.read(cx).selected() != Some(drawn.key.as_slice());
         let head = drawn.candidate.head.read(cx).clone();
         let state = drawn.candidate.state.entity_id();
         let step = match &self.drawn {
@@ -206,7 +224,7 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
             needs_you: head.and_then(|head| head.live.needs_you),
             pick: pick.clone(),
             importing: head.is_some_and(|head| !head.takes_picks),
-            enabled: !previous,
+            enabled: !previous && head.is_some_and(|head| head.actionable),
             has_source: false,
             shows_discogs_bar: false,
         };
@@ -286,7 +304,7 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
     /// Whether `key` is the candidate the window has selected, which alone the pane's controls
     /// act on.
     fn selected(&self, key: &[u8], cx: &App) -> bool {
-        self.parts.selection.read(cx).shown(cx).is_some_and(|shown| shown.key == key)
+        self.parts.selection.read(cx).selected() == Some(key)
     }
 
     fn send(&mut self, key: &[u8], call: SearchCall, cx: &mut Context<Self>) {

@@ -2729,9 +2729,10 @@ on its own read's values.
 
 On Windows and Linux, the pane keeps those reads open when the person moves
 between candidates. A read that answers with no row still counts toward the
-new pane's first answer. If the head answers with no row, the pane shows no
-folder for that key. Clearing the selection or leaving Import ends the pane's
-reads.
+new pane's first answer. Until the newly selected candidate's reads have
+answered, the previous candidate's controls take no input. If the head answers
+with no row, the pane shows no folder for that key. Clearing the selection or
+leaving Import ends the pane's reads.
 
 The head's statement returns one row for the key, or none when the import list
 lists no candidate there. The statement returns each of these values, and
@@ -3876,7 +3877,9 @@ embedded picture its tags hold, as the scan read them. When the person saves a d
 file the scan did not store as an image, an image in another format, or
 a picture the tags do not hold, bae refuses the draft, and the cover stays as
 it was. Dropping one of the folder's images on the pane's cover makes it the
-cover, or bae refuses it by the same rule. When the cover is missing, the
+cover, or bae refuses it by the same rule. On Windows and Linux the cover
+takes no other drop: a picture dragged from another folder, or a file dragged
+from another program, changes nothing. When the cover is missing, the
 pane shows no text or invitation to add an image.
 The artists' pictures
 are not part of the draft: nothing before the import shows them, and many

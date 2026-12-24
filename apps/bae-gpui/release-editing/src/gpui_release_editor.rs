@@ -18,9 +18,10 @@ use gpui::{
 };
 
 use crate::{
-    AlbumSearchServices, GpuiImportImages, GpuiImportTable, GpuiReleaseFiles, ImportImageList,
-    LinkedRecords, PeoplePickerServices, ReleaseEditorActionRow, ReleaseEditorCommands,
-    ReleaseEditorContent, ReleaseFieldsSetup, ReleaseFileList, TrackTableSetup,
+    AlbumSearchServices, CoverWellCommands, GpuiImportImages, GpuiImportTable, GpuiReleaseFiles,
+    ImportImageList, LinkedRecords, PeoplePickerServices, ReleaseEditorActionRow,
+    ReleaseEditorCommands, ReleaseEditorContent, ReleaseFieldsSetup, ReleaseFileList,
+    TrackTableSetup,
 };
 
 mod release_editor_card;
@@ -144,15 +145,18 @@ impl<S: PersonSources, H: ImageCore> GpuiReleaseEditor<S, H> {
         self.card.update(cx, |card, cx| card.set_values(values, offers, album_artists, window, cx));
     }
 
-    /// Takes the release's cover, the summary of its audio and its catalog records.
+    /// Takes the release's cover and what it does, the summary of its audio and its catalog
+    /// records.
     pub fn set_head(
         &mut self,
         cover: Option<BridgeCoverImageSource>,
+        cover_commands: Option<CoverWellCommands>,
         source_audio: Option<BridgeSourceAudioSummary>,
         records: Option<LinkedRecords>,
         cx: &mut Context<Self>,
     ) {
-        self.card.update(cx, |card, cx| card.set_head(cover, source_audio, records, cx));
+        self.card
+            .update(cx, |card, cx| card.set_head(cover, cover_commands, source_audio, records, cx));
     }
 
     pub fn set_album(&mut self, album: Option<BridgeDraftAlbum>, cx: &mut Context<Self>) {
@@ -161,6 +165,10 @@ impl<S: PersonSources, H: ImageCore> GpuiReleaseEditor<S, H> {
 
     pub fn set_actions(&mut self, actions: ReleaseEditorActionRow, cx: &mut Context<Self>) {
         self.card.update(cx, |card, cx| card.set_actions(actions, cx));
+    }
+
+    pub fn set_can_identify(&mut self, can_identify: bool, cx: &mut Context<Self>) {
+        self.card.update(cx, |card, cx| card.set_can_identify(can_identify, cx));
     }
 
     /// Turns the controls of the card, the table and the files on or off; the records' links

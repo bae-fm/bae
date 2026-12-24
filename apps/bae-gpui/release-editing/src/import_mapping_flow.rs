@@ -6,18 +6,18 @@ use std::{future::Future, rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
     strings::Strings,
-    text, BridgeError,
+    text, BridgeCoverSelection, BridgeError,
 };
-use bae_gpui_bae_kit_services::{PreviewAudio, ReleaseFormChange};
+use bae_gpui_bae_kit_services::{ImportAnswer, PreviewAudio, ReleaseFormChange};
 use bae_gpui_bae_kit_store::{await_answer, UnansweredCount};
 use bae_gpui_services::{
-    candidate_pane_state::{FindOnlineSection, PaneMove},
+    candidate_pane_state::{CandidatePaneState, FindOnlineSection, PaneMove},
     candidate_picks::CandidatePicks,
-    commit_fields::{CommitFields, FieldNotStored},
-    desktop_subscriptions::{move_pane_of, ImportSelectionObservation},
+    commit_fields::{CommitFields, FieldNotStored, Stored},
+    desktop_subscriptions::{move_pane_of, Candidate, ImportSelectionObservation},
     importer::Importer,
 };
-use gpui::{App, Entity, Task, Window};
+use gpui::{App, Context, Entity, Subscription, Task, Window};
 
 use crate::{
     import_mapping_actions::{ImportMappingActions, SheetCaptionActions},
@@ -29,6 +29,12 @@ pub type OpenDocumentOfCandidate = Rc<dyn Fn(Vec<u8>, String, String, &mut Windo
 
 /// Opens a candidate's picture: the candidate's key, then the file's id.
 pub type OpenImagesOfCandidate = Rc<dyn Fn(Vec<u8>, String, &mut Window, &mut App)>;
+
+/// Looks a candidate's covers up.
+type CoverRefresh = Rc<dyn Fn() -> ImportAnswer<()>>;
+
+/// Stores the cover the person picks for a candidate.
+type CoverSave = Rc<dyn Fn(BridgeCoverSelection) -> ImportAnswer<()>>;
 
 /// Tells the person about a failure.
 type ReportError = Rc<dyn Fn(DisplayError, &mut App)>;
@@ -78,6 +84,43 @@ impl<I: Importer, P: PreviewAudio> ImportMappingServices<I, P> {
             strings,
             unanswered,
         }
+    }
+}
+
+impl<I: Importer, P: PreviewAudio> ImportMappingServices<I, P> {
+    /// Tells `view` when the selected candidate's reads change.
+    pub(crate) fn observe_selection<V: 'static>(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<V>,
+        mut changed: impl FnMut(&mut V, &mut Window, &mut Context<V>) + 'static,
+    ) -> Subscription {
+        cx.observe_in(&self.pane, window, move |view, _, window, cx| changed(view, window, cx))
+    }
+
+    /// Tells `view` when a pick starts or ends.
+    pub(crate) fn observe_picks<V: 'static>(
+        &self,
+        cx: &mut Context<V>,
+        mut changed: impl FnMut(&mut V, &mut Context<V>) + 'static,
+    ) -> Subscription {
+        cx.observe(&self.picks, move |view, _, cx| changed(view, cx))
+    }
+
+    /// The reads of the candidate the pane shows, and where its pane stands.
+    pub(crate) fn shown(&self, cx: &App) -> Option<(Candidate, Entity<CandidatePaneState>)> {
+        let pane = self.pane.read(cx);
+        pane.shown(cx).cloned().zip(pane.state().cloned())
+    }
+
+    /// Whether the candidate at `key` is the one selected.
+    pub(crate) fn is_selected(&self, key: &[u8], cx: &App) -> bool {
+        self.pane.read(cx).selected() == Some(key)
+    }
+
+    /// Whether a pick for the candidate at `key` waits for its answer.
+    pub(crate) fn is_applying(&self, key: &[u8], cx: &App) -> bool {
+        self.picks.read(cx).is_applying(key)
     }
 }
 
@@ -163,6 +206,57 @@ impl ImportMappingFlow {
         Self::change(services, key, ReleaseFormChange::Unlinked, committed, cx).detach();
     }
 
+    /// Makes the candidate's picture, named by its file id, its cover.
+    pub(crate) fn drop_cover<I: Importer, P: PreviewAudio>(
+        key: Vec<u8>,
+        file_id: String,
+        services: &ImportMappingServices<I, P>,
+        cx: &mut App,
+    ) {
+        let importer = services.importer.clone();
+        let cover = BridgeCoverSelection::ReleaseImage { file_id };
+        let command = async move { importer.set_candidate_cover(key, cover).await };
+        Self::send(services, command, could_not_change_cover, cx).detach();
+    }
+
+    /// What the Change cover sheet of the candidate at `key` asks of core: to look its covers up,
+    /// and to store the one the person picks.
+    pub(crate) fn cover_calls<I: Importer, P: PreviewAudio>(
+        key: Vec<u8>,
+        services: &ImportMappingServices<I, P>,
+    ) -> (CoverRefresh, CoverSave) {
+        let (importer, candidate) = (services.importer.clone(), key.clone());
+        let refresh = Rc::new(move || -> ImportAnswer<()> {
+            Box::pin(importer.clone().refresh_candidate_covers(candidate.clone()))
+        });
+        let importer = services.importer.clone();
+        let save = Rc::new(move |cover| -> ImportAnswer<()> {
+            Box::pin(importer.clone().set_candidate_cover(key.clone(), cover))
+        });
+        (refresh, save)
+    }
+
+    /// Runs `then` once the field with the focus is stored. A refused field runs nothing.
+    pub(crate) fn after_commit<I: Importer, P: PreviewAudio>(
+        services: &ImportMappingServices<I, P>,
+        window: &Window,
+        cx: &mut App,
+        then: impl FnOnce(&mut Window, &mut App) + 'static,
+    ) {
+        let committed = (services.commit)(cx);
+        let mut sent = services.unanswered.command();
+        window
+            .spawn(cx, async move |cx| {
+                if sent.run(await_answer(committed)).await.is_ok() {
+                    // A closed window has no pane left to act for.
+                    if let Err(closed) = cx.update(then) {
+                        tracing::debug!("No window to import in: {closed}");
+                    }
+                }
+            })
+            .detach();
+    }
+
     /// The editor's actions on the candidate at `key`.
     pub fn actions<I: Importer, P: PreviewAudio>(
         key: Vec<u8>,
@@ -228,9 +322,9 @@ impl ImportMappingFlow {
         services: &ImportMappingServices<I, P>,
         key: Vec<u8>,
         change: ReleaseFormChange,
-        before: Task<Result<(), FieldNotStored>>,
+        before: Task<Stored>,
         cx: &mut App,
-    ) -> Task<()> {
+    ) -> Task<Stored> {
         let say = failure_words(&change);
         let importer = services.importer.clone();
         let command = async move {
@@ -272,27 +366,30 @@ impl ImportMappingFlow {
     }
 
     /// Runs a command the person asked for, counted until it ends, and tells the person why it
-    /// failed, in the words `say` puts around core's line.
+    /// failed, in the words `say` puts around core's line. Answers whether core took it.
     fn send<I: Importer, P: PreviewAudio>(
         services: &ImportMappingServices<I, P>,
         command: impl Future<Output = Result<(), BridgeError>> + 'static,
         say: impl FnOnce(&Strings, &str) -> String + 'static,
         cx: &mut App,
-    ) -> Task<()> {
+    ) -> Task<Stored> {
         let mut sent = services.unanswered.command();
         let strings = services.strings.clone();
         let on_error = services.on_error.clone();
-        cx.spawn(async move |cx| match sent.run(command).await {
-            Ok(()) | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {}
-            Err(error) => cx.update(|cx| {
-                let strings = strings.read(cx);
-                let failure = error
-                    .display_error(strings)
-                    .map(|failure| failure.rewording(|line| say(strings, line)));
-                if let Some(failure) = failure {
-                    on_error(failure, cx);
-                }
-            }),
+        cx.spawn(async move |cx| {
+            let Err(error) = sent.run(command).await else { return Ok(()) };
+            if !matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown) {
+                cx.update(|cx| {
+                    let strings = strings.read(cx);
+                    let failure = error
+                        .display_error(strings)
+                        .map(|failure| failure.rewording(|line| say(strings, line)));
+                    if let Some(failure) = failure {
+                        on_error(failure, cx);
+                    }
+                });
+            }
+            Err(FieldNotStored)
         })
     }
 }
@@ -337,6 +434,10 @@ fn failure_words(change: &ReleaseFormChange) -> Say {
         }
         ReleaseFormChange::Unlinked => Box::new(as_is),
     }
+}
+
+fn could_not_change_cover(strings: &Strings, line: &str) -> String {
+    text!(strings, Localizable, "Could not change the cover: %@", line).into_owned()
 }
 
 fn as_is(_: &Strings, line: &str) -> String {
