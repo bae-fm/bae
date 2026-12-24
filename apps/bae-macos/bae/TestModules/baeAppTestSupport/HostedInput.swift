@@ -309,6 +309,25 @@ enum HostedInput {
 }
 
 extension HostedInput {
+    /// Asks `field`, which is being edited, about an edit that puts `text`
+    /// before what it shows, as its editor does before an edit, with the
+    /// editor refusing every change to its text from then on.
+    static func askRefusingEditor(
+        of field: NSTextField,
+        toInsert text: String
+    ) throws {
+        let editor = try #require(field.currentEditor() as? NSTextView)
+        let delegate = try #require(field as? any NSTextViewDelegate)
+        editor.isEditable = false
+        _ = delegate.textView?(
+            editor,
+            shouldChangeTextIn: NSRange(location: 0, length: 0),
+            replacementString: text
+        )
+    }
+}
+
+extension HostedInput {
     /// A press of `control` at `point` in its window's coordinates, with
     /// `modifiers` held, that runs the control's own mouse-tracking loop to
     /// its release, as a person's press of a slider or a table's row does.

@@ -5,6 +5,7 @@ bae_swift_test_library(
     srcs = [
         "MacWelcomeResizeTests.swift",
         "OpenedFolderTests.swift",
+        "RefusedCodeGroupingTests.swift",
         "WelcomeCodeInteractionTests.swift",
         "WelcomeInteractionTests.swift",
     ],

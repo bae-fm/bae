@@ -14,6 +14,7 @@ bae_swift_test_library(
         "MacThumbnailStripTests.swift",
         "OpensWithoutFieldFocusTests.swift",
         "QRCodeFailureTests.swift",
+        "RefusedRewriteTests.swift",
         "SheetStackResizeTests.swift",
         "SidePauseAccessibilityTests.swift",
         "StepProgressLineTests.swift",

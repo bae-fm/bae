@@ -3,6 +3,7 @@ import BaeKit
 import BaeKitViews
 import FormFields
 import MacComponents
+import MacServices
 import SwiftUI
 
 /// Plain text field with inline prefix completion — no dropdown.
@@ -120,6 +121,9 @@ private struct InlineCompletionTextFieldNS: NSViewRepresentable {
     var onEditingEnded: (() -> Void)?
     @Environment(BugReports.self)
     var bugReports: BugReports?
+    /// Shows the person the bug of a completion that the editor refused.
+    @Environment(UiStore.self)
+    var uiStore: UiStore?
 
     func makeNSView(context: Context) -> NSTextField {
         let field = context.coordinator.field
@@ -208,13 +212,18 @@ private struct InlineCompletionTextFieldNS: NSViewRepresentable {
             // The completion posts its own change, which hands it on. That
             // change finds all of the match typed, so it completes nothing.
             userTypedPrefix = match
-            let filled = editor.replaceText(
-                with: match,
-                reportingTo: parent.bugReports
-            )
-            userTypedPrefix = currentText
-            // A refused fill is reported, and leaves nothing to select.
-            guard filled else { return }
+            defer { userTypedPrefix = currentText }
+            do throws(BridgeError) {
+                try editor.replaceText(
+                    with: match,
+                    reportingTo: parent.bugReports
+                )
+            }
+            catch {
+                // A refused fill leaves nothing to select.
+                parent.uiStore?.showError(error)
+                return
+            }
             editor.selectedRange =
                 AutocompleteTextField
                 .completionSelectionRange(

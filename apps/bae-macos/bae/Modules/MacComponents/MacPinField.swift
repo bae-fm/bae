@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import BaeKitViews
 import FormFields
+import MacServices
 import SwiftUI
 import os.log
 
@@ -121,6 +122,9 @@ private struct PinEditor: NSViewRepresentable {
     let digits: Int
     let focusesWhenOn: Bool
     let bugReporter: any BridgeBugReporter
+    /// Shows the person the bug of a rewrite that lost their edit.
+    @Environment(UiStore.self)
+    private var uiStore: UiStore?
 
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
@@ -145,7 +149,10 @@ private struct PinEditor: NSViewRepresentable {
         field.delegate = coordinator
         field.rewrite = TextRewrite(
             keeping: { [digits] in $0.asciiDigits(upTo: digits) },
-            reportingTo: bugReporter
+            reportingTo: bugReporter,
+            onBug: { [coordinator] in
+                coordinator.parent.uiStore?.showError($0)
+            }
         )
         field.stringValue = text
         field.isEnabled = context.environment.isEnabled

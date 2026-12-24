@@ -398,6 +398,9 @@ private struct CommittedTextEditor: NSViewRepresentable {
     let onSubmit: () -> Void
     @Environment(BugReports.self)
     private var bugReports: BugReports?
+    /// Shows the person the bug of a rewrite that lost their edit.
+    @Environment(UiStore.self)
+    private var uiStore: UiStore?
 
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
@@ -416,7 +419,10 @@ private struct CommittedTextEditor: NSViewRepresentable {
             editor.onEditingChange = reportEditing
             editor.rewrite = TextRewrite(
                 keeping: filter,
-                reportingTo: bugReports
+                reportingTo: bugReports,
+                onBug: { [coordinator = context.coordinator] in
+                    coordinator.parent.uiStore?.showError($0)
+                }
             )
             field = editor
             cell = InsetTextFieldCell(textCell: "")

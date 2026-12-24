@@ -3,6 +3,8 @@ import BaeKit
 import SwiftUI
 import Testing
 
+@testable import MacComponents
+@testable import MacServices
 @testable import ReleaseEditing
 @testable import baeAppTestSupport
 @testable import baeTestSupport
@@ -175,6 +177,40 @@ struct AutocompleteTextFieldTests {
 
             #expect(field.stringValue == "ab")
             #expect(harness.text == "ab")
+        }
+    }
+
+    /// The editor refuses the word the field fills in, which the app's error
+    /// alert tells the person.
+    @MainActor
+    @Test("a completion the editor refuses shows the person the bug")
+    func aRefusedCompletionIsShown() async throws {
+        let uiStore = UiStore()
+        try await SnapshotTestSupport.withHostedWindow(
+            AutocompleteTextField(
+                text: "",
+                onTextChange: { _ in },
+                placeholder: "Album Title",
+                suggestions: ["abcd"]
+            )
+            .environment(uiStore),
+            size: NSSize(width: 280, height: 32)
+        ) { window, host in
+            host.layoutSubtreeIfNeeded()
+            let field = try #require(
+                host.firstDescendant(ofType: NSTextField.self)
+            )
+            HostedInput.focus(field, in: window)
+            let editor = try editor(of: field)
+
+            // The editor asks about "a", puts it in, and then refuses the
+            // change that would fill in the rest of the word.
+            try HostedInput.askRefusingEditor(of: field, toInsert: "a")
+            editor.string = "a"
+            editor.didChangeText()
+
+            #expect(uiStore.lastError?.isBug == true)
+            #expect(field.stringValue == "a")
         }
     }
 

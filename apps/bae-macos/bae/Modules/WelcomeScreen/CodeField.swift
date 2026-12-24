@@ -91,10 +91,14 @@ private struct CodeEditor: NSViewRepresentable {
         field.delegate = coordinator
         // Groups the person's edit, with the caret where the same characters
         // put it.
-        field.rewrite = TextRewrite(reportingTo: bugReporter) { text, caret in
-            let shown = bridgeCodeEditorText(code: text)
-            return (shown.text, Int(shown.originalToDisplay[caret]))
-        }
+        field.rewrite = TextRewrite(
+            reportingTo: bugReporter,
+            onBug: { [coordinator] in coordinator.parent.onBug($0) },
+            kept: { text, caret in
+                let shown = bridgeCodeEditorText(code: text)
+                return (shown.text, Int(shown.originalToDisplay[caret]))
+            }
+        )
         field.isEnabled = context.environment.isEnabled
         field.focus = coordinator.focus
         coordinator.focus.takeWhenTurnedOn(field.isEnabled)

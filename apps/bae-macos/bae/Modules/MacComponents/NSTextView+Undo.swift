@@ -39,23 +39,28 @@ public struct TextRewrite {
         @MainActor (_ text: String, _ caret: Int) -> (text: String, caret: Int)
     /// Takes the report when the view refuses the rewritten text.
     let bugReporter: (any BridgeBugReporter)?
+    /// Shows the person that bug, which loses their edit.
+    let onBug: @MainActor (BridgeError) -> Void
 
     public init(
         reportingTo bugReporter: (any BridgeBugReporter)?,
+        onBug: @escaping @MainActor (BridgeError) -> Void,
         kept:
             @escaping @MainActor (String, Int) -> (text: String, caret: Int)
     ) {
         self.kept = kept
         self.bugReporter = bugReporter
+        self.onBug = onBug
     }
 
     /// The rewrite of a field that keeps only some characters, which leaves
     /// the caret after the ones it kept before it.
     public init(
         keeping filter: @escaping @MainActor (String) -> String,
-        reportingTo bugReporter: (any BridgeBugReporter)?
+        reportingTo bugReporter: (any BridgeBugReporter)?,
+        onBug: @escaping @MainActor (BridgeError) -> Void
     ) {
-        self.init(reportingTo: bugReporter) { text, caret in
+        self.init(reportingTo: bugReporter, onBug: onBug) { text, caret in
             (
                 filter(text),
                 filter((text as NSString).substring(to: caret)).utf16.count
@@ -82,10 +87,17 @@ extension NSTextView {
             range.location + replacement.utf16.count
         )
         guard kept.text != typed else { return true }
-        if kept.text != string,
-            !replaceText(with: kept.text, reportingTo: rewrite.bugReporter)
-        {
-            return false
+        if kept.text != string {
+            do throws(BridgeError) {
+                try replaceText(
+                    with: kept.text,
+                    reportingTo: rewrite.bugReporter
+                )
+            }
+            catch {
+                rewrite.onBug(error)
+                return false
+            }
         }
         setSelectedRange(NSRange(location: kept.caret, length: 0))
         return false
@@ -96,25 +108,24 @@ extension NSTextView {
     /// edit, so Undo's earlier edits would change the wrong characters.
     ///
     /// The view refusing the edit is a bug, which goes to `bugReporter`. The
-    /// text then stays as it was, and the answer is false.
+    /// text then stays as it was, and the call throws the bug, which the
+    /// caller shows the person.
     public func replaceText(
         with text: String,
         reportingTo bugReporter: (any BridgeBugReporter)?
-    ) -> Bool {
+    ) throws(BridgeError) {
         breakUndoCoalescing()
         let whole = NSRange(location: 0, length: (string as NSString).length)
         guard shouldChangeText(in: whole, replacementString: text) else {
             // The text isn't logged: it can be a password.
-            logger.reportBug(
+            throw logger.reportBug(
                 operation: "replace a field's text",
                 detail: "the text view refused it, editable: \(isEditable)",
                 to: bugReporter
             )
-            return false
         }
         replaceCharacters(in: whole, with: text)
         didChangeText()
-        return true
     }
 
     /// Posts a text change when `notification` is an undo or a redo of this
