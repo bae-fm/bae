@@ -13,6 +13,7 @@ mod paused_transfers;
 mod rating_systems_section;
 mod row_pop_up;
 mod setting_toggle_row;
+mod setting_write;
 mod settings_appearance;
 mod settings_library;
 mod settings_pane_parts;

@@ -5,8 +5,6 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     appearance_preferences::{GpuiAppearance, GpuiAppearanceMode, GpuiAppearancePreferences},
-    bridge_words::DisplayError,
-    diagnostics::error_preference_save,
     strings::Strings,
     text,
     text_direction::TextDirection,
@@ -26,7 +24,8 @@ use gpui::{
 };
 
 use crate::{
-    pane_column::pane_column, row_pop_up::row_pop_up, settings_pane_parts::SettingsPaneParts,
+    pane_column::pane_column, row_pop_up::row_pop_up, setting_write::SettingWrite,
+    settings_pane_parts::SettingsPaneParts,
 };
 
 pub(crate) struct GpuiSettingsAppearance<H: LibrarySessionHandle> {
@@ -72,43 +71,26 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsAppearance<H> {
             preferences.change(change).map_err(|error| (preferences.path(), error))
         });
         let Err((path, error)) = saved else { return };
-        error_preference_save(&path, &error);
-        let strings = self.parts.strings.read(cx);
-        let line = text!(strings, Core, "ui.gpui.settings.appearance_not_saved");
-        let error = DisplayError {
-            detail: Some(error.to_string()),
-            ..DisplayError::new(line.into_owned())
-        };
-        let window = window.window_handle().window_id();
-        self.parts.ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx));
+        self.parts.preference_not_saved(&path, &error, window, cx);
     }
 
-    /// Writes how much the open album's head shows. A write that a later choice
-    /// replaced still runs, and still reports its failure, also after the pane
-    /// has closed.
+    /// Writes how much the open album's head shows.
     fn choose_detail(&mut self, detail: BridgeAlbumHeadDetail, cx: &mut Context<Self>) {
-        HeldWhileWriting::start(&mut self.chosen_detail, detail);
+        let setting = SettingWrite {
+            held: |pane: &mut Self| &mut pane.chosen_detail,
+            stored: |pane: &Self, cx| pane.parts.config.read(cx).album_head_detail,
+        };
         let write = self.library.set_album_head_detail(detail);
-        let mut sent = self.parts.command();
+        let sent = self.parts.command();
         let report = self.parts.report.clone();
-        cx.spawn(async move |pane, cx| {
-            if let Err(error) = sent.run(write).await {
-                cx.update(|cx| report("Save the Detail choice", &error, cx));
-            }
-            // A closed pane has no choice left to release.
-            drop(pane.update(cx, |pane, cx| {
-                let chosen = pane.chosen_detail.as_ref().map(|held| *held.value());
-                // The picture already shows a choice that the read has answered.
-                if HeldWhileWriting::end(&mut pane.chosen_detail)
-                    && chosen != Some(pane.parts.config.read(cx).album_head_detail)
-                {
-                    cx.notify();
-                }
-            }));
-            drop(sent);
-        })
-        .detach();
-        cx.notify();
+        setting.send(
+            self,
+            detail,
+            sent,
+            write,
+            move |error, cx| report("Save the Detail choice", error, cx),
+            cx,
+        );
     }
 
     /// A pop-up of one appearance choice, which `set` writes into the others.

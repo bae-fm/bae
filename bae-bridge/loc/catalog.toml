@@ -58559,11 +58559,11 @@ da = "Fortsæt…"
 nb = "Fortsett…"
 fi = "Jatka…"
 
-[messages."ui.gpui.settings.appearance_not_saved"]
-comment = "Alert line on Windows and Linux when a theme, tone or accent choice could not be saved."
+[messages."ui.gpui.settings.not_saved"]
+comment = "Alert line on Windows and Linux when a setting kept on this computer, such as the theme, could not be saved."
 value = "Could not save that change."
 
-[messages."ui.gpui.settings.appearance_not_saved".translations]
+[messages."ui.gpui.settings.not_saved".translations]
 es = "No se pudo guardar ese cambio."
 fr = "Impossible d’enregistrer cette modification."
 de = "Diese Änderung konnte nicht gesichert werden."
