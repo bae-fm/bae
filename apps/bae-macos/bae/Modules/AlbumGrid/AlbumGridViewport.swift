@@ -275,7 +275,9 @@ final class AlbumGridViewport {
     /// anchor on that one stays. The card keeps its height on screen in the
     /// rows as `measures` lay them out, none while the grid lays out none. At
     /// its top the grid follows no card to another place or past a change of
-    /// the artists' groups: it keeps none.
+    /// the artists' groups: it keeps none. A reveal's scroll below the top
+    /// that waits for its layout pass takes the grid from the top, so the
+    /// revealed card stays the anchor.
     private func moveAnchor(
         on card: BridgeAlbumCard,
         to position: Int,
@@ -286,7 +288,7 @@ final class AlbumGridViewport {
         guard let anchor,
             case .album(card.albumId, let from, card.sectionId) = anchor.shows
         else { return }
-        if isAtTop,
+        if isAtTop, !revealAwaitsScroll,
             position != from
                 || names.model.sections != drawn?.names.model.sections
         {
@@ -316,6 +318,14 @@ final class AlbumGridViewport {
             ),
             delta: delta
         )
+    }
+
+    /// Whether a reveal's scroll below the top waits for a layout pass to
+    /// set the offset.
+    private var revealAwaitsScroll: Bool {
+        guard applyPending, case .toAlbum(_, let offset, _) = revealScroll
+        else { return false }
+        return offset > 0
     }
 
     /// Where the grid stands at rest: where the anchor is while a change waits

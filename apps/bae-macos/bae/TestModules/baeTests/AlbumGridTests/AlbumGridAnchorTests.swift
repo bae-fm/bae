@@ -249,6 +249,50 @@ struct AlbumGridAnchorTests {
         #expect(viewport.anchor == nil)
     }
 
+    @Test(
+        "A change of the artists' groups keeps the card that a reveal's pending scroll goes to"
+    )
+    func aPendingRevealKeepsItsCard() throws {
+        let position = 2 * columns
+        let after = section("b", at: position, count: 18 * columns)
+        let viewport = viewport(
+            grouping: .byArtist([section("a", at: 0, count: position), after])
+        )
+        let card = AlbumGridViewport.RevealedCard(
+            albumId: "a\(position)",
+            position: position,
+            sectionId: "b"
+        )
+        let reveal = try #require(viewport.revealOffset(of: card))
+        _ = viewport.revealScrolls(
+            to: card,
+            at: reveal.offset,
+            stopsShort: reveal.stopsShort
+        )
+        viewport.anchor(
+            .album(
+                albumId: card.albumId,
+                position: position,
+                sectionId: "b"
+            )
+        )
+        lay(
+            viewport,
+            grouping: .byArtist([
+                section("a", at: 0, count: columns),
+                section("c", at: columns, count: columns),
+                after,
+            ]),
+            albumPlace: (
+                BridgeAlbumCard(albumId: card.albumId, sectionId: "b"),
+                BridgeAlbumPlace(position: UInt64(position), sectionId: "b")
+            )
+        )
+        #expect(
+            viewport.anchor?.slot == .position(position, sectionId: "b")
+        )
+    }
+
     /// An artist's section of `count` cards from `position`.
     private func section(_ id: String, at position: Int, count: Int)
         -> BridgeLibraryBrowseSection
