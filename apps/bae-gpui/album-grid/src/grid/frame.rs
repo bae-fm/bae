@@ -367,8 +367,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     /// Whether the rows of the list's window and the artists' groups `rows`
     /// are laid out from come from different states of the library, so that
     /// the window's rows would stand under other artists. The grid doesn't
-    /// wait for them before it has drawn rows, nor once a read of the list
-    /// has failed.
+    /// wait for them before it has drawn rows, nor while a read of the list
+    /// has failed and hasn't answered since.
     fn awaits_groups(&self, rows: &BridgeAlbumGridRows, cx: &gpui::App) -> bool {
         let list = self.stores.list.read(cx);
         self.frame.is_some()
