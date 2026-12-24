@@ -4511,7 +4511,7 @@ album, bae shows that album. When the person closes the editor, a save or a
 change of the cover goes on, and a save that fails afterwards shows why in an
 alert, while a *Cancel*, a reset to file metadata, a clear or a catalog release
 still being applied stops. On Windows and Linux, while one of those or a save
-runs, the *Change cover* sheet offers no *Find release…*, and with a search
+runs, the *Change cover* sheet's *Find release…* is off, and with a search
 already open *Find release…* moves it to *Search*. When the person, another
 device or MCP deletes a release while its editor is open, the editor closes: in
 the album detail the release's sheet closes, and in the import pane the folder

@@ -14,7 +14,7 @@ use gpui::{
 
 use crate::{
     cover_picker_state::{CoverPickerState, CoverSaved},
-    gpui_cover_gallery::{CoverActions, GpuiCoverGallery},
+    gpui_cover_gallery::{CoverActions, FindRelease, GpuiCoverGallery},
     CoverServices,
 };
 
@@ -27,7 +27,7 @@ pub struct CoverSheetParts {
     pub owner: CoverGalleryOwner,
     /// Looks the catalogs up for their pictures.
     pub refresh: Rc<dyn Fn() -> ImportAnswer<()>>,
-    pub find_release: Option<WindowAction>,
+    pub find_release: Option<FindRelease>,
     /// The picture the sheet opens on, with the lightbox up once a picture arrives.
     pub opens_on: Option<BridgeCoverKey>,
     pub save: Rc<dyn Fn(BridgeCoverSelection) -> ImportAnswer<()>>,
@@ -78,13 +78,13 @@ impl<H: ImageCore> GpuiAlbumChangeCover<H> {
                 drop(done.update(cx, |sheet: &mut Self, cx| sheet.close(window, cx)));
             });
             // The search that finds a release stands where this sheet is, so the sheet closes first.
-            let find_release = find_release.map(|find| {
+            let find_release = find_release.map(|FindRelease { find, held }| {
                 let done = done.clone();
                 let close_and_find: WindowAction = Rc::new(move |window, cx| {
                     done(window, cx);
                     find(window, cx);
                 });
-                close_and_find
+                FindRelease { find: close_and_find, held }
             });
             let actions = CoverActions { save, find_release, done };
             let awaits_lightbox = opens_lightbox.then(|| {

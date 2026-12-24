@@ -17,7 +17,9 @@ use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter, FailureNotice, NoticeLook, Presentations, WindowAction,
 };
 use bae_gpui_components::OpenRecord;
-use bae_gpui_import_confirmation::{CoverServices, CoverSheetParts, GpuiAlbumChangeCover};
+use bae_gpui_import_confirmation::{
+    CoverServices, CoverSheetParts, FindRelease, GpuiAlbumChangeCover,
+};
 use bae_gpui_services::{
     candidate_pane_state::FindOnlineSection, cover_gallery_state::CoverGalleryOwner,
     importer::Importer, ui_store::run_command,
@@ -510,7 +512,7 @@ where
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(built) = &mut self.built else { return };
+        let built = self.built.as_mut().expect("only the built editor's controls open the search");
         // An open search moves to the section, keeping what it has read.
         if let Some(search) = &built.search {
             search.update(cx, |search, cx| search.open_section(section, cx));
@@ -563,16 +565,7 @@ where
             let (search, release) = (self.parts.search.clone(), release.clone());
             Rc::new(move || search.refresh_covers(release.clone()))
         };
-        // A command on the form runs alone, so a running one leaves no search to pick from.
-        let find_release = (!self.session.read(cx).is_busy()).then(|| {
-            let view = cx.weak_entity();
-            let find_release: WindowAction = Rc::new(move |window, cx| {
-                drop(view.update(cx, |view, cx| {
-                    view.open_search(FindOnlineSection::Search, window, cx)
-                }));
-            });
-            find_release
-        });
+        let find_release = Some(self.find_release(cx));
         let save = {
             let cover_writes = self.parts.cover_writes.clone();
             Rc::new(move |selection| cover_writes.change_cover(release.clone(), selection))
@@ -580,6 +573,30 @@ where
         let parts = CoverSheetParts { owner, refresh, find_release, opens_on, save };
         let covers = self.parts.covers.clone();
         GpuiAlbumChangeCover::open(&self.parts.stack, covers, parts, window, cx);
+    }
+
+    /// The sheet's *Find release…*, which opens the search. A command on the form runs alone,
+    /// so it is off while one runs.
+    fn find_release(&self, cx: &mut Context<Self>) -> FindRelease {
+        let session = &self.session;
+        let held = cx.new(|cx| {
+            cx.subscribe(session, |held: &mut bool, session, _: &ReleaseSessionChange, cx| {
+                let busy = session.read(cx).is_busy();
+                if *held != busy {
+                    *held = busy;
+                    cx.notify();
+                }
+            })
+            .detach();
+            session.read(cx).is_busy()
+        });
+        let view = cx.weak_entity();
+        let find: WindowAction = Rc::new(move |window, cx| {
+            drop(
+                view.update(cx, |view, cx| view.open_search(FindOnlineSection::Search, window, cx)),
+            );
+        });
+        FindRelease { find, held: Some(held) }
     }
 
     fn open_document(

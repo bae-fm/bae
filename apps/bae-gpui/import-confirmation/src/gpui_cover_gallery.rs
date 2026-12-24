@@ -44,11 +44,20 @@ const PREVIEW: Pixels = px(400.);
 /// How far past the view the list lays out rows.
 const OVERDRAW: Pixels = px(136.);
 
+/// What finds the release to link.
+#[derive(Clone)]
+pub struct FindRelease {
+    pub find: WindowAction,
+    /// True while no release can be asked for, as while a command runs on the form that would
+    /// take it; none where one always can.
+    pub held: Option<Entity<bool>>,
+}
+
 /// What the gallery's presses do.
 pub struct CoverActions {
     pub save: Rc<dyn Fn(BridgeCoverSelection) -> ImportAnswer<()>>,
     /// Finds the release to link, where the owner can.
-    pub find_release: Option<WindowAction>,
+    pub find_release: Option<FindRelease>,
     pub done: WindowAction,
 }
 
@@ -154,6 +163,9 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         })
         .detach();
         cx.observe(&picker, |_, _, cx| cx.notify()).detach();
+        if let Some(held) = actions.find_release.as_ref().and_then(|find| find.held.as_ref()) {
+            cx.observe(held, |_, _, cx| cx.notify()).detach();
+        }
         cx.observe(services.lightbox.strings(), |_, _, cx| cx.notify()).detach();
         cx.observe(services.lightbox.theme(), |_, _, cx| cx.notify()).detach();
         Self {
@@ -571,10 +583,11 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             "Link a Discogs or MusicBrainz release to browse its artwork."
         )
         .into_owned();
-        let find = self.actions.find_release.clone().map(|find| {
+        let find = self.actions.find_release.clone().map(|FindRelease { find, held }| {
             let label = text!(strings, Localizable, "Find release…").into_owned();
+            let held = held.is_some_and(|held| *held.read(cx));
             let control = Control::new("cover-find-release", label, &self.find_focus)
-                .enabled(!self.picker.read(cx).is_saving());
+                .enabled(!held && !self.picker.read(cx).is_saving());
             GpuiButton::default().element(
                 control,
                 theme,

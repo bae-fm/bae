@@ -14,7 +14,7 @@ use bae_gpui_bae_kit_services::ImportAnswer;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{FakeDetailAnswers, FakePictureText, OwedAnswers};
 use bae_gpui_import_confirmation::{
-    CoverActions, CoverPickerState, CoverServices, GpuiCoverGallery, GpuiCoverPreview,
+    CoverActions, CoverPickerState, CoverServices, FindRelease, GpuiCoverGallery, GpuiCoverPreview,
     GpuiCoverTile,
 };
 use bae_gpui_services::{
@@ -360,7 +360,7 @@ fn staged(
     cx.set_global(Scroll { list: list.clone(), stuck: sample.stuck });
     let actions = CoverActions {
         save: Rc::new(|_| unreachable!("a shot saves nothing")),
-        find_release: Some(Rc::new(|_, _| {})),
+        find_release: Some(FindRelease { find: Rc::new(|_, _| {}), held: None }),
         done: Rc::new(|_, _| {}),
     };
     // No shot presses a failure's Details.

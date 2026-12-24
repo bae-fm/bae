@@ -14,7 +14,7 @@ use super::{
     saved_release_interaction_tests::{answer_search_reads, ROW, SEARCH},
     saved_release_stage::{changed, saved, Fixtures, SavedEditor, RELEASE},
 };
-use crate::pictures::png;
+use crate::{component_window::takes_clicks, pictures::png};
 
 /// The front picture, which is the cover, and the back one.
 fn pictures() -> Vec<Sample> {
@@ -74,6 +74,14 @@ impl SavedEditor {
         self.window.app.settle().unwrap();
         self.window.input("Press Escape", |input| input.shortcut("escape"));
         assert!(self.window.shows("cover-done"));
+    }
+
+    /// Whether the sheet's *Find release…* takes a click.
+    fn takes_find_release(&mut self) -> bool {
+        self.window.input.activate_accessibility();
+        let nodes = self.window.input.read_in_order();
+        let find = nodes.iter().find(|node| node["aria"]["label"] == "Find release…");
+        takes_clicks(find.expect("the sheet offers Find release…"))
     }
 
     /// Search the catalogs, then pick the pressing while core holds its apply.
@@ -196,13 +204,14 @@ async fn zooms_editor_lightbox(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_running_apply_offers_no_release_from_the_cover(_cx: &mut TestAppContext) {
+async fn a_running_apply_turns_find_release_off(_cx: &mut TestAppContext) {
     let mut editor = open().await;
     editor.pick_a_pressing_that_keeps_applying();
     editor.change_the_cover_of_an_unlinked_release();
-    assert!(!editor.window.shows("cover-find-release"));
+    assert!(!editor.takes_find_release());
     editor.window.app.host.line.release("apply_release_edit_catalog");
     editor.window.app.settle().unwrap();
+    assert!(editor.takes_find_release());
     editor.finish();
 }
 

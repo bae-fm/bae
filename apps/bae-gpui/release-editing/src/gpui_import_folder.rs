@@ -19,7 +19,7 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::{EditingCommitCommands, OpenRecord, WriteQueue};
 use bae_gpui_import_confirmation::{
-    CoverServices, CoverSheetParts, GpuiAlbumChangeCover, ImportBannersFocus,
+    CoverServices, CoverSheetParts, FindRelease, GpuiAlbumChangeCover, ImportBannersFocus,
     ImportConfirmationBanners, ViewInLibrary,
 };
 use bae_gpui_services::{
@@ -480,7 +480,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
                 let sheet = CoverSheetParts {
                     owner,
                     refresh,
-                    find_release: Some(find_release),
+                    find_release: Some(FindRelease { find: find_release, held: None }),
                     opens_on: None,
                     save,
                 };
