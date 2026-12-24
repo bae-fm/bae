@@ -21,7 +21,7 @@ pub struct GalleryPicture {
     pub label: String,
     /// The line under the name of an embedded picture: how many audio files hold it.
     pub count_line: Option<String>,
-    /// What saving the picture as the cover selects; none for the saved cover itself.
+    /// What saving the picture as the cover selects; none for the picture the saved cover is.
     pub selection: Option<BridgeCoverSelection>,
     /// Whether this picture is the saved cover of the release or folder.
     pub is_cover: bool,
@@ -245,21 +245,21 @@ fn release_picture(
 
 fn candidate_picture(cover: BridgeGalleryCover, source: &str, strings: &Strings) -> GalleryPicture {
     let mut count_line = None;
-    let (label, selection) = match cover.label {
-        BridgeCoverItemLabel::File { name, selection } => (name, selection),
-        BridgeCoverItemLabel::Embedded { picture_type, file_count, selection } => {
+    let label = match cover.label {
+        BridgeCoverItemLabel::File { name } => name,
+        BridgeCoverItemLabel::Embedded { picture_type, file_count } => {
             let (label, line) = embedded_words(picture_type, file_count, strings);
             count_line = Some(line);
-            (label, selection)
+            label
         }
-        BridgeCoverItemLabel::Remote { label, selection, .. } => (label.text(strings), selection),
+        BridgeCoverItemLabel::Remote { label, .. } => label.text(strings),
     };
     GalleryPicture {
         id: cover.key,
         image: cover.image.into(),
         label,
         count_line,
-        selection: Some(selection),
+        selection: cover.selection,
         is_cover: cover.is_cover,
         source_label: source.to_owned(),
     }

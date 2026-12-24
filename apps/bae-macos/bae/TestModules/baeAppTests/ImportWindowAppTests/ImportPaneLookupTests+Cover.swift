@@ -279,7 +279,8 @@ extension ImportPaneLookupTests {
             picture: BridgeGalleryCover(
                 key: .file(fileId: stem),
                 image: image,
-                label: .file(name: name, selection: selection),
+                label: .file(name: name),
+                selection: selection,
                 isCover: false
             ),
             choice: BridgeCoverChoice(selection: selection, image: image)
@@ -298,6 +299,7 @@ extension ImportPaneLookupTests {
             .map { cover in
                 var picture = cover.picture
                 picture.isCover = cover.choice.selection == saved
+                if picture.isCover { picture.selection = nil }
                 return FolderCover(
                     name: cover.name,
                     picture: picture,

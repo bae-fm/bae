@@ -371,7 +371,7 @@ extension ShotScene {
                 ),
             label: name,
             countLine: countLine,
-            selection: .releaseImage(fileId: name),
+            selection: isCover ? nil : .releaseImage(fileId: name),
             isCover: isCover,
             sourceLabel: "Your files"
         )

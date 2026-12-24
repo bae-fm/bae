@@ -348,11 +348,13 @@ fn folder_gallery(cover: &str) -> BridgeCoverGallery {
     let pictures = ["front", "back"].map(|id| {
         let sample = file(id, false).picture;
         let selection = sample.selection.expect("a file can be the cover");
+        let is_cover = id == cover;
         BridgeGalleryCover {
             key: sample.key,
             image: sample.image,
-            label: BridgeCoverItemLabel::File { name: format!("{id}.png"), selection },
-            is_cover: id == cover,
+            label: BridgeCoverItemLabel::File { name: format!("{id}.png") },
+            selection: (!is_cover).then_some(selection),
+            is_cover,
         }
     });
     BridgeCoverGallery {

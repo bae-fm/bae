@@ -234,6 +234,7 @@ fn gallery(sample: Sample) -> (BridgeReleaseGallery, Vec<(BridgeCoverImageSource
             picture.is_cover = picture.key == cover;
             // The board draws the album's own artwork for the saved cover.
             if picture.is_cover {
+                picture.selection = None;
                 *name = ALBUM;
             }
             art.push((picture.image.clone(), *name));

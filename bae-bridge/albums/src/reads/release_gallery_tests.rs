@@ -200,6 +200,12 @@ fn covers(gallery: &BridgeReleaseGallery) -> Vec<String> {
     names(&all.filter(|picture| picture.is_cover).cloned().collect::<Vec<_>>())
 }
 
+/// The pictures that saving can't pick as the cover.
+fn unselectable(gallery: &BridgeReleaseGallery) -> Vec<String> {
+    let all = gallery.groups.iter().flat_map(|group| &group.pictures);
+    names(&all.filter(|picture| picture.selection.is_none()).cloned().collect::<Vec<_>>())
+}
+
 /// The release has a saved cover, image files of four kinds (two images, and
 /// a PDF and a BMP the gallery never shows), two embedded pictures and the covers of
 /// two catalogs.
@@ -307,6 +313,7 @@ async fn a_cover_made_from_an_image_file_is_that_file() {
 
     assert_eq!(cover_entry(&gallery), vec![], "no second entry for the picture");
     assert_eq!(covers(&gallery), ["Back 2.png"]);
+    assert_eq!(unselectable(&gallery), ["Back 2.png"]);
 }
 
 /// A cover made from an embedded picture is that picture's entry.
@@ -320,6 +327,7 @@ async fn a_cover_made_from_an_embedded_picture_is_that_picture() {
 
     assert_eq!(cover_entry(&gallery), vec![]);
     assert_eq!(covers(&gallery), ["back-hash"]);
+    assert_eq!(unselectable(&gallery), ["back-hash"]);
 }
 
 /// A cover kept from a catalog image the last fetch stored is that catalog's
@@ -333,6 +341,7 @@ async fn a_cover_kept_from_an_offered_catalog_image_is_that_entry() {
 
     assert_eq!(cover_entry(&gallery), vec![]);
     assert_eq!(covers(&gallery), ["https://discogs.example/2"]);
+    assert_eq!(unselectable(&gallery), ["https://discogs.example/2"]);
 
     cover_from_catalog_image(&db, Catalog::MusicBrainz, "https://discogs.example/2").await;
     let other = read(&db).await;

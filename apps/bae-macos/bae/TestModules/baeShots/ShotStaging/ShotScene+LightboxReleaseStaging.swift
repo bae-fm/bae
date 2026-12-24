@@ -193,7 +193,7 @@ extension ShotScene {
             key: .remote(url: url),
             image: choice.image,
             name: .catalog(label: .gallery(types: [type], comment: "")),
-            selection: choice.selection,
+            selection: cover == .remote(url: url) ? nil : choice.selection,
             isCover: cover == .remote(url: url)
         )
     }

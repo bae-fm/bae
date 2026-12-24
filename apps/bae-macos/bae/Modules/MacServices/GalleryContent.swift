@@ -14,8 +14,8 @@ public struct GalleryPicture: LightboxImage, Sendable {
     /// The line under the name of an embedded picture: how many audio files
     /// hold it. Other pictures have none.
     public let countLine: String?
-    /// What saving the picture as the cover selects; none for the saved cover
-    /// itself.
+    /// What saving the picture as the cover selects; none for the picture the
+    /// saved cover is.
     public let selection: BridgeCoverSelection?
     /// Whether this picture is the saved cover of the release or folder.
     public let isCover: Bool
@@ -210,27 +210,23 @@ extension GalleryContent {
     ) -> GalleryPicture {
         var countLine: String?
         let label: String
-        let selection: BridgeCoverSelection
         switch cover.label {
-        case .file(let name, let chosen):
+        case .file(let name):
             label = name
-            selection = chosen
-        case .embedded(let pictureType, let fileCount, let chosen):
+        case .embedded(let pictureType, let fileCount):
             (label, countLine) = embeddedWords(
                 pictureType,
                 fileCount: fileCount
             )
-            selection = chosen
-        case .remote(_, let name, let chosen):
+        case .remote(_, let name):
             label = CoverPictureName.text(for: name)
-            selection = chosen
         }
         return GalleryPicture(
             id: cover.key,
             image: ImageContent(bridge: cover.image),
             label: label,
             countLine: countLine,
-            selection: selection,
+            selection: cover.selection,
             isCover: cover.isCover,
             sourceLabel: source
         )

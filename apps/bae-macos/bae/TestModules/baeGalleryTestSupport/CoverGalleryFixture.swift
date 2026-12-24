@@ -114,7 +114,7 @@ struct CoverGalleryFixture: View {
             image: ImageContent(bridge: choice.image),
             label: name,
             countLine: nil,
-            selection: choice.selection,
+            selection: isCover ? nil : choice.selection,
             isCover: isCover,
             sourceLabel: "Discogs"
         )

@@ -82,7 +82,8 @@ extension ShotScene {
                     comment: ""
                 )
             ),
-            selection: choice.selection,
+            selection: savedCover == .remote(url: image.url)
+                ? nil : choice.selection,
             isCover: savedCover == .remote(url: image.url)
         )
     }
@@ -101,7 +102,7 @@ extension ShotScene {
                 source: .releaseFile(fileId: name)
             ),
             name: .file(name: name),
-            selection: .releaseImage(fileId: name),
+            selection: isCover ? nil : .releaseImage(fileId: name),
             isCover: isCover
         )
     }

@@ -481,7 +481,8 @@ enum EditorMedia {
                         source: image.source
                     ),
                     name: .file(name: image.name),
-                    selection: .releaseImage(fileId: image.fileId),
+                    selection: image.key == front.key
+                        ? nil : .releaseImage(fileId: image.fileId),
                     isCover: image.key == front.key
                 )
             }

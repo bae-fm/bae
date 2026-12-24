@@ -56,7 +56,7 @@ pub(super) fn file(id: &str, is_cover: bool) -> Sample {
             source: BridgeGallerySource::ReleaseFile { file_id: id.into() },
         },
         name: BridgePictureName::File { name: format!("{id}.png") },
-        selection: Some(BridgeCoverSelection::ReleaseImage { file_id: id.into() }),
+        selection: (!is_cover).then(|| BridgeCoverSelection::ReleaseImage { file_id: id.into() }),
         is_cover,
     };
     Sample { picture, group: BridgeGalleryGroupKind::ReleaseFiles }

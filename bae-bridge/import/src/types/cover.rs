@@ -13,36 +13,28 @@ pub enum BridgeCoverFetch {
     Linked,
 }
 
-/// What names a cover in a candidate's picker, which the app words, and what
-/// saving it selects.
+/// What names a cover in a candidate's picker, which the app words.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeCoverItemLabel {
     /// An image file of the folder, by its name there.
-    File { name: String, selection: super::BridgeCoverSelection },
+    File { name: String },
     /// A picture embedded in the tags of the folder's audio: what the tag that
     /// first holds it says it shows, and the number of audio files that hold
     /// it.
-    Embedded {
-        picture_type: super::BridgeCoverImageType,
-        file_count: u32,
-        selection: super::BridgeCoverSelection,
-    },
+    Embedded { picture_type: super::BridgeCoverImageType, file_count: u32 },
     /// A cover a catalog offers: the service that serves it, and what it shows.
-    Remote {
-        source_name: String,
-        label: super::BridgeCoverLabel,
-        selection: super::BridgeCoverSelection,
-    },
+    Remote { source_name: String, label: super::BridgeCoverLabel },
 }
 
 /// One cover the picker shows: its key, where its image comes from, its
-/// label, which holds what saving it selects, and whether it is the cover the
-/// candidate's draft chose.
+/// label, what saving it selects, none for the cover the candidate's draft
+/// chose, and whether it is that cover.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeGalleryCover {
     pub key: BridgeCoverKey,
     pub image: super::BridgeCoverImageSource,
     pub label: BridgeCoverItemLabel,
+    pub selection: Option<super::BridgeCoverSelection>,
     pub is_cover: bool,
 }
 

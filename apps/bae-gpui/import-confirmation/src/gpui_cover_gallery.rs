@@ -209,8 +209,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         if self.picker.read(cx).is_saving() {
             return None;
         }
-        let picture = &self.content(cx)?.shown.as_ref()?.picture;
-        picture.selection.clone().filter(|_| !picture.is_cover)
+        self.content(cx)?.shown.as_ref()?.picture.selection.clone()
     }
 
     fn use_cover(&mut self, window: &mut Window, cx: &mut Context<Self>) {

@@ -177,18 +177,15 @@ impl PictureJson {
     /// The cover this is in the picker of the candidate at `candidate`.
     fn cover(self, candidate: &[u8]) -> Result<BridgeGalleryCover, DbError> {
         let Self { is_cover, item } = self;
-        let (key, image, label) = match item {
+        let (key, image, label, selection) = match item {
             ItemJson::Remote { cover } => (
                 BridgeCoverKey::Remote { url: cover.image.url.clone() },
                 CoverImageSource::Remote { image: cover.image.clone() },
                 BridgeCoverItemLabel::Remote {
                     source_name: cover.source.cover_source_name().to_string(),
                     label: BridgeCoverLabel::from_core(cover.label),
-                    selection: BridgeCoverSelection::from_core(CoverSelection::Remote(
-                        cover.image,
-                        cover.source,
-                    )),
                 },
+                CoverSelection::Remote(cover.image, cover.source),
             ),
             ItemJson::CandidateEmbedded { hash, picture_type, file_count } => {
                 let picture_type = CoverImageType::from_key(&picture_type).ok_or_else(|| {
@@ -203,8 +200,8 @@ impl PictureJson {
                     BridgeCoverItemLabel::Embedded {
                         picture_type: BridgeCoverImageType::from_core(picture_type),
                         file_count,
-                        selection: BridgeCoverSelection::from_core(CoverSelection::Embedded(hash)),
                     },
+                    CoverSelection::Embedded(hash),
                 )
             }
             ItemJson::FolderFile { id, path, size, modified_at_ns } => (
@@ -212,14 +209,13 @@ impl PictureJson {
                 CoverImageSource::Import(ImportPicture::Folder {
                     file: FileVersion { path, size, modified_at_ns },
                 }),
-                BridgeCoverItemLabel::File {
-                    name: id.clone(),
-                    selection: BridgeCoverSelection::from_core(CoverSelection::Local(id)),
-                },
+                BridgeCoverItemLabel::File { name: id.clone() },
+                CoverSelection::Local(id),
             ),
         };
         let image = BridgeCoverImageSource::from_core(image);
-        Ok(BridgeGalleryCover { key, image, label, is_cover })
+        let selection = (!is_cover).then(|| BridgeCoverSelection::from_core(selection));
+        Ok(BridgeGalleryCover { key, image, label, selection, is_cover })
     }
 }
 

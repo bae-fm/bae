@@ -92,7 +92,7 @@ private struct CoverPreviewStage: View {
                     next: .file(fileId: "back.jpg")
                 )
             },
-            canUse: picture.map { !$0.isCover } ?? false,
+            canUse: picture?.selection != nil,
             isSaving: false,
             previewFocused: $focused,
             onOpenLightbox: {},

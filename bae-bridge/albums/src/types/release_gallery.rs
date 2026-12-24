@@ -24,8 +24,8 @@ pub enum BridgePictureName {
 
 /// One picture of a release's gallery. `key` identifies it among the gallery's
 /// pictures, `image` says where its bytes come from, and `selection` says what
-/// saving it as the release's cover selects, none for the saved cover itself.
-/// `is_cover` is true for the picture the release's saved cover is.
+/// saving it as the release's cover selects, none for the picture the release's
+/// saved cover is. `is_cover` is true for that picture.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeReleasePicture {
     pub key: BridgeCoverKey,

@@ -113,7 +113,7 @@ struct MacCoverGallery: View {
                     position: Int(content.shown?.position ?? 0),
                     count: Int(content.shown?.total ?? 0),
                     neighbors: content.shown?.neighbors,
-                    canUse: canUse,
+                    canUse: shown?.selection != nil,
                     isSaving: isSaving,
                     previewFocused: $previewFocused,
                     onOpenLightbox: { showsLightbox = true },
@@ -126,13 +126,6 @@ struct MacCoverGallery: View {
                 MacNotice(error: failure)
             }
         }
-    }
-
-    /// Whether Use as cover can save the picture shown: it has a selection,
-    /// and it is not the owner's cover already.
-    private var canUse: Bool {
-        guard let shown else { return false }
-        return shown.selection != nil && !shown.isCover
     }
 
     private func use() {

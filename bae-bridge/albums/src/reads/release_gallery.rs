@@ -276,6 +276,7 @@ impl PictureJson {
                 is_cover,
             ),
         };
+        let selection = selection.filter(|_| !is_cover);
         Ok(BridgeReleasePicture { key, image, name, selection, is_cover })
     }
 }
