@@ -6939,7 +6939,8 @@ a spinner while files move and a pause symbol while a queue is held, and the
 warning mark while a problem needs the person, beside the spinner or the pause
 when both hold, on every platform. The button is
 absent when none of these conditions holds. A sync pass alone does not make
-the button appear.
+the button appear. On desktops an open Activity panel closes when the button
+goes.
 
 The button and each line of the Activity panel come from a live query of
 their own, and each query returns what its view shows. The indicator's query
