@@ -228,7 +228,8 @@ final class AlbumGridViewport {
             moveAnchor(
                 on: albumPlace.card,
                 to: Int(albumPlace.place.position),
-                sectionId: albumPlace.place.sectionId
+                sectionId: albumPlace.place.sectionId,
+                into: names
             )
             changed = state != before
         }
@@ -272,24 +273,39 @@ final class AlbumGridViewport {
     }
 
     /// Moves an anchor on `card` to `position`, in the group of the artist
-    /// `sectionId`, where core places the card. An album's card in one
-    /// artist's group is another card than its card in the next, so an anchor
-    /// on that one stays.
+    /// `sectionId`, where core places the card in the rows of `names`. An
+    /// album's card in one artist's group is another card than its card in
+    /// the next, so an anchor on that one stays. The card keeps its height on
+    /// screen, also where the new offset collapses the heading further or
+    /// less than the drawn one.
     private func moveAnchor(
         on card: BridgeAlbumCard,
         to position: Int,
-        sectionId: String?
+        sectionId: String?,
+        into names: AlbumGridNames
     ) {
         guard let anchor,
-            case .album(card.albumId, _, card.sectionId) = anchor.shows
+            case .album(card.albumId, let from, card.sectionId) = anchor.shows
         else { return }
+        var delta = anchor.delta
+        if position != from,
+            case .move(let moved) = carried(
+                BridgeAlbumCard(albumId: card.albumId, sectionId: sectionId),
+                from: from,
+                into: names,
+                placed: .at(UInt64(position)),
+                change: .albums
+            )
+        {
+            delta = moved.delta
+        }
         state.anchor = AlbumGridAnchor(
             shows: .album(
                 albumId: card.albumId,
                 position: position,
                 sectionId: sectionId
             ),
-            delta: anchor.delta
+            delta: delta
         )
     }
 

@@ -211,6 +211,41 @@ struct AlbumLeavesTheListTests {
     }
 
     @Test(
+        "Albums arrive above the album on top while the heading is partly open, and its card keeps its height on screen"
+    )
+    func albumsArriveUnderAPartlyOpenHeading() async throws {
+        let rows = (0..<42).map { Self.row($0) }
+        let arrived = (100..<108).map { Self.row($0) }
+        let handle = FakeAppHandle(
+            albumRows: rows,
+            pagesAlbumGrid: true,
+            albumChange: .list
+        )
+        try await GridWindow.openFake(
+            .landscape,
+            hosting: .library,
+            handle: handle,
+            minimumCardRows: 1
+        ) { run in
+            // Less than the scroll that collapses the heading.
+            try await run.scroll(by: 40)
+            try await run.settled("core to place the card on top")
+            let before = try #require(run.recording.passes().last)
+            #expect(before.anchor == "album leaving-0")
+
+            let albums = try #require(run.handle.albumArea)
+            albums.changeList(rows: arrived + rows, sections: [])
+            try await run.settled("every read of the write to answer")
+
+            let after = try #require(run.recording.passes().last)
+            #expect(after.anchor == "album leaving-0")
+            let was = try #require(Self.height(of: 0, in: before))
+            let height = try #require(Self.height(of: 0, in: after))
+            #expect(abs(height - was) < 0.5)
+        }
+    }
+
+    @Test(
         "The album on top moves down its artist's albums, and its card keeps its height on screen",
         arguments: Earlier.allCases
     )
@@ -249,7 +284,15 @@ extension AlbumLeavesTheListTests {
 
     /// Where the card of `row(2)` stands on screen in `pass`.
     private static func heightOnTop(in pass: MotionRecording.Pass) -> CGFloat? {
-        pass.slots.first { $0.key.hasPrefix("album(\"leaving-2\"") }?
+        height(of: 2, in: pass)
+    }
+
+    /// Where the card of `row(number)` stands on screen in `pass`.
+    private static func height(
+        of number: Int,
+        in pass: MotionRecording.Pass
+    ) -> CGFloat? {
+        pass.slots.first { $0.key.hasPrefix("album(\"leaving-\(number)\"") }?
             .value.minY
     }
 
