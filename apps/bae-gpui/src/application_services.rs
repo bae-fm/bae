@@ -18,13 +18,7 @@ use bae_gpui_services::{
 use bae_gpui_settings_window::BuildStamp;
 use gpui::{App, AppContext, BackgroundExecutor, Task};
 
-use crate::{diagnostics::log_failure, library_lifecycle::HostServices};
-
-/// The provider sign-in settings the build supplies. Baeium has no provider sign-in.
-#[cfg(not(feature = "baeium"))]
-const SIGN_IN_SETTINGS: Option<&str> = option_env!("BAE_OAUTH_CONFIG");
-#[cfg(feature = "baeium")]
-const SIGN_IN_SETTINGS: Option<&str> = None;
+use crate::{diagnostics::log_failure, library_lifecycle::HostServices, release_stamps};
 
 /// The installed application's process-wide services: what starts the host and, once it has
 /// started, what is made over it.
@@ -37,6 +31,7 @@ pub struct ApplicationServices {
     sorts: BrowseSortPreferences,
     restore: GpuiRestorePreference,
     build: BuildStamp,
+    sign_in: Option<&'static str>,
 }
 
 impl ApplicationServices {
@@ -46,6 +41,7 @@ impl ApplicationServices {
         sorts: BrowseSortPreferences,
         restore: GpuiRestorePreference,
         build: BuildStamp,
+        sign_in: Option<&'static str>,
     ) -> Self {
         let home = home
             .and_then(|home| {
@@ -65,6 +61,7 @@ impl ApplicationServices {
             sorts,
             restore,
             build,
+            sign_in,
         }
     }
 
@@ -96,7 +93,7 @@ impl ApplicationServices {
     ) -> HostServices<BridgeHost> {
         self.over_host
             .get_or_init(|| {
-                let launch_problems = register_sign_in(&host);
+                let launch_problems = register_sign_in(&host, self.sign_in);
                 let diagnostics = self.diagnostics.clone();
                 let report_screen = Rc::new(move |screen| {
                     diagnostics.event(BridgeTelemetryEvent::ScreenOpened { screen })
@@ -124,8 +121,9 @@ impl ApplicationServices {
     }
 }
 
-fn register_sign_in(host: &BridgeHost) -> LaunchProblems {
-    match OAuthLinking::load(SIGN_IN_SETTINGS) {
+/// Register the provider sign-in applications of `settings`, the build's sign-in stamp.
+fn register_sign_in(host: &BridgeHost, settings: Option<&str>) -> LaunchProblems {
+    match OAuthLinking::load(release_stamps::stamped(settings)) {
         Ok(linking) => {
             match linking {
                 Some(linking) => linking.register(host),

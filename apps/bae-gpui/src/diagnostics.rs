@@ -13,8 +13,11 @@ use bae_gpui_bae_kit::{
     diagnostics::report_bug,
     format_report_stack,
     strings::{LocaleReadError, MessageBugs},
-    BridgeDiagnostics, BridgeDiagnosticsConfig, BugReporter, CauseChain, PanicDetails,
+    BridgeAppDiagnosticMetadata, BridgeDatadogDiagnosticsConfig, BridgeDiagnostics,
+    BridgeDiagnosticsConfig, BugReporter, CauseChain, PanicDetails,
 };
+
+use crate::{instance::Edition, release_stamps};
 
 /// The fields a GPUI bug report may send off the device.
 pub struct BugEvent<'a> {
@@ -31,28 +34,62 @@ pub struct CrashBuild<'a> {
 }
 
 impl<'a> CrashBuild<'a> {
-    /// The stamped values, or an error that names each value the release did not set: one that
-    /// is absent, blank or still its `{…}` placeholder.
+    /// The stamped values, or an error that names each value the release did not set.
     pub fn stamped(
         dsn: Option<&'a str>,
         version: Option<&'a str>,
         commit: Option<&'a str>,
     ) -> io::Result<Self> {
-        let values =
-            [("BAE_SENTRY_DSN", dsn), ("BAE_VERSION", version), ("BAE_GIT_COMMIT", commit)].map(
-                |(key, value)| {
-                    let set =
-                        value.filter(|value| !value.trim().is_empty() && !value.starts_with('{'));
-                    (key, set)
-                },
-            );
-        if let [(_, Some(dsn)), (_, Some(version)), (_, Some(commit))] = values {
-            return Ok(Self { dsn, version, commit });
-        }
-        let missing: Vec<_> =
-            values.iter().filter(|(_, value)| value.is_none()).map(|(key, _)| *key).collect();
-        Err(io::Error::other(format!("The release did not set {}", missing.join(", "))))
+        let [dsn, version, commit] = release_stamps::require([
+            ("BAE_SENTRY_DSN", dsn),
+            ("BAE_VERSION", version),
+            ("BAE_GIT_COMMIT", commit),
+        ])?;
+        Ok(Self { dsn, version, commit })
     }
+}
+
+/// The Datadog settings a release stamps into the program for telemetry.
+pub struct DatadogStamps<'a> {
+    pub site: Option<&'a str>,
+    pub client_token: Option<&'a str>,
+    pub environment: Option<&'a str>,
+}
+
+/// The telemetry this program sends. A release of bae sends it where its stamps say, and gives
+/// an error that names each value the release did not set. Baeium and a development build send
+/// none.
+pub fn telemetry(
+    release: bool,
+    edition: Edition,
+    datadog: DatadogStamps<'_>,
+    version: Option<&str>,
+    commit: Option<&str>,
+) -> io::Result<BridgeDiagnosticsConfig> {
+    if !release || edition != Edition::Bae {
+        return Ok(BridgeDiagnosticsConfig::Disabled);
+    }
+    let [site, client_token, environment, version, commit] = release_stamps::require([
+        ("BAE_DATADOG_SITE", datadog.site),
+        ("BAE_DATADOG_CLIENT_TOKEN", datadog.client_token),
+        ("BAE_ENVIRONMENT", datadog.environment),
+        ("BAE_VERSION", version),
+        ("BAE_GIT_COMMIT", commit),
+    ])?;
+    Ok(BridgeDiagnosticsConfig::Enabled {
+        config: BridgeDatadogDiagnosticsConfig {
+            datadog_site: site.to_owned(),
+            client_token: client_token.to_owned(),
+            source: std::env::consts::OS.to_owned(),
+            app: BridgeAppDiagnosticMetadata {
+                service: "bae".to_owned(),
+                environment: environment.to_owned(),
+                app_version: version.to_owned(),
+                edition: edition.name().to_owned(),
+                git_commit: commit.to_owned(),
+            },
+        },
+    })
 }
 
 pub trait CrashCapture: Send {
@@ -134,20 +171,27 @@ impl Drop for ProcessDiagnostics {
     }
 }
 
-/// Install the panic hook after attempting to start native capture.
+/// Install the panic hook and the telemetry sink after attempting to start native capture.
 pub fn start(
     capture: io::Result<Option<Box<dyn CrashCapture>>>,
+    telemetry: io::Result<BridgeDiagnosticsConfig>,
 ) -> (ProcessDiagnostics, Arc<BridgeDiagnostics>, Reporter) {
     let (capture, error) = match capture {
         Ok(capture) => (capture, None),
         Err(error) => (None, Some(error)),
     };
+    let (telemetry, telemetry_error) = match telemetry {
+        Ok(telemetry) => (telemetry, None),
+        Err(error) => (BridgeDiagnosticsConfig::Disabled, Some(error)),
+    };
     let capturing = capture.is_some();
     let reporter = Reporter::new(capture);
-    let bridge =
-        configure_rust_diagnostics(BridgeDiagnosticsConfig::Disabled, Arc::new(reporter.clone()));
+    let bridge = configure_rust_diagnostics(telemetry, Arc::new(reporter.clone()));
     if let Some(error) = error {
         log_failure("Start crash reporting", &error);
+    }
+    if let Some(error) = telemetry_error {
+        log_failure("Start telemetry", &error);
     }
     tracing::info!(target: "bae_gpui", "Starting bae");
     let guard =

@@ -24,6 +24,7 @@ mod menu_handlers;
 mod open_library_menu;
 #[cfg(unix)]
 pub mod private_directory;
+mod release_stamps;
 mod restore_choice;
 mod section_tabs;
 #[cfg(any(target_os = "linux", target_os = "windows"))]

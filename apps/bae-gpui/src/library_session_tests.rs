@@ -68,7 +68,8 @@ async fn library_session_keeps_the_directory_failure_category_in_details(cx: &mu
         let preferences = settings_directory();
         let restore = GpuiRestorePreference::open(preferences.path());
         let home = Ok(file.path().to_path_buf());
-        let services = ApplicationServices::new(home, diagnostics, sorts, restore, TEST_BUILD);
+        let services =
+            ApplicationServices::new(home, diagnostics, sorts, restore, TEST_BUILD, None);
         root.start(services, FirstRequest::Discover, cx);
     });
     visual.run_until_parked();

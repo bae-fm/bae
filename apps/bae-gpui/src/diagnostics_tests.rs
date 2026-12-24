@@ -8,6 +8,10 @@ use std::{
     rc::Rc,
 };
 
+use bae_gpui_bae_kit::BridgeDiagnosticsConfig;
+
+use crate::instance::Edition;
+
 const CHILD: &str = "BAE_TEST_STARTUP_LOGS";
 const STARTUP: &str = "Starting bae";
 const APP_DEBUG: &str = "app debug marker";
@@ -18,7 +22,7 @@ fn log_in_child() -> bool {
         return false;
     }
     bae_gpui_bae_kit::configure_local_logging();
-    let _diagnostics = super::start(Ok(None));
+    let _diagnostics = super::start(Ok(None), Ok(BridgeDiagnosticsConfig::Disabled));
     tracing::debug!(target: "bae_gpui", "{APP_DEBUG}");
     tracing::debug!(target: "dependency", "{DEPENDENCY_DEBUG}");
     true
@@ -86,7 +90,7 @@ fn startup_panic_reaches_the_terminal_log() {
 
     if std::env::var_os(CHILD).is_some() {
         bae_gpui_bae_kit::configure_local_logging();
-        let _diagnostics = super::start(Ok(None));
+        let _diagnostics = super::start(Ok(None), Ok(BridgeDiagnosticsConfig::Disabled));
         let result = std::panic::catch_unwind(|| panic!("{PANIC}"));
         assert!(result.is_err());
         return;
@@ -104,7 +108,7 @@ fn startup_window_failure_exits_unsuccessfully() {
     const CAUSE: &str = "The window system refused the request";
     if std::env::var_os(CHILD).is_some() {
         bae_gpui_bae_kit::configure_local_logging();
-        let _diagnostics = super::start(Ok(None));
+        let _diagnostics = super::start(Ok(None), Ok(BridgeDiagnosticsConfig::Disabled));
         let mut app = gpui::TestApp::new();
         let status = Rc::new(Cell::new(0));
         app.update(|cx| {
@@ -189,7 +193,8 @@ fn crash_initialization_failure_leaves_local_logging_available() {
     const CAUSE: &str = "The test crash handler is missing";
     if std::env::var_os(CHILD).is_some() {
         bae_gpui_bae_kit::configure_local_logging();
-        let _diagnostics = super::start(Err(io::Error::other(CAUSE)));
+        let _diagnostics =
+            super::start(Err(io::Error::other(CAUSE)), Ok(BridgeDiagnosticsConfig::Disabled));
         return;
     }
 
@@ -219,6 +224,56 @@ fn a_missing_value_warns_which() {
         panic!("a release with no DSN and no commit left crash reporting on");
     };
     assert_eq!(error.to_string(), "The release did not set BAE_SENTRY_DSN, BAE_GIT_COMMIT");
+}
+
+fn datadog() -> super::DatadogStamps<'static> {
+    super::DatadogStamps {
+        site: Some("datadog.example"),
+        client_token: Some("fixture-token"),
+        environment: Some("production"),
+    }
+}
+
+#[test]
+fn a_release_of_bae_sends_telemetry() {
+    let telemetry = super::telemetry(true, Edition::Bae, datadog(), Some("0.7"), Some("abc1234"))
+        .expect("the release set every value");
+    let BridgeDiagnosticsConfig::Enabled { config } = telemetry else {
+        panic!("a release of bae sends no telemetry");
+    };
+    assert_eq!(config.datadog_site, "datadog.example");
+    assert_eq!(config.client_token, "fixture-token");
+    assert_eq!(config.source, "linux");
+    assert_eq!(config.app.service, "bae");
+    assert_eq!(config.app.environment, "production");
+    assert_eq!(config.app.app_version, "0.7");
+    assert_eq!(config.app.edition, "bae");
+    assert_eq!(config.app.git_commit, "abc1234");
+}
+
+#[test]
+fn baeium_and_a_development_build_send_no_telemetry() {
+    let baeium = super::telemetry(true, Edition::Baeium, datadog(), Some("0.7"), Some("abc1234"));
+    assert!(matches!(baeium, Ok(BridgeDiagnosticsConfig::Disabled)), "{baeium:?}");
+    let development = super::telemetry(false, Edition::Bae, datadog(), None, None);
+    assert!(matches!(development, Ok(BridgeDiagnosticsConfig::Disabled)), "{development:?}");
+}
+
+#[test]
+fn a_release_names_the_telemetry_stamps_it_lacks() {
+    let datadog = super::DatadogStamps {
+        site: Some("{STABLE_BAE_DATADOG_SITE}"),
+        client_token: None,
+        environment: Some("production"),
+    };
+    let Err(error) = super::telemetry(true, Edition::Bae, datadog, Some("0.7"), Some("abc1234"))
+    else {
+        panic!("a release with no Datadog site or token left telemetry on");
+    };
+    assert_eq!(
+        error.to_string(),
+        "The release did not set BAE_DATADOG_SITE, BAE_DATADOG_CLIENT_TOKEN"
+    );
 }
 
 #[test]
@@ -256,7 +311,8 @@ fn bug_reports_preserve_operation_and_privacy() {
 
     let (send, receive) = mpsc::channel();
     bae_gpui_bae_kit::configure_local_logging();
-    let (guard, _, reporter) = super::start(Ok(Some(Box::new(Recording(send)))));
+    let (guard, _, reporter) =
+        super::start(Ok(Some(Box::new(Recording(send)))), Ok(BridgeDiagnosticsConfig::Disabled));
     thread::scope(|threads| {
         threads.spawn(|| reporter.report(BUG, DETAIL));
         threads.spawn(|| reporter.report_private("Read the library", PRIVATE));

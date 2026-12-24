@@ -13,6 +13,7 @@ use bae_gpui_bae_kit::{
     restore_preference::GpuiRestorePreference,
     strings::{LocalePreferences, MessageBugs},
     theme::GpuiTheme,
+    BridgeDiagnosticsConfig,
 };
 use bae_gpui_fixtures::RealLibraryFixture;
 use bae_gpui_services::this_computer::ThisComputer;
@@ -52,12 +53,19 @@ fn native_app_child() {
     let backend = env::var("BAE_SMOKE_BACKEND").unwrap();
     assert_eq!(display.guess_compositor().to_ascii_lowercase(), backend);
     let wayland = backend == "wayland";
-    let (_diagnostics, bridge, reporter) = diagnostics::start(Ok(None));
+    let (_diagnostics, bridge, reporter) =
+        diagnostics::start(Ok(None), Ok(BridgeDiagnosticsConfig::Disabled));
     let sorts = BrowseSortPreferences::new(&private_home);
     let restore = GpuiRestorePreference::open(&private_home);
     let build = BuildStamp { version: "0.0-dev", revision: None };
-    let services =
-        ApplicationServices::new(Ok(private_home), bridge, sorts.clone(), restore.clone(), build);
+    let services = ApplicationServices::new(
+        Ok(private_home),
+        bridge,
+        sorts.clone(),
+        restore.clone(),
+        build,
+        None,
+    );
     let application = Application::with_platform(platform)
         .with_windowing(WindowingRequest::Windowed(display))
         .with_quit_mode(QuitMode::LastWindowClosed);

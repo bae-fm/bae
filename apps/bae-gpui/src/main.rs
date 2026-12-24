@@ -7,7 +7,7 @@ use std::{env, io, path::PathBuf, process::ExitCode, rc::Rc};
 #[cfg(all(feature = "dev-reset", unix))]
 use bae_gpui::instance::dev_reset_profile;
 use bae_gpui::{
-    diagnostics,
+    diagnostics::{self, DatadogStamps},
     instance::{launch, Edition, Launch, LaunchError, OpenRequest},
     ApplicationServices, FirstRequest,
 };
@@ -27,6 +27,22 @@ mod release_diagnostics;
 
 #[cfg(bae_native_crashes)]
 use release_diagnostics::start_capture;
+
+/// The provider sign-in and telemetry settings a release stamps. Baeium has no provider sign-in
+/// and sends no telemetry, so its program carries neither.
+#[cfg(not(feature = "baeium"))]
+const SIGN_IN_SETTINGS: Option<&str> = option_env!("BAE_OAUTH_CONFIG");
+#[cfg(not(feature = "baeium"))]
+const DATADOG: DatadogStamps<'static> = DatadogStamps {
+    site: option_env!("BAE_DATADOG_SITE"),
+    client_token: option_env!("BAE_DATADOG_CLIENT_TOKEN"),
+    environment: option_env!("BAE_ENVIRONMENT"),
+};
+#[cfg(feature = "baeium")]
+const SIGN_IN_SETTINGS: Option<&str> = None;
+#[cfg(feature = "baeium")]
+const DATADOG: DatadogStamps<'static> =
+    DatadogStamps { site: None, client_token: None, environment: None };
 
 #[cfg(not(bae_native_crashes))]
 fn start_capture() -> io::Result<Option<Box<dyn diagnostics::CrashCapture>>> {
@@ -53,7 +69,14 @@ fn main() -> io::Result<ExitCode> {
     } else {
         Ok(None)
     };
-    let (process_diagnostics, bridge, reporter) = diagnostics::start(capture);
+    let telemetry = diagnostics::telemetry(
+        cfg!(bae_release),
+        edition,
+        DATADOG,
+        option_env!("BAE_VERSION"),
+        option_env!("BAE_GIT_COMMIT"),
+    );
+    let (process_diagnostics, bridge, reporter) = diagnostics::start(capture, telemetry);
     #[cfg(windows)]
     if let Err(error) = console {
         diagnostics::log_failure("Attach to the parent console", &error);
@@ -95,7 +118,8 @@ fn main() -> io::Result<ExitCode> {
         version: option_env!("BAE_VERSION").unwrap_or("0.0-dev"),
         revision: option_env!("BAE_GIT_COMMIT"),
     };
-    let services = ApplicationServices::new(home_directory(), bridge, sorts, restore, build);
+    let services =
+        ApplicationServices::new(home_directory(), bridge, sorts, restore, build, SIGN_IN_SETTINGS);
     // Only the launch that runs the player takes its profile: a running player receives the
     // others' files and folders.
     #[cfg(all(feature = "dev-reset", unix))]

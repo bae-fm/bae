@@ -59,13 +59,13 @@ pub use bae_bridge::{
 pub use bae_bridge::{capture_warn_logs, RecordingBugReporter};
 pub use bae_bridge::{
     configure_local_logging, configure_rust_diagnostics, format_report_stack, AppHandle,
-    ArtworkAnalyzerCallback, BridgeAppDir, BridgeArtworkAnalysis, BridgeArtworkUnreadable,
-    BridgeAskedLibrary, BridgeAskedLibraryListing, BridgeClosingProgress, BridgeClosingStep,
-    BridgeDiagnostics, BridgeDiagnosticsConfig, BridgeFastValue, BridgeFastValueChange, BridgeHost,
-    BridgeLibrary, BridgeLibraryClosing, BridgeLibraryListing, BridgeLibraryNeighbors,
-    BridgeLibraryOpening, BridgeLibraryRemoval, BridgeLibrarySetup, BridgeLibraryState,
-    BridgeScreen, BridgeTelemetryEvent, BridgeUnfinishedRemoval, BugReporter, CauseChain,
-    FastValueStream, OpenedLibrary, PanicDetails,
+    ArtworkAnalyzerCallback, BridgeAppDiagnosticMetadata, BridgeAppDir, BridgeArtworkAnalysis,
+    BridgeArtworkUnreadable, BridgeAskedLibrary, BridgeAskedLibraryListing, BridgeClosingProgress,
+    BridgeClosingStep, BridgeDatadogDiagnosticsConfig, BridgeDiagnostics, BridgeDiagnosticsConfig,
+    BridgeFastValue, BridgeFastValueChange, BridgeHost, BridgeLibrary, BridgeLibraryClosing,
+    BridgeLibraryListing, BridgeLibraryNeighbors, BridgeLibraryOpening, BridgeLibraryRemoval,
+    BridgeLibrarySetup, BridgeLibraryState, BridgeScreen, BridgeTelemetryEvent,
+    BridgeUnfinishedRemoval, BugReporter, CauseChain, FastValueStream, OpenedLibrary, PanicDetails,
 };
 pub use bae_bridge::{
     BridgeDay, BridgeHistoryMember, BridgeHistoryPlay, BridgeHistoryShown, BridgeListCountExtra,
