@@ -54,8 +54,16 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> Render for SearchTrackRow<H>
         let track_id = track.track_id.clone();
         let (album, release) = (track.display.album_id.clone(), track.display.release_id.clone());
         let id = SharedString::from(format!("search-track-{track_id}"));
-        let (name, row) =
-            self.state.draw(&id, false, |row, strings| row.spoken_name(strings), window, cx);
+        let (name, row) = self.state.draw(
+            &id,
+            false,
+            |row, strings| {
+                row.one_control = true;
+                row.spoken_name(strings)
+            },
+            window,
+            cx,
+        );
         let theme = self.state.theme(cx);
         let control = Control::new(ElementId::Name(id), name, &self.focus);
         let view = control.element(div().w_full().child(row), Role::Button, theme);

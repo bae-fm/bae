@@ -4,7 +4,8 @@
 use std::num::NonZeroU32;
 
 use bae_gpui_app_host::FakeApp;
-use bae_gpui_bae_kit::{BridgeError, BridgeTrackList};
+use bae_gpui_bae_kit::{BridgeError, BridgeStars, BridgeTrackList, BridgeTrackRating};
+use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_work_budgets::{
     add_search_picks_to_queue, close_search_alert, dismiss_search, extend_search_picks,
     focus_search_by_click, open_search_album, open_search_track_menu, pick_search_track,
@@ -39,6 +40,24 @@ async fn escape_hides_the_card_and_focus_shows_it_again(_cx: &mut TestAppContext
     app.counted(focus_search_by_click(), |app| click(&mut app.window, field));
     assert!(draws(&mut app, ROW));
     assert_eq!(searches(&app), [QUERY], "the card shows with no new read");
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_rated_track_is_one_button_that_says_its_rating(_cx: &mut TestAppContext) {
+    let mut app = open(|_| {}).await;
+    let mut rated = track(40, 1);
+    rated.track.rating = BridgeTrackRating::Stars { mine: Some(BridgeStars::Five) };
+    search(&mut app, QUERY, Found { tracks: vec![rated], ..Found::default() }.results());
+    let saying: Vec<_> = app
+        .window
+        .painted_elements()
+        .into_iter()
+        .filter(|(_, said, _)| said.ends_with("5 of 5 stars"))
+        .map(|(role, said, _)| (role, said))
+        .collect();
+    let name = "Album 40 Track 1-01, Mara Quill, Album 40, 3:00, 5 of 5 stars";
+    assert_eq!(saying, [(Role::Button, name.to_owned())]);
     app.finish();
 }
 

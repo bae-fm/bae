@@ -34,6 +34,14 @@ impl Stars {
         }
     }
 
+    /// How many stars these are, zero for an unrated scale.
+    fn number(&self) -> u8 {
+        match self {
+            Self::Scale(rating) => rating.as_ref().map_or(0, StarsNumber::number),
+            Self::Number(rating) => StarsNumber::number(rating),
+        }
+    }
+
     pub fn element(
         self,
         side: Pixels,
@@ -41,16 +49,16 @@ impl Stars {
         strings: &Strings,
         cx: &App,
     ) -> AnyElement {
+        let label = Self::words(self.number(), strings);
+        labelled_image("rating", label, self.graphic(side, theme, strings), cx)
+    }
+
+    /// The stars with no name of their own, for a control whose name says the rating.
+    pub fn graphic(self, side: Pixels, theme: GpuiTheme, strings: &Strings) -> Div {
         let direction = TextDirection::translated(strings);
-        let rating = match self {
-            Self::Scale(rating) => rating,
-            Self::Number(rating) => Some(rating),
-        }
-        .as_ref()
-        .map_or(0, StarsNumber::number);
-        let label = Self::words(rating, strings);
+        let rating = self.number();
         let row = direction.row(div()).items_center().gap(ThemeSpace::LINE);
-        let graphic = match self {
+        match self {
             Self::Scale(_) => {
                 let empty = theme.color(GpuiThemeColor::HAIRLINE_STRONG);
                 scale(row, rating, side, theme.accent(), empty)
@@ -64,8 +72,7 @@ impl Stars {
                     .child(direction.line(&number))
                     .child(star(true, side, theme.accent()))
             }
-        };
-        labelled_image("rating", label, graphic, cx)
+        }
     }
 }
 

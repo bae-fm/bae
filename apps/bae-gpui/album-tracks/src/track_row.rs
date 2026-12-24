@@ -117,6 +117,9 @@ pub struct GpuiTrackRow {
     /// at all. The slot stays empty for a track with nothing to show so every
     /// row's length lines up.
     pub rating: BridgeTrackRating,
+    /// Whether the row's list reads it as one control, named by [`Self::spoken_name`], so that
+    /// its stars or heart say nothing of their own.
+    pub one_control: bool,
 }
 
 impl GpuiTrackRow {
@@ -164,6 +167,7 @@ impl GpuiTrackRow {
             hover: false,
             flash: None,
             picked: false,
+            one_control: false,
             rating: track.rating,
         }
     }
@@ -192,6 +196,7 @@ impl GpuiTrackRow {
             hover: false,
             flash: None,
             picked: false,
+            one_control: false,
             rating: track.rating,
         }
     }
@@ -307,6 +312,7 @@ impl GpuiTrackRow {
             flash,
             picked,
             rating,
+            one_control,
         } = self;
         let direction = TextDirection::translated(strings);
         // The album page's row has no cover, person or remove button, and no list
@@ -422,7 +428,7 @@ impl GpuiTrackRow {
             .element(ButtonAction::Press, move |window, cx| perform(window, cx), cx)
         });
 
-        let slot = rating_slot(rating, theme, strings, cx);
+        let slot = rating_slot(rating, one_control, theme, strings, cx);
         let (slot_in_row, slot_beside) = if shows_cover { (slot, None) } else { (None, slot) };
 
         let fill = if lift == TrackRowLift::Dragging {
@@ -517,6 +523,7 @@ fn listed_line(artists: &str, album: &str, strings: &Strings) -> String {
 /// under the rating system that shows none.
 fn rating_slot(
     rating: BridgeTrackRating,
+    one_control: bool,
     theme: GpuiTheme,
     strings: &Strings,
     cx: &App,
@@ -525,14 +532,21 @@ fn rating_slot(
     match rating {
         BridgeTrackRating::Hidden => None,
         BridgeTrackRating::Stars { mine: Some(mine) } => {
-            Some(Stars::Scale(Some(mine)).element(size, theme, strings, cx))
+            let stars = Stars::Scale(Some(mine));
+            Some(if one_control {
+                stars.graphic(size, theme, strings).into_any_element()
+            } else {
+                stars.element(size, theme, strings, cx)
+            })
         }
         BridgeTrackRating::Stars { mine: None } => {
             Some(div().flex_none().w(Stars::scale_width(size)).h(size).into_any_element())
         }
-        BridgeTrackRating::Heart { hearted: true } => {
-            Some(Heart::element(true, size, theme, strings, cx))
-        }
+        BridgeTrackRating::Heart { hearted: true } => Some(if one_control {
+            Heart::graphic(true, size, theme).into_any_element()
+        } else {
+            Heart::element(true, size, theme, strings, cx)
+        }),
         BridgeTrackRating::Heart { hearted: false } => Some(
             div()
                 .invisible()

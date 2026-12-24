@@ -103,12 +103,13 @@ where
     }
 
     /// The track's [`GpuiTrackRow`], whose element id starts with `id`, and what
-    /// `read` takes from the row. `bleed` is [`TrackRowListed::bleed`].
+    /// `prepare` takes from the row, which it may change before the row draws. `bleed` is
+    /// [`TrackRowListed::bleed`].
     pub fn draw<V: 'static, T>(
         &self,
         id: &str,
         bleed: bool,
-        read: impl FnOnce(&GpuiTrackRow, &Strings) -> T,
+        prepare: impl FnOnce(&mut GpuiTrackRow, &Strings) -> T,
         window: &mut Window,
         cx: &mut Context<V>,
     ) -> (T, impl IntoElement) {
@@ -128,8 +129,8 @@ where
             row.hover = hover;
             row.picked = self.drawn.picked;
             row.rating = self.drawn.rating;
-            let read = read(&row, strings);
-            (read, row.load(ImageTurn::Visible, &self.images, theme, strings, window, cx))
+            let prepared = prepare(&mut row, strings);
+            (prepared, row.load(ImageTurn::Visible, &self.images, theme, strings, window, cx))
         })
     }
 
