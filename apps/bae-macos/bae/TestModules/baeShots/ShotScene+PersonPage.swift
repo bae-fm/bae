@@ -702,16 +702,24 @@ extension ShotScene {
                 if case .mergeConfirm = modal { true }
                 else { false }
             let headReader = openHead()
-            uiStore.presentSheet { _ in
-                MacLibraryPersonMerge(
-                    personId: name,
-                    headReader: headReader,
-                    reads: editorReads,
-                    text: confirming ? "" : "Mara",
-                    selectedId: confirming ? nil : "Mara Quil",
-                    pickedId: confirming ? "Mara Quil" : nil,
-                    onClose: {}
-                )
+            // The app's menu opens the sheet over a head already read, so
+            // the sheet's field is there to take the keyboard as it opens.
+            withObservationTracking {
+                _ = headReader.answer
+            } onChange: {
+                Task { @MainActor in
+                    uiStore.presentSheet { _ in
+                        MacLibraryPersonMerge(
+                            personId: name,
+                            headReader: headReader,
+                            reads: editorReads,
+                            text: confirming ? "" : "Mara",
+                            selectedId: confirming ? nil : "Mara Quil",
+                            pickedId: confirming ? "Mara Quil" : nil,
+                            onClose: {}
+                        )
+                    }
+                }
             }
         }
     }

@@ -26,11 +26,6 @@ struct MacLibraryPersonMerge: View {
     private var commandCount
     @Environment(UiStore.self)
     private var uiStore
-    /// The name the finder's title shows: the person's, and the last one they
-    /// had once the library no longer has them. Empty until `headReader` has
-    /// answered.
-    @State
-    private var name: String
     @State
     private var text: String
     @State
@@ -64,7 +59,6 @@ struct MacLibraryPersonMerge: View {
         self.headReader = headReader
         self.reads = reads
         self.onClose = onClose
-        _name = State(initialValue: headReader.value?.name ?? "")
         _text = State(initialValue: text)
         _pickedId = State(initialValue: pickedId)
         _pick = State(initialValue: MergePick(id: pickedId ?? selectedId))
@@ -90,7 +84,23 @@ struct MacLibraryPersonMerge: View {
 
     // MARK: - Finding the other person
 
+    /// The finder over the person's live head, which gives the title's name;
+    /// it draws once the head has answered.
+    @ViewBuilder
     private var finder: some View {
+        if let answer = headReader.answer {
+            if let head = answer {
+                finderSheet(head.name)
+            }
+            else {
+                // The library no longer has the person, so there is nothing
+                // to merge: the sheet closes.
+                Color.clear.onAppear { onClose() }
+            }
+        }
+    }
+
+    private func finderSheet(_ name: String) -> some View {
         MacSheet(
             title: Text("Merge \(name) with"),
             width: 420
@@ -118,16 +128,6 @@ struct MacLibraryPersonMerge: View {
             search.search(text)
         }
         .onDisappear { search.close() }
-        .onChange(of: headReader.value?.name) { _, newName in
-            if let newName {
-                name = newName
-            }
-            else {
-                // The library no longer has the person, so there is nothing
-                // to merge: the sheet closes.
-                onClose()
-            }
-        }
     }
 
     // MARK: - Confirming

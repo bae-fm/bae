@@ -94,7 +94,11 @@ final class PersonPageReader {
 @MainActor
 @Observable
 final class PersonHeadReader {
-    private(set) var value: BridgePersonHead?
+    /// What the read last answered: `nil` before its first answer, and
+    /// `.some(nil)` once the library has no such person.
+    private(set) var answer: BridgePersonHead??
+    /// The head the last answer gave, if it gave one.
+    var value: BridgePersonHead? { answer.flatMap { $0 } }
 
     @ObservationIgnored
     private var read: DetailReader<BridgePersonHead>?
@@ -108,7 +112,7 @@ final class PersonHeadReader {
     ) {
         let read = DetailReader<BridgePersonHead>(
             open: reads.head,
-            onValue: { [weak self] _, value in self?.value = value },
+            onValue: { [weak self] _, value in self?.answer = .some(value) },
             onError: { _, error in onError(error) }
         )
         self.read = read
