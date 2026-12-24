@@ -4,7 +4,13 @@
 mod fake_app;
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
-pub use fake_app::{FakeApp, SceneHands, SceneWindow};
+mod scene_hands;
+
+#[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
+pub use fake_app::{FakeApp, SceneWindow};
+
+#[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
+pub use scene_hands::SceneHands;
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
 pub mod browse;
