@@ -68,14 +68,11 @@ impl LaneOrder {
     /// show: none for an entry the lane does not hold, and in a context order
     /// for one that playback has reached.
     fn shown_place_on(self, sql: &impl ReadStatements, entry: i64) -> Result<Option<i64>, DbError> {
-        Ok(match self {
-            Self::UpNext => self.entry_on(sql, entry)?.map(|(place, _)| place),
-            Self::Ordered => {
-                statement_optional(sql, &UpcomingPlaceOrderedParams { entry })?.map(|row| row.place)
-            }
-            Self::Shuffled => statement_optional(sql, &UpcomingPlaceShuffledParams { entry })?
-                .map(|row| row.place),
-        })
+        let Some((place, _)) = self.entry_on(sql, entry)? else {
+            return Ok(None);
+        };
+        let reached = self.cursor_on(sql)?.is_some_and(|cursor| place <= cursor);
+        Ok((!reached).then_some(place))
     }
 
     /// The first entry other than `moved` among the rows the screens show at
@@ -291,26 +288,6 @@ coven::read!(
     SELECT lane.shuffled AS place, lane.track_id
     FROM playback_context AS lane
     WHERE lane.entry = :entry
-"#
-);
-
-// The place of the row `entry` among those the screens show of what's playing
-// from, in each order.
-coven::read!(
-    UpcomingPlaceOrdered(entry: i64),
-    r#"
-    SELECT upcoming.place
-    FROM @crate::tables::queue_upcoming::UpcomingOrdered AS upcoming
-    WHERE upcoming.entry = :entry
-"#
-);
-
-coven::read!(
-    UpcomingPlaceShuffled(entry: i64),
-    r#"
-    SELECT upcoming.place
-    FROM @crate::tables::queue_upcoming::UpcomingShuffled AS upcoming
-    WHERE upcoming.entry = :entry
 "#
 );
 
