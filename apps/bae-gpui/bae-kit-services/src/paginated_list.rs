@@ -537,8 +537,14 @@ where
         Some(BridgeAlbumGridWindowMark {
             start: window.start as u64,
             row_count: window.rows.len() as u64,
-            row: row.map(|row| row as u64),
+            row: row.map(|row| row.index as u64),
         })
+    }
+
+    /// The mark the row that the latest window marks for `mark` is, none when
+    /// the window has no row for it.
+    pub fn marked_as(&self, mark: &Mark) -> Option<&Mark> {
+        Some(&self.window.as_ref()?.answer(mark)??.shown)
     }
 
     pub fn count(&self) -> Option<&LibraryListCount<Extra>> {

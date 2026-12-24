@@ -73,14 +73,24 @@ extension AlbumGridSource {
         )
     }
 
-    /// Where the list's last answer marks `card`, in the group the artists'
-    /// groups give that position; nil while that answer doesn't name the card,
-    /// its window lacks it or the groups end before it.
+    /// Where the list's last answer marks `card`, in the group that answer
+    /// gives the marked row; nil while the answer doesn't name the card or its
+    /// window lacks it.
     func markedPlace(of card: BridgeAlbumCard) -> BridgeAlbumPlace? {
-        guard let mark = windowMark(of: card), let row = mark.row else {
-            return nil
-        }
-        return place(at: Int(mark.start + row))
+        guard let window = list.delivered,
+            let marked = list.markedRow(of: card), let row = marked.row
+        else { return nil }
+        return BridgeAlbumPlace(
+            position: UInt64(window.start) + row,
+            sectionId: marked.sectionId
+        )
+    }
+
+    /// Whether the artists' groups have `place`'s artist at its position. The
+    /// list's rows and the groups answer apart, so until they do the groups
+    /// are of another state of the library than the rows.
+    func groupsHave(_ place: BridgeAlbumPlace) -> Bool {
+        self.place(at: Int(place.position)) == place
     }
 
     /// `position` with the group of the artist that has it, no group in the
@@ -448,7 +458,8 @@ extension AlbumGridLists {
 
     /// Where the card the grid keeps on top is: for a card with a detail, the
     /// place `details` gives the detail, else where the window of `source`'s
-    /// list marks the card, once the artists' groups agree.
+    /// list marks the card, once the artists' groups have the mark's artist
+    /// there.
     func keptPlace(
         among details: [(card: BridgeAlbumCard, place: BridgeAlbumPlace)],
         of source: AlbumGridSource
@@ -458,23 +469,9 @@ extension AlbumGridLists {
             return detail
         }
         guard let place = source.markedPlace(of: kept),
-            agrees(place, with: kept, in: source)
+            source.groupsHave(place)
         else { return nil }
         return (kept, place)
-    }
-
-    /// Whether `place`, where the window of `source`'s list marks the kept
-    /// `card`, is in the card's group, or in the group core places the card in
-    /// there once the card has left its own. The list's rows and the artists'
-    /// groups answer apart, so another group can be of another state of the
-    /// library than the rows.
-    private func agrees(
-        _ place: BridgeAlbumPlace,
-        with card: BridgeAlbumCard,
-        in source: AlbumGridSource
-    ) -> Bool {
-        place.sectionId == card.sectionId
-            || keptPlaces.answer(source.placeRequest(of: card)) == place
     }
 
     /// The names at the places of `source`'s rows, as the list has them now,
@@ -523,16 +520,17 @@ extension AlbumGridLists {
         guard let mark = source.windowMark(of: card, keptAt: position)
         else { return .draws }
         let marked = source.markedPlace(of: card)
-        guard mark.row == nil || marked?.sectionId != card.sectionId,
-            card == kept, !detailCards.contains(card), !source.list.readFailed
+        let inGroup =
+            marked.map {
+                $0.sectionId == card.sectionId && source.groupsHave($0)
+            } ?? false
+        guard !inGroup, card == kept, !detailCards.contains(card),
+            !source.list.readFailed
         else { return .draws }
-        // The window has the card outside its group: the rows draw once core
-        // places it there too.
-        if mark.row != nil {
-            let draws =
-                keptPlaces.failed(source.placeRequest(of: card))
-                || marked.map { agrees($0, with: card, in: source) } == true
-            return draws ? .draws : .waits(loading: nil)
+        // The window has the card: the rows draw once the artists' groups have
+        // the marked row's artist there.
+        if let marked {
+            return source.groupsHave(marked) ? .draws : .waits(loading: nil)
         }
         let (carry, _) = coreCarry(
             AlbumGridCarryStart(

@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{
     AlbumCard, AlbumGridFacts, AlbumGridQueries, AlbumGrouping, BrowseQueries, KeyedDetailDelivery,
-    KeyedDetailQuery, LibraryListCount,
+    KeyedDetailQuery, LibraryListCount, MarkedRow,
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
@@ -135,7 +135,7 @@ impl FakeAlbumBrowse {
         &self,
         list: BridgeAlbumsList,
         listed: impl Fn() -> Result<Listed<Row, Extra>, BridgeError> + Send + Sync + 'static,
-        marked: impl Fn(&[Row], Range<usize>, &[AlbumCard]) -> Vec<(AlbumCard, Option<usize>)>
+        marked: impl Fn(&[Row], Range<usize>, &[AlbumCard]) -> Vec<(AlbumCard, Option<MarkedRow<AlbumCard>>)>
             + Send
             + Sync
             + 'static,
@@ -202,8 +202,13 @@ impl FakeAlbumBrowse {
             move |rows: &[BridgeAlbumAppearance], window: Range<usize>, cards: &[AlbumCard]| {
                 let sections = listing.sections();
                 let row_of = |card: &AlbumCard| {
-                    let position = place(rows, &sections, grouping, card)?.position as usize;
-                    window.contains(&position).then(|| position - window.start)
+                    let place = place(rows, &sections, grouping, card)?;
+                    let position = place.position as usize;
+                    let shown =
+                        AlbumCard { album_id: card.album_id.clone(), section_id: place.section_id };
+                    window
+                        .contains(&position)
+                        .then(|| MarkedRow { index: position - window.start, shown })
                 };
                 cards.iter().map(|card| (card.clone(), row_of(card))).collect()
             };

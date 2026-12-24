@@ -89,7 +89,8 @@ coven::read!(
         key_5: bae_store::list_windows::SortValue,
         key_6: bae_store::list_windows::SortValue,
         key_7: bae_store::list_windows::SortValue,
-        marked_cards: json<Vec<usize>>
+        marked_cards: json<Vec<usize>>,
+        section_id: String
     },
     r#"
     SELECT entry.{sort} AS key_0, entry.second AS key_1,
@@ -98,6 +99,7 @@ coven::read!(
            entry.fourth_back AS key_6, entry.album_id AS key_7,
            shown.*,
            beside.*,
+           entry.person_id AS section_id,
            (SELECT json_group_array(requested.place)
             FROM @crate::reads::album_grid::order_fragments::RequestedGroupedCards(
                      cards: :cards, first: :first, second: :second, third: :third,

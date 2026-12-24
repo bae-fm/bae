@@ -44,6 +44,9 @@ pub struct BridgeAlbumCard {
 pub struct BridgeAlbumMarkedRow {
     pub card: BridgeAlbumCard,
     pub row: Option<u64>,
+    /// The artist in whose group that row stands, from the same read as the
+    /// row; `None` in the flat grid and with no row.
+    pub section_id: Option<String>,
 }
 
 #[derive(Debug, Clone, uniffi::Enum)]

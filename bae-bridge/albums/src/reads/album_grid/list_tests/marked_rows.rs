@@ -9,7 +9,13 @@ fn card(index: u32, section_id: Option<&str>) -> BridgeAlbumCard {
 }
 
 fn marked(card: BridgeAlbumCard, row: Option<u64>) -> BridgeAlbumMarkedRow {
-    BridgeAlbumMarkedRow { card, row }
+    BridgeAlbumMarkedRow { card, row, section_id: None }
+}
+
+/// [`marked`] in the grid grouped by artist, whose row stands in `artist`'s
+/// group.
+fn marked_in(card: BridgeAlbumCard, row: u64, artist: &str) -> BridgeAlbumMarkedRow {
+    BridgeAlbumMarkedRow { section_id: Some(artist.into()), ..marked(card, Some(row)) }
 }
 
 fn by_title() -> [BridgeSortCriterion; 1] {
@@ -60,16 +66,16 @@ async fn a_grouped_window_marks_the_card_in_its_section() {
     let (under_b, under_a) = (card(5, Some(PERSON_B)), card(5, Some(PERSON_A)));
     assert_eq!(
         marked_rows(&db, true, top(10), vec![under_a.clone()]).await,
-        [marked(under_a, Some(6))]
+        [marked_in(under_a, 6, PERSON_A)]
     );
     assert_eq!(
         marked_rows(&db, true, top(10), vec![under_b.clone()]).await,
-        [marked(under_b.clone(), Some(3))]
+        [marked_in(under_b.clone(), 3, PERSON_B)]
     );
     let second = key_of_row(&db, &by_title(), true, 1).await;
     assert_eq!(
         marked_rows(&db, true, from_key(second, 3), vec![under_b.clone()]).await,
-        [marked(under_b, Some(2))]
+        [marked_in(under_b, 2, PERSON_B)]
     );
 }
 
@@ -81,11 +87,11 @@ async fn a_grouped_window_marks_the_first_card_without_the_cards_section() {
     let (no_section, elsewhere) = (card(5, None), card(5, Some(PERSON_C)));
     assert_eq!(
         marked_rows(&db, true, top(10), vec![no_section.clone()]).await,
-        [marked(no_section, Some(3))]
+        [marked_in(no_section, 3, PERSON_B)]
     );
     assert_eq!(
         marked_rows(&db, true, top(10), vec![elsewhere.clone()]).await,
-        [marked(elsewhere, Some(3))]
+        [marked_in(elsewhere, 3, PERSON_B)]
     );
 }
 
@@ -104,7 +110,7 @@ async fn cards_that_are_one_row_each_say_it() {
     let (no_section, under_b) = (card(5, None), card(5, Some(PERSON_B)));
     assert_eq!(
         marked_rows(&db, true, top(10), vec![no_section.clone(), under_b.clone()]).await,
-        [marked(no_section, Some(3)), marked(under_b, Some(3))]
+        [marked_in(no_section, 3, PERSON_B), marked_in(under_b, 3, PERSON_B)]
     );
 }
 

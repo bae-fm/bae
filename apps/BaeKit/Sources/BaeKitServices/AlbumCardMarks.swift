@@ -14,8 +14,9 @@ public final class AlbumCardMarks {
         /// What the view's last answer says of the card, nil when it doesn't
         /// name it.
         private(set) var row: BridgeAlbumMarkedRow?
-        /// Whether the last answer names the card anywhere but in
-        /// `drawnRow`: in another row, or in none of the window's.
+        /// Whether the last answer names the card anywhere but where the view
+        /// draws it: in another row than `drawnRow`, in none of the window's,
+        /// or in another artist's group than the card's.
         private(set) var isElsewhere = false
         /// The row of the window that the view which reads the mark draws the
         /// card in, nil when it draws it in none.
@@ -39,7 +40,10 @@ public final class AlbumCardMarks {
 
         private func isDrawn(_ marked: BridgeAlbumMarkedRow) -> Bool {
             guard let drawnRow, let row = marked.row else { return false }
+            // The flat grid's one card of an album has no group.
             return Int(row) == drawnRow
+                && (marked.sectionId == nil
+                    || marked.sectionId == marked.card.sectionId)
         }
     }
 

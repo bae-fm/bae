@@ -7,9 +7,19 @@ use bae_gpui_bae_kit_store::PulledValues;
 pub struct ListViewDelivery<Row, Mark = ()> {
     pub start: usize,
     pub rows: Vec<Row>,
-    /// Each mark the read of these rows answers for, with the index in `rows`
-    /// of the marked row, none when the rows don't contain it.
-    pub marked: Vec<(Mark, Option<usize>)>,
+    /// Each mark the read of these rows answers for, with the marked row, none
+    /// when the rows don't contain it.
+    pub marked: Vec<(Mark, Option<MarkedRow<Mark>>)>,
+}
+
+/// A marked row of a window, as the read of its rows says it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MarkedRow<Mark> {
+    /// The row's index in the window's rows.
+    pub index: usize,
+    /// The mark that row is, which the asked mark need not be: a card asked
+    /// for in a group that lacks its album is the album's first card.
+    pub shown: Mark,
 }
 
 impl<Row, Mark> ListViewDelivery<Row, Mark> {
@@ -17,13 +27,13 @@ impl<Row, Mark> ListViewDelivery<Row, Mark> {
         self.rows.get(position.checked_sub(self.start)?)
     }
 
-    /// The index in `rows` this delivery gives `mark`, none within when the
-    /// rows don't contain it, and none at all when it doesn't answer for it.
-    pub(crate) fn answer(&self, mark: &Mark) -> Option<Option<usize>>
+    /// The row this delivery gives `mark`, none within when the rows don't
+    /// contain it, and none at all when it doesn't answer for it.
+    pub(crate) fn answer(&self, mark: &Mark) -> Option<Option<&MarkedRow<Mark>>>
     where
         Mark: PartialEq,
     {
-        self.marked.iter().find(|(marked, _)| marked == mark).map(|(_, row)| *row)
+        self.marked.iter().find(|(marked, _)| marked == mark).map(|(_, row)| row.as_ref())
     }
 }
 
@@ -130,18 +140,23 @@ macro_rules! window {
     }};
 }
 
-fn unmarked<View>(_: &mut View) -> Vec<((), Option<usize>)> {
+fn unmarked<View>(_: &mut View) -> Vec<((), Option<MarkedRow<()>>)> {
     Vec::new()
 }
 
 fn mark_nothing<View>(_: &View, _: Vec<()>) {}
 
 /// The rows an album list's window says for the cards it was asked about.
-fn marked_rows(view: &mut BridgeAlbumsListView) -> Vec<(AlbumCard, Option<usize>)> {
+fn marked_rows(view: &mut BridgeAlbumsListView) -> Vec<(AlbumCard, Option<MarkedRow<AlbumCard>>)> {
     std::mem::take(&mut view.marked_rows)
         .into_iter()
-        .map(|BridgeAlbumMarkedRow { card: BridgeAlbumCard { album_id, section_id }, row }| {
-            (AlbumCard { album_id, section_id }, row.map(|row| row as usize))
+        .map(|BridgeAlbumMarkedRow { card, row, section_id }| {
+            let BridgeAlbumCard { album_id, section_id: asked } = card;
+            let row = row.map(|row| MarkedRow {
+                index: row as usize,
+                shown: AlbumCard { album_id: album_id.clone(), section_id },
+            });
+            (AlbumCard { album_id, section_id: asked }, row)
         })
         .collect()
 }

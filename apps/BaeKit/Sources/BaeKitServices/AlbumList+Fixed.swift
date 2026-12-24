@@ -124,17 +124,26 @@ import BaeKitStore
                 let positions = rows.indices.filter {
                     rows[$0].album.id == card.albumId
                 }
-                let row =
+                let marked =
                     BridgeLibraryBrowseSection.card(
                         among: positions,
                         in: card.sectionId,
                         of: sections
                     )
-                    .map { $0 - window.start }
-                    .flatMap { window.rows.indices.contains($0) ? $0 : nil }
+                    .flatMap {
+                        window.rows.indices.contains($0 - window.start)
+                            ? $0 : nil
+                    }
                 return BridgeAlbumMarkedRow(
                     card: card,
-                    row: row.map(UInt64.init)
+                    row: marked.map { UInt64($0 - window.start) },
+                    sectionId: marked.flatMap {
+                        BridgeLibraryBrowseSection.containing(
+                            UInt64($0),
+                            in: sections
+                        )?
+                        .id
+                    }
                 )
             }
         }

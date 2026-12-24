@@ -243,12 +243,13 @@ macro_rules! key_of {
 }
 
 /// A row of the grid's window as its read returns it: the row's key, its
-/// album's card, grouped by artist the album's other credits, and the places,
+/// album's card, grouped by artist the artist in whose group it stands with the
+/// album's other credits, and the places,
 /// among the cards asked about, of those the row is.
 pub(crate) type WindowRow = (
     OrderKey,
     AlbumGridCard,
-    Option<bae_records::records::fragments::AlbumCreditsBeside>,
+    Option<(String, bae_records::records::fragments::AlbumCreditsBeside)>,
     Vec<usize>,
 );
 
@@ -289,7 +290,7 @@ pub(crate) fn album_window_read(
             }
             AlbumLead::Grouped(sort) => rows!(
                 GroupedTopParams { sort, first, second, third, fourth, limit, cards },
-                |row| Some(row.beside)
+                |row| Some((row.section_id, row.beside))
             ),
         });
     };
@@ -321,7 +322,7 @@ pub(crate) fn album_window_read(
     Ok(match order.lead {
         AlbumLead::Flat(sort) => from_key!(FlatWindowParams, sort, |row| None),
         AlbumLead::Grouped(sort) => {
-            from_key!(GroupedWindowParams, sort, |row| Some(row.beside))
+            from_key!(GroupedWindowParams, sort, |row| Some((row.section_id, row.beside)))
         }
     })
 }
@@ -339,14 +340,16 @@ pub(crate) fn album_window_of(
         .enumerate()
         .map(|(place, card)| {
             let row = rows.iter().position(|(.., places)| places.contains(&place));
-            BridgeAlbumMarkedRow { card: card.clone(), row: row.map(|row| row as u64) }
+            let section_id =
+                row.and_then(|row| rows[row].2.as_ref()).map(|(section, _)| section.clone());
+            BridgeAlbumMarkedRow { card: card.clone(), row: row.map(|row| row as u64), section_id }
         })
         .collect();
     let rows = rows
         .into_iter()
         .map(|(key, shown, beside, _places)| {
             let mut appearance = shown.record()?;
-            if let Some(beside) = beside {
+            if let Some((_, beside)) = beside {
                 appearance.display_artist_line = beside.into_line()?;
             }
             Ok((appearance, key))

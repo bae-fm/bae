@@ -4,9 +4,10 @@
 use std::{collections::BTreeMap, ops::Range, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    album_grid_index_with_position, BridgeAlbumAppearance, BridgeAlbumGridAnchor, BridgeAlbumGridCarry, BridgeAlbumGridChange,
-    BridgeAlbumGridDetailCard, BridgeAlbumGridDetailPlace, BridgeAlbumGridGroup,
-    BridgeAlbumGridGroupPositions, BridgeAlbumGridKeptPlace, BridgeAlbumGridMetrics, BridgeAlbumGridPlaced, BridgeAlbumGridRows,
+    album_grid_index_with_position, BridgeAlbumAppearance, BridgeAlbumGridAnchor,
+    BridgeAlbumGridCarry, BridgeAlbumGridChange, BridgeAlbumGridDetailCard,
+    BridgeAlbumGridDetailPlace, BridgeAlbumGridGroup, BridgeAlbumGridGroupPositions,
+    BridgeAlbumGridKeptPlace, BridgeAlbumGridMetrics, BridgeAlbumGridPlaced, BridgeAlbumGridRows,
     BridgeAlbumPlace, BridgeLibraryBrowseSection, ALBUM_GRID_ROW_GAP,
 };
 use bae_gpui_bae_kit_services::{AlbumCard, AlbumGridFacts, AlbumGrouping, ImageCore};
@@ -339,9 +340,17 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             return BridgeAlbumGridCarry::Keep;
         };
         let list = self.stores.list.read(cx);
-        let card_at = |position: usize| Some(listed.card(position, list.row(position)?));
+        let mark = list.window_mark(card);
+        let marked_at = mark.and_then(|mark| Some((mark.start + mark.row?) as usize));
+        // The window names the kept card's artist from the same read as its
+        // row. The artists' groups answer apart, so they can end that artist's
+        // albums before the row does.
+        let card_at = |position: usize| match list.marked_as(card) {
+            Some(shown) if marked_at == Some(position) => Some(shown.clone()),
+            _ => Some(listed.card(position, list.row(position)?)),
+        };
         let placed = place_in_rows(self.places.read(cx), &listed.order, details, card);
-        let place = BridgeAlbumGridKeptPlace::of(placed, list.window_mark(card));
+        let place = BridgeAlbumGridKeptPlace::of(placed, mark);
         let carried = at.carry(change, rows, place);
         match carried {
             BridgeAlbumGridCarry::Move(at) => {

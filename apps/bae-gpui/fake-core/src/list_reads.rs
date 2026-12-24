@@ -5,7 +5,7 @@ use std::{
 
 use bae_gpui_bae_kit::BridgeError;
 use bae_gpui_bae_kit_services::{
-    BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery,
+    BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery, MarkedRow,
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
@@ -14,7 +14,7 @@ use crate::{OwedAnswers, PullQueue};
 type OpenSections<V> = Box<dyn Fn() -> Result<Arc<PulledValues<V>>, BridgeError>>;
 
 /// Which row of a window has each of the marks its view was given.
-type Marked<Mark> = Vec<(Mark, Option<usize>)>;
+type Marked<Mark> = Vec<(Mark, Option<MarkedRow<Mark>>)>;
 
 /// Owes one open read its answer.
 type Owe = Arc<dyn Fn() + Send + Sync>;

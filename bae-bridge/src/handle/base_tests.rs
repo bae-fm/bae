@@ -127,7 +127,10 @@ fn setting_marked_cards_marks_their_rows_in_the_same_window() {
     view.set_marked_cards(vec![card.clone()]);
 
     let after = runtime.block_on(view.clone().next()).expect("album window value");
-    assert_eq!(after.marked_rows, [bae_bridge_albums::BridgeAlbumMarkedRow { card, row: Some(1) }]);
+    assert_eq!(
+        after.marked_rows,
+        [bae_bridge_albums::BridgeAlbumMarkedRow { card, row: Some(1), section_id: None }]
+    );
     assert_eq!((after.start, after.rows), (before.start, before.rows));
 }
 
