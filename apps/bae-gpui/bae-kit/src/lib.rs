@@ -15,6 +15,7 @@ mod library_track;
 pub mod line_clock;
 pub mod picture_paint;
 pub mod playback_line;
+pub mod restore_preference;
 mod site_mark_kind;
 #[macro_use]
 pub mod strings;

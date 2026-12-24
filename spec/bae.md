@@ -7726,12 +7726,13 @@ A Cast or UPnP receiver is sent each track as stored or converted (§7.6), so
 the setting doesn't change what it plays.
 
 **Loudness in the Playback settings.** Every app's Playback settings have a
-Loudness section. On the Mac it sits below the pause and restore settings and
-above Play on other devices; on the iPhone it is the last section of the page. It offers Off, Per track and Per album, with Per album chosen by
-default. Per album keeps an album's quiet and loud songs as the artist set them
+Loudness section. On the Mac, Windows and Linux it sits below the pause and
+restore settings and above Play on other devices; on the iPhone it is the last
+section of the page. It offers Off, Per track and Per album, with Per album
+chosen by default. Per album keeps an album's quiet and loud songs as the artist set them
 and evens out one album against another; Per track evens out every track, for
-shuffle and playlists; Off plays every file as it is. The Mac draws the choices
-as radio buttons, each with its own sentence under it. The phones draw a list of
+shuffle and playlists; Off plays every file as it is. The Mac, Windows and
+Linux draw the choices as radio buttons, each with its own sentence under it. The phones draw a list of
 options with one checked and one note under it, which says what Per album and
 Per track do. Android's Playback page puts the section below the card of the
 pause and restore settings and above Play on other devices.
@@ -8234,7 +8235,7 @@ as "No receivers found", is a live query of its own,
 one row with a flag that is true until a receiver is cast to or found; the
 apps never test the rows for emptiness. On the desktops the picker is a
 popover above its button. On Windows and Linux, when bae cannot read the
-receivers, the popover says why in the list's place.
+receivers, the popover and the Playback settings say why in the list's place.
 
 **Play on in the Playback settings.** Settings has no Casting section: the
 receivers sit in Playback, as a group under the pause and restore settings. The
@@ -8380,8 +8381,8 @@ A restart takes the queue up as it stood: the same order, the same history
 before the playing track, and the saved entry loaded paused at its position.
 Nothing is shuffled again. A deleted track leaves the stored queue with the
 library; when it was the one playing, nothing is resumed. Each app restores
-on launch as a setting, on unless the person turns it off on a phone; off,
-the library opens with an empty queue and forgets what it played. Mobile
+on launch as a setting, on to start on a phone and off to start on a computer;
+off, the library opens with an empty queue and forgets what it played. Mobile
 apps save as they go to the background.
 
 A restart that can't read the saved entry, the queue or the volume resumes
@@ -11389,7 +11390,8 @@ catalog number. Settings → Save as edits both under Names, and a save keeps
 the patterns it was queued with.
 
 Platform settings, such as Appearance and restoring playback on launch,
-live in each app. Appearance offers Theme (System, Light, Dark), then Tone,
+live in each app. Windows and Linux save the restore choice with this
+computer's preferences and use it the next time a library opens. Appearance offers Theme (System, Light, Dark), then Tone,
 then Accent. Each control shows the current value: on the Mac, Accent names
 the chosen accent in secondary text before its swatches. The apps start with the
 System theme, Plum tone and Pink accent. Accent offers Blue, Orchid, Pink,

@@ -3,6 +3,27 @@ use std::{future::Future, sync::Arc};
 use bae_bridge_playback::{AirPlayCodePromptCallback, BridgeBrowsingFor, BridgePlayback};
 use bae_gpui_bae_kit::{BridgeCastTranscodeFormat, BridgeError};
 
+/// What turning the Play on other devices switch does.
+#[derive(Debug, PartialEq, Eq)]
+pub enum CastToggleAction<'a> {
+    /// Write the setting.
+    Apply(bool),
+    /// Turning it off would end playback on this receiver: ask first.
+    ConfirmDisconnect(&'a str),
+}
+
+/// What turning the switch to `enabled` does while playback is on the receiver
+/// `casting_device_name`, if it is on one.
+pub fn cast_toggle_action(
+    enabled: bool,
+    casting_device_name: Option<&str>,
+) -> CastToggleAction<'_> {
+    match casting_device_name {
+        Some(receiver) if !enabled => CastToggleAction::ConfirmDisconnect(receiver),
+        _ => CastToggleAction::Apply(enabled),
+    }
+}
+
 /// Device discovery, and switching playback to or from a device. Reads flow through the
 /// [`CastStore`](crate::CastStore).
 pub trait Cast: Send + Sync + 'static {

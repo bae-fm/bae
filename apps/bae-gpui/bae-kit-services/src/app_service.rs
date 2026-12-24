@@ -35,6 +35,7 @@ pub struct AppService<H: LibrarySessionHandle> {
     config_store: ConfigStore,
     sync_status_store: SyncStatusStore,
     /// The cast the person started last, while it connects, whichever place started it.
+    cast_store: CastStore,
     cast_start: Entity<CastStart>,
     membership_store: Entity<MembershipStore<H::MembershipReads>>,
     outbox_store: Entity<OutboxStore>,
@@ -131,7 +132,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
                 outbox_store.clone(),
                 download_store.clone(),
                 playback_store.clone(),
-                cast_store,
+                cast_store.clone(),
                 reporter.clone(),
                 &unanswered,
                 report.clone(),
@@ -180,6 +181,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
             playback_store,
             config_store,
             sync_status_store,
+            cast_store,
             cast_start,
             membership_store,
             outbox_store,
@@ -220,6 +222,15 @@ impl<H: LibrarySessionHandle> AppService<H> {
 
     pub fn sync_status_store(&self) -> &SyncStatusStore {
         &self.sync_status_store
+    }
+
+    pub fn cast_store(&self) -> &CastStore {
+        &self.cast_store
+    }
+
+    /// The cast the person started last, which every place that lists receivers shows.
+    pub fn cast_start(&self) -> &Entity<CastStart> {
+        &self.cast_start
     }
 
     pub fn outbox_store(&self) -> &Entity<OutboxStore> {

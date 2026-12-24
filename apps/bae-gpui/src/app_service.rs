@@ -4,6 +4,7 @@ use std::{future::Future, path::PathBuf, rc::Rc, sync::Arc, time::SystemTime};
 use bae_gpui_bae_kit::AppHandle;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
+    restore_preference::GpuiRestorePreference,
     strings::Strings,
     text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
@@ -416,6 +417,7 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
     pub(super) fn settings_window(
         &self,
         strings: Entity<Strings>,
+        restore: Entity<GpuiRestorePreference>,
         theme: Entity<GpuiWindowTheme>,
         alert: Entity<AppErrorAlert>,
         bundled_fonts: bool,
@@ -443,6 +445,7 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
                 self.unanswered.clone(),
                 self.settings_navigation.clone(),
                 subsonic,
+                restore,
                 window,
                 cx,
             )

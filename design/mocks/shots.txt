@@ -177,6 +177,11 @@ android.welcome.reset.confirm
 android.welcome.reset.offered
 android.welcome.reset.unfinished
 android.welcome.saved-code.delete
+gpui.settings.playback
+gpui.settings.playback.receiver-details
+gpui.settings.playback.receiver-menu
+gpui.settings.playback.receivers-found
+gpui.settings.playback.receivers-looking
 ios.album.credits
 ios.album.page.upload-missing-original
 ios.album.page.upload-queued

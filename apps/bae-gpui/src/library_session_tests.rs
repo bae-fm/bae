@@ -6,8 +6,8 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    configure_local_logging, configure_rust_diagnostics, BridgeAppDir, BridgeDiagnosticsConfig,
-    BridgeHost, BridgeLibrarySetup, BugReporter,
+    configure_local_logging, configure_rust_diagnostics, restore_preference::GpuiRestorePreference,
+    BridgeAppDir, BridgeDiagnosticsConfig, BridgeHost, BridgeLibrarySetup, BugReporter,
 };
 use bae_gpui_bae_kit_services::{
     close_library, LibrarySessionOpener, Outcome, PreparedLibrary, Sync as _,
@@ -61,7 +61,11 @@ async fn library_session_keeps_the_directory_failure_category_in_details(cx: &mu
     let root = window.root(&mut visual).unwrap();
     root.update(cx, |root, cx| {
         let sorts = BrowseSortPreferences::new(file.path());
-        root.start(ApplicationServices::new(Ok(file.path().to_path_buf()), diagnostics, sorts), cx);
+        let preferences = settings_directory();
+        let restore =
+            GpuiRestorePreference::open(preferences.path()).expect("read the preferences");
+        let home = Ok(file.path().to_path_buf());
+        root.start(ApplicationServices::new(home, diagnostics, sorts, restore), cx);
     });
     visual.run_until_parked();
     cx.read(|cx| {
@@ -205,7 +209,10 @@ async fn library_session_follows_a_profile_and_switches_in_the_same_window(
         scanner_camera,
         now: Rc::new(std::time::SystemTime::now),
     };
-    root.update(cx, |root, cx| root.load_host(host.clone(), sorts, Rc::new(|_| {}), computer, cx));
+    let restore = GpuiRestorePreference::open(settings.path()).expect("read the preferences");
+    root.update(cx, |root, cx| {
+        root.load_host(host.clone(), sorts, restore, Rc::new(|_| {}), computer, cx)
+    });
     let first_profile = profile(&root, None, cx).await;
     expect_profile(&first_profile, "First fixture", &mut visual, cx).await;
 

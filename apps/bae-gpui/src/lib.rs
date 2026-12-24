@@ -261,11 +261,21 @@ pub fn open_window_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     bugs: MessageBugs,
     host: Arc<H>,
     sorts: bae_gpui_services::user_defaults_codable::BrowseSortPreferences,
+    restore: bae_gpui_bae_kit::restore_preference::GpuiRestorePreference,
     report_screen: Rc<dyn Fn(BridgeScreen)>,
     computer: ThisComputer,
 ) -> Task<gpui::Result<WindowHandle<RootView<H>>>> {
-    let root =
-        player_root_with_host(cx, theme, preferences, bugs, host, sorts, report_screen, computer);
+    let root = player_root_with_host(
+        cx,
+        theme,
+        preferences,
+        bugs,
+        host,
+        sorts,
+        restore,
+        report_screen,
+        computer,
+    );
     cx.open_window(window_frame::primary_options(), root)
 }
 
@@ -291,6 +301,7 @@ pub fn player_root_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     bugs: MessageBugs,
     host: Arc<H>,
     sorts: bae_gpui_services::user_defaults_codable::BrowseSortPreferences,
+    restore: bae_gpui_bae_kit::restore_preference::GpuiRestorePreference,
     report_screen: Rc<dyn Fn(BridgeScreen)>,
     computer: ThisComputer,
 ) -> impl FnOnce(&mut Window, &mut App) -> Entity<RootView<H>> {
@@ -303,7 +314,7 @@ pub fn player_root_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
         Ok(()),
         alert,
         move |_, cx| GpuiWindowTheme::fixed(theme, cx),
-        move |root, cx| root.load_host(host, sorts, report_screen, computer, cx),
+        move |root, cx| root.load_host(host, sorts, restore, report_screen, computer, cx),
     )
 }
 

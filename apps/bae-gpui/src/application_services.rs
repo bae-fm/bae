@@ -7,7 +7,8 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    BridgeAppDir, BridgeDiagnostics, BridgeHost, BridgeTelemetryEvent, BugReporter,
+    restore_preference::GpuiRestorePreference, BridgeAppDir, BridgeDiagnostics, BridgeHost,
+    BridgeTelemetryEvent, BugReporter,
 };
 use bae_gpui_bae_kit_services::{BaeHost, HostStartError, LaunchProblems};
 use bae_gpui_services::{
@@ -33,6 +34,7 @@ pub struct ApplicationServices {
     host: Arc<OnceLock<Result<Arc<BridgeHost>, HostStartError>>>,
     over_host: Rc<OnceCell<HostServices<BridgeHost>>>,
     sorts: BrowseSortPreferences,
+    restore: GpuiRestorePreference,
 }
 
 impl ApplicationServices {
@@ -40,6 +42,7 @@ impl ApplicationServices {
         home: io::Result<PathBuf>,
         diagnostics: Arc<BridgeDiagnostics>,
         sorts: BrowseSortPreferences,
+        restore: GpuiRestorePreference,
     ) -> Self {
         let home = home
             .and_then(|home| {
@@ -51,7 +54,7 @@ impl ApplicationServices {
                 })
             })
             .map_err(Arc::new);
-        Self { diagnostics, home, host: Arc::default(), over_host: Rc::default(), sorts }
+        Self { diagnostics, home, host: Arc::default(), over_host: Rc::default(), sorts, restore }
     }
 
     /// Start the process's host once, on a background thread: GPUI draws from the thread that
@@ -92,6 +95,7 @@ impl ApplicationServices {
                     reporter,
                     launch_problems,
                     self.sorts.clone(),
+                    self.restore.clone(),
                     report_screen,
                     ThisComputer {
                         name: gethostname::gethostname().to_string_lossy().into_owned(),

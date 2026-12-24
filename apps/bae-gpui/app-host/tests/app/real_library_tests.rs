@@ -8,6 +8,7 @@ use std::{
 use bae_gpui::{open_window_with_host, RootView};
 use bae_gpui_bae_kit::{
     configure_rust_diagnostics,
+    restore_preference::GpuiRestorePreference,
     strings::{LocalePreferences, MessageBugs},
     theme::GpuiTheme,
     BridgeAppDir, BridgeDiagnosticsConfig, BridgeHost, RecordingBugReporter,
@@ -41,6 +42,7 @@ async fn open_app(
             MessageBugs::new(|detail| panic!("{detail}")),
             host,
             BrowseSortPreferences::new(settings),
+            GpuiRestorePreference::open(settings),
             std::rc::Rc::new(|_| {}),
             ThisComputer {
                 name: "Test computer".into(),

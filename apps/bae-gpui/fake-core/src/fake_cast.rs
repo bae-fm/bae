@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::Cast;
 
-use crate::OwedAnswers;
+use crate::{host::FakeSettings, OwedAnswers};
 
 /// A code the receiver asks for.
 pub struct FakeCode {
@@ -26,7 +26,10 @@ pub struct FakeCast {
     pub expects_codes: Vec<FakeCode>,
     /// How a cast ends.
     pub outcome: Option<Result<(), BridgeError>>,
-    /// What a write of a casting setting answers.
+    /// The open library's settings, which a write of a casting setting changes, so that the
+    /// settings read answers with it. Without them it answers `write`.
+    pub settings: Option<Arc<FakeSettings>>,
+    /// What a write of a casting setting answers without `settings`.
     pub write: Option<Result<(), BridgeError>>,
 }
 
@@ -73,14 +76,22 @@ impl Cast for FakeCast {
     }
 
     async fn set_enabled(self: Arc<Self>, enabled: bool) -> Result<(), BridgeError> {
-        self.line.write_answer("set_enabled", &enabled.to_string(), &self.write).await
+        match &self.settings {
+            Some(settings) => settings.config.set_cast_enabled(enabled).await,
+            None => self.line.write_answer("set_enabled", &enabled.to_string(), &self.write).await,
+        }
     }
 
     async fn set_transcode_format(
         self: Arc<Self>,
         format: BridgeCastTranscodeFormat,
     ) -> Result<(), BridgeError> {
-        let arguments = format!("{format:?}");
-        self.line.write_answer("set_transcode_format", &arguments, &self.write).await
+        match &self.settings {
+            Some(settings) => settings.config.set_cast_transcode_format(format).await,
+            None => {
+                let arguments = format!("{format:?}");
+                self.line.write_answer("set_transcode_format", &arguments, &self.write).await
+            }
+        }
     }
 }

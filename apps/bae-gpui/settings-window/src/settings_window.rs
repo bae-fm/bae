@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
+    restore_preference::GpuiRestorePreference,
     strings::Strings,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
@@ -38,6 +39,7 @@ use crate::{
         MakeLibraryPage,
     },
     settings_pane_parts::SettingsPaneParts,
+    settings_playback::{GpuiSettingsPlayback, PlaybackPaneStores},
     settings_sidebar::page_title,
     settings_sidebar_view::SettingsSidebarView,
     GpuiPageHeading, GpuiSettingsSidebar,
@@ -63,6 +65,7 @@ fn pane_maker<H: DesktopServices + LibraryCalls>(
     parts: SettingsPaneParts,
     library: Rc<Library<H>>,
     library_stores: LibraryPaneStores<H>,
+    playback_stores: PlaybackPaneStores,
 ) -> MakePane {
     // A page of the Library pane that is not built shows its heading alone.
     let unbuilt: MakeLibraryPage = Rc::new(|_, cx| cx.new(|_| Empty).into());
@@ -90,8 +93,18 @@ fn pane_maker<H: DesktopServices + LibraryCalls>(
             });
             Some(Pane::Headed(pane.into()))
         }
-        SettingsPage::Playback
-        | SettingsPage::Transfers
+        SettingsPage::Playback => {
+            let pane = cx.new(|cx| {
+                GpuiSettingsPlayback::new(
+                    parts.clone(),
+                    playback_stores.clone(),
+                    library.clone(),
+                    cx,
+                )
+            });
+            Some(Pane::Titled(pane.into()))
+        }
+        SettingsPage::Transfers
         | SettingsPage::Storage
         | SettingsPage::Import
         | SettingsPage::SaveAs
@@ -173,6 +186,7 @@ impl GpuiSettingsWindow {
         unanswered: UnansweredCount,
         navigation: Entity<SettingsNavigation>,
         subsonic: Entity<SubsonicStore>,
+        restore: Entity<GpuiRestorePreference>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -214,7 +228,12 @@ impl GpuiSettingsWindow {
             stores.sync_status_store().clone(),
             stores.config_store().clone(),
         );
-        let make_pane = pane_maker(parts, library, library_stores);
+        let playback_stores = PlaybackPaneStores::new(
+            restore,
+            stores.cast_store().clone(),
+            stores.cast_start().clone(),
+        );
+        let make_pane = pane_maker(parts, library, library_stores, playback_stores);
         let page = navigation.read(cx).selected_page();
         let pane = make_pane(page, cx);
         let subscriptions = [

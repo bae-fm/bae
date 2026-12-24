@@ -55,6 +55,8 @@ mod picture_text;
 #[cfg(any(test, feature = "test-utils"))]
 mod pull_queue;
 #[cfg(any(test, feature = "test-utils"))]
+mod receivers;
+#[cfg(any(test, feature = "test-utils"))]
 mod release_editing;
 mod scanner_camera;
 #[cfg(any(test, feature = "test-utils"))]

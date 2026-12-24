@@ -26,6 +26,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let service = self.lifecycle.service.as_ref()?;
         let settings = service.settings_window(
             self.strings.clone(),
+            services.restore.clone(),
             theme,
             self.alert.clone(),
             self.bundled_fonts,

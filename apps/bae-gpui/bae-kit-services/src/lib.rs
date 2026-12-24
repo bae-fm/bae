@@ -82,7 +82,7 @@ pub use bootstrap_code_form::{
 pub use bridge_list_queries::{
     BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery,
 };
-pub use cast::Cast;
+pub use cast::{cast_toggle_action, Cast, CastToggleAction};
 pub use cast_start::CastStart;
 pub use cast_store::CastStore;
 pub use command_answer::{

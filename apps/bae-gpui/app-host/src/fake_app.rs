@@ -8,6 +8,7 @@ use bae_gpui_app_test_support::{painted_elements, HarnessWindow};
 use bae_gpui_bae_kit::{
     appearance_preferences::{GpuiAppearance, GpuiAppearancePreferences},
     fonts::{load_bundled_fonts, TEXT_FAMILY},
+    restore_preference::GpuiRestorePreference,
     strings::{LocalePreferences, LocaleReadError, MessageBugs},
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeScreen,
@@ -197,12 +198,35 @@ impl FakeApp {
 
     /// [`Self::open`] on a computer whose language is `language`.
     pub async fn open_in(host: FakeBridgeHost, language: &'static str) -> Self {
+        Self::open_over(host, language, crate::settings_directory()).await
+    }
+
+    /// [`Self::open`] on a computer where Restore on launch is on.
+    pub async fn open_restoring(host: FakeBridgeHost) -> Self {
+        let settings = crate::settings_directory();
+        GpuiRestorePreference::open(settings.path())
+            .and_then(|mut preference| preference.set(true))
+            .expect("the test saves its own preference");
+        Self::open_over(host, "en-US", settings).await
+    }
+
+    /// The folder this computer keeps the app's preferences in.
+    pub fn preferences_folder(&self) -> &std::path::Path {
+        self._settings.path()
+    }
+
+    async fn open_over(
+        host: FakeBridgeHost,
+        language: &'static str,
+        settings: tempfile::TempDir,
+    ) -> Self {
         let fonts = Arc::new(CosmicTextSystem::new_without_system_fonts(TEXT_FAMILY));
         load_bundled_fonts(fonts.as_ref()).expect("the test uses the shipped fonts");
         let cx = TestAppContext::build_with_text_system(TestDispatcher::new(0), None, fonts);
         let host = Arc::new(host);
-        let settings = crate::settings_directory();
         let sorts = BrowseSortPreferences::new(settings.path());
+        let restore = GpuiRestorePreference::open(settings.path())
+            .expect("the test's preferences can be read");
         let screens = Rc::new(RefCell::new(Vec::new()));
         let reported = screens.clone();
         let report_screen = Rc::new(move |screen: BridgeScreen| reported.borrow_mut().push(screen));
@@ -222,6 +246,7 @@ impl FakeApp {
                 MessageBugs::new(|detail| panic!("{detail}")),
                 host.clone(),
                 sorts,
+                restore,
                 report_screen,
                 camera.computer(),
             );
@@ -285,6 +310,8 @@ impl FakeApp {
         let sorts = BrowseSortPreferences::new(settings.path());
         let host = Arc::new(fixture);
         let app_host = host.clone();
+        let restore = GpuiRestorePreference::open(settings.path())
+            .expect("the test's preferences can be read");
         let root = cx.update(|cx| {
             player_root_with_host(
                 cx,
@@ -293,6 +320,7 @@ impl FakeApp {
                 MessageBugs::new(|detail| panic!("{detail}")),
                 app_host,
                 sorts,
+                restore,
                 Rc::new(|_| {}),
                 FakeScannerCamera::default().computer(),
             )
@@ -347,6 +375,8 @@ impl FakeApp {
         let look = BaeShotLook::SCREEN;
         let settings = crate::settings_directory();
         let sorts = BrowseSortPreferences::new(settings.path());
+        let restore = GpuiRestorePreference::open(settings.path())
+            .expect("the test's preferences can be read");
         let mut chosen = GpuiAppearancePreferences::open(settings.path())?;
         chosen.change(|appearance| *appearance = preferences)?;
         let root = cx.update(|cx| {
@@ -358,6 +388,7 @@ impl FakeApp {
                 MessageBugs::new(|detail| panic!("{detail}")),
                 Arc::new(fixture),
                 sorts,
+                restore,
                 Rc::new(|_| {}),
                 FakeScannerCamera::default().computer(),
             )

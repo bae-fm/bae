@@ -17,6 +17,7 @@ mod setting_write;
 mod settings_appearance;
 mod settings_library;
 mod settings_pane_parts;
+mod settings_playback;
 mod settings_sidebar;
 mod settings_sidebar_view;
 mod settings_window;

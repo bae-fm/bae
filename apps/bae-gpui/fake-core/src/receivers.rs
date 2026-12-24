@@ -1,0 +1,56 @@
+use bae_gpui_bae_kit::{
+    BridgeListedCastReceiver, BridgePlaybackValueState, BridgePlaybackValues, BridgeRemotePlayback,
+};
+
+use crate::session_read::SessionRead;
+
+/// The receivers core lists, and where its playback values say playback is.
+pub(super) struct FakeReceivers {
+    pub(super) listed: SessionRead<Vec<BridgeListedCastReceiver>>,
+    pub(super) lists_nothing: SessionRead<bool>,
+    pub(super) values: SessionRead<BridgePlaybackValues>,
+}
+
+impl Default for FakeReceivers {
+    fn default() -> Self {
+        Self {
+            listed: SessionRead::new(Ok(Vec::new())),
+            lists_nothing: SessionRead::new(Ok(true)),
+            values: SessionRead::new(Ok(BridgePlaybackValues {
+                state: BridgePlaybackValueState::Stopped,
+                volume: 1.,
+                is_muted: false,
+                remote: BridgeRemotePlayback::Local,
+                failure: None,
+            })),
+        }
+    }
+}
+
+impl FakeReceivers {
+    /// Lists `receivers`, playback on the one that is marked as cast to.
+    pub(super) fn publish(&mut self, receivers: Vec<BridgeListedCastReceiver>) {
+        let remote = receivers
+            .iter()
+            .find(|listed| listed.is_casting)
+            .map_or(BridgeRemotePlayback::Local, |listed| BridgeRemotePlayback::On {
+                device: listed.receiver.clone(),
+            });
+        self.change_values(|values| values.remote = remote);
+        self.lists_nothing.publish(receivers.is_empty());
+        self.listed.publish(receivers);
+    }
+
+    /// Has playback be in `state`, on whatever it plays on.
+    pub(super) fn set_state(&mut self, state: BridgePlaybackValueState) {
+        self.change_values(|values| values.state = state);
+    }
+
+    fn change_values(&mut self, edit: impl FnOnce(&mut BridgePlaybackValues)) {
+        let changed = self.values.change(|values| {
+            edit(values);
+            Ok(())
+        });
+        changed.expect("the fake's playback values never fail to read");
+    }
+}

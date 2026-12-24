@@ -3,6 +3,7 @@
 
 pub mod appearance;
 pub mod library;
+pub mod playback;
 
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 

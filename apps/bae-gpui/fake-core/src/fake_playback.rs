@@ -2,33 +2,25 @@ use std::{future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeError, BridgeMediaControlPlayback, BridgePlayOutcome, BridgePlaybackTimeline,
-    BridgePlaybackValueState, BridgePlaybackValues, BridgePreviewState, BridgeQueueEntry,
-    BridgeQueueStatus, BridgeRemotePlayback, BridgeRepeatMode,
+    BridgePlaybackValueState, BridgePreviewState, BridgeQueueEntry, BridgeQueueStatus,
+    BridgeRepeatMode,
 };
 use bae_gpui_bae_kit::{BridgeLoudness, BridgeSidePauseCountdown, BridgeTrackList};
 use bae_gpui_bae_kit_services::{Playback, PlaybackSources};
 use bae_gpui_bae_kit_store::PulledValues;
 
-use crate::{FakeSettings, OwedAnswers, PullQueue};
+use crate::{receivers::FakeReceivers, FakeSettings, OwedAnswers, PullQueue};
 
 pub(super) fn opening_sources(
     line: &OwedAnswers,
     state: BridgePlaybackValueState,
     up_next: Result<Vec<BridgeQueueEntry>, BridgeError>,
     repeat_mode: BridgeRepeatMode,
+    receivers: &mut FakeReceivers,
 ) -> PlaybackSources {
+    receivers.set_state(state);
     PlaybackSources {
-        values: initial_read(
-            line,
-            "subscribe_playback_values",
-            BridgePlaybackValues {
-                state,
-                volume: 1.,
-                is_muted: false,
-                remote: BridgeRemotePlayback::Local,
-                failure: None,
-            },
-        ),
+        values: receivers.values.subscribe(line, "subscribe_playback_values"),
         queue_status: initial_read(
             line,
             "subscribe_queue_status",
@@ -54,8 +46,10 @@ pub(super) fn opening_sources(
             "subscribe_playback_timeline",
             BridgePlaybackTimeline { library: None, preview: None },
         ),
-        receivers: initial_read(line, "subscribe_cast_receivers", Vec::new()),
-        picker_empty: initial_read(line, "subscribe_cast_picker_lists_nothing", true),
+        receivers: receivers.listed.subscribe(line, "subscribe_cast_receivers"),
+        picker_empty: receivers
+            .lists_nothing
+            .subscribe(line, "subscribe_cast_picker_lists_nothing"),
     }
 }
 
@@ -83,8 +77,9 @@ pub struct FakePlayback {
     pub line: OwedAnswers,
     pub write: Option<Result<(), BridgeError>>,
     pub play: Option<Result<BridgePlayOutcome, BridgeError>>,
-    /// The open library's settings, whose config keeps whether playback pauses between sides.
-    /// `None` for a player that a test makes on its own, which `write` answers.
+    /// The open library's settings, which a write of a playback setting changes, so that the
+    /// settings read answers with it. `None` for a player that a test makes on its own, which
+    /// `write` answers.
     pub settings: Option<Arc<FakeSettings>>,
 }
 
@@ -199,18 +194,21 @@ impl Playback for FakePlayback {
         }
     }
 
-    fn set_side_pause_countdown(
+    async fn set_side_pause_countdown(
         self: Arc<Self>,
         countdown: BridgeSidePauseCountdown,
-    ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static {
-        self.write("set_side_pause_countdown", format!("{countdown:?}"))
+    ) -> Result<(), BridgeError> {
+        match &self.settings {
+            Some(settings) => settings.config.set_side_pause_countdown(countdown).await,
+            None => self.write("set_side_pause_countdown", format!("{countdown:?}")).await,
+        }
     }
 
-    fn set_loudness(
-        self: Arc<Self>,
-        loudness: BridgeLoudness,
-    ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static {
-        self.write("set_loudness", format!("{loudness:?}"))
+    async fn set_loudness(self: Arc<Self>, loudness: BridgeLoudness) -> Result<(), BridgeError> {
+        match &self.settings {
+            Some(settings) => settings.config.set_loudness(loudness).await,
+            None => self.write("set_loudness", format!("{loudness:?}")).await,
+        }
     }
 
     fn set_show_remaining_time(

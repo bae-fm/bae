@@ -59,12 +59,13 @@ impl<H: LibrarySessionHandle, S> LibrarySessionOpener<H, S> {
         &self,
         wiring: &HostWiring<W>,
         library_id: String,
+        restore_playback: bool,
         opening: Arc<W::Opening>,
         is_current: impl Fn() -> bool,
         cx: &mut AsyncApp,
     ) -> Outcome<S> {
         self.finish_open(
-            wiring.open_handle(library_id, false, opening, &self.background),
+            wiring.open_handle(library_id, restore_playback, opening, &self.background),
             is_current,
             cx,
         )

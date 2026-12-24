@@ -10,6 +10,8 @@ pub struct FakeConfigSettings {
     line: OwedAnswers,
     config: Mutex<SessionRead<BridgeConfig>>,
     edit_result: Result<(), BridgeError>,
+    /// The next writes to return are refused with these, one each.
+    refusals: Arc<Mutex<Vec<BridgeError>>>,
     subsonic: Mutex<SessionRead<BridgeSubsonicView>>,
     password_answer: Mutex<Option<BridgeSubsonicView>>,
     mcp_token: Mutex<String>,
@@ -28,8 +30,10 @@ impl FakeConfigSettings {
         line: OwedAnswers,
         config: Result<BridgeConfig, BridgeError>,
         edit_result: Result<(), BridgeError>,
+        refusals: Arc<Mutex<Vec<BridgeError>>>,
     ) -> Self {
         Self {
+            refusals,
             line,
             config: Mutex::new(SessionRead::new(config)),
             edit_result,
@@ -66,6 +70,9 @@ impl FakeConfigSettings {
         self.line
             .write(name, &args, || {
                 self.edit_result.clone()?;
+                if let Some(refusal) = self.refusals.lock().unwrap().pop() {
+                    return Err(refusal);
+                }
                 self.config.lock().unwrap().change(edit)
             })
             .await
@@ -265,6 +272,25 @@ impl FakeConfigSettings {
     pub async fn set_loudness(&self, loudness: BridgeLoudness) -> Result<(), BridgeError> {
         self.write("set_loudness", format!("{loudness:?}"), |config| {
             config.loudness = loudness;
+            Ok(())
+        })
+        .await
+    }
+
+    pub async fn set_cast_enabled(&self, enabled: bool) -> Result<(), BridgeError> {
+        self.write("set_cast_enabled", format!("{enabled:?}"), |config| {
+            config.cast_enabled = enabled;
+            Ok(())
+        })
+        .await
+    }
+
+    pub async fn set_cast_transcode_format(
+        &self,
+        format: BridgeCastTranscodeFormat,
+    ) -> Result<(), BridgeError> {
+        self.write("set_cast_transcode_format", format!("{format:?}"), |config| {
+            config.cast_transcode_format = format;
             Ok(())
         })
         .await

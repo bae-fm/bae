@@ -7,6 +7,7 @@ use std::{
 
 use bae_gpui_bae_kit::{
     bridge_words::{LibraryStateWords, LocalizedFailure},
+    restore_preference::GpuiRestorePreference,
     text, BridgeError, BridgeErrorCategory, BridgeLibraryListing, BridgeLibraryState,
     BridgeOpenError, BridgeScreen, BridgeUnfinishedRemoval, BugReporter, CauseChain,
 };
@@ -95,6 +96,8 @@ pub(super) struct HostServices<H: LibraryBootstrapHost<Handle: DesktopServices>>
     launch_problems: LaunchProblems,
     computer: ThisComputer,
     sorts: BrowseSortPreferences,
+    /// Whether the next open restores the last session, which Settings › Playback changes.
+    restore: Entity<GpuiRestorePreference>,
     /// Reports a screen the person opened to telemetry.
     report_screen: Rc<dyn Fn(BridgeScreen)>,
 }
@@ -105,10 +108,12 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> HostServices<H> {
         reporter: Arc<dyn BugReporter>,
         launch_problems: LaunchProblems,
         sorts: BrowseSortPreferences,
+        restore: GpuiRestorePreference,
         report_screen: Rc<dyn Fn(BridgeScreen)>,
         computer: ThisComputer,
         cx: &mut App,
     ) -> Self {
+        let restore = cx.new(|_| restore);
         let wiring = HostWiring::new(host.clone(), reporter, UnansweredCount::default());
         let library_listing = cx.new(|_| WelcomeListings::default());
         let library_removals = cx.new(|_| LibraryRemovals::new(wiring.clone(), log_feed_failure));
@@ -120,6 +125,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> HostServices<H> {
             launch_problems,
             computer,
             sorts,
+            restore,
             report_screen,
         }
     }
@@ -135,6 +141,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Clone for HostServices<H>
             launch_problems: self.launch_problems.clone(),
             computer: self.computer.clone(),
             sorts: self.sorts.clone(),
+            restore: self.restore.clone(),
             report_screen: self.report_screen.clone(),
         }
     }
@@ -317,11 +324,12 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         warning: Option<BridgeError>,
         cx: &mut Context<Self>,
     ) -> Result<(), SwitchLibraryError> {
-        if self.lifecycle.services.is_none() {
+        let Some(services) = &self.lifecycle.services else {
             return Err(SwitchLibraryError);
-        }
+        };
+        let restore_playback = services.restore.read(cx).on();
         let request = LibraryRequest::Open(prepared.library_id());
-        let open = Box::new(move || prepared.open(false));
+        let open = Box::new(move || prepared.open(restore_playback));
         self.perform(request, Some(Prepared { open, warning }), cx);
         Ok(())
     }
@@ -363,14 +371,23 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         &mut self,
         host: Arc<H>,
         sorts: BrowseSortPreferences,
+        restore: GpuiRestorePreference,
         report_screen: Rc<dyn Fn(BridgeScreen)>,
         computer: ThisComputer,
         cx: &mut Context<Self>,
     ) {
         let reporter = Arc::new(self.reporter.clone());
         let problems = LaunchProblems::default();
-        let services =
-            HostServices::new(host, reporter, problems, sorts, report_screen, computer, cx);
+        let services = HostServices::new(
+            host,
+            reporter,
+            problems,
+            sorts,
+            restore,
+            report_screen,
+            computer,
+            cx,
+        );
         self.load_services(services, cx);
     }
 
@@ -637,7 +654,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 }
             };
             let Some(id) = id else { return };
-            let Ok((opening, language)) = weak.update(cx, |root, cx| {
+            let Ok((opening, language, restore_playback)) = weak.update(cx, |root, cx| {
                 let (opening, progress) = services.wiring.open_progress(log_progress_failure, cx);
                 let view = GpuiProgressContainer::of_steps(
                     |strings| text!(strings, Localizable, "Opening the library…"),
@@ -653,7 +670,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                     })),
                     cx,
                 );
-                (opening, root.strings.read(cx).locales().device_language.id.to_string())
+                let language = root.strings.read(cx).locales().device_language.id.to_string();
+                (opening, language, services.restore.read(cx).on())
             }) else {
                 return;
             };
@@ -669,10 +687,19 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 Some(prepared) => {
                     (opener.open_with(prepared.open, is_current, cx).await, prepared.warning)
                 }
-                None => (
-                    opener.open_by_id(&services.wiring, id.clone(), opening, is_current, cx).await,
-                    None,
-                ),
+                None => {
+                    let outcome = opener
+                        .open_by_id(
+                            &services.wiring,
+                            id.clone(),
+                            restore_playback,
+                            opening,
+                            is_current,
+                            cx,
+                        )
+                        .await;
+                    (outcome, None)
+                }
             };
             match outcome {
                 Outcome::Opened(Ok(service)) => {

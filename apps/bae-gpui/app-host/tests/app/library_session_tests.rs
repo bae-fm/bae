@@ -355,12 +355,15 @@ async fn open_outcome(
             "the service"
         });
     let mut app = cx.to_async();
-    let outcome = answered(
-        &host.line,
-        async move { opener.open_by_id(&wiring, id, opening, move || current, &mut app).await },
-        cx,
-    )
-    .await;
+    let outcome =
+        answered(
+            &host.line,
+            async move {
+                opener.open_by_id(&wiring, id, false, opening, move || current, &mut app).await
+            },
+            cx,
+        )
+        .await;
     let calls = host
         .line
         .calls()

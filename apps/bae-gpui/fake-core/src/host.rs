@@ -1,6 +1,7 @@
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use crate::membership::MemberView;
+use crate::receivers::FakeReceivers;
 use crate::session_read::SessionRead;
 
 use bae_gpui_bae_kit::*;
@@ -201,6 +202,7 @@ pub struct FakeLibrary {
     pub sync_shown: BridgeSyncShown,
     pub config: Result<BridgeConfig, BridgeError>,
     pub config_edit: Result<(), BridgeError>,
+    config_refusals: Arc<Mutex<Vec<BridgeError>>>,
     pub seed: Result<LibrarySessionSeed, BridgeError>,
     pub open: Result<(), BridgeOpenError>,
     /// What the next open fails with; the opens after it answer `open`.
@@ -209,6 +211,10 @@ pub struct FakeLibrary {
     pub open_steps: Vec<BridgeOpenProgress>,
     pub closing_steps: Vec<BridgeClosingProgress>,
     members: Arc<Mutex<MemberView>>,
+    receivers: Mutex<FakeReceivers>,
+    /// Whether a receiver's owner decides whether to accept a cast, which a test holds in a
+    /// `receiver_decision` call.
+    pub receiver_owner_decides: bool,
     artwork_analyzers: Mutex<Vec<Arc<dyn ArtworkAnalyzerCallback>>>,
     pub people: Arc<FakePeopleFixtures>,
     pub images: FakeImages,
@@ -272,6 +278,7 @@ impl FakeLibrary {
             sync_shown: crate::sync::not_synced(),
             config: Ok(fake_config(id)),
             config_edit: Ok(()),
+            config_refusals: Arc::default(),
             seed: Ok(fake_seed()),
             open: Ok(()),
             first_open: Mutex::new(None),
@@ -329,6 +336,8 @@ impl FakeLibrary {
                     .clone()],
                 self_is_admin: true,
             }),
+            receivers: Mutex::default(),
+            receiver_owner_decides: false,
             members: Arc::new(Mutex::new(MemberView::new(
                 Some(Ok(people)),
                 Ok(BridgeMembership { members: Vec::new(), self_is_admin: false }),
@@ -338,6 +347,16 @@ impl FakeLibrary {
 
     pub fn artwork_analyzers(&self) -> Vec<Arc<dyn ArtworkAnalyzerCallback>> {
         self.artwork_analyzers.lock().unwrap().clone()
+    }
+
+    /// Has the next settings write to return fail with `refusal`, and the ones after it succeed.
+    pub fn refuse_next_settings_write(&self, refusal: BridgeError) {
+        self.config_refusals.lock().unwrap().push(refusal);
+    }
+
+    /// Has core list `receivers`, playback on the one marked as cast to.
+    pub fn set_receivers(&self, receivers: Vec<BridgeListedCastReceiver>) {
+        self.receivers.lock().unwrap().publish(receivers);
     }
 
     pub fn delay_members(&mut self) {
@@ -526,7 +545,13 @@ impl LibrarySessionHandle for FakeAppHandle {
     }
 
     fn cast(&self) -> Arc<FakeCast> {
-        Arc::new(FakeCast { line: self.settings.line.clone(), ..Default::default() })
+        Arc::new(FakeCast {
+            line: self.settings.line.clone(),
+            settings: Some(self.settings.clone()),
+            owner_decides: self.settings.library.receiver_owner_decides,
+            outcome: Some(Ok(())),
+            ..Default::default()
+        })
     }
 
     type AlbumWrites = FakeAlbumCommands;
@@ -573,6 +598,7 @@ impl LibrarySessionHandle for FakeAppHandle {
             self.settings.library.playback.clone(),
             self.settings.library.up_next.clone(),
             self.settings.library.repeat_mode.clone(),
+            &mut self.settings.library.receivers.lock().unwrap(),
         )
     }
 
@@ -793,6 +819,7 @@ impl FakeSettings {
                 line.clone(),
                 library.config.clone(),
                 library.config_edit.clone(),
+                library.config_refusals.clone(),
             ),
             stored: crate::FakeStoredSettings::new(line.clone(), saving),
             members: Arc::new(crate::FakeMemberSettings::for_library(

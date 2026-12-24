@@ -108,7 +108,13 @@ mod appearance_settings_tab_tests;
 
 mod appearance_settings_tab_tests_order;
 
+mod cast_settings_interaction_tests;
+
 mod library_settings_interaction_tests;
+
+mod mac_settings_playback_tests;
+
+mod playback_settings_interaction_tests;
 
 mod screen_reader_tests;
 

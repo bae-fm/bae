@@ -884,10 +884,12 @@ non_owner_types = [
     # count of unanswered commands and the failure report. Each clone shares
     # them, and none ends one.
     "bae_gpui_settings_window::settings_pane_parts::SettingsPaneParts",
-    # What the Settings window takes for its Library pane, what that pane is
-    # started with, and what one press of Rename… opens the sheet with.
+    # What the Settings window takes for its Library pane, what that pane and
+    # the Playback pane are started with, and what one press of Rename… opens
+    # the sheet with.
     "bae_gpui_settings_window::settings_library::LibrarySettingsStores",
     "bae_gpui_settings_window::settings_library::LibraryPaneStores",
+    "bae_gpui_settings_window::settings_playback::PlaybackPaneStores",
     "bae_gpui_settings_window::library_rename::LibraryRename",
     # What the Storage Manager window and its table are started with: the open library's
     # stores and writes, which the window's content and the table keep.
@@ -1010,6 +1012,7 @@ task_types = [
     "bae_gpui_settings_window::settings_appearance::GpuiSettingsAppearance",
     "bae_gpui_settings_window::settings_window::GpuiSettingsWindow",
     "bae_gpui_settings_window::settings_library::GpuiSettingsLibrary",
+    "bae_gpui_settings_window::settings_playback::GpuiSettingsPlayback",
     "bae_gpui_settings_window::admin_changes_section::AdminChangesSection",
     "bae_gpui_settings_window::library_rename::RenameSheet",
     # The folder picker is built over the browser of one provider's folder
@@ -1768,9 +1771,10 @@ task_types = [
 ]
 # GPUI starts its process host.
 "apps/bae-gpui/bae-kit-services/src/host_wiring.rs" = ["BaeHost::start"]
-# The shared service of an open library makes its services and stores, and hands the membership
-# store to the app's service, which it composes.
-"apps/bae-gpui/bae-kit-services/src/app_service.rs" = ["AppService::new", "AppService::membership_store"]
+# The shared service of an open library makes its services and stores, hands the membership
+# store to the app's service, which it composes, and hands the cast start to the views the app
+# builds over it.
+"apps/bae-gpui/bae-kit-services/src/app_service.rs" = ["AppService::new", "AppService::membership_store", "AppService::cast_start"]
 # The code form connects the process host to its setup attempt, and hands the opened store on once.
 "apps/bae-gpui/bae-kit-services/src/bootstrap_code_form.rs" = ["BootstrapCodeForm::new", "BootstrapCodeForm::finish"]
 # The welcome screen builds each flow that adds a library, with the form and setup the flow runs,
