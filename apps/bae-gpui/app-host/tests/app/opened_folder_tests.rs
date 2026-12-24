@@ -3,6 +3,7 @@
 //! No work budgets: the launch arrives from another process, and no input draws.
 
 use bae_gpui::instance::OpenRequest;
+use bae_gpui_app_host::list_parts::calls;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeOpenError};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
@@ -49,11 +50,6 @@ async fn opening_app(library: FakeLibrary) -> FakeApp {
     }
     assert_eq!(calls(&app, "open_library").len(), 1, "the library is opening");
     app
-}
-
-fn calls(app: &FakeApp, name: &str) -> Vec<String> {
-    let calls = app.host.line.calls().into_iter();
-    calls.filter(|call| call.name == name).map(|call| call.arguments).collect()
 }
 
 /// Expects one window beside the app's, which says to open a library first, and that core was
