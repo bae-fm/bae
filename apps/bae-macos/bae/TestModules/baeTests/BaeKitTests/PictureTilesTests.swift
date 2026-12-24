@@ -305,6 +305,25 @@ extension PictureTilesTests {
         )
         #expect(wide.doubleTapZoom(backingScale: 2) == 2)
     }
+
+    @Test("A pinch stops at twice the picture's own pixels")
+    func pinchStopsAtTwiceThePicturesPixels() {
+        #expect(grid.maxZoom(backingScale: 2) == 10)
+    }
+
+    @Test(
+        "A pinch stops at twice the fitted size when the picture's own pixels reach less than the fit"
+    )
+    func pinchStopsAtTwiceTheFit() {
+        // Fitted 4000 points wide on a Retina screen, the 6000 pixels reach
+        // three quarters of the fitted size.
+        let wide = PictureTileGrid(
+            tiles: Self.tiles,
+            size: CGSize(width: 4000, height: 2667),
+            copyPixels: 8000
+        )
+        #expect(wide.maxZoom(backingScale: 2) == 2)
+    }
 }
 
 final class TileReads: Sendable {

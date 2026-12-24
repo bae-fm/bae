@@ -487,7 +487,7 @@ final class ZoomedPictureView: NSView {
     /// both the picture's levels and the display are known.
     private func updateZoomLimit() {
         guard let grid, let backingScale, bounds.width > 0 else { return }
-        maxZoom = max(2, grid.ownPixelZoom(backingScale: backingScale) * 2)
+        maxZoom = grid.maxZoom(backingScale: backingScale)
         tiles.drawLevelsOfDetail(above: Int(ceil(log2(maxZoom))))
     }
 

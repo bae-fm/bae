@@ -49,6 +49,12 @@ public struct PictureTileGrid: Equatable {
         max(Self.leastDoubleTapZoom, ownPixelZoom(backingScale: backingScale))
     }
 
+    /// The zoom a pinch stops at: twice the picture's own pixels, or twice
+    /// the fitted size when that is more.
+    public func maxZoom(backingScale: CGFloat) -> CGFloat {
+        max(2, ownPixelZoom(backingScale: backingScale) * 2)
+    }
+
     /// The level a view draws at `scale` pixels per point: the smallest one
     /// with a pixel for each pixel drawn, or the picture's own size when
     /// none has.
