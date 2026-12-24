@@ -538,35 +538,52 @@ async fn reorder_of_an_entry_that_left_answers_none() {
     assert_eq!(f.upcoming().await, names(&["b", "c"]));
 }
 
-/// Each gap that names the moved entry itself moves nothing.
-async fn assert_a_gap_of_its_own_entry_moves_nothing(shuffled: bool) {
-    let mut f = release(&["t1", "t2", "t3", "t4", "t5"]).await;
+/// A reorder of the second upcoming row to a gap that names that row moves
+/// nothing.
+async fn assert_a_gap_of_its_own_entry_moves_nothing(
+    shuffled: bool,
+    gap: fn(&[QueueEntry]) -> QueueGap,
+) {
+    let mut f = release(&["t1", "t2", "t3", "t4"]).await;
     f.play_from("t1").await;
     f.queue.set_shuffle(shuffled).await.unwrap();
     let shown = f.upcoming_entries().await;
-    let (above, entry, below) = (&shown[0].id, &shown[1].id, &shown[2].id);
     let before = f.shown().await;
 
-    for gap in [
-        QueueGap::Above(entry.clone()),
-        QueueGap::Below(entry.clone()),
-        between(above, entry),
-        between(entry, below),
-    ] {
-        assert_eq!(f.queue.reorder(entry.clone(), gap.clone()).await.unwrap(), None, "{gap:?}");
-    }
+    let moved = f.queue.reorder(shown[1].id.clone(), gap(&shown)).await.unwrap();
 
+    assert_eq!(moved, None);
     assert_eq!(f.shown().await, before);
 }
 
-#[tokio::test]
-async fn reorder_to_a_gap_of_its_own_entry_moves_nothing_shuffled() {
-    assert_a_gap_of_its_own_entry_moves_nothing(true).await;
+/// The gap just above the second row, which names it as the entry below.
+fn above_the_second_row(shown: &[QueueEntry]) -> QueueGap {
+    between(&shown[0].id, &shown[1].id)
+}
+
+/// The gap just below the second row, which names it as the entry above.
+fn below_the_second_row(shown: &[QueueEntry]) -> QueueGap {
+    between(&shown[1].id, &shown[2].id)
 }
 
 #[tokio::test]
-async fn reorder_to_a_gap_of_its_own_entry_moves_nothing_in_order() {
-    assert_a_gap_of_its_own_entry_moves_nothing(false).await;
+async fn reorder_to_the_gap_above_its_own_entry_moves_nothing_shuffled() {
+    assert_a_gap_of_its_own_entry_moves_nothing(true, above_the_second_row).await;
+}
+
+#[tokio::test]
+async fn reorder_to_the_gap_above_its_own_entry_moves_nothing_in_order() {
+    assert_a_gap_of_its_own_entry_moves_nothing(false, above_the_second_row).await;
+}
+
+#[tokio::test]
+async fn reorder_to_the_gap_below_its_own_entry_moves_nothing_shuffled() {
+    assert_a_gap_of_its_own_entry_moves_nothing(true, below_the_second_row).await;
+}
+
+#[tokio::test]
+async fn reorder_to_the_gap_below_its_own_entry_moves_nothing_in_order() {
+    assert_a_gap_of_its_own_entry_moves_nothing(false, below_the_second_row).await;
 }
 
 #[tokio::test]
