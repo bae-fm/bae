@@ -26,6 +26,7 @@ bae_swift_test_library(
         "LeasedDisplay.swift",
         "MenuLookup.swift",
         "NSView+FirstDescendant.swift",
+        "NSWindow+CloseSheet.swift",
         "OpenMenu.swift",
         "PointerOutsideWindow.swift",
         "PooledRunLoop.swift",

@@ -248,7 +248,7 @@ struct WelcomeInteractionTests {
                 try await welcome.openCodeSheet()
                 let sheet = try #require(welcome.window.attachedSheet)
                 try await welcome.count(.cancelWelcomeCodeEntry) {
-                    try welcome.closeSheet {
+                    try welcome.window.closeSheet {
                         try HostedInput.dispatch(.escape, in: sheet)
                     }
                 } until: {

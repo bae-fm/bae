@@ -292,7 +292,7 @@ extension WelcomeWindow {
     }
 
     /// Presses `title` and counts the work. `closesSheet` says that the press
-    /// closes the window's sheet (`closeSheet`).
+    /// closes the window's sheet (`NSWindow.closeSheet`).
     func countPress(
         _ interaction: Interaction,
         _ title: String,
@@ -304,7 +304,7 @@ extension WelcomeWindow {
         try await settle()
         try await count(interaction) {
             if closesSheet {
-                try closeSheet { try press(node) }
+                try window.closeSheet { try press(node) }
             }
             else {
                 try press(node)
@@ -312,19 +312,6 @@ extension WelcomeWindow {
         } until: {
             try condition()
         }
-    }
-
-    /// Runs `act`, which makes the window's sheet close, then lays the window
-    /// out and expects the sheet to still be up. AppKit runs a run loop of its
-    /// own to close a sheet, and can crash when a layout pass starts one.
-    func closeSheet(_ act: () throws -> Void) throws {
-        let sheet = try #require(window.attachedSheet)
-        try act()
-        window.layoutIfNeeded()
-        #expect(
-            window.attachedSheet === sheet,
-            "the window's layout closed its sheet"
-        )
     }
 
     func press(_ title: String, role: String = "AXButton") throws {

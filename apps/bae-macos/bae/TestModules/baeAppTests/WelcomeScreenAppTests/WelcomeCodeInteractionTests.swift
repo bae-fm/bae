@@ -381,7 +381,7 @@ extension WelcomeCodeInteractionTests {
             try await welcome.withKeyFocus {
                 let receive = try await Self.openScanner(camera, in: welcome)
                 try await welcome.count(.welcomeCode(.scanRestoreCode)) {
-                    try welcome.closeSheet { receive(Codes.restoreCode) }
+                    try welcome.window.closeSheet { receive(Codes.restoreCode) }
                 } until: {
                     try welcome.window.attachedSheet == nil
                         && welcome.control("Cancel")?.enabled == true
