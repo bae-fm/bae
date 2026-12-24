@@ -11,7 +11,7 @@ mod page_track_row;
 mod pointer_rest;
 mod queue_actions;
 
-pub use commands::{show_play_outcome, Commands};
+pub use commands::{show_play_outcome, Commands, Report};
 pub use delete_confirmations::{
     delete_album_confirmation, delete_playlist_confirmation, delete_release_confirmation,
 };

@@ -65,6 +65,8 @@ impl ArtworkMask {
 pub enum ArtworkShadow {
     Tile,
     Bar,
+    /// The cover on the open album's panel.
+    Panel,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -257,6 +259,7 @@ impl Artwork {
         let (y, blur) = match self.shadow.filter(|_| !self.selected)? {
             ArtworkShadow::Tile => (9., 14.),
             ArtworkShadow::Bar => (4., 8.),
+            ArtworkShadow::Panel => (12., 20.),
         };
         Some(css_shadow(self.theme.color(GpuiThemeColor::SHADOW), px(y), px(blur), px(0.)))
     }

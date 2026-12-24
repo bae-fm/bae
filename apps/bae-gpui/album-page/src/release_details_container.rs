@@ -55,7 +55,8 @@ pub struct GpuiReleaseDetailsContainer<H: ImageCore> {
 impl<H: ImageCore> EventEmitter<CloseCredits> for GpuiReleaseDetailsContainer<H> {}
 
 impl<H: ImageCore> GpuiReleaseDetailsContainer<H> {
-    /// Show the Details of `release` in a sheet over the window.
+    /// Show the Details of `release` in a sheet over the window, and give the sheet to the
+    /// caller, which withdraws it when what it was opened from closes.
     pub fn open(
         reads: &impl AlbumDetailsReads,
         images: ImageStore<H>,
@@ -64,7 +65,7 @@ impl<H: ImageCore> GpuiReleaseDetailsContainer<H> {
         unanswered: &UnansweredCount,
         window: &mut Window,
         cx: &mut App,
-    ) {
+    ) -> EntitySheet {
         let ReleaseDetailsParts { credits, open_record } = parts;
         let CreditsParts { stack, theme, strings, open_link, open_work, on_cancel_error } = credits;
         let weak_stack = stack.downgrade();
@@ -105,11 +106,13 @@ impl<H: ImageCore> GpuiReleaseDetailsContainer<H> {
         let done = sheet.read(cx).done.clone();
         let presented =
             EntitySheet::open(&stack, &sheet, done, Self::face, Self::close, window, cx);
+        let closing = presented.clone();
         window
             .subscribe(&sheet, cx, move |_, _: &CloseCredits, window, cx| {
-                presented.withdraw(window, cx)
+                closing.withdraw(window, cx)
             })
             .detach();
+        presented
     }
 
     fn receive(

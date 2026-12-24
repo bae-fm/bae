@@ -1104,14 +1104,21 @@ task_types = [
     "bae_gpui_services::candidate_picks::PickState",
     # The Change cover sheet is opened with the window's pictures and stores. It and its gallery
     # keep their reads and the save in flight while the sheet shows, and each frame lays the
-    # gallery's list out through an element of its own. The gallery builds its lightbox as it
-    # opens one, over the same reads and pictures.
+    # gallery's list out through an element of its own.
     "bae_gpui_import_confirmation::CoverServices",
     "bae_gpui_import_confirmation::cover_picker_state::CoverPickerState",
     "bae_gpui_import_confirmation::gpui_album_change_cover::GpuiAlbumChangeCover",
     "bae_gpui_import_confirmation::gpui_cover_gallery::GpuiCoverGallery",
     "bae_gpui_import_confirmation::gpui_cover_gallery::sections::Sections",
-    "bae_gpui_import_confirmation::gpui_cover_gallery::gpui_cover_lightbox::GpuiCoverLightbox",
+    # A lightbox is built over a gallery's reads and the window's pictures as it opens, and
+    # keeps them while it is up.
+    "bae_gpui_picture_gallery::cover_lightbox::CoverLightboxParts",
+    "bae_gpui_picture_gallery::cover_lightbox::GpuiCoverLightbox",
+    # The grid builds an album's page over its window's parts as the album opens, and the page
+    # keeps its reads while the album is the open one.
+    "bae_gpui_album_page::album_panel_container::AlbumPageParts",
+    "bae_gpui_album_page::album_panel_container::GpuiAlbumPanelContainer",
+    "bae_gpui_album_page::album_panel_container::Pictures",
     # The pictures sheet keeps a person's live reads and writes until it closes. A source's
     # picture keeps its read while its window draws it.
     "bae_gpui_picture_gallery::kept_pictures::KeptPictures",

@@ -375,7 +375,9 @@ deny = [
         "bae-gpui-shots",
     ] },
     { crate = "bae-gpui-picture-gallery", wrappers = [
+        "bae-gpui-album-page",
         "bae-gpui-app-host",
+        "bae-gpui-import-confirmation",
         "bae-gpui-release-editing",
         "bae-gpui-library-kit",
         "bae-gpui-library-browse",

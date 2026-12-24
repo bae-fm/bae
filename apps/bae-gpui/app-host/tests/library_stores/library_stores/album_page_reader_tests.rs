@@ -1,5 +1,3 @@
-use std::rc::Rc;
-
 use bae_gpui_bae_kit::{
     strings::{LocalePreferences, MessageBugs, Strings},
     BridgeAlbumDetailRequest, BridgeError,
@@ -27,13 +25,14 @@ fn discards_old_release_answers_and_retries_the_current_request(cx: &mut TestApp
         cx.update(|cx| (Settling::install(cx, line.clone()), ViewWorkCounter::install(cx)));
     let count = UnansweredCount::default();
     let reads = FakeAlbums::new(line.clone());
-    let reader = cx.new(|_| {
-        let strings = Rc::new(Strings::new(
+    let strings = cx.new(|_| {
+        Strings::new(
             LocalePreferences { languages: vec!["en".into()], ..Default::default() }.resolve(),
             MessageBugs::new(|message| panic!("{message}")),
-        ));
-        AlbumPageReader::new(count.clone(), strings, |error| panic!("{error}"))
+        )
     });
+    let reader =
+        cx.new(|_| AlbumPageReader::new(count.clone(), strings, |error| panic!("{error}")));
 
     let old = request("old");
     let current = request("current");

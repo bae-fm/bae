@@ -51,6 +51,7 @@ pub struct SheetRequest {
 }
 
 /// A sheet that an entity draws, which the entity keeps to close it.
+#[derive(Clone)]
 pub struct EntitySheet {
     stack: WeakEntity<Presentations>,
     id: PresentationId,

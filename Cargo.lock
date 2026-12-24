@@ -1507,7 +1507,6 @@ dependencies = [
 name = "bae-gpui-album-page"
 version = "0.0.0-dev"
 dependencies = [
- "bae-gpui-album-grid",
  "bae-gpui-album-tracks",
  "bae-gpui-bae-kit",
  "bae-gpui-bae-kit-services",
@@ -1515,7 +1514,7 @@ dependencies = [
  "bae-gpui-bae-kit-views",
  "bae-gpui-components",
  "bae-gpui-library-kit",
- "bae-gpui-release-editing",
+ "bae-gpui-picture-gallery",
  "bae-gpui-services",
  "bae-gpui-storage-cells",
  "bae-gpui-storage-manager",

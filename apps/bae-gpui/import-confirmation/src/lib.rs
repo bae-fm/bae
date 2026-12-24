@@ -76,12 +76,12 @@ impl<H> CoverServices<H> {
 
     /// What the gallery's lightbox draws with and reports to.
     fn lightbox(&self) -> CoverLightboxParts<H> {
-        CoverLightboxParts {
-            images: self.images.clone(),
-            strings: self.strings.clone(),
-            theme: self.theme.clone(),
-            text_reader: self.text_reader.clone(),
-            report_bug: self.report_bug.clone(),
-        }
+        CoverLightboxParts::new(
+            self.images.clone(),
+            self.strings.clone(),
+            self.theme.clone(),
+            self.text_reader.clone(),
+            self.report_bug.clone(),
+        )
     }
 }

@@ -1,4 +1,4 @@
-use std::rc::Rc;
+use std::{future::Future, rc::Rc};
 
 use bae_bridge_albums::BridgeAlbums;
 use bae_gpui_bae_kit::{
@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_store::{
     AlbumDetail, Delivery, ReleaseDetail, SubscriptionEnd, UnansweredCount,
 };
-use gpui::Context;
+use gpui::{App, Context, Entity};
 
 use crate::{KeyedDetailQuery, KeyedDetailReader, LibraryProjectionState};
 
@@ -36,10 +36,14 @@ macro_rules! album_reads {
         /// Follows the current album and release selection while the page shows.
         pub struct AlbumPageReader {
             count: UnansweredCount,
-            strings: Rc<Strings>,
+            strings: Entity<Strings>,
             on_cancel_error: Rc<dyn Fn(BridgeError)>,
             request: Option<BridgeAlbumDetailRequest>,
             active: bool,
+            /// The deletes that the page asked for and that have not answered. A read
+            /// answers with what a delete leaves before the delete returns, so while one
+            /// is unanswered the page shows what it showed.
+            deletes: usize,
             answers: Answers,
             state: LibraryProjectionState<AlbumDetail>,
             $($field: KeyedDetailReader<$id, $answer>,)+
@@ -48,7 +52,7 @@ macro_rules! album_reads {
         impl AlbumPageReader {
             pub fn new(
                 count: UnansweredCount,
-                strings: Rc<Strings>,
+                strings: Entity<Strings>,
                 on_cancel_error: impl Fn(BridgeError) + 'static,
             ) -> Self {
                 Self {
@@ -57,6 +61,7 @@ macro_rules! album_reads {
                     on_cancel_error: Rc::new(on_cancel_error),
                     request: None,
                     active: false,
+                    deletes: 0,
                     answers: Answers::default(),
                     state: LibraryProjectionState::default(),
                     $($field: KeyedDetailReader::default(),)+
@@ -93,25 +98,25 @@ macro_rules! album_reads {
                 self.active = true;
                 $(
                     let on_cancel_error = self.on_cancel_error.clone();
-                    let opened = self.$field.show_filtered(
+                    let opened = self.$field.show_with_context(
                         $key.clone(),
                         |id| reads.$subscribe(id.clone()),
                         &self.count,
                         cx,
-                        |page, _, answer| match answer {
+                        |page, _, answer, cx| match answer {
                             Ok(value) => {
                                 page.answers.$field = Some(value);
                                 page.publish()
                             }
                             Err(error) => {
-                                let error = page.display_error(error);
+                                let error = page.display_error(error, cx);
                                 page.set_error(error)
                             }
                         },
                         move |error| on_cancel_error(error),
                     );
                     if let Err(error) = opened {
-                        let error = self.display_error(error);
+                        let error = self.display_error(error, cx);
                         if self.set_error(error) == Delivery::Changed {
                             cx.notify();
                         }
@@ -168,8 +173,8 @@ impl Answers {
 }
 
 impl AlbumPageReader {
-    fn display_error(&self, error: BridgeError) -> Option<DisplayError> {
-        error.display_error(&self.strings)
+    fn display_error(&self, error: BridgeError, cx: &App) -> Option<DisplayError> {
+        error.display_error(self.strings.read(cx))
     }
 
     fn set_error(&mut self, error: Option<DisplayError>) -> Delivery {
@@ -180,7 +185,41 @@ impl AlbumPageReader {
         Delivery::Changed
     }
 
+    /// Run `write`, which deletes the album or the release that the page shows, and give
+    /// `answered` what it returns, also when the page has closed by then. A delete that
+    /// succeeds ends the reads, so the page keeps what it showed. One that fails shows what
+    /// the reads answered once no delete is unanswered.
+    pub fn delete(
+        &mut self,
+        write: impl Future<Output = Result<(), BridgeError>> + 'static,
+        answered: impl FnOnce(Result<(), BridgeError>, &mut App) + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        self.deletes += 1;
+        let mut command = self.count.command();
+        cx.spawn(async move |page, cx| {
+            let result = command.run(write).await;
+            let settled = page.update(cx, |page, cx| {
+                page.deletes -= 1;
+                if result.is_ok() {
+                    page.close();
+                } else if page.publish() == Delivery::Changed {
+                    cx.notify();
+                }
+            });
+            if settled.is_err() {
+                tracing::debug!("The page closed before its delete answered");
+            }
+            cx.update(|cx| answered(result, cx));
+            drop(command);
+        })
+        .detach();
+    }
+
     fn publish(&mut self) -> Delivery {
+        if self.deletes > 0 {
+            return Delivery::Unchanged;
+        }
         let Some(page) = self.answers.page() else { return Delivery::Unchanged };
         if self.state.answer() == Some(page.as_ref()) {
             return Delivery::Unchanged;

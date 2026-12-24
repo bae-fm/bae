@@ -524,7 +524,8 @@ release the page shows, and closes when the person picks one. A desktop's picker
 draws a speaker on the release that holds the current track, which the read of
 the album's releases marks as it marks the current track's row (§9.7). The page
 shows the picked release while the album holds it, and the primary release
-otherwise.
+otherwise. Closing a desktop's album page closes the sheets, the lightbox and
+the confirmation opened from it, and leaves what the person started running.
 
 On macOS, Windows and Linux a screen reader reads each row of the album page's
 track list as one group, in the order its number, title, artists and length,
@@ -610,7 +611,9 @@ first in that order, ties broken by release id. So every album with a release
 has exactly one primary. A release joining an
 album goes after the album's others, so an album's first release stays its
 primary. "Set as primary release" moves a release before the album's others,
-and bae refuses it for a release of another album. Moving or deleting a release
+and bae refuses it for a release of another album. On desktops a failed *Set as
+primary release* shows *Failed to set primary release* with the error on the
+app's alert. Moving or deleting a release
 writes nothing else: the next release in the order is then the primary.
 
 A release with no stored name, year or media shows as "Release N", where N is
@@ -630,15 +633,17 @@ hangs on it. A save that takes a credit out and writes it again deletes
 nothing. Both
 deletes ask first, saying that bae permanently deletes the release, or every
 release of the album, from the person's devices and the cloud, and keeps the
-original files in their folders. On macOS the
-album detail's menu offers *Delete release* and *Delete album…*, and a grid
+original files in their folders. On desktops the
+album page's menu offers *Delete release* and *Delete album…*, and a grid
 card's menu offers *Delete album…* when it acts on one album; on Android and
 iOS the album page's menu offers *Delete album…*, which on iOS asks in a
 confirmation dialog. A delete that succeeds closes the page, and on iOS also
 the screens that the person opened over it meanwhile. One that fails leaves the
 page open. On Android and iOS the page shows the error under its
 bar, which on iOS says *Album not deleted* and that its releases are still on
-the person's devices and in the cloud, with Details and Retry. On macOS, when a
+the person's devices and in the cloud, with Details and Retry. While a delete
+from a desktop's album page runs, the page keeps showing what it showed. On
+desktops, when a
 delete from the album's page or from a grid card's menu fails, an alert titled
 *Delete failed* shows the error, also after the person closed the page. A
 release delete that succeeds after the person opened another album leaves that
@@ -3748,7 +3753,7 @@ apps name each image in the viewer's language, from its parts: what it shows
 (front, back, booklet and the archive's other types, or *Other* when the archive
 gives none), the archive's comment when it gives no type, and for the album's
 own front image, *(album)*. Every picker and gallery names only what a picture shows, because
-their section or group names the source: no service, no number and no separator (below). A release's gallery, which desktops show as a lightbox, holds every picture of the release, in the *Change cover* sheet's groups and order: *Your files*; *Embedded*, only when the release has embedded pictures; then, on a desktop, one group for each catalog that offered pictures: a phone downloads no catalog's pictures, so its gallery has the release's files and embedded pictures and no catalog group. It names each picture as that sheet's tiles do, and each group has its source's name above it, in secondary text. The album's cover opens it on the cover's own entry, shown at once from bae's own copy of the cover: a cover made from a release file opens on that file under *Your files*, a cover made from embedded art on that picture under *Embedded*, and a catalog cover, on a desktop, on that picture in its catalog's group. On the Mac, clicking the cover in the expanded album panel opens the lightbox, never the *Change cover* sheet; only the cover in *Edit release* opens that sheet, where the saved cover's own tile carries a *Cover* chip after its name (below). On Android and iOS the album page's cover opens the gallery only when the release has a picture to show. On Android, TalkBack names a cover that opens the gallery by the album's title, whether or not the cover's image shows. Saving the cover picked, in the import's picker or a library
+their section or group names the source: no service, no number and no separator (below). A release's gallery, which desktops show as a lightbox, holds every picture of the release, in the *Change cover* sheet's groups and order: *Your files*; *Embedded*, only when the release has embedded pictures; then, on a desktop, one group for each catalog that offered pictures: a phone downloads no catalog's pictures, so its gallery has the release's files and embedded pictures and no catalog group. It names each picture as that sheet's tiles do, and each group has its source's name above it, in secondary text. The album's cover opens it on the cover's own entry, shown at once from bae's own copy of the cover: a cover made from a release file opens on that file under *Your files*, a cover made from embedded art on that picture under *Embedded*, and a catalog cover, on a desktop, on that picture in its catalog's group. On desktops, clicking the cover in the expanded album panel opens the lightbox, never the *Change cover* sheet, and a failure to read the release's gallery or to look up its pictures shows on the app's alert. On Windows and Linux a failed read of the gallery also closes the lightbox, and a release with no picture to show opens to *No cover art available* with *Done* until the lookup finds one; only the cover in *Edit release* opens that sheet, where the saved cover's own tile carries a *Cover* chip after its name (below). On Android and iOS the album page's cover opens the gallery only when the release has a picture to show. On Android, TalkBack names a cover that opens the gallery by the album's title, whether or not the cover's image shows. Saving the cover picked, in the import's picker or a library
 release's, can download it from its catalog or read it from the release's
 storage, so the picker says it is saving the cover while it does. On the Mac,
 Windows and Linux, the sheet's picker saves one picture at a time: its *Done*
@@ -4433,7 +4438,7 @@ keeps as a picture of its own, with the catalog and the image's address there
 that it came from; the address names the image, not its place in the catalog's
 gallery, since a catalog can reorder its images. The cover keeps two copies of that picture, made when
 the cover is set: a browse copy that fits 768 pixels, which grids and rows
-draw, and a large copy that fits 1536, which the Mac's album panel, Android's
+draw, and a large copy that fits 1536, which the desktops' album panel, Android's
 full player and Now Playing draw. Each fits its size and is never larger than
 the picture. A picture with transparency makes two PNGs, any other two JPEGs,
 and the cover's row names the format of both. A copy of a JPEG picture that

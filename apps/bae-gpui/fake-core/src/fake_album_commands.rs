@@ -51,6 +51,13 @@ impl AlbumWrites for FakeAlbumCommands {
         self.write("delete_album", id)
     }
 
+    fn delete_release(
+        &self,
+        id: String,
+    ) -> impl Future<Output = Result<(), BridgeError>> + 'static {
+        self.write("delete_release", id)
+    }
+
     fn set_primary_release(
         &self,
         album: String,

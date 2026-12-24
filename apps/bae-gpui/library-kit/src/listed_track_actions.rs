@@ -101,6 +101,27 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
         Self { parts: Rc::new(parts), pending_heart }
     }
 
+    /// The window's parts that a popover or a sheet of names and works opens with: a name
+    /// or a work opens its page.
+    pub fn credits_parts(&self) -> CreditsParts {
+        let ui = self.parts.ui.clone();
+        let open_link: OpenLink = Rc::new(move |link, _, cx| {
+            ui.update(cx, |ui, cx| ui.open_link(link, cx));
+        });
+        let ui = self.parts.ui.clone();
+        let open_work: OpenWork = Rc::new(move |work, _, cx| {
+            ui.update(cx, |ui, cx| ui.open_work(work, cx));
+        });
+        CreditsParts {
+            stack: self.parts.save_as.stack.clone(),
+            theme: self.parts.save_as.theme.clone(),
+            strings: self.parts.save_as.strings.clone(),
+            open_link,
+            open_work,
+            on_cancel_error: self.parts.on_cancel_error.clone(),
+        }
+    }
+
     /// The window's navigation, picks and errors.
     pub fn ui(&self) -> &Entity<UiStore> {
         &self.parts.ui
@@ -295,22 +316,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
         window: &mut Window,
         cx: &mut App,
     ) {
-        let ui = self.parts.ui.clone();
-        let open_link: OpenLink = Rc::new(move |link, _, cx| {
-            ui.update(cx, |ui, cx| ui.open_link(link, cx));
-        });
-        let ui = self.parts.ui.clone();
-        let open_work: OpenWork = Rc::new(move |work, _, cx| {
-            ui.update(cx, |ui, cx| ui.open_work(work, cx));
-        });
-        let parts = CreditsParts {
-            stack: self.parts.save_as.stack.clone(),
-            theme: self.parts.save_as.theme.clone(),
-            strings: self.parts.save_as.strings.clone(),
-            open_link,
-            open_work,
-            on_cancel_error: self.parts.on_cancel_error.clone(),
-        };
+        let parts = self.credits_parts();
         let reads = self.parts.library.album_page_reads();
         let unanswered = &self.parts.unanswered;
         GpuiTrackCredits::open(&*reads, track, anchor, parts, unanswered, window, cx);

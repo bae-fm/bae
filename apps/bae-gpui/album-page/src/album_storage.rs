@@ -73,7 +73,7 @@ pub struct GpuiAlbumStorage {
 impl GpuiAlbumStorage {
     /// Open the sheet of the release `release_id` over the window. `title` is its album's, which
     /// the question before unpinning names it by, and `runner` runs the sheet's actions in this
-    /// window.
+    /// window. The caller gets the sheet, and withdraws it when what it was opened from closes.
     pub fn open<E, S, D, C>(
         release_id: String,
         title: String,
@@ -81,7 +81,8 @@ impl GpuiAlbumStorage {
         services: AlbumStorageServices,
         window: &mut Window,
         cx: &mut App,
-    ) where
+    ) -> EntitySheet
+    where
         E: ReleaseEditor,
         S: Sync,
         D: Downloads,
@@ -137,7 +138,8 @@ impl GpuiAlbumStorage {
         let done = sheet.read(cx).done.clone().tab_stop(true);
         let open =
             EntitySheet::open(&presentations, &sheet, done, Self::face, Self::close, window, cx);
-        sheet.update(cx, |view, _| view.sheet = Some(open));
+        sheet.update(cx, |view, _| view.sheet = Some(open.clone()));
+        open
     }
 
     /// Done and Escape.

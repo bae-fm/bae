@@ -29,13 +29,25 @@ use gpui::{
 
 /// What a lightbox draws with and reports to.
 pub struct CoverLightboxParts<H> {
-    pub images: ImageStore<H>,
-    pub strings: Entity<Strings>,
-    pub theme: Entity<GpuiWindowTheme>,
-    /// Reads the text of the picture the lightbox shows.
-    pub text_reader: Arc<dyn PictureTextReader>,
-    /// Takes the bugs the lightbox finds as it draws a picture or reads its text.
-    pub report_bug: Rc<dyn Fn(&str)>,
+    images: ImageStore<H>,
+    strings: Entity<Strings>,
+    theme: Entity<GpuiWindowTheme>,
+    text_reader: Arc<dyn PictureTextReader>,
+    report_bug: Rc<dyn Fn(&str)>,
+}
+
+impl<H> CoverLightboxParts<H> {
+    /// The lightbox reads the text of the picture it shows with `text_reader`, and
+    /// `report_bug` takes the bugs it finds as it draws a picture or reads its text.
+    pub fn new(
+        images: ImageStore<H>,
+        strings: Entity<Strings>,
+        theme: Entity<GpuiWindowTheme>,
+        text_reader: Arc<dyn PictureTextReader>,
+        report_bug: Rc<dyn Fn(&str)>,
+    ) -> Self {
+        Self { images, strings, theme, text_reader, report_bug }
+    }
 }
 
 impl<H> Clone for CoverLightboxParts<H> {
@@ -80,30 +92,38 @@ impl<H: ImageCore> GpuiCoverLightbox<H> {
         cx: &mut App,
     ) -> PresentationId {
         let focus = cx.focus_handle();
-        let lightbox = cx.new(|cx| {
-            cx.observe(&parts.strings, |_, _, cx| cx.notify()).detach();
-            cx.observe(&parts.theme, |_, _, cx| cx.notify()).detach();
-            cx.subscribe_in(&covers, window, |lightbox: &mut Self, _, _: &ReadFailed, window, cx| {
-                (lightbox.dismiss)(window, cx);
-            })
-            .detach();
-            cx.observe_in(&covers, window, Self::follow).detach();
-            Self {
-                parts,
-                stack: stack.downgrade(),
-                covers,
-                show,
-                focus: focus.clone(),
-                done_focus: cx.focus_handle(),
-                dismiss: dismiss.clone(),
-            }
-        });
+        let stack_of = stack.downgrade();
+        let (keys, escape) = (focus.clone(), dismiss.clone());
+        let lightbox =
+            cx.new(|cx| Self::new(parts, stack_of, covers, show, keys, escape, window, cx));
         let face: SheetFace = Rc::new(move |_, _, _| {
             let size = StyleRefinement::default().size_full();
             AnyView::from(lightbox.clone()).cached(size).into_any_element()
         });
         let request = SheetRequest { face, focus, cancel: Some(dismiss), scrim: false };
         stack.update(cx, |stack, cx| stack.open_sheet(request, window, cx))
+    }
+
+    #[expect(clippy::too_many_arguments, reason = "what the lightbox shows with and asks of")]
+    fn new(
+        parts: CoverLightboxParts<H>,
+        stack: WeakEntity<Presentations>,
+        covers: Entity<CoverGalleryState>,
+        show: ShowPicture,
+        focus: FocusHandle,
+        dismiss: WindowAction,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        cx.observe(&parts.strings, |_, _, cx| cx.notify()).detach();
+        cx.observe(&parts.theme, |_, _, cx| cx.notify()).detach();
+        cx.subscribe_in(&covers, window, |lightbox: &mut Self, _, _: &ReadFailed, window, cx| {
+            (lightbox.dismiss)(window, cx);
+        })
+        .detach();
+        cx.observe_in(&covers, window, Self::follow).detach();
+        let done_focus = cx.focus_handle();
+        Self { parts, stack, covers, show, focus, done_focus, dismiss }
     }
 
     /// Keep the keys on what the gallery's new state shows.
@@ -113,15 +133,30 @@ impl<H: ImageCore> GpuiCoverLightbox<H> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let shows = covers.read(cx).shows_picture();
+        let covers = covers.read(cx);
+        let shows = covers.shows_picture();
+        let gone = covers.content().is_some() && !shows;
         // The picture's controls and the message's button replace each other. The keys move
         // with them, and stay with an alert that is open over the lightbox.
         if shows && self.done_focus.is_focused(window) {
             window.focus(&self.focus, cx);
-        } else if !shows && self.focus.contains_focused(window, cx) {
+        } else if gone && self.focus.contains_focused(window, cx) {
             window.focus(&self.done_focus, cx);
         }
         cx.notify();
+    }
+
+    /// The stage before the gallery's first answer, which takes Escape.
+    fn waiting(&self, theme: GpuiTheme) -> AnyElement {
+        let theme = theme.on_stage();
+        let view = div()
+            .id("cover-lightbox-waiting")
+            .debug_selector(|| "cover-lightbox-waiting".into())
+            .role(Role::Dialog)
+            .track_focus(&self.focus)
+            .size_full()
+            .bg(theme.color(GpuiThemeColor::BACKDROP));
+        ControlElement::modal(view).into_any_element()
     }
 
     /// The message in place of a picture that has gone.
@@ -162,7 +197,10 @@ impl<H: ImageCore> Render for GpuiCoverLightbox<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let theme = self.parts.theme.read(cx).theme();
-        let Some(place) = self.covers.read(cx).content().and_then(GalleryContent::place) else {
+        let Some(content) = self.covers.read(cx).content() else {
+            return self.waiting(theme);
+        };
+        let Some(place) = GalleryContent::place(content) else {
             return self.gone(theme, cx);
         };
         let show = self.show.clone();

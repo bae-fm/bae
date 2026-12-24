@@ -2,6 +2,8 @@
 
 mod album_header;
 mod album_menu;
+mod album_panel;
+mod album_panel_container;
 mod album_storage;
 mod details_credits;
 mod release_details;
@@ -19,6 +21,10 @@ pub use album_header::{
     head_artists, release_lines, AlbumPageActions, GpuiAlbumHeader, HeaderUnder,
 };
 pub use album_menu::GpuiAlbumMenu;
+pub use album_panel::GpuiAlbumPanel;
+pub use album_panel_container::{
+    AlbumPageParts, EditRelease, EditedRelease, GpuiAlbumPanelContainer, RefreshCovers,
+};
 pub use album_storage::{AlbumStorageServices, GpuiAlbumStorage};
 pub use details_credits::DrawPicture;
 pub use release_details::{FailedDetails, GpuiReleaseDetails};

@@ -25,7 +25,7 @@ pub fn show_play_outcome(
 }
 
 /// Shows a failed call's error.
-pub(crate) type Report = Rc<dyn Fn(&BridgeError, &mut App)>;
+pub type Report = Rc<dyn Fn(&BridgeError, &mut App)>;
 
 /// Where the calls report: each runs to its end after the list that asked for it
 /// closes.
@@ -47,7 +47,7 @@ impl Commands {
     }
 
     /// Shows a failed call's error in `window`.
-    pub(crate) fn report(&self, window: &Window) -> Report {
+    pub fn report(&self, window: &Window) -> Report {
         let ui = self.ui.clone();
         let strings = self.strings.clone();
         let window = window.window_handle().window_id();
@@ -104,7 +104,7 @@ impl Commands {
     }
 
     /// Tracks that went into the queue show on the queue button.
-    pub(crate) fn add(
+    pub fn add(
         &self,
         add: impl Future<Output = Result<Option<NonZeroU32>, BridgeError>> + 'static,
         window: &Window,
