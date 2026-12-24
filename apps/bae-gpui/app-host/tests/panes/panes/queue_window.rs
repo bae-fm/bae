@@ -33,8 +33,8 @@ use bae_gpui_services::{
 };
 use bae_gpui_work_budgets::{answered_input, WorkBudget};
 use gpui::{
-    div, point, px, AppContext, Bounds, Context, Entity, FocusHandle, InteractiveElement,
-    IntoElement, Modifiers, MouseButton, ParentElement, Pixels, Point, Render,
+    div, point, px, size, AppContext, Background, Bounds, Context, Entity, FocusHandle,
+    InteractiveElement, IntoElement, Modifiers, MouseButton, ParentElement, Pixels, Point, Render,
     StatefulInteractiveElement, Styled, Window, WindowAppearance, WindowId,
 };
 
@@ -431,6 +431,29 @@ impl QueueWindow {
             .into_iter()
             .find(|(_, painted, _)| painted == name);
         found.unwrap_or_else(|| panic!("{name} shows")).2
+    }
+
+    /// Whether the last frame painted the drop line, a 2px bar in the accent
+    /// colour.
+    pub(super) fn shows_drop_line(&mut self) -> bool {
+        let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
+        let accent: Background = theme.accent().into();
+        self.window.input.visual.update(|window, _| {
+            let height = px(2.).scale(window.scale_factor());
+            let quads = window.painted_quads();
+            quads.iter().any(|quad| quad.background == accent && quad.bounds.size.height == height)
+        })
+    }
+
+    /// Whether the last frame painted a placeholder row within `row`: its first
+    /// line, a bar of 140 by 12.
+    pub(super) fn shows_placeholder_in(&mut self, row: Bounds<Pixels>) -> bool {
+        self.window.input.visual.update(|window, _| {
+            let scale = window.scale_factor();
+            let (bar, row) = (size(px(140.), px(12.)).scale(scale), row.scale(scale));
+            let quads = window.painted_quads();
+            quads.iter().any(|quad| quad.bounds.size == bar && row.contains(&quad.bounds.center()))
+        })
     }
 
     pub(super) fn release(&mut self, at: Point<Pixels>) {

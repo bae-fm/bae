@@ -214,6 +214,7 @@ async fn drag_upcoming_entry_past_the_read_rows_moves_it_to_the_drop_gap(_cx: &m
     let mut queue = QueueWindow::open(Vec::new(), Some(entries(&ids))).await;
     queue.window.app.host.line.hold("reorder_entry");
     // The first entry, under the context's heading.
+    let old_place = queue.row(1);
     let at = queue.drag(1, 2);
     // The list reads a screen of rows above the ones on screen.
     let past_the_read_rows = |queue: &QueueWindow| {
@@ -223,12 +224,11 @@ async fn drag_upcoming_entry_past_the_read_rows_moves_it_to_the_drop_gap(_cx: &m
             rows[0] > rows[1] - rows[0] + 1
         })
     };
-    for _ in 0..30 {
-        if past_the_read_rows(&queue) {
-            break;
-        }
+    let mut turns = 0;
+    while turns < 30 && !past_the_read_rows(&queue) {
         queue.window.input.wheel(at, point(0., -10.));
         queue.settle();
+        turns += 1;
     }
     assert!(past_the_read_rows(&queue), "the entry's old place is past the read rows");
     // The pointer moves to the gap above a row on screen, under two others.
@@ -256,6 +256,17 @@ async fn drag_upcoming_entry_past_the_read_rows_moves_it_to_the_drop_gap(_cx: &m
     expected.insert(gap, "Track c0".into());
     expected.truncate(moved.len());
     assert_eq!(moved, expected);
+    // Back at the top with the write held, the entry's old place shows a placeholder.
+    let back = 10. * turns as f32;
+    queue.window.input.wheel(at, point(0., back));
+    queue.settle();
+    assert!(queue.shows_placeholder_in(old_place));
+    assert!(!queue.titles().contains(&"Track c0".to_string()), "{:?}", queue.titles());
+    queue.window.input.wheel(at, point(0., -back));
+    queue.settle();
+    // The rows around the gap, which core's rows must leave as they are.
+    let moved = queue.titles();
+    assert!(moved.contains(&"Track c0".to_string()), "{moved:?}");
     // Core's rows arrive in the new order before its write returns.
     let mut order = ids.clone();
     let entry = order.remove(0);

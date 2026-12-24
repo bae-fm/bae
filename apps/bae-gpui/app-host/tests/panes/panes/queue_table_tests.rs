@@ -635,6 +635,67 @@ async fn a_drop_after_playback_advances_moves_the_dragged_entry(_cx: &mut TestAp
 }
 
 #[gpui::test]
+async fn a_drop_one_row_away_after_playback_advances_is_no_stay(_cx: &mut TestAppContext) {
+    let mut queue = QueueWindow::open(entries(&["a", "b", "c", "d"]), None).await;
+    queue.window.app.host.line.hold("reorder_entry");
+    // The third entry, c.
+    queue.drag(3, 2);
+    queue.status(entries(&["b", "c", "d"]), false);
+    // Below d, the row after c: two rows away before playback took a.
+    let row = queue.row(3);
+    let end = point(row.center().x, row.bottom() - px(2.));
+    queue.window.input.visual.simulate_mouse_move(end, MouseButton::Left, Modifiers::none());
+    queue.settle();
+    queue.drop_counted("move_a_row_one_away_after_playback_advances", 0, end);
+    assert_eq!(queue.window.calls("reorder_entry"), [r#"c, Below { entry_id: "d" }"#]);
+    let moved = ["Track b", "Track d", "Track c"];
+    assert_eq!(queue.titles(), moved);
+    let work = queue.counted(
+        WorkBudget::discrete("Core's rows arrive in the order the drop left"),
+        |_| {},
+        |store, cx| answer(store, entries(&["b", "d", "c"]), false, false, cx),
+    );
+    assert_eq!(renders(&work, "QueueEntryRow"), Vec::<usize>::new());
+    assert_eq!(queue.titles(), moved);
+    queue.window.app.host.line.release("reorder_entry");
+    queue.finish();
+}
+
+#[gpui::test]
+async fn a_drop_between_unread_rows(_cx: &mut TestAppContext) {
+    // The context's read gives two of its four entries and fails on the rest.
+    let mut queue = QueueWindow::open_with(Vec::new(), Some(Vec::new()), |fake| {
+        fake.upcoming = Some(FakeUpcomingAnswer::FailsAfter {
+            entries: entries(&["a", "b", "c", "d"]),
+            read: 2,
+            error: BridgeError::Diagnostic {
+                category: BridgeErrorCategory::DatabaseBusy,
+                detail: "Test read failure".into(),
+            },
+        });
+    })
+    .await;
+    assert_eq!(queue.titles(), ["Track a", "Track b"]);
+    let second = queue.drag(1, 2);
+    let gap_below = |rows: f32| second + point(px(0.), PITCH * rows);
+    let drag_to = |queue: &mut QueueWindow, at| {
+        queue.window.input.visual.simulate_mouse_move(at, MouseButton::Left, Modifiers::none());
+        queue.settle();
+    };
+    // Between b and the first unread row, the line shows.
+    drag_to(&mut queue, gap_below(1.));
+    assert!(queue.shows_drop_line());
+    // Between the two unread rows, it does not.
+    let end = gap_below(2.);
+    drag_to(&mut queue, end);
+    assert!(!queue.shows_drop_line());
+    queue.drop_counted("drop_between_unread_rows", 0, end);
+    assert!(queue.window.calls("reorder_entry").is_empty());
+    assert_eq!(queue.titles(), ["Track a", "Track b"]);
+    queue.finish();
+}
+
+#[gpui::test]
 async fn an_entry_dropped_past_a_lane_above_the_screen_keeps_the_rows(_cx: &mut TestAppContext) {
     let up_next: Vec<String> = (0..20).map(|number| format!("u{number}")).collect();
     let up_next: Vec<&str> = up_next.iter().map(String::as_str).collect();
