@@ -85,22 +85,24 @@ struct AlbumGridNames {
         }
     }
 
+    /// Whether the list's window says that the card `shows` keeps has left
+    /// its position. A write changes the list's rows and core's place of a
+    /// card in either order, so the window can say so before core places the
+    /// card anew.
+    func hasLeft(_ shows: AlbumGridAnchorSlot) -> Bool {
+        guard case .album(_, let position, _) = shows,
+            let anchorMark, anchorMark.card == shows.card
+        else { return false }
+        return bridgeAlbumGridWindowMoved(
+            window: anchorMark.window,
+            position: UInt64(position)
+        )
+    }
+
     /// Where the rows have what the grid keeps on top, nil when they have no
-    /// place for it. A write changes the list's rows and core's place of a
-    /// card in either order, so in between the two the list's window can say
-    /// that the anchored card has left its position, which is then no place
-    /// for the anchor.
+    /// place for it: a position the card has left is none.
     func coreSlot(keeping shows: AlbumGridAnchorSlot) -> BridgeAlbumGridSlot? {
-        if case .album(_, let position, _) = shows,
-            let anchorMark, anchorMark.card == shows.card,
-            bridgeAlbumGridWindowMoved(
-                window: anchorMark.window,
-                position: UInt64(position)
-            )
-        {
-            return nil
-        }
-        return coreSlot(of: shows.slot)
+        hasLeft(shows) ? nil : coreSlot(of: shows.slot)
     }
 
     /// The place of the rows that `slot` names, nil when no place does.

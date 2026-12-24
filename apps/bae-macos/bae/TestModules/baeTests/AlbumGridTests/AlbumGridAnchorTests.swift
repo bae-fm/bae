@@ -24,63 +24,6 @@ struct AlbumGridAnchorTests {
         scale: 2
     )
 
-    /// A viewport over `rowCount` rows of cards, laid out in `area`,
-    /// showing 700 points scrolled to `offset`.
-    private func viewport(
-        rowCount: Int = 20,
-        open: Int? = nil,
-        offset: CGFloat = 0,
-        grouping: AlbumGridGrouping = .flat(everyCardShowsArtistLine: true)
-    ) -> AlbumGridViewport {
-        let viewport = AlbumGridViewport()
-        viewport.visibleHeight = 700
-        viewport.area = area
-        viewport.heights = AlbumGridRowHeights(
-            cardText: 60,
-            cardTextWithoutArtists: 44
-        )
-        viewport.heights.heading = 40
-        lay(viewport, rowCount: rowCount, open: open, grouping: grouping)
-        viewport.scrolled(to: offset)
-        return viewport
-    }
-
-    /// Lays `rowCount` rows of cards, the card at each position of album
-    /// "a`position`", with the open album's detail `detail` points high.
-    private func lay(
-        _ viewport: AlbumGridViewport,
-        rowCount: Int = 20,
-        open: Int? = nil,
-        detail: CGFloat = 400,
-        grouping: AlbumGridGrouping = .flat(everyCardShowsArtistLine: true),
-        albumPlace: (card: BridgeAlbumCard, place: BridgeAlbumPlace)? = nil
-    ) {
-        if let open {
-            viewport.heights.details = ["a\(open)": detail]
-        }
-        viewport.lay(
-            AlbumGridNames(
-                model: AlbumGridModel(
-                    totalCount: rowCount * columns,
-                    grouping: grouping,
-                    metrics: metrics
-                ),
-                idAt: { "a\($0)" },
-                detail: open.map {
-                    AlbumGridOpenCard(albumId: "a\($0)", position: $0)
-                }
-            ),
-            at: metrics,
-            albumPlace: albumPlace,
-            before: nil
-        )
-    }
-
-    /// The card of the album the test rows show at `position`.
-    private func album(at position: Int) -> AlbumGridAnchorSlot {
-        .album(albumId: "a\(position)", position: position, sectionId: nil)
-    }
-
     @Test("the person's scroll makes the card on top the anchor, by its album")
     func scrollSetsAnchor() {
         let viewport = viewport(offset: pitch * 3 + 10)
@@ -293,19 +236,6 @@ struct AlbumGridAnchorTests {
         )
     }
 
-    /// An artist's section of `count` cards from `position`.
-    private func section(_ id: String, at position: Int, count: Int)
-        -> BridgeLibraryBrowseSection
-    {
-        BridgeLibraryBrowseSection.fixture(
-            id,
-            title: id,
-            firstPosition: UInt64(position),
-            albumCount: UInt64(count),
-            artistLines: Array(repeating: false, count: count)
-        )
-    }
-
     @Test("a scroll to a track row at the top keeps no detail on top")
     func aRowScrollToTheTopKeepsNoDetail() {
         let viewport = viewport(open: 1, offset: pitch * 2)
@@ -341,5 +271,78 @@ struct AlbumGridAnchorTests {
         let open = try #require(viewport.revealOffset(of: card(last)))
         #expect(open.offset == 19 * pitch)
         #expect(!open.stopsShort)
+    }
+}
+
+/// The viewports, rows and sections that the anchor tests lay out.
+extension AlbumGridAnchorTests {
+    /// A viewport over `rowCount` rows of cards, laid out in `area`,
+    /// showing 700 points scrolled to `offset`.
+    private func viewport(
+        rowCount: Int = 20,
+        open: Int? = nil,
+        offset: CGFloat = 0,
+        grouping: AlbumGridGrouping = .flat(everyCardShowsArtistLine: true)
+    ) -> AlbumGridViewport {
+        let viewport = AlbumGridViewport()
+        viewport.visibleHeight = 700
+        viewport.area = area
+        viewport.heights = AlbumGridRowHeights(
+            cardText: 60,
+            cardTextWithoutArtists: 44
+        )
+        viewport.heights.heading = 40
+        lay(viewport, rowCount: rowCount, open: open, grouping: grouping)
+        viewport.scrolled(to: offset)
+        return viewport
+    }
+
+    /// Lays `rowCount` rows of cards, the card at each position of album
+    /// "a`position`", with the open album's detail `detail` points high.
+    private func lay(
+        _ viewport: AlbumGridViewport,
+        rowCount: Int = 20,
+        open: Int? = nil,
+        detail: CGFloat = 400,
+        grouping: AlbumGridGrouping = .flat(everyCardShowsArtistLine: true),
+        albumPlace: (card: BridgeAlbumCard, place: BridgeAlbumPlace)? = nil
+    ) {
+        if let open {
+            viewport.heights.details = ["a\(open)": detail]
+        }
+        viewport.lay(
+            AlbumGridNames(
+                model: AlbumGridModel(
+                    totalCount: rowCount * columns,
+                    grouping: grouping,
+                    metrics: metrics
+                ),
+                idAt: { "a\($0)" },
+                detail: open.map {
+                    AlbumGridOpenCard(albumId: "a\($0)", position: $0)
+                }
+            ),
+            at: metrics,
+            albumPlace: albumPlace,
+            before: nil
+        )
+    }
+
+    /// The card of the album the test rows show at `position`.
+    private func album(at position: Int) -> AlbumGridAnchorSlot {
+        .album(albumId: "a\(position)", position: position, sectionId: nil)
+    }
+
+    /// An artist's section of `count` cards from `position`.
+    private func section(_ id: String, at position: Int, count: Int)
+        -> BridgeLibraryBrowseSection
+    {
+        BridgeLibraryBrowseSection.fixture(
+            id,
+            title: id,
+            firstPosition: UInt64(position),
+            albumCount: UInt64(count),
+            artistLines: Array(repeating: false, count: count)
+        )
     }
 }

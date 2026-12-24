@@ -52,14 +52,20 @@ extension AlbumGridViewport {
         )
     }
 
-    /// The anchor as core takes it, nil when `names` have no place for what
-    /// it keeps, which is logged.
+    /// The anchor as core takes it, nil while the list's window says that
+    /// its card has left its position, and when the rows have no such slot.
     func coreAnchor(_ names: AlbumGridNames)
         -> BridgeAlbumGridAnchor?
     {
         guard let anchor else { return nil }
-        guard let slot = names.coreSlot(keeping: anchor.shows) else {
+        if names.hasLeft(anchor.shows) {
             albumGridViewportLogger.info(
+                "The list's window says the slot on top, \(String(describing: anchor.slot)), has left its position; the scroll stays at its offset"
+            )
+            return nil
+        }
+        guard let slot = names.coreSlot(of: anchor.slot) else {
+            albumGridViewportLogger.warning(
                 "The rows hold no place for the slot on top, \(String(describing: anchor.slot)); the scroll stays at its offset"
             )
             return nil
