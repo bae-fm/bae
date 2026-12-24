@@ -67,10 +67,14 @@ struct StorageListSelection: Equatable {
 
     /// A Shift press of an arrow key makes the change core says it makes.
     mutating func apply(_ extended: BridgeStorageListExtension) {
-        ids.formUnion(extended.range)
-        if let left = extended.left {
-            ids.remove(left)
-        }
-        picked = .extended(picked, to: extended.release.releaseId)
+        let made = Picked.afterShiftArrow(
+            to: extended.release.releaseId,
+            adding: extended.range,
+            removing: extended.left,
+            from: ids,
+            picked: picked
+        )
+        ids = made.ids
+        picked = made.picked
     }
 }

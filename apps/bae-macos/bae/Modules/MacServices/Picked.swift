@@ -44,6 +44,23 @@ public struct Picked<ID: Hashable & Sendable>: Equatable, Sendable {
         }
     }
 
+    /// The selection and picks that `ids` and `picked` become once a Shift
+    /// press of an arrow key makes the change core says it makes: `range`
+    /// joins the selection, `left` leaves it, and the press reaches `id`.
+    public static func afterShiftArrow(
+        to id: ID,
+        adding range: [ID],
+        removing left: ID?,
+        from ids: Set<ID>,
+        picked: Picked?
+    ) -> (ids: Set<ID>, picked: Picked) {
+        var made = ids.union(range)
+        if let left {
+            made.remove(left)
+        }
+        return (made, extended(picked, to: id))
+    }
+
     /// These once a change of view takes `removed` out of the selection.
     public func removing(_ removed: some Sequence<ID>) -> Picked {
         Picked(

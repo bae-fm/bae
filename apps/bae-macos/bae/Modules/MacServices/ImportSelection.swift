@@ -466,14 +466,14 @@ extension ImportSelection {
 
     /// Make the change core says a Shift press of an arrow key makes.
     private func extend(with extended: BridgeImportListExtension) {
-        var kept = keys.union(extended.range)
-        if let left = extended.left {
-            kept.remove(left)
-        }
-        change(
-            to: kept,
-            picked: .extended(picked, to: extended.release.candidateKey)
+        let made = Picked.afterShiftArrow(
+            to: extended.release.candidateKey,
+            adding: extended.range,
+            removing: extended.left,
+            from: keys,
+            picked: picked
         )
+        change(to: made.ids, picked: made.picked)
     }
 }
 
