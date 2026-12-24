@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     text,
     theme::GpuiWindowTheme,
     BridgeError, BridgeErrorCategory, BridgeLibraryListing, BridgeLibraryState, BridgeOpenError,
-    BridgeReplacedBy, BridgeScreen, BridgeUnfinishedRemoval, BugReporter, CauseChain,
+    BridgeScreen, BridgeUnfinishedRemoval, BugReporter, CauseChain,
 };
 use bae_gpui_bae_kit_services::{
     close_library, HostStartError, HostWiring, LaunchProblems, LibraryBootstrapHost, LibraryCalls,
@@ -48,7 +48,6 @@ use crate::{
 
 mod setup_screens;
 mod window_menu_bar;
-use setup_screens::{ResetAnswer, RunningReset};
 
 #[derive(Debug, thiserror::Error)]
 #[error("The library host has not started")]
@@ -652,10 +651,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                             running
                         }
                     };
-                    let Ok(answer) = running.answer.recv().await else { return };
-                    if wanted.strong_count() != 0 {
-                        drop(weak.update(cx, |root, cx| root.reset_finished(reset, answer, cx)));
-                    }
+                    running.finish(reset, weak, wanted, cx).await;
                     return;
                 }
                 LibraryRequest::CloseWindow(window) => {

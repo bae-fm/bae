@@ -1,5 +1,7 @@
 //! What the welcome screen and the reset screens ask the window for, and the resets it runs.
 
+use std::rc::Weak;
+
 use bae_gpui_bae_kit::{diagnostics::report_bug, BridgeError, BridgeReplacedBy};
 use bae_gpui_bae_kit_services::{
     BootstrapFinished, BootstrapOutcome, BootstrapRun, LibraryBootstrap, LibraryBootstrapHost,
@@ -12,7 +14,7 @@ use bae_gpui_services::{
 use bae_gpui_welcome_screen::{
     reset_progress, GpuiWelcome, GpuiWelcomeContext, ResetChoice, ResetPrompt, WelcomeEvent,
 };
-use gpui::{AppContext, Context, Entity, Subscription};
+use gpui::{AppContext, AsyncApp, Context, Entity, Subscription, WeakEntity};
 
 use super::{log_feed_failure, HostServices, LibraryRequest};
 use crate::{
@@ -25,11 +27,27 @@ use crate::{
 pub(super) struct RunningReset<H: LibraryBootstrapHost> {
     _bootstrap: Entity<LibraryBootstrap<H>>,
     _finished: Subscription,
-    pub(super) answer: async_channel::Receiver<ResetAnswer<H>>,
+    answer: async_channel::Receiver<ResetAnswer<H>>,
 }
 
-pub(super) type ResetAnswer<H> =
-    Result<BootstrapOutcome<<H as LibrarySetup>::Prepared>, BridgeError>;
+type ResetAnswer<H> = Result<BootstrapOutcome<<H as LibrarySetup>::Prepared>, BridgeError>;
+
+impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RunningReset<H> {
+    /// Waits for the answer of `reset`, and gives it to `root` unless a newer request replaced
+    /// this one.
+    pub(super) async fn finish(
+        self,
+        reset: ResetLibrary,
+        root: WeakEntity<RootView<H>>,
+        wanted: Weak<()>,
+        cx: &mut AsyncApp,
+    ) {
+        let Ok(answer) = self.answer.recv().await else { return };
+        if wanted.strong_count() != 0 {
+            drop(root.update(cx, |root, cx| root.reset_finished(reset, answer, cx)));
+        }
+    }
+}
 
 impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     /// The welcome screen over the running library host, none before it runs.
@@ -165,7 +183,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     }
 
     /// Opens what `reset` made, or returns to the screen it was started from, with why it failed.
-    pub(super) fn reset_finished(
+    fn reset_finished(
         &mut self,
         reset: ResetLibrary,
         answer: ResetAnswer<H>,

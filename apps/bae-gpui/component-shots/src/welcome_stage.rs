@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{strings::Strings, BridgeLibrary};
 use bae_gpui_components::{GpuiWindow, WindowFrame};
 use bae_gpui_shots_harness::BaeShotLook;
 use bae_gpui_welcome_screen::WelcomeChoose;
-use gpui::{div, App, AppContext, Div, Entity, IntoElement, ParentElement, Styled, Tiling, Window};
+use gpui::{div, App, Div, Entity, IntoElement, ParentElement, Styled, Tiling, Window};
 
 /// The welcome window around `content`, whose title bar shows no name.
 pub(super) fn welcome_window(content: impl IntoElement, cx: &App) -> Div {
