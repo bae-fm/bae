@@ -10,10 +10,17 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeReleaseEditorTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
-extension ReleaseEditorInteractionTests {
+/// What the release editor shows of the release's pressing: its fields, the
+/// search that finds it, and its pictures and files, whose changes go on after
+/// the editor closes. ReleaseEditorAppTests has the cases of the album's and
+/// the tracks' fields.
+@MainActor
+@Suite("Edit a library release's pressing", .serialized)
+struct ReleaseEditorPressingInteractionTests {
     @Test("The medium stepper increases the existing carrier count")
     func increasesMediumCount() async throws {
         let count = BridgePressingFactEdit.mediumCount(
@@ -143,6 +150,9 @@ extension ReleaseEditorInteractionTests {
             fields: ("Barcode", 0)
         )
     }
+}
+
+extension ReleaseEditorPressingInteractionTests {
 
     @Test("Choosing a country updates the pressing's release area")
     func changesReleaseCountry() async throws {

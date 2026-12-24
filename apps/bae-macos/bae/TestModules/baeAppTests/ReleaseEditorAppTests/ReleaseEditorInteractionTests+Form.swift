@@ -12,6 +12,7 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeReleaseEditorTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
@@ -541,15 +542,6 @@ extension ReleaseEditorInteractionTests {
         }
     }
 
-    func menuLine(_ name: String, in run: HarnessWindow) async throws
-        -> NSAccessibilityElement
-    {
-        try await run.settled("the menu to list \(name)") {
-            OpenMenu.line(name) != nil
-        }
-        return try #require(OpenMenu.line(name))
-    }
-
     private func searchForAlbum(
         _ title: String,
         in editor: NSWindow,
@@ -691,18 +683,4 @@ extension ReleaseEditorInteractionTests {
         return try #require(editor.attachedSheet)
     }
 
-}
-
-@MainActor
-func hasField(
-    named name: String,
-    value: String,
-    in window: NSWindow,
-    run: HarnessWindow
-) throws -> Bool {
-    try AccessibilityTree.layerNodes(in: window)
-        .contains { node in
-            guard case .text(let text) = node.value else { return false }
-            return run.names(node).contains(name) && text == value
-        }
 }

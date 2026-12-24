@@ -9,13 +9,14 @@ import Testing
 @testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeReleaseEditorTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
 /// The release editor's catalog search over the fake core, which answers
 /// the search with the results the test gives, so the search's work counts the
 /// same on each run. Spec §3.8, the release editor's Search.
-extension ReleaseEditorInteractionTests {
+extension ReleaseEditorPressingInteractionTests {
     @Test("Return in the search form lists the releases the catalog finds")
     func searchListsTheCatalogsReleases() async throws {
         let artist = "Harbor Kettle"

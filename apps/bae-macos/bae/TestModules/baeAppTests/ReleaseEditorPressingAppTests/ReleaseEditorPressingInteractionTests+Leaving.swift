@@ -10,10 +10,11 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeReleaseEditorTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
-extension ReleaseEditorInteractionTests {
+extension ReleaseEditorPressingInteractionTests {
     /// Spec, §9, *Across the apps*: closing a sheet does not stop a write the
     /// person started there, and a failure that arrives afterwards shows in
     /// an alert.

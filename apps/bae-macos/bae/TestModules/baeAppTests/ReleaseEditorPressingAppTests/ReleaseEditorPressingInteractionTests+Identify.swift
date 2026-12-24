@@ -9,12 +9,13 @@ import Testing
 @testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeReleaseEditorTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
 /// The release editor's Identify controls over the fake core. Spec §3.8,
 /// Identify.
-extension ReleaseEditorInteractionTests {
+extension ReleaseEditorPressingInteractionTests {
     @Test("Automatic asks core to identify the release and opens the search")
     func identifiesAutomatically() async throws {
         try await EditorFixture.open(handle: EditorFixture.handle()) { run in

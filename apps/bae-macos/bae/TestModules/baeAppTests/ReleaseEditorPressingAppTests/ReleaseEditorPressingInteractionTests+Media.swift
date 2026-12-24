@@ -11,10 +11,11 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeReleaseEditorTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
-extension ReleaseEditorInteractionTests {
+extension ReleaseEditorPressingInteractionTests {
     @Test("Done closes Change cover and keeps the editor open")
     func closesChangeCover() async throws {
         try await EditorFixture.open(handle: EditorMedia.handle()) { run in
