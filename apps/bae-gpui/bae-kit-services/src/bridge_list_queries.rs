@@ -47,7 +47,7 @@ pub struct BridgeListQueries<Row, Extra = (), Sections = (), Mark = ()> {
     pub sections: Option<Open<Sections>>,
 }
 
-use bae_bridge::{AppHandle, BridgeList, BridgeListCountExtra, BridgeListRows};
+use bae_bridge::{AppHandle, BridgeList, BridgeListRows};
 use bae_bridge_albums::{
     AlbumsListViewSubscription, BridgeAlbumCard, BridgeAlbumDetailRow, BridgeAlbums,
     BridgeAlbumsList, BridgeAlbumsListCountExtra, BridgeAlbumsListRows, BridgeAlbumsListView,
@@ -61,8 +61,8 @@ use bae_gpui_bae_kit::{
     BridgeImportListCount, BridgeImportListItem, BridgeImportListRequest, ImportList,
 };
 
-use crate::list_answers::{counts_history, counts_transfers, own_answer};
-use crate::AlbumCard;
+use crate::list_answers::{counts_transfers, own_answer};
+use crate::{AlbumCard, HistoryCountExtra};
 
 macro_rules! values {
     ($source:expr, $map:expr) => {{
@@ -145,15 +145,16 @@ fn set_detail_cards(view: &Arc<AlbumsListViewSubscription>, cards: Vec<AlbumCard
     view.set_detail_cards(cards.collect());
 }
 
-impl<Row: 'static> BridgeListQueries<Row, BridgeListCountExtra> {
+impl<Row: 'static> BridgeListQueries<Row, HistoryCountExtra> {
     pub fn history(
         handle: Arc<AppHandle>,
-        list: BridgeList,
+        member: Option<String>,
         reporter: Arc<dyn BugReporter>,
         rows: fn(BridgeListRows) -> Option<Vec<Row>>,
     ) -> Self {
         let count_handle = handle.clone();
         let count_reporter = reporter.clone();
+        let list = BridgeList::History { member: member.clone() };
         let count_list = list.clone();
         Self {
             view: Box::new(move |first, last| {
@@ -166,15 +167,17 @@ impl<Row: 'static> BridgeListQueries<Row, BridgeListCountExtra> {
             }),
             count: Box::new(move || {
                 let reporter = count_reporter.clone();
-                let list = count_list.clone();
+                let member = member.clone();
                 Ok(checked_values!(
                     count_handle.subscribe_list_count(count_list.clone())?,
                     move |count: bae_bridge::BridgeListCount| {
-                        let own = counts_history(&list, &count.extra).then_some(LibraryListCount {
-                            rows: count.rows as usize,
-                            items: count.items as usize,
-                            extra: count.extra,
-                        });
+                        let own = HistoryCountExtra::read_for(member.as_deref(), count.extra).map(
+                            |extra| LibraryListCount {
+                                rows: count.rows as usize,
+                                items: count.items as usize,
+                                extra,
+                            },
+                        );
                         own_answer(own, "Read History", reporter.as_ref())
                     }
                 ))

@@ -29,7 +29,7 @@ pub struct AppService<H: LibrarySessionHandle> {
     handle: Arc<H>,
     library: Rc<Library<H>>,
     images: ImageStore<H>,
-    device_time_zone: DeviceTimeZone,
+    device_time_zone: Entity<DeviceTimeZone>,
     zone_refresh: Option<Task<()>>,
     playback_store: Entity<PlaybackStore>,
     config_store: ConfigStore,
@@ -95,6 +95,8 @@ impl<H: LibrarySessionHandle> AppService<H> {
         if let Err(error) = handle.tell_device_time_zone(device_time_zone.clone()) {
             report("Tell core the playback time zone", &error, cx);
         }
+        // Core and the screens share the zone this device is in.
+        let device_time_zone = cx.new(|_| device_time_zone);
         let buffered_log = log.clone();
         let (track_buffered, buffered_feed) = LatestStream::track_buffered(
             handle.feed_track_buffered(),
@@ -232,14 +234,15 @@ impl<H: LibrarySessionHandle> AppService<H> {
         let zone = self.device_time_zone.clone();
         let log = self.log.clone();
         let refresh = read_device_zone(cx.background_executor());
-        self.zone_refresh = Some(cx.foreground_executor().spawn(async move {
-            match refresh.await {
-                Ok(next) => zone.set(Some(next)),
+        self.zone_refresh = Some(cx.spawn(async move |cx| {
+            let next = match refresh.await {
+                Ok(next) => Some(next),
                 Err(error) => {
-                    zone.set(None);
                     log("Refresh the playback time zone", &error);
+                    None
                 }
-            }
+            };
+            zone.update(cx, |zone, cx| zone.change(next, cx));
         }));
     }
 

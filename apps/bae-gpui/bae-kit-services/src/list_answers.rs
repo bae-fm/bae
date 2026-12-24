@@ -1,7 +1,7 @@
 //! A bridge component answers the windows of all its lists in one enum, and their counts in one
 //! record whose extra is another. Each read takes its own list's answer out of them.
 
-use bae_bridge::{BridgeHistoryPlay, BridgeList, BridgeListCountExtra, BridgeListRows};
+use bae_bridge::{BridgeHistoryPlay, BridgeListRows};
 use bae_bridge_albums::{BridgeAlbumsListCountExtra, BridgeAlbumsListRows};
 use bae_bridge_people::{
     BridgeArtistSearchResult, BridgeMergeCandidate, BridgePeopleListRows, BridgePersonMember,
@@ -29,13 +29,6 @@ pub(crate) fn own_answer<Answer>(
         report_bug(reporter, operation, detail, detail);
         BridgeError::internal(detail)
     })
-}
-
-/// Whether a count's extra is the kind that `list`'s count carries.
-pub(crate) fn counts_history(list: &BridgeList, extra: &BridgeListCountExtra) -> bool {
-    match list {
-        BridgeList::History { .. } => matches!(extra, BridgeListCountExtra::History { .. }),
-    }
 }
 
 /// The album grid's facts out of its count's, or none when the count carries another list's.

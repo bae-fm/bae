@@ -328,6 +328,7 @@ impl Render for ChooserStage {
             .into_any_element(),
             Chooser::InlineMenu => GpuiInlineMenu {
                 control: Control::new("share", "Only me", &self.focus),
+                action: false,
                 entries,
                 stack,
                 theme,

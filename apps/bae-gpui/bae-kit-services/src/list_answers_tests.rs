@@ -1,6 +1,6 @@
 use std::sync::{Arc, Mutex};
 
-use bae_bridge::{BridgeList, BridgeListCountExtra, BridgeListRows};
+use bae_bridge::{BridgeListCountExtra, BridgeListRows};
 use bae_bridge_albums::{BridgeAlbumsListCountExtra, BridgeAlbumsListRows};
 use bae_bridge_people::{
     BridgePeopleList, BridgePeopleListCount, BridgePeopleListRows, BridgePeopleListView,
@@ -14,6 +14,7 @@ use gpui::block_on;
 
 use super::*;
 use crate::people_reads::{merge_candidates as merge_finder, PeopleLists, PeopleWindow};
+use crate::HistoryCountExtra;
 
 #[derive(Default)]
 struct Reports(Mutex<Vec<String>>);
@@ -82,8 +83,7 @@ fn the_people_lists_refuse_another_lists_rows() {
 
 #[test]
 fn another_lists_count_is_not_a_lists_own() {
-    let history = BridgeList::History { member: None };
-    assert!(!counts_history(&history, &BridgeListCountExtra::None));
+    assert_eq!(HistoryCountExtra::read_for(None, BridgeListCountExtra::None), None);
     assert_eq!(no_facts(BridgeAlbumsListCountExtra::None), Some(()));
     assert_eq!(album_grid_facts(BridgeAlbumsListCountExtra::None), None);
     let grid = BridgeAlbumsListCountExtra::AlbumGrid {

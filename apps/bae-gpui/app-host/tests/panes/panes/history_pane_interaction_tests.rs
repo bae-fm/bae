@@ -5,9 +5,12 @@ use gpui::{Modifiers, TestAppContext};
 use std::time::Duration;
 
 use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeTrackList};
-use bae_gpui_work_budgets::{history_choice, history_midnight, history_press, history_retry};
+use bae_gpui_work_budgets::{
+    history_choice, history_chosen_answers, history_menu_line, history_midnight, history_press,
+    history_retry, history_zone,
+};
 
-use super::history_stage::{give_three, menu, play, three_plays, title, Stage, GUEST, NOON, OTHER};
+use super::history_stage::{give_three, menu, play, three_plays, title, Stage, NOON, OTHER};
 
 fn titles(numbers: &[usize]) -> Vec<String> {
     numbers.iter().map(|number| title(*number)).collect()
@@ -46,7 +49,7 @@ async fn history_in_the_persons_menu_lists_the_plays(_cx: &mut TestAppContext) {
 async fn a_persons_name_in_the_choice_shows_their_plays(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(give_three).await;
 
-    stage.click_words("Everyone", history_press(0));
+    stage.click_words("Everyone", history_press());
     // The new person's count and rows each draw once.
     // Everyone, First Name, Guest Name, Other Name. The guest's name is also on a row.
     stage.window.counted(history_choice(), |window| window.click("menu-line-2"));
@@ -66,28 +69,54 @@ async fn a_quick_second_choice_drops_the_first_ones_answer(_cx: &mut TestAppCont
     })
     .await;
     let line = stage.window.app.host.line.clone();
-    let ui = stage.ui.clone();
-    for operation in ["subscribe_list_count", "subscribe_list_view"] {
+    let held = ["subscribe_list_count", "subscribe_list_view"];
+    for operation in held {
         line.hold(operation);
     }
+    let choice = stage.words("Everyone").center();
 
-    for member in [GUEST, OTHER] {
-        stage
-            .window
-            .app
-            .cx
-            .update(|cx| ui.update(cx, |ui, cx| ui.show_history(Some(member.into()), cx)));
+    // The window cannot settle while the reads are held, so each step runs what
+    // is ready and counts its own work.
+    for line in ["menu-line-2", "menu-line-3"] {
+        // The pointer reaches the choice before the person presses it.
+        stage.window.input.visual.simulate_mouse_move(choice, None, Modifiers::none());
         stage.window.app.cx.run_until_parked();
+        stage.window.app.take_work();
+        stage.window.input.visual.simulate_click(choice, Modifiers::none());
+        stage.window.app.cx.run_until_parked();
+        stage.check_work(history_press());
+        stage.window.input.click(line);
+        stage.window.app.cx.run_until_parked();
+        stage.check_work(history_menu_line());
+        // The plays on screen and their choice stay until new ones arrive.
+        assert_eq!(stage.titles(), titles(&[1, 2, 3]));
     }
-    assert_eq!(stage.titles(), titles(&[1, 2, 3]));
-    for operation in ["subscribe_list_count", "subscribe_list_view"] {
+    for operation in held {
         line.release(operation);
     }
     stage.window.app.settle().unwrap();
+    stage.check_work(history_chosen_answers());
 
     assert_eq!(stage.titles(), titles(&[4]));
     assert!(stage.shows("Other Name"));
     assert!(!stage.shows("Guest Name"));
+    let reads = stage.window.calls("subscribe_list_count");
+    assert_eq!(reads, ["history None", "history Some(\"member-2\")", "history Some(\"member-3\")"]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_device_without_a_zone_shows_dates_and_no_times(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(give_three).await;
+    assert!(stage.shows("Today") && stage.shows("11:59\u{202f}AM"));
+    let zone = stage.zone.clone();
+
+    stage.window.app.counted(history_zone(), |app| {
+        app.cx.update(|cx| zone.update(cx, |zone, cx| zone.change(None, cx)));
+    });
+
+    assert!(!stage.shows("Today") && !stage.shows("11:59\u{202f}AM"));
+    assert!(stage.shows("Thursday, January 1, 2026"));
     stage.finish();
 }
 

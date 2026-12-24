@@ -67,6 +67,8 @@ pub(super) struct Stage {
     pub(super) ui: Entity<UiStore>,
     pub(super) history: Arc<FakeHistory>,
     pub(super) now: Rc<Cell<i64>>,
+    /// The zone the device is in.
+    pub(super) zone: Entity<DeviceTimeZone>,
     /// The first failures of the page's reads, which it only logs.
     pub(super) logged: Rc<RefCell<Vec<String>>>,
 }
@@ -161,7 +163,7 @@ impl Stage {
         let now = Rc::new(Cell::new(NOON));
         let logged = Rc::<RefCell<Vec<String>>>::default();
         let view = window.window;
-        let (ui, unanswered) = window
+        let (ui, unanswered, zone) = window
             .app
             .cx
             .update(|cx| {
@@ -184,6 +186,8 @@ impl Stage {
                     );
                     let zone = DeviceTimeZone::default();
                     zone.set(Some(DesktopTimeZone::UTC));
+                    let zone = cx.new(|_| zone);
+                    let device_zone = zone.clone();
                     let clock = now.clone();
                     let log = logged.clone();
                     let history = cx.new(|_| store);
@@ -195,7 +199,7 @@ impl Stage {
                             list,
                             actions,
                             images,
-                            zone,
+                            device_zone,
                             now,
                             Rc::new(move |_, error| log.borrow_mut().push(error.to_string())),
                             Rc::new(|_, error, _| panic!("{error}")),
@@ -204,13 +208,13 @@ impl Stage {
                         )
                     }));
                     cx.notify();
-                    (ui, unanswered)
+                    (ui, unanswered, zone)
                 })
             })
             .unwrap();
         window.app.also_await(move |_| unanswered.value());
         window.app.settle().unwrap();
-        Self { window, ui, history, now, logged }
+        Self { window, ui, history, now, zone, logged }
     }
 
     /// The painted box of the words `words`, which are painted once.
@@ -314,6 +318,11 @@ impl Stage {
     pub(super) fn scroll_down(&mut self, lines: f32) {
         self.window.input.wheel(point(px(400.), px(300.)), point(0., -lines));
         self.window.app.settle().unwrap();
+    }
+
+    /// Hold the work since it was last counted to `budget`.
+    pub(super) fn check_work(&mut self, budget: WorkBudget) {
+        budget.check(&self.window.app.take_work()).unwrap_or_else(|error| panic!("{error}"));
     }
 
     pub(super) fn finish(self) {

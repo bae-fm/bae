@@ -1,7 +1,7 @@
 use std::sync::{Arc, RwLock};
 
 use bae_gpui_bae_kit::{strings::DesktopTimeZone, BridgeError, BridgeLocalTimeZone};
-use gpui::{BackgroundExecutor, Task};
+use gpui::{BackgroundExecutor, Context, Task};
 use jiff::Timestamp;
 
 #[derive(Clone, Default)]
@@ -14,6 +14,15 @@ impl DeviceTimeZone {
 
     pub fn snapshot(&self) -> Option<DesktopTimeZone> {
         self.0.read().expect("the device time zone lock can be read").clone()
+    }
+
+    /// Take the zone the device is in now, and tell what shows times in it when
+    /// that is another zone.
+    pub fn change(&mut self, zone: Option<DesktopTimeZone>, cx: &mut Context<Self>) {
+        if self.snapshot() != zone {
+            self.set(zone);
+            cx.notify();
+        }
     }
 }
 

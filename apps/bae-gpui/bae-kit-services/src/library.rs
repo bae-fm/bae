@@ -1,6 +1,6 @@
 use std::{future::Future, rc::Rc, sync::Arc};
 
-use bae_bridge::{BridgeList, BridgePagedList, BridgeTrackChoice};
+use bae_bridge::{BridgePagedList, BridgeTrackChoice};
 use bae_bridge_albums::{
     BridgeAlbumPlace, BridgeAlbumSelectionSnapshot, BridgeAlbumsList, BridgeArtistSortCriterion,
     BridgeComposerSortCriterion, BridgeLibraryBrowseSection, BridgeReleaseGallery,
@@ -275,12 +275,7 @@ impl LibraryCalls for AppHandle {
         member: Option<String>,
         reporter: Arc<dyn BugReporter>,
     ) -> HistoryQueries {
-        BridgeListQueries::history(
-            self.clone(),
-            BridgeList::History { member },
-            reporter,
-            list_answers::history,
-        )
+        BridgeListQueries::history(self.clone(), member, reporter, list_answers::history)
     }
 
     fn track_ids_of_choices(

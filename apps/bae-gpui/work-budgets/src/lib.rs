@@ -220,13 +220,10 @@ pub fn person_drag(
     )
 }
 
-
-/// A press on History's page: its choice of whose plays or a play's menu line, whose answers
-/// each draw once.
+/// A press on History's choice of whose plays, which opens its menu.
 #[cfg(debug_assertions)]
-pub fn history_press(answers: usize) -> WorkBudget {
-    WorkBudget::discrete("history_press")
-        .allow_draws(2 + answers, "GPUI draws the press, the release and each answer")
+pub fn history_press() -> WorkBudget {
+    WorkBudget::discrete("history_press").allow_draws(2, "GPUI draws the press and the release")
 }
 
 /// A Ctrl-click that picks a play, which then shows as picked.
@@ -244,6 +241,22 @@ pub fn history_choice() -> WorkBudget {
         "GPUI draws the press, the release, the row the closed menu leaves under the pointer, \
          the new count and the new plays",
     )
+}
+
+/// The plays of the last person chosen arriving under History's page.
+#[cfg(debug_assertions)]
+pub fn history_chosen_answers() -> WorkBudget {
+    WorkBudget::discrete("history_chosen_answers").allow_draws(
+        3,
+        "GPUI draws the new count, the new plays and the row that appears under the pointer",
+    )
+}
+
+/// The device moving to another time zone under History's page.
+#[cfg(debug_assertions)]
+pub fn history_zone() -> WorkBudget {
+    WorkBudget::discrete("history_zone")
+        .allow_draws(1, "The page words its headings and its rows' times again")
 }
 
 /// A press on History's Retry, whose plays appear where the button was.
@@ -265,7 +278,8 @@ pub fn history_menu_open() -> WorkBudget {
     )
 }
 
-/// A press on a line of a play's menu, which closes over the rows.
+/// A press on a line of a play's menu, or of History's choice while the new plays have not
+/// arrived, which closes over the rows.
 #[cfg(debug_assertions)]
 pub fn history_menu_line() -> WorkBudget {
     WorkBudget::discrete("history_menu_line").allow_draws(

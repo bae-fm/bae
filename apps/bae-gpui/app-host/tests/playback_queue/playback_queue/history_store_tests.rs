@@ -7,17 +7,18 @@ use std::{
 
 use bae_gpui_bae_kit::{
     strings::{DesktopTimeZone, HistoryWords, LocalePreferences, MessageBugs, Strings},
-    BridgeDay, BridgeHistoryPlay, BridgeHistoryShown, BridgeListCountExtra,
+    BridgeDay, BridgeHistoryPlay, BridgeHistoryShown,
 };
 use bae_gpui_bae_kit_services::{
-    BridgeListQueries, HistoryList, HistoryStore, LibraryListCount, ListViewDelivery, ListViewQuery,
+    BridgeListQueries, HistoryCountExtra, HistoryList, HistoryStore, LibraryListCount, ListAnchor,
+    ListViewDelivery, ListViewQuery,
 };
 use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
 use bae_gpui_fake_core::{fake_history_play, OwedAnswers, PullQueue};
 use bae_gpui_test_support::Settling;
-use gpui::{Entity, TestAppContext};
+use gpui::{px, Entity, TestAppContext};
 
-type HistoryCount = LibraryListCount<BridgeListCountExtra>;
+type HistoryCount = LibraryListCount<HistoryCountExtra>;
 
 struct Reads {
     rows: Arc<PullQueue<ListViewDelivery<BridgeHistoryPlay>>>,
@@ -93,7 +94,7 @@ impl Fixture {
         self.reads.borrow()[index].count.owe(Ok(LibraryListCount {
             rows: 1,
             items: 1,
-            extra: BridgeListCountExtra::History { members: Vec::new(), shown },
+            extra: HistoryCountExtra { member: None, members: Vec::new(), shown },
         }));
     }
 
@@ -104,10 +105,7 @@ impl Fixture {
     fn assert_shown(&self, id: &str, heading: BridgeHistoryShown, cx: &TestAppContext) {
         self.list.read_with(cx, |list, _| {
             assert_eq!(list.row(0).unwrap().id, id);
-            let BridgeListCountExtra::History { shown, .. } = &list.count().unwrap().extra else {
-                panic!("the history count carries its displayed filter");
-            };
-            assert_eq!(*shown, heading);
+            assert_eq!(list.count().unwrap().extra.shown, heading);
         });
     }
 }
@@ -143,6 +141,34 @@ fn cancelled_filter_keeps_displayed_plays(cx: &mut TestAppContext) {
     test.owe_count(1, BridgeHistoryShown::Member { name: "Ben".into() });
     test.settle(cx);
     test.assert_shown("play-1", BridgeHistoryShown::Everyone, cx);
+}
+
+#[gpui::test]
+fn plays_shown_again_forget_where_the_last_page_was(cx: &mut TestAppContext) {
+    let mut test = Fixture::new(cx);
+    test.show(None, cx);
+    test.owe_rows(0, "play-1", "Ana");
+    test.owe_count(0, BridgeHistoryShown::Everyone);
+    test.settle(cx);
+    let anchor = ListAnchor { id: "play-1".to_owned(), position: 0, offset: px(0.) };
+    cx.update(|cx| test.list.update(cx, |list, _| list.set_visible(0..1, Some(anchor))));
+
+    cx.update(|cx| test.store.deactivate(&test.list, cx));
+    test.show(None, cx);
+    // A play that started while nothing showed the plays is above the one the
+    // last page had at its top.
+    test.reads.borrow()[1].rows.owe(Ok(ListViewDelivery {
+        start: 0,
+        rows: vec![fake_history_play("play-2", "Ana"), fake_history_play("play-1", "Ana")],
+        marked: Vec::new(),
+    }));
+    test.owe_count(1, BridgeHistoryShown::Everyone);
+    test.settle(cx);
+
+    test.list.read_with(cx, |list, _| {
+        assert_eq!(list.row(0).unwrap().id, "play-2");
+        assert_eq!(list.anchor_position(), None);
+    });
 }
 
 #[test]

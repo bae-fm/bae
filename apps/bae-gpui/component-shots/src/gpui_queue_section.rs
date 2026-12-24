@@ -47,6 +47,7 @@ fn lane(clear: bool, shuffled: Option<bool>, cx: &mut App) -> AnyElement {
 fn day_with_menu(window: &mut Window, cx: &mut App) -> AnyElement {
     let menu = GpuiInlineMenu {
         control: Control::new("whose", "Everyone", &cx.focus_handle()),
+        action: false,
         entries: Rc::new(|_| Vec::new()),
         stack: stack(window, cx),
         theme: BaeShotLook::COMPONENT.theme(),

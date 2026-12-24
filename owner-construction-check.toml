@@ -1044,9 +1044,10 @@ task_types = [
     # The open playlist's page builds a view for each entry it draws, which runs the track
     # actions and the playlist's writes while the page keeps it.
     "bae_gpui_playlists::playlist_entry_view::PlaylistEntryView",
-    # History's page reads the open library's plays and runs the track actions while the side
-    # pane shows it.
+    # History's page reads the open library's plays while the side pane shows it, and each row
+    # it builds runs the track actions while the page draws it.
     "bae_gpui_playback_panes::history_page::GpuiHistoryPage",
+    "bae_gpui_playback_panes::history_row_view::HistoryRowView",
     # The Library's Back button reads the title of the place it goes back to while it shows.
     "bae_gpui_page_heading::library_back::GpuiLibraryBack",
     "bae_gpui_page_heading::back_title_reader::BackTitleReader",

@@ -16,6 +16,9 @@ use gpui::{
 pub struct GpuiInlineMenu {
     /// Its label is the current value.
     pub control: Control,
+    /// Sets the value in body text, as the action of an empty list under its line, and not in
+    /// the cell text that ends a heading.
+    pub action: bool,
     pub entries: MenuLines,
     pub stack: Entity<Presentations>,
     pub theme: GpuiTheme,
@@ -26,11 +29,12 @@ impl RenderOnce for GpuiInlineMenu {
         let opener = MenuOpener::of(&self.control.id, &self.stack, window, cx);
         let expanded = opener.is_open(cx);
         let accent = self.theme.accent();
+        let style = if self.action { GpuiThemeTextStyle::BODY } else { GpuiThemeTextStyle::CELL };
         let view = self
             .stack
             .read(cx)
             .direction(cx)
-            .row(GpuiThemeTextStyle::CELL.styled_div(true))
+            .row(style.styled_div(true))
             .items_center()
             .gap(ThemeSpace::INLINE)
             .text_color(accent)

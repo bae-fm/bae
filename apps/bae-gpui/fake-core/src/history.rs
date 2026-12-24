@@ -7,7 +7,7 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{BridgeError, BridgeHistoryPlay, BridgeListCountExtra};
-use bae_gpui_bae_kit_services::{HistoryQueries, LibraryListCount};
+use bae_gpui_bae_kit_services::{HistoryCountExtra, HistoryQueries, LibraryListCount};
 
 use crate::list_reads::{live_list_reads, Changes};
 use crate::OwedAnswers;
@@ -49,6 +49,7 @@ impl FakeHistory {
 
     pub(super) fn list(&self, line: &OwedAnswers, member: Option<String>) -> HistoryQueries {
         let key = format!("history {member:?}");
+        let asked = member.clone();
         let answer = {
             let answers = self.answers.clone();
             let failure = self.failure.clone();
@@ -70,11 +71,10 @@ impl FakeHistory {
             move || rows().map(|answer| answer.plays),
             |_, _, _: &[()]| Vec::new(),
             move || {
-                answer().map(|answer| LibraryListCount {
-                    rows: answer.plays.len(),
-                    items: answer.plays.len(),
-                    extra: answer.extra,
-                })
+                let answer = answer()?;
+                let extra = HistoryCountExtra::read_for(asked.as_deref(), answer.extra)
+                    .ok_or_else(|| BridgeError::internal("The test gave another list's count"))?;
+                Ok(LibraryListCount { rows: answer.plays.len(), items: answer.plays.len(), extra })
             },
             None,
         )

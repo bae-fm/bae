@@ -1,6 +1,7 @@
 //! The side pane’s play queue and history.
 
 mod history_page;
+mod history_row_view;
 mod playback_queue;
 mod progress_strip;
 mod queue_now_playing_card;

@@ -17,7 +17,7 @@ impl BridgeDay {
 
 /// One play as History lists it: the track, when it began, the day it was
 /// played and whose it is.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeHistoryPlay {
     pub id: String,
     pub track: BridgeListedTrack,

@@ -100,7 +100,7 @@ pub use downloads::{AppHandleDownloads, Downloads};
 pub use elapsed_anchor::ElapsedAnchor;
 #[cfg(debug_assertions)]
 pub use fixed_queries::fixed_value;
-pub use history_store::{HistoryList, HistoryQueries, HistoryStore};
+pub use history_store::{HistoryCountExtra, HistoryList, HistoryQueries, HistoryStore};
 pub use host_wiring::{BaeHost, HostStartError, HostWiring};
 pub use image_content::ImageContent;
 pub use image_core::ImageCore;
