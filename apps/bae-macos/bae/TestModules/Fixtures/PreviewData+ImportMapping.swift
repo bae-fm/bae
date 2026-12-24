@@ -395,6 +395,7 @@ extension PreviewData {
         records: [BridgeReleaseRecord]? = nil,
         live: BridgeCandidateLiveState? = nil,
         importStatus: BridgeCandidateImportStatus? = nil,
+        takesPicks: Bool = true,
         libraryStatus: BridgeLibraryStatus? = nil,
         album: BridgeDraftAlbum = .new,
         albumPeople: BridgeArtistField? = nil
@@ -417,6 +418,7 @@ extension PreviewData {
                         needsYou: nil
                     ),
                 importStatus: importStatus,
+                takesPicks: takesPicks,
                 stage: .drafting(
                     failure: failure,
                     paneFailure: nil,

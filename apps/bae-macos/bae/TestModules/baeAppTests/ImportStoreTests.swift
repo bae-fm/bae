@@ -103,6 +103,7 @@ private func reads(
                 needsYou: nil
             ),
             importStatus: nil,
+            takesPicks: true,
             stage: .drafting(
                 failure: nil,
                 paneFailure: nil,

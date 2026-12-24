@@ -55,6 +55,7 @@ extension PreviewData {
             records: boardRecords("board-northbound"),
             live: live,
             importStatus: live.import.map { .importing(step: $0) },
+            takesPicks: live.import == nil,
             albumPeople: boardLibraryArtists(northboundArtist)
         )
     }
@@ -94,6 +95,7 @@ extension PreviewData {
             records: boardRecords("board-long-weekend"),
             live: live,
             importStatus: live.import.map { .importing(step: $0) },
+            takesPicks: live.import == nil,
             albumPeople: boardLibraryArtists("The Cold Assassins")
         )
     }
@@ -148,6 +150,7 @@ extension PreviewData {
                 placement: .done,
                 live: BridgeCandidateLiveState(actions: [.revealFolder]),
                 importStatus: .complete(release: release),
+                takesPicks: false,
                 stage: .imported(release: release)
             ),
             draft: CandidateDraft(

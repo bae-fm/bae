@@ -72,6 +72,12 @@ pub enum CandidateImportStatus {
 }
 
 impl CandidateImportStatus {
+    /// Whether an import of the candidate runs or has finished, after which what it would
+    /// import is settled.
+    pub fn import_started(&self) -> bool {
+        matches!(self, Self::Importing { .. } | Self::Complete { .. })
+    }
+
     /// Where a candidate's import stands: the step running now, else what
     /// the last one left in the tables.
     pub fn standing(

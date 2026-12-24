@@ -38,8 +38,7 @@ struct ImportOnlineMetadataBrowser: View, Equatable {
                 == other.panePosition.findOnlineSection
             && one.search == other.search
             && one.error == other.error
-            && MacImportIdentify.isImporting(one)
-                == MacImportIdentify.isImporting(other)
+            && one.head?.takesPicks == other.head?.takesPicks
             && one.live?.needsYou == other.live?.needsYou
     }
 

@@ -28,6 +28,7 @@ pub fn candidate_head(
         placement: BridgeCandidatePanePlacement::Pending { folder_check: None },
         live: BridgeCandidateLiveState { import: None, offers: Vec::new(), needs_you: None },
         import_status: None,
+        takes_picks: true,
         stage: BridgeCandidateStage::Drafting { failure: None, pane_failure: None, opens_on },
     }
 }

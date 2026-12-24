@@ -3,8 +3,7 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeCandidateImportStatus, BridgeCandidateStage, BridgeConfig, BridgeError,
-    BridgeImportCandidateHead, BridgePressingLink,
+    BridgeCandidateStage, BridgeConfig, BridgeError, BridgeImportCandidateHead, BridgePressingLink,
 };
 use bae_gpui_bae_kit_services::{send_command, CandidateIdentifyReads, CommandAnswer, ImageCore};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -206,15 +205,7 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
             pane_failure,
             needs_you: head.and_then(|head| head.live.needs_you),
             pick: pick.clone(),
-            importing: head.is_some_and(|head| {
-                matches!(
-                    head.import_status,
-                    Some(
-                        BridgeCandidateImportStatus::Importing { .. }
-                            | BridgeCandidateImportStatus::Complete { .. }
-                    )
-                )
-            }),
+            importing: head.is_some_and(|head| !head.takes_picks),
             enabled: !previous,
             has_source: false,
             shows_discogs_bar: false,

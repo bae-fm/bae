@@ -581,6 +581,7 @@ impl crate::types::BridgeImportCandidateHead {
             not_cd_rate,
             stage,
         } = head;
+        let takes_picks = !import_status.as_ref().is_some_and(|status| status.import_started());
         Self {
             candidate: crate::types::BridgeFolderCandidate::from_core(
                 candidate,
@@ -589,6 +590,7 @@ impl crate::types::BridgeImportCandidateHead {
             ),
             part_count,
             actionable,
+            takes_picks,
             placement: crate::types::BridgeCandidatePanePlacement::from_core(
                 placement,
                 not_cd_rate,

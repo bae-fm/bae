@@ -260,7 +260,7 @@ extension MacImportIdentify {
             releaseSelectionFailure: importStore.releaseSelectionFailure(
                 forKey: input.key
             ),
-            isImporting: isImporting(candidate),
+            isImporting: candidate.head?.takesPicks == false,
             // The signals the search head carries — the run's while one
             // reads the folder, else the stored ones — feed the form's
             // suggestion pools and its scanning indicator.

@@ -244,6 +244,9 @@ pub struct BridgeImportCandidateHead {
     /// Where the candidate's import stands for the pane: the one running now,
     /// or what the last one left in the tables.
     pub import_status: Option<BridgeCandidateImportStatus>,
+    /// Whether a pick or an answer can still write the candidate's draft: no
+    /// import of it runs or has finished.
+    pub takes_picks: bool,
     pub stage: BridgeCandidateStage,
 }
 
