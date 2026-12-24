@@ -1785,8 +1785,10 @@ page uses only answers to the current request when it assembles a new page
 and keeps showing the previous release while those reads wait.
 The Mac's Storage sheet and a phone's album page read a release's
 storage with a query of their own, named by the release: where its files are,
-the storage actions it offers, what of it waits in the upload queue and where
-its pin or its move to the device stands. A phone's page shows its transfer
+the storage actions it offers, what of it waits in the upload queue, where
+its pin or its move to the device stands and which change is on its way, which
+is its upload while files of it wait in the upload queue and else its pin or
+move while that waits or downloads. A phone's page shows its transfer
 lines from that query and offers Pin or Unpin once the query answers, and a
 query that fails shows why, with Retry. The track list returns the shown
 release's tracks by side, in playing order, with the stars this person gave

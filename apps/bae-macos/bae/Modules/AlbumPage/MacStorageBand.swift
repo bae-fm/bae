@@ -7,7 +7,8 @@ import SwiftUI
 struct StorageBandValues: Sendable {
     let storageState: BridgeReleaseStorageState
     let storageActions: [BridgeReleaseStorageAction]
-    let upload: BridgeReleaseUpload?
+    /// The change on its way, nil when there is none.
+    let change: BridgeStorageRowStatus?
     let transitioning: Bool
     /// Why this device can't play the release, in the current locale, or nil
     /// when it can.
@@ -18,7 +19,7 @@ struct StorageBandValues: Sendable {
     init(_ band: BridgeReleaseStorageBand) {
         storageState = band.storageState
         storageActions = band.storageActions
-        upload = band.upload
+        change = band.change
         transitioning = band.transitioning
         unplayableLine = band.unplayableLine?.localizedLine
         downloadStatus = band.downloadStatus
@@ -48,7 +49,7 @@ struct MacStorageBand: View {
                 MacStorageState(state: storage.storageState)
                 pill
             }
-            if case .waitingForFile(let missing) = storage.upload?.step {
+            if case .uploading(.waitingForFile(let missing)) = storage.change {
                 MacNotice(
                     title: String(localized: "\(missing) is missing"),
                     advice: String(
@@ -76,38 +77,17 @@ struct MacStorageBand: View {
     }
 
     /// The one change on its way: files uploading or waiting to upload, the
-    /// release being pinned or moving to This Mac, each waiting its turn or moving.
+    /// release being pinned or moving to This Mac, each waiting its turn or
+    /// moving. An upload held by a missing original shows as the queued upload
+    /// beside the warning notice that names the file.
     @ViewBuilder
     private var pill: some View {
-        if let transfer {
+        if let change = storage.change {
             MacStorageChip(
                 releaseId: releaseId,
-                status: transfer,
+                status: change,
                 long: true
             )
-        }
-    }
-
-    /// The storage status of the change on its way, drawn by
-    /// `MacStorageChip` with `long`; nil when nothing is moving. Resting states
-    /// and failures show elsewhere in the band. An upload held by a missing
-    /// original shows as the queued upload beside the warning notice that
-    /// names the file.
-    private var transfer: BridgeStorageRowStatus? {
-        if let upload = storage.upload {
-            return .uploading(step: upload.step)
-        }
-        if let download = storage.downloadStatus {
-            switch download {
-            case .queued: return .pinning(step: .queued)
-            case .downloading: return .pinning(step: .running)
-            case .downloaded, .available, .failed: break
-            }
-        }
-        switch storage.moveToThisDevice {
-        case .queued: return .movingToThisDevice(step: .queued)
-        case .making: return .movingToThisDevice(step: .running)
-        case .failed, nil: return nil
         }
     }
 

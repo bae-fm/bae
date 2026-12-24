@@ -54,8 +54,10 @@ impl UploadStep {
     pub fn of_release(raw: &crate::DbReleaseUpload) -> Self {
         match &raw.missing {
             Some(file_name) => Self::WaitingForFile { file_name: file_name.clone() },
-            None if raw.sending > 0 => Self::Sending,
-            None => Self::Queued,
+            None => match UploadProgress::of_release(raw).activity() {
+                UploadActivity::Uploading => Self::Sending,
+                UploadActivity::Queued => Self::Queued,
+            },
         }
     }
 }

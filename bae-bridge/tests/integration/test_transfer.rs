@@ -97,14 +97,12 @@ async fn expect_storage_state(
     expected: ReleaseStorageState,
 ) {
     let status = match expected {
-        ReleaseStorageState::OnOneDevice => {
-            bae_bridge_transfers::BridgeStorageRowStatus::OnOneDevice
-        }
+        ReleaseStorageState::OnOneDevice => bae_bridge_shared::BridgeStorageRowStatus::OnOneDevice,
         ReleaseStorageState::InStorage { pinned: false } => {
-            bae_bridge_transfers::BridgeStorageRowStatus::InStorage
+            bae_bridge_shared::BridgeStorageRowStatus::InStorage
         }
         ReleaseStorageState::InStorage { pinned: true } => {
-            bae_bridge_transfers::BridgeStorageRowStatus::Pinned
+            bae_bridge_shared::BridgeStorageRowStatus::Pinned
         }
     };
     loop {
@@ -658,7 +656,7 @@ async fn the_uploaded_filter_lists_counts_and_sizes_the_uploaded_releases() {
 #[tokio::test]
 async fn sorting_by_storage_orders_the_rows_by_where_their_files_are() {
     use bae_bridge_shared::BridgeSortDirection;
-    use bae_bridge_transfers::{BridgeDownloadEntryStep, BridgeStorageRowStatus};
+    use bae_bridge_shared::{BridgeDownloadEntryStep, BridgeStorageRowStatus};
     bae_util::test_logs::install();
     let tmp = TestFolder::new();
     let mgr = setup_with_cloud(&tmp).await;

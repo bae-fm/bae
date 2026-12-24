@@ -6,7 +6,7 @@ use bae_app_base::test_libraries::{
     insert_local_release_with_files, insert_release, insert_release_with_queued_uploads,
     storage_library, test_album, test_release, TestLibrary,
 };
-use bae_bridge_transfers::BridgeStorageRowStatus as StorageRowStatus;
+use bae_bridge_shared::BridgeStorageRowStatus as StorageRowStatus;
 use bae_records::DbRelease;
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
@@ -429,6 +429,10 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
         >| {
             snapshot.value.as_ref().is_some_and(|band| {
                 band.move_to_this_device == status
+                    && band.change
+                        == status.as_ref().map(|_| StorageRowStatus::MovingToThisDevice {
+                            step: bae_bridge_shared::BridgeDownloadEntryStep::Queued,
+                        })
                     && band.storage_actions.is_empty() == status.is_some()
             })
         }
@@ -460,7 +464,7 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
         "the row shows the move-to-this-device",
         || storage_browse.next(),
         row_shows(StorageRowStatus::MovingToThisDevice {
-            step: bae_bridge_transfers::BridgeDownloadEntryStep::Queued,
+            step: bae_bridge_shared::BridgeDownloadEntryStep::Queued,
         }),
     )
     .await;

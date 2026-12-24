@@ -7,12 +7,15 @@ use crate::types::{
     BridgeMoveToThisDeviceStatus, BridgeReleaseDownloadStatus, BridgeReleaseStorageAction,
     BridgeReleaseStorageState,
 };
-use bae_bridge_shared::{BridgeMessage, BridgeOtherDevice, BridgeReleaseUpload};
+use bae_bridge_shared::{
+    BridgeMessage, BridgeOtherDevice, BridgeReleaseUpload, BridgeStorageRowStatus,
+};
 use bae_records::release_storage::ReleaseBandStorage;
+use bae_records::UploadStep;
 use bae_store::{DbError, Store};
 use bae_transfers::download_entry::QueuedDownloadEntry;
 use bae_transfers::storage_actions::ReleaseStorageActions;
-use bae_transfers::{DownloadEntry, DownloadKind, DownloadStep};
+use bae_transfers::{DownloadEntry, DownloadKind, DownloadStep, ReleaseChange};
 use bae_types::release_storage::ReleaseStorageAction;
 
 // The storage band of the release `release`: its storage, its entry in the
@@ -27,6 +30,8 @@ coven::read!(
             crate::reads::release_storage::storage_actions(actions),
         upload: Option<bae_bridge_shared::BridgeReleaseUpload> =
             crate::reads::release_storage::upload(storage)?,
+        change: Option<bae_bridge_shared::BridgeStorageRowStatus> =
+            crate::reads::release_storage::change(storage, download)?,
         transitioning: bool = crate::reads::release_storage::transitioning(actions),
         unplayable_line: Option<bae_bridge_shared::BridgeMessage> =
             crate::reads::release_storage::unplayable_line(storage)?,
@@ -73,6 +78,16 @@ pub(crate) fn upload(storage: ReleaseBandStorage) -> Result<Option<BridgeRelease
     Ok(storage.upload()?.map(|upload| {
         BridgeReleaseUpload::from_core(bae_views::album_detail::ReleaseUpload::from_raw(upload))
     }))
+}
+
+/// The change on its way, which the Storage sheet states.
+pub(crate) fn change(
+    storage: ReleaseBandStorage,
+    download: Option<QueuedDownloadEntry>,
+) -> Result<Option<BridgeStorageRowStatus>, DbError> {
+    let upload = storage.upload()?.map(|raw| UploadStep::of_release(&raw));
+    let change = ReleaseChange::of_release(upload, entry(download)?.as_ref());
+    Ok(change.map(BridgeStorageRowStatus::from_change))
 }
 
 pub(crate) fn transitioning(actions: ReleaseStorageActions) -> bool {

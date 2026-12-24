@@ -15,6 +15,7 @@ mod outbox_watch;
 mod output_snapshot;
 pub mod queue_counts;
 pub mod queued_releases;
+mod release_change;
 mod release_queue;
 mod release_transfers;
 pub mod storage_actions;
@@ -23,7 +24,7 @@ mod transfers;
 mod upload_progress;
 mod upload_throughput;
 
-pub use download_entry::{DownloadEntry, DownloadKind, DownloadStep};
+pub use download_entry::{DownloadEntry, DownloadKind, DownloadStep, PendingDownloadStep};
 pub use download_snapshot::{
     DownloadPhase, DownloadProgressError, DownloadRate, DownloadRequest, DownloadTransfer,
     DownloadTransferProgress, MoveToThisDeviceTransferProgress, MoveToThisDeviceTransfers,
@@ -43,6 +44,7 @@ pub use output_snapshot::{
 pub use queued_releases::tables;
 use queued_releases::QueuedReleases;
 pub use queued_releases::{ActiveEntry, Finished, RunningOp};
+pub use release_change::ReleaseChange;
 pub use release_queue::{
     transfer_summary, QueueWait, QueuedRelease, ReleaseQueueCounts, ReleaseQueueOp,
     ReleaseQueueProgress, ReleaseQueueRow, TransferCount, TransferStage,

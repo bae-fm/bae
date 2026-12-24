@@ -122,6 +122,7 @@ object BridgeFixtures {
             storageState = BridgeReleaseStorageState.OnOneDevice,
             storageActions = emptyList(),
             upload = null,
+            change = null,
             transitioning = false,
             unplayableLine = null,
             showsTransferLines = showsTransferLines,

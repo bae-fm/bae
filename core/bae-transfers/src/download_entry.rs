@@ -54,6 +54,26 @@ pub enum DownloadStep {
     Failed { error: String },
 }
 
+/// Where a download that has not failed stands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PendingDownloadStep {
+    /// Waiting its turn.
+    Queued,
+    /// Downloading.
+    Running,
+}
+
+impl DownloadStep {
+    /// The step of a download that has not failed; `None` for a failed one.
+    pub fn pending(&self) -> Option<PendingDownloadStep> {
+        match self {
+            Self::Queued => Some(PendingDownloadStep::Queued),
+            Self::Running => Some(PendingDownloadStep::Running),
+            Self::Failed { .. } => None,
+        }
+    }
+}
+
 // Each release's entry in the download queue, by the release.
 coven::fragment!(
     QueuedDownloadEntry complete,

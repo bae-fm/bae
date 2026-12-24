@@ -251,6 +251,7 @@ final class AlbumPinActionsTests: HostedTestCase {
             storageState: .inStorage(pinned: pinned),
             storageActions: [pinned ? .unpin : .pin],
             upload: nil,
+            change: nil,
             transitioning: false,
             unplayableLine: nil,
             showsTransferLines: false,

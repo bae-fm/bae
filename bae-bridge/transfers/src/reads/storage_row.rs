@@ -1,17 +1,14 @@
 //! A Storage Manager row: the release's half and its album's, and what its
 //! storage state shows.
 
-use crate::types::{
-    BridgeAlbum, BridgeDownloadEntryStep, BridgeReleaseSummary, BridgeStorageRowStatus,
-    BridgeUploadStep,
-};
+use crate::types::{BridgeAlbum, BridgeReleaseSummary, BridgeStorageRowStatus};
 use bae_records::records::fragments::AlbumSummary;
 use bae_records::release_storage::ReleaseStorage;
 use bae_records::UploadStep;
 use bae_store::DbError;
 use bae_transfers::download_entry::QueuedDownloadEntry;
 use bae_transfers::storage_actions::ReleaseStorageActions;
-use bae_transfers::{DownloadEntry, DownloadKind, DownloadStep};
+use bae_transfers::{DownloadEntry, DownloadKind, DownloadStep, ReleaseChange};
 use bae_views::fragments::StoragePlace;
 
 // Each release of the Storage Manager's list as its row shows it: where it
@@ -165,24 +162,15 @@ fn status_of(
             let Some(step) = upload else {
                 return Err("the listing says an upload waits but the queue holds none".into());
             };
-            BridgeStorageRowStatus::Uploading { step: BridgeUploadStep::from_core(step) }
+            BridgeStorageRowStatus::from_change(ReleaseChange::Uploading { step })
         }
         (StoragePlace::Pinning, Some(DownloadEntry { kind, step }), _) => {
-            let step = match step {
-                DownloadStep::Queued => BridgeDownloadEntryStep::Queued,
-                DownloadStep::Running => BridgeDownloadEntryStep::Running,
-                DownloadStep::Failed { .. } => {
-                    return Err(
-                        "the listing says a download waits but the queue holds a failure".into()
-                    )
-                }
+            let Some(step) = step.pending() else {
+                return Err(
+                    "the listing says a download waits but the queue holds a failure".into()
+                );
             };
-            match kind {
-                DownloadKind::Pin => BridgeStorageRowStatus::Pinning { step },
-                DownloadKind::MoveToThisDevice => {
-                    BridgeStorageRowStatus::MovingToThisDevice { step }
-                }
-            }
+            BridgeStorageRowStatus::from_change(ReleaseChange::Downloading { kind, step })
         }
         (StoragePlace::Pinning, ..) => {
             return Err("the listing says a download waits but the queue holds none".into())

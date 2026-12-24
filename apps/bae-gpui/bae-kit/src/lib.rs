@@ -251,17 +251,18 @@ pub use bae_bridge_shared::{
     BridgeCreditLine, BridgeFile, BridgeSortDirection,
 };
 pub use bae_bridge_shared::{
-    BridgeSortCriterion, BridgeSortField, BridgeTrackList, BridgeTrackRow, BridgeWorkSummary,
+    BridgeDownloadEntryStep, BridgeReleaseUpload, BridgeStorageRowStatus, BridgeUploadActivity,
+    BridgeUploadProgress, BridgeUploadStep,
 };
 pub use bae_bridge_shared::{
-    BridgeReleaseUpload, BridgeUploadActivity, BridgeUploadProgress, BridgeUploadStep,
+    BridgeSortCriterion, BridgeSortField, BridgeTrackList, BridgeTrackRow, BridgeWorkSummary,
 };
-pub use bae_bridge_transfers::{BridgeDownloadEntryStep, BridgeDownloadKind};
+pub use bae_bridge_transfers::BridgeDownloadKind;
 pub use bae_bridge_transfers::{
     BridgeHeldStorageSelection, BridgeReleaseQueueRun, BridgeReleaseSummary, BridgeStorageFilter,
-    BridgeStorageInspector, BridgeStorageRow, BridgeStorageRowStatus, BridgeStorageSelection,
-    BridgeStorageSoleRelease, BridgeStorageSort, BridgeStorageSortField, BridgeTransfers,
-    BridgeTransfersListCountExtra, BridgeUploadQueueRun,
+    BridgeStorageInspector, BridgeStorageRow, BridgeStorageSelection, BridgeStorageSoleRelease,
+    BridgeStorageSort, BridgeStorageSortField, BridgeTransfers, BridgeTransfersListCountExtra,
+    BridgeUploadQueueRun,
 };
 
 pub use bae_bridge_transfers::{

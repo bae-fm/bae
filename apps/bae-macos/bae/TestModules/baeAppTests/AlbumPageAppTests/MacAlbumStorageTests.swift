@@ -32,15 +32,7 @@ struct MacAlbumStorageTests {
         var uploading = resting
         uploading.storageActions = []
         uploading.transitioning = true
-        uploading.upload = BridgeReleaseUpload(
-            progress: BridgeUploadProgress(
-                queued: 0,
-                uploading: 1,
-                activity: .uploading
-            ),
-            summary: [],
-            step: .sending
-        )
+        uploading.change = .uploading(step: .sending)
         let (reads, deliver) = AsyncStream.makeStream(
             of: BridgeReleaseStorageBand.self
         )

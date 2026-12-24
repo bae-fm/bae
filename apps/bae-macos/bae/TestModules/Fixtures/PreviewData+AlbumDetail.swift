@@ -205,6 +205,7 @@ extension BridgeReleaseStorageBand {
         storageState: .onOneDevice,
         storageActions: [],
         upload: nil,
+        change: nil,
         transitioning: false,
         unplayableLine: nil,
         showsTransferLines: false,

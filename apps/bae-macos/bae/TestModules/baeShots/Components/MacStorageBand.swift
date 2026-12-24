@@ -25,21 +25,19 @@ extension ShotScene {
         storageBand(
             "mac.component.storage-band.uploading",
             state: .onOneDevice,
-            upload: shotUpload(queued: 0, uploading: 1, step: .sending),
+            change: .uploading(step: .sending),
             height: 90
         ),
         storageBand(
             "mac.component.storage-band.files-waiting",
             state: .onOneDevice,
-            upload: shotUpload(queued: 3, uploading: 0, step: .queued),
+            change: .uploading(step: .queued),
             height: 90
         ),
         storageBand(
             "mac.component.storage-band.original-missing",
             state: .onOneDevice,
-            upload: shotUpload(
-                queued: 3,
-                uploading: 0,
+            change: .uploading(
                 step: .waitingForFile(fileName: "disc 2.flac")
             ),
             height: 150
@@ -47,11 +45,13 @@ extension ShotScene {
         storageBand(
             "mac.component.storage-band.pin-queued",
             download: .queued,
+            change: .pinning(step: .queued),
             height: 120
         ),
         storageBand(
             "mac.component.storage-band.pinning",
             download: .downloading,
+            change: .pinning(step: .running),
             height: 90
         ),
         storageBand(
@@ -62,11 +62,13 @@ extension ShotScene {
         storageBand(
             "mac.component.storage-band.queued-to-move-to-this-mac",
             move: .queued,
+            change: .movingToThisDevice(step: .queued),
             height: 90
         ),
         storageBand(
             "mac.component.storage-band.moving-to-this-mac",
             move: .making,
+            change: .movingToThisDevice(step: .running),
             height: 90
         ),
         storageBand(
@@ -84,9 +86,9 @@ extension ShotScene {
     private static func storageBand(
         _ id: String,
         state: BridgeReleaseStorageState = .inStorage(pinned: false),
-        upload: BridgeReleaseUpload? = nil,
         download: BridgeReleaseDownloadStatus? = nil,
         move: BridgeMoveToThisDeviceStatus? = nil,
+        change: BridgeStorageRowStatus? = nil,
         playability: BridgeReleasePlayability = .playable,
         height: CGFloat
     ) -> ShotScene {
@@ -101,9 +103,10 @@ extension ShotScene {
             let band = BridgeReleaseStorageBand(
                 storageState: state,
                 storageActions: [.pin, .moveToThisDevice],
-                upload: upload,
-                transitioning: upload != nil || download == .downloading
-                    || move == .queued || move == .making,
+                upload: nil,
+                change: change,
+                transitioning: change != nil
+                    && change != .pinning(step: .queued),
                 unplayableLine: bridgeReleasePlayabilityLine(
                     playability: playability
                 ),

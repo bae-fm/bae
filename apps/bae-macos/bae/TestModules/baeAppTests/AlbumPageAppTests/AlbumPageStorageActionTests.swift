@@ -29,7 +29,8 @@ struct AlbumPageStorageActionTests {
             then: band(
                 .inStorage(pinned: false),
                 actions: [.pin],
-                download: .queued
+                download: .queued,
+                change: .pinning(step: .queued)
             )
         ) { run, sheet in
             let pin = try await run.layerControl(containing: "Pin", "Pin")
@@ -56,7 +57,8 @@ struct AlbumPageStorageActionTests {
             band(
                 .inStorage(pinned: false),
                 actions: [.pin],
-                download: .queued
+                download: .queued,
+                change: .pinning(step: .queued)
             ),
             then: band(.inStorage(pinned: false), actions: [.pin])
         ) { run, _ in
@@ -199,7 +201,8 @@ struct AlbumPageStorageActionTests {
             then: band(
                 .inStorage(pinned: false),
                 actions: [.pin],
-                download: .queued
+                download: .queued,
+                change: .pinning(step: .queued)
             )
         ) { run, _ in
             _ = try await run.layerElement("Could not pin")
@@ -308,20 +311,23 @@ extension AlbumPageStorageActionTests {
     private func band(
         _ state: BridgeReleaseStorageState,
         actions: [BridgeReleaseStorageAction],
-        download: BridgeReleaseDownloadStatus? = nil
+        download: BridgeReleaseDownloadStatus? = nil,
+        change: BridgeStorageRowStatus? = nil
     ) -> BridgeReleaseStorageBand {
-        Self.band(state, actions: actions, download: download)
+        Self.band(state, actions: actions, download: download, change: change)
     }
 
     private static func band(
         _ state: BridgeReleaseStorageState,
         actions: [BridgeReleaseStorageAction],
-        download: BridgeReleaseDownloadStatus? = nil
+        download: BridgeReleaseDownloadStatus? = nil,
+        change: BridgeStorageRowStatus? = nil
     ) -> BridgeReleaseStorageBand {
         var band = BridgeReleaseStorageBand.fakeOnOneDevice
         band.storageState = state
         band.storageActions = actions
         band.downloadStatus = download
+        band.change = change
         return band
     }
 }
