@@ -53,7 +53,11 @@ async fn bar(app: &FakeApp, asked: &Asked) -> HarnessWindow {
                     stack: stack.clone(),
                     select: Rc::new(|_, _, _| {}),
                 }),
-                action: Some(ImportAction { retry: false, import: Rc::new(asked.press("import")) }),
+                action: Some(ImportAction {
+                    retry: false,
+                    enabled: true,
+                    import: Rc::new(asked.press("import")),
+                }),
             }),
             theme: theme(),
         }

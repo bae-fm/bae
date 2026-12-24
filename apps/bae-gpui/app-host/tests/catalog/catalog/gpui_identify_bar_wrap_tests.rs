@@ -47,7 +47,11 @@ impl Render for Pane {
             end: IdentifyBarEnd::Import(ImportCommit {
                 untitled_tracks: 2,
                 destination: Some(destination),
-                action: Some(ImportAction { retry: false, import: Rc::new(|_, _| {}) }),
+                action: Some(ImportAction {
+                    retry: false,
+                    enabled: true,
+                    import: Rc::new(|_, _| {}),
+                }),
             }),
             theme: theme(),
         }
