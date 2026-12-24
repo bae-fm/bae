@@ -1,6 +1,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{BridgeAudioFormat, BridgeFile, BridgeFileKind};
+use bae_gpui_bae_kit_views::focus::kept_focus;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use bae_gpui_storage_manager::GpuiFileDetails;
 use gpui::{div, px, AnyElement, App, ParentElement, Styled, Window};
@@ -44,9 +45,8 @@ fn file(name: &str, size: u64) -> BridgeFile {
 
 fn draw(file: BridgeFile, window: &mut Window, cx: &mut App) -> AnyElement {
     let look = BaeShotLook::COMPONENT;
-    let focus = window.use_keyed_state("file-details-close", cx, |_, cx| cx.focus_handle());
-    let details =
-        GpuiFileDetails { file, close_focus: focus.read(cx).clone(), on_close: Rc::new(|_, _| ()) }
-            .element(look.theme(), &look.strings(), window, cx);
+    let focus = kept_focus("file-details-close", window, cx);
+    let details = GpuiFileDetails { file, close_focus: focus, on_close: Rc::new(|_, _| ()) }
+        .element(look.theme(), &look.strings(), window, cx);
     preview(div().w(px(440.)).child(details))
 }

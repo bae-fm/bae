@@ -11,8 +11,9 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
-    error_details_alert, view_work_counter::ViewWorkCounter, GpuiErrorDetailsText, GpuiNotice,
-    NoticeAction, NoticeDetails, NoticeHeading, NoticeLook, NoticeOpening, Presentations,
+    error_details_alert, focus::kept_focus, view_work_counter::ViewWorkCounter,
+    GpuiErrorDetailsText, GpuiNotice, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook,
+    NoticeOpening, Presentations,
 };
 use bae_gpui_components::GpuiContentUnavailable;
 use bae_gpui_library_kit::{
@@ -357,10 +358,7 @@ fn row_builder<Row: BrowseSummaryDisplay, H: ImageCore>(
             None => (ElementId::from(("person-loading", position)), LibraryRowFace::Loading),
             Some((person_id, name, image)) => {
                 let id = ElementId::from(person_id.clone());
-                let focus = window
-                    .use_keyed_state(id.clone(), cx, |_, cx| cx.focus_handle())
-                    .read(cx)
-                    .clone();
+                let focus = kept_focus(id.clone(), window, cx);
                 let selected = Row::picked(session.read(cx)) == Some(&*person_id);
                 let session = session.clone();
                 let perform = Rc::new(move |_: &mut Window, cx: &mut App| {

@@ -1,6 +1,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{BridgeCountLabel, BridgeTransferCount, BridgeTransferStage};
+use bae_gpui_bae_kit_views::focus::kept_focus;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use bae_gpui_storage_manager::{GpuiTransferSummary, StorageTransferKind};
 use gpui::{div, AnyElement, App, IntoElement, ParentElement, Styled, Window};
@@ -43,12 +44,12 @@ fn draw(
         .collect();
     let reading = reading(96_000_000, 221_200_000, 6_400_000, 96. / 221.2);
     let readout = readout(kind, reading, window, cx);
-    let focus = window.use_keyed_state("transfer-summary-cancel", cx, |_, cx| cx.focus_handle());
+    let focus = kept_focus("transfer-summary-cancel", window, cx);
     let summary = GpuiTransferSummary {
         id: "transfer-summary-cancel".into(),
         counts,
         readout: Some(readout.into_any_element()),
-        cancel_focus: focus.read(cx).clone(),
+        cancel_focus: focus,
         on_cancel: Rc::new(|_, _| ()),
     }
     .element(look.theme(), &look.strings(), window, cx);
