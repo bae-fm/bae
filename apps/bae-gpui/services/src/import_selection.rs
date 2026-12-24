@@ -45,16 +45,29 @@ impl SelectionGesture {
 struct Picked {
     /// The release picked last, which the arrow keys move from.
     cursor: Vec<u8>,
-    /// The release picked last without Shift.
-    anchor: Vec<u8>,
-    /// The releases the last Shift gesture selected from `anchor`, which the next one's range
-    /// replaces.
-    range: ImportKeys,
+    /// Where the next Shift gesture starts. None once a change of view takes that release out
+    /// of the selection.
+    shift: Option<ShiftRange>,
 }
 
 impl Picked {
     fn at(release: Vec<u8>) -> Self {
-        Self { cursor: release.clone(), anchor: release, range: Vec::new() }
+        Self { cursor: release.clone(), shift: Some(ShiftRange::at(release)) }
+    }
+}
+
+#[derive(Clone)]
+struct ShiftRange {
+    /// The release picked last without Shift.
+    anchor: Vec<u8>,
+    /// The releases the last Shift gesture selected from `anchor`, which the next one's range
+    /// replaces.
+    selected: ImportKeys,
+}
+
+impl ShiftRange {
+    fn at(anchor: Vec<u8>) -> Self {
+        Self { anchor, selected: Vec::new() }
     }
 }
 
@@ -83,8 +96,7 @@ pub struct ImportSelection {
     on_cancel_error: Rc<dyn Fn(BridgeError)>,
     request: Option<BridgeImportListRequest>,
     keys: BTreeSet<Vec<u8>>,
-    /// None after Select All, after several releases are selected at once, and once the anchor
-    /// leaves the selection.
+    /// None after Select All and after several releases are selected at once.
     picked: Option<Picked>,
     summary: Option<BridgeSelectionSummary>,
     query: Option<ImportSelectionQuery>,
@@ -243,16 +255,17 @@ impl ImportSelection {
         };
         let mut picked = self.picked.take().unwrap_or_else(|| Picked::at(key.clone()));
         picked.cursor = key.clone();
-        let answer = (self.list.keys_between)(request, picked.anchor.clone(), key);
+        let shift = picked.shift.get_or_insert_with(|| ShiftRange::at(key.clone()));
+        let answer = (self.list.keys_between)(request, shift.anchor.clone(), key);
         self.picked = Some(picked);
         self.read_keys(answer, cx, |selection, range, cx| {
             let mut keys = selection.keys.clone();
             let mut picked = selection.picked.clone();
-            if let Some(picked) = &mut picked {
-                for key in &picked.range {
+            if let Some(shift) = picked.as_mut().and_then(|picked| picked.shift.as_mut()) {
+                for key in &shift.selected {
                     keys.remove(key);
                 }
-                picked.range = range.clone();
+                shift.selected = range.clone();
             }
             keys.extend(range);
             selection.replace(keys, picked, cx);
@@ -281,11 +294,10 @@ impl ImportSelection {
         for key in removed {
             keys.remove(key);
         }
-        let mut picked = self.picked.clone().filter(|picked| !removed.contains(&picked.anchor));
+        // The arrow keys stay on the release picked last: core finds whether the list shows it.
+        let mut picked = self.picked.clone();
         if let Some(picked) = &mut picked {
-            if removed.contains(&picked.cursor) {
-                picked.cursor = picked.anchor.clone();
-            }
+            picked.shift = picked.shift.take().filter(|shift| !removed.contains(&shift.anchor));
         }
         self.replace(keys, picked, cx);
     }

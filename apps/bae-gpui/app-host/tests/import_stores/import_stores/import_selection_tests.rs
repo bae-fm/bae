@@ -471,21 +471,38 @@ fn selecting_several_releases_at_once_picks_none(cx: &mut TestAppContext) {
     test.check();
 }
 
-/// Removing the release picked last moves the arrow keys back to the one picked last without
-/// Shift, and removing that one leaves none picked.
-#[gpui::test]
-fn removing_a_picked_release(cx: &mut TestAppContext) {
-    let test = Test::on_list(cx, ranges(&[(SHOWN, OTHER, &[SHOWN, OTHER])]));
-    test.pick(SHOWN, SelectionGesture::Replace, cx);
+/// A selection of [`HIDDEN`] and the range a Shift gesture selected from [`SHOWN`] to
+/// [`OTHER`].
+fn shift_picked(cx: &mut TestAppContext) -> Test {
+    let answers = [(SHOWN, OTHER, &[SHOWN, OTHER][..]), (CLICKED, CLICKED, &[CLICKED][..])];
+    let test = Test::on_list(cx, ranges(&answers));
+    test.select(&[HIDDEN], cx);
+    test.pick(SHOWN, SelectionGesture::Set { selected: true }, cx);
     test.pick(OTHER, SelectionGesture::Extend, cx);
     test.settle(cx);
-    test.remove(OTHER, cx);
-    test.assert_moves_from(&[SHOWN], cx);
+    test
+}
 
-    test.select(&[HIDDEN, OTHER], cx);
-    test.pick(CLICKED, SelectionGesture::Set { selected: true }, cx);
-    test.remove(CLICKED, cx);
-    test.assert_moves_from(&[HIDDEN, OTHER], cx);
+/// A change of view that hides the release picked last leaves the arrow keys on it: core finds
+/// that the list doesn't show it.
+#[gpui::test]
+fn hiding_the_release_picked_last_keeps_it_for_the_arrows(cx: &mut TestAppContext) {
+    let test = shift_picked(cx);
+    test.remove(OTHER, cx);
+    test.assert_keys(&[HIDDEN, SHOWN], cx);
+    test.assert_moves_from(&[OTHER], cx);
+    test.check();
+}
+
+/// With the release picked without Shift hidden, a Shift gesture selects its own release alone.
+#[gpui::test]
+fn hiding_the_shift_anchor_keeps_the_release_picked_last(cx: &mut TestAppContext) {
+    let test = shift_picked(cx);
+    test.remove(SHOWN, cx);
+    test.assert_moves_from(&[OTHER], cx);
+    test.pick(CLICKED, SelectionGesture::Extend, cx);
+    test.settle(cx);
+    test.assert_keys(&[HIDDEN, OTHER, CLICKED], cx);
     test.check();
 }
 
