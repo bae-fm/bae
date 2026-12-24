@@ -64,7 +64,6 @@ extension WorkBudgets {
         openDraftFailureDetailsExceptions,
         openFindOnlineFailureDetailsExceptions,
         importOverTypedTitleExceptions,
-        importTwiceOverTypedTitleExceptions,
         importOverTypedLabelExceptions,
         removeLabelWithRefusedTextExceptions,
     ]
@@ -248,31 +247,23 @@ extension WorkBudgets {
         )
     }
 
-    static let importOverTypedTitleExceptions = exceptions(
-        of: .importPane(.importOverTypedTitle),
-        [
-            (
-                "The title's field runs as Import takes its focus and as the stored title arrives, and the pane's part runs as the title is stored and as the import starts.",
-                [
-                    "CommittedTextField": [.body: 2],
-                    "SplitPart": [.body: 2],
-                ]
-            )
-        ]
-    )
-
-    static let importTwiceOverTypedTitleExceptions = exceptions(
-        of: .importPane(.importTwiceOverTypedTitle),
-        [
-            (
-                "The title's field runs as Import takes its focus and as the stored title arrives, and the pane's part runs as the title is stored and as the import starts.",
-                [
-                    "CommittedTextField": [.body: 2],
-                    "SplitPart": [.body: 2],
-                ]
-            )
-        ]
-    )
+    static let importOverTypedTitleExceptions = [
+        ImportPaneInteraction.importOverTypedTitle, .importTwiceOverTypedTitle,
+    ]
+    .flatMap {
+        exceptions(
+            of: .importPane($0),
+            [
+                (
+                    "The title's field runs as Import takes its focus and as the stored title arrives, and the pane's part runs as the title is stored and as the import starts.",
+                    [
+                        "CommittedTextField": [.body: 2],
+                        "SplitPart": [.body: 2],
+                    ]
+                )
+            ]
+        )
+    }
 
     static let importOverTypedLabelExceptions = exceptions(
         of: .importPane(.importOverTypedLabel),
