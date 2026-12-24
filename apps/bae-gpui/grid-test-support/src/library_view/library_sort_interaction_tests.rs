@@ -6,7 +6,9 @@ use bae_gpui_bae_kit::{
     BridgeArtistSummary, BridgeComposerSortField, BridgeSortDirection, BridgeSortField,
 };
 use bae_gpui_services::ui_store::LibraryBrowserMode::Artists;
-use bae_gpui_work_budgets::{library_press, library_unshown_sort_saved};
+use bae_gpui_work_budgets::{
+    library_albums_sorted_from_menu, library_press, library_unshown_sort_saved,
+};
 use gpui::TestAppContext;
 
 use super::stage::{Fixture, LibraryStage};
@@ -50,7 +52,7 @@ async fn field_menu_sorts_by_artist(cx: &mut TestAppContext) {
     let mut stage = LibraryStage::open(Fixture::default(), cx).await;
     stage.click_named("Date added");
 
-    stage.within(library_press("Sort the albums by artist", 4), |stage| {
+    stage.within(library_albums_sorted_from_menu(), |stage| {
         stage.click_named("Artist");
     });
 

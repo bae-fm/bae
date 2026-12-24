@@ -9,6 +9,17 @@ pub fn library_press(interaction: &'static str, answers: usize) -> WorkBudget {
         .allow_draws(2 + answers, "GPUI draws the press, the release and each answer")
 }
 
+/// A sort of the albums from a line of the sort's menu that covers the grid's cards. The card
+/// under the pointer shows its options button once the menu closes, and the sort puts another
+/// card there.
+pub fn library_albums_sorted_from_menu() -> WorkBudget {
+    WorkBudget::discrete("library-albums-sorted-from-menu").allow_draws(
+        7,
+        "GPUI draws the test's look for the line, the press, the release, the hovered card, the \
+         saved sort, the sorted albums and the card then hovered",
+    )
+}
+
 /// The open album leaving the library with no press in this window: GPUI draws each answer that
 /// the window shows once.
 pub fn library_open_album_leaves() -> WorkBudget {
