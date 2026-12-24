@@ -2,7 +2,7 @@
 //! does, as the Mac's `HistoryPaneInteractionTests` states them.
 
 use gpui::{Modifiers, TestAppContext};
-use std::{cell::RefCell, rc::Rc, time::Duration};
+use std::time::Duration;
 
 use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeTrackList};
 use bae_gpui_work_budgets::{
@@ -11,7 +11,6 @@ use bae_gpui_work_budgets::{
 };
 
 use super::history_stage::{give_three, menu, play, three_plays, title, Stage, NOON, OTHER};
-use crate::test_strings::strings_reporting;
 
 fn titles(numbers: &[usize]) -> Vec<String> {
     numbers.iter().map(|number| title(*number)).collect()
@@ -118,29 +117,6 @@ async fn a_device_without_a_zone_shows_dates_and_no_times(_cx: &mut TestAppConte
 
     assert!(!stage.shows("Today") && !stage.shows("11:59\u{202f}AM"));
     assert!(stage.shows("Thursday, January 1, 2026"));
-    stage.finish();
-}
-
-#[gpui::test]
-async fn a_play_whose_time_cannot_be_worded_says_so(_cx: &mut TestAppContext) {
-    let bugs = Rc::<RefCell<Vec<String>>>::default();
-    let reported = bugs.clone();
-    let strings = strings_reporting("en-US", move |bug| reported.borrow_mut().push(bug.to_owned()));
-    let mut stage = Stage::open_with(strings, |history| {
-        let mut unworded = play(1, "member-1", 1, true);
-        unworded.started_at = i64::MAX;
-        history.give(None, vec![unworded], menu(None));
-    })
-    .await;
-
-    let row = stage.words(&title(1));
-    let painted = stage.window.input.painted_texts();
-    let (said, place) = painted
-        .iter()
-        .find(|(words, _)| words.starts_with("Some"))
-        .unwrap_or_else(|| panic!("the row says why it has no time: {painted:?}"));
-    assert!(place.right() < row.left(), "{said} at {place:?} runs into the row at {row:?}");
-    assert_eq!(*bugs.borrow(), ["The clock time is outside the supported dates"]);
     stage.finish();
 }
 

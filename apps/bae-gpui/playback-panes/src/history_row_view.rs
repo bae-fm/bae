@@ -1,7 +1,6 @@
 use bae_gpui_album_tracks::{GpuiTrackRow, TrackRowLead, TrackRowLift, TrackRowListed};
 use bae_gpui_bae_kit::{
     strings::{HistoryWords, Strings},
-    text,
     text_direction::TextDirection,
     theme::ThemeSpace,
     BridgeHistoryPlay, BridgeTrackList, ImageTurn,
@@ -14,7 +13,8 @@ use bae_gpui_library_kit::{DrawnTrack, ListedTrackActions, ListedTrackRow, Track
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave};
 use gpui::{
     div, px, ClickEvent, Context, ElementId, Entity, FocusHandle, InteractiveElement, IntoElement,
-    ParentElement, Pixels, Render, Role, StatefulInteractiveElement, Styled, Subscription, Window,
+    ParentElement, Pixels, Render, Role, SharedString, StatefulInteractiveElement, Styled,
+    Subscription, Window,
 };
 
 /// The width of the column the plays' times hang in, left of the covers.
@@ -153,18 +153,14 @@ where
             let id = ElementId::Name(format!("history-play-{}-row", self.play.id).into());
             // History is a record of past plays: it marks no playing track.
             let mut row = GpuiTrackRow::listed(id, &track, None, listed, strings);
-            // Without the device's time zone a play shows no time. A start that
-            // names no time of day says so, and the strings report it.
-            let width = TIME_WIDTH;
-            row.lead = match zone.as_ref() {
-                None => TrackRowLead::Hanging { text: None, width },
-                Some(zone) => match HistoryWords::time(self.play.started_at, zone, strings) {
-                    Some(time) => TrackRowLead::Hanging { text: Some(time.into()), width },
-                    None => TrackRowLead::HangingFailure {
-                        words: text!(strings, Core, "core.error.category.internal").into(),
-                        width,
-                    },
-                },
+            row.lead = TrackRowLead::Hanging {
+                // Without the device's time zone a play shows no time. A start
+                // that names no time of day shows none, and the strings report it.
+                text: zone
+                    .as_ref()
+                    .and_then(|zone| HistoryWords::time(self.play.started_at, zone, strings))
+                    .map(SharedString::from),
+                width: TIME_WIDTH,
             };
             row.hover = self.hover;
             row.picked = self.drawn.picked;

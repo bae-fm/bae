@@ -9,7 +9,7 @@ use std::{
 
 use bae_gpui_bae_kit::{
     line_clock::LineNow,
-    strings::{DesktopTimeZone, Strings},
+    strings::DesktopTimeZone,
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeDay, BridgeHistoryMember, BridgeHistoryPlay, BridgeHistoryShown, BridgeListCountExtra,
     BridgeMemberRef, BridgePlayOutcome,
@@ -138,11 +138,6 @@ pub(super) fn give_three(history: &FakeHistory) {
 impl Stage {
     /// Open the page over a core whose history `give` fills.
     pub(super) async fn open(give: impl FnOnce(&FakeHistory)) -> Self {
-        Self::open_with(english(), give).await
-    }
-
-    /// [`Self::open`] with the page's rows worded by `strings`.
-    pub(super) async fn open_with(strings: Strings, give: impl FnOnce(&FakeHistory)) -> Self {
         let mut window = ComponentWindow::open(|window, cx| {
             focus::bind_keys(cx);
             let theme = GpuiWindowTheme::fixed(
@@ -173,23 +168,16 @@ impl Stage {
             .cx
             .update(|cx| {
                 view.update(cx, |pane, window, cx| {
-                    let TrackActionsFixture {
-                        actions,
-                        ui,
-                        library,
-                        unanswered,
-                        strings: worded,
-                        ..
-                    } = TrackActionsFixture::new(
-                        handle.clone(),
-                        host,
-                        preset,
-                        pane.stack.clone(),
-                        pane.theme.clone(),
-                        window,
-                        cx,
-                    );
-                    worded.update(cx, |worded, _| *worded = strings);
+                    let TrackActionsFixture { actions, ui, library, unanswered, .. } =
+                        TrackActionsFixture::new(
+                            handle.clone(),
+                            host,
+                            preset,
+                            pane.stack.clone(),
+                            pane.theme.clone(),
+                            window,
+                            cx,
+                        );
                     let (store, list) = HistoryStore::new(
                         move |member| library.history_list(member),
                         unanswered.clone(),

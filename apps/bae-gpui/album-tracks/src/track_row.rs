@@ -44,12 +44,6 @@ pub enum TrackRowLead {
         text: Option<SharedString>,
         width: Pixels,
     },
-    /// Why a hanging row has no value, in [`Self::Hanging`]'s column, cut to
-    /// its width with an ellipsis.
-    HangingFailure {
-        words: SharedString,
-        width: Pixels,
-    },
     None,
 }
 
@@ -313,36 +307,32 @@ impl GpuiTrackRow {
         // header above the list: on the album page and a page's rows by the
         // inset, and in a hanging row by the lead and its gap.
         let hanging = match &lead {
-            TrackRowLead::Hanging { width, .. } | TrackRowLead::HangingFailure { width, .. } => {
-                Some(Self::hang(*width))
-            }
+            TrackRowLead::Hanging { width, .. } => Some(Self::hang(*width)),
             TrackRowLead::Position { .. } | TrackRowLead::None => None,
         };
         let inset_bleed = if bleed || !shows_cover { Self::INSET } else { px(0.) };
         let start_bleed = hanging.unwrap_or(inset_bleed);
         let start_inset = if hanging.is_some() { px(0.) } else { Self::INSET };
 
-        let hung = |words: SharedString, width: Pixels, cx: &App| {
-            let style = GpuiThemeTextStyle::DETAIL;
-            labelled_text("track-number", words, style.styled_div(true), cx)
-                .font(style.tabular_font())
-                .flex_none()
-                .w(width)
-                .when(!direction.is_rtl(), Styled::text_right)
-                .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-        };
         let lead = match lead {
             TrackRowLead::Position { number, width, actions } => Some(
                 GpuiTrackLead { number, current, hover, width }
                     .element(actions, theme, strings, cx),
             ),
             TrackRowLead::Hanging { text, width } => Some(match text {
-                Some(text) => hung(text, width, cx).whitespace_nowrap().into_any_element(),
+                Some(text) => {
+                    let style = GpuiThemeTextStyle::DETAIL;
+                    labelled_text("track-number", text, style.styled_div(true), cx)
+                        .font(style.tabular_font())
+                        .flex_none()
+                        .w(width)
+                        .whitespace_nowrap()
+                        .when(!direction.is_rtl(), Styled::text_right)
+                        .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
+                        .into_any_element()
+                }
                 None => div().flex_none().w(width).into_any_element(),
             }),
-            TrackRowLead::HangingFailure { words, width } => {
-                Some(hung(words, width, cx).truncate().into_any_element())
-            }
             TrackRowLead::None => None,
         };
         let cover = cover_ref.map(|image| {
