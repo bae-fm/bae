@@ -6,7 +6,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `IosInvite` while sync shares the library, while it waits for this
-    /// device to be online, and with the code.
+    /// device to be online, with the code, and while sync holds the invite.
     static let iosInviteScenes: [ShotScene] = [
         component("ios.component.invite.sharing") {
             IosInvite(
@@ -29,6 +29,13 @@ extension ShotScene {
         component("ios.component.invite.code") {
             IosInvite(
                 stage: .code("CVI1-ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"),
+                onCancel: {},
+                extra: {}
+            )
+        },
+        component("ios.component.invite.held") {
+            IosInvite(
+                stage: .held(why: Text(verbatim: "Cloud request failed"), details: {}),
                 onCancel: {},
                 extra: {}
             )

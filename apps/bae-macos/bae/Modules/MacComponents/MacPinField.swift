@@ -73,9 +73,7 @@ public struct MacPinField: View {
                 )
             }
             if let error {
-                Text(verbatim: error)
-                    .themeText(.detail)
-                    .foregroundStyle(Theme.danger)
+                MacErrorLine(error)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }

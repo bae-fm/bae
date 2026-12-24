@@ -152,6 +152,9 @@ enum class Interaction(
     /** Confirming asks core to end the invite and takes its row from People. */
     CONFIRM_INVITE_CANCEL,
 
+    /** Details on a held invite's dialog opens the error behind its reason. */
+    SHOW_HELD_INVITE_DETAILS,
+
     /** Show code on the Sync page reveals the restore code. */
     SHOW_RESTORE_CODE,
 

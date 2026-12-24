@@ -151,9 +151,7 @@ struct MacFileNameField<Piece: SaveNamePiece>: View {
             .alignmentGuide(.lastTextBaseline) { $0[.bottom] }
             switch note {
             case .invalid(let error):
-                Text(error.message)
-                    .themeText(.detail)
-                    .foregroundStyle(Theme.danger)
+                MacErrorLine(error.message)
             case .preview(let parts):
                 let name = parts.map(\.localizedText).joined()
                 Text(

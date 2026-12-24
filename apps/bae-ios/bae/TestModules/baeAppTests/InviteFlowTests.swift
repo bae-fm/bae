@@ -101,9 +101,11 @@ final class InviteFlowTests: PeopleScreenTestCase {
         )
     }
 
-    private func openPeopleWithAnInvite() async throws -> PeopleScreenRun {
+    private func openPeopleWithAnInvite(
+        _ invite: BridgeInvite = Fixture.invite()
+    ) async throws -> PeopleScreenRun {
         let people = try await openPeople()
-        people.settings.deliverInvites([Fixture.invite()])
+        people.settings.deliverInvites([invite])
         _ = try await people.screen.element(.button(starting: Fixture.address))
         try await people.screen.untilSettled()
         return people
@@ -122,16 +124,42 @@ final class InviteFlowTests: PeopleScreenTestCase {
         _ = try await screen.element(.button("Cancel invite"))
     }
 
-    private func openInviteSheet() async throws -> PeopleScreenRun {
-        let people = try await openPeopleWithAnInvite()
+    private func openInviteSheet(
+        _ invite: BridgeInvite = Fixture.invite()
+    ) async throws -> PeopleScreenRun {
+        let people = try await openPeopleWithAnInvite(invite)
         try await people.screen.tap(.button(starting: Fixture.address))
         try await people.screen.wait(for: "the invite to be read") {
             !people.settings.inviteReads.isEmpty
         }
-        people.settings.inviteReads.last?.read.values.deliver(Fixture.invite())
+        people.settings.inviteReads.last?.read.values.deliver(invite)
         _ = try await people.screen.element(.button("Cancel invite"))
         try await people.screen.untilSettled()
         return people
+    }
+
+    func testDetailsOnAHeldInviteShowsTheErrorBehindItsReason() async throws {
+        let cause = "the fixture's storage refused the request"
+        let reason = BridgePendingReason(
+            key: "core.pending.reason.storage",
+            detail: cause,
+            causes: []
+        )
+        let people = try await openInviteSheet(
+            Fixture.invite(held: BridgePendingWait(reason: reason))
+        )
+        let screen = people.screen
+        XCTAssertNil(screen.find(.any(containing: cause)))
+        try await screen.checkWork(
+            .people(.showHeldInviteDetails),
+            activating: .button("Details")
+        )
+
+        _ = try await screen.element(.button("OK"))
+        XCTAssertNotNil(
+            screen.find(.any(containing: cause)),
+            screen.elements.map(\.label).joined(separator: " / ")
+        )
     }
 
     func testCancelInviteOnTheSheetAsksFirst() async throws {

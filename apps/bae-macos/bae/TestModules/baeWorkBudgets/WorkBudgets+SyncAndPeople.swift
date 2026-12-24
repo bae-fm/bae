@@ -58,6 +58,8 @@ enum PeoplePageInteraction: Hashable, Sendable {
     case dismissAdminChange
     /// Dismiss on a refused invite's notice takes the notice out of People.
     case dismissRefusedInvite
+    /// Details on a held invite's sheet opens the error behind its reason.
+    case showHeldInviteDetails
 }
 
 extension WorkBudgets {
@@ -276,6 +278,15 @@ extension WorkBudgets {
                         "MacSection": [.body: 2],
                         "SettingsFormSection": [.body: 11],
                     ]
+                )
+            ]
+        ),
+        exceptions(
+            of: .peoplePage(.showHeldInviteDetails),
+            [
+                (
+                    "the Details button redraws for its pressed state and release",
+                    ["MacBorderlessButtonStyle.Face": [.body: 2]]
                 )
             ]
         ),

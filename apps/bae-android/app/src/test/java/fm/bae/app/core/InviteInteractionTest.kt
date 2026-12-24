@@ -17,9 +17,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge_settings.BridgeInvite
 import uniffi.bae_bridge_settings.BridgeInviteAccess
 import uniffi.bae_bridge_settings.BridgeInviteLifetime
+import uniffi.bae_bridge_settings.BridgeInviteShown
+import uniffi.bae_bridge_settings.BridgeMemberAccess
 import uniffi.bae_bridge_settings.BridgeMemberRole
+import uniffi.bae_bridge_shared.BridgePendingReason
+import uniffi.bae_bridge_shared.BridgePendingWait
 
 /** Each interaction with inviting a person: the form, the invite's dialog and the invite's row, in the app's own activity. */
 @RunWith(BaeRobolectricTestRunner::class)
@@ -151,5 +156,30 @@ class InviteInteractionTest : SettingsInteraction() {
         compose.onNodeWithText("Invited").assertDoesNotExist()
         assertEquals(SettingsCall.CancelInvite(SettingsLibrary.INVITE_ID), settings.calls.last())
         assertWithinBudget(Interaction.CONFIRM_INVITE_CANCEL, counter)
+    }
+
+    @Test
+    fun aHeldInvitesDetailsOpensTheErrorBehindItsReason() {
+        val cause = "the fixture's storage refused the request"
+        settings.giveInvite(
+            BridgeInvite(
+                id = SettingsLibrary.INVITE_ID,
+                member = "member-held",
+                label = "ari-key",
+                labelInitials = "AK",
+                access = BridgeMemberAccess.S3AccessKey("ari-key"),
+                shown = BridgeInviteShown.Granting,
+                held = BridgePendingWait(BridgePendingReason("core.pending.reason.storage", cause, emptyList())),
+            ),
+        )
+        compose.openPeople()
+        compose.clickText("ari-key")
+        compose.onNodeWithText("Cancel invite").assertIsDisplayed()
+        compose.onNodeWithText(cause, substring = true).assertDoesNotExist()
+
+        perform(Interaction.SHOW_HELD_INVITE_DETAILS, { compose.clickText("Details") }) {
+            compose.onNodeWithText(cause, substring = true).assertExists()
+            assertEquals(emptyList<SettingsCall>(), settings.calls)
+        }
     }
 }

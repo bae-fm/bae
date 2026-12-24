@@ -84,15 +84,19 @@ enum PeopleFlowFixture {
         )
     }
 
-    static func invite(progress: BridgeInviteProgress = .waiting) -> BridgeInvite {
+    /// The open invite: its code shows, unless sync holds it (`held`).
+    static func invite(
+        progress: BridgeInviteProgress = .waiting,
+        held: BridgePendingWait? = nil
+    ) -> BridgeInvite {
         BridgeInvite(
             id: "invite-1",
             member: "member-3",
             label: address,
             labelInitials: "S",
             access: .providerAccount(email: address),
-            shown: .code(code: "INVI-TE0001", progress: progress),
-            held: nil
+            shown: held == nil ? .code(code: "INVI-TE0001", progress: progress) : .granting,
+            held: held
         )
     }
 

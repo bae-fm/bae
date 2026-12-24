@@ -94,6 +94,9 @@ enum PeopleInteraction {
     case createInvite
     /// A tap on an open invite's row shows its code.
     case openInvite
+    /// A tap on Details on a held invite's sheet opens the error behind its
+    /// reason.
+    case showHeldInviteDetails
     /// A tap on Cancel invite asks first.
     case askToCancelInvite
     /// A tap on Cancel invite in that question cancels the invite.

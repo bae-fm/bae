@@ -74,14 +74,10 @@ private fun InviteGranting(invite: BridgeInvite) {
     val context = LocalContext.current
     val held = invite.held
     if (held != null) {
-        Text(
-            text = context.coreString(held.reason.key),
-            style = ThemeText.body.style,
-            color = MaterialTheme.colorScheme.error,
+        AndroidNotice(
+            DisplayError(context.coreString(held.reason.key), held.reason.detail),
+            look = NoticeLook.QUIET,
         )
-        held.reason.detail?.let { detail ->
-            SelectionContainer { Text(text = detail, style = ThemeText.mono.style) }
-        }
     } else {
         AndroidProgress(
             title = stringResource(R.string.invite_granting, invite.label),

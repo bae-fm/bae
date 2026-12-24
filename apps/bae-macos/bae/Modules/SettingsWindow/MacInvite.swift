@@ -67,15 +67,13 @@ struct MacInvite: View {
     @ViewBuilder
     private var granting: some View {
         if let held = invite.held {
-            VStack(alignment: .leading, spacing: ThemeSpace.related) {
-                MacErrorLine(localizedCoreString(held.reason.key))
-                if let detail = held.reason.detail {
-                    Text(detail)
-                        .themeText(.mono)
-                        .foregroundStyle(Theme.textSecondary)
-                        .textSelection(.enabled)
-                }
-            }
+            MacNotice(
+                error: DisplayError(
+                    line: localizedCoreString(held.reason.key),
+                    detail: held.reason.detail
+                ),
+                look: .quiet
+            )
         }
         else {
             MacProgress(

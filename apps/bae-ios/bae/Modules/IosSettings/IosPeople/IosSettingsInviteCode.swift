@@ -34,6 +34,9 @@ struct IosSettingsInviteCode: View {
     private var messages
     @Environment(\.dismiss)
     private var dismiss
+    /// The error Details opened, while its alert shows.
+    @State
+    private var failure: DisplayError?
 
     /// The invite as its read last answered, once it has answered for this
     /// sheet's invite.
@@ -55,6 +58,8 @@ struct IosSettingsInviteCode: View {
         }
         .presentationDetents([.large])
         .overlay { JoinRequestAlertContainer() }
+        // The sheet covers the session's alerts, so it shows its own.
+        .failureAlert($failure)
         // An ended invite has nothing left to show: its read answers none.
         .onChange(of: read != nil && invite == nil) { _, ended in
             if ended { dismiss() }
@@ -84,9 +89,12 @@ struct IosSettingsInviteCode: View {
             return .code(code)
         case .granting:
             if let held = invite.held {
+                let why = localizedCoreString(held.reason.key)
                 return .held(
-                    why: Text(verbatim: localizedCoreString(held.reason.key)),
-                    detail: held.reason.detail
+                    why: Text(verbatim: why),
+                    details: held.reason.detail.map { detail in
+                        { failure = DisplayError(line: why, detail: detail) }
+                    }
                 )
             }
             return .sharing(message: String(localized: "Sharing the library with \(invite.label)…"))

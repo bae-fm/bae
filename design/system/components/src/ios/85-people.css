@@ -16,4 +16,5 @@
 .bae-i-invite { display: flex; flex-direction: column; align-items: center; gap: var(--space-section); padding: var(--space-section) var(--space-page) var(--space-page); text-align: center; }
 .bae-i-invite-body { align-self: stretch; display: flex; flex-direction: column; align-items: center; }
 .bae-i-invite-body > .bae-i-progress { align-self: stretch; }
+.bae-i-invite-body > .bae-i-notice-box { align-self: stretch; text-align: start; }
 .bae-i-invite-message { margin: 0; color: var(--text-secondary); text-wrap: pretty; }

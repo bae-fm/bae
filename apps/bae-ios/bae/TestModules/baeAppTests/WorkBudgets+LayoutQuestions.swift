@@ -351,6 +351,8 @@ extension WorkBudgets {
         .people(.useTheirInviteKey): 165,
         .people(.createInvite): 469,
         .people(.openInvite): 523,
+        // The alert and its error details answer as they open.
+        .people(.showHeldInviteDetails): 20,
         .people(.askToCancelInvite): 252,
         .people(.cancelInvite): 40,
         .people(.approveJoinRequest): 0,

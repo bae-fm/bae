@@ -6,6 +6,7 @@ bae_swift_test_library(
         "MacSettingsPeopleTests.swift",
         "PeoplePageChangeTests.swift",
         "PeoplePageInteractionTests.swift",
+        "PeoplePageInteractionTests+HeldInvite.swift",
         "PeoplePageLeavingTests.swift",
         "PeoplePageLeavingTests+Changes.swift",
     ],

@@ -39,7 +39,7 @@
           h(IosRow, { title: 'Invite lasts' }, h(IosSegmentedControl, { label: 'Invite lasts', options: '7 days,30 days', selected: '7 days' })))));
   }
 
-  // What an invite's sheet (an `IosSheet` titled Invite, with Done) shows while the invite runs, by `stage`: sharing, a moving bar under the `message`; waiting, the `message` alone, until the code can show; code, the code to scan with Copy code and Share. Cancel invite ends the invite from any stage.
+  // What an invite's sheet (an `IosSheet` titled Invite, with Done) shows while the invite runs, by `stage`: sharing, a moving bar under the `message`; waiting, the `message` alone, until the code can show; code, the code to scan with Copy code and Share; held, a notice of why sync holds the invite (`message`), with Details, which opens the error behind it. Cancel invite ends the invite from any stage.
   function IosInvite(props) {
     var stage = props.stage || 'sharing';
     var body = stage === 'code'
@@ -47,6 +47,7 @@
         h(IosButton, { kind: 'plain', icon: 'copy' }, 'Copy code'),
         h(IosButton, { kind: 'plain', icon: 'export' }, 'Share'))
       : stage === 'waiting' ? h('p', { className: 'bae-i-invite-message' }, props.message)
+      : stage === 'held' ? h(IosNotice, { quiet: true, tone: 'danger', title: props.message, secondary: 'Details' })
       : h(IosProgress, { label: props.message });
     return h('div', { className: 'bae-i-invite' },
       h('div', { className: 'bae-i-invite-body' }, body),
