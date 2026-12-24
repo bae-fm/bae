@@ -32,7 +32,26 @@ internal val settingsExceptions: List<WorkBudgets.Exception> =
         ),
         WorkBudgets.Exception("AndroidMenu", Interaction.SET_CAST_CONVERSION, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
         WorkBudgets.Exception("AndroidMenu", Interaction.SET_RESUME_COUNTDOWN, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
-    )
+    ) +
+        pairingExceptions(
+            Interaction.PAIR_AIRPLAY_PIN_THEN_PASSWORD,
+            "AndroidDialog",
+            "AndroidDialogActions",
+            "AndroidDialogContent",
+            "AndroidPlaybackCastPin",
+            "CastCodeRequest",
+        ) +
+        pairingExceptions(
+            Interaction.PAIR_AIRPLAY_REFUSED_PIN,
+            "AndroidButton",
+            "AndroidDialog",
+            "AndroidDialogActions",
+            "AndroidDialogContent",
+            "AndroidPinField",
+            "AndroidPlaybackCastPin",
+            "CastCodeRequest",
+            "DialogActionButton",
+        )
 
 internal val settingsFrameExceptions: List<WorkBudgets.FrameException> =
     listOf(
@@ -44,9 +63,18 @@ internal val settingsFrameExceptions: List<WorkBudgets.FrameException> =
         WorkBudgets.FrameException(Interaction.OPEN_SETTINGS, 6, MEASURED),
         WorkBudgets.FrameException(Interaction.OPEN_STORAGE, 3, MEASURED),
         WorkBudgets.FrameException(Interaction.OPEN_TRANSFERS, 2, MEASURED),
-        WorkBudgets.FrameException(Interaction.PAIR_AIRPLAY_PIN_THEN_PASSWORD, 3, PASSWORD_FIELD_REPLACES_PIN),
+        WorkBudgets.FrameException(Interaction.PAIR_AIRPLAY_PIN_THEN_PASSWORD, 4, PASSWORD_FIELD_REPLACES_PIN),
         WorkBudgets.FrameException(Interaction.SET_CAST_CONVERSION, 7, MENU_THEN_STORED_CHOICE),
         WorkBudgets.FrameException(Interaction.SET_RESUME_COUNTDOWN, 7, MENU_THEN_STORED_CHOICE),
         WorkBudgets.FrameException(Interaction.SET_THEME, 4, MEASURED),
         WorkBudgets.FrameException(Interaction.SET_TONE, 4, MEASURED),
     )
+
+/** Each of [composables], which runs again as the pairing dialog goes on after [interaction]. */
+private fun pairingExceptions(
+    interaction: Interaction,
+    vararg composables: String,
+): List<WorkBudgets.Exception> =
+    composables.map {
+        WorkBudgets.Exception(it, interaction, Work.COMPOSITIONS, 2, PAIRING_THEN_NEXT_REQUEST)
+    }

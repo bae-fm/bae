@@ -113,15 +113,25 @@
             return read
         }
 
-        /// Asks `prompt` for each code the receiver wants, then waits in the
-        /// line to cast to it.
+        /// Asks `prompt` for each code the receiver wants, each request on a
+        /// turn of the line, then waits in the line to cast to it.
         func castTo(
             deviceId: String,
             prompt: any AirPlayCodePromptCallback
         ) async throws {
             let stopsAtStart = stops.value
+            let command = UnansweredCommand.current
             for request in codeRequests.value[deviceId] ?? [] {
-                switch await prompt.code(request: request) {
+                try await line.waitToSend(
+                    PlaybackCommand.castTo.rawValue,
+                    deviceId
+                )
+                // The command waits for the person now, so it doesn't count,
+                // as while a call of it waits in the line.
+                command?.changeWaits(by: 1)
+                let answer = await prompt.code(request: request)
+                command?.changeWaits(by: -1)
+                switch answer {
                 case .entered(let code): codesEntered.record(code)
                 case .cancelled: throw BridgeError.Cancelled
                 }

@@ -173,10 +173,7 @@ private struct CastCodeSheetModifier: ViewModifier {
                 set: { if $0 == nil { castStart.cancelCode() } }
             )
         ) { sheet in
-            // The sheet pairs through the start that asks, which its content
-            // does not take from the presenter's environment on its own.
             IosPlaybackCastPin(sheet: sheet)
-                .environment(castStart)
         }
     }
 }

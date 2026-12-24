@@ -32,9 +32,6 @@ final class AirPlayCodeInteractionTests: HostedTestCase {
             until: { screen.find(.field("Password")) != nil }
         ) {
             try await screen.activate(pair)
-            try await screen.wait(for: "the password field") {
-                screen.find(.field("Password")) != nil
-            }
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         let keyboard = try XCTUnwrap(
@@ -59,9 +56,6 @@ final class AirPlayCodeInteractionTests: HostedTestCase {
             until: { screen.find(refusal) != nil }
         ) {
             try await screen.activate(pair)
-            try await screen.wait(for: "why the PIN was refused") {
-                screen.find(refusal) != nil
-            }
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         XCTAssertEqual(screen.find(.field("PIN"))?.value, "4821")
@@ -69,8 +63,8 @@ final class AirPlayCodeInteractionTests: HostedTestCase {
     }
 }
 
-/// The pairing sheet of a cast to a receiver of the fake core, with a PIN
-/// typed in its field.
+/// The pairing sheet of a cast that the Play on sheet started to a receiver
+/// of the fake core, with a PIN typed in its field.
 @MainActor
 private struct PinSheet {
     let screen: HostedScreen
@@ -79,48 +73,40 @@ private struct PinSheet {
     /// The codes the person entered for the receiver's requests.
     var codesEntered: [String] { handle.fakePlayback.airPlayCodesEntered }
 
-    /// Casts to a receiver that makes `requests`, the first for a PIN, and
-    /// types the PIN. Calls the cast off when `test` ends.
+    /// Taps a receiver that makes `requests`, the first for a PIN, and types
+    /// the PIN. Calls the cast off when `test` ends.
     static func open(
         asking requests: [BridgeAirPlayCodeRequest],
         for test: HostedTestCase
     ) async throws -> PinSheet {
-        let receiver = BridgeCastReceiver(
-            id: "5855CA1A2B3C",
-            name: "Kitchen",
-            kind: .airPlay,
-            model: nil,
-            address: "192.168.1.40",
-            takesVolume: true
+        let receiver = FakePlaybackState.receiver("Kitchen")
+        let library = FakeLibrary(
+            config: .fake(castEnabled: true),
+            castReceivers: [receiver]
         )
-        let host = FakeBridgeHost()
-        let handle = FakeAppHandle(line: host.line)
-        handle.fakePlayback.seedAirPlayCodeRequests(requests, of: receiver.id)
-        // Uncounted, since the cast's task runs as long as the sheet waits
-        // for the person, and a counted one would keep the app from
-        // settling.
-        let castStart = CastStart(
-            cast: Cast(handle: handle),
-            counting: nil,
-            report: { XCTFail("\($0)") }
-        )
-        let screen = try await HostedScreen.viewOnFakeHost(
-            Color.clear
-                .castCodeSheet(shown: true)
-                .environment(castStart),
-            over: host,
+        library.handle.fakePlayback
+            .seedAirPlayCodeRequests(requests, of: receiver.receiver.id)
+        let screen = try await HostedScreen.fakeSheet(
+            IosPlaybackCastPicker(),
+            in: library,
             for: test
         )
-        test.addTeardownBlock { @MainActor in castStart.cancelCode() }
-        castStart.cast(to: receiver)
-        try await screen.wait(for: "the PIN field") {
+        let row = HostedQuery.button(containing: "Kitchen")
+        try await screen.untilSettled("the receiver's row") {
+            screen.find(row) != nil
+        }
+        try await screen.activate(screen.element(row))
+        try await screen.untilSettled("the PIN field") {
             screen.find(.field("PIN")) != nil
+        }
+        test.addTeardownBlock { @MainActor in
+            try await screen.activate(screen.element(.button("Cancel")))
         }
         try await screen.type("4821", into: .field("PIN"))
         try await screen.untilSettled("the PIN to show") {
             screen.find(.field("PIN"))?.value == "4821"
         }
-        return PinSheet(screen: screen, handle: handle)
+        return PinSheet(screen: screen, handle: library.handle)
     }
 }
 

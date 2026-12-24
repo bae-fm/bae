@@ -599,7 +599,7 @@ internal sealed interface CastDiscoveryCall {
 }
 
 internal class SettingsPlayback(
-    line: AnswerLine,
+    private val line: AnswerLine,
     private val settings: SettingsLibraryReads,
 ) : FakePlayback(line) {
     private val receivers = FakeCastReceiversSubscription(line)
@@ -622,18 +622,23 @@ internal class SettingsPlayback(
         vararg requests: BridgeAirPlayCodeRequest,
     ) = synchronized(this) { codeRequests[deviceId] = requests.toList() }
 
-    /** Asks [prompt] for each code the receiver wants; a receiver that asks for none has no answer faked. */
+    /**
+     * Asks [prompt] for each code the receiver wants, each request and then the call's answer on a turn of the line.
+     * A receiver that asks for none has no answer faked.
+     */
     override suspend fun castTo(
         deviceId: String,
         prompt: AirPlayCodePromptCallback,
     ) {
         val requests = synchronized(this) { codeRequests[deviceId] } ?: return super.castTo(deviceId, prompt)
         for (request in requests) {
+            line.answerCall("castTo", listOf(deviceId)) {}
             when (val answer = prompt.code(request)) {
                 is BridgeAirPlayCodeAnswer.Entered -> synchronized(this) { entered += answer.code }
                 BridgeAirPlayCodeAnswer.Cancelled -> throw BridgeException.Cancelled()
             }
         }
+        line.answerCall("castTo", listOf(deviceId)) {}
     }
 
     override fun subscribeCastReceivers() = receivers

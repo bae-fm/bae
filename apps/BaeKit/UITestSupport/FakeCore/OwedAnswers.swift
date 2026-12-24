@@ -461,13 +461,27 @@
             )
         }
 
-        /// Records the call and waits in the line for its turn. Returns its
-        /// arrival.
+        /// Waits for a turn to send the app something while the call `name`
+        /// runs, such as core's request for a code. The screen made no call
+        /// for it, so no log of calls records it.
+        func waitToSend(_ name: String, _ arguments: String) async throws {
+            try await waitForCall(
+                name,
+                arguments,
+                isCommand: false,
+                isRecorded: false
+            )
+            locking { onTheirWayNow -= 1 }
+        }
+
+        /// Waits in the line for a turn of the call `name`, and records the
+        /// call when `isRecorded`. Returns its arrival.
         @discardableResult
         private func waitForCall(
             _ name: String,
             _ arguments: String,
             isCommand: Bool = true,
+            isRecorded: Bool = true,
             whenParked: () -> Void = {},
             cancel: CallCancel? = nil
         ) async throws -> Int {
@@ -479,9 +493,12 @@
             try await withCheckedThrowingContinuation {
                 (continuation: Resume) in
                 let (queued, notify) = locking {
-                    let notify = calls.recordBeforeNotifying(
-                        RecordedCall(name, arguments)
-                    )
+                    let notify: () -> Void =
+                        isRecorded
+                        ? calls.recordBeforeNotifying(
+                            RecordedCall(name, arguments)
+                        )
+                        : {}
                     guard !isClosed, cancel?.isCancelled != true else {
                         return (false, notify)
                     }
