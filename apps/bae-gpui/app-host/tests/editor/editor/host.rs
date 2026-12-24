@@ -54,7 +54,10 @@ pub(super) struct PartSetup {
     pub(super) live_strings: Entity<Strings>,
     pub(super) credits: AlbumCredits,
     pub(super) line: OwedAnswers,
-    images: ImageStore<FakeImages>,
+    /// The window's pictures, whose decodes a settle waits for.
+    pub(super) images: ImageStore<FakeImages>,
+    /// What answers each picture that `images` asks for.
+    pub(super) fake_images: Arc<FakeImages>,
     pub(super) unanswered: UnansweredCount,
 }
 
@@ -140,7 +143,8 @@ impl<Part: Render> EditorHost<Part> {
     ) -> ComponentWindow<Self> {
         let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
         let line = app.host.line.clone();
-        let images = ImageStore::new(Arc::new(FakeImages::new(line.clone())), app.cx.executor());
+        let fake_images = Arc::new(FakeImages::new(line.clone()));
+        let images = ImageStore::new(fake_images.clone(), app.cx.executor());
         let unanswered = UnansweredCount::default();
         let decoding = images.clone();
         app.also_await(move |_| decoding.unanswered_images());
@@ -211,6 +215,7 @@ impl<Part: Render> EditorHost<Part> {
                 credits,
                 line,
                 images,
+                fake_images,
                 unanswered,
             };
             let part = cx.new(|cx| build(setup, window, cx));

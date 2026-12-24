@@ -1,7 +1,7 @@
 //! A library release's Files list and images in the release editor's window, with the document
 //! viewer over them while the store holds a document.
 
-use std::{cell::RefCell, rc::Rc, sync::Arc};
+use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_bae_kit::{
     strings::Strings, theme::GpuiWindowTheme, BridgeCoverImageSource, BridgeCoverKey, BridgeError,
@@ -50,7 +50,17 @@ impl Documents {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let PartSetup { form, line, stack, live_strings: strings, theme, unanswered, .. } = setup;
+        let PartSetup {
+            form,
+            line,
+            stack,
+            live_strings: strings,
+            theme,
+            images: store,
+            fake_images,
+            unanswered,
+            ..
+        } = setup;
         let alert = cx.new(AppErrorAlert::new);
         // The window shows the store's errors, as a window with an `ErrorAlert` does.
         let window_id = window.window_handle().window_id();
@@ -59,7 +69,6 @@ impl Documents {
         cx.observe_in(&ui, window, Self::follow_document).detach();
         let opened_images = Rc::new(RefCell::new(Vec::new()));
         let images = (!pictures.is_empty()).then(|| {
-            let fake = Arc::new(FakeImages::new(line.clone()));
             // The window draws at one pixel per point once it is sized.
             let pixels = ImageStore::<FakeImages>::pixel_width(128., 1.);
             let rows: Vec<BridgeReleaseImage> = pictures.iter().map(|id| image(id)).collect();
@@ -68,7 +77,7 @@ impl Documents {
                     release_id: "release".into(),
                     source: row.source.clone(),
                 };
-                fake.answer_image(&ImageContent::from(source), pixels, Ok(Some(png())));
+                fake_images.answer_image(&ImageContent::from(source), pixels, Ok(Some(png())));
             }
             let opened = opened_images.clone();
             let list = ImportImageList::Release {
@@ -76,7 +85,7 @@ impl Documents {
                 images: rows.into(),
                 open: Rc::new(move |key, _, _| opened.borrow_mut().push(key)),
             };
-            (list, ImageStore::new(fake, cx.background_executor().clone()))
+            (list, store)
         });
         let (reads, ui_of_read, strings_of_read) = (line, ui.clone(), strings.clone());
         let answer = Rc::new(RefCell::new(Ok(DOCUMENT.to_owned())));
