@@ -14,7 +14,6 @@ use bae_gpui_bae_kit_services::{AlbumCard, ImageContent, ImageCore, ImageResult,
 use bae_gpui_bae_kit_views::{
     control::{help_tip, Control, OnReturn},
     next_frame::on_next_frame,
-    shot_elements::{Role as ShotRole, Semantics},
     view_work_counter::{ElementWork, ViewWorkCounter},
     AnchorBounds, ContextMenu, MenuLines,
 };
@@ -801,8 +800,6 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 })
             });
         }
-        let mut semantics = Semantics::new(ShotRole::Button, "Button");
-        semantics.label = Some(control.label.to_string());
         let drawn = DrawnAt { position, row_top, order, picked: selected, open };
         let element = control
             .action(view, OnReturn::PassOn, move |window, cx| {
@@ -810,7 +807,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 let (card, drawn) = (card.clone(), drawn.clone());
                 drop(grid.update(cx, |grid, cx| grid.press(card, drawn, modifiers, cx)));
             })
-            .observed(semantics, cx);
+            .into_any_element();
         Placed::new(Bounds::new(origin, size(width, height)), element, true)
     }
 
