@@ -149,7 +149,7 @@ impl FakeImportPictures {
     }
 
     pub fn owe_folder_images(&self, snapshot: BridgeFolderImagesSnapshot) {
-        self.images.borrow().upgrade().expect("the images are read").owe(Ok(snapshot));
+        answer_newest(&self.images, Ok(snapshot));
     }
 }
 
