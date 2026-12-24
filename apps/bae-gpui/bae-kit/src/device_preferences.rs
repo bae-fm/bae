@@ -1,8 +1,26 @@
 //! This device's own JSON files, such as its preferences, which are outside the library.
 
-use std::{fs, io, path::Path};
+use std::{fmt::Display, fs, io, path::Path};
 
-use serde::Serialize;
+use serde::{de::DeserializeOwned, Serialize};
+
+/// What the JSON file at `path` holds, none while there is no file. `what` names the file's
+/// contents in the error.
+#[expect(clippy::disallowed_methods, reason = "the device's own files live outside the library")]
+pub fn read_json_file<T: DeserializeOwned>(what: &str, path: &Path) -> io::Result<Option<T>> {
+    match fs::read(path) {
+        Ok(bytes) => serde_json::from_slice(&bytes)
+            .map(Some)
+            .map_err(|error| read_error(what, path, io::ErrorKind::InvalidData, error)),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(read_error(what, path, error.kind(), error)),
+    }
+}
+
+/// Why the file of `what` at `path` can't be read.
+pub fn read_error(what: &str, path: &Path, kind: io::ErrorKind, reason: impl Display) -> io::Error {
+    io::Error::new(kind, format!("Cannot read {what} at {}. {reason}", path.display()))
+}
 
 /// Replaces the file at `path` with `value` as JSON: the file holds the whole of
 /// the value it had or of the new one.

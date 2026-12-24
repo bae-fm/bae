@@ -2,12 +2,7 @@
 
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
-use std::{
-    env, io,
-    path::{Path, PathBuf},
-    process::ExitCode,
-    rc::Rc,
-};
+use std::{env, io, path::PathBuf, process::ExitCode, rc::Rc};
 
 use bae_gpui::{
     diagnostics,
@@ -96,7 +91,7 @@ fn main() -> io::Result<ExitCode> {
     let platform = gpui_platform::current_platform(false);
     let fonts = load_bundled_fonts(platform.text_system().as_ref());
     let sorts = BrowseSortPreferences::new(preferences.edition_config());
-    let restore = load_restore(preferences.edition_config())?;
+    let restore = GpuiRestorePreference::open(preferences.edition_config());
     let services = ApplicationServices::new(home_directory(), bridge, sorts, restore);
     let primary = Rc::new(primary);
     let status = bae_gpui::run(
@@ -136,11 +131,6 @@ fn load_appearance(edition: Edition) -> io::Result<GpuiAppearancePreferences> {
     config_directory(edition.name())
         .and_then(|directory| GpuiAppearancePreferences::open(&directory))
         .inspect_err(|error| diagnostics::log_failure("Load appearance preferences", error))
-}
-
-fn load_restore(edition_config: &Path) -> io::Result<GpuiRestorePreference> {
-    GpuiRestorePreference::open(edition_config)
-        .inspect_err(|error| diagnostics::log_failure("Load the restore preference", error))
 }
 
 fn home_directory() -> io::Result<PathBuf> {

@@ -54,7 +54,7 @@ fn native_app_child() {
     let wayland = backend == "wayland";
     let (_diagnostics, bridge, reporter) = diagnostics::start(Ok(None));
     let sorts = BrowseSortPreferences::new(&private_home);
-    let restore = GpuiRestorePreference::open(&private_home).expect("read the preferences");
+    let restore = GpuiRestorePreference::open(&private_home);
     let services =
         ApplicationServices::new(Ok(private_home), bridge, sorts.clone(), restore.clone());
     let application = Application::with_platform(platform)

@@ -1,4 +1,4 @@
-use bae_gpui_bae_kit::{strings::shipped_locales, text};
+use bae_gpui_bae_kit::text;
 use bae_gpui_bae_kit_services::{cast_toggle_action, CastToggleAction};
 use gpui::TestAppContext;
 
@@ -41,40 +41,57 @@ async fn browses_while_the_window_is_open(_cx: &mut TestAppContext) {
     settings.finish();
 }
 
-#[test]
-fn play_on_strings_have_every_localization() {
-    let words = |locale| {
-        let strings = strings_in(locale);
-        [
-            text!(strings, Localizable, "Play on…"),
-            text!(strings, Localizable, "Playing on %@", "Den"),
-            text!(strings, Localizable, "No receivers found"),
-            text!(strings, Localizable, "Play on other devices"),
-            text!(
-                strings,
-                Localizable,
-                "Scan for Cast, AirPlay, and UPnP receivers on your network."
-            ),
-            text!(strings, Localizable, "Stop playing on %@?", "Den"),
-            text!(strings, Localizable, "Could not play on %@", "Den"),
-            text!(strings, Localizable, "Could not play on the receiver"),
-            text!(strings, Localizable, "Turn off"),
-            text!(strings, Localizable, "Receivers on your network"),
-            text!(strings, Localizable, "Looking for receivers…"),
-            text!(strings, Core, "ui.gpui.settings.playback.restores"),
-            text!(strings, Core, "ui.gpui.settings.playback.loudness_off"),
-            text!(strings, Core, "ui.gpui.settings.playback.loudness_track"),
-            text!(strings, Core, "ui.gpui.settings.playback.loudness_album"),
-            text!(strings, Core, "ui.gpui.settings.playback.convert_to"),
-        ]
-    };
-    let english = words("en");
-    for locale in shipped_locales().iter().filter(|locale| **locale != "en") {
-        for (translated, source) in words(locale).into_iter().zip(&english) {
-            assert!(
-                !translated.is_empty() && translated.as_ref() != source.as_ref(),
-                "{locale} uses the source wording for {source:?}"
-            );
-        }
+mod play_on_strings_have_every_localization {
+    use super::*;
+
+    macro_rules! locales {
+        ($($test:ident: $locale:literal),+) => {
+            $(
+                #[test]
+                fn $test() {
+                    assert_translated($locale);
+                }
+            )+
+        };
+    }
+
+    bae_gpui_bae_kit::shipped_locale_tests!(locales);
+}
+
+/// The strings that say what Play on does, as `locale` has them.
+fn play_on_words(locale: &'static str) -> Vec<String> {
+    let strings = strings_in(locale);
+    [
+        text!(strings, Localizable, "Play on…"),
+        text!(strings, Localizable, "Playing on %@", "Den"),
+        text!(strings, Localizable, "No receivers found"),
+        text!(strings, Localizable, "Play on other devices"),
+        text!(strings, Localizable, "Scan for Cast, AirPlay, and UPnP receivers on your network."),
+        text!(strings, Localizable, "Stop playing on %@?", "Den"),
+        text!(strings, Localizable, "Could not play on %@", "Den"),
+        text!(strings, Localizable, "Could not play on the receiver"),
+        text!(strings, Localizable, "Turn off"),
+        text!(strings, Localizable, "Receivers on your network"),
+        text!(strings, Localizable, "Looking for receivers…"),
+        text!(strings, Core, "ui.gpui.settings.playback.restores"),
+        text!(strings, Core, "ui.gpui.settings.playback.restore_unread"),
+        text!(strings, Core, "ui.gpui.settings.playback.loudness_off"),
+        text!(strings, Core, "ui.gpui.settings.playback.loudness_track"),
+        text!(strings, Core, "ui.gpui.settings.playback.loudness_album"),
+        text!(strings, Core, "ui.gpui.settings.playback.convert_to"),
+    ]
+    .into_iter()
+    .map(|word| word.into_owned())
+    .collect()
+}
+
+/// Every one of those strings has words in `locale`, its own ones in a locale other than English.
+fn assert_translated(locale: &'static str) {
+    for (translated, source) in play_on_words(locale).into_iter().zip(play_on_words("en")) {
+        assert!(!translated.is_empty(), "{locale} has no wording for {source:?}");
+        assert!(
+            locale == "en" || translated != source,
+            "{locale} uses the source wording for {source:?}"
+        );
     }
 }

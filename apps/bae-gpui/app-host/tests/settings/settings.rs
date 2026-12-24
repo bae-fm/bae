@@ -20,13 +20,18 @@ impl Settings {
         Self::open_in(library, "en-US").await
     }
 
+    async fn open_in(library: FakeLibrary, language: &'static str) -> Self {
+        let app = FakeApp::open_in(FakeBridgeHost::with_library(library), language).await;
+        app.settle().expect("the library opens");
+        Self::over(app).await
+    }
+
+    /// The Settings window over `app`, whose library is open.
     #[expect(
         clippy::disallowed_methods,
         reason = "the test supplies its own temporary device preferences"
     )]
-    async fn open_in(library: FakeLibrary, language: &'static str) -> Self {
-        let mut app = FakeApp::open_in(FakeBridgeHost::with_library(library), language).await;
-        app.settle().expect("the library opens");
+    async fn over(mut app: FakeApp) -> Self {
         let preferences = tempfile::tempdir().expect("make the preferences folder");
         let window = app.open_settings(preferences.path()).await;
         Self { app, window, preferences }

@@ -1,5 +1,5 @@
 use std::{
-    fs, io,
+    io,
     path::{Path, PathBuf},
 };
 
@@ -7,7 +7,7 @@ use gpui::{Global, WindowAppearance};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    device_preferences::replace_json_file,
+    device_preferences::{read_error, read_json_file, replace_json_file},
     theme::{AccentChoice, SurfaceTone},
 };
 
@@ -71,28 +71,19 @@ pub struct GpuiAppearancePreferences {
 impl Global for GpuiAppearancePreferences {}
 
 impl GpuiAppearancePreferences {
-    #[expect(clippy::disallowed_methods, reason = "device preferences live outside the library")]
     pub fn open(edition_config: &Path) -> io::Result<Self> {
+        const WHAT: &str = "appearance preferences";
         let path = edition_config.join(FILE);
-        let read_error = |kind, reason| {
-            io::Error::new(
-                kind,
-                format!("Cannot read appearance preferences at {}. {reason}", path.display()),
-            )
-        };
-        let invalid = |reason| read_error(io::ErrorKind::InvalidData, reason);
-        let appearance = match fs::read(&path) {
-            Ok(bytes) => {
-                let stored: StoredAppearance =
-                    serde_json::from_slice(&bytes).map_err(|error| invalid(error.to_string()))?;
+        let invalid = |reason| read_error(WHAT, &path, io::ErrorKind::InvalidData, reason);
+        let appearance = match read_json_file::<StoredAppearance>(WHAT, &path)? {
+            Some(stored) => {
                 let tone = SurfaceTone::from_key(&stored.tone)
                     .ok_or_else(|| invalid(format!("Unknown tone {:?}", stored.tone)))?;
                 let accent = AccentChoice::from_key(&stored.accent)
                     .ok_or_else(|| invalid(format!("Unknown accent {:?}", stored.accent)))?;
                 GpuiAppearance { mode: stored.mode, accent, tone }
             }
-            Err(error) if error.kind() == io::ErrorKind::NotFound => GpuiAppearance::default(),
-            Err(error) => return Err(read_error(error.kind(), error.to_string())),
+            None => GpuiAppearance::default(),
         };
         Ok(Self { edition_config: edition_config.to_owned(), appearance })
     }

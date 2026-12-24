@@ -11391,7 +11391,14 @@ the patterns it was queued with.
 
 Platform settings, such as Appearance and restoring playback on launch,
 live in each app. Windows and Linux save the restore choice with this
-computer's preferences and use it the next time a library opens. Appearance offers Theme (System, Light, Dark), then Tone,
+computer's preferences and use it the next time a library opens. When the app
+cannot save that choice, it says *Could not save that change.* with the cause
+behind *Details*, and keeps the choice it had. When the app cannot read the
+saved choice or it is invalid, the app starts, opens the library without
+restoring playback and says *bae could not read your Restore on launch choice.*
+with the cause behind *Details*. Settings → Playback says the same under the
+switch, which shows off, and turning the switch on saves a new choice.
+Appearance offers Theme (System, Light, Dark), then Tone,
 then Accent. Each control shows the current value: on the Mac, Accent names
 the chosen accent in secondary text before its swatches. The apps start with the
 System theme, Plum tone and Pink accent. Accent offers Blue, Orchid, Pink,
@@ -11409,7 +11416,7 @@ panel's Format pop-up as they were.
 On Windows and Linux, System follows changes to the desktop's light or dark
 mode. Light and Dark keep the chosen mode when the desktop changes. Open
 windows and their in-app overlays use the chosen tone and bae accent. At
-startup, the app reads the edition's device preferences. The app uses the
+startup, the app reads the edition's appearance preferences. The app uses the
 default choices when the file is missing and uses Pink when the file omits
 the accent. If the app cannot read the file or it contains an invalid
 choice, the app reports the error and exits. When the app cannot save a choice

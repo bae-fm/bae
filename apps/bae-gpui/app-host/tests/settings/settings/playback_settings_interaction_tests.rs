@@ -33,7 +33,11 @@ pub(super) fn receiver(playing: bool) -> BridgeListedCastReceiver {
 
 /// The Settings window of `library` on its Playback pane, tall enough to show each section.
 pub(super) async fn open_pane(library: FakeLibrary) -> Settings {
-    let mut settings = Settings::open(library).await;
+    show_pane(Settings::open(library).await)
+}
+
+/// Turns `settings` to its Playback pane, tall enough to show each section.
+fn show_pane(mut settings: Settings) -> Settings {
     settings.window.resize(size(px(690.), px(900.)));
     settings.app.settle().expect("the window grows");
     settings.window.click("settings-pane-2");
@@ -108,8 +112,7 @@ async fn enabling_restoration_selects_the_switch(_cx: &mut TestAppContext) {
     settings.interaction(budget, |window| window.click("settings-restore-on-launch"));
 
     assert_eq!(settings.node("Switch", "Restore on launch")["aria"]["toggled"], "True");
-    let saved = GpuiRestorePreference::open(settings.app.preferences_folder())
-        .expect("the saved choice reads");
+    let saved = GpuiRestorePreference::open(settings.app.preferences_folder());
     assert!(saved.on());
     settings.finish();
 }
@@ -135,9 +138,47 @@ async fn a_refused_restore_save_keeps_the_switch(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the test writes a bad file over its own temporary preference"
+)]
+async fn an_unread_restore_choice_shows_why_until_chosen_again(_cx: &mut TestAppContext) {
+    let host = FakeBridgeHost::with_library(FakeLibrary::new("library-1"));
+    let mut app = FakeApp::open_prepared(host, |folder| {
+        std::fs::write(folder.join("restore.json"), "not JSON").expect("a bad preference file");
+    })
+    .await;
+    app.settle().expect("the library opens");
+
+    let notice = "bae could not read your Restore on launch choice.";
+    app.window.activate_accessibility();
+    app.settle().expect("the window settles");
+    assert_eq!(app.window.alert_message().as_deref(), Some(notice));
+    let calls = app.host.line.calls();
+    let opened = calls.iter().find(|call| call.name == "open_library").expect("an open");
+    assert_eq!(opened.arguments, "library-1, false");
+    app.window.screen_reader_click("DefaultButton", "OK");
+    app.settle().expect("the alert closes");
+
+    let mut settings = show_pane(Settings::over(app).await);
+    assert!(settings.texts().contains(&notice.to_string()));
+    let budget = WorkBudget::discrete("an_unread_restore_choice_shows_why_until_chosen_again");
+    settings.interaction(budget, |window| window.click("settings-restore-on-launch"));
+
+    let texts = settings.texts();
+    assert!(!texts.contains(&notice.to_string()), "{texts:?}");
+    assert_eq!(settings.node("Switch", "Restore on launch")["aria"]["toggled"], "True");
+    assert!(GpuiRestorePreference::open(settings.app.preferences_folder()).on());
+    settings.finish();
+}
+
+#[gpui::test]
 async fn a_library_opens_with_the_saved_restore_choice(_cx: &mut TestAppContext) {
     let host = FakeBridgeHost::with_library(FakeLibrary::new("library-1"));
-    let app = FakeApp::open_restoring(host).await;
+    let app = FakeApp::open_prepared(host, |folder| {
+        GpuiRestorePreference::open(folder).set(true).expect("the test saves its own preference");
+    })
+    .await;
     app.settle().expect("the library opens");
 
     let calls = app.host.line.calls();

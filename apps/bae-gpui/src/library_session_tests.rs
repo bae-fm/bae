@@ -62,8 +62,7 @@ async fn library_session_keeps_the_directory_failure_category_in_details(cx: &mu
     root.update(cx, |root, cx| {
         let sorts = BrowseSortPreferences::new(file.path());
         let preferences = settings_directory();
-        let restore =
-            GpuiRestorePreference::open(preferences.path()).expect("read the preferences");
+        let restore = GpuiRestorePreference::open(preferences.path());
         let home = Ok(file.path().to_path_buf());
         root.start(ApplicationServices::new(home, diagnostics, sorts, restore), cx);
     });
@@ -209,7 +208,7 @@ async fn library_session_follows_a_profile_and_switches_in_the_same_window(
         scanner_camera,
         now: Rc::new(std::time::SystemTime::now),
     };
-    let restore = GpuiRestorePreference::open(settings.path()).expect("read the preferences");
+    let restore = GpuiRestorePreference::open(settings.path());
     root.update(cx, |root, cx| {
         root.load_host(host.clone(), sorts, restore, Rc::new(|_| {}), computer, cx)
     });

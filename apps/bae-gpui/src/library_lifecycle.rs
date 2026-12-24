@@ -6,7 +6,7 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    bridge_words::{LibraryStateWords, LocalizedFailure},
+    bridge_words::{DisplayError, LibraryStateWords, LocalizedFailure},
     restore_preference::GpuiRestorePreference,
     text, BridgeError, BridgeErrorCategory, BridgeLibraryListing, BridgeLibraryState,
     BridgeOpenError, BridgeScreen, BridgeUnfinishedRemoval, BugReporter, CauseChain,
@@ -392,8 +392,23 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     }
 
     fn load_services(&mut self, services: HostServices<H>, cx: &mut Context<Self>) {
+        self.report_unread_restore(&services, cx);
         self.lifecycle.services = Some(services);
         self.request(LibraryRequest::Discover, cx);
+    }
+
+    /// Says in the window's alert that bae can't read Restore on launch, so the library it opens
+    /// restores nothing.
+    fn report_unread_restore(&self, services: &HostServices<H>, cx: &mut Context<Self>) {
+        let Some(failure) = services.restore.read(cx).read_failure() else { return };
+        let strings = self.strings.read(cx);
+        let line = text!(strings, Core, "ui.gpui.settings.playback.restore_unread");
+        let error = DisplayError {
+            detail: Some(failure.to_string()),
+            ..DisplayError::new(line.into_owned())
+        };
+        let window = self.window.window_id();
+        self.alert.update(cx, |alert, cx| alert.report(window, error, None, cx));
     }
 
     fn set_screen(&mut self, screen: AppScreen, cx: &mut Context<Self>) {

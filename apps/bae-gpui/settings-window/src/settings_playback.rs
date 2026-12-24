@@ -344,6 +344,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
     /// Pausing between sides, how the pause ends, and restoring on launch.
     fn session_section(&self, window: &mut Window, cx: &mut Context<Self>) -> GpuiSection {
         let theme = self.parts.theme.read(cx).theme();
+        let config = self.parts.config.read(cx);
         let pause = held_or(&self.chosen_pause, config.pause_between_sides);
         let countdown = held_or(&self.chosen_countdown, config.side_pause_countdown);
         let countdown_enabled = side_pause_countdown_enabled(config);
@@ -393,8 +394,23 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
             theme,
             cx,
         );
-        let rows = vec![pause_row, BoxRow::Row(Box::new(countdown_row)), restore_row];
+        let mut rows = vec![pause_row, BoxRow::Row(Box::new(countdown_row)), restore_row];
+        rows.extend(self.restore_failure(theme, window, cx));
         self.section(None, rows, Some(note), theme, window, cx)
+    }
+
+    /// The notice of a saved restore choice bae can't read, which choosing again replaces.
+    fn restore_failure(
+        &self,
+        theme: GpuiTheme,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Option<BoxRow> {
+        let detail = self.stores.restore.read(cx).read_failure()?.to_string();
+        let line =
+            text!(self.parts.strings.read(cx), Core, "ui.gpui.settings.playback.restore_unread");
+        let failure = DisplayError { detail: Some(detail), ..DisplayError::new(line.into_owned()) };
+        Some(self.failure_notice("settings-restore-failed", &failure, theme, window, cx))
     }
 
     /// Off, Per track and Per album, each with what it does.
@@ -490,7 +506,9 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
             .or_else(|| store.lists_nothing_read_failure().read(cx).clone())
             .and_then(|error| error.display_error(self.parts.strings.read(cx)));
         let rows = match failure {
-            Some(failure) => vec![self.receivers_failure(&failure, theme, window, cx)],
+            Some(failure) => {
+                vec![self.failure_notice("settings-receivers-failed", &failure, theme, window, cx)]
+            }
             None if *store.lists_nothing().read(cx) => {
                 let strings = self.parts.strings.read(cx);
                 let looking = text!(strings, Localizable, "Looking for receivers…").into_owned();
@@ -504,18 +522,19 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
         self.section(Some(title), rows, None, theme, window, cx)
     }
 
-    /// The notice of a failed read of the receivers. The read answers again by itself, so the
-    /// notice offers no Retry.
-    fn receivers_failure(
+    /// A notice of a failed read, with no Retry: the receivers' read answers again by itself, and
+    /// choosing again replaces an unread restore choice.
+    fn failure_notice(
         &self,
+        id: &'static str,
         failure: &DisplayError,
         theme: GpuiTheme,
         window: &mut Window,
         cx: &mut App,
     ) -> BoxRow {
-        let details_focus = kept_focus("settings-receivers-failed-details", window, cx);
+        let details_focus = kept_focus(id, window, cx);
         let notice = FailureNotice {
-            id: "settings-receivers-failed",
+            id,
             error: failure,
             look: NoticeLook::Filled(Default::default()),
             retry: None,

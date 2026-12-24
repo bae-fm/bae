@@ -1,13 +1,17 @@
 //! Whether this computer restores the last session as bae opens a library.
 
 use std::{
-    fs, io,
+    io,
     path::{Path, PathBuf},
+    sync::Arc,
 };
 
 use serde::{Deserialize, Serialize};
 
-use crate::device_preferences::replace_json_file;
+use crate::{
+    device_preferences::{read_json_file, replace_json_file},
+    diagnostics::error_preference_read,
+};
 
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -22,34 +26,33 @@ const FILE: &str = "restore.json";
 #[derive(Clone)]
 pub struct GpuiRestorePreference {
     path: PathBuf,
-    on: bool,
+    /// The saved choice, or why bae can't read it.
+    saved: Result<bool, Arc<io::Error>>,
 }
 
 impl GpuiRestorePreference {
-    #[expect(clippy::disallowed_methods, reason = "device preferences live outside the library")]
-    pub fn open(edition_config: &Path) -> io::Result<Self> {
+    /// The choice saved in `edition_config`. A file that can't be read is logged, and bae says so
+    /// where [`Self::read_failure`] is shown.
+    pub fn open(edition_config: &Path) -> Self {
         let path = edition_config.join(FILE);
-        let read_error = |kind, reason| {
-            io::Error::new(
-                kind,
-                format!("Cannot read the restore preference at {}. {reason}", path.display()),
-            )
-        };
-        let on = match fs::read(&path) {
-            Ok(bytes) => {
-                serde_json::from_slice::<StoredRestore>(&bytes)
-                    .map_err(|error| read_error(io::ErrorKind::InvalidData, error.to_string()))?
-                    .restore_on_launch
-            }
-            Err(error) if error.kind() == io::ErrorKind::NotFound => false,
-            Err(error) => return Err(read_error(error.kind(), error.to_string())),
-        };
-        Ok(Self { path, on })
+        let saved = read_json_file::<StoredRestore>("the restore preference", &path)
+            .map(|stored| stored.is_some_and(|stored| stored.restore_on_launch))
+            .map_err(Arc::new);
+        if let Err(error) = &saved {
+            error_preference_read(&path, error);
+        }
+        Self { path, saved }
     }
 
-    /// Whether the next library bae opens restores the last session.
+    /// Whether the next library bae opens restores the last session, which it doesn't while the
+    /// saved choice can't be read.
     pub fn on(&self) -> bool {
-        self.on
+        matches!(self.saved, Ok(true))
+    }
+
+    /// Why the saved choice can't be read.
+    pub fn read_failure(&self) -> Option<&io::Error> {
+        self.saved.as_ref().err().map(Arc::as_ref)
     }
 
     /// The file that keeps the choice.
@@ -57,10 +60,11 @@ impl GpuiRestorePreference {
         &self.path
     }
 
-    /// Keeps `on`. A failed write keeps the choice as it was.
+    /// Keeps `on`, which replaces a file bae can't read. A failed write keeps the choice as it
+    /// was.
     pub fn set(&mut self, on: bool) -> io::Result<()> {
         replace_json_file(&self.path, &StoredRestore { restore_on_launch: on })?;
-        self.on = on;
+        self.saved = Ok(on);
         Ok(())
     }
 }

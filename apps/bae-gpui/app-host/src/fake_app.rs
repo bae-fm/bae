@@ -201,12 +201,13 @@ impl FakeApp {
         Self::open_over(host, language, crate::settings_directory()).await
     }
 
-    /// [`Self::open`] on a computer where Restore on launch is on.
-    pub async fn open_restoring(host: FakeBridgeHost) -> Self {
+    /// [`Self::open`] on a computer whose preferences folder `prepare` has filled.
+    pub async fn open_prepared(
+        host: FakeBridgeHost,
+        prepare: impl FnOnce(&std::path::Path),
+    ) -> Self {
         let settings = crate::settings_directory();
-        GpuiRestorePreference::open(settings.path())
-            .and_then(|mut preference| preference.set(true))
-            .expect("the test saves its own preference");
+        prepare(settings.path());
         Self::open_over(host, "en-US", settings).await
     }
 
@@ -225,8 +226,7 @@ impl FakeApp {
         let cx = TestAppContext::build_with_text_system(TestDispatcher::new(0), None, fonts);
         let host = Arc::new(host);
         let sorts = BrowseSortPreferences::new(settings.path());
-        let restore = GpuiRestorePreference::open(settings.path())
-            .expect("the test's preferences can be read");
+        let restore = GpuiRestorePreference::open(settings.path());
         let screens = Rc::new(RefCell::new(Vec::new()));
         let reported = screens.clone();
         let report_screen = Rc::new(move |screen: BridgeScreen| reported.borrow_mut().push(screen));
@@ -310,8 +310,7 @@ impl FakeApp {
         let sorts = BrowseSortPreferences::new(settings.path());
         let host = Arc::new(fixture);
         let app_host = host.clone();
-        let restore = GpuiRestorePreference::open(settings.path())
-            .expect("the test's preferences can be read");
+        let restore = GpuiRestorePreference::open(settings.path());
         let root = cx.update(|cx| {
             player_root_with_host(
                 cx,
@@ -375,8 +374,7 @@ impl FakeApp {
         let look = BaeShotLook::SCREEN;
         let settings = crate::settings_directory();
         let sorts = BrowseSortPreferences::new(settings.path());
-        let restore = GpuiRestorePreference::open(settings.path())
-            .expect("the test's preferences can be read");
+        let restore = GpuiRestorePreference::open(settings.path());
         let mut chosen = GpuiAppearancePreferences::open(settings.path())?;
         chosen.change(|appearance| *appearance = preferences)?;
         let root = cx.update(|cx| {
