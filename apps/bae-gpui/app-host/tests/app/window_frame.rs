@@ -409,7 +409,7 @@ impl Render for CaptionFixture {
                 resizable: true,
                 minimizable: true,
             },
-            div().flex_1(),
+            div().flex_1().debug_selector(|| "content".into()),
             Some(WindowToolbar {
                 tabs: div()
                     .w(px(120.))
@@ -437,9 +437,10 @@ impl Render for CaptionFixture {
     }
 }
 
-#[gpui::test]
-async fn caption_toggles_once_and_leaves_the_toolbar_interactive(_: &mut TestAppContext) {
-    let app = framed_app().await;
+/// A framed window with a toolbar in its title row, drawn and settled.
+async fn caption_fixture(
+    app: &FakeApp,
+) -> (ViewWorkCounter, WindowHandle<CaptionFixture>, HarnessWindow) {
     let (counter, opening) = app.cx.update(|cx| {
         let counter = ViewWorkCounter::install(cx);
         let opening = cx.open_window(Default::default(), |window, cx| {
@@ -467,6 +468,27 @@ async fn caption_toggles_once_and_leaves_the_toolbar_interactive(_: &mut TestApp
     input.set_viewport();
     app.settle().unwrap();
     counter.take();
+    (counter, window, input)
+}
+
+#[gpui::test]
+async fn the_frame_takes_no_room_from_the_window(_: &mut TestAppContext) {
+    let app = framed_app().await;
+    let (_, _, mut input) = caption_fixture(&app).await;
+    let content = input.visual.debug_bounds("content").unwrap();
+    // The tabs are the tallest thing in this title row.
+    let tabs = input.visual.debug_bounds("tabs").unwrap();
+    let title_row = tabs.size.height + ThemeSpace::RELATED * 2.;
+    assert_eq!(content.origin, point(px(0.), title_row));
+    assert_eq!(content.right(), px(800.));
+    input.visual.update(|window, _| window.remove_window());
+    app.finish();
+}
+
+#[gpui::test]
+async fn caption_toggles_once_and_leaves_the_toolbar_interactive(_: &mut TestAppContext) {
+    let app = framed_app().await;
+    let (counter, window, mut input) = caption_fixture(&app).await;
     let tabs = input.visual.debug_bounds("tabs").unwrap();
     let search = input.visual.debug_bounds("search").unwrap();
     let zoom = input.visual.debug_bounds("window-zoom").unwrap();

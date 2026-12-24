@@ -9,9 +9,9 @@ use bae_gpui_bae_kit_views::{
     ButtonAction,
 };
 use gpui::{
-    div, prelude::FluentBuilder, px, AnyElement, App, CursorStyle, Decorations, Div, FocusHandle,
-    InteractiveElement, MouseButton, ParentElement, Pixels, ResizeEdge, Styled, Tiling, Window,
-    WindowControlArea,
+    deferred, div, prelude::FluentBuilder, px, AnyElement, App, CursorStyle, Decorations, Deferred,
+    Div, FocusHandle, InteractiveElement, MouseButton, ParentElement, Pixels, ResizeEdge, Styled,
+    Tiling, Window, WindowControlArea,
 };
 
 use crate::{GpuiIconButton, IconButtonLook};
@@ -192,30 +192,34 @@ impl GpuiWindow {
             |window, cx| window.dispatch_action(Box::new(CloseWindow), cx),
             cx,
         );
-        let border = if maximized { px(0.) } else { ThemeSpace::HAIRLINE };
-        let inset = ThemeSpace::EDGE - border;
         let titled = matches!(bar, TitleBar::Titled(_));
         let padded_left = !matches!(bar, TitleBar::Empty);
         let caption = title_row(bar, Some([minimize, zoom, close]))
-            .pr(inset)
-            .when(padded_left, |caption| caption.pl(inset));
-        let caption = if titled {
-            caption.h(TITLED_BAR - border * 2.)
-        } else {
-            caption.py(ThemeSpace::RELATED - border)
-        };
+            .pr(ThemeSpace::EDGE)
+            .when(padded_left, |caption| caption.pl(ThemeSpace::EDGE));
+        let caption = if titled { caption.h(TITLED_BAR) } else { caption.py(ThemeSpace::RELATED) };
 
-        body.when(!maximized, |body| {
-            body.rounded(ThemeRadius::WINDOW)
-                .border(ThemeSpace::HAIRLINE)
-                .border_color(theme.color(GpuiThemeColor::HAIRLINE))
-        })
-        .child(caption)
-        .child(content)
-        .when(cfg!(target_os = "linux") && resizable && !maximized, |body| {
-            body.children(resize_handles(tiling))
-        })
+        body.child(caption)
+            .child(content)
+            .when(!maximized, |body| body.rounded(ThemeRadius::WINDOW).child(hairline(theme)))
+            .when(cfg!(target_os = "linux") && resizable && !maximized, |body| {
+                body.children(resize_handles(tiling))
+            })
     }
+}
+
+/// The line around a window that is not maximized. It covers the window's content and takes no
+/// room from it. Deferred, so that it also covers the sheets and alerts that a window adds after
+/// its frame.
+fn hairline(theme: GpuiTheme) -> Deferred {
+    deferred(
+        div()
+            .absolute()
+            .inset_0()
+            .rounded(ThemeRadius::WINDOW)
+            .border(ThemeSpace::HAIRLINE)
+            .border_color(theme.color(GpuiThemeColor::HAIRLINE)),
+    )
 }
 
 fn title_row(bar: TitleBar, buttons: Option<[AnyElement; 3]>) -> Div {
