@@ -820,3 +820,26 @@ async fn an_error_answer_to_a_search_is_musicbrainzs_failure() {
     );
     assert_eq!(requests.load(Ordering::SeqCst), 1);
 }
+
+/// A search's error answer is not kept, so searching again after one asks
+/// MusicBrainz again.
+#[tokio::test]
+async fn a_search_answered_with_an_error_asks_musicbrainz_again() {
+    let (url, requests) = response_server(vec![
+        (200, r#"{"error":"Search is down"}"#.into()),
+        (200, r#"{"releases":[]}"#.into()),
+    ])
+    .await;
+    let musicbrainz = served_by(&url);
+    let params = ReleaseSearchParams { album: Some("Album".to_string()), ..Default::default() };
+    musicbrainz
+        .search_releases_with_params(&params, CallClass::REQUESTED)
+        .await
+        .expect_err("the first answer is an error");
+    let releases = musicbrainz
+        .search_releases_with_params(&params, CallClass::REQUESTED)
+        .await
+        .expect("the second answer is the search's results");
+    assert!(releases.is_empty());
+    assert_eq!(requests.load(Ordering::SeqCst), 2);
+}
