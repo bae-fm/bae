@@ -239,6 +239,12 @@ impl FakePersonalSettings {
         self.name.lock().unwrap().deliver(name);
     }
 
+    /// What the name reads that start from now on answer. The reads already running hear nothing
+    /// of it.
+    pub fn answer_next_library_name(&self, name: Result<String, BridgeError>) {
+        self.name.lock().unwrap().answer_next(name);
+    }
+
     pub async fn rename_library(&self, name: String) -> Result<(), BridgeError> {
         self.line
             .write("rename_library", &name, || {

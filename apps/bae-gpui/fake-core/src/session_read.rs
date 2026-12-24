@@ -27,6 +27,11 @@ impl<T: Clone + Send + 'static> SessionRead<T> {
         PulledValues::map(read, std::convert::identity)
     }
 
+    /// What the reads that start from now on answer. The reads already running hear nothing of it.
+    pub(super) fn answer_next(&mut self, answer: Result<T, BridgeError>) {
+        self.value = answer;
+    }
+
     pub(super) fn publish(&mut self, value: T) {
         self.deliver(Ok(value));
     }

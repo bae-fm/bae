@@ -2,9 +2,10 @@ use std::{cell::RefCell, path::PathBuf, rc::Rc, sync::Arc};
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    theme::GpuiWindowTheme, BridgeAdminChange, BridgeAdminChangeKind, BridgeAdminChangeState,
-    BridgeAdminChanges, BridgeError, BridgeErrorCategory, BridgeMemberRole, BridgeRatingSystem,
-    BridgeRatingSystems, BridgeRecordedStorage, BridgeStorageLocation, RecordingBugReporter,
+    bridge_words::LocalizedFailure, theme::GpuiWindowTheme, BridgeAdminChange,
+    BridgeAdminChangeKind, BridgeAdminChangeState, BridgeAdminChanges, BridgeError,
+    BridgeErrorCategory, BridgeMemberRole, BridgeRatingSystem, BridgeRatingSystems,
+    BridgeRecordedStorage, BridgeStorageLocation, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     ConfigStore, Library, LibrarySessionHandle, MembershipStore, PreparedLibrary, SyncStatusStore,
@@ -58,6 +59,13 @@ fn synced_library() -> FakeLibrary {
     }));
     library.set_members(Ok(fake_with_other_person()));
     library
+}
+
+fn busy() -> BridgeError {
+    BridgeError::Diagnostic {
+        category: BridgeErrorCategory::DatabaseBusy,
+        detail: "Test busy read".into(),
+    }
 }
 
 fn refusal() -> BridgeError {
@@ -508,23 +516,20 @@ async fn the_sync_row_asks_the_caller_for_its_page(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn retry_reads_the_name_again_after_it_failed(_cx: &mut TestAppContext) {
     let mut pane = PaneWindow::open(library(), Ok(())).await;
-    let failure = BridgeError::Diagnostic {
-        category: BridgeErrorCategory::DatabaseBusy,
-        detail: "Test busy read".into(),
-    };
+    let failure = busy();
+    let line = failure.localized_line(&english()).expect("a busy read says why");
     pane.handle.settings().personal.publish_library_name(Err(failure));
     pane.app.settle().expect("the failure arrives");
-    let reads = |pane: &PaneWindow| {
-        let calls = pane.app.host.line.calls();
-        calls.iter().filter(|call| call.name == "subscribe_library_name").count()
-    };
-    let before = reads(&pane);
+    assert!(pane.window.painted_words().contains(&line));
+    pane.handle.settings().personal.answer_next_library_name(Ok("Renamed elsewhere".into()));
 
     let budget = WorkBudget::discrete("retry_reads_the_name_again_after_it_failed")
-        .allow_draws(4, "the press, the release, the notice leaving and the second failure");
+        .allow_draws(4, "the press, the release, the notice leaving and the name");
     pane.interaction(budget, |window| window.click("library-name-failed-retry"));
 
-    assert_eq!(reads(&pane), before + 1);
+    let words = pane.window.painted_words();
+    assert!(words.contains(&"Renamed elsewhere".to_string()), "{words:?}");
+    assert!(!words.contains(&line), "{words:?}");
     pane.finish();
 }
 
