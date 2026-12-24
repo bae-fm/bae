@@ -68,7 +68,9 @@ impl LibraryHeadingStores {
 pub(crate) struct GpuiLibraryHeadingContainer<H: LibrarySessionHandle, I: ImageCore> {
     session: Entity<LibraryBrowseSession>,
     ui: Entity<UiStore>,
-    config: Entity<BridgeConfig>,
+    /// Whether the library spans the window, as the config says. The heading keeps the value
+    /// because a view that reads the config as it draws is drawn again for each setting.
+    full_width: bool,
     stack: Entity<Presentations>,
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
@@ -118,11 +120,19 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryHeadingCon
         cx.observe_self(|heading, _| heading.height.forget()).detach();
         cx.observe(&strings, |_, _, cx| cx.notify()).detach();
         cx.observe(&theme, |_, _, cx| cx.notify()).detach();
-        cx.observe(&config, |_, _, cx| cx.notify()).detach();
+        cx.observe(&config, |heading, config, cx| {
+            let full_width = config.read(cx).library_full_width;
+            if heading.full_width != full_width {
+                heading.full_width = full_width;
+                cx.notify();
+            }
+        })
+        .detach();
+        let full_width = config.read(cx).library_full_width;
         Self {
             session,
             ui,
-            config,
+            full_width,
             stack,
             strings,
             theme,
@@ -147,7 +157,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryHeadingCon
             // stays in line with the first column.
             HeadingOver::View(LibraryBrowserMode::Albums) => {
                 let side_pane = this.side_pane.clone();
-                let full_width = this.config.read(cx).library_full_width;
+                let full_width = this.full_width;
                 GpuiHeadingBesidePane { side_pane, full_width, heading: cached }.into_any_element()
             }
             HeadingOver::View(LibraryBrowserMode::Artists | LibraryBrowserMode::Composers)
@@ -215,7 +225,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryHeadingCon
                 self.page_collapse.clone()
             }
         };
-        let full_width = self.config.read(cx).library_full_width;
+        let full_width = self.full_width;
         GpuiLibraryHeading::Titled { back, title, controls, full_width, collapse }.element(theme)
     }
 }

@@ -71,6 +71,9 @@ pub struct GpuiAvatarButton<I: ImageCore> {
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
     focus: FocusHandle,
+    /// Whether core has said if the library has a cloud home. The button keeps this because a
+    /// view that reads the sync status as it draws is drawn again for each change of the status.
+    status_read: bool,
 }
 
 impl<I: ImageCore> GpuiAvatarButton<I> {
@@ -83,19 +86,24 @@ impl<I: ImageCore> GpuiAvatarButton<I> {
         cx: &mut Context<Self>,
     ) -> Self {
         cx.observe(&person.people, |_, _, cx| cx.notify()).detach();
-        cx.observe(person.sync_status.snapshot(), |_, _, cx| cx.notify()).detach();
+        cx.observe(person.sync_status.snapshot(), |button, status, cx| {
+            let status_read = status.read(cx).is_some();
+            if button.status_read != status_read {
+                button.status_read = status_read;
+                cx.notify();
+            }
+        })
+        .detach();
         cx.observe(&theme, |_, _, cx| cx.notify()).detach();
         cx.observe(&strings, |_, _, cx| cx.notify()).detach();
-        Self { person, ui, stack, theme, strings, focus: cx.focus_handle() }
+        let status_read = person.sync_status.snapshot().read(cx).is_some();
+        Self { person, ui, stack, theme, strings, focus: cx.focus_handle(), status_read }
     }
 
-    fn open(
-        &mut self,
-        has_cloud_home: bool,
-        opener: &MenuOpener,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
+    fn open(&mut self, opener: &MenuOpener, window: &mut Window, cx: &mut Context<Self>) {
+        let status = self.person.sync_status.snapshot().read(cx).as_ref();
+        let has_cloud_home =
+            status.expect("the button shows once the status is read").has_cloud_home;
         let entries = self.menu(has_cloud_home, cx).entries(self.strings.read(cx));
         opener.open(
             |button, _| MenuRequest {
@@ -183,10 +191,9 @@ impl<I: ImageCore> Render for GpuiAvatarButton<I> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let place = div().flex_none().size(ThemeSize::HIT_TARGET);
-        let status = self.person.sync_status.snapshot().read(cx).as_ref();
-        let Some(has_cloud_home) = status.map(|status| status.has_cloud_home) else {
+        if !self.status_read {
             return place.into_any_element();
-        };
+        }
         let theme = self.theme.read(cx).theme();
         let label = text!(self.strings.read(cx), Localizable, "Your menu").into_owned();
         let control = Control::new("avatar-button", label.clone(), &self.focus);
@@ -210,7 +217,7 @@ impl<I: ImageCore> Render for GpuiAvatarButton<I> {
         let button = cx.weak_entity();
         let press = control.action(view, OnReturn::PassOn, move |window, cx| {
             // A released button opens no menu.
-            drop(button.update(cx, |button, cx| button.open(has_cloud_home, &opener, window, cx)));
+            drop(button.update(cx, |button, cx| button.open(&opener, window, cx)));
         });
         place
             .relative()

@@ -48,7 +48,7 @@ impl RenderOnce for GpuiImportEmptyState {
             cx,
         );
         let add_key = AddDiscogsKeyButton { focus: &key_focus }.element(
-            config.read(cx),
+            config.read(cx).discogs_usable,
             theme,
             strings,
             move |window, cx| on_add_discogs_key(window, cx),
