@@ -4,7 +4,6 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    picture_paint::paint_picture,
     theme::{GpuiTheme, GpuiThemeColor},
     BridgePictureTiles, ImageTurn,
 };
@@ -15,9 +14,10 @@ use bae_gpui_bae_kit_views::{css_shadow, view_work_counter::ViewWorkCounter};
 use bae_gpui_services::artwork::PictureTextReader;
 use gpui::{
     canvas, div, fill, point, px, size, AnyElement, App, AppContext, AvailableSpace, Bounds,
-    ContentMask, Context, CursorStyle, DispatchPhase, Entity, EventEmitter, HitboxBehavior,
-    InteractiveElement, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
-    ParentElement, PinchEvent, Pixels, Point, Render, RenderImage, ScrollEvent, Styled, Window,
+    ContentMask, Context, Corners, CursorStyle, DispatchPhase, Entity, EventEmitter,
+    HitboxBehavior, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent,
+    MouseUpEvent, ParentElement, PinchEvent, Pixels, Point, Render, RenderImage, ScrollEvent,
+    Styled, Window,
 };
 
 use super::zoom::{Frame, Zoom};
@@ -37,6 +37,13 @@ type Placed = (Bounds<Pixels>, Arc<RenderImage>);
 pub(super) struct Changed;
 
 impl<H: ImageCore> EventEmitter<Changed> for ShownPicture<H> {}
+
+/// Set on a test's app, fails each paint of a picture, as a window does that cannot upload it.
+#[cfg(feature = "test-utils")]
+pub struct FailingPicturePaint;
+
+#[cfg(feature = "test-utils")]
+impl gpui::Global for FailingPicturePaint {}
 
 /// The shown picture as the library answers for it.
 pub(super) struct ShownPicture<H> {
@@ -419,7 +426,11 @@ impl<H: ImageCore> PictureView<H> {
             move |whole, lines, window, cx| {
                 let painted =
                     std::iter::once((whole, copy)).chain(tiles).try_for_each(|(bounds, image)| {
-                        paint_picture(window, cx, visible, bounds, image)
+                        #[cfg(feature = "test-utils")]
+                        if cx.has_global::<FailingPicturePaint>() {
+                            return Err(std::io::Error::other("a test failed the paint").into());
+                        }
+                        window.paint_image(visible, bounds, Corners::default(), image, 0, false)
                     });
                 if let Err(error) = painted {
                     report_bug(&format!("The lightbox could not paint its picture ({error})"));

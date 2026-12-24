@@ -9,6 +9,9 @@ publish = false
 [lib]
 test = false
 
+[features]
+test-utils = ["bae-gpui-bae-kit/test-utils"]
+
 [dependencies]
 bae-gpui-bae-kit = { workspace = true }
 bae-gpui-bae-kit-services = { workspace = true }

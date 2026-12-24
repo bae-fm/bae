@@ -3,8 +3,8 @@
 use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{
-    picture_paint::FailingPicturePaint, strings::Strings, theme::AccentChoice, BridgeError,
-    BridgeErrorCategory, BridgePictureTiles, BridgeTileLevel,
+    strings::Strings, theme::AccentChoice, BridgeError, BridgeErrorCategory, BridgePictureTiles,
+    BridgeTileLevel,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore, PictureTileKey};
 use bae_gpui_bae_kit_views::{
@@ -12,7 +12,7 @@ use bae_gpui_bae_kit_views::{
     view_work_counter::{ViewWorkCounter, WindowWork},
     PresentationId, Presentations, SheetFace, SheetRequest,
 };
-use bae_gpui_components::GpuiLightbox;
+use bae_gpui_components::{FailingPicturePaint, GpuiLightbox};
 use bae_gpui_fake_core::{FakeImages, FakePictureText};
 use bae_gpui_services::lightbox_place::{LightboxItem, LightboxNeighbors, LightboxPlace};
 use bae_gpui_test_support::Settling;

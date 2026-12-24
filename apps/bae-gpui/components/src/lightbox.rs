@@ -26,6 +26,9 @@ mod shown_picture;
 mod stage;
 mod zoom;
 
+#[cfg(feature = "test-utils")]
+pub use shown_picture::FailingPicturePaint;
+
 const CLOSE: Pixels = px(36.);
 const ARROW: Pixels = px(48.);
 

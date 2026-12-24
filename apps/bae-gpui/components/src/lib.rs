@@ -98,6 +98,8 @@ pub use field_row::{FieldRowLabel, GpuiFieldRow};
 pub use form_field::GpuiFormField;
 pub use icon_button::{GpuiIconButton, IconButtonLook};
 pub use inline_menu::GpuiInlineMenu;
+#[cfg(feature = "test-utils")]
+pub use lightbox::FailingPicturePaint;
 pub use lightbox::GpuiLightbox;
 pub use lightbox_caption::GpuiLightboxCaption;
 pub use line_cut::{cut_words, LineCut};
