@@ -1,10 +1,11 @@
-use std::sync::Arc;
+use std::{sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{
-    BridgeCreditLine, BridgeCreditsSection, BridgeDetailsWork, BridgeDurationClock,
+    BridgeCreditLine, BridgeCreditsSection, BridgeDetailsWork, BridgeDurationClock, BridgeLinkSite,
     BridgeListedTrack, BridgePeopleListRows, BridgePersonSectionKind, BridgePersonWork,
     BridgeReleaseName, BridgeTrackCredits, BridgeTrackDisplay, BridgeTrackRating, BridgeTrackRow,
-    BridgeWorkReleaseSummary, BridgeWorkSections, BridgeWorkSummary, BridgeWorksHeading,
+    BridgeWebLink, BridgeWorkReleaseSummary, BridgeWorkSections, BridgeWorkSummary,
+    BridgeWorksHeading,
 };
 use bae_gpui_bae_kit_services::WorkPageValue;
 use bae_gpui_bae_kit_views::shot_elements::Role;
@@ -77,8 +78,17 @@ pub(super) fn pages() -> Arc<[WorkPageValue]> {
 
 /// The page of a composer whose works list the work and its part.
 fn composer_stage(credits: Credits, cx: &mut TestAppContext) -> PersonStage {
+    linked_composer_stage(Vec::new(), credits, cx)
+}
+
+/// [`composer_stage`], with `links` beside the composer's works.
+fn linked_composer_stage(
+    links: Vec<BridgeWebLink>,
+    credits: Credits,
+    cx: &mut TestAppContext,
+) -> PersonStage {
     let kind = BridgePersonSectionKind::Works;
-    let mut fixtures = fixtures(vec![section(kind.clone(), 2, 2)], Vec::new());
+    let mut fixtures = fixtures(vec![section(kind.clone(), 2, 2)], links);
     let row = |id, work_id: &str, title, part| BridgePersonWork {
         id,
         work: summary(work_id, title),
@@ -96,6 +106,30 @@ fn work_stage(credits: Credits, cx: &mut TestAppContext) -> PersonStage {
     let mut stage = composer_stage(credits, cx);
     stage.press(Role::Text, WORK, cx);
     stage
+}
+
+/// A link the browser does not open while a work's page covers the person's says so in the
+/// window's alert, and under the link once the person's page is back.
+#[gpui::test]
+fn a_link_that_fails_under_a_works_page_says_so(cx: &mut TestAppContext) {
+    let link = BridgeWebLink {
+        url: "https://example.invalid/article".into(),
+        site: BridgeLinkSite::Wikipedia,
+        opens_at_once: true,
+    };
+    let mut stage = linked_composer_stage(vec![link], Credits::default(), cx);
+    let start = Duration::from_secs(1);
+    stage.takes.set(start);
+    stage.refuses.set(true);
+    stage.press(Role::Link, "Wikipedia", cx);
+    stage.press(Role::Text, WORK, cx);
+    cx.executor().advance_clock(start);
+    stage.settle(cx);
+    assert_eq!(stage.take_error().as_deref(), Some("Could not open the link."));
+    stage.window.click("library-back");
+    stage.settle(cx);
+    assert_eq!(paints(&mut stage, "Could not open the link."), 1, "{:?}", stage.words());
+    stage.close();
 }
 
 fn paints(stage: &mut PersonStage, word: &str) -> usize {

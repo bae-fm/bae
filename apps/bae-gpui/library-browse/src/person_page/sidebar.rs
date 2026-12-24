@@ -81,25 +81,31 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonSidebar<S, H> {
         stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx));
     }
 
-    /// Open `address` in the browser. A link that does not open says so under its row.
+    /// Open `address` in the browser. A link that does not open says so under its row, and in
+    /// the window's alert too while the row is off screen.
     fn open_link(&mut self, address: &str, window: &mut Window, cx: &mut Context<Self>) {
         self.link_failure = None;
         cx.notify();
         let opened = self.services.open_address("Open a person's link", address, window, cx);
         let address = address.to_owned();
-        let window = window.window_handle().window_id();
+        let window = window.window_handle();
         let alert = self.services.link_failure_alert();
         // Detached: the task is the launch, which the next press and leaving the page must not
         // stop.
         cx.spawn(async move |sidebar, cx| {
             let Err(failure) = opened.await else { return };
-            let under_the_link = sidebar.update(cx, |sidebar, cx| {
-                sidebar.link_failure = Some((address, failure));
-                cx.notify();
+            let on_screen = window.update(cx, |_, window, cx| {
+                sidebar.update(cx, |sidebar, cx| {
+                    sidebar.link_failure = Some((address, failure));
+                    cx.notify();
+                    // The frame on screen has the menu's focus only while it draws the sidebar,
+                    // which *See all* and a page over the person's do not.
+                    sidebar.menu_focus.is_rendered(window)
+                })
             });
-            // A released sidebar has no row to say it under, so the window's alert says it.
-            if under_the_link.is_err() {
-                cx.update(|cx| alert(window, failure, cx));
+            // A closed window, a released sidebar and one that is not drawn show no row.
+            if !matches!(on_screen, Ok(Ok(true))) {
+                cx.update(|cx| alert(window.window_id(), failure, cx));
             }
         })
         .detach();

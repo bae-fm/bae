@@ -144,6 +144,7 @@ fn a_link_the_browser_does_not_open_says_so(cx: &mut TestAppContext) {
     press_within_budget(&mut stage, link, "person-link-refused", cx);
     assert_eq!(*stage.opened.borrow(), [url]);
     assert!(named(&mut stage, "Could not open the link."));
+    assert_eq!(stage.take_error(), None);
     stage.refuses.set(false);
     press_within_budget(&mut stage, link, "person-link-again", cx);
     assert!(!named(&mut stage, "Could not open the link."));
@@ -193,6 +194,29 @@ fn a_link_that_fails_after_the_page_moved_on_says_so(cx: &mut TestAppContext) {
     cx.executor().advance_clock(start);
     cx.run_until_parked();
     assert_eq!(stage.take_error().as_deref(), Some("Could not open the link."));
+    stage.close();
+}
+
+/// A link the browser does not open while *See all* fills the card says so in the window's
+/// alert, and under the link once the page is back.
+#[gpui::test]
+fn a_link_that_fails_under_see_all_says_so(cx: &mut TestAppContext) {
+    let kind = BridgePersonSectionKind::Albums;
+    let links = vec![link("https://example.invalid/article", BridgeLinkSite::Wikipedia, true)];
+    let mut fixtures = fixtures(vec![section(kind.clone(), 10, 4)], links);
+    fixtures.lists.set(list_key(kind), vec![Ok(albums(10))]);
+    let mut stage = PersonStage::open(fixtures, cx);
+    let start = Duration::from_secs(1);
+    stage.takes.set(start);
+    stage.refuses.set(true);
+    stage.press(Role::Link, "Wikipedia", cx);
+    stage.press(Role::Link, "See all", cx);
+    cx.executor().advance_clock(start);
+    stage.settle(cx);
+    assert_eq!(stage.take_error().as_deref(), Some("Could not open the link."));
+    stage.window.click("library-back");
+    stage.settle(cx);
+    assert!(named(&mut stage, "Could not open the link."));
     stage.close();
 }
 

@@ -1449,7 +1449,9 @@ Wikipedia, Wikidata, Discogs and MusicBrainz links open at once; a link to any o
 link?" and says "The link goes to" the address, with **Open**, the default, and **Cancel**. On
 Android, when no app on the device opens a link, a notice under the link's row
 says so, and so does one on Windows or Linux that the browser does not open. There,
-a link that fails after the person left the page says so in the window's alert.
+a link that fails while its row is off screen says so in the window's alert, as when
+the person left the page or opened a section's whole list or a work; a person who
+comes back from the list or the work finds the notice under the row too.
 The page's menu (⋯ on a computer and on iOS, ⋮ on Android) offers **Edit…** and
 **Merge…**. On Android and iOS the bar shows the person's small round picture and
 name as the header scrolls under it (§2.1, *Browsing*).
