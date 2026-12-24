@@ -21,6 +21,7 @@ struct IosSettingsInviteCode: View {
     private var countsBody
 
     let inviteId: String
+    let shownCode: ShownInviteCode
     let onCancelInvite: (BridgeInvite) -> Void
 
     @Environment(MembershipStore.self)
@@ -37,7 +38,7 @@ struct IosSettingsInviteCode: View {
     /// The invite as its read last answered, once it has answered for this
     /// sheet's invite.
     private var read: Shown<String, BridgeInvite?>? {
-        membership.invite.shown.flatMap { $0.key == inviteId ? $0 : nil }
+        shownCode.answer(for: inviteId)
     }
 
     private var invite: BridgeInvite? { read?.value }
@@ -72,8 +73,8 @@ struct IosSettingsInviteCode: View {
             )
             dismiss()
         }
-        .onAppear { membership.showInvite(inviteId) }
-        .onDisappear { membership.hideInvite() }
+        .onAppear { shownCode.open(inviteId, in: membership) }
+        .onDisappear { shownCode.close() }
         .countsLayout(countsBody)
     }
 

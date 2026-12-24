@@ -9,29 +9,6 @@ import os.log
 
 private let logger = Logger.bae("MacSettingsInviteCode")
 
-/// The invite code that the sheets of one view show, from its open to its
-/// close. The view that presents the sheets has it and closes it once none of
-/// them shows a code, and a close ends only a code it opened, not one that
-/// another window shows.
-@MainActor
-public final class ShownInviteCode {
-    /// The store that reads the code's invite, while a code is open.
-    private var store: MembershipStore?
-
-    public init() {}
-
-    func open(_ inviteId: String, in store: MembershipStore) {
-        self.store = store
-        store.showInvite(inviteId)
-    }
-
-    /// End the invite's read and its sync. A closed one stays as it is.
-    public func close() {
-        store?.hideInvite()
-        store = nil
-    }
-}
-
 /// One of this device's open invites, shown again. While it shows, this
 /// device syncs every few seconds, so the invite's request arrives soon after
 /// it is sent. It closes when the invite ends.
@@ -82,7 +59,7 @@ public struct MacSettingsInviteCode: View {
     /// The invite as its read last answered, once it has answered for this
     /// sheet's invite.
     private var read: Shown<String, BridgeInvite?>? {
-        store.invite.shown.flatMap { $0.key == inviteId ? $0 : nil }
+        shownCode.answer(for: inviteId)
     }
 
     private var invite: BridgeInvite? { read?.value }

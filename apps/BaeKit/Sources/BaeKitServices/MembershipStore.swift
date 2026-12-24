@@ -37,9 +37,6 @@ public final class MembershipStore {
     /// other than those of the invites whose request the page closed, while
     /// the page reads it: no invite while none waits.
     public let waitingRequest = KeyedRead<Set<String>, BridgeInvite?>()
-    /// The open invite whose sheet shows, by its id: no invite once it has
-    /// ended.
-    public let invite = KeyedRead<String, BridgeInvite?>()
     /// The admin changes this device asked for that show with the library's
     /// name, each until the person dismisses its outcome.
     private let libraryAdminChanges =
@@ -53,7 +50,8 @@ public final class MembershipStore {
     /// sheet shows.
     public var error: DisplayError? {
         failures.first
-            ?? person.failure ?? waitingRequest.failure ?? invite.failure
+            ?? person.failure ?? waitingRequest.failure
+            ?? inviteCodeFailures.values.first
             ?? libraryAdminChanges.failure ?? pageAdminChanges.failure
     }
     /// The reads with no key that can fail; each read by key keeps its own
@@ -101,10 +99,16 @@ public final class MembershipStore {
     /// Asks this device to sync every few seconds, returning what ends the
     /// request.
     private let holdFrequentSync: @MainActor () -> () -> Void
-    /// Ends that request for the invite that `showInvite` reads, until
-    /// `hideInvite`.
+    /// The invite codes that show, each with what ends its request to sync
+    /// often.
     @ObservationIgnored
-    private var releaseInviteSync: (() -> Void)?
+    private var openCodes:
+        [ObjectIdentifier: (
+            code: ShownInviteCode, releaseSync: () -> Void
+        )] = [:]
+    /// Why the reads of those codes failed, each until its read answers
+    /// again or its code closes.
+    private var inviteCodeFailures: [ObjectIdentifier: DisplayError] = [:]
     @ObservationIgnored
     private var membersSubscriptions: [AnyObject]?
     /// What a screen showing the people reads, while one does.
@@ -164,7 +168,9 @@ public final class MembershipStore {
         }
         readAgain(person, subscribeMember)
         readAgain(waitingRequest, subscribeWaitingRequest)
-        readAgain(invite, subscribeInvite)
+        for (code, _) in openCodes.values {
+            readAgain(code.read, subscribeRead(of: code))
+        }
         readAgain(libraryAdminChanges, subscribeAdminChanges)
         readAgain(pageAdminChanges, subscribeAdminChanges)
     }
@@ -213,7 +219,6 @@ public final class MembershipStore {
         isShown = false
         hidePerson()
         hideWaitingRequest()
-        hideInvite()
         shownSubscriptions = nil
         inviteEntries = []
         libraryAdminChanges.hide()
@@ -492,23 +497,60 @@ extension MembershipStore {
         adminChangesRead(place).hide()
     }
 
-    /// Read the open invite with the id `inviteId` while its sheet shows,
-    /// and have this device sync every few seconds meanwhile, so it hears of
-    /// the invite's person soon after their request is sent.
-    public func showInvite(_ inviteId: String) {
+    /// Read the open invite with the id `inviteId` for `code` while its
+    /// sheet shows, and have this device sync every few seconds meanwhile, so
+    /// it hears of the invite's person soon after their request is sent.
+    func open(_ code: ShownInviteCode, reading inviteId: String) {
+        let id = ObjectIdentifier(code)
+        if openCodes[id] == nil {
+            openCodes[id] = (code, holdFrequentSync())
+        }
         // What an ended read returned was for the sheet that closed.
-        if invite.key == nil { invite.hide() }
-        if releaseInviteSync == nil { releaseInviteSync = holdFrequentSync() }
-        show(invite, inviteId, subscribeInvite)
+        if code.read.key == nil { code.read.hide() }
+        show(code.read, inviteId, subscribeRead(of: code))
+        noteFailure(of: code)
     }
 
-    /// End what `showInvite` reads and asks for, once the invite's sheet
-    /// closes. What the read returned stays until the next `showInvite`, so
-    /// the sheet keeps its words as it slides away.
-    public func hideInvite() {
-        releaseInviteSync?()
-        releaseInviteSync = nil
-        invite.close()
+    /// End what `open` reads and asks for, once the code's sheet closes. What
+    /// the read returned stays until the code next opens, so the sheet keeps
+    /// its words as it slides away.
+    func close(_ code: ShownInviteCode) {
+        guard let open = openCodes.removeValue(forKey: ObjectIdentifier(code))
+        else { return }
+        open.releaseSync()
+        code.read.close()
+        noteFailure(of: code)
+    }
+
+    /// The subscription to the invite that `code` reads, whose failure
+    /// `error` shows.
+    private func subscribeRead(
+        of code: ShownInviteCode
+    ) -> Subscribe<String, BridgeInvite?> {
+        { inviteId, apply, fail in
+            try self.subscribeInvite(
+                inviteId,
+                { [weak self, weak code] invite in
+                    apply(invite)
+                    if let code { self?.noteFailure(of: code) }
+                },
+                { [weak self, weak code] error in
+                    fail(error)
+                    if let code { self?.noteFailure(of: code) }
+                }
+            )
+        }
+    }
+
+    /// Have `error` show why the read of `code` failed, while it has. It
+    /// writes only what changes: a write that changes nothing would still run
+    /// each view that reads `error`.
+    private func noteFailure(of code: ShownInviteCode) {
+        let id = ObjectIdentifier(code)
+        let failure = code.read.failure
+        if inviteCodeFailures[id] != failure {
+            inviteCodeFailures[id] = failure
+        }
     }
 
     #if DEBUG

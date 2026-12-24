@@ -29,6 +29,9 @@ public struct IosSettingsPeople: View {
 
     @State
     private var sheet: PeopleSheet?
+    /// The code of the invite whose sheet shows.
+    @State
+    private var inviteCode = ShownInviteCode()
     /// The invite whose cancelling the alert asks about.
     @State
     private var cancelling: BridgeInvite?
@@ -68,7 +71,8 @@ public struct IosSettingsPeople: View {
             case .invite:
                 IosSettingsInvite { self.sheet = .invitation($0) }
             case .invitation(let id):
-                IosSettingsInviteCode(inviteId: id) { invite in
+                IosSettingsInviteCode(inviteId: id, shownCode: inviteCode) {
+                    invite in
                     cancelling = invite
                     self.sheet = nil
                 }

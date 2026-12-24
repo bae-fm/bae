@@ -247,13 +247,13 @@ extension ShotScene {
     /// answered.
     private static func invitationPage(_ invite: BridgeInvite) -> ShotStage {
         let shot = peopleLibrary(invites: [invite])
-        let membership = shot.membership
+        let shownCode = ShownInviteCode()
         return shot.stage(
             IosSettingsPeople(back: Text("Library"), inviting: false)
                 .sheet(isPresented: .constant(true)) {
-                    IosSettingsInviteCode(inviteId: invite.id) { _ in }
+                    IosSettingsInviteCode(inviteId: invite.id, shownCode: shownCode) { _ in }
                 },
-            isReady: { membership.invite.shown != nil }
+            isReady: { shownCode.answer(for: invite.id) != nil }
         )
     }
 

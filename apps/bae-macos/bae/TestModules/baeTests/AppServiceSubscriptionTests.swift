@@ -316,7 +316,7 @@ struct InvitesSubscriptionTests {
         store.show()
         store.showPerson("member-1")
         store.showWaitingRequest(closed: ["12"])
-        store.showInvite("11")
+        ShownInviteCode().open("11", in: store)
         store.showAdminChanges(at: .library)
         store.showAdminChanges(at: .member(member: "member-1"))
 
@@ -344,7 +344,7 @@ struct InvitesSubscriptionTests {
         )
         store.start()
         store.show()
-        store.showInvite("11")
+        ShownInviteCode().open("11", in: store)
         let read = try #require(handle.fakeSettings.inviteReads.last?.read)
         read.values.fail(
             BridgeError.Diagnostic(category: .internal, detail: "no invite")
@@ -410,16 +410,17 @@ extension InvitesSubscriptionTests {
         store.start()
         store.show()
 
-        store.showInvite("11")
+        let code = ShownInviteCode()
+        code.open("11", in: store)
         #expect(handle.fakeSettings.inviteReads.map(\.inviteId) == ["11"])
         handle.fakeSettings.inviteReads.last?.read.values
             .deliver(invite(id: "11"))
-        try await Wait.until { store.invite.shown?.value?.id == "11" }
+        try await Wait.until { code.answer(for: "11")?.value?.id == "11" }
 
         handle.fakeSettings.inviteReads.last?.read.values.deliver(nil)
         try await Wait.until {
-            store.invite.shown?.key == "11"
-                && store.invite.shown?.value == nil
+            code.answer(for: "11") != nil
+                && code.answer(for: "11")?.value == nil
         }
     }
 
@@ -435,22 +436,54 @@ extension InvitesSubscriptionTests {
         )
         store.start()
         store.show()
-        store.showInvite("11")
+        let code = ShownInviteCode()
+        code.open("11", in: store)
         let read = try #require(handle.fakeSettings.inviteReads.last?.read)
         read.values.deliver(invite(id: "11"))
-        try await Wait.until { store.invite.shown?.value?.id == "11" }
+        try await Wait.until { code.answer(for: "11")?.value?.id == "11" }
         read.values.fail(
             BridgeError.Diagnostic(category: .internal, detail: "no invite")
         )
         try await Wait.until { store.error != nil }
 
-        store.hideInvite()
-        #expect(store.invite.shown?.value?.id == "11")
+        code.close()
+        #expect(code.answer(for: "11")?.value?.id == "11")
         #expect(store.error == nil)
 
-        store.showInvite("11")
-        #expect(store.invite.shown == nil)
-        store.hideInvite()
+        code.open("11", in: store)
+        #expect(code.answer(for: "11") == nil)
+        code.close()
+    }
+
+    @Test("closing one view's invite code leaves another's read and sync")
+    func closingOneCodeLeavesTheOthers() async throws {
+        let handle = FakeAppHandle()
+        let store = MembershipStore(
+            handle: handle,
+            unanswered: nil,
+            bugReporter: RecordingBugReporter()
+        )
+        let (menu, page) = (ShownInviteCode(), ShownInviteCode())
+        var syncEnds: Int {
+            handle.line.calls.all
+                .filter {
+                    $0 == RecordedCall("BridgeInviteScreenHold.release")
+                }
+                .count
+        }
+        menu.open("11", in: store)
+        page.open("11", in: store)
+        let pageRead = try #require(
+            handle.fakeSettings.inviteReads.last?.read
+        )
+
+        menu.close()
+        #expect(syncEnds == 1)
+        pageRead.values.deliver(invite(id: "11"))
+        try await Wait.until { page.answer(for: "11")?.value?.id == "11" }
+
+        page.close()
+        #expect(syncEnds == 2)
     }
 
     private func invite(id: String) -> BridgeInvite {
