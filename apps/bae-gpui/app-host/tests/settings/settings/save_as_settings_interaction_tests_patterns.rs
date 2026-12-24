@@ -185,6 +185,39 @@ async fn deleting_before_a_chip_removes_the_value(_cx: &mut TestAppContext) {
     remove_the_chip("deleting_before_a_chip_removes_the_value", "left delete").await;
 }
 
+#[gpui::test]
+async fn an_undo_right_after_a_pattern_write_returns_is_stored(_cx: &mut TestAppContext) {
+    let library = scripted(|stored| {
+        let mut filenames = stored.filenames.lock().unwrap();
+        for (pieces, shown) in
+            [(vec![typed_file("Copy ")], "Copy .flac"), (with_track_number(), "Copy 04.flac")]
+        {
+            filenames.set(pieces.clone(), vec![Ok(file_pattern(pieces, shown))]);
+        }
+    });
+    let mut settings = open_names(library, with_track_number(), "Copy 04.flac").await;
+    settings.window.click("save-name-file");
+    settings.window.shortcut("end");
+    settings.app.settle().expect("the field takes the keys");
+
+    let line = settings.app.host.line.clone();
+    let budget = WorkBudget::discrete("an_undo_right_after_a_pattern_write_returns_is_stored")
+        .allow_draws(6, "two keys, and core's preview of each");
+    settings.interaction(budget, |window| {
+        window.shortcut("backspace");
+        // The write stores, the pane takes core's preview and the write returns. The next key
+        // follows at once.
+        line.drawn_at_each_answer(|| window.visual.run_until_parked());
+        assert_eq!(line.snapshot().pending_calls, []);
+        window.shortcut("ctrl-z");
+    });
+
+    let sent = [vec![typed_file("Copy ")], with_track_number()].map(|sent| format!("{sent:?}"));
+    assert_eq!(settings.writes("set_filename_pieces"), sent);
+    shows(&mut settings, "Preview: Copy 04.flac");
+    settings.finish();
+}
+
 /// Clicking into the name field `field` comes to rest, with the field taking the keys.
 async fn focus_a_name_field(field: &'static str, label: &str) {
     let mut settings =
