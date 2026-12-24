@@ -61,13 +61,19 @@ extension GridMotionChecks {
         }
     }
 
-    /// Every card in view before and after the side pane's toggle stands,
-    /// on every frame, on the straight path from its place before to its
-    /// place after, as far along it as the pane has come. Spec: "Every card
-    /// moves and resizes to its final place on the pane's own animation". A
-    /// sample without the slot of such a card is a problem too: the grid
-    /// shows the card before and after the slide, so it lost it.
-    static func followsPane(
+    /// The samples show the pane on its way, not only at its ends, which
+    /// the path check needs: it judges each card against how far the pane
+    /// shows it has come, so cards and a pane that jump together pass it.
+    /// The compositor plays the slide whether or not the main thread takes
+    /// samples, so a main thread that stalls through the slide leaves no
+    /// sample that tells a card that moves with the pane from one that jumps
+    /// to its end. The pane's spring says which samples were taken while the
+    /// pane slid. The check judges the slide with at least `readingsNeeded`
+    /// readings of the moving cards at those times, and fails when fewer
+    /// than that show the pane on its way. Without them, it logs that it did
+    /// not judge the slide. Spec: "Every card moves and resizes to its final
+    /// place on the pane's own animation".
+    static func showsSlide(
         _ step: String,
         _ samples: [MotionRecording.Sample],
         slide: PaneSlide
@@ -75,46 +81,12 @@ extension GridMotionChecks {
         guard abs(slide.widthChange) > 1 else {
             return ["the grid's width did not change with the side pane"]
         }
-        let moving = slide.movingCards
-        guard !moving.isEmpty else {
+        let moving = slide.movingCards.count
+        guard moving > 0 else {
             return [
                 "the side pane moved no card that has a slot before and after"
             ]
         }
-        let offPath = moving.flatMap { card in
-            samples.compactMap { sample -> String? in
-                let share = slide.share(in: sample)
-                guard let seen = sample.slots[card.key] else {
-                    return
-                        "\(at(sample)): \(card.key) has no slot with the pane at \(Int(share * 100))%"
-                }
-                let missed = distance(
-                    seen,
-                    between(card.start, card.end, share)
-                )
-                return missed > 3
-                    ? "\(at(sample)): \(card.key) stands \(Int(missed)) off its place with the pane at \(Int(share * 100))%"
-                    : nil
-            }
-        }
-        return offPath + showsSlide(step, samples, slide, moving.count)
-    }
-
-    /// The samples show the pane on its way, not only at its ends. The
-    /// compositor plays the slide whether or not the main thread takes
-    /// samples, so a main thread that stalls through the slide leaves no
-    /// sample that tells a card that moves with the pane from one that jumps
-    /// to its end. The pane's spring says which samples were taken while the
-    /// pane slid. The check judges the slide with at least `readingsNeeded`
-    /// readings of the `moving` cards at those times, and fails when fewer
-    /// than that show the pane on its way. Without them, it logs that it did
-    /// not judge the slide.
-    private static func showsSlide(
-        _ step: String,
-        _ samples: [MotionRecording.Sample],
-        _ slide: PaneSlide,
-        _ moving: Int
-    ) -> [String] {
         func readings(
             where holds: (MotionRecording.Sample) -> Bool
         ) -> Int {
@@ -156,8 +128,8 @@ extension GridMotionChecks {
     }
 
     /// The heading's left edge stands where the cards' of the first column
-    /// do on every frame: the cards that stand in the first column before
-    /// and after the toggle show how far the heading stands from them.
+    /// do on every frame (`bridgeAlbumGridHeadingFollowsCard`), judged by a
+    /// card that stands in the first column before and after the toggle.
     /// Spec: "While the pane moves, the library's heading above the grid
     /// keeps its left edge in line with the cards of the first column on
     /// every frame."
@@ -171,21 +143,15 @@ extension GridMotionChecks {
             guard let left = cards.values.map(\.minX).min() else { return [] }
             return Set(cards.filter { $0.value.minX < left + 1 }.keys)
         }
-        guard
+        guard after.heading != nil,
             let key = firstColumn(before).intersection(firstColumn(after))
-                .sorted().first,
-            let rest = after.heading.flatMap({ heading in
-                after.slots[key].map { heading.minX - $0.minX }
-            })
+                .sorted().first
         else { return [] }
-        return samples.compactMap { sample in
-            guard let heading = sample.heading, let card = sample.slots[key]
-            else { return nil }
-            let inset = heading.minX - card.minX
-            return abs(inset - rest) > 1
-                ? "\(at(sample)): the heading is \(Int(inset)) right of its card's left edge, not \(Int(rest))"
-                : nil
-        }
+        return bridgeAlbumGridHeadingFollowsCard(
+            frames: samples.frames,
+            card: cardName(ofSlot: key),
+            after: after.frame
+        )
     }
 
     /// No picture of the window shows a card as blank: each card that the

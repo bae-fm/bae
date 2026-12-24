@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 use crate::{layout::SIDE_INSET, BridgeAlbumGridFrame, BridgeAlbumGridRect, ALBUM_GRID_ROW_GAP};
 
 /// The grid never scrolls before its content's start or past its end.
+#[uniffi::export(name = "bridge_album_grid_scroll_inside_content")]
 pub fn scroll_inside_content(frames: &[BridgeAlbumGridFrame]) -> Vec<String> {
     frames
         .iter()
@@ -21,10 +22,11 @@ pub fn scroll_inside_content(frames: &[BridgeAlbumGridFrame]) -> Vec<String> {
 
 /// No frame draws two cards over each other. This holds for a change that
 /// keeps each card in its row, not for one that moves cards between rows.
+#[uniffi::export(name = "bridge_album_grid_cards_in_own_rows")]
 pub fn cards_in_own_rows(frames: &[BridgeAlbumGridFrame]) -> Vec<String> {
     let mut problems = Vec::new();
     for (index, frame) in frames.iter().enumerate() {
-        let cards: Vec<_> = frame.cards.iter().collect();
+        let cards = frame.cards_by_name();
         for (at, (name, card)) in cards.iter().enumerate() {
             // Two cards can touch where rounding puts them.
             let rect = card.rect;
@@ -46,6 +48,7 @@ pub fn cards_in_own_rows(frames: &[BridgeAlbumGridFrame]) -> Vec<String> {
 
 /// The held card stands in view, between its top `before` the change and its
 /// top `after` it, on every frame.
+#[uniffi::export(name = "bridge_album_grid_held_card_stays")]
 pub fn held_card_stays(
     frames: &[BridgeAlbumGridFrame],
     held: &str,
@@ -76,6 +79,7 @@ pub fn held_card_stays(
 /// says the change has come at that frame: 0 at its place before, 1 at its
 /// place after. The share is what moves the card, such as a spring or the side
 /// pane.
+#[uniffi::export(name = "bridge_album_grid_cards_follow_path")]
 pub fn cards_follow_path(
     frames: &[BridgeAlbumGridFrame],
     before: &BridgeAlbumGridFrame,
@@ -86,7 +90,7 @@ pub fn cards_follow_path(
         return vec![format!("{} shares for {} frames", shares.len(), frames.len())];
     }
     let mut problems = Vec::new();
-    for (name, start) in &before.cards {
+    for (name, start) in before.cards_by_name() {
         let Some(end) = after.cards.get(name) else { continue };
         for (index, (frame, share)) in frames.iter().zip(shares).enumerate() {
             let Some(card) = frame.cards.get(name) else {
@@ -115,6 +119,7 @@ pub fn cards_follow_path(
 
 /// The detail shows at more than one height between nothing and `full`: its row
 /// opens or closes on the spring, not in one frame.
+#[uniffi::export(name = "bridge_album_grid_detail_moves_its_height")]
 pub fn detail_moves_its_height(frames: &[BridgeAlbumGridFrame], full: f64) -> Vec<String> {
     let between: BTreeSet<_> = frames
         .iter()
@@ -132,6 +137,7 @@ pub fn detail_moves_its_height(frames: &[BridgeAlbumGridFrame], full: f64) -> Ve
 
 /// The closing detail shrinks from `full` on the spring: four frames in a row
 /// or more each show it shorter than the frame before.
+#[uniffi::export(name = "bridge_album_grid_detail_shrinks")]
 pub fn detail_shrinks(frames: &[BridgeAlbumGridFrame], full: f64) -> Vec<String> {
     let closing = frames.iter().filter_map(|frame| Some(frame.closing?.height));
     let heights: Vec<_> = std::iter::once(full).chain(closing).collect();
@@ -143,7 +149,10 @@ pub fn detail_shrinks(frames: &[BridgeAlbumGridFrame], full: f64) -> Vec<String>
 }
 
 /// The row of cards under a detail follows its foot: no gap opens between them
-/// and they never overlap, as the detail opens and closes.
+/// and they never overlap, as the detail opens and closes. This holds for a
+/// change that keeps each card in its row, not for one that moves cards between
+/// rows, which pass under the detail.
+#[uniffi::export(name = "bridge_album_grid_rows_follow_detail")]
 pub fn rows_follow_detail(frames: &[BridgeAlbumGridFrame]) -> Vec<String> {
     let mut problems = Vec::new();
     for (index, frame) in frames.iter().enumerate() {
@@ -176,6 +185,7 @@ pub fn rows_follow_detail(frames: &[BridgeAlbumGridFrame]) -> Vec<String> {
 /// `after` it. A slot that is open `after` the change shows the open detail
 /// alone on each frame, and one that is closed `after` it the closing detail
 /// alone.
+#[uniffi::export(name = "bridge_album_grid_detail_stays")]
 pub fn detail_stays(
     frames: &[BridgeAlbumGridFrame],
     before: &BridgeAlbumGridFrame,
@@ -214,13 +224,16 @@ pub fn detail_stays(
 
 /// Each card that only the change draws paints as opaque as it ends, and first
 /// shows below where it ends, as the rows move up to it.
+#[uniffi::export(name = "bridge_album_grid_arrivals_move_up")]
 pub fn arrivals_move_up(
     frames: &[BridgeAlbumGridFrame],
     before: &BridgeAlbumGridFrame,
     after: &BridgeAlbumGridFrame,
 ) -> Vec<String> {
     let mut problems = Vec::new();
-    for (name, end) in after.cards.iter().filter(|(name, _)| !before.cards.contains_key(*name)) {
+    let arriving =
+        after.cards_by_name().into_iter().filter(|(name, _)| !before.cards.contains_key(*name));
+    for (name, end) in arriving {
         let Some(start) = frames.iter().find_map(|frame| frame.cards.get(name)) else {
             problems.push(format!("no frame draws {name}, which arrives"));
             continue;
@@ -245,7 +258,7 @@ pub fn arrivals_move_up(
 pub fn cards_paint(frames: &[BridgeAlbumGridFrame], rest: &BridgeAlbumGridFrame) -> Vec<String> {
     let mut problems = Vec::new();
     for (index, frame) in frames.iter().enumerate() {
-        for (name, card) in &frame.cards {
+        for (name, card) in frame.cards_by_name() {
             if !frame.shows_middle(card.rect) {
                 continue;
             }
@@ -258,15 +271,44 @@ pub fn cards_paint(frames: &[BridgeAlbumGridFrame], rest: &BridgeAlbumGridFrame)
     problems
 }
 
+/// The heading above the grid keeps its left edge in line with `card`: each
+/// frame draws it as far right of the card's left edge as the frame `after`
+/// the change does.
+#[uniffi::export(name = "bridge_album_grid_heading_follows_card")]
+pub fn heading_follows_card(
+    frames: &[BridgeAlbumGridFrame],
+    card: &str,
+    after: &BridgeAlbumGridFrame,
+) -> Vec<String> {
+    let inset =
+        |frame: &BridgeAlbumGridFrame| Some(frame.heading?.left - frame.cards.get(card)?.rect.left);
+    let Some(rest) = inset(after) else {
+        return vec![format!("the heading and {card} are not both drawn after the change")];
+    };
+    frames
+        .iter()
+        .enumerate()
+        .filter_map(|(index, frame)| {
+            let Some(inset) = inset(frame) else {
+                return Some(format!("frame {index}: the heading and {card} are not both drawn"));
+            };
+            ((inset - rest).abs() > 1.).then(|| {
+                format!("frame {index}: the heading is {inset} right of {card}, not {rest}")
+            })
+        })
+        .collect()
+}
+
 /// No card moves as the motion comes to rest: the last frame that shows it
 /// short of its place has it within two points of it, one that the spring has
 /// still to go and one that rounding to pixels adds.
+#[uniffi::export(name = "bridge_album_grid_rest_moves_nothing")]
 pub fn rest_moves_nothing(frames: &[BridgeAlbumGridFrame]) -> Vec<String> {
     let Some(rest) = frames.last() else {
         return vec!["the motion has no frames".into()];
     };
     let mut problems = Vec::new();
-    for (name, end) in &rest.cards {
+    for (name, end) in rest.cards_by_name() {
         let places = frames.iter().rev().filter_map(|frame| frame.cards.get(name));
         let Some(last) = { places }.find(|card| card.rect != end.rect) else { continue };
         let moved = last.rect.distance(end.rect);
@@ -280,6 +322,7 @@ pub fn rest_moves_nothing(frames: &[BridgeAlbumGridFrame]) -> Vec<String> {
 /// A regroup lands in one frame: each frame shows the cards and the detail
 /// that the grid showed `before` it, until one shows those it shows `after`
 /// it, as each later frame then does.
+#[uniffi::export(name = "bridge_album_grid_regroup_shows_one_grid")]
 pub fn regroup_shows_one_grid(
     frames: &[BridgeAlbumGridFrame],
     before: &BridgeAlbumGridFrame,

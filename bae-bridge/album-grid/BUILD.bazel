@@ -99,19 +99,29 @@ rust_library(
         "//bazel/config:gpui_motion_windows": [
             "test-hooks",
         ],
-        "//bazel/config:macos": [],
+        "//bazel/config:macos": [
+            "test-hooks",
+        ],
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],
         "//bazel/config:macos_baeium_release": [],
         "//bazel/config:macos_release_exports": [],
         "//bazel/config:macos_baeium_release_exports": [],
-        "//bazel/config:ios": [],
+        "//bazel/config:ios": [
+            "test-hooks",
+        ],
         "//bazel/config:ios_opt": [],
-        "//bazel/config:android": [],
+        "//bazel/config:android": [
+            "test-hooks",
+        ],
         "//bazel/config:android_opt": [],
         "//bazel/config:android_baeium_opt": [],
-        "//bazel/config:phone_host": [],
-        "//bazel/config:phone_host_linux": [],
+        "//bazel/config:phone_host": [
+            "test-hooks",
+        ],
+        "//bazel/config:phone_host_linux": [
+            "test-hooks",
+        ],
         "//bazel/config:app_lint": [
             "test-hooks",
         ],

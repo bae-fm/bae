@@ -1,3 +1,4 @@
+import BaeKit
 import Foundation
 import Testing
 
@@ -42,8 +43,16 @@ struct LibraryClosePathsTests {
                 try run.click(at: close)
             }
             let found =
-                GridMotionChecks.shrinks(closed.samples, before: before)
-                + GridMotionChecks.scroll(closed.samples)
+                bridgeAlbumGridDetailShrinks(
+                    frames: closed.samples.frames,
+                    full: try #require(before.detail).height
+                )
+                + bridgeAlbumGridRowsFollowDetail(
+                    frames: closed.samples.frames
+                )
+                + bridgeAlbumGridScrollInsideContent(
+                    frames: closed.samples.frames
+                )
             #expect(
                 found.isEmpty,
                 "\(found.prefix(4).joined(separator: " / "))"

@@ -1,7 +1,7 @@
 //! What one display frame shows of the grid. A motion test writes it from what
 //! its platform draws, and `frame_checks` judges a run of them.
 
-use std::collections::BTreeMap;
+use std::collections::HashMap;
 
 use crate::BridgeAlbumGridRect;
 
@@ -42,7 +42,7 @@ impl BridgeAlbumGridRect {
 }
 
 /// A card that a frame draws.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
 pub struct BridgeAlbumGridFrameCard {
     pub rect: BridgeAlbumGridRect,
     /// How opaque the card paints, from 0 to 1.
@@ -50,7 +50,7 @@ pub struct BridgeAlbumGridFrameCard {
 }
 
 /// What one display frame shows of the grid.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
 pub struct BridgeAlbumGridFrame {
     /// How far the grid is scrolled.
     pub offset: f64,
@@ -60,14 +60,24 @@ pub struct BridgeAlbumGridFrame {
     pub view_height: f64,
     /// Each card the frame draws, by the app's name for it, which follows the
     /// card into another order of the list as a list position doesn't.
-    pub cards: BTreeMap<String, BridgeAlbumGridFrameCard>,
+    pub cards: HashMap<String, BridgeAlbumGridFrameCard>,
     /// The open album's detail.
     pub detail: Option<BridgeAlbumGridRect>,
     /// The detail that is closing.
     pub closing: Option<BridgeAlbumGridRect>,
+    /// The words and controls of the heading above the grid.
+    pub heading: Option<BridgeAlbumGridRect>,
 }
 
 impl BridgeAlbumGridFrame {
+    /// The cards in the order of their names, which a check's lines keep from
+    /// run to run.
+    pub(crate) fn cards_by_name(&self) -> Vec<(&String, &BridgeAlbumGridFrameCard)> {
+        let mut cards: Vec<_> = self.cards.iter().collect();
+        cards.sort_by_key(|(name, _)| *name);
+        cards
+    }
+
     /// Whether the middle of `rect` is between the view's top and its foot.
     pub fn shows_middle(&self, rect: BridgeAlbumGridRect) -> bool {
         (0. ..self.view_height).contains(&rect.middle())

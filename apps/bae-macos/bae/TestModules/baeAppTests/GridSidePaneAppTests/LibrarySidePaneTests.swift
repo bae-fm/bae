@@ -1,3 +1,4 @@
+import BaeKit
 import Foundation
 import Testing
 
@@ -227,9 +228,15 @@ struct LibrarySidePaneTests {
             )
         )
         let found =
-            GridMotionChecks.scroll(change.samples)
+            bridgeAlbumGridScrollInsideContent(frames: change.samples.frames)
             + GridMotionChecks.stacking(change.samples)
-            + GridMotionChecks.followsPane(step, change.samples, slide: slide)
+            + bridgeAlbumGridCardsFollowPath(
+                frames: change.samples.frames,
+                before: before.frame,
+                after: after.frame,
+                shares: change.samples.map(slide.share(in:))
+            )
+            + GridMotionChecks.showsSlide(step, change.samples, slide: slide)
             + GridMotionChecks.headingFollowsCards(
                 change.samples,
                 before: before,

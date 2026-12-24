@@ -122,11 +122,11 @@ struct GroupedGridInteractionTests {
                 try run.click(at: box)
             }
 
-            let moved = GridMotionChecks.steady(
-                top.key,
-                change.passes,
-                before: before,
-                after: before
+            let moved = bridgeAlbumGridHeldCardStays(
+                frames: change.passes.frames,
+                held: GridMotionChecks.cardName(ofSlot: top.key),
+                before: before.frame,
+                after: before.frame
             )
             #expect(moved.isEmpty, "\(moved.prefix(4).joined(separator: "\n"))")
             run.expectBrowse(

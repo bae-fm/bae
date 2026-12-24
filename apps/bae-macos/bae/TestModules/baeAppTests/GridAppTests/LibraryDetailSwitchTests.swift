@@ -1,3 +1,4 @@
+import BaeKit
 import Foundation
 import Testing
 
@@ -212,15 +213,13 @@ struct Switch {
     /// The frames where the clicked card is not where it stood. Spec: "the
     /// clicked card stays where it stands on screen".
     func clickedCardMoves() -> [String] {
-        guard let start = before?.slots[clickedKey] else {
-            return ["the clicked card was not in view before the click"]
-        }
-        return samples.compactMap { sample in
-            guard let card = sample.slots[clickedKey] else { return nil }
-            return abs(card.minY - start.minY) > 1
-                ? "the clicked card moved from \(Int(start.minY)) to \(Int(card.minY)) at \(String(format: "%.3f", sample.time)), offset \(Int(sample.offset)), motion \(sample.motion)"
-                : nil
-        }
+        guard let before else { return ["no pass ran before the click"] }
+        return bridgeAlbumGridHeldCardStays(
+            frames: samples.frames,
+            held: GridMotionChecks.cardName(ofSlot: clickedKey),
+            before: before.frame,
+            after: before.frame
+        )
     }
 
     /// The frames where the detail that stays open is anywhere but at the

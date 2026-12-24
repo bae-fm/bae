@@ -23,6 +23,18 @@ DEV_ONLY = [
     "initAppOnFixture",
     "coreWorkCount",
     "undeliveredLiveQueryChanges",
+    "bridgeAlbumGridScrollInsideContent",
+    "bridgeAlbumGridCardsInOwnRows",
+    "bridgeAlbumGridHeldCardStays",
+    "bridgeAlbumGridCardsFollowPath",
+    "bridgeAlbumGridDetailMovesItsHeight",
+    "bridgeAlbumGridDetailShrinks",
+    "bridgeAlbumGridRowsFollowDetail",
+    "bridgeAlbumGridDetailStays",
+    "bridgeAlbumGridArrivalsMoveUp",
+    "bridgeAlbumGridHeadingFollowsCard",
+    "bridgeAlbumGridRestMovesNothing",
+    "bridgeAlbumGridRegroupShowsOneGrid",
 ]
 
 # What the `oauth-providers` and `cloudkit` features add. availableCloudProviders

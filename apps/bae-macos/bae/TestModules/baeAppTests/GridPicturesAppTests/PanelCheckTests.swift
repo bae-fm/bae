@@ -128,7 +128,9 @@ struct PanelCheckTests {
             pinned: nil,
             slots: slots,
             opacities: opacities,
-            stack: slots.keys.sorted()
+            stack: slots.keys.sorted(),
+            albums: [:],
+            openDetail: nil
         )
     }
 

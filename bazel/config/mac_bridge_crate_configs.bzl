@@ -11,9 +11,9 @@ MAC_BRIDGE_CRATE_CONFIGS = {
         "macos_release_exports": "macos"
     },
     "//bae-bridge/album-grid:bae-bridge-album-grid": {
+        "macos": "dev",
         "macos_baeium_release": "macos_release",
-        "macos_release_exports": "macos",
-        "macos_baeium_release_exports": "macos"
+        "macos_baeium_release_exports": "macos_release_exports"
     },
     "//core/bae-catalogs:bae-catalogs": {
         "macos_release_exports": "macos"

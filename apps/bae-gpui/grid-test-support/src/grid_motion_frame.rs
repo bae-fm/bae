@@ -2,7 +2,7 @@
 //! the motion tests read of it. The checks of a motion's frames are the grid
 //! model's, `frame_checks`.
 
-use std::{cmp::Ordering, collections::BTreeMap};
+use std::{cmp::Ordering, collections::HashMap};
 
 use bae_gpui_album_grid::spring_config;
 use bae_gpui_bae_kit::{
@@ -151,7 +151,7 @@ impl GridFixture {
             })
         });
         assert!(!card_over_detail, "the frame paints a card over a detail");
-        let cards: BTreeMap<_, _> = cards
+        let cards: HashMap<_, _> = cards
             .into_iter()
             .map(|(id, bounds)| {
                 let scaled = bounds.scale(1.);
@@ -174,6 +174,8 @@ impl GridFixture {
             cards,
             detail: detail.map(rect),
             closing: closing.map(rect),
+            // The fixture's window draws no library heading.
+            heading: None,
         }
     }
 

@@ -195,7 +195,9 @@ struct LibrarySidePaneSpringTests {
             pinned: sample.pinned,
             slots: slots,
             opacities: sample.opacities,
-            stack: sample.stack
+            stack: sample.stack,
+            albums: sample.albums,
+            openDetail: sample.openDetail
         )
     }
 

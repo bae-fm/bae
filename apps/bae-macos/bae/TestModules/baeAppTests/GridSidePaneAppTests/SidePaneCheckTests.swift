@@ -4,9 +4,9 @@ import Testing
 @testable import MacComponents
 @testable import baeGridTestSupport
 
-/// The check that the cards follow the side pane
-/// (`GridMotionChecks.followsPane`), on samples made by hand of three
-/// cards that move right and grow as the pane closes.
+/// The check that the samples show the side pane on its way
+/// (`GridMotionChecks.showsSlide`), on samples made by hand of three cards
+/// that move right and grow as the pane closes.
 @MainActor
 @Suite("The check of the side pane's motion")
 struct SidePaneCheckTests {
@@ -35,22 +35,6 @@ struct SidePaneCheckTests {
         )
     }
 
-    /// The grid shows the cards until the pane starts to move, and none of
-    /// them after.
-    @Test("Cards that the grid loses during the slide fail")
-    func losesTheCards() {
-        let found = problems(
-            Self.frames,
-            shown: { Self.pane.share(at: $0) },
-            showsCards: { $0 == 0 }
-        )
-        #expect(
-            !found.isEmpty
-                && found.allSatisfy { $0.contains("has no slot") },
-            "\(found)"
-        )
-    }
-
     /// The main thread takes its first sample after the click once the pane
     /// has come to its end.
     @Test("A stall from the click through the slide gives no verdict")
@@ -62,14 +46,12 @@ struct SidePaneCheckTests {
     }
 
     /// What the check finds in samples at `times` that show the pane and the
-    /// cards as far along as `shown` says. A sample has the cards' slots
-    /// when `showsCards` holds for how far along it shows the pane.
+    /// cards as far along as `shown` says.
     private func problems(
         _ times: [Double],
-        shown: (Double) -> Double,
-        showsCards: (Double) -> Bool = { _ in true }
+        shown: (Double) -> Double
     ) -> [String] {
-        GridMotionChecks.followsPane(
+        GridMotionChecks.showsSlide(
             "close",
             times.map { time in
                 let share = shown(time)
@@ -80,9 +62,11 @@ struct SidePaneCheckTests {
                     visible: visible(share),
                     content: 900,
                     pinned: nil,
-                    slots: showsCards(share) ? slots(share) : [:],
+                    slots: slots(share),
                     opacities: [:],
-                    stack: []
+                    stack: [],
+                    albums: [:],
+                    openDetail: nil
                 )
             },
             slide: GridMotionChecks.PaneSlide(
@@ -106,7 +90,9 @@ struct SidePaneCheckTests {
             slots: slots(share),
             opacities: [:],
             contentHeights: [:],
-            stack: []
+            stack: [],
+            albums: [:],
+            openDetail: nil
         )
     }
 

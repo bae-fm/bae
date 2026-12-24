@@ -1,3 +1,4 @@
+import BaeKit
 import Foundation
 import Testing
 
@@ -109,11 +110,10 @@ struct LibraryDetailMotionTests {
                 try await run.click(card: opened)
             }
             let after = try #require(change.passes.last)
-            let found = GridMotionChecks.arrivalsMove(
-                change.samples,
-                before: before,
-                after: after,
-                lifted: true
+            let found = bridgeAlbumGridArrivalsMoveUp(
+                frames: change.samples.frames,
+                before: before.frame,
+                after: after.frame
             )
             #expect(
                 found.isEmpty,
@@ -144,42 +144,50 @@ struct LibraryDetailMotionTests {
 
             // Open.
             var before = try #require(recording.passes().last)
-            let key = try #require(recording.key(of: opened, in: before))
+            let openedId = try run.albumId(of: opened)
             var change = try await run.click(
                 card: opened,
                 then: .open
             )
-            let after = try #require(change.passes.last)
+            var after = try #require(change.passes.last)
             found += Self.common("open", change)
-            found += GridMotionChecks.steady(
-                key,
-                change.samples,
-                before: before,
-                after: after
+            found += bridgeAlbumGridHeldCardStays(
+                frames: change.samples.frames,
+                held: openedId,
+                before: before.frame,
+                after: after.frame
             )
-            found += GridMotionChecks.onTheirWay(
-                change.samples,
-                before: before,
-                after: after,
-                opened: key
+            found += bridgeAlbumGridCardsFollowPath(
+                frames: change.samples.frames,
+                before: before.frame,
+                after: after.frame,
+                shares: change.springShares
             )
-            found += GridMotionChecks.grows(change, end: after)
+            found += bridgeAlbumGridDetailMovesItsHeight(
+                frames: change.samples.frames,
+                full: try #require(after.frame.detail).height
+            )
+            found += bridgeAlbumGridRowsFollowDetail(
+                frames: change.samples.frames
+            )
 
             // Open the album beside it in its place.
             before = try #require(recording.passes().last)
-            let besideKey = try #require(recording.key(of: beside, in: before))
+            let besideId = try run.albumId(of: beside)
             change = try await run.click(
                 card: beside,
                 then: .open
             )
+            after = try #require(change.passes.last)
             found += Self.common("switch", change)
-            found += GridMotionChecks.keepsDetail(
-                change.samples,
-                before: before
+            found += bridgeAlbumGridDetailStays(
+                frames: change.samples.frames,
+                before: before.frame,
+                after: after.frame
             )
 
             // Close it.
-            found += try await Self.close(beside, key: besideKey, in: run)
+            found += try await Self.close(beside, id: besideId, in: run)
             #expect(
                 found.isEmpty,
                 "\(place) \(row): \(found.count) problems: \(found.prefix(8).joined(separator: " / "))"
@@ -190,7 +198,7 @@ struct LibraryDetailMotionTests {
     /// Clicks the open card, and returns what its detail's close did wrong.
     private static func close(
         _ card: String,
-        key: String,
+        id: String,
         in run: GridWindow
     ) async throws -> [String] {
         let before = try #require(run.recording.passes().last)
@@ -198,16 +206,24 @@ struct LibraryDetailMotionTests {
         let after = try #require(change.passes.last)
         var found =
             common("close", change)
-            + GridMotionChecks.steady(
-                key,
-                change.samples,
-                before: before,
-                after: after
+            + bridgeAlbumGridHeldCardStays(
+                frames: change.samples.frames,
+                held: id,
+                before: before.frame,
+                after: after.frame
             )
         // In the last row at the end of the list the detail stands below the
         // view, and closes unseen.
-        if try #require(before.detail).intersects(before.visible) {
-            found += GridMotionChecks.shrinks(change.samples, before: before)
+        let detail = try #require(before.detail)
+        if detail.intersects(before.visible) {
+            found +=
+                (bridgeAlbumGridDetailShrinks(
+                    frames: change.samples.frames,
+                    full: detail.height
+                )
+                + bridgeAlbumGridRowsFollowDetail(
+                    frames: change.samples.frames
+                ))
                 .map { "close \($0)" }
         }
         return found
@@ -217,8 +233,8 @@ struct LibraryDetailMotionTests {
         _ step: String,
         _ change: RecordedChange
     ) -> [String] {
-        (GridMotionChecks.scroll(change.samples)
-            + GridMotionChecks.ownRows(change.samples)
+        (bridgeAlbumGridScrollInsideContent(frames: change.samples.frames)
+            + bridgeAlbumGridCardsInOwnRows(frames: change.samples.frames)
             + GridMotionChecks.stacking(change.samples))
             .map { "\(step) \($0)" }
     }

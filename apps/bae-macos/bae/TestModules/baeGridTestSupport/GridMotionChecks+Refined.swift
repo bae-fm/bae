@@ -397,7 +397,9 @@ extension GridMotionChecks {
             },
             slots: slots,
             opacities: near.opacities,
-            stack: near.stack
+            stack: near.stack,
+            albums: near.albums,
+            openDetail: near.openDetail
         )
     }
 }

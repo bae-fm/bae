@@ -13,13 +13,11 @@ import Testing
 /// The person resizes the window across a column count, in a window of the
 /// running app, read from the app's own recording of its grid
 /// (`MotionRecording`). At two scroll places and both window sizes:
-/// - the column change runs on its spring until the spring settles, every
-///   frame while the spring is partway shows the cards between their places,
-///   and every frame shows each card that stays in view between its place
-///   before and its place after, however few frames the machine draws;
+/// - the column change runs on its spring until the spring settles, and every
+///   frame shows each card in view before and after the change on the straight
+///   path between its places, as far along it as the spring has come;
 /// - the card on top stays at its place on screen, where the content allows;
-/// - in the frame in which the motion comes to rest, no card moves farther
-///   than the spring still had to go;
+/// - no card moves more than two points as the motion comes to rest;
 /// - a change that comes while a slide still runs starts from where the cards
 ///   stand: no card jumps.
 ///
@@ -98,14 +96,24 @@ struct AlbumGridColumnChangeTests {
                 Self.resize(run.window, toWidth: Self.crossing(size))
             }
             let after = try #require(change.passes.last)
-            var found = Self.slidesBetween(change, before, after)
+            var found = Self.springRuns(change.passes)
+            found += bridgeAlbumGridCardsFollowPath(
+                frames: change.samples.frames,
+                before: before.frame,
+                after: after.frame,
+                shares: change.springShares
+            )
             // The card on top stays where it stands on screen, where the
             // content allows: not at the end of the list.
             if place == .middle {
                 found += Self.topCardStays(before, after)
             }
-            found += Self.restMovesNothing(change.samples)
-            found += GridMotionChecks.scroll(change.samples)
+            found += bridgeAlbumGridRestMovesNothing(
+                frames: change.samples.frames
+            )
+            found += bridgeAlbumGridScrollInsideContent(
+                frames: change.samples.frames
+            )
             #expect(
                 found.isEmpty,
                 """
@@ -116,59 +124,6 @@ struct AlbumGridColumnChangeTests {
                 """
             )
         }
-    }
-
-    /// The change runs on its spring until the spring settles
-    /// (`springRuns`); each frame while the spring is between 15 and 85
-    /// percent of its way shows each card that moves more than 20 points
-    /// away from both its places; and each card that stays in view stands
-    /// between its places before and after on every frame. A machine that
-    /// draws few frames may show none of the motion: what it shows is still
-    /// judged.
-    private static func slidesBetween(
-        _ change: RecordedChange,
-        _ before: MotionRecording.Pass,
-        _ after: MotionRecording.Pass
-    ) -> [String] {
-        var found = springRuns(change.passes)
-        let moving = change.samples.filter(\.motion)
-        let spring = change.passes.compactMap(\.spring).last
-        let partway = moving.filter { sample in
-            spring.map {
-                (0.15...0.85)
-                    .contains(
-                        BridgeAlbumGridSpring.grid.spring.value(
-                            target: 1.0,
-                            time: sample.time - $0.start
-                        )
-                    )
-            } ?? false
-        }
-        for key in GridMotionChecks.cards(before).keys {
-            guard let start = seen(key, in: before),
-                let end = seen(key, in: after)
-            else { continue }
-            let slack = 2 + 0.02 * GridMotionChecks.distance(start, end)
-            let box = start.union(end).insetBy(dx: -slack, dy: -slack)
-            for sample in moving {
-                guard let card = seen(key, in: sample), !box.contains(card)
-                else { continue }
-                found.append(
-                    "\(GridMotionChecks.at(sample)): \(key) at \(card), outside \(start) to \(end)"
-                )
-            }
-            guard GridMotionChecks.distance(start, end) > 20 else { continue }
-            for sample in partway {
-                guard let card = seen(key, in: sample),
-                    GridMotionChecks.distance(card, start) <= 2
-                        || GridMotionChecks.distance(card, end) <= 2
-                else { continue }
-                found.append(
-                    "\(GridMotionChecks.at(sample)): \(key) at \(card) stands at its place before or after, \(start) or \(end), with the spring partway"
-                )
-            }
-        }
-        return found
     }
 
     /// The motion of `passes` runs on its spring until the spring settles:
@@ -208,58 +163,6 @@ struct AlbumGridColumnChangeTests {
             ? [
                 "the card on top stood at \(was.minY) and stands at \(now.minY)"
             ] : []
-    }
-
-    /// The first sample at rest shows no card farther from where the last
-    /// sample in motion, if any, showed it than the spring still had to go:
-    /// the motion's end moves nothing. Frames that come far apart, as on a
-    /// loaded machine, leave the last sample in motion short of the end, by
-    /// at most what the spring had to go from the sample before it. A
-    /// card's way is the farthest any sample of the motion showed it from
-    /// its place at rest.
-    private static func restMovesNothing(
-        _ samples: [MotionRecording.Sample]
-    ) -> [String] {
-        // A machine that draws few frames may show none of the motion,
-        // which leaves no last frame in motion to judge the rest by.
-        guard let moving = samples.lastIndex(where: \.motion) else {
-            return []
-        }
-        guard moving + 1 < samples.count else {
-            return ["no sample shows the motion's rest"]
-        }
-        let end = moving + 1
-        let last = samples[moving]
-        let rest = samples[end]
-        let left = remainder(
-            within: rest.time - samples[max(0, moving - 1)].time
-        )
-        return GridMotionChecks.cards(rest).keys
-            .compactMap { key in
-                guard let was = seen(key, in: last),
-                    let now = seen(key, in: rest),
-                    now.intersects(rest.visible)
-                else { return nil }
-                let way =
-                    samples[..<end]
-                    .compactMap { seen(key, in: $0) }
-                    .map { GridMotionChecks.distance($0, now) }
-                    .max() ?? 0
-                guard GridMotionChecks.distance(was, now) > 1 + left * way
-                else { return nil }
-                return
-                    "at rest \(key) moved from \(was) to \(now), with \(left) of its way left"
-            }
-    }
-
-    /// The largest share of its way that the column change's spring has
-    /// still to go at any time in the last `gap` seconds before it settles.
-    private static func remainder(within gap: Double) -> Double {
-        let spring = BridgeAlbumGridSpring.grid.spring
-        let settles = spring.settlingDuration
-        return stride(from: max(0, settles - gap), through: settles, by: 0.001)
-            .map { abs(1 - spring.value(target: 1.0, time: $0)) }
-            .max() ?? 0
     }
 
     private func retarget(
@@ -302,7 +205,9 @@ struct AlbumGridColumnChangeTests {
             let samples = run.recording.samples().filter { $0.time >= began }
             let recorded = run.recording.passes()
             var found = Self.springRuns(recorded.filter { $0.time > second })
-            found += GridMotionChecks.scroll(samples)
+            found += bridgeAlbumGridScrollInsideContent(
+                frames: samples.frames
+            )
             found += Self.jumps(samples, at: second)
             #expect(
                 found.isEmpty,

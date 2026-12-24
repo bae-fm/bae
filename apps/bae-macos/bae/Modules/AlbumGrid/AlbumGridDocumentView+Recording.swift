@@ -56,8 +56,20 @@
                             return ("\(id)", Double(detail.contentHeight))
                         }
                     ),
-                    stack: stackNames()
+                    stack: stackNames(),
+                    albums: albumNames(),
+                    openDetail: openDetailSlot.map { "\($0)" }
                 )
+            )
+        }
+
+        /// The album's id of each card, by the name of its slot.
+        private func albumNames() -> [String: String] {
+            Dictionary(
+                uniqueKeysWithValues: slots.compactMap { id, slot in
+                    guard case .card(_, let albumId) = slot else { return nil }
+                    return ("\(id)", albumId)
+                }
             )
         }
 
@@ -205,7 +217,9 @@
                 },
                 slots: frames,
                 opacities: opacities,
-                stack: stack
+                stack: stack,
+                albums: albumNames(),
+                openDetail: openDetailSlot.map { "\($0)" }
             )
         }
     }

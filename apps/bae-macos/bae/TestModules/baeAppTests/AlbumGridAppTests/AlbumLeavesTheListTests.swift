@@ -47,8 +47,13 @@ struct AlbumLeavesTheListTests {
             }
             #expect(run.calls("deleteAlbum").isEmpty)
             let found =
-                GridMotionChecks.shrinks(closed.samples, before: before)
-                + GridMotionChecks.scroll(closed.samples)
+                bridgeAlbumGridDetailShrinks(
+                    frames: closed.samples.frames,
+                    full: try #require(before.detail).height
+                )
+                + bridgeAlbumGridScrollInsideContent(
+                    frames: closed.samples.frames
+                )
             #expect(
                 found.isEmpty,
                 "\(found.prefix(4).joined(separator: " / "))"

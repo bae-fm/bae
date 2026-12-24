@@ -171,10 +171,11 @@ memory-storage = ["bae-app-base/memory-storage", "coven/test-utils"]
 # Debug macOS builds turn it on.
 dev-reset = ["bae-app-base/dev-reset"]
 # The calls that a test of a development app makes and no release exports:
-# opening a library over a fixture, counting the work core still has, and
-# copying a host's state into another. Development bridge configurations turn
-# it on, and no optimized or release configuration does.
-test-hooks = []
+# opening a library over a fixture, counting the work core still has, copying a
+# host's state into another, and the checks of the album grid's motion frames.
+# Development bridge configurations turn it on, and no optimized or release
+# configuration does.
+test-hooks = ["bae-bridge-album-grid/test-hooks"]
 # The bug reporter that the tests of an app written in Rust read back. Apart
 # from test-hooks, so that the builds of the other apps compile none of it.
 recording-bug-reporter = ["bae-diagnostics/recording-bug-reporter"]

@@ -1,8 +1,9 @@
 use crate::{
     frame_checks::{
         arrivals_move_up, cards_follow_path, cards_in_own_rows, cards_paint,
-        detail_moves_its_height, detail_shrinks, detail_stays, held_card_stays,
-        regroup_shows_one_grid, rest_moves_nothing, rows_follow_detail, scroll_inside_content,
+        detail_moves_its_height, detail_shrinks, detail_stays, heading_follows_card,
+        held_card_stays, regroup_shows_one_grid, rest_moves_nothing, rows_follow_detail,
+        scroll_inside_content,
     },
     BridgeAlbumGridFrame, BridgeAlbumGridFrameCard, BridgeAlbumGridRect,
 };
@@ -29,6 +30,7 @@ fn frame(cards: &[(&str, f64, f64)]) -> BridgeAlbumGridFrame {
             .collect(),
         detail: None,
         closing: None,
+        heading: None,
     }
 }
 
@@ -158,4 +160,17 @@ fn a_regroup_shows_the_old_grid_or_the_new() {
         regroup_shows_one_grid(&[after.clone(), before.clone()], &before, &after),
         ["frame 1 does not show the new grid"]
     );
+}
+
+#[test]
+fn the_heading_follows_the_card() {
+    let at = |card, heading| {
+        let mut frame = frame(&[("a", card, 100.)]);
+        frame.heading = Some(rect(heading, 0., 300., 40.));
+        frame
+    };
+    let after = at(100., 104.);
+    assert_eq!(heading_follows_card(&[at(0., 4.), at(50., 54.)], "a", &after), [""; 0]);
+    assert_eq!(heading_follows_card(&[at(50., 104.)], "a", &after).len(), 1);
+    assert_eq!(heading_follows_card(&[frame(&[("a", 0., 100.)])], "a", &after).len(), 1);
 }

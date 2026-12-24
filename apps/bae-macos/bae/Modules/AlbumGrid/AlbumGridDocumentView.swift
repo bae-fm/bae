@@ -145,6 +145,13 @@ final class AlbumGridDocumentView: NSView {
     private var inputCount = 0
     var drawnInput = -1
     private var placedDetail: Placed?
+    #if DEBUG
+        /// The slot of the open album's detail where the grid has placed it,
+        /// which the motion recording tells from a detail that closes.
+        var openDetailSlot: AlbumGridCell.Identity? {
+            placedDetail.map { .detail($0.card.key) }
+        }
+    #endif
 
     /// What the detail the grid placed last was placed with.
     private struct Placed: Equatable {

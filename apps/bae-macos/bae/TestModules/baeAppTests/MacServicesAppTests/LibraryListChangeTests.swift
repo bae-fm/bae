@@ -94,11 +94,14 @@ struct LibraryListChangeTests {
                     },
                     perform: { try run.press("Group by artist", as: .checkBox) }
                 )
-                found += Self.problems(
-                    grouped ? "group" : "ungroup",
-                    change,
-                    before: before
+                let step = grouped ? "group" : "ungroup"
+                found += Self.problems(step, change, before: before)
+                found += bridgeAlbumGridRegroupShowsOneGrid(
+                    frames: change.passes.frames,
+                    before: before.frame,
+                    after: try #require(change.passes.last).frame
                 )
+                .map { "\(step) \($0)" }
             }
             #expect(
                 found.isEmpty,
@@ -142,32 +145,28 @@ struct LibraryListChangeTests {
         _ change: RecordedChange,
         before: MotionRecording.Pass
     ) -> [String] {
-        let end = change.passes.last
+        let frames = change.passes.frames
         var found =
-            GridMotionChecks.scroll(change.passes)
-            + GridMotionChecks.ownRows(change.passes)
-        if let end, end.offset > 0.5,
+            bridgeAlbumGridScrollInsideContent(frames: frames)
+            + bridgeAlbumGridCardsInOwnRows(frames: frames)
+        if let end = change.passes.last, end.offset > 0.5,
             end.offset < end.content - end.visible.height - 0.5
         {
             // The grid keeps its anchor where it stands on screen: the
             // detail, or the card of an album.
             if before.anchor == "detail" {
-                found += GridMotionChecks.keepsDetail(
-                    change.passes,
-                    before: before
+                found += bridgeAlbumGridDetailStays(
+                    frames: frames,
+                    before: before.frame,
+                    after: end.frame
                 )
             }
-            else if before.anchor.hasPrefix("album "),
-                let held = GridMotionChecks.card(
-                    ofAlbum: String(before.anchor.dropFirst(6)),
-                    in: before
-                )
-            {
-                found += GridMotionChecks.steady(
-                    held.key,
-                    change.passes,
-                    before: before,
-                    after: before
+            else if before.anchor.hasPrefix("album ") {
+                found += bridgeAlbumGridHeldCardStays(
+                    frames: frames,
+                    held: String(before.anchor.dropFirst(6)),
+                    before: before.frame,
+                    after: before.frame
                 )
             }
         }

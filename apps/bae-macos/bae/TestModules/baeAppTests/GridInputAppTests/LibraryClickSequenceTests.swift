@@ -1,3 +1,4 @@
+import BaeKit
 import Foundation
 import Observation
 import QuartzCore
@@ -80,9 +81,7 @@ struct LibraryClickSequenceTests {
             let recording = run.recording
             let cards = try #require(recording.cardRows().first)
             let before = try #require(recording.passes().last)
-            let key = try #require(
-                recording.key(of: cards[1].title, in: before)
-            )
+            let id = try run.albumId(of: cards[1].title)
             let time = CACurrentMediaTime()
             try await playClicks(in: run, endingOn: cards[1].title) { input in
                 try await input.click(card: cards[0].title)
@@ -94,13 +93,13 @@ struct LibraryClickSequenceTests {
             try await recording.samplesCatchUp()
             let samples = recording.samples().filter { $0.time >= time }
             let found =
-                GridMotionChecks.scroll(samples)
-                + GridMotionChecks.ownRows(samples)
-                + GridMotionChecks.steady(
-                    key,
-                    samples,
-                    before: before,
-                    after: before
+                bridgeAlbumGridScrollInsideContent(frames: samples.frames)
+                + bridgeAlbumGridCardsInOwnRows(frames: samples.frames)
+                + bridgeAlbumGridHeldCardStays(
+                    frames: samples.frames,
+                    held: id,
+                    before: before.frame,
+                    after: before.frame
                 )
             #expect(
                 found.isEmpty,
@@ -124,7 +123,7 @@ struct LibraryClickSequenceTests {
             let recording = run.recording
             let first = try #require(recording.cardRows().first?.first)
             let before = try #require(recording.passes().last)
-            let key = try #require(recording.key(of: first.title, in: before))
+            let id = try run.albumId(of: first.title)
             let time = CACurrentMediaTime()
             try await playClicks(in: run, endingOn: first.title) { input in
                 try await input.click(card: first.title)
@@ -138,13 +137,13 @@ struct LibraryClickSequenceTests {
             let samples = recording.samples().filter { $0.time >= time }
             let fast = try #require(recording.passes().last)
             var found =
-                GridMotionChecks.scroll(samples)
-                + GridMotionChecks.ownRows(samples)
-                + GridMotionChecks.steady(
-                    key,
-                    samples,
-                    before: before,
-                    after: before
+                bridgeAlbumGridScrollInsideContent(frames: samples.frames)
+                + bridgeAlbumGridCardsInOwnRows(frames: samples.frames)
+                + bridgeAlbumGridHeldCardStays(
+                    frames: samples.frames,
+                    held: id,
+                    before: before.frame,
+                    after: before.frame
                 )
 
             guard comparingWithSlowClicks else {

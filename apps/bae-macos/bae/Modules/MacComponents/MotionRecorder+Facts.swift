@@ -1,6 +1,7 @@
 // periphery:ignore:all - baeAppTests makes the recorder, starts and stops it
 // and reads what it records.
 #if DEBUG
+    import BaeKit
     import CoreGraphics
     import Foundation
     import SwiftUI
@@ -30,6 +31,62 @@
         /// The slots and the panel shadows ("shadow <slot>") by name, from
         /// the bottom of the stack to the top.
         var stack: [String] { get }
+        /// The album's id of each card, by the name of its slot.
+        var albums: [String: String] { get }
+        /// The name of the open album's detail slot, where the grid has
+        /// placed one.
+        var openDetail: String? { get }
+    }
+
+    extension GridFacts {
+        /// The record of these facts that the grid model's frame checks
+        /// judge: each card in the visible area by its album's id, the open
+        /// album's detail, the tallest detail that closes and still paints,
+        /// and the heading, from the visible area's top left.
+        public var frame: BridgeAlbumGridFrame {
+            func rect(_ place: CGRect) -> BridgeAlbumGridRect {
+                BridgeAlbumGridRect(
+                    left: place.minX - visible.minX,
+                    top: place.minY - visible.minY,
+                    width: place.width,
+                    height: place.height
+                )
+            }
+            let cards = albums.compactMap {
+                name,
+                albumId -> (String, BridgeAlbumGridFrameCard)? in
+                guard let place = slots[name], place.intersects(visible),
+                    let opacity = opacities[name]
+                else { return nil }
+                return (
+                    albumId,
+                    BridgeAlbumGridFrameCard(
+                        rect: rect(place),
+                        opacity: opacity
+                    )
+                )
+            }
+            // A closing detail fades out on the spring that shrinks it. Past
+            // the spring's end it paints nothing, while its layer's height
+            // passes below 0, which Core Animation reads back as a height
+            // above 0.
+            let closing =
+                slots.filter { name, _ in
+                    name.hasPrefix("detail") && name != openDetail
+                        && opacities[name].map { $0 > 0 } == true
+                }
+                .values.max { $0.height < $1.height }
+            return BridgeAlbumGridFrame(
+                offset: offset,
+                contentHeight: content,
+                viewWidth: visible.width,
+                viewHeight: visible.height,
+                cards: Dictionary(uniqueKeysWithValues: cards),
+                detail: openDetail.flatMap { slots[$0] }.map(rect),
+                closing: closing.map(rect),
+                heading: heading.map(rect)
+            )
+        }
     }
 
     extension MotionRecorder {
@@ -92,6 +149,8 @@
             /// slot's name.
             let contentHeights: [String: Double]
             public let stack: [String]
+            public let albums: [String: String]
+            public let openDetail: String?
 
             public init(
                 time: Double,
@@ -106,7 +165,9 @@
                 slots: [String: CGRect],
                 opacities: [String: Double],
                 contentHeights: [String: Double],
-                stack: [String]
+                stack: [String],
+                albums: [String: String],
+                openDetail: String?
             ) {
                 self.time = time
                 self.offset = offset
@@ -121,6 +182,8 @@
                 self.opacities = opacities
                 self.contentHeights = contentHeights
                 self.stack = stack
+                self.albums = albums
+                self.openDetail = openDetail
             }
         }
 
@@ -139,6 +202,8 @@
             public let slots: [String: CGRect]
             public let opacities: [String: Double]
             public let stack: [String]
+            public let albums: [String: String]
+            public let openDetail: String?
 
             public init(
                 time: Double,
@@ -150,7 +215,9 @@
                 pinned: CGRect?,
                 slots: [String: CGRect],
                 opacities: [String: Double],
-                stack: [String]
+                stack: [String],
+                albums: [String: String],
+                openDetail: String?
             ) {
                 self.time = time
                 self.offset = offset
@@ -162,6 +229,8 @@
                 self.slots = slots
                 self.opacities = opacities
                 self.stack = stack
+                self.albums = albums
+                self.openDetail = openDetail
             }
         }
 
