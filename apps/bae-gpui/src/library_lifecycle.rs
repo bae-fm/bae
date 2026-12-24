@@ -309,7 +309,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         window: gpui::WindowId,
         cx: &'a App,
     ) -> Option<&'a bae_gpui_bae_kit::bridge_words::DisplayError> {
-        self.alert.read(cx).shown(window).map(|shown| &shown.error)
+        self.alert.read(cx).shown_error(window)
     }
 
     /// Why the last switch from the open library failed, for Activity to show over it.

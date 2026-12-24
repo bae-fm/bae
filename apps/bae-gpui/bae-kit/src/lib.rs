@@ -331,7 +331,7 @@ pub use bae_bridge_settings::{
     BridgeMembership, BridgeNotRunningTone, BridgeRestoreCodeShare, BridgeSubsonicNotRunning,
     BridgeSubsonicStatus,
 };
-pub use bae_bridge_shared::BridgeCancellation;
+pub use bae_bridge_shared::{BridgeCancellation, BridgeFormerDeviceState};
 pub use bae_bridge_shared::{BridgeSyncShown, BridgeSyncStatusWord, BridgeSyncTone};
 pub use bae_bridge_sync::{BridgeAccessKeyOutcome, BridgeSaveSyncConfig, BridgeSyncRetryOutcome};
 
@@ -339,10 +339,10 @@ pub use bae_bridge_settings::{
     bridge_save_format_default_codec, bridge_save_format_groups, BridgeActiveDevice,
     BridgeAdminChange, BridgeAdminChangeKind, BridgeAdminChangePlace, BridgeAdminChangeState,
     BridgeAdminChanges, BridgeDeviceCutOff, BridgeDeviceRemoval, BridgeDiscogsSaveOutcome,
-    BridgeInvite, BridgeInviteAccess, BridgeInviteEntry, BridgeInviteLifetime,
+    BridgeFormerDevice, BridgeInvite, BridgeInviteAccess, BridgeInviteEntry, BridgeInviteLifetime,
     BridgeInviteScreenHold, BridgeInviteShown, BridgeJoinRequest, BridgeMemberRoleChange,
-    BridgeRatedItems, BridgeRatingSystem, BridgeRatingSystems, BridgeRefusedInvite,
-    BridgeServerStatus, BridgeSubsonicView,
+    BridgeProviderSignOut, BridgeRatedItems, BridgeRatingSystem, BridgeRatingSystems,
+    BridgeRefusedInvite, BridgeServerStatus, BridgeSubsonicView,
 };
 
 mod setup_line;

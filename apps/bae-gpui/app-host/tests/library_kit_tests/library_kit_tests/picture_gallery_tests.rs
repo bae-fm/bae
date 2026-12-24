@@ -196,7 +196,7 @@ impl Gallery {
         let (alert, window_id) = (self.alert.clone(), self.window_id);
         self.window
             .visual
-            .update(|_, cx| alert.read(cx).shown(window_id).map(|shown| shown.error.line.clone()))
+            .update(|_, cx| alert.read(cx).shown_error(window_id).map(|error| error.line.clone()))
     }
 
     fn kept_ids(&mut self) -> Vec<String> {

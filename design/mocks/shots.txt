@@ -177,6 +177,15 @@ android.welcome.reset.confirm
 android.welcome.reset.offered
 android.welcome.reset.unfinished
 android.welcome.saved-code.delete
+gpui.settings.add-device
+gpui.settings.add-device.added
+gpui.settings.add-device.ended
+gpui.settings.add-device.request
+gpui.settings.devices
+gpui.settings.devices.cut-off
+gpui.settings.devices.cut-off-not-here
+gpui.settings.devices.cut-off-other
+gpui.settings.devices.cut-off-running
 gpui.settings.playback
 gpui.settings.playback.receiver-details
 gpui.settings.playback.receiver-menu

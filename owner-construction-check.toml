@@ -891,6 +891,8 @@ non_owner_types = [
     "bae_gpui_settings_window::settings_library::LibraryPaneStores",
     "bae_gpui_settings_window::settings_playback::PlaybackPaneStores",
     "bae_gpui_settings_window::library_rename::LibraryRename",
+    # What one removal of a device, and each confirmation that it was cut off, is started with.
+    "bae_gpui_settings_window::device_change::DeviceChange",
     # What the Storage Manager window and its table are started with: the open library's
     # stores and writes, which the window's content and the table keep.
     "bae_gpui_storage_manager::storage_window::StorageWindowLibrary",
@@ -1015,6 +1017,8 @@ task_types = [
     "bae_gpui_settings_window::settings_playback::GpuiSettingsPlayback",
     "bae_gpui_settings_window::admin_changes_section::AdminChangesSection",
     "bae_gpui_settings_window::library_rename::RenameSheet",
+    "bae_gpui_settings_window::settings_devices::GpuiSettingsDevices",
+    "bae_gpui_settings_window::settings_add_device::GpuiSettingsAddDevice",
     # The folder picker is built over the browser of one provider's folder
     # choice for as long as its caller shows the folders.
     "bae_gpui_settings_window::gpui_folder_picker::GpuiFolderPicker",

@@ -77,9 +77,7 @@ impl Test {
 
     fn error(&self, cx: &TestAppContext) -> Option<(String, Option<String>)> {
         self.alert.read_with(cx, |alert, _| {
-            alert
-                .shown(self.window)
-                .map(|shown| (shown.error.line.clone(), shown.error.detail.clone()))
+            alert.shown_error(self.window).map(|error| (error.line.clone(), error.detail.clone()))
         })
     }
 }

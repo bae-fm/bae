@@ -13,6 +13,7 @@ mod close_button;
 mod committed_text_field;
 mod content_unavailable;
 mod copy_text;
+mod cut_off_alert;
 mod disclosure;
 mod editing_commit_commands;
 mod error_alert;

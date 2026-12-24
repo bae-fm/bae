@@ -5918,10 +5918,11 @@ history setting offers
 you play, or Off to keep no record. Applies to new plays; earlier plays keep
 who could see them." On Android the dialog and on iOS the screen say "A change
 applies to plays from now on; …". *Devices* opens *Your devices*. The list identifies the
-current device as *This device* and lists it first. Every other device offers *Remove…* in
+current device as *This device*, on Windows and Linux *This computer*, and lists
+it first. Every other device offers *Remove…* in
 its menu. The current device has no menu because removing its library
 takes it out of the library. Your devices offers *Add device…* on
-a Mac and offers *Add…* last on Android and *Add device* last on iOS. *People* shows each other person's
+a Mac, Windows and Linux and offers *Add…* last on Android and *Add device* last on iOS. *People* shows each other person's
 picture or initials, role and device count, then the open invites. An admin
 can choose *Invite…* on a Mac or *Invite* on Android and iOS, where it comes last.
 Choosing a person opens their page for an admin. The page shows their role
@@ -5998,9 +5999,12 @@ waiting can't be dismissed. Removing a device says at once what is left to
 do at the provider, titled as a removal still to happen
 ([coven §14.2](https://github.com/bae-fm/coven/blob/main/spec/coven.md#142-provider-access)
 names the step for Dropbox, OneDrive and iCloud, and on S3 there is none).
-On the Mac and iOS, the app shows this message and any retry of it over
-whatever screen the person is on, so a removal that ends after they left the
-page that asked for it still tells them.
+On the Mac, iOS, Windows and Linux, the app shows this message and any retry of
+it over whatever screen the person is on, so a removal that ends after they left
+the page that asked for it still tells them. On Windows and Linux a removal or a
+confirmation that fails while the person is on Your devices says why on that
+page, and one that fails after they left it says why in an alert titled
+*Removal failed* or *Confirmation failed*.
 
 **Cutting off a lost device.** When the step is for one of the person's own
 devices and their account holds the library's storage, the same message offers

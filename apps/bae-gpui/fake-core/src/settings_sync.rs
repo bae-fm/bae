@@ -207,14 +207,7 @@ impl FakePersonalSettings {
                 Ok(()),
             )),
             rename: library.rename.clone(),
-            pairing: Arc::new(FakeAddDevice::new(
-                line.clone(),
-                BridgeAddDevice {
-                    id: "1".into(),
-                    code: "PAIR-CODE".into(),
-                    qr_text: "PAIR-CODE".into(),
-                },
-            )),
+            pairing: Arc::new(FakeAddDevice::new(line.clone(), library.pairing.clone())),
             restore: Arc::new(FakeRestoreCode::new(
                 line.clone(),
                 Ok(BridgeRestoreCodeShare {

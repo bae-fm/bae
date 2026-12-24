@@ -1,0 +1,120 @@
+use bae_gpui_bae_kit::{BridgeAddDeviceEnd, BridgeAddDeviceRequest, BridgeAddDeviceStatus};
+use bae_gpui_bae_kit_services::LibrarySessionHandle;
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::TestAppContext;
+
+use super::Page;
+
+/// The sheet with the request of a new device that calls itself Tablet.
+async fn with_a_request() -> Page {
+    let mut page = Page::open().await;
+    page.window.click("devices-add");
+    page.settle();
+    let request = BridgeAddDeviceRequest::for_test("Tablet", 412_778);
+    let pairing = page.open.handle.settings().personal.pairing.clone();
+    pairing.deliver(BridgeAddDeviceStatus::Waiting { request: Some(request) });
+    page.settle();
+    page
+}
+
+#[gpui::test]
+async fn a_request_takes_the_place_of_the_code(_cx: &mut TestAppContext) {
+    let mut page = with_a_request().await;
+
+    let texts = page.texts();
+    assert!(texts.contains(&"Tablet wants to join".to_string()), "{texts:?}");
+    assert!(texts.contains(&"412 778".to_string()), "{texts:?}");
+    assert!(!texts.contains(&"Add a device".to_string()), "{texts:?}");
+    page.read_aloud();
+    assert_eq!(page.window.focused_aria()["label"], "Add");
+    page.close_window();
+    page.finish();
+}
+
+#[gpui::test]
+async fn a_decline_closes_the_sheet(_cx: &mut TestAppContext) {
+    let mut page = with_a_request().await;
+
+    let budget = WorkBudget::discrete("a_decline_closes_the_sheet")
+        .allow_draws(5, "the press, the release, the answer, the end and the closed sheet");
+    page.interaction(budget, |window| window.click("add-device-decline"));
+
+    assert_eq!(page.calls("decline_add_device"), ["Tablet"]);
+    assert_eq!(page.calls("end_add_device"), ["1"]);
+    let texts = page.texts();
+    assert!(!texts.contains(&"Tablet wants to join".to_string()), "{texts:?}");
+    page.close_window();
+    page.finish();
+}
+
+#[gpui::test]
+async fn a_decline_while_an_approval_runs_sends_nothing(_cx: &mut TestAppContext) {
+    let mut page = with_a_request().await;
+    page.app.host.line.hold("approve_add_device");
+    page.window.click("add-device-add");
+    page.app.cx.run_until_parked();
+
+    page.window.click("add-device-decline");
+    page.app.cx.run_until_parked();
+    page.app.host.line.release("approve_add_device");
+    page.settle();
+
+    assert_eq!(page.calls("approve_add_device"), ["Tablet"]);
+    assert!(page.calls("decline_add_device").is_empty());
+    let texts = page.texts();
+    assert!(texts.contains(&"Adding Tablet…".to_string()), "{texts:?}");
+    page.close_window();
+    page.finish();
+}
+
+#[gpui::test]
+async fn done_ends_the_pairing_once(_cx: &mut TestAppContext) {
+    let mut page = Page::open().await;
+    page.window.click("devices-add");
+    page.settle();
+
+    let budget = WorkBudget::discrete("done_ends_the_pairing_once")
+        .allow_draws(4, "the press, the release, the closed sheet and the ended pairing");
+    page.interaction(budget, |window| window.click("add-device-done"));
+
+    assert_eq!(page.calls("end_add_device"), ["1"]);
+    let texts = page.texts();
+    assert!(!texts.contains(&"Add a device".to_string()), "{texts:?}");
+    page.close_window();
+    page.finish();
+}
+
+#[gpui::test]
+async fn closing_the_window_ends_the_pairing(_cx: &mut TestAppContext) {
+    let mut page = Page::open().await;
+    page.window.click("devices-add");
+    page.settle();
+
+    page.close_window();
+
+    assert_eq!(page.calls("end_add_device"), ["1"]);
+    page.finish();
+}
+
+#[gpui::test]
+async fn the_next_sheet_starts_with_the_code(_cx: &mut TestAppContext) {
+    let mut page = Page::open().await;
+    page.window.click("devices-add");
+    page.settle();
+    let pairing = page.open.handle.settings().personal.pairing.clone();
+    pairing.deliver(BridgeAddDeviceStatus::Ended { end: BridgeAddDeviceEnd::Expired });
+    page.settle();
+    let texts = page.texts();
+    assert!(texts.contains(&"This code has ended".to_string()), "{texts:?}");
+    page.window.click("add-device-done");
+    page.settle();
+
+    page.window.click("devices-add");
+    page.settle();
+
+    let texts = page.texts();
+    assert!(!texts.contains(&"This code has ended".to_string()), "{texts:?}");
+    assert!(texts.contains(&"Copy code".to_string()), "{texts:?}");
+    page.close_window();
+    page.finish();
+}

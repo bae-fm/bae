@@ -241,7 +241,7 @@ impl Actions {
         self.stage
             .app
             .cx
-            .update(|cx| self.alert.read(cx).shown(id).map(|shown| shown.error.line.clone()))
+            .update(|cx| self.alert.read(cx).shown_error(id).map(|error| error.line.clone()))
     }
 
     /// The panel that waits for an answer.

@@ -634,9 +634,14 @@ mod s3_setup_fields;
 pub use restore_code_reveal::{RestoreCodeCalls, RestoreCodeReveal, RestoreCodeState};
 pub use s3_setup_fields::{S3SetupField, S3SetupFields, S3SetupKeyRejection};
 
+mod device_cut_off_step;
 mod membership_store;
 mod settings_read;
 
+pub use device_cut_off_step::{
+    confirm_device_cut_off_leaving_step, remove_device_leaving_step, DeviceCutOffRefusal,
+    DeviceCutOffStep,
+};
 pub use membership_store::MembershipStore;
 pub use settings_read::{SettingsAnswer, SettingsRead};
 

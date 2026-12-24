@@ -106,7 +106,7 @@ impl<View: Render> ComponentWindow<View> {
     /// The error that `alert` shows in this window.
     pub fn shown_error(&self, alert: &Entity<AppErrorAlert>) -> Option<String> {
         let id = self.window.window_id();
-        self.app.cx.read(|cx| alert.read(cx).shown(id).map(|shown| shown.error.line.clone()))
+        self.app.cx.read(|cx| alert.read(cx).shown_error(id).map(|error| error.line.clone()))
     }
 
     pub fn finish(mut self) {

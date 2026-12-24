@@ -9,6 +9,7 @@ publish = false
 [features]
 test-utils = [
     "bae-bridge-album-grid/test-hooks",
+    "bae-bridge-settings/test-utils",
     "bae-bridge/recording-bug-reporter",
     "bae-bridge/test-log-capture",
     "bae-bridge/test-hooks",

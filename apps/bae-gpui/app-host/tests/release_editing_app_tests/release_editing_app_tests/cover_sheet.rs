@@ -462,7 +462,7 @@ impl CoverSheet {
         let (alert, window_id) = (self.alert.clone(), self.window_id);
         self.window
             .visual
-            .update(|_, cx| alert.read(cx).shown(window_id).map(|shown| shown.error.line.clone()))
+            .update(|_, cx| alert.read(cx).shown_error(window_id).map(|error| error.line.clone()))
     }
 
     /// Report a failure to the app's alert, which opens over what the window shows. Answers the

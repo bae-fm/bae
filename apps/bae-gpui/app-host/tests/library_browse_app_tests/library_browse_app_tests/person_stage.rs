@@ -419,8 +419,8 @@ impl PersonStage {
         self.window.visual.update(|window, cx| {
             let window = window.window_handle().window_id();
             alert.update(cx, |alert, cx| {
-                let (id, line) =
-                    alert.shown(window).map(|shown| (shown.id, shown.error.line.clone()))?;
+                let id = alert.shown(window)?.id;
+                let line = alert.shown_error(window)?.line.clone();
                 alert.dismiss(id, cx);
                 Some(line)
             })

@@ -276,6 +276,8 @@ pub struct FakeLibrary {
     pub rename: Result<(), BridgeError>,
     /// The admin changes that show with the library's name.
     pub admin_changes: BridgeAdminChanges,
+    /// The pairing that Add device starts.
+    pub pairing: BridgeAddDevice,
 }
 
 impl FakeLibrary {
@@ -342,6 +344,11 @@ impl FakeLibrary {
             }),
             rename: Ok(()),
             admin_changes: BridgeAdminChanges { changes: Vec::new(), any: false },
+            pairing: BridgeAddDevice {
+                id: "1".into(),
+                code: "PAIR-CODE".into(),
+                qr_text: "PAIR-CODE".into(),
+            },
             membership: Ok(BridgeMembership {
                 members: vec![people
                     .own

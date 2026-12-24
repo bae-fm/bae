@@ -4,13 +4,16 @@
 mod fake_app;
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
-pub use fake_app::{FakeApp, SceneHands, SettingsStep};
+pub use fake_app::{FakeApp, SceneHands, SceneWindow, SettingsStep};
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
 pub mod browse;
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
 pub mod component_window;
+
+#[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
+pub mod devices_window;
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
 pub mod followed_stores;

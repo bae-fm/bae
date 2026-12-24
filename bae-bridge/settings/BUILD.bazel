@@ -33,7 +33,51 @@ cargo_build_script(
     edition = "2021",
     pkg_name = "bae-bridge-settings",
     version = "0.1.0",
-    crate_features = [],
+    crate_features = select({
+        "//bazel/config:dev": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_baeium": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_linux": [
+            "test-utils",
+        ],
+        "//bazel/config:gpui_windows": [],
+        "//bazel/config:dev_windows": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_windows_baeium": [
+            "test-utils",
+        ],
+        "//bazel/config:windows": [],
+        "//bazel/config:windows_baeium": [],
+        "//bazel/config:gpui_linux_release": [],
+        "//bazel/config:gpui_linux_baeium_release": [],
+        "//bazel/config:gpui_motion_linux": [
+            "test-utils",
+        ],
+        "//bazel/config:gpui_motion_windows": [
+            "test-utils",
+        ],
+        "//bazel/config:macos": [],
+        "//bazel/config:macos_opt": [],
+        "//bazel/config:macos_release": [],
+        "//bazel/config:macos_baeium_release": [],
+        "//bazel/config:macos_release_exports": [],
+        "//bazel/config:macos_baeium_release_exports": [],
+        "//bazel/config:ios": [],
+        "//bazel/config:ios_opt": [],
+        "//bazel/config:android": [],
+        "//bazel/config:android_opt": [],
+        "//bazel/config:android_baeium_opt": [],
+        "//bazel/config:phone_host": [],
+        "//bazel/config:phone_host_linux": [],
+        "//bazel/config:app_lint": [
+            "test-utils",
+        ],
+        "//conditions:default": [],
+    }),
     deps = [
         "//tools/bae-desktop-cfg:bae-desktop-cfg",
         "//tools/bae-fragments-build:bae-fragments-build",
@@ -165,7 +209,51 @@ rust_library(
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }) + MEMBER_RUSTC_FLAGS,
-    crate_features = [],
+    crate_features = select({
+        "//bazel/config:dev": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_baeium": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_linux": [
+            "test-utils",
+        ],
+        "//bazel/config:gpui_windows": [],
+        "//bazel/config:dev_windows": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_windows_baeium": [
+            "test-utils",
+        ],
+        "//bazel/config:windows": [],
+        "//bazel/config:windows_baeium": [],
+        "//bazel/config:gpui_linux_release": [],
+        "//bazel/config:gpui_linux_baeium_release": [],
+        "//bazel/config:gpui_motion_linux": [
+            "test-utils",
+        ],
+        "//bazel/config:gpui_motion_windows": [
+            "test-utils",
+        ],
+        "//bazel/config:macos": [],
+        "//bazel/config:macos_opt": [],
+        "//bazel/config:macos_release": [],
+        "//bazel/config:macos_baeium_release": [],
+        "//bazel/config:macos_release_exports": [],
+        "//bazel/config:macos_baeium_release_exports": [],
+        "//bazel/config:ios": [],
+        "//bazel/config:ios_opt": [],
+        "//bazel/config:android": [],
+        "//bazel/config:android_opt": [],
+        "//bazel/config:android_baeium_opt": [],
+        "//bazel/config:phone_host": [],
+        "//bazel/config:phone_host_linux": [],
+        "//bazel/config:app_lint": [
+            "test-utils",
+        ],
+        "//conditions:default": [],
+    }),
     deps = select({
         "//bazel/config:dev": [
             "//bae-bridge/shared:bae-bridge-shared",
@@ -634,11 +722,21 @@ rust_test(
     name = "unit_tests",
     crate = ":bae-bridge-settings",
     crate_features = select({
-        "//bazel/config:dev": [],
-        "//bazel/config:dev_baeium": [],
-        "//bazel/config:dev_linux": [],
-        "//bazel/config:dev_windows": [],
-        "//bazel/config:dev_windows_baeium": [],
+        "//bazel/config:dev": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_baeium": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_linux": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_windows": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_windows_baeium": [
+            "test-utils",
+        ],
         "//conditions:default": [],
     }),
     deps = select({
@@ -767,11 +865,21 @@ rust_test(
     version = "0.1.0",
     rustc_env = {"CARGO_PKG_NAME": "bae-bridge-settings"} | MEMBER_RUSTC_ENV,
     crate_features = select({
-        "//bazel/config:dev": [],
-        "//bazel/config:dev_baeium": [],
-        "//bazel/config:dev_linux": [],
-        "//bazel/config:dev_windows": [],
-        "//bazel/config:dev_windows_baeium": [],
+        "//bazel/config:dev": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_baeium": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_linux": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_windows": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_windows_baeium": [
+            "test-utils",
+        ],
         "//conditions:default": [],
     }),
     deps = select({

@@ -1,6 +1,7 @@
 //! The Settings window's scenes, with one file for each pane's.
 
 mod appearance;
+mod devices;
 mod library;
 mod playback;
 
@@ -12,7 +13,7 @@ use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, Scene, ShotRe
 use super::Draw;
 
 pub(super) const SCENES: &[&[Scene<Draw>]] =
-    &[&appearance::SCENES, &library::SCENES, &playback::SCENES];
+    &[&appearance::SCENES, &devices::SCENES, &library::SCENES, &playback::SCENES];
 
 /// The Settings window over `host`'s library after `steps`, on a computer that
 /// follows the system's theme.
@@ -23,7 +24,10 @@ fn window(
     host: FakeBridgeHost,
     steps: &[SettingsStep],
 ) -> gpui::Result<CapturedShot> {
-    let preferences =
-        GpuiAppearance { mode: GpuiAppearanceMode::System, ..BaeShotLook::SCREEN.preferences() };
-    FakeApp::capture_settings(renderer, name, board, host, preferences, steps)
+    FakeApp::capture_settings(renderer, name, board, host, system(), steps)
+}
+
+/// The appearance of a computer that follows the system's theme.
+fn system() -> GpuiAppearance {
+    GpuiAppearance { mode: GpuiAppearanceMode::System, ..BaeShotLook::SCREEN.preferences() }
 }

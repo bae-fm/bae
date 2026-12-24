@@ -50,5 +50,9 @@ image = { workspace = true, features = ["jpeg", "png", "gif", "webp"] }
 rusqlite = { workspace = true }
 uuid = { workspace = true }
 
+[features]
+# What the tests of an app written in Rust make that core alone makes otherwise.
+test-utils = []
+
 [lints]
 workspace = true

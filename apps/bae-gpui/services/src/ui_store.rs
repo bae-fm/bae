@@ -10,11 +10,14 @@ use bae_gpui_bae_kit::{
     text, BridgeAlbumDetailRequest, BridgeError, BridgePendingFilter, BridgePersonLink,
     BridgeSharing, BridgeTrackList, BridgeTriageTab,
 };
+use bae_gpui_bae_kit_services::DeviceCutOffStep;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{App, AppContext, Context, Entity, EventEmitter, Task, WindowId};
 
 use crate::{
-    app_error_alert::AppErrorAlert, held_requests::HeldRequests, picked_tracks::PickedTracks,
+    app_error_alert::{AppErrorAlert, ConfirmCutOff},
+    held_requests::HeldRequests,
+    picked_tracks::PickedTracks,
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -528,6 +531,18 @@ impl UiStore {
         cx: &mut Context<Self>,
     ) {
         self.alert.update(cx, |alert, cx| alert.report(window, error, title, cx));
+    }
+
+    /// Asks about a removed device's `step` in `window`'s alert, which runs `confirm` when the
+    /// person says they cut the device off, or tries that again.
+    pub fn ask_about_cut_off(
+        &mut self,
+        window: WindowId,
+        step: DeviceCutOffStep,
+        confirm: ConfirmCutOff,
+        cx: &mut Context<Self>,
+    ) {
+        self.alert.update(cx, |alert, cx| alert.ask_about_cut_off(window, step, confirm, cx));
     }
 }
 

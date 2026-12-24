@@ -13,23 +13,26 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeScreen,
 };
+use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
     shot_elements::Role,
     view_work_counter::{ViewWorkCounter, WindowWork},
 };
-use bae_gpui_fake_core::{FakeBridgeHost, FakeScannerCamera};
+use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, FakeScannerCamera};
 use bae_gpui_services::user_defaults_codable::BrowseSortPreferences;
 use bae_gpui_settings_window::GpuiSettingsWindow;
 use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, ShotRenderer};
 use bae_gpui_test_support::{HeldCommand, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    point, px, App, Decorations, HeadlessAppContext, InputEvent, Keystroke, Modifiers, MouseButton,
-    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, PlatformInput, Point, QuitMode,
-    TestAppContext, TestDispatcher, Tiling, VisualTestContext, Window, WindowAppearance,
-    WindowHandle, WindowId,
+    point, px, App, AppContext, Context, Decorations, Entity, HeadlessAppContext, InputEvent,
+    Keystroke, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels,
+    PlatformInput, Point, QuitMode, Render, TestAppContext, TestDispatcher, Tiling,
+    VisualTestContext, Window, WindowAppearance, WindowHandle, WindowId,
 };
 use gpui_renderer_wgpu::CosmicTextSystem;
+
+use crate::devices_window::{DevicesLook, DevicesWindow, OpenDevices};
 
 /// Counts what a component that a test draws itself has not answered.
 type Awaited = Box<dyn Fn(&App) -> usize>;
@@ -83,6 +86,38 @@ fn click_at(position: Point<Pixels>, window: &mut Window, cx: &mut App) {
     window.dispatch_event(PlatformInput::MouseDown(down), cx);
     let up = MouseUpEvent { position, button, click_count: 1, ..Default::default() };
     window.dispatch_event(PlatformInput::MouseUp(up), cx);
+}
+
+/// A window that a scene opened beside the main one and draws.
+pub struct SceneWindow<'a, V> {
+    cx: &'a mut HeadlessAppContext,
+    pub window: WindowHandle<V>,
+    settling: &'a Settling,
+    unanswered: &'a dyn Fn(&App) -> usize,
+}
+
+impl<V: Render> SceneWindow<'_, V> {
+    /// Does `step` and waits for the window to settle.
+    pub fn step(&mut self, step: SettingsStep) -> gpui::Result<()> {
+        self.cx.update_window(self.window.into(), |_, window, cx| perform(step, window, cx))?;
+        self.settle()
+    }
+
+    /// Does `change` to the window and waits for it to settle.
+    pub fn change(
+        &mut self,
+        change: impl FnOnce(&mut V, &mut Window, &mut Context<V>),
+    ) -> gpui::Result<()> {
+        self.window.update(self.cx, change)?;
+        self.settle()
+    }
+
+    /// Waits for the answers the fake core owes.
+    pub fn settle(&mut self) -> gpui::Result<()> {
+        let unanswered = self.unanswered;
+        self.settling.wait_for_shot(self.cx, None, unanswered).map_err(std::io::Error::other)?;
+        Ok(())
+    }
 }
 
 /// What a person does on a scene's settled window before its picture.
@@ -368,8 +403,79 @@ impl FakeApp {
         preferences: GpuiAppearance,
         steps: &[SettingsStep],
     ) -> gpui::Result<CapturedShot> {
+        Self::capture_second_window(
+            renderer,
+            name,
+            board,
+            Arc::new(fixture),
+            preferences,
+            |app, cx| {
+                let theme = cx.update(|cx| GpuiWindowTheme::fixed(BaeShotLook::SCREEN.theme(), cx));
+                let window = cx.open_window(board.viewport(), |window, cx| {
+                    app.update(cx, |app, cx| app.settings_window(theme, window, cx))
+                        .expect("a library is open")
+                })?;
+                Ok((window, |_: &App| 0))
+            },
+            |scene| steps.iter().try_for_each(|step| scene.step(*step)),
+        )
+    }
+
+    /// Draws Your devices of `library`, which `fixture`'s computer opens, in a Settings window
+    /// after `act` did what a person or core would on it.
+    pub fn capture_devices(
+        renderer: &ShotRenderer,
+        name: &str,
+        board: BoardSize,
+        library: FakeLibrary,
+        preferences: GpuiAppearance,
+        act: impl FnOnce(&mut SceneWindow<'_, DevicesWindow>, &OpenDevices) -> gpui::Result<()>,
+    ) -> gpui::Result<CapturedShot> {
+        let host = Arc::new(FakeBridgeHost::empty_device());
+        let open = OpenDevices::open(&host, library);
+        let session = open.handle.clone();
+        let unanswered = UnansweredCount::default();
+        let awaited = unanswered.clone();
+        Self::capture_second_window(
+            renderer,
+            name,
+            board,
+            host,
+            preferences,
+            |_, cx| {
+                let look = DevicesLook {
+                    theme: BaeShotLook::SCREEN.theme(),
+                    strings: BaeShotLook::SCREEN.strings(),
+                };
+                let window = cx.open_window(board.viewport(), |window, cx| {
+                    cx.new(|cx| DevicesWindow::new(session, unanswered, look, window, cx))
+                })?;
+                Ok((window, move |_: &App| awaited.value()))
+            },
+            |scene| act(scene, &open),
+        )
+    }
+
+    /// Draws the window that `open` makes beside the main one of `fixture`'s computer, after
+    /// `act`. `open` also counts what that window has asked and not been answered.
+    fn capture_second_window<V, U>(
+        renderer: &ShotRenderer,
+        name: &str,
+        board: BoardSize,
+        host: Arc<FakeBridgeHost>,
+        preferences: GpuiAppearance,
+        open: impl FnOnce(
+            &Entity<RootView<FakeBridgeHost>>,
+            &mut HeadlessAppContext,
+        ) -> gpui::Result<(WindowHandle<V>, U)>,
+        act: impl FnOnce(&mut SceneWindow<'_, V>) -> gpui::Result<()>,
+    ) -> gpui::Result<CapturedShot>
+    where
+        V: Render + 'static,
+        U: Fn(&App) -> usize,
+    {
         let mut cx = renderer.context();
-        let line = fixture.line.clone();
+        let line = host.line.clone();
         let settling = cx.update(|cx| Settling::install(cx, line.clone()));
         let look = BaeShotLook::SCREEN;
         let settings = crate::settings_directory();
@@ -384,7 +490,7 @@ impl FakeApp {
                 look.theme(),
                 move || Ok(look.locale()),
                 MessageBugs::new(|detail| panic!("{detail}")),
-                Arc::new(fixture),
+                host,
                 sorts,
                 restore,
                 Rc::new(|_| {}),
@@ -392,30 +498,29 @@ impl FakeApp {
             )
         });
         let main = cx.open_window(board.viewport(), root)?;
-        let unanswered = |cx: &gpui::App| main.read(cx).map_or(0, RootView::unanswered_reads);
-        settling.wait_for_shot(&mut cx, None, unanswered).map_err(std::io::Error::other)?;
+        let reads = |cx: &App| main.read(cx).map_or(0, RootView::unanswered_reads);
+        settling.wait_for_shot(&mut cx, None, reads).map_err(std::io::Error::other)?;
         let app = cx.update(|cx| main.update(cx, |_, _, cx| cx.entity()))?;
-        let theme = cx.update(|cx| GpuiWindowTheme::fixed(look.theme(), cx));
-        let window = cx.open_window(board.viewport(), |window, cx| {
-            app.update(cx, |app, cx| app.settings_window(theme, window, cx))
-                .expect("a library is open")
-        })?;
+        let (window, counted) = open(&app, &mut cx)?;
+        let unanswered = move |cx: &App| reads(cx) + counted(cx);
         cx.simulate_window_decorations_change(
             window.into(),
             Decorations::Client { tiling: Tiling::default() },
         );
         cx.simulate_window_scale_factor_change(window.into(), look.scale);
         let result = (|| {
-            settling.wait_for_shot(&mut cx, None, unanswered).map_err(std::io::Error::other)?;
-            for step in steps {
-                cx.update_window(window.into(), |_, window, cx| perform(*step, window, cx))?;
-                settling.wait_for_shot(&mut cx, None, unanswered).map_err(std::io::Error::other)?;
-            }
+            settling.wait_for_shot(&mut cx, None, &unanswered).map_err(std::io::Error::other)?;
+            act(&mut SceneWindow {
+                cx: &mut cx,
+                window,
+                settling: &settling,
+                unanswered: &unanswered,
+            })?;
             ShotRenderer::capture_settled(&mut cx, window.into(), name, board, look)
         })();
         cx.update(|cx| window.update(cx, |_, window, _| window.remove_window()))?;
         cx.update(|cx| main.update(cx, |_, window, _| window.remove_window()))?;
-        settling.wait_for_shot(&mut cx, None, unanswered).map_err(std::io::Error::other)?;
+        settling.wait_for_shot(&mut cx, None, &unanswered).map_err(std::io::Error::other)?;
         line.close();
         result
     }

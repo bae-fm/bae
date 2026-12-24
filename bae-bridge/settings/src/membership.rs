@@ -78,6 +78,22 @@ impl BridgeAddDevice {
 pub struct BridgeAddDeviceRequest {
     request: coven::AddDeviceRequest,
 }
+#[cfg(feature = "test-utils")]
+impl BridgeAddDeviceRequest {
+    /// A request for a test's pairing to report, which no core can approve.
+    pub fn for_test(device_name: &str, confirmation: u32) -> Arc<Self> {
+        let pairing = serde_json::from_str("\"00000000-0000-4000-8000-000000000001\"")
+            .expect("a pairing id is a UUID");
+        Arc::new(Self {
+            request: coven::AddDeviceRequest {
+                pairing,
+                device_name: device_name.into(),
+                confirmation: coven::ConfirmationNumber(confirmation),
+                record: Vec::new(),
+            },
+        })
+    }
+}
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeAddDeviceRequestInfo {
     /// The name the new device gave itself.
