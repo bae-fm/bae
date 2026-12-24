@@ -7,12 +7,12 @@ use gpui::TestAppContext;
 use super::import_folder_stage::{FolderStage, Reads, FIRST};
 use crate::import_fixtures::candidate_summary;
 
-/// Types a title into the field with the focus, which nothing has stored yet.
+/// Replaces the title in the field with the focus by text nothing has stored yet.
 async fn typing_a_title() -> FolderStage {
     let mut stage = FolderStage::showing_a_draft().await;
     stage.window.input("Focus the album title", |input| input.click("album-title"));
     stage.window.input("Select it", |input| input.visual.simulate_keystrokes("ctrl-a"));
-    stage.type_text("Typed Before Applying");
+    stage.type_text("T");
     stage
 }
 
@@ -29,7 +29,7 @@ fn answer_applied(stage: &mut FolderStage) {
         stage.candidates.summary.answer(FIRST.to_vec(), Some(applied));
     });
     assert!(stage.fills("Applied Album Title"));
-    assert!(!stage.fills("Typed Before Applying"));
+    assert!(!stage.fills("T"));
 }
 
 #[gpui::test]

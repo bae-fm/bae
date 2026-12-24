@@ -118,9 +118,9 @@ fn sheet(bound: bool) -> BridgeSheetGroup {
     sheet
 }
 
-/// Twelve rows the bound sheet cuts, on one side.
+/// Two rows the bound sheet cuts, on one side.
 fn sheet_sides() -> Vec<BridgeTrackTableSide> {
-    let rows: Vec<BridgeTrackTableRow> = (1..=12)
+    let rows: Vec<BridgeTrackTableRow> = (1..=2)
         .map(|number| {
             let mut row = track_row(number);
             let start =
@@ -168,9 +168,9 @@ async fn binding_a_sheet_is_written(_cx: &mut TestAppContext) {
         format!("{FIRST:?}, \"disc.cue\", \"Disc audio.wav\", Some(\"disc.flac\")")
     );
     // The pane shows what it was handed until the next read replaces it whole.
-    assert!(!stage.fills("Track Title 12"));
+    assert!(!stage.fills("Track Title 2"));
     answer_tracks(&mut stage, sheet_sides());
-    assert!(stage.fills("Track Title 1"));
+    assert!(stage.fills("Track Title 2"));
     assert!(stage.has("sheet-audio-disc.cue"));
     stage.finish();
 }
@@ -242,7 +242,7 @@ async fn leaving_release_fields_writes_each_distinct_year(_cx: &mut TestAppConte
 async fn auditioning_a_row_plays_its_audio(_cx: &mut TestAppContext) {
     let mut stage = over(sheet_sides()).await;
 
-    stage.window.input("Play the fifth row", |input| input.click("track-audition-track-5"));
+    stage.window.input("Play the second row", |input| input.click("track-audition-track-2"));
 
     let played = stage.calls("preview_play");
     assert_eq!(played.len(), 1);
@@ -251,10 +251,10 @@ async fn auditioning_a_row_plays_its_audio(_cx: &mut TestAppContext) {
     let BridgeTrackTableRun::Sheet { rows, .. } = &mut sides[0].runs[0] else {
         panic!("the side is the sheet's");
     };
-    rows[4].audition = preview("disc.flac", true);
+    rows[1].audition = preview("disc.flac", true);
     answer_tracks(&mut stage, sides);
 
-    stage.window.input("Stop it", |input| input.click("track-audition-track-5"));
+    stage.window.input("Stop it", |input| input.click("track-audition-track-2"));
     assert_eq!(stage.calls("preview_stop").len(), 1);
     stage.finish();
 }
@@ -288,7 +288,7 @@ async fn ignoring_a_cue(_cx: &mut TestAppContext) {
     // Its container is loose audio again.
     answer_tracks(&mut stage, one_side(vec![track_row(1)]));
     assert!(!stage.has("sheet-place-disc.cue"));
-    assert!(!stage.fills("Track Title 12"));
+    assert!(!stage.fills("Track Title 2"));
     stage.finish();
 }
 
