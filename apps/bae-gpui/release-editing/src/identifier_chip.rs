@@ -14,6 +14,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{
     control::{help_tip, symbol, Control},
     shot_elements::shot_text,
+    spoken_row_name,
     view_work_counter::ViewWorkCounter,
     AnchorBounds, GpuiPopover, PopoverPlacement, PopoverRequest, StatusGlyph, WindowAction,
 };
@@ -301,19 +302,18 @@ impl GpuiIdentifierChip {
         }
     }
 
-    /// What a screen reader reads for a chip that is one button: its parts, as a list in the
-    /// reader's language.
+    /// What a screen reader reads for a chip that is one button.
     fn spoken(&self, strings: &Strings) -> SharedString {
-        let mut parts = vec![self.label.to_string()];
-        match &self.content {
-            ChipContent::Empty => {}
-            ChipContent::Value(value) => parts.push(value.to_string()),
-            ChipContent::Values(values) => parts.push(values.shown.clone()),
-        }
-        if let ChipTrailing::Wait(wait) = self.trailing {
-            parts.push(wait.words(strings).to_string());
-        }
-        parts.join(&text!(strings, Core, "core.label.list_separator")).into()
+        let value = match &self.content {
+            ChipContent::Empty => None,
+            ChipContent::Value(value) => Some(value.clone()),
+            ChipContent::Values(values) => Some(values.shown.clone().into()),
+        };
+        let wait = match self.trailing {
+            ChipTrailing::Wait(wait) => Some(wait.words(strings)),
+            _ => None,
+        };
+        spoken_row_name([Some(&self.label), value.as_ref(), wait.as_ref()], strings)
     }
 }
 
