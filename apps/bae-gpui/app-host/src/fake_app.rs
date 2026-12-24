@@ -388,11 +388,26 @@ impl FakeApp {
         preferences: GpuiAppearance,
         steps: &[WindowStep],
     ) -> gpui::Result<CapturedShot> {
+        let host = Arc::new(fixture);
+        Self::capture_settings_after(renderer, name, board, host, preferences, |scene| {
+            steps.iter().try_for_each(|step| scene.step(*step))
+        })
+    }
+
+    /// [`Self::capture_settings`] over `host` after `act` did what a person or core would.
+    pub fn capture_settings_after(
+        renderer: &ShotRenderer,
+        name: &str,
+        board: BoardSize,
+        host: Arc<FakeBridgeHost>,
+        preferences: GpuiAppearance,
+        act: impl FnOnce(&mut SceneWindow<'_, GpuiSettingsWindow>) -> gpui::Result<()>,
+    ) -> gpui::Result<CapturedShot> {
         Self::capture_second_window(
             renderer,
             name,
             board,
-            Arc::new(fixture),
+            host,
             preferences,
             |app, cx| {
                 let theme = cx.update(|cx| GpuiWindowTheme::fixed(BaeShotLook::SCREEN.theme(), cx));
@@ -402,7 +417,7 @@ impl FakeApp {
                 })?;
                 Ok((window, |_: &App| 0))
             },
-            |scene| steps.iter().try_for_each(|step| scene.step(*step)),
+            act,
         )
     }
 

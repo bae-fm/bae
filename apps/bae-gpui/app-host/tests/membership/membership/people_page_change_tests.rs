@@ -116,7 +116,7 @@ async fn remove_person_asks_first(_cx: &mut TestAppContext) {
     settings.read_aloud();
     settings.window.accessible_node("AlertDialog", "Remove Ben?");
     let message = settings.window.alert_message().expect("the question says what goes");
-    assert!(message.contains("AKIAIOSFODNN7EXAMPLE"), "{message}");
+    assert!(message.contains("AKIA4EXAMPLEBEN"), "{message}");
     settings.finish();
 }
 

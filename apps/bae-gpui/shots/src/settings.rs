@@ -6,6 +6,7 @@ mod automation;
 mod devices;
 mod import;
 mod library;
+mod people;
 mod playback;
 mod save_as;
 mod storage;
@@ -27,6 +28,7 @@ pub(super) const SCENES: &[&[Scene<Draw>]] = &[
     &devices::SCENES,
     &import::SCENES,
     &library::SCENES,
+    &people::SCENES,
     &playback::SCENES,
     &save_as::SCENES,
     &storage::SCENES,

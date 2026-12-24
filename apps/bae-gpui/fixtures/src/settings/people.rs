@@ -1,11 +1,19 @@
 //! Libraries whose People and devices pages shots and tests draw.
 
+use std::sync::Arc;
+
 use bae_gpui_bae_kit::{
-    BridgeActiveDevice, BridgeHistorySharing, BridgeLibraryMember, BridgeMember,
-    BridgeMemberAccess, BridgeMemberRole, BridgeMemberRoleChange, BridgeMembersView, BridgeProfile,
-    BridgeSyncStatusWord, BridgeSyncTone,
+    BridgeActiveDevice, BridgeAdminChange, BridgeAdminChangeKind, BridgeAdminChangePlace,
+    BridgeAdminChangeState, BridgeAdminChanges, BridgeDropboxLocation, BridgeError,
+    BridgeErrorCategory, BridgeHistorySharing, BridgeInvite, BridgeInviteProgress,
+    BridgeInviteShown, BridgeJoinRequest, BridgeLibraryMember, BridgeMember, BridgeMemberAccess,
+    BridgeMemberRole, BridgeMemberRoleChange, BridgeMembersView, BridgeProfile,
+    BridgeRecordedStorage, BridgeStorageLocation, BridgeSyncStatusWord, BridgeSyncTone,
 };
-use bae_gpui_fake_core::FakeLibrary;
+use bae_gpui_bae_kit_services::ImageContent;
+use bae_gpui_fake_core::{sync_shown, with_storage, FakeLibrary, FakeMemberSettings};
+
+use crate::board_picture_bytes;
 
 /// Ben's member ID.
 pub const BEN: &str = "4a1f2c3d-0000-4000-8000-000000000002";
@@ -64,12 +72,167 @@ pub fn library() -> FakeLibrary {
     library
 }
 
-/// [`library`], where Ben reaches the storage with an S3 key of his own.
+/// [`library`] as the boards draw it, where Ben has a picture, after `edit` changes the people.
+fn drawn(edit: impl FnOnce(&mut BridgeMembersView)) -> FakeLibrary {
+    let mut view = household();
+    let version = "picture";
+    let ben = view.others[0].profile.as_mut().expect("Ben has a profile");
+    ben.avatar_version = Some(version.into());
+    edit(&mut view);
+    let library = library();
+    library.set_members(Ok(view));
+    let picture = ImageContent::Avatar { member: BEN.into(), version: version.into() };
+    library.images.answer_image(&picture, 28, Ok(Some(board_picture_bytes("Oren Lusk"))));
+    library
+}
+
+/// [`drawn`] on the storage at `location`.
+fn kept_at(mut library: FakeLibrary, location: BridgeStorageLocation) -> FakeLibrary {
+    library.seed =
+        Ok(with_storage(BridgeRecordedStorage { location: Some(location), access: None }));
+    library
+}
+
+/// [`drawn`] on Dropbox, as most boards draw the library.
+fn dropbox(edit: impl FnOnce(&mut BridgeMembersView)) -> FakeLibrary {
+    let location = BridgeStorageLocation::Dropbox {
+        location: BridgeDropboxLocation::SharedFolder { namespace_id: "1".into() },
+        account_label: None,
+        folder_label: None,
+    };
+    kept_at(drawn(edit), location)
+}
+
+/// The household's library on Dropbox.
+pub fn on_dropbox() -> FakeLibrary {
+    dropbox(|_| {})
+}
+
+/// The household's library on OneDrive.
+pub fn on_onedrive() -> FakeLibrary {
+    let location = BridgeStorageLocation::OneDrive {
+        drive_id: "drive-1".into(),
+        folder_id: "folder-1".into(),
+        account_label: None,
+        folder_label: None,
+    };
+    kept_at(drawn(|_| {}), location)
+}
+
+/// The household's library on S3.
+pub fn on_s3() -> FakeLibrary {
+    drawn(|_| {})
+}
+
+/// [`on_dropbox`] while this computer is offline.
+pub fn offline() -> FakeLibrary {
+    let mut library = on_dropbox();
+    library.sync_shown = sync_shown(BridgeSyncStatusWord::Offline, BridgeSyncTone::Warning);
+    library
+}
+
+/// Makes Ben an admin, whose role this computer's person can change when `enabled`.
+fn make_admin(view: &mut BridgeMembersView, enabled: bool) {
+    let ben = &mut view.others[0].membership;
+    ben.role = BridgeMemberRole::Admin;
+    ben.role_change = Some(BridgeMemberRoleChange { role: BridgeMemberRole::Member, enabled });
+}
+
+/// [`on_dropbox`], where Ben is an admin too.
+pub fn ben_admin() -> FakeLibrary {
+    dropbox(|view| make_admin(view, true))
+}
+
+/// The library where this computer's person is a member and Ben is its admin.
+pub fn as_member() -> FakeLibrary {
+    dropbox(|view| {
+        make_admin(view, false);
+        view.others[0].membership.can_remove = false;
+        own(view).membership.role = BridgeMemberRole::Member;
+    })
+}
+
+/// Has Ben reach the storage with an S3 key of his own.
+fn give_ben_a_key(view: &mut BridgeMembersView) {
+    let access_key_id = "AKIA4EXAMPLEBEN".into();
+    view.others[0].membership.access = Some(BridgeMemberAccess::S3AccessKey { access_key_id });
+}
+
+/// [`on_s3`], where Ben has a key of his own.
+pub fn ben_with_key() -> FakeLibrary {
+    drawn(give_ben_a_key)
+}
+
+/// [`library`], where Ben has a key of his own.
 pub fn library_with_keys() -> FakeLibrary {
     let mut view = household();
-    let access_key_id = "AKIAIOSFODNN7EXAMPLE".into();
-    view.others[0].membership.access = Some(BridgeMemberAccess::S3AccessKey { access_key_id });
+    give_ben_a_key(&mut view);
     let library = library();
     library.set_members(Ok(view));
     library
+}
+
+fn own(view: &mut BridgeMembersView) -> &mut BridgeLibraryMember {
+    view.own.as_mut().expect("the household has this computer's person")
+}
+
+fn own_profile(view: &mut BridgeMembersView) -> &mut BridgeProfile {
+    own(view).profile.as_mut().expect("Ana has a profile")
+}
+
+/// [`on_dropbox`], where this computer's person has the name `name`.
+pub fn renamed(name: &str) -> FakeLibrary {
+    dropbox(|view| own_profile(view).name = name.into())
+}
+
+/// [`on_dropbox`], where this computer's person shares their new plays as `sharing` says.
+pub fn sharing(sharing: BridgeHistorySharing) -> FakeLibrary {
+    dropbox(|view| own_profile(view).history_sharing = sharing)
+}
+
+/// An invite to `address`, whose picture shows `initials` and whose sheet shows `shown`.
+pub fn invite(address: &str, initials: &str, shown: BridgeInviteShown) -> BridgeInvite {
+    BridgeInvite {
+        id: "11".into(),
+        member: "member-9".into(),
+        label: address.into(),
+        label_initials: initials.into(),
+        access: BridgeMemberAccess::ProviderAccount { email: address.into() },
+        shown,
+        held: None,
+    }
+}
+
+/// The invite to dan@example.com, whose request to join this computer decides.
+pub fn deciding() -> BridgeInvite {
+    let request = BridgeJoinRequest::fixture("11", "Dan", "Dan's laptop", 412_778);
+    let progress = BridgeInviteProgress::Deciding { request: Arc::new(request) };
+    let shown = BridgeInviteShown::Code { code: "CVI1-ABCDEFGH".into(), progress };
+    invite("dan@example.com", "D", shown)
+}
+
+/// The change from this computer that makes Ben an admin, in `state`, and where it shows.
+pub fn make_ben_admin(
+    state: BridgeAdminChangeState,
+) -> (BridgeAdminChangePlace, BridgeAdminChanges) {
+    let change = BridgeAdminChange {
+        operation: 1,
+        change: BridgeAdminChangeKind::SetRole {
+            member: BEN.into(),
+            member_name: Some("Ben".into()),
+            role: BridgeMemberRole::Admin,
+        },
+        state,
+    };
+    let place = BridgeAdminChangePlace::Member { member: BEN.into() };
+    (place, BridgeAdminChanges { changes: vec![change], any: true })
+}
+
+/// Has each write to the library's people fail from here on.
+pub fn refuse_writes(members: &FakeMemberSettings) {
+    let refusal = BridgeError::Diagnostic {
+        category: BridgeErrorCategory::Config,
+        detail: "the fixture refuses the write".into(),
+    };
+    members.replies.lock().expect("the replies are unpoisoned").write = Err(refusal);
 }
