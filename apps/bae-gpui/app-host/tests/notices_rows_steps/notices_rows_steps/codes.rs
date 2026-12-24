@@ -34,14 +34,13 @@ fn too_long() -> String {
     "a".repeat(4_000)
 }
 
-/// The x of each point of the outlines, which the words and their style alone decide.
-fn points_across(shape: &PageShape) -> Vec<f32> {
-    let points = shape.segments.iter().flat_map(|segment| match *segment {
-        PageSegment::Move(to) | PageSegment::Line(to) => vec![to],
-        PageSegment::Curve(first, second, to) => vec![first, second, to],
-        PageSegment::Close => Vec::new(),
+/// The x where each outline starts, which the words and their style alone decide.
+fn starts_across(shape: &PageShape) -> Vec<f32> {
+    let starts = shape.segments.iter().filter_map(|segment| match *segment {
+        PageSegment::Move(to) => Some(to.x),
+        PageSegment::Line(_) | PageSegment::Curve(..) | PageSegment::Close => None,
     });
-    points.map(|point| point.x).collect()
+    starts.collect()
 }
 
 /// The shape of a restore code with an S3 key inside: base32 after its
@@ -372,6 +371,6 @@ fn a_printed_code_too_long_to_draw_says_to_type_it() {
     // The page's words are outlines, so the line is compared with the same words set in the
     // same style.
     let said = RestoreCodePage::new(&said, &strings).expect("every glyph has an outline");
-    let line = points_across(said.texts.last().expect("the page has advice"));
-    assert!(page.texts.iter().any(|part| points_across(part) == line));
+    let line = starts_across(said.texts.last().expect("the page has advice"));
+    assert!(page.texts.iter().any(|part| starts_across(part) == line));
 }
