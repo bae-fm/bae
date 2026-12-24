@@ -4,7 +4,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, Label, LocalizedFailure},
+    bridge_words::{Label, LocalizedFailure},
     text,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
@@ -27,7 +27,7 @@ use gpui::{
 
 use crate::{
     device_change::DeviceChange,
-    page_change::{PageChange, ShowsChanges},
+    page_change::{Changes, PageChange, ShowsChanges},
     pane_column::pane_column,
     settings_add_device::GpuiSettingsAddDevice,
     settings_pane_parts::SettingsPaneParts,
@@ -46,10 +46,8 @@ pub struct GpuiSettingsDevices<H: LibrarySessionHandle> {
     parts: SettingsPaneParts,
     library: Rc<Library<H>>,
     membership: Entity<MembershipStore<H::MembershipReads>>,
-    /// Whether a removal or a confirmation that this page asked for runs.
-    changing: bool,
-    /// Why the last one failed.
-    failure: Option<DisplayError>,
+    /// The removals and confirmations that this page asked for.
+    changes: Changes,
     /// Whether the list of removed devices is open.
     removed_open: bool,
     add: FocusHandle,
@@ -96,8 +94,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
             parts,
             library,
             membership,
-            changing: false,
-            failure: None,
+            changes: Changes::default(),
             removed_open: false,
             add: cx.focus_handle(),
             removed: cx.focus_handle(),
@@ -226,7 +223,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
             });
             row.controls.push(
                 GpuiMoreMenu {
-                    control: Control::new(id, more, &focus).enabled(!self.changing),
+                    control: Control::new(id, more, &focus).enabled(!self.changes.running()),
                     look: MoreMenuLook::Plain,
                     concealed: false,
                     entries,
@@ -318,7 +315,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<GpuiSection> {
-        let error = self.failure.as_ref()?;
+        let error = self.changes.failure()?;
         let notice = FailureNotice {
             id: "device-change-failed",
             title: None,
@@ -389,16 +386,8 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
 }
 
 impl<H: LibrarySessionHandle> ShowsChanges for GpuiSettingsDevices<H> {
-    fn change_started(&mut self, cx: &mut Context<Self>) {
-        self.changing = true;
-        self.failure = None;
-        cx.notify();
-    }
-
-    fn change_ended(&mut self, failure: Option<DisplayError>, cx: &mut Context<Self>) {
-        self.changing = false;
-        self.failure = failure;
-        cx.notify();
+    fn changes(&mut self) -> &mut Changes {
+        &mut self.changes
     }
 }
 

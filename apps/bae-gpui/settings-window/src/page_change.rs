@@ -15,10 +15,52 @@ use gpui::{App, Context, Entity, WeakEntity, WindowId};
 
 use crate::settings_pane_parts::SettingsPaneParts;
 
-/// A page that shows that a change it asked for runs, and why it failed.
+/// The changes a page asked for: how many run, and why one failed. More than one can run, as a
+/// picture picked while the page's controls wait for another change does.
+#[derive(Default)]
+pub(crate) struct Changes {
+    running: usize,
+    failure: Option<DisplayError>,
+}
+
+impl Changes {
+    /// Whether a change runs, which turns the page's controls off.
+    pub(crate) fn running(&self) -> bool {
+        self.running > 0
+    }
+
+    /// Why the last change to fail did, until another starts.
+    pub(crate) fn failure(&self) -> Option<&DisplayError> {
+        self.failure.as_ref()
+    }
+
+    /// Shows `failure` of something that runs no change, or clears the last one with none.
+    pub(crate) fn show_failure(&mut self, failure: Option<DisplayError>) {
+        self.failure = failure;
+    }
+
+    fn start(&mut self) {
+        self.running += 1;
+        self.failure = None;
+    }
+
+    /// A change that succeeded leaves why another one failed.
+    fn end(&mut self, failure: Option<DisplayError>) {
+        self.running -= 1;
+        if failure.is_some() {
+            self.failure = failure;
+        }
+    }
+}
+
+/// A page that shows that the changes it asked for run, and why one failed.
 pub(crate) trait ShowsChanges: Sized + 'static {
-    fn change_started(&mut self, cx: &mut Context<Self>);
-    fn change_ended(&mut self, failure: Option<DisplayError>, cx: &mut Context<Self>);
+    fn changes(&mut self) -> &mut Changes;
+}
+
+fn change_ended<P: ShowsChanges>(page: &mut P, failure: Option<DisplayError>, cx: &mut Context<P>) {
+    page.changes().end(failure);
+    cx.notify();
 }
 
 /// What the changes of one page are started with, in the window `window`.
@@ -63,10 +105,11 @@ impl<P: ShowsChanges> PageChange<P> {
     ) {
         let change = self.clone();
         cx.defer(move |cx| {
-            let ended = |page: &mut P, cx: &mut Context<P>| {
-                page.change_ended(Some(failure.clone()), cx);
+            let shown = |page: &mut P, cx: &mut Context<P>| {
+                page.changes().show_failure(Some(failure.clone()));
+                cx.notify();
             };
-            if change.page.update(cx, ended).is_err() {
+            if change.page.update(cx, shown).is_err() {
                 let title = Some(title(change.strings.read(cx)));
                 change.ui.update(cx, |ui, cx| ui.show_error(change.window, failure, title, cx));
             }
@@ -87,21 +130,26 @@ impl<P: ShowsChanges> PageChange<P> {
         // The page asks while it is being updated, so it hears after. A page that has closed shows
         // neither that the change runs nor how it failed.
         let page = self.page.clone();
-        cx.defer(move |cx| drop(page.update(cx, |page, cx| page.change_started(cx))));
+        cx.defer(move |cx| {
+            drop(page.update(cx, |page, cx| {
+                page.changes().start();
+                cx.notify();
+            }))
+        });
         let change = self.clone();
         let mut command = self.unanswered.command();
         cx.spawn(async move |cx| {
             let answer = command.run(call).await;
             cx.update(|cx| match answer {
                 Ok(answer) => {
-                    drop(change.page.update(cx, |page, cx| page.change_ended(None, cx)));
+                    drop(change.page.update(cx, |page, cx| change_ended(page, None, cx)));
                     done(answer, cx);
                 }
                 Err(error) => {
                     error_failed_call(operation, &error);
                     let failure = error.display_error(change.strings.read(cx));
                     let shown =
-                        change.page.update(cx, |page, cx| page.change_ended(failure, cx)).is_ok();
+                        change.page.update(cx, |page, cx| change_ended(page, failure, cx)).is_ok();
                     if !shown {
                         let title = Some(title(change.strings.read(cx)));
                         let (ui, strings) = (&change.ui, &change.strings);

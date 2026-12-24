@@ -29,7 +29,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
     }
 
     fn choose_picture(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.failure = None;
+        self.changes.show_failure(None);
         cx.notify();
         let change = self.page_change(window, cx);
         choose_picture(&self.stores.choose_picture, change, self.library.clone(), cx);
@@ -68,7 +68,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
             let picture = PictureRow {
                 picture,
                 has_picture: profile.avatar_version.is_some(),
-                enabled: !self.changing,
+                enabled: !self.changes.running(),
                 choose: self.action(Self::choose_picture, cx),
                 remove: self.action(Self::remove_picture, cx),
                 choose_focus: &self.focuses.choose_picture,
@@ -147,7 +147,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
             ),
         ];
         let control = Control::new("you-history", label.clone(), &self.focuses.history)
-            .enabled(!self.changing);
+            .enabled(!self.changes.running());
         let page = cx.weak_entity();
         let choose =
             Rc::new(move |sharing: &BridgeHistorySharing, window: &mut Window, cx: &mut App| {

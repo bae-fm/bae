@@ -40,7 +40,7 @@ use crate::{
     admin_changes_section::AdminChangesSection,
     device_change::removal_failed,
     gpui_invite::waits_for_sharing,
-    page_change::{PageChange, ShowsChanges},
+    page_change::{Changes, PageChange, ShowsChanges},
     pane_column::pane_column,
     picture_row::ChoosePicture,
     settings_devices::GpuiSettingsDevices,
@@ -123,10 +123,8 @@ pub struct GpuiSettingsPeople<H: LibrarySessionHandle> {
     library: Rc<Library<H>>,
     back: LibraryBack,
     subpage: Subpage<H>,
-    /// Whether a change that this page asked for runs, which turns its controls off.
-    changing: bool,
-    /// Why the last one failed.
-    failure: Option<DisplayError>,
+    /// The changes that this page asked for.
+    changes: Changes,
     /// The invites whose request's sheet the person closed; the invite's row opens it again.
     closed: BTreeSet<String>,
     /// The invite whose sheet is open.
@@ -206,8 +204,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
             library,
             back,
             subpage,
-            changing: false,
-            failure: None,
+            changes: Changes::default(),
             closed: BTreeSet::new(),
             sheet_invite: None,
             requested: None,
@@ -242,7 +239,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
     fn open_person(&mut self, member_id: String, window: &mut Window, cx: &mut Context<Self>) {
         let (membership, library) = (&self.stores.membership, &self.library);
         let person = GpuiSettingsPerson::new(member_id, &self.parts, membership, library, cx);
-        self.failure = None;
+        self.changes.show_failure(None);
         self.show(Subpage::Person(person), window, cx);
     }
 
@@ -250,7 +247,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
         let (parts, membership) = (self.parts.clone(), self.stores.membership.clone());
         let library = self.library.clone();
         let devices = cx.new(|cx| GpuiSettingsDevices::new(parts, membership, library, cx));
-        self.failure = None;
+        self.changes.show_failure(None);
         self.show(Subpage::Devices(devices), window, cx);
     }
 
@@ -329,7 +326,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
             report_bug(self.library.reporter().as_ref(), "Open an invite", detail, detail);
             let strings = self.parts.strings.read(cx);
             let line = text!(strings, Core, "core.error.category.internal").into_owned();
-            self.failure = Some(DisplayError::new(line));
+            self.changes.show_failure(Some(DisplayError::new(line)));
             cx.notify();
         }
         location
@@ -341,7 +338,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
         let storage = match InviteStorage::try_from(&location) {
             Ok(storage) => storage,
             Err(error) => {
-                self.failure = error.display_error(self.parts.strings.read(cx));
+                self.changes.show_failure(error.display_error(self.parts.strings.read(cx)));
                 cx.notify();
                 return;
             }
@@ -564,7 +561,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
             let (presentations, strings) = (&self.parts.presentations, &self.parts.strings);
             rows.push(BoxRow::Notice(notice.element(presentations, strings, theme, window, cx)));
         }
-        if let Some(error) = &self.failure {
+        if let Some(error) = self.changes.failure() {
             let notice = FailureNotice {
                 id: "people-change-failed",
                 title: None,
@@ -795,7 +792,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
             self.action(move |page, window, cx| page.dismiss_refused(operation, window, cx), cx);
         let look = GpuiButton { kind: ButtonKind::Borderless, ..Default::default() };
         row.controls.push(look.element(
-            Control::new(id, dismiss, &focus).enabled(!self.changing),
+            Control::new(id, dismiss, &focus).enabled(!self.changes.running()),
             theme,
             ButtonAction::Press,
             move |window, cx| press(window, cx),
@@ -829,16 +826,8 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
 }
 
 impl<H: LibrarySessionHandle> ShowsChanges for GpuiSettingsPeople<H> {
-    fn change_started(&mut self, cx: &mut Context<Self>) {
-        self.changing = true;
-        self.failure = None;
-        cx.notify();
-    }
-
-    fn change_ended(&mut self, failure: Option<DisplayError>, cx: &mut Context<Self>) {
-        self.changing = false;
-        self.failure = failure;
-        cx.notify();
+    fn changes(&mut self) -> &mut Changes {
+        &mut self.changes
     }
 }
 
@@ -854,7 +843,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> Render for GpuiSettings
             Subpage::Person(_) => {
                 let mut sections: Vec<_> = self.failures(theme, window, cx).into_iter().collect();
                 if let Subpage::Person(person) = &self.subpage {
-                    let changing = self.changing;
+                    let changing = self.changes.running();
                     sections.extend(person.sections(changing, &self.parts, theme, window, cx));
                 }
                 pane_column("settings-person", sections, theme, cx)
