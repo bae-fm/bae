@@ -175,9 +175,26 @@
       var segments = Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(original), function (part) { return part.segment; });
       var middle = el.getAttribute('data-cut') === 'middle';
       var words, width;
-      // The glyph beside the ellipsis can kern against it. Measure the line
-      // the browser will draw with the ellipsis in place.
-      for (var kept = segments.length - 1; kept >= 0; kept--) {
+      var measured = function (run) {
+        text.data = run;
+        range.selectNodeContents(text);
+        return range.getBoundingClientRect().width;
+      };
+      var share = Number(el.getAttribute('data-cut-start'));
+      if (share) {
+        // Each end takes whole characters, each at its own width, until the next would pass its share.
+        var room = offer - measured('…');
+        var taken = function (run, budget) {
+          var used = 0, count = 0;
+          while (count < run.length && used + measured(run[count]) <= budget) used += measured(run[count++]);
+          return count;
+        };
+        var start = taken(segments, room * share), end = taken(segments.slice().reverse(), room * (1 - share));
+        words = segments.slice(0, start).join('') + '…' + segments.slice(segments.length - end).join('');
+        width = measured(words);
+      } else for (var kept = segments.length - 1; kept >= 0; kept--) {
+        // The glyph beside the ellipsis can kern against it. Measure the line
+        // the browser will draw with the ellipsis in place.
         var head = middle ? Math.floor(kept / 2) : kept, tail = kept - head;
         // Spend space next to the ellipsis on the suffix when the prefix ends in a space.
         while (middle && head > 0 && /^\s$/u.test(segments[head - 1])) {
@@ -185,9 +202,7 @@
           tail++;
         }
         words = segments.slice(0, head).join('') + '…' + segments.slice(segments.length - tail).join('');
-        text.data = words;
-        range.selectNodeContents(text);
-        width = range.getBoundingClientRect().width;
+        width = measured(words);
         if (width <= offer) break;
       }
       text.data = original;

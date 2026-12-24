@@ -242,6 +242,8 @@
       var line = props.name.replace(/\r\n|[\n\r\f\u0085\u2028\u2029]/g, ' ');
       var row = React.useRef(null), fullName = React.useRef(null);
       var [shown, setShown] = React.useState(line);
+      var [fontsReady, setFontsReady] = React.useState(false);
+      useFontsReady(function () { setFontsReady(true); });
       React.useLayoutEffect(function () {
         var measure = function () {
           var offer = row.current.getBoundingClientRect().width;
@@ -253,9 +255,9 @@
         observer.observe(row.current);
         observer.observe(fullName.current);
         return function () { observer.disconnect(); };
-      }, [line]);
+      }, [line, fontsReady]);
       return h('div', { ref: row, className: cx('bae-m-filerow-name', props.color), 'aria-hidden': props.hidden },
-        h('span', { ref: fullName, className: 'bae-m-filerow-full-name', 'data-cut': 'middle' }, line),
+        h('span', { ref: fullName, className: 'bae-m-filerow-full-name', 'data-cut': 'middle', 'data-cut-start': P.middleCutStart }, line),
         h(CutWords, { text: line, cut: shown === line ? null : shown }));
     }
     // One file in the inspector: a mark for queued to upload (`queued`), to pin (`pin-queued`) or to move to This Mac (`move-queued`), all dashed, sending, pinning or moving to This Mac (`moving`, a ring filling), or the file a move stopped on (`error`, in danger) or an upload waits for (`waiting`, in warning); its name and size. The mark is the only thing on the row that says where the file stands, so its words lead the row's name. The inspector's list makes each row one button, named by the mark's words, the file's name and its size; `selected` is the chosen row, in the accent's tint.
