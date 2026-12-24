@@ -41,6 +41,7 @@ mod settings_automation;
 mod settings_devices;
 mod settings_import;
 mod settings_library;
+mod settings_no_library;
 mod settings_pane_parts;
 mod settings_people;
 mod settings_person;
@@ -84,6 +85,7 @@ pub use settings_library::{
     FolderOpener, GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores, LibrarySettingsStores,
     MakePeoplePage, MakeSyncPage, OpenFolder, SetUpCloudHome,
 };
+pub use settings_no_library::GpuiSettingsNoLibrary;
 pub use settings_pane_parts::SettingsPaneParts;
 pub use settings_people::{GpuiSettingsPeople, LibraryBack, PeoplePageStores};
 pub use settings_sidebar::{GpuiSettingsSidebar, PaneStatus};

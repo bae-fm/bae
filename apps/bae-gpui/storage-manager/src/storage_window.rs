@@ -18,10 +18,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
 use bae_gpui_bae_kit_views::{
-    focus::{self, CloseWindow},
-    shot_elements,
-    view_work_counter::ViewWorkCounter,
-    Presentations, WindowAction,
+    focus, shot_elements, view_work_counter::ViewWorkCounter, Presentations, WindowAction,
 };
 use bae_gpui_components::{ErrorAlert, GpuiContentUnavailable, GpuiWindow, WindowFrame};
 use bae_gpui_services::{
@@ -150,6 +147,11 @@ impl GpuiStorageWindow {
             _error_alert: error_alert,
             _subscriptions: subscriptions,
         }
+    }
+
+    /// The stack that shows the window's sheets, menus and alerts.
+    pub fn presentations(&self) -> &Entity<Presentations> {
+        &self.presentations
     }
 
     /// Show the open library: its whole list by album title, with the inspector closed. The
@@ -327,8 +329,7 @@ impl Render for GpuiStorageWindow {
         );
         // Drawn last, so that a menu or an alert covers the window.
         let frame = frame.child(self.presentations.clone());
-        let root = focus::window_root(frame, &self.focus)
-            .on_action(|_: &CloseWindow, window, _| window.remove_window());
+        let root = focus::window_root(frame, &self.focus);
         let root = ViewWorkCounter::root(root, cx);
         shot_elements::shot_root(root, cx)
     }

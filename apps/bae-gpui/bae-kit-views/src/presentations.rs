@@ -221,6 +221,10 @@ impl Presented {
     fn modal(&self) -> bool {
         !self.transient()
     }
+
+    fn states_failure(&self) -> bool {
+        matches!(&self.face, Face::Alert(alert) if alert.request.states_failure)
+    }
 }
 
 /// Opens the menu of the bar after the one the arrows left (true) or before it (false).
@@ -471,18 +475,58 @@ impl Presentations {
                 _ => kept.push(presented),
             }
         }
+        let keys = (closing.invoker, closing.peer);
+        self.settle_closed(top, kept, keys, cancelled, window, cx);
+    }
+
+    /// Close each sheet, menu, popover and alert, as when what they are about
+    /// goes away. An alert that states no failure answers as cancelled, and one
+    /// that states a failure stays, with the keys that the lowest entry that
+    /// closes would have given back.
+    pub fn withdraw_all_but_failures(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(lowest) = self.open.iter().position(|presented| !presented.states_failure())
+        else {
+            return;
+        };
+        let top = self.open.last().map(|presented| presented.id);
+        let mut over = self.open.split_off(lowest);
+        let keys = (over[0].invoker.clone(), over[0].peer.clone());
+        let mut kept = Vec::new();
+        let mut cancelled = Vec::new();
+        for presented in over.drain(..) {
+            if presented.states_failure() {
+                kept.push(presented);
+            } else if let Face::Alert(alert) = &presented.face {
+                cancelled.extend(alert.cancelled_answer());
+            }
+        }
+        self.settle_closed(top, kept, keys, cancelled, window, cx);
+    }
+
+    /// After entries closed: put the `kept` entries back, give the keys to the
+    /// lowest of them, or to `keys` when none stays, and run the `cancelled`
+    /// answers. `top` was the last entry before the close.
+    fn settle_closed(
+        &mut self,
+        top: Option<PresentationId>,
+        mut kept: Vec<Presented>,
+        (invoker, peer): (Option<FocusHandle>, Option<FocusHandle>),
+        cancelled: Vec<WindowAction>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         match kept.first_mut() {
             Some(lowest) => {
-                lowest.invoker = closing.invoker;
-                lowest.peer = closing.peer;
+                lowest.invoker = invoker;
+                lowest.peer = peer;
                 self.open.extend(kept);
                 if let Some(presented) = self.open.last().filter(|last| Some(last.id) != top) {
                     window.focus(&presented.keys, cx);
                 }
             }
             None => {
-                self.fallback = closing.peer.clone();
-                self.focus_survivor([closing.invoker, closing.peer], window, cx);
+                self.fallback = peer.clone();
+                self.focus_survivor([invoker, peer], window, cx);
             }
         }
         // The answers run from the top alert down.

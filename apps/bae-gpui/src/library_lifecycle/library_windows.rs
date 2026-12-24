@@ -1,4 +1,4 @@
-use std::rc::Rc;
+use std::{path::Path, rc::Rc};
 
 use bae_gpui_bae_kit::{
     diagnostics::report_bug, theme::GpuiWindowTheme, BridgeError, BridgeScreen,
@@ -8,13 +8,15 @@ use bae_gpui_bae_kit_views::WindowAction;
 #[cfg(any(test, feature = "test-utils"))]
 use bae_gpui_services::settings_navigation::SettingsPage;
 use bae_gpui_services::{desktop_services::DesktopServices, file_panels::FilePanel};
-use bae_gpui_settings_window::{ChoosePicture, GpuiSettingsWindow, SyncFixActions, SyncPageApp};
+use bae_gpui_settings_window::{
+    ChoosePicture, GpuiSettingsNoLibrary, GpuiSettingsWindow, SyncFixActions, SyncPageApp,
+};
 use bae_gpui_storage_manager::{ChooseFolder, GpuiStorageWindow, StorageWindowApp};
 use bae_gpui_welcome_screen::ResetCause;
-use gpui::{AppContext, Context, Entity, Window};
+use gpui::{AppContext, Context, Entity, Task, Window};
 
-use super::{AfterClose, LibraryRequest};
-use crate::{app_screen::AppScreen, RootView};
+use super::{AfterClose, LibraryChanged, LibraryRequest};
+use crate::{app_screen::AppScreen, companion_root::CompanionContent, CompanionWindow, RootView};
 
 impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     /// Shows `page` in the open library's Settings window, as another window
@@ -23,6 +25,56 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     pub fn select_settings_page(&self, page: SettingsPage, cx: &mut gpui::App) {
         let service = self.lifecycle.service.as_ref().expect("a library is open");
         service.select_settings_page(page, cx);
+    }
+
+    /// The edition's preferences folder, which keeps each window's place.
+    pub(crate) fn preferences_folder(&self) -> &Path {
+        let services = self.lifecycle.services.as_ref();
+        services.expect("a window opens once the library host has started").sorts.edition_config()
+    }
+
+    /// Ends what shows the library that was open, as it starts to close or another replaces
+    /// it: the main window's sheets, menus and popovers, a rename that waits for the library's
+    /// name, and the companion windows' pages.
+    pub(super) fn library_changed(&mut self, cx: &mut Context<Self>) {
+        self.rename_read = Task::ready(());
+        cx.emit(LibraryChanged);
+        let (window, presentations) = (self.window, self.presentations.clone());
+        cx.defer(move |cx| {
+            // A window that closed meanwhile has nothing open.
+            drop(window.update(cx, |_, window, cx| {
+                presentations.update(cx, |stack, cx| stack.withdraw_all_but_failures(window, cx))
+            }));
+        });
+    }
+
+    /// Closes the open library for the welcome screen, as a command of the app does, which a
+    /// test stands in for.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn close_library(&mut self, cx: &mut Context<Self>) {
+        self.request(LibraryRequest::Close(AfterClose::Welcome), cx)
+    }
+
+    /// *Rename library…* over `window`, the main window: reads the library's name, then opens
+    /// the sheet on it. A newer press replaces a read that has not answered.
+    pub fn rename_library(&mut self, window: &mut Window, cx: &mut Context<Self>)
+    where
+        H::Handle: LibraryCalls,
+    {
+        let Some(service) = &self.lifecycle.service else {
+            let detail = "Rename library was chosen with no library open";
+            report_bug(&self.reporter, "Rename the library", detail, detail);
+            let pressed = window.window_handle().window_id();
+            self.alert_failure(pressed, &BridgeError::internal(detail), None, cx);
+            return;
+        };
+        self.rename_read = service.rename_library(
+            self.presentations.clone(),
+            self.theme.clone(),
+            self.strings.clone(),
+            window,
+            cx,
+        );
     }
 
     /// The content of the open library's Settings window, for `window`, which
@@ -119,6 +171,43 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         );
         (services.report_screen)(BridgeScreen::Settings);
         Some(settings)
+    }
+
+    /// What the companion window of `role` shows of the open library, for `window`, whose theme
+    /// `theme` is.
+    pub(crate) fn companion_content(
+        &mut self,
+        role: CompanionWindow,
+        theme: Entity<GpuiWindowTheme>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> CompanionContent
+    where
+        H::Handle: LibraryCalls + ImageCore,
+    {
+        match role {
+            CompanionWindow::Settings { .. } => {
+                if let Some(view) = self.settings_window(theme.clone(), window, cx) {
+                    return CompanionContent::Settings(view);
+                }
+                let (strings, alert) = (self.strings.clone(), self.alert.clone());
+                let fonts = self.bundled_fonts;
+                CompanionContent::SettingsWithNoLibrary(
+                    cx.new(|cx| {
+                        GpuiSettingsNoLibrary::new(strings, theme, fonts, alert, window, cx)
+                    }),
+                )
+            }
+            CompanionWindow::StorageManager => {
+                let root = cx.weak_entity();
+                let open_settings: WindowAction = Rc::new(move |_, cx| {
+                    // A released view has no Settings to show.
+                    drop(root.update(cx, |root, cx| root.show_settings(cx)));
+                });
+                let view = self.storage_window(theme, open_settings, window, cx);
+                CompanionContent::StorageManager(view)
+            }
+        }
     }
 
     /// The pictures the open library has been asked for and has yet to answer.

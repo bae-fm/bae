@@ -1949,6 +1949,10 @@ task_types = [
 "apps/bae-gpui/src/application_services.rs" = ["ApplicationServices::new", "ApplicationServices::start_host", "ApplicationServices::over_host"]
 "apps/bae-gpui/src/library_lifecycle.rs" = ["HostServices::new", "LibraryLifecycle::new", "RootView::start", "RootView::open_prepared_library", "RootView::perform", "RootView::make_service", "RootView::publish", "RootView::set_screen"]
 "apps/bae-gpui/src/library_lifecycle/setup_screens.rs" = ["RootView::make_welcome", "RootView::start_reset"]
+# A companion window's root, its content and RootView's hold on it are composed over the library
+# that is open, and the content again as that library changes.
+"apps/bae-gpui/src/companion_root.rs" = ["CompanionRoot::new", "CompanionRoot::follow_library", "RootView::show_companion", "RootView::open_companion"]
+"apps/bae-gpui/src/library_lifecycle/library_windows.rs" = ["RootView::companion_content", "RootView::storage_window"]
 # A window's menu bar is composed over the library that is open and the app's handlers.
 "apps/bae-gpui/src/library_lifecycle/window_menu_bar.rs" = ["RootView::menu_bar"]
 "apps/bae-gpui/src/app_service.rs" = [

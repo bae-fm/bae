@@ -1,13 +1,12 @@
 //! The window's size limits for what it shows, and the alert when it can't be placed.
 
-use bae_gpui_bae_kit::bridge_words::DisplayError;
 use bae_gpui_bae_kit_services::LibraryBootstrapHost;
 use bae_gpui_services::desktop_services::DesktopServices;
 use gpui::{Context, Window};
 
 use crate::{
     app_screen::AppScreen,
-    diagnostics::log_failure,
+    companion_root::report_placement_failure,
     main_window::{self, MainWindowLimits, WelcomeWindow},
     RootView, WindowPlacementError,
 };
@@ -20,12 +19,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         window: &Window,
         cx: &mut Context<Self>,
     ) {
-        log_failure("Read the desktop's displays", error);
-        let line = error.message(self.strings.read(cx)).into_owned();
-        let detail = std::error::Error::source(error).map(ToString::to_string);
-        let error = DisplayError { detail, offers_retry: false, ..DisplayError::new(line) };
-        let window = window.window_handle().window_id();
-        self.alert.update(cx, |alert, cx| alert.report(window, error, None, cx));
+        report_placement_failure(&self.alert, &self.strings, error, window, cx);
     }
 
     /// The window's size limits for what it shows: the library's, or a setup screen's. Loading

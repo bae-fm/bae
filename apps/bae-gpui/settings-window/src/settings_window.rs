@@ -15,10 +15,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
 use bae_gpui_bae_kit_views::{
-    focus::{self, CloseWindow},
-    shot_elements,
-    view_work_counter::ViewWorkCounter,
-    Presentations,
+    focus, shot_elements, view_work_counter::ViewWorkCounter, Presentations,
 };
 use bae_gpui_components::{ErrorAlert, GpuiWindow, WindowFrame};
 use bae_gpui_services::{
@@ -34,8 +31,8 @@ use bae_gpui_services::{
 };
 use gpui::{
     div, px, size, AnyElement, AnyView, App, AppContext, Context, Div, Entity, FocusHandle,
-    InteractiveElement, IntoElement, ParentElement, Pixels, Render, Size, StyleRefinement, Styled,
-    Subscription, Window,
+    IntoElement, ParentElement, Pixels, Render, Size, StyleRefinement, Styled, Subscription,
+    Window,
 };
 
 use crate::{
@@ -502,6 +499,11 @@ impl GpuiSettingsWindow {
         }
     }
 
+    /// The stack that shows the window's sheets, menus and alerts.
+    pub fn presentations(&self) -> &Entity<Presentations> {
+        &self.presentations
+    }
+
     /// Makes the pane of a newly selected page and drops the one before it,
     /// which ends its reads.
     fn show_selected_page(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -537,8 +539,7 @@ impl Render for GpuiSettingsWindow {
         let frame = self.frame.frame(WindowFrame::for_window(window), body, theme, strings, cx);
         // Drawn last, so that a menu or an alert covers the window.
         let frame = frame.children(logo).child(self.presentations.clone());
-        let root = focus::window_root(frame, &self.focus)
-            .on_action(|_: &CloseWindow, window, _| window.remove_window());
+        let root = focus::window_root(frame, &self.focus);
         let root = ViewWorkCounter::root(root, cx);
         shot_elements::shot_root(root, cx)
     }

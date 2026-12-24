@@ -112,6 +112,8 @@ mod album_page;
 #[cfg(debug_assertions)]
 mod cloud_home_setup;
 #[cfg(debug_assertions)]
+mod companion_windows;
+#[cfg(debug_assertions)]
 mod import;
 #[cfg(debug_assertions)]
 mod library;
@@ -140,6 +142,8 @@ pub use activity::*;
 pub use album_page::*;
 #[cfg(debug_assertions)]
 pub use cloud_home_setup::*;
+#[cfg(debug_assertions)]
+pub use companion_windows::*;
 #[cfg(debug_assertions)]
 pub use import::*;
 #[cfg(debug_assertions)]

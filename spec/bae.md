@@ -6110,9 +6110,10 @@ sheet closed, as it does when the library closes, shows in an alert titled
 There the field and *Rename* are also off while the name saves, *Rename* is
 off while the name is blank, bae trims the name, and a rename that fails while
 the sheet is open keeps the typed name and shows why in the sheet. The sheet closes as soon as its library starts to close, or
-another library opens in its place. On the Mac, the Settings and Storage Manager
-windows show that no library is open as soon as a library starts to close, so a
-change that fails during the close shows in the app's alert. On the Mac,
+another library opens in its place. On the Mac, Windows and Linux, the Settings
+and Storage Manager windows show that no library is open as soon as a library
+starts to close, so a change that fails during the close shows in the app's
+alert. On the Mac,
 Windows and Linux, a change
 on the *People and devices* page that fails after the person left the page shows
 in an alert titled for the change: *Role change failed*, *Removal failed* (a
@@ -9397,7 +9398,9 @@ Manager size for Wayland, so a Wayland resize preserves the X11 placement.
 bae stores companion placement in device preferences after a move or resize
 settles, and before closing a companion. Minimizing, maximizing and entering
 fullscreen leave the saved normal placement in place. A companion reopens in
-normal mode. If bae cannot identify the display or save the position, it
+normal mode. On Windows and Linux, a request for a companion that is open brings
+its window to the front, and both companions show the new library after another
+one opens in place of the old one. If bae cannot identify the display or save the position, it
 reports the error and keeps the previous saved placement.
 
 On a Mac, Library settings first shows **Name**, with the library's name

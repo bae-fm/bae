@@ -6,6 +6,7 @@ mod app_screen;
 mod app_service;
 mod application_services;
 mod avatar_button;
+mod companion_root;
 pub mod diagnostics;
 pub mod instance;
 mod launch_notice;
@@ -92,11 +93,12 @@ use bae_gpui_services::{
     desktop_services::DesktopServices, file_panels::FilePanels,
 };
 use bae_gpui_welcome_screen::{welcome_element, GpuiWelcome, GpuiWelcomeWindow, ResetPrompt};
+use companion_root::CompanionSlot;
 use gpui::{
     div, App, AppContext, Context, Entity, EventEmitter, FocusHandle, InteractiveElement,
     IntoElement, ParentElement, Render, Styled, Subscription, Task, Window, WindowHandle,
 };
-use library_lifecycle::{LibraryLifecycle, PendingOpen};
+use library_lifecycle::{LibraryChanged, LibraryLifecycle, PendingOpen};
 use startup_failure::StartupFailure;
 
 const WINDOW_TITLE: &str = "bae";
@@ -132,6 +134,10 @@ pub struct RootView<H: LibraryBootstrapHost<Handle: DesktopServices> = BridgeHos
     presentations: Entity<Presentations>,
     /// The bundled fonts loaded, so windows draw with them.
     bundled_fonts: bool,
+    settings_companion: Option<CompanionSlot<H>>,
+    storage_companion: Option<CompanionSlot<H>>,
+    /// Reads the library's name for *Rename library…*, which then opens its sheet.
+    rename_read: Task<()>,
     _error_alert: Entity<ErrorAlert>,
 }
 
@@ -155,6 +161,10 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
 }
 
 impl<H: LibraryBootstrapHost<Handle: DesktopServices>> EventEmitter<QuitChange> for RootView<H> {}
+impl<H: LibraryBootstrapHost<Handle: DesktopServices>> EventEmitter<LibraryChanged>
+    for RootView<H>
+{
+}
 
 impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Render for RootView<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -517,6 +527,9 @@ fn window_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
                 alert,
                 presentations,
                 bundled_fonts,
+                settings_companion: None,
+                storage_companion: None,
+                rename_read: Task::ready(()),
                 _error_alert: error_alert,
             };
             if matches!(root.screen, AppScreen::Loading(_)) {

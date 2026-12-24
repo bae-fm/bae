@@ -15,7 +15,7 @@ use bae_gpui_bae_kit_services::{
     LibrarySession, LibrarySettings, StorageManagerStore,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_bae_kit_views::WindowAction;
+use bae_gpui_bae_kit_views::{Presentations, WindowAction};
 use bae_gpui_library_kit::{BrowseLists, LibraryBrowseSession};
 #[cfg(any(test, feature = "test-utils"))]
 use bae_gpui_services::settings_navigation::SettingsPage;
@@ -39,8 +39,8 @@ use bae_gpui_services::{
     user_defaults_codable::BrowseSortPreferences,
 };
 use bae_gpui_settings_window::{
-    BuildStamp, ChoosePicture, GpuiSettingsWindow, ImportPaneCalls, LibrarySettingsStores,
-    ServerPaneStores, SyncPageApp,
+    BuildStamp, ChoosePicture, GpuiSettingsWindow, ImportPaneCalls, LibraryRename,
+    LibrarySettingsStores, ServerPaneStores, SettingsPaneParts, SyncPageApp,
 };
 use bae_gpui_storage_manager::{ChooseFolder, GpuiStorageWindow, StorageWindowLibrary};
 use gpui::{
@@ -414,19 +414,18 @@ impl AppService<AppHandle> {
     }
 }
 
-/// Logs a failure of `operation` and shows it in `window`.
+/// Logs a failure of `operation` and shows it in `window`, also once the library has closed.
 pub(super) fn failure_report(
     ui: &Entity<UiStore>,
     strings: &Entity<Strings>,
     window: WindowId,
 ) -> impl Fn(&'static str, &BridgeError, &mut App) + Clone + 'static {
-    let ui = ui.downgrade();
+    // A write that core answers after its library closed still has its failure to show.
+    let ui = ui.clone();
     let strings = strings.clone();
     move |operation, error, cx| {
         super::diagnostics::log_failure(operation, error);
-        if let Some(ui) = ui.upgrade() {
-            ui_store::show_error(&ui, &strings, window, error, None, cx);
-        }
+        ui_store::show_error(&ui, &strings, window, error, None, cx);
     }
 }
 
@@ -480,6 +479,29 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
             strings,
             self.unanswered.clone(),
         )
+    }
+
+    /// Reads this library's name, then opens the sheet that renames it on `presentations`,
+    /// those of `window`.
+    pub(super) fn rename_library(
+        &self,
+        presentations: Entity<Presentations>,
+        theme: Entity<GpuiWindowTheme>,
+        strings: Entity<Strings>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Task<()> {
+        let report = failure_report(&self.ui_store, &strings, window.window_handle().window_id());
+        let parts = SettingsPaneParts::new(
+            strings,
+            theme,
+            presentations,
+            self.shared.config_store().config().clone(),
+            self.unanswered.clone(),
+            self.ui_store.clone(),
+            Rc::new(report),
+        );
+        LibraryRename::new(self.library_name.clone(), self.library.clone(), parts).open(window, cx)
     }
 
     /// Shows `page` in the Settings window, as another window of the app does.

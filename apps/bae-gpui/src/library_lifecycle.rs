@@ -62,6 +62,9 @@ mod window_menu_bar;
 #[error("The library host has not started")]
 pub struct SwitchLibraryError;
 
+/// The open library starts to close, or another one has opened.
+pub(crate) struct LibraryChanged;
+
 /// What the main window tells the process about a quit that has a library to close first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum QuitChange {
@@ -677,6 +680,9 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             LibraryRequest::Reset(ref reset, _) if open_id != Some(reset.library_id()) => None,
             _ => self.lifecycle.service.take(),
         };
+        if previous.is_some() {
+            self.library_changed(cx);
+        }
         // A close that runs keeps its steps on screen until it answers.
         let running = self.lifecycle.shutdown.pending();
         if already_open {
@@ -904,6 +910,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             }
             let closing = replaced.map(|old| old.close(background.clone(), None, cx));
             root.lifecycle.service = Some(service);
+            root.library_changed(cx);
             root.set_screen(AppScreen::Home, cx);
             (released, closing)
         });

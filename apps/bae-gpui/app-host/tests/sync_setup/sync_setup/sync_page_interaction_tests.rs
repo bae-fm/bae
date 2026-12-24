@@ -2,6 +2,7 @@
 
 use std::{sync::Arc, time::Duration};
 
+use bae_gpui::RootView;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     BridgeAccessKeyOutcome, BridgeError, BridgeStorageSetupStep, BridgeSyncStatusSnapshot,
@@ -35,7 +36,8 @@ const FAILURE: &str = "Something went wrong.";
 struct Page {
     app: FakeApp,
     window: HarnessWindow,
-    _preferences: tempfile::TempDir,
+    /// Keeps the preferences of a window that [`Page::library`] opens.
+    _preferences: Option<tempfile::TempDir>,
 }
 
 impl Page {
@@ -47,7 +49,7 @@ impl Page {
         let mut window = app.open_settings(preferences.path()).await;
         window.click("settings-pane-1");
         app.settle().expect("the Library pane opens");
-        Self { app, window, _preferences: preferences }
+        Self { app, window, _preferences: Some(preferences) }
     }
 
     /// [`Self::library`] with the Sync page open and its restore code read.
@@ -263,22 +265,22 @@ async fn back_from_the_restore_screen_opens_the_library_again(_cx: &mut TestAppC
     page.finish();
 }
 
-/// The Settings window stays open over a library that closed under it, so a second press of its
-/// fix finds no library.
+/// A fix that closes the library is pressed in the window that shows the library, so the page
+/// and its button go as the close starts.
 #[gpui::test]
-async fn a_fix_with_no_library_open_says_something_went_wrong(_cx: &mut TestAppContext) {
-    let mut page = Page::open(fixture::new_restore_code()).await;
-    page.click("sync-fix");
-    assert!(page.main_says("Restore this library"));
-    assert!(!page.says(FAILURE));
+async fn a_fix_that_closes_the_library_takes_the_page_with_it(_cx: &mut TestAppContext) {
+    let mut app = FakeApp::open_following_preferences(fixture::new_restore_code()).await;
+    let window = app.open_companion(RootView::show_settings);
+    let mut page = Page { app, window, _preferences: None };
+    page.click("settings-pane-1");
+    page.click("library-sync");
 
-    let calls = page.press(
-        budgets::person_press("a_fix_with_no_library_open_says_something_went_wrong"),
-        "sync-fix",
-    );
+    let calls = page.press(budgets::sync_fix_closes_library(), "sync-fix");
 
     assert_eq!(calls, []);
-    assert!(page.says(FAILURE));
+    assert!(page.main_says("Restore this library"));
+    assert!(page.says("No library loaded"));
+    assert!(!page.shows("sync-fix"));
     page.finish();
 }
 

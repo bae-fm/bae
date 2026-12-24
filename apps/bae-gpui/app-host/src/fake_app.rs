@@ -621,6 +621,39 @@ impl FakeApp {
         window
     }
 
+    /// [`Self::open`], settled, on a computer whose appearance preferences the companion
+    /// windows follow.
+    pub async fn open_following_preferences(host: FakeBridgeHost) -> Self {
+        let app = Self::open(host).await;
+        let preferences = GpuiAppearancePreferences::open(app.preferences_folder())
+            .expect("the test's preferences can be read");
+        app.cx.update(|cx| cx.set_global(preferences));
+        app.settle().expect("the library opens");
+        app
+    }
+
+    /// The companion window that `show` opens, which draws its own caption.
+    pub fn open_companion(
+        &mut self,
+        show: fn(&mut RootView<FakeBridgeHost>, &mut Context<RootView<FakeBridgeHost>>),
+    ) -> HarnessWindow {
+        let before = self.cx.windows();
+        self.root.update(&mut self.cx, |root, _, cx| show(root, cx)).expect("the window is open");
+        self.settle().expect("the companion window opens settled");
+        let mut opened = self.cx.windows();
+        opened.retain(|window| !before.contains(window));
+        assert_eq!(opened.len(), 1, "one window opens");
+        let window = opened[0];
+        self.cx.simulate_window_decorations_change(
+            window,
+            Decorations::Client { tiling: Tiling::default() },
+        );
+        let mut window = HarnessWindow::new(window, &self.cx);
+        window.scale(1.);
+        self.settle().expect("the companion window draws its caption");
+        window
+    }
+
     /// Hand the window a launch's open request, as the running player does.
     pub fn receive_open(&mut self, request: OpenRequest) {
         self.root

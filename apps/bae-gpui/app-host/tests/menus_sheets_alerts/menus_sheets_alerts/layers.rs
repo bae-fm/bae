@@ -248,6 +248,25 @@ async fn a_failures_alert_stays_when_its_sheet_closes(_cx: &mut TestAppContext) 
 }
 
 #[gpui::test]
+async fn withdrawing_all_leaves_a_failures_alert(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let below = open_alert(&mut stage, "Remove Home music?");
+    let sheet = open_sheet(&mut stage, sheet_content);
+    let failure = raise_alert(&mut stage, "Something went wrong.", true);
+    let over = open_alert(&mut stage, "Remove Home music?");
+    stage.update(|stage, window, cx| {
+        stage.stack.update(cx, |stack, cx| stack.withdraw_all_but_failures(window, cx))
+    });
+    assert!(stage.is_open(failure));
+    assert!(!stage.is_open(below) && !stage.is_open(sheet) && !stage.is_open(over));
+    assert_eq!(stage.answers(), ["cancel", "cancel"]);
+    stage.keys("enter");
+    assert!(!stage.is_open(failure));
+    assert!(stage.opener_is_focused());
+    stage.finish();
+}
+
+#[gpui::test]
 async fn an_alert_from_a_layer_shows_on_its_panel(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
     let sheet = open_sheet(&mut stage, sheet_content);
