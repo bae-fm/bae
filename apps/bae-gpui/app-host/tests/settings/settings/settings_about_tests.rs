@@ -28,8 +28,8 @@ async fn about_names_the_version_and_offers_no_update_check(_cx: &mut TestAppCon
     settings.finish();
 }
 
-/// A frame of the logo's motion draws the pane once and leaves the sidebar as
-/// it is.
+/// A frame of the logo's motion draws the logo once and leaves the pane and
+/// the sidebar as they are.
 #[gpui::test]
 async fn a_frame_of_the_logo_draws_once(_cx: &mut TestAppContext) {
     let mut settings = about().await;
@@ -52,7 +52,8 @@ async fn a_frame_of_the_logo_draws_once(_cx: &mut TestAppContext) {
         let (_, instances) = work[0].renders.iter().find(|(name, _)| name.ends_with(view))?;
         Some(instances.values().sum::<usize>())
     };
-    assert_eq!(renders("::GpuiSettingsAbout"), Some(1));
+    assert_eq!(renders("::FloatingLogo"), Some(1));
+    assert_eq!(renders("::GpuiSettingsAbout"), None);
     assert_eq!(renders("::SettingsSidebarView"), None);
     settings.app.cx.update(|cx| cx.set_reduce_motion(true));
     settings.finish();

@@ -13,8 +13,8 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_bae_kit_views::{
-    shot_elements::shot_text, AlertAnswer, AlertButtonRole, AlertRequest, Presentations,
-    WindowAction,
+    shot_elements::shot_text, AlertAnswer, AlertButtonRole, AlertRequest, FloatingLogo, LogoSlot,
+    Presentations, WindowAction,
 };
 use bae_gpui_components::{GpuiProgressContainer, ProgressLook, ProgressStep};
 use bae_gpui_services::{load_error::LoadError, this_computer::ThisComputer};
@@ -27,7 +27,6 @@ use crate::{
     gpui_welcome_add_code::{AddCodeEvent, AddCodeStart, GpuiWelcomeAddCode},
     gpui_welcome_create::{CreateEvent, GpuiWelcomeCreate},
     gpui_welcome_library_details::GpuiWelcomeLibraryDetails,
-    gpui_welcome_logo::{GpuiWelcomeLogo, LogoSlot},
     library_removal_alerts, GpuiWelcomeHome, UnfinishedRemovalShown, WelcomeChoice,
 };
 
@@ -102,7 +101,7 @@ pub struct GpuiWelcome<H: LibraryBootstrapHost> {
     removal_alert: Option<RemovalAlert>,
     /// Where the screen leaves room for the logo that `logo` draws.
     logo_slot: Rc<LogoSlot>,
-    logo: Entity<GpuiWelcomeLogo>,
+    logo: Entity<FloatingLogo>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -136,7 +135,8 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
             cx.observe(&context.strings, |_, _, cx| cx.notify()),
         ];
         let logo_slot = Rc::new(LogoSlot::default());
-        let logo = cx.new(|cx| GpuiWelcomeLogo::new(logo_slot.clone(), context.theme.clone(), cx));
+        let logo =
+            cx.new(|cx| FloatingLogo::new(logo_slot.clone(), true, context.theme.clone(), cx));
         let mut view = Self {
             wiring,
             removals,

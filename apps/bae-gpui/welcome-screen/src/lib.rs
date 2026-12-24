@@ -16,7 +16,6 @@ mod gpui_welcome_join;
 mod gpui_welcome_join_ended;
 mod gpui_welcome_library_details;
 mod gpui_welcome_library_list;
-mod gpui_welcome_logo;
 mod gpui_welcome_name_step;
 mod gpui_welcome_reset;
 mod gpui_welcome_window;

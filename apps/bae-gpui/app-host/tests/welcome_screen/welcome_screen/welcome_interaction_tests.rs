@@ -528,7 +528,7 @@ async fn the_floating_logo_draws_without_the_screen_around_it(_cx: &mut TestAppC
     app.cx.run_until_parked();
     let drawn: Vec<_> =
         counter.take().into_values().flat_map(|work| work.renders.into_keys()).collect();
-    assert!(drawn.iter().any(|view| view.ends_with("::GpuiWelcomeLogo")), "{drawn:?}");
+    assert!(drawn.iter().any(|view| view.ends_with("::FloatingLogo")), "{drawn:?}");
     assert!(!drawn.iter().any(|view| view.ends_with("::GpuiWelcome")), "{drawn:?}");
     app.cx.update(|cx| cx.set_reduce_motion(true));
     app.finish();

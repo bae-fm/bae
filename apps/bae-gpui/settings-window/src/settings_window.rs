@@ -55,6 +55,9 @@ pub type ReportFailure = Rc<dyn Fn(&'static str, &BridgeError, &mut App)>;
 enum Pane {
     /// The window draws the page's heading over it.
     Titled(AnyView),
+    /// A [`Self::Titled`] pane with a logo that floats in it: a view of its own,
+    /// which the window draws over the pane.
+    UnderLogo(AnyView, AnyView),
     /// The pane draws its own heading, which names the page open inside it.
     Headed(AnyView),
 }
@@ -132,7 +135,8 @@ fn pane_maker<H: DesktopServices + LibraryCalls>(
         }
         SettingsPage::About => {
             let pane = cx.new(|cx| GpuiSettingsAbout::new(parts.clone(), cx));
-            Some(Pane::Titled(pane.into()))
+            let logo = pane.read(cx).logo();
+            Some(Pane::UnderLogo(pane.into(), logo.into()))
         }
         SettingsPage::Import
         | SettingsPage::SaveAs
@@ -314,10 +318,11 @@ impl Render for GpuiSettingsWindow {
         let theme = self.theme.read(cx).theme();
         let strings = self.strings.read(cx);
         let title = || GpuiPageHeading { title: page_title(self.page, strings), back: None };
-        let (heading, pane) = match &self.pane {
-            None => (Some(title()), None),
-            Some(Pane::Titled(pane)) => (Some(title()), Some(pane)),
-            Some(Pane::Headed(pane)) => (None, Some(pane)),
+        let (heading, pane, logo) = match &self.pane {
+            None => (Some(title()), None, None),
+            Some(Pane::Titled(pane)) => (Some(title()), Some(pane), None),
+            Some(Pane::UnderLogo(pane, logo)) => (Some(title()), Some(pane), Some(logo.clone())),
+            Some(Pane::Headed(pane)) => (None, Some(pane), None),
         };
         let pane = pane.map(|pane| {
             let style = StyleRefinement::default().w_full().flex_1().min_h_0();
@@ -330,7 +335,7 @@ impl Render for GpuiSettingsWindow {
         let frame =
             self.frame.frame(WindowFrame::for_window(window), body, None, theme, strings, cx);
         // Drawn last, so that a menu or an alert covers the window.
-        let frame = frame.child(self.presentations.clone());
+        let frame = frame.children(logo).child(self.presentations.clone());
         let root = focus::window_root(frame, &self.focus)
             .on_action(|_: &CloseWindow, window, _| window.remove_window());
         let root = ViewWorkCounter::root(root, cx);

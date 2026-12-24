@@ -1,16 +1,18 @@
 //! The About pane: the logo, the version and its revision, and the update
 //! check.
 
+use std::rc::Rc;
+
 use bae_gpui_bae_kit::{
     text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shot_text, view_work_counter::ViewWorkCounter, ButtonAction,
-    GpuiButton, Logo,
+    FloatingLogo, GpuiButton, LogoSlot,
 };
 use gpui::{
-    div, px, Context, FocusHandle, Global, IntoElement, ParentElement, Render, Styled,
+    div, px, AppContext, Context, Entity, FocusHandle, Global, IntoElement, ParentElement, Render, Styled,
     Subscription, Window,
 };
 
@@ -27,6 +29,9 @@ impl Global for BuildStamp {}
 
 pub(crate) struct GpuiSettingsAbout {
     parts: SettingsPaneParts,
+    /// Where the pane leaves room for the logo that `logo` draws.
+    logo_slot: Rc<LogoSlot>,
+    logo: Entity<FloatingLogo>,
     check_focus: FocusHandle,
     _subscriptions: [Subscription; 2],
 }
@@ -37,7 +42,21 @@ impl GpuiSettingsAbout {
             cx.observe(&parts.strings, |_, _, cx| cx.notify()),
             cx.observe(&parts.theme, |_, _, cx| cx.notify()),
         ];
-        Self { parts, check_focus: cx.focus_handle(), _subscriptions: subscriptions }
+        let logo_slot = Rc::new(LogoSlot::default());
+        let logo =
+            cx.new(|cx| FloatingLogo::new(logo_slot.clone(), false, parts.theme.clone(), cx));
+        Self {
+            parts,
+            logo_slot,
+            logo,
+            check_focus: cx.focus_handle(),
+            _subscriptions: subscriptions,
+        }
+    }
+
+    /// The logo that floats in the pane, which the window draws over it.
+    pub(crate) fn logo(&self) -> Entity<FloatingLogo> {
+        self.logo.clone()
     }
 }
 
@@ -50,8 +69,8 @@ impl Render for GpuiSettingsAbout {
         let version = text!(strings, Localizable, "Version %@", stamp.version).into_owned();
         let check = text!(strings, Localizable, "Check for updates…").into_owned();
 
-        let logo = Logo { side: px(96.), bob: true, glow: false, theme }
-            .element("settings-about-logo".into(), cx);
+        self.logo_slot.clear();
+        let logo = self.logo_slot.element(px(96.), cx);
         let version = GpuiThemeTextStyle::BODY
             .styled_div(true)
             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
