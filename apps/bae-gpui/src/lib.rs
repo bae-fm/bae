@@ -151,10 +151,11 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Render for RootView<H> {
             AppScreen::ResetUnfinished { library_id } => {
                 app_screen::reset(self, library_id, ResetPrompt::Unfinished, theme, cx)
             }
-            AppScreen::RestoreUnfinished { .. } => match &self.welcome {
-                Some((welcome, _)) => welcome_element(welcome, cx),
-                None => div().into_any_element(),
-            },
+            AppScreen::RestoreUnfinished { .. } => {
+                let (welcome, _) =
+                    self.welcome.as_ref().expect("an unfinished restore shows the welcome screen");
+                welcome_element(welcome, cx)
+            }
         };
         let body = div().min_h_0().flex_1().flex().items_center().justify_center().child(content);
         let frame = self.frame.frame(

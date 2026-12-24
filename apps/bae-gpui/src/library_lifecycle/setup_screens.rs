@@ -43,6 +43,10 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RunningReset<H> {
         cx: &mut AsyncApp,
     ) {
         let Ok(answer) = self.answer.recv().await else { return };
+        // A newer request may have replaced a reset that failed, which only this records.
+        if let Err(error) = &answer {
+            log_failure("Reset the library from the cloud", error);
+        }
         if wanted.strong_count() != 0 {
             drop(root.update(cx, |root, cx| root.reset_finished(reset, answer, cx)));
         }
@@ -155,10 +159,11 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let bootstrap = cx.new(|_| LibraryBootstrap::<H>::default());
         let (answered, answer) = async_channel::bounded(1);
         let finished = cx.subscribe(&bootstrap, move |_, bootstrap, _: &BootstrapFinished, cx| {
-            if let Some(outcome) = bootstrap.update(cx, |bootstrap, _| bootstrap.take_answer()) {
-                // A newer request leaves nothing waiting for the answer.
-                drop(answered.try_send(outcome));
-            }
+            let outcome = bootstrap
+                .update(cx, |bootstrap, _| bootstrap.take_answer())
+                .expect("a finished reset has an answer");
+            // A newer request leaves nothing waiting for the answer.
+            drop(answered.try_send(outcome));
         });
         bootstrap.update(cx, |bootstrap, cx| {
             bootstrap.start(
@@ -206,7 +211,6 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             }
             Err(error) => error,
         };
-        log_failure("Reset the library from the cloud", &error);
         let library_id = reset.library_id().to_owned();
         self.lifecycle.load_error = LoadError::reset(library_id.clone(), error);
         let screen = match reset {
