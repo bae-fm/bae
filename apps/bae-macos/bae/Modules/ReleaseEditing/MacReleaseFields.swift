@@ -129,6 +129,55 @@ struct MacReleaseFields: View, @MainActor Equatable {
         .countsLayout(countsBody)
     }
 
+    /// A field as wide as its value, or as wide as an empty field is, showing
+    /// the form's dash. `name` is what assistive technology calls it.
+    private func valueText(
+        _ text: String,
+        name: String,
+        writes: CommittedFieldWrites? = nil,
+        onCommit: @escaping @MainActor (String) async -> CommitAnswer
+    ) -> some View {
+        MacInlineField(
+            placeholder: FactMenuLabel.emptyMark,
+            value: text,
+            name: name,
+            fitsValue: true,
+            role: .body,
+            placeholderRole: .emptyMark,
+            editingCommands: editingCommands,
+            writes: writes,
+            onCommit: onCommit
+        )
+        .valueCell()
+    }
+
+    /// A row's label, right-aligned in its column.
+    private func rowLabel(_ label: String) -> some View {
+        Text(label)
+            .themeText(.detail)
+            .foregroundStyle(Theme.textSecondary)
+            .lineLimit(1)
+            .frame(width: Self.labelWidth, alignment: .trailing)
+    }
+
+    /// One row: the label right-aligned in its column, then the field.
+    @ViewBuilder
+    private func field(
+        _ field: BridgeCandidateEditField,
+        label: String,
+        text: String
+    ) -> some View {
+        rowLabel(label)
+        valueText(
+            text,
+            name: label
+        ) { await writer.setField(field, $0) }
+    }
+}
+
+/// The rows of the pressing's two lists, its labels and its barcodes, whose
+/// fields' kept text each change to a list sends.
+extension MacReleaseFields {
     /// One row per label, name beside number, each with its remove button
     /// and the heading on the first. Add is on its own line under the last
     /// row, or beside the heading while there is none.
@@ -285,51 +334,6 @@ struct MacReleaseFields: View, @MainActor Equatable {
         }
         .buttonStyle(.accentPlain)
         .valueCell()
-    }
-
-    /// A field as wide as its value, or as wide as an empty field is, showing
-    /// the form's dash. `name` is what assistive technology calls it.
-    private func valueText(
-        _ text: String,
-        name: String,
-        writes: CommittedFieldWrites? = nil,
-        onCommit: @escaping @MainActor (String) async -> CommitAnswer
-    ) -> some View {
-        MacInlineField(
-            placeholder: FactMenuLabel.emptyMark,
-            value: text,
-            name: name,
-            fitsValue: true,
-            role: .body,
-            placeholderRole: .emptyMark,
-            editingCommands: editingCommands,
-            writes: writes,
-            onCommit: onCommit
-        )
-        .valueCell()
-    }
-
-    /// A row's label, right-aligned in its column.
-    private func rowLabel(_ label: String) -> some View {
-        Text(label)
-            .themeText(.detail)
-            .foregroundStyle(Theme.textSecondary)
-            .lineLimit(1)
-            .frame(width: Self.labelWidth, alignment: .trailing)
-    }
-
-    /// One row: the label right-aligned in its column, then the field.
-    @ViewBuilder
-    private func field(
-        _ field: BridgeCandidateEditField,
-        label: String,
-        text: String
-    ) -> some View {
-        rowLabel(label)
-        valueText(
-            text,
-            name: label
-        ) { await writer.setField(field, $0) }
     }
 }
 
