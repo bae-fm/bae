@@ -362,7 +362,8 @@ async fn unlinks_records(_cx: &mut TestAppContext) {
         Ok(after)
     })
     .await;
-    editor.press_answering("Unlink", "release-editor-unlink", 1);
+    // The form, the records read, and the keys leaving the button that goes.
+    editor.press_answering("Unlink", "release-editor-unlink", 3);
     assert!(!editor.window.shows("release-editor-unlink"));
     assert!(editor.field_reads("Northern Sound"));
     assert!(editor.calls("save_release_edit").is_empty());
