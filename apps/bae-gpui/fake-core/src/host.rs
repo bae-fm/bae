@@ -225,6 +225,9 @@ pub struct FakeLibrary {
     /// What the next open fails with; the opens after it answer `open`.
     pub first_open: Mutex<Option<BridgeOpenError>>,
     pub close: Result<(), BridgeError>,
+    /// What each save of playback answers. Core handles a save before it shuts playback down, so
+    /// a refused one answers even when the library closed meanwhile.
+    pub save_playback: Result<(), BridgeError>,
     pub open_steps: Vec<BridgeOpenProgress>,
     pub closing_steps: Vec<BridgeClosingProgress>,
     members: Arc<Mutex<MemberView>>,
@@ -338,6 +341,7 @@ impl FakeLibrary {
             open: Ok(()),
             first_open: Mutex::new(None),
             close: Ok(()),
+            save_playback: Ok(()),
             open_steps: Vec::new(),
             closing_steps: Vec::new(),
             artwork_analyzers: Mutex::default(),
@@ -693,7 +697,8 @@ impl LibrarySessionHandle for FakeAppHandle {
     }
 
     async fn save_playback(&self) -> Result<(), BridgeError> {
-        self.settings.line.call("save_playback", "", || Ok(())).await
+        let answered = self.settings.line.call("save_playback", "", || Ok(())).await;
+        self.settings.library.save_playback.clone().and(answered)
     }
 
     fn close_library(&self, closing: Option<Arc<FakeClosing>>) -> Result<(), BridgeError> {

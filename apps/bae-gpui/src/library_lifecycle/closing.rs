@@ -92,22 +92,18 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             updates.begin_quit();
             if let Some(service) = &self.lifecycle.service {
                 let saving = service.save_playback();
-                let saved = service.shared().handle().clone();
                 let then_close = cx.spawn(async move |weak, cx| {
                     let result = saving.await;
-                    drop(weak.update(cx, |root, cx| {
-                        if let Err(error) = result {
-                            log_failure("Save playback before quitting", &error);
-                            // A switch that replaced the library closed it, which saves too.
-                            let open = root.lifecycle.service.as_ref();
-                            if open.is_some_and(|open| Arc::ptr_eq(open.shared().handle(), &saved))
-                            {
-                                root.stop_closing_window(cx);
-                                root.report_close_failure(&error, cx);
-                                return;
-                            }
+                    drop(weak.update(cx, |root, cx| match result {
+                        // A save that its library's close cancelled is no failure.
+                        Ok(()) | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {
+                            root.request(LibraryRequest::CloseWindow(window), cx)
                         }
-                        root.request(LibraryRequest::CloseWindow(window), cx);
+                        Err(error) => {
+                            log_failure("Save playback before quitting", &error);
+                            root.stop_closing_window(cx);
+                            root.report_close_failure(&error, cx);
+                        }
                     }));
                 });
                 self.start_closing_window(WindowClose::Saving { _then_close: then_close }, cx);

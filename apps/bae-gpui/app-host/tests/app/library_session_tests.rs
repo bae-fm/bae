@@ -253,6 +253,12 @@ async fn quitting_app(second: FakeLibrary) -> FakeApp {
 /// hands on each answer but the save's. `answered` checks the app then. The window closes once
 /// the save ends.
 fn quit_during_a_switch(app: &mut FakeApp, draws: usize, answered: impl FnOnce(&mut FakeApp)) {
+    close_during_a_switch(app, draws, answered);
+    assert!(app.cx.windows().is_empty(), "no newer request replaced the quit");
+}
+
+/// [`quit_during_a_switch`], without saying whether the window closed.
+fn close_during_a_switch(app: &mut FakeApp, draws: usize, answered: impl FnOnce(&mut FakeApp)) {
     let budget = WorkBudget::discrete("Close the window while a switch runs")
         .allow_draws(draws, "The switch shows its opening and each answer before the quit");
     app.counted(budget, |app| {
@@ -271,7 +277,6 @@ fn quit_during_a_switch(app: &mut FakeApp, draws: usize, answered: impl FnOnce(&
         answered(app);
         app.host.line.release("save_playback");
     });
-    assert!(app.cx.windows().is_empty(), "no newer request replaced the quit");
 }
 
 fn assert_shows(app: &mut FakeApp, id: &'static str) {
@@ -310,6 +315,24 @@ async fn library_session_quits_after_a_switch_finds_an_unfinished_restore(
         .bootstrap
         .answer(Err(BridgeError::diagnostic(BridgeErrorCategory::Network, "offline")));
     quit_during_a_switch(&mut app, 7, |app| assert_shows(app, "welcome-code-scan"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn library_session_stays_open_when_the_save_fails_after_a_switch(_cx: &mut TestAppContext) {
+    let mut kept = FakeLibrary::new("kept");
+    kept.save_playback =
+        Err(BridgeError::diagnostic(BridgeErrorCategory::Config, "The fixture could not save"));
+    let mut host = FakeBridgeHost::with_library(kept);
+    host.libraries.push(Arc::new(FakeLibrary::new("library-2")));
+    let mut app = FakeApp::open(host).await;
+    app.settle().unwrap();
+    app.cx.update(|cx| cx.set_global(UpdateService::unchecked_for_test()));
+
+    close_during_a_switch(&mut app, 5, |_| {});
+
+    assert_eq!(app.cx.windows().len(), 1, "the failed save cancelled the quit");
+    assert_eq!(app.shown_error_detail().as_deref(), Some("The fixture could not save"));
     app.finish();
 }
 
