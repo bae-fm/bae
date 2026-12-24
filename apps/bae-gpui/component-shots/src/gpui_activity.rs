@@ -18,7 +18,7 @@ use gpui::{AnyElement, App, AppContext, Entity, IntoElement, Task, Window};
 
 use crate::{
     gpui_presentations::stack,
-    gpui_transfer_queue_rate::{look, pauses, Answered},
+    gpui_transfer_queue_rate::{look, pauses, time_zone, Answered},
     scenes::{component, preview, ComponentDraw},
 };
 
@@ -86,6 +86,7 @@ impl Shown {
             open_settings: Rc::new(|_, _| {}),
             open_storage_manager: Rc::new(|_, _| {}),
             look: look(cx),
+            time_zone: time_zone(cx),
         }
     }
 }

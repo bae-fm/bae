@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeError,
 };
-use bae_gpui_bae_kit_services::StorageQueues;
+use bae_gpui_bae_kit_services::{DeviceTimeZone, StorageQueues};
 use bae_gpui_bae_kit_views::{
     shot_elements::shot_text, view_work_counter::ViewWorkCounter, GpuiErrorLine,
 };
@@ -33,6 +33,8 @@ pub struct GpuiStorageFooter {
     stores: QueueStores,
     pauses: QueuePauses,
     look: StorageBarLook,
+    /// The device's zone, which the queues' rows word a retry's time in.
+    time_zone: Entity<DeviceTimeZone>,
     _observe: [Subscription; 4],
 }
 
@@ -43,6 +45,7 @@ impl GpuiStorageFooter {
         stores: QueueStores,
         pauses: QueuePauses,
         look: StorageBarLook,
+        time_zone: Entity<DeviceTimeZone>,
         cx: &mut Context<Self>,
     ) -> Self {
         let observe = [
@@ -50,7 +53,7 @@ impl GpuiStorageFooter {
             cx.observe(&look.strings, |_, _, cx| cx.notify()),
             cx.observe(&look.theme, |_, _, cx| cx.notify()),
             // A queue's words, whose width the footer gives their room, can follow the zone.
-            cx.observe(&look.time_zone, |_, _, cx| cx.notify()),
+            cx.observe(&time_zone, |_, _, cx| cx.notify()),
         ];
         let mut footer = Self {
             summary,
@@ -59,6 +62,7 @@ impl GpuiStorageFooter {
             stores,
             pauses,
             look,
+            time_zone,
             _observe: observe,
         };
         footer.follow_queues(cx);
@@ -91,9 +95,10 @@ impl GpuiStorageFooter {
                 (None, Some(queue)) => {
                     let (stores, pauses, look) =
                         (self.stores.clone(), self.pauses.clone(), self.look.clone());
-                    *row = Some(
-                        cx.new(|cx| GpuiTransferQueueRate::new(queue, stores, pauses, look, cx)),
-                    );
+                    let zone = self.time_zone.clone();
+                    *row = Some(cx.new(|cx| {
+                        GpuiTransferQueueRate::new(queue, stores, pauses, look, zone, cx)
+                    }));
                     cx.notify();
                 }
                 (Some(_), None) => {

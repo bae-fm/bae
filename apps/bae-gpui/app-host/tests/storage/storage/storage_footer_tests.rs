@@ -21,7 +21,7 @@ use gpui::{
     AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, TestAppContext, Window,
 };
 
-use super::{look, tab_stops};
+use super::{look, tab_stops, time_zone};
 use crate::{component_window::ComponentWindow, FakeApp};
 
 struct FooterHost {
@@ -72,6 +72,7 @@ impl Footer {
                 outputs: cx.new(|_| OutputStore::default()),
             };
             let look = look("en-US", cx);
+            let zone = time_zone(cx);
             let summary = Ok(StorageSummary { releases: 12, total_size: 4_800_000_000 });
             let footer = cx.new(|cx| {
                 GpuiStorageFooter::new(
@@ -80,6 +81,7 @@ impl Footer {
                     stores.clone(),
                     pauses,
                     look,
+                    zone,
                     cx,
                 )
             });

@@ -8,7 +8,7 @@ use gpui::{AnyElement, App, AppContext, Entity, IntoElement, Window};
 
 use crate::{
     gpui_activity::{batch, Show, Shown},
-    gpui_transfer_queue_rate::{look, pauses},
+    gpui_transfer_queue_rate::{look, pauses, time_zone},
     scenes::{component, preview, ComponentDraw},
 };
 
@@ -69,7 +69,8 @@ fn draw(kind: TransferLineKind, show: Show, window: &mut Window, cx: &mut App) -
             };
             let shown = Shown::new(show, share.as_slice(), cx);
             let (activity, pauses, look) = (shown.activity.clone(), pauses(cx), look(cx));
-            let line = cx.new(|cx| GpuiTransferLine::new(kind, activity, pauses, look, cx));
+            let zone = time_zone(cx);
+            let line = cx.new(|cx| GpuiTransferLine::new(kind, activity, pauses, look, zone, cx));
             (shown, line)
         });
     let line = shown.read(cx).1.clone();

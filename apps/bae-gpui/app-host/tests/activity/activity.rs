@@ -112,7 +112,6 @@ impl Activity {
             let look = StorageBarLook {
                 strings: parts.strings,
                 theme: parts.theme,
-                time_zone: cx.new(|_| zone),
                 report_bug: Rc::new(|bug| panic!("{bug}")),
             };
             let navigation = cx.new(|_| SettingsNavigation::default());
@@ -136,6 +135,7 @@ impl Activity {
                     manager.borrow_mut().push(Asked::StorageManager);
                 }),
                 look,
+                time_zone: cx.new(|_| zone),
             };
             let button = cx.new(|cx| GpuiActivityButton::new(button_parts, pauses, window, cx));
             ActivityHost { button, stack: parts.stack, root: parts.root, followed }

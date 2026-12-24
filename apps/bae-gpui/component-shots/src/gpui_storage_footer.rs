@@ -5,7 +5,7 @@ use bae_gpui_storage_manager::{GpuiStorageFooter, StorageSummary};
 use gpui::{div, AnyElement, App, AppContext, Entity, ParentElement, Styled, Window};
 
 use crate::{
-    gpui_transfer_queue_rate::{look, pauses, release_run, Streams},
+    gpui_transfer_queue_rate::{look, pauses, release_run, time_zone, Streams},
     scenes::{component, preview, ComponentDraw},
 };
 
@@ -44,8 +44,10 @@ fn draw(queues: fn() -> StorageQueues, window: &mut Window, cx: &mut App) -> Any
             let (stores, pauses, look) = (streams.stores.clone(), pauses(cx), look(cx));
             let queues = cx.new(|_| queues());
             let summary = Ok(StorageSummary { releases: 12, total_size: 4_800_000_000 });
-            let footer = cx
-                .new(|cx| GpuiStorageFooter::new(Some(summary), queues, stores, pauses, look, cx));
+            let zone = time_zone(cx);
+            let footer = cx.new(|cx| {
+                GpuiStorageFooter::new(Some(summary), queues, stores, pauses, look, zone, cx)
+            });
             (streams, footer)
         });
     preview(div().w_full().child(shown.read(cx).1.clone()))

@@ -120,8 +120,6 @@ impl GpuiStorageWindow {
         let look = StorageBarLook {
             strings: strings.clone(),
             theme: theme.clone(),
-            // The toolbar words no time.
-            time_zone: cx.new(|_| DeviceTimeZone::default()),
             report_bug: report_bug.clone(),
         };
         let handlers = Rc::new(toolbar_handlers(cx));

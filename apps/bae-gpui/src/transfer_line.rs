@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeActivityLine,
 };
-use bae_gpui_bae_kit_services::SyncActivityStore;
+use bae_gpui_bae_kit_services::{DeviceTimeZone, SyncActivityStore};
 use bae_gpui_bae_kit_store::{FastValueArrival, ValueFollowing};
 use bae_gpui_bae_kit_views::{
     shot_elements::shot_text, view_work_counter::ViewWorkCounter, ButtonSize,
@@ -81,6 +81,7 @@ enum LineParts {
 pub struct GpuiTransferLine {
     activity: SyncActivityStore,
     look: StorageBarLook,
+    time_zone: Entity<DeviceTimeZone>,
     bar: Entity<GpuiProgressTrack>,
     parts: LineParts,
 }
@@ -91,6 +92,7 @@ impl GpuiTransferLine {
         activity: SyncActivityStore,
         pauses: QueuePauses,
         look: StorageBarLook,
+        time_zone: Entity<DeviceTimeZone>,
         cx: &mut Context<Self>,
     ) -> Self {
         cx.observe(&look.strings, |line, _, cx| {
@@ -105,7 +107,7 @@ impl GpuiTransferLine {
         })
         .detach();
         // A retry's time is worded in the device's zone.
-        cx.observe(&look.time_zone, |_, _, cx| cx.notify()).detach();
+        cx.observe(&time_zone, |_, _, cx| cx.notify()).detach();
         let bar =
             cx.new(|cx| GpuiProgressTrack::new("activity-bar", look.theme.read(cx).theme(), cx));
         let title = kind.title(look.strings.read(cx));
@@ -147,7 +149,7 @@ impl GpuiTransferLine {
                 LineParts::Queue { line, button, following }
             }
         };
-        let mut line = Self { activity, look, bar, parts };
+        let mut line = Self { activity, look, time_zone, bar, parts };
         line.show_value(cx);
         line
     }
@@ -203,7 +205,7 @@ impl GpuiTransferLine {
                 let uploads = self.activity.uploads().read(cx).as_ref()?;
                 match &uploads.wait {
                     Some(wait) => {
-                        let zone = self.look.time_zone.read(cx).snapshot();
+                        let zone = self.time_zone.read(cx).snapshot();
                         wait.text(strings, zone.as_ref())
                     }
                     None => uploads.batch.text(strings),

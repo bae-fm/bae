@@ -11,7 +11,8 @@ use bae_gpui_bae_kit::{
     BridgeSubsonicNotRunning, BridgeSubsonicStatus,
 };
 use bae_gpui_bae_kit_services::{
-    ActivityProblemId, ActivityProblems, AppProblem, LaunchProblems, SyncActivityStore,
+    ActivityProblemId, ActivityProblems, AppProblem, DeviceTimeZone, LaunchProblems,
+    SyncActivityStore,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, error_details_opener, shot_elements::shot_text,
@@ -50,6 +51,8 @@ pub struct ActivityParts {
     pub open_settings: WindowAction,
     pub open_storage_manager: WindowAction,
     pub look: StorageBarLook,
+    /// The zone a queue's line words a retry's time in.
+    pub time_zone: Entity<DeviceTimeZone>,
 }
 
 impl ActivityParts {
@@ -143,6 +146,7 @@ impl GpuiActivity {
                     parts.activity.clone(),
                     pauses.clone(),
                     parts.look.clone(),
+                    parts.time_zone.clone(),
                     cx,
                 )
             });

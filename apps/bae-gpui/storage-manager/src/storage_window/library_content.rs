@@ -184,7 +184,6 @@ impl LibraryContent {
         let look = StorageBarLook {
             strings: strings.clone(),
             theme: theme.clone(),
-            time_zone,
             report_bug: report_bug.clone(),
         };
         let queue_stores = QueueStores {
@@ -195,8 +194,9 @@ impl LibraryContent {
         let store = manager.read(cx);
         let queues = store.queues().expect("the list's request opens the queues").clone();
         let summary = summary(store, &report_bug, cx);
-        let footer =
-            cx.new(|cx| GpuiStorageFooter::new(summary, queues, queue_stores, pauses, look, cx));
+        let footer = cx.new(|cx| {
+            GpuiStorageFooter::new(summary, queues, queue_stores, pauses, look, time_zone, cx)
+        });
 
         let services = StorageInspectorServices::new(
             theme,

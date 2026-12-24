@@ -22,7 +22,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::DeviceTimeZone;
 use bae_gpui_storage_manager::StorageBarLook;
-use gpui::{App, AppContext, Render};
+use gpui::{App, AppContext, Entity, Render};
 
 use crate::{
     component_window::{dark_theme, ComponentWindow},
@@ -32,15 +32,18 @@ use crate::{
 /// The look of the footer and toolbar under test, in `language` and at UTC.
 fn look(language: &str, cx: &mut App) -> StorageBarLook {
     let strings = strings_in(language);
-    let time_zone = DeviceTimeZone::default();
-    time_zone.set(Some(DesktopTimeZone::UTC));
-    let time_zone = cx.new(|_| time_zone);
     StorageBarLook {
         strings: cx.new(|_| strings),
         theme: GpuiWindowTheme::fixed(dark_theme(AccentChoice::Mint), cx),
-        time_zone,
         report_bug: Rc::new(|bug| panic!("{bug}")),
     }
+}
+
+/// The zone the footer under test words a time in: UTC.
+fn time_zone(cx: &mut App) -> Entity<DeviceTimeZone> {
+    let time_zone = DeviceTimeZone::default();
+    time_zone.set(Some(DesktopTimeZone::UTC));
+    cx.new(|_| time_zone)
 }
 
 /// The names of the controls that the next `stops` steps of keyboard focus reach, in a window

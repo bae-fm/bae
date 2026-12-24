@@ -61,15 +61,18 @@ const RELEASE: &str = "rel-1";
 pub(super) fn look(cx: &mut App) -> StorageBarLook {
     let look = BaeShotLook::COMPONENT;
     let strings = cx.new(|_| look.strings());
-    let time_zone = DeviceTimeZone::default();
-    time_zone.set(Some(DesktopTimeZone::UTC));
-    let time_zone = cx.new(|_| time_zone);
     StorageBarLook {
         strings,
         theme: GpuiWindowTheme::fixed(look.theme(), cx),
-        time_zone,
         report_bug: Rc::new(|bug| panic!("{bug}")),
     }
+}
+
+/// The zone the storage bars' shots word a time in: UTC.
+pub(super) fn time_zone(cx: &mut App) -> Entity<DeviceTimeZone> {
+    let time_zone = DeviceTimeZone::default();
+    time_zone.set(Some(DesktopTimeZone::UTC));
+    cx.new(|_| time_zone)
 }
 
 /// The pause calls of a fake library, which no shot presses.
@@ -174,7 +177,9 @@ fn draw(queue: TransferQueue, window: &mut Window, cx: &mut App) -> AnyElement {
         window.use_keyed_state("queue", cx, |_, cx| {
             let streams = Streams::new(cx);
             let (stores, pauses, look) = (streams.stores.clone(), pauses(cx), look(cx));
-            let row = cx.new(|cx| GpuiTransferQueueRate::new(queue, stores, pauses, look, cx));
+            let zone = time_zone(cx);
+            let row =
+                cx.new(|cx| GpuiTransferQueueRate::new(queue, stores, pauses, look, zone, cx));
             (streams, row)
         });
     let row = shown.read(cx).1.clone();

@@ -8,6 +8,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSpace},
     BridgeQueueWait, BridgeReleaseQueueRun, BridgeUploadQueueRun,
 };
+use bae_gpui_bae_kit_services::DeviceTimeZone;
 use bae_gpui_bae_kit_store::{DownloadStore, LatestSource, OutboxStore};
 use bae_gpui_bae_kit_views::{
     control::symbol,
@@ -65,11 +66,16 @@ impl TransferQueue {
     }
 
     /// What holds the queue back, in words.
-    fn hold(&self, look: &StorageBarLook, cx: &App) -> Option<SharedString> {
+    fn hold(
+        &self,
+        look: &StorageBarLook,
+        time_zone: &Entity<DeviceTimeZone>,
+        cx: &App,
+    ) -> Option<SharedString> {
         let strings = look.strings.read(cx);
         match self {
             Self::Uploads(run) => {
-                let zone = look.time_zone.read(cx).snapshot();
+                let zone = time_zone.read(cx).snapshot();
                 run.wait.as_ref().map(|wait| wait.text(strings, zone.as_ref()).into())
             }
             Self::Downloads(run) | Self::Outputs(run) => {
@@ -104,6 +110,8 @@ pub struct GpuiTransferQueueRate {
     queue: TransferQueue,
     stores: QueueStores,
     look: StorageBarLook,
+    /// The device's zone, in which a retry's time is worded.
+    time_zone: Entity<DeviceTimeZone>,
     rate: Entity<TickingLabel>,
     /// Detaches the label from its stream when dropped.
     following: Option<Box<dyn Any>>,
@@ -117,13 +125,14 @@ impl GpuiTransferQueueRate {
         stores: QueueStores,
         pauses: QueuePauses,
         look: StorageBarLook,
+        time_zone: Entity<DeviceTimeZone>,
         cx: &mut Context<Self>,
     ) -> Self {
         let observe = [
             cx.observe(&look.strings, |row, _, cx| row.make_rate(cx)),
             cx.observe(&look.theme, |row, _, cx| row.make_rate(cx)),
             // A retry's time is worded in the device's zone.
-            cx.observe(&look.time_zone, |_, _, cx| cx.notify()),
+            cx.observe(&time_zone, |_, _, cx| cx.notify()),
         ];
         let button = cx.new(|cx| {
             QueuePauseButton::new(
@@ -136,8 +145,16 @@ impl GpuiTransferQueueRate {
             )
         });
         let rate = rate_label(queue.kind(), &look, cx);
-        let mut row =
-            Self { queue, stores, look, rate, following: None, button, _observe: observe };
+        let mut row = Self {
+            queue,
+            stores,
+            look,
+            time_zone,
+            rate,
+            following: None,
+            button,
+            _observe: observe,
+        };
         row.follow(cx);
         row
     }
@@ -182,7 +199,7 @@ impl GpuiTransferQueueRate {
     /// The room the arrow and the words take.
     fn size(&self, window: &mut Window, cx: &mut App) -> Size<Pixels> {
         let style = GpuiThemeTextStyle::BODY;
-        let words = match self.queue.hold(&self.look, cx) {
+        let words = match self.queue.hold(&self.look, &self.time_zone, cx) {
             Some(hold) => line_width(hold, style.font(), style.size, window),
             None => self.rate.update(cx, |rate, _| rate.width(window)) + ThemeSpace::LINE * 2.,
         };
@@ -336,7 +353,7 @@ impl Render for GpuiTransferQueueRate {
             div().size(side).flex_none().child(symbol(icon, side, color)),
             cx,
         );
-        let words = match self.queue.hold(&self.look, cx) {
+        let words = match self.queue.hold(&self.look, &self.time_zone, cx) {
             Some(hold) => GpuiThemeTextStyle::BODY
                 .styled_div(true)
                 .id(words_id)
