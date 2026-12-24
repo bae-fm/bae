@@ -13,7 +13,9 @@ use bae_gpui_bae_kit_views::{
     shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
     ButtonAction, ButtonKind, GpuiButton, WindowAction,
 };
-use bae_gpui_components::{Artwork, ArtworkMask, GpuiIconButton, IconButtonLook, SelectableText};
+use bae_gpui_components::{
+    Artwork, ArtworkMask, GpuiContentUnavailable, GpuiIconButton, IconButtonLook, SelectableText,
+};
 use gpui::{
     div, px, AnyElement, App, FocusHandle, IntoElement, ParentElement, Pixels, Role, SharedString,
     StatefulInteractiveElement, Styled,
@@ -62,6 +64,18 @@ impl GpuiCoverPreview {
             mask: ArtworkMask::Rounded(ThemeRadius::ARTWORK),
             ..Artwork::square(STAGE, theme)
         }
+    }
+
+    /// The preview where there is no picture: the gallery's words for that over Use as cover,
+    /// off.
+    pub fn empty(focus: &FocusHandle, theme: GpuiTheme, strings: &Strings, cx: &App) -> AnyElement {
+        let title = text!(strings, Localizable, "No cover art available").into_owned();
+        let unavailable = GpuiContentUnavailable {
+            title: title.into(),
+            description: None,
+            actions: vec![use_cover_button(None, focus, theme, strings, cx)],
+        };
+        unavailable.element(theme, cx).into_any_element()
     }
 
     /// The preview around `picture`, drawn as [`GpuiCoverPreview::artwork`] says.
@@ -145,7 +159,7 @@ impl GpuiCoverPreview {
 }
 
 /// Use as cover, off where there is no `save`.
-pub(crate) fn use_cover_button(
+fn use_cover_button(
     save: Option<WindowAction>,
     focus: &FocusHandle,
     theme: GpuiTheme,

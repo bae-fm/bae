@@ -16,7 +16,7 @@ use bae_gpui_bae_kit_views::{
     FailureNotice, GpuiButton, GpuiDivider, GpuiSpinner, NoticeLook, NoticeRow, PresentationId,
     Presentations, WindowAction,
 };
-use bae_gpui_components::{Artwork, GpuiBalancedText, GpuiContentUnavailable, GpuiModalHeader};
+use bae_gpui_components::{Artwork, GpuiBalancedText, GpuiModalHeader};
 use bae_gpui_picture_gallery::{GpuiCoverLightbox, ShowPicture};
 use bae_gpui_services::{
     cover_gallery_state::CoverGalleryState,
@@ -34,7 +34,7 @@ mod sections;
 use self::sections::Sections;
 use crate::{
     cover_picker_state::CoverPickerState,
-    gpui_cover_preview::{use_cover_button, CoverPreviewFocus, CoverSteps, GpuiCoverPreview},
+    gpui_cover_preview::{CoverPreviewFocus, CoverSteps, GpuiCoverPreview},
     gpui_cover_tile::GpuiCoverTile,
     CoverServices,
 };
@@ -789,15 +789,8 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             }
             Some(None) => {
                 let strings = self.services.lightbox.strings().read(cx);
-                let title = text!(strings, Localizable, "No cover art available").into_owned();
                 let focus = &self.preview_focus.use_cover;
-                let use_cover = use_cover_button(None, focus, theme, strings, cx);
-                let unavailable = GpuiContentUnavailable {
-                    title: title.into(),
-                    description: None,
-                    actions: vec![use_cover],
-                };
-                column.push(unavailable.element(theme, cx).into_any_element());
+                column.push(GpuiCoverPreview::empty(focus, theme, strings, cx));
             }
             None => {}
         }

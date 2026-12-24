@@ -16,12 +16,17 @@ use crate::{
     scenes::{component, preview, ComponentDraw},
 };
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 3] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 4] = [
     component("gpui.component.cover-preview.first", |w, cx| draw(ALBUM, false, w, cx)),
     component("gpui.component.cover-preview.booklet-spread", |w, cx| {
         draw("Low Tide Hours booklet", false, w, cx)
     }),
     component("gpui.component.cover-preview.saved-cover", |w, cx| draw(ALBUM, true, w, cx)),
+    component("gpui.component.cover-preview.no-picture", |_, cx| {
+        let look = BaeShotLook::COMPONENT;
+        let focus = cx.focus_handle();
+        framed(GpuiCoverPreview::empty(&focus, look.theme(), &look.strings(), cx))
+    }),
 ];
 
 fn draw(picture: &'static str, saved: bool, window: &mut Window, cx: &mut App) -> AnyElement {
@@ -63,12 +68,18 @@ fn draw(picture: &'static str, saved: bool, window: &mut Window, cx: &mut App) -
         view: press,
         theme,
     };
+    framed(shown.element(face, &focus, &strings, cx))
+}
+
+/// `shown` in the preview's 400 points of the gallery's well.
+fn framed(shown: AnyElement) -> AnyElement {
+    let theme = BaeShotLook::COMPONENT.theme();
     preview(
         div()
             .w(px(400.))
             .p(ThemeSpace::SECTION)
             .bg(theme.surfaces().well)
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-            .child(shown.element(face, &focus, &strings, cx)),
+            .child(shown),
     )
 }

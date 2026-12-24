@@ -13,10 +13,23 @@ use gpui::{AnyElement, App, IntoElement, Window};
 use crate::scenes::{component, preview, ComponentDraw};
 
 const NOTE: &str = "This library is on this computer alone.";
+const LONG_VALUE: &str = "Synced with the Mac in the study, the laptop in the kitchen, the phone \
+                          in the hall, the tablet in the bedroom, the television in the living \
+                          room and the computer at the office a moment ago";
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 18] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 19] = [
     component("gpui.component.row.label", |w, cx| draw(|_| (), w, cx)),
     component("gpui.component.row.value", |w, cx| draw(|row| value(row, None), w, cx)),
+    component("gpui.component.row.long-value", |w, cx| {
+        draw(
+            |row| {
+                let value = RowText { text: LONG_VALUE.into(), tone: None };
+                row.value = Some(RowValue::Wrapping(value));
+            },
+            w,
+            cx,
+        )
+    }),
     component("gpui.component.row.tone", |w, cx| {
         draw(|row| value(row, Some(StatusTone::Success)), w, cx)
     }),

@@ -750,7 +750,8 @@ mod scenes {
         } else if scene.name == "gpui.component.title-bar.picture"
             || scene.name == "gpui.component.avatar-button.picture"
             || scene.name.starts_with("gpui.component.cover-tile.")
-            || scene.name.starts_with("gpui.component.cover-preview.")
+            || (scene.name.starts_with("gpui.component.cover-preview.")
+                && !scene.name.ends_with(".no-picture"))
             || scene.name.starts_with("gpui.component.find-online.")
         {
             super::gpui_cover_tile::settle

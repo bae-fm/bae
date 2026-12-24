@@ -5,8 +5,8 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, GpuiNotice, NoticeAction, NoticeButtons, NoticeDetails, NoticeDismiss,
-    NoticeHeading, NoticeLook, NoticeOpening, NoticeRow,
+    control::Control, GpuiNotice, NoticeAction, NoticeButtons, NoticeCentered, NoticeDetails,
+    NoticeDismiss, NoticeHeading, NoticeLook, NoticeOpening, NoticeRow,
 };
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, AnyElement, App, ParentElement, Styled};
@@ -26,6 +26,8 @@ struct Shown {
     title: &'static str,
     advice: Option<&'static str>,
     action: Option<&'static str>,
+    /// The centred notice's button that leaves its screen.
+    leave: Option<&'static str>,
     details: Option<NoticeOpening>,
     below: bool,
     dismiss: bool,
@@ -46,12 +48,13 @@ const PLAIN: Shown = Shown {
     title: "",
     advice: None,
     action: None,
+    leave: None,
     details: None,
     below: false,
     dismiss: false,
 };
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 16] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 18] = [
     component("gpui.component.notice.neutral", |_, cx| {
         draw(Shown { title: "This library has no albums yet.", ..PLAIN }, cx)
     }),
@@ -191,6 +194,34 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 16] = [
             cx,
         )
     }),
+    component("gpui.component.notice.danger-centred-with-a-subtitle", |_, cx| {
+        draw(
+            Shown {
+                tone: StatusTone::Danger,
+                look: Look::Centered,
+                title: "Could not read your library",
+                advice: Some("Signed out of Dropbox"),
+                action: Some("Retry"),
+                details: Some(NoticeOpening::Button),
+                ..PLAIN
+            },
+            cx,
+        )
+    }),
+    component("gpui.component.notice.danger-centred-with-cancel", |_, cx| {
+        draw(
+            Shown {
+                tone: StatusTone::Danger,
+                look: Look::Centered,
+                title: "Could not read your library",
+                action: Some("Retry"),
+                leave: Some("Cancel"),
+                details: Some(NoticeOpening::Button),
+                ..PLAIN
+            },
+            cx,
+        )
+    }),
     component("gpui.component.notice.stage", |_, cx| {
         draw(
             Shown {
@@ -223,16 +254,18 @@ fn draw(shown: Shown, cx: &App) -> AnyElement {
             .dismiss
             .then(|| NoticeDismiss { focus: cx.focus_handle(), press: Rc::new(|_, _| ()) }),
     };
+    let button = |id: &'static str, label: &'static str| {
+        NoticeAction::new(Control::new(id, label, &cx.focus_handle()), |_, _| ())
+    };
+    let centered = NoticeCentered { leave: shown.leave.map(|label| button("notice-leave", label)) };
     let notice_look = match shown.look {
         Look::Filled => NoticeLook::Filled(row),
         Look::Quiet => NoticeLook::Quiet(row),
-        Look::Centered => NoticeLook::Centered(Default::default()),
-        Look::CenteredOnStage => NoticeLook::CenteredOnStage(Default::default()),
+        Look::Centered => NoticeLook::Centered(centered),
+        Look::CenteredOnStage => NoticeLook::CenteredOnStage(centered),
     };
     let mut notice = GpuiNotice::new("notice", heading, shown.tone, notice_look);
-    notice.action = shown.action.map(|label| {
-        NoticeAction::new(Control::new("notice-action", label, &cx.focus_handle()), |_, _| ())
-    });
+    notice.action = shown.action.map(|label| button("notice-action", label));
     notice.details = shown.details.map(|opening| NoticeDetails {
         opening,
         focus: cx.focus_handle(),
