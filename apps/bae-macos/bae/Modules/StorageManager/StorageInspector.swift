@@ -64,10 +64,9 @@ public struct StorageInspector: View {
     }
 }
 
-/// What the Restore source file… sheet is about while it is open: the release,
-/// and the file its upload waits for.
+/// What the Restore source file… sheet is about while it is open: the file the
+/// sole release's upload waits for.
 struct RestoreFileSheetState: Identifiable, Hashable {
-    let releaseId: String
     let missing: String
 
     var id: Self { self }

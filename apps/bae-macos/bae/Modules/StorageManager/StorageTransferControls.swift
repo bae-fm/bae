@@ -142,10 +142,7 @@ struct StorageTransferControls: View {
                     totalSize: release.totalSize,
                     missing: missing,
                     onRestore: {
-                        restoring = RestoreFileSheetState(
-                            releaseId: release.id,
-                            missing: missing
-                        )
+                        restoring = RestoreFileSheetState(missing: missing)
                     }
                 )
             ) {
