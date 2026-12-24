@@ -843,3 +843,27 @@ async fn a_search_answered_with_an_error_asks_musicbrainz_again() {
     assert!(releases.is_empty());
     assert_eq!(requests.load(Ordering::SeqCst), 2);
 }
+
+/// MusicBrainz's error in place of an ISRC search's page is its failure, not an
+/// answer bae cannot read, and searching again asks MusicBrainz again.
+#[tokio::test]
+async fn an_isrc_search_answered_with_an_error_fails_and_is_asked_again() {
+    let (url, requests) = response_server(vec![
+        (200, r#"{"error":"Search is down"}"#.into()),
+        (200, recording_page(0, &[])),
+    ])
+    .await;
+    let musicbrainz = served_by(&url);
+    let isrcs = ["XX0000000001".to_string()];
+    let error = musicbrainz
+        .search_recordings_by_isrcs(&isrcs, CallClass::REQUESTED)
+        .await
+        .expect_err("the first answer is an error");
+    assert!(matches!(error, MusicBrainzError::ErrorAnswer(_)), "{error}");
+    let recordings = musicbrainz
+        .search_recordings_by_isrcs(&isrcs, CallClass::REQUESTED)
+        .await
+        .expect("the second answer is the search's results");
+    assert!(recordings.is_empty());
+    assert_eq!(requests.load(Ordering::SeqCst), 2);
+}

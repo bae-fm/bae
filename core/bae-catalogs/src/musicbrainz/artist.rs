@@ -294,7 +294,7 @@ impl MusicBrainz {
                 ("limit", "25"),
                 ("fmt", "json"),
             ]);
-            let body = match self.get_request(request, class, Ok).await {
+            let body = match self.get_request(request, class).await {
                 Ok(body) => body,
                 Err(error) => return Err(error),
             };

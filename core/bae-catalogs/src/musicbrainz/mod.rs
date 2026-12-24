@@ -17,6 +17,7 @@ use crate::rate_limiter::{CallClass, CallWork, RateAnswer, RateLimiter};
 use bae_util::error_text::CauseChain;
 use bae_util::http::{is_cacheable, CachedResponse, Http, TransportFailure};
 use bae_util::session_cache::{SessionCache, PROVIDER_RESPONSE_CAPACITY};
+use serde::Deserialize;
 use thiserror::Error;
 use tracing::{debug, warn};
 
@@ -120,17 +121,24 @@ fn mb_body(
         .map_err(|status| MusicBrainzError::Provider { status: Some(status), told_wait })
 }
 
-/// The releases a release search's answer lists, or the error MusicBrainz put
-/// in their place.
-fn release_search_results(body: String) -> Result<Vec<SearchRelease>, MusicBrainzError> {
-    let response: SearchResponse = serde_json::from_str(&body)
+/// What MusicBrainz can send, under a success status too, in place of the
+/// document it was asked for.
+#[derive(Deserialize)]
+struct ErrorDocument {
+    error: Option<String>,
+}
+
+/// A success's body, or the error MusicBrainz put in place of the document
+/// asked for.
+fn without_error_document(body: String) -> Result<String, MusicBrainzError> {
+    let document: ErrorDocument = serde_json::from_str(&body)
         .map_err(|e| MusicBrainzError::Other(format!("Failed to parse JSON: {}", e)))?;
-    match response.error {
+    match document.error {
         Some(error) => {
             warn!("MusicBrainz API returned error: {}", error);
             Err(MusicBrainzError::ErrorAnswer(error))
         }
-        None => Ok(response.releases),
+        None => Ok(body),
     }
 }
 
@@ -168,8 +176,8 @@ pub enum MusicBrainzError {
     /// search answer missing a field.
     #[error("MusicBrainz API error: {0}")]
     Other(String),
-    /// MusicBrainz answered a search with an error of its own in place of
-    /// results.
+    /// MusicBrainz answered with an error of its own in place of the document
+    /// asked for.
     #[error("MusicBrainz answered with an error: {0}")]
     ErrorAnswer(String),
     /// A search was asked for with nothing to search by, so no request was
@@ -328,22 +336,20 @@ impl MusicBrainz {
         self.limiter.set_awaited_work(works);
     }
 
-    /// One MusicBrainz GET, as [`Self::get_request`] answers it. The body is the
-    /// whole response; each caller parses what it needs out of it.
+    /// One MusicBrainz GET, answered as [`Self::get_request`] answers it.
     async fn get(&self, url: &str, class: CallClass) -> Result<String, MusicBrainzError> {
-        self.get_request(self.http.get(url), class, Ok).await
+        self.get_request(self.http.get(url), class).await
     }
 
-    /// `request`'s answer as `read` reads its body, answered from the cache when
-    /// this URL already has an answer — without waiting for a rate-limit slot —
-    /// and otherwise sent. A response is kept when its status is stable, unless
-    /// `read` finds MusicBrainz's error in it.
-    async fn get_request<T>(
+    /// `request`'s answer, from the cache when this URL already has one —
+    /// without waiting for a rate-limit slot — and otherwise sent. A response is
+    /// kept when its status is stable, unless it holds MusicBrainz's error. The
+    /// body is the whole response; each caller parses what it needs out of it.
+    async fn get_request(
         &self,
         request: reqwest::RequestBuilder,
         class: CallClass,
-        read: impl FnOnce(String) -> Result<T, MusicBrainzError>,
-    ) -> Result<T, MusicBrainzError> {
+    ) -> Result<String, MusicBrainzError> {
         let request = request
             .header("Accept", "application/json")
             .build()
@@ -352,7 +358,7 @@ impl MusicBrainz {
 
         if let Some(cached) = self.responses.get_cloned(&key) {
             debug!("MusicBrainz response cache hit for {}", key);
-            return mb_body(cached, None).and_then(read);
+            return mb_body(cached, None);
         }
 
         let response = self.send(request, class).await?;
@@ -364,7 +370,7 @@ impl MusicBrainz {
         if !response.is_success() {
             warn!("MusicBrainz API error response ({} from {}): {}", status, key, response.body);
         }
-        let answer = mb_body(response.clone(), told_wait).and_then(read);
+        let answer = mb_body(response.clone(), told_wait).and_then(without_error_document);
         if is_cacheable(status) && !matches!(answer, Err(MusicBrainzError::ErrorAnswer(_))) {
             self.responses.put(key, response);
         }
@@ -576,7 +582,7 @@ impl MusicBrainz {
             ("limit", limit.as_str()),
             ("offset", offset.as_str()),
         ]);
-        let body = match self.get_request(request, class, Ok).await {
+        let body = match self.get_request(request, class).await {
             Ok(body) => body,
             Err(MusicBrainzError::Provider { status: Some(404), .. }) => {
                 return Ok(RecordingSearchResponse { count: 0, recordings: Vec::new() })
@@ -615,11 +621,15 @@ impl MusicBrainz {
         debug!("MusicBrainz API request: {}?query={}&limit=25", url, query);
 
         let request = self.http.get(&url).query(&[("query", query.as_str()), ("limit", "25")]);
-        let releases = match self.get_request(request, class, release_search_results).await {
-            Ok(releases) => releases,
+        let body = match self.get_request(request, class).await {
+            Ok(body) => body,
             Err(MusicBrainzError::Provider { status: Some(404), .. }) => return Ok(Vec::new()),
             Err(error) => return Err(error),
         };
+
+        let search_response: SearchResponse = serde_json::from_str(&body)
+            .map_err(|e| MusicBrainzError::Other(format!("Failed to parse JSON: {}", e)))?;
+        let releases = search_response.releases;
 
         debug!("Found {} release(s)", releases.len());
         Ok(releases)

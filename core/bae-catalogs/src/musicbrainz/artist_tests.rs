@@ -164,3 +164,26 @@ async fn a_blank_name_searches_nothing() {
     assert!(found.is_empty());
     assert_eq!(requests.load(Ordering::SeqCst), 0);
 }
+
+/// MusicBrainz's error in place of an artist search's results is its failure,
+/// not an empty list, and searching again asks MusicBrainz again.
+#[tokio::test]
+async fn an_artist_search_answered_with_an_error_fails_and_is_asked_again() {
+    let (url, requests) = response_server(vec![
+        (200, r#"{"error":"Search is down"}"#.into()),
+        (200, r#"{"artists":[]}"#.into()),
+    ])
+    .await;
+    let musicbrainz = served_by(&url);
+    let error = musicbrainz
+        .search_artists("Test Artist", CallClass::REQUESTED)
+        .await
+        .expect_err("the first answer is an error");
+    assert!(matches!(error, MusicBrainzError::ErrorAnswer(_)), "{error}");
+    let found = musicbrainz
+        .search_artists("Test Artist", CallClass::REQUESTED)
+        .await
+        .expect("the second answer is the search's results");
+    assert!(found.is_empty());
+    assert_eq!(requests.load(Ordering::SeqCst), 2);
+}

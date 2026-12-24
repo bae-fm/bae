@@ -250,7 +250,6 @@ pub(super) struct DiscIdResponse {
 pub(super) struct SearchResponse {
     #[serde(default)]
     pub(super) releases: Vec<SearchRelease>,
-    pub(super) error: Option<String>,
 }
 
 /// One page of what the recording search matched.
