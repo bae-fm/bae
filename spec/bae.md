@@ -7828,6 +7828,8 @@ Volume as sliders with a whole percent. Tab reaches each, and the arrow keys
 move the focused one by five percent, as a screen reader's step does.
 In the queue's now-playing card, VoiceOver reads Now playing, the title and
 the artist, then Play or Pause, then the position strip.
+On Windows and Linux, screen readers read the card's button, *Go to now
+playing*, before the same content.
 On iOS and Android, screen readers read the mini player's track as *Now
 playing, <title> by <artist>*, or its title alone when no artist is
 credited, then Play or Pause, then Next.

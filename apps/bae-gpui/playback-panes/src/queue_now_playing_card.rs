@@ -17,8 +17,8 @@ use bae_gpui_bae_kit_views::{css_shadow, view_work_counter::ViewWorkCounter, Win
 use bae_gpui_library_kit::ListedTrackActions;
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave};
 use gpui::{
-    div, px, AnyView, App, AppContext, Context, Entity, InteractiveElement, IntoElement,
-    ParentElement, Pixels, Render, StyleRefinement, Styled, Window,
+    div, prelude::FluentBuilder, px, AnyView, AppContext, Context, Entity, InteractiveElement,
+    IntoElement, ParentElement, Pixels, Render, StyleRefinement, Styled, Window,
 };
 
 use crate::{
@@ -131,6 +131,20 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             .gap(ThemeSpace::GROUP)
             .p(ThemeSpace::GROUP)
             .child(div().flex_none().w(ThemeSize::BAR_ARTWORK))
+            // The button is placed by itself at the card's end, so that screen readers read it
+            // before the strip, after the words it is beside. A press on it is not a press on
+            // the card under it.
+            .child(
+                div()
+                    .absolute()
+                    .top(ThemeSpace::GROUP)
+                    .map(|button| match direction {
+                        TextDirection::LeftToRight => button.right(ThemeSpace::GROUP),
+                        TextDirection::RightToLeft => button.left(ThemeSpace::GROUP),
+                    })
+                    .occlude()
+                    .child(AnyView::from(self.play.clone()).cached(play_style)),
+            )
             .child(
                 div()
                     .flex_1()
@@ -138,13 +152,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
                     .pt(words_height - GpuiProgressStrip::HEIGHT)
                     .child(GpuiProgressStrip::cached(&self.strip)),
             )
-            // A press on the control is not a press on the card under it.
-            .child(
-                div()
-                    .flex_none()
-                    .occlude()
-                    .child(AnyView::from(self.play.clone()).cached(play_style)),
-            );
+            .child(div().flex_none().w(ThemeSize::HIT_TARGET));
         let columns = words_height.max(ThemeSize::BAR_ARTWORK).max(ThemeSize::HIT_TARGET);
         let shadow = css_shadow(theme.color(GpuiThemeColor::SHADOW), px(6.), px(12.), px(0.));
         div().w_full().flex_none().px(ThemeSpace::GROUP).pb(ThemeSpace::COMPACT).child(
