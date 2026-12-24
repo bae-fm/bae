@@ -503,6 +503,12 @@ pub fn cover_lightbox_select(interaction: &'static str) -> WorkBudget {
         .allow_draws(3, "GPUI draws the press, the drag and the release")
 }
 
+/// A press on a button of an import's banners, or on a line of the menu it opens.
+#[cfg(debug_assertions)]
+pub fn import_banner_press(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+}
+
 /// A press on a button of the cover sheet that writes nothing to wait for.
 #[cfg(debug_assertions)]
 pub fn cover_press(interaction: &'static str) -> WorkBudget {

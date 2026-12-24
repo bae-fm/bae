@@ -5,6 +5,7 @@ mod gpui_album_change_cover;
 mod gpui_cover_gallery;
 mod gpui_cover_preview;
 mod gpui_cover_tile;
+mod import_confirmation_banners;
 
 use std::{rc::Rc, sync::Arc};
 
@@ -19,6 +20,9 @@ pub use gpui_album_change_cover::{CoverSheetParts, GpuiAlbumChangeCover};
 pub use gpui_cover_gallery::{CoverActions, GpuiCoverGallery};
 pub use gpui_cover_preview::{CoverPreviewFocus, CoverSteps, GpuiCoverPreview};
 pub use gpui_cover_tile::GpuiCoverTile;
+pub use import_confirmation_banners::{
+    ImportBannersFocus, ImportConfirmationBanners, ViewInLibrary,
+};
 
 /// What the cover views read and draw with, and where their failures show.
 pub struct CoverServices<H> {

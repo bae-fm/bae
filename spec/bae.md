@@ -3603,10 +3603,16 @@ Ana clicks Import. bae:
    the album the records name or a new one. Re-identifying a library
    release files it the same way. The "already in your library" banner
    names every album holding the release, or another release of its album:
-   those holding the release first, then oldest first. The banner and the
+   those holding the release first, then oldest first. Its *View in library*
+   opens the album, or, where the banner names several, a menu of their titles.
+   The banner that names the release is a warning and the one that names
+   another release of its album is a note. The banner and the
    *In library* labels change as the library gains and loses releases. bae
    stores no library status with an identify verdict or a search result, in flight or
-   stored.
+   stored. A folder's pane also says why its last import failed, with *Retry*,
+   which is off while the person cannot edit, and, where the failure has
+   causes, *Details*. The pane shows that stored failure before one of the import
+   that runs, and shows an error of its own beside it.
 7. **Writes everything in one transaction**, from the draft as it stands, read
    from no source again: the album; the release, with a fresh random id, and
    this device's record of the folder's hash it read (§2.7); its tracks, files, segments, scrub points, credits, roles, works, records,
