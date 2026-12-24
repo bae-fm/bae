@@ -11,6 +11,12 @@
         private let listsNothingReads = CallLog<FakeCastListsNothing>()
         /// How many times casting stopped, which ends a cast still connecting.
         private let stops = Recorded(0)
+        /// The codes each receiver asks for while a cast to it connects, in
+        /// order, keyed by the receiver's id.
+        private let codeRequests =
+            Recorded<[String: [BridgeAirPlayCodeRequest]]>([:])
+        /// The codes the person entered for those requests, in order.
+        let codesEntered = CallLog<String>()
 
         private let onCastEnabled: @Sendable (Bool) -> Void
         private let onCastTranscodeFormat:
@@ -40,6 +46,13 @@
             seedReceivers(listed)
             for read in receiverReads.all { read.owe(listed) }
             for read in listsNothingReads.all { read.owe(listed.isEmpty) }
+        }
+
+        func seedCodeRequests(
+            _ requests: [BridgeAirPlayCodeRequest],
+            of deviceId: String
+        ) {
+            codeRequests.change { $0[deviceId] = requests }
         }
 
         func owePlaybackIfCasting() {
@@ -100,8 +113,19 @@
             return read
         }
 
-        func castTo(deviceId: String) async throws {
+        /// Asks `prompt` for each code the receiver wants, then waits in the
+        /// line to cast to it.
+        func castTo(
+            deviceId: String,
+            prompt: any AirPlayCodePromptCallback
+        ) async throws {
             let stopsAtStart = stops.value
+            for request in codeRequests.value[deviceId] ?? [] {
+                switch await prompt.code(request: request) {
+                case .entered(let code): codesEntered.record(code)
+                case .cancelled: throw BridgeError.Cancelled
+                }
+            }
             try await line.write(.castTo, deviceId) {
                 guard stops.value == stopsAtStart else {
                     throw BridgeError.Cancelled

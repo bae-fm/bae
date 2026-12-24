@@ -282,7 +282,7 @@
             deviceId: String,
             prompt: any AirPlayCodePromptCallback
         ) async throws {
-            try await casting.castTo(deviceId: deviceId)
+            try await casting.castTo(deviceId: deviceId, prompt: prompt)
         }
 
         public override func subscribeQueueStatus() -> QueueStatusSubscription {
@@ -376,6 +376,18 @@
         public func findCastReceivers(_ receivers: [BridgeListedCastReceiver]) {
             casting.findReceivers(receivers)
         }
+
+        /// The receiver `deviceId` asks for each of `requests`, in order,
+        /// while a cast to it connects.
+        public func seedAirPlayCodeRequests(
+            _ requests: [BridgeAirPlayCodeRequest],
+            of deviceId: String
+        ) {
+            casting.seedCodeRequests(requests, of: deviceId)
+        }
+
+        /// The codes the person entered for the receivers' requests, in order.
+        public var airPlayCodesEntered: [String] { casting.codesEntered.all }
 
         /// The view and count subscriptions can answer in either order.
         public func oweUpcomingCount(_ count: Int) {

@@ -4,6 +4,7 @@ bae_ios_swift_test_library(
     name = "baeAppTests",
     srcs = [
         "ActivitySheetTests.swift",
+        "AirPlayCodeInteractionTests.swift",
         "AlbumDetailOpensTests.swift",
         "AlbumGalleryFixture.swift",
         "AlbumPageFixture.swift",
@@ -126,6 +127,7 @@ bae_ios_swift_test_library(
         "WorkBudgets+OpenWorkFromSearch.swift",
         "WorkBudgets+OpenWorkPart.swift",
         "WorkBudgets+OpenWorkRelease.swift",
+        "WorkBudgets+PairAirPlayCode.swift",
         "WorkBudgets+PeopleFlows.swift",
         "WorkBudgets+PickAlbumPicture.swift",
         "WorkBudgets+PickAlbumRelease.swift",

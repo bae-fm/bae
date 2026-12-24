@@ -8339,8 +8339,8 @@ PIN.
 
 A receiver can ask for a PIN and then a password while bae connects to it once,
 as an AirPlay 1 receiver with device verification and a password does. On a
-Mac, Windows and Linux the password's field then starts empty and takes the
-keyboard.
+Mac, an iPhone, Windows and Linux the password's field then starts empty and
+takes the keyboard.
 
 A wrong code keeps the sheet open and preserves the typed digits. The
 sheet says "That PIN did not match." and "Enter the PIN it shows now.",

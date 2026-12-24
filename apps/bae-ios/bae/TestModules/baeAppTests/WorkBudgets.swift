@@ -94,6 +94,11 @@ enum Interaction: Hashable {
     case openTrackMenu
     /// A tap on the full player's Play on… opens the Play on sheet.
     case openPlayOn
+    /// A tap on Pair with a PIN, after which the AirPlay receiver asks for a
+    /// password.
+    case pairAirPlayPinThenPassword
+    /// A tap on Pair with a PIN that the AirPlay receiver refuses.
+    case pairAirPlayRefusedPin
     /// A tap on the full player's Queue opens the queue sheet.
     case openQueue
     /// A tap on a queue row skips to its track.
@@ -562,6 +567,7 @@ enum WorkBudgets: WorkBudgetTable {
             openPersonNameSourcesExceptions,
             openPersonPicturesExceptions,
             openPlayedAlbumExceptions,
+            pairAirPlayCodeExceptions,
             readInviteExceptions,
             joinLibraryExceptions,
             acknowledgeEndedInviteExceptions,

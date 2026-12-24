@@ -15,26 +15,51 @@ struct IosPlaybackCastPin: View {
     private var countsBody
 
     let sheet: CastStart.CodeSheet
+    let typed: String
+
+    /// The sheet asking `sheet`'s code, with `typed` already in its field,
+    /// as a shot draws the board's field.
+    init(sheet: CastStart.CodeSheet, typed: String = "") {
+        self.sheet = sheet
+        self.typed = typed
+    }
+
+    var body: some View {
+        IosPlaybackCastCodeEntry(sheet: sheet, typed: typed)
+            // One cast's sheet stays open across its requests, so each kind of
+            // code gets a field and state of its own.
+            .id(sheet.request.code)
+            .presentationDetents([.medium])
+            .interactiveDismissDisabled()
+            .countsLayout(countsBody)
+    }
+}
+
+/// What the sheet shows while the receiver asks for one kind of code, with
+/// what the person typed for it.
+private struct IosPlaybackCastCodeEntry: View {
+    @CountsBody(IosPlaybackCastCodeEntry.self)
+    private var countsBody
+
+    let sheet: CastStart.CodeSheet
 
     @Environment(CastStart.self)
     private var castStart
-    /// The code as typed, which stays through a wrong code. Kept in memory
-    /// only: a password never goes into saved state.
+    /// The code as typed, which stays through a refused code of the same
+    /// kind. Kept in memory only: a password never goes into saved state.
     @State
     private var code: String
     /// Whether the person edited the code since core last asked, which
     /// hides core's line about the code it refused.
     @State
     private var editedSinceAsked = false
-    /// The sheet gives its code field the keyboard when it opens.
+    /// The sheet gives its code field the keyboard when the field shows.
     @FocusState
     private var pinFocused: Bool
     @FocusState
     private var passwordFocused: Bool
 
-    /// The sheet asking `sheet`'s code, with `typed` already in its field,
-    /// as a shot draws the board's field.
-    init(sheet: CastStart.CodeSheet, typed: String = "") {
+    init(sheet: CastStart.CodeSheet, typed: String) {
         self.sheet = sheet
         self._code = State(initialValue: typed)
     }
@@ -54,8 +79,6 @@ struct IosPlaybackCastPin: View {
                 field
             }
         }
-        .presentationDetents([.medium])
-        .interactiveDismissDisabled()
         .onChange(of: sheet) { editedSinceAsked = false }
         .countsLayout(countsBody)
     }
@@ -150,7 +173,10 @@ private struct CastCodeSheetModifier: ViewModifier {
                 set: { if $0 == nil { castStart.cancelCode() } }
             )
         ) { sheet in
+            // The sheet pairs through the start that asks, which its content
+            // does not take from the presenter's environment on its own.
             IosPlaybackCastPin(sheet: sheet)
+                .environment(castStart)
         }
     }
 }
