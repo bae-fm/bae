@@ -119,8 +119,10 @@ fn until_selected(
 }
 
 /// Run `save` while the test pulls the view and the selection as the app does,
-/// which a save that changes them waits for. Answers what `save` answered and
-/// the last view value taken meanwhile.
+/// which a save that changes them waits for. Each read has a pull loop of its
+/// own: dropping a `next` can lose the value its task already took, so an
+/// answer of one read must not drop the other's. Answers what `save` answered
+/// and the last view value taken meanwhile.
 fn saved<T>(
     handle: &TestImport,
     window: &Arc<ImportListViewSubscription>,
@@ -128,13 +130,12 @@ fn saved<T>(
     save: impl std::future::Future<Output = T>,
 ) -> (T, Option<BridgeImportListWindow>) {
     let changes = handle.library.store().undelivered_changes();
-    let (answer, pulled) = handle.runtime.block_on(changes.save_while_pulling(save, || async {
-        tokio::select! {
-            value = window.clone().next() => value.map(Some),
-            value = selection.clone().next() => value.map(|_| None),
-        }
-    }));
-    (answer, pulled.into_iter().flatten().last())
+    let ((answer, mut shown), _) =
+        handle.runtime.block_on(changes.save_while_pulling(
+            changes.save_while_pulling(save, || window.clone().next()),
+            || selection.clone().next(),
+        ));
+    (answer, shown.pop())
 }
 
 /// Combining the selected releases answers with the release it makes, and
