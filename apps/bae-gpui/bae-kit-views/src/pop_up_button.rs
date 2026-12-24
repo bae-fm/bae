@@ -43,12 +43,14 @@ impl RenderOnce for GpuiPopUpButton {
         let inset = if self.native { NATIVE_INSET } else { px(0.) };
         let button = PopUpButtonFace {
             control: self.control,
-            value: self.value,
-            native: self.native,
-            width: self.width,
+            face: PopUpFace {
+                value: self.value,
+                native: self.native,
+                width: self.width,
+                direction: self.stack.read(cx).direction(cx),
+                theme: self.theme,
+            },
             expanded: opener.is_open(cx),
-            direction: self.stack.read(cx).direction(cx),
-            theme: self.theme,
         }
         .element(
             move |window, cx| {
@@ -80,37 +82,28 @@ impl RenderOnce for GpuiPopUpButton {
 pub struct PopUpButtonFace {
     /// Its label names what the pop-up chooses.
     pub control: Control,
-    pub value: SharedString,
-    /// The filled button of the Save as sheet.
-    pub native: bool,
-    pub width: Option<Pixels>,
+    pub face: PopUpFace,
     /// Whether the menu it opens is open.
     pub expanded: bool,
-    pub direction: TextDirection,
-    pub theme: GpuiTheme,
 }
 
 impl PopUpButtonFace {
     /// The button, which runs `press` when the person presses it.
     pub fn element(self, press: impl Fn(&mut Window, &mut App) + 'static, cx: &App) -> AnyElement {
-        let face = PopUpFace {
-            value: self.value.clone(),
-            native: self.native,
-            width: self.width,
-            direction: self.direction,
-            theme: self.theme,
-        };
-        let view = face
+        let PopUpFace { value, theme, .. } = &self.face;
+        let (value, theme) = (value.clone(), *theme);
+        let view = self
+            .face
             .element(cx)
             .when(!self.control.enabled, |view| view.opacity(GpuiButton::disabled_opacity()));
         let view = self
             .control
-            .element(view, Role::ComboBox, self.theme)
-            .aria_value(self.value.clone())
+            .element(view, Role::ComboBox, theme)
+            .aria_value(value.clone())
             .aria_expanded(self.expanded);
         let mut semantics = Semantics::new(ShotRole::Popup, "combobox");
         semantics.label = Some(self.control.label.to_string());
-        semantics.value = Some(self.value.to_string());
+        semantics.value = Some(value.to_string());
         semantics.enabled = self.control.enabled;
         let button = self.control.action(view, false, press);
         shot_button(button.menu(true), semantics, &self.control.focus, cx).into_any_element()
@@ -118,8 +111,9 @@ impl PopUpButtonFace {
 }
 
 /// The look of a pop-up button, apart from what it does.
-struct PopUpFace {
+pub struct PopUpFace {
     pub value: SharedString,
+    /// The filled button of the Save as sheet.
     pub native: bool,
     pub width: Option<Pixels>,
     pub direction: TextDirection,

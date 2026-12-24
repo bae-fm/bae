@@ -1,7 +1,8 @@
 use std::collections::{BTreeMap, HashMap};
 
 use bae_bridge_people::{
-    BridgeLanguageTextEdit, BridgeNameChange, BridgeNameEdit, BridgePersonEdit,
+    bridge_person_edit_is_savable, BridgeLanguageTextEdit, BridgeNameChange, BridgeNameEdit,
+    BridgePersonEdit,
 };
 
 /// The editor's pending changes, independent of the fields its live reads show.
@@ -62,5 +63,10 @@ impl PersonEditDraft {
             added_names: self.added_names.clone(),
             texts,
         })
+    }
+
+    /// Whether core takes what Save sends: it refuses a name with no words.
+    pub fn is_savable(&self) -> bool {
+        self.edit().is_none_or(bridge_person_edit_is_savable)
     }
 }

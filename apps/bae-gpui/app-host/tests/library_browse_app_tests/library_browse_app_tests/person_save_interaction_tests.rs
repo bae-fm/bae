@@ -48,6 +48,23 @@ fn a_draft_with_no_change_sends_no_call(cx: &mut TestAppContext) {
     stage.close();
 }
 
+/// Core refuses an edit with a blank name whole, so *Save* is off while a name is cleared.
+#[gpui::test]
+fn save_is_off_while_an_other_name_is_blank(cx: &mut TestAppContext) {
+    let mut stage = PersonStage::open(editor_fixtures(), cx);
+    open_editor(&mut stage, cx);
+    stage.window.click("person-other-name-m quill");
+    stage.window.shortcut("ctrl-a");
+    stage.window.shortcut("backspace");
+    stage.settle(cx);
+
+    stage.press(Role::Button, "Save", cx);
+
+    assert!(stage.calls("edit_person").is_empty());
+    assert!(editing(&mut stage));
+    stage.close();
+}
+
 #[gpui::test]
 fn a_save_that_fails_keeps_the_draft_and_works_again(cx: &mut TestAppContext) {
     let mut stage = editor_with_an_added_name(cx);

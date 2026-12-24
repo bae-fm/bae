@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::{text_direction::TextDirection, BridgePersonSource};
 use bae_gpui_bae_kit_services::{SourceMenuLine, SourceMenuModel, SourceMenuRow};
-use bae_gpui_bae_kit_views::{control::Control, MenuKind, PopUpButtonFace};
+use bae_gpui_bae_kit_views::{control::Control, MenuKind, PopUpButtonFace, PopUpFace};
 use bae_gpui_library_browse::{source_menu_lines, GpuiSourceField, PersonField};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, px, AnyElement, App, ParentElement, Pixels, Styled, Window};
@@ -46,12 +46,14 @@ fn pop_up(value: &'static str, open: bool, window: &mut Window, cx: &mut App) ->
     let focus = focus.read(cx).clone();
     PopUpButtonFace {
         control: Control::new("source", "Source", &focus),
-        value: value.into(),
-        native: false,
-        width: None,
+        face: PopUpFace {
+            value: value.into(),
+            native: false,
+            width: None,
+            direction: TextDirection::LeftToRight,
+            theme: BaeShotLook::COMPONENT.theme(),
+        },
         expanded: open,
-        direction: TextDirection::LeftToRight,
-        theme: BaeShotLook::COMPONENT.theme(),
     }
     .element(|_, _| {}, cx)
 }

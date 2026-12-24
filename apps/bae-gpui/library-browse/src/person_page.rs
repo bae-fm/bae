@@ -1,10 +1,9 @@
 use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    diagnostics,
     text_direction::TextDirection,
     theme::{GpuiThemeColor, ThemeSpace},
-    BridgeError, BridgeErrorCategory, BridgePersonSectionKind,
+    BridgeError, BridgePersonSectionKind,
 };
 use bae_gpui_bae_kit_services::ImageCore;
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, VirtualRows, VisiblePositions};
@@ -312,7 +311,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
     pub(crate) fn edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let head = self.shown.head.clone();
         if head.read(cx).value().is_none() {
-            return self.person_disappeared(cx);
+            return self.services.person_disappeared(self.window, cx);
         }
         let (services, person_id) = (self.services.clone(), self.shown.person_id.clone());
         GpuiLibraryPersonEdit::present(services, person_id, head, window, cx);
@@ -325,18 +324,9 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
             person_id: head.person_id.clone(),
             name: head.name.clone(),
         }) else {
-            return self.person_disappeared(cx);
+            return self.services.person_disappeared(self.window, cx);
         };
         (self.actions.merge)(person, window, cx);
-    }
-
-    fn person_disappeared(&mut self, cx: &mut Context<Self>) {
-        diagnostics::warn_person_gone();
-        let error = BridgeError::diagnostic(
-            BridgeErrorCategory::ChangedMeanwhile,
-            "The person disappeared while the menu was open.",
-        );
-        self.services.pictures.show_error(self.window, &error, cx);
     }
 
     /// Read the width the card takes, after layout.

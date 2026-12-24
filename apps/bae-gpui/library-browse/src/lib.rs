@@ -1,6 +1,6 @@
 //! The artists and composers lists, the person and work pages, and the merge of two people.
 
-use bae_gpui_bae_kit::{bridge_words::DisplayError, diagnostics};
+use bae_gpui_bae_kit::{bridge_words::DisplayError, diagnostics, BridgeError, BridgeErrorCategory};
 use bae_gpui_bae_kit_services::{
     ImageCore, PersonEditorReads, PersonReads, PersonSources, PersonWrites,
 };
@@ -119,6 +119,17 @@ impl<S, H: ImageCore> LibraryPageServices<S, H> {
 }
 
 impl<S, H: ImageCore> LibraryPageServices<S, H> {
+    /// The library stopped holding the person between a draw and the action on them: log it, and
+    /// say so in `window`'s alert.
+    fn person_disappeared(&self, window: WindowId, cx: &mut App) {
+        diagnostics::warn_person_gone();
+        let error = BridgeError::diagnostic(
+            BridgeErrorCategory::ChangedMeanwhile,
+            "The person disappeared before the action on them.",
+        );
+        self.pictures.show_error(window, &error, cx);
+    }
+
     /// What says in a window's alert that a link did not open.
     fn link_failure_alert(&self) -> impl Fn(WindowId, WebLinkError, &mut App) + 'static {
         let (ui, strings) = (self.pictures.ui().clone(), self.pictures.strings().clone());

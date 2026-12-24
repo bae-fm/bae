@@ -28,8 +28,9 @@ use crate::{
 };
 
 /// The sheet's size in a window that holds it.
-const WIDTH: Pixels = px(1100.);
-const HEIGHT: Pixels = px(760.);
+/// The size the sections take in a window that has room for it.
+pub const PICTURE_SECTIONS_WIDTH: Pixels = px(1100.);
+pub const PICTURE_SECTIONS_HEIGHT: Pixels = px(760.);
 /// The side of a tile, kept or from a source.
 const TILE: Pixels = px(112.);
 /// How far past the view the list lays out rows.
@@ -451,7 +452,7 @@ where
         ViewWorkCounter::render(window, cx);
         let theme = self.services.theme.read(cx).theme();
         let viewport = window.viewport_size();
-        let width = WIDTH.min(viewport.width);
+        let width = PICTURE_SECTIONS_WIDTH.min(viewport.width);
         // Tiles keep their size, so a narrower sheet has fewer of them to a row.
         let across = width - COLUMN - ThemeSpace::SECTION * 2.;
         let columns = ((across + ThemeSpace::EDGE) / (TILE + ThemeSpace::EDGE)).floor() as usize;
@@ -460,7 +461,7 @@ where
         let loaded = self.kept.read(cx).pictures().is_some();
         let header = self.header(theme, cx);
         // A sheet that a short window makes shorter keeps the sections inside it.
-        let height = HEIGHT.min(viewport.height);
+        let height = PICTURE_SECTIONS_HEIGHT.min(viewport.height);
         div().w(width).h(height).max_h_full().flex().flex_col().child(header).child(
             div().flex_1().min_h_0().flex().when(loaded, |body| {
                 body.child(

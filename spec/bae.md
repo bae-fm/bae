@@ -1551,7 +1551,8 @@ again. The editor has no *Edited* choice and no note that a source has changed.
 The write holds only what the person changed, so a field they left alone stays
 as the library holds it. On Windows and Linux, the editor keeps pending changes
 while the library updates its fields. If saving fails, the editor shows the
-failure and keeps those changes. A bio keeps its source unless the person picks another
+failure and keeps those changes. On iOS, Windows and Linux, **Save** is off
+while a name is blank. A bio keeps its source unless the person picks another
 source's, so every bio has the source it came from, and bae refuses a new bio
 from no source. On the Mac, Windows and Linux, closing the editor leaves a save
 running, and one that fails after the editor closed shows why in an alert.
@@ -1566,27 +1567,31 @@ person links to. The other names section lists each name in a field with
 **Remove** in red with no border. A name the artist and an artist merged into
 it both have is listed once, and renaming or removing it changes every
 credit that prints it. Adding a name the person already goes by adds nothing.
-A linked record opens its catalog page and
-can't be removed here: a line says a wrong link comes from a release's credit,
-to be fixed on Discogs or MusicBrainz. On Android, when no app on the device
-opens a record's page, the editor says so under the records. A person links at most one record in each
-catalog, so the editor offers **Link <catalog>…** only for a catalog with none
-yet (core says which, with the person's head); it searches that catalog for the person's name and lists each match with
-what the catalog says about it, and picking one links it and looks the person
-up (above, "A person's data"). On a Mac, Windows and Linux the Link sheet opens
-over the editor, which stays open beneath it with what the person typed. There
-the sheet's name field starts with the person's name, pressing Return in it
-searches for the name the field then has, and a link that fails keeps the sheet
-open and shows why in an alert. The sheet selects the best match when the
-matches load, so Link links it unless the person picks another, and a link that
-succeeds closes the sheet. While it searches,
-the list shows that it is loading; Discogs without a stored key shows that it
-needs the key, and a catalog bae can't reach shows that bae can't reach it,
-each in the list's place. Another person who already links that record merges with this one, because one
-id is one artist; the page keeps the name of the person with the smaller id. A page lists
-the records its person links, each opening its catalog page. The new name is the
-artist's own, so every credit that prints the artist's own name prints the new
-one. A new name that folds to the old one keeps the artist's sort name; any other
+A linked record opens its catalog page and can't be removed here: a line says a
+wrong link comes from a release's credit, to be fixed on Discogs or
+MusicBrainz. On Android, when no app on the device opens a record's page, the
+editor says so under the records, and on Windows and Linux the window's alert
+says that the browser did not open it. A person links at most one record in
+each catalog, so the editor offers **Link <catalog>…** only for a catalog with
+none yet (core says which, with the person's head); it searches that catalog
+for the person's name and lists each match with what the catalog says about it,
+and picking one links it and looks the person up (above, "A person's data"). On
+a Mac, Windows and Linux the Link sheet opens over the editor, which stays open
+beneath it with what the person typed. There the sheet's name field starts with
+the person's name, pressing Return in it searches for the name the field then
+has, and a link that fails keeps the sheet open and shows why in an alert. The
+sheet selects the best match when the matches load, so Link links it unless the
+person picks another, and a link that succeeds closes the sheet. On Windows and
+Linux, closing the sheet leaves a link running, and one that fails after the
+sheet closed shows why in an alert. While it searches, the list shows that it
+is loading; Discogs without a stored key shows that it needs the key, and a
+catalog bae can't reach shows that bae can't reach it, each in the list's
+place. Another person who already links that record merges with this one,
+because one id is one artist; the page keeps the name of the person with the
+smaller id. A page lists the records its person links, each opening its catalog
+page. The new name is the artist's own, so every credit that prints the
+artist's own name prints the new one.
+A new name that folds to the old one keeps the artist's sort name; any other
 new name drops it, because a sort name sorts the name it was made for.
 Editing an artist deleted or merged away meanwhile is refused, and so is an
 edit that renames or removes another name that is no longer there.

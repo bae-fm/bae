@@ -98,6 +98,30 @@ fn a_change_of_language_leaves_a_late_source_answer_unshown(cx: &mut TestAppCont
     stage.close();
 }
 
+/// The bio menu is opened before the Swedish text has arrived, and lists the Swedish sources once
+/// that text does.
+#[gpui::test]
+fn an_open_menu_asks_the_sources_of_the_language_that_arrives(cx: &mut TestAppContext) {
+    let mut fixtures = editor_fixtures();
+    let english = bio_menus(BridgePersonSource::Wikipedia, "An English choice.");
+    fixtures.editor.menus.set((PERSON.into(), None), vec![Ok(english)]);
+    let swedish = bio_menus(BridgePersonSource::Wikipedia, "Ett svenskt val.");
+    fixtures.editor.menus.set((PERSON.into(), Some("sv".into())), vec![Ok(swedish)]);
+    let mut stage = PersonStage::open(fixtures, cx);
+    open_editor(&mut stage, cx);
+
+    // The library answers as the screen settles, so these clicks come before the Swedish text.
+    let svenska = stage.control(Role::Radio, "Svenska");
+    stage.window.visual.simulate_click(svenska, Default::default());
+    let pop_up = stage.control(Role::Text, "Wikipedia");
+    stage.window.visual.simulate_click(pop_up, Default::default());
+    stage.settle(cx);
+
+    assert!(shows(&mut stage, "Ett svenskt val."), "{:?}", stage.words());
+    assert!(!shows(&mut stage, "An English choice."), "{:?}", stage.words());
+    stage.close();
+}
+
 #[gpui::test]
 fn a_picked_source_fills_the_field_and_is_saved_with_it(cx: &mut TestAppContext) {
     let mut fixtures = editor_fixtures();

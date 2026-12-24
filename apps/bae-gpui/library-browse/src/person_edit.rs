@@ -22,7 +22,9 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::{
     GpuiModalHeader, GpuiSegmentedControl, GpuiSheet, GpuiSheetFooter, Segment, SheetLayout,
 };
-use bae_gpui_picture_gallery::{GpuiPictureSections, KeptPictures};
+use bae_gpui_picture_gallery::{
+    GpuiPictureSections, KeptPictures, PICTURE_SECTIONS_HEIGHT, PICTURE_SECTIONS_WIDTH,
+};
 use gpui::{
     div, px, AnyElement, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
     IntoElement, ParentElement, Pixels, Render, SharedString, StatefulInteractiveElement, Styled,
@@ -44,9 +46,6 @@ use crate::{
 
 const WIDTH: Pixels = px(900.);
 const HEIGHT: Pixels = px(720.);
-/// The size of the sheet of the sources' pictures.
-const PICTURES_WIDTH: Pixels = px(1100.);
-const PICTURES_HEIGHT: Pixels = px(760.);
 
 /// The editor of one person: their pictures, name, other names, and the bio and links of each
 /// library language. Save writes what the person changed in one write, which runs on after the
@@ -105,8 +104,8 @@ impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
             (services.pictures.theme().clone(), services.pictures.strings().clone());
         let other_names =
             cx.new(|cx| GpuiOtherNames::new(String::new(), theme, strings, window, cx));
-        cx.subscribe(&other_names, |editor, _, change: &OtherNameChange, _| {
-            editor.change_name(change)
+        cx.subscribe(&other_names, |editor, _, change: &OtherNameChange, cx| {
+            editor.change_name(change, cx)
         })
         .detach();
         let kept = cx.new(|cx| KeptPictures::new(&services.pictures, &person_id, window, cx));
@@ -128,10 +127,8 @@ impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
             let (pictures, stack) = (services.pictures.clone(), services.stack.clone());
             let id = person_id.clone();
             let menu = cx.new(|cx| GpuiSourceFieldMenu::new(field, id, pictures, stack, cx));
-            cx.subscribe(&menu, move |editor, _, picked: &SourcePicked, cx| {
-                editor.pick(field, picked, cx)
-            })
-            .detach();
+            cx.subscribe(&menu, |editor, _, picked: &SourcePicked, cx| editor.pick(picked, cx))
+                .detach();
             menu
         };
         let (name, bio, links) =
@@ -162,7 +159,9 @@ impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
 
     /// Open the sheet of the sources' pictures over the editor.
     fn browse_pictures(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(head) = self.head.read(cx).value() else { return };
+        let Some(head) = self.head.read(cx).value() else {
+            return self.services.person_disappeared(window.window_handle().window_id(), cx);
+        };
         let person_name = head.name.clone();
         let presented = Rc::new(Cell::new(None));
         let close = {
@@ -198,8 +197,11 @@ impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
         let face: SheetFace = Rc::new(move |covered, _, cx| {
             let name = text!(strings.read(cx), Localizable, "Pictures").into_owned();
             GpuiSheet {
-                width: PICTURES_WIDTH,
-                layout: SheetLayout::Fixed { height: PICTURES_HEIGHT, name: Some(name.into()) },
+                width: PICTURE_SECTIONS_WIDTH,
+                layout: SheetLayout::Fixed {
+                    height: PICTURE_SECTIONS_HEIGHT,
+                    name: Some(name.into()),
+                },
                 content: sections.clone().into_any_element(),
                 footer: None,
                 theme: theme.read(cx).theme(),
@@ -221,11 +223,16 @@ impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
         self.other_names.update(cx, |list, cx| list.follow(&names, changes, window, cx));
     }
 
-    fn change_name(&mut self, change: &OtherNameChange) {
+    fn change_name(&mut self, change: &OtherNameChange, cx: &mut Context<Self>) {
+        let was_savable = self.draft.is_savable();
         match change {
             OtherNameChange::Renamed { key, name } => self.draft.rename(key.clone(), name.clone()),
             OtherNameChange::Removed { key } => self.draft.remove(key.clone()),
             OtherNameChange::Added(names) => self.draft.added_names = names.clone(),
+        }
+        // *Save* is all the editor draws from the names.
+        if self.draft.is_savable() != was_savable {
+            cx.notify();
         }
     }
 
@@ -281,39 +288,39 @@ impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
         }
     }
 
-    /// Fill `field` with the value the person picked from a source.
-    fn pick(&mut self, field: PersonField, picked: &SourcePicked, cx: &mut Context<Self>) {
+    /// Fill a field with the value the person picked from a source.
+    fn pick(&mut self, picked: &SourcePicked, cx: &mut Context<Self>) {
         let Some((_, text)) = &self.text else { return };
         let (language, source) = (text.language.clone(), picked.source);
-        match (field, picked.value.clone()) {
-            (PersonField::Name, SourceValue::Text(name)) => {
+        match picked.value.clone() {
+            SourceValue::Name(name) => {
                 self.draft.name = Some(BridgeNameEdit { name, source: Some(source) });
             }
-            (PersonField::Bio, SourceValue::Text(text)) => {
+            SourceValue::Bio(text) => {
                 self.draft.text(language).bio = Some(BridgeBioEdit { text, picked: Some(source) });
             }
-            (PersonField::Links, SourceValue::Links(urls)) => {
+            SourceValue::Links(urls) => {
                 self.draft.text(language).links =
                     Some(BridgeLinksEdit { urls, source: Some(source) });
-            }
-            (PersonField::Name | PersonField::Bio, SourceValue::Links(_))
-            | (PersonField::Links, SourceValue::Text(_)) => {
-                unreachable!("a field's menu picks the field's kind of value")
             }
         }
         self.follow_fields(cx);
         cx.notify();
     }
 
-    /// Whether the editor has the person and their text, which Save writes from.
-    fn ready(&self, cx: &App) -> bool {
-        self.head.read(cx).value().is_some() && self.text.is_some()
+    /// Whether *Save* is on: the editor has the person and their text, which Save writes from,
+    /// no save is running, and core takes what the person changed.
+    fn can_save(&self, cx: &App) -> bool {
+        self.head.read(cx).value().is_some()
+            && self.text.is_some()
+            && !self.saving
+            && self.draft.is_savable()
     }
 
     /// Write what the person changed and close. A write that fails keeps the editor and what
     /// they changed, and shows why, also after the editor closed.
     fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.saving || !self.ready(cx) {
+        if !self.can_save(cx) {
             return;
         }
         if self.draft.edit().is_none() {
@@ -364,7 +371,9 @@ impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(head) = self.head.read(cx).value() else { return };
+        let Some(head) = self.head.read(cx).value() else {
+            return self.services.person_disappeared(window.window_handle().window_id(), cx);
+        };
         let person_name = head.name.clone();
         GpuiLibraryPersonLink::present(
             self.services.pictures.clone(),
@@ -519,7 +528,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
                 text!(strings, Localizable, "Save").into_owned(),
                 &self.save,
             )
-            .enabled(self.ready(cx) && !self.saving),
+            .enabled(self.can_save(cx)),
             theme,
             ButtonAction::Default,
             move |window, cx| {
