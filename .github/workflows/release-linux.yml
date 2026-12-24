@@ -212,18 +212,21 @@ jobs:
         path: bae-linux-library-sources.tar
         retention-days: 30
 
+    # The copies of the app's folders are outside the checkout: Bazel reads each
+    # file of the checkout, and its next query would refuse the licence texts.
     - name: Package the app
       run: |
         # cquery prints each output's path in Bazel's execution root.
         EXECROOT="$(bae-bazel info execution_root)"
         # shellcheck disable=SC2086
         APP="$EXECROOT/$(bae-bazel cquery $BAZEL_FLAGS --output=files "$TARGET")"
-        mkdir -p "dist/$PRODUCT"
-        cp -RL "$APP/." "dist/$PRODUCT/"
-        chmod -R u+w "dist/$PRODUCT"
-        python3 scripts/check-bundled-libraries.py --platform linux-desktop "dist/$PRODUCT"
-        find "dist/$PRODUCT" -type f -printf '%s %P\n' | sort -rn
-        XZ_OPT=-9e tar -C dist --owner=0 --group=0 -cJf "$PRODUCT.tar.xz" "$PRODUCT"
+        FOLDER="$RUNNER_TEMP/dist/$PRODUCT"
+        mkdir -p "$FOLDER"
+        cp -RL "$APP/." "$FOLDER/"
+        chmod -R u+w "$FOLDER"
+        python3 scripts/check-bundled-libraries.py --platform linux-desktop "$FOLDER"
+        find "$FOLDER" -type f -printf '%s %P\n' | sort -rn
+        XZ_OPT=-9e tar -C "$RUNNER_TEMP/dist" --owner=0 --group=0 -cJf "$PRODUCT.tar.xz" "$PRODUCT"
         ls -l "$PRODUCT.tar.xz"
 
     # An artifact keeps neither links nor modes, and a tar file keeps both:
@@ -233,9 +236,9 @@ jobs:
         EXECROOT="$(bae-bazel info execution_root)"
         # shellcheck disable=SC2086
         APPDIR="$EXECROOT/$(bae-bazel cquery $BAZEL_FLAGS --output=files "$APPDIR_TARGET")"
-        mkdir -p "appdir/$EDITION.AppDir"
-        cp -R "$APPDIR/." "appdir/$EDITION.AppDir/"
-        tar -C appdir --owner=0 --group=0 -cf "$PRODUCT-appdir.tar" "$EDITION.AppDir"
+        mkdir -p "$RUNNER_TEMP/appdir/$EDITION.AppDir"
+        cp -R "$APPDIR/." "$RUNNER_TEMP/appdir/$EDITION.AppDir/"
+        tar -C "$RUNNER_TEMP/appdir" --owner=0 --group=0 -cf "$PRODUCT-appdir.tar" "$EDITION.AppDir"
 
     - name: Package the symbols
       if: matrix.edition == 'bae'
