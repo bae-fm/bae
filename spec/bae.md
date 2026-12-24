@@ -6555,7 +6555,9 @@ The sheet offers **Cancel invite** beside
 invite** comes under the code). On the Mac, Windows and Linux, closing the sheet
 leaves a cancel of the invite running, and one that fails after the sheet closed
 shows why in an alert. On a Mac, Escape closes the sheet as **Done** does, and
-the sheet keeps its code until it is gone. On Windows and Linux, an approval or
+the sheet keeps its code until it is gone. On a Mac, Windows and Linux, the
+sheet in each window follows its invite on its own, so closing one leaves a
+sheet in another window following it. On Windows and Linux, an approval or
 a decline runs on the same way, its failure in an alert titled *Approval failed*
 or *Decline failed*, and the sheet closes by itself once the invite ends or Dan
 starts joining. While the screen shows, this device syncs every 5 seconds instead

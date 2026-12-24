@@ -647,7 +647,7 @@ pub use device_cut_off_step::{
     confirm_device_cut_off_leaving_step, remove_device_leaving_step, DeviceCutOffRefusal,
     DeviceCutOffStep,
 };
-pub use membership_store::MembershipStore;
+pub use membership_store::{MembershipStore, ShownInvite};
 pub use settings_read::{SettingsAnswer, SettingsRead};
 
 mod activity_problems;

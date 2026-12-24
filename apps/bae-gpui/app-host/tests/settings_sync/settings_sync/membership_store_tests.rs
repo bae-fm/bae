@@ -330,24 +330,30 @@ fn the_waiting_request_leaves_out_the_closed_invites(cx: &mut TestAppContext) {
 #[gpui::test]
 fn an_invite_sheet_reads_its_invite(cx: &mut TestAppContext) {
     let test = StoreTest::shown(cx);
+    let sheet = cx.update(|cx| cx.new(|_| ()).entity_id());
     let shown = |test: &StoreTest, cx: &mut TestAppContext| {
         test.store.read_with(cx, |store, cx| {
-            let shown = store.invite().read(cx).as_ref()?;
+            let shown = store.invite(sheet)?.read(cx).as_ref()?;
             Some((shown.key.clone(), shown.value.as_ref().map(|invite| invite.id.clone())))
         })
     };
     test.members.publish_invites(vec![open("11")]);
-    test.update(cx, |store, cx| store.show_invite("11".into(), cx));
+    test.update(cx, |store, cx| {
+        store.show_invite(sheet, "11".into(), cx);
+    });
     assert_eq!(shown(&test, cx), Some(("11".into(), Some("11".into()))));
-    test.update(cx, |store, cx| store.hide_invite(cx));
+    test.update(cx, |store, cx| store.hide_invite(sheet, cx));
     assert_eq!(shown(&test, cx), None);
 }
 
 #[gpui::test]
 fn a_retry_that_cannot_start_an_invites_read_shows_why(cx: &mut TestAppContext) {
     let test = StoreTest::shown(cx);
+    let sheet = cx.update(|cx| cx.new(|_| ()).entity_id());
     test.members.publish_invites(vec![open("11")]);
-    test.update(cx, |store, cx| store.show_invite("11".into(), cx));
+    test.update(cx, |store, cx| {
+        store.show_invite(sheet, "11".into(), cx);
+    });
     test.store.read_with(cx, |store, cx| assert_eq!(*store.error().read(cx), None));
     let failure = BridgeError::internal("The invite cannot be read");
 

@@ -1,4 +1,9 @@
-use std::{collections::BTreeSet, future::Future, rc::Rc, sync::Arc};
+use std::{
+    collections::{BTreeSet, HashMap},
+    future::Future,
+    rc::Rc,
+    sync::Arc,
+};
 
 use bae_gpui_bae_kit::{
     diagnostics::report_bug, BridgeAddDeviceStatus, BridgeAdminChangePlace, BridgeAdminChanges,
@@ -8,11 +13,13 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_store::{
     Delivery, PulledValues, ScreenSubscription, SubscriptionEnd, UnansweredCount,
 };
-use gpui::{App, AppContext, Context, Entity};
+use gpui::{App, AppContext, Context, Entity, EntityId};
 
 use crate::{playback_store::write, AddDeviceFace, KeyedRead, MembershipReads, Shown};
 
 type AdminChangesRead = KeyedRead<BridgeAdminChangePlace, BridgeAdminChanges>;
+/// An invite sheet's read: the id it last answered for, and the invite, none once it has ended.
+pub type ShownInvite = Option<Shown<String, Option<BridgeInvite>>>;
 
 /// What a read of admin changes answered last, and why it failed last.
 type AdminChangesAnswers<'a> = (
@@ -38,7 +45,8 @@ pub struct MembershipStore<R> {
     person: KeyedRead<String, Option<BridgeLibraryMember>>,
     invite_entries: Entity<Vec<BridgeInviteEntry>>,
     waiting_request: KeyedRead<BTreeSet<String>, Option<BridgeInvite>>,
-    invite: KeyedRead<String, Option<BridgeInvite>>,
+    /// Each open invite sheet's read of its invite, by the sheet's entity.
+    invites: HashMap<EntityId, KeyedRead<String, Option<BridgeInvite>>>,
     /// The admin changes this device asked for that show with the library's name.
     library_admin_changes: AdminChangesRead,
     /// The admin changes that show on the page of People and devices that is open.
@@ -84,7 +92,7 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
             person: KeyedRead::new(cx),
             invite_entries: cx.new(|_| Vec::new()),
             waiting_request: KeyedRead::new(cx),
-            invite: KeyedRead::new(cx),
+            invites: HashMap::new(),
             library_admin_changes: KeyedRead::new(cx),
             page_admin_changes: KeyedRead::new(cx),
             error: cx.new(|_| None),
@@ -150,15 +158,19 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
         self.waiting_request.shown()
     }
 
-    /// The open invite whose sheet shows: no invite once it has ended.
-    pub fn invite(&self) -> &Entity<Option<Shown<String, Option<BridgeInvite>>>> {
-        self.invite.shown()
+    /// The open invite that the sheet `sheet` shows: no invite once it has ended. None once the
+    /// sheet's read is hidden.
+    pub fn invite(&self, sheet: EntityId) -> Option<&Entity<ShownInvite>> {
+        self.invites.get(&sheet).map(KeyedRead::shown)
     }
 
-    /// Why the open invite couldn't be read, until its read answers again: `invite` keeps what
+    /// Why the invite of the sheet `sheet` couldn't be read, until its read answers again: `invite` keeps what
     /// it last answered beside it.
-    pub fn invite_error(&self) -> &Entity<Option<Shown<String, BridgeError>>> {
-        self.invite.error()
+    pub fn invite_error(
+        &self,
+        sheet: EntityId,
+    ) -> Option<&Entity<Option<Shown<String, BridgeError>>>> {
+        self.invites.get(&sheet).map(KeyedRead::error)
     }
 
     pub fn error(&self) -> &Entity<Option<BridgeError>> {
@@ -195,8 +207,8 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
     }
 
     /// Read again after a read failed: each running read of the membership, the people, the
-    /// invites and what a page asked for by key is replaced, and the failure is cleared until a
-    /// read fails again.
+    /// invites, what a page asked for by key and each open sheet's invite is replaced, and the
+    /// failure is cleared until a read fails again.
     pub fn retry(&mut self, cx: &mut Context<Self>) {
         write(&self.error, None, cx);
         self.subscribe_members(cx);
@@ -209,8 +221,13 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
         if let Some(closed) = self.waiting_request.take_key() {
             self.show_waiting_request(closed, cx);
         }
-        if let Some(invite_id) = self.invite.take_key() {
-            self.show_invite(invite_id, cx);
+        let invites: Vec<_> = self
+            .invites
+            .iter_mut()
+            .filter_map(|(sheet, read)| Some((*sheet, read.take_key()?)))
+            .collect();
+        for (sheet, invite_id) in invites {
+            self.show_invite(sheet, invite_id, cx);
         }
         let places = [self.library_admin_changes.take_key(), self.page_admin_changes.take_key()];
         for place in places.into_iter().flatten() {
@@ -244,7 +261,6 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
         self.is_shown = false;
         self.hide_person(cx);
         self.hide_waiting_request(cx);
-        self.hide_invite(cx);
         self.invites_read = None;
         write(&self.invite_entries, Vec::new(), cx);
         drop(self.library_admin_changes.hide(cx));
@@ -368,20 +384,31 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
         }
     }
 
-    /// Read the open invite with the id `invite_id` while its sheet shows.
-    pub fn show_invite(&mut self, invite_id: String, cx: &mut Context<Self>) {
+    /// Read the open invite with the id `invite_id` for the sheet `sheet`, until `hide_invite`
+    /// ends that sheet's read. Returns what the read answers. Each sheet has its own read, so one
+    /// that closes leaves the others following their invites.
+    pub fn show_invite(
+        &mut self,
+        sheet: EntityId,
+        invite_id: String,
+        cx: &mut Context<Self>,
+    ) -> Entity<ShownInvite> {
+        let shown = self.invites.entry(sheet).or_insert_with(|| KeyedRead::new(cx)).shown().clone();
         let reads = self.reads.clone();
         self.show_keyed(
-            |store| &mut store.invite,
+            move |store| store.invites.get_mut(&sheet).expect("a hidden read hands on no answer"),
             invite_id,
             move |id| reads.invite(id.clone()),
             Self::fail_read,
             cx,
         );
+        shown
     }
 
-    pub fn hide_invite(&mut self, cx: &mut Context<Self>) {
-        drop(self.invite.hide(cx));
+    pub fn hide_invite(&mut self, sheet: EntityId, cx: &mut Context<Self>) {
+        if let Some(mut read) = self.invites.remove(&sheet) {
+            drop(read.hide(cx));
+        }
     }
 
     /// Have this device sync every few seconds until the hold is dropped: an invite's sheet keeps
@@ -454,7 +481,7 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
         ends.extend(self.following.take().map(|(_, mut read)| read.stop()));
         ends.push(self.person.stop());
         ends.push(self.waiting_request.stop());
-        ends.push(self.invite.stop());
+        ends.extend(self.invites.values_mut().map(KeyedRead::stop));
         ends.push(self.library_admin_changes.stop());
         ends.push(self.page_admin_changes.stop());
         ends

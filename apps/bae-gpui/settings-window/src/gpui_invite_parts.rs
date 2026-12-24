@@ -4,13 +4,13 @@ use bae_gpui_bae_kit::{
     bridge_words::DisplayError,
     strings::Strings,
     theme::{GpuiTheme, GpuiWindowTheme},
-    BridgeError, BridgeInvite, BugReporter,
+    BridgeError, BugReporter,
 };
-use bae_gpui_bae_kit_services::{MembershipReads, MembershipStore, Shown};
+use bae_gpui_bae_kit_services::{MembershipReads, MembershipStore, Shown, ShownInvite};
 use bae_gpui_bae_kit_store::{UnansweredCommand, UnansweredCount};
 use bae_gpui_bae_kit_views::{FailureNotice, NoticeLook, Presentations};
 use bae_gpui_services::ui_store::UiStore;
-use gpui::{AnyElement, App, Entity, FocusHandle, WeakEntity};
+use gpui::{AnyElement, App, Entity, EntityId, FocusHandle, WeakEntity};
 
 /// What the invitation sheets take from the window that opens them.
 pub struct GpuiInviteParts<S, R: MembershipReads> {
@@ -45,34 +45,41 @@ impl<S, R: MembershipReads + 'static> GpuiInviteParts<S, R> {
         self.unanswered.command()
     }
 
-    /// The read of the invite the code's sheet shows.
-    pub(crate) fn invite<'a>(&self, cx: &'a App) -> &'a Entity<ShownInvite> {
-        self.membership.read(cx).invite()
+    /// The read of the invite that the code's sheet `sheet` shows, until it is hidden.
+    pub(crate) fn invite<'a>(
+        &self,
+        sheet: EntityId,
+        cx: &'a App,
+    ) -> Option<&'a Entity<ShownInvite>> {
+        self.membership.read(cx).invite(sheet)
     }
 
     /// Why that read last failed.
     pub(crate) fn invite_error<'a>(
         &self,
+        sheet: EntityId,
         cx: &'a App,
-    ) -> &'a Entity<Option<Shown<String, BridgeError>>> {
-        self.membership.read(cx).invite_error()
+    ) -> Option<&'a Entity<Option<Shown<String, BridgeError>>>> {
+        self.membership.read(cx).invite_error(sheet)
     }
 
-    pub(crate) fn show_invite(&self, invite_id: String, cx: &mut App) {
-        self.membership.update(cx, |store, cx| store.show_invite(invite_id, cx));
+    pub(crate) fn show_invite(
+        &self,
+        sheet: EntityId,
+        invite_id: String,
+        cx: &mut App,
+    ) -> Entity<ShownInvite> {
+        self.membership.update(cx, |store, cx| store.show_invite(sheet, invite_id, cx))
     }
 
-    pub(crate) fn hide_invite(&self, cx: &mut App) {
-        self.membership.update(cx, |store, cx| store.hide_invite(cx));
+    pub(crate) fn hide_invite(&self, sheet: EntityId, cx: &mut App) {
+        self.membership.update(cx, |store, cx| store.hide_invite(sheet, cx));
     }
 
     pub(crate) fn hold_invite_screen_sync(&self, cx: &App) -> R::InviteHold {
         self.membership.read(cx).hold_invite_screen_sync()
     }
 }
-
-/// The invite's read: the id it last answered for, and the invite, none once it has ended.
-pub(crate) type ShownInvite = Option<Shown<String, Option<BridgeInvite>>>;
 
 /// A failure as a sheet states it: quietly, with *Details* for its causes.
 pub(crate) fn sheet_failure(

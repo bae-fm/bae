@@ -584,8 +584,28 @@ async fn a_request_after_the_sheet_closed_opens_nothing(_cx: &mut TestAppContext
     sheets.publish("A request arrives", 0, deciding());
 
     assert!(!sheets.sheet_is_open());
-    let membership = sheets.given.membership.clone();
-    assert!(sheets.app.cx.update(|cx| membership.read(cx).invite().read(cx).is_none()));
+    assert_eq!(sheets.calls("subscribe_invite.cancel").len(), 1);
+    sheets.finish();
+}
+
+#[gpui::test]
+async fn closing_one_code_leaves_the_others(_cx: &mut TestAppContext) {
+    let mut sheets = Sheets::show().await;
+    sheets.open_row(waiting());
+    let given = sheets.given.clone();
+    sheets.window.visual.update(|window, cx| given.open_code(INVITE.into(), window, cx));
+    sheets.app.settle().unwrap();
+    sheets.assert_held(2, 0);
+
+    sheets.press("invite-done", 0);
+
+    sheets.assert_held(2, 1);
+    sheets.publish("The request arrives", 1, deciding());
+    assert!(sheets.shows("Dan wants to join"));
+    sheets.window.shortcut("escape");
+    sheets.app.settle().unwrap();
+    assert!(!sheets.sheet_is_open());
+    sheets.assert_held(2, 2);
     sheets.finish();
 }
 

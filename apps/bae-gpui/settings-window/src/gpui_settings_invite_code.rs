@@ -21,8 +21,8 @@ use bae_gpui_components::{GpuiSheet, GpuiSheetFooter, SheetHeading, SheetLayout}
 use bae_gpui_services::share::{share_text, ShareError};
 use bae_gpui_services::ui_store::{show_error, show_reworded_error};
 use gpui::{
-    div, AnyElement, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement,
-    Render, Styled, Subscription, Window,
+    div, AnyElement, App, AppContext, Context, Entity, EntityId, FocusHandle, IntoElement,
+    ParentElement, Render, Styled, Subscription, Window,
 };
 
 use crate::{
@@ -82,6 +82,8 @@ impl InviteCall {
 pub struct GpuiSettingsInviteCode<S, R: MembershipReads> {
     parts: GpuiInviteParts<S, R>,
     invite_id: String,
+    /// The sheet's entity, which the store keys the sheet's read by.
+    sheet: EntityId,
     storage: BridgeStorageLocation,
     dismissed: Dismissed,
     /// The request to sync often, held until the sheet closes.
@@ -120,10 +122,10 @@ where
         let Some(stack) = parts.stack.upgrade() else { return };
         let close = cx.focus_handle().tab_stop(true);
         let focus = close.clone();
-        let shown = invite_id.clone();
         let sheet = cx.new(|cx: &mut Context<Self>| {
             let hold = parts.hold_invite_screen_sync(cx);
-            let invite = parts.invite(cx).clone();
+            let id = cx.entity_id();
+            let invite = parts.show_invite(id, invite_id.clone(), cx);
             let invite =
                 cx.observe_in(&invite, window, |sheet, _, window, cx| sheet.follow(window, cx));
             // A window that closes releases its sheets without closing them.
@@ -131,6 +133,7 @@ where
             Self {
                 parts,
                 invite_id,
+                sheet: id,
                 storage,
                 dismissed: Rc::new(dismissed),
                 hold: Some(hold),
@@ -146,7 +149,6 @@ where
                 _invite: invite,
             }
         });
-        sheet.update(cx, |sheet, cx| sheet.parts.show_invite(shown, cx));
         let presented =
             EntitySheet::open(&stack, &sheet, focus, Self::face, Self::close, window, cx);
         sheet.update(cx, |sheet, _| sheet.presented = Some(presented));
@@ -155,8 +157,8 @@ where
     /// The invite as its read last answered: none before it answered, and no
     /// invite once it has ended.
     fn shown<'a>(&self, cx: &'a App) -> Option<&'a Option<BridgeInvite>> {
-        let shown = self.parts.invite(cx).read(cx).as_ref()?;
-        (shown.key == self.invite_id).then_some(&shown.value)
+        let shown = self.parts.invite(self.sheet, cx)?.read(cx).as_ref()?;
+        Some(&shown.value)
     }
 
     /// Close once nothing is left to show: the invite ended, or its person is
@@ -178,7 +180,7 @@ where
     /// Let go of the frequent sync and the invite's read, once.
     fn stop(&mut self, cx: &mut App) {
         if self.hold.take().is_some() {
-            self.parts.hide_invite(cx);
+            self.parts.hide_invite(self.sheet, cx);
         }
     }
 
@@ -356,8 +358,9 @@ where
     }
 
     fn showing<'a>(&self, cx: &'a App) -> Showing<'a> {
-        let unread = self.parts.invite_error(cx).read(cx).as_ref();
-        if let Some(unread) = unread.filter(|unread| unread.key == self.invite_id) {
+        let unread =
+            self.parts.invite_error(self.sheet, cx).and_then(|unread| unread.read(cx).as_ref());
+        if let Some(unread) = unread {
             return Showing::Unread(&unread.value);
         }
         let Some(invite) = self.shown(cx).and_then(Option::as_ref) else { return Showing::Nothing };
