@@ -20,7 +20,7 @@ impl Signals {
         match &self.text {
             BridgeTextSignal::Scanning { catalogs, .. }
             | BridgeTextSignal::Settled { catalogs, .. } => catalogs,
-            BridgeTextSignal::Failed { .. } => &[],
+            BridgeTextSignal::Failed => &[],
         }
     }
 
@@ -30,7 +30,7 @@ impl Signals {
         match &self.text {
             BridgeTextSignal::Scanning { free_text, .. }
             | BridgeTextSignal::Settled { free_text, .. } => free_text,
-            BridgeTextSignal::Failed { .. } => &[],
+            BridgeTextSignal::Failed => &[],
         }
     }
 

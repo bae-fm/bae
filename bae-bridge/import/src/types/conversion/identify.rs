@@ -379,14 +379,17 @@ impl BridgeTermsStatement {
     }
 }
 
-mirror_enum! {
-    BridgeTextSignal = bae_identify::signals::TextSignal,
-    from_core: fn,
-    variants: {
-        Scanning { catalogs, free_text },
-        Settled { catalogs, free_text },
-        Failed { failure: (crate::types::BridgeInternalFailure) },
-    },
+/// Not a `mirror_enum`: a failed read crosses without its failure, which the
+/// run's state carries to the notice.
+impl BridgeTextSignal {
+    fn from_core(text: bae_identify::signals::TextSignal) -> Self {
+        use bae_identify::signals::TextSignal;
+        match text {
+            TextSignal::Scanning { catalogs, free_text } => Self::Scanning { catalogs, free_text },
+            TextSignal::Settled { catalogs, free_text } => Self::Settled { catalogs, free_text },
+            TextSignal::Failed { .. } => Self::Failed,
+        }
+    }
 }
 
 /// Not a `mirror_struct`: only the text signal crosses; what a surface needs

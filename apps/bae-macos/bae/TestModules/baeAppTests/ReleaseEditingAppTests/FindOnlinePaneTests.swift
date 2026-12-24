@@ -78,7 +78,7 @@ struct FindOnlinePaneTests {
                 state: PreviewData.searchState(
                     identifyState: .error(failure: failure),
                     signals: Signals(
-                        bridge: BridgeSignals(text: .failed(failure: failure))
+                        bridge: BridgeSignals(text: .failed)
                     )
                 ),
                 openSection: section

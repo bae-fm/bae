@@ -247,12 +247,12 @@ pub struct BridgeIdentifyRun {
     pub reading_artwork: bool,
 }
 
-/// Mirrors `bae_identify::signals::TextSignal`.
+/// `bae_identify::signals::TextSignal`, without a failed read's failure.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeTextSignal {
     Scanning { catalogs: Vec<String>, free_text: Vec<String> },
     Settled { catalogs: Vec<String>, free_text: Vec<String> },
-    Failed { failure: BridgeInternalFailure },
+    Failed,
 }
 
 /// The part of `bae_identify::signals::Signals` a surface reads: the text pools
