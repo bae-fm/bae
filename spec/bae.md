@@ -2236,7 +2236,8 @@ or folders read as one.
 
 A desktop takes in a folder the person chose, dropped on the window or opened
 bae with in one way: the window goes to Import at once and bae watches the
-folder. It refuses a file and says to choose a folder. When core refuses the
+folder. It refuses a file and says to choose a folder. It takes in each item of
+a drop on its own, so it watches each folder dropped and refuses each file. When core refuses the
 folder, as for a folder inside a watched one, bae says that it could not add
 the folder and why.
 
@@ -2669,7 +2670,12 @@ step of it shows the row as something it isn't, such as unlinked on the way to
 linked again: typing into the selected row's pane keeps the row selected and
 the pane open, under any view that still shows it. A release the scan reads
 again with changed files is the same row: it stays selected, under a group as
-folded as it was. With nothing selected, the pane shows nothing selected. A
+folded as it was. With nothing selected, the pane shows nothing selected: it
+says *Select a folder* and *Choose a scanned folder to search for metadata.* With
+one row selected, the pane shows that folder: read-only while its import waits or
+runs, the release its import made in the release editor (§3.8) under the folder's
+line and *View in library*, and otherwise the folder as found or, for a folder
+that failed the scan's checks, what is wrong with it. A
 bulk action, combining, keeping separate and showing the folders run over the
 selected rows the list shows that offer them, in the order the list shows
 them, and a bulk action names the rows it failed on. While a bulk action runs,
@@ -4139,7 +4145,8 @@ three places. Only the actions differ:
 - In an imported folder's pane and the *Edit release* sheet, the editor shows
   *Cancel* and *Save*. The editor enables *Cancel* when the person changes the
   form. The editor reports each catalog apply's current step and explains
-  why it cannot save the form or why the last save failed.
+  why it cannot save the form or why the last save failed. In an imported
+  folder's pane, playing a track's row starts the release at that track.
 
 **Parts.** The editor offers *Identify* with *Automatic*, *Search* and a
 Metadata menu, then its actions. The release summary shows the cover, the
@@ -4346,11 +4353,12 @@ only tracks with none of these shows no alert.
 **Images.** Before the tracks, a folder's *Images* section lists the JPEG,
 PNG, GIF and WebP images the scan could read. A library release's *Images*
 section lists the images bae can show among the release's files, in the
-release's file order. On the Mac, clicking an image in a Found or imported
-folder's pane opens the folder's lightbox at that image. The lightbox shows the image the person last
+release's file order. On desktops, clicking an image in a Found or imported
+folder's pane opens the folder's lightbox at that image, and selecting another
+row closes it. The lightbox shows the image the person last
 moved to while the folder holds it, otherwise the folder's first image, and its
 arrows move to the images before and after it, wrapping around the ends; a lone
-image has none. On the Mac, the lightbox's strip shows a thumbnail of each image
+image has none. On desktops, the lightbox's strip shows a thumbnail of each image
 when it holds more than one, as one group named *Images*, as the folder pane's section is, and VoiceOver reads each thumbnail button by its
 image's name, the caption the lightbox shows for it. A desktop's screen
 reader reads the lightbox's top row first, then the back arrow, the image or the

@@ -20,6 +20,7 @@ use bae_gpui_services::{
     artwork::PictureTextReader,
     cover_gallery_state::{CoverGalleryState, ReadFailed},
     gallery_content::GalleryContent,
+    lightbox_place::{LightboxImage, LightboxPlace},
 };
 use gpui::{
     div, AnyElement, AnyView, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
@@ -158,19 +159,6 @@ impl<H: ImageCore> GpuiCoverLightbox<H> {
         cx.notify();
     }
 
-    /// The stage before the gallery's first answer, which takes Escape.
-    fn waiting(&self, theme: GpuiTheme) -> AnyElement {
-        let theme = theme.on_stage();
-        let view = div()
-            .id("cover-lightbox-waiting")
-            .debug_selector(|| "cover-lightbox-waiting".into())
-            .role(Role::Dialog)
-            .track_focus(&self.focus)
-            .size_full()
-            .bg(theme.color(GpuiThemeColor::BACKDROP));
-        ControlElement::modal(view).into_any_element()
-    }
-
     /// The message in place of a picture that has gone.
     fn gone(&self, theme: GpuiTheme, cx: &App) -> AnyElement {
         let theme = theme.on_stage();
@@ -210,37 +198,75 @@ impl<H: ImageCore> Render for GpuiCoverLightbox<H> {
         ViewWorkCounter::render(window, cx);
         let theme = self.parts.theme.read(cx).theme();
         let Some(content) = self.covers.read(cx).content() else {
-            return self.waiting(theme);
+            return waiting_stage("cover-lightbox-waiting", &self.focus, theme);
         };
         let Some(place) = GalleryContent::place(content) else {
             return self.gone(theme, cx);
         };
         let show = self.show.clone();
         let dismiss = self.dismiss.clone();
-        let (stack, strings) = (self.stack.clone(), self.parts.strings.clone());
-        let report_bug = self.parts.report_bug.clone();
-        let report_no_causes = report_bug.clone();
-        GpuiLightbox::new(
+        picture_stage(
             place,
-            self.parts.images.clone(),
-            self.parts.strings.clone(),
+            &self.parts,
             theme,
             self.focus.clone(),
             move |key, _, cx| show(key, cx),
             move |window, cx| dismiss(window, cx),
-            move |title, error, window, cx| match error_details_opener(
-                error,
-                title,
-                None,
-                stack.clone(),
-                &strings,
-            ) {
-                Some(open) => open(window, cx),
-                None => report_no_causes("The lightbox's Details had no causes to show"),
-            },
-            move |bug| report_bug(bug),
-            self.parts.text_reader.clone(),
+            self.stack.clone(),
         )
         .element("cover-lightbox", window, cx)
     }
+}
+
+/// The stage before a lightbox's first answer, which takes Escape.
+pub(crate) fn waiting_stage(id: &'static str, focus: &FocusHandle, theme: GpuiTheme) -> AnyElement {
+    let theme = theme.on_stage();
+    let view = div()
+        .id(id)
+        .debug_selector(move || id.into())
+        .role(Role::Dialog)
+        .track_focus(focus)
+        .size_full()
+        .bg(theme.color(GpuiThemeColor::BACKDROP));
+    ControlElement::modal(view).into_any_element()
+}
+
+/// The lightbox over the pictures of `place`, which shows a failed picture's causes in an alert
+/// over `stack`'s window.
+pub(crate) fn picture_stage<Item: LightboxImage + 'static, H: ImageCore>(
+    place: LightboxPlace<Item>,
+    parts: &CoverLightboxParts<H>,
+    theme: GpuiTheme,
+    focus: FocusHandle,
+    on_select: impl Fn(Item::Id, &mut Window, &mut App) + 'static,
+    on_dismiss: impl Fn(&mut Window, &mut App) + 'static,
+    stack: WeakEntity<Presentations>,
+) -> GpuiLightbox<Item, H>
+where
+    Item::Id: 'static,
+{
+    let strings = parts.strings.clone();
+    let report_bug = parts.report_bug.clone();
+    let report_no_causes = report_bug.clone();
+    GpuiLightbox::new(
+        place,
+        parts.images.clone(),
+        parts.strings.clone(),
+        theme,
+        focus,
+        on_select,
+        on_dismiss,
+        move |title, error, window, cx| match error_details_opener(
+            error,
+            title,
+            None,
+            stack.clone(),
+            &strings,
+        ) {
+            Some(open) => open(window, cx),
+            None => report_no_causes("The lightbox's Details had no causes to show"),
+        },
+        move |bug| report_bug(bug),
+        parts.text_reader.clone(),
+    )
 }

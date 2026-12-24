@@ -8,9 +8,11 @@ mod gpui_import_empty_state;
 mod gpui_import_filter_row;
 mod gpui_import_group_header;
 mod gpui_import_list_failed;
+mod gpui_import_pane;
 mod gpui_import_row;
 mod gpui_import_sidebar;
 mod gpui_import_tabs;
+mod gpui_import_window;
 mod identification_ring;
 mod import_bulk;
 mod import_candidate_commands;
@@ -40,6 +42,7 @@ pub use gpui_import_sidebar::{
     ImportSidebarStores,
 };
 pub use gpui_import_tabs::{tab_name, GpuiImportTabs};
+pub use gpui_import_window::{GpuiImportWindow, GpuiImportWindowParts, ImportWindowHost};
 pub use import_bulk::GpuiImportBulk;
 pub use import_candidate_commands::{ImportCandidateCommands, RevealFolder};
 pub use import_candidate_list_switch::{ImportCandidateListSwitch, ImportListContent};

@@ -10,11 +10,16 @@ mod import_confirmation_banners;
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{strings::Strings, theme::GpuiWindowTheme, BridgeError};
-use bae_gpui_bae_kit_services::ImageStore;
+use bae_gpui_bae_kit_services::{FolderImagesQuery, ImageCore, ImageStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_picture_gallery::CoverLightboxParts;
-use bae_gpui_services::{artwork::PictureTextReader, ui_store::UiStore};
-use gpui::Entity;
+use bae_gpui_bae_kit_views::{PresentationId, Presentations, WindowAction};
+use bae_gpui_picture_gallery::{CoverLightboxParts, GpuiFolderLightbox};
+use bae_gpui_services::{
+    artwork::PictureTextReader,
+    folder_images_lightbox::FolderImagesLightbox,
+    ui_store::{self, UiStore},
+};
+use gpui::{App, AppContext, Entity, Window};
 
 pub use cover_picker_state::{CoverPickerState, CoverSaved};
 pub use gpui_album_change_cover::{CoverSheetParts, GpuiAlbumChangeCover};
@@ -65,5 +70,44 @@ impl<H> CoverServices<H> {
     ) -> Self {
         let lightbox = CoverLightboxParts::new(images, strings, theme, text_reader, report_bug);
         Self { lightbox, ui, unanswered, cancel_failed }
+    }
+
+    /// Open the lightbox over `stack`'s window on the image with the file id `file`, among the
+    /// images `query` reads of the candidate at `key`. `dismiss` closes it, and the caller
+    /// withdraws the sheet it gets, which ends the read.
+    #[expect(clippy::too_many_arguments, reason = "what the lightbox reads and opens over")]
+    pub fn open_folder_images(
+        &self,
+        stack: &Entity<Presentations>,
+        key: Vec<u8>,
+        file: String,
+        query: FolderImagesQuery,
+        dismiss: WindowAction,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> PresentationId
+    where
+        H: ImageCore,
+    {
+        let strings = self.lightbox.strings().clone();
+        let (ui, words) = (self.ui.clone(), strings.clone());
+        let window_id = window.window_handle().window_id();
+        let report = Rc::new(move |error: BridgeError, cx: &mut App| {
+            ui_store::show_error(&ui, &words, window_id, &error, None, cx);
+        });
+        let failed = self.cancel_failed.clone();
+        let images = cx.new(|cx| {
+            FolderImagesLightbox::new(
+                key,
+                file,
+                query,
+                strings,
+                &self.unanswered,
+                report,
+                move |error| failed(error),
+                cx,
+            )
+        });
+        GpuiFolderLightbox::open(stack, self.lightbox.clone(), images, dismiss, window, cx)
     }
 }

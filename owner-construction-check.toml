@@ -1168,9 +1168,10 @@ task_types = [
     "bae_gpui_import_confirmation::gpui_album_change_cover::GpuiAlbumChangeCover",
     "bae_gpui_import_confirmation::gpui_cover_gallery::GpuiCoverGallery",
     "bae_gpui_import_confirmation::gpui_cover_gallery::sections::Sections",
-    # A lightbox is built over a gallery's reads and the window's pictures as it opens, and
-    # keeps them while it is up.
+    # A lightbox is built over a gallery's or a folder's reads and the window's pictures as it
+    # opens, and keeps them while it is up.
     "bae_gpui_picture_gallery::cover_lightbox::GpuiCoverLightbox",
+    "bae_gpui_picture_gallery::folder_lightbox::GpuiFolderLightbox",
     # The grid builds an album's page over its window's parts as the album opens, and the page
     # keeps its reads while the album is the open one.
     "bae_gpui_album_page::album_panel_container::AlbumPageParts",
@@ -2071,6 +2072,23 @@ task_types = [
 # The release editor builds its card, and the card the slots its header reads.
 "apps/bae-gpui/release-editing/src/gpui_import_folder.rs" = ["ImportFolderParts::new", "GpuiImportFolder::new", "GpuiImportFolder::show", "GpuiImportFolder::show_search"]
 "apps/bae-gpui/release-editing/src/gpui_import_folder_skipped.rs" = ["ImportFolderSkippedParts::new", "GpuiImportFolderSkipped::new"]
+# The panes for an importing and an imported folder follow the shown folder. The imported one
+# reads its release once the folder's import reports it, and builds the release's editor over
+# the read's answer.
+"apps/bae-gpui/release-editing/src/gpui_import_folder_importing.rs" = ["ImportFolderImportingParts::new", "GpuiImportFolderImporting::new"]
+"apps/bae-gpui/release-editing/src/gpui_import_folder_imported.rs" = [
+    "ImportFolderImportedParts::new",
+    "GpuiImportFolderImported::new",
+    "GpuiImportFolderImported::follow",
+    "GpuiImportFolderImported::changed",
+    "GpuiImportFolderImported::opened",
+    "GpuiImportFolderImported::heard",
+    "GpuiImportFolderImported::retry",
+]
+# The Import section builds the list's column and each pane over its window's parts.
+"apps/bae-gpui/import-window/src/gpui_import_window.rs" = ["GpuiImportWindowParts::new", "GpuiImportWindow::new"]
+"apps/bae-gpui/import-window/src/gpui_import_pane.rs" = ["GpuiImportPane::new"]
+"apps/bae-gpui/import-window/src/import_combined_source_view.rs" = ["ImportCombinedSourceView::new"]
 "apps/bae-gpui/release-editing/src/gpui_release_editor.rs" = ["GpuiReleaseEditor::new"]
 "apps/bae-gpui/release-editing/src/gpui_release_editor/release_editor_card.rs" = ["ReleaseEditorCard::new"]
 "apps/bae-gpui/release-editing/src/find_online_search_results.rs" = ["FindOnlineSearchResults::new"]

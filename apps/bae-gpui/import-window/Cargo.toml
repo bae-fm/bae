@@ -20,12 +20,7 @@ bae-gpui-import-confirmation = { workspace = true }
 bae-gpui-release-editing = { workspace = true }
 bae-gpui-services = { workspace = true }
 gpui = { workspace = true }
+tracing = { workspace = true }
 
 [lints]
 workspace = true
-
-# The crate layout declares the Mac module imports before the Rust port uses them.
-[package.metadata.cargo-machete]
-ignored = [
-    "bae-gpui-import-confirmation",
-]
