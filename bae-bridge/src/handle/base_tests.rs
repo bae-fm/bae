@@ -129,7 +129,10 @@ fn setting_marked_cards_marks_their_rows_in_the_same_window() {
     let after = runtime.block_on(view.clone().next()).expect("album window value");
     assert_eq!(
         after.marked_rows,
-        [bae_bridge_albums::BridgeAlbumMarkedRow { card, row: Some(1), section_id: None }]
+        [bae_bridge_albums::BridgeAlbumMarkedRow {
+            card,
+            row: Some(bae_bridge_albums::BridgeAlbumWindowRow { index: 1, section_id: None }),
+        }]
     );
     assert_eq!((after.start, after.rows), (before.start, before.rows));
 }

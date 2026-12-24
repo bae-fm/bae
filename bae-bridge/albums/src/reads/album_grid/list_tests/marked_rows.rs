@@ -1,6 +1,7 @@
 //! Which row of an album grid window is each card asked about.
 
 use super::*;
+use crate::BridgeAlbumWindowRow;
 
 /// The card of album `index`, in the artist `section_id`'s group when the grid
 /// is grouped.
@@ -9,13 +10,15 @@ fn card(index: u32, section_id: Option<&str>) -> BridgeAlbumCard {
 }
 
 fn marked(card: BridgeAlbumCard, row: Option<u64>) -> BridgeAlbumMarkedRow {
-    BridgeAlbumMarkedRow { card, row, section_id: None }
+    let row = row.map(|index| BridgeAlbumWindowRow { index, section_id: None });
+    BridgeAlbumMarkedRow { card, row }
 }
 
 /// [`marked`] in the grid grouped by artist, whose row stands in `artist`'s
 /// group.
-fn marked_in(card: BridgeAlbumCard, row: u64, artist: &str) -> BridgeAlbumMarkedRow {
-    BridgeAlbumMarkedRow { section_id: Some(artist.into()), ..marked(card, Some(row)) }
+fn marked_in(card: BridgeAlbumCard, index: u64, artist: &str) -> BridgeAlbumMarkedRow {
+    let row = BridgeAlbumWindowRow { index, section_id: Some(artist.into()) };
+    BridgeAlbumMarkedRow { card, row: Some(row) }
 }
 
 fn by_title() -> [BridgeSortCriterion; 1] {

@@ -10,7 +10,7 @@
 use super::order::{AlbumLead, AlbumOrder, GroupedSort, SortCode};
 use super::place::{cards_parameter, AlbumCard};
 use super::*;
-use crate::{BridgeAlbumCard, BridgeAlbumMarkedRow};
+use crate::{BridgeAlbumCard, BridgeAlbumMarkedRow, BridgeAlbumWindowRow};
 use bae_bridge_shared::lists::values::MarkedWindow;
 use bae_store::list_windows::sql_bound;
 use bae_store::{statement_optional, statement_rows, WindowRead};
@@ -339,10 +339,11 @@ pub(crate) fn album_window_of(
         .iter()
         .enumerate()
         .map(|(place, card)| {
-            let row = rows.iter().position(|(.., places)| places.contains(&place));
-            let section_id =
-                row.and_then(|row| rows[row].2.as_ref()).map(|(section, _)| section.clone());
-            BridgeAlbumMarkedRow { card: card.clone(), row: row.map(|row| row as u64), section_id }
+            let row = rows.iter().position(|(.., places)| places.contains(&place)).map(|index| {
+                let section_id = rows[index].2.as_ref().map(|(section, _)| section.clone());
+                BridgeAlbumWindowRow { index: index as u64, section_id }
+            });
+            BridgeAlbumMarkedRow { card: card.clone(), row }
         })
         .collect();
     let rows = rows

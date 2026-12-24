@@ -42,9 +42,9 @@ public final class AlbumCardMarks {
         private func isDrawn(_ marked: BridgeAlbumMarkedRow) -> Bool {
             guard let drawnRow, let row = marked.row else { return false }
             // The flat grid's one card of an album has no group.
-            return Int(row) == drawnRow
-                && (marked.sectionId == nil
-                    || marked.sectionId == marked.card.sectionId)
+            return Int(row.index) == drawnRow
+                && (row.sectionId == nil
+                    || row.sectionId == marked.card.sectionId)
         }
     }
 

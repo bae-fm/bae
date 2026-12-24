@@ -40,9 +40,10 @@ struct AlbumCardMarksTests {
         }
         #expect(first == nil)
         marks.ask([Self.card])
-        marks.take([
-            BridgeAlbumMarkedRow(card: Self.card, row: row, sectionId: nil)
-        ])
+        let windowRow = row.map {
+            BridgeAlbumWindowRow(index: $0, sectionId: nil)
+        }
+        marks.take([BridgeAlbumMarkedRow(card: Self.card, row: windowRow)])
         return told.value
     }
 }

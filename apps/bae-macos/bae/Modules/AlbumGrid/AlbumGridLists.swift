@@ -69,7 +69,7 @@ extension AlbumGridSource {
         return BridgeAlbumGridWindowMark(
             start: UInt64(window.start),
             rowCount: UInt64(window.rows.count),
-            row: marked.row
+            row: marked.row?.index
         )
     }
 
@@ -81,8 +81,8 @@ extension AlbumGridSource {
             let marked = list.markedRow(of: card), let row = marked.row
         else { return nil }
         return BridgeAlbumPlace(
-            position: UInt64(window.start) + row,
-            sectionId: marked.sectionId
+            position: UInt64(window.start) + row.index,
+            sectionId: row.sectionId
         )
     }
 

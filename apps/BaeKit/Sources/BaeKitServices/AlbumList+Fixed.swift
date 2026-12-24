@@ -136,13 +136,15 @@ import BaeKitStore
                     }
                 return BridgeAlbumMarkedRow(
                     card: card,
-                    row: marked.map { UInt64($0 - window.start) },
-                    sectionId: marked.flatMap {
-                        BridgeLibraryBrowseSection.containing(
-                            UInt64($0),
-                            in: sections
-                        )?
-                        .id
+                    row: marked.map { position in
+                        BridgeAlbumWindowRow(
+                            index: UInt64(position - window.start),
+                            sectionId: BridgeLibraryBrowseSection.containing(
+                                UInt64(position),
+                                in: sections
+                            )?
+                            .id
+                        )
                     }
                 )
             }

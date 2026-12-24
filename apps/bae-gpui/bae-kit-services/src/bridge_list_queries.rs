@@ -68,9 +68,9 @@ pub struct BridgeListQueries<Row, Extra = (), Sections = (), Mark = ()> {
 
 use bae_bridge::{AppHandle, BridgeList, BridgeListRows};
 use bae_bridge_albums::{
-    AlbumsListViewSubscription, BridgeAlbumCard, BridgeAlbumMarkedRow, BridgeAlbums,
-    BridgeAlbumsList, BridgeAlbumsListCountExtra, BridgeAlbumsListRows, BridgeAlbumsListView,
-    BridgeLibraryBrowseSection,
+    AlbumsListViewSubscription, BridgeAlbumCard, BridgeAlbumMarkedRow, BridgeAlbumWindowRow,
+    BridgeAlbums, BridgeAlbumsList, BridgeAlbumsListCountExtra, BridgeAlbumsListRows,
+    BridgeAlbumsListView, BridgeLibraryBrowseSection,
 };
 use bae_bridge_playback::{BridgePlayback, BridgeQueueEntry};
 use bae_bridge_transfers::{
@@ -150,10 +150,10 @@ fn mark_nothing<View>(_: &View, _: Vec<()>) {}
 fn marked_rows(view: &mut BridgeAlbumsListView) -> Vec<(AlbumCard, Option<MarkedRow<AlbumCard>>)> {
     std::mem::take(&mut view.marked_rows)
         .into_iter()
-        .map(|BridgeAlbumMarkedRow { card, row, section_id }| {
+        .map(|BridgeAlbumMarkedRow { card, row }| {
             let BridgeAlbumCard { album_id, section_id: asked } = card;
-            let row = row.map(|row| MarkedRow {
-                index: row as usize,
+            let row = row.map(|BridgeAlbumWindowRow { index, section_id }| MarkedRow {
+                index: index as usize,
                 shown: AlbumCard { album_id: album_id.clone(), section_id },
             });
             (AlbumCard { album_id, section_id: asked }, row)

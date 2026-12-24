@@ -38,14 +38,20 @@ pub struct BridgeAlbumCard {
     pub section_id: Option<String>,
 }
 
-/// A card the screen set, with the index of its row among the window's rows:
-/// `None` when the window doesn't contain the card.
+/// A card the screen set, with its row among the window's rows: `None` when
+/// the window doesn't contain the card.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeAlbumMarkedRow {
     pub card: BridgeAlbumCard,
-    pub row: Option<u64>,
-    /// The artist in whose group that row stands, from the same read as the
-    /// row; `None` in the flat grid and with no row.
+    pub row: Option<BridgeAlbumWindowRow>,
+}
+
+/// One row among the window's rows.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct BridgeAlbumWindowRow {
+    pub index: u64,
+    /// The artist in whose group the row stands, from the same read as the
+    /// index; `None` in the flat grid.
     pub section_id: Option<String>,
 }
 
