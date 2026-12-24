@@ -229,7 +229,6 @@ final class AlbumGridViewport {
                 measures: measures,
                 state: BridgeAlbumGridState(
                     anchor: coreAnchor(names),
-                    takesRowStart: state.anchor?.shows.takesTopSlot == true,
                     offset: state.offset
                 )
             )
@@ -465,7 +464,9 @@ extension AlbumGridViewport {
 
     /// The anchor as core takes it, nil when `names` have no place for what
     /// it keeps, which is logged.
-    private func coreAnchor(_ names: AlbumGridNames) -> BridgeAlbumGridAnchor? {
+    private func coreAnchor(_ names: AlbumGridNames)
+        -> BridgeAlbumGridStateAnchor?
+    {
         guard let anchor else { return nil }
         guard let slot = names.coreSlot(keeping: anchor.shows) else {
             albumGridViewportLogger.info(
@@ -473,7 +474,15 @@ extension AlbumGridViewport {
             )
             return nil
         }
-        return BridgeAlbumGridAnchor(slot: slot, delta: anchor.delta)
+        if case .album(_, let position, _, true) = anchor.shows {
+            return .takesRowStart(
+                position: UInt64(position),
+                delta: anchor.delta
+            )
+        }
+        return .stays(
+            BridgeAlbumGridAnchor(slot: slot, delta: anchor.delta)
+        )
     }
 }
 

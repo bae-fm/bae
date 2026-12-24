@@ -61,6 +61,7 @@ pub use layout::{
 };
 pub use pass::{
     BridgeAlbumGridMeasures, BridgeAlbumGridOpenDetail, BridgeAlbumGridPass, BridgeAlbumGridState,
+    BridgeAlbumGridStateAnchor,
 };
 pub use rect::BridgeAlbumGridRect;
 pub use spring::BridgeAlbumGridSpring;
