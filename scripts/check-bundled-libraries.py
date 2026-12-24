@@ -79,14 +79,17 @@ LINUX_DESKTOP_SYSTEM = LINUX_SYSTEM | {
 # Windows installs these DLLs in System32 (icuuc since Windows 10 1703).
 # Windows includes the Universal CRT (ucrtbase, api-ms-win-crt-*).
 # The bundle must supply the Visual C++ runtime (vcruntime140, msvcp140)
-# if a binary imports it.
+# if a binary imports it. The Media Foundation DLLs (mf, mfplat, mfreadwrite),
+# which read the camera, come with each edition but the N ones, where a person
+# adds them with Windows' Media Feature Pack.
 WINDOWS_SYSTEM = {
     "advapi32.dll", "avrt.dll", "bcrypt.dll", "bcryptprimitives.dll",
     "cfgmgr32.dll", "combase.dll", "comctl32.dll", "comdlg32.dll",
     "crypt32.dll", "d2d1.dll", "d3d11.dll", "d3d12.dll", "d3dcompiler_47.dll",
     "dbghelp.dll", "dcomp.dll", "dnsapi.dll", "dwmapi.dll", "dwrite.dll", "dxgi.dll",
     "gdi32.dll", "hid.dll", "icuuc.dll", "imm32.dll", "iphlpapi.dll", "kernel32.dll",
-    "kernelbase.dll", "mmdevapi.dll", "mscoree.dll", "msimg32.dll",
+    "kernelbase.dll", "mf.dll", "mfplat.dll", "mfreadwrite.dll", "mmdevapi.dll",
+    "mscoree.dll", "msimg32.dll",
     "mswsock.dll", "ncrypt.dll", "netapi32.dll", "normaliz.dll", "ntdll.dll",
     "ole32.dll", "oleaut32.dll", "opengl32.dll", "powrprof.dll", "propsys.dll",
     "psapi.dll", "rpcrt4.dll", "secur32.dll", "setupapi.dll", "shcore.dll",
