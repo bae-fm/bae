@@ -2,10 +2,10 @@ use std::{future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeAccessKeyOutcome, BridgeAddDevice, BridgeAddDeviceRequest, BridgeCancellation,
-    BridgeDeviceCutOff, BridgeDeviceRemoval, BridgeError, BridgeHistorySharing, BridgeInviteAccess,
-    BridgeInviteLifetime, BridgeJoinRequest, BridgeMemberRole, BridgeRestoreCodeShare,
-    BridgeSaveSyncConfig, BridgeSettings, BridgeSetupCancellation, BridgeStorageSetup,
-    BridgeStorageSetupRun, BridgeSync, BridgeSyncRetryOutcome,
+    BridgeCopyReset, BridgeDeviceCutOff, BridgeDeviceRemoval, BridgeError, BridgeHistorySharing,
+    BridgeInviteAccess, BridgeInviteLifetime, BridgeJoinRequest, BridgeMemberRole,
+    BridgeRestoreCodeShare, BridgeSaveSyncConfig, BridgeSettings, BridgeSetupCancellation,
+    BridgeStorageSetup, BridgeStorageSetupRun, BridgeSync, BridgeSyncRetryOutcome,
 };
 
 use crate::{AddDeviceCalls, RestoreCodeCalls, S3KeyCalls, StorageSetupRun};
@@ -33,6 +33,11 @@ pub trait Sync:
     /// Cancel the running storage setup. Before its point of no return it is undone and its call
     /// answers `BridgeError::Cancelled`; past it, it finishes, and Cancel no longer applies.
     fn cancel_storage_setup(&self) -> BridgeSetupCancellation;
+    /// Returns once, when core decides that this copy is behind another installation of its
+    /// device and must reset. Fails as cancelled when the library closes first.
+    fn copy_reset(
+        self: Arc<Self>,
+    ) -> impl Future<Output = Result<BridgeCopyReset, BridgeError>> + Send + 'static;
     /// Dismiss the storage setup the sync status shows ended undone, by its operation.
     fn dismiss_undone_storage_setup(
         self: Arc<Self>,
@@ -169,6 +174,10 @@ impl Sync for AppHandleSync {
 
     fn cancel_storage_setup(&self) -> BridgeSetupCancellation {
         self.sync.cancel_storage_setup()
+    }
+
+    async fn copy_reset(self: Arc<Self>) -> Result<BridgeCopyReset, BridgeError> {
+        self.sync.clone().copy_reset().await
     }
 
     async fn dismiss_undone_storage_setup(

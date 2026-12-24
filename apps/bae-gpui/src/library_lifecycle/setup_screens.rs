@@ -223,6 +223,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     ) {
         let error = match answer {
             Ok(BootstrapOutcome::Prepared { library, warning }) => {
+                self.copy_reset_finished(reset.library_id());
                 self.open_prepared_library(library, warning, cx)
                     .expect("a reset runs over a running library host");
                 return;

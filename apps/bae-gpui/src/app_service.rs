@@ -4,7 +4,7 @@ use std::{cell::OnceCell, future::Future, path::PathBuf, rc::Rc, sync::Arc, time
 use bae_gpui_bae_kit::AppHandle;
 use bae_gpui_bae_kit::{
     bridge_words::DisplayError, restore_preference::GpuiRestorePreference, strings::Strings,
-    theme::GpuiWindowTheme, BridgeError, BugReporter,
+    theme::GpuiWindowTheme, BridgeCopyReset, BridgeError, BugReporter,
 };
 use bae_gpui_bae_kit_services::{
     DeviceStorageStore, HistoryList, HistoryStore, ImageCore, ImageStore, Library,
@@ -72,6 +72,8 @@ pub(super) struct AppService<H: DesktopServices> {
     outputs: OnceCell<Entity<Outputs<H::Outputs>>>,
     unanswered: UnansweredCount,
     discogs_check: Task<()>,
+    /// The wait for core to decide that this copy must reset, once the library shows.
+    copy_reset_wait: Option<Task<()>>,
     file_panel_session: FilePanelSession,
     ui_store: Entity<UiStore>,
     /// The Storage Manager's list, selection and queues.
@@ -246,6 +248,7 @@ impl<H: DesktopServices> AppService<H> {
             outputs: OnceCell::new(),
             unanswered,
             discogs_check,
+            copy_reset_wait: None,
             file_panel_session: FilePanelSession::default(),
             ui_store,
             storage_manager,
@@ -321,6 +324,22 @@ impl<H: DesktopServices> AppService<H> {
         }
     }
 
+    /// Core's decision that this copy of the library is behind and must reset.
+    pub(super) fn copy_reset(
+        &self,
+    ) -> impl Future<Output = Result<BridgeCopyReset, BridgeError>> + use<H>
+    where
+        H: LibraryCalls,
+    {
+        use bae_gpui_bae_kit_services::Sync as _;
+        self.library.sync().copy_reset()
+    }
+
+    /// Keeps `wait`, the wait for that decision, until the library closes.
+    pub(super) fn keep_copy_reset_wait(&mut self, wait: Task<()>) {
+        self.copy_reset_wait = Some(wait);
+    }
+
     pub(super) fn show_error(
         &self,
         window: WindowId,
@@ -371,6 +390,7 @@ impl<H: DesktopServices> AppService<H> {
         let media = self.release_media(cx);
         drop(self.drawn_main_window);
         drop(self.discogs_check);
+        drop(self.copy_reset_wait);
         drop(self.file_panel_session);
         drop(self.drag_session);
         drop(self.import_folder_entry);

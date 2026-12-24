@@ -29,6 +29,8 @@ pub(crate) fn not_synced() -> BridgeSyncShown {
     sync_shown("core.sync.status.not_synced", BridgeSyncTone::Neutral)
 }
 
+type CopyResetSender = async_channel::Sender<Result<BridgeCopyReset, BridgeError>>;
+
 pub struct FakeSync {
     line: OwedAnswers,
     recorded: Arc<Mutex<SessionRead<BridgeRecordedStorage>>>,
@@ -36,6 +38,8 @@ pub struct FakeSync {
     current_status: Mutex<BridgeSyncStatusSnapshot>,
     pub replies: Mutex<FakeSyncReplies>,
     setup_run: Mutex<Weak<FakeStorageSetupRun>>,
+    /// Core's decision that this copy is behind, which [`Self::decide_copy_reset`] sends.
+    copy_reset: (CopyResetSender, async_channel::Receiver<Result<BridgeCopyReset, BridgeError>>),
     pub status: Arc<PullQueue<BridgeSyncStatusSnapshot>>,
     pub indicator: Arc<PullQueue<BridgeSyncIndicator>>,
     pub syncing: Arc<PullQueue<BridgeSyncing>>,
@@ -93,6 +97,7 @@ impl FakeSync {
             current_status: Mutex::new(current_status),
             replies: Mutex::new(replies),
             setup_run: Mutex::default(),
+            copy_reset: async_channel::bounded(1),
             status,
             indicator,
             syncing,
@@ -101,6 +106,17 @@ impl FakeSync {
             moving,
             bars,
         }
+    }
+
+    /// Has core answer the wait for a copy reset with `decision`.
+    pub fn decide_copy_reset(&self, decision: Result<BridgeCopyReset, BridgeError>) {
+        self.copy_reset.0.try_send(decision).expect("core decides once");
+    }
+
+    /// Waits for core's decision, which may never come, so no settle waits for it.
+    async fn copy_reset(&self) -> Result<BridgeCopyReset, BridgeError> {
+        self.line.record_infallible("copy_reset");
+        self.copy_reset.1.recv().await.expect("the fake keeps its sender")
     }
 
     pub fn sync_sources(&self) -> SyncSources<FakeStream<BridgeFastValueChange>> {
@@ -479,6 +495,10 @@ impl Sync for FakeAppHandleSync {
 
     fn cancel_storage_setup(&self) -> BridgeSetupCancellation {
         self.settings.sync().cancel_storage_setup()
+    }
+
+    async fn copy_reset(self: Arc<Self>) -> Result<BridgeCopyReset, BridgeError> {
+        self.settings.sync().copy_reset().await
     }
 
     async fn dismiss_undone_storage_setup(

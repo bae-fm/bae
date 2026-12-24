@@ -308,6 +308,26 @@ pub fn close_settings() -> WorkBudget {
     WorkBudget::discrete("close_settings")
 }
 
+/// Core deciding that this copy is behind, which closes the library, resets it and opens it.
+pub fn reset_behind_copy() -> WorkBudget {
+    WorkBudget::discrete("reset_behind_copy").allow_draws(
+        14,
+        "The closing, reset and opening screens with their steps, then each of the library's \
+         first answers and the notice",
+    )
+}
+
+/// Core deciding that this copy is behind, and the reset failing.
+pub fn failed_reset_behind_copy() -> WorkBudget {
+    WorkBudget::discrete("failed_reset_behind_copy")
+        .allow_draws(4, "The closing, reset and failure screens")
+}
+
+/// An answer to the wait for a copy reset that resets nothing.
+pub fn copy_reset_after_close() -> WorkBudget {
+    WorkBudget::discrete("copy_reset_after_close")
+}
+
 /// *Open library folder* in the File menu, which hands the folder to the file manager.
 pub fn open_library_folder() -> WorkBudget {
     WorkBudget::discrete("open_library_folder")

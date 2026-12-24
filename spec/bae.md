@@ -7611,10 +7611,12 @@ uploaded." when M is above zero, each with its own plural forms in every
 language. The counts are the edits and files coven's sync state says this
 copy had not sent, and with none unsent the app shows no notice. A reset
 that fails shows "Could not reset from cloud", with *Retry*, which resets
-again, when its category offers one: a phone shows it on the screen that offers
-Reset from cloud, and a Mac on its welcome screen. A Mac and a phone offer
-*Sign in again…* there instead, as above, when the provider refused the saved
-sign-in. A later try that opens the library shows the notice. When
+again, when its category offers one: a phone and the Windows and Linux app show
+it on the screen that offers Reset from cloud, and a Mac on its welcome screen.
+Each offers *Sign in again…* there instead, as above, when the provider refused
+the saved sign-in. A later try that opens the library shows the notice. On
+Windows and Linux, a decision that comes while bae quits resets nothing: the
+quit goes on. When
 another installation replaced this device, or the member's keys changed, bae
 still asks before it resets. The reset starts at most once for each open
 library, and a library that closes first resets nothing and shows nothing.

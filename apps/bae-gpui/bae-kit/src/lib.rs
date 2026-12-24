@@ -330,8 +330,9 @@ pub use bae_bridge_shared::{
     BridgeStorageSetupStep,
 };
 pub use bae_bridge_sync::{
-    BridgeSetupCancellation, BridgeStorageFolder, BridgeStorageSetup, BridgeStorageSetupChange,
-    BridgeStorageSetupRun, BridgeStorageSetupStream, BridgeSync, BridgeUndoneStorageSetup,
+    BridgeCopyReset, BridgeCopyResetNotice, BridgeSetupCancellation, BridgeStorageFolder,
+    BridgeStorageSetup, BridgeStorageSetupChange, BridgeStorageSetupRun, BridgeStorageSetupStream,
+    BridgeSync, BridgeUndoneStorageSetup,
 };
 
 pub use bae_bridge_shared::BridgeDropboxLocation;

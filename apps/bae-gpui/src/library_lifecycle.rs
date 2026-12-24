@@ -50,6 +50,7 @@ use crate::{
 
 mod add_library;
 mod closing;
+mod copy_reset;
 use closing::WindowClose;
 #[cfg(all(feature = "dev-reset", unix))]
 mod dev_reset;
@@ -211,6 +212,8 @@ pub(super) struct LibraryLifecycle<H: LibraryBootstrapHost<Handle: DesktopServic
     /// Why the last switch from the open library failed, which Activity follows.
     load_error: Entity<Option<LoadError>>,
     closing_window: Option<WindowClose>,
+    /// A reset of a copy that was behind, until its library opens again.
+    copy_reset: Option<copy_reset::CopyReset>,
 }
 
 impl<H: LibraryBootstrapHost<Handle: DesktopServices>> LibraryLifecycle<H> {
@@ -222,6 +225,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> LibraryLifecycle<H> {
             shutdown: LibraryShutdownCoordinator::default(),
             load_error: cx.new(|_| None),
             closing_window: None,
+            copy_reset: None,
         }
     }
 }
@@ -933,9 +937,13 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 service.open_media(root, cx);
             }
             let closing = replaced.map(|old| old.close(background.clone(), None, cx));
+            let library_id = service.shared().library_id(cx).to_owned();
+            let copy_reset_wait = root.wait_for_copy_reset(&service, cx);
+            service.keep_copy_reset_wait(copy_reset_wait);
             root.lifecycle.service = Some(service);
             root.library_changed(cx);
             root.set_screen(AppScreen::Home, cx);
+            root.show_copy_reset_notice(&library_id, cx);
             (released, closing)
         });
         if let Some(service) = open {
