@@ -90,6 +90,7 @@ class DownloadsInteractionTest : InteractionOnFake() {
         )
 
         compose.onNodeWithText(TWELVE_DISC_ALBUM).assertDoesNotExist()
+        compose.onNodeWithText("Resume").assertIsDisplayed()
         assertCalls(PinCall.CancelDownload(release))
     }
 

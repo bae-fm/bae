@@ -219,7 +219,7 @@ internal class FakePinning(
                 queued = queue.count { it.state == BridgeDownloadState.Queued }.toUInt(),
                 active = queue.count { it.state == BridgeDownloadState.Active }.toUInt(),
                 failed = queue.count { it.state is BridgeDownloadState.Failed }.toUInt(),
-                wait = if (paused && queue.isNotEmpty()) BridgeQueueWait.PAUSED else null,
+                wait = if (paused) BridgeQueueWait.PAUSED else null,
             )
         }
 
