@@ -462,11 +462,8 @@ extension ShotScene {
             ShotStage(
                 MacWelcomeWindow {
                     MacWelcomeJoinName(
+                        form: enterCodeForm(),
                         libraryName: "Home music",
-                        name: .constant(""),
-                        error: nil,
-                        canJoin: false,
-                        onJoin: {},
                         onCancel: {}
                     )
                 }
@@ -549,7 +546,10 @@ extension ShotScene {
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             welcomeSheetStage(
-                MacWelcomeAddCodeEntering(form: enterCodeForm(), onCancel: {})
+                MacWelcomeAddCodeEntering(
+                    form: enterCodeForm(),
+                    leaving: .constant(false)
+                )
             )
         },
         ShotScene(
@@ -573,7 +573,10 @@ extension ShotScene {
             let form = enterCodeForm()
             form.edit(code: String(PreviewData.restoreCode.prefix(25)))
             return welcomeSheetStage(
-                MacWelcomeAddCodeEntering(form: form, onCancel: {}),
+                MacWelcomeAddCodeEntering(
+                    form: form,
+                    leaving: .constant(false)
+                ),
                 isDrawn: { host in
                     ShotStage.caretAfterTypedText(
                         in: host.window?.attachedSheet

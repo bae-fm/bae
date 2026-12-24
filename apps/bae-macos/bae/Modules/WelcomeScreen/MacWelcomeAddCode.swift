@@ -46,44 +46,28 @@ struct MacWelcomeAddCode<Background: View>: View {
         self.background = background()
     }
 
-    /// Whether the code is being entered or scanned, on the sheet over the
-    /// first screen.
-    private var entersCode: Bool {
-        !form.isRunning && !form.pairingEnded && form.ended == nil
-            && form.asksName == nil
-    }
-
     var body: some View {
         Group {
-            if form.isRunning {
+            switch form.stage {
+            case .running:
                 running
-            }
-            else if form.pairingEnded {
+            case .pairingEnded:
                 MacWelcomeAddThisDeviceEnded {
                     form.acknowledgeEnd()
                 }
-            }
-            else if let invite = form.ended {
+            case .joinEnded(let invite):
                 MacWelcomeJoinEnded(inviter: invite.inviter) {
                     form.acknowledgeEnd()
                     // A join resumed at launch has no code screen to return to.
                     if case .resume = form.entry { onClose() }
                 }
-            }
-            else if let invite = form.asksName {
+            case .askingName(let invite):
                 MacWelcomeJoinName(
+                    form: form,
                     libraryName: invite.libraryName,
-                    name: Binding(
-                        get: { form.joinName },
-                        set: { form.joinName = $0 }
-                    ),
-                    error: form.error,
-                    canJoin: form.canJoin,
-                    onJoin: form.join,
                     onCancel: onClose
                 )
-            }
-            else {
+            case .enteringCode:
                 background
             }
         }
@@ -93,7 +77,7 @@ struct MacWelcomeAddCode<Background: View>: View {
         // bae. While that view stays, SwiftUI closes the sheet after the pass.
         .sheet(
             isPresented: Binding(
-                get: { entersCode && !leaving },
+                get: { form.stage == .enteringCode && !leaving },
                 set: { if !$0 { leaving = true } }
             ),
             onDismiss: { if leaving { onClose() } }

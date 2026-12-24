@@ -9,6 +9,8 @@ enum WelcomeCodeInteraction: Hashable, Sendable {
     case openScanner
     case cancelScanner
     case scanRestoreCode
+    /// Escape on the S3 key goes back to the code.
+    case leaveS3Key
 }
 
 extension WorkBudgets {
@@ -44,6 +46,16 @@ extension WorkBudgets {
             [
                 (
                     // Three repeats of the case give this count each time.
+                    "the code field draws again as it takes the keyboard and shows it has it",
+                    ["CodeField": [.body: 2]]
+                )
+            ]
+        ),
+        exceptions(
+            of: .welcomeCode(.leaveS3Key),
+            [
+                (
+                    // Eight repeats of the case give this count each time.
                     "the code field draws again as it takes the keyboard and shows it has it",
                     ["CodeField": [.body: 2]]
                 )

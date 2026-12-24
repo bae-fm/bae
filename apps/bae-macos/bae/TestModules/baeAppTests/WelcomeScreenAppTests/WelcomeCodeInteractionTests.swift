@@ -279,8 +279,9 @@ extension WelcomeCodeInteractionTests {
                 }
                 try await welcome.fill("Access key ID", "AKIAEXAMPLE")
                 let sheet = try #require(welcome.window.attachedSheet)
-                try HostedInput.dispatch(.escape, in: sheet)
-                try await welcome.settle {
+                try await welcome.count(.welcomeCode(.leaveS3Key)) {
+                    try HostedInput.dispatch(.escape, in: sheet)
+                } until: {
                     try welcome.control("Continue") != nil
                 }
                 #expect(welcome.window.attachedSheet === sheet)

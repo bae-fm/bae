@@ -16,14 +16,7 @@ extension WorkBudgets {
                 [
                     "MacWelcomeAddCode": [.body: 2]
                 ]
-            ),
-            (
-                "The name step shows under the open sheet, runs again as the window becomes key, and again once the sheet has closed.",
-                [
-                    "BoxedField": [.body: 3],
-                    "MacWelcomeJoinName": [.body: 3],
-                ]
-            ),
+            )
         ]
     )
 }

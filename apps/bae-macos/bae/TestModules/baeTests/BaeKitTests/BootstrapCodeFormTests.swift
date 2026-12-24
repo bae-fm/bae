@@ -169,13 +169,13 @@ struct BootstrapCodeFormTests {
     }
 
     /// An invite from Mara Quill to her library Low Tide Hours.
-    private static let invite: BridgeCodeInfo = .invite(
-        invite: BridgeInviteInfo(
-            metadata: metadata(carriesS3Key: false),
-            libraryName: "Low Tide Hours",
-            inviter: "Mara Quill"
-        )
+    private static let inviteInfo = BridgeInviteInfo(
+        metadata: metadata(carriesS3Key: false),
+        libraryName: "Low Tide Hours",
+        inviter: "Mara Quill"
     )
+
+    private static let invite: BridgeCodeInfo = .invite(invite: inviteInfo)
 
     /// A pairing code for an S3 library, whose QR code holds the S3 key and
     /// whose code to type does not.
@@ -247,7 +247,7 @@ struct BootstrapCodeFormTests {
     /// Wait for the form's look for a join under way for the invite's
     /// library to end in the name step.
     private func asksName(_ form: BootstrapCodeForm) async throws {
-        try await Wait.until { form.asksName != nil }
+        try await Wait.until { form.stage == .askingName(Self.inviteInfo) }
     }
 
     @Test("an invite's code goes to the name step and starts nothing")
@@ -264,8 +264,6 @@ struct BootstrapCodeFormTests {
         }
         #expect(code == Self.code)
         #expect(invite.libraryName == "Low Tide Hours")
-        #expect(form.asksName?.libraryName == "Low Tide Hours")
-        #expect(!form.isRunning)
         #expect(!form.canJoin)
     }
 
@@ -306,7 +304,7 @@ struct BootstrapCodeFormTests {
         // not necessarily still running.
         var resumed = host.resumedJoins.makeAsyncIterator()
         #expect(await resumed.next() == ObjectIdentifier(underWay))
-        #expect(form.asksName == nil)
+        #expect(form.stage != .askingName(Self.inviteInfo))
     }
 
     @Test("a code typed in groups is passed on without the spaces")
@@ -463,15 +461,13 @@ extension BootstrapCodeFormTests {
         form.joinName = "Odile Fen"
 
         form.join()
-        try await Wait.until { form.ended != nil }
+        try await Wait.until { form.stage == .joinEnded(Self.inviteInfo) }
 
-        #expect(form.ended?.inviter == "Mara Quill")
         #expect(form.error == nil)
-        #expect(!form.isRunning)
 
         form.acknowledgeEnd()
 
-        #expect(form.ended == nil)
+        #expect(form.stage == .enteringCode)
         #expect(form.codeInput.isEmpty)
         #expect(form.attempt == nil)
     }
@@ -486,9 +482,7 @@ extension BootstrapCodeFormTests {
 
         form.edit(code: Self.code)
         form.decodeCode()
-        try await Wait.until { form.ended != nil }
-
-        #expect(form.ended?.libraryName == "Low Tide Hours")
+        try await Wait.until { form.stage == .joinEnded(Self.inviteInfo) }
     }
 }
 
@@ -533,10 +527,9 @@ extension BootstrapCodeFormTests {
         let form = form(reading: Self.pairingCode(carriesS3Key: true))
 
         form.acceptCode(Self.code)
-        try await Wait.until { form.pairingEnded }
-        #expect(form.ended == nil)
+        try await Wait.until { form.stage == .pairingEnded }
 
         form.acknowledgeEnd()
-        #expect(!form.pairingEnded)
+        #expect(form.stage == .enteringCode)
     }
 }

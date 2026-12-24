@@ -126,10 +126,10 @@ public final class BootstrapCodeForm {
     public private(set) var waitingScreenShown = false
     /// The invite of a join that ended without letting this device in, until
     /// the person acknowledges it.
-    public private(set) var ended: BridgeInviteInfo?
+    private var ended: BridgeInviteInfo?
     /// Whether a pairing ended without letting this device in, until the
     /// person acknowledges it.
-    public private(set) var pairingEnded = false
+    private var pairingEnded = false
     /// The running attempt, which reports its progress.
     private var bootstrap: LibraryBootstrap?
     public private(set) var isRunning = false
@@ -429,13 +429,38 @@ public final class BootstrapCodeForm {
     }
 }
 
+// MARK: - Stage
+
+extension BootstrapCodeForm {
+    /// What the person is at, which the apps' code screens show.
+    public enum Stage: Equatable {
+        /// The code is typed or scanned, or the S3 key its restore needs is.
+        case enteringCode
+        /// The invite's code read, and the person gives their name to join.
+        case askingName(BridgeInviteInfo)
+        case running
+        /// The join ended without letting this device in.
+        case joinEnded(BridgeInviteInfo)
+        /// The pairing ended without letting this device in.
+        case pairingEnded
+    }
+
+    public var stage: Stage {
+        if isRunning { return .running }
+        if pairingEnded { return .pairingEnded }
+        if let ended { return .joinEnded(ended) }
+        if let asksName { return .askingName(asksName) }
+        return .enteringCode
+    }
+}
+
 // MARK: - Joining
 
 extension BootstrapCodeForm {
     /// The invite whose code read, when its person still has to give their
     /// name before joining: no join for its library is under way here.
-    public var asksName: BridgeInviteInfo? {
-        guard !isRunning, case .asksName = inviteRouting,
+    private var asksName: BridgeInviteInfo? {
+        guard case .asksName = inviteRouting,
             case .join(_, let invite) = attempt
         else { return nil }
         return invite
@@ -453,7 +478,7 @@ extension BootstrapCodeForm {
 
     /// Join as the person who typed `joinName`.
     public func join() {
-        guard canJoin else { return }
+        guard canJoin, !isRunning else { return }
         start()
     }
 

@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import BaeKitViews
 import FormFields
 import MacComponents
@@ -11,12 +12,12 @@ struct MacWelcomeJoinName: View {
     @CountsBody(MacWelcomeJoinName.self)
     private var countsBody
 
+    /// The form, not a binding to its name: SwiftUI counts a binding that the
+    /// screen makes as changed at each update of the window, and would run
+    /// this body again.
+    @Bindable
+    var form: BootstrapCodeForm
     let libraryName: String
-    @Binding
-    var name: String
-    let error: DisplayError?
-    let canJoin: Bool
-    let onJoin: () -> Void
     let onCancel: () -> Void
 
     var body: some View {
@@ -27,14 +28,14 @@ struct MacWelcomeJoinName: View {
                         BoxedField(
                             placeholder:
                                 "Appears on your profile, ratings and playlists",
-                            text: $name,
+                            text: $form.joinName,
                             focusesWhenOn: true
                         )
-                        .onSubmit { if canJoin { onJoin() } }
+                        .onSubmit { form.join() }
                     }
                 }
                 .frame(width: 400)
-                if let error {
+                if let error = form.error {
                     MacNotice(error: error)
                         .frame(maxWidth: WelcomeLayout.columnWidth)
                 }
@@ -42,9 +43,9 @@ struct MacWelcomeJoinName: View {
                     MacButton("Cancel", kind: .borderless, action: onCancel)
                         .neutral()
                         .keyboardShortcut(.cancelAction)
-                    MacButton("Join", kind: .primary, action: onJoin)
+                    MacButton("Join", kind: .primary, action: form.join)
                         .keyboardShortcut(.defaultAction)
-                        .disabled(!canJoin)
+                        .disabled(!form.canJoin)
                 }
             }
         }

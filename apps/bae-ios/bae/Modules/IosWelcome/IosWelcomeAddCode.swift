@@ -50,16 +50,14 @@ struct IosWelcomeAddCode<Background: View>: View {
 
     var body: some View {
         Group {
-            if form.isRunning {
+            switch form.stage {
+            case .running:
                 running
-            }
-            else if form.pairingEnded {
+            case .pairingEnded:
                 IosWelcomeAddThisDeviceEnded(onOK: onClose)
-            }
-            else if let invite = form.ended {
+            case .joinEnded(let invite):
                 IosWelcomeJoinEnded(inviter: invite.inviter, onOK: onClose)
-            }
-            else if let invite = form.asksName {
+            case .askingName(let invite):
                 IosWelcomeJoinName(
                     libraryName: invite.libraryName,
                     name: $form.joinName,
@@ -68,39 +66,8 @@ struct IosWelcomeAddCode<Background: View>: View {
                     onJoin: form.join,
                     onBack: onClose
                 )
-            }
-            else if let scanner {
-                IosQRScanner(
-                    camera: scanner,
-                    instructions: Text(
-                        "Scan a restore code shown in bae on one of your devices, or an invite."
-                    ),
-                    onScan: { code in
-                        self.scanner = nil
-                        form.acceptCode(code)
-                    },
-                    onCameraFailure: showCameraFailure,
-                    onCancel: onClose
-                )
-            }
-            else if showsSheet {
-                background.environmentSheet(
-                    isPresented: Binding(
-                        get: { true },
-                        set: { if !$0 { onClose() } }
-                    )
-                ) {
-                    sheet
-                        .failureAlert($cameraFailure)
-                }
-            }
-            else {
-                background.failureAlert(
-                    Binding(
-                        get: { form.error },
-                        set: { if $0 == nil { onClose() } }
-                    )
-                )
+            case .enteringCode:
+                enteringCode
             }
         }
         .onAppear {
@@ -115,6 +82,43 @@ struct IosWelcomeAddCode<Background: View>: View {
         // resumes at bae's next start.
         .onDisappear { form.leave() }
         .countsLayout(countsBody)
+    }
+
+    @ViewBuilder
+    private var enteringCode: some View {
+        if let scanner {
+            IosQRScanner(
+                camera: scanner,
+                instructions: Text(
+                    "Scan a restore code shown in bae on one of your devices, or an invite."
+                ),
+                onScan: { code in
+                    self.scanner = nil
+                    form.acceptCode(code)
+                },
+                onCameraFailure: showCameraFailure,
+                onCancel: onClose
+            )
+        }
+        else if showsSheet {
+            background.environmentSheet(
+                isPresented: Binding(
+                    get: { true },
+                    set: { if !$0 { onClose() } }
+                )
+            ) {
+                sheet
+                    .failureAlert($cameraFailure)
+            }
+        }
+        else {
+            background.failureAlert(
+                Binding(
+                    get: { form.error },
+                    set: { if $0 == nil { onClose() } }
+                )
+            )
+        }
     }
 
     /// Close the scanner whose camera did not start, for Enter code, and say

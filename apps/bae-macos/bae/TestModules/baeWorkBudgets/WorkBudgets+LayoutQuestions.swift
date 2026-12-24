@@ -182,6 +182,8 @@ extension WorkBudgets {
         .welcomeCode(.cancelScanner): 176,
         // The restore lays out its progress and Cancel.
         .welcomeCode(.scanRestoreCode): 68,
+        // Eight repeats of the case give this count each time.
+        .welcomeCode(.leaveS3Key): 108,
         .cloudHomeSetup(.chooseProvider): 0,
         .cloudHomeSetup(.continueToProvider): 262,
         .cloudHomeSetup(.leaveProviderScreen): 242,
