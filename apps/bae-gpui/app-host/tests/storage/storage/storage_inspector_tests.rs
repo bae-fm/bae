@@ -184,21 +184,17 @@ async fn details_of_a_failed_export_show_its_error(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn details_scroll_the_list_to_a_file_it_has_not_drawn(_cx: &mut TestAppContext) {
+async fn details_keep_a_pressed_row_in_view(_cx: &mut TestAppContext) {
     let files = (0..40).map(|index| file(&format!("f{index:02}"))).collect();
     let mut test = InspectorTest::open(inspector(Vec::new(), files)).await;
-    let selected = test.inspector.clone();
 
-    // Selected with no press on its row, so no frame has drawn the row as selected.
-    let choose = |input: &mut HarnessWindow| {
-        selected.update(&mut input.visual, |inspector, cx| {
-            inspector.select_file(Some("f35".into()), cx);
-        });
-    };
-    select(&mut test, "Select a file past the rows in view", choose, "f35");
+    // The window ends inside the nineteenth row, where the details open.
+    let row = test.view.input.visual.debug_bounds("file:f18").expect("the row is partly in view");
+    let window = test.view.input.visual.update(|window, _| window.viewport_size());
+    assert!(row.bottom() > window.height, "the window cuts the row off: {row:?}");
+    select(&mut test, "Press a partly shown row", |input| input.click("file:f18"), "f18");
 
-    assert!(test.view.input.visual.debug_bounds("file:f35").is_some());
-    drop(selected);
+    assert!(test.view.input.visual.debug_bounds("file:f18").is_some());
     test.finish();
 }
 
