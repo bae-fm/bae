@@ -5969,7 +5969,7 @@ its name and who sees it, and
 *Delete playlist…*, which asks first ("bae will delete this playlist from every
 device. Its tracks stay in the library.") and then deletes it on every device.
 A delete that succeeds closes the playlist's page, and on iOS also the screens
-that the person opened over it meanwhile. On the Mac the page keeps showing
+that the person opened over it meanwhile. On desktops the page keeps showing
 the playlist until the delete ends. On desktops, a playlist deleted on another
 device returns the pane to the list. It does so without first showing the page
 empty. On iOS, a delete that fails leaves the

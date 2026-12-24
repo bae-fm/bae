@@ -8,7 +8,8 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::{ThemeRadius, ThemeSpace},
-    BridgeBesideEntry, BridgeInsertPlace, BridgePlaylistEntryRow, BridgePlaylistHead, ImageTurn,
+    BridgeBesideEntry, BridgeError, BridgeInsertPlace, BridgePlaylistEntryRow, BridgePlaylistHead,
+    ImageTurn,
 };
 use bae_gpui_bae_kit_services::{
     ImageCore, LibraryCalls, LibrarySessionHandle, Playback, PlaylistWrites,
@@ -194,19 +195,26 @@ where
         read_failure(error, retry, &self.parts.stack, &self.parts.strings, theme, window, cx)
     }
 
-    /// Ask before the playlist is deleted, and go back to the list once it is.
+    /// Ask before the playlist is deleted. The page shows the playlist until the delete ends,
+    /// and one that succeeds goes back to the list.
     fn confirm_delete(&self, name: SharedString) -> WindowAction {
         let parts = self.parts.clone();
         let playlist = self.playlist_id.clone();
         Rc::new(move |window, cx| {
             let (library, commands, ui) =
                 (parts.library.clone(), parts.commands.clone(), parts.ui.clone());
+            let projections = parts.projections.clone();
             let playlist = playlist.clone();
             let delete = move |window: &mut Window, cx: &mut App| {
                 let write = library.playlist_writes().delete(playlist.clone());
+                let report = commands.report(window);
                 let (ui, deleted) = (ui.clone(), playlist.clone());
-                commands.run(write, window, cx, move |(), cx| {
-                    ui.update(cx, |ui, cx| ui.playlist_deleted(&deleted, cx));
+                let answered = move |result: Result<(), BridgeError>, cx: &mut App| match result {
+                    Ok(()) => ui.update(cx, |ui, cx| ui.playlist_deleted(&deleted, cx)),
+                    Err(error) => report(&error, cx),
+                };
+                projections.update(cx, |store, cx| {
+                    store.delete_playlist(playlist.clone(), write, answered, cx);
                 });
             };
             let alert = delete_playlist_confirmation(parts.strings.read(cx), &name, delete);

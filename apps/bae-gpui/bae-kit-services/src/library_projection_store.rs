@@ -1,4 +1,4 @@
-use std::{rc::Rc, sync::Arc, time::Duration};
+use std::{future::Future, rc::Rc, sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, strings::Strings, BridgeCanCreatePlaylist, BridgeError,
@@ -58,6 +58,12 @@ struct Playlists {
     entries_read: DetailReader<Vec<BridgePlaylistEntryRow>>,
     head: LibraryProjectionState<BridgePlaylistHead>,
     entries: LibraryProjectionState<Vec<BridgePlaylistEntryRow>>,
+    /// The playlists whose delete has not answered, one entry for each delete. The page of one
+    /// stays as it is until then.
+    deleting: Vec<String>,
+    /// What the page's reads answered while its playlist's delete was unanswered.
+    held_head: LibraryProjectionState<BridgePlaylistHead>,
+    held_entries: LibraryProjectionState<Vec<BridgePlaylistEntryRow>>,
 }
 
 impl Playlists {
@@ -75,6 +81,9 @@ impl Playlists {
             entries_read: DetailReader::default(),
             head: LibraryProjectionState::default(),
             entries: LibraryProjectionState::default(),
+            deleting: Vec::new(),
+            held_head: LibraryProjectionState::default(),
+            held_entries: LibraryProjectionState::default(),
         }
     }
 }
@@ -340,8 +349,7 @@ impl LibraryProjectionStore {
             return;
         }
         self.playlists.shown = Some(id.clone());
-        self.playlists.head = LibraryProjectionState::default();
-        self.playlists.entries = LibraryProjectionState::default();
+        self.clear_playlist_page();
         self.show_playlist_head(id.clone(), |id| reads.playlist_head(id), cx);
         self.show_playlist_entries(id, |id| reads.playlist_entries(id), cx);
         cx.notify();
@@ -360,16 +368,62 @@ impl LibraryProjectionStore {
 
     pub fn dismiss_playlist(&mut self, cx: &mut Context<Self>) -> [SubscriptionEnd; 2] {
         if self.playlists.shown.take().is_some() {
-            self.playlists.head = LibraryProjectionState::default();
-            self.playlists.entries = LibraryProjectionState::default();
+            self.clear_playlist_page();
             cx.notify();
         }
         [self.playlists.head_read.close(), self.playlists.entries_read.close()]
     }
+
+    fn clear_playlist_page(&mut self) {
+        self.playlists.head = LibraryProjectionState::default();
+        self.playlists.entries = LibraryProjectionState::default();
+        self.playlists.held_head = LibraryProjectionState::default();
+        self.playlists.held_entries = LibraryProjectionState::default();
+    }
+
+    /// Run `write`, which deletes the playlist `id`, and give `answered` what it returns. Until
+    /// then the playlist's page shows what it showed, and after it what the page's reads
+    /// answered meanwhile.
+    pub fn delete_playlist(
+        &mut self,
+        id: String,
+        write: impl Future<Output = Result<(), BridgeError>> + 'static,
+        answered: impl FnOnce(Result<(), BridgeError>, &mut App) + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        self.playlists.deleting.push(id.clone());
+        let mut command = self.count.command();
+        cx.spawn(async move |store, cx| {
+            let result = command.run(write).await;
+            // In one turn, so that no frame draws between the page's change and what
+            // `answered` does.
+            cx.update(|cx| {
+                let ended = store.update(cx, |store, cx| store.end_playlist_delete(&id, cx));
+                if ended.is_err() {
+                    tracing::debug!("The library closed before a playlist's delete answered");
+                }
+                answered(result, cx);
+            });
+            drop(command);
+        })
+        .detach();
+    }
+
+    fn end_playlist_delete(&mut self, id: &str, cx: &mut Context<Self>) {
+        let playlists = &mut self.playlists;
+        let at = playlists.deleting.iter().position(|deleting| deleting == id);
+        playlists.deleting.remove(at.expect("a delete is listed until it answers"));
+        let shown = playlists.shown.as_deref() == Some(id);
+        if shown && !playlists.deleting.iter().any(|deleting| deleting == id) {
+            playlists.head.catch_up(std::mem::take(&mut playlists.held_head));
+            playlists.entries.catch_up(std::mem::take(&mut playlists.held_entries));
+            cx.notify();
+        }
+    }
 }
 
 macro_rules! playlist_page_read {
-    ($show:ident, $read:ident, $state:ident, $value:ty) => {
+    ($show:ident, $read:ident, $state:ident, $held:ident, $value:ty) => {
         impl LibraryProjectionStore {
             fn $show(
                 &mut self,
@@ -383,11 +437,16 @@ macro_rules! playlist_page_read {
                     |id| open(id.clone()),
                     &self.count,
                     cx,
-                    |store, _, value| {
+                    |store, id, value| {
                         if let Err(error) = &value {
                             tracing::error!(?error, "a playlist page read failed");
                         }
-                        apply(&mut store.playlists.$state, value, &store.strings)
+                        let playlists = &mut store.playlists;
+                        if playlists.deleting.contains(&id) {
+                            apply(&mut playlists.$held, value, &store.strings);
+                            return Delivery::Unchanged;
+                        }
+                        apply(&mut playlists.$state, value, &store.strings)
                     },
                     move |error| cancel_error(error),
                 );
@@ -400,8 +459,14 @@ macro_rules! playlist_page_read {
     };
 }
 
-playlist_page_read!(show_playlist_head, head_read, head, BridgePlaylistHead);
-playlist_page_read!(show_playlist_entries, entries_read, entries, Vec<BridgePlaylistEntryRow>);
+playlist_page_read!(show_playlist_head, head_read, head, held_head, BridgePlaylistHead);
+playlist_page_read!(
+    show_playlist_entries,
+    entries_read,
+    entries,
+    held_entries,
+    Vec<BridgePlaylistEntryRow>
+);
 
 fn apply<V: PartialEq>(
     state: &mut LibraryProjectionState<V>,

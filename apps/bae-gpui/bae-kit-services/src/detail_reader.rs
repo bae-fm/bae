@@ -187,4 +187,16 @@ impl<V> LibraryProjectionState<V> {
             Err(error) => self.error = Some(error),
         }
     }
+
+    /// Take what the same read answered into `held` while this state stayed as it was: the
+    /// answer, when it gave one, and the failure, when it has not answered since it failed.
+    pub(crate) fn catch_up(&mut self, held: Self) {
+        if held.answer.is_some() {
+            self.answer = held.answer;
+            self.error = None;
+        }
+        if held.error.is_some() {
+            self.error = held.error;
+        }
+    }
 }
