@@ -65,7 +65,6 @@ pub enum Paint {
     Frame,
     Element(PaintedElement),
     ScrollClip(Bounds<Pixels>),
-    OpaqueOverlay(Bounds<Pixels>),
 }
 
 type ObservePaint = dyn FnMut(Paint) -> Option<usize>;
@@ -139,10 +138,6 @@ pub fn shot_button(
     element.into_any_element()
 }
 
-pub fn shot_overlay(element: impl IntoElement, cx: &App) -> AnyElement {
-    observe(element, Observation::Overlay, cx)
-}
-
 /// Records each element painted inside `element` as selected, as a screen reader
 /// reads the words of a picked row.
 pub fn shot_selected(element: impl IntoElement, cx: &App) -> AnyElement {
@@ -165,24 +160,10 @@ fn observe(element: impl IntoElement, observation: Observation, cx: &App) -> Any
 
 /// Records the final bounds of a scroll viewport in the window.
 pub fn scroll_clip(bounds: Bounds<Pixels>, window: &Window, cx: &App) {
-    observe_region(bounds, window, cx, Paint::ScrollClip);
-}
-
-/// Call immediately before painting an opaque overlay's background.
-pub fn opaque_overlay(bounds: Bounds<Pixels>, window: &Window, cx: &App) {
-    observe_region(bounds, window, cx, Paint::OpaqueOverlay);
-}
-
-fn observe_region(
-    bounds: Bounds<Pixels>,
-    window: &Window,
-    cx: &App,
-    paint: impl FnOnce(Bounds<Pixels>) -> Paint,
-) {
     if let Some(recorder) = cx.try_global::<ShotPaint>() {
         let bounds = bounds.intersect(&window.content_mask().bounds);
         if !bounds.is_empty() {
-            (recorder.observe.borrow_mut())(paint(bounds));
+            (recorder.observe.borrow_mut())(Paint::ScrollClip(bounds));
         }
     }
 }
@@ -221,7 +202,6 @@ enum Observation {
     Element(Semantics),
     Text(SharedString),
     Button { semantics: Semantics, focus: FocusHandle },
-    Overlay,
     Selected,
     Frame,
 }
@@ -294,10 +274,6 @@ impl Element for Observed {
                 paint_element(semantics, bounds, window, cx, |window, cx| {
                     self.element.paint(window, cx);
                 });
-            }
-            Observation::Overlay => {
-                opaque_overlay(bounds, window, cx);
-                self.element.paint(window, cx);
             }
             Observation::Selected => {
                 let before = std::mem::replace(&mut cx.global_mut::<ShotPaint>().selected, true);

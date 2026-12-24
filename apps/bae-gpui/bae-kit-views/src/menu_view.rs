@@ -24,7 +24,6 @@ use crate::{
     focus::{ConfirmControl, FocusNext, FocusPrevious},
     menu_line::{line_height, menu_line, words_inset, LineLook, MenuLine},
     modal_overlay::raised_shadow,
-    shot_elements::shot_overlay,
     ButtonSize, MenuEntry, MenuSubmenu, WindowAction,
 };
 
@@ -191,7 +190,7 @@ impl RenderOnce for GpuiMenuInPlace {
                 }
             })
             .collect();
-        shot_overlay(menu_face(0, self.theme).flex().flex_col().children(lines), cx)
+        menu_face(0, self.theme).flex().flex_col().children(lines)
     }
 }
 
@@ -468,7 +467,7 @@ impl GpuiMenu {
             .overflow_y_scroll()
             .track_scroll(&level.scroll)
             .children(lines);
-        shot_overlay(menu_face(depth, theme).child(lines), cx)
+        menu_face(depth, theme).child(lines).into_any_element()
     }
 
     fn placed(&self, depth: usize, rtl: bool, face: AnyElement) -> AnyElement {

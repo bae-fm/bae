@@ -21,9 +21,7 @@ use crate::{
     face_shadow,
     focus::ConfirmControl,
     modal_overlay,
-    shot_elements::{
-        observed, shot_overlay, shot_painted_text, shot_text, Role as ShotRole, Semantics,
-    },
+    shot_elements::{observed, shot_painted_text, shot_text, Role as ShotRole, Semantics},
     ButtonAction, ButtonKind, CountdownTimeline, GpuiButton, GpuiCheckbox, SheetRequest,
     TickingLabel,
 };
@@ -227,7 +225,7 @@ impl GpuiSidePause {
                     .child(close)
                     .child(play),
             );
-        shot_overlay(observed(card, semantics, cx), cx)
+        observed(card, semantics, cx)
     }
 }
 

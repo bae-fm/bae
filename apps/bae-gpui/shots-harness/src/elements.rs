@@ -9,7 +9,6 @@ pub(crate) struct Frame {
     pub(crate) paints: usize,
     elements: Vec<PaintedElement>,
     clips: Vec<Bounds<Pixels>>,
-    overlays: Vec<(usize, Bounds<Pixels>)>,
 }
 
 impl Frame {
@@ -22,7 +21,6 @@ impl Frame {
                 return Some(index);
             }
             Paint::ScrollClip(bounds) => self.clips.push(bounds),
-            Paint::OpaqueOverlay(bounds) => self.overlays.push((self.elements.len(), bounds)),
         }
         None
     }
@@ -35,16 +33,7 @@ impl Frame {
         rem_size: Pixels,
     ) -> serde_json::Result<Vec<u8>> {
         let mut elements: Vec<Element<'_>> = Vec::new();
-        let mut parents = Vec::new();
-        for (index, painted) in self.elements.iter().enumerate() {
-            let parent = painted.parent.and_then(|parent| parents[parent]);
-            if self.overlays.iter().any(|(first_above, bounds)| {
-                index < *first_above && bounds.intersect(&painted.bounds) == painted.bounds
-            }) {
-                parents.push(parent);
-                continue;
-            }
-            parents.push(Some(elements.len()));
+        for painted in &self.elements {
             let semantics = &painted.semantics;
             elements.push(Element {
                 role: role_word(semantics.role),
@@ -63,7 +52,7 @@ impl Frame {
                     color: srgb(style.color.into()),
                 }),
                 bounds: painted.bounds.into(),
-                parent,
+                parent: painted.parent,
             });
         }
         serde_json::to_vec(&ElementList {

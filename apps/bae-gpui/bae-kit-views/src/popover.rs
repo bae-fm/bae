@@ -10,7 +10,7 @@ use gpui::{
     Styled, Window,
 };
 
-use crate::{css_shadow::css_shadow, shot_elements::shot_overlay, PopoverRequest};
+use crate::{css_shadow::css_shadow, PopoverRequest};
 
 /// How far the arrow's middle stands from a popover's trailing edge.
 const ARROW_INSET: Pixels = px(40.);
@@ -89,7 +89,7 @@ impl RenderOnce for GpuiPopover {
                 .absolute()
                 .inset_0(),
             );
-        shot_overlay(face, cx)
+        face
     }
 }
 

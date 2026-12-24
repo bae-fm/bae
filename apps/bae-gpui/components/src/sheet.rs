@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::theme::{
 use bae_gpui_bae_kit_views::{
     control::ControlElement,
     face_shadow,
-    shot_elements::{shot_overlay, shot_text, Role as ShotRole, Semantics},
+    shot_elements::{shot_text, Role as ShotRole, Semantics},
 };
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, InteractiveElement, IntoElement,
@@ -98,6 +98,6 @@ impl RenderOnce for GpuiSheet {
                         .bg(theme.color(GpuiThemeColor::SCRIM)),
                 )
             });
-        shot_overlay(ControlElement::modal(panel).observed(semantics, cx), cx)
+        ControlElement::modal(panel).observed(semantics, cx)
     }
 }
