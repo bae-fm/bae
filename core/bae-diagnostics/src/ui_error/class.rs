@@ -19,6 +19,7 @@ pub enum UiErrorClass {
     ImportData,
     UnreadablePicture,
     PersonLookupFailed,
+    CatalogLookupFailed,
     CandidateImportInProgress,
     CandidateBeingIdentified,
     NoCatalogAsked,
@@ -77,7 +78,7 @@ pub enum UiErrorClass {
 
 impl UiErrorClass {
     /// Every class, each once.
-    const ALL: [Self; 66] = [
+    const ALL: [Self; 67] = [
         Self::Database,
         Self::DatabaseBusy,
         Self::DatabaseDamaged,
@@ -90,6 +91,7 @@ impl UiErrorClass {
         Self::ImportData,
         Self::UnreadablePicture,
         Self::PersonLookupFailed,
+        Self::CatalogLookupFailed,
         Self::CandidateImportInProgress,
         Self::CandidateBeingIdentified,
         Self::NoCatalogAsked,
@@ -161,6 +163,7 @@ impl UiErrorClass {
             Self::ImportData => "import_data",
             Self::UnreadablePicture => "unreadable_picture",
             Self::PersonLookupFailed => "person_lookup_failed",
+            Self::CatalogLookupFailed => "catalog_lookup_failed",
             Self::CandidateImportInProgress => "candidate_import_in_progress",
             Self::CandidateBeingIdentified => "candidate_being_identified",
             Self::NoCatalogAsked => "no_catalog_asked",
@@ -246,6 +249,8 @@ impl UiErrorClass {
             // The source that could not be reached, or why Discogs' picture
             // could not be had.
             | Self::PersonLookupFailed
+            // The status the catalog answered with, or what stopped the request.
+            | Self::CatalogLookupFailed
             | Self::Export
             | Self::Save
             | Self::Keyring
@@ -344,6 +349,7 @@ impl UiErrorCategory {
             Self::ImportData => K::ImportData,
             Self::UnreadablePicture => K::UnreadablePicture,
             Self::PersonLookupFailed { .. } => K::PersonLookupFailed,
+            Self::CatalogLookupFailed { .. } => K::CatalogLookupFailed,
             Self::CandidateImportInProgress => K::CandidateImportInProgress,
             Self::CandidateBeingIdentified => K::CandidateBeingIdentified,
             Self::NoCatalogAsked => K::NoCatalogAsked,
@@ -459,6 +465,7 @@ impl UiErrorCategory {
             | K::S3VersioningUnknown
             | K::S3VersioningUnsupported
             | K::PersonLookupFailed
+            | K::CatalogLookupFailed
             | K::AirPlayPairingFailed
             | K::AirPlayLockedOut
             | K::AirPlayBusy

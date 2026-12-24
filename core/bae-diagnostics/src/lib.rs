@@ -44,7 +44,9 @@ pub use owned_tasks::{OwnedTasks, TasksClosed, TrackedRunError};
 pub use panic_reports::{format_report_stack, report_panics, PanicReports};
 pub use resized_image::ResizeError;
 pub use telemetry::*;
-pub use ui_error::{CategorizedError, GroupingBlockReason, UiError, UiErrorCategory, UiErrorClass};
+pub use ui_error::{
+    CategorizedError, GroupingBlockReason, LookupFailure, UiError, UiErrorCategory, UiErrorClass,
+};
 
 use std::{collections::VecDeque, fmt, sync::Arc, time::Duration};
 

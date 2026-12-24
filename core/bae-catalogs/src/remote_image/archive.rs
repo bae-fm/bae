@@ -6,6 +6,7 @@ use super::{
     RemoteImageError, RemoteImageSet, ARCHIVE,
 };
 use crate::catalog::Catalog;
+use crate::CatalogError;
 use bae_util::http::Http;
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -30,7 +31,7 @@ pub async fn musicbrainz_gallery(
     http: &Http,
     release_id: &str,
     group_id: Option<&str>,
-) -> Result<Vec<RemoteCover>, RemoteImageError> {
+) -> Result<Vec<RemoteCover>, CatalogError> {
     let mut covers = fetch_gallery(http, &format!("{ARCHIVE}/release/{release_id}/")).await?;
     if let Some(group_id) = group_id {
         for cover in musicbrainz_group_gallery(http, group_id).await? {
@@ -44,11 +45,15 @@ pub async fn musicbrainz_gallery(
 pub async fn musicbrainz_group_gallery(
     http: &Http,
     group_id: &str,
-) -> Result<Vec<RemoteCover>, RemoteImageError> {
+) -> Result<Vec<RemoteCover>, CatalogError> {
     fetch_gallery(http, &format!("{ARCHIVE}/release-group/{group_id}/")).await
 }
 
-async fn fetch_gallery(http: &Http, url: &str) -> Result<Vec<RemoteCover>, RemoteImageError> {
+async fn fetch_gallery(http: &Http, url: &str) -> Result<Vec<RemoteCover>, CatalogError> {
+    read_gallery(http, url).await.map_err(CatalogError::CoverArtArchive)
+}
+
+async fn read_gallery(http: &Http, url: &str) -> Result<Vec<RemoteCover>, RemoteImageError> {
     let Some(response) = send_artwork_request(http, url, "Cover Art Archive gallery").await? else {
         return Ok(Vec::new());
     };

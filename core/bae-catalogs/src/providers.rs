@@ -20,7 +20,7 @@ use crate::musicbrainz::{MusicBrainz, ReleaseSearchParams};
 use crate::payloads::{DiscIdRelease, ReadDepth, ReleasePayloads};
 use crate::rate_limiter::{CallClass, CallWork};
 use crate::records::LookupRef;
-use crate::remote_image::{RemoteCover, RemoteImageError};
+use crate::remote_image::RemoteCover;
 use crate::search::MetadataResult;
 use crate::wikidata::Wikidata;
 use crate::CatalogError;
@@ -366,14 +366,14 @@ impl CatalogSession {
         &self,
         release_id: &str,
         group_id: Option<&str>,
-    ) -> Result<Vec<RemoteCover>, RemoteImageError> {
+    ) -> Result<Vec<RemoteCover>, CatalogError> {
         crate::remote_image::musicbrainz_gallery(&self.providers.http, release_id, group_id).await
     }
 
     pub async fn musicbrainz_group_gallery(
         &self,
         group_id: &str,
-    ) -> Result<Vec<RemoteCover>, RemoteImageError> {
+    ) -> Result<Vec<RemoteCover>, CatalogError> {
         crate::remote_image::musicbrainz_group_gallery(&self.providers.http, group_id).await
     }
 

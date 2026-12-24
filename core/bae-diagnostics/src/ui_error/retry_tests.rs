@@ -72,3 +72,13 @@ fn a_failed_person_lookup_is_worth_retrying() {
         UiErrorCategory::PersonLookupFailed { person: "Test Person".to_string() }.retry_can_help()
     );
 }
+
+/// A catalog that did not answer a lookup may answer the next one.
+#[test]
+fn a_failed_catalog_lookup_is_worth_retrying() {
+    assert!(UiErrorCategory::CatalogLookupFailed {
+        catalog: "MusicBrainz".to_string(),
+        failure: crate::LookupFailure::Timeout,
+    }
+    .retry_can_help());
+}

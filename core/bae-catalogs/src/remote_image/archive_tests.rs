@@ -121,7 +121,11 @@ async fn gallery_interrupted_body_is_a_transport_failure() {
     let http = crate::remote_image::tests::direct_http();
     let error = fetch_gallery(&http, &url).await.unwrap_err();
     assert!(
-        matches!(&error, RemoteImageError::Transport { error, .. } if error.is_decode()),
+        matches!(
+            &error,
+            CatalogError::CoverArtArchive(RemoteImageError::Transport { error, .. })
+                if error.is_decode()
+        ),
         "{error}"
     );
 }

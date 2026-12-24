@@ -3,43 +3,123 @@
 //! bae's.
 
 use crate::discogs::client::DiscogsError;
-use crate::musicbrainz;
+use crate::musicbrainz::MusicBrainzError;
 use crate::remote_image::RemoteImageError;
+use crate::wikidata::WikidataError;
 use crate::CatalogError;
 use crate::{Failure, InternalFailure, LookupFailure};
+use bae_diagnostics::UiErrorCategory;
 use bae_util::http::TransportFailure;
 use tracing::warn;
 
-/// The failure MusicBrainz answered with, or `None` for one bae met reading
-/// its answer. A release it does not have is its answer, as a 404; a disc ID
-/// it does not know never reaches here — callers read that as no matches.
-fn mb_provider_failure(e: &musicbrainz::MusicBrainzError) -> Option<LookupFailure> {
-    use musicbrainz::MusicBrainzError;
-    match e {
-        MusicBrainzError::Network(_) => Some(LookupFailure::Network),
-        MusicBrainzError::Timeout => Some(LookupFailure::Timeout),
-        MusicBrainzError::Provider { status, .. } => {
-            Some(LookupFailure::Provider { status: *status })
+/// Whose failure the error of a catalog request is.
+pub(crate) enum RequestFailure {
+    /// The catalog's: it sent no answer, or an error for one.
+    Catalog(LookupFailure),
+    /// None of the catalog's failures, such as a request bae could not build
+    /// or an answer it could not read, by the class a surface words it in.
+    Other(UiErrorCategory),
+}
+
+impl RequestFailure {
+    fn lookup_failure(self) -> Option<LookupFailure> {
+        match self {
+            Self::Catalog(failure) => Some(failure),
+            Self::Other(_) => None,
         }
-        MusicBrainzError::NotFound(_) => Some(LookupFailure::Provider { status: Some(404) }),
-        MusicBrainzError::Request(_) | MusicBrainzError::Other(_) => None,
+    }
+
+    /// The class a surface words this failure of a request to `catalog` in.
+    pub(crate) fn category(self, catalog: &str) -> UiErrorCategory {
+        match self {
+            Self::Catalog(failure) => {
+                UiErrorCategory::CatalogLookupFailed { catalog: catalog.to_owned(), failure }
+            }
+            Self::Other(category) => category,
+        }
     }
 }
 
-/// The failure a request that got no usable answer is, or `None` for one bae
-/// could not make: a URL reqwest would not build, a redirect loop.
-fn transport_failure(error: &reqwest::Error) -> Option<LookupFailure> {
+/// Whose failure a MusicBrainz error is. A release it does not have is its
+/// answer, as a 404; a disc ID it does not know never reaches here — callers
+/// read that as no matches.
+pub(crate) fn musicbrainz_failure(error: &MusicBrainzError) -> RequestFailure {
+    match error {
+        MusicBrainzError::Network(_) => RequestFailure::Catalog(LookupFailure::Network),
+        MusicBrainzError::Timeout => RequestFailure::Catalog(LookupFailure::Timeout),
+        MusicBrainzError::Provider { status, .. } => {
+            RequestFailure::Catalog(LookupFailure::Provider { status: *status })
+        }
+        MusicBrainzError::NotFound(_) => {
+            RequestFailure::Catalog(LookupFailure::Provider { status: Some(404) })
+        }
+        MusicBrainzError::Request(_) => RequestFailure::Other(UiErrorCategory::Internal),
+        MusicBrainzError::Other(_) => RequestFailure::Other(UiErrorCategory::ImportData),
+    }
+}
+
+/// Whose failure a Wikidata error is.
+pub(crate) fn wikidata_failure(error: &WikidataError) -> RequestFailure {
+    match error {
+        WikidataError::Network(_) => RequestFailure::Catalog(LookupFailure::Network),
+        WikidataError::Timeout => RequestFailure::Catalog(LookupFailure::Timeout),
+        WikidataError::Provider { status, .. } => {
+            RequestFailure::Catalog(LookupFailure::Provider { status: *status })
+        }
+        WikidataError::NotFound(_) => {
+            RequestFailure::Catalog(LookupFailure::Provider { status: Some(404) })
+        }
+        WikidataError::Request(_) => RequestFailure::Other(UiErrorCategory::Internal),
+        WikidataError::Other(_) => RequestFailure::Other(UiErrorCategory::ImportData),
+    }
+}
+
+/// Whose failure a Discogs error is.
+pub(crate) fn discogs_failure(error: &DiscogsError) -> RequestFailure {
+    match error {
+        DiscogsError::Transport(error) => transport_failure(error),
+        DiscogsError::Provider { status, .. } => {
+            RequestFailure::Catalog(LookupFailure::Provider { status: Some(status.as_u16()) })
+        }
+        DiscogsError::InvalidApiKey => {
+            RequestFailure::Catalog(LookupFailure::Provider { status: Some(401) })
+        }
+        DiscogsError::NotFound => {
+            RequestFailure::Catalog(LookupFailure::Provider { status: Some(404) })
+        }
+        DiscogsError::Serialization(_) => RequestFailure::Other(UiErrorCategory::ImportData),
+    }
+}
+
+/// Whose failure an artwork host's error is. An address with no image where
+/// the caller needed one is no failure of the host.
+pub(crate) fn artwork_failure(error: &RemoteImageError) -> RequestFailure {
+    match error {
+        RemoteImageError::Transport { error, .. } => transport_failure(error),
+        RemoteImageError::Status { status, .. } => {
+            RequestFailure::Catalog(LookupFailure::Provider { status: Some(*status) })
+        }
+        RemoteImageError::Unusable { .. } => RequestFailure::Other(UiErrorCategory::ImportData),
+        RemoteImageError::NoImage { .. } => RequestFailure::Other(UiErrorCategory::Import),
+    }
+}
+
+/// Whose failure a request that got no usable answer is. bae's own is a
+/// request it could not make: a URL reqwest would not build, a redirect loop.
+fn transport_failure(error: &reqwest::Error) -> RequestFailure {
     match TransportFailure::of(error) {
-        TransportFailure::Unmakeable => None,
-        TransportFailure::Timeout => Some(LookupFailure::Timeout),
-        TransportFailure::Status(status) => Some(LookupFailure::Provider { status: Some(status) }),
-        TransportFailure::Network => Some(LookupFailure::Network),
+        TransportFailure::Unmakeable => RequestFailure::Other(UiErrorCategory::Internal),
+        TransportFailure::Timeout => RequestFailure::Catalog(LookupFailure::Timeout),
+        TransportFailure::Status(status) => {
+            RequestFailure::Catalog(LookupFailure::Provider { status: Some(status) })
+        }
+        TransportFailure::Network => RequestFailure::Catalog(LookupFailure::Network),
     }
 }
 
 /// Why a MusicBrainz lookup did not answer: its failure, or bae's own.
-pub(crate) fn mb_failure(e: &musicbrainz::MusicBrainzError, what: &str) -> Failure {
-    lookup_or_internal(mb_provider_failure(e), what, e)
+pub(crate) fn mb_failure(e: &MusicBrainzError, what: &str) -> Failure {
+    lookup_or_internal(musicbrainz_failure(e).lookup_failure(), what, e)
 }
 
 /// A provider's failure, warned with the error that carried it — the typed
@@ -63,18 +143,15 @@ pub fn lookup_or_internal(
 /// own side: a request it could not build, an answer it could not parse.
 pub fn provider_failure(error: &CatalogError) -> Option<LookupFailure> {
     match error {
-        CatalogError::MusicBrainz(error) => mb_provider_failure(error),
-        CatalogError::RemoteImage(error) => remote_image_failure(error),
-        CatalogError::Discogs(error) => match error {
-            DiscogsError::Transport(error) => transport_failure(error),
-            DiscogsError::Provider { status, .. } => {
-                Some(LookupFailure::Provider { status: Some(status.as_u16()) })
-            }
-            DiscogsError::InvalidApiKey => Some(LookupFailure::Provider { status: Some(401) }),
-            DiscogsError::NotFound => Some(LookupFailure::Provider { status: Some(404) }),
-            DiscogsError::Serialization(_) => None,
-        },
-        _ => None,
+        CatalogError::MusicBrainz(error) => musicbrainz_failure(error).lookup_failure(),
+        CatalogError::Wikidata(error) => wikidata_failure(error).lookup_failure(),
+        CatalogError::Discogs(error) => discogs_failure(error).lookup_failure(),
+        CatalogError::CoverArtArchive(error) | CatalogError::RemoteImage(error) => {
+            remote_image_failure(error)
+        }
+        CatalogError::DiscogsNotConfigured
+        | CatalogError::SourceData { .. }
+        | CatalogError::InvalidKey(_) => None,
     }
 }
 
@@ -83,13 +160,7 @@ pub fn provider_failure(error: &CatalogError) -> Option<LookupFailure> {
 /// one bae met on its own side: a request it could not build, bytes that are
 /// not an image.
 pub fn remote_image_failure(error: &RemoteImageError) -> Option<LookupFailure> {
-    match error {
-        RemoteImageError::Transport { error, .. } => transport_failure(error),
-        RemoteImageError::Status { status, .. } => {
-            Some(LookupFailure::Provider { status: Some(*status) })
-        }
-        RemoteImageError::Unusable { .. } | RemoteImageError::NoImage { .. } => None,
-    }
+    artwork_failure(error).lookup_failure()
 }
 
 #[cfg(test)]

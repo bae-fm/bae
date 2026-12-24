@@ -100,6 +100,7 @@ impl FailureColumns {
             | K::ImportData
             | K::UnreadablePicture
             | K::PersonLookupFailed
+            | K::CatalogLookupFailed
             | K::CandidateImportInProgress
             | K::CandidateBeingIdentified
             | K::NoCatalogAsked

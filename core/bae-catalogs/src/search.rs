@@ -21,6 +21,9 @@ use tracing::warn;
 mod failure;
 mod query;
 use failure::mb_failure;
+pub(crate) use failure::{
+    artwork_failure, discogs_failure, musicbrainz_failure, wikidata_failure, RequestFailure,
+};
 pub use failure::{lookup_or_internal, provider_failure, remote_image_failure};
 use query::ProviderQuery;
 pub use query::{CatalogNumberSearch, SearchQuery};

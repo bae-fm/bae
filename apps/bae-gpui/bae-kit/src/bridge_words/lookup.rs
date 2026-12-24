@@ -1,8 +1,7 @@
-use bae_bridge_import::{
-    bridge_catalog_failure_key, bridge_lookup_failure_key, bridge_unusable_barcode_key,
-    BridgeCatalogFailure, BridgeLookupFailure, BridgeUnusableBarcode,
+use bae_bridge_import::{bridge_unusable_barcode_key, BridgeCatalogFailure, BridgeUnusableBarcode};
+use bae_bridge_shared::{
+    bridge_catalog_failure_key, bridge_catalog_name, bridge_lookup_failure_key, BridgeLookupFailure,
 };
-use bae_bridge_shared::bridge_catalog_name;
 
 use super::BridgeText;
 use crate::strings::{Argument, Strings};

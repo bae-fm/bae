@@ -6,6 +6,8 @@ mod reset;
 mod retry;
 pub use class::UiErrorClass;
 
+use serde::{Deserialize, Serialize};
+
 /// The kind of diagnostic failure. The UI shows one generic localized line per
 /// category; the paired `detail` is the underlying Rust error chain — logged and
 /// offered in a copyable disclosure, never translated. Mirrors
@@ -31,8 +33,8 @@ pub enum UiErrorCategory {
     /// syncing has stopped for good and nothing on this device registers it
     /// again.
     DeviceRemoved,
-    /// An import couldn't finish: a catalog or a source couldn't answer or
-    /// be read, or what it was prepared against changed before its write.
+    /// An import couldn't finish: a file or a picture couldn't be read, or
+    /// what it was prepared against changed before its write.
     Import,
     /// Source metadata or artwork could not be parsed or decoded.
     ImportData,
@@ -44,6 +46,13 @@ pub enum UiErrorCategory {
     /// the name the write gives them.
     PersonLookupFailed {
         person: String,
+    },
+    /// A catalog, or an archive bae reads its pictures from, did not answer a
+    /// lookup. The line names it by `catalog`, its own name, which is the same
+    /// in every language, and says which `failure` it was.
+    CatalogLookupFailed {
+        catalog: String,
+        failure: LookupFailure,
     },
     /// The candidate's import is already running.
     CandidateImportInProgress,
@@ -240,6 +249,19 @@ pub enum UiErrorCategory {
     UnfinishedInstallationUnreadable {
         library_id: String,
     },
+}
+
+/// Why a catalog did not answer a lookup.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LookupFailure {
+    /// A transport/connection failure that produced no HTTP response
+    /// (connection refused, DNS failure, a dropped body).
+    Network,
+    /// An HTTP error response from the metadata provider. `status` is the
+    /// HTTP status code when one was observed.
+    Provider { status: Option<u16> },
+    /// The request timed out before a response arrived.
+    Timeout,
 }
 
 /// Why a release read from several folders cannot be worked on as it stands,

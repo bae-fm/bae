@@ -11,18 +11,7 @@
 //! typed reason and the UI renders the localized line, a provider's HTTP
 //! status kept structured.
 
-/// Why a catalog did not answer a lookup.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum LookupFailure {
-    /// A transport/connection failure that produced no HTTP response
-    /// (connection refused, DNS failure, a dropped body).
-    Network,
-    /// An HTTP error response from the metadata provider. `status` is the
-    /// HTTP status code when one was observed.
-    Provider { status: Option<u16> },
-    /// The request timed out before a response arrived.
-    Timeout,
-}
+pub use bae_diagnostics::LookupFailure;
 
 /// Something on bae's own side broke: a store read or write, the library
 /// check, reading the folder's files, a document bae could not parse.

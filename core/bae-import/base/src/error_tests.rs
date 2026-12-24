@@ -115,7 +115,14 @@ fn wikidata_error_is_a_provider_failure() {
             bae_catalogs::wikidata::WikidataError::Timeout
         ))
     ));
-    assert_eq!(err.category(), bae_diagnostics::UiErrorCategory::Import);
+    assert_eq!(
+        err.category(),
+        bae_diagnostics::UiErrorCategory::CatalogLookupFailed {
+            catalog: "Wikidata".to_string(),
+            failure: bae_catalogs::LookupFailure::Timeout,
+        }
+    );
+    assert_eq!(err.provider_failure(), Some(bae_catalogs::LookupFailure::Timeout));
 }
 
 /// A Discogs server error likewise survives the conversion so a retry
@@ -196,7 +203,13 @@ async fn a_musicbrainz_lookup_names_its_cause(http: bae_util::http::Http, cause:
     assert!(matches!(error, MusicBrainzError::Network(_)), "{error}");
     let bae_diagnostics::UiError::Diagnostic { category, detail } =
         ImportError::from(error).ui_error();
-    assert_eq!(category, bae_diagnostics::UiErrorCategory::Import);
+    assert_eq!(
+        category,
+        bae_diagnostics::UiErrorCategory::CatalogLookupFailed {
+            catalog: "MusicBrainz".to_string(),
+            failure: bae_catalogs::LookupFailure::Network,
+        }
+    );
     assert!(detail.contains(cause), "{detail}");
     assert!(!detail.contains("disc-unreachable"), "{detail}");
 }
@@ -219,7 +232,13 @@ async fn a_discogs_transport_failure_names_its_cause_in_the_detail_a_surface_sho
     assert!(matches!(error, bae_catalogs::discogs::client::DiscogsError::Transport(_)), "{error}");
     let bae_diagnostics::UiError::Diagnostic { category, detail } =
         ImportError::from(error).ui_error();
-    assert_eq!(category, bae_diagnostics::UiErrorCategory::Import);
+    assert_eq!(
+        category,
+        bae_diagnostics::UiErrorCategory::CatalogLookupFailed {
+            catalog: "Discogs".to_string(),
+            failure: bae_catalogs::LookupFailure::Network,
+        }
+    );
     assert!(detail.contains("dns error"), "{detail}");
 }
 

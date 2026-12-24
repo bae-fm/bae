@@ -1,4 +1,5 @@
-use bae_bridge_import::{BridgeCatalogFailure, BridgeLookupFailure};
+use bae_bridge_import::BridgeCatalogFailure;
+use bae_bridge_shared::BridgeLookupFailure;
 
 use super::{strings, CatalogFailureWords, LookupFailureWords};
 use crate::BridgeCatalog;

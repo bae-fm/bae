@@ -5,6 +5,10 @@
 //! payload can read it off the chain.
 
 use crate::catalog::Catalog;
+use crate::search::{
+    artwork_failure, discogs_failure, musicbrainz_failure, wikidata_failure, RequestFailure,
+};
+use bae_diagnostics::UiErrorCategory;
 
 #[derive(Debug, thiserror::Error)]
 pub enum CatalogError {
@@ -39,38 +43,34 @@ pub enum CatalogError {
     #[error(transparent)]
     InvalidKey(#[from] crate::records::InvalidCatalogKey),
 
-    /// A catalog's image or an archive gallery could not be read.
+    /// The Cover Art Archive's list of an album's or a release's pictures
+    /// could not be read.
+    #[error("Cover Art Archive request failed: {0}")]
+    CoverArtArchive(#[source] crate::remote_image::RemoteImageError),
+
+    /// A catalog's image could not be read.
     #[error(transparent)]
     RemoteImage(#[from] crate::remote_image::RemoteImageError),
 }
 
 impl CatalogError {
-    /// The class a surface words this failure in: provider failures apart
-    /// from data bae cannot read and its own faults.
-    pub fn category(&self) -> bae_diagnostics::UiErrorCategory {
-        use crate::musicbrainz::MusicBrainzError;
-        use crate::wikidata::WikidataError;
-        use bae_diagnostics::UiErrorCategory as C;
+    /// The class a surface words this failure in: a catalog's failure to
+    /// answer names the catalog, apart from data bae cannot read and its own
+    /// faults.
+    pub fn category(&self) -> UiErrorCategory {
         match self {
-            Self::SourceData { .. } | Self::InvalidKey(_) => C::ImportData,
-            Self::DiscogsNotConfigured => C::Import,
-            Self::MusicBrainz(error) => match error {
-                MusicBrainzError::Other(_) => C::ImportData,
-                MusicBrainzError::Request(_) => C::Internal,
-                MusicBrainzError::NotFound(_)
-                | MusicBrainzError::Network(_)
-                | MusicBrainzError::Timeout
-                | MusicBrainzError::Provider { .. } => C::Import,
-            },
-            Self::Wikidata(error) => match error {
-                WikidataError::Other(_) => C::ImportData,
-                WikidataError::Request(_) => C::Internal,
-                WikidataError::NotFound(_)
-                | WikidataError::Network(_)
-                | WikidataError::Timeout
-                | WikidataError::Provider { .. } => C::Import,
-            },
+            Self::SourceData { .. } | Self::InvalidKey(_) => UiErrorCategory::ImportData,
+            Self::DiscogsNotConfigured => UiErrorCategory::Import,
+            Self::MusicBrainz(error) => {
+                musicbrainz_failure(error).category(Catalog::MusicBrainz.display_name())
+            }
+            Self::Wikidata(error) => {
+                wikidata_failure(error).category(Catalog::Wikidata.display_name())
+            }
             Self::Discogs(error) => error.category(),
+            Self::CoverArtArchive(error) => {
+                artwork_failure(error).category(Catalog::MusicBrainz.cover_source_name())
+            }
             Self::RemoteImage(error) => error.category(),
         }
     }
@@ -78,36 +78,22 @@ impl CatalogError {
 
 impl crate::discogs::client::DiscogsError {
     /// The class a surface words a failed Discogs request in.
-    pub fn category(&self) -> bae_diagnostics::UiErrorCategory {
-        use bae_diagnostics::UiErrorCategory as C;
-        use bae_util::http::TransportFailure;
-        match self {
-            Self::Serialization(_) => C::ImportData,
-            Self::Transport(error)
-                if TransportFailure::of(error) == TransportFailure::Unmakeable =>
-            {
-                C::Internal
-            }
-            Self::Transport(_) | Self::Provider { .. } | Self::InvalidApiKey | Self::NotFound => {
-                C::Import
-            }
-        }
+    pub fn category(&self) -> UiErrorCategory {
+        discogs_failure(self).category(Catalog::Discogs.display_name())
     }
 }
 
 impl crate::remote_image::RemoteImageError {
     /// The class a surface words a catalog's image that could not be read in.
-    pub fn category(&self) -> bae_diagnostics::UiErrorCategory {
-        use bae_diagnostics::UiErrorCategory as C;
-        use bae_util::http::TransportFailure;
-        match self {
-            Self::Unusable { .. } => C::ImportData,
-            Self::Transport { error, .. }
-                if TransportFailure::of(error) == TransportFailure::Unmakeable =>
-            {
-                C::Internal
-            }
-            Self::Transport { .. } | Self::Status { .. } | Self::NoImage { .. } => C::Import,
+    /// The error names no catalog, so a host's failure is an import's.
+    pub fn category(&self) -> UiErrorCategory {
+        match artwork_failure(self) {
+            RequestFailure::Catalog(_) => UiErrorCategory::Import,
+            RequestFailure::Other(category) => category,
         }
     }
 }
+
+#[cfg(test)]
+#[path = "error_tests.rs"]
+mod tests;

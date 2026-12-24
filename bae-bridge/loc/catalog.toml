@@ -4041,7 +4041,7 @@ da = "Fjerner den lokale kopi"
 nb = "Fjerner den lokale kopien"
 fi = "Poistetaan paikallista kopiota"
 [messages."core.lookup.catalog_failure.timeout"]
-comment = "Find online failure line: a catalog did not answer a lookup before bae stopped waiting. {catalog} is the catalog's name, such as Discogs."
+comment = "Find online failure line: a catalog did not answer a lookup before bae stopped waiting. {catalog} is the catalog's name, such as Discogs. The line also follows \"Failed to load covers: \" in the Change cover sheet, where {catalog} can be Cover Art Archive."
 args = { catalog = "Str" }
 value = "{catalog} did not answer in time."
 
@@ -4075,7 +4075,7 @@ nb = "{catalog} svarte ikke i tide."
 fi = "{catalog} ei vastannut ajoissa."
 
 [messages."core.lookup.catalog_failure.network"]
-comment = "Find online failure line: a lookup got no response from a catalog. {catalog} is the catalog's name, such as Discogs."
+comment = "Find online failure line: a lookup got no response from a catalog. {catalog} is the catalog's name, such as Discogs. The line also follows \"Failed to load covers: \" in the Change cover sheet, where {catalog} can be Cover Art Archive."
 args = { catalog = "Str" }
 value = "Could not reach {catalog}."
 
@@ -4109,7 +4109,7 @@ nb = "Kunne ikke nå {catalog}."
 fi = "Yhteyttä palveluun {catalog} ei saatu."
 
 [messages."core.lookup.catalog_failure.provider"]
-comment = "Find online failure line: a catalog answered a lookup with an error. {catalog} is the catalog's name, such as Discogs."
+comment = "Find online failure line: a catalog answered a lookup with an error. {catalog} is the catalog's name, such as Discogs. The line also follows \"Failed to load covers: \" in the Change cover sheet, where {catalog} can be Cover Art Archive."
 args = { catalog = "Str" }
 value = "{catalog} returned an error."
 

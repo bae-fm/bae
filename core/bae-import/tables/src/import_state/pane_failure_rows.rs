@@ -57,7 +57,7 @@ fn edit_column(reason: EditValidationError) -> &'static str {
 }
 
 /// How a failure's class is stored: its name, and for a class that carries a
-/// reason, counts or a receiver's or a person's name, each after a dot. A
+/// reason, counts or a receiver's, a person's or a catalog's name, each after a dot. A
 /// name comes last, since it may hold dots itself.
 fn category_column(category: UiErrorCategory) -> String {
     use UiErrorCategory as C;
@@ -87,6 +87,10 @@ fn category_column(category: UiErrorCategory) -> String {
         | C::AirPlayAdminsOnly { receiver }
         | C::AirPlayOwnerOnly { receiver } => format!("{class}.{receiver}"),
         C::PersonLookupFailed { person } => format!("{class}.{person}"),
+        C::CatalogLookupFailed { catalog, failure } => {
+            let failure = serde_json::to_string(&failure).expect("a lookup failure serializes");
+            format!("{class}.{failure}.{catalog}")
+        }
         C::GroupingBlocked(reason) => format!("{class}.{}", block_column(reason)),
         C::InvalidEdit(reason) => format!("{class}.{}", edit_column(reason)),
         C::Storage(failure) | C::S3VersioningUnknown(failure) => {
@@ -256,6 +260,14 @@ fn category_of(column: &str) -> Result<UiErrorCategory, DbError> {
         K::AirPlayAdminsOnly => C::AirPlayAdminsOnly { receiver: stored.to_owned() },
         K::AirPlayOwnerOnly => C::AirPlayOwnerOnly { receiver: stored.to_owned() },
         K::PersonLookupFailed => C::PersonLookupFailed { person: stored.to_owned() },
+        K::CatalogLookupFailed => {
+            let (failure, catalog) = stored.split_once('.').ok_or_else(unreadable)?;
+            C::CatalogLookupFailed {
+                catalog: catalog.to_owned(),
+                failure: serde_json::from_str(failure)
+                    .map_err(|error| unreadable_because(&error))?,
+            }
+        }
         K::MetadataTrackCount => {
             let (folder_tracks, release_tracks) = stored.split_once('.').ok_or_else(unreadable)?;
             C::MetadataTrackCount {

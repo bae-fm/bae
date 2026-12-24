@@ -32,6 +32,13 @@ pub enum BridgeErrorCategory {
     PersonLookupFailed {
         person: String,
     },
+    /// A catalog, or an archive bae reads its pictures from, did not answer a
+    /// lookup; the line takes the catalog's name, which is the same in every
+    /// language.
+    CatalogLookupFailed {
+        catalog: String,
+        failure: crate::BridgeLookupFailure,
+    },
     CandidateImportInProgress,
     /// A bulk import reached a row identification is still answering.
     CandidateBeingIdentified,
@@ -273,6 +280,7 @@ fn category_line(category: BridgeErrorCategory) -> CategoryLine {
         BridgeErrorCategory::PersonLookupFailed { .. } => {
             "core.error.category.person_lookup_failed"
         }
+        BridgeErrorCategory::CatalogLookupFailed { failure, .. } => failure.catalog_key(),
         BridgeErrorCategory::CandidateImportInProgress => {
             "core.import.error.candidate_import_in_progress"
         }
@@ -455,6 +463,7 @@ mirror_enum! {
         ImportData,
         UnreadablePicture,
         PersonLookupFailed { person },
+        CatalogLookupFailed { catalog, failure: (crate::BridgeLookupFailure) },
         CandidateImportInProgress,
         CandidateBeingIdentified,
         NoCatalogAsked,

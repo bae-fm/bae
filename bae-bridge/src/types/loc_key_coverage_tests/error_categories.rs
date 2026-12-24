@@ -61,6 +61,10 @@ pub(super) fn keys() -> Vec<String> {
             reason: BridgeGroupingBlock::FolderFilesDownloading,
         },
         BridgeErrorCategory::PersonLookupFailed { person: "Test Person".into() },
+        BridgeErrorCategory::CatalogLookupFailed {
+            catalog: "Discogs".into(),
+            failure: BridgeLookupFailure::Timeout,
+        },
         BridgeErrorCategory::AirPlayUnsupported,
         BridgeErrorCategory::AirPlayPairingFailed { receiver: "Kitchen".into() },
         BridgeErrorCategory::AirPlayLockedOut { receiver: "Kitchen".into() },

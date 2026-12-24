@@ -34,30 +34,6 @@ mirror_enum! {
     },
 }
 
-/// Why a catalog did not answer a lookup; the UI resolves its line through
-/// `bridge_lookup_failure_key`. Mirrors `bae_catalogs::LookupFailure`.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeLookupFailure {
-    /// No HTTP response.
-    Network,
-    /// An HTTP error response, with its status where one was seen.
-    Provider {
-        status: Option<u16>,
-    },
-    Timeout,
-}
-
-mirror_enum! {
-    #[cfg(desktop)]
-    BridgeLookupFailure = bae_catalogs::LookupFailure,
-    from_core: pub(crate) fn,
-    variants: {
-        Network,
-        Provider { status },
-        Timeout,
-    },
-}
-
 /// How bae broke on its own side. `detail` is the error chain, shown
 /// untranslated. Mirrors `bae_catalogs::InternalFailure`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, uniffi::Record)]
@@ -70,30 +46,6 @@ mirror_struct! {
     BridgeInternalFailure = bae_catalogs::InternalFailure,
     from_core: pub(crate) fn,
     fields: { detail },
-}
-
-/// Localization key for a lookup failure's line.
-#[uniffi::export]
-pub fn bridge_lookup_failure_key(failure: BridgeLookupFailure) -> String {
-    match failure {
-        BridgeLookupFailure::Network => "core.lookup.failure.network",
-        BridgeLookupFailure::Provider { status: Some(_) } => "core.lookup.failure.provider",
-        BridgeLookupFailure::Provider { status: None } => "core.lookup.failure.provider_unknown",
-        BridgeLookupFailure::Timeout => "core.lookup.failure.timeout",
-    }
-    .to_string()
-}
-
-/// Localization key for the line that names a catalog (`{catalog}`) and says
-/// how it failed. The line states no HTTP status.
-#[uniffi::export]
-pub fn bridge_catalog_failure_key(failure: BridgeLookupFailure) -> String {
-    match failure {
-        BridgeLookupFailure::Network => "core.lookup.catalog_failure.network",
-        BridgeLookupFailure::Provider { .. } => "core.lookup.catalog_failure.provider",
-        BridgeLookupFailure::Timeout => "core.lookup.catalog_failure.timeout",
-    }
-    .to_string()
 }
 
 /// Why a run did not ask about a value. Mirrors
