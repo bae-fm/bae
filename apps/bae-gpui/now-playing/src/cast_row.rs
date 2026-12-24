@@ -44,8 +44,9 @@ pub enum CastRowPlace {
 enum CastRowRole {
     /// Playback is on it, and the row offers Disconnect.
     Casting { on_disconnect: WindowAction },
-    /// Discovery found it, and pressing the row plays on it.
-    Found { on_cast: WindowAction },
+    /// Discovery found it, and pressing the row plays on it. While bae connects to it, the row says
+    /// what bae waits on.
+    Found { wait: Option<CastRowWait>, on_cast: WindowAction },
 }
 
 /// What bae waits on while it connects to the row's receiver.
@@ -58,7 +59,7 @@ enum CastRowWait {
 }
 
 /// The rows of a receiver list, in the order core lists the receivers, the receiver of the cast
-/// `connecting` saying so on its row.
+/// `connecting` saying so on its row until playback is on it.
 pub struct GpuiCastRows<'a> {
     pub place: CastRowPlace,
     pub receivers: &'a [BridgeListedCastReceiver],
@@ -78,26 +79,26 @@ impl GpuiCastRows<'_> {
                 let role = if listed.is_casting {
                     CastRowRole::Casting { on_disconnect: self.on_disconnect.clone() }
                 } else {
+                    let wait = self
+                        .connecting
+                        .filter(|connecting| connecting.receiver.id == listed.receiver.id)
+                        .map(|connecting| {
+                            if connecting.owner_deciding {
+                                CastRowWait::OwnerDeciding
+                            } else {
+                                CastRowWait::Connecting
+                            }
+                        });
                     let (receiver, on_cast) = (listed.receiver.clone(), self.on_cast.clone());
                     CastRowRole::Found {
+                        wait,
                         on_cast: Rc::new(move |window, cx| on_cast(&receiver, window, cx)),
                     }
                 };
-                let wait = self
-                    .connecting
-                    .filter(|connecting| connecting.receiver.id == listed.receiver.id)
-                    .map(|connecting| {
-                        if connecting.owner_deciding {
-                            CastRowWait::OwnerDeciding
-                        } else {
-                            CastRowWait::Connecting
-                        }
-                    });
                 GpuiCastRow {
                     receiver: listed.receiver.clone(),
                     role,
                     place: self.place.clone(),
-                    wait,
                     theme: self.theme.clone(),
                     strings: self.strings.clone(),
                 }
@@ -108,8 +109,8 @@ impl GpuiCastRows<'_> {
 }
 
 /// A receiver: its kind's glyph, its name, then its kind under it, or "Playing" for the receiver
-/// playback is on. While bae connects to the receiver, the row says what it waits on in italic in
-/// place of its kind, with a spinner before its end.
+/// playback is on. While bae connects to a receiver that playback isn't on yet, the row says what it
+/// waits on in italic in place of its kind, with a spinner before its end.
 ///
 /// In the Play on popover, the row of the receiver playing ends in Disconnect. In the Playback
 /// settings every row ends in a ⋯ menu with Details and, on the receiver playing, Disconnect. Any
@@ -119,7 +120,6 @@ struct GpuiCastRow {
     receiver: BridgeCastReceiver,
     role: CastRowRole,
     place: CastRowPlace,
-    wait: Option<CastRowWait>,
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
 }
@@ -152,8 +152,12 @@ impl RenderOnce for GpuiCastRow {
         let strings = self.strings.read(cx);
         let direction = TextDirection::translated(strings);
         let casting = matches!(self.role, CastRowRole::Casting { .. });
+        let wait = match &self.role {
+            CastRowRole::Casting { .. } => None,
+            CastRowRole::Found { wait, .. } => *wait,
+        };
         let secondary = theme.color(GpuiThemeColor::TEXT_SECONDARY);
-        let waiting = self.wait.map(|wait| match wait {
+        let waiting = wait.map(|wait| match wait {
             CastRowWait::Connecting => text!(strings, Localizable, "cast.receiver.connecting"),
             CastRowWait::OwnerDeciding => {
                 text!(strings, Localizable, "Accept on %@…", self.receiver.name)
@@ -180,37 +184,25 @@ impl RenderOnce for GpuiCastRow {
                 GpuiThemeTextStyle::DETAIL
                     .styled_div(true)
                     .text_color(color)
-                    .when(self.wait.is_some(), |line| line.italic())
+                    .when(wait.is_some(), |line| line.italic())
                     .child(shot_text(second_line.clone(), cx)),
             );
         // A found row is one button, whose name already says what it waits on.
-        let spinner = self.wait.map(|_| {
-            let spinner = if casting {
-                GpuiSpinner::unnamed(strings, theme)
-            } else {
-                GpuiSpinner::unread(theme)
-            };
+        let spinner = wait.map(|_| {
             let spinner_id = format!("spinner-{id}");
-            div().debug_selector(|| spinner_id).child(spinner).into_any_element()
+            div().debug_selector(|| spinner_id).child(GpuiSpinner::unread(theme)).into_any_element()
         });
         let icon = symbol(
             kind_symbol(self.receiver.kind),
             GpuiThemeIcon::MEDIUM.symbol_size(),
             if casting { theme.accent() } else { secondary },
         );
-        let item = |ends: [Option<AnyElement>; 2]| {
+        let item = |end: Option<AnyElement>| {
             let mut item = GpuiItem::new(lines.into_any_element());
             item.lead = Some(icon.into_any_element());
             item.center_lead = true;
             item.center_trail = true;
-            item.trail = ends.iter().any(Option::is_some).then(|| {
-                direction
-                    .row(div())
-                    .items_center()
-                    .gap(ThemeSpace::RELATED)
-                    .children(ends.into_iter().flatten())
-                    .into_any_element()
-            });
+            item.trail = end;
             item.element(theme, direction)
         };
         // The name a screen reader reads for a row that casts: the receiver's name and its second
@@ -237,8 +229,8 @@ impl RenderOnce for GpuiCastRow {
             view.w_full().px(ThemeSpace::GROUP).py(ThemeSpace::RELATED + ThemeSpace::LINE)
         };
         match (self.role, more) {
-            (CastRowRole::Found { on_cast }, None) => {
-                cast_button(in_picker(div()).child(item([spinner, None])), on_cast)
+            (CastRowRole::Found { on_cast, .. }, None) => {
+                cast_button(in_picker(div()).child(item(spinner)), on_cast)
             }
             (CastRowRole::Casting { on_disconnect }, None) => {
                 let disconnect = GpuiButton {
@@ -257,17 +249,17 @@ impl RenderOnce for GpuiCastRow {
                     move |window, cx| on_disconnect(window, cx),
                     cx,
                 );
-                in_picker(div()).child(item([spinner, Some(disconnect)])).into_any_element()
+                in_picker(div()).child(item(Some(disconnect))).into_any_element()
             }
             (CastRowRole::Casting { .. }, Some(more)) => {
-                div().w_full().child(item([spinner, Some(more)])).into_any_element()
+                div().w_full().child(item(Some(more))).into_any_element()
             }
-            (CastRowRole::Found { on_cast }, Some(more)) => direction
+            (CastRowRole::Found { on_cast, .. }, Some(more)) => direction
                 .row(div())
                 .w_full()
                 .items_center()
                 .gap(ThemeSpace::RELATED)
-                .child(cast_button(div().flex_1().min_w_0().child(item([spinner, None])), on_cast))
+                .child(cast_button(div().flex_1().min_w_0().child(item(spinner)), on_cast))
                 .child(more)
                 .into_any_element(),
         }

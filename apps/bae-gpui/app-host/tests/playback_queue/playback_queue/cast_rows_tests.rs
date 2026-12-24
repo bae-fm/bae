@@ -297,6 +297,33 @@ async fn the_wait_shows_on_the_row_of_its_receiver(_cx: &mut TestAppContext) {
     stage.close();
 }
 
+/// Connect to *Den receiver*, then list it as the receiver playback is on before the call that
+/// connects returns, as the receivers' read can.
+async fn play_on_the_den_while_it_connects(place: Place) -> Stage {
+    let mut stage = Stage::open(place, vec![den()]).await;
+    stage.connect(Some(Connecting { receiver: den().receiver, owner_deciding: false }));
+    let mut playing = den();
+    playing.is_casting = true;
+    stage.list(vec![playing]);
+    stage
+}
+
+#[gpui::test]
+async fn a_receiver_that_plays_says_so_while_the_connection_ends(_cx: &mut TestAppContext) {
+    let mut stage = play_on_the_den_while_it_connects(Place::Picker).await;
+    assert_eq!(stage.words(), ["Den receiver", "Playing", "Disconnect"]);
+    assert!(stage.layers.component.input.visual.debug_bounds("spinner-den").is_none());
+    stage.close();
+}
+
+#[gpui::test]
+async fn a_settings_row_that_plays_says_so_while_the_connection_ends(_cx: &mut TestAppContext) {
+    let mut stage = play_on_the_den_while_it_connects(Place::Page).await;
+    assert_eq!(stage.words(), ["Den receiver", "Playing"]);
+    assert!(stage.layers.component.input.visual.debug_bounds("spinner-den").is_none());
+    stage.close();
+}
+
 #[gpui::test]
 async fn the_pickers_disconnect_runs_its_action_once(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(Place::Picker, vec![living(), den()]).await;
