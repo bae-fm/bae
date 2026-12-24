@@ -79,7 +79,6 @@ pub struct Artwork {
     /// shorter. It decodes at twice `side`. Until it arrives its frame is the square.
     pub own_shape: Option<Pixels>,
     pub mask: ArtworkMask,
-    pub fit: bool,
     pub selected: bool,
     pub shadow: Option<ArtworkShadow>,
     pub dimmed: bool,
@@ -94,7 +93,6 @@ impl Artwork {
             fills_width: false,
             own_shape: None,
             mask: ArtworkMask::Rounded(ThemeRadius::COVER),
-            fit: false,
             selected: false,
             shadow: None,
             dimmed: false,
@@ -166,7 +164,7 @@ impl Artwork {
                     img(image)
                         .size_full()
                         .map(|image| rounded(image, self.mask.corners(self.side)))
-                        .object_fit(if self.fit { ObjectFit::Contain } else { ObjectFit::Cover }),
+                        .object_fit(ObjectFit::Cover),
                 ),
             },
             None => self.frame(
@@ -243,8 +241,7 @@ impl Artwork {
             );
         }
         if let Some(image) = image {
-            let fit = if self.fit { ObjectFit::Contain } else { ObjectFit::Cover };
-            let image_bounds = fit.get_bounds(bounds, image.size(0));
+            let image_bounds = ObjectFit::Cover.get_bounds(bounds, image.size(0));
             window.paint_image(bounds, image_bounds, corners, image.clone(), 0, false)?;
         } else {
             window.paint_quad(fill(bounds, self.missing_fill()).corner_radii(corners));
