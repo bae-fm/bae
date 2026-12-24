@@ -12,7 +12,6 @@ use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_fake_core::FakePeopleFixtures;
 use bae_gpui_work_budgets::{person_edit_open, person_edit_press, person_edit_read};
 use gpui::{Modifiers, MouseButton, TestAppContext};
-use serde_json::Value;
 
 use super::person_stage::{add_person, head, PersonStage, PERSON};
 
@@ -145,26 +144,11 @@ pub(super) fn open_picture_menu(stage: &mut PersonStage, place: usize, cx: &Test
 
 /// Whether each kept picture a screen reader reads, in order, is the selected one.
 pub(super) fn selected_pictures(stage: &mut PersonStage, cx: &TestAppContext) -> Vec<bool> {
-    fn walk(tree: &Value, node: &Value, selected: &mut Vec<bool>) {
-        if node["aria"]["label"] == "Kept in your library" {
-            selected.push(node["aria"]["selected"] == true);
-        }
-        for child in node["children"].as_array().into_iter().flatten() {
-            let child = child.as_str().expect("a child has an id");
-            walk(tree, &tree["nodes"][child], selected);
-        }
-    }
     stage.window.activate_accessibility();
     stage.settle(cx);
-    let tree = stage.window.tree();
-    let nodes = tree["nodes"].as_object().expect("GPUI reports nodes");
-    let dialog = nodes
-        .values()
-        .find(|node| node["aria"]["role"] == "Dialog" && node["aria"]["label"] == "Edit")
-        .unwrap_or_else(|| panic!("no editor: {tree}"));
-    let mut selected = Vec::new();
-    walk(&tree, dialog, &mut selected);
-    selected
+    let read = stage.window.read_aria().into_iter();
+    let pictures = read.filter(|aria| aria["label"] == "Kept in your library");
+    pictures.map(|aria| aria["selected"] == true).collect()
 }
 
 /// Opens the editor from the page's menu.
