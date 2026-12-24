@@ -46,6 +46,21 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 }
             }
         });
+        self.settings_window_choosing(theme, choose_picture, window, cx)
+    }
+
+    /// [`Self::settings_window`] whose *Choose…* asks `choose_picture`, which a test answers in
+    /// the system picker's place.
+    pub fn settings_window_choosing(
+        &self,
+        theme: Entity<GpuiWindowTheme>,
+        choose_picture: ChoosePicture,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<Entity<GpuiSettingsWindow>>
+    where
+        H::Handle: LibraryCalls + ImageCore,
+    {
         let services = self.lifecycle.services.as_ref()?;
         let service = self.lifecycle.service.as_ref()?;
         let settings = service.settings_window(

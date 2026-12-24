@@ -164,11 +164,23 @@ async fn picture_changes_keep_their_order(_cx: &mut TestAppContext) {
     settings.window.click("you-picture-remove");
     settings.app.cx.run_until_parked();
     assert_eq!(settings.calls("set_avatar").len(), 1, "the second change waits for the first");
+    // The reopened page's own reads answer before the writes are counted.
+    while settings.app.host.line.hand_on_next() {
+        settings.app.cx.run_until_parked();
+    }
 
+    settings.app.take_work();
     settings.app.host.line.release("set_avatar");
     settings.settle();
+    WorkBudget::discrete("picture_changes_keep_their_order")
+        .allow_draws(3, "the picture leaving, the second write's answer and the main window")
+        .check(&settings.app.take_work())
+        .unwrap();
 
     assert_eq!(settings.calls("set_avatar"), ["none", "none"]);
+    let texts = settings.texts();
+    assert!(!texts.contains(&"Remove".to_string()), "{texts:?}");
+    assert!(!texts.contains(&"Save failed".to_string()), "{texts:?}");
     settings.finish();
 }
 
@@ -190,9 +202,15 @@ async fn a_role_change_failing_during_the_close_shows(_cx: &mut TestAppContext) 
     switched.expect("the app's window is open").expect("the app can switch libraries");
     settings.app.cx.run_until_parked();
 
+    settings.app.take_work();
     settings.app.host.line.release("set_member_role");
     settings.settle();
+    WorkBudget::discrete("a_role_change_failing_during_the_close_shows")
+        .allow_draws(3, "the refusal and the closing library's windows")
+        .check(&settings.app.take_work())
+        .unwrap();
 
+    assert_eq!(settings.calls("set_member_role"), [format!("{}, Admin", people::BEN)]);
     let texts = settings.texts();
     let line = "Something went wrong with your settings.";
     assert!(texts.contains(&line.to_string()), "{texts:?}");

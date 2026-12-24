@@ -1,6 +1,6 @@
 //! The Settings window on People and devices, over a fake library.
 
-use std::sync::Arc;
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_app_host::pictures::png;
 use bae_gpui_app_test_support::HarnessWindow;
@@ -8,6 +8,8 @@ use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory};
 use bae_gpui_bae_kit_services::ImageContent;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, FakeMemberSettings};
 use bae_gpui_fixtures::settings::people;
+use bae_gpui_services::file_panels::FilePanelResult;
+use bae_gpui_settings_window::{ChoosePicture, PictureAnswer};
 use bae_gpui_work_budgets::WorkBudget;
 
 use crate::FakeApp;
@@ -31,11 +33,21 @@ pub(super) fn library_with_picture() -> FakeLibrary {
     library
 }
 
+/// The household's library, which answers the picture that Ana, who has none, then picks.
+pub(super) fn library_taking_a_picture() -> FakeLibrary {
+    let library = people::library();
+    let picture = ImageContent::Avatar { member: "member-1".into(), version: "avatar-next".into() };
+    library.images.answer_image(&picture, 28, Ok(Some(png())));
+    library
+}
+
 /// The app with the fake core's library open and its Settings window over it, on People and
 /// devices.
 pub(super) struct SettingsPeople {
     pub(super) app: FakeApp,
     pub(super) window: HarnessWindow,
+    /// The answer that the open image picker waits for, none while no picker is open.
+    picker: Rc<RefCell<Option<PictureAnswer>>>,
     /// This computer's preferences.
     _preferences: tempfile::TempDir,
 }
@@ -54,8 +66,14 @@ impl SettingsPeople {
         let mut app = FakeApp::open(host).await;
         app.settle().expect("the library opens");
         let preferences = tempfile::tempdir().expect("make the preferences folder");
-        let window = app.open_settings(preferences.path()).await;
-        let mut people = Self { app, window, _preferences: preferences };
+        let picker = Rc::new(RefCell::new(None));
+        let asked = picker.clone();
+        let choose_picture: ChoosePicture = Rc::new(move |answer, _| {
+            asked.replace(Some(answer));
+            Some(Ok(()))
+        });
+        let window = app.open_settings_choosing(preferences.path(), choose_picture).await;
+        let mut people = Self { app, window, picker, _preferences: preferences };
         people.window.click("settings-pane-1");
         people.settle();
         people.window.click("library-people");
@@ -69,6 +87,17 @@ impl SettingsPeople {
         people.window.click(BEN_ROW);
         people.settle();
         people
+    }
+
+    /// Whether *Choose…* has a picker open that no test has answered.
+    pub(super) fn picker_is_open(&self) -> bool {
+        self.picker.borrow().is_some()
+    }
+
+    /// Answers the open picker as the system's does, without waiting for what follows.
+    pub(super) fn answer_picker(&mut self, picked: FilePanelResult<Vec<u8>>) {
+        let answer = self.picker.borrow_mut().take().expect("a picker is open");
+        self.window.visual.update(|window, cx| answer(picked, window, cx));
     }
 
     /// The people's fake, whose answers a test sets.

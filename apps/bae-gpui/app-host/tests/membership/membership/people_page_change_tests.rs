@@ -1,15 +1,17 @@
+use bae_gpui_app_host::pictures::png;
 use bae_gpui_bae_kit::{
     BridgeAdminChange, BridgeAdminChangeKind, BridgeAdminChangePlace, BridgeAdminChangeState,
     BridgeAdminChanges, BridgeDeviceCutOff, BridgeDeviceRemoval, BridgeInviteEntry,
     BridgeMemberRole, BridgeRefusedInvite, BridgeSharingRefusal,
 };
 use bae_gpui_fixtures::settings::{devices::library_with_removed_devices, people};
+use bae_gpui_services::file_panels::FilePanelError;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
 use super::{
     leaving_a_step,
-    settings_people::{library_with_picture, refusal, SettingsPeople},
+    settings_people::{library_taking_a_picture, library_with_picture, refusal, SettingsPeople},
     Page,
 };
 
@@ -76,12 +78,79 @@ async fn everyone_shares_the_plays(_cx: &mut TestAppContext) {
     settings.app.host.line.release("set_history_sharing");
     settings.settle();
     WorkBudget::discrete("everyone_shares_the_plays")
-        .allow_draws(2, "the write's answer and the new choice")
+        .allow_draws(3, "the write's answer, the new choice and the main window")
         .check(&settings.app.take_work())
         .unwrap();
 
     assert_eq!(settings.calls("set_history_sharing"), ["Household"]);
     assert!(settings.texts().contains(&"Everyone".to_string()));
+    settings.finish();
+}
+
+#[gpui::test]
+async fn choosing_a_picture_sends_it(_cx: &mut TestAppContext) {
+    let mut settings = SettingsPeople::open(library_taking_a_picture()).await;
+    let budget = WorkBudget::discrete("choosing_a_picture_sends_it, the press");
+    settings.interaction(budget, |window| window.click("you-picture-choose"));
+    assert!(settings.picker_is_open());
+    assert!(settings.calls("set_avatar").is_empty());
+
+    settings.app.take_work();
+    settings.answer_picker(Ok(Some(png())));
+    settings.settle();
+    WorkBudget::discrete("choosing_a_picture_sends_it, the answer")
+        .allow_draws(
+            5,
+            "the write starting, its answer, the people, the picture and the main window",
+        )
+        .check(&settings.app.take_work())
+        .unwrap();
+
+    assert_eq!(settings.calls("set_avatar"), ["picture"]);
+    let texts = settings.texts();
+    assert!(texts.contains(&"Remove".to_string()), "{texts:?}");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn a_picture_that_cannot_be_read_says_why(_cx: &mut TestAppContext) {
+    let mut settings = SettingsPeople::open(people::library()).await;
+    settings.click("you-picture-choose");
+
+    settings.app.take_work();
+    settings.answer_picker(Err(FilePanelError::ReadPicture("Fixture failure".into())));
+    settings.settle();
+    WorkBudget::discrete("a_picture_that_cannot_be_read_says_why")
+        .allow_draws(2, "the notice")
+        .check(&settings.app.take_work())
+        .unwrap();
+
+    assert!(settings.calls("set_avatar").is_empty());
+    let texts = settings.texts();
+    assert!(texts.contains(&"bae could not read the picture.".to_string()), "{texts:?}");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn a_picture_picked_during_another_change_leaves_the_controls_off(_cx: &mut TestAppContext) {
+    let mut settings = SettingsPeople::open(library_taking_a_picture()).await;
+    settings.click("you-picture-choose");
+    settings.app.host.line.hold("set_history_sharing");
+    settings.click("you-history");
+    settings.window.shortcut("down");
+    settings.settle();
+    settings.window.shortcut("enter");
+    settings.app.cx.run_until_parked();
+
+    settings.answer_picker(Ok(Some(png())));
+    settings.app.cx.run_until_parked();
+    assert_eq!(settings.calls("set_avatar"), ["picture"]);
+    settings.window.click("you-picture-choose");
+    settings.app.cx.run_until_parked();
+
+    assert!(!settings.picker_is_open(), "the sharing write still runs");
+    settings.app.host.line.release("set_history_sharing");
+    settings.settle();
     settings.finish();
 }
 

@@ -173,3 +173,28 @@ async fn devices_row_opens_the_devices(_cx: &mut TestAppContext) {
     }
     settings.finish();
 }
+
+#[gpui::test]
+async fn a_closed_request_opens_again_from_its_row(_cx: &mut TestAppContext) {
+    let mut settings = SettingsPeople::open(household::library()).await;
+    let invite = household::deciding();
+    let members = settings.members();
+    members.publish_invite(invite.clone()).expect("the invite joins the list");
+    members.publish_waiting_request(Vec::new(), Some(invite));
+    settings.settle();
+    settings.read_aloud();
+    settings.window.accessible_node("Dialog", "Dan wants to join");
+
+    settings.click("invite-close");
+    // The read that leaves the closed request out answers again, and no sheet opens.
+    assert!(settings.window.visual.debug_bounds("invite-close").is_none());
+
+    let budget = WorkBudget::discrete("a_closed_request_opens_again_from_its_row")
+        .allow_draws(4, "the press, the release, the sheet and the invite");
+    settings
+        .interaction(budget, |window| window.click("invite-00000000-0000-4000-8000-000000000011"));
+
+    assert!(settings.window.visual.debug_bounds("invite-close").is_some());
+    assert!(settings.calls("approve_join_request").is_empty());
+    settings.finish();
+}

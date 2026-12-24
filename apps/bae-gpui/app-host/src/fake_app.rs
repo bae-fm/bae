@@ -19,7 +19,7 @@ use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, FakeScannerCamera};
 use bae_gpui_services::{
     settings_navigation::SettingsPage, user_defaults_codable::BrowseSortPreferences,
 };
-use bae_gpui_settings_window::{BuildStamp, GpuiSettingsWindow};
+use bae_gpui_settings_window::{BuildStamp, ChoosePicture, GpuiSettingsWindow};
 use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, ShotRenderer};
 use bae_gpui_test_support::{HeldCommand, Settling};
 use bae_gpui_work_budgets::WorkBudget;
@@ -574,6 +574,36 @@ impl FakeApp {
     /// Opens the open library's Settings window over this computer's appearance
     /// preferences, kept in `edition_config`.
     pub async fn open_settings(&mut self, edition_config: &std::path::Path) -> HarnessWindow {
+        self.open_settings_made(edition_config, |app, theme, window, cx| {
+            app.settings_window(theme, window, cx)
+        })
+        .await
+    }
+
+    /// [`Self::open_settings`] whose *Choose…* asks `choose_picture`.
+    pub async fn open_settings_choosing(
+        &mut self,
+        edition_config: &std::path::Path,
+        choose_picture: ChoosePicture,
+    ) -> HarnessWindow {
+        self.open_settings_made(edition_config, move |app, theme, window, cx| {
+            app.settings_window_choosing(theme, choose_picture, window, cx)
+        })
+        .await
+    }
+
+    /// Opens the Settings window that `make` makes of the app.
+    async fn open_settings_made(
+        &mut self,
+        edition_config: &std::path::Path,
+        make: impl FnOnce(
+                &mut RootView<FakeBridgeHost>,
+                Entity<GpuiWindowTheme>,
+                &mut Window,
+                &mut Context<RootView<FakeBridgeHost>>,
+            ) -> Option<Entity<GpuiSettingsWindow>>
+            + 'static,
+    ) -> HarnessWindow {
         let preferences = GpuiAppearancePreferences::open(edition_config)
             .expect("the test's preferences can be read");
         self.cx.update(|cx| {
@@ -583,8 +613,7 @@ impl FakeApp {
         let opening = self.cx.update(|cx| {
             cx.open_window(Default::default(), move |window, cx| {
                 let theme = GpuiWindowTheme::observe(window, cx);
-                app.update(cx, |app, cx| app.settings_window(theme, window, cx))
-                    .expect("a library is open")
+                app.update(cx, |app, cx| make(app, theme, window, cx)).expect("a library is open")
             })
         });
         self.cx.run_until_parked();
