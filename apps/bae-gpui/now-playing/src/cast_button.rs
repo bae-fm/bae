@@ -17,11 +17,10 @@ use bae_gpui_bae_kit_services::{
     Cast, CastStart, CastStore,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, error_details_opener, shot_elements::shot_text,
-    view_work_counter::ViewWorkCounter, AnchorBounds, ButtonAction, GpuiDivider, GpuiErrorLine,
-    GpuiEyebrow, GpuiNotice, NoticeButtons, NoticeDetails, NoticeHeading, NoticeLook,
-    NoticeOpening, NoticeRow, PopoverPlacement, PopoverRequest, PresentationId, Presentations,
-    WindowAction,
+    control::Control, shot_elements::shot_text, view_work_counter::ViewWorkCounter, AnchorBounds,
+    ButtonAction, GpuiDivider, GpuiErrorLine, GpuiEyebrow, GpuiNotice, NoticeButtons,
+    NoticeDetails, NoticeHeading, NoticeLook, NoticeRow, PopoverPlacement, PopoverRequest,
+    PresentationId, Presentations, WindowAction,
 };
 use bae_gpui_components::{GpuiIconButton, IconButtonLook};
 use gpui::{
@@ -205,7 +204,7 @@ impl GpuiCastPopover<'_> {
             ))
             .children(self.ended_failure.map(|failure| {
                 let notice =
-                    ended_notice(failure, self.stack, self.details, &self.strings, theme, cx);
+                    ended_notice(failure, &self.stack, self.details, &self.strings, theme, cx);
                 div()
                     .flex()
                     .flex_col()
@@ -249,28 +248,20 @@ impl GpuiCastPopover<'_> {
 /// The warning that says the last receiver stopped, with the causes behind its Details.
 fn ended_notice(
     failure: &DisplayError,
-    stack: Entity<Presentations>,
+    stack: &Entity<Presentations>,
     details: &FocusHandle,
     strings: &Entity<Strings>,
     theme: GpuiTheme,
     cx: &App,
 ) -> gpui::AnyElement {
-    let title = SharedString::from(failure.line.clone());
     let mut notice = GpuiNotice::new(
         "cast-ended",
-        NoticeHeading::Line(title.clone()),
+        NoticeHeading::Line(failure.line.clone().into()),
         StatusTone::Warning,
         NoticeLook::Filled(NoticeRow { buttons: NoticeButtons::Inline, dismiss: None }),
     );
-    // A failure with no causes says all it has in its line.
-    if let Some(open) = error_details_opener(failure, title, None, stack.downgrade(), strings) {
-        notice.details = Some(NoticeDetails {
-            opening: NoticeOpening::Button,
-            focus: details.clone(),
-            tab_stop: true,
-            open,
-        });
-    }
+    notice.details =
+        NoticeDetails::alert(stack.downgrade(), strings.clone(), details.clone(), failure);
     notice.element(theme, strings.read(cx), cx)
 }
 

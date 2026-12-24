@@ -1,5 +1,3 @@
-use std::rc::Rc;
-
 use bae_gpui_bae_kit::{
     bridge_words::{queued_files_text, DisplayError, DownloadWords, StatusTone, StorageWords},
     strings::Strings,
@@ -9,9 +7,9 @@ use bae_gpui_bae_kit::{
     BridgeDownloadKind, BridgeDownloadOp, BridgeInspectedRelease,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, error_details_alert, GpuiDivider, GpuiErrorDetailsText, GpuiNotice,
-    NoticeAction, NoticeButtons, NoticeDetails, NoticeHeading, NoticeLook, NoticeOpening,
-    NoticeRow, Presentations, WindowAction,
+    control::Control, error_details_opener, GpuiDivider, GpuiNotice, NoticeAction, NoticeButtons,
+    NoticeDetails, NoticeHeading, NoticeLook, NoticeOpening, NoticeRow, Presentations,
+    WindowAction,
 };
 use gpui::{
     div, AnyElement, App, Div, Entity, FocusHandle, IntoElement, ParentElement, SharedString,
@@ -209,7 +207,7 @@ pub(crate) fn absence(missing: &str, strings: &Strings) -> SharedString {
         .into()
 }
 
-/// The Details of a notice titled `title`, when `error` says more than the title does.
+/// The Details of a notice titled `title` over `advice`, when `error` says more than they do.
 pub fn notice_details(
     error: DisplayError,
     title: SharedString,
@@ -218,17 +216,11 @@ pub fn notice_details(
     presentations: &Entity<Presentations>,
     strings: &Entity<Strings>,
 ) -> Option<NoticeDetails> {
-    let causes = GpuiErrorDetailsText::from_failure(&error, &title)?;
-    let (presentations, strings) = (presentations.clone(), strings.clone());
+    let open = error_details_opener(&error, title, advice, presentations.downgrade(), strings)?;
     Some(NoticeDetails {
         opening: NoticeOpening::Button,
         focus: focus.clone(),
         tab_stop: true,
-        open: Rc::new(move |window, cx| {
-            let strings = strings.read(cx);
-            let request =
-                error_details_alert(causes.clone(), title.clone(), advice.clone(), strings);
-            presentations.update(cx, |stack, cx| stack.open_alert(request, window, cx));
-        }),
+        open,
     })
 }

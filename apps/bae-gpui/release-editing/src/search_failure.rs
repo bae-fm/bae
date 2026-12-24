@@ -1,7 +1,5 @@
 //! The notice a picker shows when its search fails.
 
-use std::rc::Rc;
-
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, StatusTone},
     strings::Strings,
@@ -9,8 +7,8 @@ use bae_gpui_bae_kit::{
     BridgeError,
 };
 use bae_gpui_bae_kit_views::{
-    error_details_alert, focus::kept_focus, GpuiErrorDetailsText, GpuiNotice, NoticeDetails,
-    NoticeHeading, NoticeLook, NoticeOpening, NoticeRow, Presentations,
+    focus::kept_focus, GpuiNotice, NoticeDetails, NoticeHeading, NoticeLook, NoticeRow,
+    Presentations,
 };
 use gpui::{AnyElement, App, ElementId, Entity, SharedString, Window};
 
@@ -33,19 +31,6 @@ pub(crate) fn search_failure(
         StatusTone::Danger,
         NoticeLook::Quiet(NoticeRow::default()),
     );
-    // A failure with no causes says all it has in its line.
-    notice.details = GpuiErrorDetailsText::from_failure(&error, &line).map(|causes| {
-        let (stack, strings) = (stack.clone(), strings.clone());
-        NoticeDetails {
-            opening: NoticeOpening::Button,
-            focus,
-            tab_stop: true,
-            open: Rc::new(move |window, cx| {
-                let request =
-                    error_details_alert(causes.clone(), line.clone(), None, strings.read(cx));
-                stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));
-            }),
-        }
-    });
+    notice.details = NoticeDetails::alert(stack.downgrade(), strings.clone(), focus, &error);
     Some(notice.element(theme, strings.read(cx), cx))
 }
