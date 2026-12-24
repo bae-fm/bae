@@ -6,6 +6,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge_playback.BridgePlaybackErrorReason
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeLookupFailure
@@ -32,6 +33,17 @@ class ErrorLocalizedTest {
         assertEquals(
             "Could not reach Discogs.",
             context.localizedLine(BridgeException.Diagnostic(unreached, "dns error")),
+        )
+    }
+
+    @Test
+    fun aDiagnosticPlaybackFailureShowsAsItsDiagnosticDoes() {
+        val category = BridgeErrorCategory.Internal
+        val detail = "the decoder stopped"
+
+        assertEquals(
+            context.displayError(BridgeException.Diagnostic(category, detail)),
+            context.displayError(BridgePlaybackErrorReason.Diagnostic(category, detail)),
         )
     }
 }

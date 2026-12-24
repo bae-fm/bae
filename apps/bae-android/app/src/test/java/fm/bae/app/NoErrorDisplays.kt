@@ -8,7 +8,7 @@ import uniffi.bae_bridge_sync.BridgeSyncRetryOutcome
 /** Error lines for tests without the native catalog: each names the failure it shows. */
 internal object NoErrorDisplays : ErrorDisplays {
     override fun display(reason: BridgePlaybackErrorReason) =
-        DisplayError("playback failed", (reason as? BridgePlaybackErrorReason.Diagnostic)?.error?.diagnosticDetail)
+        DisplayError("playback failed", (reason as? BridgePlaybackErrorReason.Diagnostic)?.detail)
 
     override fun display(error: BridgeException) = DisplayError("failed", error.diagnosticDetail)
 

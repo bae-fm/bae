@@ -523,12 +523,16 @@ fn produced_keys() -> Vec<String> {
         assert_eq!(bridge_error_line_key(&e), expected);
     }
 
-    // bridge_playback_error_reason_line — Diagnostic carries no line.
+    // bridge_playback_error_reason_line — Diagnostic's line is its category's.
     keys.extend(playback_error_reason_lines().into_iter().map(|message| message.key));
-    assert!(bridge_playback_error_reason_line(&BridgePlaybackErrorReason::Diagnostic {
-        error: BridgeError::internal(""),
-    })
-    .is_none());
+    let diagnostic = BridgePlaybackErrorReason::Diagnostic {
+        category: BridgeErrorCategory::Renderer,
+        detail: String::new(),
+    };
+    assert_eq!(
+        bridge_playback_error_reason_line(&diagnostic).key,
+        bridge_error_category_key(BridgeErrorCategory::Renderer)
+    );
 
     keys.extend(playability_messages().into_iter().map(|message| message.key));
     keys.extend(catalog_apply_step_lines().into_iter().map(|message| message.key));
@@ -692,7 +696,7 @@ fn playability_messages() -> Vec<BridgeMessage> {
     .collect()
 }
 
-/// Every playback failure's line: one for each actionable reason, a release
+/// The keyed playback failure lines: one for each actionable reason, a release
 /// on another device naming it.
 fn playback_error_reason_lines() -> Vec<BridgeMessage> {
     let name = || "Device Name".to_string();
@@ -737,9 +741,7 @@ fn playback_error_reason_lines() -> Vec<BridgeMessage> {
         },
     ]
     .iter()
-    .map(|reason| {
-        bridge_playback_error_reason_line(reason).expect("an actionable reason has a line")
-    })
+    .map(bridge_playback_error_reason_line)
     .collect()
 }
 

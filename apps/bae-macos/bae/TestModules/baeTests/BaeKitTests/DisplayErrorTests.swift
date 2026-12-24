@@ -369,3 +369,23 @@ extension DisplayErrorTests {
         #expect(displayed.detail?.contains("dns error") == true)
     }
 }
+
+extension DisplayErrorTests {
+    /// A diagnostic playback failure crosses the bridge as its category and
+    /// detail, and shows as any diagnostic of them does.
+    @Test("a diagnostic playback failure shows as its diagnostic does")
+    func playbackDiagnosticShowsAsItsDiagnosticDoes() throws {
+        let failure = BridgePlaybackErrorReason.diagnostic(
+            category: .internal,
+            detail: "the decoder stopped"
+        )
+        let error = BridgeError.Diagnostic(
+            category: .internal,
+            detail: "the decoder stopped"
+        )
+
+        let displayed = try #require(DisplayError(error as any Error))
+
+        #expect(DisplayError(failure) == displayed)
+    }
+}

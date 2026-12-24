@@ -1,9 +1,9 @@
 import Foundation
 
 /// A typed core failure that renders to a localized line plus optional opaque
-/// detail. `BridgeError`, `BridgeOpenError` and `BridgePlaybackErrorReason`
-/// satisfy it (they expose `localizedLine`/`shownDetail` in
-/// `BridgeError+Localized`), so a `DisplayError` builds from each uniformly.
+/// detail. `BridgeError` and `BridgeOpenError` satisfy it (they expose
+/// `localizedLine`/`shownDetail` in `BridgeError+Localized`), so a
+/// `DisplayError` builds from each uniformly.
 ///
 /// Both are optional because core decides them: whether a failure has a line
 /// at all (a cancellation has none, and `nil` means show nothing), and whether
@@ -19,7 +19,6 @@ public protocol LocalizedFailure {
 
 extension BridgeError: LocalizedFailure {}
 extension BridgeOpenError: LocalizedFailure {}
-extension BridgePlaybackErrorReason: LocalizedFailure {}
 
 /// A user-facing error ready to render: a localized line plus, for diagnostics,
 /// the opaque Rust error chain a notice offers behind Details, to copy (never
@@ -129,17 +128,26 @@ public struct DisplayError: Equatable, Sendable {
         )
     }
 
-    /// A playback failure — the one typed core failure that is not a Swift
-    /// `Error`, so it cannot reach `init(_ error:)`. Everything else that crosses
-    /// the bridge is an `Error` and goes through there, finding this same mapping.
-    ///
-    /// Concrete rather than `LocalizedFailure`: an existential parameter would tie
-    /// with `any Error` for a `BridgeError`, which is both.
-    ///
-    /// Fails when core says the failure has no line to show.
-    public init?(_ failure: BridgePlaybackErrorReason) {
-        guard let line = failure.localizedLine else { return nil }
-        self.init(failure: failure, line: line)
+    /// A playback failure, which is not a Swift `Error`, so it cannot reach
+    /// `init(_ error:)`. Each playback failure has a line. A diagnostic one shows
+    /// as a diagnostic `BridgeError` of its category and detail does.
+    public init(_ failure: BridgePlaybackErrorReason) {
+        switch failure {
+        case .diagnostic(let category, let detail):
+            self.init(
+                failure: BridgeError.Diagnostic(
+                    category: category,
+                    detail: detail
+                ),
+                line: category.localizedLine
+            )
+        case .syncDisconnected, .onOtherDevice, .originalMissing,
+            .audioOutput:
+            self.init(
+                line: bridgePlaybackErrorReasonLine(reason: failure)
+                    .localizedLine
+            )
+        }
     }
 
     /// Any error on its way to a human.

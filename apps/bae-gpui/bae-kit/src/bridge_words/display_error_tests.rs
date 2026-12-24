@@ -4,7 +4,9 @@ use bae_bridge_shared::{
     BridgeOpenError,
 };
 
-use super::{strings, BridgeErrorDetails, BridgeText, DisplayError, LocalizedFailure};
+use super::{
+    strings, BridgeErrorDetails, BridgeText, DisplayError, LocalizedFailure, PlaybackFailureWords,
+};
 
 fn diagnostic(category: Category, detail: &str) -> BridgeError {
     BridgeError::Diagnostic { category, detail: detail.into() }
@@ -227,8 +229,10 @@ fn opening_and_playback_preserve_the_diagnostic() {
     let strings = strings("en-US");
     let error = diagnostic(Category::Internal, "service stopped");
     let open = BridgeOpenError::Failed { error: error.clone() };
-    let playback = BridgePlaybackErrorReason::Diagnostic { error: error.clone() };
+    let playback = BridgePlaybackErrorReason::Diagnostic {
+        category: Category::Internal,
+        detail: "service stopped".into(),
+    };
     assert_eq!(DisplayError::from_error(&open, &strings), error.display_error(&strings));
-    assert_eq!(playback.display_error(&strings), error.display_error(&strings));
-    assert!(BridgePlaybackErrorReason::OriginalMissing.display_error(&strings).is_some());
+    assert_eq!(Some(playback.display_error(&strings)), error.display_error(&strings));
 }

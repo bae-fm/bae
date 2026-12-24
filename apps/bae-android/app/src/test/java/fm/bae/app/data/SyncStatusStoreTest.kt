@@ -18,7 +18,7 @@ import uniffi.bae_bridge_sync.BridgeUndoneStorageSetup
 class SyncStatusStoreTest {
     private val errors =
         object : ErrorDisplays {
-            override fun display(reason: BridgePlaybackErrorReason): DisplayError? = null
+            override fun display(reason: BridgePlaybackErrorReason): DisplayError = error("no playback failure shows here")
 
             override fun display(error: BridgeException) = DisplayError("line for $error", "detail of $error")
 

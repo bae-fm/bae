@@ -74,7 +74,7 @@ class AndroidWelcomeResetTest {
     }
 
     private data object TestErrorDisplays : ErrorDisplays {
-        override fun display(reason: BridgePlaybackErrorReason): DisplayError? = null
+        override fun display(reason: BridgePlaybackErrorReason): DisplayError = error("no playback failure shows here")
 
         override fun display(error: BridgeException) = DisplayError("Couldn't prepare the reset.", "device name unreadable")
 

@@ -16,6 +16,7 @@ import uniffi.bae_bridge_shared.BridgeOpenException
 import uniffi.bae_bridge_shared.BridgePlayOutcome
 import uniffi.bae_bridge_shared.bridgeAirplayRefusalLineKey
 import uniffi.bae_bridge_shared.bridgeErrorCategoryAirplayRefusal
+import uniffi.bae_bridge_shared.bridgeErrorCategoryKey
 import uniffi.bae_bridge_shared.bridgeErrorLineKey
 import uniffi.bae_bridge_shared.bridgeErrorRetryCanHelp
 import uniffi.bae_bridge_shared.bridgeErrorShownDetail
@@ -49,10 +50,17 @@ private data class LocalizedError(
     val refusingReceiver: String? = null,
 )
 
-private fun Context.localizedError(error: BridgeException): LocalizedError? {
-    val category = (error as? BridgeException.Diagnostic)?.category
-    val refusal = category?.let(::bridgeErrorCategoryAirplayRefusal)
-    val key = refusal?.let { bridgeAirplayRefusalLineKey(it.line) } ?: bridgeErrorLineKey(error) ?: return null
+private fun Context.localizedError(error: BridgeException): LocalizedError? =
+    if (error is BridgeException.Diagnostic) {
+        localizedCategory(error.category)
+    } else {
+        bridgeErrorLineKey(error)?.let { LocalizedError(coreString(it)) }
+    }
+
+/** A diagnostic's line, which each category has. */
+private fun Context.localizedCategory(category: BridgeErrorCategory): LocalizedError {
+    val refusal = bridgeErrorCategoryAirplayRefusal(category)
+    val key = refusal?.let { bridgeAirplayRefusalLineKey(it.line) } ?: bridgeErrorCategoryKey(category)
     return when {
         refusal != null -> {
             val line = refusal.line
@@ -127,29 +135,6 @@ fun waitText(
 }
 
 /**
- * The localized, user-facing line for a [BridgePlaybackErrorReason]. The
- * actionable cases, where this device can't reach the audio, resolve their own
- * line (core returns one for exactly those, naming the device a release's
- * audio is on); everything else renders through the shared [BridgeException]
- * path.
- */
-fun Context.localizedLine(reason: BridgePlaybackErrorReason): String? =
-    when (reason) {
-        is BridgePlaybackErrorReason.SyncDisconnected,
-        is BridgePlaybackErrorReason.OnOtherDevice,
-        is BridgePlaybackErrorReason.OriginalMissing,
-        is BridgePlaybackErrorReason.AudioOutput,
-        -> {
-            // Core owns a line for exactly the actionable cases.
-            bridgePlaybackErrorReasonLine(reason)?.let { coreString(it) }
-        }
-
-        is BridgePlaybackErrorReason.Diagnostic -> {
-            localizedLine(reason.error)
-        }
-    }
-
-/**
  * The diagnostic core wrote behind a failure: the Rust error chain of a diagnostic, nothing for a keyed one.
  * For a headline this app words itself, where the category's line isn't shown.
  */
@@ -171,14 +156,6 @@ val BridgeException.shownDetail: String?
 val BridgeException.retryRuledOut: Boolean
     get() = !bridgeErrorRetryCanHelp(this)
 
-/** Only a diagnostic playback failure carries core's answer, its error's; core keys the others without saying. */
-val BridgePlaybackErrorReason.retryRuledOut: Boolean
-    get() = (this as? BridgePlaybackErrorReason.Diagnostic)?.error?.retryRuledOut ?: false
-
-/** The diagnostic to show under a playback failure's line: only a diagnostic one has one, as core says. */
-val BridgePlaybackErrorReason.shownDetail: String?
-    get() = (this as? BridgePlaybackErrorReason.Diagnostic)?.error?.shownDetail
-
 /** A [BridgeException] ready to show, or null when core says it has nothing to show — a cancellation. */
 fun Context.displayError(error: BridgeException): DisplayError? =
     localizedError(error)?.let { localized ->
@@ -199,10 +176,25 @@ val BridgeOpenException.failure: BridgeException
             is BridgeOpenException.Failed -> error
         }
 
-/** A [BridgePlaybackErrorReason] ready to show, or null when core says it has nothing to show. */
-fun Context.displayError(reason: BridgePlaybackErrorReason): DisplayError? =
-    localizedLine(reason)?.let { line ->
-        DisplayError(line, reason.shownDetail, !reason.retryRuledOut)
+/**
+ * A [BridgePlaybackErrorReason] ready to show: each has a line. A diagnostic one shows as a diagnostic
+ * [BridgeException] of its category and detail does. The others, where this device can't reach the audio,
+ * have the line core keys for them, which names the device a release's audio is on.
+ */
+fun Context.displayError(reason: BridgePlaybackErrorReason): DisplayError =
+    when (reason) {
+        is BridgePlaybackErrorReason.Diagnostic -> {
+            val error = BridgeException.Diagnostic(reason.category, reason.detail)
+            DisplayError(localizedCategory(reason.category).line, error.shownDetail, !error.retryRuledOut)
+        }
+
+        is BridgePlaybackErrorReason.SyncDisconnected,
+        is BridgePlaybackErrorReason.OnOtherDevice,
+        is BridgePlaybackErrorReason.OriginalMissing,
+        is BridgePlaybackErrorReason.AudioOutput,
+        -> {
+            DisplayError(coreString(bridgePlaybackErrorReasonLine(reason)))
+        }
     }
 
 /**
@@ -260,8 +252,7 @@ fun Context.displayError(outcome: BridgePlayOutcome): DisplayError? {
  * stays plain-JVM-testable.
  */
 interface ErrorDisplays {
-    /** Null when core says the failure has nothing to show. */
-    fun display(reason: BridgePlaybackErrorReason): DisplayError?
+    fun display(reason: BridgePlaybackErrorReason): DisplayError
 
     /** Null when core says the failure has nothing to show. */
     fun display(error: BridgeException): DisplayError?

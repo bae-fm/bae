@@ -25,7 +25,7 @@ import uniffi.bae_bridge_playback.BridgePlaybackErrorReason
 fun PlaybackFailureSnackbar(
     failures: StateFlow<BridgePlaybackErrorReason?>,
     snackbarHostState: SnackbarHostState,
-    displayError: (BridgePlaybackErrorReason) -> DisplayError?,
+    displayError: (BridgePlaybackErrorReason) -> DisplayError,
     onPairAgain: (BridgeCastReceiver) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -33,7 +33,7 @@ fun PlaybackFailureSnackbar(
     val pairAgainLabel = stringResource(R.string.cast_pair_again)
     LaunchedEffect(failures, playbackFailure, snackbarHostState) {
         val failure = playbackFailure ?: return@LaunchedEffect
-        val error = displayError(failure) ?: return@LaunchedEffect
+        val error = displayError(failure)
         val pairingLost =
             (failure as? BridgePlaybackErrorReason.AudioOutput)?.problem as? BridgeAudioOutputProblem.AirPlayPairingLost
         val result =

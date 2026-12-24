@@ -117,7 +117,7 @@ class DeviceStorageModelTest {
 
     /** Core's answer for what each failure shows: a cancellation shows nothing. */
     private data object TestErrorDisplays : ErrorDisplays {
-        override fun display(reason: BridgePlaybackErrorReason): DisplayError? = null
+        override fun display(reason: BridgePlaybackErrorReason): DisplayError = error("no playback failure shows here")
 
         override fun display(error: BridgeException) = if (error is BridgeException.Cancelled) null else DisplayError("couldn't measure")
 

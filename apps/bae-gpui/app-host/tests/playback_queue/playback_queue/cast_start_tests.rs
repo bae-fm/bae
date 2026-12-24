@@ -173,7 +173,8 @@ fn refusal_names_the_receiver(cx: &mut TestAppContext) {
     test.start.read_with(cx, |start, _| {
         let refusal = start.refusal().unwrap();
         assert_eq!(refusal.receiver, "Desk");
-        assert_eq!(refusal.error, refused);
+        let shown = BridgeError::diagnostic(refusal.category.clone(), &refusal.detail);
+        assert_eq!(shown, refused);
     });
     assert!(test.reported.borrow().is_empty());
     test.start.update(cx, |start, cx| start.dismiss_refusal(cx));

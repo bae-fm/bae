@@ -41,9 +41,8 @@ struct PlayFailureAlertContainer: View {
 
     var body: some View {
         Group {
-            if !isClearing, let failure = playbackStore.failure,
+            if !isClearing, let failure = playbackStore.failure {
                 let error = DisplayError(failure)
-            {
                 if case .audioOutput(.airPlayPairingLost(let receiver)) = failure {
                     IosAlert(
                         Text("Could not play on the receiver"),

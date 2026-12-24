@@ -1,13 +1,13 @@
 //! Why playback couldn't start or continue.
 
 use super::BridgeCastReceiver;
-use bae_bridge_shared::{BridgeError, BridgeMessage};
+use bae_bridge_shared::{bridge_error_category_key, BridgeErrorCategory, BridgeMessage};
 
-/// Why playback couldn't start or continue. The cases where this device can't
-/// reach the audio are user-actionable and have a line (`bridge_playback_error_reason_line`);
-/// every in-core failure is un-enumerable and rides in `Diagnostic` — the UI
-/// renders it through the same `BridgeError` path (generic per-category line +
-/// copyable diagnostic detail).
+/// Why playback couldn't start or continue. Each failure has a line
+/// (`bridge_playback_error_reason_line`). The cases where this device can't reach
+/// the audio are user-actionable and keyed; every in-core failure is
+/// un-enumerable and rides in `Diagnostic`, which an app shows as it shows any
+/// diagnostic: the category's line, with the detail to copy.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgePlaybackErrorReason {
     /// A remote cloud-only track isn't downloaded and sync is disconnected —
@@ -21,9 +21,8 @@ pub enum BridgePlaybackErrorReason {
     /// The audio output didn't start, for a reason of the device's or the
     /// speaker's.
     AudioOutput { problem: BridgeAudioOutputProblem },
-    /// Any other failure. Carries the underlying `BridgeError`; the UI renders
-    /// its generic per-category line plus the opaque diagnostic detail.
-    Diagnostic { error: BridgeError },
+    /// Any other failure: its error category, and the opaque diagnostic detail.
+    Diagnostic { category: BridgeErrorCategory, detail: String },
 }
 
 /// What kept the audio output from starting. Mirrors
@@ -41,20 +40,18 @@ pub enum BridgeAudioOutputProblem {
     AirPlayPairingLost { receiver: BridgeCastReceiver },
 }
 
-/// The line for the actionable `BridgePlaybackErrorReason` variants, or
-/// `None` for `Diagnostic` (which the UI renders through the `BridgeError`
-/// category path instead). A release on another device names it, as the
-/// release itself does. One source of these lines for every platform.
+/// The line of a playback failure. A release on another device names it, as the
+/// release itself does. A diagnostic's line is its category's: an app words it as
+/// it words any category, which formats the arguments that some categories take.
+/// One source of these lines for every platform.
 #[uniffi::export]
-pub fn bridge_playback_error_reason_line(
-    reason: &BridgePlaybackErrorReason,
-) -> Option<BridgeMessage> {
-    let keyed = |key: &str| Some(BridgeMessage { key: key.to_string(), args: Vec::new() });
+pub fn bridge_playback_error_reason_line(reason: &BridgePlaybackErrorReason) -> BridgeMessage {
+    let keyed = |key: &str| BridgeMessage { key: key.to_string(), args: Vec::new() };
     match reason {
         BridgePlaybackErrorReason::SyncDisconnected => {
             keyed("core.playback.error.sync_disconnected")
         }
-        BridgePlaybackErrorReason::OnOtherDevice { device } => Some(device.line()),
+        BridgePlaybackErrorReason::OnOtherDevice { device } => device.line(),
         BridgePlaybackErrorReason::OriginalMissing => keyed("core.release.original_missing"),
         BridgePlaybackErrorReason::AudioOutput { problem } => keyed(match problem {
             BridgeAudioOutputProblem::DeviceUnavailable => {
@@ -68,7 +65,9 @@ pub fn bridge_playback_error_reason_line(
                 "core.playback.error.airplay_pairing_lost"
             }
         }),
-        BridgePlaybackErrorReason::Diagnostic { .. } => None,
+        BridgePlaybackErrorReason::Diagnostic { category, .. } => {
+            keyed(&bridge_error_category_key(category.clone()))
+        }
     }
 }
 
@@ -84,9 +83,10 @@ impl BridgePlaybackErrorReason {
             PlaybackErrorReason::AudioOutput { problem } => {
                 Self::AudioOutput { problem: BridgeAudioOutputProblem::from_core(problem) }
             }
-            PlaybackErrorReason::Diagnostic { failure, detail } => {
-                Self::Diagnostic { error: BridgeError::categorized(failure.category(), detail) }
-            }
+            PlaybackErrorReason::Diagnostic { failure, detail } => Self::Diagnostic {
+                category: BridgeErrorCategory::from_core(failure.category()),
+                detail,
+            },
         }
     }
 }

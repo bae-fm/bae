@@ -77,8 +77,8 @@ private struct PlaybackFailureAlert: View {
             .macAlert(
                 item: Binding(
                     get: {
-                        playbackStore.failure.flatMap { failure in
-                            DisplayError(failure).map { (failure, $0) }
+                        playbackStore.failure.map { failure in
+                            (failure, DisplayError(failure))
                         }
                     },
                     set: { if $0 == nil { dismiss() } }

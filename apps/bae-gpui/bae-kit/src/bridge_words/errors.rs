@@ -231,26 +231,36 @@ impl LocalizedFailure for BridgeOpenError {
     }
 }
 
-impl LocalizedFailure for BridgePlaybackErrorReason {
-    fn localized_line(&self, strings: &Strings) -> Option<String> {
-        match self {
-            Self::Diagnostic { error } => error.localized_line(strings),
-            _ => bridge_playback_error_reason_line(self)
-                .map(|message| strings.message(&message).into_owned()),
+/// A diagnostic failure that crosses the bridge as its category and detail. Each
+/// category has a line.
+pub trait DiagnosticWords {
+    fn diagnostic_error(&self, detail: &str, strings: &Strings) -> DisplayError;
+}
+
+impl DiagnosticWords for BridgeErrorCategory {
+    fn diagnostic_error(&self, detail: &str, strings: &Strings) -> DisplayError {
+        let error = BridgeError::diagnostic(self.clone(), detail);
+        DisplayError {
+            line: self.text(strings),
+            detail: error.shown_detail(),
+            offers_retry: error.offers_retry(),
         }
     }
+}
 
-    fn shown_detail(&self) -> Option<String> {
-        match self {
-            Self::Diagnostic { error } => error.shown_detail(),
-            _ => None,
-        }
-    }
+/// Why playback failed, as a screen shows it. Each failure has a line.
+pub trait PlaybackFailureWords {
+    fn display_error(&self, strings: &Strings) -> DisplayError;
+}
 
-    fn offers_retry(&self) -> bool {
+impl PlaybackFailureWords for BridgePlaybackErrorReason {
+    fn display_error(&self, strings: &Strings) -> DisplayError {
         match self {
-            Self::Diagnostic { error } => error.offers_retry(),
-            _ => true,
+            Self::Diagnostic { category, detail } => category.diagnostic_error(detail, strings),
+            _ => {
+                let line = strings.message(&bridge_playback_error_reason_line(self));
+                DisplayError::new(line.into_owned())
+            }
         }
     }
 }

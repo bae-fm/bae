@@ -239,13 +239,9 @@ extension ShotScene {
 
     /// The playback error for Kitchen no longer accepting this device.
     private static var pairingLost: DisplayError {
-        let reason = BridgePlaybackErrorReason.audioOutput(
-            problem: .airPlayPairingLost(receiver: kitchen)
+        DisplayError(
+            .audioOutput(problem: .airPlayPairingLost(receiver: kitchen))
         )
-        guard let error = DisplayError(reason) else {
-            preconditionFailure("core gives a lost pairing a line")
-        }
-        return error
     }
 
     /// A first pairing with a receiver that shows a 4-digit PIN.

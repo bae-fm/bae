@@ -65,15 +65,19 @@ async fn a_refused_cast_shows_its_alert(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_playback_failure_with_no_line_says_something_went_wrong(_cx: &mut TestAppContext) {
+async fn a_diagnostic_playback_failure_shows_its_categorys_line_and_causes(
+    _cx: &mut TestAppContext,
+) {
     let mut app = open(|library| library.playback_write = Some(Ok(()))).await;
     let library = app.host.libraries[0].clone();
     app.counted(show_playback_failure(), |_| {
         library.publish_playback_failure(Some(BridgePlaybackErrorReason::Diagnostic {
-            error: BridgeError::Cancelled,
+            category: BridgeErrorCategory::Internal,
+            detail: "the decoder stopped".into(),
         }));
     });
     assert!(says(&mut app, "Something went wrong."));
+    assert!(says(&mut app, "the decoder stopped"));
     let ok = at(&mut app, "OK");
     app.interaction(answer_playback_alert(), |window| click(window, ok));
     assert!(!says(&mut app, "Something went wrong."));

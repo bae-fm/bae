@@ -6,7 +6,7 @@ use bae_bridge_playback::{
     BridgeCastReceiver,
 };
 use bae_bridge_shared::bridge_error_category_airplay_refusal;
-use bae_gpui_bae_kit::BridgeError;
+use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory};
 use bae_gpui_bae_kit_store::{await_answer, UnansweredCount};
 use gpui::{App, Context, Task};
 
@@ -36,10 +36,11 @@ pub struct CodeSheet<'a> {
 }
 
 /// A receiver's refusal of a cast: the receiver's name, which the alert's title names, and core's
-/// error, which words its line.
+/// diagnostic, whose category words its line.
 pub struct Refusal {
     pub receiver: String,
-    pub error: BridgeError,
+    pub category: BridgeErrorCategory,
+    pub detail: String,
 }
 
 struct Code {
@@ -234,7 +235,7 @@ impl CastStart {
             Ok(()) => self.started = Some(attempt),
             Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {}
             Err(error) => match receiver_refusal(&error) {
-                Some(receiver) => self.refusal = Some(Refusal { receiver, error }),
+                Some(refusal) => self.refusal = Some(refusal),
                 None => (self.report)(error, cx),
             },
         }
@@ -242,10 +243,11 @@ impl CastStart {
     }
 }
 
-/// The receiver that refused a cast with `error`, when core says it is a refusal.
-fn receiver_refusal(error: &BridgeError) -> Option<String> {
-    let BridgeError::Diagnostic { category, .. } = error else { return None };
-    bridge_error_category_airplay_refusal(category.clone()).map(|refusal| refusal.receiver)
+/// `error` as a receiver's refusal of a cast, when core says it is one.
+fn receiver_refusal(error: &BridgeError) -> Option<Refusal> {
+    let BridgeError::Diagnostic { category, detail } = error else { return None };
+    let receiver = bridge_error_category_airplay_refusal(category.clone())?.receiver;
+    Some(Refusal { receiver, category: category.clone(), detail: detail.clone() })
 }
 
 enum PromptEvent {
