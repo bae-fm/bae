@@ -15,7 +15,7 @@ use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter,
     MenuKind, MenuOpener, MenuPlacement, MenuRequest, Presentations, WindowAction,
 };
-use bae_gpui_components::{Artwork, ArtworkMask, Avatar};
+use bae_gpui_components::{Artwork, Avatar};
 use bae_gpui_services::ui_store::{SidePaneTab, UiStore};
 use bae_gpui_settings_window::{GpuiLibraryAvatarMenuNoCloudHome, NoCloudHomeReason};
 use gpui::{
@@ -152,6 +152,11 @@ impl<I: ImageCore> GpuiAvatarButton<I> {
         })
     }
 
+    /// How the button draws its picture.
+    pub fn artwork(theme: GpuiTheme) -> Artwork {
+        Avatar::artwork(PICTURE_SIDE, theme)
+    }
+
     /// The person's picture, or a plain tile while they have no profile.
     fn picture(&self, theme: GpuiTheme, window: &mut Window, cx: &mut App) -> AnyElement {
         let people = self.person.people.read(cx).as_ref();
@@ -169,10 +174,7 @@ impl<I: ImageCore> GpuiAvatarButton<I> {
                 window,
                 cx,
             ),
-            None => Avatar::initials(
-                "".into(),
-                Artwork { mask: ArtworkMask::Round, ..Artwork::square(PICTURE_SIDE, theme) },
-            ),
+            None => Avatar::initials("".into(), Self::artwork(theme)),
         }
     }
 }

@@ -19,7 +19,7 @@ use bae_gpui_services::{
 };
 use bae_gpui_shots_harness::{component_settle, BaeShotLook, Scene};
 use gpui::{
-    div, px, AnyElement, AnyWindowHandle, App, AppContext, Entity, HeadlessAppContext, IntoElement,
+    div, AnyElement, AnyWindowHandle, App, AppContext, Entity, HeadlessAppContext, IntoElement,
     Keystroke, ParentElement, Styled, Tiling, Window,
 };
 
@@ -33,9 +33,6 @@ use crate::{
 
 /// The picture the boards give the person who has one.
 const PICTURE: &str = "Ines Hart";
-
-/// The side the avatar button draws its picture at.
-const PICTURE_SIDE: f32 = 22.;
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 8] = [
     component("gpui.component.title-bar.library", |w, cx| draw(Row::default(), w, cx)),
@@ -99,7 +96,8 @@ fn person(picture: bool, window: &mut Window, cx: &mut App) -> PersonParts<FakeI
     let avatar_version = picture.then(|| "1".to_owned());
     if let Some(version) = &avatar_version {
         let content = ImageContent::Avatar { member: "member-1".into(), version: version.clone() };
-        pictures.answer(&content, PICTURE, px(PICTURE_SIDE), window);
+        let art = GpuiAvatarButton::<FakeImages>::artwork(BaeShotLook::COMPONENT.theme());
+        pictures.answer(&content, PICTURE, art, window);
     }
     let people = fake_alone(BridgeMemberRef {
         member: "member-1".into(),

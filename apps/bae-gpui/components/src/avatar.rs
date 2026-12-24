@@ -26,7 +26,7 @@ impl Avatar {
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
-        let style = Artwork { mask: ArtworkMask::Round, ..Artwork::square(side, theme) };
+        let style = Self::artwork(side, theme);
         let initials: SharedString = initials.to_owned().into();
         match avatar_version {
             Some(version) => style.load_slot(
@@ -40,6 +40,11 @@ impl Avatar {
             ),
             None => Self::initials(initials, style),
         }
+    }
+
+    /// How a picture `side` across is drawn: round, and cropped to fill.
+    pub fn artwork(side: Pixels, theme: GpuiTheme) -> Artwork {
+        Artwork { mask: ArtworkMask::Round, ..Artwork::square(side, theme) }
     }
 
     /// The initials are a drawing: a reader hears the person's name where
