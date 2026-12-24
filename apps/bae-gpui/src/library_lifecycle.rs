@@ -317,7 +317,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         self.lifecycle.load_error.as_ref()
     }
 
-    /// Opens the locked library once more, as each sign that the person is back asks: *Retry*,
+    /// Opens the locked library once more, as each sign that the person is back asks: *Try again*,
     /// the window's activation, the computer's wake and the session's unlock.
     pub fn retry_locked_open(&mut self, cx: &mut Context<Self>) {
         if let AppScreen::KeychainLocked { library_id } = &self.screen {

@@ -10,7 +10,7 @@ use gpui::{Context, Task, Window};
 use crate::RootView;
 
 /// Follows the unlocks of `window`'s session for as long as the returned task is kept. A desktop
-/// that reports none keeps *Retry*.
+/// that reports none keeps *Try again*.
 pub(super) fn listen(window: &Window, cx: &mut Context<RootView>) -> Task<()> {
     let (unlocked, unlocks) = async_channel::unbounded();
     #[cfg(target_os = "linux")]
