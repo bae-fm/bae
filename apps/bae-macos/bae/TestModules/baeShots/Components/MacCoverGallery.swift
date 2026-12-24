@@ -76,12 +76,21 @@ extension ShotScene {
         component(
             "mac.component.cover-gallery.fetch-failed",
             width: 842,
-            height: 820,
+            height: 900,
             images: coverGalleryImages()
         ) {
             coverGallery(
                 lightboxGallery(catalogs: .unlisted),
-                lookupFailure: DisplayError(line: "Fetch failed")
+                lookupFailure: CoverGalleryState.lookupFailure(
+                    BridgeError.Diagnostic(
+                        category: .catalogLookupFailed(
+                            catalog: "Discogs",
+                            failure: .network
+                        ),
+                        detail: "offline"
+                    )
+                ),
+                height: 900
             )
         },
     ]

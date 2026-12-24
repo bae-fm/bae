@@ -90,6 +90,41 @@ struct LibraryArtworkBrowserTests {
     }
 
     @Test(
+        "A failed cover lookup names the catalog that did not answer",
+        AppHost.foreground
+    )
+    func failedLookupNamesTheCatalog() async throws {
+        let unreached = BridgeError.Diagnostic(
+            category: .catalogLookupFailed(
+                catalog: "Discogs",
+                failure: .network
+            ),
+            detail: "offline"
+        )
+        try await withLibraryBrowser(
+            gallery: gallery(remote: []),
+            calls: SheetCalls(
+                lookup: { throw unreached },
+                onSelect: { _ in },
+                onDone: {}
+            ),
+            body: { window, host, _ in
+                try await Wait.untilLaidOut(host) {
+                    try AccessibilityTree.read(
+                        of: window,
+                        subject: "the gallery"
+                    )
+                    .nodes
+                    .contains {
+                        $0.textWords
+                            == "Failed to load covers: Could not reach Discogs."
+                    }
+                }
+            }
+        )
+    }
+
+    @Test(
         "An updated library cover reloads in the open lightbox",
         AppHost.foreground
     )

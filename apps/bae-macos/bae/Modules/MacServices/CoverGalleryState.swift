@@ -162,6 +162,13 @@ public final class CoverGalleryState {
         if let failure { onFailure?(failure) }
     }
 
+    /// What the gallery shows for a lookup of the catalogs' pictures that
+    /// failed with `error`, or nil when core has no line for it.
+    static func lookupFailure(_ error: any Error) -> DisplayError? {
+        DisplayError(error)?
+            .rewording { String(localized: "Failed to load covers: \($0)") }
+    }
+
     private func refresh() async {
         isRefreshing = true
         failure = nil
@@ -173,10 +180,7 @@ public final class CoverGalleryState {
         }
         catch is CancellationError { return }
         catch {
-            failure = DisplayError(error)?
-                .rewording {
-                    String(localized: "Failed to load covers: \($0)")
-                }
+            failure = Self.lookupFailure(error)
             if let failure { onFailure?(failure) }
         }
         isRefreshing = false

@@ -331,4 +331,24 @@ extension DisplayErrorTests {
         #expect(!displayed.line.contains("%@"))
         #expect(displayed.detail?.contains("Wikipedia") == true)
     }
+
+    /// A catalog's failed lookup names the catalog and what happened in its
+    /// line, and keeps the cause for the details.
+    @Test("a failed catalog lookup's line names the catalog")
+    func catalogLookupLineNamesTheCatalog() throws {
+        let displayed = try #require(
+            DisplayError(
+                BridgeError.Diagnostic(
+                    category: .catalogLookupFailed(
+                        catalog: "Cover Art Archive",
+                        failure: .network
+                    ),
+                    detail: "Cover Art Archive request failed: dns error"
+                ) as any Error
+            )
+        )
+
+        #expect(displayed.line == "Could not reach Cover Art Archive.")
+        #expect(displayed.detail?.contains("dns error") == true)
+    }
 }
