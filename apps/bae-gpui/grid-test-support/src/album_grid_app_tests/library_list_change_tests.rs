@@ -198,10 +198,16 @@ async fn grouping_when_the_place_read_fails(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(six_artists()).await;
     fixture.scroll(400.);
     let (flat, grouped) = ("album-card-album-4-", "album-card-album-4-artist-1");
-    fixture.fail_places("album-4");
+    // Only the reads that grouping makes fail, so the alert says why grouping's read failed.
+    fixture.fail_new_places("album-4");
+    assert_eq!(fixture.bounds("alert-answer-0"), None);
     let top = fixture.top_of(flat);
     let asked = fixture.line.calls().len();
-    fixture.within(grouping_budget(), |fixture| fixture.group_by_artist(true));
+    let budget = grouping_budget().allow_draws(
+        7,
+        "a regroup's six draws, then the alert that says why core couldn't place the card",
+    );
+    fixture.within(budget, |fixture| fixture.group_by_artist(true));
     assert_eq!(fixture.top_of(grouped), top);
     let asked_for_the_card = fixture.line.calls()[asked..].iter().any(|call| {
         call.name == "subscribe_album_place"

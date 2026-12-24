@@ -507,10 +507,16 @@ impl GridFixture {
         self.settle();
     }
 
-    /// Fail core's reads of where a card of `album` is from now on.
+    /// Fail core's reads of where a card of `album` is, the open ones included.
     pub(crate) fn fail_places(&mut self, album: &str) {
         self.listing.fail_places(album);
         self.settle();
+    }
+
+    /// Fail core's reads of where a card of `album` is that are made from now on. The reads
+    /// already open keep their answers.
+    pub(crate) fn fail_new_places(&mut self, album: &str) {
+        self.listing.fail_new_places(album);
     }
 
     /// Resize the grid's window to `width`, which changes its columns.

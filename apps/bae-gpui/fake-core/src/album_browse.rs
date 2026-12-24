@@ -66,9 +66,15 @@ impl FakeAlbumListing {
         self.changes.changed();
     }
 
-    /// Fail each read of where a card of `album_id` is from now on.
-    pub fn fail_places(&self, album_id: &str) {
+    /// Fail each read of where a card of `album_id` is made from now on. The reads already open
+    /// owe nothing new for this.
+    pub fn fail_new_places(&self, album_id: &str) {
         self.unplaced.lock().unwrap().insert(album_id.into());
+    }
+
+    /// Fail each read of where a card of `album_id` is, the open ones included.
+    pub fn fail_places(&self, album_id: &str) {
+        self.fail_new_places(album_id);
         self.changes.changed();
     }
 
