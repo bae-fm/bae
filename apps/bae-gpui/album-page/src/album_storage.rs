@@ -17,7 +17,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::{Delivery, UnansweredCount};
 use bae_gpui_bae_kit_views::{
-    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, EntitySheet,
+    control::Control, leaf, view_work_counter::ViewWorkCounter, ButtonAction, EntitySheet,
     GpuiButton, GpuiDivider, GpuiEyebrow, GpuiNotice, NoticeAction, NoticeDetails, NoticeHeading,
     NoticeLook, Presentations, WindowAction,
 };
@@ -26,11 +26,13 @@ use bae_gpui_services::outputs::OutputCalls;
 use bae_gpui_storage_cells::StorageChipParts;
 use bae_gpui_storage_manager::{StorageActionRunner, StorageActionTargets};
 use gpui::{
-    div, px, AnyElement, AnyView, App, AppContext, Context, Entity, FocusHandle, IntoElement,
-    ParentElement, Render, StyleRefinement, Styled, Subscription, Window,
+    div, px, size, AnyElement, AnyView, App, AppContext, Context, Entity, FocusHandle, IntoElement,
+    ParentElement, Pixels, Render, StyleRefinement, Styled, Subscription, Window,
 };
 
 use crate::{GpuiReleaseFileTable, GpuiStorageBand, StorageBandActions};
+
+const WIDTH: Pixels = px(640.);
 
 /// What the Storage sheet reads and draws with.
 pub struct AlbumStorageServices {
@@ -171,7 +173,7 @@ impl GpuiAlbumStorage {
         let files = AnyView::from(self.files.clone())
             .cached(StyleRefinement::default().w_full().flex_1().min_h_0());
         GpuiSheet {
-            width: px(640.),
+            width: WIDTH,
             layout: SheetLayout::Fixed { height: px(600.), name: Some(title.into()) },
             content: div()
                 .size_full()
@@ -290,10 +292,18 @@ impl SheetBand {
 impl Render for SheetBand {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
+        let view = div().w_full().flex_none();
+        let Some(failure) = &self.failure else {
+            // The band is cached at its height, so a change of the files draws neither it nor
+            // its chip.
+            let band = self.band.clone().map(|band| {
+                let height = band.update(cx, |band, cx| band.laid_out_height(WIDTH, window, cx));
+                leaf(band, size(WIDTH, height), window)
+            });
+            return view.children(band);
+        };
         let theme = self.parts.chips.theme.read(cx).theme();
         let strings = self.parts.chips.strings.read(cx);
-        let view = div().w_full().flex_none();
-        let Some(failure) = &self.failure else { return view.children(self.band.clone()) };
         let mut notice = GpuiNotice::new(
             "storage-band-error",
             NoticeHeading::Line(failure.line.clone().into()),

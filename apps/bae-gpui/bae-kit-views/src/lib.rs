@@ -24,6 +24,7 @@ mod item;
 mod list_splice;
 mod logo;
 mod logo_motion;
+mod measured_leaf;
 mod menu;
 mod menu_line;
 mod menu_opener;
@@ -76,6 +77,7 @@ pub use item::GpuiItem;
 pub use list_splice::splice_changed;
 pub use logo::Logo;
 pub use logo_motion::LogoPose;
+pub use measured_leaf::leaf;
 pub use menu::{
     pop_up_entries, GpuiMenuItem, MenuAccessory, MenuDetail, MenuEntry, MenuLines, MenuSubmenu,
     PopUpChoose, PopUpEntry, PopUpOption,

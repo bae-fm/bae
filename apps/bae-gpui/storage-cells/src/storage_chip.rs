@@ -21,7 +21,7 @@ use bae_gpui_bae_kit_views::{
     control::help_tip, shot_elements::shot_text, view_work_counter::ViewWorkCounter, GlideFrames,
 };
 use gpui::{
-    canvas, div, fill, point, prelude::FluentBuilder, size, App, Bounds, ContentMask, Context,
+    canvas, div, fill, point, prelude::FluentBuilder, size, App, Bounds, ContentMask, Context, Div,
     Empty, Entity, InteractiveElement, IntoElement, ParentElement, Render, Role, SharedString,
     StatefulInteractiveElement, Styled, Subscription, Window,
 };
@@ -368,20 +368,14 @@ impl Render for GpuiStorageChip {
                 .top_0()
                 .left_0()
                 .size_full();
-                let style = GpuiThemeTextStyle::CHIP;
-                style
-                    .styled_div(true)
-                    .font(style.font_for(strings.locales().translation()))
+                transfer_chip_box(strings)
                     .id("storage-chip")
                     .role(Role::Label)
                     .aria_value(words.clone())
                     .relative()
                     .flex_none()
-                    .px(ThemeSpace::COMPACT)
-                    .py(ThemeSpace::LINE)
                     .rounded(ThemeRadius::CHIP)
                     .bg(theme.accent().opacity(ThemeOpacity::TINT))
-                    .whitespace_nowrap()
                     .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
                     .child(filled)
                     .child(div().relative().child(shot_text(words, cx)))
@@ -396,4 +390,16 @@ impl Render for GpuiStorageChip {
             .child(content)
             .into_any_element()
     }
+}
+
+/// The box of a transfer's chip around its one line of words, whose height a container that
+/// lays the chip's room out without drawing the chip takes from it.
+pub fn transfer_chip_box(strings: &Strings) -> Div {
+    let style = GpuiThemeTextStyle::CHIP;
+    style
+        .styled_div(true)
+        .font(style.font_for(strings.locales().translation()))
+        .px(ThemeSpace::COMPACT)
+        .py(ThemeSpace::LINE)
+        .whitespace_nowrap()
 }

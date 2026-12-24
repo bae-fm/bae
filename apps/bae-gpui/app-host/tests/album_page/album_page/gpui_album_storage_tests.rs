@@ -1,6 +1,8 @@
 //! The Storage sheet follows its two reads, sorts its files and closes.
 
-use bae_gpui_album_page::GpuiReleaseFileTable;
+use std::any::type_name;
+
+use bae_gpui_album_page::{GpuiReleaseFileTable, GpuiStorageBand};
 use bae_gpui_bae_kit::{
     BridgeError, BridgeErrorCategory, BridgeReleaseFileColumn, BridgeReleaseStorageAction,
     BridgeReleaseStorageState,
@@ -50,6 +52,26 @@ async fn the_chips_progress_renders_the_chip_and_not_the_table(_cx: &mut TestApp
         assert_eq!(table, None, "the table rendered: {:?}", window.renders);
         let chip = window.renders.get(std::any::type_name::<GpuiStorageChip>());
         assert!(chip.is_some(), "the chip renders its new fill: {:?}", window.renders);
+    }
+    sheet.finish();
+}
+
+#[gpui::test]
+async fn a_files_answer_renders_no_part_of_the_band(_cx: &mut TestAppContext) {
+    let mut sheet = Sheet::open_with(uploading(), vec![file("a.log")], |_| {}).await;
+    let storage = sheet.storage.clone();
+    let budget = storage_sheet_answer("Answer the files' read");
+    let work = sheet.actions.stage.app.counted(budget, |_| {
+        let files = vec![file("a.log"), file("b.log")];
+        storage
+            .release_files_read()
+            .owe(Ok(KeyedDetailDelivery { id: Some(first_request()), value: Some(files) }));
+    });
+    assert!(sheet.shows("release-file-b.log"));
+    for window in work.values() {
+        for view in [type_name::<GpuiStorageBand>(), type_name::<GpuiStorageChip>()] {
+            assert_eq!(window.renders.get(view), None, "{view} rendered: {:?}", window.renders);
+        }
     }
     sheet.finish();
 }

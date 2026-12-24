@@ -13,6 +13,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::{help_tip, Control},
+    leaf,
     view_work_counter::ViewWorkCounter,
     Presentations, StatusChip, WindowAction,
 };
@@ -25,7 +26,7 @@ use gpui::{
 
 use crate::{
     identifier_chip::{
-        leaf, ChipContent, ChipTrailing, ChipWait, GpuiIdentifierChip, GpuiIdentifierChipView,
+        ChipContent, ChipTrailing, ChipWait, GpuiIdentifierChip, GpuiIdentifierChipView,
         IdentifierChipStyle, IdentifierChipValues,
     },
     title_search_chip::{TitleSearch, TitleSearchChip},

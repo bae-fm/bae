@@ -16,11 +16,14 @@ use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shot_text, view_work_counter::ViewWorkCounter, ButtonAction,
     GpuiButton, GpuiNotice, NoticeHeading, NoticeLook, Presentations, WindowAction,
 };
-use bae_gpui_storage_cells::{GpuiStorageChip, StorageChipParts, StorageChipRelease};
+use bae_gpui_storage_cells::{
+    transfer_chip_box, GpuiStorageChip, StorageChipParts, StorageChipRelease,
+};
 use bae_gpui_storage_manager::notice_details;
 use gpui::{
-    div, prelude::FluentBuilder, AnyElement, App, AppContext, Context, Entity, FocusHandle,
-    IntoElement, ParentElement, Render, SharedString, Styled, Subscription, Window,
+    div, prelude::FluentBuilder, AnyElement, App, AppContext, AvailableSpace, Context, Entity,
+    FocusHandle, IntoElement, ParentElement, Pixels, Render, SharedString, Size, Styled,
+    Subscription, Window,
 };
 
 use crate::GpuiStorageState;
@@ -60,6 +63,8 @@ pub struct GpuiStorageBand {
     presentations: Entity<Presentations>,
     actions: StorageBandActions,
     focus: BandFocus,
+    /// The band's laid out height, until its storage, its words or its look change.
+    height: Option<Pixels>,
     _subscriptions: [Subscription; 2],
 }
 
@@ -102,8 +107,8 @@ impl GpuiStorageBand {
         actions: StorageBandActions,
         cx: &mut Context<Self>,
     ) -> Self {
-        let language = cx.observe(&chips.strings, |_, _, cx| cx.notify());
-        let appearance = cx.observe(&chips.theme, |_, _, cx| cx.notify());
+        let language = cx.observe(&chips.strings, |band: &mut Self, _, cx| band.lay_out_again(cx));
+        let appearance = cx.observe(&chips.theme, |band: &mut Self, _, cx| band.lay_out_again(cx));
         let focus = BandFocus {
             upload: cx.focus_handle(),
             pin: cx.focus_handle(),
@@ -122,6 +127,7 @@ impl GpuiStorageBand {
             presentations,
             actions,
             focus,
+            height: None,
             _subscriptions: [language, appearance],
         };
         band.follow_transfer(cx);
@@ -132,7 +138,34 @@ impl GpuiStorageBand {
     pub fn show(&mut self, storage: BridgeReleaseStorageBand, cx: &mut Context<Self>) {
         self.storage = storage;
         self.follow_transfer(cx);
+        self.lay_out_again(cx);
+    }
+
+    fn lay_out_again(&mut self, cx: &mut Context<Self>) {
+        self.height = None;
         cx.notify();
+    }
+
+    /// The height the band takes at `width`, for a container that caches it. The chip's room
+    /// is its box without the chip, so that no view draws twice in one frame.
+    pub(crate) fn laid_out_height(
+        &mut self,
+        width: Pixels,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Pixels {
+        if let Some(height) = self.height {
+            return height;
+        }
+        let strings = self.chips.strings.read(cx);
+        let chip = self.chip.as_ref();
+        let chip = chip.map(|_| transfer_chip_box(strings).child("\u{a0}").into_any_element());
+        let mut element = div().w(width).child(self.content(chip, cx)).into_any_element();
+        let room =
+            Size { width: AvailableSpace::Definite(width), height: AvailableSpace::MaxContent };
+        let height = element.layout_as_root(room, window, cx).height;
+        self.height = Some(height);
+        height
     }
 
     fn follow_transfer(&mut self, cx: &mut Context<Self>) {
@@ -305,9 +338,9 @@ impl GpuiStorageBand {
     }
 }
 
-impl Render for GpuiStorageBand {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        ViewWorkCounter::render(window, cx);
+impl GpuiStorageBand {
+    /// The band, with `chip` as the change on its way.
+    fn content(&self, chip: Option<AnyElement>, cx: &App) -> gpui::Div {
         let theme = self.chips.theme.read(cx).theme();
         let strings = self.chips.strings.read(cx);
         let direction = TextDirection::translated(strings);
@@ -334,10 +367,18 @@ impl Render for GpuiStorageBand {
                     .items_center()
                     .gap(ThemeSpace::RELATED)
                     .child(state)
-                    .children(self.chip.clone().map(|chip| div().flex_none().child(chip))),
+                    .children(chip.map(|chip| div().flex_none().child(chip))),
             )
             .children(notices)
             .children(unplayable)
             .children(buttons)
+    }
+}
+
+impl Render for GpuiStorageBand {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let chip = self.chip.clone().map(IntoElement::into_any_element);
+        self.content(chip, cx)
     }
 }

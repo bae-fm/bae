@@ -19,10 +19,10 @@ use bae_gpui_bae_kit_views::{
     AnchorBounds, GpuiPopover, PopoverPlacement, PopoverRequest, StatusGlyph, WindowAction,
 };
 use gpui::{
-    div, point, prelude::FluentBuilder, px, AnyElement, AnyView, App, AppContext, AvailableSpace,
-    BoxShadow, Context, Div, Entity, FocusHandle, InteractiveElement, IntoElement, ParentElement,
-    Pixels, Render, Rgba, Role, SharedString, Size, StatefulInteractiveElement, StyleRefinement,
-    Styled, Subscription, Window,
+    div, point, prelude::FluentBuilder, px, AnyElement, App, AppContext, AvailableSpace, BoxShadow,
+    Context, Div, Entity, FocusHandle, InteractiveElement, IntoElement, ParentElement, Pixels,
+    Render, Rgba, Role, SharedString, Size, StatefulInteractiveElement, Styled, Subscription,
+    Window,
 };
 
 use crate::identifier_band::{IdentifierBandActions, IdentifierBandWindow};
@@ -622,22 +622,6 @@ pub(crate) fn laid_out_size(
 ) -> Size<Pixels> {
     let room = Size { width: AvailableSpace::MaxContent, height: AvailableSpace::MaxContent };
     element.layout_as_root(room, window, cx)
-}
-
-/// `view` as a leaf of `size`, which GPUI draws again only when the view changes.
-pub(crate) fn leaf<View: Render>(
-    view: Entity<View>,
-    size: Size<Pixels>,
-    window: &Window,
-) -> AnyElement {
-    let view = AnyView::from(view);
-    // GPUI builds a screen reader's tree from the views it draws in a frame, so a view it
-    // reused would leave the tree.
-    if window.is_a11y_active() {
-        return view.into_any_element();
-    }
-    let room = StyleRefinement::default().flex_none().max_w_full().w(size.width).h(size.height);
-    view.cached(room).into_any_element()
 }
 
 /// The chip type, in the face of the reader's language.
