@@ -84,6 +84,8 @@ enum ReleaseEditorInteraction: Hashable, Sendable {
     case rebindReleaseCueFile
     /// Choosing Ignored takes the CUE caption out of the track table.
     case ignoreReleaseCueSheet
+    /// A press on the artist field of a track that a save adds opens nothing.
+    case pressAddedTrackArtist
     /// The CUE picker shows the reason it refuses a file and leaves the binding alone.
     case refuseCueAudioFile
     /// Return in the search form searches the catalog and lists the releases

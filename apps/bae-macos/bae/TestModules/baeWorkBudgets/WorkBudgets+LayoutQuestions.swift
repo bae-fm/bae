@@ -79,6 +79,7 @@ extension WorkBudgets {
         .releaseEditor(.rebindReleaseCueFile): 272,
         // Repeats give this count with and without the editor's view fixes.
         .releaseEditor(.ignoreReleaseCueSheet): 485,
+        .releaseEditor(.pressAddedTrackArtist): 0,
         .releaseEditor(.refuseCueAudioFile): 0,
         // The picker lays out the preview when the gallery arrives.
         .releaseEditor(.openEditorCoverPicker): 371,

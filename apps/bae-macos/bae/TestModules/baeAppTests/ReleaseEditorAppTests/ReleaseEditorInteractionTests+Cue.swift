@@ -135,8 +135,15 @@ extension ReleaseEditorInteractionTests {
                 )
             )
             #expect(try !run.layerWords(in: sheet).contains("Play"))
-            // A track a save adds takes only its title: its artist field is
-            // off, and a press on it opens no picker and sends no change.
+            #expect(run.calls("saveReleaseEdit").isEmpty)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("A press on an added track's artist field opens no picker")
+    func refusesAddedTracksArtist() async throws {
+        try await EditorFixture.open(handle: EditorCue.handle()) { run in
+            let sheet = try await openWithIgnoredCue(in: run)
             let artist = try #require(
                 AccessibilityTree.layerNodes(in: sheet)
                     .first {
@@ -146,8 +153,11 @@ extension ReleaseEditorInteractionTests {
                 "the editor lists no artist field on the added track"
             )
             #expect(!artist.enabled)
-            try run.press(LayerControl(window: sheet, node: artist))
-            try await run.settled()
+            let over = try await run.overBudget(
+                .releaseEditor(.pressAddedTrackArtist)
+            ) {
+                try run.press(LayerControl(window: sheet, node: artist))
+            }
             #expect(
                 sheet.childWindows?.contains { $0 is NSPanel && $0.isVisible }
                     != true
