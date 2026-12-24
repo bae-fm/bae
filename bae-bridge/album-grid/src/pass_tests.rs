@@ -170,7 +170,6 @@ fn a_frame_answers_for_the_places_the_rows_have() {
     assert_eq!(pass.laid.frame(card(80)), None);
     assert_eq!(pass.laid.frame(other), None);
     assert_eq!(pass.laid.frame(heading), None);
-    assert_eq!(pass.laid.card_above_detail(), Some(7));
 }
 
 #[test]

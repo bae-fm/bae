@@ -153,8 +153,8 @@ fn closed(change: BridgeAlbumGridChange) -> (BridgeAlbumGridLeaving, f64) {
     let switched = BridgeAlbumGridBefore { detail_switched: true, change, ..before(&drawn, 100.) };
     let after = pass(NARROW, None, 0., Some(switched));
     let cell = BridgeAlbumGridCell::Detail { position: 5 };
-    let was = drawn.laid.frame(card(7)).expect("the drawn card").top;
-    let now = after.laid.frame(card(7)).expect("the card").top;
+    let was = drawn.laid.frame(card(5)).expect("the drawn card").top;
+    let now = after.laid.frame(card(5)).expect("the card").top;
     let stood = drawn.laid.frame(cell).expect("the drawn detail");
     let left = leaving(&after, cell).expect("the detail closes");
     assert_eq!(left.from, shown(BridgeAlbumGridRect { top: stood.top - 100., ..stood }));

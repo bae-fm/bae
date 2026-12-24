@@ -108,15 +108,6 @@ impl BridgeAlbumGridLaid {
         }))
     }
 
-    /// The card the open album's detail stands under: the last of its row.
-    pub(crate) fn card_above_detail(&self) -> Option<u64> {
-        let above = self.rows.detail_index()?.checked_sub(1)?;
-        match self.rows.row(above)?.kind {
-            BridgeAlbumGridRow::Cards { positions, .. } => Some(positions.end as u64 - 1),
-            BridgeAlbumGridRow::Heading { .. } | BridgeAlbumGridRow::Detail { .. } => None,
-        }
-    }
-
     /// The open album's detail at its place, none when the rows have none.
     pub(crate) fn detail(&self) -> Option<BridgeAlbumGridPlacedCell> {
         self.row_cells(self.rows.detail_index()?).next()

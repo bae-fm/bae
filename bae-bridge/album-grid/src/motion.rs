@@ -117,14 +117,15 @@ impl BridgeAlbumGridBefore {
             .filter_map(|drawn| {
                 let from = moved(drawn.frame);
                 let to = match drawn.cell {
-                    BridgeAlbumGridCell::Detail { .. } => match staying {
+                    BridgeAlbumGridCell::Detail { position } => match staying {
                         Some(_) if detail_built => return None,
                         Some(now) => BridgeAlbumGridPose::shown(now.frame),
                         // The detail closes under its card's row, which may
                         // move, and else where it stood.
                         None => {
-                            let top =
-                                self.row_move(after).map_or(from.top, |by| drawn.frame.top + by);
+                            let top = self
+                                .row_move(after, position)
+                                .map_or(from.top, |by| drawn.frame.top + by);
                             let closing = BridgeAlbumGridRect { top, ..drawn.frame };
                             BridgeAlbumGridPose::closed(closing, 0.)
                         }
@@ -150,18 +151,14 @@ impl BridgeAlbumGridBefore {
         Some(BridgeAlbumGridMotion { spring, scrolled, leaving })
     }
 
-    /// How far the change moves the row that the drawn detail stood under; none
-    /// when albums come or go or the list takes another order, since the card's
-    /// position may then name another album, or when `after`'s rows have no
-    /// card there.
-    fn row_move(&self, after: &BridgeAlbumGridLaid) -> Option<f64> {
+    /// How far the change moves the row of the card at `position`, whose
+    /// detail the drawn rows had; none when albums come or go or the list takes
+    /// another order, since the position may then name another album, or when
+    /// `after`'s rows have no card there.
+    fn row_move(&self, after: &BridgeAlbumGridLaid, position: u64) -> Option<f64> {
         if self.change != BridgeAlbumGridChange::Same {
             return None;
         }
-        let Some(position) = self.laid.card_above_detail() else {
-            error!("the album grid's drawn detail stands under no card");
-            return None;
-        };
         let card = BridgeAlbumGridCell::Card { position };
         Some(kept_frame(after, card)?.top - kept_frame(&self.laid, card)?.top)
     }
