@@ -505,7 +505,7 @@ extension WorkBudgets {
         .importPane(.changeCover): 608,
         // The sheet opens and lays out its gallery from nothing, then again
         // as the pictures and the lookup answer.
-        .importPane(.openCoverPicker): 407,
+        .importPane(.openCoverPicker): 417,
         .importPane(.arrowsDuringCoverSave): 0,
         .importPane(.startImport): 100,
         .importPane(.leaveImportWhileStarting): 258,

@@ -138,6 +138,62 @@ fn held(calls: &Calls) -> ImportAnswer<()> {
     Box::pin(async move { answered.recv().await.expect("the test answers") })
 }
 
+/// A Change cover sheet in a window of its own, and what a test reaches it through.
+pub(super) struct OpenSheet {
+    pub(super) window: HarnessWindow,
+    /// Where the sheet and its alerts present.
+    stack: Entity<Presentations>,
+    /// Shows the sheet's failures.
+    alert: Entity<AppErrorAlert>,
+    window_id: WindowId,
+    /// Reads the text of the pictures the lightbox shows.
+    text: Arc<FakePictureText>,
+    /// Answers the pictures' reads.
+    images: Arc<FakeImages>,
+}
+
+/// The sheet of `parts` in a window of its own, over `app`'s fake core, which answers each of
+/// `pictures`.
+pub(super) async fn open_sheet(
+    app: &mut FakeApp,
+    pictures: Vec<BridgeCoverImageSource>,
+    parts: CoverSheetParts,
+) -> OpenSheet {
+    let core = Arc::new(FakeImages::new(app.host.line.clone()));
+    for picture in pictures {
+        let content = ImageContent::from(picture);
+        for side in PIXELS {
+            core.answer_image(&content, side as u32, Ok(Some(png())));
+        }
+    }
+    let answers = core.clone();
+    let images = ImageStore::new(core, app.cx.executor());
+    let decoding = images.clone();
+    app.also_await(move |_| decoding.unanswered_images());
+    let (mut window, stack) = stacked(app, |_, _, _| div().into_any_element()).await;
+    window.resize(size(px(1200.), px(900.)));
+    let text = Arc::new(FakePictureText::default());
+    let reader = text.clone();
+    let (alert, window_id) = window.visual.update(|window, cx| {
+        let alert = cx.new(AppErrorAlert::new);
+        let services = CoverServices::new(
+            images,
+            cx.new(|cx| UiStore::new(alert.clone(), cx)),
+            cx.new(|_| english()),
+            GpuiWindowTheme::fixed(theme(), cx),
+            UnansweredCount::default(),
+            Rc::new(|error| panic!("A read did not cancel: {error}")),
+            reader,
+            Rc::new(|bug| panic!("The lightbox found a bug: {bug}")),
+        );
+        GpuiAlbumChangeCover::open(&stack, services, parts, window, cx);
+        let window_id = window.window_handle().window_id();
+        alert.update(cx, |alert, cx| alert.place_pending(window_id, cx));
+        (alert, window_id)
+    });
+    OpenSheet { window, stack, alert, window_id, text, images: answers }
+}
+
 pub(super) struct CoverSheet {
     pub(super) app: FakeApp,
     pub(super) window: HarnessWindow,
@@ -183,19 +239,6 @@ impl CoverSheet {
     pub(super) async fn start(samples: Vec<Sample>, focus: Option<BridgeCoverKey>) -> Self {
         let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
         let line = app.host.line.clone();
-        let core = Arc::new(FakeImages::new(line.clone()));
-        for sample in &samples {
-            let content = ImageContent::from(sample.picture.image.clone());
-            for side in PIXELS {
-                core.answer_image(&content, side as u32, Ok(Some(png())));
-            }
-        }
-        let answers = core.clone();
-        let images = ImageStore::new(core, app.cx.executor());
-        let decoding = images.clone();
-        app.also_await(move |_| decoding.unanswered_images());
-        let (mut window, stack) = stacked(&app, |_, _, _| div().into_any_element()).await;
-        window.resize(size(px(1200.), px(900.)));
         let reads = Rc::new(FakeDetailAnswers::default());
         let saved: Rc<RefCell<Vec<BridgeCoverSelection>>> = Rc::default();
         let lookups = Calls::default();
@@ -217,31 +260,14 @@ impl CoverSheet {
         };
         let parts = CoverSheetParts {
             owner: CoverGalleryOwner::Release { id: RELEASE.into(), open: Rc::new(open) },
-            saved_cover: None,
             refresh: Rc::new(refresh),
             find_release: None,
             opens_on: focus,
             save: Rc::new(save),
         };
-        let text = Arc::new(FakePictureText::default());
-        let reader = text.clone();
-        let (alert, window_id) = window.visual.update(|window, cx| {
-            let alert = cx.new(AppErrorAlert::new);
-            let services = CoverServices::new(
-                images,
-                cx.new(|cx| UiStore::new(alert.clone(), cx)),
-                cx.new(|_| english()),
-                GpuiWindowTheme::fixed(theme(), cx),
-                UnansweredCount::default(),
-                Rc::new(|error| panic!("A read did not cancel: {error}")),
-                reader,
-                Rc::new(|bug| panic!("The lightbox found a bug: {bug}")),
-            );
-            GpuiAlbumChangeCover::open(&stack, services, parts, window, cx);
-            let window_id = window.window_handle().window_id();
-            alert.update(cx, |alert, cx| alert.place_pending(window_id, cx));
-            (alert, window_id)
-        });
+        let images = samples.iter().map(|sample| sample.picture.image.clone()).collect();
+        let OpenSheet { window, stack, alert, window_id, text, images } =
+            open_sheet(&mut app, images, parts).await;
         Self {
             app,
             window,
@@ -254,7 +280,7 @@ impl CoverSheet {
             alert,
             window_id,
             text,
-            images: answers,
+            images,
         }
     }
 

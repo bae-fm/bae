@@ -154,6 +154,37 @@ async fn a_picker_lists_embedded_pictures_and_shows_the_chosen_one() {
     );
 }
 
+/// The picker marks the draft's chosen cover and no other, and a write that
+/// chooses another moves the mark.
+#[tokio::test]
+async fn a_picker_marks_the_draft_s_chosen_cover() {
+    let (store, temp) = library().await;
+    let tables = ImportTables::new(store.clone());
+    let root = temp.path().join("watched");
+    let TaggedCandidate { key, content_hash, front_hash, .. } =
+        scanned_tagged_candidate_choosing_its_back_picture(&store, &root).await;
+    let marks = |gallery: BridgeCoverGallery| {
+        covers(&gallery, |kind| *kind == BridgeGalleryGroupKind::Embedded)
+            .iter()
+            .map(|cover| cover.is_cover)
+            .collect::<Vec<_>>()
+    };
+
+    let chosen_back = marks(read(&store, &key, None).await);
+    let state = tables.load_import_candidate_state(&content_hash).await.unwrap();
+    let as_read = bae_import::CandidateAsRead {
+        content_hash,
+        file_edit_revision: 0,
+        metadata_revision: state.expect("the candidate is stored").metadata_revision,
+    };
+    let front = bae_import::cover_art::PreparedCover::Embedded(front_hash);
+    tables.set_prepared_cover(&key, &as_read, &front).await.unwrap();
+    let chosen_front = marks(read(&store, &key, None).await);
+
+    assert_eq!(chosen_back, [false, true]);
+    assert_eq!(chosen_front, [true, false]);
+}
+
 /// The covers a fetch stored for the candidate's link are listed first, in
 /// the order offered, and the picker still shows the draft's chosen cover.
 #[tokio::test]

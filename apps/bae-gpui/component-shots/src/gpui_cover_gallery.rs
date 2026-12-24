@@ -355,7 +355,6 @@ fn staged(
     let list = GpuiCoverGallery::<bae_gpui_fake_core::FakeImages>::sections_list();
     cx.set_global(Scroll { list: list.clone(), stuck: sample.stuck });
     let actions = CoverActions {
-        saved_cover: None,
         save: Rc::new(|_| unreachable!("a shot saves nothing")),
         find_release: Some(Rc::new(|_, _| {})),
         done: Rc::new(|_, _| {}),

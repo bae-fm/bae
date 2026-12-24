@@ -12,9 +12,6 @@ public struct MacAlbumChangeCover: View {
     @CountsBody(MacAlbumChangeCover.self)
     private var countsBody
 
-    /// The cover the owner has now, which the sheet can't pick again; `nil`
-    /// where the gallery shows the saved cover itself.
-    let selectedCover: BridgeCoverSelection?
     /// The lightbox's image as it loads, owned by whoever shows the sheet.
     let lightboxLoad: LightboxImageLoad
     let onFindRelease: (() -> Void)?
@@ -35,7 +32,6 @@ public struct MacAlbumChangeCover: View {
     public init(
         owner: CoverGalleryOwner,
         opensOn focus: BridgeCoverKey? = nil,
-        selectedCover: BridgeCoverSelection? = nil,
         lightboxLoad: LightboxImageLoad,
         counting unanswered: UnansweredCount?,
         onFindRelease: (() -> Void)? = nil,
@@ -43,7 +39,6 @@ public struct MacAlbumChangeCover: View {
         onSelect: @escaping (BridgeCoverSelection) async throws -> Void,
         onDone: @escaping () -> Void
     ) {
-        self.selectedCover = selectedCover
         self.lightboxLoad = lightboxLoad
         self.onFindRelease = onFindRelease
         self.onSelect = onSelect
@@ -63,7 +58,6 @@ public struct MacAlbumChangeCover: View {
         MacCoverGallery(
             content: covers.content,
             onFocus: { covers.focus($0) },
-            selectedCover: selectedCover,
             lightboxLoad: lightboxLoad,
             showsLightbox: opensOnLightbox,
             isLookingUp: covers.isRefreshing,

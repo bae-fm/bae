@@ -158,6 +158,41 @@ extension ImportPaneLookupTests {
         }
     }
 
+    @Test("A cover changed while the picker is open moves the Cover chip")
+    func followsACoverChange() async throws {
+        try await ImportPaneFixture.open(
+            pictureBytes: BoardArtwork.gradient(named: "Import pane cover"),
+            prepare: Self.offerCovers
+        ) { run in
+            try await run.withKeyFocus {
+                let picker = try await Self.openPicker(in: run)
+                try Self.pressInPicker(Self.back.name, picker, in: run)
+                let importing = run.app.handle.fakeImport
+                var candidate = try #require(
+                    importing.candidates.candidates.value[ImportPaneFixture.key]
+                )
+                candidate.summary?.cover = Self.back.choice
+                importing.candidates.deliver(
+                    candidate,
+                    for: ImportPaneFixture.key
+                )
+                try await run.settled("the Cover chip to move to back") {
+                    try run.enabledLayerControl(
+                        named: "\(Self.back.name), Cover",
+                        in: picker
+                    ) != nil
+                }
+                let tree = try AccessibilityTree.layerNodes(in: picker)
+                #expect(tree.contains { $0.controlName == Self.front.name })
+                let use = try #require(
+                    tree.first { $0.controlName == "Use as cover" },
+                    "the picker lists no Use as cover"
+                )
+                #expect(use.enabled == false)
+            }
+        }
+    }
+
     /// Presses the pane's *Change cover* and waits for the picker it opens.
     static func openPicker(in run: HarnessWindow) async throws -> NSWindow {
         try run.press("Change cover")
@@ -254,21 +289,31 @@ extension ImportPaneLookupTests {
             picture: BridgeGalleryCover(
                 key: .file(fileId: stem),
                 image: image,
-                label: .file(name: name, selection: selection)
+                label: .file(name: name, selection: selection),
+                isCover: false
             ),
             choice: BridgeCoverChoice(selection: selection, image: image)
         )
     }
 
-    /// The folder's two image files, shown on the cover the request focuses,
-    /// or on the candidate's own cover.
+    /// The folder's two image files, the candidate's own cover marked, shown
+    /// on the cover the request focuses, or on that one.
     nonisolated static func gallery(
         _ request: BridgeCoverGalleryRequest,
         of candidate: FakeImportCandidates.Candidate,
         fetch: BridgeCoverFetch
     ) -> BridgeCoverGallery {
-        let covers = [front, back]
         let saved = candidate.summary?.cover?.selection
+        let covers = [front, back]
+            .map { cover in
+                var picture = cover.picture
+                picture.isCover = cover.choice.selection == saved
+                return FolderCover(
+                    name: cover.name,
+                    picture: picture,
+                    choice: cover.choice
+                )
+            }
         let shown =
             covers.firstIndex { $0.picture.key == request.focus }
             ?? covers.firstIndex { $0.choice.selection == saved } ?? 0

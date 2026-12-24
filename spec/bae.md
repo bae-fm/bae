@@ -3750,10 +3750,10 @@ height, with its name under it. The name says only what the picture shows: a
 catalog's picture by what it shows (*Front*, *Back*, *Booklet* and the archive's
 other types), a release file by its filename, and an embedded picture by its
 picture type, with the number of audio files that hold it as a second line
-(*8 files*, *1 file*). The release's saved cover has a *Cover* chip after its
-name on its own tile, wherever the tile comes from. A saved cover that no listed
-picture matches, such as a catalog image the catalog no longer offers, is a tile
-of its own, first, in a section named *Cover*. The sheet's header has *Change
+(*8 files*, *1 file*). The saved cover of a release, or of a folder being
+imported, has a *Cover* chip after its name on its own tile, wherever the tile
+comes from. A saved cover that no listed picture matches, such as a catalog
+image the catalog no longer offers, is a tile of its own, first, in a section named *Cover*. The sheet's header has *Change
 cover* and *Done* only, with no source choice. The preview shows the focused
 picture large, in its own shape, with its name and its source under it: *Library*
 for the saved cover that no listed picture matches, otherwise its section's name.

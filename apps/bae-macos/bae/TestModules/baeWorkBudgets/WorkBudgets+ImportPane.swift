@@ -176,15 +176,15 @@ extension WorkBudgets {
         of: .importPane(.changeCover),
         [
             (
-                "The cover picker shows the write in progress and closes, and the new cover loads.",
+                "The cover picker shows the write in progress, moves the Cover chip as the gallery's read answers with the new cover, and closes, and the new cover loads.",
                 [
                     "Artwork": [.body: 9],
-                    "MacAlbumChangeCover": [.body: 2],
+                    "MacAlbumChangeCover": [.body: 3],
                     "MacButton": [.body: 7],
-                    "MacCoverGallery": [.body: 2],
-                    "MacCoverPreview": [.body: 2],
-                    "MacCoverTile": [.body: 4],
-                    "MacModalHeader": [.body: 2],
+                    "MacCoverGallery": [.body: 3],
+                    "MacCoverPreview": [.body: 3],
+                    "MacCoverTile": [.body: 6],
+                    "MacModalHeader": [.body: 3],
                 ]
             )
         ]

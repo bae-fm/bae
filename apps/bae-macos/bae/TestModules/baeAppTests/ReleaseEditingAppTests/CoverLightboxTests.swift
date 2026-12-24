@@ -107,7 +107,7 @@ struct CoverLightboxTests {
         let booklet = title == "Booklet"
         try HostedInput.keyDown(booklet ? .leftArrow : .rightArrow, in: window)
         try await Wait.untilSettled(window: window, fake: answers)
-        try #require(try focusedTitle(in: window) == "Front")
+        try #require(try focusedTitle(in: window) == "Front, Cover")
         try HostedInput.keyDown(booklet ? .rightArrow : .leftArrow, in: window)
         try await Wait.untilSettled(window: window, fake: answers)
         #expect(try focusedTitle(in: window) == title)

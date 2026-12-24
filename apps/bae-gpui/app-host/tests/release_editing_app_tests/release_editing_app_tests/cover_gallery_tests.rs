@@ -1,14 +1,22 @@
 //! What the sheet reads while the person browses, scrolls and closes it.
 
+use std::rc::Rc;
+
 use bae_gpui_bae_kit::{
-    BridgeCoverImageType, BridgeError, BridgeErrorCategory, BridgeReleaseGallery,
+    BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeCoverGroup,
+    BridgeCoverImageType, BridgeCoverItemLabel, BridgeCoverShown, BridgeError, BridgeErrorCategory,
+    BridgeGalleryCover, BridgeGalleryGroupKind, BridgeReleaseGallery,
 };
+use bae_gpui_fake_core::{FakeBridgeHost, FakeDetailAnswers};
+use bae_gpui_import_confirmation::CoverSheetParts;
+use bae_gpui_services::cover_gallery_state::CoverGalleryOwner;
 use bae_gpui_work_budgets::{
     cover_browse, cover_press, cover_retry, cover_save, cover_scroll, cover_step, WorkBudget,
 };
 use gpui::{point, px, size, Modifiers, MouseButton, TestAppContext};
 
-use super::cover_sheet::{discogs, file, gallery, request, CoverSheet};
+use super::cover_sheet::{discogs, file, gallery, open_sheet, request, CoverSheet};
+use crate::{stage::close, FakeApp};
 
 /// A second press before the first's gallery arrives: only the later picture shows.
 #[gpui::test]
@@ -330,4 +338,76 @@ async fn arrows_browse_without_saving(_cx: &mut TestAppContext) {
     assert!(sheet.shows("1 of 2"));
     assert!(sheet.saved.borrow().is_empty());
     sheet.finish();
+}
+
+/// The gallery of a folder with a front and a back picture, whose draft chose `cover`, shown on
+/// the back one.
+fn folder_gallery(cover: &str) -> BridgeCoverGallery {
+    let pictures = ["front", "back"].map(|id| {
+        let sample = file(id, false).picture;
+        let selection = sample.selection.expect("a file can be the cover");
+        BridgeGalleryCover {
+            key: sample.key,
+            image: sample.image,
+            label: BridgeCoverItemLabel::File { name: format!("{id}.png"), selection },
+            is_cover: id == cover,
+        }
+    });
+    BridgeCoverGallery {
+        fetch: BridgeCoverFetch::Linked,
+        groups: vec![BridgeCoverGroup {
+            kind: BridgeGalleryGroupKind::ReleaseFiles,
+            count: 2,
+            pictures: pictures.to_vec(),
+        }],
+        shows_strip: true,
+        shown: Some(BridgeCoverShown {
+            picture: pictures[1].clone(),
+            group: BridgeGalleryGroupKind::ReleaseFiles,
+            position: 1,
+            total: 2,
+            neighbours: None,
+        }),
+    }
+}
+
+/// A folder's cover that changes while the sheet is open moves the Cover chip to the new cover,
+/// which Use as cover then can't pick.
+#[gpui::test]
+async fn a_changed_cover_moves_the_chip_in_an_open_sheet(_cx: &mut TestAppContext) {
+    let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let line = app.host.line.clone();
+    let reads = Rc::new(FakeDetailAnswers::default());
+    let asked = BridgeCoverGalleryRequest { candidate_key: b"candidate".to_vec(), focus: None };
+    let open = {
+        let (reads, line) = (reads.clone(), line.clone());
+        move |request| reads.open(&line, "subscribe_cover_gallery", request)
+    };
+    let parts = CoverSheetParts {
+        owner: CoverGalleryOwner::Candidate {
+            key: asked.candidate_key.clone(),
+            open: Rc::new(open),
+        },
+        refresh: Rc::new(|| Box::pin(std::future::ready(Ok(())))),
+        find_release: None,
+        opens_on: None,
+        save: Rc::new(|_| unreachable!("Use as cover is off on the folder's cover")),
+    };
+    let images = ["front", "back"].map(|id| file(id, false).picture.image).to_vec();
+    let mut window = open_sheet(&mut app, images, parts).await.window;
+    window.activate_accessibility();
+    reads.answer(asked.clone(), Some(folder_gallery("front")));
+    app.settle().expect("the gallery shows");
+    window.accessible_node("Button", "front.png, Cover");
+    window.accessible_node("Button", "back.png");
+
+    reads.answer(asked, Some(folder_gallery("back")));
+    app.settle().expect("the changed cover shows");
+    window.accessible_node("Button", "front.png");
+    window.accessible_node("Button", "back.png, Cover");
+    window.shortcut("enter");
+    app.settle().expect("the press does nothing");
+
+    close(window);
+    app.finish();
 }

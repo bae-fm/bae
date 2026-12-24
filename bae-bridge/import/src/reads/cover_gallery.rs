@@ -159,8 +159,13 @@ fn cover_key(key: KeyJson) -> Result<BridgeCoverKey, DbError> {
 }
 
 impl ItemJson {
-    /// The cover this item is in the picker of the candidate at `candidate`.
-    fn cover(self, candidate: &[u8]) -> Result<BridgeGalleryCover, DbError> {
+    /// The cover this item is in the picker of the candidate at `candidate`,
+    /// whose draft chose the cover `chosen` names.
+    fn cover(
+        self,
+        candidate: &[u8],
+        chosen: Option<&BridgeCoverKey>,
+    ) -> Result<BridgeGalleryCover, DbError> {
         let (key, image, label) = match self {
             Self::Remote { cover } => (
                 BridgeCoverKey::Remote { url: cover.image.url.clone() },
@@ -202,13 +207,20 @@ impl ItemJson {
                 },
             ),
         };
-        Ok(BridgeGalleryCover { key, image: BridgeCoverImageSource::from_core(image), label })
+        let is_cover = chosen == Some(&key);
+        let image = BridgeCoverImageSource::from_core(image);
+        Ok(BridgeGalleryCover { key, image, label, is_cover })
     }
 }
 
-/// The covers of `items`, in the picker of the candidate at `candidate`.
-fn covers(items: Vec<ItemJson>, candidate: &[u8]) -> Result<Vec<BridgeGalleryCover>, DbError> {
-    items.into_iter().map(|item| item.cover(candidate)).collect()
+/// The covers of `items`, in the picker of the candidate at `candidate`,
+/// whose draft chose the cover `chosen` names.
+fn covers(
+    items: Vec<ItemJson>,
+    candidate: &[u8],
+    chosen: Option<&BridgeCoverKey>,
+) -> Result<Vec<BridgeGalleryCover>, DbError> {
+    items.into_iter().map(|item| item.cover(candidate, chosen)).collect()
 }
 
 /// The JSON column `json` of the statement, which `what` names.
@@ -244,7 +256,7 @@ fn gallery_of(
             },
             count: group.count,
             waiting: false,
-            pictures: covers(group.covers, candidate)?,
+            pictures: covers(group.covers, candidate, chosen.as_ref())?,
         });
     }
     for (kind, json, counted) in [
@@ -260,7 +272,7 @@ fn gallery_of(
                 kind,
                 count: bae_store::query::to_u32(counted.1, counted.0)?,
                 waiting: false,
-                pictures: covers(parsed("a picker's covers", &json)?, candidate)?,
+                pictures: covers(parsed("a picker's covers", &json)?, candidate, chosen.as_ref())?,
             });
         }
     }

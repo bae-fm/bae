@@ -25,9 +25,6 @@ const HEIGHT: Pixels = px(820.);
 /// Whose cover the sheet changes, and what it calls.
 pub struct CoverSheetParts {
     pub owner: CoverGalleryOwner,
-    /// The cover the owner has now, which the sheet can't pick again; none where the gallery
-    /// shows the saved cover itself.
-    pub saved_cover: Option<BridgeCoverSelection>,
     /// Looks the catalogs up for their pictures.
     pub refresh: Rc<dyn Fn() -> ImportAnswer<()>>,
     pub find_release: Option<WindowAction>,
@@ -57,7 +54,7 @@ impl<H: ImageCore> GpuiAlbumChangeCover<H> {
         window: &mut Window,
         cx: &mut App,
     ) {
-        let CoverSheetParts { owner, saved_cover, refresh, find_release, opens_on, save } = parts;
+        let CoverSheetParts { owner, refresh, find_release, opens_on, save } = parts;
         let opens_lightbox = opens_on.is_some();
         let covers = cx.new(|cx| {
             let cancel_failed = services.cancel_failed.clone();
@@ -79,7 +76,7 @@ impl<H: ImageCore> GpuiAlbumChangeCover<H> {
                 // A released sheet has closed.
                 drop(done.update(cx, |sheet: &mut Self, cx| sheet.close(window, cx)));
             });
-            let actions = CoverActions { saved_cover, save, find_release, done };
+            let actions = CoverActions { save, find_release, done };
             let awaits_lightbox = opens_lightbox.then(|| {
                 cx.observe_in(&covers, window, |sheet: &mut Self, covers, window, cx| {
                     if covers.read(cx).shows_picture() {

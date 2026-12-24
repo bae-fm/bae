@@ -35,13 +35,15 @@ pub enum BridgeCoverItemLabel {
     },
 }
 
-/// One cover the picker shows: its key, where its image comes from, and its
-/// label, which holds what saving it selects.
+/// One cover the picker shows: its key, where its image comes from, its
+/// label, which holds what saving it selects, and whether it is the cover the
+/// candidate's draft chose.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeGalleryCover {
     pub key: BridgeCoverKey,
     pub image: super::BridgeCoverImageSource,
     pub label: BridgeCoverItemLabel,
+    pub is_cover: bool,
 }
 
 /// The covers of one source of a candidate's picker: its kind, and how many

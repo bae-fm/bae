@@ -23,7 +23,7 @@ pub struct GalleryPicture {
     pub count_line: Option<String>,
     /// What saving the picture as the cover selects; none for the saved cover itself.
     pub selection: Option<BridgeCoverSelection>,
-    /// Whether this picture is the release's saved cover.
+    /// Whether this picture is the saved cover of the release or folder.
     pub is_cover: bool,
     /// The name of the group the picture is in, which the preview says it comes from.
     pub source_label: String,
@@ -260,7 +260,7 @@ fn candidate_picture(cover: BridgeGalleryCover, source: &str, strings: &Strings)
         label,
         count_line,
         selection: Some(selection),
-        is_cover: false,
+        is_cover: cover.is_cover,
         source_label: source.to_owned(),
     }
 }

@@ -11,7 +11,7 @@ import SwiftUI
 /// The pictures and image store used by the gallery and modal focus tests.
 @MainActor
 struct CoverGalleryFixture: View {
-    static let front = remote("Front")
+    static let front = remote("Front", isCover: true)
     static let booklet = remote("Booklet")
     private static let picture = BoardArtwork.gradient(
         named: "Lightbox fixture"
@@ -30,7 +30,6 @@ struct CoverGalleryFixture: View {
         MacCoverGallery(
             content: content,
             onFocus: { focused = $0 },
-            selectedCover: Self.front.selection,
             lightboxLoad: lightbox,
             showsLightbox: opensOnLightbox,
             onSelect: onSelect,
@@ -106,7 +105,8 @@ struct CoverGalleryFixture: View {
         )
     }
 
-    static func remote(_ name: String) -> GalleryPicture {
+    static func remote(_ name: String, isCover: Bool = false) -> GalleryPicture
+    {
         let image = remoteImage(name)
         let choice = PreviewData.catalogCoverChoice(image, source: .discogs)
         return GalleryPicture(
@@ -115,7 +115,7 @@ struct CoverGalleryFixture: View {
             label: name,
             countLine: nil,
             selection: choice.selection,
-            isCover: false,
+            isCover: isCover,
             sourceLabel: "Discogs"
         )
     }

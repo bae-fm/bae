@@ -385,7 +385,6 @@ extension ShotScene {
             MacCoverGallery(
                 content: GalleryContent(gallery.shown(focus: nil)),
                 onFocus: { _ in },
-                selectedCover: nil,
                 lightboxLoad: LightboxImageLoad(),
                 onRetry: {},
                 onFindRelease: {},

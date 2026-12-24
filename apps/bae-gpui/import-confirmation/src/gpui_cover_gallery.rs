@@ -44,11 +44,8 @@ const PREVIEW: Pixels = px(400.);
 /// How far past the view the list lays out rows.
 const OVERDRAW: Pixels = px(136.);
 
-/// What the gallery's presses do, and the cover the owner has.
+/// What the gallery's presses do.
 pub struct CoverActions {
-    /// The cover the owner has now, which can't be picked again; none where the gallery shows
-    /// the saved cover itself.
-    pub saved_cover: Option<BridgeCoverSelection>,
     pub save: Rc<dyn Fn(BridgeCoverSelection) -> ImportAnswer<()>>,
     /// Finds the release to link, where the owner can.
     pub find_release: Option<WindowAction>,
@@ -213,9 +210,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             return None;
         }
         let picture = &self.content(cx)?.shown.as_ref()?.picture;
-        let selection = picture.selection.clone()?;
-        let saved = picture.is_cover || self.actions.saved_cover.as_ref() == Some(&selection);
-        (!saved).then_some(selection)
+        picture.selection.clone().filter(|_| !picture.is_cover)
     }
 
     fn use_cover(&mut self, window: &mut Window, cx: &mut Context<Self>) {

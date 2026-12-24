@@ -17,7 +17,7 @@ public struct GalleryPicture: LightboxImage, Sendable {
     /// What saving the picture as the cover selects; none for the saved cover
     /// itself.
     public let selection: BridgeCoverSelection?
-    /// Whether this picture is the release's saved cover.
+    /// Whether this picture is the saved cover of the release or folder.
     public let isCover: Bool
     /// The name of the group the picture is in, which the preview says it
     /// comes from.
@@ -231,7 +231,7 @@ extension GalleryContent {
             label: label,
             countLine: countLine,
             selection: selection,
-            isCover: false,
+            isCover: cover.isCover,
             sourceLabel: source
         )
     }

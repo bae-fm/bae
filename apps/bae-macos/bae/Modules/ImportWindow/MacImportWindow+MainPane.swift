@@ -5,9 +5,6 @@ import MacComponents
 import MacServices
 import ReleaseEditing
 import SwiftUI
-import os.log
-
-private let mainPaneLogger = Logger.bae("ImportMainPane")
 
 // MARK: - Candidate list and main pane
 
@@ -229,31 +226,14 @@ extension MacImportWindow {
             || candidate.draft.summary?.hasCoverFiles == true
     }
 
-    /// Open Change cover on the candidate at `key`, on the cover it has as
-    /// the picker opens: the cover well keeps this action while its cover
-    /// draws the same, so the action reads the cover itself. The pane is
-    /// keyed by its candidate, so its well's click comes only while the pane
-    /// draws the candidate at `key`.
+    /// Open Change cover on the candidate at `key`.
     private func presentCoverPicker(forKey key: Data) {
-        guard let candidate = selectedCandidate, candidate.key == key else {
-            uiStore.showError(
-                mainPaneLogger.reportBug(
-                    operation: "open Change cover",
-                    detail:
-                        "the pane draws no candidate at key \(key.base64EncodedString())",
-                    to: bugReports
-                )
-            )
-            return
-        }
-        let selectedCover = candidate.cover?.selection
         uiStore.presentSheet(size: CoverGalleryFrame.sheetSize(in:)) { close in
             MacAlbumChangeCover(
                 owner: .candidate(
                     key: key,
                     open: { importer.coverGallery() }
                 ),
-                selectedCover: selectedCover,
                 lightboxLoad: LightboxImageLoad(),
                 counting: importer.unanswered,
                 onFindRelease: {

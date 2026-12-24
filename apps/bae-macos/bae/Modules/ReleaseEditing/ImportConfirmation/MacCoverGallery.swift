@@ -16,9 +16,6 @@ struct MacCoverGallery: View {
     let content: GalleryContent?
     /// Show the picture `key` names: a new request on the gallery's read.
     let onFocus: (BridgeCoverKey) -> Void
-    /// The cover the owner has now, which the sheet can't pick again; `nil`
-    /// where the gallery shows the saved cover itself.
-    let selectedCover: BridgeCoverSelection?
     /// The lightbox's image as it loads, owned by whoever shows the gallery.
     let lightboxLoad: LightboxImageLoad
     /// Opening a file from Images starts in the lightbox at that picture.
@@ -132,10 +129,10 @@ struct MacCoverGallery: View {
     }
 
     /// Whether Use as cover can save the picture shown: it has a selection,
-    /// and the owner's cover is not that selection already.
+    /// and it is not the owner's cover already.
     private var canUse: Bool {
-        guard let selection = shown?.selection else { return false }
-        return selection != selectedCover && shown?.isCover != true
+        guard let shown else { return false }
+        return shown.selection != nil && !shown.isCover
     }
 
     private func use() {
