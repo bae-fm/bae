@@ -192,7 +192,7 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
         let strings = self.parts.strings.read(cx);
         let title = text!(strings, Localizable, "Delete the %@ format?", preset.name.as_str());
         let delete = text!(strings, Localizable, "Delete").into_owned().into();
-        let cancel = text!(strings, Localizable, "Cancel").into_owned().into();
+        let cancel = AlertAnswer::cancel(Rc::new(|_, _| ()), strings);
         let title: SharedString = title.into_owned().into();
         let pane = cx.weak_entity();
         let id = preset.id.clone();
@@ -211,11 +211,7 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
                         drop(pane.update(cx, |pane, cx| pane.delete(id, cx)));
                     }),
                 },
-                AlertAnswer {
-                    label: cancel,
-                    role: AlertButtonRole::Cancel,
-                    choose: Rc::new(|_, _| ()),
-                },
+                cancel,
             ],
             states_failure: false,
             scrim: true,

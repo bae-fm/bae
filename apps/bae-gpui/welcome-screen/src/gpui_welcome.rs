@@ -377,7 +377,6 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
         let title = text!(strings, Localizable, "Discard the unfinished join?").into_owned();
         let message = text!(strings, Core, "ui.gpui.join.discard.message").into_owned();
         let discard_label = text!(strings, Localizable, "Discard").into_owned();
-        let cancel_label = text!(strings, Localizable, "Cancel").into_owned();
         let view = cx.weak_entity();
         let discard = AlertAnswer {
             label: discard_label.into(),
@@ -391,11 +390,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
                 }));
             }),
         };
-        let cancel = AlertAnswer {
-            label: cancel_label.into(),
-            role: AlertButtonRole::Cancel,
-            choose: Rc::new(|_, _| ()),
-        };
+        let cancel = AlertAnswer::cancel(Rc::new(|_, _| ()), strings);
         let request = AlertRequest {
             title: title.into(),
             message: Some(message.into()),

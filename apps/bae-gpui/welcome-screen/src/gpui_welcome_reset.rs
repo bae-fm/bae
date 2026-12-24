@@ -249,18 +249,13 @@ fn confirm(
     let title = text!(words, Localizable, "Reset from cloud?").into_owned();
     let message = text!(words, Core, "ui.gpui.device_reset.warning").into_owned();
     let reset_label = text!(words, Localizable, "Reset").into_owned();
-    let cancel_label = text!(words, Localizable, "Cancel").into_owned();
     let choose = choose.clone();
     let reset = AlertAnswer {
         label: reset_label.into(),
         role: AlertButtonRole::Destructive,
         choose: Rc::new(move |window, cx| choose(ResetChoice::Reset, window, cx)),
     };
-    let cancel = AlertAnswer {
-        label: cancel_label.into(),
-        role: AlertButtonRole::Cancel,
-        choose: Rc::new(|_, _| ()),
-    };
+    let cancel = AlertAnswer::cancel(Rc::new(|_, _| ()), words);
     let request = AlertRequest {
         title: title.into(),
         message: Some(message.into()),

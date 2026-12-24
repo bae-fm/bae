@@ -142,11 +142,7 @@ impl AlertRequest {
         strings: &Strings,
         act: WindowAction,
     ) -> Self {
-        let cancel = AlertAnswer {
-            label: text!(strings, Localizable, "Cancel").into_owned().into(),
-            role: AlertButtonRole::Cancel,
-            choose: Rc::new(|_, _| ()),
-        };
+        let cancel = AlertAnswer::cancel(Rc::new(|_, _| ()), strings);
         Self {
             title,
             message,
@@ -172,6 +168,12 @@ impl AlertAnswer {
     pub fn ok(role: AlertButtonRole, choose: WindowAction, strings: &Strings) -> Self {
         let label = text!(strings, Localizable, "OK").into_owned().into();
         Self { label, role, choose }
+    }
+
+    /// An alert's *Cancel*, which runs `choose`.
+    pub fn cancel(choose: WindowAction, strings: &Strings) -> Self {
+        let label = text!(strings, Localizable, "Cancel").into_owned().into();
+        Self { label, role: AlertButtonRole::Cancel, choose }
     }
 }
 

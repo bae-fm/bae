@@ -48,18 +48,15 @@ pub(crate) fn cut_off_alert(
                 DeviceCutOffRefusal::ProviderRequestRunning => (
                     text!(strings, Core, "ui.gpui.devices.still_syncing"),
                     text!(strings, Localizable, "Wait for the sync to end."),
-                    text!(strings, Localizable, "Cancel"),
+                    AlertAnswer::cancel(dismiss.clone(), strings),
                 ),
                 DeviceCutOffRefusal::DeviceNotGone => (
                     text!(strings, Core, "ui.gpui.devices.removal_not_synced"),
                     text!(strings, Localizable, "Try again after the next sync."),
-                    text!(strings, Localizable, "Not yet"),
+                    answer(words(text!(strings, Localizable, "Not yet")), AlertButtonRole::Cancel),
                 ),
             };
-            let answers = vec![
-                confirming(words(text!(strings, Localizable, "Retry"))),
-                answer(words(leave), AlertButtonRole::Cancel),
-            ];
+            let answers = vec![confirming(words(text!(strings, Localizable, "Retry"))), leave];
             (words(title), words(message), answers)
         }
     };

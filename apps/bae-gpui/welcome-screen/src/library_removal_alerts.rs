@@ -35,7 +35,7 @@ pub(crate) fn confirmation(
     };
     let answers = vec![
         AlertAnswer { label: ending.action(strings).into(), role, choose: confirm },
-        cancel_answer(strings, cancel),
+        AlertAnswer::cancel(cancel, strings),
     ];
     let title = LibraryRemovalConfirmation::title(library, strings);
     request(title, message, false, answers)
@@ -55,7 +55,7 @@ pub(crate) fn failure(
         let label = text!(strings, Localizable, "Retry").into_owned();
         vec![
             AlertAnswer { label: label.into(), role: AlertButtonRole::Action, choose: retry },
-            cancel_answer(strings, dismiss),
+            AlertAnswer::cancel(dismiss, strings),
         ]
     } else {
         vec![AlertAnswer::ok(AlertButtonRole::Action, dismiss, strings)]
@@ -66,11 +66,6 @@ pub(crate) fn failure(
 fn failure_title(library: &BridgeLibrary, strings: &Strings) -> String {
     let name = library.title(strings);
     text!(strings, Localizable, "Could not remove %@", name.as_ref()).into_owned()
-}
-
-fn cancel_answer(strings: &Strings, choose: WindowAction) -> AlertAnswer {
-    let label = text!(strings, Localizable, "Cancel").into_owned();
-    AlertAnswer { label: label.into(), role: AlertButtonRole::Cancel, choose }
 }
 
 fn request(

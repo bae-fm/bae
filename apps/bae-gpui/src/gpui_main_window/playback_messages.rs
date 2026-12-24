@@ -155,11 +155,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiMainWindow<H> {
                         role: AlertButtonRole::Action,
                         choose: self.pair_again(receiver.clone(), dismiss.clone()),
                     },
-                    AlertAnswer {
-                        label: text!(strings, Localizable, "Cancel").into_owned().into(),
-                        role: AlertButtonRole::Cancel,
-                        choose: dismiss,
-                    },
+                    AlertAnswer::cancel(dismiss, strings),
                 ],
                 states_failure: true,
                 scrim: true,

@@ -60,11 +60,10 @@ pub fn unpin_confirmation(
                 role: AlertButtonRole::Action,
                 choose: unpin,
             },
-            AlertAnswer {
-                label: text!(strings, Localizable, "Cancel").into_owned().into(),
-                role: AlertButtonRole::Cancel,
-                choose: Rc::new(move |window, cx| on_answer(UnpinAnswer::Cancel, window, cx)),
-            },
+            AlertAnswer::cancel(
+                Rc::new(move |window, cx| on_answer(UnpinAnswer::Cancel, window, cx)),
+                strings,
+            ),
         ],
         states_failure: false,
         scrim: false,

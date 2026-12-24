@@ -19,11 +19,7 @@ pub fn move_to_cloud_confirmation(strings: &Strings, on_confirm: WindowAction) -
                 role: AlertButtonRole::Action,
                 choose: on_confirm,
             },
-            AlertAnswer {
-                label: text!(strings, Localizable, "Cancel").into_owned().into(),
-                role: AlertButtonRole::Cancel,
-                choose: Rc::new(|_, _| {}),
-            },
+            AlertAnswer::cancel(Rc::new(|_, _| {}), strings),
         ],
         states_failure: false,
         scrim: false,
