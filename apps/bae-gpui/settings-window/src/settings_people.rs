@@ -9,14 +9,13 @@ use std::{
 
 use bae_gpui_bae_kit::{
     bridge_words::{
-        DisplayError, FactList, Label, LocalizedFailure, MemberAccessWords, PendingReasonFailure,
-        StatusTone,
+        FactList, Label, LocalizedFailure, MemberAccessWords, PendingReasonFailure, StatusTone,
     },
     diagnostics::report_bug,
     strings::Strings,
     text,
     theme::GpuiTheme,
-    BridgeAdminChangePlace, BridgeHistorySharing, BridgeInvite, BridgeInviteEntry,
+    BridgeAdminChangePlace, BridgeError, BridgeHistorySharing, BridgeInvite, BridgeInviteEntry,
     BridgeInviteProgress, BridgeInviteShown, BridgeLibraryMember, BridgeMember, BridgeMemberRole,
     BridgeMessage, BridgeRefusedInvite, BridgeStorageLocation, HeldWhileWriting, ImageTurn,
 };
@@ -324,8 +323,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
             let detail = "People and devices found no recorded storage to invite to";
             report_bug(self.library.reporter().as_ref(), "Open an invite", detail, detail);
             let strings = self.parts.strings.read(cx);
-            let line = text!(strings, Core, "core.error.category.internal").into_owned();
-            self.changes.show_failure(Some(DisplayError::new(line)));
+            self.changes.show_failure(BridgeError::internal(detail).display_error(strings));
             cx.notify();
         }
         location
