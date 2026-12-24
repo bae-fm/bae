@@ -701,10 +701,11 @@ extension ShotScene {
             let confirming =
                 if case .mergeConfirm = modal { true }
                 else { false }
+            let headReader = openHead()
             uiStore.presentSheet { _ in
                 MacLibraryPersonMerge(
                     personId: name,
-                    personName: name,
+                    headReader: headReader,
                     reads: editorReads,
                     text: confirming ? "" : "Mara",
                     selectedId: confirming ? nil : "Mara Quil",

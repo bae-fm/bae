@@ -16,7 +16,7 @@ struct MacLibraryPersonMerge: View {
     private var countsBody
 
     let personId: String
-    let personName: String
+    let headReader: PersonHeadReader
     let reads: PersonEditorReads
     let onClose: () -> Void
 
@@ -26,6 +26,11 @@ struct MacLibraryPersonMerge: View {
     private var commandCount
     @Environment(UiStore.self)
     private var uiStore
+    /// The name the finder's title shows: the person's, and the last one they
+    /// had once the library no longer has them. Empty until `headReader` has
+    /// answered.
+    @State
+    private var name: String
     @State
     private var text: String
     @State
@@ -43,11 +48,12 @@ struct MacLibraryPersonMerge: View {
     @State
     private var merging: Task<Void, Never>?
 
-    /// The sheet for the person `personId` names; `text`, `selectedId` and
-    /// `pickedId` set where the person has got to, for a shot.
+    /// The sheet for the person `personId` names, whose head `headReader`
+    /// reads; `text`, `selectedId` and `pickedId` set where the person has got
+    /// to, for a shot.
     init(
         personId: String,
-        personName: String,
+        headReader: PersonHeadReader,
         reads: PersonEditorReads,
         text: String = "",
         selectedId: String? = nil,
@@ -55,9 +61,10 @@ struct MacLibraryPersonMerge: View {
         onClose: @escaping () -> Void
     ) {
         self.personId = personId
-        self.personName = personName
+        self.headReader = headReader
         self.reads = reads
         self.onClose = onClose
+        _name = State(initialValue: headReader.value?.name ?? "")
         _text = State(initialValue: text)
         _pickedId = State(initialValue: pickedId)
         _pick = State(initialValue: MergePick(id: pickedId ?? selectedId))
@@ -85,7 +92,7 @@ struct MacLibraryPersonMerge: View {
 
     private var finder: some View {
         MacSheet(
-            title: Text("Merge \(personName) with"),
+            title: Text("Merge \(name) with"),
             width: 420
         ) {
             FieldColumn {
@@ -111,6 +118,16 @@ struct MacLibraryPersonMerge: View {
             search.search(text)
         }
         .onDisappear { search.close() }
+        .onChange(of: headReader.value?.name) { _, newName in
+            if let newName {
+                name = newName
+            }
+            else {
+                // The library no longer has the person, so there is nothing
+                // to merge: the sheet closes.
+                onClose()
+            }
+        }
     }
 
     // MARK: - Confirming

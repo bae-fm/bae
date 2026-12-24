@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import FakeCore
 import Testing
 
 @testable import LibraryKit
@@ -52,6 +53,52 @@ struct PersonMergeInteractionTests {
                     "the sheet shows \(words)"
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("The sheet's title follows the person's name")
+    func theFinderFollowsThePersonsName() async throws {
+        try await PeopleWindow.open(.artists, listing: "Artist") { run in
+            try await run.pickPerson("Artist", showing: "Albums")
+            try await run.withKeyFocus {
+                let sheet = try await run.openMergeSheet()
+
+                run.handle.fakePeople.publishHead(
+                    BridgePersonHead(
+                        personId: FakePeopleState.personId("Artist"),
+                        name: "Renamed Artist",
+                        picture: nil,
+                        alsoKnownAs: nil,
+                        linked: [],
+                        unlinked: [.musicBrainz, .discogs]
+                    ),
+                    for: FakePeopleState.personId("Artist")
+                )
+
+                try await run.settled("the sheet to show the new name") {
+                    try run.layerWords(in: sheet)
+                        .contains("Merge Renamed Artist with")
+                }
+            }
+        }
+    }
+
+    @Test("The sheet closes when the library no longer has the person")
+    func theFinderClosesWhenThePersonLeaves() async throws {
+        try await PeopleWindow.open(.artists, listing: "Artist") { run in
+            try await run.pickPerson("Artist", showing: "Albums")
+            try await run.withKeyFocus {
+                _ = try await run.openMergeSheet()
+
+                run.handle.fakePeople.publishHead(
+                    nil,
+                    for: FakePeopleState.personId("Artist")
+                )
+
+                try await run.settled("the merge sheet to close") {
+                    run.window.attachedSheet == nil
+                }
             }
         }
     }

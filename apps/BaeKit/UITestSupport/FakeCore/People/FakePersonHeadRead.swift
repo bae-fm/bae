@@ -8,7 +8,7 @@
 
         init(
             line: OwedAnswers,
-            answer: @escaping @Sendable (String) throws -> BridgePersonHead
+            answer: @escaping @Sendable (String) throws -> BridgePersonHead?
         ) {
             read = SelectedRead(
                 line: line,

@@ -12,7 +12,7 @@
 
         private let mergeAnswers: [String: [BridgeMergeCandidate]]
         private let editor: FakePersonEditor?
-        private let heads = Recorded<[String: BridgePersonHead]>([:])
+        private let heads = Recorded<[String: BridgePersonHead?]>([:])
         private let headReads = CallLog<FakePersonHeadRead>()
         private let catalogPeopleReads = FakeCatalogPeopleReads()
         let workTrackReads = CallLog<FakeWorkTracksRead>()
@@ -423,15 +423,16 @@
 
         // The head read is retained by this area. Its answer uses the fixture
         // and edited heads without retaining the area.
-        private var answerHead: @Sendable (String) throws -> BridgePersonHead {
+        private var answerHead: @Sendable (String) throws -> BridgePersonHead? {
             { [state, heads, line] id in
                 let fixture = try FakePeopleState.require(
                     state,
                     for: "personHead(\(id))",
                     line: line
                 )
-                return try heads.value[id]
-                    ?? fixture.person(id, read: "personHead", line: line).head
+                if let published = heads.value[id] { return published }
+                return try fixture.person(id, read: "personHead", line: line)
+                    .head
             }
         }
 
@@ -544,9 +545,10 @@
         }
 
         /// Makes the page opened under `id` read as `head`, which names
-        /// another person once core has merged the two.
-        public func publishHead(_ head: BridgePersonHead, for id: String) {
-            heads.change { $0[id] = head }
+        /// another person once core has merged the two, or as `nil` once the
+        /// library no longer has the person.
+        public func publishHead(_ head: BridgePersonHead?, for id: String) {
+            heads.change { $0.updateValue(head, forKey: id) }
             for read in headReads.all { read.changed(id: id) }
         }
 

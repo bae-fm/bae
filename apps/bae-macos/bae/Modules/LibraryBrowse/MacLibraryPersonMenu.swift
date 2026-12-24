@@ -41,7 +41,8 @@ struct MacLibraryPersonMenu: MacMenuPart, Equatable {
 
     @MainActor
     private func merge() {
-        guard let head = reader.head else {
+        let headReader = reader.headReader
+        guard let head = headReader.value else {
             personDisappeared()
             return
         }
@@ -49,7 +50,7 @@ struct MacLibraryPersonMenu: MacMenuPart, Equatable {
         uiStore.presentSheet { close in
             MacLibraryPersonMerge(
                 personId: head.personId,
-                personName: head.name,
+                headReader: headReader,
                 reads: reads,
                 onClose: close
             )
