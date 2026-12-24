@@ -552,6 +552,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             drop(window.update(cx, |_, window, cx| {
                 root.update(cx, |root, cx| {
                     root.follow_screen_limits(window, cx);
+                    root.follow_setup_bar(window, cx);
                     root.follow_main_window(window, cx);
                 })
             }));

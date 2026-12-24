@@ -223,7 +223,8 @@ async fn unreadable_name_and_state_show_under_the_name(_cx: &mut TestAppContext)
     assert!(texts.iter().any(|text| text == "unnamed-library"), "{texts:?}");
     assert!(texts.iter().any(|text| text.starts_with("Something went wrong")), "{texts:?}");
     assert!(app.window.visual.debug_bounds("open-library-unnamed-library").is_none());
-    assert_eq!(calls(&app, "list_libraries").len(), 2);
+    // The launch, the menu bar and the welcome each read the list.
+    assert_eq!(calls(&app, "list_libraries").len(), 3);
     assert!(calls(&app, "library_standing").is_empty());
     app.finish();
 }
@@ -401,7 +402,7 @@ async fn confirming_removal_shows_progress_and_removes_the_library(_cx: &mut Tes
     app.settle().unwrap();
     assert!(app.window.visual.debug_bounds("open-library-library-2").is_none());
     assert_eq!(calls(&app, "remove_library").len(), 1);
-    assert_eq!(calls(&app, "list_libraries").len(), 3);
+    assert_eq!(calls(&app, "list_libraries").len(), 4);
     app.finish();
 }
 

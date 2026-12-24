@@ -61,8 +61,19 @@ impl WelcomeListings {
         unanswered: &UnansweredCount,
         cx: &mut Context<Self>,
     ) {
-        self.showing += 1;
         self.asked = asked;
+        self.show(host, removals, unanswered, cx);
+    }
+
+    /// Show the list to what asks about no library, such as a menu, and leave the one asked about.
+    pub fn show<H: LibraryRemovalHost>(
+        &mut self,
+        host: Arc<H>,
+        removals: &Entity<LibraryRemovals<H>>,
+        unanswered: &UnansweredCount,
+        cx: &mut Context<Self>,
+    ) {
+        self.showing += 1;
         self.refresh(host.clone(), unanswered, cx).detach();
         let count = unanswered.clone();
         self.removal_listener = Some(cx.subscribe(removals, move |list, _, _, cx| {

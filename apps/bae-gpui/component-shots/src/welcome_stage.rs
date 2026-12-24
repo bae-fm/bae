@@ -8,6 +8,8 @@ use bae_gpui_shots_harness::BaeShotLook;
 use bae_gpui_welcome_screen::{GpuiWelcomeWindow, WelcomeChoose};
 use gpui::{App, Div, Entity, IntoElement, Tiling, Window};
 
+use crate::gpui_menu_bar;
+
 /// The welcome window around `content`, whose title bar shows no name.
 pub(super) fn welcome_window(content: impl IntoElement, cx: &App) -> Div {
     let look = BaeShotLook::COMPONENT;
@@ -17,7 +19,8 @@ pub(super) fn welcome_window(content: impl IntoElement, cx: &App) -> Div {
         resizable: false,
         minimizable: true,
     };
-    GpuiWelcomeWindow { chrome: &GpuiWindow::new(cx), frame, content }.element(
+    let menu_bar = Some(gpui_menu_bar::element(None).into_any_element());
+    GpuiWelcomeWindow { chrome: &GpuiWindow::new(cx), frame, menu_bar, content }.element(
         look.theme(),
         &look.strings(),
         cx,

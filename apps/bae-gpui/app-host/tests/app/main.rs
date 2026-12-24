@@ -10,6 +10,7 @@ mod dev_reset_tests;
 mod interaction_harness_tests;
 mod library_session_tests;
 mod real_library_tests;
+mod setup_menu_bar_tests;
 mod window_frame;
 
 use bae_gpui_app_host::{settings_directory, FakeApp};

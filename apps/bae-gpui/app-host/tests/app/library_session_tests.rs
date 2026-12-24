@@ -111,11 +111,13 @@ async fn library_session_retries_discovery(_cx: &mut TestAppContext) {
     assert!(app.window.visual.debug_bounds("retry-library").is_some());
     let calls = app.host.line.calls();
     let names: Vec<_> = calls.iter().map(|call| call.name.as_str()).collect();
-    // Each time the welcome screen appears, it reads the libraries and what is under way.
+    // The menu bar reads the libraries as bae starts, and each time the welcome screen appears,
+    // it reads them and what is under way.
     assert_eq!(
         names,
         [
             "unfinished_removal",
+            "list_libraries",
             "list_libraries",
             "list_libraries",
             "unfinished_joins",

@@ -52,7 +52,11 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let main = service.main_window(host, window, cx);
         let handlers = Self::app_menu_handlers(GpuiMainWindow::menu_handlers(&main), cx);
         let handlers = Self::library_menu_handlers(handlers, cx);
-        let bar = self.menu_bar_over(services, handlers, self.presentations.clone(), window, cx);
+        let library = Some(service.library_commands(self.strings.clone(), cx));
+        let presentations = self.presentations.clone();
+        let bar = self.menu_bar_over(services, library, handlers, presentations, window, cx);
+        // The list says which library is open, and that is now this one.
+        services.library_reload()(cx);
         main.update(cx, |main, cx| main.set_menu_bar(bar.clone(), cx));
         let menu_keys = Box::new(move |root: Div, window: &Window| {
             GpuiMenuBarContainer::listen(&bar, root, window)

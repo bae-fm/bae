@@ -21,7 +21,8 @@ enum Until<'a> {
     /// A test's settle, which runs a countdown to its end.
     CountdownsEnd,
     /// A shot's picture, taken once the screen has its values, while a countdown still counts and
-    /// with the command `held` running where there is one.
+    /// with the command `held` running where there is one, and no call of another name
+    /// unanswered.
     Shown(Option<&'a HeldCommand<'a>>),
 }
 
@@ -167,9 +168,11 @@ impl Settling {
             }
         };
         let Some(held) = held else { return waited.is_empty() };
+        let calls = self.line.snapshot().pending_calls;
         matches!(waited.as_slice(), [(name, Work::Command)] if name == held.work)
             && self.line.is_held(held.call)
-            && matches!(self.line.snapshot().pending_calls.as_slice(), [call] if call.name == held.call)
+            && !calls.is_empty()
+            && calls.iter().all(|call| call.name == held.call)
     }
 }
 

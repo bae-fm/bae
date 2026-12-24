@@ -11,7 +11,9 @@ use gpui::{App, Context, Entity, WeakEntity, Window};
 
 use super::HostServices;
 use crate::{
+    app_screen::AppScreen,
     diagnostics::log_failure,
+    library_commands::LibraryCommands,
     menu_bar::{GpuiMenuBarContainer, MenuBarParts},
     menu_command::MenuCommand,
     menu_handlers::MenuHandlers,
@@ -75,14 +77,20 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         H::Handle: LibraryCalls,
     {
         let services = self.lifecycle.services.as_ref()?;
-        Some(self.menu_bar_over(services, handlers, presentations, window, cx))
+        let library = self
+            .lifecycle
+            .service
+            .as_ref()
+            .map(|service| service.library_commands(self.strings.clone(), cx));
+        Some(self.menu_bar_over(services, library, handlers, presentations, window, cx))
     }
 
-    /// A menu bar for `window`, whose menus open over `presentations`, with the commands of the
-    /// library that is open now and the app's `handlers`.
+    /// A menu bar for `window`, whose menus open over `presentations`, with the commands of
+    /// `library` and the app's `handlers`.
     pub(super) fn menu_bar_over(
         &self,
         services: &HostServices<H>,
+        library: Option<LibraryCommands<H::Handle>>,
         handlers: MenuHandlers,
         presentations: Entity<Presentations>,
         window: &mut Window,
@@ -91,21 +99,6 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     where
         H::Handle: LibraryCalls,
     {
-        let listing = services.library_listing.clone();
-        let refresh = {
-            let (listing, host) = (listing.clone(), services.host.clone());
-            let unanswered = services.wiring.unanswered().clone();
-            Rc::new(move |cx: &mut App| {
-                let read =
-                    listing.update(cx, |listing, cx| listing.reload(host.clone(), &unanswered, cx));
-                cx.spawn(async move |_| {
-                    if let Some(Err(error)) = read.await {
-                        log_failure("Find the device's libraries", &error);
-                    }
-                })
-                .detach();
-            })
-        };
         let handlers = match self.update_action() {
             Some(check) => {
                 handlers.on(MenuCommand::CheckForUpdates, move |window, cx| check(window, cx))
@@ -113,21 +106,65 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             None => handlers,
         };
         let parts = MenuBarParts::new(
-            self.lifecycle
-                .service
-                .as_ref()
-                .map(|service| service.library_commands(self.strings.clone(), cx)),
+            library,
             handlers,
-            OpenLibraryMenu::new(listing),
+            OpenLibraryMenu::new(services.library_listing.clone()),
             services.restore.clone(),
             self.alert.clone(),
-            refresh,
+            services.library_reload(),
             presentations,
             self.strings.clone(),
             self.theme.clone(),
             Arc::new(self.reporter.clone()),
         );
         GpuiMenuBarContainer::new(parts, window, cx)
+    }
+
+    /// Whether the screen that shows has no library, so the setup screens' menu bar is its bar.
+    pub(crate) fn shows_setup_bar(&self) -> bool {
+        // The open library's main window, which has its own bar, is about to show on Home.
+        !matches!(self.screen, AppScreen::Home if self.lifecycle.service.is_some())
+    }
+
+    /// Makes the menu bar of the screens that show no library, once the library host has started.
+    /// A menu bar shows in the window from then on, so the list of libraries stays shown.
+    pub(super) fn follow_setup_bar(&mut self, window: &mut Window, cx: &mut Context<Self>)
+    where
+        H::Handle: LibraryCalls,
+    {
+        if self.setup_bar.is_some() {
+            return;
+        }
+        let Some(services) = &self.lifecycle.services else { return };
+        let (host, removals) = (services.host.clone(), services.library_removals.clone());
+        let unanswered = services.wiring.unanswered().clone();
+        services
+            .library_listing
+            .update(cx, |listing, cx| listing.show(host, &removals, &unanswered, cx));
+        let handlers = Self::app_menu_handlers(MenuHandlers::default(), cx);
+        let presentations = self.presentations.clone();
+        let bar = self.menu_bar_over(services, None, handlers, presentations, window, cx);
+        self.setup_bar = Some(bar);
+        cx.notify();
+    }
+}
+
+impl<H: LibraryBootstrapHost<Handle: DesktopServices>> HostServices<H> {
+    /// Reads the list of libraries again, for a menu that shows it.
+    pub(super) fn library_reload(&self) -> Rc<dyn Fn(&mut App)> {
+        let listing = self.library_listing.clone();
+        let host = self.host.clone();
+        let unanswered = self.wiring.unanswered().clone();
+        Rc::new(move |cx: &mut App| {
+            let read =
+                listing.update(cx, |listing, cx| listing.reload(host.clone(), &unanswered, cx));
+            cx.spawn(async move |_| {
+                if let Some(Err(error)) = read.await {
+                    log_failure("Find the device's libraries", &error);
+                }
+            })
+            .detach();
+        })
     }
 }
 

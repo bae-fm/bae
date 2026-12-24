@@ -298,3 +298,12 @@ pub fn about_from_help_menu() -> WorkBudget {
     WorkBudget::discrete("about_from_help_menu")
         .allow_draws(4, "The window's first frame and its reads' answers")
 }
+
+/// A key that opens a listed library from the welcome.
+pub fn open_listed_library_from_welcome() -> WorkBudget {
+    WorkBudget::discrete("open_listed_library_from_welcome").allow_draws(
+        17,
+        "The opening screen, then the library's main window draws again as each of its reads \
+         answers",
+    )
+}

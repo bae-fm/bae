@@ -40,18 +40,15 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             return None;
         }
         services.library_removals.update(cx, |removals, _| removals.record_unfinished(None));
-        let listed = cx.update(|cx| {
-            services.library_listing.update(cx, |listing, cx| {
-                listing.refresh(services.host.clone(), services.wiring.unanswered(), cx)
-            })
-        });
-        let answer = listed.await;
+        // The launch's own read. A menu reads the list again as the window comes to the front,
+        // and that ends the read the list's store has under way.
+        let mut command = services.wiring.unanswered().command();
+        let answer = command.run(services.host.clone().list_libraries(None)).await;
         if wanted.strong_count() == 0 {
             return None;
         }
         weak.update(cx, |root, cx| match answer {
-            Some(answer) => root.apply_listing(answer, cx),
-            None => {
+            Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {
                 tracing::debug!(
                     target: "bae_gpui",
                     "The library listing ended with no answer, so no library opens"
@@ -59,6 +56,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 root.show_home(cx);
                 None
             }
+            answer => root.apply_listing(answer.map(|answer| answer.listing), cx),
         })
         .ok()?
     }
