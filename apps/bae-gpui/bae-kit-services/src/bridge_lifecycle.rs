@@ -6,10 +6,45 @@ use bae_bridge::{
 use bae_gpui_bae_kit::{BridgeMembersView, MembersViewSubscription};
 use bae_gpui_bae_kit_store::{PulledSubscription, ScreenSubscription, UnansweredCount};
 use gpui::{block_on, AppContext, TestAppContext};
-use std::future::poll_fn;
-use std::sync::Mutex;
+use std::convert::Infallible;
+use std::future::{poll_fn, Future};
+use std::sync::{mpsc, Mutex};
 use std::task::Poll;
 use std::time::Duration;
+
+/// How long one wait of the test lasts before the test fails. It is shorter
+/// than the 15 seconds after which GPUI's executor fails a parked test without
+/// saying what the test waited for.
+const WAIT_LIMIT: Duration = Duration::from_secs(10);
+
+/// Runs the dispatcher's tasks, the screen reads' pulls among them, until
+/// `future` ends, and fails the test naming `step` when it has not ended within
+/// [`WAIT_LIMIT`].
+#[track_caller]
+fn wait_for<F: Future>(cx: &TestAppContext, step: &str, future: F) -> F::Output {
+    let mut future = std::pin::pin!(future);
+    // The dispatcher's clock stands still while a test parks, so a thread keeps
+    // the deadline: it drops `expiry` when the wait ends or the limit passes.
+    let output = std::thread::scope(|scope| {
+        let (waiting, ended) = mpsc::channel::<Infallible>();
+        let (expiry, expired) = async_channel::bounded::<Infallible>(1);
+        scope.spawn(move || {
+            let _expiry = expiry;
+            ended.recv_timeout(WAIT_LIMIT)
+        });
+        let mut expired = std::pin::pin!(expired.recv());
+        let output = cx.foreground_executor().block_test(poll_fn(|context| {
+            if let Poll::Ready(output) = future.as_mut().poll(context) {
+                return Poll::Ready(Some(output));
+            }
+            expired.as_mut().poll(context).map(|_| None)
+        }));
+        drop(waiting);
+        output
+    });
+    let Some(output) = output else { panic!("{step} did not come within {WAIT_LIMIT:?}") };
+    output
+}
 
 #[derive(Clone, Default)]
 struct TestReporter(Arc<Mutex<Vec<String>>>);
@@ -83,10 +118,12 @@ fn bridge_lifecycle(cx: &mut TestAppContext) {
     assert_eq!(listing.libraries[0].id, id);
     let opening = host.clone().opening();
     let steps = LibraryOpening::feed_open_steps(opening.as_ref());
-    let handle = cx
-        .foreground_executor()
-        .block_test(host.clone().open_library(id.clone(), false, opening, &cx.executor()))
-        .unwrap();
+    let handle = wait_for(
+        cx,
+        "the library's opening",
+        host.clone().open_library(id.clone(), false, opening, &cx.executor()),
+    )
+    .unwrap();
     FastStream::cancel(steps.as_ref());
     assert_eq!(block_on(FastStream::next(steps)), Err(BridgeError::Cancelled));
 
@@ -105,18 +142,20 @@ fn bridge_lifecycle(cx: &mut TestAppContext) {
     let first = session.next_notification(Duration::ZERO, &observer);
     follow_members(&session, members.clone(), &unanswered, cx);
     assert_eq!(unanswered.value(), 1);
-    cx.foreground_executor().block_test(first);
+    wait_for(cx, "the members read's first answer", first);
     assert_eq!(unanswered.value(), 0);
     session.read_with(cx, |session, _| assert_eq!(session.names, ["First"]));
 
     let changed = session.next_notification(Duration::ZERO, &observer);
-    block_on(settings.clone().rename_profile("Second".into())).unwrap();
-    cx.foreground_executor().block_test(changed);
+    // The save returns once the members read has pulled its rows, so the
+    // read's pull has to run while the test waits.
+    wait_for(cx, "the rename's save", settings.clone().rename_profile("Second".into())).unwrap();
+    wait_for(cx, "the members read's answer after the rename", changed);
     session.read_with(cx, |session, _| assert_eq!(session.names, ["First", "Second"]));
     assert_eq!(unanswered.value(), 0);
 
     let end = session.update(cx, |session, _| session.read.stop());
-    cx.foreground_executor().block_test(end.wait());
+    wait_for(cx, "the members read's cancellation", end.wait());
     assert_eq!(block_on(members.next()), Err(BridgeError::Cancelled));
 
     let pending = settings.subscribe_members_view();
@@ -136,16 +175,17 @@ fn bridge_lifecycle(cx: &mut TestAppContext) {
         session.read.stop()
     });
     assert_eq!(unanswered.value(), 0);
-    cx.foreground_executor().block_test(end.wait());
+    wait_for(cx, "the unanswered read's cancellation", end.wait());
     assert_eq!(block_on(abandoned.next()), Err(BridgeError::Cancelled));
 
     let active = settings.subscribe_members_view();
     let first = session.next_notification(Duration::ZERO, &observer);
     follow_members(&session, active.clone(), &unanswered, cx);
-    cx.foreground_executor().block_test(first);
+    wait_for(cx, "the last members read's first answer", first);
     drop(session);
     cx.update(|_| {});
-    assert_eq!(cx.foreground_executor().block_test(active.next()), Err(BridgeError::Cancelled));
+    let next = wait_for(cx, "the dropped entity's read to be cancelled", active.next());
+    assert_eq!(next, Err(BridgeError::Cancelled));
 
     let closing = host.clone().closing();
     let steps = LibraryClosing::feed_closing_steps(closing.as_ref());
