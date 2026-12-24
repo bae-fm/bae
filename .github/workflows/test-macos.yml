@@ -8,9 +8,10 @@ name: macOS tests
 #
 # Every job builds from source through Bazel on this runner (`bae-bazel`, from
 # .github/actions/setup-bazel): no remote cache, no remote executor and no
-# connection to our machines. GitHub gives this account about three Macs at once
-# and cancels a job that has waited about 20 minutes for one, so the tests start
-# after the checks end. The other jobs run at the same time as them.
+# connection to our machines. GitHub cancels a job that has waited about 15
+# minutes for a Mac, and at busy times it has no third one for this account, so
+# the app's jobs run one after another: a check asks for one Mac here and one
+# for the iPhone app, and a release for one here and one for the crates.
 
 on:
   workflow_call:
@@ -155,6 +156,8 @@ jobs:
     # The shots harness draws every scene in the app, and `shots-checker run`
     # compares each with its board. A finding fails the job.
     name: macOS shots
+    needs: tests
+    if: ${{ !cancelled() }}
     runs-on: xcode-27
     steps:
     - name: Checkout code
