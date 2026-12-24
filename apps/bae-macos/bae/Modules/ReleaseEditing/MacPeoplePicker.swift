@@ -3,7 +3,6 @@ import BaeKitServices
 import BaeKitViews
 import LibraryKit
 import MacComponents
-import MacServices
 import SwiftUI
 
 /// The artist field's dropdown: a `MacPickList` of people. A credit of the
@@ -15,7 +14,7 @@ import SwiftUI
 /// library search is its own live query, open while the dropdown is; the
 /// catalogs' search starts once typing pauses, with a loading row in its
 /// people's place until they answer and one line naming a catalog bae cannot
-/// reach.
+/// reach. A read that fails says why in its people's place, with Details.
 struct MacPeoplePicker: View {
     @CountsBody(MacPeoplePicker.self)
     private var countsBody
@@ -38,8 +37,6 @@ struct MacPeoplePicker: View {
     private var commandCount
     @Environment(PersonSources.self)
     private var sources
-    @Environment(UiStore.self)
-    private var uiStore
 
     /// How long typing pauses before the catalogs are asked: each ask is a
     /// request to a service that limits how often bae may ask.
@@ -97,7 +94,7 @@ struct MacPeoplePicker: View {
             }
         } found: {
             if let error = search?.error {
-                MacNotice(error: error)
+                failureNotice(error)
             }
             if let list = search?.list {
                 ForEach(0..<list.positionCount, id: \.self) { index in
@@ -157,29 +154,40 @@ struct MacPeoplePicker: View {
     }
 
     /// The people the catalogs found that the library doesn't hold, drawn as
-    /// the library's are, or the loading row until the catalogs answer.
+    /// the library's are, or the loading row until the catalogs answer; why
+    /// their read failed in their place.
     @ViewBuilder
     private var catalogPeople: some View {
-        switch catalogs.value {
-        case .none, .searching:
-            MacLibraryRowButton(loading: true, action: {})
-        case .answered(let people, _):
-            ForEach(people, id: \.found.recordId) { person in
-                MacLibraryRowButton(
-                    remotePicture: person.found.says.thumbnail,
-                    title: person.found.name,
-                    subtitle: person.found.says.line,
-                    chevron: true,
-                    action: { pickCataloged(person) }
-                )
+        if let failure = catalogs.failure {
+            failureNotice(failure)
+        }
+        else {
+            switch catalogs.value {
+            case .none, .searching:
+                MacLibraryRowButton(loading: true, action: {})
+            case .answered(let people, _):
+                ForEach(people, id: \.found.recordId) { person in
+                    MacLibraryRowButton(
+                        remotePicture: person.found.says.thumbnail,
+                        title: person.found.name,
+                        subtitle: person.found.says.line,
+                        chevron: true,
+                        action: { pickCataloged(person) }
+                    )
+                }
             }
         }
+    }
+
+    /// Why a search failed, in the place of the people it would have found.
+    private func failureNotice(_ error: DisplayError) -> some View {
+        MacNotice(error: error, look: .quiet)
     }
 
     /// The line naming the catalogs bae could not reach, in their people's
     /// place.
     private var unreachableLine: String? {
-        guard !typedName.isEmpty,
+        guard !typedName.isEmpty, catalogs.failure == nil,
             case .answered(_, let unreachable?) = catalogs.value
         else { return nil }
         let names = unreachable.map { bridgeLookupCatalogName(catalog: $0) }
@@ -207,7 +215,8 @@ struct MacPeoplePicker: View {
         catalogs.open(
             counting: commandCount,
             { try await sources.catalogPeople(name) },
-            onError: { [uiStore] in uiStore.showError($0) }
+            // The dropdown draws the failure that the reader keeps.
+            onError: { _ in }
         )
     }
 

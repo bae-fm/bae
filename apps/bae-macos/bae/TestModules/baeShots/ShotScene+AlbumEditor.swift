@@ -501,6 +501,10 @@ private final class AlbumArtistPickerShot {
             }
         case .catalogsUnreachable:
             nodes.contains { $0.words?.contains("cannot reach") == true }
+        case .catalogsFailed:
+            nodes.contains {
+                $0.words?.contains("Something went wrong") == true
+            }
         }
     }
 }

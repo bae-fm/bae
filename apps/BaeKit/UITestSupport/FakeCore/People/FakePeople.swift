@@ -511,7 +511,7 @@
                 let fixture = try fixture(
                     for: "subscribeCatalogPeople(\(name))"
                 )
-                guard let answer = fixture.catalogPeople[name] else {
+                guard let answers = fixture.catalogPeople[name] else {
                     throw line.fail(
                         "The test gave no catalog people answer for \(name)"
                     )
@@ -519,7 +519,7 @@
                 return FakeCatalogPeopleRead(
                     line: line,
                     arguments: .of("\(name)"),
-                    answer: answer
+                    answers: answers
                 )
             }
         }

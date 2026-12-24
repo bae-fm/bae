@@ -10,7 +10,7 @@
         init(
             line: OwedAnswers,
             arguments: ReadArguments,
-            answer: BridgeCatalogPeopleState
+            answers: [Result<BridgeCatalogPeopleState, BridgeError>]
         ) {
             values = PullQueue(
                 line: line,
@@ -18,7 +18,9 @@
                 arguments: arguments,
                 owesFirstAnswer: true
             )
-            values.owe(answer)
+            for answer in answers {
+                values.owe(answer.mapError { $0 as any Error })
+            }
             super.init(noHandle: CatalogPeopleSubscription.NoHandle())
         }
 

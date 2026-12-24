@@ -8,12 +8,16 @@ import Observation
 /// sources a person's records lead to answer or where a catalog's search
 /// stands: it opens the subscription in a task and delivers each value that
 /// differs from the one it holds, so a read opened again that answers the
-/// same draws nothing again.
+/// same draws nothing again. A read that fails keeps its failure until it
+/// delivers a value, for a screen that says so where the value shows.
 @MainActor
 @Observable
 public final class AsyncSubscriptionReader<Value: Sendable & Equatable> {
     /// The latest value; `nil` until the read delivers its first.
     public private(set) var value: Value?
+    /// Why the read open now could not open, or why it last failed; `nil`
+    /// once it delivers a value.
+    public private(set) var failure: DisplayError?
 
     public init() {}
 
@@ -36,14 +40,19 @@ public final class AsyncSubscriptionReader<Value: Sendable & Equatable> {
     ) {
         endRead()
         opening.replace(counting: unanswered) { [weak self] in
+            let failed: @MainActor (any Error) -> Void = { error in
+                self?.failure = DisplayError(error)
+                onError(error)
+            }
             do {
                 let values = try await subscribe()
                 let subscription = ScreenSubscription(
                     values,
                     onValue: { value in
+                        if self?.failure != nil { self?.failure = nil }
                         if self?.value != value { self?.value = value }
                     },
-                    onError: onError
+                    onError: failed
                 )
                 if Task.isCancelled {
                     // A newer read took this one's place; end only this one.
@@ -54,7 +63,7 @@ public final class AsyncSubscriptionReader<Value: Sendable & Equatable> {
                 }
             }
             catch {
-                if !Task.isCancelled { onError(error) }
+                if !Task.isCancelled { failed(error) }
             }
         }
     }
@@ -75,5 +84,6 @@ public final class AsyncSubscriptionReader<Value: Sendable & Equatable> {
         opening.cancel()
         stop?()
         stop = nil
+        if failure != nil { failure = nil }
     }
 }

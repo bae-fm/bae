@@ -14,16 +14,19 @@ import SwiftUI
 extension ShotScene {
     /// What the album artist field's people picker shows: the credits of the
     /// field alone, a search that found library and catalog people, the same
-    /// search while the catalogs answer and with the catalogs out of reach, a
-    /// typed new person, and the people suggested for a new credit.
+    /// search while the catalogs answer, with the catalogs out of reach and
+    /// with their read failed, a typed new person, and the people suggested
+    /// for a new credit.
     public enum ArtistPickerExample {
-        case open, searching, catalogsAnswering, catalogsUnreachable, typedNew,
-            suggested
+        case open, searching, catalogsAnswering, catalogsUnreachable,
+            catalogsFailed, typedNew, suggested
 
         /// Whether the person has typed into the picker's search.
         var searches: Bool {
             switch self {
-            case .searching, .catalogsAnswering, .catalogsUnreachable: true
+            case .searching, .catalogsAnswering, .catalogsUnreachable,
+                .catalogsFailed:
+                true
             case .open, .typedNew, .suggested: false
             }
         }
@@ -51,7 +54,8 @@ extension ShotScene {
             )
         }
         switch example {
-        case .open, .searching, .catalogsAnswering, .catalogsUnreachable:
+        case .open, .searching, .catalogsAnswering, .catalogsUnreachable,
+            .catalogsFailed:
             return BridgeArtistField(
                 standing: .library,
                 credits: [mara(join: nil)]
@@ -130,27 +134,33 @@ extension ShotScene {
     static func artistPickerSources(_ example: ArtistPickerExample)
         -> PersonSources
     {
-        let catalogState = catalogPeople(example)
+        let catalogAnswer = catalogPeople(example)
         return PersonSources(
-            catalogPeople: { _ in .fixed(catalogState) },
+            catalogPeople: { _ in .fixed(try catalogAnswer.get()) },
             // The board names the picture a Discogs thumbnail serves.
             pictureBytes: { try BoardArtwork.data(named: $0) }
         )
     }
 
     /// Where the catalogs' search for the typed name stands in `example`: the
-    /// people MusicBrainz and Discogs found, still searching, or neither
-    /// reachable.
+    /// people MusicBrainz and Discogs found, still searching, neither
+    /// reachable, or its read failed.
     private static func catalogPeople(_ example: ArtistPickerExample)
-        -> BridgeCatalogPeopleState
+        -> Result<BridgeCatalogPeopleState, BridgeError>
     {
         switch example {
         case .catalogsAnswering:
-            return .searching
+            return .success(.searching)
         case .catalogsUnreachable:
-            return .answered(people: [], unreachable: [.musicBrainz, .discogs])
+            return .success(
+                .answered(people: [], unreachable: [.musicBrainz, .discogs])
+            )
+        case .catalogsFailed:
+            return .failure(
+                .Diagnostic(category: .database, detail: "disk I/O error")
+            )
         default:
-            return .answered(
+            let found = BridgeCatalogPeopleState.answered(
                 people: [
                     BridgeCatalogPerson(
                         found: BridgeCatalogArtistMatch(
@@ -180,6 +190,7 @@ extension ShotScene {
                 ],
                 unreachable: nil
             )
+            return .success(found)
         }
     }
 

@@ -5,10 +5,10 @@ use bae_gpui_bae_kit::{
     theme::{GpuiWindowTheme, ThemeSize, ThemeSpace},
     BridgeArtistCredit, BridgeArtistField, BridgeArtistSearchResult, BridgeCatalogArtistMatch,
     BridgeCatalogPeopleState, BridgeCatalogPerson, BridgeCatalogSays, BridgeCoverImageSource,
-    BridgeCredited, BridgeExistingPerson, BridgeImageRef, BridgeLibraryImageType,
-    BridgeLookupCatalog, BridgePeopleList, BridgePeopleListCount, BridgePeopleListRows,
-    BridgePeopleListView, BridgePeopleStanding, BridgePersonAssignment, BridgePersonStanding,
-    BridgeStandingCredit, BridgeSuggestedPerson, RecordingBugReporter,
+    BridgeCredited, BridgeError, BridgeErrorCategory, BridgeExistingPerson, BridgeImageRef,
+    BridgeLibraryImageType, BridgeLookupCatalog, BridgePeopleList, BridgePeopleListCount,
+    BridgePeopleListRows, BridgePeopleListView, BridgePeopleStanding, BridgePersonAssignment,
+    BridgePersonStanding, BridgeStandingCredit, BridgeSuggestedPerson, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore, PersonReads};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -37,6 +37,7 @@ pub(super) enum Catalogs {
     Answering,
     Answered,
     OutOfReach,
+    Failed,
 }
 
 /// One row of the preview: the field's credits, each with whether it adds a person, whether a
@@ -50,7 +51,7 @@ struct Sample {
 
 const CREDIT: Sample = Sample { credits: &[("Mara Quill", false)], suggested: false, typed: None };
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 6] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 7] = [
     component("gpui.component.people-picker.credit", |w, cx| draw(CREDIT, w, cx)),
     component("gpui.component.people-picker.new-credit-with-suggestions", |w, cx| {
         draw(Sample { credits: &[("Juno Vale", true)], suggested: true, ..CREDIT }, w, cx)
@@ -66,6 +67,9 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 6] = [
     }),
     component("gpui.component.people-picker.catalogs-out-of-reach", |w, cx| {
         draw(Sample { typed: Some(Catalogs::OutOfReach), ..CREDIT }, w, cx)
+    }),
+    component("gpui.component.people-picker.catalogs-failed", |w, cx| {
+        draw(Sample { typed: Some(Catalogs::Failed), ..CREDIT }, w, cx)
     }),
 ];
 
@@ -238,21 +242,24 @@ fn answers(fixtures: &mut FakePeopleFixtures, catalogs: Catalogs) {
 
     let thumbnail = "https://example.invalid/mara-quinn".to_owned();
     fixtures.editor.picture_bytes.set(thumbnail.clone(), vec![Ok(gradient("Mara Quinn"))]);
-    let state = match catalogs {
-        Catalogs::Answering => BridgeCatalogPeopleState::Searching,
-        Catalogs::Answered => BridgeCatalogPeopleState::Answered {
+    let answer = match catalogs {
+        Catalogs::Answering => Ok(BridgeCatalogPeopleState::Searching),
+        Catalogs::Answered => Ok(BridgeCatalogPeopleState::Answered {
             people: vec![
                 cataloged("Mara Quell", musicbrainz("singer-songwriter", "CA", "1990", None)),
                 cataloged("Mara Quinn", BridgeCatalogSays::Discogs { thumbnail: Some(thumbnail) }),
             ],
             unreachable: None,
-        },
-        Catalogs::OutOfReach => BridgeCatalogPeopleState::Answered {
+        }),
+        Catalogs::OutOfReach => Ok(BridgeCatalogPeopleState::Answered {
             people: Vec::new(),
             unreachable: Some(vec![BridgeLookupCatalog::MusicBrainz, BridgeLookupCatalog::Discogs]),
-        },
+        }),
+        Catalogs::Failed => {
+            Err(BridgeError::diagnostic(BridgeErrorCategory::Database, "disk I/O error"))
+        }
     };
-    fixtures.editor.catalog_people.set(TYPED.into(), vec![Ok(state)]);
+    fixtures.editor.catalog_people.set(TYPED.into(), vec![answer]);
 }
 
 /// The services of a fake library whose search answers as `catalogs` says, with the board's

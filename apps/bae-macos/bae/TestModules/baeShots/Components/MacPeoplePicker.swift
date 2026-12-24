@@ -36,6 +36,11 @@ extension ShotScene {
             .catalogsUnreachable,
             height: 600
         ),
+        peoplePicker(
+            "mac.component.people-picker.catalogs-failed",
+            .catalogsFailed,
+            height: 600
+        ),
     ]
 
     /// The picker hanging from the middle of the preview's control.
