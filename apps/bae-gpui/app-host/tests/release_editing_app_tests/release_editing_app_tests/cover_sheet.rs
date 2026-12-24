@@ -129,13 +129,20 @@ pub(super) fn request(focus: Option<BridgeCoverKey>) -> BridgeReleaseGalleryRequ
 }
 
 /// The answering ends of the lookups or saves that started.
-type Calls = Rc<RefCell<Vec<async_channel::Sender<Result<(), BridgeError>>>>>;
+pub(super) type Calls = Rc<RefCell<Vec<async_channel::Sender<Result<(), BridgeError>>>>>;
 
 /// The answer of one more call in `calls`, which arrives when the test gives it.
-fn held(calls: &Calls) -> ImportAnswer<()> {
+pub(super) fn held(calls: &Calls) -> ImportAnswer<()> {
     let (answer, answered) = async_channel::bounded(1);
     calls.borrow_mut().push(answer);
     Box::pin(async move { answered.recv().await.expect("the test answers") })
+}
+
+/// Answer the lookup of the catalogs' pictures that runs in `lookups`.
+pub(super) fn end_lookup(app: &mut FakeApp, lookups: &Calls) {
+    let answer = lookups.borrow_mut().pop().expect("a lookup runs");
+    answer.try_send(Ok(())).expect("the sheet waits for the lookup");
+    app.settle().expect("the lookup ends");
 }
 
 /// A Change cover sheet in a window of its own, and what a test reaches it through.
@@ -292,9 +299,7 @@ impl CoverSheet {
     }
 
     pub(super) fn answer_lookup(&mut self) {
-        let answer = self.lookups.borrow_mut().pop().expect("a lookup runs");
-        answer.try_send(Ok(())).expect("the sheet waits for the lookup");
-        self.app.settle().expect("the lookup ends");
+        end_lookup(&mut self.app, &self.lookups);
     }
 
     /// Press `keys`, whose work `budget` bounds, and answer the gallery asked for `focus`.

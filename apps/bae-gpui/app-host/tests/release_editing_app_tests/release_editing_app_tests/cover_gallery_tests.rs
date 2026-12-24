@@ -15,7 +15,9 @@ use bae_gpui_work_budgets::{
 };
 use gpui::{point, px, size, Modifiers, MouseButton, TestAppContext};
 
-use super::cover_sheet::{discogs, file, gallery, open_sheet, request, CoverSheet};
+use super::cover_sheet::{
+    discogs, end_lookup, file, gallery, held, open_sheet, request, Calls, CoverSheet,
+};
 use crate::{stage::close, FakeApp};
 
 /// A second press before the first's gallery arrives: only the later picture shows.
@@ -383,12 +385,17 @@ async fn a_changed_cover_moves_the_chip_in_an_open_sheet(_cx: &mut TestAppContex
         let (reads, line) = (reads.clone(), line.clone());
         move |request| reads.open(&line, "subscribe_cover_gallery", request)
     };
+    let lookups = Calls::default();
+    let refresh = {
+        let lookups = lookups.clone();
+        move || held(&lookups)
+    };
     let parts = CoverSheetParts {
         owner: CoverGalleryOwner::Candidate {
             key: asked.candidate_key.clone(),
             open: Rc::new(open),
         },
-        refresh: Rc::new(|| Box::pin(std::future::ready(Ok(())))),
+        refresh: Rc::new(refresh),
         find_release: None,
         opens_on: None,
         save: Rc::new(|_| unreachable!("Use as cover is off on the folder's cover")),
@@ -398,6 +405,7 @@ async fn a_changed_cover_moves_the_chip_in_an_open_sheet(_cx: &mut TestAppContex
     window.activate_accessibility();
     reads.answer(asked.clone(), Some(folder_gallery("front")));
     app.settle().expect("the gallery shows");
+    end_lookup(&mut app, &lookups);
     window.accessible_node("Button", "front.png, Cover");
     window.accessible_node("Button", "back.png");
 
@@ -405,8 +413,8 @@ async fn a_changed_cover_moves_the_chip_in_an_open_sheet(_cx: &mut TestAppContex
     app.settle().expect("the changed cover shows");
     window.accessible_node("Button", "front.png");
     window.accessible_node("Button", "back.png, Cover");
-    window.shortcut("enter");
-    app.settle().expect("the press does nothing");
+    let unusable = WorkBudget::discrete("return_on_a_folder_s_cover_does_nothing");
+    app.counted(unusable, |_| window.shortcut("enter"));
 
     close(window);
     app.finish();
