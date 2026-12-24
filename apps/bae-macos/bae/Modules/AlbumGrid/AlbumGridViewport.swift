@@ -286,7 +286,8 @@ final class AlbumGridViewport {
     /// in one artist's group is another card than its card in the next, so an
     /// anchor on that one stays. The card keeps its height on screen in the
     /// rows as `measures` lay them out, none while the grid lays out none. At
-    /// its top the grid follows no card to another place: it keeps none.
+    /// its top the grid follows no card to another place or past a change of
+    /// the artists' groups: it keeps none.
     private func moveAnchor(
         on card: BridgeAlbumCard,
         to position: Int,
@@ -297,7 +298,10 @@ final class AlbumGridViewport {
         guard let anchor,
             case .album(card.albumId, let from, card.sectionId) = anchor.shows
         else { return }
-        if position != from, isAtTop {
+        if isAtTop,
+            position != from
+                || names.model.sections != drawn?.names.model.sections
+        {
             state.anchor = nil
             onAnchor()
             return
@@ -798,11 +802,14 @@ extension AlbumGridViewport {
     /// The grid scrolls to `offset` for the revealed track's row in the
     /// detail of `albumId`; the detail is the anchor, so that the row stays
     /// where the scroll puts it while the detail grows or shrinks to its
-    /// height.
+    /// height. A scroll to the top keeps none: the rows above the detail keep
+    /// their places while it takes its height.
     func scrollsToRow(at offset: CGFloat, inDetailOf albumId: String) {
         revealScroll = .toRow
         scrolled(to: offset)
-        if let frame = drawn?.frame(of: .detail(albumId: albumId)) {
+        if !isAtTop,
+            let frame = drawn?.frame(of: .detail(albumId: albumId))
+        {
             anchor(.detail(albumId: albumId), delta: offset - frame.minY)
         }
         applyPending = true

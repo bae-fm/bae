@@ -892,7 +892,8 @@ Whatever changes the album grid's rows (a detail opening, growing, closing or
 switching, a regroup, a resort, a column change, the side pane or a reveal),
 every frame shows the rows and the scroll offset of one layout, and the album or
 detail that the new rows still hold on top stays where it stands on screen, or
-moves only on the change's spring.
+moves only on the change's spring. A regroup, a resort and albums coming or going
+keep none on a grid at its top, which stays there (below).
 
 Every change of the album grid's rows is one motion. When the change begins, the
 grid works out where every card and detail ends, and how far the heading above

@@ -29,7 +29,8 @@ struct AlbumGridAnchorTests {
     private func viewport(
         rowCount: Int = 20,
         open: Int? = nil,
-        offset: CGFloat = 0
+        offset: CGFloat = 0,
+        grouping: AlbumGridGrouping = .flat(everyCardShowsArtistLine: true)
     ) -> AlbumGridViewport {
         let viewport = AlbumGridViewport()
         viewport.visibleHeight = 700
@@ -38,7 +39,8 @@ struct AlbumGridAnchorTests {
             cardText: 60,
             cardTextWithoutArtists: 44
         )
-        lay(viewport, rowCount: rowCount, open: open)
+        viewport.heights.heading = 40
+        lay(viewport, rowCount: rowCount, open: open, grouping: grouping)
         viewport.scrolled(to: offset)
         return viewport
     }
@@ -50,6 +52,7 @@ struct AlbumGridAnchorTests {
         rowCount: Int = 20,
         open: Int? = nil,
         detail: CGFloat = 400,
+        grouping: AlbumGridGrouping = .flat(everyCardShowsArtistLine: true),
         albumPlace: (card: BridgeAlbumCard, place: BridgeAlbumPlace)? = nil
     ) {
         if let open {
@@ -59,7 +62,7 @@ struct AlbumGridAnchorTests {
             AlbumGridNames(
                 model: AlbumGridModel(
                     totalCount: rowCount * columns,
-                    grouping: .flat(everyCardShowsArtistLine: true),
+                    grouping: grouping,
                     metrics: metrics
                 ),
                 idAt: { "a\($0)" },
@@ -184,6 +187,53 @@ struct AlbumGridAnchorTests {
                 )
             )
         )
+        #expect(viewport.anchor == nil)
+    }
+
+    @Test("at the top, a group added above the card keeps no slot on top")
+    func theTopFollowsNoCardPastANewGroup() {
+        let position = 2 * columns
+        let after = section("b", at: position, count: 18 * columns)
+        let viewport = viewport(
+            grouping: .byArtist([section("a", at: 0, count: position), after])
+        )
+        viewport.anchorCard(
+            albumId: "a\(position)",
+            position: position,
+            sectionId: "b"
+        )
+        lay(
+            viewport,
+            grouping: .byArtist([
+                section("a", at: 0, count: columns),
+                section("c", at: columns, count: columns),
+                after,
+            ]),
+            albumPlace: (
+                BridgeAlbumCard(albumId: "a\(position)", sectionId: "b"),
+                BridgeAlbumPlace(position: UInt64(position), sectionId: "b")
+            )
+        )
+        #expect(viewport.anchor == nil)
+    }
+
+    /// An artist's section of `count` cards from `position`.
+    private func section(_ id: String, at position: Int, count: Int)
+        -> BridgeLibraryBrowseSection
+    {
+        BridgeLibraryBrowseSection.fixture(
+            id,
+            title: id,
+            firstPosition: UInt64(position),
+            albumCount: UInt64(count),
+            artistLines: Array(repeating: false, count: count)
+        )
+    }
+
+    @Test("a scroll to a track row at the top keeps no detail on top")
+    func aRowScrollToTheTopKeepsNoDetail() {
+        let viewport = viewport(open: 1, offset: pitch * 2)
+        viewport.scrollsToRow(at: 0, inDetailOf: "a1")
         #expect(viewport.anchor == nil)
     }
 
