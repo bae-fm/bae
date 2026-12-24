@@ -188,10 +188,11 @@ private struct InlineCompletionTextFieldNS: NSViewRepresentable {
             // Only an edit that puts text in completes. The text alone
             // doesn't say: "abc" is what typing "c" over the selected "cd" of
             // "abcd" leaves, and what Backspace after its "d" leaves.
+            let editor = field.takeInsertingEditor()
             let typedBefore = userTypedPrefix
             userTypedPrefix = currentText
             guard
-                let editor = field.insertingEditor,
+                let editor,
                 currentText.hasPrefixIgnoringCase(typedBefore),
                 currentText.count > typedBefore.count,
                 let match = parent.suggestions.first(where: {
@@ -225,15 +226,21 @@ private struct InlineCompletionTextFieldNS: NSViewRepresentable {
 
 /// A field that knows whether the person's last edit put text in. The field
 /// is its field editor's delegate, which the editor asks before an edit; it
-/// doesn't ask before an undo or a redo, and posts no change for them.
-/// `NSTextField` answers this from its cell's formatter, and this field has
-/// none.
+/// doesn't ask before an undo or a redo. `NSTextField` answers this from its
+/// cell's formatter, and this field has none.
 private final class CompletingTextField: UndimmedTextField,
     NSTextViewDelegate
 {
-    /// The field editor of the person's last edit when that edit put text
-    /// in, and nil after a deletion.
-    private(set) weak var insertingEditor: NSTextView?
+    private weak var insertingEditor: NSTextView?
+
+    /// The field editor of the edit whose change the field reports, when that
+    /// edit put text in; nil for a deletion, an undo and a redo. Each edit
+    /// answers once, so the change of an undo or a redo, which the editor
+    /// asked nothing about, gets no earlier edit's answer.
+    func takeInsertingEditor() -> NSTextView? {
+        defer { insertingEditor = nil }
+        return insertingEditor
+    }
 
     func textView(
         _ editor: NSTextView,

@@ -105,13 +105,53 @@ struct AutocompleteTextFieldTests {
             try HostedInput.keyDown(.delete, in: window)
             #expect(field.stringValue == "ab")
 
-            // The Edit menu's Undo sends `undo:` up from the first
-            // responder; the hosted window is never key, so the menu itself
-            // can't reach it.
-            let responder = try #require(window.firstResponder)
-            #expect(responder.tryToPerform(Selector(("undo:")), with: nil))
+            try send("undo:", in: window)
 
             #expect(field.stringValue == "abc")
+            #expect(harness.text == "abc")
+
+            try send("redo:", in: window)
+
+            #expect(field.stringValue == "ab")
+            #expect(harness.text == "ab")
+        }
+    }
+
+    /// A suggestion that arrives between the undo and the redo matches what
+    /// the redo puts back.
+    @MainActor
+    @Test("redoing typed text completes nothing")
+    func redoingTypedTextCompletesNothing() async throws {
+        let harness = AutocompleteHarness(
+            suggestions: []
+        )
+        func view(_ suggestions: [String]) -> AutocompleteTextField {
+            AutocompleteTextField(
+                text: harness.text,
+                onTextChange: harness.take,
+                placeholder: "Album Title",
+                suggestions: suggestions
+            )
+        }
+        try await SnapshotTestSupport.withHostedWindow(
+            view([]),
+            size: NSSize(width: 280, height: 32)
+        ) { window, host in
+            host.layoutSubtreeIfNeeded()
+            let field = try #require(
+                host.firstDescendant(ofType: NSTextField.self)
+            )
+            HostedInput.focus(field, in: window)
+            try HostedInput.type("ab", in: window)
+            try send("undo:", in: window)
+            #expect(harness.text == "")
+
+            host.rootView.content = view(["abcd"])
+            try await SnapshotTestSupport.settle(host)
+            try send("redo:", in: window)
+
+            #expect(field.stringValue == "ab")
+            #expect(harness.text == "ab")
         }
     }
 
@@ -204,6 +244,15 @@ struct AutocompleteTextFieldTests {
             _ = try #require(field.currentEditor())
             try body(field, window)
         }
+    }
+
+    /// Sends `action` up from the first responder, as the Edit menu's Undo
+    /// and Redo do. The hosted window is never key, so the menu can't reach
+    /// it.
+    @MainActor
+    private func send(_ action: String, in window: NSWindow) throws {
+        let responder = try #require(window.firstResponder)
+        #expect(responder.tryToPerform(Selector(action), with: nil))
     }
 
     @MainActor

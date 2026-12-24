@@ -34,6 +34,41 @@ open class EditingTextField: FocusingTextField, EditingField {
         super.textDidEndEditing(notification)
         onEditingChange?(false)
     }
+
+    /// Listens for undo and redo while the field is in a window.
+    public override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        for name in [
+            Notification.Name.NSUndoManagerDidUndoChange,
+            .NSUndoManagerDidRedoChange,
+        ] {
+            NotificationCenter.default.removeObserver(
+                self,
+                name: name,
+                object: nil
+            )
+            if window != nil {
+                NotificationCenter.default.addObserver(
+                    self,
+                    selector: #selector(undoneOrRedone(_:)),
+                    name: name,
+                    object: nil
+                )
+            }
+        }
+    }
+
+    /// AppKit posts no text change when an undo or a redo changes the field
+    /// editor's text, so the field posts one, and its delegate reads the text
+    /// that the field shows.
+    @objc
+    private func undoneOrRedone(_ notification: Notification) {
+        if let editor = currentEditor() as? NSTextView,
+            notification.object as? UndoManager === editor.undoManager
+        {
+            editor.didChangeText()
+        }
+    }
 }
 
 /// Keeps AppKit from dimming the text when SwiftUI propagates a disabled
