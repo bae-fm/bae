@@ -124,7 +124,7 @@ struct AlbumGridDrawn {
     /// Where the rows put the place `cell`, from the top of the first row.
     func frame(of cell: BridgeAlbumGridCell?) -> CGRect? {
         guard let cell else { return nil }
-        return laid.frames(cells: [cell])[0]?.rect
+        return laid.frame(cell: cell)?.rect
     }
 
     /// Where the rows put the slot `slot`.

@@ -91,19 +91,6 @@ impl BridgeAlbumGridLaid {
             },
         }))
     }
-
-    fn frame(&self, cell: BridgeAlbumGridCell) -> Option<BridgeAlbumGridRect> {
-        let index = match cell {
-            BridgeAlbumGridCell::Card { position } => {
-                self.rows.row_for_position(position as usize)?
-            }
-            BridgeAlbumGridCell::Heading { section } => {
-                self.rows.heading_index(section as usize)?
-            }
-            BridgeAlbumGridCell::Detail { .. } => self.rows.detail_index()?,
-        };
-        self.row_cells(index).find(|placed| placed.cell == cell).map(|placed| placed.frame)
-    }
 }
 
 #[uniffi::export]
@@ -127,9 +114,18 @@ impl BridgeAlbumGridLaid {
         self.stand(offset)
     }
 
-    /// Where the rows put each of `cells`, none for one they don't have.
-    pub fn frames(&self, cells: Vec<BridgeAlbumGridCell>) -> Vec<Option<BridgeAlbumGridRect>> {
-        cells.into_iter().map(|cell| self.frame(cell)).collect()
+    /// Where the rows put `cell`, none when they don't have it.
+    pub fn frame(&self, cell: BridgeAlbumGridCell) -> Option<BridgeAlbumGridRect> {
+        let index = match cell {
+            BridgeAlbumGridCell::Card { position } => {
+                self.rows.row_for_position(position as usize)?
+            }
+            BridgeAlbumGridCell::Heading { section } => {
+                self.rows.heading_index(section as usize)?
+            }
+            BridgeAlbumGridCell::Detail { .. } => self.rows.detail_index()?,
+        };
+        self.row_cells(index).find(|placed| placed.cell == cell).map(|placed| placed.frame)
     }
 
     /// The cells of the rows that reach into `span`.

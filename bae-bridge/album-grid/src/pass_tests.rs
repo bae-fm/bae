@@ -150,15 +150,17 @@ fn the_cells_of_a_pass_stand_in_their_columns_and_across_their_rows() {
 }
 
 #[test]
-fn frames_answer_for_the_places_the_rows_have() {
+fn a_frame_answers_for_the_places_the_rows_have() {
     let pass = twenty_rows(Some((5, 300.)), AREA, at_rest(0.));
     let detail = BridgeAlbumGridCell::Detail { position: 5 };
     let other = BridgeAlbumGridCell::Detail { position: 6 };
     let heading = BridgeAlbumGridCell::Heading { section: 0 };
-    let frames = pass.laid.frames(vec![card(9), detail, card(80), other, heading]);
-    assert_eq!(frames[0].map(|frame| frame.top), Some(2. * PITCH + 16. + 300.));
-    assert_eq!(frames[1].map(|frame| frame.top), Some(PITCH + PITCH - 32. + 16.));
-    assert_eq!(frames[2..], [None, None, None]);
+    let top = |cell| pass.laid.frame(cell).map(|frame| frame.top);
+    assert_eq!(top(card(9)), Some(2. * PITCH + 16. + 300.));
+    assert_eq!(top(detail), Some(PITCH + PITCH - 32. + 16.));
+    assert_eq!(pass.laid.frame(card(80)), None);
+    assert_eq!(pass.laid.frame(other), None);
+    assert_eq!(pass.laid.frame(heading), None);
     assert_eq!(pass.laid.card_above_detail(), Some(7));
 }
 
