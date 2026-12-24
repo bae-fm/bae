@@ -9,8 +9,8 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-    BridgeMoveToThisDeviceStatus, BridgeReleaseDownloadStatus, BridgeReleaseStorageAction,
-    BridgeReleaseStorageBand, BridgeStorageRowStatus, BridgeUploadStep,
+    BridgeReleaseDownloadStatus, BridgeReleaseStorageAction, BridgeReleaseStorageBand,
+    BridgeStorageRowStatus, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shot_text, view_work_counter::ViewWorkCounter, ButtonAction,
@@ -208,9 +208,7 @@ impl GpuiStorageBand {
                 cx,
             ));
         }
-        if let Some(BridgeMoveToThisDeviceStatus::Failed { error }) =
-            &self.storage.move_to_this_device
-        {
+        if let Some(error) = &self.storage.move_to_this_device_error {
             let title = StorageWords::failed(strings).into_owned().into();
             let focus = &self.focus.move_failure;
             notices.push(self.failure(

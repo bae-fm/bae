@@ -66,7 +66,7 @@ pub fn release_band(
         unplayable_line: None,
         shows_transfer_lines: false,
         download_status: None,
-        move_to_this_device: None,
+        move_to_this_device_error: None,
     }
 }
 

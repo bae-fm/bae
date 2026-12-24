@@ -38,10 +38,10 @@ a_pin_entry_decides_the_control! {
         => Status::Failed { error: "read failed".to_string() };
 }
 
-/// A move-to-this-device's entry is not the download control's to show; its own
-/// status says where the release stands in being moved to this device.
-macro_rules! a_move_to_this_device_entry_is_its_own_status {
-    ($($name:ident: $step:expr => $status:expr;)*) => {$(
+/// A move-to-this-device's entry is not the download control's to show, and the
+/// band carries its error only once it has failed.
+macro_rules! a_move_to_this_device_entry {
+    ($($name:ident: $step:expr => $error:expr;)*) => {$(
         #[test]
         fn $name() {
             let moving = entry(DownloadKind::MoveToThisDevice, $step);
@@ -49,27 +49,27 @@ macro_rules! a_move_to_this_device_entry_is_its_own_status {
                 release_download_status(NOT_PINNED, &[Pin, MoveToThisDevice], Some(&moving)),
                 None
             );
-            assert_eq!(release_move_to_this_device_status(Some(&moving)), Some($status));
+            assert_eq!(failed_move_error(Some(&moving)), $error);
         }
     )*};
 }
 
-a_move_to_this_device_entry_is_its_own_status! {
-    a_waiting_move_is_its_own_status: DownloadStep::Queued => BridgeMoveToThisDeviceStatus::Queued;
-    a_running_move_is_its_own_status: DownloadStep::Running => BridgeMoveToThisDeviceStatus::Making;
-    a_failed_move_is_its_own_status: DownloadStep::Failed { error: "disk full".to_string() }
-        => BridgeMoveToThisDeviceStatus::Failed { error: "disk full".to_string() };
+a_move_to_this_device_entry! {
+    a_waiting_move_has_no_error: DownloadStep::Queued => None;
+    a_running_move_has_no_error: DownloadStep::Running => None;
+    a_failed_move_carries_its_error: DownloadStep::Failed { error: "disk full".to_string() }
+        => Some("disk full".to_string());
 }
 
 #[test]
-fn a_pin_entry_is_no_move_to_this_device_status() {
-    let pin = entry(DownloadKind::Pin, DownloadStep::Running);
-    assert_eq!(release_move_to_this_device_status(Some(&pin)), None);
+fn a_failed_pin_is_no_failed_move() {
+    let pin = entry(DownloadKind::Pin, DownloadStep::Failed { error: "disk full".to_string() });
+    assert_eq!(failed_move_error(Some(&pin)), None);
 }
 
 #[test]
-fn no_entry_is_no_move_to_this_device_status() {
-    assert_eq!(release_move_to_this_device_status(None), None);
+fn no_entry_is_no_failed_move() {
+    assert_eq!(failed_move_error(None), None);
 }
 
 /// Pinned with nothing in flight is the settled offline state.

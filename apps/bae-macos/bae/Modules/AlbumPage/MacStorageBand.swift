@@ -14,7 +14,8 @@ struct StorageBandValues: Sendable {
     /// when it can.
     let unplayableLine: String?
     let downloadStatus: BridgeReleaseDownloadStatus?
-    let moveToThisDevice: BridgeMoveToThisDeviceStatus?
+    /// The error of a failed move to This Mac, nil when none failed.
+    let moveToThisDeviceError: String?
 
     init(_ band: BridgeReleaseStorageBand) {
         storageState = band.storageState
@@ -23,7 +24,7 @@ struct StorageBandValues: Sendable {
         transitioning = band.transitioning
         unplayableLine = band.unplayableLine?.localizedLine
         downloadStatus = band.downloadStatus
-        moveToThisDevice = band.moveToThisDevice
+        moveToThisDeviceError = band.moveToThisDeviceError
     }
 }
 
@@ -102,7 +103,7 @@ struct MacStorageBand: View {
                 error: DisplayError(line: error)
             )
         }
-        if case .failed(let error) = storage.moveToThisDevice {
+        if let error = storage.moveToThisDeviceError {
             MacNotice(
                 title: String(localized: "Could not move to This Mac"),
                 advice: nil,

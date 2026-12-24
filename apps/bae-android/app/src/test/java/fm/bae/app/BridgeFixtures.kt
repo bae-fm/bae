@@ -125,7 +125,7 @@ object BridgeFixtures {
             unplayableLine = null,
             showsTransferLines = showsTransferLines,
             downloadStatus = null,
-            moveToThisDevice = null,
+            moveToThisDeviceError = null,
         )
 
     internal fun albumDetail(

@@ -12,20 +12,6 @@ mirror_enum! {
     variants: { OnOneDevice, InStorage { pinned } },
 }
 
-/// Where a release stands in being moved to this device: its entry in the
-/// download queue, when it is a move-to-this-device.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeMoveToThisDeviceStatus {
-    /// Waiting its turn.
-    Queued,
-    /// Downloading its files into the person's folder; how many bytes is the
-    /// release's value in the download `FastValueStream`.
-    Making,
-    Failed {
-        error: String,
-    },
-}
-
 /// What the album-detail download control shows for one release: the join of
 /// the release's pin state, the transitions core offers it, and its entry in
 /// the download queue.

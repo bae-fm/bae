@@ -83,7 +83,7 @@
             unplayableLine: nil,
             showsTransferLines: false,
             downloadStatus: nil,
-            moveToThisDevice: nil
+            moveToThisDeviceError: nil
         )
     }
 #endif

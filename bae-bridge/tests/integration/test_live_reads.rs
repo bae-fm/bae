@@ -422,18 +422,15 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
         bae_bridge_transfers::BridgeStorageFilter::All,
         50,
     );
-    let waiting = Some(bae_bridge_albums::BridgeMoveToThisDeviceStatus::Queued);
-    let release_shows = |status: Option<bae_bridge_albums::BridgeMoveToThisDeviceStatus>| {
+    let waiting = Some(StorageRowStatus::MovingToThisDevice {
+        step: bae_bridge_shared::BridgeDownloadEntryStep::Queued,
+    });
+    let release_shows = |change: Option<StorageRowStatus>| {
         move |snapshot: &bae_bridge_shared::live_reads::DetailSnapshot<
             bae_bridge_albums::BridgeReleaseStorageBand,
         >| {
             snapshot.value.as_ref().is_some_and(|band| {
-                band.move_to_this_device == status
-                    && band.change
-                        == status.as_ref().map(|_| StorageRowStatus::MovingToThisDevice {
-                            step: bae_bridge_shared::BridgeDownloadEntryStep::Queued,
-                        })
-                    && band.storage_actions.is_empty() == status.is_some()
+                band.change == change && band.storage_actions.is_empty() == change.is_some()
             })
         }
     };

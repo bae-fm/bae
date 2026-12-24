@@ -253,7 +253,7 @@ enum AlbumPageFixture {
             unplayableLine: nil,
             showsTransferLines: showsStatus,
             downloadStatus: status,
-            moveToThisDevice: nil
+            moveToThisDeviceError: nil
         )
     }
 }

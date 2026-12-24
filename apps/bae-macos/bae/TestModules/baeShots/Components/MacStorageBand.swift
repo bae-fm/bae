@@ -61,19 +61,17 @@ extension ShotScene {
         ),
         storageBand(
             "mac.component.storage-band.queued-to-move-to-this-mac",
-            move: .queued,
             change: .movingToThisDevice(step: .queued),
             height: 90
         ),
         storageBand(
             "mac.component.storage-band.moving-to-this-mac",
-            move: .making,
             change: .movingToThisDevice(step: .running),
             height: 90
         ),
         storageBand(
             "mac.component.storage-band.could-not-move-to-this-mac",
-            move: .failed(error: moveFailure),
+            moveError: moveFailure,
             height: 190
         ),
         storageBand(
@@ -87,7 +85,7 @@ extension ShotScene {
         _ id: String,
         state: BridgeReleaseStorageState = .inStorage(pinned: false),
         download: BridgeReleaseDownloadStatus? = nil,
-        move: BridgeMoveToThisDeviceStatus? = nil,
+        moveError: String? = nil,
         change: BridgeStorageRowStatus? = nil,
         playability: BridgeReleasePlayability = .playable,
         height: CGFloat
@@ -111,7 +109,7 @@ extension ShotScene {
                 ),
                 showsTransferLines: false,
                 downloadStatus: download,
-                moveToThisDevice: move
+                moveToThisDeviceError: moveError
             )
             let releaseId = "rel-storage-preview"
             let bytes: UInt64 = 344_000_000

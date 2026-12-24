@@ -4,8 +4,7 @@
 //! Unpin. One live read, whose release changes in place.
 
 use crate::types::{
-    BridgeMoveToThisDeviceStatus, BridgeReleaseDownloadStatus, BridgeReleaseStorageAction,
-    BridgeReleaseStorageState,
+    BridgeReleaseDownloadStatus, BridgeReleaseStorageAction, BridgeReleaseStorageState,
 };
 use bae_bridge_shared::{BridgeMessage, BridgeOtherDevice, BridgeStorageRowStatus};
 use bae_records::release_storage::ReleaseBandStorage;
@@ -35,8 +34,8 @@ coven::read!(
             crate::reads::release_storage::shows_transfer_lines(storage, actions, download)?,
         download_status: Option<crate::types::BridgeReleaseDownloadStatus> =
             crate::reads::release_storage::download_status(storage, actions, download)?,
-        move_to_this_device: Option<crate::types::BridgeMoveToThisDeviceStatus> =
-            crate::reads::release_storage::move_to_this_device(download)?,
+        move_to_this_device_error: Option<String> =
+            crate::reads::release_storage::move_to_this_device_error(download)?,
     },
     r#"
     SELECT storage.*, download.*, actions.*
@@ -117,10 +116,10 @@ pub(crate) fn shows_transfer_lines(
     Ok(transfer_lines_show(uploading, status.as_ref()))
 }
 
-pub(crate) fn move_to_this_device(
+pub(crate) fn move_to_this_device_error(
     download: Option<QueuedDownloadEntry>,
-) -> Result<Option<BridgeMoveToThisDeviceStatus>, DbError> {
-    Ok(release_move_to_this_device_status(entry(download)?.as_ref()))
+) -> Result<Option<String>, DbError> {
+    Ok(failed_move_error(entry(download)?.as_ref()))
 }
 
 /// Whether a transfer line shows for a release that has files in this device's
@@ -137,21 +136,17 @@ fn transfer_lines_show(uploading: bool, download: Option<&BridgeReleaseDownloadS
         )
 }
 
-/// The release's move-to-this-device status from its entry in the download
-/// queue; `None` when the entry is not a move-to-this-device, or there is none.
-fn release_move_to_this_device_status(
-    download: Option<&DownloadEntry>,
-) -> Option<BridgeMoveToThisDeviceStatus> {
-    let Some(DownloadEntry { kind: DownloadKind::MoveToThisDevice, step }) = download else {
-        return None;
-    };
-    Some(match step {
-        DownloadStep::Queued => BridgeMoveToThisDeviceStatus::Queued,
-        DownloadStep::Running => BridgeMoveToThisDeviceStatus::Making,
-        DownloadStep::Failed { error } => {
-            BridgeMoveToThisDeviceStatus::Failed { error: error.clone() }
-        }
-    })
+/// The error of the release's failed move to this device, from its entry in
+/// the download queue; `None` when the entry is not a move-to-this-device that
+/// failed, or there is none. A waiting or running move is the band's `change`.
+fn failed_move_error(download: Option<&DownloadEntry>) -> Option<String> {
+    match download {
+        Some(DownloadEntry {
+            kind: DownloadKind::MoveToThisDevice,
+            step: DownloadStep::Failed { error },
+        }) => Some(error.clone()),
+        _ => None,
+    }
 }
 
 /// The control's state for one release, or `None` when there is no control to

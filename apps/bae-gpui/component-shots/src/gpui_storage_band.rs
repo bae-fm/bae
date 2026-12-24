@@ -2,9 +2,9 @@ use std::rc::Rc;
 
 use bae_gpui_album_page::{GpuiStorageBand, StorageBandActions};
 use bae_gpui_bae_kit::{
-    BridgeDownloadEntryStep, BridgeMessage, BridgeMessageArg, BridgeMoveToThisDeviceStatus,
-    BridgeReleaseDownloadStatus, BridgeReleaseStorageAction, BridgeReleaseStorageBand,
-    BridgeReleaseStorageState, BridgeStorageRowStatus, BridgeUploadStep,
+    BridgeDownloadEntryStep, BridgeMessage, BridgeMessageArg, BridgeReleaseDownloadStatus,
+    BridgeReleaseStorageAction, BridgeReleaseStorageBand, BridgeReleaseStorageState,
+    BridgeStorageRowStatus, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_shots_harness::Scene;
@@ -50,16 +50,16 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 13] = [
     component("gpui.component.storage-band.queued-to-move-to-this-mac", |window, cx| {
         let step = BridgeDownloadEntryStep::Queued;
         let change = Some(BridgeStorageRowStatus::MovingToThisDevice { step });
-        draw(moving(BridgeMoveToThisDeviceStatus::Queued, change, true), window, cx)
+        draw(moving(change), window, cx)
     }),
     component("gpui.component.storage-band.moving-to-this-mac", |window, cx| {
         let step = BridgeDownloadEntryStep::Running;
         let change = Some(BridgeStorageRowStatus::MovingToThisDevice { step });
-        draw(moving(BridgeMoveToThisDeviceStatus::Making, change, true), window, cx)
+        draw(moving(change), window, cx)
     }),
     component("gpui.component.storage-band.could-not-move-to-this-mac", |window, cx| {
-        let failed = BridgeMoveToThisDeviceStatus::Failed { error: FAILURE.to_owned() };
-        draw(moving(failed, None, false), window, cx)
+        let move_to_this_device_error = Some(FAILURE.to_owned());
+        draw(BridgeReleaseStorageBand { move_to_this_device_error, ..cloud() }, window, cx)
     }),
     component("gpui.component.storage-band.why", |window, cx| {
         let line = BridgeMessage {
@@ -83,7 +83,7 @@ fn resting(state: BridgeReleaseStorageState) -> BridgeReleaseStorageBand {
         unplayable_line: None,
         shows_transfer_lines: false,
         download_status: None,
-        move_to_this_device: None,
+        move_to_this_device_error: None,
     }
 }
 
@@ -107,13 +107,9 @@ fn downloading(
     BridgeReleaseStorageBand { download_status, change, transitioning, ..cloud() }
 }
 
-fn moving(
-    status: BridgeMoveToThisDeviceStatus,
-    change: Option<BridgeStorageRowStatus>,
-    transitioning: bool,
-) -> BridgeReleaseStorageBand {
-    let move_to_this_device = Some(status);
-    BridgeReleaseStorageBand { move_to_this_device, change, transitioning, ..cloud() }
+/// The band of a release whose move to this device is the change `change`.
+fn moving(change: Option<BridgeStorageRowStatus>) -> BridgeReleaseStorageBand {
+    BridgeReleaseStorageBand { change, transitioning: true, ..cloud() }
 }
 
 /// The band of `storage`, over a pin and a move each 40 percent done and an upload 40 percent
