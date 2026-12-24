@@ -141,6 +141,20 @@ fn code_value(app: &mut FakeApp) -> String {
 }
 
 #[gpui::test]
+async fn typing_code_groups_it_and_turns_on_continue(_cx: &mut TestAppContext) {
+    let mut app = enter_code(codes()).await;
+    app.window.activate_accessibility();
+    app.interaction(
+        WorkBudget::discrete("Type a code").allow_draws(10, "Each typed character draws the field"),
+        |window| window.type_text("abcde"),
+    );
+    assert_eq!(code_value(&mut app), "abcd e");
+    press(&mut app, "welcome-code-continue");
+    assert_eq!(calls(&app, "decode_code_info").len(), 1);
+    app.finish();
+}
+
+#[gpui::test]
 async fn typing_inside_code_keeps_the_caret(_cx: &mut TestAppContext) {
     let mut app = enter_code(codes()).await;
     app.window.activate_accessibility();
@@ -190,14 +204,24 @@ async fn continue_on_a_restore_code_restores_the_library(_cx: &mut TestAppContex
 }
 
 #[gpui::test]
+async fn continue_without_a_key_asks_for_the_s3_key(_cx: &mut TestAppContext) {
+    let mut app = enter_code(codes()).await;
+    type_code(&mut app, RESTORE_WITHOUT_KEY);
+    press(&mut app, "welcome-code-continue");
+    assert!(shows(&mut app, "S3 key"));
+    // Add stays off until both parts of the key are typed.
+    press(&mut app, "welcome-s3-add");
+    assert!(calls(&app, "restore_from_code").is_empty());
+    app.finish();
+}
+
+#[gpui::test]
 async fn add_on_the_s3_key_restores_with_it(_cx: &mut TestAppContext) {
     let mut app = enter_code(codes()).await;
     app.host.line.hold("restore_from_code");
     type_code(&mut app, RESTORE_WITHOUT_KEY);
     press(&mut app, "welcome-code-continue");
     assert!(shows(&mut app, "S3 key"));
-    press(&mut app, "welcome-s3-add");
-    assert!(calls(&app, "restore_from_code").is_empty());
     type_code(&mut app, "AKIAEXAMPLE");
     app.window.shortcut("tab");
     type_code(&mut app, "secret");

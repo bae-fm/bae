@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{fake_now, FakeBridgeHost, FakeLibrary};
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{Modifiers, TestAppContext};
+use gpui::{px, size, Modifiers, TestAppContext};
 
 use bae_gpui_app_test_support::HarnessWindow;
 
@@ -81,6 +81,23 @@ async fn cancel_creation_returns_to_welcome(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn typing_a_name_turns_on_create(_cx: &mut TestAppContext) {
+    let host = FakeBridgeHost::empty_device();
+    host.queue_creation(Ok(Arc::new(FakeLibrary::new("new-library"))));
+    let mut app = welcome(host).await;
+    open_name_step(&mut app);
+    app.interaction(
+        WorkBudget::discrete("Type one character of the creator's name")
+            .allow_draws(3, "The field draws the character and Create turns on"),
+        |window| window.type_text("N"),
+    );
+    app.window.click("welcome-create-confirm");
+    app.settle().unwrap();
+    assert_eq!(calls(&app, "create_library").len(), 1);
+    app.finish();
+}
+
+#[gpui::test]
 async fn create_opens_the_new_library(_cx: &mut TestAppContext) {
     let host = FakeBridgeHost::empty_device();
     host.queue_creation(Ok(Arc::new(FakeLibrary::new("new-library"))));
@@ -112,6 +129,60 @@ async fn clicking_a_library_opens_it(_cx: &mut TestAppContext) {
     );
     assert_eq!(calls(&app, "open_library").len(), 1);
     assert!(app.window.visual.debug_bounds("open-library-library-2").is_none());
+    app.finish();
+}
+
+#[gpui::test]
+async fn trying_again_opens_the_locked_library(_cx: &mut TestAppContext) {
+    let library = home_library();
+    let error = diagnostic(BridgeErrorCategory::KeyringLocked, "The fixture is locked");
+    *library.first_open.lock().unwrap() = Some(BridgeOpenError::KeychainLocked { error });
+    let mut app = welcome(unreadable_then(library)).await;
+    app.interaction(
+        WorkBudget::discrete("Open a library while the keychain is locked")
+            .allow_draws(8, "The open shows its steps before the locked screen"),
+        |window| window.click("open-library-library-2"),
+    );
+    assert!(shows(&mut app, "Library locked"));
+    app.interaction(
+        WorkBudget::discrete("Try the locked library again")
+            .allow_draws(8, "The open shows its steps before the library"),
+        |window| window.click("retry-library"),
+    );
+    assert_eq!(calls(&app, "open_library").len(), 2);
+    assert!(!shows(&mut app, "Library locked"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn resize_builds_no_content(_cx: &mut TestAppContext) {
+    let mut app = welcome(unreadable_then(home_library())).await;
+    let reads = app.host.line.calls().len();
+    for width in [660., 630.] {
+        app.interaction(
+            WorkBudget::discrete("Resize the welcome window")
+                .allow_draws(1, "GPUI handles one resize notice"),
+            |window| window.resize(size(px(width), px(600.))),
+        );
+    }
+    assert_eq!(app.host.line.calls().len(), reads);
+    app.finish();
+}
+
+#[gpui::test]
+async fn the_first_screen_names_its_actions_in_tab_order(_cx: &mut TestAppContext) {
+    let mut app = welcome(FakeBridgeHost::empty_device()).await;
+    app.window.activate_accessibility();
+    app.settle().unwrap();
+    for name in ["Create new library…", "Scan code", "Enter code"] {
+        app.interaction(
+            WorkBudget::discrete("Press Tab").allow_draws(2, "The focus ring moves"),
+            |window| window.shortcut("tab"),
+        );
+        let tree = app.window.tree();
+        let focus = tree["gpui_focus"].as_str().expect("something has the keys");
+        assert_eq!(tree["nodes"][focus]["aria"]["label"], name);
+    }
     app.finish();
 }
 

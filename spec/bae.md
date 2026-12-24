@@ -10622,6 +10622,9 @@ A GPUI real-library smoke test opens an empty fixture through the debug bridge
 with an in-memory keyring. The test waits for the screen to show the first
 profile from the fixture and reports the open library's core work count and
 undelivered live query count for diagnosis.
+Another starts bae on a computer with no library, creates one from the welcome
+under a typed name, waits until the new library's reads have answered, and
+checks that it is the computer's one library and is open.
 The album grid has its own real-library smoke test. The test opens a library of
 six albums that have no covers, with an in-memory keyring and motion off, waits
 until no read is unanswered, and checks that no cover is loading and that the
