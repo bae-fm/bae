@@ -28,6 +28,8 @@ windows_metadata(
     debug_assertions = False,
     program = "//apps/bae-gpui:bae_release",
     tags = ["manual"],
+    # The third-party notices test reads the crates it compiles.
+    visibility = ["//apps/bae-gpui/release:__pkg__"],
 )
 
 windows_metadata(

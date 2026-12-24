@@ -817,12 +817,12 @@ mac_sh_test(
     tags = ["check", "compiles"],
 )
 
-# Fails bae's checks when a dependency of a release has no licence text.
+# Fails bae's checks when a dependency of a release has no licence text. The
+# test reads the window tests' app, which links the release's libraries.
 third_party_notices_test(
     name = "third_party_notices_test",
     size = "small",
-    notices = ":third_party_notices",
-    platform = "@apple_support//platforms:macos_arm64",
+    libraries = [":bae"],
     tags = ["check"],
 )
 

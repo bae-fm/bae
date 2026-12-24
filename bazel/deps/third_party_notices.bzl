@@ -6,12 +6,12 @@ writes `bundled/licenses/third-party-notices.txt` (write_third_party_notices.py)
 and Rust's notices for its standard library in the target's package. What no
 dependency graph shows is a third_party_package or third_party_fonts target
 among those libraries. The rule reads sources and downloads and compiles
-nothing.
+nothing. third_party_notices_test writes the same files from the app's targets
+that CI builds.
 """
 
 load("@rules_license//rules:providers.bzl", "LicenseInfo", "PackageInfo")
 load("@rules_rust//rust:rust_common.bzl", "BuildInfo", "CrateInfo")
-load("//bazel:release.bzl", "EDITION", "KIND")
 load(":third_party_texts.bzl", "FONTS", "is_licence_file")
 
 _NoticesInfo = provider(
@@ -23,7 +23,7 @@ _NoticesInfo = provider(
 )
 
 # The attributes that name the targets whose code a target's code links.
-_LINKED = ["deps", "exports", "library", "runtime_deps"]
+_LINKED = ["deps", "exports", "library", "program", "runtime_deps"]
 
 _CRATE_REPOSITORY = "rules_rust++crate+"
 _SWIFT_REPOSITORY = "rules_swift_package_manager++swift_deps+swiftpkg_"
@@ -154,7 +154,8 @@ _notices_aspect = aspect(
     attr_aspects = _LINKED,
 )
 
-def _third_party_notices_impl(ctx):
+def _write_notices(ctx, folder):
+    """Writes the notices of `libraries` into `folder` of the target's package."""
     infos = [library[_NoticesInfo] for library in ctx.attr.libraries]
     unknown = depset(transitive = [info.unknown for info in infos]).to_list()
     if unknown:
@@ -174,8 +175,8 @@ def _third_party_notices_impl(ctx):
         entries.append(entry)
         files += [file for _, file in package.files]
 
-    out = ctx.actions.declare_file("bundled/licenses/third-party-notices.txt")
-    rust = ctx.actions.declare_file("bundled/licenses/rust-standard-library.html")
+    out = ctx.actions.declare_file(folder + "/third-party-notices.txt")
+    rust = ctx.actions.declare_file(folder + "/rust-standard-library.html")
     ctx.actions.symlink(output = rust, target_file = ctx.file._rust_standard_library)
 
     manifest = ctx.actions.declare_file(ctx.label.name + "_manifest.json")
@@ -204,50 +205,55 @@ def _third_party_notices_impl(ctx):
         mnemonic = "ThirdPartyNotices",
         progress_message = "Writing the third-party notices of %{label}",
     )
-    return [DefaultInfo(files = depset([out, rust]))]
+    return [out, rust]
+
+_NOTICES_ATTRS = {
+    "libraries": attr.label_list(
+        aspects = [_notices_aspect],
+        doc = "The targets whose linked code the app has, and its third_party_package and third_party_fonts targets.",
+        mandatory = True,
+    ),
+    "_bundled_writer": attr.label(
+        default = "//bazel/deps:write_bundled_licenses.py",
+        allow_single_file = True,
+    ),
+    "_downloads": attr.label(
+        default = "@android_dist_sources//:third_party_texts",
+        allow_files = True,
+    ),
+    "_locks": attr.label_keyed_string_dict(
+        default = {
+            "//bazel/bridge-crates:cargo-bazel-lock.json": "crates_bridge",
+            "//bazel/dev-crates:cargo-bazel-lock.json": "crates",
+            "//bazel/motion-crates:cargo-bazel-lock.json": "crates_motion",
+        },
+        allow_files = True,
+    ),
+    "_python": attr.label(
+        default = "@rules_python//python:current_py_toolchain",
+        cfg = "exec",
+    ),
+    "_rust_standard_library": attr.label(
+        default = "//bazel/rust:copyright_library",
+        allow_single_file = True,
+        cfg = "exec",
+    ),
+    "_table": attr.label(
+        default = "//bazel/deps:third_party_texts.bzl",
+        allow_single_file = True,
+    ),
+    "_writer": attr.label(
+        default = "//bazel/deps:write_third_party_notices.py",
+        allow_single_file = True,
+    ),
+}
+
+def _third_party_notices_impl(ctx):
+    return [DefaultInfo(files = depset(_write_notices(ctx, "bundled/licenses")))]
 
 third_party_notices = rule(
     implementation = _third_party_notices_impl,
-    attrs = {
-        "libraries": attr.label_list(
-            aspects = [_notices_aspect],
-            doc = "The libraries that the app links, and its third_party_package and third_party_fonts targets.",
-            mandatory = True,
-        ),
-        "_bundled_writer": attr.label(
-            default = "//bazel/deps:write_bundled_licenses.py",
-            allow_single_file = True,
-        ),
-        "_downloads": attr.label(
-            default = "@android_dist_sources//:third_party_texts",
-            allow_files = True,
-        ),
-        "_locks": attr.label_keyed_string_dict(
-            default = {
-                "//bazel/bridge-crates:cargo-bazel-lock.json": "crates_bridge",
-                "//bazel/dev-crates:cargo-bazel-lock.json": "crates",
-                "//bazel/motion-crates:cargo-bazel-lock.json": "crates_motion",
-            },
-            allow_files = True,
-        ),
-        "_python": attr.label(
-            default = "@rules_python//python:current_py_toolchain",
-            cfg = "exec",
-        ),
-        "_rust_standard_library": attr.label(
-            default = "//bazel/rust:copyright_library",
-            allow_single_file = True,
-            cfg = "exec",
-        ),
-        "_table": attr.label(
-            default = "//bazel/deps:third_party_texts.bzl",
-            allow_single_file = True,
-        ),
-        "_writer": attr.label(
-            default = "//bazel/deps:write_third_party_notices.py",
-            allow_single_file = True,
-        ),
-    },
+    attrs = _NOTICES_ATTRS,
 )
 
 def _third_party_package_impl(ctx):
@@ -315,69 +321,21 @@ third_party_fonts = rule(
     },
 )
 
-# The settings that pick an app's crates and libraries.
-_PLATFORMS = "//command_line_option:platforms"
-_BRIDGE = "//bazel/config:bridge"
-_RUST_EXEC = "//bazel/rust:rust_exec"
-
-def _releases_transition_impl(settings, attr):
-    return {
-        edition: {
-            _BRIDGE: bridge or settings[_BRIDGE],
-            _PLATFORMS: [str(attr.platform)],
-            _RUST_EXEC: attr.rust_exec or settings[_RUST_EXEC],
-            EDITION: edition,
-            KIND: "release",
-        }
-        for edition, bridge in attr.editions.items()
-    }
-
-# A split over the editions, each with the settings of its release but the
-# compiler's: the notices compile nothing.
-_releases_transition = transition(
-    implementation = _releases_transition_impl,
-    inputs = [_BRIDGE, _RUST_EXEC],
-    outputs = [_BRIDGE, _PLATFORMS, _RUST_EXEC, EDITION, KIND],
-)
-
 def _third_party_notices_test_impl(ctx):
-    # Each edition's file has a path of its own, under the edition's name.
-    files = []
-    for edition, target in ctx.split_attr.notices.items():
-        for file in target[DefaultInfo].files.to_list():
-            link = ctx.actions.declare_file("%s/%s/%s" % (ctx.label.name, edition, file.basename))
-            ctx.actions.symlink(output = link, target_file = file)
-            files.append(link)
-
     # The build of the notices is the check.
+    files = _write_notices(ctx, ctx.label.name)
     script = ctx.actions.declare_file(ctx.label.name + ".sh")
     ctx.actions.write(script, "#!/bin/sh\n", is_executable = True)
     return [DefaultInfo(executable = script, runfiles = ctx.runfiles(files = files))]
 
 third_party_notices_test = rule(
-    doc = """Builds an app's notices as each edition's release has them, so a
-dependency with no licence text fails bae's checks before a release does.""",
+    doc = """Writes the notices of an app's targets, so a dependency with no
+licence text fails bae's checks before a release does.
+
+`libraries` names targets that CI already builds, such as the app that the app's
+tests run, so that each keeps the configuration that its own rules give it and
+CI's build graph has each step once.""",
     implementation = _third_party_notices_test_impl,
     test = True,
-    attrs = {
-        "editions": attr.string_dict(
-            doc = "Each edition, with the //bazel/config:bridge configuration that its release sets, or \"\" when the app's own rules set it.",
-            default = {"bae": "", "baeium": ""},
-        ),
-        "notices": attr.label(
-            doc = "The app's third_party_notices target.",
-            cfg = _releases_transition,
-            mandatory = True,
-        ),
-        "platform": attr.label(
-            doc = "The platform of the app's release.",
-            mandatory = True,
-        ),
-        "rust_exec": attr.string(
-            doc = "The //bazel/rust:rust_exec whose toolchains have the platform, or \"\" for the command's.",
-        ),
-        "_allowlist_function_transition": attr.label(
-            default = "@bazel_tools//tools/allowlists/function_transition_allowlist",
-        ),
-    },
+    attrs = _NOTICES_ATTRS,
 )

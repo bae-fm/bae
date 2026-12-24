@@ -57,13 +57,17 @@ third_party_package(
     version = "0.17.8",
 )
 
+# The fonts and glyphs that the program embeds, which no dependency graph shows.
+_EMBEDDED_NOTICES = [
+    "//:gpui_font_notices",
+    "//bazel/deps:material_symbols_notice",
+]
+
 # The notices of the third-party code, fonts and glyphs in an edition's folder.
 third_party_notices(
     name = "third_party_notices",
-    libraries = [
-        "//:gpui_font_notices",
+    libraries = _EMBEDDED_NOTICES + [
         "//apps/bae-gpui:bae_release",
-        "//bazel/deps:material_symbols_notice",
     ] + select({config: [] for config in _BAEIUM} | {
         "//conditions:default": [":sentry_native_notice"],
     }),
@@ -109,31 +113,17 @@ third_party_notices(
     ]
 ]
 
-# Fail bae's checks when a dependency of a release has no licence text.
+# Fail bae's checks when a dependency of a release has no licence text. CI's
+# tests build the Linux program, and its Windows check compiles the release
+# program.
 third_party_notices_test(
     name = "third_party_notices_test",
     size = "small",
-    editions = {
-        "bae": "gpui_linux_release",
-        "baeium": "gpui_linux_baeium_release",
-    },
-    notices = ":third_party_notices",
-    platform = "//bazel/platforms:linux_x86_64",
-    tags = ["check"],
-)
-
-third_party_notices_test(
-    name = "third_party_notices_windows_test",
-    size = "small",
-    editions = {
-        "bae": "windows",
-        "baeium": "windows_baeium",
-    },
-    notices = ":third_party_notices",
-    platform = "//bazel/platforms:windows_x86_64",
-    # Only a Mac's compilers have the Windows target beside Windows'. The
-    # notices compile nothing with them.
-    rust_exec = "macos",
+    libraries = _EMBEDDED_NOTICES + [
+        ":sentry_native_notice",
+        "//apps/bae-gpui:bae",
+        "//apps/bae-gpui/windows:bae_release_metadata",
+    ],
     tags = ["check"],
 )
 

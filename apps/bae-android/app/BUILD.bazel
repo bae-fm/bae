@@ -302,17 +302,20 @@ android_binary(
     ],
 )
 
-# The notices of the other third-party code in an edition's APK. The APK gets the
+# The libraries whose third-party code an edition's APK has. The APK gets the
 # bridge through :jni_libs, which hides its crates, so the bridge is named here.
+_NOTICE_LIBRARIES = ENTRY_LIBRARIES + RUNTIME_LIBRARIES + select({
+    "//bazel:baeium": [],
+    "//conditions:default": FULL_LIBRARIES,
+}) + [
+    "//bazel/bridge:android_shared",
+    "//bazel/deps:material_symbols_notice",
+]
+
+# The notices of the other third-party code in an edition's APK.
 third_party_notices(
     name = "third_party_notices",
-    libraries = ENTRY_LIBRARIES + RUNTIME_LIBRARIES + select({
-        "//bazel:baeium": [],
-        "//conditions:default": FULL_LIBRARIES,
-    }) + [
-        "//bazel/bridge:android_shared",
-        "//bazel/deps:material_symbols_notice",
-    ],
+    libraries = _NOTICE_LIBRARIES,
     tags = ["manual"],
 )
 
@@ -464,11 +467,12 @@ filegroup(
     visibility = ["//:__pkg__"],
 )
 
-# Fails bae's checks when a dependency of a release has no licence text.
+# Fails bae's checks when a dependency of a release has no licence text. The
+# test names the libraries and not :app, whose :jni_libs would make the test's
+# build validate the AAR of the bridge, and so compile the bridge.
 third_party_notices_test(
     name = "third_party_notices_test",
     size = "small",
-    notices = ":third_party_notices",
-    platform = "//bazel/platforms:android_arm64",
+    libraries = _NOTICE_LIBRARIES,
     tags = ["check"],
 )
