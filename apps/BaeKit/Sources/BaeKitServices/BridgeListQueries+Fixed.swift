@@ -21,21 +21,53 @@ import BaeKitStore
         }
     }
 
+    extension ListViewDelivery {
+        /// The artists' groups `rows` are in, as core's album window names
+        /// them: each of `sections` that has one of those rows.
+        public func groups(
+            among sections: [BridgeLibraryBrowseSection]
+        ) -> [BridgeAlbumGridWindowGroup] {
+            let positions = start..<end
+            return
+                sections.filter { section in
+                    let first = Int(section.firstPosition)
+                    return positions.overlaps(
+                        first..<(first + Int(section.albumCount))
+                    )
+                }
+                .map {
+                    BridgeAlbumGridWindowGroup(
+                        sectionId: $0.id,
+                        firstPosition: $0.firstPosition
+                    )
+                }
+        }
+    }
+
     extension BridgeListQueries {
         /// The delivery a fixed list's view answers the rows from `first` to
         /// `last` on screen with: the rows of their `FixedWindow`, where the
-        /// rows arrive in order.
+        /// rows arrive in order. It names the groups those rows are in among
+        /// `sections`, and says nothing of groups when `sections` is nil.
         public static func fixedDelivery(
             first: Int,
             last: Int,
-            rows: [Row]
+            rows: [Row],
+            sections: [BridgeLibraryBrowseSection]?
         ) -> ListViewDelivery<Row> {
             let window = FixedWindow(first: first, last: last)
             let start = min(window.start, rows.count)
             let end = min(start + window.limit, rows.count)
-            return ListViewDelivery(
+            let delivery = ListViewDelivery(
                 start: start,
-                rows: start < end ? Array(rows[start..<end]) : []
+                rows: start < end ? Array(rows[start..<end]) : [],
+                groups: nil
+            )
+            guard let sections else { return delivery }
+            return ListViewDelivery(
+                start: delivery.start,
+                rows: delivery.rows,
+                groups: delivery.groups(among: sections)
             )
         }
 
@@ -65,7 +97,8 @@ import BaeKitStore
                                 window: Self.fixedDelivery(
                                     first: shown.lowerBound,
                                     last: shown.upperBound,
-                                    rows: rows
+                                    rows: rows,
+                                    sections: sections
                                 )
                             )
                         },
@@ -111,7 +144,8 @@ import BaeKitStore
                     let readRows = ListViewAnswer(
                         window: ListViewDelivery(
                             start: 0,
-                            rows: Array(rows.prefix(readable))
+                            rows: Array(rows.prefix(readable)),
+                            groups: nil
                         )
                     )
                     let asked = Int(first)...Int(last)

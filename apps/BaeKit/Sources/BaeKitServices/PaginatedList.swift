@@ -637,7 +637,7 @@ extension PaginatedList {
         public func preloadRows(
             rows: [Row],
             extra: LibraryListCount.Extra,
-            groups: [BridgeAlbumGridWindowGroup] = []
+            groups: [BridgeAlbumGridWindowGroup]?
         ) {
             delivered = ListViewDelivery(start: 0, rows: rows, groups: groups)
             firstAnswered = true

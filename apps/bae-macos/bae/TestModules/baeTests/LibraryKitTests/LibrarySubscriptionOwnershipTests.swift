@@ -50,7 +50,9 @@ private final class AlbumListProbe: @unchecked Sendable {
                 displayArtistLine: $0.artistLine
             )
         }
-        views.emit(ListViewDelivery(start: 0, rows: appearances))
+        views.emit(
+            ListViewDelivery(start: 0, rows: appearances, groups: nil)
+        )
         counts.emit(
             LibraryListCount(rows: total, items: total, extra: .library(.none))
         )

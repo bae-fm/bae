@@ -100,11 +100,7 @@
                                 in: delivery,
                                 sections: sections
                             ),
-                        groups:
-                            AlbumListQueries.windowGroups(
-                                of: delivery,
-                                sections: sections
-                            )
+                        groups: delivery.groups(among: sections)
                     )
                 }
             )

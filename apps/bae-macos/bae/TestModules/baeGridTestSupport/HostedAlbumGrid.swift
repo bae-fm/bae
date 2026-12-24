@@ -117,10 +117,8 @@ struct HostedAlbumGrid {
             list.preloadRows(
                 rows: rows,
                 extra: Self.count(grouped: !sections.isEmpty),
-                groups: AlbumListQueries.windowGroups(
-                    of: ListViewDelivery(start: 0, rows: rows),
-                    sections: sections
-                )
+                groups: ListViewDelivery(start: 0, rows: rows, groups: nil)
+                    .groups(among: sections)
             )
         }
         uiStore.selectAlbum(openAlbumId)

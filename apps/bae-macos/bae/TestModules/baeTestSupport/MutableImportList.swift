@@ -35,7 +35,8 @@ final class MutableImportList: @unchecked Sendable {
                 .fixedDelivery(
                     first: shown.lowerBound,
                     last: shown.upperBound,
-                    rows: items
+                    rows: items,
+                    sections: nil
                 )
         }
     }

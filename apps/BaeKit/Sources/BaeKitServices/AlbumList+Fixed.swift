@@ -86,7 +86,8 @@ import BaeKitStore
                                 .fixedDelivery(
                                     first: request.shown.lowerBound,
                                     last: request.shown.upperBound,
-                                    rows: rows
+                                    rows: rows,
+                                    sections: sections
                                 )
                             let markedRows = request.cards.map {
                                 markedRows(
@@ -97,14 +98,7 @@ import BaeKitStore
                                 )
                             }
                             return ListViewAnswer(
-                                window: ListViewDelivery(
-                                    start: window.start,
-                                    rows: window.rows,
-                                    groups: windowGroups(
-                                        of: window,
-                                        sections: sections
-                                    )
-                                ),
+                                window: window,
                                 taken: { marks.take(markedRows) }
                             )
                         },
@@ -115,28 +109,6 @@ import BaeKitStore
                     }
                 )
             }
-        }
-
-        /// The artists' groups the rows of `window` are in, as core's album
-        /// window names them: each of `sections` that has one of those rows.
-        public static func windowGroups(
-            of window: ListViewDelivery<BridgeAlbumAppearance>,
-            sections: [BridgeLibraryBrowseSection]
-        ) -> [BridgeAlbumGridWindowGroup] {
-            let positions = window.start..<(window.start + window.rows.count)
-            return
-                sections.filter { section in
-                    let first = Int(section.firstPosition)
-                    return positions.overlaps(
-                        first..<(first + Int(section.albumCount))
-                    )
-                }
-                .map {
-                    BridgeAlbumGridWindowGroup(
-                        sectionId: $0.id,
-                        firstPosition: $0.firstPosition
-                    )
-                }
         }
 
         /// Which of the rows of `window` each of `cards` is, as core's album
@@ -207,7 +179,7 @@ import BaeKitStore
                 queries: .fixed(rows, answers: UnansweredCount(), extra: extra),
                 onError: { _ in },
             )
-            list.preloadRows(rows: rows, extra: extra)
+            list.preloadRows(rows: rows, extra: extra, groups: nil)
             return list
         }
     }

@@ -306,7 +306,12 @@ final class AlbumGridLists {
         models: AlbumGridModels
     ) -> AlbumGridListCarry {
         if let drawn = viewport.drawn,
-            awaitsGroups(of: change.next, in: drawn, models: models)
+            awaitsGroups(
+                of: change.next,
+                in: viewport,
+                drawn: drawn,
+                models: models
+            )
         {
             return .waits
         }
@@ -523,7 +528,12 @@ extension AlbumGridLists {
         models: AlbumGridModels
     ) -> AlbumGridRowsAnswer {
         guard let drawn = viewport.drawn else { return .draws }
-        if awaitsGroups(of: source, in: drawn, models: models) {
+        if awaitsGroups(
+            of: source,
+            in: viewport,
+            drawn: drawn,
+            models: models
+        ) {
             return .waits(loading: nil)
         }
         guard let anchor = viewport.anchor,
@@ -554,21 +564,31 @@ extension AlbumGridLists {
     /// Whether the rows the window of `source`'s list has and the artists'
     /// groups come from different states of the library, so that the rows
     /// would stand under other artists. A list with a failed read draws what
-    /// it has. The groups are compared at the columns of `drawn`.
+    /// it has. The groups are compared at the columns of `drawn`. A window of
+    /// a grouped list that names no groups is a bug.
     private func awaitsGroups(
         of source: AlbumGridSource,
-        in drawn: AlbumGridDrawn,
+        in viewport: AlbumGridViewport,
+        drawn: AlbumGridDrawn,
         models: AlbumGridModels
     ) -> Bool {
-        guard !source.list.readFailed, let window = source.list.delivered
+        guard !source.list.readFailed, case .byArtist = source.grouping,
+            let window = source.list.delivered
         else { return false }
+        guard let groups = window.groups else {
+            viewport.reportBug(
+                "compare the rows with the artists' groups",
+                "the window of the grid grouped by artist names no groups"
+            )
+            return false
+        }
         let model = models.model(
             totalCount: source.list.positionCount,
             grouping: source.grouping,
             metrics: drawn.metrics
         )
         return !model.list.agreesWithWindow(
-            window: window.groups,
+            window: groups,
             end: UInt64(window.end)
         )
     }

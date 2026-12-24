@@ -57,12 +57,15 @@
         mutating func delivery<Row: Sendable>(of rows: [Row])
             -> ListViewDelivery<Row>
         {
-            guard pages else { return ListViewDelivery(start: 0, rows: rows) }
+            guard pages else {
+                return ListViewDelivery(start: 0, rows: rows, groups: nil)
+            }
             let delivery = BridgeListQueries<Row>
                 .fixedDelivery(
                     first: shown.lowerBound,
                     last: shown.upperBound,
-                    rows: rows
+                    rows: rows,
+                    sections: nil
                 )
             delivered = Delivered(
                 start: delivery.start,

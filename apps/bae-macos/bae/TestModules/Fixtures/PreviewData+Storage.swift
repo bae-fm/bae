@@ -548,7 +548,11 @@ extension PreviewData {
                     values: PulledValues<ListViewAnswer<BridgeStorageRow>>
                         .fixed(
                             ListViewAnswer(
-                                window: ListViewDelivery(start: 0, rows: rows)
+                                window: ListViewDelivery(
+                                    start: 0,
+                                    rows: rows,
+                                    groups: nil
+                                )
                             )
                         )
                 )

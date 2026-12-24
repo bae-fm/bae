@@ -133,7 +133,8 @@ private final class ProbeList: @unchecked Sendable {
             let end = min(start + view.limit, albums.count)
             return ListViewDelivery(
                 start: start,
-                rows: start < end ? Array(albums[start..<end]) : []
+                rows: start < end ? Array(albums[start..<end]) : [],
+                groups: nil
             )
         }
         view.emit(delivery)
@@ -402,7 +403,11 @@ struct PaginatedListTests {
 
         await list.reopen(at: 0)
         probe.deliver(
-            ListViewDelivery(start: 0, rows: [makeBridgeAlbum(id: "stale")]),
+            ListViewDelivery(
+                start: 0,
+                rows: [makeBridgeAlbum(id: "stale")],
+                groups: nil
+            ),
             to: first
         )
 

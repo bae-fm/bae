@@ -29,14 +29,14 @@ public struct ListViewDelivery<Row: Sendable>: Sendable {
     /// The position of the first row.
     public let start: Int
     public let rows: [Row]
-    /// The artists' groups `rows` are in, which only the window of the album
-    /// grid grouped by artist names.
-    public let groups: [BridgeAlbumGridWindowGroup]
+    /// The artists' groups `rows` are in, nil when the window doesn't say,
+    /// as the windows of lists other than the album lists don't.
+    public let groups: [BridgeAlbumGridWindowGroup]?
 
     public init(
         start: Int,
         rows: [Row],
-        groups: [BridgeAlbumGridWindowGroup] = []
+        groups: [BridgeAlbumGridWindowGroup]?
     ) {
         self.start = start
         self.rows = rows
@@ -280,8 +280,8 @@ extension BridgeListQueries {
         start: @escaping @Sendable (View.Value) -> UInt64,
         rows: @escaping @Sendable (View.Value) throws -> [Row],
         groups:
-            @escaping @Sendable (View.Value) -> [BridgeAlbumGridWindowGroup] =
-            { _ in [] },
+            @escaping @Sendable (View.Value) -> [BridgeAlbumGridWindowGroup]? =
+            { _ in nil },
         opened:
             @escaping @MainActor @Sendable (View) ->
             @MainActor @Sendable () ->
