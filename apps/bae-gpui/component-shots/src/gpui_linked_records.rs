@@ -3,7 +3,7 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{BridgeLinkedRecord, BridgeLookupCatalog};
 use bae_gpui_library_browse::GpuiLinkedRecords;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{div, px, AnyElement, App, AppContext, IntoElement, ParentElement, Styled, Window};
+use gpui::{div, px, AnyElement, App, AppContext, IntoElement, ParentElement, Styled};
 
 use crate::scenes::{component, preview, ComponentDraw};
 

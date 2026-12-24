@@ -3,7 +3,7 @@ use bae_gpui_bae_kit_views::choice_group::{Choice, ChoiceGroup};
 use bae_gpui_components::{GpuiSegmentedControl, Segment};
 use bae_gpui_library_browse::{EditSectionOpening, GpuiEditSection};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{AnyElement, App, Window};
+use gpui::AnyElement;
 
 use crate::scenes::{component, preview, ComponentDraw};
 

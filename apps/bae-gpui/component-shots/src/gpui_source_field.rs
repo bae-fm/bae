@@ -7,7 +7,7 @@ use bae_gpui_bae_kit_services::{SourceMenuLine, SourceMenuModel, SourceMenuRow};
 use bae_gpui_bae_kit_views::{control::Control, MenuKind, PopUpButtonFace};
 use bae_gpui_library_browse::{source_menu_lines, GpuiSourceField, PersonField};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{div, px, AnyElement, App, IntoElement, ParentElement, Pixels, Styled, Window};
+use gpui::{div, px, AnyElement, App, ParentElement, Pixels, Styled, Window};
 
 use crate::{
     gpui_menu,

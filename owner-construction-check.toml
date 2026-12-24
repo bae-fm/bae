@@ -1677,6 +1677,7 @@ task_types = [
 # count their own reads' answers.
 "apps/bae-gpui/component-shots/src/gpui_picture_sections.rs" = ["services", "stage"]
 "apps/bae-gpui/component-shots/src/gpui_person_page.rs" = ["draw", "sheet"]
+"apps/bae-gpui/component-shots/src/gpui_kept_pictures.rs" = ["draw"]
 # The people picker's and the album picker's screenshot scenes open what the pickers read with
 # over a fake library, and count their own reads' answers.
 "apps/bae-gpui/component-shots/src/gpui_people_picker.rs" = ["services"]
@@ -1870,6 +1871,12 @@ task_types = [
 "apps/bae-gpui/library-browse/src/person_page/sidebar.rs" = ["GpuiPersonSidebar::new"]
 "apps/bae-gpui/library-browse/src/person_page_reader.rs" = ["PersonHeadReader::open", "PersonPageReader::open"]
 "apps/bae-gpui/library-browse/src/person_section_list.rs" = ["PersonSectionList::open", "PersonSectionList::follow"]
+# A sheet's reads and writes close with the sheet: the person page builds the editor, and the editor
+# builds its link sheet, its kept pictures and the menu of each field's sources.
+"apps/bae-gpui/library-browse/src/person_edit.rs" = ["GpuiLibraryPersonEdit::present", "GpuiLibraryPersonEdit::new"]
+"apps/bae-gpui/library-browse/src/person_link.rs" = ["GpuiLibraryPersonLink::present", "GpuiLibraryPersonLink::new"]
+"apps/bae-gpui/library-browse/src/kept_pictures.rs" = ["GpuiKeptPictures::new"]
+"apps/bae-gpui/library-browse/src/source_field_menu.rs" = ["GpuiSourceFieldMenu::new"]
 # A work's page builds the detail of the work it shows, which goes when it shows another.
 "apps/bae-gpui/library-browse/src/work_page.rs" = ["GpuiWorkPage::new", "GpuiWorkPage::follow_work"]
 "apps/bae-gpui/library-browse/src/work_detail.rs" = ["GpuiWorkDetail::new"]
