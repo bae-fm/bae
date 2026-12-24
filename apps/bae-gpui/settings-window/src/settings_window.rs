@@ -63,7 +63,7 @@ enum Pane {
 }
 
 /// Makes the view of a page's pane.
-type MakePane = Box<dyn Fn(SettingsPage, &mut App) -> Option<Pane>>;
+type MakePane = Box<dyn Fn(SettingsPage, &mut Window, &mut App) -> Option<Pane>>;
 
 /// Makes each pane with the stores it reads. A page whose pane is not built
 /// shows its heading alone.
@@ -88,7 +88,7 @@ fn pane_maker<H: DesktopServices + LibraryCalls>(
         people_page: unbuilt,
         folders,
     };
-    Box::new(move |page, cx| match page {
+    Box::new(move |page, _window, cx| match page {
         SettingsPage::Appearance => {
             let pane = cx.new(|cx| GpuiSettingsAppearance::new(parts.clone(), library.clone(), cx));
             Some(Pane::Titled(pane.into()))
@@ -280,11 +280,13 @@ impl GpuiSettingsWindow {
             build,
         );
         let page = navigation.read(cx).selected_page();
-        let pane = make_pane(page, cx);
+        let pane = make_pane(page, window, cx);
         let subscriptions = [
             cx.observe(&strings, |_, _, cx| cx.notify()),
             cx.observe(&theme, |_, _, cx| cx.notify()),
-            cx.observe(&navigation, |window, _, cx| window.show_selected_page(cx)),
+            cx.observe_in(&navigation, window, |settings, _, window, cx| {
+                settings.show_selected_page(window, cx)
+            }),
         ];
         window.focus(&focus, cx);
         Self {
@@ -305,11 +307,11 @@ impl GpuiSettingsWindow {
 
     /// Makes the pane of a newly selected page and drops the one before it,
     /// which ends its reads.
-    fn show_selected_page(&mut self, cx: &mut Context<Self>) {
+    fn show_selected_page(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let page = self.navigation.read(cx).selected_page();
         if page != self.page {
             self.page = page;
-            self.pane = (self.make_pane)(page, cx);
+            self.pane = (self.make_pane)(page, window, cx);
         }
         cx.notify();
     }
