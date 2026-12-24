@@ -4,8 +4,8 @@ use super::{reveal, reveal_params};
 use bae_import::import_list::tests::{ordered, under, view};
 use bae_import::tables::test_library::{scanned_with_states, Library};
 use bae_import::{
-    CandidateKey, ImportListOrder, ImportListRequest, ImportListView, PendingFilter, SearchText,
-    TriageTab,
+    CandidateKey, ImportListFolds, ImportListOrder, ImportListRequest, ImportListView,
+    PendingFilter, SearchText, TriageTab,
 };
 use bae_store::test_fixtures::query_plan::plan_of;
 
@@ -33,12 +33,8 @@ async fn position(lib: &Library, list: ImportListRequest, display_path: &str) ->
         .unwrap()
 }
 
-/// Revealing a candidate clears the filters and opens its group, the list's
-/// other folds and its order kept, whether the folds name the folded groups
-/// or the open ones, and places the candidate where the revealed list shows
-/// it.
-#[tokio::test]
-async fn revealing_a_candidate_opens_only_its_group() {
+/// Two releases in the folder Earlier and one in the folder Target.
+async fn earlier_and_target() -> Library {
     let lib = Library::over(bae_app_base::SCHEMA).await;
     lib.write(
         lib.scan("Earlier/Release 1")
@@ -46,32 +42,55 @@ async fn revealing_a_candidate_opens_only_its_group() {
             + lib.scan("Target/Release 1"),
     )
     .await;
-    let searching = ImportListRequest::of(ImportListView {
+    lib
+}
+
+/// The Found list in path order, under a search that no row matches.
+fn searching() -> ImportListRequest {
+    ImportListRequest::of(ImportListView {
         search: SearchText::of("nothing matches this"),
         ..ordered(TriageTab::Pending, ImportListOrder::PathAscending)
-    });
-    for (from, kept) in [
-        (
-            searching.clone().folding(lib.group_key("Earlier")).folding(lib.group_key("Target")),
-            searching.clone().folding(lib.group_key("Earlier")).folds,
-        ),
-        (
-            searching.clone().folding_all(),
-            searching.clone().folding_all().unfolding(&lib.group_key("Target")).folds,
-        ),
-    ] {
-        let (request, at) =
-            revealed(&lib, from, "Target/Release 1").await.expect("the candidate is in Found");
-        assert_eq!(
-            request,
-            ImportListRequest {
-                view: ordered(TriageTab::Pending, ImportListOrder::PathAscending),
-                folds: kept,
-            }
-        );
-        assert_eq!(at, 2, "the folded group's header, then the open one's");
-        assert_eq!(position(&lib, request, "Target/Release 1").await, Some(at));
-    }
+    })
+}
+
+/// Revealing `Target/Release 1` from the list `from` shows the Found list
+/// unfiltered under the folds `kept`, and places the candidate where that list
+/// shows it.
+async fn assert_opens_only_its_group(
+    lib: &Library,
+    from: ImportListRequest,
+    kept: ImportListFolds,
+) {
+    let (request, at) =
+        revealed(lib, from, "Target/Release 1").await.expect("the candidate is in Found");
+    assert_eq!(
+        request,
+        ImportListRequest {
+            view: ordered(TriageTab::Pending, ImportListOrder::PathAscending),
+            folds: kept,
+        }
+    );
+    assert_eq!(at, 2, "the folded group's header, then the open one's");
+    assert_eq!(position(lib, request, "Target/Release 1").await, Some(at));
+}
+
+/// Revealing a candidate clears the filters and opens its group, the list's
+/// other folds and its order kept, when the folds name the folded groups.
+#[tokio::test]
+async fn revealing_a_candidate_opens_only_its_group_when_the_folds_name_the_folded_ones() {
+    let lib = earlier_and_target().await;
+    let from = searching().folding(lib.group_key("Earlier")).folding(lib.group_key("Target"));
+    let kept = searching().folding(lib.group_key("Earlier")).folds;
+    assert_opens_only_its_group(&lib, from, kept).await;
+}
+
+/// The same when the folds name the open groups.
+#[tokio::test]
+async fn revealing_a_candidate_opens_only_its_group_when_the_folds_name_the_open_ones() {
+    let lib = earlier_and_target().await;
+    let from = searching().folding_all();
+    let kept = searching().folding_all().unfolding(&lib.group_key("Target")).folds;
+    assert_opens_only_its_group(&lib, from, kept).await;
 }
 
 /// Revealing a candidate follows its import from Found to Imported, and a key
@@ -106,40 +125,44 @@ async fn revealing_a_candidate_ignores_the_pending_filter() {
     assert_eq!(position(&lib, request, "Unidentified").await, Some(at));
 }
 
-/// A reveal numbers its tab's items off the order indexes, with no temporary
-/// B-tree, and reads the candidate's placement row by its key: one read
-/// however its list is folded.
-#[tokio::test]
-async fn a_reveal_reads_its_order_off_the_index_and_the_candidate_by_key() {
+/// A reveal from the list in `order` numbers its tab's items off the order
+/// indexes, with no temporary B-tree, and reads the candidate's placement row
+/// by its key: one read however its list is folded.
+async fn assert_reads_off_the_index_and_by_key(order: ImportListOrder) {
     let lib = Library::over(bae_app_base::SCHEMA).await;
     lib.write(lib.scan("Box/1") + lib.scan("Box/2") + lib.scan("Loose")).await;
-    for order in [ImportListOrder::NewestFirst, ImportListOrder::PathAscending] {
-        let list =
-            ImportListRequest::of(ordered(TriageTab::Pending, order)).folding(lib.group_key("Box"));
-        let key = lib.key("Box/1");
-        let plan =
-            lib.db.read(move |sql| Ok(plan_of(&sql, &reveal_params(&list, &key))?)).await.unwrap();
+    let list =
+        ImportListRequest::of(ordered(TriageTab::Pending, order)).folding(lib.group_key("Box"));
+    let key = lib.key("Box/1");
+    let plan =
+        lib.db.read(move |sql| Ok(plan_of(&sql, &reveal_params(&list, &key))?)).await.unwrap();
+    assert!(
+        plan.iter().any(|step| step.starts_with("SEARCH placed")
+            && step.contains("import_list_placement_by_key (key=?)")),
+        "the candidate is read by its key: {plan:?}"
+    );
+    for index in [
+        "import_list_newest_first ",
+        "import_list_oldest_first ",
+        "import_list_path_ascending ",
+        "import_list_path_descending ",
+    ] {
         assert!(
-            plan.iter().any(|step| step.starts_with("SEARCH placed")
-                && step.contains("import_list_placement_by_key (key=?)")),
-            "{order:?} reads the candidate by its key: {plan:?}"
-        );
-        for index in [
-            "import_list_newest_first ",
-            "import_list_oldest_first ",
-            "import_list_path_ascending ",
-            "import_list_path_descending ",
-        ] {
-            assert!(
-                plan.iter().any(|step| step.starts_with("SEARCH u") && step.contains(index)),
-                "{order:?} numbers the items off {index}: {plan:?}"
-            );
-        }
-        assert!(
-            !plan.iter().any(|step| step.contains("TEMP B-TREE")),
-            "{order:?} sorts nothing: {plan:?}"
+            plan.iter().any(|step| step.starts_with("SEARCH u") && step.contains(index)),
+            "the items are numbered off {index}: {plan:?}"
         );
     }
+    assert!(!plan.iter().any(|step| step.contains("TEMP B-TREE")), "nothing is sorted: {plan:?}");
+}
+
+#[tokio::test]
+async fn a_reveal_newest_first_reads_off_the_index_and_by_key() {
+    assert_reads_off_the_index_and_by_key(ImportListOrder::NewestFirst).await;
+}
+
+#[tokio::test]
+async fn a_reveal_by_path_ascending_reads_off_the_index_and_by_key() {
+    assert_reads_off_the_index_and_by_key(ImportListOrder::PathAscending).await;
 }
 
 /// Reveals a candidate of the list in `order`, which takes one statement.
