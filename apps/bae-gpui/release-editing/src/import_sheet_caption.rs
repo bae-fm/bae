@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
-    BridgeSheetBound, BridgeSheetGroup, BridgeSheetLines, BridgeSheetReferenceOptions,
+    BridgeSheetBound, BridgeSheetGroup, BridgeSheetLines,
 };
 use bae_gpui_bae_kit_views::{
     control::{help_tip, Control},
@@ -81,27 +81,15 @@ impl RenderOnce for GpuiImportSheetCaption {
             // It joins the two for the eye, and a screen reader skips it.
             .child(if direction.is_rtl() { "\u{2190}" } else { "\u{2192}" });
         let audio = SheetAudio { id: id("audio"), stack: stack.clone(), strings, theme };
-        let bound = match &sheet.bound_audio {
+        let bound = match audio.entries(&sheet.bound_audio, bind.clone()) {
+            Some(entries) => Some(audio.bound(&sheet.bound, entries, window, cx)),
             // Where no line is left to bind either, the caption says what the sheet describes.
-            BridgeSheetLines::None => matches!(sheet.unbound_references, BridgeSheetLines::None)
+            None => matches!(sheet.unbound_references, BridgeSheetLines::None)
                 .then(|| audio.words(&sheet.bound, window, cx).into_any_element()),
-            BridgeSheetLines::One { reference } => {
-                let entries = audio.one_line(reference.clone(), bind.clone());
-                Some(audio.bound(&sheet.bound, entries, window, cx))
-            }
-            BridgeSheetLines::Several { references } => {
-                let entries = audio.several_lines(references.clone(), bind.clone());
-                Some(audio.bound(&sheet.bound, entries, window, cx))
-            }
         };
-        let unbound_entries = match &sheet.unbound_references {
-            BridgeSheetLines::None => None,
-            BridgeSheetLines::One { reference } => Some(audio.one_line(reference.clone(), bind)),
-            BridgeSheetLines::Several { references } => {
-                Some(audio.several_lines(references.clone(), bind))
-            }
-        };
-        let unbound = unbound_entries.map(|entries| audio.unbound(id("unbound"), entries, cx));
+        let unbound = audio
+            .entries(&sheet.unbound_references, bind)
+            .map(|entries| audio.unbound(id("unbound"), entries, cx));
         let row = direction
             .row(div())
             .items_center()
@@ -204,18 +192,20 @@ impl SheetAudio {
         self.menu_button(id, words, value, entries, cx).into_any_element()
     }
 
-    fn one_line(&self, reference: BridgeSheetReferenceOptions, bind: BindLine) -> MenuLines {
+    /// The menu that binds `lines`: one line's choices, or a submenu for each of several.
+    fn entries(&self, lines: &BridgeSheetLines, bind: BindLine) -> Option<MenuLines> {
         let strings = self.strings.clone();
-        Rc::new(move |cx| line_choices(&reference, &bind, strings.read(cx)))
-    }
-
-    fn several_lines(
-        &self,
-        references: Vec<BridgeSheetReferenceOptions>,
-        bind: BindLine,
-    ) -> MenuLines {
-        let strings = self.strings.clone();
-        Rc::new(move |cx| line_submenus(&references, &bind, strings.read(cx)))
+        match lines {
+            BridgeSheetLines::None => None,
+            BridgeSheetLines::One { reference } => {
+                let reference = reference.clone();
+                Some(Rc::new(move |cx| line_choices(&reference, &bind, strings.read(cx))))
+            }
+            BridgeSheetLines::Several { references } => {
+                let references = references.clone();
+                Some(Rc::new(move |cx| line_submenus(&references, &bind, strings.read(cx))))
+            }
+        }
     }
 
     /// A button that shows `words` and opens `entries`, named *Audio file*.
