@@ -125,6 +125,18 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
         self.person.shown()
     }
 
+    /// What the read of the person with the member id `member_id` answered: none before it
+    /// answers, so an answer about another person that arrives late is none too, and no person
+    /// once they have left the library.
+    pub fn shown_person<'a>(
+        &self,
+        member_id: &str,
+        cx: &'a App,
+    ) -> Option<Option<&'a BridgeLibraryMember>> {
+        let shown = self.person.shown().read(cx).as_ref()?;
+        (shown.key == member_id).then_some(shown.value.as_ref())
+    }
+
     /// The rows of People's invites in the order they were made.
     pub fn invite_entries(&self) -> &Entity<Vec<BridgeInviteEntry>> {
         &self.invite_entries

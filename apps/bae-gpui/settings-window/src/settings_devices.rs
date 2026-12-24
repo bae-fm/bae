@@ -350,8 +350,8 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
                 people.own.as_ref().map(|own| own.membership.clone())
             }
             DevicesOf::Person(id) => {
-                let shown = membership.person().read(cx).as_ref().filter(|shown| shown.key == *id);
-                shown.and_then(|shown| shown.value.as_ref()).map(|person| person.membership.clone())
+                let person = membership.shown_person(id, cx).flatten();
+                person.map(|person| person.membership.clone())
             }
         }
     }

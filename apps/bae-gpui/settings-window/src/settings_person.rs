@@ -78,8 +78,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPerson<H> {
 
     /// The person, none before their read answers.
     fn person<'a>(&self, cx: &'a gpui::App) -> Option<&'a BridgeLibraryMember> {
-        let shown = self.membership.read(cx).person().read(cx).as_ref()?;
-        shown.value.as_ref().filter(|_| shown.key == self.member_id)
+        self.membership.read(cx).shown_person(&self.member_id, cx).flatten()
     }
 
     /// The page's title: the person's name.

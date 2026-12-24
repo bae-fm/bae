@@ -277,11 +277,8 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
     /// person, which arrives late, leaves the page as it is.
     fn follow_person(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Subpage::Person(person) = &self.subpage {
-            let shown = self.stores.membership.read(cx).person().read(cx);
-            let left = shown
-                .as_ref()
-                .is_some_and(|shown| shown.key == person.member_id() && shown.value.is_none());
-            if left {
+            let membership = self.stores.membership.read(cx);
+            if matches!(membership.shown_person(person.member_id(), cx), Some(None)) {
                 self.close_subpage(window, cx);
             }
         }
