@@ -131,7 +131,7 @@ fn replacing_gestures_let_go_of_hidden_keys(cx: &mut TestAppContext) {
     fixtures.keys.set(request(), vec![Ok(vec![SHOWN.to_vec(), OTHER.to_vec()])]);
     let test = Test::on_list(cx, fixtures);
     test.select(&[HIDDEN], cx);
-    test.pick(SHOWN, SelectionGesture::Toggle, cx);
+    test.pick(SHOWN, SelectionGesture::Set { selected: true }, cx);
     test.assert_keys(&[HIDDEN, SHOWN], cx);
     test.pick(OTHER, SelectionGesture::Extend, cx);
     test.settle(cx);
@@ -359,7 +359,7 @@ fn range_joins_the_kept_keys(cx: &mut TestAppContext) {
     let to: &[u8] = b"/music/B";
     let test = Test::on_list(cx, ranges(&[(from, to, &[from, to])]));
     test.select(&[CLICKED], cx);
-    test.pick(from, SelectionGesture::Toggle, cx);
+    test.pick(from, SelectionGesture::Set { selected: true }, cx);
     test.pick(to, SelectionGesture::Extend, cx);
     test.settle(cx);
     test.assert_keys(&[CLICKED, from, to], cx);
@@ -373,7 +373,7 @@ fn a_shift_range_replaces_the_one_before(cx: &mut TestAppContext) {
     let [a, b, c, d]: [&[u8]; 4] = [b"/music/A", b"/music/B", b"/music/C", b"/music/D"];
     let test = Test::on_list(cx, ranges(&[(b, d, &[b, c, d]), (b, c, &[b, c]), (b, a, &[a, b])]));
     test.select(&[CLICKED], cx);
-    test.pick(b, SelectionGesture::Toggle, cx);
+    test.pick(b, SelectionGesture::Set { selected: true }, cx);
     let steps: [(&[u8], &[&[u8]]); 3] =
         [(d, &[b, c, d, CLICKED]), (c, &[b, c, CLICKED]), (a, &[a, b, CLICKED])];
     for (to, expected) in steps {
@@ -400,9 +400,21 @@ fn a_shift_gesture_without_an_anchor_adds_its_release(cx: &mut TestAppContext) {
 fn command_click_toggles(cx: &mut TestAppContext) {
     let test = Test::on_list(cx, FakeImportListFixtures::default());
     test.select(&[HIDDEN, SHOWN], cx);
-    test.pick(CLICKED, SelectionGesture::Toggle, cx);
+    test.pick(CLICKED, SelectionGesture::Set { selected: true }, cx);
     test.assert_keys(&[HIDDEN, SHOWN, CLICKED], cx);
-    test.pick(SHOWN, SelectionGesture::Toggle, cx);
+    test.pick(SHOWN, SelectionGesture::Set { selected: false }, cx);
+    test.assert_keys(&[HIDDEN, CLICKED], cx);
+    test.check();
+}
+
+/// A Ctrl-click that arrives twice from one drawing of the row asks for the same state twice.
+#[gpui::test]
+fn a_repeated_command_click_keeps_its_state(cx: &mut TestAppContext) {
+    let test = Test::on_list(cx, FakeImportListFixtures::default());
+    test.select(&[HIDDEN], cx);
+    let unselected_row = SelectionGesture::from_press(Modifiers::control(), false);
+    test.pick(CLICKED, unselected_row, cx);
+    test.pick(CLICKED, unselected_row, cx);
     test.assert_keys(&[HIDDEN, CLICKED], cx);
     test.check();
 }
@@ -414,9 +426,9 @@ fn the_arrows_move_from_the_release_picked_last(cx: &mut TestAppContext) {
     let test = Test::on_list(cx, FakeImportListFixtures::default());
     test.pick(SHOWN, SelectionGesture::Replace, cx);
     test.assert_moves_from(&[SHOWN], cx);
-    test.pick(CLICKED, SelectionGesture::Toggle, cx);
+    test.pick(CLICKED, SelectionGesture::Set { selected: true }, cx);
     test.assert_moves_from(&[CLICKED], cx);
-    test.pick(SHOWN, SelectionGesture::Toggle, cx);
+    test.pick(SHOWN, SelectionGesture::Set { selected: false }, cx);
     test.assert_keys(&[CLICKED], cx);
     test.assert_moves_from(&[SHOWN], cx);
     test.select(&[OTHER], cx);
@@ -471,7 +483,7 @@ fn removing_a_picked_release(cx: &mut TestAppContext) {
     test.assert_moves_from(&[SHOWN], cx);
 
     test.select(&[HIDDEN, OTHER], cx);
-    test.pick(CLICKED, SelectionGesture::Toggle, cx);
+    test.pick(CLICKED, SelectionGesture::Set { selected: true }, cx);
     test.remove(CLICKED, cx);
     test.assert_moves_from(&[HIDDEN, OTHER], cx);
     test.check();
@@ -479,8 +491,13 @@ fn removing_a_picked_release(cx: &mut TestAppContext) {
 
 #[test]
 fn modifiers_name_the_gesture() {
-    assert_eq!(SelectionGesture::from(Modifiers::default()), SelectionGesture::Replace);
-    assert_eq!(SelectionGesture::from(Modifiers::control()), SelectionGesture::Toggle);
-    assert_eq!(SelectionGesture::from(Modifiers::shift()), SelectionGesture::Extend);
-    assert_eq!(SelectionGesture::from(Modifiers::control_shift()), SelectionGesture::Toggle);
+    let cases = [
+        (Modifiers::default(), false, SelectionGesture::Replace),
+        (Modifiers::control(), false, SelectionGesture::Set { selected: true }),
+        (Modifiers::control(), true, SelectionGesture::Set { selected: false }),
+        (Modifiers::shift(), true, SelectionGesture::Extend),
+        (Modifiers::control_shift(), false, SelectionGesture::Set { selected: true }),
+    ];
+    let named = cases.map(|(modifiers, drawn, _)| SelectionGesture::from_press(modifiers, drawn));
+    assert_eq!(named, cases.map(|(.., gesture)| gesture));
 }

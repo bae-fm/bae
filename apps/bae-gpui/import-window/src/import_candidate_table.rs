@@ -300,22 +300,21 @@ impl<H: ImageCore> ImportCandidateTable<H> {
         self.row_focus = held.chain(picked).filter_map(|key| focus.remove_entry(key)).collect();
     }
 
-    /// Take a press of the row at `position`. A second press of an imported release's row opens
-    /// its album.
+    /// Take a press of the row at `position`, drawn with the release at `key` as `selected` or
+    /// not. A second press of an imported release's row opens its album.
     fn press(
         &mut self,
         position: usize,
+        key: &[u8],
+        selected: bool,
         event: &MouseDownEvent,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         match event.click_count {
             1 => {
-                let Some(key) = self.rows.read(cx).row(position).and_then(selection_key) else {
-                    return;
-                };
-                let key = key.to_vec();
-                cx.emit(ImportListGesture::Pick { key, gesture: event.modifiers.into() });
+                let gesture = SelectionGesture::from_press(event.modifiers, selected);
+                cx.emit(ImportListGesture::Pick { key: key.to_vec(), gesture });
             }
             2 => {
                 let Some(BridgeImportListItem::Candidate { row, .. }) =
@@ -386,10 +385,13 @@ impl<H: ImageCore> ImportCandidateTable<H> {
         self.row_focus.entry(key.to_vec()).or_insert_with(|| cx.focus_handle()).clone()
     }
 
-    /// The row at `position` as `content` draws it, taking the person's presses.
+    /// The row at `position` as `content` draws it, taking the person's presses of the release
+    /// at `key`.
     fn pressable(
         &self,
         position: usize,
+        key: Vec<u8>,
+        selected: bool,
         content: AnyElement,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -398,7 +400,7 @@ impl<H: ImageCore> ImportCandidateTable<H> {
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |table, event: &MouseDownEvent, window, cx| {
-                    table.press(position, event, window, cx)
+                    table.press(position, &key, selected, event, window, cx)
                 }),
             )
             .child(content)
@@ -462,7 +464,8 @@ impl<H: ImageCore> ImportCandidateTable<H> {
             .element(&self.environment, &self.actions, window, cx),
             BridgeImportListItem::Candidate { stable_key, row, group } => {
                 let selected = self.selected.contains(&row.candidate_key);
-                let focus = self.focus_of(&row.candidate_key, cx);
+                let key = row.candidate_key.clone();
+                let focus = self.focus_of(&key, cx);
                 let (environment, actions) = (&self.environment, &self.actions);
                 let view = self.views.entry(stable_key).or_insert_with(|| {
                     let (environment, actions) = (environment.clone(), actions.clone());
@@ -475,16 +478,17 @@ impl<H: ImageCore> ImportCandidateTable<H> {
                 let content = AnyView::from(view)
                     .cached(StyleRefinement::default().size_full())
                     .into_any_element();
-                self.pressable(position, content, cx)
+                self.pressable(position, key, selected, content, cx)
             }
             BridgeImportListItem::Invalid { stable_key, invalid_candidate } => {
-                let selected = self.selected.contains(&invalid_candidate.candidate_key);
-                let focus = self.focus_of(&invalid_candidate.candidate_key, cx);
+                let key = invalid_candidate.candidate_key.clone();
+                let selected = self.selected.contains(&key);
+                let focus = self.focus_of(&key, cx);
                 let id = ElementId::Name(stable_key.into());
                 let content =
                     InvalidCandidateRow { id, invalid: invalid_candidate, selected, focus }
                         .element(&self.environment, &self.actions, window, cx);
-                self.pressable(position, content, cx)
+                self.pressable(position, key, selected, content, cx)
             }
         }
     }

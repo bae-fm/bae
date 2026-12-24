@@ -21,16 +21,17 @@ use crate::commit_fields::FieldNotStored;
 pub enum SelectionGesture {
     /// Select the row alone.
     Replace,
-    /// Add the row, or take it out.
-    Toggle,
+    /// Add the row or take it out, leaving the others.
+    Set { selected: bool },
     /// Select the range from the row picked last without Shift to the row.
     Extend,
 }
 
-impl From<Modifiers> for SelectionGesture {
-    fn from(modifiers: Modifiers) -> Self {
+impl SelectionGesture {
+    /// What a press with `modifiers` asks of a row drawn as selected or not.
+    pub fn from_press(modifiers: Modifiers, drawn_selected: bool) -> Self {
         if modifiers.control {
-            Self::Toggle
+            Self::Set { selected: !drawn_selected }
         } else if modifiers.shift {
             Self::Extend
         } else {
@@ -215,11 +216,13 @@ impl ImportSelection {
             SelectionGesture::Replace => {
                 self.select_only([key].into(), cx);
             }
-            SelectionGesture::Toggle => {
+            SelectionGesture::Set { selected } => {
                 self.keys_read.cancel();
                 let mut keys = self.keys.clone();
-                if !keys.remove(&key) {
+                if selected {
                     keys.insert(key.clone());
+                } else {
+                    keys.remove(&key);
                 }
                 self.replace(keys, Some(Picked::at(key)), cx);
             }
