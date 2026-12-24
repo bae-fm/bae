@@ -120,7 +120,7 @@ impl GpuiProgressStrip {
         );
     }
 
-    fn timeline(&self, cx: &App) -> Option<(&PlaybackLine, i64)> {
+    fn timeline(&self, _: &App) -> Option<(&PlaybackLine, i64)> {
         Some((self.line.as_ref()?, (self.now)()))
     }
 }
