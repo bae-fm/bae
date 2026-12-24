@@ -79,7 +79,6 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
             minimizable: true,
         },
         body,
-        None,
         theme,
         &strings,
         cx,

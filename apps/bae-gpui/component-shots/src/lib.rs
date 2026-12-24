@@ -257,6 +257,8 @@ mod gpui_search_source_line;
 #[cfg(target_os = "linux")]
 mod gpui_section;
 #[cfg(target_os = "linux")]
+mod gpui_section_tabs;
+#[cfg(target_os = "linux")]
 mod gpui_seek_bar;
 #[cfg(target_os = "linux")]
 mod gpui_segmented_control;
@@ -320,6 +322,8 @@ mod gpui_storage_window;
 mod gpui_switch;
 #[cfg(target_os = "linux")]
 mod gpui_thumbnail_strip;
+#[cfg(target_os = "linux")]
+mod gpui_title_bar;
 #[cfg(target_os = "linux")]
 mod gpui_track_columns;
 #[cfg(target_os = "linux")]
@@ -420,6 +424,9 @@ mod scenes {
             &super::gpui_transfer_queue_rate::SCENES,
             &super::gpui_activity::SCENES,
             &super::gpui_activity_button::SCENES,
+            &super::gpui_section_tabs::SCENES,
+            &super::gpui_title_bar::SCENES,
+            &super::gpui_title_bar::AVATAR_SCENES,
             &super::gpui_transfer_line::SCENES,
             &super::gpui_window::SCENES,
             &super::gpui_welcome_actions::SCENES,
@@ -725,7 +732,11 @@ mod scenes {
             super::gpui_seek_bar::settle
         } else if scene.name.starts_with("gpui.component.cover-gallery.") {
             super::gpui_cover_gallery::settle
-        } else if scene.name.starts_with("gpui.component.cover-tile.")
+        } else if scene.name == "gpui.component.title-bar.searching" {
+            super::gpui_title_bar::settle_searching
+        } else if scene.name == "gpui.component.title-bar.picture"
+            || scene.name == "gpui.component.avatar-button.picture"
+            || scene.name.starts_with("gpui.component.cover-tile.")
             || scene.name.starts_with("gpui.component.cover-preview.")
             || scene.name.starts_with("gpui.component.find-online.")
         {

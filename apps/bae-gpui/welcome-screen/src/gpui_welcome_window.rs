@@ -14,6 +14,6 @@ impl<C: IntoElement> GpuiWelcomeWindow<'_, C> {
     pub fn element(self, theme: GpuiTheme, strings: &Strings, cx: &App) -> Div {
         let body =
             div().min_h_0().flex_1().flex().items_center().justify_center().child(self.content);
-        self.chrome.frame(self.frame, body, None, theme, strings, cx)
+        self.chrome.frame(self.frame, body, theme, strings, cx)
     }
 }

@@ -6,7 +6,7 @@ use bae_gpui::{
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     strings::{LocalePreferences, MessageBugs, Strings},
-    theme::{GpuiTheme, GpuiThemeColor, ThemeSpace},
+    theme::{GpuiTheme, GpuiThemeColor, ThemeSize, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
     control::over,
@@ -18,9 +18,9 @@ use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     bounds, div, point, px, size, AppContext, Context, Decorations, EmptyView, Entity, FocusHandle,
-    InteractiveElement, IntoElement, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, Pixels,
-    Render, Styled, TestAppContext, Tiling, Window, WindowAppearance, WindowBounds, WindowHandle,
-    WindowOptions,
+    InteractiveElement, IntoElement, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent,
+    ParentElement, Pixels, Render, Styled, TestAppContext, Tiling, Window, WindowAppearance,
+    WindowBounds, WindowHandle, WindowOptions,
 };
 
 use crate::FakeApp;
@@ -410,42 +410,60 @@ async fn a_window_the_pointer_crosses_is_let_go(_: &mut TestAppContext) {
     .await;
 }
 
+/// A search field's place in the title bar.
+struct SearchStandIn;
+
+impl Render for SearchStandIn {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        div().size_full().debug_selector(|| "search".into())
+    }
+}
+
 struct CaptionFixture {
     frame: GpuiWindow,
     focus: FocusHandle,
     strings: Strings,
     maximized: bool,
     requests: usize,
+    /// Whether the content is the main window's title bar, in place of a frame with a caption
+    /// row of its own.
+    title_bar: bool,
 }
 
 impl Render for CaptionFixture {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
-        let frame = self.frame.frame(
-            WindowFrame::Client {
-                maximized: self.maximized,
-                tiling: Tiling::default(),
-                resizable: true,
-                minimizable: true,
-            },
-            div().flex_1().debug_selector(|| "content".into()),
-            Some(WindowToolbar {
+        let window_frame = WindowFrame::Client {
+            maximized: self.maximized,
+            tiling: Tiling::default(),
+            resizable: true,
+            minimizable: true,
+        };
+        let content = div().flex_1().debug_selector(|| "content".into());
+        let frame = if self.title_bar {
+            let toolbar = WindowToolbar {
                 tabs: div()
                     .w(px(120.))
                     .h(px(34.))
                     .debug_selector(|| "tabs".into())
                     .into_any_element(),
-                search: div()
-                    .w(px(190.))
-                    .h(px(34.))
-                    .debug_selector(|| "search".into())
+                search: cx.new(|_| SearchStandIn).into(),
+                controls: div()
+                    .w(px(60.))
+                    .h(px(28.))
+                    .debug_selector(|| "controls".into())
                     .into_any_element(),
-            }),
-            theme,
-            &self.strings,
-            cx,
-        );
+                controls_room: px(60.),
+                search_place: Rc::default(),
+            };
+            let strings = &self.strings;
+            let bar = self.frame.title_bar(window_frame, false, toolbar, theme, strings, cx);
+            div().size_full().flex().flex_col().child(bar).child(content)
+        } else {
+            self.frame.frame(window_frame, content, theme, &self.strings, cx)
+        };
         let root = focus::window_root(frame, &self.focus).on_action(cx.listener(
             |view, _: &ToggleWindowMaximized, _, cx| {
                 view.requests += 1;
@@ -457,13 +475,14 @@ impl Render for CaptionFixture {
     }
 }
 
-/// A framed window with a toolbar in its title row, drawn and settled.
+/// A window with a title bar or a framed one, drawn and settled.
 async fn caption_fixture(
     app: &FakeApp,
+    title_bar: bool,
 ) -> (ViewWorkCounter, WindowHandle<CaptionFixture>, HarnessWindow) {
     let (counter, opening) = app.cx.update(|cx| {
         let counter = ViewWorkCounter::install(cx);
-        let opening = cx.open_window(Default::default(), |window, cx| {
+        let opening = cx.open_window(Default::default(), move |window, cx| {
             cx.new(|cx| {
                 let focus = cx.focus_handle();
                 window.focus(&focus, cx);
@@ -477,6 +496,7 @@ async fn caption_fixture(
                     ),
                     maximized: false,
                     requests: 0,
+                    title_bar,
                 }
             })
         });
@@ -494,11 +514,10 @@ async fn caption_fixture(
 #[gpui::test]
 async fn the_frame_takes_no_room_from_the_window(_: &mut TestAppContext) {
     let app = framed_app().await;
-    let (_, _, mut input) = caption_fixture(&app).await;
+    let (_, _, mut input) = caption_fixture(&app, false).await;
     let content = input.visual.debug_bounds("content").unwrap();
-    // The tabs are the tallest thing in this title row.
-    let tabs = input.visual.debug_bounds("tabs").unwrap();
-    let title_row = tabs.size.height + ThemeSpace::RELATED * 2.;
+    // The window's buttons are the tallest thing in this title row.
+    let title_row = ThemeSize::HIT_TARGET + ThemeSpace::RELATED * 2.;
     assert_eq!(content.origin, point(px(0.), title_row));
     assert_eq!(content.right(), px(800.));
     input.visual.update(|window, _| window.remove_window());
@@ -506,9 +525,9 @@ async fn the_frame_takes_no_room_from_the_window(_: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn caption_toggles_once_and_leaves_the_toolbar_interactive(_: &mut TestAppContext) {
+async fn caption_toggles_once_and_leaves_the_title_bar_interactive(_: &mut TestAppContext) {
     let app = framed_app().await;
-    let (counter, window, mut input) = caption_fixture(&app).await;
+    let (counter, window, mut input) = caption_fixture(&app, true).await;
     let tabs = input.visual.debug_bounds("tabs").unwrap();
     let search = input.visual.debug_bounds("search").unwrap();
     let zoom = input.visual.debug_bounds("window-zoom").unwrap();

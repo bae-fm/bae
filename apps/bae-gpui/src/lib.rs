@@ -5,10 +5,12 @@ mod activity_button;
 mod app_screen;
 mod app_service;
 mod application_services;
+mod avatar_button;
 pub mod diagnostics;
 pub mod instance;
 mod launch_notice;
 mod launch_window;
+mod library_avatar_menu;
 mod library_commands;
 mod library_lifecycle;
 mod library_shutdown_coordinator;
@@ -27,6 +29,7 @@ mod section_tabs;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 mod session_unlock;
 mod startup_failure;
+mod title_bar;
 mod transfer_line;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 pub mod updates;
@@ -39,11 +42,13 @@ pub use activity::{activity_problems, ActivityParts, GpuiActivity};
 pub use activity_button::GpuiActivityButton;
 pub use app_service::storage_list_failed;
 pub use application_services::ApplicationServices;
+pub use avatar_button::{GpuiAvatarButton, PersonMenuHandlers, PersonParts};
 pub use bae_gpui_settings_window::BuildStamp;
 pub use launch_notice::show_launch_error;
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
 pub use launch_notice::{launch_notice_for_shot, ShotLaunchFailure};
 pub use launch_window::run;
+pub use library_avatar_menu::GpuiLibraryAvatarMenu;
 pub use library_lifecycle::{FirstRequest, QuitChange, SwitchLibraryError};
 pub use main_window::{MainWindow, MainWindowLimits, WelcomeWindow};
 pub use main_window_layout::{GpuiMainWindowLayout, MainWindowLayoutState, MainWindowSection};
@@ -51,6 +56,7 @@ pub use menu_bar::{CommandState, GpuiMenuBar, GpuiMenuBarContainer};
 pub use menu_command::{EditCommand, MenuCommand};
 pub use menu_handlers::MenuHandlers;
 pub use section_tabs::GpuiSectionTabs;
+pub use title_bar::{GpuiTitleBar, TitleBarParts};
 pub use transfer_line::{GpuiTransferLine, TransferLineKind};
 pub use window_frame::{
     CompanionPlacement, CompanionWindow, WindowFrameAutosave, WindowPlacementError,

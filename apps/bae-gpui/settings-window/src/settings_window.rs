@@ -469,8 +469,7 @@ impl Render for GpuiSettingsWindow {
             .cached(StyleRefinement::default().flex_none().w(GpuiSettingsSidebar::width()).h_full())
             .into_any_element();
         let body = GpuiSettingsLayout { sidebar, heading, pane }.element(theme, strings, cx);
-        let frame =
-            self.frame.frame(WindowFrame::for_window(window), body, None, theme, strings, cx);
+        let frame = self.frame.frame(WindowFrame::for_window(window), body, theme, strings, cx);
         // Drawn last, so that a menu or an alert covers the window.
         let frame = frame.children(logo).child(self.presentations.clone());
         let root = focus::window_root(frame, &self.focus)

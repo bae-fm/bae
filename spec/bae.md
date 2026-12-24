@@ -772,14 +772,18 @@ the detail pane uses the same layout to show the view's name.
 On macOS, Windows and Linux the main window's title bar has the *Library* and
 *Import* tabs in its middle and, at its end, the search field, the Activity
 button (§6.4) and the person's menu. Choosing a tab shows its section. On
-Windows and Linux, Left and Right also move along the two tabs.
+Windows and Linux, Left and Right also move along the two tabs, and the bar
+ends with the window's Minimize, Maximize and Close buttons where the app draws
+them, faint while the window is not the active one. There the search field
+narrows where the window is short of room, and an Activity button that appears
+or goes leaves its width alone.
 
 On macOS, Windows and Linux the main window opens with no field holding the
 keyboard. The title bar's search field takes it when the person chooses *Search*
-in the View menu or clicks the field. Escape takes it out. Its results show in a card under the field, and a result
-opens in the Library: an album or a track opens in the album grid, and a person
-or a work opens its page in place, with Back. Search never switches the Library
-to the artists or composers view.
+in the View menu or clicks the field. Escape takes it out. Its results show in a
+card under the field, and a result opens in the Library: an album or a track
+opens in the album grid, and a person or a work opens its page in place, with
+Back. Search never switches the Library to the artists or composers view.
 
 On Android, the library offers Search, Activity (§6.4), and a menu named
 *More options* for screen readers. The menu offers *Sort by* (the fields, the
@@ -1165,13 +1169,13 @@ shadow appear in the same frame.
 **The person's menu.** Screen readers name the control *Your menu*. The
 control identifies the person by their picture or initials (§5.4), or
 shows no picture or initials when the person has no profile. The app
-shows no menu until it has read the library's sync state on a Mac or
-whether the person is an admin on Android and iOS. The menu offers *Add device…*,
+shows no menu until it has read the library's sync state on a Mac, Windows or
+Linux, or whether the person is an admin on Android and iOS. The menu offers *Add device…*,
 then *Invite someone…* for an admin, *Playlists*, *History* and
 *Settings…*. Android and iOS omit the ellipses from these labels.
 Add device opens the pairing of a new device, as *Add device…* on Your devices
-does; Invite someone opens the invite, as People's *Invite…* does; on a Mac
-whose library has no cloud home yet, *Set up a cloud home…* comes first and
+does; Invite someone opens the invite, as People's *Invite…* does; on a Mac,
+Windows or Linux computer whose library has no cloud home yet, *Set up a cloud home…* comes first and
 opens the cloud home setup, as the Sync page's *Set up a cloud home…* does, and
 Add device and Invite someone each open a sheet, titled *Add a device* or
 *Invite someone*, that says the cloud home comes first: "To add a device, set

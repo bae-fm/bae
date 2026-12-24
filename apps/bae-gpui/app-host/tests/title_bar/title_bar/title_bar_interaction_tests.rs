@@ -1,0 +1,460 @@
+//! The whole title bar over a library's stores: what a person does on it, and what it draws
+//! again as the library changes.
+
+use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::Arc, time::Duration};
+
+use bae_gpui::{
+    ActivityParts, GpuiActivityButton, GpuiAvatarButton, GpuiSectionTabs, GpuiTitleBar,
+    PersonMenuHandlers, PersonParts, TitleBarParts,
+};
+use bae_gpui_bae_kit::{
+    strings::DesktopTimeZone, BridgeMemberRef, BridgeMemberRole, BridgeMembersView,
+    BridgeSearchResults, BridgeSyncIndicator, RecordingBugReporter,
+};
+use bae_gpui_bae_kit_services::{
+    DeviceTimeZone, ImageStore, LaunchProblems, Library, LibraryProjectionStore,
+    LibrarySessionHandle, MembershipStore, PreparedLibrary,
+};
+use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_bae_kit_views::{
+    focus,
+    view_work_counter::{ViewWorkCounter, WindowWork},
+    Presentations, WindowAction,
+};
+use bae_gpui_components::{GpuiSearchField, GpuiWindow, WindowFrame};
+use bae_gpui_fake_core::{
+    fake_alone, FakeAppHandle, FakeBridgeHost, FakeImages, FakeMemberSettings, FakeSync,
+};
+use bae_gpui_services::{
+    app_error_alert::AppErrorAlert,
+    desktop_services::DesktopServices,
+    network_names::NetworkNames,
+    outputs::Outputs,
+    settings_navigation::SettingsNavigation,
+    subsonic_store::SubsonicStore,
+    ui_store::{SidePaneTab, UiStore},
+};
+use bae_gpui_storage_manager::{QueuePauses, StorageBarLook};
+use bae_gpui_work_budgets::{activity_push, title_bar_push, WorkBudget};
+use gpui::{
+    div, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render, Styled,
+    Task, TestAppContext, Tiling, Window, WindowId,
+};
+
+use crate::test_strings::strings_in;
+use bae_gpui_app_host::{
+    followed_stores::{follow_library, idle_sources, no_failure, stopped_sources, Followed},
+    layer_window::LayerWindow,
+    FakeApp,
+};
+
+/// The bar over the stack that opens its menu and its panel, in a window that draws its own
+/// caption.
+struct BarHost {
+    bar: GpuiTitleBar<FakeImages>,
+    buttons: GpuiWindow,
+    stack: Entity<Presentations>,
+    root: FocusHandle,
+    followed: Followed,
+    members: Entity<MembershipStore<FakeMemberSettings>>,
+}
+
+impl Render for BarHost {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let frame = WindowFrame::Client {
+            maximized: false,
+            tiling: Tiling::default(),
+            resizable: true,
+            minimizable: true,
+        };
+        let bar = self.bar.element(&self.buttons, frame, false, window, cx);
+        let content = div().size_full().relative().child(bar).child(self.stack.clone());
+        ViewWorkCounter::root(focus::window_root(content, &self.root), cx)
+    }
+}
+
+/// What the person's menu asked of the window.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Asked {
+    SetUpCloudHome,
+    AddDevice,
+    Invite,
+    Settings,
+}
+
+struct Bar {
+    layers: LayerWindow<BarHost>,
+    host: Arc<FakeBridgeHost>,
+    sync: Arc<FakeSync>,
+    ui: Entity<UiStore>,
+    library: Arc<FakeAppHandle>,
+    asked: Rc<RefCell<Vec<Asked>>>,
+}
+
+/// The one person of a library, with `role`.
+fn person(role: BridgeMemberRole) -> BridgeMembersView {
+    let mut view = fake_alone(BridgeMemberRef {
+        member: "member-1".into(),
+        name: "Ines Hart".into(),
+        initials: "IH".into(),
+        avatar_version: None,
+    });
+    view.own.as_mut().expect("the view has its person").membership.role = role;
+    view
+}
+
+impl Bar {
+    async fn open() -> Self {
+        let host = Arc::new(FakeBridgeHost::device_with_a_library());
+        // The window's app answers on the library's line, so that it settles the bar's reads.
+        let mut screen = FakeBridgeHost::empty_device();
+        screen.line = host.line.clone();
+        let library = host.prepared(host.libraries[0].clone()).open(false).unwrap();
+        let sync = library.sync();
+        let sources = sync.sync_sources();
+        let line = host.line.clone();
+        let unanswered = UnansweredCount::default();
+        let count = unanswered.clone();
+        let asked = Rc::new(RefCell::new(Vec::new()));
+        let heard = asked.clone();
+        let app = FakeApp::open(screen).await;
+        let ui = app.cx.update(|cx| {
+            let alert = cx.new(AppErrorAlert::new);
+            cx.new(|cx| UiStore::new(alert, cx))
+        });
+        let shown_ui = ui.clone();
+        let opened = library.clone();
+        let layers = LayerWindow::open_in(app, "en-US", move |parts, window, cx| {
+            let followed = follow_library(
+                idle_sources(stopped_sources(), sources, &line),
+                &line,
+                &count,
+                no_failure,
+                |_, _| {},
+                cx,
+            );
+            let reporter = Arc::new(RecordingBugReporter::default());
+            let reads = library.membership_reads();
+            let members = cx.new(|cx| {
+                let mut members = MembershipStore::new(
+                    reads,
+                    &count,
+                    reporter.clone(),
+                    |error| panic!("{error}"),
+                    cx,
+                );
+                members.start(cx);
+                members
+            });
+            let outputs = library.outputs();
+            let pauses = QueuePauses::new(
+                LibrarySessionHandle::sync(library.as_ref()),
+                library.downloads(),
+                cx.new(|_| Outputs::new(outputs)),
+                count.clone(),
+                |error, _| panic!("a pause was refused: {error}"),
+            );
+            let projection_strings = Rc::new(strings_in("en-US"));
+            let projections = cx.new(|cx| {
+                LibraryProjectionStore::new(
+                    count.clone(),
+                    projection_strings,
+                    |error| panic!("{error}"),
+                    cx,
+                )
+            });
+            let images = ImageStore::new(
+                Arc::new(FakeImages::new(line.clone())),
+                cx.background_executor().clone(),
+            );
+            let asks = |asked: Asked| -> WindowAction {
+                let heard = heard.clone();
+                Rc::new(move |_, _| heard.borrow_mut().push(asked))
+            };
+            let handlers = PersonMenuHandlers {
+                set_up_cloud_home: asks(Asked::SetUpCloudHome),
+                add_device: asks(Asked::AddDevice),
+                invite: asks(Asked::Invite),
+                settings: asks(Asked::Settings),
+            };
+            let person = PersonParts::new(
+                members.read(cx).people().clone(),
+                members.read(cx).self_is_admin().clone(),
+                followed.stores.sync_status.clone(),
+                images,
+                handlers,
+            );
+            let zone = DeviceTimeZone::default();
+            zone.set(Some(DesktopTimeZone::UTC));
+            let look = StorageBarLook {
+                strings: parts.strings,
+                theme: parts.theme,
+                report_bug: Rc::new(|bug| panic!("{bug}")),
+            };
+            let activity = ActivityParts {
+                activity: followed.stores.sync_activity.clone(),
+                subsonic: cx.new(|_| SubsonicStore::default()),
+                launch: LaunchProblems::default(),
+                library_load: None,
+                read_names: Rc::new(|_, _| Task::ready(NetworkNames(Default::default()))),
+                stack: parts.stack.clone(),
+                navigation: cx.new(|_| SettingsNavigation::default()),
+                open_settings: asks(Asked::Settings),
+                open_storage_manager: Rc::new(|_, _| {}),
+                look,
+                time_zone: cx.new(|_| zone),
+            };
+            let reporter = Arc::new(RecordingBugReporter::default());
+            let bar = GpuiTitleBar::new(
+                TitleBarParts::new(
+                    shown_ui,
+                    projections,
+                    Rc::new(Library::new(library.clone(), reporter)),
+                    parts.root.clone(),
+                    activity,
+                    pauses,
+                    person,
+                ),
+                window,
+                cx,
+            );
+            BarHost {
+                bar,
+                buttons: GpuiWindow::new(cx),
+                stack: parts.stack,
+                root: parts.root,
+                followed,
+                members,
+            }
+        })
+        .await;
+        let mut layers = layers;
+        layers.component.app.also_await(move |_| unanswered.value());
+        layers.component.app.settle().unwrap();
+        Self { layers, host, sync, ui, library: opened, asked }
+    }
+
+    fn press(&mut self, id: &'static str) {
+        self.layers.component.counted(WorkBudget::discrete(id), |window| window.click(id));
+    }
+
+    /// Core says the person has `role`.
+    fn role(&mut self, role: BridgeMemberRole) {
+        let library = &self.host.libraries[0];
+        let budget = title_bar_push("Change the person's role");
+        self.layers.component.counted(budget, |_| library.set_members(Ok(person(role))));
+    }
+
+    /// Core says whether the library has a cloud home.
+    fn cloud_home(&mut self, has_cloud_home: bool) {
+        let store = self.layers.view.clone();
+        let mut snapshot = self.layers.component.app.cx.read(|cx| {
+            let store = store.read(cx).followed.stores.sync_status.snapshot();
+            store.read(cx).clone().expect("the status is read")
+        });
+        snapshot.has_cloud_home = has_cloud_home;
+        let sync = &self.sync;
+        let budget = title_bar_push("Change the cloud home");
+        self.layers.component.counted(budget, |_| sync.set_status(snapshot));
+    }
+
+    fn painted(&mut self, words: &str) -> bool {
+        self.layers.component.paints(words)
+    }
+
+    fn searches(&self) -> Vec<String> {
+        let calls = self.host.line.calls().into_iter();
+        calls
+            .filter(|call| call.name == "subscribe_library_search.set_query")
+            .map(|call| call.arguments)
+            .collect()
+    }
+
+    fn type_letter(&mut self, letter: &'static str) {
+        self.layers.component.input("Type in the search field", |window| window.type_text(letter));
+        // The search waits for the typing to pause, and core then answers it.
+        let app = &mut self.layers.component.app;
+        app.cx.executor().advance_clock(Duration::from_millis(300));
+        app.cx.run_until_parked();
+        self.library.search().answer(letter, 1, BridgeSearchResults::default());
+        app.settle().unwrap();
+    }
+
+    fn holds_the_keys(&mut self, host: impl FnOnce(&BarHost) -> FocusHandle + 'static) -> bool {
+        let view = self.layers.view.clone();
+        let focus = self.layers.component.app.cx.read(|cx| host(view.read(cx)));
+        self.layers.component.input.visual.update(|window, _| focus.is_focused(window))
+    }
+
+    fn focus_search(&mut self) {
+        self.layers
+            .component
+            .update("Focus the search field", |host, window, cx| host.bar.focus_search(window, cx));
+    }
+
+    fn finish(self) {
+        let handle = self.layers.component.window;
+        self.layers
+            .component
+            .app
+            .cx
+            .update(|cx| {
+                handle.update(cx, |host, _, cx| {
+                    drop(host.followed.stop(cx));
+                    host.members.update(cx, |members, _| drop(members.stop()));
+                })
+            })
+            .unwrap();
+        self.layers.component.app.settle().unwrap();
+        // The window's view ends with its window, which ends the bar's search.
+        let LayerWindow { view, component } = self.layers;
+        drop(view);
+        component.finish();
+    }
+}
+
+#[gpui::test]
+async fn the_focus_action_puts_the_caret_in_the_field(_cx: &mut TestAppContext) {
+    let mut bar = Bar::open().await;
+    assert!(bar.holds_the_keys(|host| host.root.clone()), "the field opens with focus");
+    bar.focus_search();
+    bar.type_letter("h");
+    assert_eq!(bar.searches(), ["h"], "the typed words are searched for once");
+    bar.finish();
+}
+
+#[gpui::test]
+async fn escape_takes_the_focus_out_of_the_field(_cx: &mut TestAppContext) {
+    let mut bar = Bar::open().await;
+    bar.focus_search();
+    bar.layers.component.input("Press Escape", |window| window.shortcut("escape"));
+    assert!(bar.holds_the_keys(|host| host.root.clone()));
+    bar.finish();
+}
+
+#[gpui::test]
+async fn a_member_made_admin_gets_invite_in_their_menu(_cx: &mut TestAppContext) {
+    let mut bar = Bar::open().await;
+    bar.role(BridgeMemberRole::Member);
+    bar.press("avatar-button");
+    assert!(bar.painted("Add device…"));
+    assert!(!bar.painted("Invite someone…"));
+    bar.layers.component.input("Close the menu", |window| window.shortcut("escape"));
+
+    bar.role(BridgeMemberRole::Admin);
+    bar.press("avatar-button");
+    assert!(bar.painted("Invite someone…"));
+    bar.finish();
+}
+
+#[gpui::test]
+async fn playlists_and_history_open_the_side_pane(_cx: &mut TestAppContext) {
+    let mut bar = Bar::open().await;
+    bar.cloud_home(true);
+    bar.role(BridgeMemberRole::Member);
+    // Add device…, a divider, Playlists, History, a divider and Settings….
+    for (line, tab) in
+        [("menu-line-2", SidePaneTab::Playlists), ("menu-line-3", SidePaneTab::History)]
+    {
+        bar.press("avatar-button");
+        bar.press(line);
+        let ui = bar.ui.clone();
+        let shown = bar.layers.component.app.cx.read(|cx| ui.read(cx).side_pane());
+        assert_eq!(shown, (true, tab));
+    }
+    bar.finish();
+}
+
+#[gpui::test]
+async fn the_menu_asks_the_window_for_its_sheets_and_settings(_cx: &mut TestAppContext) {
+    let mut bar = Bar::open().await;
+    bar.cloud_home(true);
+    bar.role(BridgeMemberRole::Admin);
+    for line in ["menu-line-0", "menu-line-1", "menu-line-6"] {
+        bar.press("avatar-button");
+        bar.press(line);
+    }
+    assert_eq!(*bar.asked.borrow(), [Asked::AddDevice, Asked::Invite, Asked::Settings]);
+    bar.finish();
+}
+
+#[gpui::test]
+async fn a_library_with_no_cloud_home_asks_for_one_first(_cx: &mut TestAppContext) {
+    let mut bar = Bar::open().await;
+    bar.cloud_home(false);
+    bar.role(BridgeMemberRole::Admin);
+    bar.press("avatar-button");
+    // Add device…, after the setup's line.
+    bar.press("menu-line-1");
+    assert!(bar.asked.borrow().is_empty());
+    assert!(bar.painted("Cancel"), "the question says the cloud home comes first");
+    bar.finish();
+}
+
+/// How often each view of `View` rendered in `work`.
+fn renders_of<View>(work: &HashMap<WindowId, WindowWork>) -> usize {
+    let view = std::any::type_name::<View>();
+    let instances = work.values().filter_map(|window| window.renders.get(view));
+    instances.flat_map(|renders| renders.values()).sum()
+}
+
+#[gpui::test]
+async fn a_change_of_activity_renders_the_button_alone(_cx: &mut TestAppContext) {
+    let mut bar = Bar::open().await;
+    let sync = bar.sync.clone();
+    let push = |bar: &mut Bar, label, moving, held| {
+        bar.layers.component.app.counted(activity_push(label), |_| {
+            sync.indicator.owe(Ok(BridgeSyncIndicator { moving, held, failure: None }));
+        })
+    };
+    // The button that appears moves the search field, which leaves it room.
+    let work = push(&mut bar, "Start moving bytes", true, false);
+    assert_eq!(renders_of::<GpuiActivityButton>(&work), 1);
+    assert_eq!(renders_of::<GpuiSectionTabs>(&work), 0);
+    assert_eq!(renders_of::<GpuiAvatarButton<FakeImages>>(&work), 0);
+
+    let work = push(&mut bar, "Hold the queues", false, true);
+    assert_eq!(renders_of::<GpuiActivityButton>(&work), 1);
+    assert_eq!(renders_of::<GpuiSectionTabs>(&work), 0);
+    assert_eq!(renders_of::<GpuiSearchField>(&work), 0);
+    assert_eq!(renders_of::<GpuiAvatarButton<FakeImages>>(&work), 0);
+    bar.finish();
+}
+
+#[gpui::test]
+async fn a_screen_reader_reads_the_bar_from_the_tabs_to_close(_cx: &mut TestAppContext) {
+    let mut bar = Bar::open().await;
+    let sync = bar.sync.clone();
+    bar.layers.component.app.counted(activity_push("Start moving bytes"), |_| {
+        sync.indicator.owe(Ok(BridgeSyncIndicator { moving: true, held: false, failure: None }));
+    });
+    bar.layers.component.input.activate_accessibility();
+    bar.layers.component.app.settle().unwrap();
+    let read = bar.layers.component.input.read_aria();
+    let controls = read
+        .iter()
+        .filter_map(|node| {
+            let role = node["role"].as_str()?;
+            if !matches!(role, "Tab" | "SearchInput" | "Button") {
+                return None;
+            }
+            Some((role.to_owned(), node["label"].as_str()?.to_owned()))
+        })
+        .collect::<Vec<_>>();
+    let control = |role: &str, label: &str| (role.to_owned(), label.to_owned());
+    assert_eq!(
+        controls,
+        [
+            control("Tab", "Library"),
+            control("Tab", "Import"),
+            control("SearchInput", "Search"),
+            control("Button", "Activity"),
+            control("Button", "Your menu"),
+            control("Button", "Minimize"),
+            control("Button", "Maximize"),
+            control("Button", "Close"),
+        ]
+    );
+    bar.finish();
+}

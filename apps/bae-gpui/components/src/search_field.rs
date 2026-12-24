@@ -8,8 +8,12 @@ use bae_gpui_bae_kit_views::control::symbol;
 use bae_gpui_form_fields::{EditorEvent, EditorOptions, TextEditor};
 use gpui::{
     div, prelude::FluentBuilder, px, AppContext, Context, Entity, Focusable, InteractiveElement,
-    IntoElement, ParentElement, Render, SharedString, Styled, Subscription, Window,
+    IntoElement, ParentElement, Pixels, Render, SharedString, Styled, Subscription, Window,
 };
+
+/// The size a search field takes where it has the room.
+pub(crate) const SEARCH_WIDTH: Pixels = px(300.);
+pub(crate) const SEARCH_HEIGHT: Pixels = px(28.);
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SearchFieldKind {
@@ -111,8 +115,8 @@ impl Render for GpuiSearchField {
             .gap(if is_filter { ThemeSpace::COMPACT } else { ThemeSpace::RELATED })
             .when(is_search, |view| {
                 view.w_full()
-                    .max_w(px(300.))
-                    .h(px(28.))
+                    .max_w(SEARCH_WIDTH)
+                    .h(SEARCH_HEIGHT)
                     .rounded_full()
                     .bg(theme.surfaces().well)
                     .border_1()

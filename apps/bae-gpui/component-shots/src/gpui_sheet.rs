@@ -76,7 +76,6 @@ pub(super) fn preview_window(cx: &App) -> Div {
             minimizable: true,
         },
         div(),
-        None,
         look.theme(),
         &look.strings(),
         cx,

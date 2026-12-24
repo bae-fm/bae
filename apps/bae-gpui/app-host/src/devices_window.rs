@@ -165,8 +165,7 @@ impl Render for DevicesWindow {
         let strings = self.strings.read(cx);
         let body = GpuiSettingsLayout { sidebar, heading: Some(heading), pane }
             .element(theme, strings, cx);
-        let frame =
-            self.frame.frame(WindowFrame::for_window(window), body, None, theme, strings, cx);
+        let frame = self.frame.frame(WindowFrame::for_window(window), body, theme, strings, cx);
         // Drawn last, so that a menu or an alert covers the window.
         let frame = frame.child(self.presentations.clone());
         let root = focus::window_root(frame, &self.focus).size_full();

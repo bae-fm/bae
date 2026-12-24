@@ -42,7 +42,12 @@ pub enum IconButtonLook {
     },
     Back,
     Close,
-    Caption(WindowControlArea),
+    /// One of the window's own buttons, which the platform hears as the part of the window at
+    /// `area`. Its glyph is faint while the window is inactive.
+    Caption {
+        area: WindowControlArea,
+        faint: bool,
+    },
 }
 
 pub struct GpuiIconButton {
@@ -94,7 +99,8 @@ impl GpuiIconButton {
             IconButtonLook::DropTarget { targeted: true, .. } => {
                 (ThemeSize::HIT_TARGET, accent.fill, accent.on_fill)
             }
-            IconButtonLook::Hover { faint: true, .. } => (
+            IconButtonLook::Hover { faint: true, .. }
+            | IconButtonLook::Caption { faint: true, .. } => (
                 ThemeSize::HIT_TARGET,
                 transparent.into(),
                 theme.color(GpuiThemeColor::TEXT_TERTIARY),
@@ -194,7 +200,7 @@ impl GpuiIconButton {
         semantics.label = Some(control.label.to_string());
         semantics.value = value.map(|value| value.to_string());
         let button = match look {
-            IconButtonLook::Caption(area) if cfg!(target_os = "windows") => {
+            IconButtonLook::Caption { area, .. } if cfg!(target_os = "windows") => {
                 control.native_caption_action(view, area, action)
             }
             _ => control.action(view, matches!(activation, ButtonAction::Default), action),

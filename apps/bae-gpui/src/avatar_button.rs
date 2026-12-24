@@ -1,0 +1,220 @@
+//! The title bar's avatar button, which opens the person's menu.
+
+use std::rc::Rc;
+
+use bae_gpui_bae_kit::{
+    strings::Strings,
+    text,
+    theme::{GpuiTheme, GpuiThemeColor, GpuiWindowTheme, ThemeRadius, ThemeSize},
+    BridgeMembersView, ImageTurn,
+};
+use bae_gpui_bae_kit_services::{ImageCore, ImageStore, SyncStatusStore};
+use bae_gpui_bae_kit_views::{
+    control::{help_tip, Control},
+    shot_elements::{self, Semantics},
+    view_work_counter::ViewWorkCounter,
+    MenuKind, MenuOpener, MenuPlacement, MenuRequest, Presentations, WindowAction,
+};
+use bae_gpui_components::{Artwork, ArtworkMask, Avatar};
+use bae_gpui_services::ui_store::{SidePaneTab, UiStore};
+use bae_gpui_settings_window::{GpuiLibraryAvatarMenuNoCloudHome, NoCloudHomeReason};
+use gpui::{
+    div, px, AnyElement, App, Context, ElementId, Entity, FocusHandle, InteractiveElement,
+    IntoElement, ParentElement, Pixels, Render, Role, StatefulInteractiveElement, Styled, Window,
+};
+
+use crate::library_avatar_menu::GpuiLibraryAvatarMenu;
+
+/// How wide the picture in the button is.
+const PICTURE_SIDE: Pixels = px(22.);
+
+/// What the window does for the lines of the person's menu that open something of its own.
+#[derive(Clone)]
+pub struct PersonMenuHandlers {
+    pub set_up_cloud_home: WindowAction,
+    pub add_device: WindowAction,
+    pub invite: WindowAction,
+    pub settings: WindowAction,
+}
+
+/// What the avatar button and its menu read of the open library and its person.
+pub struct PersonParts<I: ImageCore> {
+    /// The library's people, none until the first read.
+    people: Entity<Option<BridgeMembersView>>,
+    self_is_admin: Entity<bool>,
+    sync_status: SyncStatusStore,
+    images: ImageStore<I>,
+    handlers: PersonMenuHandlers,
+}
+
+impl<I: ImageCore> PersonParts<I> {
+    /// `people` is the library's people, none until the first read.
+    pub fn new(
+        people: Entity<Option<BridgeMembersView>>,
+        self_is_admin: Entity<bool>,
+        sync_status: SyncStatusStore,
+        images: ImageStore<I>,
+        handlers: PersonMenuHandlers,
+    ) -> Self {
+        Self { people, self_is_admin, sync_status, images, handlers }
+    }
+}
+
+/// The person's picture, or their initials, which opens their menu. A library with no cloud
+/// home starts the menu with its setup, and *Add device…* and *Invite someone…* then ask for one
+/// first. The button's place stays empty until core says whether the library has a cloud home,
+/// because the menu's first lines come from that.
+pub struct GpuiAvatarButton<I: ImageCore> {
+    person: PersonParts<I>,
+    ui: Entity<UiStore>,
+    stack: Entity<Presentations>,
+    theme: Entity<GpuiWindowTheme>,
+    strings: Entity<Strings>,
+    focus: FocusHandle,
+}
+
+impl<I: ImageCore> GpuiAvatarButton<I> {
+    pub fn new(
+        person: PersonParts<I>,
+        ui: Entity<UiStore>,
+        stack: Entity<Presentations>,
+        theme: Entity<GpuiWindowTheme>,
+        strings: Entity<Strings>,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        cx.observe(&person.people, |_, _, cx| cx.notify()).detach();
+        cx.observe(person.sync_status.snapshot(), |_, _, cx| cx.notify()).detach();
+        cx.observe(&theme, |_, _, cx| cx.notify()).detach();
+        cx.observe(&strings, |_, _, cx| cx.notify()).detach();
+        Self { person, ui, stack, theme, strings, focus: cx.focus_handle() }
+    }
+
+    /// Whether the library has a cloud home, none until core says.
+    fn has_cloud_home(&self, cx: &App) -> Option<bool> {
+        let snapshot = self.person.sync_status.snapshot().read(cx).as_ref();
+        snapshot.map(|snapshot| snapshot.has_cloud_home)
+    }
+
+    fn open(&mut self, opener: &MenuOpener, window: &mut Window, cx: &mut Context<Self>) {
+        // A button that draws has read the sync status.
+        let Some(has_cloud_home) = self.has_cloud_home(cx) else { return };
+        let entries = self.menu(has_cloud_home, cx).entries(self.strings.read(cx));
+        opener.open(
+            |button, _| MenuRequest {
+                entries,
+                kind: MenuKind::Menu,
+                placement: MenuPlacement::UnderTrailing(button),
+                highlighted: None,
+            },
+            window,
+            cx,
+        );
+    }
+
+    fn menu(&self, has_cloud_home: bool, cx: &App) -> GpuiLibraryAvatarMenu {
+        let handlers = &self.person.handlers;
+        let needing_cloud_home = |reason, handler: &WindowAction| {
+            if has_cloud_home {
+                handler.clone()
+            } else {
+                self.ask_for_cloud_home(reason)
+            }
+        };
+        let pane = |tab| -> WindowAction {
+            let ui = self.ui.clone();
+            Rc::new(move |_, cx| ui.update(cx, |ui, cx| ui.open_side_pane(tab, cx)))
+        };
+        GpuiLibraryAvatarMenu {
+            has_cloud_home,
+            is_admin: *self.person.self_is_admin.read(cx),
+            on_set_up_cloud_home: handlers.set_up_cloud_home.clone(),
+            on_add_device: needing_cloud_home(NoCloudHomeReason::AddDevice, &handlers.add_device),
+            on_invite: needing_cloud_home(NoCloudHomeReason::Invite, &handlers.invite),
+            on_playlists: pane(SidePaneTab::Playlists),
+            on_history: pane(SidePaneTab::History),
+            on_settings: handlers.settings.clone(),
+        }
+    }
+
+    /// Opens the sheet that says `reason` needs a cloud home first.
+    fn ask_for_cloud_home(&self, reason: NoCloudHomeReason) -> WindowAction {
+        let set_up = self.person.handlers.set_up_cloud_home.clone();
+        let (stack, theme, strings) =
+            (self.stack.clone(), self.theme.clone(), self.strings.clone());
+        Rc::new(move |window, cx| {
+            GpuiLibraryAvatarMenuNoCloudHome::open(
+                reason,
+                set_up.clone(),
+                &stack,
+                theme.clone(),
+                strings.clone(),
+                window,
+                cx,
+            )
+        })
+    }
+
+    /// The person's picture, or a plain tile while they have no profile.
+    fn picture(&self, theme: GpuiTheme, window: &mut Window, cx: &mut App) -> AnyElement {
+        let people = self.person.people.read(cx).as_ref();
+        let own = people.and_then(|people| people.own.as_ref());
+        match own.and_then(|own| own.profile.clone()) {
+            Some(profile) => Avatar::load(
+                "avatar-button-picture".into(),
+                &profile.id,
+                &profile.initials,
+                profile.avatar_version.as_deref(),
+                PICTURE_SIDE,
+                theme,
+                ImageTurn::Visible,
+                &self.person.images,
+                window,
+                cx,
+            ),
+            None => Avatar::initials(
+                "".into(),
+                Artwork { mask: ArtworkMask::Round, ..Artwork::square(PICTURE_SIDE, theme) },
+            ),
+        }
+    }
+}
+
+impl<I: ImageCore> Render for GpuiAvatarButton<I> {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let place = div().flex_none().size(ThemeSize::HIT_TARGET);
+        if self.has_cloud_home(cx).is_none() {
+            return place.into_any_element();
+        }
+        let theme = self.theme.read(cx).theme();
+        let label = text!(self.strings.read(cx), Localizable, "Your menu").into_owned();
+        let control = Control::new("avatar-button", label.clone(), &self.focus);
+        let opener = MenuOpener::of(&ElementId::from("avatar-button"), &self.stack, window, cx);
+        let face = div()
+            .size(ThemeSize::HIT_TARGET)
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded(ThemeRadius::CONTROL)
+            .child(self.picture(theme, window, cx));
+        let view = control
+            .element(face, Role::Button, theme)
+            .hover(|style| style.bg(theme.color(GpuiThemeColor::HOVER)))
+            .active(|style| style.bg(theme.color(GpuiThemeColor::PRESSED)))
+            .aria_expanded(opener.is_open(cx))
+            .tooltip(help_tip(control.label.clone(), theme));
+        let mut semantics = Semantics::new(shot_elements::Role::Popup, "Button");
+        semantics.label = Some(label);
+        let record = opener.anchor().record();
+        let button = cx.weak_entity();
+        let press = control.action(view, false, move |window, cx| {
+            // A released button opens no menu.
+            drop(button.update(cx, |button, cx| button.open(&opener, window, cx)));
+        });
+        place
+            .relative()
+            .child(press.menu(true).observed(semantics, cx))
+            .child(record)
+            .into_any_element()
+    }
+}

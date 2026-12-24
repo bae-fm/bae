@@ -11,14 +11,14 @@ use bae_gpui_bae_kit::{
     },
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, css_shadow, shot_elements, tab_row_keys, view_work_counter::ViewWorkCounter,
-    MotionSettings,
+    control::Control, css_shadow, leaf, line_width, shot_elements, tab_row_keys,
+    view_work_counter::ViewWorkCounter, MotionSettings,
 };
 use bae_gpui_services::ui_store::{MainSection, UiStore};
 use gpui::{
-    div, px, Animation, AnimationExt, AnyElement, Context, Entity, FocusHandle, InteractiveElement,
-    IntoElement, ParentElement, Render, Role, SharedString, StatefulInteractiveElement, Styled,
-    Window,
+    div, px, size, Animation, AnimationExt, AnyElement, App, Context, Entity, FocusHandle,
+    InteractiveElement, IntoElement, ParentElement, Render, Role, SharedString,
+    StatefulInteractiveElement, Styled, Window,
 };
 
 /// How long the raised fill takes to move from one tab to the other.
@@ -60,6 +60,23 @@ impl GpuiSectionTabs {
         let section = ui.read(cx).active_section();
         let focus = ORDER.map(|_| cx.focus_handle());
         Self { ui, theme, strings, focus, section, switches: 0 }
+    }
+
+    /// `tabs` as a view of their size, which GPUI draws again only when they change.
+    pub(crate) fn cached(tabs: &Entity<Self>, window: &Window, cx: &App) -> AnyElement {
+        let strings = tabs.read(cx).strings.read(cx);
+        let style = GpuiThemeTextStyle::STRONG;
+        let font = style.font_for(strings.locales().translation());
+        let names = ORDER.iter().fold(px(0.), |width, section| {
+            let name = Self::name(*section, strings);
+            width + line_width(name, font.clone(), style.size, window) + ThemeSpace::EDGE * 2.
+        });
+        let line = style.line_height.expect("strong text has a line height");
+        let room = size(
+            names + ThemeSpace::INLINE * 2.,
+            line + ThemeSpace::COMPACT * 2. + ThemeSpace::INLINE * 2.,
+        );
+        leaf(tabs.clone(), room)
     }
 
     fn name(section: MainSection, strings: &Strings) -> SharedString {

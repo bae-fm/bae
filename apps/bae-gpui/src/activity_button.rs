@@ -48,6 +48,12 @@ struct Glyphs {
 }
 
 impl GpuiActivityButton {
+    /// How wide the button is at its widest, with the pause and the warning together. Core
+    /// says a queue is held only while nothing moves, and the pause is wider than the spinner.
+    pub(crate) fn widest() -> Pixels {
+        GpuiThemeIcon::LARGE.symbol_size() * 2. + ThemeSpace::INLINE
+    }
+
     pub fn new(
         parts: ActivityParts,
         pauses: QueuePauses,

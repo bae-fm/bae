@@ -929,6 +929,10 @@ non_owner_types = [
     # What the Activity button and its panel are started with: the open library's stores, and
     # the window's entities and actions. Each clone shares them, and none ends one.
     "bae_gpui::activity::ActivityParts",
+    # What the title bar and its avatar button are started with: the open library's stores, and
+    # the window's entities and actions. Each points at what the window keeps, and ends none of it.
+    "bae_gpui::title_bar::TitleBarParts",
+    "bae_gpui::avatar_button::PersonParts",
 ]
 
 # Values an owner makes for its caller's one operation, view or read and
@@ -1778,6 +1782,8 @@ task_types = [
 # The transfer queue rate's screenshot scenes open their own fake library for its pause calls,
 # and count the calls no shot makes.
 "apps/bae-gpui/component-shots/src/gpui_transfer_queue_rate.rs" = ["pauses"]
+# The title bar's screenshot scenes build the bar over their own fake library's stores.
+"apps/bae-gpui/component-shots/src/gpui_title_bar.rs" = ["draw", "person"]
 # The cover sheet's screenshot scenes open their own picture store over a fake library, and count
 # their own reads' answers.
 "apps/bae-gpui/component-shots/src/gpui_cover_gallery.rs" = ["staged"]
@@ -2079,6 +2085,8 @@ task_types = [
     "open_themed_window",
     "window_root",
 ]
+# A window builds its title bar once, over the open library's stores.
+"apps/bae-gpui/src/title_bar.rs" = ["GpuiTitleBar::new"]
 "apps/bae-gpui/src/diagnostics.rs" = ["start"]
 # Restoring, joining and resetting a device open the library they leave.
 "bae-bridge/src/host/bootstrap.rs" = [

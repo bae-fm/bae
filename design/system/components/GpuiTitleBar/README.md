@@ -6,4 +6,4 @@ The title bar draws no traffic lights at its start, so its content starts at the
 
 The title bar keeps the section tabs centred and narrows the search field where the window is short of room. The narrowed field leaves room for the Activity button at its widest, so it keeps its width as the button comes and goes.
 
-**In the code:** Windows and Linux: none yet.
+**In the code:** Windows and Linux: `GpuiTitleBar` (`apps/bae-gpui/src/title_bar.rs`, and `apps/bae-gpui/component-shots/src/gpui_title_bar.rs` for the shots).

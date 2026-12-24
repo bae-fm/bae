@@ -393,7 +393,7 @@ impl Render for Baseline {
                 );
                 let body = div().flex_1().flex().flex_col().child(words).child(empty);
                 GpuiWindow::new(cx)
-                    .frame(WindowFrame::for_window(window), body, None, theme, &strings, cx)
+                    .frame(WindowFrame::for_window(window), body, theme, &strings, cx)
                     .into_any_element()
             }
         };

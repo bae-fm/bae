@@ -33,7 +33,6 @@ fn frame(maximized: bool, cx: &mut App) -> AnyElement {
                 minimizable: true,
             },
             content,
-            None,
             theme,
             &look.strings(),
             cx,
