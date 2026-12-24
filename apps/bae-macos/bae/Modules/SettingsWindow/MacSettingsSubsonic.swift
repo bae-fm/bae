@@ -179,7 +179,7 @@ struct SubsonicSettingsContent: View {
                 fillsWidth: true,
                 placeholderRole: view.passwordSaved ? .emptyMark : .hint,
                 invalid: causes.contains(.missingPassword),
-                secret: true,
+                kind: .secret,
                 savesOnlyWhenFinished: true,
                 onCommit: { text in
                     await save {

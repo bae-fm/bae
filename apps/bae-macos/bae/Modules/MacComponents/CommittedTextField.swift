@@ -97,6 +97,15 @@ public struct CommittedTextField: View {
         case emptyMark
     }
 
+    /// What text the field takes, and how it shows it.
+    public enum Kind {
+        /// Text shown as typed, of which `filter` keeps what the field takes.
+        /// What it drops goes as it is typed.
+        case plain(filter: @MainActor (String) -> String = { $0 })
+        /// Text whose characters are shown as dots.
+        case secret
+    }
+
     let placeholder: String
     /// The stored value.
     let value: String
@@ -115,14 +124,11 @@ public struct CommittedTextField: View {
     var placeholderRole: PlaceholderRole = .hint
     /// The field holds something that cannot be kept: its edge turns red.
     var invalid = false
-    /// The typed characters are shown as dots.
-    var secret = false
+    /// How the field shows its text, and what typing leaves of it.
+    var kind: Kind = .plain()
     /// Sends what was typed only on Return, on leaving the field and on a
     /// commit request, for a value that is wrong until it is whole.
     var savesOnlyWhenFinished = false
-    /// What typing leaves of the text: a field that takes only some
-    /// characters drops the rest as they are typed.
-    var filter: @MainActor (String) -> String = { $0 }
     /// Set on surfaces that can replace the stored value while this field is
     /// focused.
     var editingCommands: EditingCommitCommands?
@@ -143,9 +149,8 @@ public struct CommittedTextField: View {
         textColor: NSColor = NSColor(Theme.textPrimary),
         placeholderRole: PlaceholderRole = .hint,
         invalid: Bool = false,
-        secret: Bool = false,
+        kind: Kind = .plain(),
         savesOnlyWhenFinished: Bool = false,
-        filter: @escaping @MainActor (String) -> String = { $0 },
         editingCommands: EditingCommitCommands? = nil,
         writes: CommittedFieldWrites? = nil,
         onCommit: @escaping @MainActor (String) async -> CommitAnswer
@@ -160,9 +165,8 @@ public struct CommittedTextField: View {
         self.textColor = textColor
         self.placeholderRole = placeholderRole
         self.invalid = invalid
-        self.secret = secret
+        self.kind = kind
         self.savesOnlyWhenFinished = savesOnlyWhenFinished
-        self.filter = filter
         self.editingCommands = editingCommands
         keptWrites = writes
         self.onCommit = onCommit
@@ -232,8 +236,7 @@ public struct CommittedTextField: View {
             .overlay {
                 CommittedTextEditor(
                     text: $draft,
-                    secret: secret,
-                    filter: filter,
+                    kind: kind,
                     focused: $focused,
                     placeholder: placeholder,
                     placeholderRole: placeholderRole,
@@ -382,8 +385,7 @@ private struct WidthUpToProposal: Layout {
 private struct CommittedTextEditor: NSViewRepresentable {
     @Binding
     var text: String
-    let secret: Bool
-    let filter: @MainActor (String) -> String
+    let kind: CommittedTextField.Kind
     @Binding
     var focused: Bool
     let placeholder: String
@@ -401,23 +403,19 @@ private struct CommittedTextEditor: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSTextField {
         let reportEditing = onEditingChange(context.coordinator)
-        let rewrite = NSTextView.rewrite(keeping: filter)
         let field: NSTextField
-        if secret {
-            let editor = SecureEditorField(onEditingChange: reportEditing)
-            editor.rewrite = rewrite
-            field = editor
-        }
-        else {
+        let cell: NSTextFieldCell
+        switch kind {
+        case .secret:
+            field = SecureEditorField(onEditingChange: reportEditing)
+            cell = InsetSecureTextFieldCell(textCell: "")
+        case .plain(let filter):
             let editor = UndimmedTextField()
             editor.onEditingChange = reportEditing
-            editor.rewrite = rewrite
+            editor.rewrite = NSTextView.rewrite(keeping: filter)
             field = editor
+            cell = InsetTextFieldCell(textCell: "")
         }
-        let cell: NSTextFieldCell =
-            secret
-            ? InsetSecureTextFieldCell(textCell: "")
-            : InsetTextFieldCell(textCell: "")
         field.useAsBoxedEditor(cell: cell)
         field.delegate = context.coordinator
         return field
@@ -540,12 +538,8 @@ private struct CommittedTextEditor: NSViewRepresentable {
 
     /// A secure field that says what `EditingTextField` says, with the typed
     /// characters shown as dots.
-    final class SecureEditorField: NSSecureTextField, EditingField,
-        NSTextViewDelegate
-    {
+    final class SecureEditorField: NSSecureTextField, EditingField {
         let onEditingChange: (Bool) -> Void
-        /// As `EditingTextField.rewrite`.
-        var rewrite: TextRewrite?
 
         init(onEditingChange: @escaping (Bool) -> Void) {
             self.onEditingChange = onEditingChange
@@ -571,19 +565,6 @@ private struct CommittedTextEditor: NSViewRepresentable {
         override func textDidEndEditing(_ notification: Notification) {
             super.textDidEndEditing(notification)
             onEditingChange(false)
-        }
-
-        func textView(
-            _ editor: NSTextView,
-            shouldChangeTextIn range: NSRange,
-            replacementString: String?
-        ) -> Bool {
-            guard let rewrite, let replacementString else { return true }
-            return editor.takesAsTyped(
-                replacementString,
-                in: range,
-                rewrittenBy: rewrite
-            )
         }
     }
 }

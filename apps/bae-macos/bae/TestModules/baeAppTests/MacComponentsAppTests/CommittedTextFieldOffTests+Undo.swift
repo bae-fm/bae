@@ -67,7 +67,7 @@ extension CommittedTextFieldOffTests {
             CommittedTextField(
                 placeholder: "Password",
                 value: value,
-                secret: true,
+                kind: .secret,
                 savesOnlyWhenFinished: true,
                 onCommit: {
                     sent.append($0)
@@ -107,7 +107,7 @@ extension CommittedTextFieldOffTests {
             CommittedTextField(
                 placeholder: "Port",
                 value: "",
-                filter: { $0.filter(\.isNumber) },
+                kind: .plain(filter: { $0.filter(\.isNumber) }),
                 onCommit: { _ in .stored }
             )
             .environment(\.debounceClock, DebounceClock(ManualClock())),

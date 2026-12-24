@@ -74,7 +74,7 @@ public struct MacPortField: View {
                 value: value,
                 fillsWidth: true,
                 invalid: invalid,
-                filter: Self.digitsOnly,
+                kind: .plain(filter: Self.digitsOnly),
                 onCommit: onCommit
             )
         case .draft(let text):
