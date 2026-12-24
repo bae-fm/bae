@@ -348,34 +348,66 @@ async fn a_member_made_admin_gets_invite_in_their_menu(_cx: &mut TestAppContext)
     bar.finish();
 }
 
-#[gpui::test]
-async fn playlists_and_history_open_the_side_pane(_cx: &mut TestAppContext) {
+// The menu of a member of a library with a cloud home has Add device…, a divider, Playlists,
+// History, a divider and Settings….
+
+/// Presses the member's menu's `line` and expects the side pane on `tab`.
+async fn opens_the_side_pane(line: &'static str, tab: SidePaneTab) {
     let mut bar = Bar::open().await;
     bar.cloud_home(true);
     bar.role(BridgeMemberRole::Member);
-    // Add device…, a divider, Playlists, History, a divider and Settings….
-    for (line, tab) in
-        [("menu-line-2", SidePaneTab::Playlists), ("menu-line-3", SidePaneTab::History)]
-    {
-        bar.press("avatar-button");
-        bar.press(line);
-        let ui = bar.ui.clone();
-        let shown = bar.layers.component.app.cx.read(|cx| ui.read(cx).side_pane());
-        assert_eq!(shown, (true, tab));
-    }
+    bar.press("avatar-button");
+    bar.press(line);
+    let ui = bar.ui.clone();
+    let shown = bar.layers.component.app.cx.read(|cx| ui.read(cx).side_pane());
+    assert_eq!(shown, (true, tab));
     bar.finish();
 }
 
 #[gpui::test]
-async fn the_menu_asks_the_window_for_its_sheets_and_settings(_cx: &mut TestAppContext) {
+async fn playlists_opens_the_side_pane(_cx: &mut TestAppContext) {
+    opens_the_side_pane("menu-line-2", SidePaneTab::Playlists).await;
+}
+
+#[gpui::test]
+async fn history_opens_the_side_pane(_cx: &mut TestAppContext) {
+    opens_the_side_pane("menu-line-3", SidePaneTab::History).await;
+}
+
+/// Presses the admin's menu's `line` and expects the window asked for `asked` alone.
+async fn asks_the_window_for(line: &'static str, asked: Asked) {
     let mut bar = Bar::open().await;
     bar.cloud_home(true);
     bar.role(BridgeMemberRole::Admin);
-    for line in ["menu-line-0", "menu-line-1", "menu-line-6"] {
-        bar.press("avatar-button");
-        bar.press(line);
-    }
-    assert_eq!(*bar.asked.borrow(), [Asked::AddDevice, Asked::Invite, Asked::Settings]);
+    bar.press("avatar-button");
+    bar.press(line);
+    assert_eq!(*bar.asked.borrow(), [asked]);
+    bar.finish();
+}
+
+#[gpui::test]
+async fn add_device_asks_the_window_to_pair_one(_cx: &mut TestAppContext) {
+    asks_the_window_for("menu-line-0", Asked::AddDevice).await;
+}
+
+#[gpui::test]
+async fn invite_asks_the_window_to_invite(_cx: &mut TestAppContext) {
+    asks_the_window_for("menu-line-1", Asked::Invite).await;
+}
+
+#[gpui::test]
+async fn settings_asks_the_window_for_its_settings(_cx: &mut TestAppContext) {
+    // Settings… follows Invite someone…, Playlists, History and the two dividers.
+    asks_the_window_for("menu-line-6", Asked::Settings).await;
+}
+
+#[gpui::test]
+async fn set_up_a_cloud_home_asks_the_window_for_the_setup(_cx: &mut TestAppContext) {
+    let mut bar = Bar::open().await;
+    bar.cloud_home(false);
+    bar.press("avatar-button");
+    bar.press("menu-line-0");
+    assert_eq!(*bar.asked.borrow(), [Asked::SetUpCloudHome]);
     bar.finish();
 }
 
