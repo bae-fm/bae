@@ -393,7 +393,9 @@ extension WorkBudgets {
         .openAutomationSettings: 171,
         .openImportSettings: 317,
         .openPlaybackSettings: 187,
-        .openSaveAsSettings: 194,
+        // The fixture's two name patterns are empty, so each name field draws
+        // an error line. SwiftUI asks each line 5 questions.
+        .openSaveAsSettings: 204,
         .openSettingsSaveFormat: 978,
         .openSubsonicSettings: 132,
         .openTransfersSettings: 118,
