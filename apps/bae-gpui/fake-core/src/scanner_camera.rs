@@ -8,6 +8,7 @@ use bae_gpui_services::{
     scanner_camera::{CameraFailure, CameraFrame, ScannerCamera},
     this_computer::ThisComputer,
 };
+use gpui::Task;
 use image::{Rgb, RgbImage};
 use qrcode::{Color, EcLevel, QrCode};
 
@@ -34,12 +35,22 @@ impl FakeScannerCamera {
         })
     }
 
-    /// A computer named "Test computer" with this camera, whose clock reads [`fake_now`].
+    /// A computer named "Test computer" with this camera, whose clock reads [`fake_now`] and whose
+    /// `wlan0` and `tailscale0` are named "Wi-Fi" and "Tailscale".
     pub fn computer(&self) -> ThisComputer {
         ThisComputer {
             name: "Test computer".into(),
             scanner_camera: self.source(),
             now: Rc::new(fake_now),
+            network_names: Rc::new(|_, _| {
+                let names = [("wlan0", "Wi-Fi"), ("tailscale0", "Tailscale")];
+                Task::ready(
+                    names
+                        .map(|(interface, name)| (interface.into(), name.into()))
+                        .into_iter()
+                        .collect(),
+                )
+            }),
         }
     }
 

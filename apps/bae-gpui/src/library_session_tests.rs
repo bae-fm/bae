@@ -212,6 +212,7 @@ async fn library_session_follows_a_profile_and_switches_in_the_same_window(
         name: "Test computer".into(),
         scanner_camera,
         now: Rc::new(std::time::SystemTime::now),
+        network_names: Rc::new(|_, _| gpui::Task::ready(Default::default())),
     };
     let restore = GpuiRestorePreference::open(settings.path());
     root.update(cx, |root, cx| {

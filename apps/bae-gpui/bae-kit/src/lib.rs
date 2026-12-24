@@ -103,11 +103,11 @@ pub use bae_bridge_settings::{
     bridge_save_codec_extension, BridgeAlbumHeadDetail, BridgeConfig, BridgeDiscogsTokenStatus,
     BridgeHistorySharing, BridgeLibraryMember, BridgeLookupCatalogSetting, BridgeLoudness,
     BridgeMcpConfig, BridgeMember, BridgeMemberAccess, BridgeMemberRole, BridgeMembersView,
-    BridgeNamePatternError, BridgeProfile, BridgeRatingTarget, BridgeRecordedStorage,
-    BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveExtras, BridgeSaveFilenamePattern,
-    BridgeSaveFilenameValue, BridgeSaveFolderPattern, BridgeSaveFolderValue, BridgeSaveNameNote,
-    BridgeSavePreset, BridgeSaving, BridgeSettings, BridgeSourceAvailability, BridgeSubsonicConfig,
-    BridgeSubsonicNetwork, MembersViewSubscription,
+    BridgeNamePatternError, BridgeNetworkChoice, BridgeProfile, BridgeRatingTarget,
+    BridgeRecordedStorage, BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveExtras,
+    BridgeSaveFilenamePattern, BridgeSaveFilenameValue, BridgeSaveFolderPattern,
+    BridgeSaveFolderValue, BridgeSaveNameNote, BridgeSavePreset, BridgeSaving, BridgeSettings,
+    BridgeSourceAvailability, BridgeSubsonicConfig, BridgeSubsonicNetwork, MembersViewSubscription,
 };
 pub use bae_bridge_shared::bridge_clock;
 pub use bae_bridge_shared::from_app::{entered_name_is_blank, path as path_from_bytes, path_bytes};
@@ -344,7 +344,8 @@ pub use bae_bridge_settings::{
     BridgeFormerDevice, BridgeInvite, BridgeInviteAccess, BridgeInviteEntry, BridgeInviteLifetime,
     BridgeInviteProgress, BridgeInviteScreenHold, BridgeInviteShown, BridgeJoinRequest,
     BridgeMemberRoleChange, BridgeProviderSignOut, BridgeRatedItems, BridgeRatingSystem,
-    BridgeRatingSystems, BridgeRefusedInvite, BridgeServerError, BridgeServerStatus, BridgeSubsonicView,
+    BridgeRatingSystems, BridgeRefusedInvite, BridgeServedAddress, BridgeServerError,
+    BridgeServerStatus, BridgeSubsonicView,
 };
 
 mod setup_line;

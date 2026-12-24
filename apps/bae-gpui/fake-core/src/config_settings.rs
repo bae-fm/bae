@@ -144,9 +144,9 @@ impl FakeConfigSettings {
         self.servers.answer_subsonic_password(status);
     }
 
-    pub async fn set_subsonic_password(&self, _password: String) -> Result<(), BridgeError> {
+    pub async fn set_subsonic_password(&self, password: String) -> Result<(), BridgeError> {
         self.line
-            .write("set_subsonic_password", "", || {
+            .write("set_subsonic_password", &password, || {
                 self.edit_result.clone()?;
                 let answer =
                     self.servers.password_answer.lock().unwrap().clone().ok_or_else(|| {

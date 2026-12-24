@@ -22,6 +22,7 @@ use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
     desktop_services::DesktopServices,
     file_manager::open_in_file_manager,
+    network_names::ReadNetworkNames,
     settings_navigation::{SettingsNavigation, SettingsPage},
     subsonic_store::SubsonicStore,
     ui_store::UiStore,
@@ -45,6 +46,7 @@ use crate::{
     settings_sidebar::page_title,
     settings_sidebar_view::SettingsSidebarView,
     settings_storage::GpuiSettingsStorage,
+    settings_subsonic::GpuiSettingsSubsonic,
     settings_transfers::GpuiSettingsTransfers,
     GpuiPageHeading, GpuiSettingsSidebar,
 };
@@ -52,19 +54,35 @@ use crate::{
 /// What the panes of bae's two servers call and read.
 pub struct ServerPaneStores<H: DesktopServices> {
     automation: Arc<H::Automation>,
+    subsonic: Arc<H::SubsonicServer>,
+    /// What the Subsonic server is doing, which the pane list shows too.
+    subsonic_store: Entity<SubsonicStore>,
+    network_names: ReadNetworkNames,
     /// Hears a retry of a read that has stopped.
     reporter: Arc<dyn BugReporter>,
 }
 
 impl<H: DesktopServices> ServerPaneStores<H> {
-    pub fn new(automation: Arc<H::Automation>, reporter: Arc<dyn BugReporter>) -> Self {
-        Self { automation, reporter }
+    pub fn new(
+        automation: Arc<H::Automation>,
+        subsonic: Arc<H::SubsonicServer>,
+        subsonic_store: Entity<SubsonicStore>,
+        network_names: ReadNetworkNames,
+        reporter: Arc<dyn BugReporter>,
+    ) -> Self {
+        Self { automation, subsonic, subsonic_store, network_names, reporter }
     }
 }
 
 impl<H: DesktopServices> Clone for ServerPaneStores<H> {
     fn clone(&self) -> Self {
-        Self { automation: self.automation.clone(), reporter: self.reporter.clone() }
+        Self {
+            automation: self.automation.clone(),
+            subsonic: self.subsonic.clone(),
+            subsonic_store: self.subsonic_store.clone(),
+            network_names: self.network_names.clone(),
+            reporter: self.reporter.clone(),
+        }
     }
 }
 
@@ -149,6 +167,19 @@ fn pane_maker<H: DesktopServices + LibraryCalls>(
             });
             Some(Pane::Titled(pane.into()))
         }
+        SettingsPage::Subsonic => {
+            let pane = cx.new(|cx| {
+                GpuiSettingsSubsonic::new(
+                    parts.clone(),
+                    servers.subsonic.clone(),
+                    servers.subsonic_store.clone(),
+                    servers.network_names.clone(),
+                    window,
+                    cx,
+                )
+            });
+            Some(Pane::Titled(pane.into()))
+        }
         SettingsPage::Transfers => {
             let pane = cx.new(|cx| {
                 GpuiSettingsTransfers::new(
@@ -172,9 +203,7 @@ fn pane_maker<H: DesktopServices + LibraryCalls>(
             let logo = pane.read(cx).logo();
             Some(Pane::UnderLogo(pane.into(), logo.into()))
         }
-        SettingsPage::Import
-        | SettingsPage::SaveAs
-        | SettingsPage::Subsonic => None,
+        SettingsPage::Import | SettingsPage::SaveAs => None,
     })
 }
 
@@ -250,7 +279,6 @@ impl GpuiSettingsWindow {
         report: ReportFailure,
         unanswered: UnansweredCount,
         navigation: Entity<SettingsNavigation>,
-        subsonic: Entity<SubsonicStore>,
         restore: Entity<GpuiRestorePreference>,
         build: BuildStamp,
         servers: ServerPaneStores<H>,
@@ -276,7 +304,7 @@ impl GpuiSettingsWindow {
                 strings.clone(),
                 theme.clone(),
                 navigation.clone(),
-                subsonic,
+                servers.subsonic_store.clone(),
                 cx,
             )
         });

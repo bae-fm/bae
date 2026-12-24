@@ -198,6 +198,14 @@ gpui.settings.playback.receivers-looking
 gpui.settings.storage
 gpui.settings.storage.delete-from-before-reset
 gpui.settings.storage.from-before-reset
+gpui.settings.subsonic.every-network
+gpui.settings.subsonic.network-gone
+gpui.settings.subsonic.network-menu
+gpui.settings.subsonic.no-sign-in
+gpui.settings.subsonic.off
+gpui.settings.subsonic.port-taken
+gpui.settings.subsonic.running
+gpui.settings.subsonic.start-failed
 gpui.settings.transfers
 gpui.settings.transfers.uploads-paused
 gpui.storage.move-to-cloud

@@ -32,6 +32,7 @@ mod settings_playback;
 mod settings_sidebar;
 mod settings_sidebar_view;
 mod settings_storage;
+mod settings_subsonic;
 mod settings_transfers;
 mod settings_window;
 mod start_failed_notice;

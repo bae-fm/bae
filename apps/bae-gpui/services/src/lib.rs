@@ -37,6 +37,7 @@ pub mod library_name_store;
 pub mod library_removal_confirmation;
 pub mod lightbox_place;
 pub mod load_error;
+pub mod network_names;
 pub mod now_playing_navigation_action;
 pub mod oauth_linking;
 pub mod output_store;
@@ -44,6 +45,8 @@ pub mod outputs;
 pub mod picked_tracks;
 #[cfg(target_os = "linux")]
 mod portal_owner;
+#[cfg(all(test, target_os = "linux"))]
+mod private_bus;
 pub mod qr_code_decoder;
 pub mod rating_systems_store;
 pub mod scanner_camera;

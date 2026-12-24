@@ -1,8 +1,4 @@
-use std::{
-    collections::HashMap,
-    io::{BufRead, BufReader},
-    process::{Child, Command, Stdio},
-};
+use std::collections::HashMap;
 
 use ashpd::{
     desktop::settings::Namespace,
@@ -10,36 +6,10 @@ use ashpd::{
 };
 
 use super::*;
+use crate::private_bus::PrivateBus;
 
 const PORTAL_NAME: &str = "org.freedesktop.portal.Desktop";
 const PORTAL_PATH: &str = "/org/freedesktop/portal/desktop";
-
-struct SessionBus(Child);
-
-impl SessionBus {
-    fn start() -> (Self, String) {
-        let mut bus = Self(
-            Command::new("dbus-daemon")
-                .args(["--session", "--nofork", "--print-address=1"])
-                .stdout(Stdio::piped())
-                .spawn()
-                .expect("start the private session bus"),
-        );
-        let mut address = String::new();
-        BufReader::new(bus.0.stdout.take().unwrap()).read_line(&mut address).unwrap();
-        assert!(!address.trim().is_empty(), "the private bus must report its address");
-        (bus, address.trim().to_owned())
-    }
-}
-
-impl Drop for SessionBus {
-    fn drop(&mut self) {
-        if self.0.try_wait().expect("check the private session bus").is_none() {
-            self.0.kill().expect("stop the private session bus");
-            self.0.wait().expect("reap the private session bus");
-        }
-    }
-}
 
 struct Portal {
     gnome_animations: bool,
@@ -79,7 +49,7 @@ impl Portal {
 
 #[test]
 fn portal_prefers_standard_motion_and_watches_changes() {
-    let (_bus, address) = SessionBus::start();
+    let (_bus, address) = PrivateBus::start();
     zbus::block_on(async {
         let server = Builder::address(address.as_str())
             .name(PORTAL_NAME)

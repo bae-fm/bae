@@ -41,6 +41,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             self.alert.clone(),
             self.bundled_fonts,
             services.build,
+            services.computer.network_names.clone(),
             window,
             cx,
         );

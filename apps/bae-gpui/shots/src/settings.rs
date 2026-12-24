@@ -7,6 +7,7 @@ mod devices;
 mod library;
 mod playback;
 mod storage;
+mod subsonic;
 mod transfers;
 
 use bae_gpui_app_host::FakeApp;
@@ -25,6 +26,7 @@ pub(super) const SCENES: &[&[Scene<Draw>]] = &[
     &library::SCENES,
     &playback::SCENES,
     &storage::SCENES,
+    &subsonic::SCENES,
     &transfers::SCENES,
 ];
 

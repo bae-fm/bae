@@ -76,6 +76,7 @@ fn native_app_child() {
                     name: "Test computer".into(),
                     scanner_camera: std::rc::Rc::new(|| panic!("the launch test scans no code")),
                     now: std::rc::Rc::new(std::time::SystemTime::now),
+                    network_names: std::rc::Rc::new(|_, _| gpui::Task::ready(Default::default())),
                 },
                 build,
                 FirstRequest::Discover,

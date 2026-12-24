@@ -12,11 +12,11 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{BaeHost, HostStartError, LaunchProblems};
 use bae_gpui_services::{
-    oauth_linking::OAuthLinking, scanner_camera::system_camera, this_computer::ThisComputer,
-    user_defaults_codable::BrowseSortPreferences,
+    network_names::NetworkNames, oauth_linking::OAuthLinking, scanner_camera::system_camera,
+    this_computer::ThisComputer, user_defaults_codable::BrowseSortPreferences,
 };
 use bae_gpui_settings_window::BuildStamp;
-use gpui::{App, BackgroundExecutor, Task};
+use gpui::{App, AppContext, BackgroundExecutor, Task};
 
 use crate::{diagnostics::log_failure, library_lifecycle::HostServices};
 
@@ -112,6 +112,9 @@ impl ApplicationServices {
                         name: gethostname::gethostname().to_string_lossy().into_owned(),
                         scanner_camera: Rc::new(system_camera),
                         now: Rc::new(std::time::SystemTime::now),
+                        network_names: Rc::new(|interfaces, cx| {
+                            cx.background_spawn(NetworkNames::read(interfaces))
+                        }),
                     },
                     self.build,
                     cx,

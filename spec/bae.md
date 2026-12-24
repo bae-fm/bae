@@ -8506,7 +8506,11 @@ connects to his laptop, lists the artists, opens an album and plays it.
   none to translate them into, and clients act on the code.
 - **Where it listens.** On this machine only by default. Available on
   offers this machine only, each network the machine is on (Wi-Fi, a VPN),
-  by name and address, or every network. A network is kept as that network,
+  by name and address, or every network. On Windows a network's name is its
+  adapter's, as Windows shows it; on Linux it is the name of the connection
+  NetworkManager has up on it, else the interface's own name (`wlan0`). bae
+  reads the names again when the list of networks changes.
+  A network is kept as that network,
   not its address, so the server follows it to a new address, stops when it
   has none and starts when it has one again. A network with no address is
   offered only while it is the one chosen, marked not connected. The default
@@ -8530,9 +8534,14 @@ connects to his laptop, lists the artists, opens an album and plays it.
   The switch stays on, and bae starts the server as soon as it can.
   While another program holds the port, bae tries it again every second, so
   the server starts when that program lets go, with no change to a setting.
-  Each field saves on its own when the person presses Return or leaves it; a
-  port or network change restarts the server at its new address, and a
-  username or password change applies to the next sign-in.
+  Each field saves on its own when the person presses Return or leaves it, and
+  the port and the username also after a pause in typing. The password field
+  waits for Return or for the person to leave it, since half a password is a
+  wrong one. A saved password shows as dots, bae does not read it back, and its
+  field is empty again after a save. On Windows
+  and Linux bae stores the password in the system keyring. A port or network
+  change restarts the server at its new address, and a username or password
+  change applies to the next sign-in.
   While Subsonic is on but the server is stopped, Settings indicates the
   problem for Subsonic. An entry under *Needs attention* in Activity opens
   Subsonic settings. Both distinguish a server that could not start because

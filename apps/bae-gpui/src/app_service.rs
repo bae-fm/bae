@@ -28,6 +28,7 @@ use bae_gpui_services::{
     import_folder_entry::{ImportFolderEntry, OpenTarget},
     import_store::ImportStore,
     library_name_store::LibraryNameStore,
+    network_names::ReadNetworkNames,
     output_store::OutputStore,
     rating_systems_store::RatingSystemsStore,
     settings_navigation::SettingsNavigation,
@@ -66,6 +67,7 @@ pub(super) struct AppService<H: DesktopServices> {
     /// What this device keeps for the library, which the Settings window shows.
     device_storage: Entity<DeviceStorageStore>,
     automation_calls: Arc<H::Automation>,
+    subsonic_calls: Arc<H::SubsonicServer>,
     reporter: Arc<dyn BugReporter>,
     unanswered: UnansweredCount,
     discogs_check: Task<()>,
@@ -233,6 +235,7 @@ impl<H: DesktopServices> AppService<H> {
             })
         };
         let automation_calls = shared.handle().automation();
+        let subsonic_calls = shared.handle().subsonic();
         Self {
             shared,
             library,
@@ -249,6 +252,7 @@ impl<H: DesktopServices> AppService<H> {
             rating_calls,
             device_storage,
             automation_calls,
+            subsonic_calls,
             reporter,
             unanswered,
             discogs_check,
@@ -465,6 +469,7 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
         alert: Entity<AppErrorAlert>,
         bundled_fonts: bool,
         build: BuildStamp,
+        network_names: ReadNetworkNames,
         window: &mut Window,
         cx: &mut App,
     ) -> Entity<GpuiSettingsWindow> {
@@ -475,7 +480,13 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
             self.rating_systems.clone(),
             self.rating_calls.clone(),
         );
-        let servers = ServerPaneStores::new(self.automation_calls.clone(), self.reporter.clone());
+        let servers = ServerPaneStores::new(
+            self.automation_calls.clone(),
+            self.subsonic_calls.clone(),
+            subsonic,
+            network_names,
+            self.reporter.clone(),
+        );
         cx.new(|cx| {
             GpuiSettingsWindow::new(
                 &self.shared,
@@ -490,7 +501,6 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
                 Rc::new(report),
                 self.unanswered.clone(),
                 self.settings_navigation.clone(),
-                subsonic,
                 restore,
                 build,
                 servers,

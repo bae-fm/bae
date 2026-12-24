@@ -1,7 +1,10 @@
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeErrorCategory, BridgeMcpConfig, BridgeServerError, BridgeServerStatus,
+    BridgeError, BridgeErrorCategory, BridgeMcpConfig, BridgeNetworkChoice, BridgeNotRunningTone,
+    BridgeServedAddress, BridgeServerError, BridgeServerStatus, BridgeSubsonicNetwork,
+    BridgeSubsonicNotRunning, BridgeSubsonicStatus, BridgeSubsonicView,
 };
 use bae_gpui_bae_kit_views::shot_elements::Role;
+use bae_gpui_components::CommittedTextField;
 use bae_gpui_fake_core::FakeLibrary;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{Modifiers, Pixels, Point, TestAppContext};
@@ -291,5 +294,313 @@ async fn turning_the_switch_leaves_the_token_rotating(_cx: &mut TestAppContext) 
     let copied = settings.app.cx.read_from_clipboard().and_then(|item| item.text());
     assert_eq!(copied.as_deref(), Some("fixture-generated-token"));
     assert!(switch_is_on(&mut settings));
+    settings.finish();
+}
+
+const SUBSONIC_ADDRESS: &str = "http://localhost:4533";
+
+fn view(status: BridgeSubsonicStatus, networks: &[(&str, Option<&str>)]) -> BridgeSubsonicView {
+    let networks = networks
+        .iter()
+        .map(|(interface, address)| BridgeNetworkChoice {
+            interface: (*interface).into(),
+            address: address.map(str::to_owned),
+        })
+        .collect();
+    BridgeSubsonicView { status, networks, password_saved: false }
+}
+
+fn not_running(causes: Vec<BridgeSubsonicNotRunning>) -> BridgeSubsonicStatus {
+    BridgeSubsonicStatus::NotRunning { causes, tone: BridgeNotRunningTone::Warning }
+}
+
+/// A library whose Subsonic server is on, whose username is "listener" and which says `view`.
+fn subsonic_on(view: BridgeSubsonicView) -> FakeLibrary {
+    let mut library = FakeLibrary::new("library-1");
+    let config = library.config.as_mut().expect("the fake library has a config");
+    config.subsonic.enabled = true;
+    config.subsonic.username = "listener".into();
+    library.servers.publish_subsonic(view);
+    library
+}
+
+/// The Settings window of `library` on its Subsonic pane.
+async fn open_subsonic(library: FakeLibrary) -> Settings {
+    let mut settings = Settings::open(library).await;
+    settings.window.click("settings-pane-7");
+    settings.app.settle().expect("the Subsonic pane opens");
+    settings
+}
+
+/// Makes the window the one the person works in, whose fields hear that they were left.
+fn activate(settings: &mut Settings) {
+    settings.window.visual.update(|window, _| window.activate_window());
+    settings.app.settle().expect("the window is active");
+}
+
+/// Replaces what `field` holds by `text`, as typed at the keyboard.
+fn type_into(settings: &mut Settings, field: &'static str, text: &str) {
+    settings.window.click(field);
+    settings.window.shortcut("ctrl-a");
+    settings.window.type_text(text);
+    settings.app.cx.run_until_parked();
+}
+
+fn field_value(settings: &mut Settings, role: &str, label: &str) -> String {
+    settings.node(role, label)["aria"]["value"].as_str().unwrap_or_default().to_owned()
+}
+
+/// What each field the window paints shows while it is empty.
+fn placeholders(settings: &mut Settings) -> Vec<String> {
+    let painted = settings.window.painted_semantics().into_iter();
+    painted.filter_map(|(semantics, _)| semantics.placeholder).collect()
+}
+
+fn painted_count(settings: &mut Settings, text: &str) -> usize {
+    settings.texts().iter().filter(|painted| *painted == text).count()
+}
+
+#[gpui::test]
+async fn enabling_subsonic_without_credentials_shows_offline(_cx: &mut TestAppContext) {
+    let mut settings = open_subsonic(FakeLibrary::new("library-1")).await;
+    let servers = settings.app.host.libraries[0].servers.clone();
+
+    let budget = WorkBudget::discrete("enabling_subsonic_without_credentials_shows_offline")
+        .allow_draws(4, "the press, the release, the new config and what the server says");
+    let Settings { app, window, .. } = &mut settings;
+    app.counted(budget, |app| {
+        window.click("settings-subsonic-enabled");
+        app.settle().expect("the switch is saved");
+        let causes = vec![
+            BridgeSubsonicNotRunning::MissingUsername,
+            BridgeSubsonicNotRunning::MissingPassword,
+        ];
+        servers.publish_subsonic(view(not_running(causes), &[]));
+    });
+
+    assert_eq!(settings.writes("set_subsonic_enabled"), ["true"]);
+    assert!(shows(&mut settings, "Not running"));
+    assert!(shows(&mut settings, "Offline"));
+    assert_eq!(painted_count(&mut settings, "Required to start the server"), 2);
+    let switch = settings.node("Switch", "Subsonic server");
+    assert_eq!(switch["aria"]["toggled"], "True");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn choosing_every_network_shows_the_new_network(_cx: &mut TestAppContext) {
+    let mut settings = open_subsonic(FakeLibrary::new("library-1")).await;
+    assert!(shows(&mut settings, "This computer only"));
+    settings.window.click("settings-subsonic-network");
+    settings.app.settle().expect("the menu opens");
+    let every = painted_center(&mut settings, "Every network");
+
+    let budget = WorkBudget::discrete("choosing_every_network_shows_the_new_network")
+        .allow_draws(4, "the press, the release, the new config and the write's answer")
+        .allow_renders("SettingsSidebarView", 0, "the sidebar shows none of this");
+    settings.interaction(budget, |window| window.visual.simulate_click(every, Modifiers::none()));
+
+    assert_eq!(settings.writes("set_subsonic_network"), ["Every"]);
+    assert_eq!(asked(&settings, "subscribe_subsonic"), 1);
+    assert!(shows(&mut settings, "Every network"));
+    assert!(!shows(&mut settings, "This computer only"));
+    settings.finish();
+}
+
+/// The middle of the first place that paints `text`.
+fn painted_center(settings: &mut Settings, text: &str) -> Point<Pixels> {
+    let painted = settings.window.painted_texts();
+    let found = painted.iter().find(|(painted, _)| painted == text);
+    found.unwrap_or_else(|| panic!("nothing says {text}: {painted:?}")).1.center()
+}
+
+#[gpui::test]
+async fn submitting_subsonic_port_shows_the_new_port(_cx: &mut TestAppContext) {
+    let mut settings = open_subsonic(FakeLibrary::new("library-1")).await;
+    type_into(&mut settings, "settings-subsonic-port", "4540");
+
+    let budget = WorkBudget::discrete("submitting_subsonic_port_shows_the_new_port")
+        .allow_draws(3, "the key, the new config and the write's answer")
+        .allow_renders("SettingsSidebarView", 0, "the sidebar shows none of this");
+    settings.interaction(budget, |window| window.shortcut("enter"));
+
+    assert_eq!(settings.writes("set_subsonic_port"), ["4540"]);
+    assert_eq!(field_value(&mut settings, "TextInput", "Port"), "4540");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn submitting_username_shows_the_new_name(_cx: &mut TestAppContext) {
+    let mut settings = open_subsonic(FakeLibrary::new("library-1")).await;
+    type_into(&mut settings, "settings-subsonic-username", "listener");
+
+    let budget = WorkBudget::discrete("submitting_username_shows_the_new_name")
+        .allow_draws(3, "the key, the new config and the write's answer")
+        .allow_renders("SettingsSidebarView", 0, "the sidebar shows none of this");
+    settings.interaction(budget, |window| window.shortcut("enter"));
+
+    assert_eq!(settings.writes("set_subsonic_username"), ["listener"]);
+    assert_eq!(field_value(&mut settings, "TextInput", "Username"), "listener");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn leaving_the_username_field_saves_it(_cx: &mut TestAppContext) {
+    let mut settings = open_subsonic(FakeLibrary::new("library-1")).await;
+    activate(&mut settings);
+    type_into(&mut settings, "settings-subsonic-username", "listener");
+
+    let budget = WorkBudget::discrete("leaving_the_username_field_saves_it")
+        .allow_draws(3, "the key, the new config and the write's answer")
+        .allow_renders("SettingsSidebarView", 0, "the sidebar shows none of this");
+    settings.interaction(budget, |window| window.shortcut("tab"));
+
+    assert_eq!(settings.writes("set_subsonic_username"), ["listener"]);
+    assert_eq!(field_value(&mut settings, "TextInput", "Username"), "listener");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn submitting_password_shows_the_saved_marker(_cx: &mut TestAppContext) {
+    let network = [("wlan0", Some("192.0.2.25"))];
+    let library = subsonic_on(view(BridgeSubsonicStatus::Off, &network));
+    library.servers.answer_subsonic_password(BridgeSubsonicView {
+        password_saved: true,
+        ..view(BridgeSubsonicStatus::Off, &network)
+    });
+    let mut settings = open_subsonic(library).await;
+    activate(&mut settings);
+    type_into(&mut settings, "settings-subsonic-password", "fixture-password");
+
+    let budget = WorkBudget::discrete("submitting_password_shows_the_saved_marker")
+        .allow_draws(3, "the key, what the server says and the emptied field");
+    settings.interaction(budget, |window| window.shortcut("enter"));
+
+    assert_eq!(settings.writes("set_subsonic_password"), ["fixture-password"]);
+    assert_eq!(field_value(&mut settings, "PasswordInput", "Password"), "");
+    // The dots stand for the saved password once the field is left.
+    settings.window.shortcut("tab");
+    settings.app.settle().expect("the focus moves");
+    // The port's field has none, and the empty username field shows its name.
+    assert_eq!(placeholders(&mut settings), ["", "Username", "••••••••"]);
+    settings.finish();
+}
+
+#[gpui::test]
+async fn a_half_typed_password_is_not_saved(_cx: &mut TestAppContext) {
+    let mut settings = open_subsonic(FakeLibrary::new("library-1")).await;
+    type_into(&mut settings, "settings-subsonic-password", "fixture-pass");
+
+    settings.app.cx.executor().advance_clock(CommittedTextField::DELAY);
+    settings.app.settle().expect("the pause passes");
+
+    assert!(settings.writes("set_subsonic_password").is_empty());
+    settings.finish();
+}
+
+#[gpui::test]
+async fn leaving_the_pane_saves_the_typed_username(_cx: &mut TestAppContext) {
+    let mut settings = open_subsonic(FakeLibrary::new("library-1")).await;
+    activate(&mut settings);
+    type_into(&mut settings, "settings-subsonic-username", "listener");
+
+    settings.window.click("settings-pane-0");
+    settings.app.settle().expect("the Appearance pane opens");
+
+    assert_eq!(settings.writes("set_subsonic_username"), ["listener"]);
+    settings.finish();
+}
+
+#[gpui::test]
+async fn copying_the_address_uses_the_visible_url(_cx: &mut TestAppContext) {
+    let address = BridgeServedAddress { url: SUBSONIC_ADDRESS.into(), interface: None };
+    let running = BridgeSubsonicStatus::Running { addresses: vec![address] };
+    let mut settings = open_subsonic(subsonic_on(view(running, &[]))).await;
+    assert!(shows(&mut settings, SUBSONIC_ADDRESS));
+    let copy = button(&mut settings, "Copy");
+
+    let budget = WorkBudget::discrete("copying_the_address_uses_the_visible_url").allow_renders(
+        "SettingsSidebarView",
+        0,
+        "the sidebar shows none of this",
+    );
+    settings.interaction(budget, |window| window.visual.simulate_click(copy, Modifiers::none()));
+
+    let copied = settings.app.cx.read_from_clipboard().and_then(|item| item.text());
+    assert_eq!(copied.as_deref(), Some(SUBSONIC_ADDRESS));
+    settings.finish();
+}
+
+#[gpui::test]
+async fn retry_sends_the_saved_subsonic_switch_again(_cx: &mut TestAppContext) {
+    let causes = vec![BridgeSubsonicNotRunning::Failed { detail: "Permission denied".into() }];
+    let mut settings = open_subsonic(subsonic_on(view(not_running(causes), &[]))).await;
+    assert!(shows(&mut settings, "Start failed"));
+
+    press(&mut settings, "Retry");
+    settings.app.settle().expect("the retry returns");
+
+    assert_eq!(settings.writes("set_subsonic_enabled"), ["true"]);
+    settings.finish();
+}
+
+#[gpui::test]
+async fn a_network_with_no_name_shows_its_interface(_cx: &mut TestAppContext) {
+    let network = [("enp3s0", Some("192.0.2.25"))];
+    let mut library = subsonic_on(view(BridgeSubsonicStatus::Off, &network));
+    let config = library.config.as_mut().expect("the fake library has a config");
+    config.subsonic.network = BridgeSubsonicNetwork::Interface { interface: "enp3s0".into() };
+    let mut settings = open_subsonic(library).await;
+    assert!(shows(&mut settings, "enp3s0"));
+
+    settings.window.click("settings-subsonic-network");
+    settings.app.settle().expect("the menu opens");
+
+    assert!(shows(&mut settings, "enp3s0 · 192.0.2.25"));
+    settings.finish();
+}
+
+#[gpui::test]
+async fn a_disconnected_network_says_so_in_the_menu(_cx: &mut TestAppContext) {
+    let causes = vec![BridgeSubsonicNotRunning::NetworkGone { interface: "wlan0".into() }];
+    let networks = [("wlan0", None), ("tailscale0", Some("100.64.0.3"))];
+    let mut library = subsonic_on(view(not_running(causes), &networks));
+    let config = library.config.as_mut().expect("the fake library has a config");
+    config.subsonic.network = BridgeSubsonicNetwork::Interface { interface: "wlan0".into() };
+    let mut settings = open_subsonic(library).await;
+    assert!(shows(&mut settings, "Not running: Wi-Fi is not connected"));
+
+    settings.window.click("settings-subsonic-network");
+    settings.app.settle().expect("the menu opens");
+
+    assert!(shows(&mut settings, "Wi-Fi · not connected"));
+    assert!(shows(&mut settings, "Tailscale · 100.64.0.3"));
+    settings.finish();
+}
+
+/// The name of the control that has the focus.
+fn focused(settings: &mut Settings) -> String {
+    settings.app.cx.run_until_parked();
+    let tree = settings.window.tree();
+    let focused = tree["gpui_focus"].as_str().expect("a control has the focus");
+    tree["nodes"][focused]["aria"]["label"].as_str().unwrap_or_default().to_owned()
+}
+
+#[gpui::test]
+async fn tab_moves_through_the_subsonic_controls_in_order(_cx: &mut TestAppContext) {
+    let mut settings = open_subsonic(FakeLibrary::new("library-1")).await;
+    activate(&mut settings);
+    settings.read_aloud();
+    settings.window.click("settings-subsonic-port");
+
+    let mut order = vec![focused(&mut settings)];
+    for keys in ["tab", "tab", "shift-tab", "shift-tab", "shift-tab", "shift-tab"] {
+        settings.window.shortcut(keys);
+        order.push(focused(&mut settings));
+    }
+
+    let expected =
+        ["Port", "Username", "Password", "Username", "Port", "Available on", "Subsonic server"];
+    assert_eq!(order, expected);
     settings.finish();
 }

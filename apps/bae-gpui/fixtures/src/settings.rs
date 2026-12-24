@@ -7,6 +7,7 @@ pub mod devices;
 pub mod library;
 pub mod playback;
 pub mod storage;
+pub mod subsonic;
 pub mod transfers;
 
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};

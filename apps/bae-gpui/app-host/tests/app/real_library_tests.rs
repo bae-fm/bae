@@ -50,6 +50,7 @@ async fn open_app(
                     panic!("no test of a real library scans a code")
                 }),
                 now: std::rc::Rc::new(std::time::SystemTime::now),
+                network_names: std::rc::Rc::new(|_, _| gpui::Task::ready(Default::default())),
             },
             BuildStamp { version: "0.0-dev", revision: None },
             FirstRequest::Discover,
