@@ -78,6 +78,14 @@ pub struct PresentedSheet {
     pub request: SheetRequest,
 }
 
+/// A document of a release or a folder, such as a rip log, that the viewer shows over the window
+/// and its sheets.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OpenDocument {
+    pub name: String,
+    pub text: String,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ImportFilters {
     pub tab: BridgeTriageTab,
@@ -120,6 +128,9 @@ pub struct UiStore {
     import_folder_picker: bool,
     discogs_notice_dismissed: bool,
     sheets: Vec<PresentedSheet>,
+    document: Option<OpenDocument>,
+    /// The read of the document asked for last. Replacing it ends the read it held.
+    document_read: Task<()>,
     alert: Entity<AppErrorAlert>,
     next_presentation: u64,
 }
@@ -146,6 +157,8 @@ impl UiStore {
             import_folder_picker: false,
             discogs_notice_dismissed: false,
             sheets: Vec::new(),
+            document: None,
+            document_read: Task::ready(()),
             alert,
             next_presentation: 0,
         }
@@ -448,6 +461,54 @@ impl UiStore {
             self.sheets.truncate(level);
             cx.notify();
         }
+    }
+
+    pub fn document(&self) -> Option<&OpenDocument> {
+        self.document.as_ref()
+    }
+
+    /// Reads the document `name` with `read` and shows it. A later call replaces the read, so the
+    /// document asked for last is the one that shows. A failed read shows in `window`, naming the
+    /// file.
+    pub fn open_document(
+        &mut self,
+        window: WindowId,
+        name: String,
+        read: impl Future<Output = Result<String, BridgeError>> + 'static,
+        unanswered: &UnansweredCount,
+        strings: Entity<Strings>,
+        cx: &mut Context<Self>,
+    ) {
+        let mut command = unanswered.command();
+        self.document_read = cx.spawn(async move |ui, cx| {
+            let answer = command.run(read).await;
+            ui.update(cx, |ui, cx| match answer {
+                Ok(text) => {
+                    ui.document = Some(OpenDocument { name, text });
+                    cx.notify();
+                }
+                Err(error) => {
+                    let strings = strings.read(cx);
+                    let failure = error.display_error(strings).map(|failure| {
+                        failure.rewording(|line| {
+                            let name = name.as_str();
+                            text!(strings, Localizable, "Could not read %@: %@", name, line)
+                                .into_owned()
+                        })
+                    });
+                    if let Some(failure) = failure {
+                        ui.show_error(window, failure, None, cx);
+                    }
+                }
+            })
+            .expect("the store holds the task that reads");
+            drop(command);
+        });
+    }
+
+    pub fn dismiss_document(&mut self, cx: &mut Context<Self>) {
+        self.document = None;
+        cx.notify();
     }
 
     pub fn show_error(

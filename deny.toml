@@ -328,8 +328,10 @@ deny = [
     ] },
     { crate = "bae-gpui-document-viewer", wrappers = [
         "bae-gpui",
+        "bae-gpui-app-host", # Hosted document viewer tests.
     ] },
     { crate = "bae-gpui-components", wrappers = [
+        "bae-gpui-document-viewer",
         "bae-gpui-album-tracks",
         "bae-gpui-picture-gallery",
         "bae-gpui-storage-cells",

@@ -21,6 +21,7 @@ mod identifier_column;
 mod identify_bar;
 mod import_destination;
 mod import_folder_line;
+mod import_images;
 mod import_mapping_actions;
 mod import_mapping_flow;
 mod import_progress;
@@ -89,6 +90,7 @@ pub use identify_bar::{
 };
 pub use import_destination::GpuiImportDestination;
 pub use import_folder_line::{GpuiImportFolderLine, ReportFileManagerError, ShowFolder};
+pub use import_images::{GpuiImportImages, ImportImageList, OpenCover, PictureDrag};
 pub use import_mapping_actions::{ImportMappingActions, OpenFile, SheetCaptionActions};
 pub use import_mapping_flow::{
     ImportMappingFlow, ImportMappingServices, OpenDocumentOfCandidate, OpenImagesOfCandidate,

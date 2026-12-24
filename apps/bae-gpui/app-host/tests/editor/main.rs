@@ -2,4 +2,4 @@
 
 mod editor;
 
-use bae_gpui_app_host::{component_window, test_strings, FakeApp};
+use bae_gpui_app_host::{component_window, pictures, test_strings, FakeApp};

@@ -92,6 +92,8 @@ mod gpui_import_empty_state;
 #[cfg(target_os = "linux")]
 mod gpui_import_filter_row;
 #[cfg(target_os = "linux")]
+mod gpui_import_images;
+#[cfg(target_os = "linux")]
 mod gpui_import_queued_line;
 #[cfg(target_os = "linux")]
 mod gpui_import_release_summary;
@@ -389,6 +391,7 @@ mod scenes {
             &super::gpui_identifier_chip::SCENES,
             &super::gpui_release_fields::SCENES,
             &super::gpui_import_queued_line::SCENES,
+            &super::gpui_import_images::SCENES,
             &super::gpui_import_release_summary::SCENES,
             &super::gpui_invalid_candidate_card::SCENES,
             &super::gpui_import_tabs::SCENES,
@@ -615,6 +618,8 @@ mod scenes {
             super::gpui_album_picker::settle_open
         } else if scene.name.starts_with("gpui.component.person-page.") {
             super::gpui_person_page::settle
+        } else if scene.name.starts_with("gpui.component.import-images.") {
+            super::gpui_import_images::settle
         } else {
             super::storage_preview::settle_with_transfers
         };

@@ -4090,7 +4090,8 @@ reader reads the lightbox's top row first, then the back arrow, the image or the
 message in its place, the forward arrow, the caption and the strip. The folder's lightbox covers
 the whole main window, and its caption is the image's file name alone. Clicking an image in the
 *Edit release* sheet opens the lightbox at that image,
-with the lightbox's arrows (§3.7).
+with the lightbox's arrows (§3.7). Dragging one of these images onto the
+editor's cover makes it the cover.
 
 **Files.** A release's *Files* list is one list, the same in all three places:
 the files no track plays from, such as a rip log, a track sheet that carves no
@@ -4120,7 +4121,12 @@ bytes shows as 1 MB. A library release's editor shows each file as the role
 its import's scan gave it (§2.2) says, and a track sheet reads as the text it
 is. A document or a track sheet opens in the viewer when clicked, over whatever
 else is open, read from wherever this device can get the file and decoded as a
-folder's document is (§3.3).
+folder's document is (§3.3). The viewer shows the file's name, *Done* and the
+text in a monospace font, which the person can select and copy. *Done* and
+Escape close it. The viewer is 750 by 600 points; on Windows and Linux a
+smaller window shows it smaller. When the person opens a second document while
+bae still reads the first, only the second shows. A document bae can't read
+shows no viewer, and bae says "Could not read <file name>: <reason>".
 
 **While it writes.** Saving, cancelling and picking an album are local and
 disable their controls until they end. They show no progress except when

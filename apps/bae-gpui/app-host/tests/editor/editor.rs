@@ -3,6 +3,8 @@
 mod album_fixtures;
 mod album_search_bug_tests;
 mod artist_assignments_summary_tests;
+mod document_part;
+mod document_viewer_tests;
 mod gpui_album_picker_tests;
 mod gpui_people_picker_tests;
 mod host;
@@ -14,6 +16,8 @@ mod people_fixtures;
 mod release_editor_interaction_tests;
 mod release_editor_interaction_tests_cue;
 mod release_editor_interaction_tests_form;
+mod release_editor_interaction_tests_media;
 mod release_editor_interaction_tests_pressing;
 mod release_files_tests;
 mod sheet_caption_part;
+mod ui_store_document_tests;

@@ -81,8 +81,8 @@ crate_order = [
     "bae-gpui-services",
     "bae-gpui-form-fields",
     "bae-gpui-search-signals",
-    "bae-gpui-document-viewer",
     "bae-gpui-components",
+    "bae-gpui-document-viewer",
     "bae-gpui-album-tracks",
     "bae-gpui-picture-gallery",
     "bae-gpui-sort-pills",
@@ -1081,6 +1081,10 @@ task_types = [
     "bae_gpui_release_editing::album_picker::AlbumSearchServices",
     "bae_gpui_release_editing::album_picker::GpuiAlbumPicker",
     "bae_gpui_release_editing::album_picker::GpuiAlbumSearch",
+    # The editor's Images row and the picture that follows a drag of one draw with the library's
+    # pictures, and keep them while they show.
+    "bae_gpui_release_editing::import_images::GpuiImportImages",
+    "bae_gpui_release_editing::import_images::DragPreview",
     # A cover picker and a folder's lightbox keep their reads while they show.
     "bae_gpui_services::cover_gallery_state::CoverGalleryState",
     "bae_gpui_services::cover_gallery_state::Reading",
@@ -1577,6 +1581,9 @@ task_types = [
 # The skipped folder's card shot reads its cover through the image store it builds over fake
 # covers.
 "apps/bae-gpui/component-shots/src/gpui_invalid_candidate_card.rs" = ["draw"]
+# The image grid's screenshot scenes read their pictures through the image store they build over
+# fake pictures.
+"apps/bae-gpui/component-shots/src/gpui_import_images.rs" = ["draw"]
 # The volume slider's screenshot scenes open their own playback store over a fake
 # feed and count the slider's writes themselves.
 "apps/bae-gpui/component-shots/src/gpui_volume_slider.rs" = ["slider", "store"]
