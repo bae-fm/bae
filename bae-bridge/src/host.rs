@@ -516,7 +516,12 @@ impl BridgeHost {
     pub async fn list_libraries(
         self: Arc<Self>,
     ) -> Result<crate::BridgeLibraryListing, BridgeError> {
-        Ok(self.list_libraries_asking(None).await?.listing)
+        self.operations
+            .clone()
+            .run("BridgeHost.list_libraries", move || async move {
+                Ok(self.read_libraries(None).await?.listing)
+            })
+            .await
     }
 
     /// A recorded removal that never finished, read from its record so it
@@ -707,17 +712,23 @@ impl BridgeHost {
     ) -> Result<crate::BridgeAskedLibraryListing, BridgeError> {
         self.operations
             .clone()
-            .run("BridgeHost.list_libraries", move || async move {
-                let listing =
-                    self.app_dir.discover_libraries(&self.coven, &self.diagnostics).await?;
-                let asked =
-                    asked.map(|id| crate::BridgeAskedLibrary { listed: listing.lists(&id), id });
-                Ok(crate::BridgeAskedLibraryListing {
-                    listing: crate::BridgeLibraryListing::from_core(listing)?,
-                    asked,
-                })
+            .run("BridgeHost.list_libraries_asking", move || async move {
+                self.read_libraries(asked).await
             })
             .await
+    }
+
+    /// The libraries on this device, with whether they include the one `asked` names.
+    async fn read_libraries(
+        &self,
+        asked: Option<String>,
+    ) -> Result<crate::BridgeAskedLibraryListing, BridgeError> {
+        let listing = self.app_dir.discover_libraries(&self.coven, &self.diagnostics).await?;
+        let asked = asked.map(|id| crate::BridgeAskedLibrary { listed: listing.lists(&id), id });
+        Ok(crate::BridgeAskedLibraryListing {
+            listing: crate::BridgeLibraryListing::from_core(listing)?,
+            asked,
+        })
     }
 }
 
