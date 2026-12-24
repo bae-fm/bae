@@ -101,9 +101,6 @@ struct LibrarySettingsInteractionTests {
                     ) { main.attachedSheet != nil }
                     try await settings.settled()
                     let sheet = try #require(main.attachedSheet)
-                    // AppKit slides the sheet out on real time as Rename
-                    // closes it, inside the counted interaction.
-                    sheet.animationBehavior = .none
                     let field = try settings.control(
                         "New name",
                         role: kAXTextFieldRole,
