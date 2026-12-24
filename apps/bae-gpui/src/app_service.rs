@@ -17,6 +17,8 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::WindowAction;
 use bae_gpui_library_kit::{BrowseLists, LibraryBrowseSession};
+#[cfg(any(test, feature = "test-utils"))]
+use bae_gpui_services::settings_navigation::SettingsPage;
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
     desktop_services::DesktopServices,
@@ -429,6 +431,15 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
             strings,
             self.unanswered.clone(),
         )
+    }
+
+    /// Shows `page` in the Settings window, as another window of the app does.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub(super) fn select_settings_page(&self, page: SettingsPage, cx: &mut App) {
+        self.settings_navigation.update(cx, |navigation, cx| {
+            navigation.select(page);
+            cx.notify();
+        });
     }
 
     /// The content of this library's Settings window in `window`, whose theme

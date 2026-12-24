@@ -3,6 +3,7 @@ use bae_gpui_bae_kit::{
     BridgeErrorCategory, BridgeStorageKind, BridgeStoragePart,
 };
 use bae_gpui_fake_core::{FakeLibrary, RecordedCall};
+use bae_gpui_services::settings_navigation::SettingsPage;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
@@ -127,6 +128,21 @@ async fn confirming_deletes_the_old_library(_cx: &mut TestAppContext) {
     assert!(!settings.texts().contains(&"Old library".to_string()));
     settings.read_aloud();
     assert_eq!(settings.window.alert_message(), None);
+    settings.finish();
+}
+
+/// The question stays while another window shows another pane, and its answer
+/// still deletes.
+#[gpui::test]
+async fn confirming_deletes_after_another_window_selects_a_pane(_cx: &mut TestAppContext) {
+    let mut settings = storage(true).await;
+    ask_to_delete(&mut settings);
+    settings.app.select_settings_page(SettingsPage::SaveAs);
+    settings.app.settle().expect("the other pane opens");
+
+    let budget = WorkBudget::discrete("confirming_deletes_after_another_window_selects_a_pane");
+    let calls = settings.calls_of(budget, |window| window.click("alert-answer-0"));
+    assert_eq!(calls, [RecordedCall::new("delete_data_from_before_reset", "")]);
     settings.finish();
 }
 

@@ -105,18 +105,15 @@ impl<H: LibrarySessionHandle> GpuiSettingsStorage<H> {
         self.parts.send("Clear the cache", command, cx);
     }
 
-    fn delete_old_library(&mut self, cx: &mut Context<Self>) {
-        let command = self.storage.read(cx).delete_data_from_before_reset();
-        self.parts.send("Delete the data from before the reset", command, cx);
-    }
-
     /// Asks before bae deletes the old library that a reset left, which takes
     /// `size` on this computer.
     fn ask_to_delete(&mut self, size: &str, window: &mut Window, cx: &mut Context<Self>) {
-        let pane = cx.weak_entity();
+        // The question stays when the window shows another pane, so its answer
+        // needs no pane.
+        let (storage, parts) = (self.storage.clone(), self.parts.clone());
         let delete = Rc::new(move |_: &mut Window, cx: &mut App| {
-            // A closed pane's question is gone with its window.
-            drop(pane.update(cx, |pane, cx| pane.delete_old_library(cx)));
+            let command = storage.read(cx).delete_data_from_before_reset();
+            parts.send("Delete the data from before the reset", command, cx);
         });
         let strings = self.parts.strings.read(cx);
         let alert = AlertRequest::confirmation(

@@ -19,7 +19,9 @@ use bae_gpui_bae_kit_views::{
     view_work_counter::{ViewWorkCounter, WindowWork},
 };
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, FakeScannerCamera};
-use bae_gpui_services::user_defaults_codable::BrowseSortPreferences;
+use bae_gpui_services::{
+    settings_navigation::SettingsPage, user_defaults_codable::BrowseSortPreferences,
+};
 use bae_gpui_settings_window::{BuildStamp, GpuiSettingsWindow};
 use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, ShotRenderer};
 use bae_gpui_test_support::{HeldCommand, Settling};
@@ -527,6 +529,14 @@ impl FakeApp {
         settling.wait_for_shot(&mut cx, None, &unanswered).map_err(std::io::Error::other)?;
         line.close();
         result
+    }
+
+    /// Selects the Settings window's `page` from outside it, as the Storage
+    /// Manager's Edit formats does.
+    pub fn select_settings_page(&mut self, page: SettingsPage) {
+        self.root
+            .update(&mut self.cx, |root, _, cx| root.select_settings_page(page, cx))
+            .expect("the test window is open");
     }
 
     /// Opens the open library's Settings window over this computer's appearance
