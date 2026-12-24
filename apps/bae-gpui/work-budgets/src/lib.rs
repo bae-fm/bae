@@ -357,6 +357,12 @@ pub fn run_answer(interaction: &'static str) -> WorkBudget {
     WorkBudget::discrete(interaction).allow_draws(1, "GPUI draws the answer")
 }
 
+/// A turn of the wheel over the results of a typed search.
+#[cfg(debug_assertions)]
+pub fn scroll_search_results(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction).allow_draws(1, "GPUI draws the scrolled lines")
+}
+
 /// A press on a button of the pictures sheet, whose write or dialog answers once.
 #[cfg(debug_assertions)]
 pub fn picture_action(interaction: &'static str) -> WorkBudget {

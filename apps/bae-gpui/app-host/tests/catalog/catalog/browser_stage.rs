@@ -220,6 +220,12 @@ impl BrowserStage {
         self.window.app.settle().unwrap();
     }
 
+    /// Answer the matches of a typed search.
+    pub(super) fn answer_search_cards(&mut self, cards: BridgeSearchCards) {
+        self.identify.owe_search_cards(cards);
+        self.window.app.settle().unwrap();
+    }
+
     /// How many spinners a screen reader hears.
     pub(super) fn spinners(&mut self) -> usize {
         self.window.input.activate_accessibility();
