@@ -330,6 +330,8 @@ impl GpuiSettingsWindow {
             servers,
         );
         let page = navigation.read(cx).selected_page();
+        // The window takes the keys before the pane is made, so that a pane can take them.
+        window.focus(&focus, cx);
         let pane = make_pane(page, window, cx);
         let subscriptions = [
             cx.observe(&strings, |_, _, cx| cx.notify()),
@@ -338,7 +340,6 @@ impl GpuiSettingsWindow {
                 settings.show_selected_page(window, cx)
             }),
         ];
-        window.focus(&focus, cx);
         Self {
             focus,
             frame: GpuiWindow::after_content(cx),
