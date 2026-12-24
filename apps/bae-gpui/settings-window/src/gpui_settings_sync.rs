@@ -235,8 +235,9 @@ where
         if countdown.as_ref() != self.countdown.as_ref().map(|(shown, _)| shown) {
             let (strings, theme) = (self.of.parts.strings.clone(), self.of.parts.theme.clone());
             let reporter = self.of.reporter.clone();
-            let report: Rc<dyn Fn(&str)> =
-                Rc::new(move |bug| reporter.report("Count down to the next sync", bug));
+            let report: Rc<dyn Fn(&str)> = Rc::new(move |bug| {
+                report_bug(reporter.as_ref(), "Count down to the next sync", bug, bug)
+            });
             self.countdown = countdown.map(|countdown| {
                 let now = (self.of.now)();
                 let line = cx.new(|cx| {

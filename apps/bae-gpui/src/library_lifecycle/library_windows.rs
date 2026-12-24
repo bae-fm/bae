@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    diagnostics::report_bug, theme::GpuiWindowTheme, BridgeError, BridgeScreen, BugReporter,
+    diagnostics::report_bug, theme::GpuiWindowTheme, BridgeError, BridgeScreen,
 };
 use bae_gpui_bae_kit_services::{ImageCore, LibraryBootstrapHost, LibraryCalls};
 use bae_gpui_bae_kit_views::WindowAction;
@@ -145,7 +145,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             theme,
             bundled_fonts: self.bundled_fonts,
             alert: self.alert.clone(),
-            report_bug: Rc::new(move |bug| reporter.report("Storage Manager", bug)),
+            report_bug: Rc::new(move |bug| report_bug(&reporter, "Storage Manager", bug, bug)),
         };
         let view = cx.new(|cx| GpuiStorageWindow::new(app, window, cx));
         let Some(service) = self.lifecycle.service.as_ref() else {
