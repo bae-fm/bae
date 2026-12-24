@@ -546,7 +546,7 @@ async fn an_arrow_answered_after_another_filter_selects_nothing(_cx: &mut TestAp
         input.click("cloud");
         input.visual.run_until_parked();
         line.release(BESIDE);
-        line.hand_on(BESIDE);
+        assert!(line.hand_on(BESIDE), "no read of {BESIDE} owes an answer");
         input.visual.run_until_parked();
         storage.selection_read().owe(Ok(answered(&[])));
     });
