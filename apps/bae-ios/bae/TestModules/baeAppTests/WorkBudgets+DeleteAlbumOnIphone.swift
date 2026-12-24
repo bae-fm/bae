@@ -11,10 +11,10 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "The album's reads answer that the album is gone before the delete returns, so the screen and its bar draw the page without it before the page closes.",
+                "Closing the page changes its screen's dismiss action, so the screen and its bar draw the album once more as the page leaves.",
                 [
-                    "AlbumScreen": [.body: 4],
-                    "IosNavBar": [.body: 3],
+                    "AlbumScreen": [.body: 2],
+                    "IosNavBar": [.body: 2],
                 ]
             ),
         ]

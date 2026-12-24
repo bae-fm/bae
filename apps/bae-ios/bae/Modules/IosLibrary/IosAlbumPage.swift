@@ -352,15 +352,17 @@ private struct AlbumScreen: View {
     /// Delete the album; the page closes once the delete succeeds, and a
     /// failure keeps it open with why under the bar.
     private func delete() {
-        let library = library
+        let deleteAlbum = library.albumWrites.deleteAlbum
+        let reader = reader
         let albumId = albumId
         if deleteFailure != nil {
             deleteFailure = nil
         }
         UnansweredCommand.task(counting: commandCount) {
             do {
-                try await library.albumWrites.deleteAlbum(albumId)
-                dismiss()
+                try await reader.delete({ try await deleteAlbum(albumId) }) {
+                    dismiss()
+                }
             }
             catch {
                 logger.error("delete album \(albumId) failed: \(String(reflecting: error))")
