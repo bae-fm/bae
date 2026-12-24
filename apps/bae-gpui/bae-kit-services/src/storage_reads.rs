@@ -127,6 +127,12 @@ impl StorageInspector {
         self.file.as_ref()
     }
 
+    /// The selected file's place among the release's files.
+    pub fn file_index(&self) -> Option<usize> {
+        let id = self.file_id.as_ref()?;
+        self.release.as_ref()?.files.iter().position(|file| &file.id == id)
+    }
+
     /// The file the release's upload waits for, whose original is gone.
     pub fn waiting_file(&self) -> Option<&str> {
         self.release.as_ref()?.transfers.iter().find_map(|transfer| match transfer {
@@ -142,9 +148,7 @@ impl StorageInspector {
     /// list, and the first with none selected. Answers the selected file's place in the list.
     pub fn step_file(&mut self, forward: bool, cx: &mut Context<Self>) -> Option<usize> {
         let files = &self.release.as_ref()?.files;
-        let selected =
-            self.file_id.as_ref().and_then(|id| files.iter().position(|file| &file.id == id));
-        let next = match selected {
+        let next = match self.file_index() {
             Some(index) if forward => index + 1,
             Some(index) => index.saturating_sub(1),
             None => 0,

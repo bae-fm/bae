@@ -184,6 +184,25 @@ async fn details_of_a_failed_export_show_its_error(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn details_scroll_the_list_to_a_file_it_has_not_drawn(_cx: &mut TestAppContext) {
+    let files = (0..40).map(|index| file(&format!("f{index:02}"))).collect();
+    let mut test = InspectorTest::open(inspector(Vec::new(), files)).await;
+    let selected = test.inspector.clone();
+
+    // Selected with no press on its row, so no frame has drawn the row as selected.
+    let choose = |input: &mut HarnessWindow| {
+        selected.update(&mut input.visual, |inspector, cx| {
+            inspector.select_file(Some("f35".into()), cx);
+        });
+    };
+    select(&mut test, "Select a file past the rows in view", choose, "f35");
+
+    assert!(test.view.input.visual.debug_bounds("file:f35").is_some());
+    drop(selected);
+    test.finish();
+}
+
+#[gpui::test]
 async fn cancel_cancels_an_upload(_cx: &mut TestAppContext) {
     press(upload(None), "storage-cancel-upload", "cancel_release_transition").await;
 }
