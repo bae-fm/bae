@@ -161,13 +161,6 @@ extension ImportPaneLookupTests {
                 },
             "no \(name) field shows \(old): \(run.shownWords())"
         )
-        try HostedInput.click(field, in: run.window)
-        try await run.settled("the \(name) field to take the keys") {
-            run.isEditingText
-        }
-        let editor = try #require(run.window.firstResponder as? NSTextView)
-        editor.selectAll(nil)
-        try HostedInput.type(text, in: run.window)
-        try await run.settled()
+        try await type(text, into: field, named: name, in: run)
     }
 }

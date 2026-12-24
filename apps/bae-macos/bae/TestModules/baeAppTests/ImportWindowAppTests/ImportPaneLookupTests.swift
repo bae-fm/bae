@@ -236,23 +236,6 @@ struct ImportPaneLookupTests {
         )
     }
 
-    /// Types `title` over the album title, whose field keeps the focus. The
-    /// window has the key focus.
-    static func typeAlbumTitle(
-        _ title: String,
-        in run: HarnessWindow
-    ) async throws {
-        let field = try run.control("Album title", as: .textField)
-        try HostedInput.click(field, in: run.window)
-        try await run.settled("the title field to take the keys") {
-            run.isEditingText
-        }
-        let editor = try #require(run.window.firstResponder as? NSTextView)
-        editor.selectAll(nil)
-        try HostedInput.type(title, in: run.window)
-        try await run.settled()
-    }
-
     /// Whether the window's field named `name` shows `value`.
     static func field(
         _ name: String,
@@ -286,5 +269,40 @@ struct ImportPaneLookupTests {
             category: .internal,
             detail: "Unexpected pane command: \(command)"
         )
+    }
+}
+
+/// Typing over the pane's fields.
+extension ImportPaneLookupTests {
+    /// Types `title` over the album title, whose field keeps the focus. The
+    /// window has the key focus.
+    static func typeAlbumTitle(
+        _ title: String,
+        in run: HarnessWindow
+    ) async throws {
+        try await type(
+            title,
+            into: try run.control("Album title", as: .textField),
+            named: "Album title",
+            in: run
+        )
+    }
+
+    /// Types `text` over all of `field`, named `name`, which keeps the focus.
+    /// The window has the key focus.
+    static func type(
+        _ text: String,
+        into field: AccessibilityTree.Node,
+        named name: String,
+        in run: HarnessWindow
+    ) async throws {
+        try HostedInput.click(field, in: run.window)
+        try await run.settled("the \(name) field to take the keys") {
+            run.isEditingText
+        }
+        let editor = try #require(run.window.firstResponder as? NSTextView)
+        editor.selectAll(nil)
+        try HostedInput.type(text, in: run.window)
+        try await run.settled()
     }
 }
