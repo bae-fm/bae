@@ -50,14 +50,16 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             self.open_add_library(adding, window, cx);
             return;
         }
-        // The person leaves a screen that offers a recovery for the welcome.
         if self.welcome.is_none() {
-            self.stop_closing_window(cx);
-            self.show_home(cx);
+            self.leave_for_welcome(cx);
         }
-        if let Some((welcome, _)) = &self.welcome {
-            welcome.update(cx, |welcome, cx| welcome.show_adding(adding, window, cx));
-        }
+        let Some((welcome, _)) = &self.welcome else {
+            let detail = "A command that adds a library ran with no welcome screen to show it";
+            let pressed = window.window_handle().window_id();
+            self.report_impossible_command("Add a library", detail, pressed, cx);
+            return;
+        };
+        welcome.update(cx, |welcome, cx| welcome.show_adding(adding, window, cx));
     }
 
     fn open_add_library(

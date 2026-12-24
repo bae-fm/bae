@@ -141,6 +141,13 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         }
     }
 
+    /// Leaves a screen that offers a recovery for the welcome, without what failed on it.
+    pub(super) fn leave_for_welcome(&mut self, cx: &mut Context<Self>) {
+        self.set_load_error(None, cx);
+        self.stop_closing_window(cx);
+        self.show_home(cx);
+    }
+
     /// What the person chose on the reset screen for `library_id`.
     pub(crate) fn reset_chosen(
         &mut self,
@@ -156,9 +163,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         };
         let reset = match (choice, prompt) {
             (ResetChoice::Leave, _) => {
-                self.set_load_error(None, cx);
-                self.stop_closing_window(cx);
-                self.show_home(cx);
+                self.leave_for_welcome(cx);
                 return;
             }
             (ResetChoice::SignIn, ResetPrompt::Offered(_)) => {

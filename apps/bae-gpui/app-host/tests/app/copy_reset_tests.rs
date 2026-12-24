@@ -173,3 +173,20 @@ async fn a_behind_copy_resets_when_the_quits_save_fails(_cx: &mut TestAppContext
     app.assert_library_shows();
     app.finish();
 }
+
+#[gpui::test]
+async fn new_library_after_a_failed_reset_offers_no_retry_of_it(_cx: &mut TestAppContext) {
+    let host = FakeBridgeHost::device_with_a_library();
+    host.bootstrap.answer(Err(BridgeError::diagnostic(BridgeErrorCategory::Network, "offline")));
+    let mut app = FakeApp::open(host).await;
+    app.settle().expect("the library opens");
+    app.counted(budgets::failed_reset_behind_copy(), |app| {
+        decide(app, Ok(behind_with_unsent_work()))
+    });
+
+    app.counted(budgets::add_library_from_welcome(), |app| app.window.shortcut("ctrl-shift-n"));
+
+    assert!(app.window.visual.debug_bounds("open-library-library-1").is_some());
+    assert!(app.window.visual.debug_bounds("retry-library").is_none());
+    app.finish();
+}
