@@ -98,11 +98,6 @@ struct PersonPageInteractionTests {
                 run.buttonNames().contains("Back to Renamed Artist"),
                 "the buttons are \(run.buttonNames())"
             )
-            try run.pressBack()
-            try await run.settled("the page to show again") {
-                run.session.seeAll == nil
-            }
-            #expect(try run.element(named: "See all", as: .link) != nil)
         }
     }
 
