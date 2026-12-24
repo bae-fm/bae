@@ -296,6 +296,16 @@ extension WorkBudgets {
         .readRestoreCodeWithoutKey: 218,
         .addS3Key: 356,
         .restoreFromCode: 490,
+        .restoreOver(.typeCode): 0,
+        .restoreOver(.restore): 102,
+        .restoreOver(.restoreUnreadableCode): 30,
+        .restoreOver(.askForKey): 72,
+        .restoreOver(.addKey): 102,
+        .restoreOver(.cancelRestore): 68,
+        .restoreOver(.followRestore): 18,
+        .restoreOver(.back): 0,
+        .restoreOver(.backBySwipe): 0,
+        .restoreOver(.failFinish): 84,
         .restoreSavedCode: 187,
         // Each saved code's More menu is a view of its own that carries its
         // delete question, so that the popover points at the button the

@@ -32,6 +32,10 @@
         public let prepareResetError = Recorded<BridgeError?>(nil)
         /// Where each restore, join and pairing says it stands, in order.
         public let bootstrapStates = Recorded<[BridgeBootstrapState]>([])
+        /// The states read that the app made last for a restore, join or
+        /// pairing.
+        private let followedStates =
+            Recorded<PullQueue<BridgeBootstrapState>?>(nil)
         /// The handle of the library `wiring` opened last.
         public let openedHandle = Recorded<FakeAppHandle?>(nil)
         /// The restore codes saved in the keychain.
@@ -144,6 +148,24 @@
             try await answerBootstrap(
                 "restoreFromCode",
                 "\(code), \(credentials?.accessKeyId ?? "no key")",
+                cancellable: true
+            )
+        }
+
+        /// A restore over this device's copy of a library, with the person's
+        /// current restore code.
+        open override func restoreReplacingDevice(
+            libraryId: String,
+            code: String,
+            credentials: BridgeS3Credentials?,
+            deviceName: String,
+            setup: BridgeLibrarySetup,
+            opening: BridgeLibraryOpening,
+            cancellation: BridgeCancellation
+        ) async throws -> BridgeBootstrapResult {
+            try await answerBootstrap(
+                "restoreReplacingDevice",
+                "\(libraryId), \(code), \(credentials?.accessKeyId ?? "no key")",
                 cancellable: true
             )
         }
@@ -360,6 +382,16 @@
             )
         }
 
+        /// The running restore, join or pairing now says it stands at
+        /// `state`, once the test hands the answer on.
+        public func moveBootstrap(to state: BridgeBootstrapState) {
+            guard let states = followedStates.value else {
+                line.fail("No restore, join or pairing follows its state")
+                return
+            }
+            states.owe(state)
+        }
+
         /// The steps of a setup call, which no call writes into.
         public func setupSteps(
             bugReporter: any BridgeBugReporter = RecordingBugReporter()
@@ -414,8 +446,12 @@
                 host: self,
                 deviceName: deviceName,
                 bugReporter: bugReporter,
-                makeSetup: { [bootstrapStates] in
-                    FakeLibrarySetup(line: line, states: bootstrapStates.value)
+                makeSetup: { [bootstrapStates, followedStates] in
+                    FakeLibrarySetup(
+                        line: line,
+                        states: bootstrapStates.value,
+                        followed: followedStates
+                    )
                 },
                 makeOpening: { FakeLibraryOpening(line: line) }
             )
@@ -445,10 +481,16 @@
     final class FakeLibrarySetup: BridgeLibrarySetup, @unchecked Sendable {
         private let line: OwedAnswers
         private let states: [BridgeBootstrapState]
+        private let followed: Recorded<PullQueue<BridgeBootstrapState>?>?
 
-        init(line: OwedAnswers, states: [BridgeBootstrapState] = []) {
+        init(
+            line: OwedAnswers,
+            states: [BridgeBootstrapState] = [],
+            followed: Recorded<PullQueue<BridgeBootstrapState>?>? = nil
+        ) {
             self.line = line
             self.states = states
+            self.followed = followed
             super.init(noHandle: BridgeLibrarySetup.NoHandle())
         }
 
@@ -461,7 +503,9 @@
         }
 
         override func subscribeStates() -> SetupStatesSubscription {
-            FakeSetupStates(line: line, states: states)
+            let subscription = FakeSetupStates(line: line, states: states)
+            followed?.change { $0 = subscription.values }
+            return subscription
         }
     }
 
@@ -483,10 +527,11 @@
         public override func feedClosingSteps() -> FastValueStream { steps }
     }
 
-    /// The states of a setup: each the test gives, then none, so a later
-    /// pull waits until the caller cancels it.
+    /// The states of a setup: each the test gives, then each the test moves
+    /// it to (`moveBootstrap`); a pull after those waits until the caller
+    /// cancels it.
     final class FakeSetupStates: SetupStatesSubscription, @unchecked Sendable {
-        private let values: PullQueue<BridgeBootstrapState>
+        let values: PullQueue<BridgeBootstrapState>
 
         init(line: OwedAnswers, states: [BridgeBootstrapState]) {
             values = PullQueue(

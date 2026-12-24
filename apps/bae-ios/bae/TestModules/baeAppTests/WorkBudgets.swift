@@ -483,6 +483,8 @@ enum Interaction: Hashable {
     case removeKeptPersonPicture
     /// Tapping Use as main marks the chosen picture as the main picture.
     case setMainPersonPicture
+    /// An interaction with the screen that restores over this iPhone's copy.
+    case restoreOver(RestoreOverInteraction)
 }
 
 /// The iOS app's budgets of SwiftUI work (`WorkBudgetTable`).
@@ -623,6 +625,9 @@ enum WorkBudgets: WorkBudgetTable {
             removeOpenLibraryExceptions,
             removePersonOtherNameExceptions,
             resetAgainExceptions,
+            restoreOverCopyExceptions,
+            addRestoreOverKeyExceptions,
+            followRestoreOverExceptions,
             replaceS3KeyExceptions,
             replaceSearchQueryExceptions,
             reportAlbumDeleteFailureExceptions,
