@@ -57,6 +57,7 @@ impl ReleaseEditTrackRow {
     ) -> Result<crate::TrackTableRow, bae_store::DbError> {
         Ok(crate::TrackTableRow {
             artist: crate::TrackArtistDisplay::of(&self.edit, self.artists, has_album_people)?,
+            artist_editable: !matches!(self.audition, crate::TrackAudition::Unsaved),
             track: self.edit,
             source,
             audition: self.audition,

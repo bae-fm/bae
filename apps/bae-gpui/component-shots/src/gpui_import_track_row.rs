@@ -119,6 +119,7 @@ fn table_row(row: Row) -> BridgeTrackTableRow {
             None => BridgeTrackSource::File { name: file.into() },
         },
         audition,
+        artist_editable: !row.added,
         position: row.position.into(),
         length: clock((5, 20)),
         listed_length: row.listed.map(clock),

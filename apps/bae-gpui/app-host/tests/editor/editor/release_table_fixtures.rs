@@ -101,6 +101,7 @@ pub(super) fn track_row(number: u32) -> BridgeTrackTableRow {
         length: BridgeDurationClock { negative: false, hours: None, minutes: 3, seconds: 0 },
         listed_length: None,
         artist: BridgeTrackArtistDisplay::AlbumArtist,
+        artist_editable: true,
     }
 }
 

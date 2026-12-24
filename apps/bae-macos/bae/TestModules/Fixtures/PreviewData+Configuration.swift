@@ -206,7 +206,8 @@ extension PreviewData {
             source: .file(name: name),
             audition: .unsaved,
             position: "1",
-            lengthMs: lengthMs
+            lengthMs: lengthMs,
+            artistEditable: false
         )
     }
 

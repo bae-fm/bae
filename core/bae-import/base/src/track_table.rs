@@ -66,6 +66,9 @@ pub struct TrackTableRow {
     /// `length_ms`.
     pub listed_length_ms: Option<u64>,
     pub artist: TrackArtistDisplay,
+    /// Whether the row's artist field takes artists. A track a save adds
+    /// takes only its title until the save makes it.
+    pub artist_editable: bool,
 }
 
 /// What the track's artist field shows.

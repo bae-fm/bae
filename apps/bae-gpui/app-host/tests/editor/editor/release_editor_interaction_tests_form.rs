@@ -147,6 +147,7 @@ async fn plays_track_in_editor(_cx: &mut TestAppContext) {
 async fn an_added_tracks_artist_opens_no_picker(_cx: &mut TestAppContext) {
     let mut row = track_row(1);
     row.audition = BridgeTrackAudition::Unsaved;
+    row.artist_editable = false;
     let mut window = open_table(one_side(vec![row]), px(560.), FakePeopleFixtures::default()).await;
 
     window.counted(WorkBudget::discrete("Press the artist"), |window| {

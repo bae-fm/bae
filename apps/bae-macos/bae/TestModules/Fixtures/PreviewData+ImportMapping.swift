@@ -47,7 +47,8 @@ extension PreviewData {
         position: String,
         lengthMs: UInt64,
         listedMs: UInt64? = nil,
-        artist: BridgeTrackArtistDisplay = .albumArtist
+        artist: BridgeTrackArtistDisplay = .albumArtist,
+        artistEditable: Bool = true
     ) -> BridgeTrackTableRow {
         BridgeTrackTableRow(
             track: track,
@@ -56,7 +57,8 @@ extension PreviewData {
             position: position,
             length: BridgeDurationClock.length(ms: lengthMs),
             listedLength: listedMs.map { BridgeDurationClock.length(ms: $0) },
-            artist: artist
+            artist: artist,
+            artistEditable: artistEditable
         )
     }
 

@@ -26,9 +26,8 @@ struct ReleaseMetadataTrackRow: View {
     let position: String
     /// Opens the live artist search the artist field reads while open.
     let artistSearch: ArtistSearchOpener
-    /// A track a save adds takes only its title until the save makes it, so
-    /// its artist field is off.
-    let takesOnlyTitle: Bool
+    /// Whether the artist field takes artists; it is off when not.
+    let artistEditable: Bool
     let onChange: @MainActor (BridgeRawTrackEdit) async -> Void
 
     @ViewBuilder
@@ -73,7 +72,7 @@ struct ReleaseMetadataTrackRow: View {
                 updateArtists(.explicit(assignments: $0))
             },
         )
-        .disabled(takesOnlyTitle)
+        .disabled(!artistEditable)
         .frame(maxWidth: .infinity)
     }
 

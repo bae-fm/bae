@@ -324,8 +324,7 @@ fn artist_field<S: PersonSources, H: ImageCore>(
     artist: BridgeTrackArtistDisplay,
     cx: &mut Context<GpuiImportTrackRow<S, H>>,
 ) -> Entity<GpuiAlbumArtistField<S, H>> {
-    // A track that a save adds takes only its title.
-    let added = matches!(shown.read(cx).audition, BridgeTrackAudition::Unsaved);
+    let editable = shown.read(cx).artist_editable;
     let (writer, shown) = (setup.writer.clone(), shown.clone());
     let on_edit: CreditsEditAction = Rc::new(move |edit: CreditsEdit, window, cx| {
         let shown = shown.clone();
@@ -350,10 +349,10 @@ fn artist_field<S: PersonSources, H: ImageCore>(
     let (services, stack) = (setup.people.clone(), setup.stack.clone());
     cx.new(|cx| {
         let field = GpuiAlbumArtistField::new(artist, look, services, stack, on_edit, cx);
-        if added {
-            field.disabled()
-        } else {
+        if editable {
             field
+        } else {
+            field.disabled()
         }
     })
 }

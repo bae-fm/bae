@@ -30,7 +30,7 @@ struct MacImportTrackRow: View {
                 editingCommands: editingCommands,
                 position: row.position,
                 artistSearch: artistSearch,
-                takesOnlyTitle: row.audition == .unsaved,
+                artistEditable: row.artistEditable,
                 onChange: { await actions.editTrack($0) }
             )
         }

@@ -211,6 +211,9 @@ pub struct BridgeTrackTableRow {
     /// nothing.
     pub listed_length: Option<BridgeDurationClock>,
     pub artist: BridgeTrackArtistDisplay,
+    /// Whether the row's artist field takes artists. A track a save adds
+    /// takes only its title until the save makes it.
+    pub artist_editable: bool,
 }
 
 /// What the track's artist field shows. Mirror of bae-import's `TrackArtistDisplay`.

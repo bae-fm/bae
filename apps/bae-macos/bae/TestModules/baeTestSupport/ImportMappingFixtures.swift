@@ -69,7 +69,8 @@ extension MappingFixtures {
                 position: position,
                 length: BridgeDurationClock.length(ms: lengthMs),
                 listedLength: nil,
-                artist: .albumArtist
+                artist: .albumArtist,
+                artistEditable: true
             )
         )
     }
@@ -272,7 +273,8 @@ extension MappingFixtures {
                 ms: UInt64(200_000 + index * 1000)
             ),
             listedLength: nil,
-            artist: .albumArtist
+            artist: .albumArtist,
+            artistEditable: true
         )
     }
 

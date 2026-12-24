@@ -132,7 +132,8 @@ extension ShotScene {
             position: position,
             length: BridgeDurationClock.length(ms: seconds * 1_000),
             listedLength: nil,
-            artist: .albumArtist
+            artist: .albumArtist,
+            artistEditable: true
         )
     }
 
@@ -147,7 +148,8 @@ extension ShotScene {
             position: row.position,
             length: row.length,
             listedLength: row.listedLength,
-            artist: row.artist
+            artist: row.artist,
+            artistEditable: false
         )
     }
 

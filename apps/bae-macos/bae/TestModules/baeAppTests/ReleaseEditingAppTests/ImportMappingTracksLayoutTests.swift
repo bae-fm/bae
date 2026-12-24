@@ -216,7 +216,8 @@ extension ImportMappingTracksLayoutTests {
             position: "1",
             length: BridgeDurationClock.length(ms: 180_000),
             listedLength: nil,
-            artist: .own(field: trackArtists)
+            artist: .own(field: trackArtists),
+            artistEditable: true
         )
     }
 
@@ -292,7 +293,8 @@ extension ImportMappingTracksLayoutTests {
             position: String(number),
             length: BridgeDurationClock.length(ms: 180_000),
             listedLength: nil,
-            artist: .own(field: trackArtists)
+            artist: .own(field: trackArtists),
+            artistEditable: true
         )
     }
 

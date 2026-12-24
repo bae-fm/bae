@@ -355,6 +355,7 @@ fn table_row(
             names_artist,
         )
         .map_err(ImportError::Database)?,
+        artist_editable: true,
         track: edit,
         source,
         audition: TrackAudition::Preview(bae_import_base::FileAudition { target, previewing }),

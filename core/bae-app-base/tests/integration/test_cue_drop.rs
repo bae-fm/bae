@@ -110,6 +110,15 @@ async fn ignoring_a_cue_sheet_shows_the_replacement_and_saves_it() {
         table_rows(&changed),
         [("Test Album".to_string(), "1".to_string(), bae_import::TrackAudition::Unsaved)]
     );
+    assert!(
+        !changed
+            .sides
+            .iter()
+            .flatten()
+            .flat_map(bae_import::TrackTableSide::rows)
+            .any(|row| row.artist_editable),
+        "a track the save adds takes only its title"
+    );
     let (sheets, files) = files_of(&changed);
     let [caption] = sheets.as_slice() else { panic!("one sheet in Files: {sheets:?}") };
     assert!(files.is_empty());

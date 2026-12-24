@@ -62,6 +62,7 @@ fn a_draft_album_and_a_track_table_cross_with_what_they_hold() {
                 length_ms: 123_000,
                 listed_length_ms: Some(130_000),
                 artist: bae_import::TrackArtistDisplay::Empty,
+                artist_editable: true,
             })],
         }]);
         let album = bae_import::DraftAlbum::Named {

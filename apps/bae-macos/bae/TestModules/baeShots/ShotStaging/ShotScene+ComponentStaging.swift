@@ -315,7 +315,8 @@ extension ShotScene {
             listedLength: listedSeconds.map {
                 BridgeDurationClock.length(ms: $0 * 1_000)
             },
-            artist: artist
+            artist: artist,
+            artistEditable: true
         )
     }
 
