@@ -1,5 +1,7 @@
 //! The window a component's interaction test opens.
 
+use std::time::Duration;
+
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     appearance_preferences::{GpuiAppearance, GpuiAppearanceMode},
@@ -123,6 +125,16 @@ impl<View: Render> ComponentWindow<View> {
         for character in text.chars() {
             self.input(label, |window| window.type_text(&character.to_string()));
         }
+    }
+
+    /// Type `text` a key at a time with no budget, then let `pause` pass on the app's clock and
+    /// settle.
+    pub fn type_keys_then_pass(&mut self, text: &str, pause: Duration) {
+        for character in text.chars() {
+            self.input.type_text(&character.to_string());
+        }
+        self.app.cx.executor().advance_clock(pause);
+        self.app.settle().unwrap();
     }
 
     /// [`FakeApp::counted`] for input to this window.

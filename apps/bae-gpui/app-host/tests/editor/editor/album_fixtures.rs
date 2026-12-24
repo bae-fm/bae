@@ -78,11 +78,7 @@ impl AlbumFixture {
         self.window.app.settle().unwrap();
         self.window.input.click("menu-line-2");
         self.window.app.settle().unwrap();
-        for character in text.chars() {
-            self.window.input.type_text(&character.to_string());
-        }
-        self.window.app.cx.executor().advance_clock(Duration::from_millis(200));
-        self.window.app.settle().unwrap();
+        self.window.type_keys_then_pass(text, Duration::from_millis(200));
     }
 }
 

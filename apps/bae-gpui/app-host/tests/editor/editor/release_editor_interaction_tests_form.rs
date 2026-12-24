@@ -111,11 +111,7 @@ async fn credits_track_artist(_cx: &mut TestAppContext) {
     let mut window = open_table(one_side(vec![row.clone()]), px(560.), fixtures).await;
     window.input.click("album-artist-field");
     window.app.settle().unwrap();
-    for character in "Guest One".chars() {
-        window.input.type_text(&character.to_string());
-    }
-    window.app.cx.executor().advance_clock(Duration::from_millis(500));
-    window.app.settle().unwrap();
+    window.type_keys_then_pass("Guest One", Duration::from_millis(500));
 
     window.counted(credits_edit("Credit a track's artist"), |window| window.click("pick-list-add"));
 

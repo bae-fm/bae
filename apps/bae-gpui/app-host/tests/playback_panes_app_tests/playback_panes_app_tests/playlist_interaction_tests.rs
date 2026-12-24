@@ -339,10 +339,7 @@ impl Stage {
 
     /// Type `words` into the field with the keys, a key at a time.
     fn type_words(&mut self, words: &str) {
-        for character in words.chars() {
-            self.window
-                .input("Type a character", |window| window.type_text(&character.to_string()));
-        }
+        self.window.type_keys("Type a character", words);
     }
 
     /// Press the open sheet's *Create* or *Save*.

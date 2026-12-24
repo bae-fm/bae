@@ -132,11 +132,7 @@ async fn adds_release_artist(_cx: &mut TestAppContext) {
     library_finds(&mut fixtures, ADDED, &[]);
     catalogs_find(&mut fixtures, ADDED, &[], None);
     let mut window = open(credits(), fixtures).await;
-    for character in ADDED.chars() {
-        window.input.type_text(&character.to_string());
-    }
-    window.app.cx.executor().advance_clock(Duration::from_millis(500));
-    window.app.settle().unwrap();
+    search(&mut window, ADDED);
 
     window.counted(credits_edit("Add a release artist"), |window| window.click("pick-list-add"));
 
@@ -152,11 +148,7 @@ async fn adds_release_artist(_cx: &mut TestAppContext) {
 
 /// Type `text` into the open picker and let both searches answer.
 fn search(window: &mut ComponentWindow<EditorHost<Field>>, text: &str) {
-    for character in text.chars() {
-        window.input.type_text(&character.to_string());
-    }
-    window.app.cx.executor().advance_clock(Duration::from_millis(500));
-    window.app.settle().unwrap();
+    window.type_keys_then_pass(text, Duration::from_millis(500));
 }
 
 /// The dropdown closed, the field names the four artists, and the form took `added` after the
@@ -235,11 +227,7 @@ async fn a_long_picker_keeps_its_add_row(_cx: &mut TestAppContext) {
     library_finds(&mut fixtures, ADDED, &[]);
     catalogs_find(&mut fixtures, ADDED, &[], None);
     let mut window = open(credits.clone(), fixtures).await;
-    for character in ADDED.chars() {
-        window.input.type_text(&character.to_string());
-    }
-    window.app.cx.executor().advance_clock(Duration::from_millis(500));
-    window.app.settle().unwrap();
+    search(&mut window, ADDED);
 
     let dropdown = window.input.visual.debug_bounds("popover").expect("the dropdown is open");
     let add = window.input.visual.debug_bounds("pick-list-add").expect("the Add row is drawn");

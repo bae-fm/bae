@@ -312,10 +312,7 @@ impl FolderStage {
 
     /// Types `text` into the field with the focus, each character its own input.
     pub(super) fn type_text(&mut self, text: &str) {
-        for character in text.chars() {
-            let typed = character.to_string();
-            self.window.input("Type a character", |input| input.type_text(&typed));
-        }
+        self.window.type_keys("Type a character", text);
     }
 
     pub(super) fn calls(&self, name: &str) -> Vec<RecordedCall> {

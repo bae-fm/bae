@@ -217,16 +217,16 @@ fn it_stands_until_put_away(cx: &mut TestAppContext) {
 async fn each_request_moves_the_cursor(_cx: &mut TestAppContext) {
     let mut fixture = ComponentWindow::<FormWindow>::with_form().await;
     fixture.search_manually("Search manually");
-    fixture.keys("x");
+    fixture.type_keys("Type into a field", "x");
     fixture.blur();
     assert_eq!(fixture.kept().artist, "x");
 
     fixture.update("Draw the form again", |_, _, cx| cx.notify());
-    fixture.keys("y");
+    fixture.type_keys("Type into a field", "y");
     assert_eq!(fixture.kept().artist, "x");
 
     fixture.search_manually("Search manually again");
-    fixture.keys("z");
+    fixture.type_keys("Type into a field", "z");
     fixture.blur();
     assert_eq!(fixture.kept().artist, "z");
     fixture.finish();

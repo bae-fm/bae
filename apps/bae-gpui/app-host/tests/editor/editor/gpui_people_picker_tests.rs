@@ -56,10 +56,7 @@ async fn open(credits: Vec<BridgeCredited>, fixtures: FakePeopleFixtures) -> Fix
 
 impl Fixture {
     fn type_text(&mut self, text: &str) {
-        for character in text.chars() {
-            self.window.input.type_text(&character.to_string());
-        }
-        self.window.app.cx.run_until_parked();
+        self.window.type_keys_then_pass(text, Duration::ZERO);
     }
 
     /// Let `milliseconds` of the pauses pass, with the answers that arrive.

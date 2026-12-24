@@ -50,8 +50,6 @@ pub(super) trait FormTests {
     fn signals(&mut self, signals: Option<Signals>);
     fn search_manually(&mut self, label: &'static str);
     fn blur(&mut self);
-    /// Type `text`, a key at a time, within a key's budget each.
-    fn keys(&mut self, text: &str);
     fn kept(&self) -> CandidateSearchState;
     fn searches(&self) -> Vec<BridgeSearchQuery>;
     fn says_it_is_reading(&mut self) -> bool;
@@ -107,13 +105,6 @@ impl FormTests for ComponentWindow<FormWindow> {
         self.update("Leave the field", |view, window, cx| view.root.focus(window, cx));
     }
 
-    fn keys(&mut self, text: &str) {
-        for key in text.chars() {
-            let key = key.to_string();
-            self.input("Type into a field", move |window| window.type_text(&key));
-        }
-    }
-
     fn kept(&self) -> CandidateSearchState {
         self.app.cx.read(|cx| self.window.read(cx).unwrap().pane.read(cx).search().clone())
     }
@@ -131,7 +122,7 @@ impl FormTests for ComponentWindow<FormWindow> {
 async fn a_search_from_the_form_sends_one_call_with_the_typed_words(_cx: &mut TestAppContext) {
     let mut fixture = ComponentWindow::<FormWindow>::with_form().await;
     fixture.input("Focus Artist", |window| window.click("search-artist"));
-    fixture.keys("Odile Fen");
+    fixture.type_keys("Type into a field", "Odile Fen");
     fixture.input("Press Return", |window| window.shortcut("enter"));
     let words = BridgeSearchQuery::General { artist: "Odile Fen".into(), album: String::new() };
     assert_eq!(fixture.searches(), std::slice::from_ref(&words));
@@ -158,13 +149,13 @@ async fn a_suggestion_that_arrives_while_typing_keeps_the_typed_text(_cx: &mut T
     let mut fixture = ComponentWindow::<FormWindow>::with_form().await;
     fixture.signals(None);
     fixture.input("Focus Album", |window| window.click("search-album"));
-    fixture.keys("Cop");
+    fixture.type_keys("Type into a field", "Cop");
     fixture.signals(Some(scanned("Copper Sky")));
     fixture.blur();
     assert_eq!(fixture.kept().album, "Cop");
     fixture.input("Focus Album again", |window| window.click("search-album"));
     fixture.input("Move to the end", |window| window.shortcut("end"));
-    fixture.keys("p");
+    fixture.type_keys("Type into a field", "p");
     fixture.blur();
     assert_eq!(fixture.kept().album, "Copper Sky");
     fixture.finish();
@@ -182,7 +173,7 @@ async fn search_manually_starts_artist_with_the_folders_first_text(_cx: &mut Tes
 async fn what_was_typed_is_kept_when_the_form_goes(_cx: &mut TestAppContext) {
     let mut fixture = ComponentWindow::<FormWindow>::with_form().await;
     fixture.input("Focus Artist", |window| window.click("search-artist"));
-    fixture.keys("Od");
+    fixture.type_keys("Type into a field", "Od");
     fixture.update("Leave the search", |view, _, cx| {
         view.form = None;
         cx.notify();
@@ -204,7 +195,7 @@ async fn the_form_says_it_reads_the_artwork_except_for_a_barcode(_cx: &mut TestA
 async fn the_form_names_its_controls_and_tabs_through_them_in_order(_cx: &mut TestAppContext) {
     let mut fixture = ComponentWindow::<FormWindow>::with_form().await;
     fixture.input("Focus Artist", |window| window.click("search-artist"));
-    fixture.keys("O");
+    fixture.type_keys("Type into a field", "O");
     fixture.blur();
 
     fixture.input.activate_accessibility();

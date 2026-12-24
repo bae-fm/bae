@@ -399,11 +399,7 @@ async fn saves_release_artist(_cx: &mut TestAppContext) {
     )
     .await;
     editor.press_answering("Open the artist field", "album-artist-field", 1);
-    for character in added.chars() {
-        editor.window.input.type_text(&character.to_string());
-    }
-    editor.window.app.cx.executor().advance_clock(Duration::from_millis(500));
-    editor.window.app.settle().unwrap();
+    editor.window.type_keys_then_pass(added, Duration::from_millis(500));
     editor.press_answering("Add the artist", "pick-list-add", 2);
     let changes = editor.calls("release_edit.change");
     assert!(changes.len() == 1 && changes[0].contains(added), "{changes:?}");

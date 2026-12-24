@@ -162,9 +162,7 @@ pub(super) fn types_and_commits<View: Render>(
 ) {
     window.input("Focus the field", |window| window.click(id));
     window.input("Select the field's text", |window| window.shortcut("ctrl-a"));
-    for character in value.chars() {
-        window.input("Type a character", |window| window.type_text(&character.to_string()));
-    }
+    window.type_keys("Type a character", value);
     assert_eq!(window.calls("release_edit.change"), Vec::<String>::new());
     window.counted(release_field_change("Commit the field"), |window| window.shortcut("enter"));
     assert_eq!(window.calls("release_edit.change"), [expected]);
