@@ -102,7 +102,7 @@ impl SaveNameField {
         cx: &mut Context<Self>,
     ) {
         self.editor.update(cx, |editor, cx| {
-            editor.set_words(label, cx);
+            editor.set_words(label, SharedString::default(), cx);
             editor.set_chips(values, cx);
         });
     }

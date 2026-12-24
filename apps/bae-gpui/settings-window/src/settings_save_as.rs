@@ -227,25 +227,7 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
 
     fn delete(&mut self, id: String, cx: &mut Context<Self>) {
         let write = self.outputs.read(cx).delete_save_preset(id);
-        self.send("Delete a save format", write, cx);
-    }
-
-    /// Sends core a write whose only answer to show is its failure.
-    fn send(
-        &self,
-        operation: &'static str,
-        write: impl Future<Output = Result<(), BridgeError>> + 'static,
-        cx: &mut Context<Self>,
-    ) {
-        let mut sent = self.parts.command();
-        let report = self.parts.report.clone();
-        cx.spawn(async move |_, cx| {
-            if let Err(error) = sent.run(write).await {
-                cx.update(|cx| report(operation, &error, cx));
-            }
-            drop(sent);
-        })
-        .detach();
+        self.parts.send("Delete a save format", write, cx);
     }
 
     fn set_embed_cover(&mut self, on: bool, cx: &mut Context<Self>) {
