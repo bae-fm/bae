@@ -42,6 +42,11 @@ struct SheetSlideTests {
 
     /// How many times the main run loop ran in the mode of AppKit's window
     /// slides while `change` ran.
+    ///
+    /// Apple does not document the mode's name. No documented way shows
+    /// whether a sheet slid: AppKit posts the same sheet notifications for a
+    /// slide of either length, and the time `change` takes grows with the
+    /// Mac's load.
     private static func slideSteps(_ change: () -> Void) -> Int {
         var steps = 0
         let observer = CFRunLoopObserverCreateWithHandler(
