@@ -7227,9 +7227,9 @@ storage* where the line names the place the library is kept.
     Sync stays stopped until the person scans the code, and the scan restores
     this device as a new device that takes its place (below).
   - Update needed: *Another device uses a newer bae.* / *Update this one to
-    keep syncing with it.*, with *Update…*. Desktop apps use the same update
-    check as About (Appendix C). Android opens bae's page in the Play Store.
-    On iOS, bae opens its releases page on GitHub.
+    keep syncing with it.*, with *Update…* (on Android and iOS, *Update*).
+    Desktop apps use the same update check as About (Appendix C). Android opens
+    bae's page in the Play Store. On iOS, bae opens its releases page on GitHub.
   - Signed out of Dropbox, and of OneDrive with its name: *Your changes stay on
     this Mac until you sign in to Dropbox again.*, with *Sign in to Dropbox…*.
   - Signed out of iCloud, on the Mac and iOS: *Your changes stay on this Mac until
