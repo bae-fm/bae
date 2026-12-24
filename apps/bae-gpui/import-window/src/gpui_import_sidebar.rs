@@ -434,7 +434,7 @@ fn controls_state(stores: &ImportSidebarStores, cx: &App) -> ImportListControlsS
         has_groups: summary.has_groups,
         sort_order: stores.list.read(cx).order(),
         pending_filter: filters.pending,
-        pending_filter_entries: store.pending_filter_entries().unwrap_or_default().to_vec(),
+        pending_filter_entries: store.pending_filter_entries().map(<[_]>::to_vec),
         pending_filter_applies: filters.tab == BridgeTriageTab::Pending,
     });
     ImportListControlsState {

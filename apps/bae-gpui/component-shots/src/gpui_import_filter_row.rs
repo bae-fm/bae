@@ -116,7 +116,7 @@ fn menu(filtered: bool) -> CandidateListMenuState {
         } else {
             BridgePendingFilter::All
         },
-        pending_filter_entries: Vec::new(),
+        pending_filter_entries: Some(Vec::new()),
         pending_filter_applies: true,
     }
 }

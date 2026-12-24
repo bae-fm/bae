@@ -24,8 +24,9 @@ pub struct CandidateListMenuState {
     pub sort_order: BridgeImportListOrder,
     /// The entry Found's rows are narrowed to.
     pub pending_filter: BridgePendingFilter,
-    /// Every entry of Found's filter, in core's order, with how many rows each holds.
-    pub pending_filter_entries: Vec<BridgePendingFilterEntry>,
+    /// Every entry of Found's filter, in core's order, with how many rows each holds, once core
+    /// has sent them.
+    pub pending_filter_entries: Option<Vec<BridgePendingFilterEntry>>,
     /// Whether the tab the list shows is Found, the one tab the filter applies to.
     pub pending_filter_applies: bool,
 }
@@ -69,12 +70,12 @@ pub(crate) fn entries(
     }
     lines.push(MenuEntry::Divider);
     lines.push(heading(text!(strings, Localizable, "Filter").into_owned()));
-    lines.extend(
-        state
-            .pending_filter_entries
-            .iter()
-            .map(|entry| filter_line(entry, state, actions, strings)),
-    );
+    match &state.pending_filter_entries {
+        Some(entries) => {
+            lines.extend(entries.iter().map(|entry| filter_line(entry, state, actions, strings)))
+        }
+        None => lines.push(reading(strings)),
+    }
     lines.push(MenuEntry::Divider);
     lines.push(heading(text!(strings, Localizable, "Folders").into_owned()));
     let add = actions.clone();
@@ -87,10 +88,7 @@ pub(crate) fn entries(
             let folders = scans.statuses.iter();
             lines.extend(folders.map(|folder| folder_line(folder, state, actions, strings)))
         }
-        None => lines.push(MenuEntry::Item(
-            GpuiMenuItem::new(text!(strings, Localizable, "Reading…").into_owned(), |_, _| {})
-                .enabled(false),
-        )),
+        None => lines.push(reading(strings)),
     }
     lines.push(MenuEntry::Divider);
     lines.push(heading(text!(strings, Localizable, "Groups").into_owned()));
@@ -105,6 +103,14 @@ pub(crate) fn entries(
         lines.push(MenuEntry::Item(item.enabled(state.has_groups)));
     }
     lines
+}
+
+/// The line that stands for lines core has not sent.
+fn reading(strings: &Strings) -> MenuEntry {
+    MenuEntry::Item(
+        GpuiMenuItem::new(text!(strings, Localizable, "Reading…").into_owned(), |_, _| {})
+            .enabled(false),
+    )
 }
 
 fn heading(title: String) -> MenuEntry {

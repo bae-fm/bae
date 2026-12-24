@@ -207,7 +207,7 @@ pub(super) fn menu_state(
         has_groups: false,
         sort_order: BridgeImportListOrder::NewestFirst,
         pending_filter: BridgePendingFilter::All,
-        pending_filter_entries: entries,
+        pending_filter_entries: Some(entries),
         pending_filter_applies: true,
     };
     ImportListControlsState {
