@@ -1,10 +1,34 @@
 //! The queue's card of the playing track, and the line of an empty queue.
 
-use bae_gpui_bae_kit::{BridgeNowPlayingDisplay, BridgePlaybackValueState};
+use bae_gpui_bae_kit::{
+    theme::{ThemeSize, ThemeSpace},
+    BridgeCreditLine, BridgeNowPlayingDisplay, BridgePlaybackPauseReason, BridgePlaybackValueState,
+};
 use bae_gpui_fake_core::fake_current_track;
-use gpui::{Modifiers, MouseButton, TestAppContext};
+use bae_gpui_work_budgets::queue_input;
+use gpui::{px, Modifiers, MouseButton, TestAppContext};
 
-use super::queue_window::{entries, QueueWindow};
+use super::queue_window::{entries, playing, QueueWindow};
+
+/// Press the card's button `label` and take core's `answer`, holding the draws
+/// to the budget of `interaction`, which core answers with `answers` values.
+fn press_counted(
+    queue: &mut QueueWindow,
+    label: &str,
+    interaction: &'static str,
+    answer: Option<BridgePlaybackValueState>,
+) {
+    let at = queue.button(label).expect("the button shows");
+    queue.counted(
+        queue_input(interaction, usize::from(answer.is_some())),
+        |window| window.visual.simulate_click(at, Modifiers::none()),
+        |store, cx| {
+            if let Some(state) = answer {
+                store.apply(state, cx);
+            }
+        },
+    );
+}
 
 #[gpui::test]
 async fn the_card_names_the_track_and_goes_to_it(_cx: &mut TestAppContext) {
@@ -14,7 +38,7 @@ async fn the_card_names_the_track_and_goes_to_it(_cx: &mut TestAppContext) {
     assert!(words.contains(&"Current song".into()), "{words:?}");
     assert!(words.contains(&"Artist Name".into()), "{words:?}");
     assert!(words.contains(&"No tracks in the queue".into()), "{words:?}");
-    queue.press("Go to now playing");
+    press_counted(&mut queue, "Go to now playing", "go_to_now_playing", None);
     assert_eq!(queue.went.get(), 1);
     queue.finish();
 }
@@ -23,9 +47,47 @@ async fn the_card_names_the_track_and_goes_to_it(_cx: &mut TestAppContext) {
 async fn the_cards_pause_pauses_and_goes_nowhere(_cx: &mut TestAppContext) {
     let mut queue = QueueWindow::open(Vec::new(), None).await;
     queue.plays("Current song");
-    queue.press("Pause");
+    let BridgePlaybackValueState::Playing { track } = playing("Current song") else {
+        unreachable!("a playing state")
+    };
+    let paused =
+        BridgePlaybackValueState::Paused { track, reason: BridgePlaybackPauseReason::Manual };
+    press_counted(&mut queue, "Pause", "pause_from_queue_card", Some(paused));
     assert_eq!(queue.window.calls("pause").len(), 1);
+    assert!(queue.button("Play").is_some());
     assert_eq!(queue.went.get(), 0);
+    queue.finish();
+}
+
+/// The card is as tall as what it shows: with an artist line its words are the
+/// taller column, so its padding is all the space under its strip, and without
+/// one its cover is.
+#[gpui::test]
+async fn the_card_ends_under_its_strip(_cx: &mut TestAppContext) {
+    let mut queue = QueueWindow::open(Vec::new(), None).await;
+    for artist in [true, false] {
+        let mut state = playing("Current song");
+        if let BridgePlaybackValueState::Playing { track } = &mut state {
+            if let BridgeNowPlayingDisplay::Library { track } = &mut track.display {
+                if !artist {
+                    track.display.artist_line = BridgeCreditLine { names: Vec::new() };
+                }
+            }
+        }
+        let store = queue.store.clone();
+        queue.window.app.cx.update(|cx| store.update(cx, |store, cx| store.apply(state, cx)));
+        queue.settle();
+        let card = queue.painted("Go to now playing");
+        let bar = queue.painted("Playback position");
+        if artist {
+            // The strip is 10 points tall around its bar.
+            let under = card.bottom() - (bar.center().y + px(5.));
+            assert!((under - ThemeSpace::GROUP).abs() < px(1.), "{under:?}");
+        } else {
+            let tall = ThemeSize::BAR_ARTWORK + ThemeSpace::GROUP * 2.;
+            assert!((card.size.height - tall).abs() < px(1.), "{:?}", card.size.height);
+        }
+    }
     queue.finish();
 }
 

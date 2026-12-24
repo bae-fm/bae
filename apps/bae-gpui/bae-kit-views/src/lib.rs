@@ -89,7 +89,7 @@ pub use notice::{
     NoticeDismiss, NoticeHeading, NoticeLook, NoticeOpening, NoticeRow,
 };
 pub use pasteboard::Pasteboard;
-pub use play_pause_control::PlayPauseControl;
+pub use play_pause_control::{PlayPauseControl, PlayPauseLook};
 pub use pop_up_button::{GpuiPopUpButton, POP_UP_HEIGHT};
 pub use popover::{GpuiPopover, PopoverArrow, PopoverPlacement};
 pub use presentations::{

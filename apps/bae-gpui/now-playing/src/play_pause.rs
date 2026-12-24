@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     text,
     theme::{GpuiTheme, GpuiThemeIcon},
 };
-use bae_gpui_bae_kit_views::PlayPauseControl;
+use bae_gpui_bae_kit_views::{PlayPauseControl, PlayPauseLook};
 use gpui::{
     div, prelude::FluentBuilder, px, App, FocusHandle, IntoElement, ParentElement, Pixels, Styled,
     Window,
@@ -39,6 +39,7 @@ impl GpuiPlayPause<'_> {
             is_playing,
             icon_size: GpuiThemeIcon::LARGE,
             side: SIDE,
+            look: PlayPauseLook::Bare,
             theme,
         }
         .element(strings, set, cx);

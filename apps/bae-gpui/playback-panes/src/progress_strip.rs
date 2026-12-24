@@ -19,11 +19,9 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::{clock_color, clock_label, GpuiProgress, ProgressFill};
 use gpui::{
-    div, px, App, Context, Entity, IntoElement, ParentElement, Pixels, Render, Styled, TextAlign,
-    Window,
+    div, px, AnyView, App, Context, Entity, IntoElement, ParentElement, Pixels, Render,
+    StyleRefinement, Styled, TextAlign, ViewElement, Window,
 };
-
-const HEIGHT: Pixels = px(10.);
 
 pub struct GpuiProgressStrip {
     /// The playing track's line; `None` while there is none.
@@ -37,6 +35,16 @@ pub struct GpuiProgressStrip {
 }
 
 impl GpuiProgressStrip {
+    /// How tall the strip is.
+    pub(crate) const HEIGHT: Pixels = px(10.);
+
+    /// The strip as a cached view, so that a draw of the window renders it only
+    /// when it changed.
+    pub(crate) fn cached(strip: &Entity<Self>) -> ViewElement<AnyView> {
+        let style = StyleRefinement::default().w_full().flex_none().h(Self::HEIGHT);
+        AnyView::from(strip.clone()).cached(style)
+    }
+
     pub fn new(
         store: &Entity<PlaybackStore>,
         now: LineNow,
@@ -146,13 +154,14 @@ impl Render for GpuiProgressStrip {
             cx,
         );
         let elapsed = self.elapsed.read(cx).text().clone();
+        let time = TickingLabel::cached(&self.elapsed, window, cx);
         direction
             .row(div())
             .w_full()
-            .h(HEIGHT)
+            .h(Self::HEIGHT)
             .items_center()
-            .gap(ThemeSpace::COMPACT)
+            .gap(ThemeSpace::RELATED)
             .child(div().flex_1().min_w_0().child(bar))
-            .child(shot_painted_text(self.elapsed.clone(), elapsed, cx))
+            .child(shot_painted_text(time, elapsed, cx))
     }
 }

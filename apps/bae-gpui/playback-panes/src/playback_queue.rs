@@ -84,7 +84,8 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             description: None,
             actions: Vec::new(),
         });
-        let view = div().size_full().flex().flex_col().child(self.card.clone());
+        let card = GpuiQueueNowPlayingCard::cached(&self.card, cx);
+        let view = div().size_full().flex().flex_col().child(card);
         let Some(empty) = empty else {
             // Cached, so that a step of the card's strip renders no row.
             let style = StyleRefinement::default().w_full().flex_1().min_h_0();

@@ -23,18 +23,31 @@ use bae_gpui_bae_kit_views::{
     css_shadow,
     shot_elements::shot_text,
     view_work_counter::ViewWorkCounter,
-    AnchorBounds, PlayPauseControl,
+    AnchorBounds, PlayPauseControl, PlayPauseLook,
 };
 use bae_gpui_components::{Artwork, ArtworkMask, ArtworkShadow};
 use bae_gpui_library_kit::{ListedTrackActions, ListedTrackRow};
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave};
 use gpui::{
-    div, prelude::FluentBuilder, px, AnyElement, App, AppContext, Context, Div, Entity,
-    FocusHandle, InteractiveElement, IntoElement, ParentElement, Render, Role, SharedString,
-    StatefulInteractiveElement, Styled, Window,
+    div, prelude::FluentBuilder, px, AnyElement, AnyView, App, AppContext, Context, Div, Entity,
+    FocusHandle, InteractiveElement, IntoElement, ParentElement, Pixels, Render, Role,
+    SharedString, StatefulInteractiveElement, StyleRefinement, Styled, ViewElement, Window,
 };
 
 use crate::GpuiProgressStrip;
+
+/// The width of the card's outline.
+const BORDER: Pixels = px(1.);
+
+/// The people of the track the card shows, when it names any.
+fn artist_line(display: &BridgeNowPlayingDisplay, strings: &Strings) -> Option<String> {
+    match display {
+        BridgeNowPlayingDisplay::Library { track } => {
+            Some(track.display.artist_line.text(strings)).filter(|line| !line.is_empty())
+        }
+        BridgeNowPlayingDisplay::Removed => None,
+    }
+}
 
 /// Goes to where the playing track is.
 pub type GoToNowPlaying = Rc<dyn Fn(&BridgeListedTrack, &mut Window, &mut App)>;
@@ -109,6 +122,34 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         }
     }
 
+    /// The card as a cached view as tall as what it shows, so that a draw of
+    /// the window renders it only when it or a view in it changed.
+    pub(crate) fn cached(card: &Entity<Self>, cx: &App) -> ViewElement<AnyView> {
+        let style = StyleRefinement::default().w_full().flex_none().h(card.read(cx).height(cx));
+        AnyView::from(card.clone()).cached(style)
+    }
+
+    /// How tall the card is: nothing while nothing plays, and else the taller of
+    /// its columns with the card's padding, border and the space under it.
+    fn height(&self, cx: &App) -> Pixels {
+        let Some(shown) = &self.shown else { return Pixels::ZERO };
+        let line = |style: GpuiThemeTextStyle| {
+            style.line_height.expect("each of the card's text roles sets its line height")
+        };
+        let artist = artist_line(&shown.display, self.actions.strings().read(cx));
+        let artist =
+            artist.map_or(Pixels::ZERO, |_| ThemeSpace::LINE + line(GpuiThemeTextStyle::DETAIL));
+        let words = line(GpuiThemeTextStyle::EYEBROW)
+            + ThemeSpace::LINE
+            + line(GpuiThemeTextStyle::ROW_TITLE)
+            + artist
+            + ThemeSpace::LINE
+            + ThemeSpace::COMPACT
+            + GpuiProgressStrip::HEIGHT;
+        let columns = words.max(ThemeSize::BAR_ARTWORK).max(ThemeSize::HIT_TARGET);
+        columns + ThemeSpace::GROUP * 2. + BORDER * 2. + ThemeSpace::COMPACT
+    }
+
     /// The button under the card's content, as wide and tall as the card. It is off once the
     /// library no longer holds the track.
     fn go_button(&self, shown: &Shown, strings: &Strings, theme: GpuiTheme, cx: &App) -> Div {
@@ -170,12 +211,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         theme: GpuiTheme,
         cx: &App,
     ) -> Div {
-        let artist = match display {
-            BridgeNowPlayingDisplay::Library { track } => {
-                Some(track.display.artist_line.text(strings)).filter(|line| !line.is_empty())
-            }
-            BridgeNowPlayingDisplay::Removed => None,
-        };
+        let artist = artist_line(display, strings);
         let line = |style: GpuiThemeTextStyle, color: gpui::Rgba, words: String| {
             style
                 .styled_div(true)
@@ -199,7 +235,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
                 let secondary = theme.color(GpuiThemeColor::TEXT_SECONDARY);
                 line(GpuiThemeTextStyle::DETAIL, secondary, artist)
             }))
-            .child(div().pt(ThemeSpace::COMPACT).child(self.strip.clone()))
+            .child(div().pt(ThemeSpace::COMPACT).child(GpuiProgressStrip::cached(&self.strip)))
     }
 }
 
@@ -221,6 +257,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             is_playing: shown.is_playing,
             icon_size: GpuiThemeIcon::MEDIUM,
             side: ThemeSize::HIT_TARGET,
+            look: PlayPauseLook::Card,
             theme,
         }
         .element(
@@ -244,7 +281,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
                 .relative()
                 .rounded(ThemeRadius::CARD)
                 .bg(theme.surfaces().elevated)
-                .border_1()
+                .border(BORDER)
                 .border_color(theme.color(GpuiThemeColor::HAIRLINE))
                 .shadow(vec![shadow])
                 .child(self.go_button(shown, strings, theme, cx))
