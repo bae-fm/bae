@@ -185,6 +185,13 @@ struct SyncFixButton: View {
             localizedCoreString("core.pending.action.reconnect")
         case .checkForUpdates:
             String(localized: "Update…")
+        // The Mac's own account is the iCloud sign-in, so the press sets
+        // storage up at once and no step opens first.
+        case .signIn(.cloudKit):
+            String(
+                localized:
+                    "Sign in to \(BridgeCloudProvider.cloudKit.displayName)"
+            )
         case .signIn(let provider):
             String(localized: "Sign in to \(provider.displayName)…")
         case .enterAccessKey:

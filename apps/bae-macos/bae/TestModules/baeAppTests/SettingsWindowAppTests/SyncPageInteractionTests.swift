@@ -283,6 +283,22 @@ struct SyncPageInteractionTests {
 }
 
 extension SyncPageInteractionTests {
+    /// The Mac's iCloud account is the sign-in, so the button's press sets
+    /// storage up at once, and its words promise no step before that.
+    @Test("The iCloud sign-in button reads with no ellipsis")
+    func iCloudSignInOpensNothingFirst() async throws {
+        try await Self.open(
+            shown: Self.offline(fix: .signIn(provider: .cloudKit))
+        ) { settings in
+            _ = try settings.control(
+                "Sign in to iCloud",
+                role: kAXButtonRole
+            )
+        }
+    }
+}
+
+extension SyncPageInteractionTests {
     private static func expectKeySheet(_ settings: SettingsInteractionWindow)
         throws
     {

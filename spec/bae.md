@@ -7241,8 +7241,8 @@ storage* where the line names the place the library is kept.
     person has signed in.
   - Signed out of iCloud on a device that holds no sign-in for the library's
     storage: *Your changes stay on this Mac until you sign in to iCloud again.*,
-    with *Sign in to iCloud…* (on iOS, *on this device* and *Sign in to
-    iCloud*), which sets the recorded location up again.
+    with *Sign in to iCloud* (on iOS, the line says *on this device*), which
+    sets the recorded location up again at once.
   - Signed out of S3, while storage refuses the library's access key: *Your
     changes stay on this Mac.*, with *Sign in to S3…* (on Android and iOS, *Sign
     in to S3*), which opens the same S3 key sheet as
