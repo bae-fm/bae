@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
     BridgeOutputState, BridgeStorageInspectorFile, BridgeStorageInspectorTransfer,
     BridgeUploadStep,
 };
-use bae_gpui_bae_kit_services::StorageInspector;
+use bae_gpui_bae_kit_services::{SelectedFile, StorageInspector};
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
 use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter, GpuiDivider, Presentations, WindowAction,
@@ -206,7 +206,7 @@ impl GpuiStorageInspector {
         // the keys it has, out of view.
         let detailed = inspector.file().map(|file| file.id.clone());
         if detailed != shown.detailed {
-            if let Some(index) = inspector.file_index().filter(|_| detailed.is_some()) {
+            if let Some(index) = inspector.file_position().filter(|_| detailed.is_some()) {
                 shown.scroll.scroll_to_item(index, ScrollStrategy::Nearest);
             }
             shown.detailed = detailed;
@@ -479,9 +479,10 @@ impl GpuiStorageInspector {
         })
     }
 
-    /// The row of `file`, made when the list first needs it.
+    /// The row of `file`, which the list shows at `position`, made when the list first needs it.
     fn row(
         &mut self,
+        position: usize,
         file: BridgeStorageInspectorFile,
         selected: bool,
         cx: &mut Context<Self>,
@@ -491,9 +492,10 @@ impl GpuiStorageInspector {
         let inspector = self.inspector.clone();
         let rows = &mut self.shown.as_mut()?.rows;
         let row = rows.entry(file.id.clone()).or_insert_with(|| {
-            let id = file.id.clone();
+            let pressed = SelectedFile { id: file.id.clone(), position };
             let press = move |_: &mut Window, cx: &mut App| {
-                inspector.update(cx, |inspector, cx| inspector.select_file(Some(id.clone()), cx));
+                inspector
+                    .update(cx, |inspector, cx| inspector.select_file(Some(pressed.clone()), cx));
             };
             cx.new(|cx| GpuiFileRow::new(file, selected, theme, strings, shares, press, cx))
         });
@@ -509,12 +511,12 @@ impl GpuiStorageInspector {
         let inspector = self.inspector.read(cx);
         let Some(release) = inspector.release() else { return Vec::new() };
         let selected = inspector.file_id().map(str::to_owned);
-        let files = release.files[range].to_vec();
-        files
-            .into_iter()
-            .filter_map(|file| {
+        let files = release.files[range.clone()].to_vec();
+        range
+            .zip(files)
+            .filter_map(|(position, file)| {
                 let selected = selected.as_ref() == Some(&file.id);
-                let row = self.row(file, selected, cx)?;
+                let row = self.row(position, file, selected, cx)?;
                 let style = StyleRefinement::default().w_full().h(file_row_height());
                 Some(row.cached(style).into_any_element())
             })
@@ -539,7 +541,7 @@ impl GpuiStorageInspector {
         };
         let Some(release) = inspector.read(cx).release() else { return };
         let file = release.files[index].clone();
-        let Some(row) = self.row(file, true, cx) else { return };
+        let Some(row) = self.row(index, file, true, cx) else { return };
         let Some(shown) = &self.shown else { return };
         shown.scroll.scroll_to_item(index, ScrollStrategy::Nearest);
         let focus = row.read(cx).focus().clone();

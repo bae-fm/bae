@@ -173,7 +173,7 @@ pub use storage_manager::{
     PendingStorageAction, StorageListRequest, StorageManagerReads, StorageManagerStore,
     StorageQueues, StorageSelectionQuery,
 };
-pub use storage_reads::{ReleaseFilesReader, StorageInspector, StorageReads};
+pub use storage_reads::{ReleaseFilesReader, SelectedFile, StorageInspector, StorageReads};
 pub use storage_setup::{
     StorageSetupEnd, StorageSetupFollowing, StorageSetupRun, StorageSetupRunner,
 };

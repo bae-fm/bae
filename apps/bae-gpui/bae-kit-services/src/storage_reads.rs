@@ -67,6 +67,15 @@ impl StorageReads {
     }
 }
 
+/// The file selected among a release's files.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SelectedFile {
+    pub id: String,
+    /// Where the list shows the file, counted from zero. A release's files are written when it is
+    /// imported, so a file keeps its place while it is selected.
+    pub position: usize,
+}
+
 /// The inspector exists while the pane shows. It follows the release core names.
 pub struct StorageInspector {
     reads: StorageReads,
@@ -76,7 +85,7 @@ pub struct StorageInspector {
     file_read: DetailReader<BridgeFile>,
     release_id: Option<String>,
     release: Option<BridgeStorageInspector>,
-    file_id: Option<String>,
+    selected: Option<SelectedFile>,
     file: Option<BridgeFile>,
     _selection: Subscription,
 }
@@ -101,7 +110,7 @@ impl StorageInspector {
             file_read: DetailReader::default(),
             release_id: None,
             release: None,
-            file_id: None,
+            selected: None,
             file: None,
             _selection: selection,
         };
@@ -120,17 +129,16 @@ impl StorageInspector {
 
     /// The file selected among the release's files, whose details may not have answered yet.
     pub fn file_id(&self) -> Option<&str> {
-        self.file_id.as_deref()
+        self.selected.as_ref().map(|selected| selected.id.as_str())
     }
 
     pub fn file(&self) -> Option<&BridgeFile> {
         self.file.as_ref()
     }
 
-    /// The selected file's place among the release's files.
-    pub fn file_index(&self) -> Option<usize> {
-        let id = self.file_id.as_ref()?;
-        self.release.as_ref()?.files.iter().position(|file| &file.id == id)
+    /// Where the list shows the selected file.
+    pub fn file_position(&self) -> Option<usize> {
+        self.selected.as_ref().map(|selected| selected.position)
     }
 
     /// The file the release's upload waits for, whose original is gone.
@@ -148,14 +156,14 @@ impl StorageInspector {
     /// list, and the first with none selected. Answers the selected file's place in the list.
     pub fn step_file(&mut self, forward: bool, cx: &mut Context<Self>) -> Option<usize> {
         let files = &self.release.as_ref()?.files;
-        let next = match self.file_index() {
-            Some(index) if forward => index + 1,
-            Some(index) => index.saturating_sub(1),
+        let next = match self.file_position() {
+            Some(position) if forward => position + 1,
+            Some(position) => position.saturating_sub(1),
             None => 0,
         };
         let next = next.min(files.len().checked_sub(1)?);
         let id = files[next].id.clone();
-        self.select_file(Some(id), cx);
+        self.select_file(Some(SelectedFile { id, position: next }), cx);
         Some(next)
     }
 
@@ -187,14 +195,14 @@ impl StorageInspector {
         cx.notify();
     }
 
-    pub fn select_file(&mut self, file_id: Option<String>, cx: &mut Context<Self>) {
-        let file_id = self.release_id.as_ref().and(file_id);
-        if self.file_id == file_id {
+    pub fn select_file(&mut self, selected: Option<SelectedFile>, cx: &mut Context<Self>) {
+        let selected = self.release_id.as_ref().and(selected);
+        if self.selected == selected {
             return;
         }
-        self.file_id = file_id.clone();
+        self.selected = selected.clone();
         self.file = None;
-        if let Some(id) = file_id {
+        if let Some(SelectedFile { id, .. }) = selected {
             let on_cancel = self.on_error.clone();
             if let Err(error) = self.file_read.show(
                 id,
