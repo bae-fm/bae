@@ -49,10 +49,6 @@ internal open class NoJoinsHost : EditionFakeBridgeHost() {
         unfaked("finishRemovals")
     }
 
-    override suspend fun flushDiagnostics() {
-        unfaked("flushDiagnostics")
-    }
-
     override suspend fun listLibraries(): BridgeLibraryListing = unfaked("listLibraries")
 
     override suspend fun libraryStanding(libraryId: String): BridgeLibraryStanding = unfaked("libraryStanding")

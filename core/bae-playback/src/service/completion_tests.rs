@@ -28,7 +28,7 @@ async fn track_completion_ships_track_completed_with_decode_error_count() {
         )
         .await;
 
-    diagnostics.flush().await.expect("flush succeeds");
+    diagnostics.flush_blocking(bae_util::test_channels::HANG_GUARD).expect("flush succeeds");
     let bodies = transport.requests();
     let events: Vec<bae_diagnostics::DiagnosticEvent> = bodies
         .iter()

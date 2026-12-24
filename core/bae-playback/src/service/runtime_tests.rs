@@ -148,7 +148,7 @@ async fn halting_an_active_slot_ships_no_failure() {
 
     service.halt_on_error().await;
 
-    diagnostics.flush().await.expect("flush succeeds");
+    diagnostics.flush_blocking(bae_util::test_channels::HANG_GUARD).expect("flush succeeds");
     assert_eq!(playback_failed_operations(&transport), Vec::<String>::new());
 }
 
@@ -173,7 +173,7 @@ async fn the_playing_tracks_read_failure_ships_a_read_failure_and_its_halt_ships
         .await;
     service.halt_on_error().await;
 
-    diagnostics.flush().await.expect("flush succeeds");
+    diagnostics.flush_blocking(bae_util::test_channels::HANG_GUARD).expect("flush succeeds");
     assert_eq!(playback_failed_operations(&transport), ["read"]);
 }
 
@@ -188,7 +188,7 @@ async fn a_decode_failure_ships_a_decode_failure() {
         service.handle_command(PlaybackCommand::DecodeFailed { message: "bad frame".into() }).await;
     assert!(served.is_continue());
 
-    diagnostics.flush().await.expect("flush succeeds");
+    diagnostics.flush_blocking(bae_util::test_channels::HANG_GUARD).expect("flush succeeds");
     assert_eq!(playback_failed_operations(&transport), ["decode"]);
 }
 
@@ -311,7 +311,7 @@ async fn a_play_command_ships_playback_command_started_and_track_started() {
     dispatch_command(&commands, PlaybackCommand::Shutdown(shutdown_tx));
     service.run(None, &mut command_rx).await;
 
-    diagnostics.flush().await.expect("flush succeeds");
+    diagnostics.flush_blocking(bae_util::test_channels::HANG_GUARD).expect("flush succeeds");
     let names = transport.event_names();
     assert!(
         names.iter().any(|n| n == "playback_command"),
@@ -359,7 +359,7 @@ async fn previous_ships_track_started() {
 
     service.handle_previous().await;
 
-    diagnostics.flush().await.expect("flush succeeds");
+    diagnostics.flush_blocking(bae_util::test_channels::HANG_GUARD).expect("flush succeeds");
     let names = transport.event_names();
     assert!(
         names.iter().any(|n| n == "track_started"),
@@ -845,7 +845,7 @@ async fn a_failed_playback_save_is_reported_after_the_caller_stops_waiting() {
 
     assert!(service.handle_command(PlaybackCommand::SaveState(reply)).await.is_continue());
 
-    diagnostics.flush().await.unwrap();
+    diagnostics.flush_blocking(bae_util::test_channels::HANG_GUARD).unwrap();
     let failures = transport
         .events()
         .into_iter()
@@ -863,7 +863,7 @@ async fn an_output_that_stopped_sending_ships_an_output_stopped_failure() {
 
     service.output_stopped_sending("the conversion failed".to_string()).await;
 
-    diagnostics.flush().await.expect("flush succeeds");
+    diagnostics.flush_blocking(bae_util::test_channels::HANG_GUARD).expect("flush succeeds");
     assert_eq!(playback_failed_operations(&transport), ["output_stopped"]);
 }
 
@@ -889,7 +889,7 @@ async fn a_dropped_required_audio_event_ships_an_audio_events_failure() {
 
     service.drain_current_audio_events().await;
 
-    diagnostics.flush().await.expect("flush succeeds");
+    diagnostics.flush_blocking(bae_util::test_channels::HANG_GUARD).expect("flush succeeds");
     assert_eq!(playback_failed_operations(&transport), ["audio_events"]);
 }
 
@@ -907,7 +907,7 @@ async fn a_recovered_panic_ships_one_panic_failure() {
 
     service.recover_from_panic(bug).await;
 
-    diagnostics.flush().await.expect("flush succeeds");
+    diagnostics.flush_blocking(bae_util::test_channels::HANG_GUARD).expect("flush succeeds");
     assert_eq!(playback_failed_operations(&transport), ["panic"]);
 }
 

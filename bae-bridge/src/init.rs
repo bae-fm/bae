@@ -1,13 +1,12 @@
 use std::{sync::Arc, time::Duration};
 
-use bae_bridge_shared::BridgeError;
 /// The reporter an app's tests read bugs back from.
 #[cfg(feature = "recording-bug-reporter")]
 pub use bae_diagnostics::RecordingBugReporter;
 pub use bae_diagnostics::{format_report_stack, BugReporter, PanicDetails};
 use bae_diagnostics::{
-    AppDiagnosticMetadata, DatadogDiagnosticsConfig, Diagnostics, DiagnosticsConfig,
-    DiagnosticsError, PanicReports, Screen, TelemetryEvent,
+    AppDiagnosticMetadata, DatadogDiagnosticsConfig, Diagnostics, DiagnosticsConfig, PanicReports,
+    Screen, TelemetryEvent,
 };
 pub use bae_util::error_text::CauseChain;
 use bae_util::logging::LogSink;
@@ -175,15 +174,11 @@ impl BridgeDiagnostics {
 impl BridgeDiagnostics {
     /// Send the telemetry still buffered, as the app quits. Blocks the caller
     /// no longer than [`bae_diagnostics::QUIT_FLUSH_LIMIT`].
-    pub fn flush_telemetry(&self) -> Result<(), BridgeError> {
-        self.inner
-            .flush_blocking(bae_diagnostics::QUIT_FLUSH_LIMIT)
-            .map_err(diagnostics_error_to_bridge)
+    pub fn flush_telemetry(&self) -> Result<(), bae_bridge_shared::BridgeError> {
+        self.inner.flush_blocking(bae_diagnostics::QUIT_FLUSH_LIMIT).map_err(|error| {
+            bae_bridge_shared::BridgeError::internal(format!("diagnostics failed: {error}"))
+        })
     }
-}
-
-pub(crate) fn diagnostics_error_to_bridge(error: DiagnosticsError) -> BridgeError {
-    BridgeError::internal(format!("diagnostics failed: {error}"))
 }
 
 /// Start a native Rust app worker. The process panic hook reports a panic,

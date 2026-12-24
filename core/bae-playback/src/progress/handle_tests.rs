@@ -186,7 +186,7 @@ async fn a_failed_write_of_what_playback_is_doing_ships_a_write_failure() {
     next_event(&mut events).await;
     next_event(&mut events).await;
 
-    diagnostics.flush().await.expect("flush succeeds");
+    diagnostics.flush_blocking(bae_util::test_channels::HANG_GUARD).expect("flush succeeds");
     let shipped: Vec<_> = transport
         .requests()
         .iter()

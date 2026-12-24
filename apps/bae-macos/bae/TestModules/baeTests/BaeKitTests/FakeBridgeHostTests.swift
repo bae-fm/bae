@@ -91,7 +91,8 @@ struct FakeBridgeHostTests {
             processExitsWith: .signal(SIGTRAP),
             observing: [\.standardErrorContent]
         ) {
-            try await FakeBridgeHost().flushDiagnostics()
+            try await FakeBridgeHost()
+                .discardUnfinishedInstallation(libraryId: "lib-01")
         }
         let exit = try #require(result)
         let message = try #require(
@@ -99,7 +100,7 @@ struct FakeBridgeHostTests {
         )
         #expect(
             message.contains(
-                "a handle-less FakeBridgeHost reached core from flushDiagnostics()"
+                "a handle-less FakeBridgeHost reached core from discardUnfinishedInstallation(libraryId:)"
             )
         )
     }

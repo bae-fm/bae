@@ -419,7 +419,7 @@ async fn a_listening_that_cannot_be_recorded_ships_a_history_failure() {
 
     service.listening_failed(PlaybackError::internal("the play could not be saved"));
 
-    diagnostics.flush().await.expect("flush succeeds");
+    diagnostics.flush_blocking(bae_util::test_channels::HANG_GUARD).expect("flush succeeds");
     assert_eq!(playback_failed_operations(&transport), ["history"]);
 }
 

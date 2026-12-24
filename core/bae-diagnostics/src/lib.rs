@@ -66,7 +66,7 @@ use reqwest::{
 };
 use serde::{Deserialize, Serialize};
 use time::UtcDateTime;
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::mpsc;
 
 use bae_util::retry::retry_with_backoff_if;
 
@@ -425,23 +425,7 @@ impl Diagnostics {
     }
 
     /// Send what is buffered, batch after batch, until none is left or a send
-    /// fails.
-    #[expect(
-        clippy::map_err_ignore,
-        reason = "a closed worker channel says only that the worker stopped"
-    )]
-    pub async fn flush(&self) -> Result<(), DiagnosticsError> {
-        let DiagnosticsInner::Worker { tx, .. } = self.inner.as_ref() else {
-            return Ok(());
-        };
-        let (reply_tx, reply_rx) = oneshot::channel();
-        let reply = Box::new(move |result| reply_tx.send(result).is_ok());
-        tx.send(WorkerMessage::Flush(reply)).map_err(|_| DiagnosticsError::WorkerStopped)?;
-        reply_rx.await.map_err(|_| DiagnosticsError::WorkerStopped)?
-    }
-
-    /// [`Self::flush`] for a thread on no runtime, such as one about to exit the process: blocks
-    /// it no longer than `timeout`.
+    /// fails. Blocks the caller no longer than `timeout`.
     #[expect(
         clippy::map_err_ignore,
         reason = "a closed worker channel says only that the worker stopped"
@@ -451,8 +435,7 @@ impl Diagnostics {
             return Ok(());
         };
         let (reply_tx, reply_rx) = std::sync::mpsc::sync_channel(1);
-        let reply = Box::new(move |result| reply_tx.send(result).is_ok());
-        tx.send(WorkerMessage::Flush(reply)).map_err(|_| DiagnosticsError::WorkerStopped)?;
+        tx.send(WorkerMessage::Flush(reply_tx)).map_err(|_| DiagnosticsError::WorkerStopped)?;
         match reply_rx.recv_timeout(timeout) {
             Ok(result) => result,
             Err(RecvTimeoutError::Timeout) => {
@@ -463,9 +446,8 @@ impl Diagnostics {
     }
 }
 
-/// Answers a flush's caller with its result, and says whether the caller still
-/// waited for it.
-type FlushReply = Box<dyn FnOnce(Result<(), DiagnosticsError>) -> bool + Send>;
+/// Where the worker answers a flush's caller with its result.
+type FlushReply = std::sync::mpsc::SyncSender<Result<(), DiagnosticsError>>;
 
 enum WorkerMessage {
     Event(DiagnosticEvent),
@@ -508,7 +490,7 @@ impl DiagnosticsWorker {
         // and each next one an interval after the last, on the injected
         // clock. Messages queued when a periodic flush comes due are taken
         // before it, so the flush sends a queued event and never takes the
-        // transport answer an explicit flush() was owed.
+        // transport answer an explicit flush was owed.
         let mut next_flush = self.clock.deadline(FLUSH_INTERVAL);
         loop {
             tokio::select! {
@@ -543,7 +525,7 @@ impl DiagnosticsWorker {
             }
             WorkerMessage::Flush(reply) => {
                 let result = self.flush_all().await;
-                if !reply(result) {
+                if reply.send(result).is_err() {
                     tracing::debug!("diagnostics flush receiver dropped");
                 }
             }

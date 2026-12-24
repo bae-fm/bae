@@ -1,4 +1,5 @@
 use super::*;
+use tokio::sync::oneshot;
 
 fn config() -> DatadogDiagnosticsConfig {
     DatadogDiagnosticsConfig {
@@ -156,23 +157,6 @@ fn retry_decision_retries_transient_failures_only() {
     assert!(!should_retry(&DiagnosticsError::InvalidSite("bad/site".to_string())));
 }
 
-#[tokio::test]
-async fn batching_flushes_events_through_transport() {
-    let transport = Arc::new(RecordingTransport::new(vec![Ok(())]));
-    let diagnostics =
-        Diagnostics::with_transport(config(), clock(), ids(), transport.clone(), None)
-            .expect("diagnostics starts");
-    diagnostics.event(TelemetryEvent::AppStarted {});
-
-    diagnostics.flush().await.expect("flush succeeds");
-    let requests = transport.requests();
-    assert_eq!(requests.len(), 1);
-    let body: serde_json::Value =
-        serde_json::from_slice(&requests[0].body).expect("request body is JSON");
-    assert_eq!(body.as_array().map(Vec::len), Some(1));
-    assert_eq!(body[0]["name"], "app_started");
-}
-
 #[test]
 fn a_blocking_flush_sends_the_buffered_events() {
     let transport = Arc::new(RecordingTransport::new(vec![Ok(())]));
@@ -184,11 +168,16 @@ fn a_blocking_flush_sends_the_buffered_events() {
 
     diagnostics.flush_blocking(bae_util::test_channels::HANG_GUARD).expect("flush succeeds");
 
-    assert_eq!(transport.requests().len(), 1);
+    let requests = transport.requests();
+    assert_eq!(requests.len(), 1);
+    let body: serde_json::Value =
+        serde_json::from_slice(&requests[0].body).expect("request body is JSON");
+    assert_eq!(body.as_array().map(Vec::len), Some(1));
+    assert_eq!(body[0]["name"], "app_started");
 }
 
-#[tokio::test]
-async fn events_carry_device_and_session_ids() {
+#[test]
+fn events_carry_device_and_session_ids() {
     let transport = Arc::new(RecordingTransport::new(vec![Ok(())]));
     let diagnostics =
         Diagnostics::with_transport(config(), clock(), ids(), transport.clone(), None)
@@ -198,7 +187,7 @@ async fn events_carry_device_and_session_ids() {
     diagnostics.set_device_id("device-abc".to_string());
     diagnostics.event(TelemetryEvent::AppStarted {});
     diagnostics.event(TelemetryEvent::AppStarted {});
-    diagnostics.flush().await.expect("flush succeeds");
+    diagnostics.flush_blocking(bae_util::test_channels::HANG_GUARD).expect("flush succeeds");
 
     let body: Vec<DiagnosticEvent> = serde_json::from_slice(&transport.requests()[0].body)
         .expect("request body is a diagnostic-event array");
@@ -208,19 +197,19 @@ async fn events_carry_device_and_session_ids() {
     assert_eq!(body[0].session_id, body[1].session_id);
 }
 
-#[tokio::test]
-async fn device_id_enrichment_is_absent_before_and_present_after() {
+#[test]
+fn device_id_enrichment_is_absent_before_and_present_after() {
     let transport = Arc::new(RecordingTransport::new(vec![Ok(()), Ok(())]));
     let diagnostics =
         Diagnostics::with_transport(config(), clock(), ids(), transport.clone(), None)
             .expect("diagnostics starts");
     // Before enrichment: the field is absent from the wire, not a placeholder.
     diagnostics.event(TelemetryEvent::AppStarted {});
-    diagnostics.flush().await.expect("first flush succeeds");
+    diagnostics.flush_blocking(bae_util::test_channels::HANG_GUARD).expect("first flush succeeds");
     diagnostics.set_device_id("device-abc".to_string());
     // After enrichment: the field carries the id.
     diagnostics.event(TelemetryEvent::AppStarted {});
-    diagnostics.flush().await.expect("second flush succeeds");
+    diagnostics.flush_blocking(bae_util::test_channels::HANG_GUARD).expect("second flush succeeds");
 
     let requests = transport.requests();
     let before: serde_json::Value =
@@ -231,8 +220,8 @@ async fn device_id_enrichment_is_absent_before_and_present_after() {
     assert_eq!(after[0]["device_id"], "device-abc");
 }
 
-#[tokio::test]
-async fn second_device_id_set_is_ignored() {
+#[test]
+fn second_device_id_set_is_ignored() {
     let transport = Arc::new(RecordingTransport::new(vec![Ok(())]));
     let diagnostics =
         Diagnostics::with_transport(config(), clock(), ids(), transport.clone(), None)
@@ -240,7 +229,7 @@ async fn second_device_id_set_is_ignored() {
     diagnostics.set_device_id("first".to_string());
     diagnostics.set_device_id("second".to_string());
     diagnostics.event(TelemetryEvent::AppStarted {});
-    diagnostics.flush().await.expect("flush succeeds");
+    diagnostics.flush_blocking(bae_util::test_channels::HANG_GUARD).expect("flush succeeds");
 
     let body: Vec<DiagnosticEvent> = serde_json::from_slice(&transport.requests()[0].body)
         .expect("request body is a diagnostic-event array");
@@ -397,14 +386,16 @@ async fn a_transient_send_failure_is_repeated_after_its_wait_on_the_clock() {
         assert_eq!(transport.requests().len(), 1, "the send was repeated before its wait");
         clock.set(start() + wait_ends);
     };
-    let (flushed, ()) = tokio::join!(diagnostics.flush(), driving);
+    let flushing = diagnostics.clone();
+    let flush = diagnostics.blocking("flush", move || flushing.flush_blocking(HANG_GUARD));
+    let (flushed, ()) = tokio::join!(flush, driving);
 
-    flushed.expect("the repeated send lands");
+    flushed.expect("the flush runs").expect("the repeated send lands");
     assert_eq!(transport.requests().len(), 2);
 }
 
-#[tokio::test]
-async fn failed_flush_keeps_events_buffered_for_later_retry() {
+#[test]
+fn failed_flush_keeps_events_buffered_for_later_retry() {
     let transport = Arc::new(RecordingTransport::new(vec![
         Err(DiagnosticsError::Status(StatusCode::BAD_REQUEST)),
         Ok(()),
@@ -414,13 +405,15 @@ async fn failed_flush_keeps_events_buffered_for_later_retry() {
             .expect("diagnostics starts");
     diagnostics.event(TelemetryEvent::AppStarted {});
 
-    let error = diagnostics.flush().await.expect_err("the intake refuses the batch");
+    let flush = || diagnostics.flush_blocking(bae_util::test_channels::HANG_GUARD);
+
+    let error = flush().expect_err("the intake refuses the batch");
     assert_eq!(
         error.to_string(),
         "diagnostics events left unsent: 1: \
          diagnostics intake rejected the batch with HTTP 400 Bad Request"
     );
-    diagnostics.flush().await.expect("second flush succeeds");
+    flush().expect("second flush succeeds");
     assert_eq!(transport.requests().len(), 2);
 }
 
@@ -462,15 +455,6 @@ fn later_batch_sizes(transport: &RecordingTransport) -> Vec<usize> {
         .collect()
 }
 
-#[tokio::test]
-async fn a_flush_sends_batch_after_batch() {
-    let (diagnostics, transport) = buffering_after_refused_sends(Vec::new());
-
-    diagnostics.flush().await.expect("each batch is accepted");
-
-    assert_eq!(later_batch_sizes(&transport), [BATCH_SIZE, BATCH_SIZE, 20]);
-}
-
 #[test]
 fn a_blocking_flush_sends_batch_after_batch() {
     let (diagnostics, transport) = buffering_after_refused_sends(Vec::new());
@@ -490,18 +474,6 @@ fn second_batch_refused() -> Vec<Result<(), DiagnosticsError>> {
 /// What a flush says when [`second_batch_refused`] ends it.
 const LEFT_BY_A_REFUSED_BATCH: &str = "diagnostics events left unsent: 70: \
      diagnostics intake rejected the batch with HTTP 400 Bad Request";
-
-#[tokio::test]
-async fn a_flush_a_refused_send_ends_says_how_many_stay_unsent() {
-    let (diagnostics, transport) = buffering_after_refused_sends(second_batch_refused());
-
-    let error = diagnostics.flush().await.expect_err("the second batch is refused");
-    assert_eq!(error.to_string(), LEFT_BY_A_REFUSED_BATCH);
-    diagnostics.flush().await.expect("the intake accepts the kept events");
-
-    // The refused batch goes out again, with the events behind it.
-    assert_eq!(later_batch_sizes(&transport), [BATCH_SIZE, BATCH_SIZE, BATCH_SIZE, 20]);
-}
 
 #[test]
 fn a_blocking_flush_a_refused_send_ends_says_how_many_stay_unsent() {

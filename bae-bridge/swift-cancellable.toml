@@ -27,7 +27,6 @@ every_build = [
     "BridgeHost.discard_unfinished_installation",
     "BridgeHost.finish_deletion",
     "BridgeHost.finish_removals",
-    "BridgeHost.flush_diagnostics",
     "BridgeHost.forget_saved_restore_code",
     "BridgeHost.join_with_invite",
     "BridgeHost.join_with_pairing",

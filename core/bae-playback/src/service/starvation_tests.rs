@@ -57,7 +57,7 @@ async fn starvation_onset_reports_the_track_time_it_starved_at() {
         })
         .await;
 
-    diagnostics.flush().await.expect("flush succeeds");
+    diagnostics.flush_blocking(bae_util::test_channels::HANG_GUARD).expect("flush succeeds");
     let starved: Vec<serde_json::Value> = transport
         .requests()
         .iter()

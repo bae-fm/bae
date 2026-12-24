@@ -78,11 +78,11 @@ async fn manager_with_recording_transport_over_storage() -> (
     (manager, diagnostics, transport, home, storage, store)
 }
 
-async fn shipped_events(
+fn shipped_events(
     diagnostics: &Diagnostics,
     transport: &RecordingTransport,
 ) -> Vec<DiagnosticEvent> {
-    diagnostics.flush().await.expect("flush succeeds");
+    diagnostics.flush_blocking(bae_util::test_channels::HANG_GUARD).expect("flush succeeds");
     transport
         .requests()
         .iter()
@@ -114,7 +114,7 @@ async fn a_failed_transfer_ships_storage_transfer_failed() {
         .await;
     assert!(refused.is_err(), "a failed transfer starts no pin");
 
-    let events = shipped_events(&diagnostics, &transport).await;
+    let events = shipped_events(&diagnostics, &transport);
     let failed = events
         .iter()
         .find(|e| e.name == "storage_transfer_failed")
@@ -147,7 +147,7 @@ async fn a_failed_upload_batch_ships_storage_transfer_failed() {
     };
     assert_eq!(failure.release_ids, vec!["missing-release"]);
 
-    let events = shipped_events(&diagnostics, &transport).await;
+    let events = shipped_events(&diagnostics, &transport);
     let failed = events
         .iter()
         .find(|event| event.name == "storage_transfer_failed")

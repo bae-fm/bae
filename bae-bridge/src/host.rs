@@ -1,6 +1,5 @@
 //! Process registrations and the runtime used before a library is open.
 use crate::handle::{root, AppHandle};
-use crate::init::diagnostics_error_to_bridge;
 use crate::{BridgeAppDir, BridgeDiagnostics};
 #[cfg(feature = "memory-storage")]
 use bae_app_base::MemoryStorage;
@@ -482,15 +481,6 @@ impl BridgeHost {
 
 #[uniffi::export(async_runtime = "tokio")]
 impl BridgeHost {
-    pub async fn flush_diagnostics(self: Arc<Self>) -> Result<(), BridgeError> {
-        self.operations
-            .clone()
-            .run("BridgeHost.flush_diagnostics", move || async move {
-                self.diagnostics.flush().await.map_err(diagnostics_error_to_bridge)
-            })
-            .await
-    }
-
     pub async fn list_libraries(
         self: Arc<Self>,
     ) -> Result<crate::BridgeLibraryListing, BridgeError> {

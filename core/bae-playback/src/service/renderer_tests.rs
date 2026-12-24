@@ -956,7 +956,7 @@ async fn a_refused_command_ships_a_renderer_failure() {
         })
         .await;
 
-    diagnostics.flush().await.expect("flush succeeds");
+    diagnostics.flush_blocking(bae_util::test_channels::HANG_GUARD).expect("flush succeeds");
     assert_eq!(playback_failed_operations(&transport), ["renderer"]);
 }
 
