@@ -3277,9 +3277,8 @@ The title search is one chip that reads Artist, the artist's field, Title
 and the title's field, each field holding the words the run searches by.
 Leaving a changed field searches again by the new words. Spaces at a field's
 ends count for nothing, and a title left blank searches by the draft's own title
-again; the chip then shows the words searched by. The fields take no typing
-while the run has not reached the search, or while the pane is off, and then
-show their words in the secondary text colour.
+again. The fields take no typing while the run has not reached the search, or
+while the pane is off, and then show their words in the secondary text colour.
 
 A pressing's row lists every record's value where its records state a fact
 differently: the year, a catalog number, the country, the format.

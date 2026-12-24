@@ -21,7 +21,7 @@ use bae_gpui_release_editing::{
     GpuiIdentifierBand, GpuiIdentifierChipView, GpuiIdentifierValuesPopover, IdentifierBandActions,
     IdentifierBandWindow,
 };
-use bae_gpui_work_budgets::{run_answer, title_words_put_back};
+use bae_gpui_work_budgets::run_answer;
 use gpui::{
     div, px, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
     ParentElement, Render, Styled, TestAppContext, Window, WindowId,
@@ -213,44 +213,37 @@ async fn leaving_a_changed_title_field_searches_by_the_new_words(_cx: &mut TestA
 }
 
 #[gpui::test]
-async fn leaving_a_cleared_title_field_shows_the_words_searched_by(_cx: &mut TestAppContext) {
+async fn leaving_a_cleared_title_field_keeps_it_cleared(_cx: &mut TestAppContext) {
     let (mut window, edits, _) = open(searched_run()).await;
     window.input("Focus the title", |input| input.click("identifier-title-album"));
     window.input("Select the title", |input| input.shortcut("ctrl-a"));
     window.input("Clear the title", |input| input.shortcut("backspace"));
-    window.counted(title_words_put_back("Leave the title cleared"), |input| {
-        input.click("identifier-title-artist");
-    });
+    window.input("Leave the title cleared", |input| input.click("identifier-title-artist"));
 
-    // A blank title names none, so core may answer with the run it has.
     let search =
         BridgeLookupChoiceEdit::SearchBy { album: String::new(), artist: "Mara Quill".into() };
     assert_eq!(edits.take(), [search]);
+
+    // The run's row still holds the old title, and the next edit keeps the title cleared.
+    window.input("Select the artist", |input| input.shortcut("ctrl-a"));
+    window.input("Type an artist", |input| input.type_text("J"));
+    window.input("Leave the artist changed", |input| input.click("identifier-title-album"));
+    let search = BridgeLookupChoiceEdit::SearchBy { album: String::new(), artist: "J".into() };
+    assert_eq!(edits.take(), [search]);
+
+    // A run's new words replace what the fields hold.
+    let run = BridgeIdentifyRun {
+        search: BridgeSearchStep::Searched {
+            album: "Harbour Notes".into(),
+            artist: "J".into(),
+            chip: chip(BridgeChipLook::Found, BridgeChipTrailing::Nothing),
+        },
+        ..bare_run()
+    };
+    answer(&mut window, run);
     window.input.activate_accessibility();
     window.app.settle().unwrap();
-    assert_eq!(field_value(&mut window, "Title"), "Low Tide Hours");
-
-    // Spaces at a field's ends name the words searched by, so nothing is sent.
-    window.input("Focus the title again", |input| input.click("identifier-title-album"));
-    window.input("Go to the end of the title again", |input| input.shortcut("end"));
-    window.input("Type a space after the title", |input| input.type_text(" "));
-    window.counted(title_words_put_back("Leave the title with a space"), |input| {
-        input.click("identifier-title-artist");
-    });
-    assert_eq!(edits.take(), []);
-    window.app.settle().unwrap();
-    assert_eq!(field_value(&mut window, "Title"), "Low Tide Hours");
-
-    // What typing adds to shows what the field holds.
-    window.input("Focus the title to type", |input| input.click("identifier-title-album"));
-    window.input("Go to the end of the title", |input| input.shortcut("end"));
-    window.input("Type after the title", |input| input.type_text("!"));
-    window.input("Leave the title changed", |input| input.click("identifier-title-artist"));
-    let search = BridgeLookupChoiceEdit::SearchBy {
-        album: "Low Tide Hours!".into(),
-        artist: "Mara Quill".into(),
-    };
-    assert_eq!(edits.take(), [search]);
+    assert_eq!(field_value(&mut window, "Title"), "Harbour Notes");
     window.finish();
 }
 

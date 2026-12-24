@@ -193,9 +193,9 @@ pub use bae_bridge_import::{
     BridgeFolderImagesRequest, BridgeFolderImagesSnapshot, BridgeGalleryCover, BridgeIdentifyRun,
     BridgeIdentifyState, BridgeLookupChoiceEdit, BridgeLookupStep, BridgeMediumConflict,
     BridgePaneFailure, BridgePaneOutcome, BridgeSearchCards, BridgeSearchHead, BridgeSearchQuery,
-    BridgeSearchSources, BridgeSearchStatus, BridgeSearchWords, BridgeShownIdentifyState,
-    BridgeSignals, BridgeSourceSearch, BridgeSourceSearchEntry, BridgeTermsStatement,
-    BridgeTextSignal, BridgeTextStatement, BridgeTypedSearchHead, BridgeYearStatement,
+    BridgeSearchSources, BridgeSearchStatus, BridgeShownIdentifyState, BridgeSignals,
+    BridgeSourceSearch, BridgeSourceSearchEntry, BridgeTermsStatement, BridgeTextSignal,
+    BridgeTextStatement, BridgeTypedSearchHead, BridgeYearStatement,
 };
 pub use bae_bridge_search::BridgeAlbumSearchResult;
 pub use bae_bridge_shared::{bridge_credit_line, BridgeTrackArtistDisplay};
