@@ -98,7 +98,8 @@ public struct IosAlbumPage: View {
 }
 
 /// The album page with its bar: the album's More menu once the album is
-/// read, and what the menu asks and shows over the page. Delete album… asks
+/// read, and what the menu asks and shows over the page. Once the album has
+/// left the library, the page says so and has no menu. Delete album… asks
 /// first; a delete that succeeds closes the page, and one that fails keeps
 /// it open with the error under the bar. Unpin asks first while the
 /// device's setting says to. The shown release's storage is a read of its
@@ -186,8 +187,11 @@ private struct AlbumScreen: View {
             }
         } content: {
             switch state {
-            case .reading, .missing:
+            case .reading:
                 EmptyView()
+            case .missing:
+                IosContentUnavailable(Text("This album is not in your library anymore."))
+                    .iosFillsScreen()
             case .failed(let error):
                 DetailReadFailure(
                     title: Text("Could not load this album"),
@@ -217,8 +221,10 @@ private struct AlbumScreen: View {
             state: $storage,
             reader: $storageReader
         )
-        // The last release's storage offers nothing for the next one.
-        .onChange(of: state.value?.release.id) {
+        // The last release's storage offers nothing for the next one. An album
+        // that leaves the library has no next one, so nothing is reset then.
+        .onChange(of: state.value?.release.id) { _, releaseId in
+            guard releaseId != nil else { return }
             if case .reading = storage { return }
             storage = .reading
         }

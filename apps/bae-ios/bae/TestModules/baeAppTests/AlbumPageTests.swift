@@ -496,6 +496,26 @@ extension AlbumPageTests {
 
 extension AlbumPageTests {
     @objc
+    func testAnAlbumDeletedOnAnotherDeviceSaysItLeftTheLibrary() async throws {
+        let (library, screen) = try await albumScreen(change: .delete)
+        let albums = try XCTUnwrap(library.handle.albumArea)
+        let gone = HostedQuery.text("This album is not in your library anymore.")
+        let over = try await screen.performing(
+            .removeOpenAlbumElsewhere,
+            settling: "the album page to say that the album left the library",
+            until: { screen.find(gone) != nil }
+        ) {
+            albums.removeFromLibrary(Self.album.id)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertNil(screen.find(Self.options))
+        XCTAssertNotNil(screen.find(.button("Albums")))
+        XCTAssertFalse(library.line.calls.all.contains { $0.name == "deleteAlbum" })
+    }
+}
+
+extension AlbumPageTests {
+    @objc
     func testPlayShowsTheFirstTrackInTheMiniPlayer() async throws {
         try await checkPlay(.playAlbum, control: .button("Play"))
     }

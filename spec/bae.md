@@ -655,8 +655,10 @@ from the album's page runs, the page keeps showing what it showed, and a delete
 that fails leaves the page showing what the library has then. On the Mac, an
 album's page whose album leaves the library, through *Delete album…* on its
 card, or through a delete or a merge on another device, keeps showing the album
-until it closes. On desktops, when a delete from the album's page or from a grid
-card's menu fails, an alert titled
+until it closes. On Android and iOS, a page whose album leaves the library
+through a delete or a merge on another device says *This album is not in your
+library anymore.* and stays open until the person goes back. On desktops, when a
+delete from the album's page or from a grid card's menu fails, an alert titled
 *Delete failed* shows the error, also after the person closed the page. A
 release delete that succeeds after the person opened another album leaves that
 album's page open.
