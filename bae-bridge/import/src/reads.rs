@@ -7,6 +7,7 @@ pub mod folder_images;
 pub mod folder_scans;
 pub mod identify_state;
 pub mod invalid_folder;
+pub mod key_at;
 pub mod list_status;
 pub mod pane;
 pub mod release_beside;

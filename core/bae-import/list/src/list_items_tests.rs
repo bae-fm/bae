@@ -448,10 +448,8 @@ async fn positions_in_done_are_read_in_one_statement() {
     .await;
     let import_list = lib.import_list();
     let list = ImportListRequest::of(view(TriageTab::Done));
+    let key = key_at(&import_list, &list, 2).await.expect("the list has items");
     let log = lib.db.record_statements_for_test().await.unwrap();
-    let key =
-        import_list.import_key_at(list.clone(), 2).await.unwrap().expect("the list has items");
-    assert_eq!(log.take().len(), 1, "the key at the position");
     let rows_before = import_list.import_rows_before_for_test(list.clone(), key).await.unwrap();
     assert_eq!(rows_before, 2);
     assert_eq!(log.take().len(), 1, "the count before the key");
@@ -466,8 +464,7 @@ async fn a_window_is_read_in_one_statement() {
     lib.run(lib.scan("Group/One") + lib.scan("Group/Two") + lib.scan("Solo")).await;
     let import_list = lib.import_list();
     let list = ImportListRequest::of(ordered(TriageTab::Pending, ImportListOrder::PathAscending));
-    let inside =
-        import_list.import_key_at(list.clone(), 1).await.unwrap().expect("the list has items");
+    let inside = key_at(&import_list, &list, 1).await.expect("the list has items");
     let log = lib.db.record_statements_for_test().await.unwrap();
     let window = import_list
         .read_import_window(list.clone(), bae_store::ListWindow { from: Some(inside), limit: 1 })
@@ -476,21 +473,6 @@ async fn a_window_is_read_in_one_statement() {
     assert_eq!(log.take().len(), 1, "the window");
     assert_eq!(items_sequence(&unkeyed(&window.rows)), ["candidate Group/One"]);
     assert!(headers(&unkeyed(&window.rows))[0].is_some(), "the member carries its header");
-}
-
-/// A jump past the end starts at the last item, and a window from its key
-/// holds that item alone.
-#[tokio::test]
-async fn a_jump_past_the_end_starts_at_the_last_item() {
-    let lib = Library::over(crate::TEST_SCHEMA).await;
-    lib.run(lib.scan("A") + lib.scan("B") + lib.scan("C")).await;
-    let list = ImportListRequest::of(ordered(TriageTab::Pending, ImportListOrder::PathAscending));
-    let window = lib.window_at(&list, 5, 5).await;
-    assert_eq!(items_sequence(&unkeyed(&window.rows)), ["candidate C"]);
-    assert_eq!(lib.read(&list).await.count.rows, 3);
-    let empty = Library::over(crate::TEST_SCHEMA).await;
-    let none = ImportListRequest::of(view(TriageTab::Pending));
-    assert!(empty.import_list().import_key_at(none, 0).await.unwrap().is_none());
 }
 
 pub(crate) trait ListItemsLibrary2 {

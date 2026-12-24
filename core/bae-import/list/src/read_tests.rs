@@ -199,7 +199,7 @@ async fn settled<T: Clone + PartialEq + Send + 'static, Request>(
 async fn a_scan_item_reruns_the_windows_and_the_count() {
     let (lib, list) = scanned_list(&["A", "B", "C", "D", "E", "F"]).await;
     let import_list = lib.import_list();
-    let middle = import_list.import_key_at(list.clone(), 3).await.unwrap().unwrap();
+    let middle = key_at(&import_list, &list, 3).await.unwrap();
     let mut above = import_list.subscribe_import_window(list.clone(), first(3));
     let mut below = import_list.subscribe_import_window(list.clone(), from(&middle, 50));
     let mut count = import_list.subscribe_import_count(list.clone());
@@ -258,7 +258,7 @@ async fn a_scan_item_reruns_the_search_window_holding_it_and_the_count() {
         searching_list(&["A wanted", "B wanted", "C wanted", "D wanted", "E wanted", "F wanted"])
             .await;
     let import_list = lib.import_list();
-    let middle = import_list.import_key_at(list.clone(), 3).await.unwrap().unwrap();
+    let middle = key_at(&import_list, &list, 3).await.unwrap();
     let mut above = import_list.subscribe_import_window(list.clone(), first(3));
     let mut below = import_list.subscribe_import_window(list.clone(), from(&middle, 50));
     let mut count = import_list.subscribe_import_count(list.clone());
@@ -520,7 +520,7 @@ async fn assert_jumps_read(
 ) {
     let order = list.view.order;
     for offset in offsets {
-        let key = import_list.import_key_at(list.clone(), offset).await.unwrap().unwrap();
+        let key = key_at(import_list, list, offset).await.unwrap();
         let window = import_list.read_import_window(list.clone(), from(&key, 10)).await.unwrap();
         let wanted: Vec<_> = everything.iter().skip(offset as usize).take(10).cloned().collect();
         let held: Vec<_> = window.rows.into_iter().map(|(item, _key)| item).collect();

@@ -114,8 +114,8 @@ fn done_names(window: &bae_import::ImportWindow) -> Vec<String> {
         .collect()
 }
 
-/// `limit` items of the list `list` shows from the item at `offset`: the key
-/// a jump to the offset reads, and the window from it.
+/// `limit` items of the list `list` shows from the item at `offset`, or from
+/// its last item when it ends before it: the window from that item's key.
 async fn read_list(
     db: &bae_store::Store,
     list: &bae_import::ImportListRequest,
@@ -123,8 +123,9 @@ async fn read_list(
     limit: u64,
 ) -> bae_import::ImportWindow {
     let tables = bae_import::import_list::ImportList::new(db.clone());
-    let key =
-        tables.import_key_at(list.clone(), offset).await.unwrap().expect("the list has items");
+    let through = bae_store::ListWindow::top(offset + 1);
+    let through = tables.read_import_window(list.clone(), through).await.unwrap();
+    let (_item, key) = through.rows.into_iter().last().expect("the list has items");
     let window = bae_store::ListWindow { from: Some(key), limit };
     tables.read_import_window(list.clone(), window).await.unwrap()
 }

@@ -102,16 +102,6 @@ impl ImportServiceHandle {
         )
     }
 
-    /// The key of the item at `position` in the list `request` shows, or of
-    /// its last item when it ends before it; `None` for a list with no items.
-    pub async fn list_key_at(
-        &self,
-        request: crate::ImportListRequest,
-        position: u64,
-    ) -> Result<Option<bae_store::list_windows::OrderKey>, bae_store::DbError> {
-        self.services.list.import_key_at(request, position).await
-    }
-
     /// Every item of the list `request` shows, once, for a caller with no
     /// list open.
     #[cfg(any(test, feature = "test-utils"))]

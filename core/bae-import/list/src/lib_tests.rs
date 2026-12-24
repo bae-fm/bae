@@ -204,11 +204,7 @@ impl LibLibrary for Library {
         limit: u64,
     ) -> crate::ImportWindow {
         let import_list = self.import_list();
-        let key = import_list
-            .import_key_at(list.clone(), offset)
-            .await
-            .unwrap()
-            .expect("the list has items");
+        let key = key_at(&import_list, list, offset).await.expect("the list has items");
         import_list
             .read_import_window(list.clone(), bae_store::ListWindow { from: Some(key), limit })
             .await
@@ -421,6 +417,19 @@ impl ImportList {
     pub async fn load_import_list_read(&self, read: ListRead) -> Result<ImportListRead, DbError> {
         self.read_import_list_for_test(ImportListRequest::of(read.view), read.selected).await
     }
+}
+
+/// The key of the item at `position` in the list `list` shows, or of its last
+/// item when it ends before it; `None` for a list with no items. Read as the
+/// last key of the window from the list's top through `position`.
+pub(crate) async fn key_at(
+    import_list: &ImportList,
+    list: &ImportListRequest,
+    position: u64,
+) -> Option<bae_store::list_windows::OrderKey> {
+    let through = bae_store::ListWindow::top(position + 1);
+    let window = import_list.read_import_window(list.clone(), through).await.unwrap();
+    window.rows.into_iter().last().map(|(_item, key)| key)
 }
 
 /// The request of a list on `tab` in path order.

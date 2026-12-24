@@ -5,9 +5,8 @@
 //! offer. coven reruns each when a write changes what it read, so when a scan
 //! writes rows, coven reruns the count and the windows whose ranges hold those
 //! rows, and nothing else.
-//! Beside them, the reads a surface makes once: the key at a position.
 
-use super::list_items::{KeyAtStatement, PositionStatement};
+use super::list_items::PositionStatement;
 use super::*;
 #[cfg(test)]
 use crate::list::ImportQueueSummary;
@@ -102,17 +101,6 @@ impl ImportList {
             .read(move |sql| window::read_window(&sql, &request, &window))
             .process(window::process_window)
             .await
-    }
-
-    /// The key of the item at `position` in the list `request` shows, or of
-    /// its last item when it ends before it; `None` for a list with no items.
-    /// A jump reads this once and starts a chain of windows there.
-    pub async fn import_key_at(
-        &self,
-        request: ImportListRequest,
-        position: u64,
-    ) -> Result<Option<OrderKey>, DbError> {
-        self.store.read(move |sql| KeyAtStatement::of(&request, position).read(&sql)).await
     }
 
     /// How many items of the list `request` shows sit before the one at

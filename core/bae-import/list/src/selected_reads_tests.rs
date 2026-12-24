@@ -273,12 +273,10 @@ async fn each_of_a_lists_actions_is_one_statement() {
         ImportListOrder::PathDescending,
     ] {
         let list = ImportListRequest::of(ImportListView { order, ..ImportListView::default() });
+        let key = key_at(&import_list, &list, 1).await.expect("the list has items");
         let log = lib.db.record_statements_for_test().await.unwrap();
         let one = |what: &str| assert_eq!(log.take().len(), 1, "{order:?}: {what}");
 
-        let key =
-            import_list.import_key_at(list.clone(), 1).await.unwrap().expect("the list has items");
-        one("a jump");
         assert_eq!(import_list.import_rows_before_for_test(list.clone(), key).await.unwrap(), 1);
         one("a position");
         import_list.subscribe_import_count(list.clone()).next_inline().await.unwrap().unwrap();

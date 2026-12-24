@@ -23,7 +23,7 @@ impl ImportServices {
             move |services, key| services.subscribe_import_list_position(for_position.clone(), key),
             move |services, position| {
                 let request = for_key.clone();
-                async move { services.library.import().list_key_at(request, position).await }
+                async move { services.import_list_key_at(request, position).await }
             },
         )
     }
@@ -138,6 +138,19 @@ impl ImportServices {
         self.library
             .store()
             .read(move |sql| crate::reads::reveal::reveal(&sql, &request, &key))
+            .await
+    }
+
+    /// The key of the item at `position` in the list `request` shows, or of
+    /// its last item when it ends before it; `None` for a list with no items.
+    pub async fn import_list_key_at(
+        &self,
+        request: ImportListRequest,
+        position: u64,
+    ) -> Result<Option<bae_store::list_windows::OrderKey>, bae_store::DbError> {
+        self.library
+            .store()
+            .read(move |sql| crate::reads::key_at::key_at(&sql, &request, position))
             .await
     }
 

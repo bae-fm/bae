@@ -1,15 +1,14 @@
 //! What the import list's reads cost: its windows at the top, middle and end
-//! of lists of each measured size, reached by a jump and by scrolling, and
-//! what typing a search and opening a view at its first selected row cost.
+//! of lists of each measured size, reached by scrolling, and what typing a
+//! search and opening a view at its first selected row cost.
 //! Measurements, not checks; each is ignored and run in release.
 
 use super::*;
 
 /// The reads of the import list's Found tab at each measured offset, in each
 /// order: a window scrolled to, read from the key at the offset (`scroll`);
-/// a jump to the offset, `key_at` and then the window read from the key it
-/// gives (`jump`); and the rows before the key at the offset (`position`),
-/// the count the screen follows to place a window.
+/// and the rows before the key at the offset (`position`), the count the
+/// screen follows to place a window.
 async fn measure_import_list(db: &Store, n: u64) {
     measure_view(db, n, "import_list", "", String::new(), crate::PendingFilter::All).await;
 }
@@ -36,14 +35,9 @@ async fn measure_view(
         });
         let order_name = format!("{order:?}{variant}");
         for (at, offset) in offsets(n) {
-            let key = import_list
-                .import_key_at(list.clone(), offset)
-                .await
-                .unwrap()
-                .expect("the list has rows");
+            let key = key_at(&import_list, &list, offset).await.expect("the list has rows");
             let range = ListWindow { from: Some(key.clone()), limit: LIMIT };
             let mut scroll = Vec::with_capacity(RUNS);
-            let mut jump = Vec::with_capacity(RUNS);
             let mut position = Vec::with_capacity(RUNS);
             let mut rows = 0;
             for _ in 0..RUNS {
@@ -57,13 +51,6 @@ async fn measure_view(
                 scroll.push(started.elapsed());
 
                 let started = Instant::now();
-                let reached =
-                    import_list.import_key_at(list.clone(), offset).await.unwrap().unwrap();
-                let jumped = ListWindow { from: Some(reached), limit: LIMIT };
-                import_list.read_import_window(list.clone(), jumped).await.unwrap();
-                jump.push(started.elapsed());
-
-                let started = Instant::now();
                 import_list
                     .subscribe_import_position(list.clone(), key.clone())
                     .next_inline()
@@ -73,7 +60,7 @@ async fn measure_view(
                     .unwrap();
                 position.push(started.elapsed());
             }
-            for (reach, mut runs) in [("scroll", scroll), ("jump", jump), ("position", position)] {
+            for (reach, mut runs) in [("scroll", scroll), ("position", position)] {
                 runs.sort();
                 report(name, &order_name, reach, at, offset, n, (runs[RUNS / 2], rows));
             }
@@ -86,9 +73,8 @@ async fn measure_view(
 pub(super) const SIZES: [u64; 3] = [20_000, 100_000, 500_000];
 
 /// What one window of the import list costs to read, at the top, the middle
-/// and the end of the list, at [`SIZES`],
-/// reached by a jump and by scrolling through the list's live query. A
-/// measurement, not a check: run it in release with
+/// and the end of the list, at [`SIZES`], reached by scrolling through the
+/// list's live query. A measurement, not a check: run it in release with
 ///
 /// ```sh
 /// scripts/cargo.sh test --release -p bae-import --features test-utils --lib -- \

@@ -59,7 +59,6 @@ use bae_import_base::TriageTab;
 use bae_import_tables::{folder_scans, import_state, release_groupings};
 use bae_store::path_column;
 use bae_store::query::*;
-use bae_store::statement_optional;
 use bae_store::*;
 
 include!(concat!(env!("OUT_DIR"), "/schema.rs"));

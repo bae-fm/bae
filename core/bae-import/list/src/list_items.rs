@@ -1,7 +1,6 @@
 //! A list's items in its order, as the compiled fragments and reads that find
 //! them: which rows a request's list shows, the order each of its sorts runs
-//! them in, the place of each, the key at a position and the number of items
-//! before a key.
+//! them in, the place of each and the number of items before a key.
 //!
 //! The list is a join of the rows that others sort under (`u`: a group's
 //! header, and each row in no group) with the rows sorting under each
@@ -360,58 +359,6 @@ coven::read!(
 "#
 );
 
-// The key of the item of the list newest first at `position`, read by offset, then
-// that of its last item: the first row is the one a jump takes.
-coven::read!(
-    NewestFirstKeyAt(
-        tab: Option<String>, filter: Option<String>, filter_text: Option<String>,
-        folds_only: bool, folded: String, opened: Option<bae_import_base::CandidateKey>, position: i64
-    ) {
-        order_key_0: Option<bae_store::list_windows::SortValue>,
-        order_key_1: Option<bae_store::list_windows::SortValue>,
-        order_key_2: Option<bae_store::list_windows::SortValue>,
-        order_key_3: Option<bae_store::list_windows::SortValue>,
-        order_key_4: Option<bae_store::list_windows::SortValue>,
-        order_key_5: Option<bae_store::list_windows::SortValue>,
-        order_key_6: Option<bae_store::list_windows::SortValue>,
-        order_key_7: Option<bae_store::list_windows::SortValue>,
-        order_key_8: Option<bae_store::list_windows::SortValue>,
-        order_key_9: Option<bae_store::list_windows::SortValue>,
-        order_key_10: Option<bae_store::list_windows::SortValue>,
-        order_key_11: Option<bae_store::list_windows::SortValue>,
-        order_key_12: Option<bae_store::list_windows::SortValue>,
-        order_key_13: Option<bae_store::list_windows::SortValue>
-    },
-    r#"
-    SELECT at_position.order_key_0, at_position.order_key_1, at_position.order_key_2, at_position.order_key_3,
-        at_position.order_key_4, at_position.order_key_5, at_position.order_key_6, at_position.order_key_7,
-        at_position.order_key_8, at_position.order_key_9, at_position.order_key_10, at_position.order_key_11,
-        at_position.order_key_12, at_position.order_key_13
-    FROM (SELECT i.* FROM @crate::list_items::NewestFirstItems(
-            tab: :tab, filter: :filter, filter_text: :filter_text,
-            folds_only: :folds_only, folded: :folded, opened: :opened) AS i
-          ORDER BY i.order_key_0, i.order_key_1, i.order_key_2, i.order_key_3, i.order_key_4,
-              i.order_key_5, i.order_key_6, i.order_key_7, i.order_key_8, i.order_key_9,
-              i.order_key_10, i.order_key_11, i.order_key_12, i.order_key_13
-          LIMIT 1 OFFSET :position) AS at_position
-    UNION ALL
-    SELECT last.order_key_0, last.order_key_1, last.order_key_2, last.order_key_3,
-        last.order_key_4, last.order_key_5, last.order_key_6, last.order_key_7,
-        last.order_key_8, last.order_key_9, last.order_key_10, last.order_key_11,
-        last.order_key_12, last.order_key_13
-    FROM (SELECT i.* FROM @crate::list_items::NewestFirstItems(
-            tab: :tab, filter: :filter, filter_text: :filter_text,
-            folds_only: :folds_only, folded: :folded, opened: :opened) AS i
-          ORDER BY i.order_key_0 DESC, i.order_key_1 DESC, i.order_key_2 DESC,
-              i.order_key_3 DESC, i.order_key_4 DESC, i.order_key_5 DESC,
-              i.order_key_6 DESC, i.order_key_7 DESC, i.order_key_8 DESC,
-              i.order_key_9 DESC, i.order_key_10 DESC, i.order_key_11 DESC,
-              i.order_key_12 DESC, i.order_key_13 DESC
-          LIMIT 1) AS last
-    LIMIT 1
-"#
-);
-
 // How many items of the list oldest first sit before the one at a key.
 coven::read!(
     OldestFirstPosition(
@@ -477,58 +424,6 @@ coven::read!(
 "#
 );
 
-// The key of the item of the list oldest first at `position`, read by offset, then
-// that of its last item: the first row is the one a jump takes.
-coven::read!(
-    OldestFirstKeyAt(
-        tab: Option<String>, filter: Option<String>, filter_text: Option<String>,
-        folds_only: bool, folded: String, opened: Option<bae_import_base::CandidateKey>, position: i64
-    ) {
-        order_key_0: Option<bae_store::list_windows::SortValue>,
-        order_key_1: Option<bae_store::list_windows::SortValue>,
-        order_key_2: Option<bae_store::list_windows::SortValue>,
-        order_key_3: Option<bae_store::list_windows::SortValue>,
-        order_key_4: Option<bae_store::list_windows::SortValue>,
-        order_key_5: Option<bae_store::list_windows::SortValue>,
-        order_key_6: Option<bae_store::list_windows::SortValue>,
-        order_key_7: Option<bae_store::list_windows::SortValue>,
-        order_key_8: Option<bae_store::list_windows::SortValue>,
-        order_key_9: Option<bae_store::list_windows::SortValue>,
-        order_key_10: Option<bae_store::list_windows::SortValue>,
-        order_key_11: Option<bae_store::list_windows::SortValue>,
-        order_key_12: Option<bae_store::list_windows::SortValue>,
-        order_key_13: Option<bae_store::list_windows::SortValue>
-    },
-    r#"
-    SELECT at_position.order_key_0, at_position.order_key_1, at_position.order_key_2, at_position.order_key_3,
-        at_position.order_key_4, at_position.order_key_5, at_position.order_key_6, at_position.order_key_7,
-        at_position.order_key_8, at_position.order_key_9, at_position.order_key_10, at_position.order_key_11,
-        at_position.order_key_12, at_position.order_key_13
-    FROM (SELECT i.* FROM @crate::list_items::OldestFirstItems(
-            tab: :tab, filter: :filter, filter_text: :filter_text,
-            folds_only: :folds_only, folded: :folded, opened: :opened) AS i
-          ORDER BY i.order_key_0, i.order_key_1, i.order_key_2, i.order_key_3, i.order_key_4,
-              i.order_key_5, i.order_key_6, i.order_key_7, i.order_key_8, i.order_key_9,
-              i.order_key_10, i.order_key_11, i.order_key_12, i.order_key_13
-          LIMIT 1 OFFSET :position) AS at_position
-    UNION ALL
-    SELECT last.order_key_0, last.order_key_1, last.order_key_2, last.order_key_3,
-        last.order_key_4, last.order_key_5, last.order_key_6, last.order_key_7,
-        last.order_key_8, last.order_key_9, last.order_key_10, last.order_key_11,
-        last.order_key_12, last.order_key_13
-    FROM (SELECT i.* FROM @crate::list_items::OldestFirstItems(
-            tab: :tab, filter: :filter, filter_text: :filter_text,
-            folds_only: :folds_only, folded: :folded, opened: :opened) AS i
-          ORDER BY i.order_key_0 DESC, i.order_key_1 DESC, i.order_key_2 DESC,
-              i.order_key_3 DESC, i.order_key_4 DESC, i.order_key_5 DESC,
-              i.order_key_6 DESC, i.order_key_7 DESC, i.order_key_8 DESC,
-              i.order_key_9 DESC, i.order_key_10 DESC, i.order_key_11 DESC,
-              i.order_key_12 DESC, i.order_key_13 DESC
-          LIMIT 1) AS last
-    LIMIT 1
-"#
-);
-
 // How many items of the list by folder, A to Z sit before the one at a key.
 coven::read!(
     PathAscendingPosition(
@@ -579,50 +474,6 @@ coven::read!(
 "#
 );
 
-// The key of the item of the list by folder, A to Z at `position`, read by offset, then
-// that of its last item: the first row is the one a jump takes.
-coven::read!(
-    PathAscendingKeyAt(
-        tab: Option<String>, filter: Option<String>, filter_text: Option<String>,
-        folds_only: bool, folded: String, opened: Option<bae_import_base::CandidateKey>, position: i64
-    ) {
-        order_key_0: Option<bae_store::list_windows::SortValue>,
-        order_key_1: Option<bae_store::list_windows::SortValue>,
-        order_key_2: Option<bae_store::list_windows::SortValue>,
-        order_key_3: Option<bae_store::list_windows::SortValue>,
-        order_key_4: Option<bae_store::list_windows::SortValue>,
-        order_key_5: Option<bae_store::list_windows::SortValue>,
-        order_key_6: Option<bae_store::list_windows::SortValue>,
-        order_key_7: Option<bae_store::list_windows::SortValue>,
-        order_key_8: Option<bae_store::list_windows::SortValue>,
-        order_key_9: Option<bae_store::list_windows::SortValue>
-    },
-    r#"
-    SELECT at_position.order_key_0, at_position.order_key_1, at_position.order_key_2, at_position.order_key_3,
-        at_position.order_key_4, at_position.order_key_5, at_position.order_key_6, at_position.order_key_7,
-        at_position.order_key_8, at_position.order_key_9
-    FROM (SELECT i.* FROM @crate::list_items::PathAscendingItems(
-            tab: :tab, filter: :filter, filter_text: :filter_text,
-            folds_only: :folds_only, folded: :folded, opened: :opened) AS i
-          ORDER BY i.order_key_0, i.order_key_1, i.order_key_2, i.order_key_3, i.order_key_4,
-              i.order_key_5, i.order_key_6, i.order_key_7, i.order_key_8, i.order_key_9
-          LIMIT 1 OFFSET :position) AS at_position
-    UNION ALL
-    SELECT last.order_key_0, last.order_key_1, last.order_key_2, last.order_key_3,
-        last.order_key_4, last.order_key_5, last.order_key_6, last.order_key_7,
-        last.order_key_8, last.order_key_9
-    FROM (SELECT i.* FROM @crate::list_items::PathAscendingItems(
-            tab: :tab, filter: :filter, filter_text: :filter_text,
-            folds_only: :folds_only, folded: :folded, opened: :opened) AS i
-          ORDER BY i.order_key_0 DESC, i.order_key_1 DESC, i.order_key_2 DESC,
-              i.order_key_3 DESC, i.order_key_4 DESC, i.order_key_5 DESC,
-              i.order_key_6 DESC, i.order_key_7 DESC, i.order_key_8 DESC,
-              i.order_key_9 DESC
-          LIMIT 1) AS last
-    LIMIT 1
-"#
-);
-
 // How many items of the list by folder, Z to A sit before the one at a key.
 coven::read!(
     PathDescendingPosition(
@@ -670,50 +521,6 @@ coven::read!(
                  = (:order_key_0, :order_key_1, :order_key_2, :order_key_3,
                     :order_key_4, :order_key_5)
              THEN :order_key_9 ELSE 0 END)
-"#
-);
-
-// The key of the item of the list by folder, Z to A at `position`, read by offset, then
-// that of its last item: the first row is the one a jump takes.
-coven::read!(
-    PathDescendingKeyAt(
-        tab: Option<String>, filter: Option<String>, filter_text: Option<String>,
-        folds_only: bool, folded: String, opened: Option<bae_import_base::CandidateKey>, position: i64
-    ) {
-        order_key_0: Option<bae_store::list_windows::SortValue>,
-        order_key_1: Option<bae_store::list_windows::SortValue>,
-        order_key_2: Option<bae_store::list_windows::SortValue>,
-        order_key_3: Option<bae_store::list_windows::SortValue>,
-        order_key_4: Option<bae_store::list_windows::SortValue>,
-        order_key_5: Option<bae_store::list_windows::SortValue>,
-        order_key_6: Option<bae_store::list_windows::SortValue>,
-        order_key_7: Option<bae_store::list_windows::SortValue>,
-        order_key_8: Option<bae_store::list_windows::SortValue>,
-        order_key_9: Option<bae_store::list_windows::SortValue>
-    },
-    r#"
-    SELECT at_position.order_key_0, at_position.order_key_1, at_position.order_key_2, at_position.order_key_3,
-        at_position.order_key_4, at_position.order_key_5, at_position.order_key_6, at_position.order_key_7,
-        at_position.order_key_8, at_position.order_key_9
-    FROM (SELECT i.* FROM @crate::list_items::PathDescendingItems(
-            tab: :tab, filter: :filter, filter_text: :filter_text,
-            folds_only: :folds_only, folded: :folded, opened: :opened) AS i
-          ORDER BY i.order_key_0 DESC, i.order_key_1 DESC, i.order_key_2 DESC,
-              i.order_key_3 DESC, i.order_key_4 DESC, i.order_key_5 DESC,
-              i.order_key_6 DESC, i.order_key_7 DESC, i.order_key_8 DESC,
-              i.order_key_9 DESC
-          LIMIT 1 OFFSET :position) AS at_position
-    UNION ALL
-    SELECT last.order_key_0, last.order_key_1, last.order_key_2, last.order_key_3,
-        last.order_key_4, last.order_key_5, last.order_key_6, last.order_key_7,
-        last.order_key_8, last.order_key_9
-    FROM (SELECT i.* FROM @crate::list_items::PathDescendingItems(
-            tab: :tab, filter: :filter, filter_text: :filter_text,
-            folds_only: :folds_only, folded: :folded, opened: :opened) AS i
-          ORDER BY i.order_key_0, i.order_key_1, i.order_key_2, i.order_key_3, i.order_key_4,
-              i.order_key_5, i.order_key_6, i.order_key_7, i.order_key_8, i.order_key_9
-          LIMIT 1) AS last
-    LIMIT 1
 "#
 );
 
@@ -804,12 +611,6 @@ impl IntoKeyValue for String {
 impl IntoKeyValue for Vec<u8> {
     fn into_key_value(self) -> SortValue {
         SortValue::Blob(self)
-    }
-}
-
-impl IntoKeyValue for SortValue {
-    fn into_key_value(self) -> SortValue {
-        self
     }
 }
 
@@ -926,66 +727,6 @@ impl PositionStatement {
 /// How many items sit before a key, as a position statement's row holds it.
 pub fn position_of(before: i64) -> Result<u64, DbError> {
     to_u64(before, "an import list position")
-}
-
-/// The statement reading the key at a position: the read of the list's order,
-/// with what it binds.
-pub enum KeyAtStatement {
-    NewestFirst(NewestFirstKeyAtParams),
-    OldestFirst(OldestFirstKeyAtParams),
-    PathAscending(PathAscendingKeyAtParams),
-    PathDescending(PathDescendingKeyAtParams),
-}
-
-impl KeyAtStatement {
-    pub fn of(request: &ImportListRequest, position: u64) -> Self {
-        let ListBinding { tab, filter, filter_text, folds_only, folded } = ListBinding::of(request);
-        let tab = Some(tab);
-        let position = bae_store::list_windows::sql_bound(position);
-        macro_rules! bound {
-            ($params:ident) => {
-                $params { tab, filter, filter_text, folds_only, folded, opened: None, position }
-            };
-        }
-        match request.view.order {
-            ImportListOrder::NewestFirst => Self::NewestFirst(bound!(NewestFirstKeyAtParams)),
-            ImportListOrder::OldestFirst => Self::OldestFirst(bound!(OldestFirstKeyAtParams)),
-            ImportListOrder::PathAscending => Self::PathAscending(bound!(PathAscendingKeyAtParams)),
-            ImportListOrder::PathDescending => {
-                Self::PathDescending(bound!(PathDescendingKeyAtParams))
-            }
-        }
-    }
-
-    /// The key of the item at the statement's position, or of the list's last
-    /// item when the list ends before it; `None` for a list with no items.
-    pub fn read(&self, sql: &impl bae_store::ReadStatements) -> Result<Option<OrderKey>, DbError> {
-        macro_rules! first_key {
-            ($params:ident, [$($column:ident)*]) => {
-                statement_optional(sql, $params)?.map(|row| key_of!(row, $($column)*))
-            };
-        }
-        Ok(match self {
-            Self::NewestFirst(params) => first_key!(params, [
-                order_key_0 order_key_1 order_key_2 order_key_3 order_key_4
-                order_key_5 order_key_6 order_key_7 order_key_8 order_key_9
-                order_key_10 order_key_11 order_key_12 order_key_13
-            ]),
-            Self::OldestFirst(params) => first_key!(params, [
-                order_key_0 order_key_1 order_key_2 order_key_3 order_key_4
-                order_key_5 order_key_6 order_key_7 order_key_8 order_key_9
-                order_key_10 order_key_11 order_key_12 order_key_13
-            ]),
-            Self::PathAscending(params) => first_key!(params, [
-                order_key_0 order_key_1 order_key_2 order_key_3 order_key_4
-                order_key_5 order_key_6 order_key_7 order_key_8 order_key_9
-            ]),
-            Self::PathDescending(params) => first_key!(params, [
-                order_key_0 order_key_1 order_key_2 order_key_3 order_key_4
-                order_key_5 order_key_6 order_key_7 order_key_8 order_key_9
-            ]),
-        })
-    }
 }
 
 #[cfg(test)]
