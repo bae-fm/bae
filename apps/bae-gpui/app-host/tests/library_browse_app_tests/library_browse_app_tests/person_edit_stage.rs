@@ -11,7 +11,8 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_fake_core::FakePeopleFixtures;
 use bae_gpui_work_budgets::{person_edit_open, person_edit_press, person_edit_read};
-use gpui::TestAppContext;
+use gpui::{Modifiers, MouseButton, TestAppContext};
+use serde_json::Value;
 
 use super::person_stage::{add_person, head, PersonStage, PERSON};
 
@@ -104,19 +105,66 @@ pub(super) fn editor_fixtures() -> FakePeopleFixtures {
     let mut fixtures = FakePeopleFixtures::default();
     add_person(&mut fixtures, PERSON, "Person Name", Vec::new(), Vec::new());
     fixtures.head.set(PERSON.into(), vec![Ok(Some(editor_head()))]);
-    let kept = BridgePersonPicture {
-        picture_id: "kept-1".into(),
-        image: None,
-        is_main: true,
-        origin_url: None,
-    };
-    let pictures = BridgePersonPictures { pictures: vec![kept], count: 1 };
+    let pictures = kept_pictures(&[("kept-1", true)]);
     fixtures.editor.pictures.set(PERSON.into(), vec![Ok(pictures)]);
     fixtures.editor.text.set(request(None), vec![Ok(Some(text("en", "An English bio.")))]);
     fixtures.editor.text.set(request(Some("sv")), vec![Ok(Some(text("sv", "En svensk bio.")))]);
     let search = (BridgeLookupCatalog::MusicBrainz, "Person Name".into());
     fixtures.editor.catalog_search.set(search, vec![Ok(found_artists())]);
     fixtures
+}
+
+/// The kept pictures with each id in `pictures`, and whether it is the main one.
+pub(super) fn kept_pictures(pictures: &[(&str, bool)]) -> BridgePersonPictures {
+    let kept = |&(picture_id, is_main): &(&str, bool)| BridgePersonPicture {
+        picture_id: picture_id.into(),
+        image: None,
+        is_main,
+        origin_url: None,
+    };
+    let pictures: Vec<_> = pictures.iter().map(kept).collect();
+    let count = u32::try_from(pictures.len()).expect("a few pictures");
+    BridgePersonPictures { pictures, count }
+}
+
+/// Right-clicks the kept picture at `place` in the editor's row, which opens its menu.
+pub(super) fn open_picture_menu(stage: &mut PersonStage, place: usize, cx: &TestAppContext) {
+    let painted = stage.window.painted_elements();
+    let mut tiles = painted
+        .iter()
+        .filter(|(role, label, _)| *role == Role::Image && label == "Kept in your library");
+    let (_, _, bounds) =
+        tiles.nth(place).unwrap_or_else(|| panic!("no picture {place} among {painted:?}"));
+    let at = bounds.center();
+    stage.work.take();
+    stage.window.visual.simulate_mouse_down(at, MouseButton::Right, Modifiers::none());
+    stage.window.visual.simulate_mouse_up(at, MouseButton::Right, Modifiers::none());
+    stage.settle(cx);
+    person_edit_press("person-picture-menu").check(&stage.work.take()).unwrap();
+}
+
+/// Whether each kept picture a screen reader reads, in order, is the selected one.
+pub(super) fn selected_pictures(stage: &mut PersonStage, cx: &TestAppContext) -> Vec<bool> {
+    fn walk(tree: &Value, node: &Value, selected: &mut Vec<bool>) {
+        if node["aria"]["label"] == "Kept in your library" {
+            selected.push(node["aria"]["selected"] == true);
+        }
+        for child in node["children"].as_array().into_iter().flatten() {
+            let child = child.as_str().expect("a child has an id");
+            walk(tree, &tree["nodes"][child], selected);
+        }
+    }
+    stage.window.activate_accessibility();
+    stage.settle(cx);
+    let tree = stage.window.tree();
+    let nodes = tree["nodes"].as_object().expect("GPUI reports nodes");
+    let dialog = nodes
+        .values()
+        .find(|node| node["aria"]["role"] == "Dialog" && node["aria"]["label"] == "Edit")
+        .unwrap_or_else(|| panic!("no editor: {tree}"));
+    let mut selected = Vec::new();
+    walk(&tree, dialog, &mut selected);
+    selected
 }
 
 /// Opens the editor from the page's menu.

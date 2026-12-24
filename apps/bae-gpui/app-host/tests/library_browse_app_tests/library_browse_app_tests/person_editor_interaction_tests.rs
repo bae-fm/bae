@@ -1,17 +1,21 @@
 //! Working in a person's editor, opened from their page over a fake library.
 
 use bae_gpui_bae_kit::{
-    BridgeFetchedSource, BridgeLookupCatalog, BridgePersonSource, BridgePersonSourcePictures,
-    BridgePictureSection, BridgePictureSectionState,
+    BridgeFetchedSource, BridgeLookupCatalog, BridgeNameChange, BridgePersonSource,
+    BridgePersonSourcePictures, BridgePictureSection, BridgePictureSectionState,
 };
 use bae_gpui_bae_kit_views::shot_elements::Role;
-use bae_gpui_work_budgets::{person_edit_link, person_edit_press, person_edit_read};
+use bae_gpui_work_budgets::{
+    person_edit_link, person_edit_picture_kept, person_edit_picture_write, person_edit_press,
+    person_edit_read,
+};
 use gpui::TestAppContext;
 
 use super::{
     person_edit_stage::{
-        bio_menus, discogs_record, editing, editor_fixtures, editor_head, open_editor, open_link,
-        refusal, refusal_line, request, type_name,
+        bio_menus, discogs_record, editing, editor_fixtures, editor_head, kept_pictures,
+        open_editor, open_link, open_picture_menu, refusal, refusal_line, request,
+        selected_pictures, type_name,
     },
     person_stage::{add_person, PersonStage, PERSON},
 };
@@ -63,6 +67,69 @@ fn add_adds_the_typed_name(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn remove_takes_an_other_name_away_and_save_sends_it(cx: &mut TestAppContext) {
+    let mut fixtures = editor_fixtures();
+    fixtures.editor.edit.set(PERSON.into(), vec![Ok(editor_head())]);
+    let mut stage = PersonStage::open(fixtures, cx);
+    open_editor(&mut stage, cx);
+
+    stage.click_within(Role::Button, "Remove", person_edit_press("person-remove-name"), cx);
+
+    assert_eq!(names(&mut stage), 0);
+    stage.press(Role::Button, "Save", cx);
+    let edits = stage.people.edits();
+    let change = edits[0].name_changes.get("m quill");
+    assert!(matches!(change, Some(BridgeNameChange::Remove)), "{change:?}");
+    stage.close();
+}
+
+#[gpui::test]
+fn use_as_main_makes_a_kept_picture_the_main_one(cx: &mut TestAppContext) {
+    let mut fixtures = editor_fixtures();
+    let pictures = kept_pictures(&[("kept-1", true), ("kept-2", false)]);
+    fixtures.editor.pictures.set(PERSON.into(), vec![Ok(pictures)]);
+    let key = (PERSON.into(), "kept-2".to_owned());
+    fixtures.editor.set_main_picture.set(key.clone(), vec![Ok(())]);
+    let mut stage = PersonStage::open(fixtures, cx);
+    open_editor(&mut stage, cx);
+    open_picture_menu(&mut stage, 1, cx);
+    let choice = stage.control(Role::Text, "Use as main");
+
+    stage.work.take();
+    stage.window.visual.simulate_click(choice, Default::default());
+    stage.people.answer_pictures(PERSON, kept_pictures(&[("kept-1", false), ("kept-2", true)]));
+    stage.settle(cx);
+    person_edit_picture_write("person-picture-use-as-main").check(&stage.work.take()).unwrap();
+
+    assert_eq!(stage.calls("set_main_person_picture"), [format!("{key:?}")]);
+    assert_eq!(selected_pictures(&mut stage, cx), [false, true]);
+    stage.close();
+}
+
+#[gpui::test]
+fn remove_takes_a_kept_picture_away(cx: &mut TestAppContext) {
+    let mut fixtures = editor_fixtures();
+    let pictures = kept_pictures(&[("kept-1", true), ("kept-2", false)]);
+    fixtures.editor.pictures.set(PERSON.into(), vec![Ok(pictures)]);
+    let key = (PERSON.into(), "kept-1".to_owned());
+    fixtures.editor.remove_picture.set(key.clone(), vec![Ok(())]);
+    let mut stage = PersonStage::open(fixtures, cx);
+    open_editor(&mut stage, cx);
+    open_picture_menu(&mut stage, 0, cx);
+
+    stage.work.take();
+    // The main picture's menu has one line, *Remove*.
+    stage.window.click("menu-line-0");
+    stage.people.answer_pictures(PERSON, kept_pictures(&[("kept-2", true)]));
+    stage.settle(cx);
+    person_edit_picture_write("person-picture-remove").check(&stage.work.take()).unwrap();
+
+    assert_eq!(stage.calls("remove_person_picture"), [format!("{key:?}")]);
+    assert_eq!(selected_pictures(&mut stage, cx), [true]);
+    stage.close();
+}
+
+#[gpui::test]
 fn a_blank_other_name_is_not_added(cx: &mut TestAppContext) {
     let mut stage = PersonStage::open(editor_fixtures(), cx);
     open_editor(&mut stage, cx);
@@ -89,7 +156,7 @@ fn a_change_of_language_leaves_a_late_source_answer_unshown(cx: &mut TestAppCont
 
     stage.window.shortcut("escape");
     stage.settle(cx);
-    stage.press(Role::Radio, "Svenska", cx);
+    stage.click_within(Role::Radio, "Svenska", person_edit_read("person-language"), cx);
     stage.browse.line.release("subscribe_source_menus");
     stage.settle(cx);
 
@@ -188,10 +255,15 @@ fn cancel_after_add_picture_leaves_the_picture_kept(cx: &mut TestAppContext) {
     fixtures.editor.keep_picture.set(key, vec![Ok("kept-2".into())]);
     let mut stage = PersonStage::open(fixtures, cx);
     open_editor(&mut stage, cx);
-    stage.press(Role::Button, "Add picture", cx);
+    let press = person_edit_press("person-add-picture");
+    stage.click_within(Role::Button, "Add picture", press, cx);
     let answer = stage.chosen.borrow_mut().pop().expect("the dialog is open");
+    stage.work.take();
     stage.window.visual.update(|window, cx| answer(Ok(Some(bytes)), window, cx));
+    stage.people.answer_pictures(PERSON, kept_pictures(&[("kept-1", true), ("kept-2", false)]));
     stage.settle(cx);
+    person_edit_picture_kept().check(&stage.work.take()).unwrap();
+    assert_eq!(selected_pictures(&mut stage, cx), [true, false]);
 
     stage.press(Role::Button, "Cancel", cx);
 
@@ -238,8 +310,10 @@ fn return_in_the_name_field_searches_again(cx: &mut TestAppContext) {
     open_editor(&mut stage, cx);
     open_link(&mut stage, cx);
 
+    stage.work.take();
     stage.window.shortcut("enter");
     stage.settle(cx);
+    person_edit_read("person-link-search").check(&stage.work.take()).unwrap();
 
     let asked = format!("{:?}", (BridgeLookupCatalog::MusicBrainz, "Person Name"));
     assert_eq!(stage.calls("subscribe_catalog_artist_search"), vec![asked; 4]);
@@ -291,7 +365,8 @@ fn a_linked_record_opens_its_catalog_page(cx: &mut TestAppContext) {
     let mut stage = PersonStage::open(editor_fixtures(), cx);
     open_editor(&mut stage, cx);
 
-    stage.press(Role::Link, "Discogs 284731", cx);
+    let press = person_edit_press("person-record-link");
+    stage.click_within(Role::Link, "Discogs 284731", press, cx);
 
     assert_eq!(*stage.opened.borrow(), [discogs_record().url]);
     stage.close();

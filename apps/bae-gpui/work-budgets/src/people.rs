@@ -142,6 +142,18 @@ pub fn person_edit_link() -> WorkBudget {
     )
 }
 
+/// A write of a person's kept pictures from the editor, after which the pictures' read answers.
+pub fn person_edit_picture_write(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(3, "GPUI draws the press, the release and the kept pictures the write changed")
+}
+
+/// The picture dialog's file, which the library keeps: the pictures' read answers with it.
+pub fn person_edit_picture_kept() -> WorkBudget {
+    WorkBudget::discrete("person-edit-picture-kept")
+        .allow_draws(1, "GPUI draws the kept pictures with the new one")
+}
+
 /// *Save* in the person editor: the write closes the editor and publishes the person's head.
 pub fn person_edit_save() -> WorkBudget {
     WorkBudget::discrete("person-edit-save").allow_draws(
