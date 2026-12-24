@@ -12,8 +12,9 @@ use bae_gpui_bae_kit::{
     BridgeCoverImageSource, BridgeError, BridgeRatingTarget, BridgeStars, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{
-    AlbumPageReader, AlbumWrites, Downloads, ImageContent, ImageCore, ImageStore, ImportAnswer,
-    Library, LibraryCalls, LibrarySessionHandle, Playback, Queue, ReleaseEditor, Sync,
+    AlbumGone, AlbumPageReader, AlbumWrites, Downloads, ImageContent, ImageCore, ImageStore,
+    ImportAnswer, Library, LibraryCalls, LibrarySessionHandle, Playback, Queue, ReleaseEditor,
+    Sync,
 };
 use bae_gpui_bae_kit_store::{ReleaseDetail, UnansweredCount};
 use bae_gpui_bae_kit_views::{
@@ -209,6 +210,7 @@ where
         let columns = cx.new(|cx| GpuiTrackColumnsContainer::new(actions.clone(), rows, cx));
         cx.observe_in(&reader, window, |page, _, window, cx| page.follow_reads(window, cx))
             .detach();
+        cx.subscribe(&reader, |page, _, _: &AlbumGone, cx| page.close_gone_album(cx)).detach();
         cx.observe_in(actions.ui(), window, |page, _, window, cx| page.follow_ui(window, cx))
             .detach();
         cx.observe(actions.theme(), |_, _, cx| cx.notify()).detach();
@@ -255,6 +257,12 @@ where
             }
         }
         self.request = request;
+    }
+
+    /// Close the page of an album that the library no longer has, while it is the open one.
+    fn close_gone_album(&mut self, cx: &mut Context<Self>) {
+        let album = &self.album_id;
+        self.parts.actions.ui().update(cx, |ui, cx| ui.close_album_detail_if_selected(album, cx));
     }
 
     fn follow_reads(&mut self, window: &mut Window, cx: &mut Context<Self>) {

@@ -486,6 +486,34 @@ impl LibraryStage {
         self.settle();
     }
 
+    /// The album that the window has open.
+    pub(super) fn open_album(&mut self) -> Option<String> {
+        let ui = self.browse.ui.clone();
+        self.window.visual.update(|_, cx| ui.read(cx).album_request()).map(|open| open.album_id)
+    }
+
+    /// What album `number`, the open one, leaving the library changes in the fake: each read of
+    /// its page answers that there is no such album, and the grid's list does not have it.
+    /// Nothing is handed on.
+    pub(super) fn album_leaves(&mut self, number: usize) -> impl FnOnce() + Send + 'static {
+        let ui = self.browse.ui.clone();
+        let request = self
+            .window
+            .visual
+            .update(|_, cx| ui.read(cx).album_request())
+            .expect("an album is open");
+        let reads = self.browse.handle.album_page_reads();
+        let listing = self.browse.listing.clone();
+        let others = (1..=40).filter(|&other| other != number).collect();
+        let rows = rows(others, self.artists.clone(), self.composers.clone());
+        move || {
+            reads.answer_head(request.album_id.clone(), None);
+            reads.answer_release(request.clone(), None);
+            reads.answer_choices_and_tracks(&request, None);
+            listing.change(rows, Vec::new());
+        }
+    }
+
     /// The title of the error that the app's alert shows in this window.
     pub(super) fn alert_title(&mut self) -> Option<String> {
         let alert = self.browse.alert.clone();

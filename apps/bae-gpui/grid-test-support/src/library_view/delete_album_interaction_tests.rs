@@ -1,6 +1,6 @@
 //! *Delete album…* from a card's menu.
 
-use bae_gpui_work_budgets::library_press;
+use bae_gpui_work_budgets::{library_open_album_leaves, library_press};
 use gpui::TestAppContext;
 
 use super::stage::{Fixture, LibraryStage};
@@ -26,6 +26,72 @@ async fn delete_takes_the_album_from_the_grid(cx: &mut TestAppContext) {
     assert_eq!(stage.calls("delete_album"), ["album-38"]);
     assert!(!stage.shows("album-card-album-38-"));
     assert!(stage.shows("album-card-album-39-"));
+    stage.close();
+}
+
+/// Hand on the answers of album 38's page one at a time, ahead of the grid's read of where the
+/// list has the album. After each, the page is closed or still paints the album's tracks.
+fn hand_on_page_answers(stage: &mut LibraryStage) {
+    assert!(stage.browse.line.hand_on("subscribe_album_head"), "the head owes no answer");
+    for read in
+        ["subscribe_album_release_choices", "subscribe_album_release", "subscribe_album_track_list"]
+    {
+        assert_page_whole_or_closed(stage);
+        // A page that has closed has ended its reads, which then owe nothing.
+        stage.browse.line.hand_on(read);
+    }
+    assert_page_whole_or_closed(stage);
+}
+
+fn assert_page_whole_or_closed(stage: &mut LibraryStage) {
+    stage.window.visual.run_until_parked();
+    let open = stage.open_album();
+    assert!(open.is_none() || stage.paints("Album 38 Track 1-01"), "{:?}", stage.words());
+}
+
+#[gpui::test]
+async fn deleting_the_open_album_from_its_card_keeps_its_page_until_it_closes(
+    cx: &mut TestAppContext,
+) {
+    let mut stage = LibraryStage::open(Fixture::default(), cx).await;
+    stage.click_opening("album-card-album-38-");
+    stage.answer_album_page(38);
+    ask_to_delete(&mut stage);
+    let leaves = stage.album_leaves(38);
+    stage.browse.line.change_on_next_write("delete_album", leaves);
+
+    stage.within(library_press("Delete the open album", 7), |stage| {
+        stage.window.click("alert-answer-0");
+        stage.window.visual.run_until_parked();
+        // The delete makes its change, and answers after the reads.
+        assert!(stage.browse.line.hand_on("delete_album"), "the delete was not asked for");
+        stage.window.visual.run_until_parked();
+        hand_on_page_answers(stage);
+        stage.settle();
+    });
+
+    assert_eq!(stage.calls("delete_album"), ["album-38"]);
+    assert_eq!(stage.open_album(), None);
+    assert!(!stage.shows("album-card-album-38-"));
+    stage.close();
+}
+
+#[gpui::test]
+async fn an_open_album_deleted_elsewhere_keeps_its_page_until_it_closes(cx: &mut TestAppContext) {
+    let mut stage = LibraryStage::open(Fixture::default(), cx).await;
+    stage.click_opening("album-card-album-38-");
+    stage.answer_album_page(38);
+    let leaves = stage.album_leaves(38);
+
+    stage.within(library_open_album_leaves(), |stage| {
+        leaves();
+        hand_on_page_answers(stage);
+        stage.settle();
+    });
+
+    assert_eq!(stage.calls("delete_album"), Vec::<String>::new());
+    assert_eq!(stage.open_album(), None);
+    assert!(!stage.shows("album-card-album-38-"));
     stage.close();
 }
 

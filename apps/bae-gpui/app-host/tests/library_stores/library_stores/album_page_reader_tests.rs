@@ -1,8 +1,10 @@
+use std::{cell::Cell, rc::Rc};
+
 use bae_gpui_bae_kit::{
     strings::{LocalePreferences, MessageBugs, Strings},
     BridgeAlbumDetailRequest, BridgeError,
 };
-use bae_gpui_bae_kit_services::AlbumPageReader;
+use bae_gpui_bae_kit_services::{AlbumGone, AlbumPageReader};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{fake_album_page, FakeAlbums, OwedAnswers};
@@ -33,6 +35,11 @@ fn discards_old_release_answers_and_retries_the_current_request(cx: &mut TestApp
     });
     let reader =
         cx.new(|_| AlbumPageReader::new(count.clone(), strings, |error| panic!("{error}")));
+    let gone = Rc::new(Cell::new(0));
+    let heard = gone.clone();
+    cx.update(|cx| {
+        cx.subscribe(&reader, move |_, _: &AlbumGone, _| heard.set(heard.get() + 1)).detach();
+    });
 
     let old = request("old");
     let current = request("current");
@@ -43,7 +50,8 @@ fn discards_old_release_answers_and_retries_the_current_request(cx: &mut TestApp
     reads.answer_choices_and_tracks(&current, None);
     reads.answer_release(current.clone(), None);
     settling.wait(cx, |_| count.value()).unwrap();
-    reader.read_with(cx, |reader, _| assert_eq!(reader.state().answer(), Some(None)));
+    reader.read_with(cx, |reader, _| assert_eq!(reader.state().answer(), None));
+    assert_eq!(gone.get(), 1, "the reads answered that there is no such album");
 
     assert_eq!(
         line.calls().iter().filter(|call| call.name == "subscribe_album_release").count(),

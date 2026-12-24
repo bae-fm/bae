@@ -10,9 +10,15 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_store::{
     AlbumDetail, Delivery, ReleaseDetail, SubscriptionEnd, UnansweredCount,
 };
-use gpui::{App, Context, Entity};
+use gpui::{App, Context, Entity, EventEmitter};
 
 use crate::{KeyedDetailQuery, KeyedDetailReader, LibraryProjectionState};
+
+/// The reads answered that the library has no such album. The page keeps what it showed, and
+/// its owner closes it.
+pub struct AlbumGone;
+
+impl EventEmitter<AlbumGone> for AlbumPageReader {}
 
 macro_rules! album_reads {
     ($album_id:ident, $request:ident; $($field:ident, $id:ty, $key:ident, $subscribe:ident => $answer:ty),+ $(,)?) => {
@@ -122,14 +128,14 @@ macro_rules! album_reads {
                                     page.answers.$field.set_error(error);
                                 }
                             }
-                            page.publish()
+                            page.publish(cx)
                         },
                         move |error| on_cancel_error(error),
                     );
                     if let Err(error) = opened {
                         let error = self.display_error(error, cx);
                         self.answers.$field.set_error(error);
-                        if self.publish() == Delivery::Changed {
+                        if self.publish(cx) == Delivery::Changed {
                             cx.notify();
                         }
                     }
@@ -218,7 +224,7 @@ impl AlbumPageReader {
                 page.deletes -= 1;
                 if result.is_ok() {
                     page.close();
-                } else if page.publish() == Delivery::Changed {
+                } else if page.publish(cx) == Delivery::Changed {
                     cx.notify();
                 }
             });
@@ -231,16 +237,20 @@ impl AlbumPageReader {
         .detach();
     }
 
-    /// Show what the reads answered: the page once each has answered, unless a delete is
-    /// unanswered, and the failure of a read that has not answered since it failed.
-    fn publish(&mut self) -> Delivery {
+    /// Show what the reads answered: the page once each has answered, and the failure of a
+    /// read that has not answered since it failed. While a delete is unanswered the page stays
+    /// as it is. An answer that there is no such album leaves the page too, and emits
+    /// [`AlbumGone`].
+    fn publish(&mut self, cx: &mut Context<Self>) -> Delivery {
         let mut delivery = Delivery::Unchanged;
         if self.deletes == 0 {
-            if let Some(page) = self.answers.page() {
-                if self.state.answer() != Some(page.as_ref()) {
-                    self.state.apply(Ok(page));
+            match self.answers.page() {
+                Some(Some(page)) if self.state.answer() != Some(Some(&page)) => {
+                    self.state.apply(Ok(Some(page)));
                     delivery = Delivery::Changed;
                 }
+                Some(None) => cx.emit(AlbumGone),
+                Some(Some(_)) | None => {}
             }
         }
         // `apply` clears the error, so the reads' failure is set after it.

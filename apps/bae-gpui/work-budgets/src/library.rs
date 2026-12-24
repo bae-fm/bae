@@ -9,6 +9,12 @@ pub fn library_press(interaction: &'static str, answers: usize) -> WorkBudget {
         .allow_draws(2 + answers, "GPUI draws the press, the release and each answer")
 }
 
+/// The open album leaving the library with no press in this window: GPUI draws each answer that
+/// the window shows once.
+pub fn library_open_album_leaves() -> WorkBudget {
+    WorkBudget::discrete("library-open-album-leaves").allow_draws(7, "GPUI draws each answer")
+}
+
 /// The save of a sort that the view under the Library's heading doesn't show, which only the
 /// heading reads.
 pub fn library_unshown_sort_saved() -> WorkBudget {

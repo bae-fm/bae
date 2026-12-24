@@ -652,7 +652,7 @@ page open. On Android and iOS the page shows the error under its
 bar, which on iOS says *Album not deleted* and that its releases are still on
 the person's devices and in the cloud, with Details and Retry. While a delete
 from the album's page runs, the page keeps showing what it showed, and a delete
-that fails leaves the page showing what the library has then. On the Mac, an
+that fails leaves the page showing what the library has then. On desktops, an
 album's page whose album leaves the library, through *Delete album…* on its
 card, or through a delete or a merge on another device, keeps showing the album
 until it closes. On Android and iOS, a page whose album leaves the library

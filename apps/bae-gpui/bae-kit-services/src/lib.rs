@@ -73,7 +73,7 @@ mod waiting;
 mod work_page_reader;
 
 pub use album_details_reads::AlbumDetailsReads;
-pub use album_page_reader::{AlbumPageReader, AlbumPageReads};
+pub use album_page_reader::{AlbumGone, AlbumPageReader, AlbumPageReads};
 pub use album_search::{album_search_rows, AlbumSearchOpener};
 pub use app_service::{AppService, PlaybackReadings};
 pub use async_subscription_reader::AsyncSubscriptionReader;
