@@ -11,9 +11,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
-    error_details_alert, focus::kept_focus, view_work_counter::ViewWorkCounter,
-    GpuiErrorDetailsText, GpuiNotice, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook,
-    NoticeOpening, Presentations,
+    focus::kept_focus, view_work_counter::ViewWorkCounter, GpuiNotice, NoticeAction, NoticeDetails,
+    NoticeHeading, NoticeLook, Presentations,
 };
 use bae_gpui_components::GpuiContentUnavailable;
 use bae_gpui_library_kit::{
@@ -309,23 +308,13 @@ impl<Row: BrowseSummaryDisplay> GpuiLibraryPeople<Row> {
                 strings,
                 move |_, cx| list.update(cx, |list, cx| list.retry(cx)),
             );
-            if let Some(causes) = GpuiErrorDetailsText::from_failure(&shown, &title) {
-                let (stack, strings) = (self.stack.clone(), self.strings.clone());
-                notice.details = Some(NoticeDetails {
-                    opening: NoticeOpening::Button,
-                    focus: self.details_focus.clone(),
-                    tab_stop: true,
-                    open: Rc::new(move |window, cx| {
-                        let alert = error_details_alert(
-                            causes.clone(),
-                            title.clone(),
-                            None,
-                            strings.read(cx),
-                        );
-                        stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx));
-                    }),
-                });
-            }
+            notice.details = NoticeDetails::alert_titled(
+                self.stack.downgrade(),
+                self.strings.clone(),
+                self.details_focus.clone(),
+                &shown,
+                title,
+            );
         }
         div()
             .size_full()

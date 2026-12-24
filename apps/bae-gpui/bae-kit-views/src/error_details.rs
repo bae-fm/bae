@@ -159,9 +159,19 @@ impl NoticeDetails {
         focus: FocusHandle,
         error: &DisplayError,
     ) -> Option<Self> {
+        Self::alert_titled(stack, strings, focus, error, error.line.clone().into())
+    }
+
+    /// [`Self::alert`] for a notice headed by `title`, which the alert takes too.
+    pub fn alert_titled(
+        stack: WeakEntity<Presentations>,
+        strings: Entity<Strings>,
+        focus: FocusHandle,
+        error: &DisplayError,
+        title: SharedString,
+    ) -> Option<Self> {
         // A failure with no causes says all it has in its line.
-        let line: SharedString = error.line.clone().into();
-        let open = error_details_opener(error, line, None, stack, &strings)?;
+        let open = error_details_opener(error, title, None, stack, &strings)?;
         Some(Self { opening: NoticeOpening::Button, focus, tab_stop: true, open })
     }
 }
