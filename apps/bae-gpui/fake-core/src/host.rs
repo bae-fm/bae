@@ -199,6 +199,8 @@ pub struct FakeLibrary {
     pub config_edit: Result<(), BridgeError>,
     pub seed: Result<LibrarySessionSeed, BridgeError>,
     pub open: Result<(), BridgeOpenError>,
+    /// What the next open fails with; the opens after it answer `open`.
+    pub first_open: Mutex<Option<BridgeOpenError>>,
     pub close: Result<(), BridgeError>,
     pub open_steps: Vec<BridgeOpenProgress>,
     pub closing_steps: Vec<BridgeClosingProgress>,
@@ -264,6 +266,7 @@ impl FakeLibrary {
             config_edit: Ok(()),
             seed: Ok(fake_seed()),
             open: Ok(()),
+            first_open: Mutex::new(None),
             close: Ok(()),
             open_steps: Vec::new(),
             closing_steps: Vec::new(),
@@ -340,9 +343,10 @@ impl FakeLibrary {
         session: Result<OwedAnswers, BridgeError>,
     ) -> Result<Arc<FakeAppHandle>, BridgeOpenError> {
         let session = session.map_err(|error| BridgeOpenError::Failed { error })?;
-        if let Err(error) = &self.open {
+        let first = self.first_open.lock().unwrap().take();
+        if let Some(error) = first.map_or_else(|| self.open.clone().err(), Some) {
             session.close();
-            return Err(error.clone());
+            return Err(error);
         }
         let settings = Arc::new(FakeSettings::new(session.clone(), self.clone()));
         Ok(Arc::new(FakeAppHandle {

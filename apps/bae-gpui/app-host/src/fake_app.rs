@@ -23,9 +23,10 @@ use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, ShotRenderer}
 use bae_gpui_test_support::{HeldCommand, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    App, Decorations, Keystroke, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent,
-    PlatformInput, QuitMode, TestAppContext, TestDispatcher, Tiling, VisualTestContext, Window,
-    WindowAppearance, WindowHandle, WindowId,
+    point, px, App, Decorations, HeadlessAppContext, InputEvent, Keystroke, Modifiers, MouseButton,
+    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, PlatformInput, Point, QuitMode,
+    TestAppContext, TestDispatcher, Tiling, VisualTestContext, Window, WindowAppearance,
+    WindowHandle, WindowId,
 };
 use gpui_renderer_wgpu::CosmicTextSystem;
 
@@ -51,12 +52,7 @@ fn perform(step: SettingsStep, window: &mut Window, cx: &mut App) {
                 .into_iter()
                 .find(|(role, painted, _)| *role != Role::Text && painted.starts_with(label))
                 .unwrap_or_else(|| panic!("The window paints no control {label}"));
-            let position = bounds.center();
-            let button = MouseButton::Left;
-            let down = MouseDownEvent { position, button, click_count: 1, ..Default::default() };
-            window.dispatch_event(PlatformInput::MouseDown(down), cx);
-            let up = MouseUpEvent { position, button, click_count: 1, ..Default::default() };
-            window.dispatch_event(PlatformInput::MouseUp(up), cx);
+            click_at(bounds.center(), window, cx);
         }
         SettingsStep::Key(shortcut) => {
             let keystroke = Keystroke::parse(shortcut).expect("a step names a shortcut");
@@ -76,6 +72,106 @@ fn perform(step: SettingsStep, window: &mut Window, cx: &mut App) {
                 window.dispatch_keystroke(keystroke, cx);
             }
         }
+    }
+}
+
+/// Clicks at `position` of `window`, as the pointer does.
+fn click_at(position: Point<Pixels>, window: &mut Window, cx: &mut App) {
+    let button = MouseButton::Left;
+    let down = MouseDownEvent { position, button, click_count: 1, ..Default::default() };
+    window.dispatch_event(PlatformInput::MouseDown(down), cx);
+    let up = MouseUpEvent { position, button, click_count: 1, ..Default::default() };
+    window.dispatch_event(PlatformInput::MouseUp(up), cx);
+}
+
+/// What a person does on a scene's settled window before its picture.
+pub struct SceneHands<'a> {
+    cx: &'a mut HeadlessAppContext,
+    window: WindowHandle<RootView<FakeBridgeHost>>,
+    settling: &'a Settling,
+    /// The computer's core, whose answers and steps the scene gives.
+    pub host: &'a FakeBridgeHost,
+    /// The held calls whose commands the picture shows running, released after it.
+    running: Vec<String>,
+}
+
+impl SceneHands<'_> {
+    /// Clicks the first control or line that says `label`, and waits for the app to settle.
+    pub fn press(&mut self, label: &str) -> gpui::Result<()> {
+        self.press_nth(label, 0)
+    }
+
+    /// Clicks the `nth` control that says `label`, counting from the top of the paint order,
+    /// and waits for the app to settle.
+    pub fn press_nth(&mut self, label: &str, nth: usize) -> gpui::Result<()> {
+        self.click(label, nth)?;
+        self.settle()
+    }
+
+    /// Clicks `label` for a command whose `call` the fixture holds, and waits for the app to
+    /// settle around it.
+    pub fn press_holding(&mut self, label: &str, call: &str) -> gpui::Result<()> {
+        self.click(label, 0)?;
+        self.settle_holding(call)
+    }
+
+    /// Waits for the app to settle around the running command whose `call` the fixture holds.
+    pub fn settle_holding(&mut self, call: &str) -> gpui::Result<()> {
+        self.running.push(call.to_owned());
+        let held = HeldCommand { call, work: RootView::<FakeBridgeHost>::SESSION_CHANGE_WORK };
+        self.settle_with(Some(&held))
+    }
+
+    /// Types `text` into the focused field, as the keyboard does.
+    pub fn type_text(&mut self, text: &str) -> gpui::Result<()> {
+        for typed in text.chars() {
+            self.cx.update_window(self.window.into(), |_, window, cx| {
+                let os = cx.platform_info().os;
+                let keystroke = Keystroke::parse_with_os(&typed.to_string(), os)
+                    .map_err(|error| std::io::Error::other(error.to_string()))?;
+                window.dispatch_keystroke(keystroke, cx);
+                Ok::<_, std::io::Error>(())
+            })??;
+        }
+        self.settle()
+    }
+
+    pub fn settle(&mut self) -> gpui::Result<()> {
+        self.settle_with(None)
+    }
+
+    fn show_startup_details(&mut self) -> gpui::Result<()> {
+        let window = self.window;
+        self.cx.update(|cx| window.update(cx, RootView::show_startup_details))??;
+        self.settle()
+    }
+
+    fn settle_with(&mut self, held: Option<&HeldCommand<'_>>) -> gpui::Result<()> {
+        let window = self.window;
+        let unanswered = |cx: &gpui::App| window.read(cx).map_or(0, RootView::unanswered_reads);
+        self.settling.wait_for_shot(self.cx, held, unanswered).map_err(std::io::Error::other)?;
+        Ok(())
+    }
+
+    fn click(&mut self, label: &str, nth: usize) -> gpui::Result<()> {
+        self.cx.update_window(self.window.into(), |_, window, cx| {
+            let painted = painted_elements(window, cx);
+            let found = painted.iter().filter(|(_, said, _)| said == label).nth(nth);
+            let position = found
+                .ok_or_else(|| {
+                    let said: Vec<_> = painted.iter().map(|(_, said, _)| said).collect();
+                    std::io::Error::other(format!("Nothing says {label}: {said:?}"))
+                })?
+                .2
+                .center();
+            let hover = MouseMoveEvent { position, ..Default::default() };
+            window.dispatch_event(hover.to_platform_input(), cx);
+            click_at(position, window, cx);
+            // The pointer leaves, so no control draws as hovered.
+            window.simulate_mouse_move(point(px(-1.), px(-1.)), cx);
+            Ok::<_, std::io::Error>(())
+        })??;
+        Ok(())
     }
 }
 
@@ -159,6 +255,24 @@ impl FakeApp {
         preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
         show_startup_details: bool,
     ) -> gpui::Result<CapturedShot> {
+        Self::capture_after(renderer, name, board, fixture, held_call, preferences, |hands| {
+            if show_startup_details {
+                hands.show_startup_details()?;
+            }
+            Ok(())
+        })
+    }
+
+    /// Draws the app over `fixture` after `act` did what a person would on its settled window.
+    pub fn capture_after(
+        renderer: &ShotRenderer,
+        name: &str,
+        board: BoardSize,
+        fixture: FakeBridgeHost,
+        held_call: Option<&str>,
+        preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
+        act: impl FnOnce(&mut SceneHands<'_>) -> gpui::Result<()>,
+    ) -> gpui::Result<CapturedShot> {
         let mut cx = renderer.context();
         let line = fixture.line.clone();
         let held = held_call.map(|call| {
@@ -169,13 +283,15 @@ impl FakeApp {
         let look = BaeShotLook::SCREEN;
         let settings = crate::settings_directory();
         let sorts = BrowseSortPreferences::new(settings.path());
+        let host = Arc::new(fixture);
+        let app_host = host.clone();
         let root = cx.update(|cx| {
             player_root_with_host(
                 cx,
                 look.theme(),
                 preferences,
                 MessageBugs::new(|detail| panic!("{detail}")),
-                Arc::new(fixture),
+                app_host,
                 sorts,
                 Rc::new(|_| {}),
                 FakeScannerCamera::default().computer(),
@@ -188,18 +304,25 @@ impl FakeApp {
         );
         cx.simulate_window_scale_factor_change(window.into(), look.scale);
         let unanswered = |cx: &gpui::App| window.read(cx).map_or(0, RootView::unanswered_reads);
+        let mut running = Vec::new();
         let result = (|| {
             settling
                 .wait_for_shot(&mut cx, held.as_ref(), unanswered)
                 .map_err(std::io::Error::other)?;
-            if show_startup_details {
-                cx.update(|cx| window.update(cx, RootView::show_startup_details))??;
-                settling.wait_for_shot(&mut cx, None, unanswered).map_err(std::io::Error::other)?;
-            }
+            let mut hands = SceneHands {
+                cx: &mut cx,
+                window,
+                settling: &settling,
+                host: &host,
+                running: Vec::new(),
+            };
+            let acted = act(&mut hands);
+            running = hands.running;
+            acted?;
             ShotRenderer::capture_settled(&mut cx, window.into(), name, board, look)
         })();
         cx.update(|cx| window.update(cx, |_, window, _| window.remove_window()))?;
-        if let Some(call) = held_call {
+        for call in held_call.into_iter().chain(running.iter().map(String::as_str)) {
             line.release(call);
         }
         settling.wait_for_shot(&mut cx, None, unanswered).map_err(std::io::Error::other)?;

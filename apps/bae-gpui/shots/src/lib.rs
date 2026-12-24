@@ -4,6 +4,8 @@
 mod settings;
 #[cfg(all(debug_assertions, target_os = "linux"))]
 mod welcome_opening;
+#[cfg(all(debug_assertions, target_os = "linux"))]
+mod welcome_screen;
 
 #[cfg(all(debug_assertions, target_os = "linux"))]
 type Draw = fn(
@@ -53,6 +55,7 @@ pub fn take() -> gpui::Result<()> {
         .chain(
             welcome_opening::SCENES
                 .into_iter()
+                .chain(welcome_screen::SCENES)
                 .chain(settings::SCENES.iter().copied().flatten().copied())
                 .map(|scene| Scene { name: scene.name, draw: SceneDraw::Screen(scene.draw) }),
         )
