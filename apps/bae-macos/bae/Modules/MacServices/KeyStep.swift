@@ -7,9 +7,7 @@ import BaeKitStore
 @MainActor
 public final class KeyStep {
     private let task = CancellableTaskSlot()
-    private var isRunning = false
-    /// The newest press that arrived while a press ran, which runs next.
-    private var waiting: ArrowPress?
+    private var state = State.idle
     /// Counts a running press as a command.
     private let unanswered: UnansweredCount?
 
@@ -24,31 +22,42 @@ public final class KeyStep {
         _ press: ArrowPress,
         step: @escaping @MainActor (ArrowPress) async -> Bool
     ) {
-        guard !isRunning else {
-            waiting = press
+        if case .running = state {
+            state = .running(waiting: press)
             return
         }
-        isRunning = true
+        state = .running(waiting: nil)
         task.replace(counting: unanswered) { [weak self] in
             var next = press
             while await step(next), !Task.isCancelled,
-                let waited = self?.waiting
+                let waited = self?.takeWaiting()
             {
-                self?.waiting = nil
                 next = waited
             }
             // `drop` has reset the state of a cancelled press.
             guard !Task.isCancelled else { return }
-            self?.isRunning = false
-            self?.waiting = nil
+            self?.state = .idle
         }
+    }
+
+    /// The press that waits, which no longer waits once taken.
+    private func takeWaiting() -> ArrowPress? {
+        guard case .running(let waiting?) = state else { return nil }
+        state = .running(waiting: nil)
+        return waiting
     }
 
     /// Drop the press that runs and the one that waits: the person did
     /// something that replaces them, or their list is gone.
     public func drop() {
         task.cancel()
-        isRunning = false
-        waiting = nil
+        state = .idle
+    }
+
+    private enum State {
+        case idle
+        /// A press runs. `waiting` is the newest press that arrived
+        /// meanwhile, which runs next.
+        case running(waiting: ArrowPress?)
     }
 }
