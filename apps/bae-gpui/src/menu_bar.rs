@@ -4,7 +4,6 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     bridge_words::{LocalizedFailure, Title},
-    device_preferences::not_saved,
     diagnostics::report_bug,
     restore_preference::GpuiRestorePreference,
     strings::Strings,
@@ -38,6 +37,7 @@ use crate::{
     },
     menu_handlers::MenuHandlers,
     open_library_menu::OpenLibraryMenu,
+    restore_choice::choose_restore,
     window_frame,
     window_titles::window_title,
 };
@@ -268,7 +268,10 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
                     window.toggle_fullscreen();
                 }
             }
-            MenuCommand::RestoreOnLaunch(restore) => self.choose_restore(*restore, window, cx),
+            MenuCommand::RestoreOnLaunch(restore) => {
+                let parts = &self.parts;
+                choose_restore(*restore, &parts.restore, &parts.alert, &parts.strings, window, cx)
+            }
             MenuCommand::OpenLibrary(id) => self.open_library(id.clone(), window, cx),
             MenuCommand::OpenListed(place) => {
                 let row = self.parts.libraries.libraries(cx).get(*place);
@@ -473,15 +476,6 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
             .enabled(state.enabled)
             .checked(state.checked)
             .shortcut(shortcut)
-    }
-
-    /// Keeps the restore choice on this computer, and says in `window` when it was not saved.
-    fn choose_restore(&self, restore: bool, window: &Window, cx: &mut App) {
-        let saved = self.parts.restore.update(cx, |preference, cx| preference.choose(restore, cx));
-        let Err((path, error)) = saved else { return };
-        let error = not_saved(&path, &error, self.parts.strings.read(cx));
-        let window = window.window_handle().window_id();
-        self.parts.alert.update(cx, |alert, cx| alert.report(window, error, None, cx));
     }
 
     /// *Open Library*: each library by its name, then the neighbours of the open one.

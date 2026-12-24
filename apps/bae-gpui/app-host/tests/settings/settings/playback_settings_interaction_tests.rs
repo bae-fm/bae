@@ -137,40 +137,61 @@ async fn a_refused_restore_save_keeps_the_switch(_cx: &mut TestAppContext) {
     settings.finish();
 }
 
-#[gpui::test]
+const UNREAD_RESTORE: &str = "bae could not read your Restore on launch choice, so it did not \
+                              restore playback.";
+
+/// The app after its launch, over a Restore on launch choice it can't read.
 #[expect(
     clippy::disallowed_methods,
     reason = "the test writes a bad file over its own temporary preference"
 )]
-async fn an_unread_restore_choice_shows_why_until_chosen_again(_cx: &mut TestAppContext) {
+async fn launched_with_an_unread_restore_choice() -> FakeApp {
     let host = FakeBridgeHost::with_library(FakeLibrary::new("library-1"));
     let mut app = FakeApp::open_prepared(host, |folder| {
         std::fs::write(folder.join("restore.json"), "not JSON").expect("a bad preference file");
     })
     .await;
     app.settle().expect("the library opens");
-
-    let notice = "bae could not read your Restore on launch choice, so it did not restore \
-                  playback. Turn on Restore on launch to save a new choice.";
     app.window.activate_accessibility();
     app.settle().expect("the window settles");
-    assert_eq!(app.window.alert_message().as_deref(), Some(notice));
+    assert_eq!(app.window.alert_message().as_deref(), Some(UNREAD_RESTORE));
+    app
+}
+
+#[gpui::test]
+async fn an_unread_restore_choice_shows_why_until_chosen_again(_cx: &mut TestAppContext) {
+    let mut app = launched_with_an_unread_restore_choice().await;
     let calls = app.host.line.calls();
     let opened = calls.iter().find(|call| call.name == "open_library").expect("an open");
     assert_eq!(opened.arguments, "library-1, false");
-    app.window.screen_reader_click("DefaultButton", "OK");
+    app.window.screen_reader_click("Button", "OK");
     app.settle().expect("the alert closes");
 
     let mut settings = show_pane(Settings::over(app).await);
-    assert!(settings.texts().contains(&notice.to_string()));
+    let note = format!("{UNREAD_RESTORE} Turn on Restore on launch to save a new choice.");
+    assert!(settings.texts().contains(&note));
     let budget = WorkBudget::discrete("an_unread_restore_choice_shows_why_until_chosen_again");
     settings.interaction(budget, |window| window.click("settings-restore-on-launch"));
 
     let texts = settings.texts();
-    assert!(!texts.contains(&notice.to_string()), "{texts:?}");
+    assert!(!texts.contains(&note), "{texts:?}");
     assert_eq!(settings.node("Switch", "Restore on launch")["aria"]["toggled"], "True");
     assert!(GpuiRestorePreference::open(settings.app.preferences_folder()).on());
     settings.finish();
+}
+
+#[gpui::test]
+async fn the_unread_restore_alert_turns_restore_on(_cx: &mut TestAppContext) {
+    let mut app = launched_with_an_unread_restore_choice().await;
+
+    let budget = WorkBudget::discrete("Turn on Restore on launch from the alert");
+    app.interaction(budget, |window| {
+        window.screen_reader_click("DefaultButton", "Turn on Restore on launch");
+    });
+
+    assert_eq!(app.window.alert_message(), None);
+    assert!(GpuiRestorePreference::open(app.preferences_folder()).on());
+    app.finish();
 }
 
 #[gpui::test]

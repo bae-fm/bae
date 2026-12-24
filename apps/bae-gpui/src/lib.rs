@@ -18,6 +18,7 @@ mod menu_handlers;
 mod open_library_menu;
 #[cfg(unix)]
 pub mod private_directory;
+mod restore_choice;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 mod session_unlock;
 mod startup_failure;

@@ -6,9 +6,10 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    bridge_words::LibraryStateWords, restore_preference::GpuiRestorePreference, text, BridgeError,
-    BridgeErrorCategory, BridgeLibraryListing, BridgeLibraryState, BridgeOpenError, BridgeScreen,
-    BridgeUnfinishedRemoval, BugReporter, CauseChain,
+    bridge_words::{DisplayError, LibraryStateWords},
+    restore_preference::GpuiRestorePreference,
+    text, BridgeError, BridgeErrorCategory, BridgeLibraryListing, BridgeLibraryState,
+    BridgeOpenError, BridgeScreen, BridgeUnfinishedRemoval, BugReporter, CauseChain,
 };
 use bae_gpui_bae_kit_services::{
     close_library, HostStartError, HostWiring, LaunchProblems, LibraryBootstrapHost,
@@ -20,6 +21,7 @@ use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::test_work::{TestWork, Work};
 use bae_gpui_components::GpuiProgressContainer;
 use bae_gpui_services::{
+    app_error_alert::ErrorFix,
     desktop_services::DesktopServices,
     file_panels::{FilePanel, FilePanelError, FilePanelResult},
     import_folder_entry::open_targets,
@@ -41,6 +43,7 @@ use crate::{
     instance::{Edition, OpenRequest},
     launch_notice::show_folder_without_library,
     library_shutdown_coordinator::LibraryShutdownCoordinator,
+    restore_choice::choose_restore,
     startup_failure::StartupFailure,
     RootView,
 };
@@ -329,11 +332,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
 
     /// The error `window`'s alert shows.
     #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
-    pub fn shown_error<'a>(
-        &self,
-        window: gpui::WindowId,
-        cx: &'a App,
-    ) -> Option<&'a bae_gpui_bae_kit::bridge_words::DisplayError> {
+    pub fn shown_error<'a>(&self, window: gpui::WindowId, cx: &'a App) -> Option<&'a DisplayError> {
         self.alert.read(cx).shown_error(window)
     }
 
@@ -458,12 +457,23 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     }
 
     /// Says in the window's alert that bae can't read Restore on launch, so the library it opens
-    /// restores nothing.
+    /// restores nothing. The alert's button turns it on.
     fn report_unread_restore(&self, services: &HostServices<H>, cx: &mut Context<Self>) {
-        let failure = services.restore.read(cx).read_failure(self.strings.read(cx));
-        let Some(error) = failure else { return };
+        let strings = self.strings.read(cx);
+        let Some(failure) = services.restore.read(cx).read_failure(strings) else { return };
+        let line = text!(strings, Core, "ui.gpui.settings.playback.restore_unread_alert");
+        let label = text!(strings, Core, "ui.gpui.settings.playback.restore_turn_on");
+        let error = DisplayError { line: line.into_owned(), ..failure };
+        let (restore, alert, strings) =
+            (services.restore.clone(), self.alert.clone(), self.strings.clone());
+        let fix = ErrorFix {
+            label: label.into_owned(),
+            run: Rc::new(move |window, cx| {
+                choose_restore(true, &restore, &alert, &strings, window, cx)
+            }),
+        };
         let window = self.window.window_id();
-        self.alert.update(cx, |alert, cx| alert.report(window, error, None, cx));
+        self.alert.update(cx, |alert, cx| alert.report_with_fix(window, error, fix, cx));
     }
 
     fn set_screen(&mut self, screen: AppScreen, cx: &mut Context<Self>) {

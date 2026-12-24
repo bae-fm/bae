@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{strings::Strings, text};
 use bae_gpui_bae_kit_views::{
     AlertAnswer, AlertButtonRole, AlertRequest, GpuiErrorDetailsText, Presentations, WindowAction,
 };
-use bae_gpui_services::app_error_alert::{AppAlert, AppErrorAlert, WindowAlertId};
+use bae_gpui_services::app_error_alert::{AppAlert, AppErrorAlert, ErrorFix, WindowAlertId};
 use gpui::{Context, Entity, Subscription, Window};
 
 use crate::cut_off_alert::cut_off_alert;
@@ -73,21 +73,44 @@ impl ErrorAlert {
             dismissed.update(cx, |alert, cx| alert.dismiss(id, cx));
         });
         let request = match &shown.alert {
-            AppAlert::Error { error, title } => {
+            AppAlert::Error { error, title, fix } => {
                 let title = match title {
                     Some(title) => title.clone().into(),
                     None => text!(strings, Localizable, "Error").into_owned().into(),
+                };
+                let ok = text!(strings, Localizable, "OK").into_owned().into();
+                let answers = match fix.clone() {
+                    None => vec![AlertAnswer {
+                        label: ok,
+                        role: AlertButtonRole::Action,
+                        choose: dismiss,
+                    }],
+                    // The fix is the default, and OK leaves things as they are.
+                    Some(ErrorFix { label, run }) => {
+                        let dismissed = dismiss.clone();
+                        vec![
+                            AlertAnswer {
+                                label: label.into(),
+                                role: AlertButtonRole::Action,
+                                choose: Rc::new(move |window, cx| {
+                                    dismissed(window, cx);
+                                    run(window, cx);
+                                }),
+                            },
+                            AlertAnswer {
+                                label: ok,
+                                role: AlertButtonRole::Cancel,
+                                choose: dismiss,
+                            },
+                        ]
+                    }
                 };
                 AlertRequest {
                     title,
                     message: Some(error.line.clone().into()),
                     details: GpuiErrorDetailsText::from_failure(error, &error.line),
                     suppression: None,
-                    answers: vec![AlertAnswer {
-                        label: text!(strings, Localizable, "OK").into_owned().into(),
-                        role: AlertButtonRole::Action,
-                        choose: dismiss,
-                    }],
+                    answers,
                     states_failure: true,
                     scrim: true,
                 }

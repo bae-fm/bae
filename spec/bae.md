@@ -11486,10 +11486,12 @@ computer's preferences and use it the next time a library opens. When the app
 cannot save that choice, it says *Could not save that change.* with the cause
 behind *Details*, and keeps the choice it had. When the app cannot read the
 saved choice or it is invalid, the app starts, opens the library without
-restoring playback and says *bae could not read your Restore on launch choice,
-so it did not restore playback. Turn on Restore on launch to save a new
-choice.* with the cause behind *Details*. Settings → Playback says the same
-under the switch, which shows off, and turning the switch on saves a new choice.
+restoring playback and says in an alert *bae could not read your Restore on
+launch choice, so it did not restore playback.* with the cause behind
+*Details*. The alert's *Turn on Restore on launch* saves the choice as on.
+Settings → Playback says the same under the switch, which shows off, followed by
+*Turn on Restore on launch to save a new choice.*, and turning the switch on
+saves a new choice.
 Appearance offers Theme (System, Light, Dark), then Tone,
 then Accent. Each control shows the current value: on the Mac, Accent names
 the chosen accent in secondary text before its swatches. The apps start with the

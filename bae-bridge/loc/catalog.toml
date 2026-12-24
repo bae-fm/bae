@@ -58892,7 +58892,7 @@ nb = "Når du åpner appen, gjenoppretter bae sporet, posisjonen, køen og volum
 fi = "Kun avaat sovelluksen, bae palauttaa kappaleen, kohdan, jonon ja äänenvoimakkuuden."
 
 [messages."ui.gpui.settings.playback.restore_unread"]
-comment = "Windows and Linux: says that the file keeping the Restore on launch choice can't be read, in an alert and in Settings."
+comment = "Windows and Linux: says in Settings that the file keeping the Restore on launch choice can't be read."
 value = "bae could not read your Restore on launch choice, so it did not restore playback. Turn on Restore on launch to save a new choice."
 
 [messages."ui.gpui.settings.playback.restore_unread".translations]
@@ -58923,6 +58923,72 @@ sv = "bae kunde inte läsa ditt val för ”Återställ vid start” och återst
 da = "bae kunne ikke læse dit valg for “Gendan ved start” og gendannede derfor ikke afspilningen. Slå “Gendan ved start” til for at gemme et nyt valg."
 nb = "bae kunne ikke lese valget ditt for «Gjenopprett ved oppstart» og gjenopprettet derfor ikke avspillingen. Slå på «Gjenopprett ved oppstart» for å lagre et nytt valg."
 fi = "bae ei voinut lukea valintaasi asetukselle ”Palauta käynnistyksessä”, joten se ei palauttanut toistoa. Tallenna uusi valinta ottamalla ”Palauta käynnistyksessä” käyttöön."
+
+[messages."ui.gpui.settings.playback.restore_unread_alert"]
+comment = "Windows and Linux: the alert that says the file keeping the Restore on launch choice can't be read."
+value = "bae could not read your Restore on launch choice, so it did not restore playback."
+
+[messages."ui.gpui.settings.playback.restore_unread_alert".translations]
+es = "bae no pudo leer tu elección de «Restaurar al iniciar», así que no restauró la reproducción."
+fr = "bae n’a pas pu lire votre choix pour « Restaurer au lancement » et n’a donc pas restauré la lecture."
+de = "bae konnte deine Auswahl für „Beim Start wiederherstellen“ nicht lesen und hat deshalb die Wiedergabe nicht wiederhergestellt."
+pt-BR = "O bae não conseguiu ler sua escolha de “Restaurar ao abrir” e por isso não restaurou a reprodução."
+ja = "baeは「起動時に復元」の設定を読み込めなかったため、再生を復元しませんでした。"
+ko = "bae가 ‘시작 시 복원’ 설정을 읽지 못해 재생을 복원하지 않았습니다."
+zh-Hans = "bae 无法读取你的“启动时恢复”设置，因此没有恢复播放。"
+ar = "تعذّر على bae قراءة اختيارك لخيار «الاستعادة عند التشغيل»، لذلك لم يستعد التشغيل."
+he = "bae לא הצליח לקרוא את הבחירה שלך עבור „שחזר בהפעלה”, ולכן לא שחזר את ההשמעה."
+uk = "bae не вдалося прочитати ваш вибір для «Відновлювати під час запуску», тому відтворення не відновлено."
+bg = "bae не успя да прочете избора ви за „Възстановяване при стартиране“, затова не възстанови възпроизвеждането."
+pl = "bae nie mógł odczytać Twojego wyboru dla „Przywracaj przy uruchomieniu”, więc nie przywrócił odtwarzania."
+cs = "bae se nepodařilo načíst vaši volbu pro „Obnovit při spuštění“, a proto neobnovil přehrávání."
+hr = "bae nije mogao pročitati vaš odabir za „Vrati pri pokretanju” pa nije vratio reprodukciju."
+zh-Hant = "bae 無法讀取你的「啟動時還原」設定，因此沒有還原播放。"
+it = "bae non è riuscito a leggere la tua scelta per “Ripristina all’avvio” e quindi non ha ripristinato la riproduzione."
+tr = "bae, “Açılışta geri yükle” seçiminizi okuyamadığı için çalmayı geri yüklemedi."
+nl = "bae kon je keuze voor ‘Herstellen bij starten’ niet lezen en heeft het afspelen daarom niet hersteld."
+sk = "bae sa nepodarilo načítať vašu voľbu pre „Obnoviť pri spustení“, a preto neobnovil prehrávanie."
+hu = "A bae nem tudta beolvasni a „Visszaállítás indításkor” beállítás értékét, ezért nem állította vissza a lejátszást."
+ro = "bae nu a putut citi alegerea pentru „Restaurează la pornire”, așa că nu a restabilit redarea."
+el = "Το bae δεν μπόρεσε να διαβάσει την επιλογή σας για την «Επαναφορά κατά την εκκίνηση», επομένως δεν επανέφερε την αναπαραγωγή."
+pt-PT = "O bae não conseguiu ler a sua escolha de “Restaurar ao iniciar”, pelo que não repôs a reprodução."
+sv = "bae kunde inte läsa ditt val för ”Återställ vid start” och återställde därför inte uppspelningen."
+da = "bae kunne ikke læse dit valg for “Gendan ved start” og gendannede derfor ikke afspilningen."
+nb = "bae kunne ikke lese valget ditt for «Gjenopprett ved oppstart» og gjenopprettet derfor ikke avspillingen."
+fi = "bae ei voinut lukea valintaasi asetukselle ”Palauta käynnistyksessä”, joten se ei palauttanut toistoa."
+
+[messages."ui.gpui.settings.playback.restore_turn_on"]
+comment = "Windows and Linux: the button of that alert, which saves Restore on launch as on."
+value = "Turn on Restore on launch"
+
+[messages."ui.gpui.settings.playback.restore_turn_on".translations]
+es = "Activar «Restaurar al iniciar»"
+fr = "Activer « Restaurer au lancement »"
+de = "„Beim Start wiederherstellen“ aktivieren"
+pt-BR = "Ativar “Restaurar ao abrir”"
+ja = "「起動時に復元」をオンにする"
+ko = "‘시작 시 복원’ 켜기"
+zh-Hans = "打开“启动时恢复”"
+ar = "تفعيل «الاستعادة عند التشغيل»"
+he = "הפעל את „שחזר בהפעלה”"
+uk = "Увімкнути «Відновлювати під час запуску»"
+bg = "Включване на „Възстановяване при стартиране“"
+pl = "Włącz „Przywracaj przy uruchomieniu”"
+cs = "Zapnout „Obnovit při spuštění“"
+hr = "Uključi „Vrati pri pokretanju”"
+zh-Hant = "開啟「啟動時還原」"
+it = "Attiva “Ripristina all’avvio”"
+tr = "“Açılışta geri yükle” seçeneğini aç"
+nl = "‘Herstellen bij starten’ aanzetten"
+sk = "Zapnúť „Obnoviť pri spustení“"
+hu = "„Visszaállítás indításkor” bekapcsolása"
+ro = "Activează „Restaurează la pornire”"
+el = "Ενεργοποίηση της «Επαναφοράς κατά την εκκίνηση»"
+pt-PT = "Ativar “Restaurar ao iniciar”"
+sv = "Slå på ”Återställ vid start”"
+da = "Slå “Gendan ved start” til"
+nb = "Slå på «Gjenopprett ved oppstart»"
+fi = "Ota ”Palauta käynnistyksessä” käyttöön"
 
 [messages."ui.gpui.settings.playback.loudness_off"]
 comment = "Windows and Linux: what the Off choice of Loudness does."

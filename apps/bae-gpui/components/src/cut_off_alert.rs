@@ -5,14 +5,14 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{bridge_words::BridgeText, strings::Strings, text};
 use bae_gpui_bae_kit_services::{DeviceCutOffRefusal, DeviceCutOffStep};
 use bae_gpui_bae_kit_views::{AlertAnswer, AlertButtonRole, AlertRequest, WindowAction};
-use bae_gpui_services::app_error_alert::ConfirmCutOff;
+use bae_gpui_services::app_error_alert::AlertPress;
 use gpui::SharedString;
 
 /// The alert that asks about `step`. Each button runs `dismiss`, and the one for what the person
 /// did then runs `confirm`.
 pub(crate) fn cut_off_alert(
     step: &DeviceCutOffStep,
-    confirm: ConfirmCutOff,
+    confirm: AlertPress,
     strings: &Strings,
     dismiss: WindowAction,
 ) -> AlertRequest {

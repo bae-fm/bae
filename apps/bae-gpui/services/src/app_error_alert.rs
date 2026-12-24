@@ -10,9 +10,15 @@ use gpui::{App, Context, Subscription, Window, WindowId};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WindowAlertId(u64);
 
-/// Runs what the person said they did about a removed device's step, in the window whose alert
-/// they answered.
-pub type ConfirmCutOff = Rc<dyn Fn(&mut Window, &mut App)>;
+/// What a press of an alert's button does, in the alert's window.
+pub type AlertPress = Rc<dyn Fn(&mut Window, &mut App)>;
+
+/// An error alert's button that puts right what the alert says is wrong.
+#[derive(Clone)]
+pub struct ErrorFix {
+    pub label: String,
+    pub run: AlertPress,
+}
 
 /// What the alert says.
 pub enum AppAlert {
@@ -21,10 +27,11 @@ pub enum AppAlert {
         /// The alert's title, which says what failed when the window the alert is in doesn't:
         /// "Error" when none.
         title: Option<String>,
+        fix: Option<ErrorFix>,
     },
     /// What a removed device leaves to do at the provider, and `confirm`, which the person's
     /// button for it runs.
-    CutOff { step: DeviceCutOffStep, confirm: ConfirmCutOff },
+    CutOff { step: DeviceCutOffStep, confirm: AlertPress },
 }
 
 pub struct WindowAlert {
@@ -71,15 +78,37 @@ impl AppErrorAlert {
         title: Option<String>,
         cx: &mut Context<Self>,
     ) {
+        self.push_error(window, error, title, None, cx);
+    }
+
+    /// [`Self::report`], with a button that does `fix`.
+    pub fn report_with_fix(
+        &mut self,
+        window: WindowId,
+        error: DisplayError,
+        fix: ErrorFix,
+        cx: &mut Context<Self>,
+    ) {
+        self.push_error(window, error, None, Some(fix), cx);
+    }
+
+    fn push_error(
+        &mut self,
+        window: WindowId,
+        error: DisplayError,
+        title: Option<String>,
+        fix: Option<ErrorFix>,
+        cx: &mut Context<Self>,
+    ) {
         let repeats = self.alerts.iter().any(|waiting| {
-            matches!(&waiting.alert, AppAlert::Error { error: other, title: heading }
+            matches!(&waiting.alert, AppAlert::Error { error: other, title: heading, .. }
                 if *other == error && *heading == title)
         });
         if repeats {
             diagnostics::info_repeated_error(&error.line);
             return;
         }
-        self.push(window, AppAlert::Error { error, title }, cx);
+        self.push(window, AppAlert::Error { error, title, fix }, cx);
     }
 
     /// Asks about a removed device's `step` once the person has answered the alerts before it.
@@ -87,7 +116,7 @@ impl AppErrorAlert {
         &mut self,
         window: WindowId,
         step: DeviceCutOffStep,
-        confirm: ConfirmCutOff,
+        confirm: AlertPress,
         cx: &mut Context<Self>,
     ) {
         self.push(window, AppAlert::CutOff { step, confirm }, cx);

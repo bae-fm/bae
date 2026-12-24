@@ -15,7 +15,7 @@ use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{App, AppContext, Context, Entity, EventEmitter, Task, WindowId};
 
 use crate::{
-    app_error_alert::{AppErrorAlert, ConfirmCutOff},
+    app_error_alert::{AlertPress, AppErrorAlert},
     held_requests::HeldRequests,
     picked_tracks::PickedTracks,
 };
@@ -546,7 +546,7 @@ impl UiStore {
         &mut self,
         window: WindowId,
         step: DeviceCutOffStep,
-        confirm: ConfirmCutOff,
+        confirm: AlertPress,
         cx: &mut Context<Self>,
     ) {
         self.alert.update(cx, |alert, cx| alert.ask_about_cut_off(window, step, confirm, cx));
