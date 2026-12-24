@@ -16,6 +16,7 @@ use bae_gpui_bae_kit_views::{
     control::Control, focus, view_work_counter::ViewWorkCounter, PresentationId, Presentations,
     SheetRequest,
 };
+use bae_gpui_components::ErrorAlert;
 use bae_gpui_fake_core::{fake_album_page, FakeAlbumBrowse, FakeAppHandle, FakeLibrary};
 use bae_gpui_form_fields::{EditorOptions, InputKind, TextEditor};
 use bae_gpui_work_budgets::WorkBudget;
@@ -72,6 +73,7 @@ pub(crate) struct MenuStage {
     focus: FocusHandle,
     editor: Entity<TextEditor>,
     presentations: Entity<Presentations>,
+    _error_alert: Entity<ErrorAlert>,
     button: FocusHandle,
     presses: Rc<Cell<usize>>,
     theme: GpuiTheme,
@@ -147,11 +149,14 @@ pub(crate) async fn open_menu_bar(app: &mut FakeApp, handlers: MenuHandlers) -> 
             let strings = cx.new(|_| english());
             let focus = cx.focus_handle();
             let presentations = cx.new(|cx| {
-                Presentations::new(focus.clone(), theme.clone(), strings, true, window, cx)
+                Presentations::new(focus.clone(), theme.clone(), strings.clone(), true, window, cx)
             });
-            let bar = root
-                .update(cx, |root, cx| root.menu_bar(handlers, presentations.clone(), window, cx))
-                .expect("the library host has started");
+            let (bar, alert) = root.update(cx, |root, cx| {
+                let bar = root.menu_bar(handlers, presentations.clone(), window, cx);
+                (bar.expect("the library host has started"), root.error_alert())
+            });
+            let error_alert =
+                cx.new(|cx| ErrorAlert::new(alert, presentations.clone(), strings, window, cx));
             let editor = cx.new(|cx| {
                 TextEditor::new(
                     EditorOptions {
@@ -173,7 +178,16 @@ pub(crate) async fn open_menu_bar(app: &mut FakeApp, handlers: MenuHandlers) -> 
             let button = cx.focus_handle();
             let presses = Rc::default();
             let theme = theme.read(cx).theme();
-            cx.new(|_| MenuStage { bar, focus, editor, presentations, button, presses, theme })
+            cx.new(|_| MenuStage {
+                bar,
+                focus,
+                editor,
+                presentations,
+                _error_alert: error_alert,
+                button,
+                presses,
+                theme,
+            })
         })
     });
     app.cx.run_until_parked();

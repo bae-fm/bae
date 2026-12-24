@@ -4,6 +4,8 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit_services::{LibraryBootstrapHost, LibraryCalls};
 use bae_gpui_bae_kit_views::Presentations;
+#[cfg(any(test, feature = "test-utils"))]
+use bae_gpui_services::app_error_alert::AppErrorAlert;
 use bae_gpui_services::desktop_services::DesktopServices;
 use gpui::{App, Entity, Window};
 
@@ -16,6 +18,12 @@ use crate::{
 };
 
 impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
+    /// The app's error alert, which a test shows in the window it puts the menu bar in.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn error_alert(&self) -> Entity<AppErrorAlert> {
+        self.alert.clone()
+    }
+
     /// A menu bar for `window`, whose menus open over `presentations`, with the commands of the
     /// library that is open now and the app's `handlers`. `None` until the library host has
     /// started.

@@ -496,6 +496,7 @@ impl LibrarySessionHandle for FakeAppHandle {
             line: self.settings.line.clone(),
             write: library.playback_write.clone(),
             play: library.play.clone(),
+            settings: Some(self.settings.clone()),
         })
     }
 

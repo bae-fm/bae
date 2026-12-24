@@ -191,6 +191,7 @@ async fn a_failed_volume_write_shows_the_stored_level(_cx: &mut TestAppContext) 
                     detail: "the store is full".into(),
                 })),
                 play: None,
+                settings: None,
             });
         },
         |sources, cx| sources.volume(cx),

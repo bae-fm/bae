@@ -39,7 +39,8 @@ impl Chosen {
     }
 }
 
-/// Choosing the line that starts with `words` under `title`, over `library`, makes `call`.
+/// Choosing the line that starts with `words` under `title`, over `library`, makes `call`, and the
+/// menu closes and leaves the window as it was.
 async fn choosing_calls(
     library: FakeLibrary,
     title: &'static str,
@@ -47,8 +48,10 @@ async fn choosing_calls(
     call: RecordedCall,
 ) {
     let mut chosen = Chosen::over(library).await;
+    let before = chosen.menu.input.painted_words();
     chosen.choose(title, words);
     assert_eq!(chosen.calls(), [call]);
+    assert_eq!(chosen.menu.input.painted_words(), before);
     chosen.app.finish();
 }
 
@@ -121,18 +124,28 @@ async fn a_repeat_mode_in_the_submenu_sets_it(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_repeat_mode_that_cannot_be_saved_fails_without_a_crash(_cx: &mut TestAppContext) {
+async fn a_repeat_mode_that_cannot_be_saved_says_so(_cx: &mut TestAppContext) {
     let mut library = library();
     let failure = BridgeError::diagnostic(BridgeErrorCategory::DatabaseDamaged, "x");
     library.playback_write = Some(Err(failure));
-    let call = RecordedCall::new("set_repeat_mode", "Off");
-    choosing_calls(library, "menu-title-4", "cycle", call).await;
+    let mut chosen = Chosen::over(library).await;
+    chosen.menu.input.activate_accessibility();
+    chosen.choose("menu-title-4", "cycle");
+    assert_eq!(chosen.calls(), [RecordedCall::new("set_repeat_mode", "Off")]);
+    let shown = chosen.menu.input.alert_message();
+    assert_eq!(shown.as_deref(), Some("Something went wrong reading your library."));
+    chosen.app.finish();
 }
 
 #[gpui::test]
 async fn pause_between_sides_in_the_menu_clears_its_mark(_cx: &mut TestAppContext) {
-    let call = RecordedCall::new("set_pause_between_sides", "false");
-    choosing_calls(answering(BridgePlayOutcome::Playing), "menu-title-4", "pause", call).await;
+    let mut chosen = Chosen::over(library()).await;
+    chosen.choose("menu-title-4", "pause");
+    // The config read pulls its next answer once the write's has arrived.
+    let write = RecordedCall::new("set_pause_between_sides", "false");
+    assert_eq!(chosen.calls(), [write, RecordedCall::new("subscribe_config.next", "")]);
+    assert!(!chosen.menu.state(&mut chosen.app, MenuCommand::PauseBetweenSides(true)).checked);
+    chosen.app.finish();
 }
 
 #[gpui::test]
@@ -142,10 +155,14 @@ async fn shuffle_library_in_the_menu_plays_the_library(_cx: &mut TestAppContext)
 }
 
 #[gpui::test]
-async fn a_shuffle_with_nothing_to_play_says_so_without_a_crash(_cx: &mut TestAppContext) {
-    let call = RecordedCall::new("play_library_shuffled", "");
-    let library = answering(BridgePlayOutcome::NothingToPlay);
-    choosing_calls(library, "menu-title-4", "shuffle", call).await;
+async fn a_shuffle_with_nothing_to_play_says_so(_cx: &mut TestAppContext) {
+    let mut chosen = Chosen::over(answering(BridgePlayOutcome::NothingToPlay)).await;
+    chosen.menu.input.activate_accessibility();
+    chosen.choose("menu-title-4", "shuffle");
+    assert_eq!(chosen.calls(), [RecordedCall::new("play_library_shuffled", "")]);
+    let shown = chosen.menu.input.alert_message();
+    assert_eq!(shown.as_deref(), Some("There are no tracks to play."));
+    chosen.app.finish();
 }
 
 #[gpui::test]

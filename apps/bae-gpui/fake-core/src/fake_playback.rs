@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{BridgeLoudness, BridgeSidePauseCountdown, BridgeTrackList
 use bae_gpui_bae_kit_services::{Playback, PlaybackSources};
 use bae_gpui_bae_kit_store::PulledValues;
 
-use crate::{OwedAnswers, PullQueue};
+use crate::{FakeSettings, OwedAnswers, PullQueue};
 
 pub(super) fn opening_sources(
     line: &OwedAnswers,
@@ -83,6 +83,9 @@ pub struct FakePlayback {
     pub line: OwedAnswers,
     pub write: Option<Result<(), BridgeError>>,
     pub play: Option<Result<BridgePlayOutcome, BridgeError>>,
+    /// The open library's settings, whose config keeps whether playback pauses between sides.
+    /// `None` for a player that a test makes on its own, which `write` answers.
+    pub settings: Option<Arc<FakeSettings>>,
 }
 
 impl FakePlayback {
@@ -189,11 +192,11 @@ impl Playback for FakePlayback {
         self.play("play_library_shuffled", String::new())
     }
 
-    fn set_pause_between_sides(
-        self: Arc<Self>,
-        enabled: bool,
-    ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static {
-        self.write("set_pause_between_sides", enabled.to_string())
+    async fn set_pause_between_sides(self: Arc<Self>, enabled: bool) -> Result<(), BridgeError> {
+        match &self.settings {
+            Some(settings) => settings.config.set_pause_between_sides(enabled).await,
+            None => self.write("set_pause_between_sides", enabled.to_string()).await,
+        }
     }
 
     fn set_side_pause_countdown(

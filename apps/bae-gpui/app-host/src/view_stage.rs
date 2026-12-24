@@ -99,6 +99,7 @@ impl Sources {
                 line: line.clone(),
                 write: Some(Ok(())),
                 play: None,
+                settings: None,
             }),
             buffered,
             now: Rc::new(move || {
