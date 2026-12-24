@@ -228,8 +228,8 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
             &self.services.unanswered,
             cx,
             |picker| &mut picker.catalogs,
-            // The found rows draw the failure that the reader keeps.
-            |_, _, _| {},
+            // The found rows draw the failure that the reader keeps, until the next search.
+            |_, error, _| tracing::warn!("The catalogs' search for people failed: {error}"),
             pictures.cancel_failed(),
         );
     }

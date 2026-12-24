@@ -223,3 +223,20 @@ async fn two_removes_before_the_form_answers_keep_both(_cx: &mut TestAppContext)
     assert!(!picker.shows("Juno Vale"));
     picker.finish();
 }
+
+#[gpui::test]
+async fn a_failed_catalog_search_opens_its_details(cx: &mut TestAppContext) {
+    let (mut picker, line) = after_catalog_answers([None, None], cx).await;
+
+    let budget = WorkBudget::discrete("Open a failed catalog search's details")
+        .allow_draws(3, "GPUI draws the press, the release and the alert");
+    picker.window.counted(budget, |window| window.click("people-catalogs-failure-details"));
+
+    // The alert keeps the last two words of each line together with a space that does not break.
+    let words = picker.window.input.painted_words();
+    let painted: Vec<_> = words.iter().map(|words| words.replace('\u{a0}', " ")).collect();
+    for shown in [line.as_str(), "The catalogs stopped answering", "OK"] {
+        assert!(painted.iter().any(|painted| painted == shown), "{shown}: {painted:?}");
+    }
+    picker.finish();
+}

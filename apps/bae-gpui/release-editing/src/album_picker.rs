@@ -323,8 +323,8 @@ impl GpuiAlbumSearch {
             &self.services.unanswered,
             cx,
             |search| &mut search.results,
-            // The search draws the failure that the reader keeps.
-            |_, _, _| {},
+            // The search draws the failure that the reader keeps, until the next search.
+            |_, error, _| tracing::warn!("The album search failed: {error}"),
             move |error| cancel_failed(error),
         );
     }
