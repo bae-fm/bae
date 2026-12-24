@@ -3722,8 +3722,10 @@ On Windows and Linux, a sheet whose first read of the gallery fails says why in
 the gallery's place, with *Details* and, where reading again can help, *Retry*.
 A later read that fails says why under the preview, with its own *Details* and
 *Retry*, beside the reason of a save that failed, and an arrow or a press on a
-tile reads again. The sheet shows the preview or opens the requested lightbox once the gallery
-arrives. An empty gallery shows *No cover art available*.
+tile reads again. The sheet shows the preview once the gallery arrives. An empty
+gallery shows *No cover art available*. On Windows and Linux, a sheet that a
+caller asks to open with the lightbox opens it once the gallery has a picture,
+also after an empty gallery arrived.
 
 On Windows and Linux, a square or round picture clips the image to its
 shape. The selection ring and shadow extend beyond the picture. A selected
@@ -3773,7 +3775,7 @@ Clicking an entry shows it in the preview; double-clicking opens the lightbox at
 On Windows and Linux, clicking the preview's picture, or pressing Space while the
 sheet's keys are on the gallery or on that picture, opens the lightbox too. The
 lightbox covers the whole window. Closing it puts the keys on the preview's
-picture. A picker that shows no cover opens no lightbox. When the gallery is left
+picture. While the picker shows no cover, no lightbox opens. When the gallery is left
 with no picture while the lightbox is open, the lightbox shows
 *No cover art available* with *Done*, which closes it. When a read of the
 pictures fails while the lightbox is open, the lightbox closes, and the sheet
