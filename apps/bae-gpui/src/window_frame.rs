@@ -202,17 +202,25 @@ impl WindowFrameAutosave {
     }
 }
 
-/// The usable area of the display that shows `window`, or else of the primary display, with
-/// GPUI's id of it. None when the desktop names no display.
+/// Where a display has room for a window.
+#[derive(Clone, Copy)]
+pub(super) struct UsableDisplay {
+    pub(super) area: Bounds<Pixels>,
+    /// GPUI's id of the display, where GPUI has one for it.
+    pub(super) gpui_id: Option<DisplayId>,
+}
+
+/// The display that shows `window`, or else the primary display. None when the desktop names no
+/// display.
 pub(super) fn usable_display(
     window: Option<&Window>,
     cx: &App,
-) -> Result<Option<(Bounds<Pixels>, Option<DisplayId>)>, WindowPlacementError> {
+) -> Result<Option<UsableDisplay>, WindowPlacementError> {
     let displays = platform::displays(cx, window)?;
     let shown =
         window.and_then(|window| platform::find_display(cx, &displays, window, window.bounds()));
     Ok(placement::Display::preferred_or_primary(&displays, shown)
-        .map(|display| (display.usable, display.gpui_id)))
+        .map(|display| UsableDisplay { area: display.usable, gpui_id: display.gpui_id }))
 }
 
 pub(super) fn toggle_maximize(window: &Window) {

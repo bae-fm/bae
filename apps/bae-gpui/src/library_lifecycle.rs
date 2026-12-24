@@ -43,10 +43,9 @@ use crate::{
     instance::{Edition, OpenRequest},
     launch_notice::show_folder_without_library,
     library_shutdown_coordinator::LibraryShutdownCoordinator,
-    main_window::{self, MainWindowLimits, WelcomeWindow},
     restore_choice::choose_restore,
     startup_failure::StartupFailure,
-    RootView, WindowPlacementError,
+    RootView,
 };
 
 mod closing;
@@ -56,6 +55,7 @@ mod dev_reset;
 /// The windows that show the open library beside its main window.
 mod library_windows;
 mod setup_screens;
+mod window_limits;
 mod window_menu_bar;
 
 #[derive(Debug, thiserror::Error)]
@@ -475,49 +475,6 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         };
         let window = self.window.window_id();
         self.alert.update(cx, |alert, cx| alert.report_with_fix(window, error, fix, cx));
-    }
-
-    /// Says in the window's alert that bae could not place the window.
-    pub(super) fn report_placement_failure(
-        &self,
-        error: &WindowPlacementError,
-        window: &Window,
-        cx: &mut Context<Self>,
-    ) {
-        log_failure("Read the desktop's displays", error);
-        let line = error.message(self.strings.read(cx)).into_owned();
-        let detail = std::error::Error::source(error).map(ToString::to_string);
-        let error = DisplayError { detail, offers_retry: false, ..DisplayError::new(line) };
-        let window = window.window_handle().window_id();
-        self.alert.update(cx, |alert, cx| alert.report(window, error, None, cx));
-    }
-
-    /// The window's size limits for what it shows: the library's, or a setup screen's. Loading
-    /// keeps the limits the window has.
-    fn screen_limits(&self) -> Option<MainWindowLimits> {
-        match &self.screen {
-            AppScreen::Loading(_) => None,
-            AppScreen::Home if self.lifecycle.service.is_some() => Some(MainWindowLimits::Library),
-            _ => Some(MainWindowLimits::Fixed(WelcomeWindow::SIZE)),
-        }
-    }
-
-    pub(super) fn follow_screen_limits(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(limits) = self.screen_limits() else { return };
-        // A window leaves full screen or maximized only by a toggle, which a second one sent
-        // before the desktop answers would undo, so the window takes limits as they change.
-        if self.limits == Some(limits) {
-            return;
-        }
-        let leaves_setup = matches!(self.limits.replace(limits), Some(MainWindowLimits::Fixed(_)));
-        if leaves_setup && limits == MainWindowLimits::Library {
-            if let Err(error) = main_window::open_library_size(window, cx) {
-                self.report_placement_failure(&error, window, cx);
-            }
-        } else {
-            limits.apply(window);
-        }
-        cx.notify();
     }
 
     fn set_screen(&mut self, screen: AppScreen, cx: &mut Context<Self>) {

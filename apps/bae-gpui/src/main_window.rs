@@ -3,11 +3,14 @@
 
 use bae_gpui_services::desktop_services::DesktopServices;
 use gpui::{
-    bounds, point, px, size, App, Bounds, DisplayId, Entity, Pixels, Point, Size, Task, Window,
-    WindowBounds, WindowHandle, WindowOptions,
+    bounds, point, px, size, App, Entity, Pixels, Point, Size, Task, Window, WindowBounds,
+    WindowHandle, WindowOptions,
 };
 
-use crate::{window_frame, LibraryBootstrapHost, RootView, WindowPlacementError};
+use crate::{
+    window_frame::{self, UsableDisplay},
+    LibraryBootstrapHost, RootView, WindowPlacementError,
+};
 
 /// The main window's sizes while a library is open.
 pub struct MainWindow;
@@ -80,8 +83,8 @@ impl MainWindowLimits {
 
 /// The size a library opens at on a display, or without one, as on a Wayland desktop that
 /// names none.
-fn opening_size(display: Option<(Bounds<Pixels>, Option<DisplayId>)>) -> Size<Pixels> {
-    display.map_or(MainWindow::DEFAULT_SIZE, |(area, _)| MainWindow::size_fitting(area.size))
+fn opening_size(display: Option<UsableDisplay>) -> Size<Pixels> {
+    display.map_or(MainWindow::DEFAULT_SIZE, |display| MainWindow::size_fitting(display.area.size))
 }
 
 /// Gives `window`, which shows a setup screen as a library opens, the library's limits and
@@ -111,12 +114,12 @@ fn options(cx: &App) -> (WindowOptions, Option<WindowPlacementError>) {
         Err(error) => (None, Some(error)),
     };
     let size = opening_size(display);
-    let origin = display.map_or_else(Point::default, |(area, _)| {
-        let centre = area.center();
-        point(centre.x - size.width / 2., centre.y - size.height / 2.).max(&area.origin)
+    let origin = display.map_or_else(Point::default, |display| {
+        let centre = display.area.center();
+        point(centre.x - size.width / 2., centre.y - size.height / 2.).max(&display.area.origin)
     });
     options.window_bounds = Some(WindowBounds::Windowed(bounds(origin, size)));
-    options.display_id = display.and_then(|(_, id)| id);
+    options.display_id = display.and_then(|display| display.gpui_id);
     (options, unplaced)
 }
 
