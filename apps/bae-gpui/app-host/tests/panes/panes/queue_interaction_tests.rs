@@ -216,19 +216,22 @@ async fn drag_upcoming_entry_past_the_read_rows_moves_it_to_the_drop_gap(_cx: &m
     queue.window.app.host.line.hold("reorder_entry");
     // The first entry, under the context's heading.
     let at = queue.drag(1, 2);
-    let first_read = |queue: &QueueWindow| {
-        let windows = queue.window.calls("upcoming.set_visible");
-        let first = windows.last().and_then(|window| window.split(", ").next());
-        first.map_or(0, |first| first.parse::<usize>().expect("a row number"))
+    // The list reads a screen of rows above the ones on screen.
+    let past_the_read_rows = |queue: &QueueWindow| {
+        queue.window.calls("upcoming.set_visible").last().is_some_and(|window| {
+            let rows = window.split(", ").map(|row| row.parse::<usize>().expect("a row number"));
+            let rows: Vec<_> = rows.collect();
+            rows[0] > rows[1] - rows[0] + 1
+        })
     };
-    for _ in 0..8 {
-        if first_read(&queue) > 0 {
+    for _ in 0..30 {
+        if past_the_read_rows(&queue) {
             break;
         }
         queue.window.input.wheel(at, point(0., -10.));
         queue.settle();
     }
-    assert!(first_read(&queue) > 0, "the entry's old place is past the read rows");
+    assert!(past_the_read_rows(&queue), "the entry's old place is past the read rows");
     // The pointer moves to the gap above a row on screen, under two others.
     let texts = queue.window.input.painted_texts();
     let mut tops: Vec<_> = texts

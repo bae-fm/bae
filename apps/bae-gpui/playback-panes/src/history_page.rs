@@ -19,7 +19,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{
     DeviceTimeZone, HistoryCountExtra, HistoryList, HistoryStore, ImageCore, ImageStore,
-    LibraryCalls, LibrarySessionHandle, ListAnchor, ListReadFailed,
+    LibraryCalls, LibrarySessionHandle, ListReadFailed,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, resize_run, view_work_counter::ViewWorkCounter, GpuiMenuItem,
@@ -30,13 +30,13 @@ use bae_gpui_library_kit::{clear_picks_while_shown, ListedTrackActions};
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave};
 use gpui::{
     div, list, prelude::FluentBuilder, AnyElement, AnyView, App, AppContext, Context, Entity,
-    FocusHandle, InteractiveElement, IntoElement, ListAlignment, ListOffset, ListState,
-    ParentElement, Render, Role, SharedString, StatefulInteractiveElement, StyleRefinement, Styled,
-    Task, Window,
+    FocusHandle, InteractiveElement, IntoElement, ListAlignment, ListState, ParentElement, Render,
+    Role, SharedString, StatefulInteractiveElement, StyleRefinement, Styled, Task, Window,
 };
 
 use crate::{
     history_row_view::{inset, HistoryRowHandles, HistoryRowView},
+    list_anchor::{keep_anchor, top_anchor},
     queue_table::PITCH,
     GpuiHistoryEmpty, GpuiQueuePlaceholderRow, GpuiQueueSection, QueueSectionKind,
 };
@@ -163,8 +163,9 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let anchor = list.anchor_position();
         let failure = list.replacement_error().cloned();
         resize_run(&self.scroll, 0..self.scroll.item_count(), items);
-        if let Some((position, offset)) = anchor {
-            self.scroll.scroll_to(ListOffset { item_ix: position + 1, offset_in_item: -offset });
+        if let Some(anchor) = anchor {
+            // Item 0 is the heading.
+            keep_anchor(&self.scroll, 1, anchor);
         }
         if failure != self.failure {
             if let Some(error) = &failure {
@@ -178,15 +179,11 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     /// as plays come above it. At the top of the list none does, so a new play
     /// shows there.
     fn report_visible(&mut self, plays: Range<usize>, cx: &mut Context<Self>) {
-        let top = self.scroll.logical_scroll_top();
+        let scroll = self.scroll.clone();
         self.list.update(cx, |list, _| {
-            let anchor = top.item_ix.checked_sub(1).and_then(|position| {
-                list.row(position).map(|play| ListAnchor {
-                    id: play.id.clone(),
-                    position,
-                    offset: -top.offset_in_item,
-                })
-            });
+            // Item 0 is the heading.
+            let anchor =
+                top_anchor(&scroll, 1, |position| list.row(position).map(|play| play.id.clone()));
             list.set_visible(plays, anchor);
         });
     }

@@ -374,7 +374,7 @@ fn held_rows_move_the_window(cx: &mut TestAppContext) {
     let test = QueueFixture::open(false, cx);
     test.count(0, 300);
     test.settle(cx);
-    test.store.update(cx, |store, cx| store.hold_upcoming(100..120, cx));
+    test.store.update(cx, |store, cx| store.hold_upcoming(100..120, None, cx));
     assert_eq!(test.windows.lock().unwrap().last(), Some(&(100, 119)));
 }
 

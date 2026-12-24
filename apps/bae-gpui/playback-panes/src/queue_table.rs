@@ -35,6 +35,7 @@ use gpui::{
 };
 
 use crate::{
+    list_anchor::{keep_anchor, top_anchor},
     queue_entry_row::{entry_frame, QueueEntryDrag, QueueEntryRow},
     queue_shifted_item::{RowsShift, ShiftedItem},
     queue_table_layout::{
@@ -257,10 +258,17 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     }
 
     /// Bring the list's items to the lanes. Each part of the table grows and
-    /// shrinks at its own end, so the list keeps its scroll position.
+    /// shrinks at its own end, so the list keeps its scroll position, and moves
+    /// it with a track of what's playing from at the top of the screen when
+    /// tracks come or go above that one.
     fn sync(&mut self, cx: &mut Context<Self>) {
         let rows = self.rows_now(cx);
         let top = self.list.logical_scroll_top();
+        let track_at_top = self
+            .rows
+            .layout()
+            .context
+            .is_some_and(|(start, count)| (start..start + count).contains(&top.item_ix));
         let mut start = 0;
         for (old, new) in self.rows.parts().into_iter().zip(rows.parts()) {
             resize_run(&self.list, start..start + old, new);
@@ -272,6 +280,15 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             self.list.scroll_to(ListOffset::default());
         }
         self.rows = rows;
+        // This is for tracks that core's reads show as come or gone above the
+        // screen. A held move's rows are the ones the drop left, whatever core
+        // reads, and `reorder` moves the scroll for the drop itself.
+        if track_at_top && self.held_move(BridgeQueueLane::Context).is_none() {
+            let anchor = self.store.read(cx).upcoming_anchor_position(cx);
+            if let (Some(anchor), Some((start, _))) = (anchor, self.rows.layout().context) {
+                keep_anchor(&self.list, start, anchor);
+            }
+        }
     }
 
     fn entry_at(&self, lane: BridgeQueueLane, source: usize, cx: &App) -> Option<BridgeQueueEntry> {
@@ -321,7 +338,15 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let Some((start, count)) = self.rows.layout().context else { return };
         let (first, end) = (visible.start.max(start), visible.end.min(start + count));
         if first < end {
-            self.store.update(cx, |store, cx| store.hold_upcoming(first - start..end - start, cx));
+            let anchor = top_anchor(&self.list, start, |place| {
+                match self.shown(BridgeQueueLane::Context, place, cx) {
+                    Shown::Entry(entry) => Some(entry.entry_id),
+                    Shown::Placeholder | Shown::Nothing => None,
+                }
+            });
+            self.store.update(cx, |store, cx| {
+                store.hold_upcoming(first - start..end - start, anchor, cx);
+            });
         }
     }
 

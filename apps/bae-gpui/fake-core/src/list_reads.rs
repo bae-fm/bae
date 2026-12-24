@@ -43,12 +43,14 @@ impl Changes {
 /// window and count answer from `rows` and `count` again each time `changes`
 /// changes. A window move is recorded under `list_view`. The window's answer
 /// says what `marked` says of its marks, from the list's rows and the positions
-/// the window has.
+/// the window has. The window has `screens_around` times as many rows as are on
+/// screen before them and after them, as core's windows have one screen.
 #[expect(clippy::too_many_arguments, reason = "the parts of one list's reads")]
 pub(super) fn live_list_reads<Row, Extra, Sections, Mark>(
     line: &OwedAnswers,
     changes: &Changes,
     list_view: &'static str,
+    screens_around: usize,
     key: String,
     rows: impl Fn() -> Result<Arc<[Row]>, BridgeError> + Send + Sync + 'static,
     marked: impl Fn(&[Row], Range<usize>, &[Mark]) -> Marked<Mark> + Send + Sync + 'static,
@@ -84,8 +86,9 @@ where
                 let Some(window) = window.upgrade() else { return };
                 let (first, last) = *answered.lock().unwrap();
                 window.owe(rows().map(|rows| {
-                    let start = (first as usize).min(rows.len());
-                    let end = (last as usize).saturating_add(1).min(rows.len());
+                    let around = screens_around * (last - first + 1) as usize;
+                    let start = (first as usize).saturating_sub(around).min(rows.len());
+                    let end = (last as usize).saturating_add(1 + around).min(rows.len());
                     let marked = marked(&rows, start..end, &asked.lock().unwrap());
                     ListViewDelivery { start, rows: rows[start..end].to_vec(), marked }
                 }));

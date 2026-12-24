@@ -165,6 +165,7 @@ impl FakeAlbumBrowse {
             &self.line,
             &self.listing.changes,
             "albums_list_view",
+            0,
             format!("{list:?}"),
             move || listed().map(|listed| listed.rows.into()),
             marked,

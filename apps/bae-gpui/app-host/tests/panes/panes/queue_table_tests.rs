@@ -2,7 +2,9 @@
 
 use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeTrackRating};
 use bae_gpui_work_budgets::{answered_input, WorkBudget};
-use gpui::{point, px, Modifiers, MouseButton, Pixels, Point, TestAppContext};
+use gpui::{
+    point, px, Modifiers, MouseButton, Pixels, Point, ScrollDelta, ScrollEvent, TestAppContext,
+};
 
 use super::queue_window::{answer, entries, entry, renders, QueueWindow};
 
@@ -487,5 +489,41 @@ async fn an_entry_dropped_past_a_lane_above_the_screen_keeps_the_rows(_cx: &mut 
     queue.release(at);
     assert_eq!(context_rows(&mut queue), before);
     queue.window.app.host.line.release("reorder_entry");
+    queue.finish();
+}
+
+#[gpui::test]
+async fn a_scrolled_queue_keeps_its_rows_as_playback_takes_the_first(_cx: &mut TestAppContext) {
+    let ids: Vec<String> = (0..60).map(|number| format!("c{number}")).collect();
+    let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+    let mut queue = QueueWindow::open(Vec::new(), Some(entries(&ids))).await;
+    // Scroll until the twentieth track is the first on screen.
+    let position = queue.row(1).center();
+    for _ in 0..30 {
+        if queue.titles().first().is_some_and(|title| title == "Track c19") {
+            break;
+        }
+        queue.window.input.visual.simulate_event(ScrollEvent {
+            position,
+            delta: ScrollDelta::Pixels(point(px(0.), px(-53.))),
+            ..Default::default()
+        });
+        queue.settle();
+    }
+    let shown = |queue: &mut QueueWindow| {
+        let mut texts = queue.window.input.painted_texts();
+        texts.retain(|(words, _)| words.starts_with("Track "));
+        texts
+    };
+    let before = shown(&mut queue);
+    assert_eq!(before.first().map(|(words, _)| words.as_str()), Some("Track c19"));
+    let (upcoming, rest) = (queue.upcoming.clone(), entries(&ids[1..]));
+    queue.counted(
+        // Core answers the list's count and its rows.
+        answered_input("playback_takes_the_first_upcoming_track", 2),
+        |_| upcoming.give(rest),
+        |_, _| {},
+    );
+    assert_eq!(shown(&mut queue), before);
     queue.finish();
 }

@@ -359,6 +359,7 @@ impl FakeImportList {
             &self.line,
             &self.changes,
             "import_list_view",
+            0,
             key,
             move || current().map(|(rows, _)| rows),
             |_, _, _: &[()]| Vec::new(),

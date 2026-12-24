@@ -11,9 +11,9 @@ use bae_gpui_bae_kit::{
     BridgeError,
 };
 use bae_gpui_bae_kit_store::{LatestSource, LatestStream, SubscriptionEnd, UnansweredCount};
-use gpui::{App, AppContext, Context, Entity, EntityId, EventEmitter, Subscription, Task};
+use gpui::{App, AppContext, Context, Entity, EntityId, EventEmitter, Pixels, Subscription, Task};
 
-use crate::{BridgeListQueries, PaginatedList, PlaybackSettings, Queue};
+use crate::{BridgeListQueries, ListAnchor, PaginatedList, PlaybackSettings, Queue};
 
 pub type UpcomingQueries = BridgeListQueries<BridgeQueueEntry>;
 pub type UpcomingList = PaginatedList<BridgeQueueEntry, String>;
@@ -393,10 +393,22 @@ impl PlaybackStore {
     }
 
     /// The upcoming rows `visible` are on screen: read the window around them.
-    pub fn hold_upcoming(&mut self, visible: Range<usize>, cx: &mut Context<Self>) {
+    /// `anchor` is the row that stays where it is as rows come or go above it.
+    pub fn hold_upcoming(
+        &mut self,
+        visible: Range<usize>,
+        anchor: Option<ListAnchor<String>>,
+        cx: &mut Context<Self>,
+    ) {
         if let Some(upcoming) = &self.upcoming {
-            upcoming.list.update(cx, |list, _| list.set_visible(visible, None));
+            upcoming.list.update(cx, |list, _| list.set_visible(visible, anchor));
         }
+    }
+
+    /// Where the upcoming list's anchor row is now, and its offset from the top,
+    /// once rows that came or went above it moved it.
+    pub fn upcoming_anchor_position(&self, cx: &App) -> Option<(usize, Pixels)> {
+        self.upcoming.as_ref()?.list.read(cx).anchor_position()
     }
 
     /// Why the store could not read the upcoming list: its first read failed, or a later one did.
