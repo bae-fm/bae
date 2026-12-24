@@ -463,12 +463,12 @@ extension AlbumGridViewport {
         )
     }
 
-    /// The anchor as core takes it, nil when `names` have no place for its
-    /// slot, which is logged.
+    /// The anchor as core takes it, nil when `names` have no place for what
+    /// it keeps, which is logged.
     private func coreAnchor(_ names: AlbumGridNames) -> BridgeAlbumGridAnchor? {
         guard let anchor else { return nil }
-        guard let slot = names.coreSlot(of: anchor.slot) else {
-            albumGridViewportLogger.warning(
+        guard let slot = names.coreSlot(keeping: anchor.shows) else {
+            albumGridViewportLogger.info(
                 "The rows hold no place for the slot on top, \(String(describing: anchor.slot)); the scroll stays at its offset"
             )
             return nil
@@ -565,11 +565,20 @@ extension AlbumGridViewport {
     private func anchorAtStop() {
         if case .toAlbum = revealScroll { return }
         guard let drawn, let anchor = state.anchor,
+            !awaitsAnchoredAlbum(in: drawn),
             let frame = drawn.frame(of: anchor.slot),
             abs(frame.minY + anchor.delta - state.offset) >= 0.5,
             let top = topSlot()
         else { return }
         state.anchor = top
+    }
+
+    /// Whether the grid keeps an album on top that `drawn`'s rows have no
+    /// place for. The anchor then sets the offset in the first pass whose
+    /// rows and core's place agree on where the album stands.
+    private func awaitsAnchoredAlbum(in drawn: AlbumGridDrawn) -> Bool {
+        guard let anchor, case .album = anchor.shows else { return false }
+        return drawn.names.coreSlot(keeping: anchor.shows) == nil
     }
 
     /// One layout pass of the grid, once the rows are laid (`lay`): places
@@ -621,7 +630,7 @@ extension AlbumGridViewport {
         document.setFrameSize(NSSize(width: size.width, height: height))
         placeSlots(pass)
         if let target {
-            applyPending = false
+            applyPending = drawn.map(awaitsAnchoredAlbum(in:)) ?? false
             state.offset = target
             anchorAtStop()
         }

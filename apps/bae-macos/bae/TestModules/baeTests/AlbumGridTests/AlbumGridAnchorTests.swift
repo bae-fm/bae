@@ -44,12 +44,14 @@ struct AlbumGridAnchorTests {
     }
 
     /// Lays `rowCount` rows of cards, the card at each position of album
-    /// "a`position`", with the open album's detail `detail` points high.
+    /// "a`position`", or of the album `moved` puts there, with the open
+    /// album's detail `detail` points high.
     private func lay(
         _ viewport: AlbumGridViewport,
         rowCount: Int = 20,
         open: Int? = nil,
         detail: CGFloat = 400,
+        moved: [Int: String] = [:],
         albumPlace: (card: BridgeAlbumCard, place: BridgeAlbumPlace)? = nil
     ) {
         if let open {
@@ -62,7 +64,7 @@ struct AlbumGridAnchorTests {
                     grouping: .flat(everyCardShowsArtistLine: true),
                     metrics: metrics
                 ),
-                idAt: { "a\($0)" },
+                idAt: { moved[$0] ?? "a\($0)" },
                 detail: open.map {
                     AlbumGridOpenCard(albumId: "a\($0)", position: $0)
                 }
@@ -171,7 +173,7 @@ struct AlbumGridAnchorTests {
             to: 4 * columns + 2,
             sectionId: nil
         )
-        lay(viewport)
+        lay(viewport, moved: [4 * columns + 2: "a\(3 * columns)"])
         #expect(viewport.anchor?.shows == album(at: 4 * columns))
         #expect(viewport.anchor?.shows.takesTopSlot == false)
         #expect(viewport.offset(of: .position(4 * columns)) == 4 * pitch)

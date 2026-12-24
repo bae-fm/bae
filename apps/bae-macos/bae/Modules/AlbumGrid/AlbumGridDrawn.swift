@@ -60,6 +60,19 @@ struct AlbumGridNames {
         }
     }
 
+    /// Where the rows have what the grid keeps on top, nil when they have no
+    /// place for it. A write changes the list's rows and core's place of a
+    /// card in either order, so in between the two the anchored album's
+    /// position can show another album, which is no place for the anchor.
+    func coreSlot(keeping shows: AlbumGridAnchorSlot) -> BridgeAlbumGridSlot? {
+        if case .album(let albumId, let position, _, _) = shows,
+            let there = idAt(position), there != albumId
+        {
+            return nil
+        }
+        return coreSlot(of: shows.slot)
+    }
+
     /// The place of the rows that `slot` names, nil when no place does.
     func place(of slot: AlbumGridSlot) -> BridgeAlbumGridCell? {
         coreSlot(of: slot)?.cell

@@ -112,15 +112,128 @@ struct AlbumLeavesTheListTests {
         }
     }
 
+    /// Which of a write's reads answers first: core's place of the card on
+    /// top, or the grid's rows.
+    enum Earlier: String, CaseIterable, CustomTestStringConvertible {
+        case place
+        case rows
+
+        var reads: [String] {
+            switch self {
+            case .place: ["AlbumPlaceSubscription"]
+            case .rows:
+                [
+                    "AlbumsListViewSubscription",
+                    "AlbumSectionsSubscription",
+                    "AlbumsListCountSubscription",
+                ]
+            }
+        }
+
+        var testDescription: String {
+            switch self {
+            case .place: "the place first"
+            case .rows: "the rows first"
+            }
+        }
+    }
+
     @Test(
-        "The album on top leaves with albums above it, and the grid stays at its offset"
+        "The album on top leaves with albums above it, and the grid stays at its offset",
+        arguments: Earlier.allCases
     )
-    func theAlbumOnTopLeavesAndTheOffsetStays() async throws {
-        // Two artists of one album each above an artist of forty, whose first
-        // album goes on top.
+    func theAlbumOnTopLeavesAndTheOffsetStays(
+        earlier: Earlier
+    ) async throws {
+        // The write takes the album on top and the first artist's only
+        // album.
         let rows = (0..<42).map { Self.row($0) }
+        let changed = try await writeUnderTheAlbumOnTop(
+            rows: [rows[1]] + rows[3...],
+            sections: [
+                Self.section("b", firstPosition: 0, albumCount: 1),
+                Self.section("c", firstPosition: 1, albumCount: 39),
+            ],
+            earlier: earlier
+        )
+
+        #expect(changed.after.content < changed.before.content)
+        #expect(abs(changed.after.offset - changed.before.offset) < 0.5)
+    }
+
+    @Test(
+        "Albums arrive above the album on top, and its card keeps its height on screen",
+        arguments: Earlier.allCases
+    )
+    func albumsArriveAboveTheAlbumOnTop(earlier: Earlier) async throws {
+        // The write gives the first artist eight more albums.
+        let rows = (0..<42).map { Self.row($0) }
+        let arrived = (100..<108).map { Self.row($0) }
+        let changed = try await writeUnderTheAlbumOnTop(
+            rows: [rows[0]] + arrived + rows[1...],
+            sections: [
+                Self.section("a", firstPosition: 0, albumCount: 9),
+                Self.section("b", firstPosition: 9, albumCount: 1),
+                Self.section("c", firstPosition: 10, albumCount: 40),
+            ],
+            earlier: earlier
+        )
+
+        #expect(changed.after.content > changed.before.content)
+        try Self.expectTheCardOnTopToStay(changed.before, changed.after)
+    }
+
+    @Test(
+        "The album on top moves down its artist's albums, and its card keeps its height on screen",
+        arguments: Earlier.allCases
+    )
+    func theAlbumOnTopMovesDown(earlier: Earlier) async throws {
+        // The write leaves every count, so the grid's rows stay where they
+        // are.
+        let rows = (0..<42).map { Self.row($0) }
+        let changed = try await writeUnderTheAlbumOnTop(
+            rows: [rows[0], rows[1]] + rows[3...18] + [rows[2]] + rows[19...],
+            sections: [
+                Self.section("a", firstPosition: 0, albumCount: 1),
+                Self.section("b", firstPosition: 1, albumCount: 1),
+                Self.section("c", firstPosition: 2, albumCount: 40),
+            ],
+            earlier: earlier
+        )
+
+        #expect(changed.after.offset > changed.before.offset)
+        try Self.expectTheCardOnTopToStay(changed.before, changed.after)
+    }
+
+    /// Checks that the card of `row(2)` is still on top and stands at the
+    /// height on screen it had.
+    private static func expectTheCardOnTopToStay(
+        _ before: MotionRecording.Pass,
+        _ after: MotionRecording.Pass
+    ) throws {
+        func height(in pass: MotionRecording.Pass) throws -> CGFloat {
+            let slot = pass.slots.first {
+                $0.key.hasPrefix("album(\"leaving-2\"")
+            }
+            return try #require(slot).value.minY
+        }
+        #expect(after.anchor == onTop)
+        #expect(abs(try height(in: after) - (try height(in: before))) < 0.5)
+    }
+
+    /// Scrolls a grid of two artists of one album each above an artist of
+    /// forty until that artist's first album is on top, then writes `rows`
+    /// and `sections`, with `earlier`'s reads answering first. Returns the
+    /// grid's last pass before the write and after it.
+    private func writeUnderTheAlbumOnTop(
+        rows written: [BridgeAlbumAppearance],
+        sections: [BridgeLibraryBrowseSection],
+        earlier: Earlier
+    ) async throws -> (
+        before: MotionRecording.Pass, after: MotionRecording.Pass
+    ) {
         let handle = FakeAppHandle(
-            albumRows: rows,
+            albumRows: (0..<42).map { Self.row($0) },
             albumSections: [
                 Self.section("a", firstPosition: 0, albumCount: 1),
                 Self.section("b", firstPosition: 1, albumCount: 1),
@@ -128,6 +241,7 @@ struct AlbumLeavesTheListTests {
             ],
             albumChange: .list
         )
+        var passes: (before: MotionRecording.Pass, after: MotionRecording.Pass)?
         try await GridWindow.openFake(
             .landscape,
             hosting: .library,
@@ -145,23 +259,16 @@ struct AlbumLeavesTheListTests {
             let before = try #require(run.recording.passes().last)
             #expect(before.anchor == Self.onTop)
 
-            // The write takes the album on top and the first artist's only
-            // album. Core's place of the card answers before the rows do.
             let albums = try #require(run.handle.albumArea)
-            albums.changeList(
-                rows: [rows[1]] + rows[3...],
-                sections: [
-                    Self.section("b", firstPosition: 0, albumCount: 1),
-                    Self.section("c", firstPosition: 1, albumCount: 39),
-                ]
-            )
-            try await run.handOn(read: "AlbumPlaceSubscription")
+            albums.changeList(rows: written, sections: sections)
+            for read in earlier.reads {
+                try await run.handOn(read: read)
+            }
             try await run.settled("every read of the write to answer")
 
-            let after = try #require(run.recording.passes().last)
-            #expect(after.content < before.content)
-            #expect(abs(after.offset - before.offset) < 0.5)
+            passes = (before, try #require(run.recording.passes().last))
         }
+        return try #require(passes)
     }
 
     /// What the grid's recording calls the card of the artist of forty's
