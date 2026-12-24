@@ -29,6 +29,7 @@ mod window_titles;
 mod windows_handle;
 
 pub use application_services::ApplicationServices;
+pub use bae_gpui_settings_window::BuildStamp;
 pub use launch_notice::show_launch_error;
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
 pub use launch_notice::{launch_notice_for_shot, ShotLaunchFailure};

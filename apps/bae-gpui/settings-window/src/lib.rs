@@ -15,6 +15,7 @@ mod rating_systems_section;
 mod row_pop_up;
 mod setting_toggle_row;
 mod setting_write;
+mod settings_about;
 mod settings_add_device;
 mod settings_appearance;
 mod settings_devices;
@@ -36,6 +37,7 @@ pub use gpui_welcome_add_code_scanning::{AcceptCode, GpuiWelcomeAddCodeScanning,
 pub use library_rename::LibraryRename;
 pub use page_heading::{GpuiPageHeading, PageBack};
 pub use setting_toggle_row::SettingToggleRow;
+pub use settings_about::BuildStamp;
 pub use settings_devices::GpuiSettingsDevices;
 pub use settings_library::{
     FolderOpener, GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores, LibrarySettingsStores,

@@ -11557,7 +11557,8 @@ Settings shows the sync state for Library only for the waits and failures
 in §6.4, and says only *Signed out* for a sign-out. Subsonic says
 *Offline* when the setting is on and the server is not running. About
 shows the version. Android and the desktop apps label it *Version*.
-Desktop apps offer *Check for updates…* in About and disable the button
+The desktop apps show the build's revision under the version when the build
+names one. Desktop apps offer *Check for updates…* in About and disable the button
 in development builds. The logo on About floats on
 each platform, as the welcome screen's does.
 On the Mac and iOS the logo holds still when Reduce Motion is on.

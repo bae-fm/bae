@@ -1,5 +1,6 @@
 //! The Settings window's scenes, with one file for each pane's.
 
+mod about;
 mod appearance;
 mod devices;
 mod library;
@@ -16,6 +17,7 @@ use super::Draw;
 
 pub(super) const SCENES: &[&[Scene<Draw>]] =
     &[
+        &about::SCENES,
         &appearance::SCENES,
         &devices::SCENES,
         &library::SCENES,

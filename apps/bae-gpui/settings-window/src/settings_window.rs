@@ -33,6 +33,7 @@ use gpui::{
 };
 
 use crate::{
+    settings_about::GpuiSettingsAbout,
     settings_appearance::GpuiSettingsAppearance,
     settings_library::{
         FolderOpener, GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores,
@@ -129,11 +130,14 @@ fn pane_maker<H: DesktopServices + LibraryCalls>(
             });
             Some(Pane::Titled(pane.into()))
         }
+        SettingsPage::About => {
+            let pane = cx.new(|cx| GpuiSettingsAbout::new(parts.clone(), cx));
+            Some(Pane::Titled(pane.into()))
+        }
         SettingsPage::Import
         | SettingsPage::SaveAs
         | SettingsPage::Subsonic
-        | SettingsPage::Automation
-        | SettingsPage::About => None,
+        | SettingsPage::Automation => None,
     })
 }
 

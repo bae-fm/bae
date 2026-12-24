@@ -171,6 +171,8 @@ mod playback_settings_interaction_tests;
 
 mod screen_reader_tests;
 
+mod settings_about_tests;
+
 mod settings_pane_selection_tests;
 
 mod settings_sidebar_tests;

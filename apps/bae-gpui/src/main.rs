@@ -109,6 +109,11 @@ fn main() -> io::Result<ExitCode> {
             let app_id = edition.app_id();
             cx.set_app_identity(app_id, edition.name());
             cx.set_global(preferences);
+            cx.set_global(bae_gpui::BuildStamp {
+                // A release build stamps both; a development build has neither.
+                version: option_env!("BAE_VERSION").unwrap_or("0.0-dev"),
+                revision: option_env!("BAE_GIT_COMMIT"),
+            });
             #[cfg(any(target_os = "linux", target_os = "windows"))]
             if let Some(updater) = updater {
                 cx.set_global(updater);

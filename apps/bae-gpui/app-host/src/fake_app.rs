@@ -20,7 +20,7 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, FakeScannerCamera};
 use bae_gpui_services::user_defaults_codable::BrowseSortPreferences;
-use bae_gpui_settings_window::GpuiSettingsWindow;
+use bae_gpui_settings_window::{BuildStamp, GpuiSettingsWindow};
 use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, ShotRenderer};
 use bae_gpui_test_support::{HeldCommand, Settling};
 use bae_gpui_work_budgets::WorkBudget;
@@ -36,6 +36,9 @@ use crate::devices_window::{DevicesLook, DevicesWindow, OpenDevices};
 
 /// Counts what a component that a test draws itself has not answered.
 type Awaited = Box<dyn Fn(&App) -> usize>;
+
+/// The build that shots and tests say they run.
+const DEVELOPMENT_BUILD: BuildStamp = BuildStamp { version: "0.0-dev", revision: None };
 
 /// What a shot does to the Settings window before it is drawn.
 #[derive(Clone, Copy)]
@@ -485,6 +488,7 @@ impl FakeApp {
         chosen.change(|appearance| *appearance = preferences)?;
         let root = cx.update(|cx| {
             cx.set_global(chosen);
+            cx.set_global(DEVELOPMENT_BUILD);
             player_root_with_host(
                 cx,
                 look.theme(),
@@ -530,7 +534,10 @@ impl FakeApp {
     pub async fn open_settings(&mut self, edition_config: &std::path::Path) -> HarnessWindow {
         let preferences = GpuiAppearancePreferences::open(edition_config)
             .expect("the test's preferences can be read");
-        self.cx.update(|cx| cx.set_global(preferences));
+        self.cx.update(|cx| {
+            cx.set_global(preferences);
+            cx.set_global(DEVELOPMENT_BUILD);
+        });
         let app = self.root.entity(&self.cx).expect("the test window is open");
         let opening = self.cx.update(|cx| {
             cx.open_window(Default::default(), move |window, cx| {
