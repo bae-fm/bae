@@ -7557,7 +7557,7 @@ that fails shows "Could not reset from cloud", with *Retry*, which resets
 again, when its category offers one: a phone shows it on the screen that offers
 Reset from cloud, and a Mac on its welcome screen. A Mac offers
 *Sign in again…* there instead, as above, when the provider refused the saved
-sign-in. When
+sign-in. A later try that opens the library shows the notice. When
 another installation replaced this device, or the member's keys changed, bae
 still asks before it resets. The reset starts at most once for each open
 library, and a library that closes first resets nothing and shows nothing.

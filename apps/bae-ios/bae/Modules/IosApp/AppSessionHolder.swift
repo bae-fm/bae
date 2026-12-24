@@ -528,7 +528,9 @@ extension AppSessionHolder {
                 self?.bugReports.report(operation: "BridgeSync.copyReset", detail: detail)
                 return
             }
-            await self?.resetCopyBehind(libraryId, reset: reset)
+            // The reset runs as a command of its own: closing the library
+            // ends this wait.
+            self?.runCommand { await self?.resetCopyBehind(libraryId, reset: reset) }
         }
     }
 
@@ -585,7 +587,8 @@ extension AppSessionHolder {
     /// without one when core decided it: the open session of that library
     /// closes first, then coven loads the library from storage again under
     /// a new device id, and `notice`, when there is one, shows over it. A
-    /// failed reset shows the screen that offers it, with why.
+    /// failed reset shows the screen that offers it, with why, and keeps
+    /// `notice` for the next try.
     func resetDevice(
         _ libraryId: String,
         reset: BridgeDeviceReset,
@@ -628,10 +631,7 @@ extension AppSessionHolder {
             screen = .recovery(
                 .resetOffered(
                     libraryId: libraryId,
-                    DisplayError(error)
-                        .map {
-                            ScreenFailure(step: .deviceReset, error: $0)
-                        }
+                    ScreenFailure(resetFailedWith: error, notice: notice)
                 )
             )
             return
@@ -775,12 +775,7 @@ extension AppSessionHolder {
                 "Resetting \(libraryId) failed: \(String(reflecting: error))"
             )
             screen = .recovery(
-                failed(
-                    DisplayError(error)
-                        .map {
-                            ScreenFailure(step: .deviceReset, error: $0)
-                        }
-                )
+                failed(ScreenFailure(resetFailedWith: error, notice: notice))
             )
             return
         }

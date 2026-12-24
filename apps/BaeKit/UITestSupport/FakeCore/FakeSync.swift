@@ -15,6 +15,9 @@
         public let reconnectError = Recorded<BridgeError?>(nil)
         /// What a retry of the failed uploads fails with, when a test sets it.
         public let retryOutboxError = Recorded<BridgeError?>(nil)
+        /// The notice of the copy reset core decides, none when nothing was
+        /// unsent.
+        public let copyResetNotice = Recorded<BridgeCopyResetNotice?>(nil)
         private let uploadsPaused = Recorded<SilentUploadsPaused?>(nil)
         private let line: OwedAnswers
         private let unmeteredState = Recorded<Bool>(false)
@@ -50,7 +53,8 @@
         /// until a test hands it on as that decision, or the app cancels it.
         public override func copyReset() async throws -> BridgeCopyReset {
             try await line.cancellableCall("copyReset", isCommand: false) {
-                BridgeCopyReset(notice: nil)
+                [copyResetNotice] in
+                BridgeCopyReset(notice: copyResetNotice.value)
             }
         }
 

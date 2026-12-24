@@ -109,6 +109,7 @@ internal class FakeLibraryLifecycle(
     var librariesWithUnsentChanges = emptySet<String>()
     var removalFailure: BridgeException? = null
     var remainingFilesError: BridgeException? = null
+    var prepareResetFailure: BridgeException? = null
     var confirmResetFailure: BridgeException? = null
     var resumeReplacementFailure: BridgeException? = null
     private var remainingFiles: BridgeUnfinishedRemoval? = null
@@ -203,6 +204,7 @@ internal class FakeLibraryLifecycle(
         deviceName: String,
     ): BridgeDeviceReset {
         recorded += LifecycleCall.PrepareReset(libraryId, deviceName)
+        prepareResetFailure?.let { throw it }
         return object : BridgeDeviceReset(NoHandle) {
             override suspend fun confirm(setup: BridgeLibrarySetup): BridgeBootstrapResult =
                 line.answerCall("confirm", listOf(libraryId)) {

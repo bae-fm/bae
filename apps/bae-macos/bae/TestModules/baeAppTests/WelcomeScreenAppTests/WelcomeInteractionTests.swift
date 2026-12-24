@@ -84,7 +84,7 @@ struct WelcomeInteractionTests {
             #expect(
                 welcome.calls("createLibrary") == ["nil, Nora, Test Mac, setup"]
             )
-            #expect(welcome.calls("openCreatedLibrary") == ["true"])
+            #expect(welcome.calls("openOpenedLibrary") == ["true"])
             #expect(try welcome.shows("No albums"))
         }
     }

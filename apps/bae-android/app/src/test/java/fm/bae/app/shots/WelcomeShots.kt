@@ -329,7 +329,7 @@ class WelcomeShots : BaeBoardShot() {
                     lines = testRecoveryLines,
                     prepare = { error("a shot was tapped") },
                     errors = LocaleErrorDisplays(LocalContext.current),
-                    onReset = {},
+                    onReset = { _, _ -> },
                     onLeave = {},
                 )
             }
@@ -555,7 +555,7 @@ private fun ResetOffered() =
         lines = testRecoveryLines,
         prepare = { error("a shot was tapped") },
         errors = LocaleErrorDisplays(LocalContext.current),
-        onReset = {},
+        onReset = { _, _ -> },
         onLeave = {},
     )
 

@@ -258,6 +258,7 @@ extension WorkBudgets {
         .askResetFromCloud: 39,
         .confirmResetFromCloud: 39,
         .finishResetFromCloud: 0,
+        .retryReset: 224,
         .finishRemoval: 0,
         .leaveRemovalUnfinished: 0,
         .retryRemoval: 0,

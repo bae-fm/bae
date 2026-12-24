@@ -494,8 +494,29 @@ object AppSessionHolder {
                         .joinToString(" ")
                 DisplayError(text, detail = null, offersRetry = false)
             }
-        val prepared = prepareDeviceReset(context, libraryId).reset
+        val prepared =
+            try {
+                prepareDeviceReset(context, libraryId).reset
+            } catch (e: BridgeException) {
+                logger.error("preparing the device reset for $libraryId failed", e)
+                closeBeforeReset(context, libraryId, onScreen)
+                val failure = ScreenFailure.resetFailed(e, LocaleErrorDisplays(context), notice)
+                onScreen(AppScreen.ResetOffered(libraryId, failure))
+                return
+            }
         resetDevice(context, coreWaits, DeviceResetRun(libraryId, prepared, notice), onScreen)
+    }
+
+    /** Close the open session of [libraryId], when it is the open library, before its copy resets. */
+    private suspend fun closeBeforeReset(
+        context: Context,
+        libraryId: String,
+        onScreen: (AppScreen) -> Unit,
+    ) {
+        current?.takeIf { it.libraryId == libraryId }?.let { open ->
+            current = null
+            closeForNextScreen(open, context, onScreen)
+        }
     }
 
     /**
@@ -503,8 +524,8 @@ object AppSessionHolder {
      * without one when core decided it: the open session of that library
      * closes first, then coven loads the library from storage again under a
      * new device id, and the run's notice, when there is one, shows over it. A
-     * failed reset shows the screen that offers it, with why; a cancelled
-     * one shows that screen with nothing.
+     * failed reset shows the screen that offers it, with why, and keeps the
+     * notice for the next try; a cancelled one shows that screen with nothing.
      */
     suspend fun resetDevice(
         context: Context,
@@ -513,12 +534,10 @@ object AppSessionHolder {
         onScreen: (AppScreen) -> Unit,
     ) {
         val (libraryId, reset, notice) = run
-        current?.takeIf { it.libraryId == libraryId }?.let { open ->
-            current = null
-            closeForNextScreen(open, context, onScreen)
-        }
+        closeBeforeReset(context, libraryId, onScreen)
         val failed = { failure: ScreenFailure? -> AppScreen.ResetOffered(libraryId, failure) }
-        val result = resetShowing(context, libraryId, onScreen, failed) { setup -> reset.confirm(setup) } ?: return
+        val result =
+            resetShowing(context, libraryId, onScreen, failed, notice) { setup -> reset.confirm(setup) } ?: return
         openBootstrapped(context, coreWaits, result, notice, onScreen)
     }
 
@@ -537,7 +556,7 @@ object AppSessionHolder {
         val libraries = (context.applicationContext as BaeApp).libraries
         val failed = { failure: ScreenFailure? -> AppScreen.ResetUnfinished(libraryId, failure) }
         val result =
-            resetShowing(context, libraryId, onScreen, failed) { setup ->
+            resetShowing(context, libraryId, onScreen, failed, notice = null) { setup ->
                 // A reset under way goes on whatever is cancelled, so nothing
                 // cancels this.
                 libraries.host.resumeReplacement(libraryId, BridgeReplacedBy.RESET, setup, libraries.newCancellation())
@@ -548,14 +567,16 @@ object AppSessionHolder {
     /**
      * Run [reset] on [libraryId], showing where it stands as
      * [AppScreen.Resetting], and return what it produced for the caller to
-     * open. A failed reset shows [failed] with why and returns null; a
-     * cancelled one shows it with nothing.
+     * open. A failed reset, which was to show [notice] once the library opened,
+     * shows [failed] with why and returns null; a cancelled one shows it with
+     * nothing.
      */
     private suspend fun resetShowing(
         context: Context,
         libraryId: String,
         onScreen: (AppScreen) -> Unit,
         failed: (ScreenFailure?) -> AppScreen,
+        notice: DisplayError?,
         reset: suspend (BridgeLibrarySetup) -> BridgeBootstrapResult,
     ): BridgeBootstrapResult? {
         val app = context.applicationContext as BaeApp
@@ -580,7 +601,7 @@ object AppSessionHolder {
             throw e
         } catch (e: BridgeException) {
             logger.error("resetting the device for $libraryId failed", e)
-            onScreen(failed(context.displayError(e)?.let { ScreenFailure(FailedStep.DeviceReset, it) }))
+            onScreen(failed(ScreenFailure.resetFailed(e, LocaleErrorDisplays(context), notice)))
             null
         }
     }

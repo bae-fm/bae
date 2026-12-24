@@ -369,7 +369,7 @@ private fun Routing.retry(step: FailedStep) {
                 AppSessionHolder.openLibrary(context, step.libraryId, onScreen)
             }
 
-            FailedStep.Startup, FailedStep.SecureStorage, FailedStep.DeviceReset, FailedStep.Removal -> {
+            FailedStep.Startup, FailedStep.SecureStorage, is FailedStep.DeviceReset, FailedStep.Removal -> {
                 error("only a listing or an open offers Retry on a failure screen: $step")
             }
         }

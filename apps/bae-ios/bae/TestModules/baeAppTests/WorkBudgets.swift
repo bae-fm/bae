@@ -162,6 +162,8 @@ enum Interaction: Hashable {
     case confirmResetFromCloud
     /// A tap on Finish reset from cloud finishes a reset that stopped partway.
     case finishResetFromCloud
+    /// A tap on Retry on a failed reset resets again and opens the library.
+    case retryReset
     /// A tap on Finish removing this library finishes a removal that stopped partway.
     case finishRemoval
     /// A tap on Cancel leaves a removal that stopped partway waiting.
@@ -616,6 +618,7 @@ enum WorkBudgets: WorkBudgetTable {
             removeLibraryExceptions,
             removeOpenLibraryExceptions,
             removePersonOtherNameExceptions,
+            retryResetExceptions,
             replaceS3KeyExceptions,
             replaceSearchQueryExceptions,
             reportAlbumDeleteFailureExceptions,

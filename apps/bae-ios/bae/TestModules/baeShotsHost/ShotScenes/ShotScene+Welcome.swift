@@ -150,7 +150,7 @@ extension ShotScene {
                             )
                         ),
                         prepare: { throw UnpreparedReset() },
-                        onReset: { _ in }
+                        onReset: { _, _ in }
                     ),
                     reads: 0
                 )
@@ -198,7 +198,7 @@ extension ShotScene {
                         libraryId: BoardWelcome.homeMusic.id,
                         failure: nil,
                         prepare: { throw UnpreparedReset() },
-                        onReset: { _ in }
+                        onReset: { _, _ in }
                     ),
                     reads: 0
                 )
@@ -216,7 +216,7 @@ extension ShotScene {
                                     deviceName: "iPhone"
                                 )
                         },
-                        onReset: { _ in }
+                        onReset: { _, _ in }
                     ),
                     reads: 0
                 )

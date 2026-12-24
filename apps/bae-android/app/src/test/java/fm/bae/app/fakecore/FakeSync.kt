@@ -1,6 +1,6 @@
 package fm.bae.app.fakecore
 
-import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.CompletableDeferred
 import uniffi.bae_bridge_settings.BridgeMemberAccess
 import uniffi.bae_bridge_shared.BridgeCancellation
 import uniffi.bae_bridge_sync.BridgeAccessKeyOutcome
@@ -85,10 +85,12 @@ internal class FakeSync(
     }
 
     /**
-     * A session waits for a copy reset from its start, and this copy is never behind: the wait ends only when the
-     * session cancels it.
+     * Core's decision that this copy is behind, which a test completes. A session waits for it from its start, and
+     * until a test decides it the wait ends only when the session cancels it.
      */
-    override suspend fun copyReset(): BridgeCopyReset = awaitCancellation()
+    val copyBehind = CompletableDeferred<BridgeCopyReset>()
+
+    override suspend fun copyReset(): BridgeCopyReset = copyBehind.await()
 
     override suspend fun retryOutbox() {
         unfaked("retryOutbox")

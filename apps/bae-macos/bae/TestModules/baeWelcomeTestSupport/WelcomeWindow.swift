@@ -14,8 +14,6 @@ import Testing
 
 final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
     let openError = Recorded<BridgeOpenError?>(nil)
-    /// The handle of the library opened last from this Mac's list.
-    let openedHandle = Recorded<FakeAppHandle?>(nil)
     private let closing = Recorded<FakeLibraryClosing?>(nil)
     private let opening = Recorded<BridgeLibraryOpening?>(nil)
     private let removalHandle = Recorded<FakeAppHandle?>(nil)
@@ -57,7 +55,9 @@ final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
     func succeedReset(of libraryId: String) {
         bootstrapError.change { $0 = nil }
         bootstrapResult.change { [line] in
-            $0 = .opened(library: CreatedLibrary(id: libraryId, line: line))
+            $0 = .opened(
+                library: FakeOpenedLibrary(id: libraryId, line: line)
+            )
         }
     }
 
@@ -102,30 +102,8 @@ final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
         ) {
             let id = "new-library"
             libraries = [.fake(id: id, name: "New library", isActive: true)]
-            return CreatedLibrary(id: id, line: line)
+            return FakeOpenedLibrary(id: id, line: line)
         }
-    }
-}
-
-final class CreatedLibrary: OpenedLibrary, @unchecked Sendable {
-    let id: String
-    let line: OwedAnswers
-
-    init(id: String, line: OwedAnswers) {
-        self.id = id
-        self.line = line
-        super.init(noHandle: OpenedLibrary.NoHandle())
-    }
-
-    required init(unsafeFromHandle handle: UInt64) {
-        preconditionFailure("use init(id:line:)")
-    }
-
-    override func libraryId() -> String { id }
-
-    override func open(restorePlayback: Bool) throws -> AppHandle {
-        line.record("openCreatedLibrary", "\(restorePlayback)")
-        return FakeAppHandle(line: line, albumRows: [], libraryId: id)
     }
 }
 
@@ -159,9 +137,7 @@ final class WelcomeWindow {
                 "\(id), \(restore), \(host.progressArgument(opening))"
             )
             if let error = host.openError.value { throw error }
-            let handle = try openHandle(id, restore, opening)
-            host.openedHandle.change { $0 = handle as? FakeAppHandle }
-            return handle
+            return try openHandle(id, restore, opening)
         }
         try await FakeWelcomeApp.with(
             host: host,

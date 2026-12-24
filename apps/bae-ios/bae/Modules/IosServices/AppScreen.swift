@@ -97,8 +97,10 @@ public enum FailedStep: Equatable {
     case libraryList
     /// Opening the library, which Retry opens again.
     case libraryOpen(libraryId: String)
-    /// Resetting this iPhone's copy of a library.
-    case deviceReset
+    /// Resetting this iPhone's copy of a library, which shows `notice` once
+    /// it opens: core's word on what a reset of a copy behind another
+    /// installation did not keep, none for a reset the person chose.
+    case deviceReset(notice: DisplayError?)
     /// Removing a library from this iPhone.
     case removal
 
@@ -144,5 +146,12 @@ public struct ScreenFailure {
     ) {
         self.step = step
         self.error = error
+    }
+
+    /// The reset that `error` failed, which was to show `notice`. Fails when
+    /// core says the error has nothing to show: a cancellation.
+    public init?(resetFailedWith error: any Error, notice: DisplayError?) {
+        guard let shown = DisplayError(error) else { return nil }
+        self.init(step: .deviceReset(notice: notice), error: shown)
     }
 }

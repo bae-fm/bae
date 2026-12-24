@@ -27,8 +27,13 @@ sealed class FailedStep(
         val libraryId: String,
     ) : FailedStep("ui.load_error.library_open.title", null)
 
-    /** Resetting this device's copy of a library. */
-    data object DeviceReset : FailedStep("ui.load_error.device_reset.title", null)
+    /**
+     * Resetting this device's copy of a library, which shows [notice] once it opens: core's word on what a reset of
+     * a copy behind another installation did not keep, null for a reset the person chose.
+     */
+    data class DeviceReset(
+        val notice: DisplayError?,
+    ) : FailedStep("ui.load_error.device_reset.title", null)
 
     /** Removing a library from this device. */
     data object Removal : FailedStep("ui.load_error.removal.title", null)
@@ -42,7 +47,19 @@ sealed class FailedStep(
 data class ScreenFailure(
     val step: FailedStep,
     val error: DisplayError?,
-)
+) {
+    companion object {
+        /**
+         * The reset that [error] failed, which was to show [notice]; null when core says the error has nothing to
+         * show: a cancellation.
+         */
+        fun resetFailed(
+            error: BridgeException,
+            errors: ErrorDisplays,
+            notice: DisplayError?,
+        ): ScreenFailure? = errors.display(error)?.let { ScreenFailure(FailedStep.DeviceReset(notice), it) }
+    }
+}
 
 /** A bridge launch step that stopped the app, and its error. */
 data class StartupError(

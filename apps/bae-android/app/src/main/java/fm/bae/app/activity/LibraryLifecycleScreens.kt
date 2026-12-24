@@ -60,7 +60,8 @@ private val logger = BaeLogger("bae.LibraryLifecycleScreens")
  * and Details shows why. With no failure, as when the person cancelled a reset
  * or the Sync page offered it, the screen says the reset's line. When a reset
  * fails, the notice's title names the step that failed instead, and Retry
- * resets again without the warning the person already accepted. Back leaves
+ * resets again without the warning the person already accepted, with the
+ * notice that the failed reset was to show. Back leaves
  * without resetting. Preparing the reset reads this device's state and can
  * fail; a failed preparation shows the same notice and Retry as a failed
  * reset.
@@ -72,7 +73,7 @@ fun AndroidWelcomeReset(
     lines: BridgeRecoveryLines,
     prepare: () -> PreparedReset,
     errors: ErrorDisplays,
-    onReset: (BridgeDeviceReset) -> Unit,
+    onReset: (BridgeDeviceReset, DisplayError?) -> Unit,
     modifier: Modifier = Modifier,
     onLeave: () -> Unit,
 ) {
@@ -81,35 +82,40 @@ fun AndroidWelcomeReset(
     var prepareFailure by remember(libraryId, error) { mutableStateOf<ScreenFailure?>(null) }
     BackHandler(onBack = onLeave)
 
-    // Runs [then] on the prepared reset; a failed preparation replaces the screen's failure.
-    fun prepared(then: (PreparedReset) -> Unit) {
+    // Runs [then] on the prepared reset; a failed preparation replaces the screen's failure and keeps [notice],
+    // which the reset was to show.
+    fun prepared(
+        notice: DisplayError?,
+        then: (PreparedReset) -> Unit,
+    ) {
         try {
             prepareFailure = null
             then(prepare())
         } catch (e: BridgeException) {
             logger.error("preparing the device reset for $libraryId failed", e)
-            prepareFailure = errors.display(e)?.let { ScreenFailure(FailedStep.DeviceReset, it) }
+            prepareFailure = ScreenFailure.resetFailed(e, errors, notice)
         }
     }
-    val offer = ErrorAction(stringResource(R.string.reset_device)) { prepared { offered = it } }
+    val offer = ErrorAction(stringResource(R.string.reset_device)) { prepared(notice = null) { offered = it } }
     val shown = prepareFailure ?: error
+    val step = shown?.step
     val reason = shown?.error
     when {
-        shown != null && shown.step == FailedStep.DeviceReset -> {
+        step is FailedStep.DeviceReset -> {
             AndroidNotice(
-                title = context.coreString(shown.step.titleKey),
+                title = context.coreString(step.titleKey),
                 advice = null,
                 error = reason,
                 look = NoticeLook.CENTERED,
-                action = shown.error.retryAction { prepared { onReset(it.reset) } },
+                action = reason.retryAction { prepared(step.notice) { onReset(it.reset, step.notice) } },
                 modifier = modifier.countsLayout("AndroidWelcomeReset"),
             )
         }
 
         // After a failed open, the notice names the failed step, says the data is wrong and offers Reset from cloud.
-        shown != null && shown.step is FailedStep.LibraryOpen -> {
+        step is FailedStep.LibraryOpen -> {
             AndroidNotice(
-                title = context.coreString(shown.step.titleKey),
+                title = context.coreString(step.titleKey),
                 advice = stringResource(R.string.library_data_wrong),
                 error = reason,
                 look = NoticeLook.CENTERED,
@@ -134,7 +140,7 @@ fun AndroidWelcomeReset(
             prepared = prepared,
             onConfirm = {
                 offered = null
-                onReset(prepared.reset)
+                onReset(prepared.reset, null)
             },
             onDismiss = { offered = null },
         )
@@ -162,9 +168,9 @@ internal fun ResetOfferedRecovery(
         lines = lines,
         prepare = { AppSessionHolder.prepareDeviceReset(context, libraryId) },
         errors = remember(context) { LocaleErrorDisplays(context) },
-        onReset = { reset ->
+        onReset = { reset, notice ->
             scope.launch {
-                AppSessionHolder.resetDevice(context, coreWaits, DeviceResetRun(libraryId, reset), onScreen)
+                AppSessionHolder.resetDevice(context, coreWaits, DeviceResetRun(libraryId, reset, notice), onScreen)
             }
         },
         onLeave = { AppSessionHolder.leaveRecovery(onScreen) },

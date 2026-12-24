@@ -33,7 +33,15 @@ internal class FakeLibraryOpener(
     private val lifecycle: LifecycleCallsInFlight,
     private val open: (libraryId: String) -> OpenLibraryHandle,
 ) : LibraryOpener {
-    override val host: BridgeHostInterface = line.owing(BridgeHostInterface::class.java, device)
+    override val host: BridgeHostInterface =
+        object : BridgeHostInterface by line.owing(BridgeHostInterface::class.java, device) {
+            // Can throw a bridge error before it returns, which a proxy would wrap: a proxy rethrows only what its
+            // interface declares, and the bindings' interface declares nothing.
+            override fun prepareDeviceReset(
+                libraryId: String,
+                deviceName: String,
+            ) = device.prepareDeviceReset(libraryId, deviceName)
+        }
 
     override fun newOpening(): BridgeLibraryOpening = FakeLibraryOpening()
 

@@ -11,7 +11,8 @@ private let logger = Logger.bae("IosWelcomeReset")
 /// fixes it: Reset from cloud… asks first, with the reset's warning. After a
 /// failed open, the notice says the library did not open and that its data
 /// is wrong. When a reset fails, the notice names the failed step instead,
-/// and Retry resets again without the warning the person already accepted.
+/// and Retry resets again without the warning the person already accepted,
+/// with the notice that the failed reset was to show.
 /// Preparing the reset reads this iPhone's state and can fail, which shows
 /// as a failed reset does.
 public struct IosWelcomeReset: View {
@@ -21,7 +22,7 @@ public struct IosWelcomeReset: View {
     let libraryId: String
     let failure: ScreenFailure?
     let prepare: () throws -> BridgeDeviceReset
-    let onReset: (BridgeDeviceReset) -> Void
+    let onReset: (BridgeDeviceReset, DisplayError?) -> Void
 
     @State
     private var offered: BridgeDeviceReset?
@@ -34,7 +35,7 @@ public struct IosWelcomeReset: View {
         libraryId: String,
         failure: ScreenFailure?,
         prepare: @escaping () throws -> BridgeDeviceReset,
-        onReset: @escaping (BridgeDeviceReset) -> Void
+        onReset: @escaping (BridgeDeviceReset, DisplayError?) -> Void
     ) {
         self.libraryId = libraryId
         self.failure = failure
@@ -51,23 +52,23 @@ public struct IosWelcomeReset: View {
         let shown = prepareFailure ?? failure
         let offer = IosNoticeButton(
             label: Text("Reset from cloud…"),
-            confirmation: .reset($offered, onReset: onReset)
+            confirmation: .reset($offered) { onReset($0, nil) }
         ) {
-            prepared { offered = $0 }
+            prepared(keeping: nil) { offered = $0 }
         }
         let detailsButton = shown?.error
             .map { error in
                 IosNoticeButton(label: Text("Details")) { details = error }
             }
         switch shown?.step {
-        case .deviceReset:
+        case .deviceReset(let resetNotice):
             return IosNotice(
-                Text(verbatim: FailedStep.deviceReset.title),
+                Text(verbatim: FailedStep.deviceReset(notice: resetNotice).title),
                 tone: .danger,
                 look: .centered,
                 primary: shown?.error?.offersRetry == true
                     ? IosNoticeButton(label: Text("Retry")) {
-                        prepared(then: onReset)
+                        prepared(keeping: resetNotice) { onReset($0, resetNotice) }
                     } : nil,
                 secondary: detailsButton
             )
@@ -95,8 +96,11 @@ public struct IosWelcomeReset: View {
     }
 
     /// Run `then` on the prepared reset; a failed preparation replaces the
-    /// screen's failure.
-    private func prepared(then: (BridgeDeviceReset) -> Void) {
+    /// screen's failure and keeps `notice`, which the reset was to show.
+    private func prepared(
+        keeping notice: DisplayError?,
+        then: (BridgeDeviceReset) -> Void
+    ) {
         prepareFailure = nil
         do {
             then(try prepare())
@@ -105,10 +109,7 @@ public struct IosWelcomeReset: View {
             logger.error(
                 "Preparing the reset of \(libraryId) failed: \(String(reflecting: error))"
             )
-            prepareFailure = DisplayError(error)
-                .map {
-                    ScreenFailure(step: .deviceReset, error: $0)
-                }
+            prepareFailure = ScreenFailure(resetFailedWith: error, notice: notice)
         }
     }
 }

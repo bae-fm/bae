@@ -18,6 +18,8 @@ import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeOpenException
 import uniffi.bae_bridge_shared.BridgeStorageFailure
+import uniffi.bae_bridge_sync.BridgeCopyReset
+import uniffi.bae_bridge_sync.BridgeCopyResetNotice
 
 /** A switch to a damaged cloud library offers to reset it. */
 @RunWith(BaeRobolectricTestRunner::class)
@@ -34,6 +36,44 @@ class ResetFromCloudInteractionTest : LifecycleInteraction() {
     }
 
     private fun prepareCall() = LifecycleCall.PrepareReset(SECOND_LIBRARY_ID, deviceName(compose.activity))
+
+    /** Core decides the open copy is behind, and the reset did not keep what the notice says. */
+    private fun decideCopyIsBehind() {
+        handle.sync().copyBehind.complete(BridgeCopyReset(BridgeCopyResetNotice("core.sync.copy_reset.notice", emptyList())))
+        compose.waitForIdle()
+    }
+
+    private val fileRefused =
+        BridgeException.Diagnostic(BridgeErrorCategory.Storage(BridgeStorageFailure.File), "could not replace library files")
+
+    private val copyResetNotice =
+        "Another installation of this device had newer changes, so bae reset this device’s copy from the cloud."
+
+    @Test
+    fun retryAfterACopysFailedResetShowsItsNoticeOverTheLibrary() {
+        openLibrary()
+        device.confirmResetFailure = fileRefused
+        decideCopyIsBehind()
+        compose.requireShown("Could not reset from cloud")
+
+        device.confirmResetFailure = null
+        perform(Interaction.RETRY_RESET, { compose.clickText("Retry") }) {
+            compose.requireShown(TWELVE_DISC_ALBUM)
+            compose.requireShown(copyResetNotice)
+        }
+    }
+
+    @Test
+    fun aCopysResetThatCannotBePreparedOffersRetryAndKeepsItsNotice() {
+        openLibrary()
+        device.prepareResetFailure = fileRefused
+        decideCopyIsBehind()
+        compose.requireShown("Could not reset from cloud")
+
+        device.prepareResetFailure = null
+        compose.clickText("Retry")
+        compose.requireShown(copyResetNotice)
+    }
 
     @Test
     fun resetFromCloudShowsItsWarning() {
@@ -77,8 +117,7 @@ class ResetFromCloudInteractionTest : LifecycleInteraction() {
     @Test
     fun retryResetsAgainAndOpensTheLibrary() {
         reachResetOffered()
-        device.confirmResetFailure =
-            BridgeException.Diagnostic(BridgeErrorCategory.Storage(BridgeStorageFailure.File), "could not replace library files")
+        device.confirmResetFailure = fileRefused
         compose.clickText("Reset from cloud…")
         compose.clickText("Reset")
         compose.requireShown("Could not reset from cloud")

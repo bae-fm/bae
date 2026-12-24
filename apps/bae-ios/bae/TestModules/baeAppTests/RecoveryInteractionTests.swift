@@ -30,7 +30,7 @@ final class RecoveryInteractionTests: HostedTestCase {
                 prepare: {
                     try host.prepareDeviceReset(libraryId: "library-1", deviceName: "iPhone")
                 },
-                onReset: { _ in resets += 1 }
+                onReset: { _, _ in resets += 1 }
             ),
             for: self
         )

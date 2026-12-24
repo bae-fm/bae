@@ -29,7 +29,7 @@ fun AndroidWelcomeOpeningFailed(
                 failure.error.retryAction { onRetry(failure.step) }
             }
 
-            FailedStep.Startup, FailedStep.SecureStorage, FailedStep.DeviceReset, FailedStep.Removal -> {
+            FailedStep.Startup, FailedStep.SecureStorage, is FailedStep.DeviceReset, FailedStep.Removal -> {
                 null
             }
         }

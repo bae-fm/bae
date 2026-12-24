@@ -28,8 +28,12 @@
         /// What each of those calls fails with in place of `bootstrapResult`,
         /// when a test sets it.
         public let bootstrapError = Recorded<BridgeError?>(nil)
+        /// What preparing a reset fails with, when a test sets it.
+        public let prepareResetError = Recorded<BridgeError?>(nil)
         /// Where each restore, join and pairing says it stands, in order.
         public let bootstrapStates = Recorded<[BridgeBootstrapState]>([])
+        /// The handle of the library `wiring` opened last.
+        public let openedHandle = Recorded<FakeAppHandle?>(nil)
         /// The restore codes saved in the keychain.
         public let savedCodes = Recorded<[BridgeSavedRestoreEntry]>([])
 
@@ -82,6 +86,7 @@
             deviceName: String
         ) throws -> BridgeDeviceReset {
             line.record("prepareDeviceReset", "\(libraryId), \(deviceName)")
+            if let error = prepareResetError.value { throw error }
             return FakeDeviceReset { [self] call in
                 try await answerBootstrap(call, libraryId)
             }
@@ -321,13 +326,15 @@
                 unanswered: line.unanswered,
                 openHandle: { [self] libraryId, _, _ in
                     let pages = albums(libraryId)
-                    return FakeAppHandle(
+                    let handle = FakeAppHandle(
                         line: line,
                         albumRows: pages.map(\.appearance),
                         albumPages: pages,
                         libraryId: libraryId,
                         removed: { [self] in leave(libraryId) }
                     )
+                    openedHandle.change { $0 = handle }
+                    return handle
                 }
             )
         }

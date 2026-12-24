@@ -501,7 +501,7 @@ extension WelcomeCodeInteractionTests {
             prepare: { host in
                 host.codes.change { $0 = Codes.codes }
                 let restored = BridgeBootstrapResult.opened(
-                    library: CreatedLibrary(
+                    library: FakeOpenedLibrary(
                         id: "restored-library",
                         line: host.line
                     )

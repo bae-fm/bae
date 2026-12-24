@@ -132,9 +132,9 @@ private struct RecoveryScreen: View {
                     libraryId: libraryId,
                     failure: failure,
                     prepare: { try holder.prepareDeviceReset(libraryId) },
-                    onReset: { reset in
+                    onReset: { reset, notice in
                         holder.runCommand {
-                            await holder.resetDevice(libraryId, reset: reset, notice: nil)
+                            await holder.resetDevice(libraryId, reset: reset, notice: notice)
                         }
                     }
                 )

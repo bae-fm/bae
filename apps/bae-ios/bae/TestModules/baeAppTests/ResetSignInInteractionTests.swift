@@ -1,0 +1,116 @@
+import BaeKit
+import FakeCore
+import XCTest
+
+@testable import IosApp
+@testable import IosServices
+@testable import baeAppTestSupport
+
+/// A reset of this iPhone's copy that fails, run by the app's own session over
+/// a fake core: the iPhone lists Household, in the cloud.
+///
+/// Spec, §6.4 *Resetting a device* and *A copy behind another installation*;
+/// §11.6: each view's work in an interaction stays within its budget.
+final class ResetSignInInteractionTests: HostedTestCase {
+    private static let libraryId = "library-1"
+    private static let album = "Twelve Discs, Wilder Fenn"
+    private static let household = BridgeLibrary.fake(
+        id: libraryId,
+        name: "Household",
+        state: .openable(
+            storage: .s3(
+                bucket: "household-music",
+                region: "eu-west-1",
+                endpoint: nil,
+                profile: nil
+            )
+        ),
+        isActive: true
+    )
+    private static let noticeSentence =
+        "Another installation of this device had newer changes, "
+        + "so bae reset this device’s copy from the cloud."
+
+    /// The app with Household open, its copy not yet found behind.
+    @MainActor
+    private func openedInSession() async throws -> (HostedScreen, FakeSession) {
+        let session = FakeSession(libraries: [Self.household]) { _ in [.twelveDiscs] }
+        let screen = try await HostedScreen.fakeSession(
+            session,
+            showing: Self.album,
+            for: self
+        )
+        return (screen, session)
+    }
+
+    /// Core decides the open copy is behind, and the reset did not keep what
+    /// the notice says.
+    @MainActor
+    private func decideCopyIsBehind(
+        _ screen: HostedScreen,
+        _ session: FakeSession
+    ) async throws {
+        try await screen.untilSettled("the app to wait for a copy reset") {
+            session.line.calls.all.contains { $0.name == "copyReset" }
+        }
+        let handle = try XCTUnwrap(session.host.openedHandle.value)
+        handle.fakeSync.copyResetNotice.change {
+            $0 = BridgeCopyResetNotice(
+                introKey: "core.sync.copy_reset.notice",
+                counts: []
+            )
+        }
+        XCTAssertTrue(session.line.handOnHeld(call: "copyReset"))
+    }
+
+    /// Makes the next confirmation of a reset open the library.
+    @MainActor
+    private func succeedResets(_ session: FakeSession) {
+        session.host.bootstrapError.change { $0 = nil }
+        session.host.bootstrapResult.change {
+            $0 = .opened(
+                library: FakeOpenedLibrary(id: Self.libraryId, line: session.line)
+            )
+        }
+    }
+
+    @MainActor
+    func testRetryAfterACopysFailedResetShowsItsNoticeOverTheLibrary() async throws {
+        let (screen, session) = try await openedInSession()
+        session.host.bootstrapError.change {
+            $0 = .Diagnostic(category: .network, detail: "no route to the bucket")
+        }
+        try await decideCopyIsBehind(screen, session)
+        try await screen.untilSettled("the failed reset to offer Retry") {
+            screen.find(.button("Retry")) != nil
+        }
+        _ = try await screen.element(.text("Could not reset from cloud"))
+        succeedResets(session)
+        let retry = try await screen.element(.button("Retry"))
+        let over = try await screen.performing(
+            .retryReset,
+            settling: "the library to open",
+            until: { session.holder.current?.libraryId == Self.libraryId }
+        ) {
+            try await screen.activate(retry)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        _ = try await screen.element(.text(Self.noticeSentence))
+    }
+
+    @MainActor
+    func testACopysResetThatCannotBePreparedKeepsItsNotice() async throws {
+        let (screen, session) = try await openedInSession()
+        session.host.prepareResetError.change {
+            $0 = .Diagnostic(category: .network, detail: "the device name is unreadable")
+        }
+        try await decideCopyIsBehind(screen, session)
+        try await screen.untilSettled("the failed preparation to offer Retry") {
+            screen.find(.button("Retry")) != nil
+        }
+        session.host.prepareResetError.change { $0 = nil }
+        succeedResets(session)
+        try await screen.settledTap(.button("Retry"))
+        _ = try await screen.element(.text(Self.noticeSentence))
+    }
+}
