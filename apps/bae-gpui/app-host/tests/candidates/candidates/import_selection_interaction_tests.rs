@@ -118,6 +118,14 @@ async fn holding_the_arrow() -> SidebarStage {
     stage
 }
 
+/// Hand on the held answer to the oldest read of `command`, and hold the read that follows it.
+fn answer_one(stage: &mut SidebarStage, command: &str) {
+    stage.app.host.line.release(command);
+    assert!(stage.app.host.line.hand_on(command), "no read of {command} owes an answer");
+    stage.app.host.line.hold(command);
+    stage.app.settle().unwrap();
+}
+
 /// A held arrow key moves one release for each read core answers: the presses that arrive while
 /// a read runs wait as one.
 #[gpui::test]
@@ -125,10 +133,7 @@ async fn a_held_arrow_moves_one_release_for_each_answered_read(_cx: &mut TestApp
     let mut stage = holding_the_arrow().await;
     stage.keys("down down down");
     stage.counted(import_list_selection("move for the first press"), |stage| {
-        stage.app.host.line.release(BESIDE);
-        assert!(stage.app.host.line.hand_on(BESIDE), "the first press's read owes no answer");
-        stage.app.host.line.hold(BESIDE);
-        stage.app.settle().unwrap();
+        answer_one(stage, BESIDE);
     });
     assert_eq!(stage.highlighted(), ["Release 2"]);
     stage.counted(import_list_selection("move for the press that waited"), |stage| {
@@ -138,6 +143,42 @@ async fn a_held_arrow_moves_one_release_for_each_answered_read(_cx: &mut TestApp
     assert_eq!(stage.highlighted(), ["Release 3"]);
     let from = |index| format!("{:?}", (request(), vec![release_key(index)], 0_u64, false));
     assert_eq!(stage.calls(BESIDE), [from(1), from(2)]);
+    stage.finish();
+}
+
+/// Core's answer to each Shift gesture's read of its range.
+const RANGE: &str = "keys_between";
+
+/// With Shift, a held arrow key extends the selection as fast as core reads its range: the range
+/// on its way arrives, then the range to the release picked last.
+#[gpui::test]
+async fn a_held_shift_arrow_extends_the_range_as_fast_as_core_reads_it(_cx: &mut TestAppContext) {
+    let range = |last| (1..=last).map(release_key).collect::<Vec<_>>();
+    let ends = |last| (request(), release_key(1), release_key(last));
+    let mut fixtures = two_hundred();
+    selects(&mut fixtures, range(1), Vec::new());
+    for last in [2, 4] {
+        selects(&mut fixtures, range(last), Vec::new());
+        fixtures.range.set(ends(last), vec![Ok(range(last))]);
+    }
+    let mut stage = SidebarStage::open(fixtures).await;
+    stage.click("Release 1");
+    stage.app.host.line.hold(RANGE);
+    for _ in 0..3 {
+        stage.counted(import_list_selection("press Shift and the arrow"), |stage| {
+            stage.keys("shift-down");
+        });
+    }
+    stage.counted(import_list_selection("select the first range"), |stage| {
+        answer_one(stage, RANGE);
+    });
+    assert_eq!(stage.highlighted(), ["Release 1", "Release 2"]);
+    stage.counted(import_list_selection("select the range to the last press"), |stage| {
+        answer_one(stage, RANGE);
+    });
+    assert_eq!(stage.highlighted(), ["Release 1", "Release 2", "Release 3", "Release 4"]);
+    let read = [ends(2), ends(4)].map(|ends| format!("{ends:?}"));
+    assert_eq!(stage.calls(RANGE), read);
     stage.finish();
 }
 

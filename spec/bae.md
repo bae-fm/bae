@@ -2692,10 +2692,14 @@ release in view. On Windows and Linux a held arrow key moves the selection as
 fast as the list answers: a press that arrives while the list still finds the
 release for the press before it waits, in place of any press that waited
 already. A click, Select All or a scroll by the person drops the presses that
-have not moved the selection yet. On Windows and Linux Tab reaches the list's releases as one
-stop, ahead of the group headers' buttons: the release the person picked last
-while its row is on screen, and otherwise the list as a whole. Tab and
-Shift-Tab move on from any release as they do from that stop.
+have not moved the selection yet. On Windows and Linux a Shift gesture moves
+the release picked last at once and selects its range once the list has read
+it. A Shift gesture made while the list still reads a range does not stop that
+read: the list selects that range, then reads the range to the release picked
+last. On Windows and Linux Tab reaches the list's releases as one stop, ahead of
+the group headers' buttons: the release the person picked last while its row is
+on screen, and otherwise the list as a whole. Tab and Shift-Tab move on from
+any release as they do from that stop.
 
 With more than one row selected on macOS, Windows or Linux, the pane shows one
 card in its middle, which scrolls when the pane is shorter than the card. The
