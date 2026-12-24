@@ -1,17 +1,16 @@
 use std::{future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    available_cloud_providers, bridge_words::BridgeErrorDetails, code_as_entered, code_in_groups,
-    diagnostics::report_bug, BridgeCloudProvider, BridgeCodeInfo, BridgeCodeMetadata, BridgeError,
-    BridgeErrorCategory, BridgeInviteInfo, BridgeS3Credentials, BridgeStorageFailure, BugReporter,
-    CancellableTaskSlot,
+    bridge_words::BridgeErrorDetails, code_as_entered, code_in_groups, diagnostics::report_bug,
+    BridgeCloudProvider, BridgeCodeInfo, BridgeCodeMetadata, BridgeError, BridgeErrorCategory,
+    BridgeInviteInfo, BridgeS3Credentials, BridgeStorageFailure, BugReporter, CancellableTaskSlot,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{Context, Entity, EventEmitter, Subscription};
 
 use crate::{
-    BootstrapOutcome, BootstrapRun, JoinLibrary, LibraryBootstrap, LibraryBootstrapHost,
-    RestoreLibrary,
+    app_cloud_providers, BootstrapOutcome, BootstrapRun, JoinLibrary, LibraryBootstrap,
+    LibraryBootstrapHost, RestoreLibrary,
 };
 
 pub enum CodeTarget {
@@ -260,9 +259,7 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
             }
             BridgeCodeInfo::Invite { invite } => &invite.metadata.provider,
         };
-        if *provider == BridgeCloudProvider::CloudKit
-            || !available_cloud_providers().contains(provider)
-        {
+        if !app_cloud_providers().contains(provider) {
             self.show_error(
                 BridgeError::diagnostic(
                     BridgeErrorCategory::Storage {

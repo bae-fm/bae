@@ -10,6 +10,7 @@ mod bridge_list_queries;
 mod cast;
 pub mod cast_start;
 mod cast_store;
+mod cloud_providers;
 mod command_answer;
 mod common_subscriptions;
 mod config_store;
@@ -85,6 +86,7 @@ pub use bridge_list_queries::{
 pub use cast::{cast_toggle_action, Cast, CastToggleAction};
 pub use cast_start::CastStart;
 pub use cast_store::CastStore;
+pub use cloud_providers::app_cloud_providers;
 pub use command_answer::{
     answer_command, report_command, send_command, CommandAnswer, SectionLoad,
 };

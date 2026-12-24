@@ -3,16 +3,15 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    available_cloud_providers,
     restore_preference::GpuiRestorePreference,
     strings::Strings,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
-    BridgeCloudProvider, BridgeError, BugReporter,
+    BridgeError, BugReporter,
 };
 use bae_gpui_bae_kit_services::{
-    AppService, ConfigStore, DeviceStorageStore, DeviceTimeZone, ImageCore, ImageStore, Library,
-    LibraryCalls,
+    app_cloud_providers, AppService, ConfigStore, DeviceStorageStore, DeviceTimeZone, ImageCore,
+    ImageStore, Library, LibraryCalls,
 };
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
 use bae_gpui_bae_kit_views::{
@@ -117,15 +116,10 @@ fn cloud_home_setup<H: DesktopServices + LibraryCalls>(
         })
     });
     Rc::new(move |window, cx| {
-        let providers = available_cloud_providers()
-            .into_iter()
-            // These desktops have no iCloud.
-            .filter(|provider| *provider != BridgeCloudProvider::CloudKit)
-            .collect();
         let setup = SyncSetupParts::new(
             library.sync(),
             calls.clone(),
-            providers,
+            app_cloud_providers(),
             print.clone(),
             parts.presentations.downgrade(),
             parts.ui.clone(),
@@ -167,12 +161,8 @@ fn pane_maker<H: DesktopServices + LibraryCalls + ImageCore>(
         let stores = people_stores.clone();
         cx.new(|cx| GpuiSettingsPeople::new(parts, stores, library, back, window, cx)).into()
     });
-    let caller = LibraryPaneCaller {
-        sync_page: unbuilt.clone(),
-        set_up_cloud_home,
-        people_page,
-        folders,
-    };
+    let caller =
+        LibraryPaneCaller { sync_page: unbuilt.clone(), set_up_cloud_home, people_page, folders };
     Box::new(move |page, window, cx| match page {
         SettingsPage::Appearance => {
             let pane = cx.new(|cx| GpuiSettingsAppearance::new(parts.clone(), library.clone(), cx));
