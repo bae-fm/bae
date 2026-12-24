@@ -4,7 +4,9 @@ use bae_gpui_bae_kit::theme::{
 use bae_gpui_bae_kit_views::{shot_elements::shot_text, GpuiErrorLine};
 use bae_gpui_components::GpuiPortField;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{div, prelude::FluentBuilder, AnyElement, App, ParentElement, Styled, Task, Window};
+use gpui::{
+    div, prelude::FluentBuilder, AnyElement, App, AppContext, ParentElement, Styled, Task, Window,
+};
 
 use crate::scenes::{component, preview, ComponentDraw};
 
@@ -17,11 +19,12 @@ fn draw(invalid: bool, window: &mut Window, cx: &mut App) -> AnyElement {
     let look = BaeShotLook::COMPONENT;
     let theme = look.theme();
     let window_theme = GpuiWindowTheme::fixed(theme, cx);
+    let strings = cx.new(|_| look.strings());
     let field = GpuiPortField::stored(
         "port",
         "4533".into(),
         window_theme,
-        &look.strings(),
+        &strings,
         |_, _, _| Task::ready(()),
         window,
         cx,

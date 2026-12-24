@@ -18,11 +18,12 @@ impl GpuiPortField {
         id: impl Into<SharedString>,
         value: String,
         theme: Entity<GpuiWindowTheme>,
-        strings: &Strings,
+        strings: &Entity<Strings>,
         window: &mut Window,
         cx: &mut App,
     ) -> Entity<TextEditor> {
-        let editor = BoxedField::editor(options(id, strings), value, theme, window, cx);
+        let options = options(id, strings.read(cx));
+        let editor = BoxedField::editor(options, value, theme, window, cx);
         editor.update(cx, |editor, _| editor.set_font(GpuiThemeTextStyle::BODY.tabular_font()));
         editor
     }
@@ -31,14 +32,14 @@ impl GpuiPortField {
         id: impl Into<SharedString>,
         value: String,
         theme: Entity<GpuiWindowTheme>,
-        strings: &Strings,
+        strings: &Entity<Strings>,
         save: impl Fn(String, &mut Window, &mut App) -> Task<()> + 'static,
         window: &mut Window,
         cx: &mut App,
     ) -> Entity<CommittedTextField> {
+        let options = options(id, strings.read(cx));
         cx.new(|cx| {
-            let field =
-                CommittedTextField::new(options(id, strings), value, theme, save, window, cx);
+            let field = CommittedTextField::new(options, value, theme, save, window, cx);
             field
                 .editor()
                 .update(cx, |editor, _| editor.set_font(GpuiThemeTextStyle::BODY.tabular_font()));
