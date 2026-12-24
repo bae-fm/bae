@@ -90,7 +90,7 @@ final class AlbumGridPlaces {
         follows[request] = follows[request].flatMap { $0 > 1 ? $0 - 1 : nil }
         if follows[request] == nil {
             answers[request] = nil
-            failures.remove(request)
+            forgetFailure(request)
         }
     }
 
@@ -113,6 +113,12 @@ final class AlbumGridPlaces {
         if latest?.request != request || latest?.place != place {
             latest = (request, place)
         }
+        forgetFailure(request)
+    }
+
+    /// Removing a failure the set lacks would still tell the grid that the
+    /// set changed, and draw it again.
+    private func forgetFailure(_ request: AlbumPlaceRequest) {
         if failures.contains(request) {
             failures.remove(request)
         }
