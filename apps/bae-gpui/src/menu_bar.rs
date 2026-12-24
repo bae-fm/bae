@@ -471,11 +471,12 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
                 let line = error.display_error(strings).expect("a failed read has words");
                 return vec![MenuEntry::Note(line.line.into())];
             }
-            LibraryListing::Listed(listing) if !listing.has_libraries => {
+            LibraryListing::Listed(answer) if !answer.listing.has_libraries => {
                 let none = text!(strings, Core, "ui.gpui.menu.no_libraries").into_owned();
                 return vec![MenuEntry::Item(GpuiMenuItem::new(none, |_, _| {}).enabled(false))];
             }
-            LibraryListing::Listed(listing) => listing
+            LibraryListing::Listed(answer) => answer
+                .listing
                 .libraries
                 .iter()
                 .map(|library| {

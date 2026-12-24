@@ -23,7 +23,7 @@ impl OpenLibraryMenu {
     /// The listed libraries, which the keys go by: none until the listing has been read.
     pub(crate) fn libraries<'a>(&self, cx: &'a App) -> &'a [BridgeLibrary] {
         match self.listing(cx) {
-            LibraryListing::Listed(listing) => &listing.libraries,
+            LibraryListing::Listed(answer) => &answer.listing.libraries,
             LibraryListing::Loading | LibraryListing::Failed(_) => &[],
         }
     }
@@ -31,7 +31,7 @@ impl OpenLibraryMenu {
     /// The libraries that *Next Library* and *Previous Library* open.
     pub(crate) fn neighbors<'a>(&self, cx: &'a App) -> Option<&'a BridgeLibraryNeighbors> {
         match self.listing(cx) {
-            LibraryListing::Listed(listing) => listing.active_neighbors.as_ref(),
+            LibraryListing::Listed(answer) => answer.listing.active_neighbors.as_ref(),
             LibraryListing::Loading | LibraryListing::Failed(_) => None,
         }
     }
