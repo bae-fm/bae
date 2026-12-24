@@ -532,8 +532,4 @@ impl Library<AppHandle> {
     ) -> impl crate::ReleaseEditing<Form = Arc<bae_gpui_bae_kit::BridgeReleaseEditForm>> {
         self.handle.editing()
     }
-
-    pub fn device_storage_calls(&self) -> Arc<impl crate::DeviceStorageCalls> {
-        self.handle.settings()
-    }
 }
