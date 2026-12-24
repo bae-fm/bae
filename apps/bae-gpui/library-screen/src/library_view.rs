@@ -446,8 +446,9 @@ fn person_page<P: PersonPageCore, I: ImageCore>(
 ) -> Entity<GpuiPersonPage<P, I>> {
     let (pictures, stack) = (pictures.clone(), stack.clone());
     let actions = PersonPageActions {
-        merge: Box::new(move |person, window, cx| {
-            GpuiLibraryPersonMerge::open(person, pictures.clone(), stack.clone(), window, cx);
+        merge: Box::new(move |person_id, head, window, cx| {
+            let (pictures, stack) = (pictures.clone(), stack.clone());
+            GpuiLibraryPersonMerge::open(person_id, head, pictures, stack, window, cx);
         }),
     };
     let services = services.clone();

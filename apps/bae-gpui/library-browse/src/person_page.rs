@@ -32,18 +32,13 @@ pub(crate) const SIDEBAR: Pixels = px(174.);
 /// How far beyond the viewport the page builds its rows.
 const OVERDRAW: Pixels = px(200.);
 
-/// The person that *Merge…* starts from.
-pub struct PersonToMerge {
-    pub person_id: String,
-    pub name: String,
-}
-
 /// What the person page's menu opens, which the page's host presents.
 pub struct PersonPageActions {
     pub merge: MergePerson,
 }
 
-type MergePerson = Box<dyn Fn(PersonToMerge, &mut Window, &mut App)>;
+/// Opens *Merge…* for the person of an id, with the page's read of their head.
+type MergePerson = Box<dyn Fn(String, Entity<PersonHeadReader>, &mut Window, &mut App)>;
 
 /// How many tiles a row holds in the page's column, beside the sidebar, and in the whole card,
 /// which *See all* uses.
@@ -319,14 +314,11 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
 
     /// *Merge…* over the person the library still holds.
     pub(crate) fn merge(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let head = self.shown.head.read(cx).value();
-        let Some(person) = head.map(|head| PersonToMerge {
-            person_id: head.person_id.clone(),
-            name: head.name.clone(),
-        }) else {
+        let head = self.shown.head.clone();
+        let Some(person_id) = head.read(cx).value().map(|value| value.person_id.clone()) else {
             return self.services.person_disappeared(self.window, cx);
         };
-        (self.actions.merge)(person, window, cx);
+        (self.actions.merge)(person_id, head, window, cx);
     }
 
     /// Read the width the card takes, after layout.

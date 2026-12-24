@@ -31,7 +31,7 @@ use gpui::{
     SharedString, Styled, UniformListScrollHandle, Window, WindowId,
 };
 
-use crate::{browse_list::keep_row, MergePreview, PersonToMerge};
+use crate::{browse_list::keep_row, MergePreview, PersonHeadReader};
 
 const FINDER_WIDTH: Pixels = px(420.);
 const QUESTION_WIDTH: Pixels = px(480.);
@@ -45,7 +45,9 @@ pub struct GpuiLibraryPersonMerge<S: PersonEditorReads + PersonWrites, H: ImageC
     pictures: PictureServices<S, H>,
     stack: Entity<Presentations>,
     /// The person whose page this is.
-    person: PersonToMerge,
+    person_id: String,
+    /// The page's read of their head.
+    head: Entity<PersonHeadReader>,
     name: Entity<TextEditor>,
     /// The people the field's text finds.
     search: Entity<LiveSearchResults<BridgeMergeCandidate>>,
@@ -71,9 +73,11 @@ pub struct GpuiLibraryPersonMerge<S: PersonEditorReads + PersonWrites, H: ImageC
 }
 
 impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S, H> {
-    /// Open over `stack`'s window the sheet that merges `person` with another.
+    /// Open over `stack`'s window the sheet that merges the person `head` reads, whose id is
+    /// `person_id`, with another.
     pub fn open(
-        person: PersonToMerge,
+        person_id: String,
+        head: Entity<PersonHeadReader>,
         pictures: PictureServices<S, H>,
         stack: Entity<Presentations>,
         window: &mut Window,
@@ -90,14 +94,16 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
         // Enter in the field answers as Merge… does.
         name.update(cx, |name, _| name.set_submit_handler());
         let focus = name.focus_handle(cx);
-        let sheet = cx.new(|cx| Self::new(person, pictures, stack.clone(), name, window, cx));
+        let sheet =
+            cx.new(|cx| Self::new(person_id, head, pictures, stack.clone(), name, window, cx));
         let presented =
             EntitySheet::open(&stack, &sheet, focus, Self::face, Self::close, window, cx);
         sheet.update(cx, |sheet, _| sheet.presented = Some(presented));
     }
 
     fn new(
-        person: PersonToMerge,
+        person_id: String,
+        head: Entity<PersonHeadReader>,
         pictures: PictureServices<S, H>,
         stack: Entity<Presentations>,
         name: Entity<TextEditor>,
@@ -106,12 +112,12 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
     ) -> Self {
         let reads = pictures.people().clone();
         let reporter = pictures.reporter().clone();
-        let person_id = person.person_id.clone();
+        let found_for = person_id.clone();
         let count = pictures.unanswered().clone();
         let cancel_failed = pictures.cancel_failed();
         let search = cx.new(|cx| {
             let mut search = LiveSearchResults::new(
-                move |text| reads.clone().merge_finder(person_id.clone(), text, reporter.clone()),
+                move |text| reads.clone().merge_finder(found_for.clone(), text, reporter.clone()),
                 |candidate: &BridgeMergeCandidate| candidate.found.artist.person_id.clone(),
                 count,
                 cancel_failed,
@@ -129,6 +135,13 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
         })
         .detach();
         let preview = KeyedRead::<String, Option<BridgeMergePreview>>::new(cx);
+        cx.observe_in(&head, window, |sheet, head, window, cx| {
+            if head.read(cx).value().is_none() {
+                // The library no longer holds the page's person, so there is nothing to merge.
+                sheet.close(window, cx);
+            }
+        })
+        .detach();
         cx.observe_in(preview.shown(), window, |sheet, _, window, cx| {
             sheet.preview_answered(window, cx)
         })
@@ -143,7 +156,8 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
         Self {
             pictures,
             stack,
-            person,
+            person_id,
+            head,
             name,
             search,
             scroll: UniformListScrollHandle::new(),
@@ -216,7 +230,7 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
     fn go_on(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(other) = self.picked.clone() else { return };
         let reads = self.pictures.people().clone();
-        let person_id = self.person.person_id.clone();
+        let person_id = self.person_id.clone();
         let window = window.window_handle().window_id();
         let opened = self.preview.show(
             other,
@@ -270,7 +284,7 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
         let kept = if self.keeps_other { BridgeKeptName::Other } else { BridgeKeptName::This };
         self.merging = true;
         let write =
-            self.pictures.people().clone().merge_people(self.person.person_id.clone(), other, kept);
+            self.pictures.people().clone().merge_people(self.person_id.clone(), other, kept);
         let mut sent = self.pictures.unanswered().command();
         let pictures = self.pictures.clone();
         let window = window.window_handle();
@@ -319,7 +333,9 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
         cx: &App,
     ) -> AnyElement {
         let strings = self.pictures.strings().read(cx);
-        let title = text!(strings, Localizable, "Merge %@ with", self.person.name).into_owned();
+        let head = self.head.read(cx).value();
+        let name = &head.expect("the sheet closes when the library loses its person").name;
+        let title = text!(strings, Localizable, "Merge %@ with", name).into_owned();
         let label = text!(strings, Localizable, "Merge…").into_owned();
         let parts = std::iter::once(self.name.clone().into_any_element());
         self.sheet(

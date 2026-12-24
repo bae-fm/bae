@@ -59,7 +59,7 @@ pub use list_heading::{GpuiListHeading, ListHeadingSeeAll};
 pub use merge_preview::MergePreview;
 pub use other_names::GpuiOtherNames;
 pub use person_merge::GpuiLibraryPersonMerge;
-pub use person_page::{GpuiPersonPage, PersonPageActions, PersonToMerge};
+pub use person_page::{GpuiPersonPage, PersonPageActions};
 pub use person_page_reader::PersonHeadReader;
 pub use source_field::{source_menu_lines, GpuiSourceField, PersonField, PickSource};
 pub use work_page::GpuiWorkPage;

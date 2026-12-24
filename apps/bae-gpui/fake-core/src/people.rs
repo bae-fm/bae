@@ -196,6 +196,11 @@ impl FakePeople {
         self.kept.lock().unwrap().owe(&(person_id.to_owned(), url.to_owned()), kept);
     }
 
+    /// The library holds `head` from now on, which each read of that person's head hears.
+    pub fn answer_head(&self, head: BridgePersonHead) {
+        self.heads.lock().unwrap().publish(head.person_id.clone(), head);
+    }
+
     /// Answer the live reads of the preview of a merge of the two again.
     pub fn answer_preview(
         &self,

@@ -25,7 +25,7 @@ use bae_gpui_fake_core::{
 };
 use bae_gpui_library_browse::{
     GpuiLibraryPersonMerge, GpuiPersonPage, GpuiWorkPage, LibraryPagePlace, LibraryPageServices,
-    PersonPageActions, PersonToMerge,
+    PersonPageActions,
 };
 use bae_gpui_page_heading::{GpuiLibraryBack, LibraryPageScrolls};
 use bae_gpui_picture_gallery::{PictureChosen, PictureServices};
@@ -274,15 +274,13 @@ impl PersonStage {
                 }),
             );
             let actions = PersonPageActions {
-                merge: Box::new(move |person, window, cx| {
-                    let PersonToMerge { person_id, name } = person;
-                    merges
-                        .borrow_mut()
-                        .push(Asked::Merge { person_id: person_id.clone(), name: name.clone() });
+                merge: Box::new(move |person_id, head, window, cx| {
+                    let value = head.read(cx).value().expect("the menu is over a person");
+                    let name = value.name.clone();
+                    merges.borrow_mut().push(Asked::Merge { person_id: person_id.clone(), name });
                     if let Some(pictures) = &merge_pictures {
-                        let person = PersonToMerge { person_id, name };
                         let (pictures, stack) = (pictures.clone(), merge_stack.clone());
-                        GpuiLibraryPersonMerge::open(person, pictures, stack, window, cx);
+                        GpuiLibraryPersonMerge::open(person_id, head, pictures, stack, window, cx);
                     }
                 }),
             };

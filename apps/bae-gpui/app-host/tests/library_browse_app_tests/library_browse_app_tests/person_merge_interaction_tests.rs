@@ -1,8 +1,8 @@
 use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory};
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_work_budgets::{
-    person_merge_find, person_merge_open, person_merge_press, person_merge_preview,
-    person_merge_retry,
+    person_merge_find, person_merge_head, person_merge_open, person_merge_press,
+    person_merge_preview, person_merge_retry,
 };
 use gpui::{point, TestAppContext};
 
@@ -11,7 +11,7 @@ use super::{
         find, found_more, found_row, merge_fixtures, merge_key, open_merge, open_picked,
         open_question, rows, semantics, shows, type_name, OTHER, QUESTION, WHICH_NAME,
     },
-    person_stage::{PersonStage, PERSON},
+    person_stage::{head, PersonStage, PERSON},
 };
 
 #[gpui::test]
@@ -171,6 +171,30 @@ fn two_presses_on_merge_send_one_call(cx: &mut TestAppContext) {
     stage.browse.line.release("merge_people");
     stage.settle(cx);
     assert_eq!(stage.calls("merge_people").len(), 1);
+    stage.close();
+}
+
+#[gpui::test]
+fn the_finder_follows_the_persons_new_name(cx: &mut TestAppContext) {
+    let mut stage = open_merge(merge_fixtures(), cx);
+    type_name(&mut stage, "Composer 0", cx);
+    stage.work.take();
+    stage.people.answer_head(head(PERSON, "New Name"));
+    stage.settle(cx);
+    person_merge_head("person-merge-renamed").check(&stage.work.take()).unwrap();
+    assert!(shows(&mut stage, "Merge New Name with"), "{:?}", stage.words());
+    assert!(shows(&mut stage, "Composer 01"), "{:?}", stage.words());
+    stage.close();
+}
+
+#[gpui::test]
+fn a_person_who_leaves_closes_the_finder(cx: &mut TestAppContext) {
+    let mut stage = open_merge(merge_fixtures(), cx);
+    stage.work.take();
+    stage.people.remove_person(PERSON);
+    stage.settle(cx);
+    person_merge_head("person-merge-person-gone").check(&stage.work.take()).unwrap();
+    assert!(!shows(&mut stage, "Merge Person Name with"), "{:?}", stage.words());
     stage.close();
 }
 

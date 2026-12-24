@@ -84,6 +84,12 @@ pub fn person_merge_retry() -> WorkBudget {
     )
 }
 
+/// The library publishes the page's person with another name, or no longer has them, while the
+/// merge finder is open.
+pub fn person_merge_head(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+}
+
 /// A press on the merge sheet's *Merge…*, which the read of the preview answers.
 pub fn person_merge_preview() -> WorkBudget {
     WorkBudget::discrete("person-merge-preview")
