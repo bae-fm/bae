@@ -7230,7 +7230,8 @@ storage* where the line names the place the library is kept.
   - Signed out of iCloud, on the Mac and iOS: *Your changes stay on this Mac until
     you sign in to iCloud in System Settings.*, with *Open System Settings…*. On
     iOS the line reads *Sign in to iCloud in Settings to keep syncing.*, with no
-    button: an app opens only its own page in Settings, not iCloud's.
+    button: an app opens only its own page in Settings, not iCloud's. Sync
+    starts again by itself once the person has signed in.
   - Signed out of S3, while storage refuses the library's access key: *Your
     changes stay on this Mac.*, with *Sign in to S3…* (on Android and iOS, *Sign
     in to S3*), which opens the same S3 key sheet as
@@ -7270,7 +7271,7 @@ storage* where the line names the place the library is kept.
     opens the folder from the same storage location bae used to show that
     sync status. An S3 library reads *Your S3 service
     has no space left for this library.* / *Ask whoever manages it for more.*,
-    with no button.
+    with no button. bae tries again by itself and syncs once there is space.
   - Sync failed, for any failure with no state of its own, always with a
     button. Sync holds some failures until the person has fixed their cause,
     such as a request the provider refused: their button is *Reconnect*, which
@@ -7489,9 +7490,9 @@ it has. While Android removes a release's download, its control says so.
   naming it waits for it (§4.1).
 - **A cover, artist image or avatar that can't upload** fails as a release
   file's upload does. bae never removes the image to let sync go on: a failure
-  coven retries by itself waits and retries, and one only the person can fix,
-  such as a full account or refused credentials, waits for them, its pending
-  record showing it. Meanwhile coven holds the write naming the image, and
+  coven retries by itself, such as a full account, waits and retries, and one
+  only the person can fix, such as refused credentials, waits for them, its
+  pending record showing it. Meanwhile coven holds the write naming the image, and
   every later write of this device, and sends them once it has stored the
   image. That image's pending record names the image as the file holding sync.
   coven sends a release file's row without waiting for its upload, so the

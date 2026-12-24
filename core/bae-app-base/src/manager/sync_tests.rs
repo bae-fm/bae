@@ -376,8 +376,9 @@ fn a_blocked_slot_shows_as_syncs_failure() {
 }
 
 /// Each failure coven retries by itself is retried by a pass at once, which
-/// syncs: storage unreachable, a server error, throttling without a cooldown, a conflict, an expired upload session. A
-/// missing object fails no pass here: the pass reads it as absent.
+/// syncs: storage unreachable, a server error, throttling without a cooldown, a
+/// conflict, an expired upload session, full storage. A missing object fails no
+/// pass here: the pass reads it as absent.
 #[tokio::test]
 async fn each_retried_failure_is_cleared_by_a_pass_that_syncs() {
     use coven::StorageFailure as F;
@@ -390,6 +391,7 @@ async fn each_retried_failure_is_cleared_by_a_pass_that_syncs() {
         (F::RateLimited, Some(429)),
         (F::Conflict, Some(409)),
         (F::SessionExpired, Some(404)),
+        (F::QuotaExceeded, Some(507)),
     ] {
         let failed = fail_a_pass(&manager, next_request_fails(failure, response), |_| true).await;
         assert_eq!(failed.retry_effect, coven::RetryEffect::Pass);
@@ -470,12 +472,6 @@ async fn a_missing_container_holds_every_pass() {
 #[tokio::test]
 async fn clock_skew_holds_every_pass() {
     a_failure_the_person_clears_holds_every_pass(coven::StorageFailure::ClockSkew, Some(403)).await;
-}
-
-#[tokio::test]
-async fn an_exceeded_quota_holds_every_pass() {
-    a_failure_the_person_clears_holds_every_pass(coven::StorageFailure::QuotaExceeded, Some(507))
-        .await;
 }
 
 #[tokio::test]
