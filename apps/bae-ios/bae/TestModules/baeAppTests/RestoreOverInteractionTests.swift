@@ -192,6 +192,19 @@ final class RestoreOverInteractionTests: HostedTestCase {
     }
 
     @MainActor
+    func testASwipeThatClosesTheS3KeyReturnsToTheCode() async throws {
+        let host = Fixture.host()
+        let screen = try await askedForKey(over: host)
+        try await screen.checkWork(.restoreOver(.swipeKeyAway)) {
+            try await screen.swipeSheetAway()
+        }
+        try await screen.gone(.field("Access key ID"))
+        let restore = try await screen.element(.button("Restore"))
+        XCTAssertTrue(restore.isEnabled)
+        XCTAssertEqual(host.line.calls.all.map(\.name), [])
+    }
+
+    @MainActor
     func testCancelStopsTheRunningRestore() async throws {
         let host = Self.restoringHost()
         let (screen, exits) = try await running(over: host)
