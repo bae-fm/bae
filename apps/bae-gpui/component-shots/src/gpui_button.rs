@@ -2,11 +2,11 @@ use bae_gpui_bae_kit_views::{
     control::Control, ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton,
 };
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{div, px, AnyElement, App, ParentElement, Styled};
+use gpui::{div, px, AnyElement, App, FocusHandle, ParentElement, Styled};
 
-use crate::scenes::{component, preview, ComponentDraw};
+use crate::scenes::{component, keyboard_focus, preview, ComponentDraw};
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 13] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 14] = [
     component("gpui.component.button.sizes", |_, cx| {
         let row = div()
             .flex()
@@ -134,10 +134,24 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 13] = [
     component("gpui.component.button.tinted", |_, cx| {
         setup(GpuiButton { tinted: true, ..Default::default() }, cx)
     }),
+    component("gpui.component.button.focused", |window, cx| {
+        let focus = keyboard_focus(window, cx);
+        preview(set_up(GpuiButton::default(), &focus, cx))
+    }),
 ];
 
 fn setup(button: GpuiButton, cx: &App) -> AnyElement {
     preview(draw("set-up", "Set up", button, true, ButtonAction::Press, cx))
+}
+
+fn set_up(button: GpuiButton, focus: &FocusHandle, cx: &App) -> AnyElement {
+    button.element(
+        Control::new("set-up", "Set up", focus),
+        BaeShotLook::COMPONENT.theme(),
+        ButtonAction::Press,
+        |_, _| {},
+        cx,
+    )
 }
 
 fn draw(
