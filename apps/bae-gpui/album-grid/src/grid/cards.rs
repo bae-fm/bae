@@ -246,7 +246,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             listed: frame.listed.clone(),
             detail: self.drawn_detail().cloned(),
         });
-        let mut detail = self.lay(view, window, cx);
+        let (mut detail, wanted) = self.lay(view, window, cx);
         // The detail the draw before had, when these rows don't have it.
         let left = before
             .as_ref()
@@ -365,11 +365,15 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             drawn.elements.push(thumb);
         }
         self.pose_heading(cx);
-        if self.motion.as_ref().is_some_and(|moving| moving.springs.is_moving()) {
+        let moves = self.motion.as_ref().is_some_and(|moving| moving.springs.is_moving());
+        if moves {
             let grid = cx.entity_id();
             on_next_frame(window, cx, "Move the album grid", move |_, cx| cx.notify(grid));
         } else {
             self.motion = None;
+        }
+        if let Some(wanted) = wanted {
+            self.ask_for_rows(wanted, moves, cx);
         }
         drawn
     }

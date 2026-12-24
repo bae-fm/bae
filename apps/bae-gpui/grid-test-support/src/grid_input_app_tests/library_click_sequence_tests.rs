@@ -98,6 +98,9 @@ async fn rests_as_after_slow_clicks(size: (f32, f32), gaps: [u32; 2]) {
             fixture.motion();
         });
     }
+    // The list keeps the rows of the cards that left the view until it answers for
+    // the ones that stay.
+    fixture.settle();
     let slow = fixture.shown();
     assert_eq!(fixture.offset(), quick.0);
     assert_eq!(slow.detail, quick.1.detail);

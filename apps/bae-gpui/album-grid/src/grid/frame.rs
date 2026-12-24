@@ -153,6 +153,14 @@ fn group(section: &BridgeLibraryBrowseSection) -> BridgeAlbumGridGroup<'_> {
     }
 }
 
+/// The list positions a draw asks the list for.
+pub(super) struct Wanted {
+    /// Those the view shows.
+    visible: Range<usize>,
+    /// Those, and the ones of the cards the draw before showed.
+    kept: Range<usize>,
+}
+
 impl<H: ImageCore> GpuiAlbumGrid<H> {
     /// The rows the list's answers say it has, once they all answer the
     /// request asked last.
@@ -342,18 +350,18 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     }
 
     /// Lay the rows out in a view of `size`: draw the list's new rows once the
-    /// anchor has its place in them, keep the offset on the anchor and tell
-    /// the list which rows show.
+    /// anchor has its place in them and keep the offset on the anchor. Gives
+    /// the open detail, and what [`Self::ask_for_rows`] asks the list for,
+    /// none while there is nothing to ask.
     pub(super) fn lay(
         &mut self,
         size: Size<Pixels>,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> Option<MeasuredDetail> {
+    ) -> (Option<MeasuredDetail>, Option<Wanted>) {
         let width = f64::from(f32::from(size.width));
         let height = f64::from(f32::from(size.height));
         let metrics = BridgeAlbumGridMetrics::new(width, self.full_width);
-        let relaid = self.frame.as_ref().is_some_and(|frame| frame.rows.metrics() != metrics);
         let next = self.listed(cx).map(|listed| {
             let rows = rows(&listed, metrics, self.frame.as_ref());
             (listed, rows)
@@ -431,7 +439,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             let card = metrics.card_width + cards::row_heights().card_text + ALBUM_GRID_ROW_GAP;
             let fit = metrics.columns as usize * ((height / card).ceil() as usize + 1);
             self.report(0..fit, cx);
-            return None;
+            return (None, None);
         }
         let frame = self.frame.as_mut().expect("the grid has a frame");
         // Rows kept from the list before stand at the view's width too, unless
@@ -468,21 +476,25 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         // No answer the wait is for depends on them, and asking for the drawn
         // rows' positions would take the list off the rows the anchor asked
         // for, which the next draw asks for again.
-        if let Some(visible) = visible.filter(|_| !awaits_detail) {
-            // While the cards move, the list keeps the rows of those the draw before showed,
-            // which may be on their way out of view.
-            let moves = relaid || self.motion.as_ref().is_some_and(|m| m.springs.is_moving());
+        let wanted = visible.filter(|_| !awaits_detail).map(|visible| {
             let kept = self
                 .posed
                 .values()
-                .filter(|posed| moves && posed.shows(height))
+                .filter(|posed| posed.shows(height))
                 .filter_map(|posed| posed.place.card_position())
-                .fold(visible, |kept, position| {
+                .fold(visible.clone(), |kept, position| {
                     kept.start.min(position)..kept.end.max(position + 1)
                 });
-            self.report(kept, cx);
-        }
-        detail
+            Wanted { visible, kept }
+        });
+        (detail, wanted)
+    }
+
+    /// Ask the list for the rows this draw wants. While the cards `move`, it
+    /// keeps the rows of those the draw before showed too, which may be on
+    /// their way out of view.
+    pub(super) fn ask_for_rows(&mut self, wanted: Wanted, moves: bool, cx: &mut Context<Self>) {
+        self.report(if moves { wanted.kept } else { wanted.visible }, cx);
     }
 
     fn report(&mut self, positions: Range<usize>, cx: &mut Context<Self>) {
