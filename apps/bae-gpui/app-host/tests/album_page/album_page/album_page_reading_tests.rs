@@ -11,10 +11,6 @@ async fn read_stage() -> Stage {
     stage
 }
 
-fn read(stage: &mut Stage) -> Vec<Value> {
-    stage.window.input.read_in_order().into_iter().map(|mut node| node["aria"].take()).collect()
-}
-
 /// The names of the rows, in the order a screen reader reads them.
 fn rows(read: &[Value]) -> Vec<&str> {
     let items = read.iter().filter(|node| node["role"] == "ListItem");
@@ -24,7 +20,7 @@ fn rows(read: &[Value]) -> Vec<&str> {
 #[gpui::test]
 async fn a_screen_reader_reads_each_column_from_its_first_track(_cx: &mut TestAppContext) {
     let mut stage = read_stage().await;
-    let read = read(&mut stage);
+    let read = stage.window.input.read_aria();
     let titles: Vec<_> = (1..=9).map(|number| format!("Track Title {number}")).collect();
     assert_eq!(rows(&read), titles);
     let columns = read.iter().filter(|node| node["role"] == "List").count();
@@ -43,7 +39,7 @@ async fn a_screen_reader_reads_each_column_from_its_first_track(_cx: &mut TestAp
 async fn a_screen_reader_hears_the_picks_and_the_focused_row(_cx: &mut TestAppContext) {
     let mut stage = read_stage().await;
     stage.pick([1, 3]);
-    let read = read(&mut stage);
+    let read = stage.window.input.read_aria();
     let selected: Vec<_> = read
         .iter()
         .filter(|node| node["role"] == "ListItem" && node["selected"] == true)

@@ -2,7 +2,8 @@ use bae_gpui_bae_kit::{BridgeError, BridgeStorageFailure, BridgeStorageFolder};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{point, px, TestAppContext};
 
-use super::folder_picker_window::{dropbox, one_drive, refusal, FolderPickerWindow};
+use super::folder_picker_window::{dropbox, one_drive, FolderPickerWindow};
+use crate::storage_fixtures::storage_refusal;
 
 const TAKEN: &str = "That name is taken";
 const NOT_EMPTY: &str = "Folder occupied";
@@ -19,6 +20,7 @@ async fn a_press_chooses_a_folder_and_its_chevron_opens_it(_cx: &mut TestAppCont
 
     picker.click("Press the row", "folder-0");
     assert_eq!(picker.chosen().as_deref(), Some("Music"));
+    assert_eq!(picker.marks("Music"), [true]);
     assert_eq!(picker.path(), ["OneDrive"]);
 
     picker.click_for_answer("Press the chevron", "folder-open-0");
@@ -43,6 +45,7 @@ async fn two_folders_with_one_name_are_two_rows(_cx: &mut TestAppContext) {
 
     let chosen = picker.chosen_folder().map(|folder| folder.location);
     assert_eq!(chosen, Some(second.location));
+    assert_eq!(picker.marks("Music"), [false, true]);
     picker.finish();
 }
 
@@ -57,6 +60,9 @@ async fn a_new_folder_is_made_and_chosen(_cx: &mut TestAppContext) {
     picker.click_for_answer("Press Create", "folder-create");
 
     assert_eq!(picker.chosen().as_deref(), Some("b"));
+    assert_eq!(picker.marks("Music"), [false]);
+    assert_eq!(picker.marks("b"), [true]);
+    assert!(!shows(&mut picker, "Create"), "the name field left");
     assert!(!picker.is_naming());
     picker.finish();
 }
@@ -64,7 +70,7 @@ async fn a_new_folder_is_made_and_chosen(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn a_taken_name_is_said_and_keeps_the_field(_cx: &mut TestAppContext) {
     let mut picker = FolderPickerWindow::open_dropbox(vec![dropbox("M")]).await;
-    let taken = vec![Err(refusal(BridgeStorageFailure::AlreadyExists))];
+    let taken = vec![Err(storage_refusal(BridgeStorageFailure::AlreadyExists))];
     picker.fake.replies.lock().unwrap().make_dropbox_folder.set("M".into(), taken);
 
     picker.start_naming();
@@ -82,7 +88,9 @@ async fn a_taken_name_is_said_and_keeps_the_field(_cx: &mut TestAppContext) {
 async fn escape_leaves_the_name_field(_cx: &mut TestAppContext) {
     let mut picker = FolderPickerWindow::open_dropbox(vec![dropbox("Music")]).await;
     picker.start_naming();
+    assert!(shows(&mut picker, "Create"));
     picker.window.component.input("Press Escape", |window| window.shortcut("escape"));
+    assert!(!shows(&mut picker, "Create"), "the name field left");
     assert!(!picker.is_naming());
     picker.finish();
 }
@@ -91,7 +99,7 @@ async fn escape_leaves_the_name_field(_cx: &mut TestAppContext) {
 async fn a_folder_that_holds_files_is_said(_cx: &mut TestAppContext) {
     let mut picker = FolderPickerWindow::open_dropbox(vec![dropbox("Music")]).await;
     picker.click("Press the row", "folder-0");
-    let not_empty = refusal(BridgeStorageFailure::OwnLocationRequired);
+    let not_empty = storage_refusal(BridgeStorageFailure::OwnLocationRequired);
     picker.change(|browser, cx| assert!(browser.place(&not_empty, cx)));
 
     assert!(shows(&mut picker, NOT_EMPTY));
@@ -115,6 +123,33 @@ async fn a_failed_read_keeps_the_earlier_folders(_cx: &mut TestAppContext) {
     assert_eq!(picker.path(), ["OneDrive"]);
     assert!(shows(&mut picker, "Music"));
     assert!(shows(&mut picker, "Details"));
+    picker.finish();
+}
+
+#[gpui::test]
+async fn a_failed_first_read_shows_only_the_failure(_cx: &mut TestAppContext) {
+    let offline = BridgeError::diagnostic(
+        bae_gpui_bae_kit::BridgeErrorCategory::Network,
+        "The drive did not answer",
+    );
+    let mut picker = FolderPickerWindow::open_dropbox_failing(offline).await;
+
+    assert!(shows(&mut picker, "Details"));
+    assert!(!shows(&mut picker, "Choose an empty shared folder for this library."));
+    picker.finish();
+}
+
+#[gpui::test]
+async fn a_long_folder_name_keeps_to_one_line(_cx: &mut TestAppContext) {
+    let long = "A folder name too long for one line. ".repeat(6);
+    let mut picker = FolderPickerWindow::open_dropbox(vec![dropbox(&long), dropbox("Music")]).await;
+
+    let painted = picker.window.component.input.painted_texts();
+    let height = |words: &str| {
+        let (_, bounds) = painted.iter().find(|(text, _)| text == words).expect("the row paints");
+        bounds.size.height
+    };
+    assert_eq!(height(&long), height("Music"));
     picker.finish();
 }
 

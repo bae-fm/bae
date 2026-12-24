@@ -1,13 +1,11 @@
 use std::{cell::RefCell, rc::Rc};
 
-use bae_gpui_bae_kit::{
-    BridgeError, BridgeErrorCategory, BridgeSaveSyncConfig, BridgeStorageFailure,
-};
+use bae_gpui_bae_kit::{BridgeSaveSyncConfig, BridgeStorageFailure};
 use bae_gpui_bae_kit_services::S3SetupFields;
 use bae_gpui_settings_window::GpuiS3Form;
 
 use super::hosted::Hosted;
-use crate::layer_window::LayerWindow;
+use crate::{layer_window::LayerWindow, storage_fixtures::storage_refusal};
 
 /// The endpoint, region, bucket, access key ID and secret access key of a setup.
 pub(super) type Values = (Option<String>, String, String, String, String);
@@ -33,10 +31,6 @@ pub(super) fn typed() -> S3SetupFields {
     fields.access_key = "a1b2c3d4e5f6".into();
     fields.secret_key = "abcdefghijkl".into();
     fields
-}
-
-pub(super) fn refusal(failure: BridgeStorageFailure) -> BridgeError {
-    BridgeError::diagnostic(BridgeErrorCategory::Storage { failure }, "The fixture refused")
 }
 
 impl S3FormWindow {
@@ -67,7 +61,7 @@ impl S3FormWindow {
     }
 
     pub(super) fn refuse(&mut self, failure: BridgeStorageFailure) {
-        let error = refusal(failure);
+        let error = storage_refusal(failure);
         self.window.component.update("Show the refusal", |hosted, _, cx| {
             hosted.view.update(cx, |form, cx| form.refuse(&error, cx));
         });

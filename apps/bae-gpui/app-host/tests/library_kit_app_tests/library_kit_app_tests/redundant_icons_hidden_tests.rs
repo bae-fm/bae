@@ -2,7 +2,7 @@ use bae_gpui_bae_kit::{BridgeCurrentTrackState, BridgeTrackRating};
 use bae_gpui_fake_core::FakeBridgeHost;
 use gpui::{div, px, IntoElement, ParentElement, Styled, TestAppContext};
 
-use super::{album_row, read_in_order, track, Asked};
+use super::{album_row, track, Asked};
 use crate::{
     stage::{close, stage},
     FakeApp,
@@ -23,7 +23,8 @@ async fn playing_glyph(_cx: &mut TestAppContext) {
 
     window.activate_accessibility();
     app.cx.run_until_parked();
-    let images = read_in_order(&mut window)
+    let images = window
+        .read_aria()
         .into_iter()
         .filter(|node| node["role"] == "Image")
         .map(|node| node["label"].clone())

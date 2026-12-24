@@ -1,15 +1,8 @@
 use bae_gpui_bae_kit::BridgeStorageFailure;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
-use serde_json::Value;
 
 use super::s3_form_window::{typed, S3FormWindow};
-
-/// The role, name and value of each node the screen reader reads, in order.
-fn read(form: &mut S3FormWindow) -> Vec<Value> {
-    let nodes = form.window.component.input.read_in_order();
-    nodes.into_iter().map(|mut node| node["aria"].take()).collect()
-}
 
 async fn reads_each_field(refused: bool) {
     let mut form = S3FormWindow::open(typed()).await;
@@ -22,7 +15,7 @@ async fn reads_each_field(refused: bool) {
         |input| input.activate_accessibility(),
     );
 
-    let read = read(&mut form);
+    let read = form.window.component.input.read_aria();
     let fields: Vec<_> = read
         .iter()
         .filter(|node| node["role"] == "TextInput" || node["role"] == "PasswordInput")

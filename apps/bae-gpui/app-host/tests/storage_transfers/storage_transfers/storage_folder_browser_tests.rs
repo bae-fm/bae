@@ -1,8 +1,8 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeCloudProvider, BridgeDropboxLocation, BridgeError, BridgeErrorCategory,
-    BridgeStorageFailure, BridgeStorageFolder, BridgeStorageLocation,
+    BridgeCloudProvider, BridgeDropboxLocation, BridgeError, BridgeStorageFailure,
+    BridgeStorageFolder, BridgeStorageLocation,
 };
 use bae_gpui_bae_kit_services::{StorageFolderBrowser, StorageFolderProvider, StorageFolderWork};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -13,7 +13,7 @@ use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Entity, TestAppContext};
 
-use crate::test_strings::english;
+use crate::{storage_fixtures::storage_refusal, test_strings::english};
 
 struct BrowserTest {
     browser: Entity<StorageFolderBrowser>,
@@ -101,10 +101,6 @@ fn folder(name: &str) -> BridgeStorageFolder {
     }
 }
 
-fn storage_failure(failure: BridgeStorageFailure) -> BridgeError {
-    BridgeError::diagnostic(BridgeErrorCategory::Storage { failure }, "The fixture refused")
-}
-
 #[gpui::test]
 fn names_each_call(cx: &mut TestAppContext) {
     let test = BrowserTest::new(cx);
@@ -135,7 +131,7 @@ fn taken_name_is_said(cx: &mut TestAppContext) {
     let test = BrowserTest::new(cx);
     let existing = folder("Music");
     test.folders(vec![existing.clone()]);
-    test.making("Music", Err(storage_failure(BridgeStorageFailure::AlreadyExists)));
+    test.making("Music", Err(storage_refusal(BridgeStorageFailure::AlreadyExists)));
     test.sign_in(cx);
 
     test.create_folder(" Music ", cx);
@@ -175,14 +171,14 @@ fn not_empty_folder_is_named(cx: &mut TestAppContext) {
     test.sign_in(cx);
     test.browser.update(cx, |browser, cx| browser.select(music.clone(), cx));
 
-    let taken = storage_failure(BridgeStorageFailure::OwnLocationRequired);
+    let taken = storage_refusal(BridgeStorageFailure::OwnLocationRequired);
     assert!(test.browser.update(cx, |browser, cx| browser.place(&taken, cx)));
     assert_eq!(test.selected(cx), Some(music.location));
     assert_eq!(test.target(cx), None);
 
     test.browser.update(cx, |browser, cx| browser.select(other.clone(), cx));
     assert_eq!(test.target(cx), Some(other.location));
-    let refused = storage_failure(BridgeStorageFailure::Authentication);
+    let refused = storage_refusal(BridgeStorageFailure::Authentication);
     assert!(!test.browser.update(cx, |browser, cx| browser.place(&refused, cx)));
     test.wait(cx);
     test.check("Refuse a folder that holds other files");

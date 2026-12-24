@@ -17,7 +17,7 @@ use bae_gpui_bae_kit_views::{
     GpuiButton, GpuiNotice, GpuiRow, NoticeHeading, NoticeLook, NoticeRow, Presentations, RowPress,
     RowPressKind, ROW_HEIGHT,
 };
-use bae_gpui_components::{BoxRow, FieldRowLabel, GpuiBox, GpuiFieldRow, GpuiTextField};
+use bae_gpui_components::{BoxRow, FieldRowLabel, GpuiBox, GpuiFieldRow, GpuiTextField, LineCut};
 use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, InputKind, TextEditor};
 use gpui::{
     div, uniform_list, AnyElement, App, Context, ElementId, Entity, FocusHandle, Focusable,
@@ -249,6 +249,7 @@ impl GpuiFolderPicker {
         let open_focus = opens.then(|| kept_focus(id("folder-open-focus"), window, cx));
         let strings = self.strings.read(cx);
         let mut row = GpuiRow::new(folder.name.clone());
+        row.label_cut = Some(LineCut::FileName.overflow());
         row.selected = selected;
         row.corners = GpuiBox::corners(index == 0, last);
         let (browser, chosen) = (self.browser.clone(), folder.clone());
@@ -266,7 +267,7 @@ impl GpuiFolderPicker {
             let chevron = GpuiButton {
                 kind: ButtonKind::Icon(direction.forward_symbol()),
                 size: ButtonSize::Small,
-                tone: ButtonTone::Neutral,
+                tone: if selected { ButtonTone::OnSelection } else { ButtonTone::Neutral },
                 ..Default::default()
             }
             .element(
@@ -295,8 +296,7 @@ impl GpuiFolderPicker {
         theme: GpuiTheme,
         cx: &mut Context<Self>,
     ) -> BoxRow {
-        let can_create = !naming.name.read(cx).text().trim().is_empty()
-            && self.browser.read(cx).working().is_none();
+        let can_create = self.browser.read(cx).can_create_folder(naming.name.read(cx).text());
         let field = GpuiTextField { label: None, editor: naming.name.clone(), note: None }
             .element(None, direction, theme, cx);
         let picker = cx.entity().downgrade();
@@ -380,8 +380,8 @@ impl Render for GpuiFolderPicker {
         let theme = self.theme.read(cx).theme();
         let notices = self.notices(theme, cx);
         let browser = self.browser.read(cx);
-        // Nothing shows before the provider's first list.
-        let Some(listing) = browser.listing() else { return div() };
+        // Before the provider's first list, only what stopped it shows.
+        let Some(listing) = browser.listing() else { return div().w_full().children(notices) };
         let (path, count) = (listing.path.clone(), listing.folders.len());
         let dropbox = matches!(browser.provider(), StorageFolderProvider::Dropbox);
         let strings = self.strings.read(cx);

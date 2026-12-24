@@ -9,7 +9,7 @@ use gpui::{
 };
 use serde_json::Value;
 
-use super::{album_row, read_in_order, track, Asked};
+use super::{album_row, track, Asked};
 use crate::{
     stage::{close, stage},
     FakeApp,
@@ -40,7 +40,7 @@ async fn glyphs_have_their_own_boxes(_cx: &mut TestAppContext) {
 
     window.activate_accessibility();
     app.cx.run_until_parked();
-    let read = read_in_order(&mut window);
+    let read = window.read_aria();
     let boxes = window.painted_elements();
     let glyphs =
         [("Play", "Button"), ("Now playing", "Image"), ("Pause", "Button")].map(|(name, role)| {
@@ -162,7 +162,8 @@ fn move_pointer(app: &FakeApp, window: &mut HarnessWindow, over: bool) {
 
 /// The role and name of each glyph a screen reader reads.
 fn glyphs(window: &mut HarnessWindow) -> Vec<(Value, Value)> {
-    read_in_order(window)
+    window
+        .read_aria()
         .into_iter()
         .filter(|node| node["role"] == "Button" || node["role"] == "Image")
         .map(|node| (node["role"].clone(), node["label"].clone()))

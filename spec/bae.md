@@ -6496,11 +6496,12 @@ clicking the row chooses the folder, and the chevron opens it. VoiceOver reads
 each folder as a button with the folder's name. Pressing the button chooses
 the folder, and the *Open folder* action opens it. On Windows and Linux the folder
 is a button that chooses it, and on OneDrive its chevron is a second button, *Open
-folder*. A long list of folders scrolls inside the picker. *New folder…*
-shows a name field, and *Create* adds the new folder to the list and chooses
-it. When a folder there already has the name, the picker refuses it, leaving the
-list as it was, and shows a notice with no background: *That name is taken*,
-with *Choose another name.* under it. Set up
+folder*. There a folder's name keeps to one line, and a name too long for it is
+cut in the middle. A long list of folders scrolls inside the picker. *New
+folder…* shows a name field, and *Create* adds the new folder to the list and
+chooses it. When a folder there already has the name, the picker refuses it,
+leaving the list as it was, and shows a notice with no background: *That name is
+taken*, with *Choose another name.* under it. Set up
 needs a chosen folder, and checks it first: a folder holding anything returns to
 the list, saying the folder isn't empty and to choose an empty one or make a new
 one, and that folder isn't set up until another

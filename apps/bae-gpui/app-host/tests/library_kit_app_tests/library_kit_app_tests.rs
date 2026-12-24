@@ -5,12 +5,10 @@ mod track_lead_box_tests;
 use std::rc::Rc;
 
 use bae_gpui_album_tracks::{GpuiTrackRow, TrackLeadActions};
-use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{BridgeCurrentTrackState, BridgeDurationClock, BridgeTrackRating};
 use bae_gpui_bae_kit_store::Track;
 use bae_gpui_bae_kit_views::focus;
 use gpui::{px, AnyElement, App, Window};
-use serde_json::Value;
 
 use crate::{
     stage::{theme, Asked},
@@ -57,9 +55,4 @@ fn album_row(
         window,
         cx,
     )
-}
-
-/// The `aria` of each node a screen reader reads, in order.
-fn read_in_order(window: &mut HarnessWindow) -> Vec<Value> {
-    window.read_in_order().into_iter().map(|mut node| node["aria"].take()).collect()
 }

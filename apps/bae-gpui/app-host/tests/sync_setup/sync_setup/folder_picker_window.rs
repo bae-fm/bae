@@ -1,11 +1,12 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeCloudProvider, BridgeDropboxLocation, BridgeError, BridgeErrorCategory,
-    BridgeStorageFailure, BridgeStorageFolder, BridgeStorageLocation,
+    BridgeCloudProvider, BridgeDropboxLocation, BridgeError, BridgeStorageFolder,
+    BridgeStorageLocation,
 };
 use bae_gpui_bae_kit_services::StorageFolderBrowser;
 use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeSync};
 use bae_gpui_services::cloud_sync_setup::CloudSyncSetup;
 use bae_gpui_settings_window::GpuiFolderPicker;
@@ -38,10 +39,6 @@ pub(super) fn one_drive(name: &str) -> BridgeStorageFolder {
     }
 }
 
-pub(super) fn refusal(failure: BridgeStorageFailure) -> BridgeError {
-    BridgeError::diagnostic(BridgeErrorCategory::Storage { failure }, "The fixture refused")
-}
-
 /// The picker over its window, signed in and showing the provider's first folders.
 pub(super) struct FolderPickerWindow {
     pub window: LayerWindow<Hosted<GpuiFolderPicker>>,
@@ -53,6 +50,14 @@ impl FolderPickerWindow {
     pub(super) async fn open_dropbox(folders: Vec<BridgeStorageFolder>) -> Self {
         Self::open(BridgeCloudProvider::Dropbox, |fake| {
             fake.replies.lock().unwrap().dropbox_folders.set((), vec![Ok(folders)]);
+        })
+        .await
+    }
+
+    /// Dropbox's picker, whose first list fails.
+    pub(super) async fn open_dropbox_failing(error: BridgeError) -> Self {
+        Self::open(BridgeCloudProvider::Dropbox, |fake| {
+            fake.replies.lock().unwrap().dropbox_folders.set((), vec![Err(error)]);
         })
         .await
     }
@@ -155,6 +160,15 @@ impl FolderPickerWindow {
 
     pub(super) fn words(&mut self) -> Vec<String> {
         self.window.component.input.painted_words()
+    }
+
+    /// Each time the window paints `words`, from the top, whether it paints them as selected.
+    pub(super) fn marks(&mut self, words: &str) -> Vec<bool> {
+        let painted = self.window.component.input.painted_semantics().into_iter();
+        painted
+            .filter(|(said, _)| said.role == Role::Text && said.label.as_deref() == Some(words))
+            .map(|(said, _)| said.selected == Some(true))
+            .collect()
     }
 
     pub(super) fn finish(self) {

@@ -89,6 +89,11 @@ impl HarnessWindow {
         read
     }
 
+    /// The `aria` of each node a screen reader reads, in order.
+    pub fn read_aria(&mut self) -> Vec<Value> {
+        self.read_in_order().into_iter().map(|mut node| node["aria"].take()).collect()
+    }
+
     /// What the window's alert says, while one is open. The window's accessibility tree is
     /// active.
     pub fn alert_message(&mut self) -> Option<String> {

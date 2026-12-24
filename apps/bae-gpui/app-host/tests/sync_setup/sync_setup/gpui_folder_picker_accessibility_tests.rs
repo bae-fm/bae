@@ -12,12 +12,6 @@ fn activate(picker: &mut FolderPickerWindow) {
     );
 }
 
-/// The role, name, value and selection of each node the screen reader reads, in order.
-fn read(picker: &mut FolderPickerWindow) -> Vec<Value> {
-    let nodes = picker.window.component.input.read_in_order();
-    nodes.into_iter().map(|mut node| node["aria"].take()).collect()
-}
-
 /// The words the screen reader says of each node that has any.
 fn words(read: &[Value]) -> Vec<&str> {
     read.iter()
@@ -36,7 +30,7 @@ async fn reads_heading_before_folder_rows(_cx: &mut TestAppContext) {
     picker.change(|browser, cx| browser.select(dropbox("Music"), cx));
     activate(&mut picker);
 
-    let read = read(&mut picker);
+    let read = picker.window.component.input.read_aria();
     let heading = "Choose an empty shared folder for this library.";
     assert_eq!(words(&read), [heading, "Music"], "{read:?}");
     picker.finish();
@@ -47,7 +41,7 @@ async fn reads_the_message_of_an_empty_list(_cx: &mut TestAppContext) {
     let mut picker = FolderPickerWindow::open_dropbox(Vec::new()).await;
     activate(&mut picker);
 
-    let read = read(&mut picker);
+    let read = picker.window.component.input.read_aria();
     let heading = "Choose an empty shared folder for this library.";
     assert_eq!(words(&read), [heading, "No shared folders yet"], "{read:?}");
     picker.finish();
@@ -59,14 +53,14 @@ async fn choosing_and_opening_the_folder(_cx: &mut TestAppContext) {
     let inside = one_drive("Music").location;
     picker.fake.replies.lock().unwrap().onedrive_folders.set(inside, vec![Ok(Vec::new())]);
     activate(&mut picker);
-    let tree = read(&mut picker);
+    let tree = picker.window.component.input.read_aria();
     assert_eq!(buttons(&tree), ["Music", "Open folder"], "{tree:?}");
 
     picker.window.component.input("Choose Music", |window| {
         window.screen_reader_click("Button", "Music");
     });
     assert_eq!(picker.chosen().as_deref(), Some("Music"));
-    let tree = read(&mut picker);
+    let tree = picker.window.component.input.read_aria();
     let music = tree.iter().find(|node| node["label"] == "Music" && node["role"] == "Button");
     assert_eq!(music.expect("the folder is a button")["selected"], true, "{tree:?}");
 

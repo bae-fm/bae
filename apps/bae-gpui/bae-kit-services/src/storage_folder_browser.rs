@@ -203,12 +203,17 @@ impl StorageFolderBrowser {
         );
     }
 
+    /// Whether a folder named `name` can be made now: the name says something, and no call runs.
+    pub fn can_create_folder(&self, name: &str) -> bool {
+        !name.trim().is_empty() && self.task.is_none()
+    }
+
     pub fn create_folder(&mut self, name: &str, cx: &mut Context<Self>) {
         let Some(listing) = &self.listing else { return };
-        let name = name.trim();
-        if name.is_empty() || self.task.is_some() {
+        if !self.can_create_folder(name) {
             return;
         }
+        let name = name.trim();
         let parent = match &self.operations.provider {
             StorageFolderProvider::Dropbox => None,
             StorageFolderProvider::OneDrive { .. } => listing.path.last().cloned(),

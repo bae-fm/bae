@@ -48,6 +48,8 @@ pub enum ButtonTone {
     Inherited,
     Destructive,
     Neutral,
+    /// The ink of what stands on the selection's fill.
+    OnSelection,
     Muted,
 }
 
@@ -109,6 +111,7 @@ impl GpuiButton {
             ButtonTone::Inherited => color,
             ButtonTone::Destructive => theme.color(GpuiThemeColor::DANGER),
             ButtonTone::Neutral => primary_text,
+            ButtonTone::OnSelection => theme.color(GpuiThemeColor::ON_FILL),
             ButtonTone::Muted if self.stage => theme.color(GpuiThemeColor::ON_FILL_SECONDARY),
             ButtonTone::Muted => secondary_text,
         };

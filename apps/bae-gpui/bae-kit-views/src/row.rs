@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
 };
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, Corners, ElementId, FocusHandle, IntoElement,
-    ParentElement, Pixels, Role, SharedString, StatefulInteractiveElement, Styled,
+    ParentElement, Pixels, Role, SharedString, StatefulInteractiveElement, Styled, TextOverflow,
 };
 
 /// The height of a row in a settings box: size-row in the design system.
@@ -49,6 +49,9 @@ pub struct RowPress {
 /// controls. Inside a settings box the row is one line of the box.
 pub struct GpuiRow {
     pub label: SharedString,
+    /// Keeps the name to one line, and says where it is cut when it doesn't fit. Without it the
+    /// name wraps.
+    pub label_cut: Option<TextOverflow>,
     /// What leads the row, such as a person's picture.
     pub lead: Option<AnyElement>,
     /// The info button and its tip beside the name.
@@ -111,6 +114,7 @@ impl GpuiRow {
     pub fn new(label: impl Into<SharedString>) -> Self {
         Self {
             label: label.into(),
+            label_cut: None,
             lead: None,
             info: None,
             value: None,
@@ -170,6 +174,9 @@ impl GpuiRow {
                 name_style
                     .styled_div(true)
                     .min_w_0()
+                    .when_some(self.label_cut, |name, cut| {
+                        name.overflow_hidden().whitespace_nowrap().text_overflow(cut)
+                    })
                     .text_color(name_color)
                     .child(shot_text(self.label, cx)),
             )
