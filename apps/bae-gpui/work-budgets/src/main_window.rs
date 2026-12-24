@@ -190,3 +190,48 @@ pub fn close_document_in_main_window() -> WorkBudget {
     WorkBudget::discrete("close_document_in_main_window")
         .allow_draws(3, "GPUI draws the press, the release and the closed viewer")
 }
+
+/// A press on *Search* in the View menu, which gives the search field the keys.
+pub fn focus_search_from_view_menu() -> WorkBudget {
+    WorkBudget::discrete("focus_search_from_view_menu").allow_draws(
+        3,
+        "GPUI draws the press, the release that closes the menu and the field taking the keys",
+    )
+}
+
+/// A press on the search field.
+pub fn focus_search_by_click() -> WorkBudget {
+    WorkBudget::discrete("focus_search_by_click")
+}
+
+/// `letters` typed into the search field, then core answering them.
+pub fn search_typed(letters: usize) -> WorkBudget {
+    WorkBudget::discrete("search_typed").allow_draws(
+        letters + 2,
+        "GPUI draws the turn from the pointer to the keys at the first key, each typed \
+         letter and the card with core's answer",
+    )
+}
+
+/// A press on an album or a track of the search's results, which opens it in the grid.
+pub fn open_search_album() -> WorkBudget {
+    WorkBudget::discrete("open_search_album").allow_draws(
+        38,
+        "the press, core's reads and the album page, within the grid's limit for an opening at \
+         60 Hz",
+    )
+}
+
+/// A press on an artist, composer or work of the search's results, which opens its page.
+pub fn open_search_page() -> WorkBudget {
+    WorkBudget::discrete("open_search_page").allow_draws(
+        6,
+        "GPUI draws the turn from the keys to the pointer, the press, the release, the empty \
+         page, what core answers and Back's title",
+    )
+}
+
+/// A press or a turn of the wheel outside the search's results, which hides them.
+pub fn dismiss_search() -> WorkBudget {
+    WorkBudget::discrete("dismiss_search")
+}

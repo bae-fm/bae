@@ -5,6 +5,7 @@ mod app_stage;
 mod document_focus_tests;
 mod drop_tests;
 mod go_to_now_playing_tests;
+mod library_search;
 mod library_section_switch_tests;
 mod library_side_pane_spring_tests;
 mod library_side_pane_tests;

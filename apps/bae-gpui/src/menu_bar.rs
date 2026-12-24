@@ -322,6 +322,11 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
         open.clone()(id, window, cx);
     }
 
+    /// Where each menu's title is painted. A press on one leaves the keys where they are.
+    pub(crate) fn titles(&self) -> Vec<AnchorBounds> {
+        self.anchors.to_vec()
+    }
+
     /// Open `menu` under its title, with the highlight on its first line when a key opened it.
     fn open(&mut self, menu: Menu, by_key: bool, window: &mut Window, cx: &mut Context<Self>) {
         let entries = self.entries(menu, window, cx);

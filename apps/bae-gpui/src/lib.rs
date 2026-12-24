@@ -28,6 +28,7 @@ mod open_library_menu;
 pub mod private_directory;
 mod release_stamps;
 mod restore_choice;
+mod search_card;
 mod section_tabs;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 mod session_unlock;
@@ -58,6 +59,7 @@ pub use main_window_layout::{GpuiMainWindowLayout, MainWindowLayoutState, MainWi
 pub use menu_bar::{CommandState, GpuiMenuBar, GpuiMenuBarContainer};
 pub use menu_command::{EditCommand, MenuCommand};
 pub use menu_handlers::MenuHandlers;
+pub use search_card::{search_card_face, search_card_no_matches, search_card_results};
 pub use section_tabs::GpuiSectionTabs;
 pub use title_bar::{GpuiTitleBar, TitleBarParts};
 pub use transfer_line::{GpuiTransferLine, TransferLineKind};

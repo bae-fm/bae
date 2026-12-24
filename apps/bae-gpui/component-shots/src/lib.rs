@@ -254,6 +254,7 @@ mod gpui_save_panel_format;
 #[cfg(target_os = "linux")]
 mod gpui_scan_code;
 #[cfg(target_os = "linux")]
+mod gpui_search_card;
 mod gpui_search_section;
 #[cfg(target_os = "linux")]
 mod gpui_search_source_line;
@@ -586,6 +587,7 @@ mod scenes {
             &super::gpui_s3_key_fields::SCENES,
             &super::gpui_invite_fields::SCENES,
             &super::gpui_scan_code::SCENES,
+            &super::gpui_search_card::SCENES,
             &super::gpui_search_section::SCENES,
             &super::gpui_side_pause::SCENES,
             &super::gpui_site_links::SCENES,

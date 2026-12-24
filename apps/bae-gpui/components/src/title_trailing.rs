@@ -21,6 +21,8 @@ pub struct SearchFieldPlace {
     pub top: Pixels,
     pub width: Pixels,
     pub height: Pixels,
+    /// How far the title bar that holds the field ends below the window's top.
+    pub bar_bottom: Pixels,
 }
 
 /// The search field and the controls after it, at the end of the room they are given. The
@@ -94,6 +96,7 @@ impl Element for TitleTrailing {
             top: field.top(),
             width: field.size.width,
             height: field.size.height,
+            bar_bottom: bounds.bottom(),
         }));
         self.controls.prepaint_at(point(controls_left, middle(controls.height)), window, cx);
         search

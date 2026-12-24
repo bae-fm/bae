@@ -61,6 +61,8 @@ impl<H: LibrarySessionHandle, I: ImageCore> TitleBarParts<H, I> {
 pub struct GpuiTitleBar<I: ImageCore> {
     tabs: Entity<GpuiSectionTabs>,
     search: Entity<GpuiSearchField>,
+    /// The reads that the field's search runs in.
+    projections: Entity<LibraryProjectionStore>,
     activity: Entity<GpuiActivityButton>,
     avatar: Entity<GpuiAvatarButton<I>>,
     theme: Entity<GpuiWindowTheme>,
@@ -98,6 +100,7 @@ impl<I: ImageCore> GpuiTitleBar<I> {
             GpuiSearchField::new(kind, options, String::new(), theme, direction, window, cx)
         });
         let typed = projections.clone();
+        let cleared = projections.clone();
         let search_events =
             window.subscribe(&search, cx, move |_, event, window, cx| match event {
                 SearchEvent::Edited(text) => {
@@ -125,6 +128,7 @@ impl<I: ImageCore> GpuiTitleBar<I> {
         Self {
             tabs,
             search,
+            projections: cleared,
             activity,
             avatar,
             theme,
@@ -139,6 +143,18 @@ impl<I: ImageCore> GpuiTitleBar<I> {
     pub fn focus_search(&self, window: &mut Window, cx: &mut App) {
         let focus = self.search.read(cx).editor().focus_handle(cx);
         window.focus(&focus, cx);
+    }
+
+    /// Empties the search field and ends its search.
+    pub fn clear_search(&self, window: &mut Window, cx: &mut App) {
+        let editor = self.search.read(cx).editor().clone();
+        editor.update(cx, |editor, cx| editor.set_text(String::new(), window, cx));
+        self.projections.update(cx, |projections, cx| drop(projections.deactivate_search(cx)));
+    }
+
+    /// The search field, whose Escape and focus the search's results follow.
+    pub(crate) fn search_field(&self) -> &Entity<GpuiSearchField> {
+        &self.search
     }
 
     /// Where the bar last drew its search field, which the search's results stand under.

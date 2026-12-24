@@ -937,6 +937,10 @@ non_owner_types = [
     # the window's entities and actions. Each points at what the window keeps, and ends none of it.
     "bae_gpui::title_bar::TitleBarParts",
     "bae_gpui::avatar_button::PersonParts",
+    # What library search's card and its list of results are started with: the open library's
+    # stores, and the window's entities and focus. Each points at what the window keeps, and
+    # ends none of it.
+    "bae_gpui::search_card::SearchCardParts",
 ]
 
 # Values an owner makes for its caller's one operation, view or read and
@@ -2126,6 +2130,10 @@ task_types = [
 ]
 # A window builds its title bar once, over the open library's stores.
 "apps/bae-gpui/src/title_bar.rs" = ["GpuiTitleBar::new"]
+# A window builds its search card once, and the card builds its list of results each time it
+# shows.
+"apps/bae-gpui/src/search_card.rs" = ["GpuiSearchCard::new", "GpuiSearchCard::show"]
+"apps/bae-gpui/src/search_card/results.rs" = ["SearchResultsCard::new"]
 # The open library's main window: its parts, the person menu's sheets and the release editor
 # that its album page opens.
 "apps/bae-gpui/src/app_service/main_window.rs" = ["AppService::main_window"]

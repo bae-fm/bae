@@ -349,8 +349,12 @@ around it. In both cases Tab, Return and Escape go on working.
 
 Outside an editor, slash focuses Library search when the Library has the
 keyboard. An outside click dismisses a menu and stops there. An outside click
-dismisses the search results and reaches the clicked control. Desktop
-shortcuts preserve text selection, AltGr input and system window shortcuts.
+dismisses the search results and reaches the clicked control. A turn of the
+wheel outside the search results hides them and leaves the focus in the field.
+On Windows and Linux, a press on a menu of the window's menu bar leaves the
+search results and the focus as they are, so that an *Edit* command reaches the
+search field. Desktop shortcuts preserve text selection, AltGr input and system
+window shortcuts.
 
 The Windows and Linux app shows a menu bar in the window under the caption:
 *bae*, *File*, *Edit*, *View*, *Playback*, *Window* and *Help*. F10 opens the
@@ -793,9 +797,14 @@ or goes leaves its width alone.
 On macOS, Windows and Linux the main window opens with no field holding the
 keyboard. The title bar's search field takes it when the person chooses *Search*
 in the View menu or clicks the field. Escape takes it out. Its results show in a
-card under the field, and a result opens in the Library: an album or a track
-opens in the album grid, and a person or a work opens its page in place, with
-Back. Search never switches the Library to the artists or composers view.
+card under the field as the answer for the field's text arrives. Escape, in the
+field or in the card, hides the card and keeps the text, and the card shows again
+when the field takes the keyboard back. A result opens in the Library: an album
+or a track opens in the album grid, and a person or a work opens its page in
+place, with Back. Choosing a result empties the field and takes the keyboard out
+of it. On Windows and Linux, Return on a focused result chooses it. Search never
+switches the Library to the artists or composers view. A search that fails says
+why in an alert, *Search failed:* before the reason.
 
 On Android, the library offers Search, Activity (§6.4), and a menu named
 *More options* for screen readers. The menu offers *Sort by* (the fields, the
@@ -10468,6 +10477,16 @@ takes two. A click that opens a work's page takes five: the press, the release,
 the empty card, the work and Back's title. Back from a work's page takes four,
 *Retry* on a work whose read failed takes four, and a choice of *Credits* in a
 recording's menu takes three.
+
+The GPUI library search tests open the main window over the fake core and
+search from the title bar's field. A click in the field, and a press or a turn
+of the wheel outside the results, each take at most two draws, and a choice of
+*Search* in the View menu takes three. A typed query takes a draw for each
+letter, one for core's answer, and one more as the first key after a click
+turns the window from the pointer to the keys. A click that opens an album or
+reveals a track stays within the grid's limit for an opening, and a click that
+opens an artist's, composer's or work's page takes six, one of which turns the
+window back to the pointer.
 
 An ordinary input test locates controls by their identities and measured
 bounds. It finishes counting before it activates accessibility and draws the

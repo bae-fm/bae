@@ -1,6 +1,6 @@
 use std::sync::{Arc, Mutex, Weak};
 
-use bae_gpui_bae_kit::{BridgeLibrarySearchSnapshot, BridgeSearchResults};
+use bae_gpui_bae_kit::{BridgeError, BridgeLibrarySearchSnapshot, BridgeSearchResults};
 use bae_gpui_bae_kit_services::LibrarySearch;
 use bae_gpui_bae_kit_store::{PulledSubscription, PulledValues};
 
@@ -25,6 +25,15 @@ impl FakeSearch {
         self.reads.lock().unwrap().retain(|read| {
             let Some(read) = read.upgrade() else { return false };
             read.owe(Ok(answer.clone()));
+            true
+        });
+    }
+
+    /// Fail each open search read with `error`.
+    pub fn fail(&self, error: BridgeError) {
+        self.reads.lock().unwrap().retain(|read| {
+            let Some(read) = read.upgrade() else { return false };
+            read.owe(Err(error.clone()));
             true
         });
     }

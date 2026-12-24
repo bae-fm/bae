@@ -3,13 +3,18 @@ use bae_gpui_bae_kit::{
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon},
 };
-use gpui::{AnyElement, App, FontWeight, IntoElement, Pixels};
+use gpui::{AnyElement, App, FontWeight, IntoElement, Pixels, SharedString};
 
 use crate::{control::symbol, shot_elements::labelled_image};
 
 pub struct Heart;
 
 impl Heart {
+    /// What a screen reader says of a filled heart.
+    pub fn words(strings: &Strings) -> SharedString {
+        text!(strings, Localizable, "Hearted").into_owned().into()
+    }
+
     pub fn element(
         on: bool,
         size: Pixels,
@@ -21,7 +26,7 @@ impl Heart {
         if on {
             labelled_image(
                 "heart",
-                text!(strings, Localizable, "Hearted").into(),
+                Self::words(strings),
                 symbol("favorite.svg", icon.symbol_size(), theme.accent()),
                 cx,
             )

@@ -329,6 +329,12 @@ impl Presentations {
         self.open.iter().any(|presented| matches!(presented.face, Face::Sheet(_) | Face::Alert(_)))
     }
 
+    /// Whether a menu or popover is open over the window, which a press outside it closes
+    /// and does nothing else with.
+    pub fn is_transient_open(&self) -> bool {
+        self.open.iter().any(Presented::transient)
+    }
+
     /// The open menu of an entry, for a caller that shows it new lines.
     pub fn menu(&self, id: PresentationId) -> Option<Entity<GpuiMenu>> {
         self.open.iter().find(|presented| presented.id == id).and_then(|presented| match &presented

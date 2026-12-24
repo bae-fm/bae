@@ -59,7 +59,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 drop(root.update(cx, |root, cx| root.rename_library(window, cx)));
             });
         let bar = self.menu_bar_over(services, handlers, self.presentations.clone(), window, cx);
-        main.update(cx, |main, _| main.set_menu_bar(bar.clone()));
+        main.update(cx, |main, cx| main.set_menu_bar(bar.clone(), cx));
         let menu_keys = Box::new(move |root: Div, window: &Window| {
             GpuiMenuBarContainer::listen(&bar, root, window)
         });

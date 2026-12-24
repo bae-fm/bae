@@ -1,5 +1,5 @@
 use bae_gpui_bae_kit::{
-    bridge_words::BridgeText,
+    bridge_words::{BridgeText, StarsNumber},
     strings::Strings,
     text,
     text_direction::TextDirection,
@@ -16,7 +16,7 @@ use bae_gpui_bae_kit_views::{
     control::Control,
     raised_shadow,
     shot_elements::{labelled_text, shot_selected},
-    ButtonAction, ButtonSize, Heart, Stars, WindowAction,
+    spoken_row_name, ButtonAction, ButtonSize, Heart, Stars, WindowAction,
 };
 use bae_gpui_components::{Artwork, ArtworkMask, GpuiIconButton, GpuiPersonTag, IconButtonLook};
 use gpui::{
@@ -194,6 +194,23 @@ impl GpuiTrackRow {
             picked: false,
             rating: track.rating,
         }
+    }
+
+    /// The row's name for a screen reader that reads it as one control: its title,
+    /// the line under it, its length and its rating.
+    pub fn spoken_name(&self, strings: &Strings) -> SharedString {
+        let rating = match self.rating {
+            BridgeTrackRating::Stars { mine: Some(mine) } => {
+                Some(Stars::words(StarsNumber::number(&mine), strings))
+            }
+            BridgeTrackRating::Heart { hearted: true } => Some(Heart::words(strings)),
+            BridgeTrackRating::Hidden
+            | BridgeTrackRating::Stars { mine: None }
+            | BridgeTrackRating::Heart { hearted: false } => None,
+        };
+        let words =
+            [Some(&self.title), self.subtitle.as_ref(), Some(&self.duration), rating.as_ref()];
+        spoken_row_name(words, strings)
     }
 
     /// The row, with its cover and person's picture loaded from the library's

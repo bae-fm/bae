@@ -6,7 +6,9 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeStars,
 };
-use gpui::{div, px, svg, AnyElement, App, Div, ParentElement, Pixels, Rgba, Styled, Svg};
+use gpui::{
+    div, px, svg, AnyElement, App, Div, ParentElement, Pixels, Rgba, SharedString, Styled, Svg,
+};
 
 use crate::shot_elements::labelled_image;
 
@@ -23,6 +25,15 @@ impl Stars {
         side * 5. + ThemeSpace::LINE * 4.
     }
 
+    /// What a screen reader says of a rating of `rating` stars.
+    pub fn words(rating: u8, strings: &Strings) -> SharedString {
+        if rating == 0 {
+            text!(strings, Localizable, "Not rated").into_owned().into()
+        } else {
+            text!(strings, Localizable, "%lld of 5 stars", rating).into_owned().into()
+        }
+    }
+
     pub fn element(
         self,
         side: Pixels,
@@ -37,11 +48,7 @@ impl Stars {
         }
         .as_ref()
         .map_or(0, StarsNumber::number);
-        let label = if rating == 0 {
-            text!(strings, Localizable, "Not rated")
-        } else {
-            text!(strings, Localizable, "%lld of 5 stars", rating)
-        };
+        let label = Self::words(rating, strings);
         let row = direction.row(div()).items_center().gap(ThemeSpace::LINE);
         let graphic = match self {
             Self::Scale(_) => {
@@ -58,7 +65,7 @@ impl Stars {
                     .child(star(true, side, theme.accent()))
             }
         };
-        labelled_image("rating", label.into(), graphic, cx)
+        labelled_image("rating", label, graphic, cx)
     }
 }
 

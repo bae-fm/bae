@@ -43,6 +43,7 @@ use crate::{
     menu_bar::GpuiMenuBarContainer,
     menu_command::MenuCommand,
     menu_handlers::MenuHandlers,
+    search_card::{GpuiSearchCard, SearchPick},
     title_bar::GpuiTitleBar,
 };
 use playback_messages::PlaybackMessages;
@@ -78,6 +79,8 @@ pub(crate) struct MainWindowViews<H: DesktopServices + LibraryCalls + ImageCore>
     theme: Entity<GpuiWindowTheme>,
     stack: Entity<Presentations>,
     title_bar: GpuiTitleBar<H>,
+    /// Library search's results, under the title bar's field.
+    search: Entity<GpuiSearchCard<H>>,
     library: AnyView,
     playback_bar: AnyView,
     side_pane: MakeSidePane,
@@ -106,6 +109,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> MainWindowViews<H> {
         theme: Entity<GpuiWindowTheme>,
         stack: Entity<Presentations>,
         title_bar: GpuiTitleBar<H>,
+        search: Entity<GpuiSearchCard<H>>,
         library: AnyView,
         playback_bar: AnyView,
         side_pane: MakeSidePane,
@@ -129,6 +133,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> MainWindowViews<H> {
             theme,
             stack,
             title_bar,
+            search,
             library,
             playback_bar,
             side_pane,
@@ -184,6 +189,10 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiMainWindow<H> {
         let preview = views.playback_store.read(cx).preview().clone();
         cx.observe_in(&preview, window, |main, _, window, cx| main.follow_preview(window, cx))
             .detach();
+        cx.subscribe_in(&views.search, window, |main, _, pick, window, cx| {
+            main.open_result(pick, window, cx)
+        })
+        .detach();
         let audio = views.audio.clone();
         cx.on_release(move |_, _| audio.preview_stop()).detach();
         let messages = PlaybackMessages::new(&views, window, cx);
@@ -205,7 +214,13 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiMainWindow<H> {
     }
 
     /// Show `bar` under the title bar.
-    pub(crate) fn set_menu_bar(&mut self, bar: Entity<GpuiMenuBarContainer<H>>) {
+    pub(crate) fn set_menu_bar(
+        &mut self,
+        bar: Entity<GpuiMenuBarContainer<H>>,
+        cx: &mut Context<Self>,
+    ) {
+        let titles = bar.read(cx).titles();
+        self.views.search.update(cx, |search, _| search.leave_menu_titles(titles));
         self.menu_bar = Some(bar);
     }
 
@@ -270,6 +285,12 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiMainWindow<H> {
             cx,
         );
         self.document = Some((document, viewer));
+    }
+
+    /// Open the search result the person chose, with the search field emptied.
+    fn open_result(&mut self, pick: &SearchPick, window: &mut Window, cx: &mut Context<Self>) {
+        self.views.title_bar.clear_search(window, cx);
+        pick.open(&self.views.ui, cx);
     }
 
     /// Open the folder panel that the UI store asks for.
@@ -405,6 +426,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> Render for GpuiMainWindow<H>
                 );
             })
             .child(layout)
+            .child(self.views.search.clone())
             .child(self.views.preview.clone())
     }
 }

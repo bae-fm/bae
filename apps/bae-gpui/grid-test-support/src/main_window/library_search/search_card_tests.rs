@@ -1,0 +1,169 @@
+//! Spec, §2.1 and §1.1: what hides the search's card, what a track in it does beside opening,
+//! what a failed search says, and what a screen reader reads of it.
+
+use std::num::NonZeroU32;
+
+use bae_gpui_app_host::FakeApp;
+use bae_gpui_bae_kit::{BridgeError, BridgeTrackList};
+use bae_gpui_work_budgets::{
+    dismiss_search, focus_search_by_click, open_search_album, search_typed,
+};
+use gpui::{point, px, Modifiers, MouseButton, Pixels, Point, TestAppContext};
+
+use super::{
+    album, answer_album_page, draws, field_text, focus_field, open, pause_typing, search, searches,
+    shows_open_album, track, type_and_answer, Found,
+};
+use crate::main_window::app_stage::{at, called, click, paints, FIRST_ALBUM};
+
+const QUERY: &str = "Album 40";
+const ROW: &str = "search-album-album-40";
+
+/// A place in the grid that the card does not cover.
+const IN_GRID: Point<Pixels> = point(px(200.), px(420.));
+
+fn album_found() -> Found {
+    Found { albums: vec![album(40)], ..Found::default() }
+}
+
+#[gpui::test]
+async fn escape_hides_the_card_and_focus_shows_it_again(_cx: &mut TestAppContext) {
+    let mut app = open(|_| {}).await;
+    let field = at(&mut app, "Search");
+    search(&mut app, QUERY, album_found().results());
+    app.counted(dismiss_search(), |app| app.window.shortcut("escape"));
+    assert!(!draws(&mut app, ROW));
+    assert_eq!(field_text(&mut app), QUERY, "the field keeps its text");
+    app.counted(focus_search_by_click(), |app| click(&mut app.window, field));
+    assert!(draws(&mut app, ROW));
+    assert_eq!(searches(&app), [QUERY], "the card shows with no new read");
+    app.finish();
+}
+
+#[gpui::test]
+async fn press_on_an_album_outside_hides_the_card_and_opens_it(_cx: &mut TestAppContext) {
+    let mut app = open(|_| {}).await;
+    let tile = at(&mut app, FIRST_ALBUM);
+    search(&mut app, QUERY, album_found().results());
+    app.counted(open_search_album(), |app| {
+        click(&mut app.window, tile);
+        answer_album_page(app, 1, None);
+    });
+    assert!(!draws(&mut app, ROW));
+    assert!(shows_open_album(&mut app, FIRST_ALBUM));
+    app.finish();
+}
+
+#[gpui::test]
+async fn wheel_outside_scrolls_the_grid_and_leaves_the_keys(_cx: &mut TestAppContext) {
+    let mut app = open(|_| {}).await;
+    let before = at(&mut app, FIRST_ALBUM).y;
+    search(&mut app, QUERY, album_found().results());
+    app.counted(dismiss_search(), |app| app.window.wheel(IN_GRID, point(0., -2.)));
+    assert!(!draws(&mut app, ROW));
+    assert!(at(&mut app, FIRST_ALBUM).y < before, "the grid scrolled");
+    let next = "Album 400";
+    type_and_answer(&mut app, "0", next, 2, album_found().results());
+    app.settle().unwrap();
+    assert_eq!(searches(&app), [QUERY, next], "the field kept the keys");
+    app.finish();
+}
+
+/// Where the middle of the control `id` is.
+fn middle(app: &mut FakeApp, id: &'static str) -> Point<Pixels> {
+    app.window
+        .visual
+        .debug_bounds(id)
+        .unwrap_or_else(|| panic!("the window draws no {id}"))
+        .center()
+}
+
+fn right_click(app: &mut FakeApp, position: Point<Pixels>) {
+    let visual = &mut app.window.visual;
+    visual.simulate_mouse_down(position, MouseButton::Right, Modifiers::none());
+    visual.simulate_mouse_up(position, MouseButton::Right, Modifiers::none());
+    app.settle().unwrap();
+}
+
+#[gpui::test]
+async fn press_outside_a_tracks_menu_closes_the_menu_alone(_cx: &mut TestAppContext) {
+    let mut app = open(|_| {}).await;
+    search(&mut app, QUERY, Found { tracks: vec![track(40, 1)], ..Found::default() }.results());
+    let row = middle(&mut app, "search-track-track-40-1-1");
+    right_click(&mut app, row);
+    assert!(paints(&mut app, "Play next"));
+    app.counted(dismiss_search(), |app| click(&mut app.window, IN_GRID));
+    assert!(!paints(&mut app, "Play next"), "the menu closed");
+    assert!(draws(&mut app, "search-track-track-40-1-1"), "the card stays");
+    app.finish();
+}
+
+#[gpui::test]
+async fn ctrl_and_shift_pick_tracks_that_the_menu_acts_on(_cx: &mut TestAppContext) {
+    let picked = ["track-40-1-1", "track-40-1-2", "track-40-1-3"];
+    let mut app = open(|library| {
+        library.track_lists.range = Some(Ok(picked.map(String::from).to_vec()));
+        library.queue_add = Some(Ok(NonZeroU32::new(3)));
+    })
+    .await;
+    let tracks = vec![track(40, 1), track(40, 2), track(40, 3)];
+    search(&mut app, QUERY, Found { tracks, ..Found::default() }.results());
+    let first = middle(&mut app, "search-track-track-40-1-1");
+    let last = middle(&mut app, "search-track-track-40-1-3");
+    app.window.visual.simulate_click(first, Modifiers::control());
+    app.window.visual.simulate_click(last, Modifiers::shift());
+    app.settle().unwrap();
+    assert!(draws(&mut app, "search-track-track-40-1-3"), "a pick opens no result");
+    right_click(&mut app, last);
+    assert!(paints(&mut app, "Play 3 tracks"));
+    let queue = at(&mut app, "Add to queue");
+    click(&mut app.window, queue);
+    app.settle().unwrap();
+    let added = called(&app, "add_picked_to_queue");
+    let list = BridgeTrackList::Search { query: QUERY.into() };
+    assert_eq!(added, [format!("{list:?}, {picked:?}")]);
+    assert_eq!(searches(&app), [QUERY]);
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_failed_search_says_why_once_and_shows_no_card(_cx: &mut TestAppContext) {
+    let mut app = open(|_| {}).await;
+    focus_field(&mut app);
+    app.counted(search_typed(QUERY.len()), |app| {
+        app.window.type_text(QUERY);
+        pause_typing(app);
+        app.host.opened_library().search().fail(BridgeError::internal("The index is unreadable"));
+    });
+    let alerts = |app: &mut FakeApp| {
+        app.window.visual.update(|window, _| window.refresh());
+        app.settle().unwrap();
+        let painted = app.window.painted_elements().into_iter();
+        painted.filter(|(_, said, _)| said.starts_with("Search failed:")).count()
+    };
+    assert_eq!(alerts(&mut app), 1);
+    assert!(!paints(&mut app, "No matches") && !draws(&mut app, ROW));
+    let ok = at(&mut app, "OK");
+    click(&mut app.window, ok);
+    app.settle().unwrap();
+    assert_eq!(alerts(&mut app), 0, "the alert does not come back");
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_screen_reader_reads_the_card_after_the_window(_cx: &mut TestAppContext) {
+    let mut app = open(|_| {}).await;
+    search(&mut app, QUERY, Found { tracks: vec![track(40, 1)], ..Found::default() }.results());
+    app.window.activate_accessibility();
+    app.settle().unwrap();
+    let read = app.window.read_aria();
+    let named = |role: &str, label: &str| {
+        let found = read.iter().position(|node| node["role"] == role && node["label"] == label);
+        found.unwrap_or_else(|| panic!("no {role} {label}: {read:#?}"))
+    };
+    let track = named("Button", "Album 40 Track 1-01, Mara Quill, Album 40, 3:00");
+    let tab = named("Tab", "Library");
+    let heading = named("Heading", "Tracks");
+    assert!(tab < heading && heading < track, "{tab} {heading} {track}");
+    app.finish();
+}

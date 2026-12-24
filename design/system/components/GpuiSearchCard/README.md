@@ -4,6 +4,4 @@ The results panel lines up with the search field’s right edge, to the left of 
 
 See `MacSearchCard` for the component’s props and states.
 
-## App counterpart
-
-The Windows and Linux app has none yet.
+**In the code:** Windows and Linux: `GpuiSearchCard` (`apps/bae-gpui/src/search_card.rs`), placed over `GpuiMainWindow`.

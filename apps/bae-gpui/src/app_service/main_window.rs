@@ -40,6 +40,7 @@ use crate::{
     activity::ActivityParts,
     avatar_button::PersonParts,
     gpui_main_window::{GpuiMainWindow, MainWindowHost, MainWindowViews},
+    search_card::{GpuiSearchCard, SearchCardParts},
     title_bar::{GpuiTitleBar, TitleBarParts},
 };
 
@@ -460,7 +461,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
             GpuiTitleBar::new(
                 TitleBarParts::new(
                     ui.clone(),
-                    projections,
+                    projections.clone(),
                     library.clone(),
                     host.root_focus.clone(),
                     activity,
@@ -470,6 +471,18 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
                 window,
                 cx,
             )
+        };
+
+        let search = {
+            let parts = SearchCardParts::new(
+                projections,
+                track_actions.clone(),
+                images.clone(),
+                title_bar.search_field().clone(),
+                title_bar.search_place(),
+                host.root_focus.clone(),
+            );
+            cx.new(|cx| GpuiSearchCard::new(parts, window, cx))
         };
 
         let navigation = NowPlayingNavigationAction::new(
@@ -484,6 +497,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
             theme,
             stack,
             title_bar,
+            search,
             library_view.into(),
             playback_bar.into(),
             make_side_pane,
