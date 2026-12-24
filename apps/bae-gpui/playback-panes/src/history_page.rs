@@ -21,7 +21,7 @@ use bae_gpui_bae_kit_services::{
     LibraryCalls, LibrarySessionHandle, ListAnchor,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, view_work_counter::ViewWorkCounter, GpuiMenuItem, MenuEntry,
+    control::Control, resize_run, view_work_counter::ViewWorkCounter, GpuiMenuItem, MenuEntry,
     VisiblePositions, WindowAction,
 };
 use bae_gpui_components::{GpuiContentUnavailable, GpuiInlineMenu};
@@ -155,12 +155,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let anchor = list.anchor_position();
         let replacing = list.replacement_error().is_some();
         let failure = list.replacement_error().or_else(|| list.read_error()).cloned();
-        let old = self.scroll.item_count();
-        if items > old {
-            self.scroll.splice(old..old, items - old);
-        } else if items < old {
-            self.scroll.splice(items..old, 0);
-        }
+        resize_run(&self.scroll, 0..self.scroll.item_count(), items);
         if let Some((position, offset)) = anchor {
             self.scroll.scroll_to(ListOffset { item_ix: position + 1, offset_in_item: -offset });
         }

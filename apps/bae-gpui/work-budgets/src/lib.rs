@@ -632,12 +632,14 @@ pub fn import_list_press(interaction: &'static str) -> WorkBudget {
 }
 
 /// A change to the folders of the import list, which its count and its rows each answer. A
-/// change that moves the rows in view, or how many fit, is read a second time for them.
+/// change that moves the rows in view, or how many fit, is read a second time for them, and one
+/// that moves the release on top is answered with where that release sits now.
 #[cfg(debug_assertions)]
 pub fn import_list_delivery() -> WorkBudget {
     WorkBudget::discrete("import_list_delivery").allow_draws(
-        3,
-        "GPUI draws the new count, the new rows and the rows read for the rows then in view",
+        4,
+        "GPUI draws the new count, the new rows, the release on top back in its place and the \
+         rows read for the rows then in view",
     )
 }
 

@@ -95,7 +95,6 @@ impl Render for ImportListSplit {
         let outset = -(grip_width + ThemeSpace::HAIRLINE) / 2.;
         let grip = div()
             .id("import-split-grip")
-            .debug_selector(|| "import-split-grip".into())
             .absolute()
             .top_0()
             .bottom_0()

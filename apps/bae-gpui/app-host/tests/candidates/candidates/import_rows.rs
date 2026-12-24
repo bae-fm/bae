@@ -187,9 +187,7 @@ impl ImportRows {
 
     /// The accessibility nodes with `role`, in reading order, by their names.
     pub(super) fn names(&mut self, role: &str) -> Vec<String> {
-        let nodes = self.input.read_in_order();
-        let named = nodes.iter().filter(|node| node["aria"]["role"] == role);
-        named.map(|node| node["aria"]["label"].as_str().unwrap_or_default().to_owned()).collect()
+        names(&mut self.input, role)
     }
 
     pub(super) fn finish(mut self) {
@@ -302,4 +300,11 @@ pub(super) fn prefilled_row() -> BridgeTriageRow {
         reading: BridgeTriageReading::Prefilled { album: album("Album Title Twelve") },
         ..folder_row("/library/tagged")
     }
+}
+
+/// The accessibility nodes of `window` with `role`, in reading order, by their names.
+pub(super) fn names(window: &mut HarnessWindow, role: &str) -> Vec<String> {
+    let nodes = window.read_in_order();
+    let named = nodes.iter().filter(|node| node["aria"]["role"] == role);
+    named.map(|node| node["aria"]["label"].as_str().unwrap_or_default().to_owned()).collect()
 }

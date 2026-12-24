@@ -6,10 +6,10 @@ use bae_gpui_bae_kit::{
     BridgeImportListView, BridgeNarrowedCount,
 };
 use bae_gpui_bae_kit_services::{
-    ImportErrorReporter, ImportKeys, ImportListHandle, ListAnchor, PaginatedList,
+    ImportErrorReporter, ImportKeys, ImportListHandle, ListReadFailed, PaginatedList,
 };
 use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription, SubscriptionEnd, UnansweredCount};
-use gpui::{App, AppContext, Context, Entity, Pixels, Task};
+use gpui::{App, AppContext, Context, Entity, EventEmitter, Pixels, Task};
 
 use crate::{
     import_selection::ImportSelection,
@@ -20,11 +20,21 @@ use crate::{
 
 pub type ImportRows = PaginatedList<BridgeImportListItem, String, BridgeImportListCount>;
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct ImportListPlace {
     pub candidate_key: Option<Vec<u8>>,
     pub position: usize,
     pub offset: Pixels,
+}
+
+/// Where the list's table is to scroll, said once for each list that opens at a place or reveals
+/// a release.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ImportListScroll {
+    /// Put the row the list opens at on top.
+    Opening(ImportListPlace),
+    /// Show the revealed release's row, at this position, in the middle.
+    Reveal(usize),
 }
 
 #[derive(Clone)]
@@ -35,6 +45,8 @@ enum Reveal {
 
 struct Opening {
     request: BridgeImportListRequest,
+    /// The person's place when the change began.
+    from: ImportListPlace,
     place: ImportListPlace,
     scroll: bool,
     leave: ImportKeys,
@@ -51,6 +63,7 @@ struct ViewChange {
 
 impl ViewChange {
     async fn opening(self, list: &ImportListHandle) -> Result<Option<Opening>, BridgeError> {
+        let from = self.place.clone();
         let mut place = self.place;
         let mut scroll = self.before.is_none();
         let mut leave = Vec::new();
@@ -99,7 +112,7 @@ impl ViewChange {
                 }
             }
         }
-        Ok(Some(Opening { request, place, scroll, leave, reveal: reveal_key }))
+        Ok(Some(Opening { request, from, place, scroll, leave, reveal: reveal_key }))
     }
 }
 
@@ -126,7 +139,6 @@ pub struct ImportListSlot {
     /// The request the rows' reads ask for, which is ahead of `shown` until they answer.
     reading: Option<BridgeImportListRequest>,
     place: ImportListPlace,
-    opening: Option<ImportListPlace>,
     reveal: Option<Reveal>,
     transition: Option<Task<()>>,
     saving: Option<Task<()>>,
@@ -137,6 +149,8 @@ pub struct ImportListSlot {
     summary_read: ScreenSubscription,
     filters_read: ScreenSubscription,
 }
+
+impl EventEmitter<ImportListScroll> for ImportListSlot {}
 
 impl ImportListSlot {
     pub fn new(
@@ -160,29 +174,36 @@ impl ImportListSlot {
                 report_cancel(error)
             })
         });
-        let slot = cx.new(|_| Self {
-            handle,
-            import_store,
-            ui,
-            selection,
-            preferences,
-            order,
-            count,
-            report,
-            on_cancel_error,
-            folds,
-            active: false,
-            rows: rows.clone(),
-            shown: None,
-            reading: None,
-            place: at(0),
-            opening: None,
-            reveal: None,
-            transition: None,
-            saving: None,
-            failure: None,
-            summary_read: ScreenSubscription::default(),
-            filters_read: ScreenSubscription::default(),
+        let slot = cx.new(|cx| {
+            // A read that fails after the list's first answers.
+            cx.subscribe(&rows, |slot: &mut Self, _, failure: &ListReadFailed, cx| {
+                slot.failed(failure.0.clone(), cx);
+                cx.notify();
+            })
+            .detach();
+            Self {
+                handle,
+                import_store,
+                ui,
+                selection,
+                preferences,
+                order,
+                count,
+                report,
+                on_cancel_error,
+                folds,
+                active: false,
+                rows: rows.clone(),
+                shown: None,
+                reading: None,
+                place: at(0),
+                reveal: None,
+                transition: None,
+                saving: None,
+                failure: None,
+                summary_read: ScreenSubscription::default(),
+                filters_read: ScreenSubscription::default(),
+            }
         });
         (slot, rows)
     }
@@ -214,8 +235,26 @@ impl ImportListSlot {
         &self.place
     }
 
-    pub fn take_opening(&mut self) -> Option<ImportListPlace> {
-        self.opening.take()
+    /// Read where the release of the person's place sits now in the list the rows show, as rows
+    /// that came or went above it move it. `None` when the place names no release, or while the
+    /// rows still answer an earlier request. The read answers `None` when the list no longer
+    /// shows the release or the read failed, which the slot reports.
+    pub fn position_of_place(&mut self, cx: &mut Context<Self>) -> Option<Task<Option<usize>>> {
+        let key = self.place.candidate_key.clone()?;
+        let request = self.reading.clone().filter(|_| self.rows.read(cx).has_requested_window())?;
+        let read = (self.handle.candidate_position)(request, key);
+        let mut command = self.count.command();
+        Some(cx.spawn(async move |slot, cx| {
+            let answer = command.run(read).await;
+            match answer.and_then(|found| found.map(position).transpose()) {
+                Ok(found) => found,
+                Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => None,
+                Err(error) => {
+                    drop(slot.update(cx, |slot, cx| (slot.report)(error, cx)));
+                    None
+                }
+            }
+        }))
     }
 
     pub fn report_viewport(
@@ -229,14 +268,7 @@ impl ImportListSlot {
         }
         self.place = place;
         if self.shown.is_some() && self.reading == self.shown {
-            self.rows.update(cx, |list, _| {
-                let anchor = list.row(range.start).map(|row| ListAnchor {
-                    id: stable_key(row),
-                    position: range.start,
-                    offset: self.place.offset,
-                });
-                list.set_visible(range, anchor);
-            });
+            self.rows.update(cx, |list, _| list.set_visible(range, None));
         }
     }
 
@@ -253,7 +285,6 @@ impl ImportListSlot {
     pub fn suspend(&mut self, cx: &mut Context<Self>) -> Vec<SubscriptionEnd> {
         self.active = false;
         self.reveal = None;
-        self.opening = None;
         self.transition = None;
         self.shown = None;
         self.reading = None;
@@ -434,17 +465,9 @@ impl ImportListSlot {
         cx: &mut Context<Self>,
     ) -> impl Future<Output = ()> + use<> {
         let queries = (self.handle.queries)(opening.request.clone());
-        let anchor = self.shown.as_ref().filter(|_| !opening.scroll).and_then(|_| {
-            let row = self.rows.read(cx).row(self.place.position)?;
-            Some(ListAnchor {
-                id: stable_key(row),
-                position: self.place.position,
-                offset: self.place.offset,
-            })
-        });
         self.reading = Some(opening.request.clone());
         self.rows.update(cx, |list, cx| {
-            list.replace_at(queries, opening.place.position, anchor, cx);
+            list.replace_at(queries, opening.place.position, None, cx);
             list.wait_for_answers()
         })
     }
@@ -452,8 +475,10 @@ impl ImportListSlot {
     fn answered(&mut self, opening: Opening, cx: &mut Context<Self>) {
         let revealing = opening.reveal.is_some();
         let rows = self.rows.read(cx);
-        let error = rows.initial_error().or(rows.read_error()).cloned();
-        let ready = rows.has_requested_window() && rows.count().is_some();
+        // A failure after the list's first answers was heard as it happened.
+        let error = rows.initial_error().cloned();
+        let ready =
+            rows.read_error().is_none() && rows.has_requested_window() && rows.count().is_some();
         match error {
             Some(error) => self.transition_ended(revealing, Some(error), cx),
             None if ready => self.publish(opening, cx),
@@ -481,8 +506,15 @@ impl ImportListSlot {
             self.ui.update(cx, |ui, cx| ui.set_import_filters(filters, cx));
             self.folds = opening.request.folds.clone();
         }
-        self.opening = opening.scroll.then(|| opening.place.clone());
-        self.place = opening.place;
+        // A person who scrolled while the list was read keeps their place.
+        if opening.scroll || self.place == opening.from {
+            self.place = opening.place.clone();
+        }
+        if revealed {
+            cx.emit(ImportListScroll::Reveal(opening.place.position));
+        } else if opening.scroll {
+            cx.emit(ImportListScroll::Opening(opening.place));
+        }
         self.shown = Some(opening.request);
         self.transition_ended(revealed, None, cx);
         if !revealed && self.reveal.is_some() {

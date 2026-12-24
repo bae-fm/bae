@@ -5,7 +5,7 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 use bae_gpui_app_host::{import_fixtures::request, stage, test_strings::english, FakeApp};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    theme::GpuiWindowTheme, BridgeFolderReleaseDecisionKey, BridgeImportGroupHeader,
+    theme::GpuiWindowTheme, BridgeError, BridgeFolderReleaseDecisionKey, BridgeImportGroupHeader,
     BridgeImportGroupMember, BridgeImportListCount, BridgeImportListItem, BridgeImportQueueSummary,
     BridgeSelectionSummary, BridgeTriageGroup, BridgeTriageRow, BridgeTriageTabCounts,
 };
@@ -33,7 +33,7 @@ use gpui::{
     ScrollDelta, ScrollEvent, Styled, WindowId,
 };
 
-use super::import_rows::{actions, folder_row, Asked};
+use super::import_rows::{actions, folder_row, names, Asked};
 
 pub(super) const WIDTH: f32 = 420.;
 pub(super) const HEIGHT: f32 = 600.;
@@ -137,6 +137,8 @@ pub(super) struct TableStage {
     environment: ImportListRowEnvironment<FakeImages>,
     actions: ImportListEntryActions,
     asked: Asked,
+    /// The failed reads that the slot reported.
+    pub(super) reported: Rc<RefCell<Vec<BridgeError>>>,
     table: Rc<RefCell<Option<Table>>>,
     _directory: tempfile::TempDir,
 }
@@ -166,6 +168,8 @@ impl TableStage {
         let directory = tempfile::tempdir().unwrap();
         let preferences = BrowseSortPreferences::new(directory.path());
         let images = ImageStore::new(Arc::new(FakeImages::new(line)), app.cx.executor());
+        let reported: Rc<RefCell<Vec<BridgeError>>> = Rc::default();
+        let reports = reported.clone();
         let (slot, rows, environment) = app.cx.update(|cx| {
             let alert = cx.new(AppErrorAlert::new);
             let ui = cx.new(|cx| UiStore::new(alert, cx));
@@ -184,7 +188,7 @@ impl TableStage {
                 preferences.clone(),
                 preferences.import_order().unwrap(),
                 count,
-                Rc::new(|_, _| {}),
+                Rc::new(move |error, _| reports.borrow_mut().push(error)),
                 |error| panic!("{error}"),
                 cx,
             );
@@ -211,6 +215,7 @@ impl TableStage {
             environment,
             actions,
             asked,
+            reported,
             table,
             _directory: directory,
         };
@@ -315,9 +320,7 @@ impl TableStage {
 
     /// The accessibility nodes with `role`, in reading order, by their names.
     pub(super) fn names(&mut self, role: &str) -> Vec<String> {
-        let nodes = self.window.read_in_order();
-        let named = nodes.iter().filter(|node| node["aria"]["role"] == role);
-        named.map(|node| node["aria"]["label"].as_str().unwrap_or_default().to_owned()).collect()
+        names(&mut self.window, role)
     }
 
     pub(super) fn click_at(&mut self, at: Point<Pixels>) {
@@ -337,6 +340,7 @@ impl TableStage {
     }
 
     pub(super) fn finish(mut self) {
+        assert_eq!(*self.reported.borrow(), []);
         self.unmount();
         self.window.visual.update(|window, _| window.remove_window());
         let ends = self.slot.update(&mut self.app.cx, |slot, cx| slot.suspend(cx));

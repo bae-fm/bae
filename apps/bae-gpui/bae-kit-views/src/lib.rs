@@ -76,7 +76,7 @@ pub use fast_value_glide::{playback_fill, GlideFrames};
 pub use heart::Heart;
 pub use help_tag::GpuiHelpTag;
 pub use item::GpuiItem;
-pub use list_splice::splice_changed;
+pub use list_splice::{resize_run, splice_changed};
 pub use logo::Logo;
 pub use logo_motion::LogoPose;
 pub use measured_leaf::leaf;

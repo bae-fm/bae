@@ -9,6 +9,8 @@ use gpui::{
     MouseButton, ParentElement, Pixels, Render, Styled, TestAppContext, Window,
 };
 
+use super::table_stage;
+
 const PANE_FLOOR: f32 = 489.;
 
 struct ListSide;
@@ -69,12 +71,7 @@ fn widths(split: &mut LayerWindow<Around>) -> (Pixels, Pixels) {
 /// How often each side rendered since the count was last taken.
 fn renders(split: &mut LayerWindow<Around>) -> (usize, usize) {
     let work = split.component.app.take_work();
-    let of = |side: &str| {
-        let views = work.values().flat_map(|window| &window.renders);
-        let named = views.filter(|(name, _)| name.ends_with(side));
-        named.flat_map(|(_, instances)| instances.values()).sum()
-    };
-    (of("ListSide"), of("PaneSide"))
+    (table_stage::renders(&work, "ListSide"), table_stage::renders(&work, "PaneSide"))
 }
 
 #[gpui::test]

@@ -98,8 +98,9 @@ pub struct FakeImportList {
     line: OwedAnswers,
     fixtures: FakeImportListFixtures,
     progress: RefCell<Weak<FakeStream<BridgeImportFastValueChange>>>,
-    /// The page each request answers from since [`Self::deliver`], by the request's words.
-    delivered: Arc<Mutex<HashMap<String, Window>>>,
+    /// What each request answers from since [`Self::deliver`] or [`Self::fail`], by the
+    /// request's words.
+    delivered: Arc<Mutex<HashMap<String, Result<Window, BridgeError>>>>,
     changes: Changes,
 }
 
@@ -141,7 +142,16 @@ impl FakeImportList {
 
     /// The list under `request` is `page` now, which its open reads answer again with.
     pub fn deliver(&self, request: &BridgeImportListRequest, page: FakeImportListPage) {
-        self.delivered.lock().unwrap().insert(format!("{request:?}"), window(page));
+        self.answer_from(request, Ok(window(page)));
+    }
+
+    /// The list under `request` fails to read now, as its open reads answer.
+    pub fn fail(&self, request: &BridgeImportListRequest, error: BridgeError) {
+        self.answer_from(request, Err(error));
+    }
+
+    fn answer_from(&self, request: &BridgeImportListRequest, answer: Result<Window, BridgeError>) {
+        self.delivered.lock().unwrap().insert(format!("{request:?}"), answer);
         self.changes.changed();
     }
 
@@ -151,6 +161,7 @@ impl FakeImportList {
         let filters = self.clone();
         let selection = self.clone();
         let progress = self.clone();
+        let positions = self.clone();
         ImportListHandle {
             queries: Box::new(move |request| list.queries(request)),
             summary: Box::new(move || {
@@ -170,7 +181,9 @@ impl FakeImportList {
             selection: Box::new(move || selection.selection()),
             view_change: command!(self.call, change, "view_change", (before, after, keys)),
             reveal_candidate: command!(self.call, reveal, "reveal_candidate", (request, key)),
-            candidate_position: command!(self.call, position, "candidate_position", (request, key)),
+            candidate_position: Box::new(move |request, key| {
+                positions.candidate_position(request, key)
+            }),
             first_identifying_candidate: command!(
                 self.call, identifying, "first_identifying_candidate", order => order
             ),
@@ -260,14 +273,50 @@ impl FakeImportList {
         }
     }
 
-    fn queries(&self, request: BridgeImportListRequest) -> ImportListQueries {
-        let fixture = self.fixtures.pages.first("subscribe_list_view", &request).map(window);
-        let key = format!("{request:?}");
-        let (delivered, asked) = (self.delivered.clone(), key.clone());
-        let current = move || match delivered.lock().unwrap().get(&asked) {
-            Some(window) => Ok(window.clone()),
+    /// The answer the test set, or else where `key`'s release sits in the page the list under
+    /// `request` answers from.
+    fn candidate_position(
+        &self,
+        request: BridgeImportListRequest,
+        key: Vec<u8>,
+    ) -> ImportAnswer<Option<u64>> {
+        let page = self.page(&request);
+        let asked = (request, key);
+        if self.fixtures.position.get("candidate_position", &asked).is_ok() {
+            return self.call("candidate_position", &asked, &self.fixtures.position);
+        }
+        let (line, arguments) = (self.line.clone(), format!("{asked:?}"));
+        Box::pin(async move {
+            let answer = page().map(|(rows, _)| {
+                let at = rows.iter().position(|row| match row {
+                    BridgeImportListItem::Candidate { row, .. } => row.candidate_key == asked.1,
+                    BridgeImportListItem::Invalid { invalid_candidate, .. } => {
+                        invalid_candidate.candidate_key == asked.1
+                    }
+                    BridgeImportListItem::GroupHeader { .. } => false,
+                });
+                at.map(|at| at as u64)
+            });
+            line.call("candidate_position", &arguments, || answer).await
+        })
+    }
+
+    /// What the list under `request` answers from, as it is when asked.
+    fn page(
+        &self,
+        request: &BridgeImportListRequest,
+    ) -> impl Fn() -> Result<Window, BridgeError> + Clone {
+        let fixture = self.fixtures.pages.first("subscribe_list_view", request).map(window);
+        let (delivered, asked) = (self.delivered.clone(), format!("{request:?}"));
+        move || match delivered.lock().unwrap().get(&asked) {
+            Some(answer) => answer.clone(),
             None => fixture.clone(),
-        };
+        }
+    }
+
+    fn queries(&self, request: BridgeImportListRequest) -> ImportListQueries {
+        let key = format!("{request:?}");
+        let current = self.page(&request);
         let counted = current.clone();
         live_list_reads(
             &self.line,

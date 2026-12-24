@@ -2653,10 +2653,9 @@ view, or its top while no selected row is shown. Changing the order keeps the
 release on top where it is and every selected row, and the list draws the rows
 in the old order until the rows in the new order arrive. Selecting rows moves
 the list nowhere. As rows come and go, the list keeps the release on top where
-it is, its filters and folds included, unless the person scrolls first. On
-macOS a header or a broken folder on top keeps its position; on Windows and
-Linux the list keeps it where it is too (§9.2). A list that comes back into
-view, as when the person returns to Import, shows the same row on top.
+it is, its filters and folds included, unless the person scrolls first. A header
+or a broken folder on top keeps its position. A list that comes back into view,
+as when the person returns to Import, shows the same release on top.
 
 On the desktops the list stands beside the folder's pane, 420 points wide at
 first, and the person drags the divider after it between 410 and 460, never
@@ -2666,7 +2665,8 @@ keeps the list's width, down to the 410 it needs once the pane is at its least.
 Revealing a candidate (the first one still being identified, or one the person
 asks for) shows it on the tab its placement puts it on, with the filters
 cleared and its group opened, the list's other folds kept. The list then
-scrolls to it; a candidate the view no longer shows is scrolled to nowhere.
+scrolls it to the middle of the view; a candidate the view no longer shows is
+scrolled to nowhere.
 
 The folder button in the import pane says *Reveal in Finder* on macOS
 and *Show in file manager* on Windows and Linux.
@@ -8825,6 +8825,7 @@ jump requests the target's
 page and keeps that request while the target is still in range and its row
 has yet to arrive. The list keeps the top row's identity and offset when rows
 shift above it. If the row disappears, the list uses the current position.
+The import list's headers and broken folders keep their positions instead (§3.2).
 Before the artists or composers list has counted its rows, it asks for the rows
 that cover its view at the scroll it keeps, and one more. It builds only the
 rows in view, and laying a row out to measure the rows asks for no picture. On

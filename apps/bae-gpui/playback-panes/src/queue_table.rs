@@ -20,8 +20,9 @@ use bae_gpui_bae_kit_services::{
     ImageCore, ImageStore, LibraryCalls, LibrarySessionHandle, PlaybackStore,
 };
 use bae_gpui_bae_kit_views::{
-    next_frame::on_next_frame, view_work_counter::ViewWorkCounter, AnchorBounds, GpuiNotice,
-    NoticeAction, NoticeDetails, NoticeHeading, NoticeLook, VisiblePositions, WindowAction,
+    next_frame::on_next_frame, resize_run, view_work_counter::ViewWorkCounter, AnchorBounds,
+    GpuiNotice, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook, VisiblePositions,
+    WindowAction,
 };
 use bae_gpui_components::GpuiQueueInsertLine;
 use bae_gpui_library_kit::{clear_picks_while_shown, Dropped, ListedTrackActions, QueueActions};
@@ -245,11 +246,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let top = self.list.logical_scroll_top();
         let mut start = 0;
         for (old, new) in self.rows.parts().into_iter().zip(rows.parts()) {
-            if new > old {
-                self.list.splice(start + old..start + old, new - old);
-            } else if new < old {
-                self.list.splice(start + new..start + old, 0);
-            }
+            resize_run(&self.list, start..start + old, new);
             start += new;
         }
         // The list moves a top item down with rows inserted at it, and a table

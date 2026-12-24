@@ -4,6 +4,7 @@
 use gpui::{point, px, TestAppContext};
 
 use bae_gpui_import_window::ImportCandidateTableLayout;
+use bae_gpui_work_budgets::import_list_press;
 
 use super::table_stage::{fixtures, grouped, TableStage};
 
@@ -31,7 +32,9 @@ async fn a_screen_reader_hears_each_header_once(_cx: &mut TestAppContext) {
     assert_eq!(table.window.focused_aria()["label"], "Group 0");
 
     // A press on the pinned header folds its group.
-    table.click_at(point(px(100.), resting + px(2.)));
+    table.counted(import_list_press("Fold a group"), |table| {
+        table.click_at(point(px(100.), resting + px(2.)));
+    });
     assert_eq!(table.asked(), ["expand Group 0 false"]);
     table.finish();
 }
@@ -42,7 +45,9 @@ async fn a_press_on_the_header_pinned_over_its_row_folds_its_group(_cx: &mut Tes
     let resting = table.painted_at("Group 0")[0];
     table.scroll(px(4.));
 
-    table.click_at(point(px(100.), resting + px(2.)));
+    table.counted(import_list_press("Fold a group"), |table| {
+        table.click_at(point(px(100.), resting + px(2.)));
+    });
 
     assert_eq!(table.asked(), ["expand Group 0 false"]);
     table.finish();

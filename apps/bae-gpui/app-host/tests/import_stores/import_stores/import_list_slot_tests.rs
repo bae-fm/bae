@@ -1,4 +1,4 @@
-use std::rc::Rc;
+use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_bae_kit::{
     BridgeError, BridgeFolderReleaseDecisionKey, BridgeImportListCount, BridgeImportListFolds,
@@ -12,7 +12,7 @@ use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{FakeImportList, FakeImportListFixtures, FakeImportListPage, OwedAnswers};
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
-    import_list_slot::{ImportListPlace, ImportListSlot, ImportRows},
+    import_list_slot::{ImportListPlace, ImportListScroll, ImportListSlot, ImportRows},
     import_selection::ImportSelection,
     import_store::ImportStore,
     ui_store::{ImportFilters, UiStore},
@@ -76,6 +76,7 @@ pub(super) struct Test {
     selection: Entity<ImportSelection>,
     ui: Entity<UiStore>,
     preferences: BrowseSortPreferences,
+    scrolls: Rc<RefCell<Vec<ImportListScroll>>>,
     _directory: tempfile::TempDir,
 }
 
@@ -114,6 +115,14 @@ impl Test {
                 cx,
             )
         });
+        let scrolls: Rc<RefCell<Vec<ImportListScroll>>> = Rc::default();
+        let heard = scrolls.clone();
+        cx.update(|cx| {
+            cx.subscribe(&slot, move |_, scroll: &ImportListScroll, _| {
+                heard.borrow_mut().push(scroll.clone())
+            })
+            .detach()
+        });
         Self {
             line,
             count,
@@ -124,6 +133,7 @@ impl Test {
             selection,
             ui,
             preferences,
+            scrolls,
             _directory: directory,
         }
     }
@@ -236,8 +246,8 @@ fn a_view_change_opens_at_its_opening(cx: &mut TestAppContext) {
     test.slot.update(cx, |slot, cx| slot.set_filters(filters.clone(), cx));
     test.settle(cx);
     test.assert_request(&next, cx);
+    assert_eq!(test.scrolls.borrow().last(), Some(&opened(42)));
     test.slot.update(cx, |slot, cx| {
-        assert_eq!(slot.take_opening().unwrap().position, 42);
         assert_eq!(
             slot.narrowed_count(&filters, cx),
             Some(BridgeNarrowedCount { shown: 52, total: 80 })
@@ -266,11 +276,12 @@ fn sort_preference_reconfigures_and_persists(cx: &mut TestAppContext) {
     let test = Test::new(fixtures, cx);
     test.show(cx);
     test.settle(cx);
+    test.scrolls.borrow_mut().clear();
     test.slot.update(cx, |slot, cx| slot.set_order(BridgeImportListOrder::OldestFirst, cx));
     test.settle(cx);
     test.assert_request(&next, cx);
     assert_eq!(test.preferences.import_order().unwrap(), BridgeImportListOrder::OldestFirst);
-    test.slot.update(cx, |slot, _| assert!(slot.take_opening().is_none()));
+    assert_eq!(*test.scrolls.borrow(), []);
     check_work(&test.work);
 }
 
@@ -294,7 +305,7 @@ fn test_a_reveal_asked_before_the_first_list_lands_once_the_list_does(cx: &mut T
     test.slot.update(cx, |slot, cx| slot.reveal_candidate(key.clone(), cx).unwrap());
     test.settle(cx);
     test.assert_request(&next, cx);
-    test.slot.update(cx, |slot, _| assert_eq!(slot.take_opening().unwrap().position, 61));
+    assert_eq!(test.scrolls.borrow().last(), Some(&ImportListScroll::Reveal(61)));
     test.selection.read_with(cx, |selection, _| assert!(selection.keys().contains(&key)));
     check_work(&test.work);
 }
@@ -324,7 +335,7 @@ fn test_a_reveal_waits_for_the_read_that_replaced_its_own(cx: &mut TestAppContex
     test.settle(cx);
 
     test.assert_request(&next, cx);
-    test.slot.update(cx, |slot, _| assert_eq!(slot.take_opening().unwrap().position, 61));
+    assert_eq!(test.scrolls.borrow().last(), Some(&ImportListScroll::Reveal(61)));
     test.selection.read_with(cx, |selection, _| assert!(selection.keys().contains(&target)));
     check_work(&test.work);
 }
@@ -336,6 +347,12 @@ fn test_a_reveal_with_no_list_fails(cx: &mut TestAppContext) {
         .update(cx, |slot, cx| assert!(slot.reveal_candidate(b"folder-61".to_vec(), cx).is_err()));
     assert!(test.line.calls().is_empty());
     check_work(&test.work);
+}
+
+/// The list opening with the row at `position` on top.
+fn opened(position: usize) -> ImportListScroll {
+    let place = ImportListPlace { candidate_key: None, position, offset: px(0.) };
+    ImportListScroll::Opening(place)
 }
 
 fn key(offset: usize) -> Vec<u8> {
@@ -405,7 +422,7 @@ fn test_reveal_shows_the_request_core_answers(cx: &mut TestAppContext) {
     test.settle(cx);
 
     test.assert_request(&revealed, cx);
-    test.slot.update(cx, |slot, _| assert_eq!(slot.take_opening().unwrap().position, 61));
+    assert_eq!(test.scrolls.borrow().last(), Some(&ImportListScroll::Reveal(61)));
     test.rows.read_with(cx, |rows, _| {
         let Some(BridgeImportListItem::Invalid { invalid_candidate, .. }) = rows.row(61) else {
             panic!("The list shows no folder at the revealed position");
@@ -427,7 +444,7 @@ fn reveal_first_identifying_follows_cores_answer(cx: &mut TestAppContext) {
     test.settle(cx);
 
     test.assert_request(&revealed, cx);
-    test.slot.update(cx, |slot, _| assert_eq!(slot.take_opening().unwrap().position, 61));
+    assert_eq!(test.scrolls.borrow().last(), Some(&ImportListScroll::Reveal(61)));
     test.selection.read_with(cx, |selection, _| assert!(selection.keys().contains(&target)));
     test.assert_filters(&revealed, cx);
     check_work(&test.work);
@@ -454,13 +471,13 @@ fn test_reveal_of_a_candidate_the_view_no_longer_shows_goes_nowhere(cx: &mut Tes
     let mut fixtures = fixtures();
     let target = reveals(&mut fixtures, None);
     let (test, hidden, _) = showing_hidden(fixtures, cx);
-    test.slot.update(cx, |slot, _| drop(slot.take_opening()));
+    test.scrolls.borrow_mut().clear();
 
     test.slot.update(cx, |slot, cx| slot.reveal_candidate(target, cx).unwrap());
     test.settle(cx);
 
     test.assert_request(&hidden, cx);
-    test.slot.update(cx, |slot, _| assert!(slot.take_opening().is_none()));
+    assert_eq!(*test.scrolls.borrow(), []);
     check_work(&test.work);
 }
 
@@ -583,16 +600,14 @@ fn another_order_opens_nothing(cx: &mut TestAppContext) {
     test.show(cx);
     test.settle(cx);
     let place = ImportListPlace { candidate_key: None, position: 30, offset: px(4.) };
-    test.slot.update(cx, |slot, cx| {
-        assert_eq!(slot.take_opening().unwrap().position, 0);
-        slot.report_viewport(30..40, place.clone(), cx);
-    });
+    assert_eq!(test.scrolls.borrow_mut().split_off(0), [opened(0)]);
+    test.slot.update(cx, |slot, cx| slot.report_viewport(30..40, place.clone(), cx));
 
     test.slot.update(cx, |slot, cx| slot.set_order(BridgeImportListOrder::OldestFirst, cx));
     test.settle(cx);
 
     test.assert_request(&next, cx);
-    test.slot.update(cx, |slot, _| assert!(slot.take_opening().is_none()));
+    assert_eq!(*test.scrolls.borrow(), []);
     assert!(test.line.calls().iter().any(|call| {
         call.name == "subscribe_list_view"
             && call.arguments.starts_with(&format!("{next:?}"))
