@@ -17,12 +17,10 @@ async fn closed_tab_stops_are_named(_cx: &mut TestAppContext) {
     for _ in 0..12 {
         sheet.window.shortcut("tab");
         sheet.app.settle().expect("the focus moves");
-        let tree = sheet.window.tree();
-        let focused = tree["gpui_focus"].as_str().expect("a control takes the keyboard");
-        let node = &tree["nodes"][focused]["aria"];
+        let node = sheet.window.focused_aria();
         let role = node["role"].as_str().expect("a focused node has a role");
         let label = node["label"].as_str().unwrap_or_default().to_owned();
-        assert!(role.ends_with("Button") && !label.is_empty(), "{role} {label}: {tree}");
+        assert!(role.ends_with("Button") && !label.is_empty(), "{role} {label}: {node}");
         stops.push(label);
     }
 

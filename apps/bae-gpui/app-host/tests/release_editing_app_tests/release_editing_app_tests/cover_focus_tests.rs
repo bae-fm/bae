@@ -243,9 +243,8 @@ fn tab_to(sheet: &mut CoverSheet, label: &str) {
 
 /// The label of the button with the keyboard, once accessibility reads the window.
 fn focused_button(sheet: &mut CoverSheet) -> String {
-    let tree = sheet.window.tree();
-    let focused = tree["gpui_focus"].as_str().expect("a control takes the keyboard");
-    tree["nodes"][focused]["aria"]["label"].as_str().expect("a button has a label").to_owned()
+    let focused = sheet.window.focused_aria();
+    focused["label"].as_str().expect("a button has a label").to_owned()
 }
 
 /// A sheet whose read failed after its gallery arrived, with the alert of the causes open, and
