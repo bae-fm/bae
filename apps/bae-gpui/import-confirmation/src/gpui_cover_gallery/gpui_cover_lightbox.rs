@@ -67,14 +67,18 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
     }
 
     /// Close the lightbox, and put the keys on the preview's picture, or on the gallery where
-    /// there is none.
+    /// there is none. An alert that stays over the lightbox keeps them until the person answers
+    /// it.
     fn close_lightbox(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let (Some(lightbox), Some(stack)) = (self.lightbox.take(), self.stack.upgrade()) else {
             return;
         };
-        stack.update(cx, |stack, cx| stack.withdraw(lightbox, window, cx));
         let shown = self.covers.read(cx).shows_picture();
-        window.focus(if shown { &self.preview_focus.view } else { &self.focus }, cx);
+        let keys = if shown { &self.preview_focus.view } else { &self.focus };
+        stack.update(cx, |stack, cx| {
+            stack.return_keys_to(lightbox, keys);
+            stack.withdraw(lightbox, window, cx);
+        });
     }
 
     /// Show the picture `key` names, unless a save runs.

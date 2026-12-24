@@ -4,14 +4,17 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    theme::GpuiWindowTheme, BridgeCatalog, BridgeCoverImageSource, BridgeCoverImageType,
-    BridgeCoverKey, BridgeCoverLabel, BridgeCoverSelection, BridgeError, BridgeGalleryGroupKind,
-    BridgeGalleryNeighbours, BridgeGallerySource, BridgePictureName, BridgeReleaseGallery,
-    BridgeReleaseGalleryRequest, BridgeReleasePicture, BridgeReleasePictureGroup,
-    BridgeReleaseShown, BridgeRemoteCoverSelection, BridgeRemoteImageSet,
+    bridge_words::DisplayError, theme::GpuiWindowTheme, BridgeCatalog, BridgeCoverImageSource,
+    BridgeCoverImageType, BridgeCoverKey, BridgeCoverLabel, BridgeCoverSelection, BridgeError,
+    BridgeGalleryGroupKind, BridgeGalleryNeighbours, BridgeGallerySource, BridgePictureName,
+    BridgeReleaseGallery, BridgeReleaseGalleryRequest, BridgeReleasePicture,
+    BridgeReleasePictureGroup, BridgeReleaseShown, BridgeRemoteCoverSelection,
+    BridgeRemoteImageSet,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore, ImportAnswer};
 use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_bae_kit_views::Presentations;
+use bae_gpui_components::ErrorAlert;
 use bae_gpui_fake_core::{
     FakeBridgeHost, FakeDetailAnswers, FakeImages, FakePictureText, RecordedCall,
 };
@@ -147,6 +150,7 @@ pub(super) struct CoverSheet {
     pub(super) lookups: Calls,
     /// The saves that started, each still to answer.
     saves: Calls,
+    stack: Entity<Presentations>,
     alert: Entity<AppErrorAlert>,
     window_id: WindowId,
     /// Reads the text of the pictures the lightbox shows.
@@ -253,6 +257,7 @@ impl CoverSheet {
             refused_open,
             lookups,
             saves,
+            stack,
             alert,
             window_id,
             text,
@@ -426,6 +431,21 @@ impl CoverSheet {
         self.window
             .visual
             .update(|_, cx| alert.read(cx).shown(window_id).map(|shown| shown.error.line.clone()))
+    }
+
+    /// Report a failure to the app's alert, which opens over what the window shows. Answers the
+    /// view that raises it, which the test keeps while the alert is up.
+    pub(super) fn report_error(&mut self, line: &str) -> Entity<ErrorAlert> {
+        let (alert, stack, window_id) = (self.alert.clone(), self.stack.clone(), self.window_id);
+        let raises = self.window.visual.update(|window, cx| {
+            let strings = cx.new(|_| english());
+            let raises = cx.new(|cx| ErrorAlert::new(alert.clone(), stack, strings, window, cx));
+            let error = DisplayError::new(line.to_owned());
+            alert.update(cx, |alert, cx| alert.report(window_id, error, None, cx));
+            raises
+        });
+        self.app.settle().expect("the alert opens");
+        raises
     }
 
     pub(super) fn finish(self) {

@@ -281,6 +281,31 @@ async fn a_second_failed_read_closes_the_lightbox(_cx: &mut TestAppContext) {
     sheet.finish();
 }
 
+/// A read that fails under an alert that states a failure closes the lightbox and leaves the
+/// alert the keys, which go to the preview's picture once the person answers it.
+#[gpui::test]
+async fn a_read_that_fails_under_an_alert_leaves_it_the_keys(_cx: &mut TestAppContext) {
+    let [front, booklet, _] = three_pictures();
+    let mut sheet = CoverSheet::open(vec![front, booklet]).await;
+    sheet.press(cover_lightbox_open("open_with_space", 3), "space");
+    let _raises = sheet.report_error("The library's disk is full.");
+    assert!(sheet.has("alert-answer-0"));
+
+    let reads = sheet.reads.clone();
+    sheet.counted(cover_press("a_failed_read_under_the_alert"), |_| {
+        reads.fail(BridgeError::diagnostic(BridgeErrorCategory::Network, "offline"));
+    });
+    assert!(!sheet.lightbox_is_up());
+    sheet.press(cover_press("return_answers_the_alert"), "enter");
+
+    assert!(!sheet.has("alert-answer-0"));
+    assert!(!sheet.lightbox_is_up());
+    sheet.window.activate_accessibility();
+    sheet.app.settle().expect("the tree draws");
+    assert_eq!(sheet.window.focused_aria()["label"], "View in lightbox");
+    sheet.finish();
+}
+
 /// A gallery with no picture opens no lightbox.
 #[gpui::test]
 async fn a_gallery_without_pictures_opens_no_lightbox(_cx: &mut TestAppContext) {

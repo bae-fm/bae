@@ -403,6 +403,15 @@ impl Presentations {
         Some(id)
     }
 
+    /// Have the keys go to `keys` once the entry `id` closes, in place of the
+    /// control that opened it. An alert that states a failure and stays over
+    /// the entry keeps them until the person answers it.
+    pub fn return_keys_to(&mut self, id: PresentationId, keys: &FocusHandle) {
+        if let Some(presented) = self.open.iter_mut().find(|presented| presented.id == id) {
+            presented.invoker = Some(keys.clone());
+        }
+    }
+
     /// Close an entry, with the menus and popovers over it, and give the keys
     /// back to the control that opened it, or to the entry under it once that
     /// control left the window. A sheet also takes the sheets and
