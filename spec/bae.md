@@ -3649,6 +3649,8 @@ selection. On Windows and Linux, *Identify
 automatically* and *Import* do too. There, when bae cannot store that text, bae
 says why and the command does nothing. The field keeps that text, also after
 the person leaves it, and the next of these commands stores it again first.
+While *Import* or *Retry import* waits there for the field to be stored,
+another press starts no second import, and leaving the folder starts none.
 Since each edit is written as it is made,
 the pane has no reset and no undo: to start over, the person applies a source
 again (a catalog release, or the files' tags) or clears the metadata, and the

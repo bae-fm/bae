@@ -206,17 +206,18 @@ impl ImportMappingFlow {
         Self::change(services, key, ReleaseFormChange::Unlinked, committed, cx).detach();
     }
 
-    /// Makes the candidate's picture, named by its file id, its cover.
+    /// Makes the candidate's picture, named by its file id, its cover, while the caller keeps
+    /// the task.
     pub(crate) fn drop_cover<I: Importer, P: PreviewAudio>(
         key: Vec<u8>,
         file_id: String,
         services: &ImportMappingServices<I, P>,
         cx: &mut App,
-    ) {
+    ) -> Task<Option<()>> {
         let importer = services.importer.clone();
         let cover = BridgeCoverSelection::ReleaseImage { file_id };
         let command = async move { importer.set_candidate_cover(key, cover).await };
-        Self::send(services, command, could_not_change_cover, cx).detach();
+        Self::send(services, command, could_not_change_cover, cx)
     }
 
     /// What the Change cover sheet of the candidate at `key` asks of core: to look its covers up,
@@ -236,25 +237,24 @@ impl ImportMappingFlow {
         (refresh, save)
     }
 
-    /// Runs `then` once the field with the focus is stored. A refused field runs nothing.
+    /// Runs `then` once the field with the focus is stored, while the caller keeps the task.
+    /// A refused field runs nothing.
     pub(crate) fn after_commit<I: Importer, P: PreviewAudio>(
         services: &ImportMappingServices<I, P>,
         window: &Window,
         cx: &mut App,
         then: impl FnOnce(&mut Window, &mut App) + 'static,
-    ) {
+    ) -> Task<()> {
         let committed = (services.commit)(cx);
         let mut sent = services.unanswered.command();
-        window
-            .spawn(cx, async move |cx| {
-                if sent.run(await_answer(committed)).await.is_ok() {
-                    // A closed window has no pane left to act for.
-                    if let Err(closed) = cx.update(then) {
-                        tracing::debug!("No window to import in: {closed}");
-                    }
+        window.spawn(cx, async move |cx| {
+            if sent.run(await_answer(committed)).await.is_ok() {
+                // A closed window has no pane left to act for.
+                if let Err(closed) = cx.update(then) {
+                    tracing::debug!("No window to import in: {closed}");
                 }
-            })
-            .detach();
+            }
+        })
     }
 
     /// The editor's actions on the candidate at `key`.

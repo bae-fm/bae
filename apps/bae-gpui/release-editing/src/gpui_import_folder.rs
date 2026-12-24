@@ -29,7 +29,8 @@ use bae_gpui_services::{
     importer::Importer,
 };
 use gpui::{
-    AnyElement, App, AppContext, Context, Empty, Entity, IntoElement, Render, Subscription, Window,
+    AnyElement, App, AppContext, Context, Empty, Entity, IntoElement, Render, Subscription, Task,
+    Window,
 };
 
 use crate::{
@@ -122,6 +123,10 @@ struct Shown<I: Importer, S, H: ImageCore> {
     editor: Option<Entity<GpuiReleaseEditor<S, H>>>,
     /// Find online, while the candidate's pane stands on it.
     browser: Option<Entity<ImportOnlineMetadataBrowser<I, H>>>,
+    /// The import that waits for the focused field's write. Dropping it imports nothing.
+    import: Option<Task<()>>,
+    /// The write of the picture dropped on the cover.
+    cover_drop: Option<Task<Option<()>>>,
     _reads: [Subscription; 9],
 }
 
@@ -166,6 +171,13 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
 
     /// Takes the candidate the pane reads now, and turns the previous one's editor off.
     fn follow(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // Leaving the folder stops its waiting import, though its pane stays until the next
+        // folder's reads answer.
+        let mapping = &self.parts.mapping;
+        let shown = self.shown.as_mut();
+        if let Some(left) = shown.filter(|shown| !mapping.is_selected(&shown.reads.key, cx)) {
+            left.import = None;
+        }
         let next = self.parts.mapping.shown(cx);
         let Some((reads, state)) = next else {
             self.shown = None;
@@ -221,8 +233,16 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
         };
         let kept = previous.is_some();
         let actions = Actions { mapping, tracks };
-        let shown =
-            Shown { reads, state, actions, editor: previous, browser, _reads: subscriptions };
+        let shown = Shown {
+            reads,
+            state,
+            actions,
+            editor: previous,
+            browser,
+            import: None,
+            cover_drop: None,
+            _reads: subscriptions,
+        };
         self.shown = Some(shown);
         if kept {
             self.summary_changed(window, cx);
@@ -330,7 +350,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
     }
 
     /// What the editor shows, each value from its read; `None` while the candidate has no draft.
-    fn content(&self, cx: &App) -> Option<ReleaseEditorContent> {
+    fn content(&self, cx: &Context<Self>) -> Option<ReleaseEditorContent> {
         let summary = self.summary(cx)?;
         let reads = &self.shown.as_ref()?.reads;
         let sides = reads.tracks.read(cx).as_ref().map(|tracks| tracks.sides.clone());
@@ -339,7 +359,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             offers: summary.pressing_offers.clone(),
             album_artists: reads.album_artists.read(cx).clone(),
             cover: summary.cover.clone(),
-            cover_commands: self.cover_commands(&summary),
+            cover_commands: self.cover_commands(&summary, cx),
             can_identify: !self.parts.mapping.is_applying(&reads.key, cx),
             source_audio: summary.source_audio.clone(),
             records: records(&summary),
@@ -377,7 +397,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
     }
 
     /// The commit row over the draft, absent while the draft is entirely blank.
-    fn action_row(&self, cx: &App) -> ReleaseEditorActionRow {
+    fn action_row(&self, cx: &Context<Self>) -> ReleaseEditorActionRow {
         let commit = self.summary(cx).filter(|summary| !summary.metadata_draft_is_blank);
         ReleaseEditorActionRow::Importing(commit.zip(self.head(cx)).map(|(summary, head)| {
             let config = &self.parts.config;
@@ -396,28 +416,40 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
                 left_out_audio: reads.left_out.read(cx).clone(),
                 import_status: head.import_status,
                 destination,
-                import: self.import(),
+                import: self.import(cx),
             }
         }))
     }
 
-    /// *Import* and *Retry import*: the field with the focus is stored, then the window starts
-    /// the import.
-    fn import(&self) -> WindowAction {
-        let shown = self.shown.as_ref().expect("an import is a shown candidate's");
-        let key = shown.reads.key.clone();
-        let (services, import) = (self.parts.mapping.clone(), self.parts.host.import.clone());
+    /// What a press of *Import* or *Retry import* does.
+    fn import(&self, cx: &Context<Self>) -> WindowAction {
+        let pane = cx.weak_entity();
         Rc::new(move |window, cx| {
-            let (key, import) = (key.clone(), import.clone());
-            ImportMappingFlow::after_commit(&services, window, cx, move |window, cx| {
-                import(key, window, cx)
-            });
+            if let Err(gone) = pane.update(cx, |pane, cx| pane.start_import(window, cx)) {
+                tracing::debug!("No pane to import in: {gone}");
+            }
         })
+    }
+
+    /// Stores the field with the focus, then has the window start the import. Another press
+    /// replaces the import that waits.
+    fn start_import(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let shown = self.shown.as_mut().expect("an import is a shown candidate's");
+        let (key, import) = (shown.reads.key.clone(), self.parts.host.import.clone());
+        let services = &self.parts.mapping;
+        shown.import =
+            Some(ImportMappingFlow::after_commit(services, window, cx, move |window, cx| {
+                import(key, window, cx)
+            }));
     }
 
     /// A click on the cover opens its sheet, and a picture of this folder dropped on it becomes
     /// the cover; `None` where there is no artwork to pick from.
-    fn cover_commands(&self, summary: &BridgeCandidateDraftSummary) -> Option<CoverWellCommands> {
+    fn cover_commands(
+        &self,
+        summary: &BridgeCandidateDraftSummary,
+        cx: &Context<Self>,
+    ) -> Option<CoverWellCommands> {
         if !summary.has_cover_options {
             return None;
         }
@@ -448,12 +480,22 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
                 GpuiAlbumChangeCover::open(&stack, covers.clone(), sheet, window, cx);
             })
         };
-        let services = parts.mapping.clone();
-        let from = PictureOrigin::Folder(key.clone());
+        let pane = cx.weak_entity();
+        let from = PictureOrigin::Folder(key);
         let set = Rc::new(move |file_id, _: &mut Window, cx: &mut App| {
-            ImportMappingFlow::drop_cover(key.clone(), file_id, &services, cx);
+            if let Err(gone) = pane.update(cx, |pane, cx| pane.drop_cover(file_id, cx)) {
+                tracing::debug!("No pane to drop the cover in: {gone}");
+            }
         });
         Some(CoverWellCommands { open, drop_picture: Some(DropPicture { from, set }) })
+    }
+
+    /// Makes the dropped picture the cover. Another drop replaces the write of the one before.
+    fn drop_cover(&mut self, file_id: String, cx: &mut Context<Self>) {
+        let shown = self.shown.as_mut().expect("a cover takes drops for a shown candidate");
+        let key = shown.reads.key.clone();
+        shown.cover_drop =
+            Some(ImportMappingFlow::drop_cover(key, file_id, &self.parts.mapping, cx));
     }
 
     fn head_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -490,7 +532,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             }
             Some(_) if !has_editor => self.build_editor(window, cx),
             Some(summary) => {
-                let commands = self.cover_commands(&summary);
+                let commands = self.cover_commands(&summary, cx);
                 let album = self.album(cx);
                 self.update_editor(cx, |editor, cx| {
                     let (values, offers) =
@@ -607,7 +649,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
     }
 
     /// What the library holds of the release, why the import failed and why the last command did.
-    fn banners(&self, head: &BridgeImportCandidateHead, cx: &App) -> Vec<AnyElement> {
+    fn banners(&self, head: &BridgeImportCandidateHead, cx: &Context<Self>) -> Vec<AnyElement> {
         let (failure, pane_failure) = match &head.stage {
             BridgeCandidateStage::Drafting { failure, pane_failure, .. } => {
                 (failure.clone(), pane_failure.as_ref())
@@ -621,7 +663,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             error: pane_failure.and_then(|failure| failure.line(strings)).map(Into::into),
             failure,
             can_edit: self.editable(cx),
-            retry: self.import(),
+            retry: self.import(cx),
             view_in_library: self.parts.host.view_in_library.clone(),
             theme: self.parts.theme.read(cx).theme(),
         };

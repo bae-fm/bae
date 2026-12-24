@@ -3,9 +3,9 @@
 use bae_gpui_bae_kit::{
     BridgeCandidateImportStatus, BridgeCandidateStage, BridgeCandidateTracks, BridgeCoverFetch,
     BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeDurationClock, BridgeError,
-    BridgeErrorCategory, BridgeMetadataPresentation, BridgeSheetBindingOffer, BridgeSheetGroup,
-    BridgeSheetPlace, BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun,
-    BridgeTrackTableSide,
+    BridgeErrorCategory, BridgeMappingImage, BridgeMetadataPresentation, BridgeSheetBindingOffer,
+    BridgeSheetGroup, BridgeSheetPlace, BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRow,
+    BridgeTrackTableRun, BridgeTrackTableSide,
 };
 use bae_gpui_work_budgets::{pressing_answer, WorkBudget};
 use gpui::{Modifiers, MouseButton, TestAppContext};
@@ -356,6 +356,47 @@ async fn an_import_waits_for_the_text_a_field_shows_to_be_stored(_cx: &mut TestA
     stage.finish();
 }
 
+/// Presses Import while core still owes the answer to the write of the field with the focus.
+async fn importing_while_the_write_is_owed() -> FolderStage {
+    let mut stage = over(one_side(vec![track_row(1)])).await;
+    stage.window.app.host.line.hold("set_candidate_edit_field");
+    stage.window.input("Focus the album title", |input| input.click("album-title"));
+    stage.type_text(" Two");
+    stage.window.input("Import", |input| input.click("release-editor-identify-import"));
+    stage
+}
+
+/// Core stores the field's text.
+fn store_the_field(stage: &mut FolderStage) {
+    let line = stage.window.app.host.line.clone();
+    stage.window.app.counted(WorkBudget::discrete("Core stores the field"), |_| {
+        line.release("set_candidate_edit_field");
+    });
+}
+
+#[gpui::test]
+async fn a_second_press_while_the_field_is_stored_imports_once(_cx: &mut TestAppContext) {
+    let mut stage = importing_while_the_write_is_owed().await;
+
+    stage.window.input("Import again", |input| input.click("release-editor-identify-import"));
+    store_the_field(&mut stage);
+
+    assert_eq!(stage.calls("set_candidate_edit_field").len(), 1);
+    assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn leaving_the_folder_while_the_field_is_stored_imports_nothing(_cx: &mut TestAppContext) {
+    let mut stage = importing_while_the_write_is_owed().await;
+
+    stage.select(SECOND);
+    store_the_field(&mut stage);
+
+    assert!(stage.imported.borrow().is_empty());
+    stage.finish();
+}
+
 #[gpui::test]
 async fn a_return_to_the_shown_folder_shows_its_new_tracks(_cx: &mut TestAppContext) {
     let mut stage = FolderStage::showing_a_draft().await;
@@ -415,8 +456,13 @@ async fn a_second_candidates_partial_answers_show_no_row_of_both(_cx: &mut TestA
 
 /// Drags the folder's picture and holds it, past the distance that starts a drag.
 fn take_the_picture(stage: &mut FolderStage) {
+    take_the_tile(stage, "import-image-button-cover.jpg");
+}
+
+/// Drags the picture at `id` and holds it, past the distance that starts a drag.
+fn take_the_tile(stage: &mut FolderStage, id: &'static str) {
     let visual = &mut stage.window.input.visual;
-    let tile = visual.debug_bounds("import-image-button-cover.jpg").expect("the picture shows");
+    let tile = visual.debug_bounds(id).expect("the picture shows");
     let cover = visual.debug_bounds("release-editor-cover").expect("the cover shows");
     let taking = WorkBudget::discrete("Drag the picture to the cover")
         .allow_draws(3, "GPUI draws the press, the drag and its preview");
@@ -453,6 +499,39 @@ async fn a_picture_dragged_onto_the_cover_becomes_it(_cx: &mut TestAppContext) {
     let calls = stage.calls("set_candidate_cover");
     assert_eq!(calls.len(), 1);
     assert!(calls[0].arguments.contains("cover.jpg"), "{}", calls[0].arguments);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_second_drop_on_the_cover_replaces_the_one_core_owes(_cx: &mut TestAppContext) {
+    let mut stage = FolderStage::open().await;
+    stage.select(FIRST);
+    let mut reads = Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft);
+    let images = &mut reads.images.as_mut().expect("the folder has a picture").images;
+    let back = BridgeMappingImage {
+        file_id: "back.jpg".into(),
+        name: "back.jpg".into(),
+        ..images[0].clone()
+    };
+    images.push(back);
+    stage.answer(reads);
+    // The first drop's write would fail, which the person hears unless the second replaces it.
+    stage.importer.failures.lock().unwrap().push_back(unreadable());
+    let line = stage.window.app.host.line.clone();
+    line.hold("set_candidate_cover");
+
+    take_the_picture(&mut stage);
+    drop_on_the_cover(&mut stage);
+    take_the_tile(&mut stage, "import-image-button-back.jpg");
+    drop_on_the_cover(&mut stage);
+    stage.window.app.counted(WorkBudget::discrete("Core stores the cover"), |_| {
+        line.release("set_candidate_cover");
+    });
+
+    let calls = stage.calls("set_candidate_cover");
+    assert_eq!(calls.len(), 2);
+    assert!(calls[1].arguments.contains("back.jpg"), "{}", calls[1].arguments);
+    assert!(stage.errors.borrow().is_empty(), "{:?}", stage.errors.borrow());
     stage.finish();
 }
 
