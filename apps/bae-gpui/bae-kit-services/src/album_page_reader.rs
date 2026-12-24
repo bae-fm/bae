@@ -14,20 +14,6 @@ use gpui::{App, Context, Entity};
 
 use crate::{KeyedDetailQuery, KeyedDetailReader, LibraryProjectionState};
 
-/// What one live read of the page answered so far.
-struct Read<V> {
-    /// Its last value, which a failure after it keeps.
-    value: Option<Option<V>>,
-    /// Why it failed, none once it answered again.
-    failure: Option<DisplayError>,
-}
-
-impl<V> Default for Read<V> {
-    fn default() -> Self {
-        Self { value: None, failure: None }
-    }
-}
-
 macro_rules! album_reads {
     ($album_id:ident, $request:ident; $($field:ident, $id:ty, $key:ident, $subscribe:ident => $answer:ty),+ $(,)?) => {
         pub trait AlbumPageReads: Send + Sync + 'static {
@@ -42,15 +28,17 @@ macro_rules! album_reads {
             )+
         }
 
+        /// What each live read of the page answered so far. A read keeps its failure
+        /// until it answers again, and its last value through a failure.
         #[derive(Default)]
         struct Answers {
-            $($field: Read<$answer>,)+
+            $($field: LibraryProjectionState<$answer>,)+
         }
 
         impl Answers {
             /// Why a read that has not answered since it failed did so.
             fn failure(&self) -> Option<DisplayError> {
-                [$(self.$field.failure.as_ref()),+].into_iter().flatten().next().cloned()
+                [$(self.$field.error()),+].into_iter().flatten().next().cloned()
             }
         }
 
@@ -128,11 +116,10 @@ macro_rules! album_reads {
                         cx,
                         |page, _, answer, cx| {
                             match answer {
-                                Ok(value) => {
-                                    page.answers.$field = Read { value: Some(value), failure: None };
-                                }
+                                Ok(value) => page.answers.$field.apply(Ok(value)),
                                 Err(error) => {
-                                    page.answers.$field.failure = page.display_error(error, cx);
+                                    let error = page.display_error(error, cx);
+                                    page.answers.$field.set_error(error);
                                 }
                             }
                             page.publish()
@@ -140,7 +127,8 @@ macro_rules! album_reads {
                         move |error| on_cancel_error(error),
                     );
                     if let Err(error) = opened {
-                        self.answers.$field.failure = self.display_error(error, cx);
+                        let error = self.display_error(error, cx);
+                        self.answers.$field.set_error(error);
                         if self.publish() == Delivery::Changed {
                             cx.notify();
                         }
@@ -177,9 +165,12 @@ album_reads! {
 
 impl Answers {
     fn page(&self) -> Option<Option<AlbumDetail>> {
-        let (Some(head), Some(choices), Some(release), Some(track_list)) =
-            (&self.head.value, &self.choices.value, &self.release.value, &self.track_list.value)
-        else {
+        let (Some(head), Some(choices), Some(release), Some(track_list)) = (
+            self.head.answer(),
+            self.choices.answer(),
+            self.release.answer(),
+            self.track_list.answer(),
+        ) else {
             return None;
         };
         let (Some(head), Some(choices), Some(release), Some(track_list)) =
