@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     BridgeCloudProvider, BridgeCountdown, BridgeDropboxLocation, BridgeError, BridgeErrorCategory,
     BridgeFolderLabel, BridgeMemberAccess, BridgeMessage, BridgeMessageArg, BridgeRecordedStorage,
     BridgeRestoreCodeShare, BridgeStorageLocation, BridgeSyncCause, BridgeSyncFix, BridgeSyncShown,
-    BridgeSyncStatusSnapshot, BridgeSyncStatusWord, BridgeSyncTone, BridgeUndoneStorageSetup,
+    BridgeSyncStatusSnapshot, BridgeSyncTone, BridgeUndoneStorageSetup,
 };
 use bae_gpui_fake_core::{fake_now, sync_shown, with_storage, FakeBridgeHost, FakeLibrary};
 
@@ -53,7 +53,7 @@ fn stored(
 }
 
 fn synced_shown() -> BridgeSyncShown {
-    sync_shown(BridgeSyncStatusWord::Synced, BridgeSyncTone::Success)
+    sync_shown("core.sync.synced", BridgeSyncTone::Success)
 }
 
 fn s3_location() -> BridgeStorageLocation {
@@ -122,14 +122,14 @@ pub fn pending() -> FakeBridgeHost {
             }),
         }),
         last_synced: Some(fake_now() - Duration::from_secs(2 * 60 * 60)),
-        ..sync_shown(BridgeSyncStatusWord::WaitingToSync, BridgeSyncTone::Warning)
+        ..sync_shown("core.sync.status.waiting_to_sync", BridgeSyncTone::Warning)
     };
     stored(Some(dropbox_location()), None, shown)
 }
 
 /// The state of a sign-out, which last synced three days ago.
 fn signed_out(
-    status: BridgeSyncStatusWord,
+    status_key: &str,
     cause: Option<BridgeSyncCause>,
     fix: BridgeSyncFix,
 ) -> BridgeSyncShown {
@@ -137,46 +137,47 @@ fn signed_out(
         cause,
         fix: Some(fix),
         last_synced: Some(fake_now() - Duration::from_secs(3 * 24 * 60 * 60)),
-        ..sync_shown(status, BridgeSyncTone::Warning)
+        short_status_key: "core.sync.status.signed_out".into(),
+        ..sync_shown(status_key, BridgeSyncTone::Warning)
     }
 }
 
 /// A library whose Dropbox sign-in is gone.
 pub fn signed_out_dropbox() -> FakeBridgeHost {
     let fix = BridgeSyncFix::SignIn { provider: BridgeCloudProvider::Dropbox };
-    let shown = signed_out(BridgeSyncStatusWord::SignedOutOfDropbox, None, fix);
+    let shown = signed_out("core.sync.status.signed_out_dropbox", None, fix);
     stored(Some(dropbox_location()), None, shown)
 }
 
 /// A library whose S3 storage refuses this computer's access key.
 pub fn signed_out_s3() -> FakeBridgeHost {
     let cause = Some(BridgeSyncCause::ChangesStayOnDevice);
-    let shown =
-        signed_out(BridgeSyncStatusWord::SignedOutOfS3, cause, BridgeSyncFix::EnterAccessKey);
+    let shown = signed_out("core.sync.status.signed_out_s3", cause, BridgeSyncFix::EnterAccessKey);
     stored(Some(s3_location()), Some(s3_key()), shown)
 }
 
-/// A library whose sync stopped at `status`, which `fix` corrects.
-fn stopped(status: BridgeSyncStatusWord, fix: BridgeSyncFix) -> FakeBridgeHost {
-    let shown = BridgeSyncShown { fix: Some(fix), ..sync_shown(status, BridgeSyncTone::Warning) };
+/// A library whose sync stopped, worded by `status_key`, which `fix` corrects.
+fn stopped(status_key: &str, fix: BridgeSyncFix) -> FakeBridgeHost {
+    let shown =
+        BridgeSyncShown { fix: Some(fix), ..sync_shown(status_key, BridgeSyncTone::Warning) };
     stored(Some(s3_location()), Some(s3_key()), shown)
 }
 
 /// A library in which another copy of bae replaced this computer.
 pub fn replaced() -> FakeBridgeHost {
-    stopped(BridgeSyncStatusWord::DeviceNeedsReset, BridgeSyncFix::ResetDevice)
+    stopped("core.sync.status.device_needs_reset", BridgeSyncFix::ResetDevice)
 }
 
 /// A library whose new restore code another device made.
 pub fn new_restore_code() -> FakeBridgeHost {
-    stopped(BridgeSyncStatusWord::NewRestoreCode, BridgeSyncFix::EnterRestoreCode)
+    stopped("core.sync.status.new_restore_code", BridgeSyncFix::EnterRestoreCode)
 }
 
 /// A library that could not reach its storage, which the person can try again.
 pub fn offline() -> FakeBridgeHost {
     let shown = BridgeSyncShown {
         fix: Some(BridgeSyncFix::RetryNow),
-        ..sync_shown(BridgeSyncStatusWord::Offline, BridgeSyncTone::Neutral)
+        ..sync_shown("core.sync.offline", BridgeSyncTone::Neutral)
     };
     stored(Some(s3_location()), Some(s3_key()), shown)
 }
@@ -184,7 +185,7 @@ pub fn offline() -> FakeBridgeHost {
 /// What sync says of a library that just got its cloud home.
 pub fn syncing() -> BridgeSyncStatusSnapshot {
     BridgeSyncStatusSnapshot {
-        shown: sync_shown(BridgeSyncStatusWord::Syncing, BridgeSyncTone::Neutral),
+        shown: sync_shown("core.sync.syncing", BridgeSyncTone::Neutral),
         setup_running: false,
         has_cloud_home: true,
         undone_setup: None,
@@ -195,7 +196,7 @@ pub fn syncing() -> BridgeSyncStatusSnapshot {
 /// undone.
 pub fn undone_setup() -> BridgeSyncStatusSnapshot {
     BridgeSyncStatusSnapshot {
-        shown: sync_shown(BridgeSyncStatusWord::NotSynced, BridgeSyncTone::Neutral),
+        shown: sync_shown("core.sync.status.not_synced", BridgeSyncTone::Neutral),
         setup_running: false,
         has_cloud_home: false,
         undone_setup: Some(BridgeUndoneStorageSetup {

@@ -69,8 +69,7 @@ fn a_cause_with_no_moment_has_no_countdown() {
 
 /// The line of a cause that names this computer.
 fn computer_line(cause: BridgeSyncCause) -> String {
-    let shown =
-        BridgeSyncShown { cause: Some(cause), ..shown(BridgeSyncStatusWord::WaitingToSync) };
+    let shown = BridgeSyncShown { cause: Some(cause), ..shown("core.sync.status.waiting_to_sync") };
     shown.cause_line(&strings("en-US")).expect("a cause has a line").into_owned()
 }
 
@@ -117,7 +116,7 @@ fn a_new_restore_code_names_the_device_that_made_it() {
     };
     let shown = BridgeSyncShown {
         cause: Some(BridgeSyncCause::EnterNewRestoreCode { made_on: Some(made_on) }),
-        ..shown(BridgeSyncStatusWord::WaitingToSync)
+        ..shown("core.sync.status.waiting_to_sync")
     };
 
     assert_eq!(
