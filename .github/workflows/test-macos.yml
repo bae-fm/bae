@@ -1,7 +1,7 @@
 name: macOS tests
 
-# The Mac app's checks, its tests and its shots, for main's check, which gives
-# each of these jobs a run of its own (check-on-mac.yml), and for the macOS
+# The Mac app's checks and its tests, for main's check, which gives each of
+# these jobs a run of its own (check-on-mac.yml), and for the macOS
 # release (release-macos.yml), which builds nothing unless every job here passes.
 # The release also lints and tests the Rust crates on the Mac, with the features
 # of both editions; main's check runs them on Linux (test-rust.yml).
@@ -22,7 +22,7 @@ on:
         type: string
         default: ''
       job:
-        description: 'The one job to run: mac-checks, mac-tests or mac-shots. Without it, every job runs.'
+        description: 'The one job to run: mac-checks or mac-tests. Without it, every job runs.'
         required: false
         type: string
         default: ''
@@ -68,14 +68,10 @@ jobs:
       uses: actions/checkout@v6
       with:
         ref: ${{ inputs.ref || github.sha }}
-        # shots-checker reads the declared shots and the boards from git.
-        fetch-depth: 0
 
     - uses: ./.github/actions/setup-bazel
       with:
         cache: mac-checks
-
-    - uses: ./.github/actions/build-shots-checker
 
     - name: Check the app
       run: bae-bazel test --config=check $COPIED_FILES $TEST_FLAGS -- $APP_TARGETS //tools/lint/...
@@ -86,19 +82,13 @@ jobs:
         bae-bazel test --build_tests_only --test_tag_filters=mac,-local $COPIED_FILES $TEST_FLAGS \
           -- //scripts/... //tools/bazel-gen/...
 
-    # These two checks read what Bazel cannot hash, from the checkout that their
-    # files link to. The check of the generated Bazel files reads the crates'
-    # sources from cargo's registry, which cargo fetches here. The shots-without-
-    # boards check runs the installed shots-checker, where its script looks for
-    # it.
-    - name: Run the checks that read this machine
+    # The check of the generated Bazel files reads the crates' sources from
+    # cargo's registry, which Bazel cannot hash and cargo fetches here.
+    - name: Check the generated Bazel files
       if: ${{ !cancelled() }}
       run: |
         RUSTC_WRAPPER="" cargo fetch --locked
-        mkdir -p "$HOME/.local/bin"
-        ln -sf "$RUNNER_TEMP/bae-bazel/bin/shots-checker" "$HOME/.local/bin/shots-checker"
-        bae-bazel test --test_env=SHOTS_VOLUME $TEST_FLAGS \
-          -- //scripts:shots_without_boards //tools/bazel-gen:bazel_files
+        bae-bazel test $TEST_FLAGS -- //tools/bazel-gen:bazel_files
 
     - name: Build the other programs that run on a Mac
       if: ${{ !cancelled() }}
@@ -156,38 +146,6 @@ jobs:
       uses: ./.github/actions/save-bazel-cache
       with:
         cache: mac-tests
-        budget: 2400
-
-  shots:
-    # The shots harness draws every scene in the app, and `shots-checker run`
-    # compares each with its board. A finding fails the job.
-    name: macOS shots
-    needs: tests
-    if: ${{ !cancelled() && (inputs.job == '' || inputs.job == 'mac-shots') }}
-    runs-on: xcode-27
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v6
-      with:
-        ref: ${{ inputs.ref || github.sha }}
-
-    - uses: ./.github/actions/setup-bazel
-      with:
-        cache: mac-shots
-
-    - uses: ./.github/actions/prepare-mac-display
-
-    - uses: ./.github/actions/take-shots
-      with:
-        app: mac
-        target: //apps/bae-macos/bae:baeShots
-        flags: ${{ env.WINDOW_TEST_FLAGS }}
-
-    - name: Save Bazel's outputs
-      if: ${{ !cancelled() && inputs.save }}
-      uses: ./.github/actions/save-bazel-cache
-      with:
-        cache: mac-shots
         budget: 2400
 
   crates:

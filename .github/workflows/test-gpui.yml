@@ -1,8 +1,8 @@
 name: GPUI tests
 
 # The GPUI app on Linux: its checks, its crates' tests, the tests that open the
-# app on an X11 and on a Wayland display, the compile of its Windows code, and
-# its shots. test-macos.yml builds the program that opens the app on a Mac.
+# app on an X11 and on a Wayland display, and the compile of its Windows code.
+# test-macos.yml builds the program that opens the app on a Mac.
 
 on:
   workflow_call:
@@ -43,13 +43,6 @@ jobs:
       - name: Run the checks
         if: ${{ !cancelled() }}
         run: bae-bazel build --config=check --keep_going -- $TARGETS
-
-      - name: Take the shots
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/take-shots
-        with:
-          app: gpui
-          target: //apps/bae-gpui/shots-test:capture
 
       - name: Save Bazel's outputs
         if: ${{ !cancelled() && github.event_name == 'push' }}

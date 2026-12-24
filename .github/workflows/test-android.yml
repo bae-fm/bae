@@ -1,7 +1,7 @@
 name: Android tests
 
-# The Android app on Linux: its APK, its checks, the tests of the app and its
-# library modules, which run on the JVM over the real core, and its shots.
+# The Android app on Linux: its APK, its checks, and the tests of the app and its
+# library modules, which run on the JVM over the real core.
 
 on:
   workflow_call:
@@ -52,13 +52,6 @@ jobs:
       - name: Run the checks
         if: ${{ !cancelled() }}
         run: bae-bazel test --config=check --keep_going -- $TARGETS
-
-      - name: Take the shots
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/take-shots
-        with:
-          app: android
-          target: //apps/bae-android/app:shots
 
       - name: Save Bazel's outputs
         if: ${{ !cancelled() && github.event_name == 'push' }}

@@ -18,10 +18,9 @@ runs:
     - name: Create and boot the simulator
       shell: bash
       run: |
-        # The simulator runs the iOS of the selected Xcode, which the boards
-        # show: iOS 27.2 puts a menu 8 points from the screen's edge, and
-        # iOS 27.3 puts it 27. The image can lack that iOS, which Xcode then
-        # downloads under the license that the image accepted.
+        # The simulator runs the iOS of the selected Xcode. The image can lack
+        # that iOS, which Xcode then downloads under the license that the image
+        # accepted.
         IOS="$(xcrun --sdk iphonesimulator --show-sdk-version)"
         RUNTIME="com.apple.CoreSimulator.SimRuntime.iOS-${IOS//./-}"
         if ! xcrun simctl list runtimes | grep -q "$RUNTIME"; then

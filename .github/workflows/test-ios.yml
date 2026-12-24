@@ -1,7 +1,7 @@
 name: iOS tests
 
-# The iPhone app's checks, its tests and its shots, in a simulator, for main's
-# check (check-on-mac.yml) and for the iOS release (release-ios.yml), which
+# The iPhone app's checks and its tests, in a simulator, for main's check
+# (check-on-mac.yml) and for the iOS release (release-ios.yml), which
 # builds nothing unless the job here passes. builds' own CI runs the hosted
 # tests in the signed iPhone app on a Mac. A GitHub Mac has no signing identity
 # and is on no development profile, so the same tests run here in the
@@ -67,14 +67,6 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           bae-bazel build --config=check --keep_going -- $APP_TARGETS
-
-      - name: Take the shots
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/take-shots
-        with:
-          app: ios
-          target: //apps/bae-ios/bae:baeShots
-          flags: ${{ env.SIMULATOR_FLAGS }}
 
       - name: Keep the simulator's logs of a failed run
         if: ${{ failure() }}

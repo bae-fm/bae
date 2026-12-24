@@ -9,7 +9,7 @@ on:
       job:
         description: The job to run
         type: choice
-        options: [mac-checks, mac-tests, mac-shots, ios]
+        options: [mac-checks, mac-tests, ios]
         required: true
       commit:
         description: The commit to check

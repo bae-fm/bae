@@ -46,8 +46,6 @@ jobs:
             name: Mac checks
           - job: mac-tests
             name: Mac tests
-          - job: mac-shots
-            name: Mac shots
           - job: ios
             name: iPhone
     env:

@@ -30,8 +30,8 @@ runs:
         defaults write com.apple.universalaccess reduceTransparency -bool false
 
     # A Mac with no trackpad shows scroll bars at all times, and they take
-    # width from each page that scrolls. The boards show pages on a Mac that
-    # shows them while a page scrolls.
+    # width from each page that scrolls. The tests run as on a Mac that shows
+    # them while a page scrolls.
     - name: Show scroll bars when scrolling
       shell: bash
       run: defaults write -g AppleShowScrollBars -string WhenScrolling

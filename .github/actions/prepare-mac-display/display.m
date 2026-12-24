@@ -1,6 +1,6 @@
 // Makes a virtual display of 1600 by 1200 points at two pixels a point, prints
 // its number once it shows that mode, and keeps it until the process ends. The
-// Mac app's window tests and shots draw on it (BUILDS_DISPLAY), as they do on
+// Mac app's window tests draw on it (BUILDS_DISPLAY), as they do on
 // the displays that builds keeps on a development Mac.
 //
 //   clang -fobjc-arc -framework AppKit display.m -o display && ./display

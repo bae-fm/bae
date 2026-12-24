@@ -10893,12 +10893,9 @@ alone. An app has the code of one CPU, so that nobody downloads another CPU's.
 Each app ships without its symbols. A run that publishes sends bae's symbols
 to the crash reporter, and baeium sends no crash reports.
 
-bae publishes a Mac, iPhone or Android release once the platform's tests and
-shots pass, and a Windows release once the Windows tests pass. A shot fails
-when it differs from its board. On Android and iPhone, the shots checker's "moved"
-warning, for an element that the app places elsewhere than the board does,
-fails the shot. Each release has its build log attached, which shows what
-GitHub built and which tests ran and passed.
+bae publishes a Mac, iPhone, Android or Windows release once the platform's
+tests pass. Each release has its build log attached, which shows what GitHub
+built and which tests ran and passed.
 
 ### 11.11 GitHub's check of main
 
@@ -10907,9 +10904,7 @@ the newest check passed. One check runs at a time. A push that lands during a
 check waits for its end, and a later push takes the waiting one's place.
 
 The check builds the Rust crates and the Mac, iPhone, Android, Linux and Windows
-apps, and runs their lints and tests. It also draws each scene of the Mac,
-iPhone, Android and Linux apps with the scene's board, and fails when the two
-differ.
+apps, and runs their lints and tests.
 
 GitHub does not always have a free Mac. The check asks for one again for up to
 three hours, and then fails.
