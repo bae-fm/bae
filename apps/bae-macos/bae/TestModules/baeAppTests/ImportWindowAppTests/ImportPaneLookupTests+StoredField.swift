@@ -138,8 +138,9 @@ extension ImportPaneLookupTests {
     }
 
     /// Opens the pane in the main window, which shows the app's alerts, with
-    /// `prepare`'s answers on the fake. No pause in typing ends, so a field
-    /// sends its text only when a command or a focus change asks.
+    /// `prepare`'s answers on the fake. A pause in typing ends only when a
+    /// caller advances `debounceClock`; until then a field sends its text only
+    /// when a command or a focus change asks.
     static func openInMainWindow(
         debounceClock: ManualClock = ManualClock(),
         prepare: (FakeImport) -> Void,
