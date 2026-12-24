@@ -191,17 +191,13 @@ fn the_pinned_heading_is_the_last_above_the_offset() {
 }
 
 #[test]
-fn a_card_names_the_section_it_stands_in() {
+fn the_list_answers_the_section_a_card_stands_in() {
     let metrics = BridgeAlbumGridMetrics::new(1000., false);
     let groups = vec![group(0, vec![true; 2]), group(2, vec![true; 1])];
     let list = BridgeAlbumGridList::new(BridgeAlbumGridListed::Grouped { groups }, metrics);
+    assert_eq!(list.section_of(1), Some(0));
     assert_eq!(list.section_of(2), Some(1));
     assert_eq!(list.section_of(3), None);
-    let pass = list.pass(measures(Some((1, 300.)), AREA), at_rest(0.), None);
-    let sections: Vec<_> = pass.cells.iter().map(|placed| placed.section).collect();
-    // The first artist's heading, two cards and the open detail, then the
-    // second artist's heading and card. Only the cards name a section.
-    assert_eq!(sections, [None, Some(0), Some(0), None, None, Some(1)]);
 }
 
 #[test]

@@ -65,7 +65,7 @@ pub struct BridgeAlbumGridRowHeights {
 #[derive(Clone, Debug, PartialEq)]
 pub enum BridgeAlbumGridRow {
     Heading { section: usize },
-    Cards { positions: Range<usize>, section: Option<usize>, shows_artist_line: bool },
+    Cards { positions: Range<usize>, shows_artist_line: bool },
     Detail { position: usize },
 }
 
@@ -357,7 +357,6 @@ impl BaseRows {
                 BridgeAlbumGridPlacedRow {
                     kind: BridgeAlbumGridRow::Cards {
                         positions: first..(first + columns).min(*positions),
-                        section: None,
                         shows_artist_line: *shows_artist_line,
                     },
                     top: index as f64 * (height + ALBUM_GRID_ROW_GAP),
@@ -386,7 +385,6 @@ impl BaseRows {
                 BridgeAlbumGridPlacedRow {
                     kind: BridgeAlbumGridRow::Cards {
                         positions: first..(first + columns).min(section.positions.end),
-                        section: Some(section_index),
                         shows_artist_line,
                     },
                     top: section_top

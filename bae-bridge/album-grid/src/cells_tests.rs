@@ -22,8 +22,8 @@ fn heading(section: usize) -> BridgeAlbumGridRow {
     BridgeAlbumGridRow::Heading { section }
 }
 
-fn cards(positions: std::ops::Range<usize>, section: Option<usize>) -> BridgeAlbumGridRow {
-    BridgeAlbumGridRow::Cards { positions, section, shows_artist_line: true }
+fn cards(positions: std::ops::Range<usize>) -> BridgeAlbumGridRow {
+    BridgeAlbumGridRow::Cards { positions, shows_artist_line: true }
 }
 
 fn detail(position: usize) -> BridgeAlbumGridRow {
@@ -40,7 +40,7 @@ fn grouped(columns: usize) -> Vec<BridgeAlbumGridRow> {
 
 /// The rows of [`grouped`] where each group fits one row.
 fn one_row_a_group() -> Vec<BridgeAlbumGridRow> {
-    vec![heading(0), cards(0..3, Some(0)), heading(1), cards(3..5, Some(1)), detail(3)]
+    vec![heading(0), cards(0..3), heading(1), cards(3..5), detail(3)]
 }
 
 mod grouped_layout_rows {
@@ -50,27 +50,21 @@ mod grouped_layout_rows {
     fn one_column() {
         let expected = vec![
             heading(0),
-            cards(0..1, Some(0)),
-            cards(1..2, Some(0)),
-            cards(2..3, Some(0)),
+            cards(0..1),
+            cards(1..2),
+            cards(2..3),
             heading(1),
-            cards(3..4, Some(1)),
+            cards(3..4),
             detail(3),
-            cards(4..5, Some(1)),
+            cards(4..5),
         ];
         assert_eq!(grouped(1), expected);
     }
 
     #[test]
     fn two_columns() {
-        let expected = vec![
-            heading(0),
-            cards(0..2, Some(0)),
-            cards(2..3, Some(0)),
-            heading(1),
-            cards(3..5, Some(1)),
-            detail(3),
-        ];
+        let expected =
+            vec![heading(0), cards(0..2), cards(2..3), heading(1), cards(3..5), detail(3)];
         assert_eq!(grouped(2), expected);
     }
 
@@ -94,14 +88,7 @@ mod grouped_layout_rows {
 fn expansion_in_artist_section() {
     let sections = [group(0, &[true; 5]), group(5, &[true; 4]), group(9, &[true; 3])];
     let rows = BridgeAlbumGridRows::grouped(metrics(3), HEIGHTS, sections);
-    let expected = [
-        heading(1),
-        cards(5..8, Some(1)),
-        cards(8..9, Some(1)),
-        detail(8),
-        heading(2),
-        cards(9..12, Some(2)),
-    ];
+    let expected = [heading(1), cards(5..8), cards(8..9), detail(8), heading(2), cards(9..12)];
     assert_eq!(kinds(&rows.with_detail(Some((8, 300.))))[3..], expected);
 }
 
@@ -114,7 +101,7 @@ fn flat(count: usize, columns: usize, open: usize) -> Vec<BridgeAlbumGridRow> {
 
 #[test]
 fn detail_takes_the_next_row() {
-    let expected = [cards(0..3, None), cards(3..6, None), detail(4), cards(6..7, None)];
+    let expected = [cards(0..3), cards(3..6), detail(4), cards(6..7)];
     assert_eq!(flat(7, 3, 4), expected);
 }
 
@@ -123,19 +110,13 @@ mod column_count_keeps_identity {
 
     #[test]
     fn four_columns_put_the_detail_after_position_seven() {
-        let expected = [cards(0..4, None), cards(4..8, None), detail(5), cards(8..10, None)];
+        let expected = [cards(0..4), cards(4..8), detail(5), cards(8..10)];
         assert_eq!(flat(10, 4, 5), expected);
     }
 
     #[test]
     fn three_columns_put_the_detail_after_position_five() {
-        let expected = [
-            cards(0..3, None),
-            cards(3..6, None),
-            detail(5),
-            cards(6..9, None),
-            cards(9..10, None),
-        ];
+        let expected = [cards(0..3), cards(3..6), detail(5), cards(6..9), cards(9..10)];
         assert_eq!(flat(10, 3, 5), expected);
     }
 }

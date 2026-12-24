@@ -69,10 +69,7 @@ fn heading_rows() {
     let cards = rows.row(3).unwrap();
     assert_eq!(cards.top, 50. + 32. + card + 32. + 50. + 32.);
     assert_eq!(cards.height, card);
-    assert_eq!(
-        cards.kind,
-        BridgeAlbumGridRow::Cards { positions: 2..5, section: Some(1), shows_artist_line: true }
-    );
+    assert_eq!(cards.kind, BridgeAlbumGridRow::Cards { positions: 2..5, shows_artist_line: true });
     assert_eq!(rows.row_for_position(2), Some(3));
 }
 
@@ -118,7 +115,7 @@ fn detail_after_short_last_row() {
     let detail = rows.row(2).unwrap();
     assert_eq!(
         last_card_row.kind,
-        BridgeAlbumGridRow::Cards { positions: 4..5, section: None, shows_artist_line: true }
+        BridgeAlbumGridRow::Cards { positions: 4..5, shows_artist_line: true }
     );
     assert_eq!(detail.top, last_card_row.top + last_card_row.height + 16.);
     assert_eq!(rows.height(), detail.top + detail.height);
