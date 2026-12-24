@@ -81,16 +81,6 @@ impl TitledParts {
         )
     }
 
-    /// How far below the middle of its line a text of `style` at `size` has
-    /// its baseline.
-    fn baseline_below_middle(style: &GpuiThemeTextStyle, size: Pixels, cx: &App) -> Pixels {
-        let text = cx.text_system();
-        let font = text.resolve_font(&style.font());
-        // Half the difference of the ascent and the descent, whichever sign
-        // the platform's font metrics give the descent.
-        (text.ascent(font, size) - text.descent(font, size).abs()) / 2.
-    }
-
     /// The row at `collapse`, which runs from 0, at full size, to 1,
     /// collapsed.
     fn element(self, collapse: f32, theme: GpuiTheme, cx: &App) -> AnyElement {
@@ -102,11 +92,11 @@ impl TitledParts {
             + (GpuiThemeTextStyle::TITLE.size - GpuiThemeTextStyle::DISPLAY.size) * collapse;
         let chevron = if collapse < 0.5 { GpuiThemeIcon::MEDIUM } else { GpuiThemeIcon::BADGE };
         let name: SharedString = title.control.label.clone();
-        let baseline = Self::baseline_below_middle(&typography, size, cx);
+        let baseline = typography.baseline_below_middle(size, cx);
         // The name stands this far above the middle of its row, so that its
         // baseline meets that of the controls' body text, centered in the row.
         let body = &GpuiThemeTextStyle::BODY;
-        let raise = baseline - Self::baseline_below_middle(body, body.size, cx);
+        let raise = baseline - body.baseline_below_middle(body.size, cx);
         let button = typography
             .styled_div(true)
             .text_size(size)

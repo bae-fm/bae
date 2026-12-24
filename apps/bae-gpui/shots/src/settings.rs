@@ -4,6 +4,7 @@ mod appearance;
 mod devices;
 mod library;
 mod playback;
+mod storage;
 mod transfers;
 
 use bae_gpui_app_host::{FakeApp, SettingsStep};
@@ -19,6 +20,7 @@ pub(super) const SCENES: &[&[Scene<Draw>]] =
         &devices::SCENES,
         &library::SCENES,
         &playback::SCENES,
+        &storage::SCENES,
         &transfers::SCENES,
     ];
 

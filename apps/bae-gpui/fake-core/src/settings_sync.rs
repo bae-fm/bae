@@ -186,7 +186,7 @@ impl RatingSystemsCalls for FakeRatingSystems {
 pub struct FakePersonalSettings {
     line: OwedAnswers,
     name: Mutex<SessionRead<String>>,
-    device_storage: Mutex<SessionRead<BridgeDeviceStorage>>,
+    device_storage: Arc<Mutex<SessionRead<BridgeDeviceStorage>>>,
     rename: Result<(), BridgeError>,
     pub ratings: Arc<FakeRatingSystems>,
     pub pairing: Arc<FakeAddDevice>,
@@ -202,9 +202,7 @@ impl FakePersonalSettings {
             .ok_or_else(|| BridgeError::internal("The fixture needs a library name"));
         Self {
             name: Mutex::new(SessionRead::new(name)),
-            device_storage: Mutex::new(SessionRead::new(Err(BridgeError::internal(
-                "The fixture needs device storage usage",
-            )))),
+            device_storage: library.device_storage.clone(),
             ratings: Arc::new(FakeRatingSystems::new(
                 line.clone(),
                 library.ratings.clone(),

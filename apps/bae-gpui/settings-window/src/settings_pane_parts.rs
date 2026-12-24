@@ -1,8 +1,10 @@
-use std::{io, path::Path};
+use std::{future::Future, io, path::Path};
 
 use bae_gpui_bae_kit::{
     device_preferences::not_saved, strings::Strings, theme::GpuiWindowTheme, BridgeConfig,
+    BridgeError,
 };
+use bae_gpui_bae_kit_services::report_command;
 use bae_gpui_bae_kit_store::{UnansweredCommand, UnansweredCount};
 use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_services::ui_store::UiStore;
@@ -39,6 +41,20 @@ impl SettingsPaneParts {
     /// Counts a command that a pane sends core, until the command ends.
     pub(crate) fn command(&self) -> UnansweredCommand {
         self.unanswered.command()
+    }
+
+    /// Sends a command that the pane draws no answer of. Its failure is
+    /// reported as `operation`'s, also after the pane has closed.
+    pub(crate) fn send(
+        &self,
+        operation: &'static str,
+        command: impl Future<Output = Result<(), BridgeError>> + 'static,
+        cx: &App,
+    ) {
+        let report = self.report.clone();
+        report_command(&self.unanswered, command, cx, move |error, cx| {
+            report(operation, &error, cx)
+        });
     }
 
     /// Where the reads and commands of a pane's stores count.

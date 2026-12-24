@@ -5312,19 +5312,21 @@ lower limit removes the least recently played files down to it in the same
 write. A budget no choice names is an error, never shown as the default. A
 reset or a restore in place starts it at 20 GB again.
 
-**Delete this data** (on a Mac, the Old library row's *Delete…*) deletes the
+**Delete this data** (on a Mac, Windows or Linux, the Old library row's
+*Delete…*) deletes the
 installations resets kept on this device, after asking; Storage shows it while
 one is here. The library stays as it is.
 
 Storage follows Transfers in Settings on every platform. After the total and breakdown, Cache offers *Clear cache* and *Keep up to*.
 Pinned offers *Ask before unpinning* (Appendix C); on Android and iOS it also offers *Releases*, first, which opens the phones' Releases page (§4.2). While this device
 holds a copy from before a reset, *From before the reset* offers
-*Delete…* for *Old library* on a Mac or *Delete this data* on Android and
-iOS; on iOS it asks in a confirmation dialog. The apps update the page as
+*Delete…* for *Old library* on a Mac, Windows or Linux or *Delete this data* on
+Android and iOS; on iOS it asks in a confirmation dialog. The apps update the page as
 measurements change. Before the first measurement the phones' page shows
-nothing under its title. A measurement failure shows in place of the
-page's measured contents, with Retry when reading again can help: on a Mac
-above Pinned, and on Android and iOS in place of the whole page, centred on
+nothing under its title, and the pane on a Mac, Windows or Linux shows *Pinned*
+alone. A measurement failure shows in place of the
+page's measured contents, with Retry when reading again can help: on a Mac,
+Windows or Linux above Pinned, and on Android and iOS in place of the whole page, centred on
 iOS.
 
 **Edge cases.**

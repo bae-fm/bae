@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
     BridgeError,
 };
-use bae_gpui_bae_kit_services::{AppService, Library, LibraryCalls};
+use bae_gpui_bae_kit_services::{AppService, DeviceStorageStore, Library, LibraryCalls};
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
 use bae_gpui_bae_kit_views::{
     focus::{self, CloseWindow},
@@ -42,6 +42,7 @@ use crate::{
     settings_playback::{GpuiSettingsPlayback, PlaybackPaneStores},
     settings_sidebar::page_title,
     settings_sidebar_view::SettingsSidebarView,
+    settings_storage::GpuiSettingsStorage,
     settings_transfers::GpuiSettingsTransfers,
     GpuiPageHeading, GpuiSettingsSidebar,
 };
@@ -62,6 +63,7 @@ type MakePane = Box<dyn Fn(SettingsPage, &mut App) -> Option<Pane>>;
 
 /// Makes each pane with the stores it reads. A page whose pane is not built
 /// shows its heading alone.
+#[expect(clippy::too_many_arguments, reason = "each is one thing a pane reads")]
 fn pane_maker<H: DesktopServices + LibraryCalls>(
     parts: SettingsPaneParts,
     library: Rc<Library<H>>,
@@ -70,6 +72,7 @@ fn pane_maker<H: DesktopServices + LibraryCalls>(
     folders: Entity<FolderOpener>,
     outbox: Entity<OutboxStore>,
     downloads: Entity<DownloadStore>,
+    storage: Entity<DeviceStorageStore>,
 ) -> MakePane {
     // A page of the Library pane that is not built shows its heading alone.
     let unbuilt: MakeLibraryPage = Rc::new(|_, cx| cx.new(|_| Empty).into());
@@ -120,8 +123,13 @@ fn pane_maker<H: DesktopServices + LibraryCalls>(
             });
             Some(Pane::Titled(pane.into()))
         }
-        SettingsPage::Storage
-        | SettingsPage::Import
+        SettingsPage::Storage => {
+            let pane = cx.new(|cx| {
+                GpuiSettingsStorage::new(parts.clone(), library.clone(), storage.clone(), cx)
+            });
+            Some(Pane::Titled(pane.into()))
+        }
+        SettingsPage::Import
         | SettingsPage::SaveAs
         | SettingsPage::Subsonic
         | SettingsPage::Automation
@@ -191,6 +199,7 @@ impl GpuiSettingsWindow {
     pub fn new<H: DesktopServices + LibraryCalls>(
         stores: &AppService<H>,
         library_stores: LibrarySettingsStores<H>,
+        device_storage: Entity<DeviceStorageStore>,
         library: Rc<Library<H>>,
         strings: Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
@@ -257,6 +266,7 @@ impl GpuiSettingsWindow {
             folders,
             stores.outbox_store().clone(),
             stores.download_store().clone(),
+            device_storage,
         );
         let page = navigation.read(cx).selected_page();
         let pane = make_pane(page, cx);

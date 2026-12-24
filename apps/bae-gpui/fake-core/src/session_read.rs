@@ -36,6 +36,16 @@ impl<T: Clone + Send + 'static> SessionRead<T> {
         self.deliver(Ok(value));
     }
 
+    /// Fails the subscriptions that follow the value, which a new one still
+    /// reads.
+    pub(super) fn fail(&mut self, error: BridgeError) {
+        self.readers.retain(|weak| {
+            let Some(read) = weak.upgrade() else { return false };
+            read.owe(Err(error.clone()));
+            true
+        });
+    }
+
     pub(super) fn deliver(&mut self, answer: Result<T, BridgeError>) {
         self.value = answer;
         let answer = self.value.clone();

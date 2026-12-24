@@ -288,6 +288,8 @@ mod gpui_storage_state;
 #[cfg(target_os = "linux")]
 mod gpui_storage_toolbar;
 #[cfg(target_os = "linux")]
+mod gpui_storage_usage;
+#[cfg(target_os = "linux")]
 mod gpui_switch;
 #[cfg(target_os = "linux")]
 mod gpui_thumbnail_strip;
@@ -305,6 +307,8 @@ mod gpui_transfer_readout;
 mod gpui_transfer_summary;
 #[cfg(target_os = "linux")]
 mod gpui_transport;
+#[cfg(target_os = "linux")]
+mod gpui_usage_key;
 #[cfg(target_os = "linux")]
 mod gpui_volume_slider;
 #[cfg(target_os = "linux")]
@@ -489,6 +493,8 @@ mod scenes {
             &super::gpui_storage_chip::SCENES,
             &super::gpui_storage_band::SCENES,
             &super::gpui_storage_state::SCENES,
+            &super::gpui_storage_usage::SCENES,
+            &super::gpui_usage_key::SCENES,
             &super::gpui_release_file_table::SCENES,
             &super::gpui_status_glyph::SCENES,
             &super::gpui_error_line::SCENES,

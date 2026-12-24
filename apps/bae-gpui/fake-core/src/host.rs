@@ -219,6 +219,7 @@ pub struct FakeLibrary {
     pub config_edit: Result<(), BridgeError>,
     config_refusals: Arc<Mutex<Vec<BridgeError>>>,
     pub(super) download_counts: Mutex<SessionRead<BridgeDownloadCounts>>,
+    pub(super) device_storage: Arc<Mutex<SessionRead<BridgeDeviceStorage>>>,
     pub seed: Result<LibrarySessionSeed, BridgeError>,
     pub open: Result<(), BridgeOpenError>,
     /// What the next open fails with; the opens after it answer `open`.
@@ -294,6 +295,17 @@ impl FakeLibrary {
         self.download_counts.lock().unwrap().deliver(counts);
     }
 
+    /// What this computer keeps for the library, or why core could not
+    /// measure it.
+    pub fn publish_device_storage(&self, storage: Result<BridgeDeviceStorage, BridgeError>) {
+        self.device_storage.lock().unwrap().deliver(storage);
+    }
+
+    /// Fails the open measurements, and answers a new one as before.
+    pub fn fail_device_storage(&self, error: BridgeError) {
+        self.device_storage.lock().unwrap().fail(error);
+    }
+
     pub fn new(id: &str) -> Self {
         let person = BridgeMemberRef {
             member: "member-1".into(),
@@ -315,6 +327,9 @@ impl FakeLibrary {
                 has_failures: false,
                 wait: None,
             }))),
+            device_storage: Arc::new(Mutex::new(SessionRead::new(Err(BridgeError::internal(
+                "The fixture needs device storage usage",
+            ))))),
             seed: Ok(fake_seed()),
             open: Ok(()),
             first_open: Mutex::new(None),

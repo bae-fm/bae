@@ -11,23 +11,6 @@ async fn transfers() -> Settings {
     settings
 }
 
-/// The value of the pop-up that a screen reader calls `label`.
-fn chosen(settings: &mut Settings, label: &str) -> serde_json::Value {
-    settings.node("ComboBox", label)["aria"]["value"].clone()
-}
-
-fn switched_on(settings: &mut Settings, label: &str) -> bool {
-    settings.node("Switch", label)["aria"]["toggled"] == "True"
-}
-
-/// Opens the pop-up `id` and moves its menu's mark by `keys`.
-fn mark_choice(settings: &mut Settings, id: &'static str, keys: &str) {
-    settings.window.click(id);
-    settings.app.settle().expect("the menu opens");
-    settings.window.shortcut(keys);
-    settings.app.settle().expect("the menu marks the choice");
-}
-
 #[gpui::test]
 async fn download_pause_shows_only_once_read(_cx: &mut TestAppContext) {
     let library = FakeLibrary::new("library-1");
@@ -44,7 +27,7 @@ async fn download_pause_shows_only_once_read(_cx: &mut TestAppContext) {
 
     settings.app.host.libraries[0].answer_download_counts(Ok(Some(BridgeQueueWait::Paused)));
     settings.app.settle().expect("core says the downloads are paused");
-    assert!(switched_on(&mut settings, "Pause downloads"));
+    assert!(settings.switched_on("Pause downloads"));
     settings.node("Tab", "Transfers, Downloads paused");
     settings.finish();
 }
@@ -57,8 +40,8 @@ async fn pausing_uploads_shows_the_uploads_badge(_cx: &mut TestAppContext) {
         .allow_draws(3, "The click's press and release, then core's answer");
     let calls = settings.calls_of(budget, |window| window.click("settings-pause-uploads"));
     assert_eq!(calls, [RecordedCall::new("set_sync_paused", "true")]);
-    assert!(switched_on(&mut settings, "Pause uploads"));
-    assert!(!switched_on(&mut settings, "Pause downloads"));
+    assert!(settings.switched_on("Pause uploads"));
+    assert!(!settings.switched_on("Pause downloads"));
     settings.node("Tab", "Transfers, Uploads paused");
     settings.finish();
 }
@@ -71,8 +54,8 @@ async fn pausing_downloads_shows_the_downloads_badge(_cx: &mut TestAppContext) {
         .allow_draws(3, "The click's press and release, then core's answer");
     let calls = settings.calls_of(budget, |window| window.click("settings-pause-downloads"));
     assert_eq!(calls, [RecordedCall::new("set_downloads_paused", "true")]);
-    assert!(switched_on(&mut settings, "Pause downloads"));
-    assert!(!switched_on(&mut settings, "Pause uploads"));
+    assert!(settings.switched_on("Pause downloads"));
+    assert!(!settings.switched_on("Pause uploads"));
     settings.node("Tab", "Transfers, Downloads paused");
     settings.finish();
 }
@@ -80,26 +63,26 @@ async fn pausing_downloads_shows_the_downloads_badge(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn changing_uploads_leaves_the_download_limit(_cx: &mut TestAppContext) {
     let mut settings = transfers().await;
-    mark_choice(&mut settings, "settings-upload-limit", "down down");
+    settings.mark_choice("settings-upload-limit", "down down");
 
     let budget = WorkBudget::discrete("changing_uploads_leaves_the_download_limit");
     let calls = settings.calls_of(budget, |window| window.shortcut("enter"));
     assert_eq!(calls, [RecordedCall::new("set_max_concurrent_uploads", "5")]);
-    assert_eq!(chosen(&mut settings, "Uploads at once"), "5");
-    assert_eq!(chosen(&mut settings, "Downloads at once"), "3");
+    assert_eq!(settings.chosen("Uploads at once"), "5");
+    assert_eq!(settings.chosen("Downloads at once"), "3");
     settings.finish();
 }
 
 #[gpui::test]
 async fn changing_downloads_leaves_the_upload_limit(_cx: &mut TestAppContext) {
     let mut settings = transfers().await;
-    mark_choice(&mut settings, "settings-download-limit", "up up");
+    settings.mark_choice("settings-download-limit", "up up");
 
     let budget = WorkBudget::discrete("changing_downloads_leaves_the_upload_limit");
     let calls = settings.calls_of(budget, |window| window.shortcut("enter"));
     assert_eq!(calls, [RecordedCall::new("set_max_concurrent_downloads", "1")]);
-    assert_eq!(chosen(&mut settings, "Downloads at once"), "1");
-    assert_eq!(chosen(&mut settings, "Uploads at once"), "3");
+    assert_eq!(settings.chosen("Downloads at once"), "1");
+    assert_eq!(settings.chosen("Uploads at once"), "3");
     settings.finish();
 }
 

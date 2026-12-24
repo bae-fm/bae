@@ -11,8 +11,8 @@ use bae_gpui_bae_kit::{
     BridgeError,
 };
 use bae_gpui_bae_kit_services::{
-    ImageCore, ImageStore, Library, LibraryBootstrapHost, LibraryCalls, LibrarySession,
-    LibrarySettings, StorageManagerStore,
+    DeviceStorageStore, ImageCore, ImageStore, Library, LibraryBootstrapHost, LibraryCalls,
+    LibrarySession, LibrarySettings, StorageManagerStore,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::WindowAction;
@@ -59,6 +59,8 @@ pub(super) struct AppService<H: DesktopServices> {
     library_name: Entity<LibraryNameStore<H::LibraryName>>,
     rating_systems: Entity<RatingSystemsStore>,
     rating_calls: Arc<H::RatingSystems>,
+    /// What this device keeps for the library, which the Settings window shows.
+    device_storage: Entity<DeviceStorageStore>,
     unanswered: UnansweredCount,
     discogs_check: Task<()>,
     file_panel_session: FilePanelSession,
@@ -205,6 +207,19 @@ impl<H: DesktopServices> AppService<H> {
         let library_name = cx.new(|_| LibraryNameStore::new(calls));
         let rating_systems = cx.new(|_| RatingSystemsStore::default());
         let rating_calls = shared.handle().rating_systems_calls();
+        let device_storage = {
+            let calls = shared.handle().settings();
+            let reporter = Arc::new(root.reporter.clone());
+            cx.new(|cx| {
+                DeviceStorageStore::new(
+                    calls,
+                    &unanswered,
+                    reporter,
+                    |error| super::diagnostics::log_failure("Follow the device storage", &error),
+                    cx,
+                )
+            })
+        };
         Self {
             shared,
             library,
@@ -219,6 +234,7 @@ impl<H: DesktopServices> AppService<H> {
             library_name,
             rating_systems,
             rating_calls,
+            device_storage,
             unanswered,
             discogs_check,
             file_panel_session: FilePanelSession::default(),
@@ -335,6 +351,8 @@ impl<H: DesktopServices> AppService<H> {
         drop(self.browse);
         drop(self.library_name);
         drop(self.rating_systems);
+        let storage_end = self.device_storage.update(cx, |storage, cx| storage.suspend(cx));
+        drop(self.device_storage);
         drop(self.images);
         drop(self.library);
         let sort_write = self.sort_language.close();
@@ -355,6 +373,7 @@ impl<H: DesktopServices> AppService<H> {
             for read in browse_ends {
                 read.wait().await;
             }
+            storage_end.wait().await;
             shared.await
         }
     }
@@ -435,6 +454,7 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
             GpuiSettingsWindow::new(
                 &self.shared,
                 library_stores,
+                self.device_storage.clone(),
                 self.library.clone(),
                 strings,
                 theme,

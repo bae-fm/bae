@@ -83,6 +83,31 @@ impl Settings {
         self.window.accessible_node(role, label)
     }
 
+    /// The value of the pop-up that a screen reader calls `label`.
+    fn chosen(&mut self, label: &str) -> serde_json::Value {
+        self.node("ComboBox", label)["aria"]["value"].clone()
+    }
+
+    fn switched_on(&mut self, label: &str) -> bool {
+        self.node("Switch", label)["aria"]["toggled"] == "True"
+    }
+
+    /// Whether the control that the window calls `label` takes input.
+    fn enabled(&mut self, label: &str) -> bool {
+        let painted = self.window.painted_semantics();
+        let control =
+            painted.into_iter().find(|(semantics, _)| semantics.label.as_deref() == Some(label));
+        control.unwrap_or_else(|| panic!("the window draws {label}")).0.enabled
+    }
+
+    /// Opens the pop-up `id` and moves its menu's mark by `keys`.
+    fn mark_choice(&mut self, id: &'static str, keys: &str) {
+        self.window.click(id);
+        self.app.settle().expect("the menu opens");
+        self.window.shortcut(keys);
+        self.app.settle().expect("the menu marks the choice");
+    }
+
     /// The names of the writes the fake core has taken, in order.
     fn writes(&self, name: &str) -> Vec<String> {
         let calls = self.app.host.line.calls();
@@ -151,3 +176,5 @@ mod settings_pane_selection_tests;
 mod settings_sidebar_tests;
 
 mod settings_window_error_tests;
+
+mod storage_settings_interaction_tests;

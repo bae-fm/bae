@@ -1,4 +1,4 @@
-use std::{cell::RefCell, rc::Rc, sync::Arc};
+use std::{future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeCacheLimit, BridgeCacheLimitChoice, BridgeDeviceStorage, BridgeError,
@@ -29,11 +29,10 @@ fn measured() -> BridgeDeviceStorage {
     }
 }
 
-/// A store that follows the fake's storage, with the failed commands it showed.
+/// A store that follows the fake's storage.
 struct Followed {
     store: Entity<DeviceStorageStore>,
     settings: Arc<FakeSettings>,
-    shown: Rc<RefCell<Vec<BridgeError>>>,
     reporter: Arc<RecordingBugReporter>,
     count: UnansweredCount,
     settling: Settling,
@@ -45,32 +44,37 @@ impl Followed {
         let settings = host.prepared(host.libraries[0].clone()).open(false).unwrap().settings();
         settings.personal.publish_device_storage(Ok(measured()));
         let count = UnansweredCount::default();
-        let shown = Rc::new(RefCell::new(Vec::new()));
         let reporter = Arc::new(RecordingBugReporter::default());
         let (store, settling) = cx.update(|cx| {
             let settling = Settling::install(cx, host.line.clone());
-            let shown = shown.clone();
             let store = cx.new(|cx| {
-                let store = DeviceStorageStore::new(
-                    settings.clone(),
-                    &count,
-                    reporter.clone(),
-                    |_| {},
-                    move |error, _| shown.borrow_mut().push(error),
-                    cx,
-                );
+                let store =
+                    DeviceStorageStore::new(settings.clone(), &count, reporter.clone(), |_| {}, cx);
                 store.follow(cx);
                 store
             });
             (store, settling)
         });
-        let followed = Self { store, settings, shown, reporter, count, settling };
+        let followed = Self { store, settings, reporter, count, settling };
         followed.settle(cx);
         followed
     }
 
     fn settle(&self, cx: &mut TestAppContext) {
         self.settling.wait(cx, |_| self.count.value()).unwrap();
+    }
+
+    /// What core answers the command that `send` asks the store for.
+    fn answer<F: Future<Output = Result<(), BridgeError>> + 'static>(
+        &self,
+        cx: &mut TestAppContext,
+        send: impl FnOnce(&DeviceStorageStore) -> F,
+    ) -> Result<(), BridgeError> {
+        let command = self.store.read_with(cx, |store, _| send(store));
+        let executor = cx.foreground_executor().clone();
+        let answer = executor.spawn(command);
+        self.settle(cx);
+        executor.block_test(answer)
     }
 
     fn storage(&self, cx: &mut TestAppContext) -> Option<BridgeDeviceStorage> {
@@ -81,29 +85,26 @@ impl Followed {
 #[gpui::test]
 fn clearing_the_cache_shows_the_storage_without_it(cx: &mut TestAppContext) {
     let followed = Followed::start(cx);
-    followed.store.update(cx, |store, cx| store.clear_cache(cx));
-    followed.settle(cx);
+    assert_eq!(followed.answer(cx, |store| store.clear_cache()), Ok(()));
     assert_eq!(followed.storage(cx).unwrap().cache, 0);
-    assert!(followed.shown.borrow().is_empty());
 }
 
 #[gpui::test]
-fn a_chosen_cache_limit_shows_and_a_refused_one_is_reported(cx: &mut TestAppContext) {
+fn a_chosen_cache_limit_shows_and_a_refused_one_reaches_the_caller(cx: &mut TestAppContext) {
     let followed = Followed::start(cx);
-    followed.store.update(cx, |store, cx| store.set_cache_limit(LARGE.choice, cx));
-    followed.settle(cx);
+    let chosen = followed.answer(cx, |store| store.set_cache_limit(LARGE.choice));
+    assert_eq!(chosen, Ok(()));
     assert_eq!(followed.storage(cx).unwrap().cache_limit, LARGE);
-    followed.store.update(cx, |store, cx| store.set_cache_limit(BridgeCacheLimitChoice::Gb50, cx));
-    followed.settle(cx);
+    let refused = followed.answer(cx, |store| store.set_cache_limit(BridgeCacheLimitChoice::Gb50));
+    assert!(refused.is_err());
     assert_eq!(followed.storage(cx).unwrap().cache_limit, LARGE);
-    assert_eq!(followed.shown.borrow().len(), 1);
 }
 
 #[gpui::test]
 fn deleting_the_data_from_before_a_reset_shows_none_left(cx: &mut TestAppContext) {
     let followed = Followed::start(cx);
-    followed.store.update(cx, |store, cx| store.delete_data_from_before_reset(cx));
-    followed.settle(cx);
+    let deleted = followed.answer(cx, |store| store.delete_data_from_before_reset());
+    assert_eq!(deleted, Ok(()));
     assert_eq!(followed.storage(cx).unwrap().before_reset, None);
 }
 

@@ -255,7 +255,7 @@ pub trait LibrarySessionHandle: Send + std::marker::Sync + 'static {
     fn sync_sources(&self) -> SyncSources<Self::ActivityBars>;
     fn transfer_sources(&self) -> TransferSources<Self::Transfers>;
     type People: PersonReads + PersonEditorReads + PersonSources + PersonWrites + WorkPageReads;
-    type Settings: LibrarySettings;
+    type Settings: LibrarySettings + DeviceStorageCalls;
     type MembershipReads: MembershipReads + 'static;
     type Closing: LibraryClosing;
     type TrackBuffered: FastStream<Change = BridgeTrackBufferedChange>;

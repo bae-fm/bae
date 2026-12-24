@@ -5,8 +5,8 @@ use std::{
 };
 
 use gpui::{
-    div, font, prelude::FluentBuilder, Div, Font, FontFallbacks, FontFeatures, PlatformTextSystem,
-    Styled,
+    div, font, prelude::FluentBuilder, App, Div, Font, FontFallbacks, FontFeatures, Pixels,
+    PlatformTextSystem, Styled,
 };
 
 use crate::theme::GpuiThemeTextStyle;
@@ -118,6 +118,17 @@ impl GpuiThemeTextStyle {
             .text_size(self.size)
             .when_some(self.line_height, |element, height| element.line_height(height))
             .when(bundled_fonts, |element| element.font(self.font()))
+    }
+
+    /// How far below the middle of its line a text of the style at `size` has
+    /// its baseline. GPUI lays out no baselines, so a caller that sets two
+    /// sizes on one baseline moves one by the difference.
+    pub fn baseline_below_middle(&self, size: Pixels, cx: &App) -> Pixels {
+        let text = cx.text_system();
+        let font = text.resolve_font(&self.font());
+        // Half the difference of the ascent and the descent, whichever sign
+        // the platform's font metrics give the descent.
+        (text.ascent(font, size) - text.descent(font, size).abs()) / 2.
     }
 
     pub fn font(&self) -> Font {
