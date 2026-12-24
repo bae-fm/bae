@@ -104,3 +104,8 @@ pub fn storage_manager_opens_from_main_window(interaction: &'static str) -> Work
              frame and the answers to its reads",
     )
 }
+
+/// Core saying that a preview starts or ends, which shows or removes its card.
+pub fn preview_changes() -> WorkBudget {
+    WorkBudget::discrete("preview_changes")
+}

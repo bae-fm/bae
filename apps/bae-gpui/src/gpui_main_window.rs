@@ -331,14 +331,17 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiMainWindow<H> {
             self.views.playback_store.read(cx).preview().read(cx),
             bae_gpui_bae_kit::BridgePreviewState::Idle
         );
+        let stack = self.views.stack.clone();
         match (previews, self.preview_invoker.take()) {
             (true, None) => {
-                self.preview_invoker = Some(window.focused(cx));
                 let overlay = self.views.preview.focus_handle(cx);
-                window.focus(&overlay, cx);
+                let had = stack.update(cx, |stack, cx| stack.give_keys(overlay, window, cx));
+                self.preview_invoker = Some(had);
             }
             (true, invoker) => self.preview_invoker = invoker,
-            (false, Some(Some(invoker))) => window.focus(&invoker, cx),
+            (false, Some(Some(invoker))) => {
+                stack.update(cx, |stack, cx| stack.give_keys(invoker, window, cx));
+            }
             (false, Some(None) | None) => {}
         }
         cx.notify();

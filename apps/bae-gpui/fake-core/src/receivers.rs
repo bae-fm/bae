@@ -1,15 +1,16 @@
 use bae_gpui_bae_kit::{
     BridgeListedCastReceiver, BridgePlaybackErrorReason, BridgePlaybackValueState,
-    BridgePlaybackValues, BridgeRemotePlayback,
+    BridgePlaybackValues, BridgePreviewState, BridgeRemotePlayback,
 };
 
 use crate::session_read::SessionRead;
 
-/// The receivers core lists, and where its playback values say playback is.
+/// The receivers core lists, where its playback values say playback is, and the preview.
 pub(super) struct FakeReceivers {
     pub(super) listed: SessionRead<Vec<BridgeListedCastReceiver>>,
     pub(super) lists_nothing: SessionRead<bool>,
     pub(super) values: SessionRead<BridgePlaybackValues>,
+    pub(super) preview: SessionRead<BridgePreviewState>,
 }
 
 impl Default for FakeReceivers {
@@ -24,6 +25,7 @@ impl Default for FakeReceivers {
                 remote: BridgeRemotePlayback::Local,
                 failure: None,
             })),
+            preview: SessionRead::new(Ok(BridgePreviewState::Idle)),
         }
     }
 }
@@ -40,6 +42,11 @@ impl FakeReceivers {
         self.change_values(|values| values.remote = remote);
         self.lists_nothing.publish(receivers.is_empty());
         self.listed.publish(receivers);
+    }
+
+    /// Has core say the preview is in `state`.
+    pub(super) fn set_preview(&mut self, state: BridgePreviewState) {
+        self.preview.publish(state);
     }
 
     /// Has core say playback failed for `failure`, or that no failure is left.

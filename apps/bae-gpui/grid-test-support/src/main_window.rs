@@ -10,6 +10,7 @@ mod main_window_accessibility_tests;
 mod main_window_chrome_tests;
 mod main_window_size_tests;
 mod playback_message_tests;
+mod preview_focus_tests;
 mod title_bar_interaction_tests;
 
 use bae_gpui_bae_kit::BridgeAlbumGridFrame;

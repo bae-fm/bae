@@ -2,8 +2,7 @@ use std::{future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeError, BridgeMediaControlPlayback, BridgePlayOutcome, BridgePlaybackTimeline,
-    BridgePlaybackValueState, BridgePreviewState, BridgeQueueEntry, BridgeQueueStatus,
-    BridgeRepeatMode,
+    BridgePlaybackValueState, BridgeQueueEntry, BridgeQueueStatus, BridgeRepeatMode,
 };
 use bae_gpui_bae_kit::{BridgeLoudness, BridgeSidePauseCountdown, BridgeTrackList};
 use bae_gpui_bae_kit_services::{Playback, PlaybackSources};
@@ -35,7 +34,7 @@ pub(super) fn opening_sources(
             },
         ),
         up_next: first_answer(line, "subscribe_up_next", up_next),
-        preview: initial_read(line, "subscribe_preview", BridgePreviewState::Idle),
+        preview: receivers.preview.subscribe(line, "subscribe_preview"),
         media_control: initial_read(
             line,
             "subscribe_media_control",

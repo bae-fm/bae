@@ -461,6 +461,11 @@ impl FakeLibrary {
         self.receivers.lock().unwrap().publish(receivers);
     }
 
+    /// Has core say the preview is in `state`.
+    pub fn publish_preview(&self, state: BridgePreviewState) {
+        self.receivers.lock().unwrap().set_preview(state);
+    }
+
     /// Has core say playback failed for `failure`.
     pub fn publish_playback_failure(&self, failure: Option<BridgePlaybackErrorReason>) {
         self.receivers.lock().unwrap().set_failure(failure);

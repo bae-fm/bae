@@ -456,6 +456,28 @@ impl Presentations {
         }
     }
 
+    /// Give the keys to `handle`, a control under this stack: now when nothing is open over the
+    /// window, and as what is open closes otherwise. Returns the control that had them, or was
+    /// to get them back.
+    pub fn give_keys(
+        &mut self,
+        handle: FocusHandle,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Option<FocusHandle> {
+        match self.open.first_mut() {
+            Some(lowest) => {
+                lowest.peer = None;
+                lowest.invoker.replace(handle)
+            }
+            None => {
+                let had = window.focused(cx);
+                window.focus(&handle, cx);
+                had
+            }
+        }
+    }
+
     /// Close an entry, with the menus and popovers over it, and give the keys
     /// back to the control that opened it, or to the entry under it once that
     /// control left the window. A sheet also takes the sheets and
