@@ -525,6 +525,18 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         index
     }
 
+    /// What `payload` does dropped over the gap before item `gap`, and the item
+    /// that the drop line is drawn above. While a move of an Up next row is out,
+    /// Up next takes no tracks: its rows may not be the stored ones, so a place
+    /// among them names no place in Up next.
+    fn drop_at(&self, payload: QueuePayload, gap: usize) -> Option<(QueueDrop, usize)> {
+        let moving = self.held_move(BridgeQueueLane::Manual).is_some();
+        self.rows
+            .layout()
+            .drop(payload, gap)
+            .filter(|(drop, _)| !(moving && matches!(drop, QueueDrop::Insert { .. })))
+    }
+
     fn drag_over(
         &mut self,
         payload: QueuePayload,
@@ -534,7 +546,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     ) {
         let line = bounds
             .contains(&pointer)
-            .then(|| self.rows.layout().drop(payload, self.gap_at(pointer.y)))
+            .then(|| self.drop_at(payload, self.gap_at(pointer.y)))
             .flatten()
             .and_then(|(drop, line)| (drop != QueueDrop::Stay).then_some(line));
         if self.line != line {
@@ -555,7 +567,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         }
         let payload = QueuePayload::Entry { lane: drag.lane, from: drag.from.get() };
         let gap = self.gap_at(window.mouse_position().y);
-        match self.rows.layout().drop(payload, gap) {
+        match self.drop_at(payload, gap) {
             Some((QueueDrop::Reorder { to }, _)) => self.reorder(drag, to, window, cx),
             Some((QueueDrop::Insert { gap }, _)) => {
                 let tracks = vec![drag.entry.track.track_id.clone()];
@@ -574,9 +586,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         self.line = None;
         cx.notify();
         let gap = self.gap_at(window.mouse_position().y);
-        if let Some((QueueDrop::Insert { gap }, _)) =
-            self.rows.layout().drop(QueuePayload::Tracks, gap)
-        {
+        if let Some((QueueDrop::Insert { gap }, _)) = self.drop_at(QueuePayload::Tracks, gap) {
             self.queue.insert_dropped(&dropped, self.up_next_position(gap, cx), window, cx);
         }
     }

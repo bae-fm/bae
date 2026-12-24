@@ -239,27 +239,6 @@ async fn tracks_from_elsewhere_go_into_an_empty_queue(_cx: &mut TestAppContext) 
 }
 
 #[gpui::test]
-async fn tracks_dropped_during_a_move_go_where_the_line_shows(_cx: &mut TestAppContext) {
-    let mut queue = QueueWindow::open(entries(&["a", "b", "c", "d"]), None).await;
-    queue.window.app.host.line.hold("reorder_entry");
-    // Move a above c, so that the rows show b, a, c, d while the write is out.
-    let end = queue.drag(1, 3);
-    queue.release(end);
-    // The gap above c, which is table item 3.
-    let row = queue.row(3);
-    let end = point(row.center().x, row.top() + px(2.));
-    queue.drag_tracks(end);
-    queue.counted(
-        answered_input("drop_tracks_into_up_next", 1),
-        |window| window.visual.simulate_mouse_up(end, MouseButton::Left, Modifiers::none()),
-        |store, cx| answer(store, entries(&["b", "a", "x", "y", "c", "d"]), false, false, cx),
-    );
-    assert_eq!(queue.window.calls("insert_in_queue"), [r#"["x", "y"], 2"#]);
-    queue.window.app.host.line.release("reorder_entry");
-    queue.finish();
-}
-
-#[gpui::test]
 async fn tracks_dropped_below_a_removed_row_go_where_the_line_shows(_cx: &mut TestAppContext) {
     let mut queue = three().await;
     queue.window.app.host.line.hold("remove_entry");
@@ -380,6 +359,37 @@ async fn rows_that_change_during_a_move_show_when_it_returns(_cx: &mut TestAppCo
     queue.window.app.host.line.release("reorder_entry");
     queue.settle();
     assert_eq!(queue.titles(), ["Track a", "Track c", "Track d"]);
+    queue.finish();
+}
+
+#[gpui::test]
+async fn up_next_takes_no_dropped_tracks_during_its_move(_cx: &mut TestAppContext) {
+    let mut queue = moving().await;
+    // Playback takes b, so the rows are no longer the stored ones.
+    queue.status(entries(&["a", "c", "d"]), false);
+    // The gap above c, which is table item 3.
+    let row = queue.row(3);
+    let end = point(row.center().x, row.top() + px(2.));
+    queue.drag_tracks(end);
+    queue.drop_counted("drop_tracks_on_up_next_during_its_move", 0, end);
+    assert!(queue.window.calls("insert_in_queue").is_empty());
+    assert_eq!(queue.titles(), ["Track b", "Track a", "Track c", "Track d"]);
+    queue.window.app.host.line.release("reorder_entry");
+    queue.finish();
+}
+
+#[gpui::test]
+async fn up_next_takes_no_context_row_during_its_move(_cx: &mut TestAppContext) {
+    let mut queue = QueueWindow::open(entries(&["a", "b", "c"]), Some(entries(&["d"]))).await;
+    queue.window.app.host.line.hold("reorder_entry");
+    let end = queue.drag(1, 3);
+    queue.drop_counted("move_a_row_above_what_is_playing_from", 0, end);
+    // d's row, under the two headings and Up next's three rows, dragged above c.
+    let end = queue.drag(5, 3);
+    queue.drop_counted("drop_a_context_row_on_up_next_during_its_move", 0, end);
+    assert!(queue.window.calls("insert_in_queue").is_empty());
+    assert_eq!(queue.titles(), ["Track b", "Track a", "Track c", "Track d"]);
+    queue.window.app.host.line.release("reorder_entry");
     queue.finish();
 }
 
