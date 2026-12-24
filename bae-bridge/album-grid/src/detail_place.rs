@@ -1,6 +1,8 @@
 //! Where the rows have the card of a detail, from the list window's answer and
 //! core's place of the card.
 
+use crate::BridgeAlbumGridKeptPlace;
+
 /// What core says of where a card stands in the order about to be drawn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeAlbumGridPlaced {
@@ -91,28 +93,23 @@ impl BridgeAlbumGridDetailPlace {
         position_count: u64,
         list_failed: bool,
     ) -> Self {
-        let place = match (card.place, card.window) {
-            (BridgeAlbumGridPlaced::Unread, _) => Self::Unplaced,
-            // The window's own row, which the grid draws at this position.
-            (_, Some(BridgeAlbumGridWindowMark { start, row: Some(row), .. })) => {
-                Self::At(start + row)
+        let place = match BridgeAlbumGridKeptPlace::of(card.place, card.window) {
+            // The window's own row, which the grid draws at this position, or
+            // core's place outside the window.
+            BridgeAlbumGridKeptPlace::Loaded(position)
+            | BridgeAlbumGridKeptPlace::Unloaded(position) => Self::At(position as u64),
+            // The read failed, or the album has left the list.
+            BridgeAlbumGridKeptPlace::Unread | BridgeAlbumGridKeptPlace::Gone => Self::Unplaced,
+            // Core's place is from another state than the window.
+            BridgeAlbumGridKeptPlace::AnotherAlbum => Self::Wait,
+            // Another order waits for both answers, and so does a drawn detail
+            // whose card the window says nothing of yet.
+            BridgeAlbumGridKeptPlace::Unanswered
+                if another_order || (card.window.is_none() && card.has_drawn_detail) =>
+            {
+                Self::Wait
             }
-            // The album has left the list.
-            (BridgeAlbumGridPlaced::Gone, _) => Self::Unplaced,
-            (_, None) if card.has_drawn_detail || another_order => Self::Wait,
-            (_, None) => Self::Unplaced,
-            (BridgeAlbumGridPlaced::Unanswered, _) if another_order => Self::Wait,
-            (BridgeAlbumGridPlaced::Unanswered, _) => Self::Unplaced,
-            // One state of the library has the card among the window's
-            // positions exactly when the window has its row, so a place among
-            // them is from another state than the window.
-            (BridgeAlbumGridPlaced::At(position), Some(window)) => {
-                if window.covers(position) {
-                    Self::Wait
-                } else {
-                    Self::At(position)
-                }
-            }
+            BridgeAlbumGridKeptPlace::Unanswered => Self::Unplaced,
         };
         let in_rows = match place {
             // The count or the groups have yet to answer.

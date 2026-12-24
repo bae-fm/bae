@@ -47,8 +47,8 @@ pub enum BridgeAlbumGridChange {
     Order,
 }
 
-/// Where the order about to be drawn has the card the anchor keeps, from the
-/// list window's mark and core's place of the card.
+/// Where the rows about to be drawn have a card that the grid follows, the
+/// anchor's or a detail's, from the list window's mark and core's place of it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BridgeAlbumGridKeptPlace {
     /// Core has not answered, or the list's window says nothing of the card
