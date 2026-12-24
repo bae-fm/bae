@@ -563,38 +563,14 @@ impl FakeApp {
             .expect("the test window is open");
     }
 
-    /// Opens the open library's Settings window over this computer's appearance
-    /// preferences, kept in `edition_config`.
-    pub async fn open_settings(&mut self, edition_config: &std::path::Path) -> HarnessWindow {
-        self.open_settings_made(edition_config, |app, theme, window, cx| {
-            app.settings_window(theme, window, cx)
-        })
-        .await
-    }
-
-    /// [`Self::open_settings`] whose *Choose…* asks `choose_picture`.
+    /// Opens the content of the open library's Settings window, whose *Choose…* asks
+    /// `choose_picture`, over this computer's appearance preferences, kept in `edition_config`.
+    /// A test cannot answer the system's file picker, and [`RootView::show_settings`] takes no
+    /// other one, so this window has no `CompanionRoot`: its caption does not close it.
     pub async fn open_settings_choosing(
         &mut self,
         edition_config: &std::path::Path,
         choose_picture: ChoosePicture,
-    ) -> HarnessWindow {
-        self.open_settings_made(edition_config, move |app, theme, window, cx| {
-            app.settings_window_choosing(theme, choose_picture, window, cx)
-        })
-        .await
-    }
-
-    /// Opens the Settings window that `make` makes of the app.
-    async fn open_settings_made(
-        &mut self,
-        edition_config: &std::path::Path,
-        make: impl FnOnce(
-                &mut RootView<FakeBridgeHost>,
-                Entity<GpuiWindowTheme>,
-                &mut Window,
-                &mut Context<RootView<FakeBridgeHost>>,
-            ) -> Option<Entity<GpuiSettingsWindow>>
-            + 'static,
     ) -> HarnessWindow {
         let preferences = GpuiAppearancePreferences::open(edition_config);
         self.cx.update(|cx| {
@@ -604,7 +580,10 @@ impl FakeApp {
         let opening = self.cx.update(|cx| {
             cx.open_window(Default::default(), move |window, cx| {
                 let theme = GpuiWindowTheme::observe(window, cx);
-                app.update(cx, |app, cx| make(app, theme, window, cx)).expect("a library is open")
+                app.update(cx, |app, cx| {
+                    app.settings_window_choosing(theme, choose_picture, window, cx)
+                })
+                .expect("a library is open")
             })
         });
         self.cx.run_until_parked();

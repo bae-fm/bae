@@ -1,5 +1,6 @@
 //! The Settings window over the fake core.
 
+use bae_gpui::RootView;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, RecordedCall};
 use bae_gpui_settings_window::BuildStamp;
@@ -25,7 +26,7 @@ impl Settings {
     async fn open_in(library: FakeLibrary, language: &'static str) -> Self {
         let app = FakeApp::open_in(FakeBridgeHost::with_library(library), language).await;
         app.settle().expect("the library opens");
-        Self::over(app).await
+        Self::over(app)
     }
 
     /// [`Self::open`] in the build that `build` names.
@@ -33,13 +34,12 @@ impl Settings {
         let host = FakeBridgeHost::with_library(library);
         let app = FakeApp::open_built(host, "en-US", build).await;
         app.settle().expect("the library opens");
-        Self::over(app).await
+        Self::over(app)
     }
 
     /// The Settings window over `app`, whose library is open.
-    async fn over(mut app: FakeApp) -> Self {
-        let preferences = app.preferences_folder().to_owned();
-        let window = app.open_settings(&preferences).await;
+    fn over(mut app: FakeApp) -> Self {
+        let window = app.open_companion(RootView::show_settings);
         Self { app, window }
     }
 

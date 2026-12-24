@@ -28,17 +28,19 @@ pub fn sync_page_key_refused() -> WorkBudget {
 /// *Reset* in the alert, which closes the library, resets its copy and opens what the reset made.
 pub fn sync_page_reset() -> WorkBudget {
     WorkBudget::discrete("Reset from cloud closes, resets and reopens the library").allow_draws(
-        8,
-        "GPUI draws the press, the release, the closing and reset steps and the reopened library's \
-         first answers",
+        12,
+        "The main window draws eight times as GPUI handles the press and the release, the library \
+         closes and resets, and the reopened library's first answers arrive, and Settings four \
+         times: once with no library and three times as it shows the reopened one",
     )
 }
 
 /// *Cancel* on the restore screen, which opens the library again.
 pub fn sync_page_restore_cancel() -> WorkBudget {
     WorkBudget::discrete("Cancel on the restore screen opens the library again").allow_draws(
-        5,
-        "GPUI draws the press, the release, the loading screen and the library's first answers",
+        8,
+        "The main window draws five times for the press, the release, the loading screen and the \
+         library's first answers, and Settings three times as it shows the opened library",
     )
 }
 

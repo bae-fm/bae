@@ -168,7 +168,7 @@ async fn an_unread_restore_choice_shows_why_until_chosen_again(_cx: &mut TestApp
     app.window.screen_reader_click("Button", "OK");
     app.settle().expect("the alert closes");
 
-    let mut settings = show_pane(Settings::over(app).await);
+    let mut settings = show_pane(Settings::over(app));
     let note = format!("{UNREAD_RESTORE} Turn on Restore on launch to save a new choice.");
     assert!(settings.texts().contains(&note));
     let budget = WorkBudget::discrete("an_unread_restore_choice_shows_why_until_chosen_again");

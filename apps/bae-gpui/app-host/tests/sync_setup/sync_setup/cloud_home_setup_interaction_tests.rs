@@ -7,6 +7,7 @@ use std::{
     time::Duration,
 };
 
+use bae_gpui::RootView;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     BridgeCloudProvider, BridgeStorageFailure, BridgeStorageSetupStep, RecordingBugReporter,
@@ -28,7 +29,7 @@ use gpui::{App, AppContext, Task, TestAppContext, Window};
 use serde_json::Value;
 
 use super::stack::Stack;
-use crate::{layer_window::LayerWindow, settings_directory, FakeApp};
+use crate::{layer_window::LayerWindow, FakeApp};
 
 const LIST_TITLE: &str = "Set up a cloud home";
 const S3_TITLE: &str = "Set up a cloud home: S3-compatible";
@@ -51,7 +52,6 @@ const SETUP_CALLS: [&str; 8] = [
 struct Setup {
     app: FakeApp,
     window: HarnessWindow,
-    _preferences: tempfile::TempDir,
 }
 
 impl Setup {
@@ -72,13 +72,12 @@ impl Setup {
     async fn over(host: FakeBridgeHost) -> Self {
         let mut app = FakeApp::open(host).await;
         app.settle().expect("the library opens");
-        let preferences = settings_directory();
-        let mut window = app.open_settings(preferences.path()).await;
+        let mut window = app.open_companion(RootView::show_settings);
         window.click("settings-pane-1");
         app.settle().expect("the Library pane opens");
         window.click("library-set-up-cloud-home");
         app.settle().expect("the sheet opens");
-        Self { app, window, _preferences: preferences }
+        Self { app, window }
     }
 
     /// Clicks `id` and holds the window's work to `budget`. The calls of core that the click

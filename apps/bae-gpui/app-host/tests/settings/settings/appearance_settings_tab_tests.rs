@@ -62,7 +62,7 @@ async fn choosing_an_accent_replaces_an_unread_appearance_file(_cx: &mut TestApp
     let mut app = launched_over(UNKNOWN_ACCENT, None).await;
     app.window.screen_reader_click("DefaultButton", "OK");
     app.settle().expect("the alert closes");
-    let mut settings = Settings::over(app).await;
+    let mut settings = Settings::over(app);
     let note = format!("{UNREAD_APPEARANCE} Choose a theme, tone or accent to save a new one.");
     assert!(settings.texts().contains(&note));
     assert_eq!(settings.chosen("Theme"), "System");

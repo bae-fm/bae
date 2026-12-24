@@ -13,7 +13,7 @@ use bae_gpui_fixtures::settings::{library, sync_page as fixture, sync_setup};
 use bae_gpui_work_budgets::{self as budgets, WorkBudget};
 use gpui::TestAppContext;
 
-use crate::{settings_directory, FakeApp};
+use crate::FakeApp;
 
 /// The calls of core that the page makes.
 const PAGE_CALLS: [&str; 5] = [
@@ -36,8 +36,6 @@ const FAILURE: &str = "Something went wrong.";
 struct Page {
     app: FakeApp,
     window: HarnessWindow,
-    /// Keeps the preferences of a window that [`Page::library`] opens.
-    _preferences: Option<tempfile::TempDir>,
 }
 
 impl Page {
@@ -45,11 +43,10 @@ impl Page {
     async fn library(host: FakeBridgeHost) -> Self {
         let mut app = FakeApp::open(host).await;
         app.settle().expect("the library opens");
-        let preferences = settings_directory();
-        let mut window = app.open_settings(preferences.path()).await;
+        let mut window = app.open_companion(RootView::show_settings);
         window.click("settings-pane-1");
         app.settle().expect("the Library pane opens");
-        Self { app, window, _preferences: Some(preferences) }
+        Self { app, window }
     }
 
     /// [`Self::library`] with the Sync page open and its restore code read.
@@ -271,7 +268,7 @@ async fn back_from_the_restore_screen_opens_the_library_again(_cx: &mut TestAppC
 async fn a_fix_that_closes_the_library_takes_the_page_with_it(_cx: &mut TestAppContext) {
     let mut app = FakeApp::open_following_preferences(fixture::new_restore_code()).await;
     let window = app.open_companion(RootView::show_settings);
-    let mut page = Page { app, window, _preferences: None };
+    let mut page = Page { app, window };
     page.click("settings-pane-1");
     page.click("library-sync");
 
