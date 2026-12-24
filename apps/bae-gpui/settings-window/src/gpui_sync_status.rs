@@ -1,23 +1,14 @@
 //! The top of the Sync page: the state sync is in, why, what to do and when it last finished.
 
-use std::time::SystemTime;
-
 use bae_gpui_bae_kit::{
     bridge_words::StatusTone,
     strings::Strings,
     text,
-    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
-    BridgeCountdown,
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
-use bae_gpui_bae_kit_views::{
-    shot_elements::labelled_text, view_work_counter::ViewWorkCounter, CountdownTimeline, GpuiRow,
-    RowText, RowValue,
-};
+use bae_gpui_bae_kit_views::{shot_elements::labelled_text, GpuiRow, RowText, RowValue};
 use bae_gpui_components::{BoxRow, GpuiBox};
-use gpui::{
-    div, AnyElement, AnyView, App, AppContext, Context, Entity, IntoElement, ParentElement, Render,
-    SharedString, StyleRefinement, Styled, Window,
-};
+use gpui::{div, AnyElement, App, IntoElement, ParentElement, SharedString, Styled, Window};
 
 /// The state in words and its color, then its cause with any countdown under it, its fix and when
 /// sync last finished, each only when there is one.
@@ -75,52 +66,5 @@ impl GpuiSyncStatus {
             rows.push(BoxRow::Row(Box::new(row)));
         }
         GpuiBox { rows, empty: None }.element(theme, strings, window, cx).into_any_element()
-    }
-}
-
-/// The countdown under a sync state's cause, which renders alone as its seconds change.
-pub struct SyncCountdown {
-    timeline: Entity<CountdownTimeline>,
-    strings: Entity<Strings>,
-    theme: Entity<GpuiWindowTheme>,
-}
-
-impl SyncCountdown {
-    pub fn new(
-        countdown: BridgeCountdown,
-        now: SystemTime,
-        strings: Entity<Strings>,
-        theme: Entity<GpuiWindowTheme>,
-        cx: &mut App,
-    ) -> Entity<Self> {
-        let timeline = cx.new(|cx| CountdownTimeline::new(countdown, now, cx));
-        cx.new(|cx| {
-            cx.observe(&timeline, |_, _, cx| cx.notify()).detach();
-            cx.observe(&strings, |_, _, cx| cx.notify()).detach();
-            cx.observe(&theme, |_, _, cx| cx.notify()).detach();
-            Self { timeline, strings, theme }
-        })
-    }
-
-    /// The line as the view's one line of detail text, which is drawn again only for itself.
-    pub fn element(countdown: &Entity<Self>) -> AnyElement {
-        let line = GpuiThemeTextStyle::DETAIL.line_height.expect("detail has a line height");
-        AnyView::from(countdown.clone())
-            .cached(StyleRefinement::default().w_full().h(line))
-            .into_any_element()
-    }
-}
-
-impl Render for SyncCountdown {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        ViewWorkCounter::render(window, cx);
-        let theme = self.theme.read(cx).theme();
-        let line = self.timeline.read(cx).line(self.strings.read(cx));
-        let style = GpuiThemeTextStyle::DETAIL;
-        let view = style
-            .styled_div(true)
-            .font(style.tabular_font())
-            .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY));
-        labelled_text("sync-countdown", line.into(), view, cx)
     }
 }

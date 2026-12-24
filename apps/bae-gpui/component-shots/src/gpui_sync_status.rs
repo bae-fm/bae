@@ -1,8 +1,17 @@
-use std::time::{Duration, SystemTime};
+use std::{
+    rc::Rc,
+    time::{Duration, SystemTime},
+};
 
-use bae_gpui_bae_kit::{bridge_words::StatusTone, theme::GpuiWindowTheme, BridgeCountdown};
-use bae_gpui_bae_kit_views::{control::Control, ButtonAction, ButtonKind, GpuiButton};
-use bae_gpui_settings_window::{GpuiSyncStatus, SyncCountdown};
+use bae_gpui_bae_kit::{
+    bridge_words::StatusTone,
+    theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme},
+    BridgeCountdown,
+};
+use bae_gpui_bae_kit_views::{
+    control::Control, ButtonAction, ButtonKind, CountdownLine, GpuiButton,
+};
+use bae_gpui_settings_window::GpuiSyncStatus;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{
     div, AnyElement, App, AppContext, IntoElement, ParentElement, SharedString, Styled, Window,
@@ -43,7 +52,19 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
             key: "core.sync.cause.provider_wait.countdown".into(),
             until: now + Duration::from_secs(42),
         };
-        (SyncCountdown::new(countdown, now, strings, window_theme, cx), cx.focus_handle())
+        let line = cx.new(|cx| {
+            CountdownLine::new(
+                countdown,
+                &GpuiThemeTextStyle::DETAIL,
+                GpuiThemeColor::TEXT_SECONDARY,
+                strings,
+                window_theme,
+                now,
+                Rc::new(|bug| panic!("{bug}")),
+                cx,
+            )
+        });
+        (line, cx.focus_handle())
     });
     let (countdown, focus) = kept.read(cx).clone();
     let mut status = GpuiSyncStatus {
@@ -61,7 +82,7 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
         State::Cause => status.cause = Some(cause),
         State::Countdown => {
             status.cause = Some(cause);
-            status.countdown = Some(SyncCountdown::element(&countdown));
+            status.countdown = Some(CountdownLine::element(&countdown, cx));
         }
         State::ToneSuccess => status.tone = Some(StatusTone::Success),
         State::Fix => {

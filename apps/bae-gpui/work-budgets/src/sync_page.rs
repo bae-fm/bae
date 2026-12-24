@@ -24,3 +24,37 @@ pub fn sync_page_late_restore_code() -> WorkBudget {
 pub fn sync_page_key_refused() -> WorkBudget {
     WorkBudget::discrete("Core refuses the S3 key").allow_draws(1, "GPUI draws the fields once")
 }
+
+/// *Reset* in the alert, which closes the library, resets its copy and opens what the reset made.
+pub fn sync_page_reset() -> WorkBudget {
+    WorkBudget::discrete("Reset from cloud closes, resets and reopens the library").allow_draws(
+        8,
+        "GPUI draws the press, the release, the closing and reset steps and the reopened library's \
+         first answers",
+    )
+}
+
+/// *Cancel* on the restore screen, which opens the library again.
+pub fn sync_page_restore_cancel() -> WorkBudget {
+    WorkBudget::discrete("Cancel on the restore screen opens the library again").allow_draws(
+        5,
+        "GPUI draws the press, the release, the loading screen and the library's first answers",
+    )
+}
+
+/// Core connecting the storage after the person signed in again.
+pub fn sync_page_signed_in() -> WorkBudget {
+    WorkBudget::discrete("Core connects the signed-in storage")
+        .allow_draws(2, "GPUI draws the ended sign-in and the connected status")
+}
+
+/// Core failing the sign-in.
+pub fn sync_page_sign_in_failed() -> WorkBudget {
+    WorkBudget::discrete("Core fails the sign-in").allow_draws(1, "GPUI draws the failure once")
+}
+
+/// Core answering a key check that *Cancel* ended.
+pub fn sync_page_cancelled_key_check() -> WorkBudget {
+    WorkBudget::discrete("Core answers a cancelled key check")
+        .allow_draws(0, "the closed sheet has no view to draw")
+}

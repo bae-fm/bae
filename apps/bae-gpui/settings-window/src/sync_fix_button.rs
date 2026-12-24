@@ -69,19 +69,6 @@ impl<S, C> SyncFixParts<S, C> {
     }
 }
 
-impl<S, C> Clone for SyncFixParts<S, C> {
-    fn clone(&self) -> Self {
-        Self {
-            parts: self.parts.clone(),
-            sync: self.sync.clone(),
-            cloud: self.cloud.clone(),
-            zone: self.zone.clone(),
-            actions: self.actions.clone(),
-            enter_access_key: self.enter_access_key.clone(),
-        }
-    }
-}
-
 /// The button of one fix. The page makes another for another fix, and dropping it cancels a
 /// sign-in that runs.
 pub(crate) struct SyncFixButton<S: LibrarySync, C> {
@@ -96,6 +83,9 @@ pub(crate) struct SyncFixButton<S: LibrarySync, C> {
     open_page: OpenPage,
     /// Why the last press failed, until the next one.
     error: Option<DisplayError>,
+    /// How many times the button was pressed, which tells a call's answer whether a later
+    /// press has replaced it.
+    presses: u64,
     focus: FocusHandle,
     details: FocusHandle,
     _subscriptions: [Subscription; 5],
@@ -146,6 +136,7 @@ where
             folder,
             open_page: std::rc::Rc::new(open_website),
             error: None,
+            presses: 0,
             focus: cx.focus_handle(),
             details: cx.focus_handle(),
             _subscriptions: subscriptions,
@@ -184,6 +175,7 @@ where
     }
 
     fn press(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.presses += 1;
         self.error = None;
         match self.fix.clone() {
             BridgeSyncFix::RetryNow => {
@@ -215,8 +207,9 @@ where
         cx.notify();
     }
 
-    /// Send `call`, which goes on if the page closes, and show the failure that `answered`
-    /// finds in its answer or that the call ends with.
+    /// Send `call`, and show the failure that `answered` finds in its answer or that the call
+    /// ends with, unless the person pressed again since. The task is detached so that the call
+    /// finishes when the button goes: a reconnect changes the status that the button is for.
     fn run<T: 'static>(
         &mut self,
         operation: &'static str,
@@ -225,12 +218,16 @@ where
         answered: fn(&mut Self, T, &mut App) -> Option<DisplayError>,
     ) {
         let mut command = self.of.parts.command();
+        let press = self.presses;
         cx.spawn(async move |button, cx| {
             let answer = command.run(call).await;
             if let Err(error) = &answer {
                 error_failed_call(operation, error);
             }
             drop(button.update(cx, |button, cx| {
+                if button.presses != press {
+                    return;
+                }
                 button.error = match answer {
                     Ok(answer) => answered(button, answer, cx),
                     Err(error) => error.display_error(button.of.parts.strings.read(cx)),

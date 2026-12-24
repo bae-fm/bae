@@ -83,6 +83,26 @@ pub(crate) fn print_restore_code(
     })
 }
 
+/// Opens in `stack` the causes of `error` under `title`, for a press that shows only for a
+/// failure with causes. `operation` names the press in the report of one with none.
+pub(crate) fn open_error_details(
+    operation: &str,
+    error: &DisplayError,
+    title: SharedString,
+    stack: WeakEntity<Presentations>,
+    strings: &Entity<Strings>,
+    reporter: &dyn BugReporter,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    match error_details_opener(error, title, None, stack, strings) {
+        Some(open) => open(window, cx),
+        None => {
+            report_bug(reporter, operation, &error.line, "The failure has no causes to show");
+        }
+    }
+}
+
 /// What the setup sheet takes from the window that opens it.
 pub struct SyncSetupParts<S, C> {
     /// Sets up S3 storage, follows and cancels a run, and makes the restore code.
@@ -558,19 +578,16 @@ where
                     drop(sheet.update(cx, |sheet, cx| sheet.print(code, window, cx)));
                 },
                 move |error: &DisplayError, window, cx| {
-                    let title = error.line.clone().into();
-                    match error_details_opener(error, title, None, stack.clone(), &words) {
-                        Some(open) => open(window, cx),
-                        // Details show only for a failure with causes.
-                        None => {
-                            report_bug(
-                                reporter.as_ref(),
-                                "Open the restore code failure's details",
-                                &error.line,
-                                "The failure has no causes to show",
-                            );
-                        }
-                    }
+                    open_error_details(
+                        "Open the restore code failure's details",
+                        error,
+                        error.line.clone().into(),
+                        stack.clone(),
+                        &words,
+                        reporter.as_ref(),
+                        window,
+                        cx,
+                    )
                 },
                 cx,
             );

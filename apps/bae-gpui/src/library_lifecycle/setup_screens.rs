@@ -39,7 +39,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RunningReset<H> {
     pub(super) async fn finish(
         self,
         reset: ResetLibrary,
-        cause: ResetCause,
+        offered: ResetPrompt,
         root: WeakEntity<RootView<H>>,
         wanted: Weak<()>,
         cx: &mut AsyncApp,
@@ -50,7 +50,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RunningReset<H> {
             log_failure("Reset the library from the cloud", error);
         }
         if wanted.strong_count() != 0 {
-            drop(root.update(cx, |root, cx| root.reset_finished(reset, cause, answer, cx)));
+            drop(root.update(cx, |root, cx| root.reset_finished(reset, offered, answer, cx)));
         }
     }
 }
@@ -126,8 +126,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         match by {
             BridgeReplacedBy::Reset => {
                 let reset = ResetLibrary::Resume { library_id };
-                // A reset under way is offered to be finished, whatever caused it.
-                self.perform(LibraryRequest::Reset(reset, ResetCause::Damaged), None, cx)
+                self.perform(LibraryRequest::Reset(reset, ResetPrompt::Unfinished), None, cx)
             }
             BridgeReplacedBy::Restore => {
                 self.lifecycle.load_error = None;
@@ -149,11 +148,6 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             let services = self.lifecycle.services.as_ref().expect("a reset runs on the host");
             services.computer.name.clone()
         };
-        let cause = match prompt {
-            ResetPrompt::Offered(cause) => cause,
-            // A reset under way is offered to be finished, whatever caused it.
-            ResetPrompt::Unfinished => ResetCause::Damaged,
-        };
         let reset = match (choice, prompt) {
             (ResetChoice::Leave, _) => {
                 self.lifecycle.load_error = None;
@@ -172,7 +166,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             }
             (ResetChoice::Reset, ResetPrompt::Unfinished) => ResetLibrary::Resume { library_id },
         };
-        self.request(LibraryRequest::Reset(reset, cause), cx);
+        self.request(LibraryRequest::Reset(reset, prompt), cx);
     }
 
     /// Runs `reset`, and shows its steps.
@@ -213,11 +207,11 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         RunningReset { _bootstrap: bootstrap, _finished: finished, answer }
     }
 
-    /// Opens what `reset` made, or returns to the screen it was started from, with why it failed.
+    /// Opens what `reset` made, or returns to the screen that `offered` it, with why it failed.
     fn reset_finished(
         &mut self,
         reset: ResetLibrary,
-        cause: ResetCause,
+        offered: ResetPrompt,
         answer: ResetAnswer<H>,
         cx: &mut Context<Self>,
     ) {
@@ -240,13 +234,9 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         };
         let library_id = reset.library_id().to_owned();
         self.lifecycle.load_error = LoadError::reset(library_id.clone(), error);
-        let screen = match reset {
-            ResetLibrary::Confirm { .. } | ResetLibrary::ConfirmSignedIn { .. } => {
-                AppScreen::ResetRequired { library_id, cause }
-            }
-            ResetLibrary::Resume { .. } | ResetLibrary::ResumeSignedIn { .. } => {
-                AppScreen::ResetUnfinished { library_id }
-            }
+        let screen = match offered {
+            ResetPrompt::Offered(cause) => AppScreen::ResetRequired { library_id, cause },
+            ResetPrompt::Unfinished => AppScreen::ResetUnfinished { library_id },
         };
         self.set_screen(screen, cx);
     }

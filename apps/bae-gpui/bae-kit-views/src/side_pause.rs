@@ -1,19 +1,19 @@
 use std::{rc::Rc, time::SystemTime};
 
 use bae_gpui_bae_kit::{
-    bridge_words::{CountdownWords, SidePauseWords},
+    bridge_words::SidePauseWords,
     strings::Strings,
     text,
     text_direction::TextDirection,
     theme::{
         GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeRadius, ThemeSpace,
     },
-    BridgeCountdown, BridgeSidePausePrompt,
+    BridgeSidePausePrompt,
 };
 use gpui::{
-    div, prelude::FluentBuilder, px, AnyView, App, AppContext, Context, Entity, FocusHandle,
+    div, prelude::FluentBuilder, px, App, AppContext, Context, Entity, FocusHandle,
     InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Pixels, Render, Role,
-    SharedString, StatefulInteractiveElement, StyleRefinement, Styled, TextAlign, Window,
+    StatefulInteractiveElement, Styled, Window,
 };
 
 use crate::{
@@ -21,9 +21,8 @@ use crate::{
     face_shadow,
     focus::ConfirmControl,
     modal_overlay,
-    shot_elements::{observed, shot_painted_text, shot_text, Role as ShotRole, Semantics},
-    ButtonAction, ButtonKind, CountdownTimeline, GpuiButton, GpuiCheckbox, SheetRequest,
-    TickingLabel,
+    shot_elements::{observed, shot_text, Role as ShotRole, Semantics},
+    ButtonAction, ButtonKind, CountdownLine, GpuiButton, GpuiCheckbox, SheetRequest,
 };
 
 const CARD_WIDTH: Pixels = px(500.);
@@ -70,7 +69,16 @@ impl GpuiSidePause {
         let report_bug: Rc<dyn Fn(&str)> = Rc::new(report_bug);
         let countdown = prompt.countdown.clone().map(|countdown| {
             cx.new(|cx| {
-                CountdownLine::new(countdown, strings.clone(), theme.clone(), now, report_bug, cx)
+                CountdownLine::new(
+                    countdown,
+                    &GpuiThemeTextStyle::STRONG,
+                    GpuiThemeColor::TEXT_PRIMARY,
+                    strings.clone(),
+                    theme.clone(),
+                    now,
+                    report_bug,
+                    cx,
+                )
             })
         });
         let card_focus = cx.focus_handle();
@@ -205,10 +213,9 @@ impl GpuiSidePause {
             }))
             .child(GpuiThemeTextStyle::HEADING.styled_div(true).child(shot_text(title, cx)))
             .child(div().text_color(secondary).child(shot_text(message, cx)))
-            .children(self.countdown.clone().map(|countdown| {
-                let height = GpuiThemeTextStyle::STRONG.line_height.expect("strong line height");
-                AnyView::from(countdown).cached(StyleRefinement::default().w_full().h(height))
-            }))
+            .children(
+                self.countdown.as_ref().map(|countdown| CountdownLine::element(countdown, cx)),
+            )
             .child(direction.row(div()).child(checkbox))
             .children(hint.map(|hint| {
                 div()
@@ -242,111 +249,5 @@ impl Render for GpuiSidePause {
             .id("side-pause-scrim")
             .debug_selector(|| "side-pause-scrim".into())
             .on_click(scrim)
-    }
-}
-
-/// The countdown line, drawn again only as its seconds change.
-struct CountdownLine {
-    countdown: BridgeCountdown,
-    timeline: Entity<CountdownTimeline>,
-    strings: Entity<Strings>,
-    theme: Entity<GpuiWindowTheme>,
-    /// Made again with each language and theme, which change what it can show.
-    label: Entity<TickingLabel>,
-    report_bug: Rc<dyn Fn(&str)>,
-}
-
-impl CountdownLine {
-    fn new(
-        countdown: BridgeCountdown,
-        strings: Entity<Strings>,
-        theme: Entity<GpuiWindowTheme>,
-        now: SystemTime,
-        report_bug: Rc<dyn Fn(&str)>,
-        cx: &mut Context<Self>,
-    ) -> Self {
-        let timeline = cx.new(|cx| CountdownTimeline::new(countdown.clone(), now, cx));
-        let label = Self::label(&countdown, &timeline, &strings, &theme, report_bug.clone(), cx);
-        cx.observe(&timeline, |line, _, cx| {
-            let words = line.words(cx);
-            line.label.update(cx, |label, cx| label.show(words, cx));
-            cx.notify();
-        })
-        .detach();
-        cx.observe(&strings, |line, _, cx| line.make_label(cx)).detach();
-        cx.observe(&theme, |line, _, cx| line.make_label(cx)).detach();
-        Self { countdown, timeline, strings, theme, label, report_bug }
-    }
-
-    /// The label of the line, as wide as the widest of the seconds it counts
-    /// down through.
-    fn label(
-        countdown: &BridgeCountdown,
-        timeline: &Entity<CountdownTimeline>,
-        strings: &Entity<Strings>,
-        theme: &Entity<GpuiWindowTheme>,
-        report_bug: Rc<dyn Fn(&str)>,
-        cx: &mut Context<Self>,
-    ) -> Entity<TickingLabel> {
-        let timeline = timeline.read(cx);
-        let strings = strings.read(cx);
-        let words: Vec<SharedString> = (0..=timeline.seconds())
-            .map(|second| countdown.line_with_seconds(second, strings).into())
-            .collect();
-        let line: SharedString = timeline.line(strings).into();
-        let align = if TextDirection::translated(strings).is_rtl() {
-            TextAlign::Right
-        } else {
-            TextAlign::Left
-        };
-        let style = GpuiThemeTextStyle::STRONG;
-        let color = theme.read(cx).theme().color(GpuiThemeColor::TEXT_PRIMARY);
-        cx.new(|cx| {
-            let mut label = TickingLabel::new(
-                line.clone(),
-                style.tabular_font(),
-                style.size,
-                style.line_height.expect("strong line height"),
-                color.into(),
-                align,
-                move |bug| report_bug(bug),
-            )
-            .sized_by(words);
-            label.show(line, cx);
-            label
-        })
-    }
-
-    fn make_label(&mut self, cx: &mut Context<Self>) {
-        self.label = Self::label(
-            &self.countdown,
-            &self.timeline,
-            &self.strings,
-            &self.theme,
-            self.report_bug.clone(),
-            cx,
-        );
-        cx.notify();
-    }
-
-    fn words(&self, cx: &App) -> SharedString {
-        self.timeline.read(cx).line(self.strings.read(cx)).into()
-    }
-}
-
-impl Render for CountdownLine {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        crate::view_work_counter::ViewWorkCounter::render(window, cx);
-        let direction = TextDirection::translated(self.strings.read(cx));
-        GpuiThemeTextStyle::STRONG
-            .styled_div(true)
-            .font(GpuiThemeTextStyle::STRONG.tabular_font())
-            .w_full()
-            .text_color(self.theme.read(cx).theme().color(GpuiThemeColor::TEXT_PRIMARY))
-            .child(direction.row(div()).child(shot_painted_text(
-                self.label.clone(),
-                self.words(cx),
-                cx,
-            )))
     }
 }

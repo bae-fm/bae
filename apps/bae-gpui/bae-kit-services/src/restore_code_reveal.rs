@@ -58,6 +58,18 @@ impl RestoreCodeReveal {
         cx.notify();
     }
 
+    /// [`Self::open`], unless the code is made or being made.
+    pub fn ensure_open(
+        &mut self,
+        calls: Arc<impl RestoreCodeCalls>,
+        unanswered: &UnansweredCount,
+        cx: &mut Context<Self>,
+    ) {
+        if matches!(self.state, RestoreCodeState::Closed | RestoreCodeState::Failed(_)) {
+            self.open(calls, unanswered, cx);
+        }
+    }
+
     pub fn show(&mut self, cx: &mut Context<Self>) {
         if let RestoreCodeState::Masked(share) = &self.state {
             self.state = RestoreCodeState::Shown(share.clone());

@@ -196,10 +196,8 @@ pub struct GpuiSettingsLibrary<H: DesktopServices> {
     caller: LibraryPaneCaller,
     admin_changes: Entity<AdminChangesSection<H>>,
     /// The library's restore code, which the Sync page and the setup sheet show, kept until the
-    /// person leaves Library or the library loses its storage.
+    /// person leaves the Sync page or Library, or the library loses its storage.
     restore_code: Entity<RestoreCodeReveal>,
-    /// Whether the library was last stored in the cloud.
-    syncs: bool,
     /// The page open over the pane, and its view.
     open: Option<(LibraryPage, AnyView)>,
     name_follower: Option<LibraryNameFollower>,
@@ -264,7 +262,6 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
             pane.stores.membership.update(cx, |membership, cx| membership.hide(cx));
         })
         .detach();
-        let syncs = stores.config.syncs(cx);
         Self {
             parts,
             stores,
@@ -272,7 +269,6 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
             caller,
             admin_changes,
             restore_code: cx.new(|_| RestoreCodeReveal::default()),
-            syncs,
             open: None,
             name_follower: Some(name_follower),
             opening_rename: Task::ready(()),
@@ -288,10 +284,9 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
         }
     }
 
-    /// Drops the restore code as the library loses its storage.
+    /// Drops the restore code of a library with no storage.
     fn storage_changed(&mut self, cx: &mut Context<Self>) {
-        let syncs = self.stores.config.syncs(cx);
-        if std::mem::replace(&mut self.syncs, syncs) && !syncs {
+        if !self.stores.config.syncs(cx) {
             self.restore_code.update(cx, |code, cx| code.close(cx));
         }
         cx.notify();
@@ -336,7 +331,10 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
     fn close_page(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some((page, _)) = self.open.take() else { return };
         let row = match page {
-            LibraryPage::Sync => &self.focuses.sync,
+            LibraryPage::Sync => {
+                self.restore_code.update(cx, |code, cx| code.close(cx));
+                &self.focuses.sync
+            }
             LibraryPage::People => &self.focuses.people,
         };
         window.focus(row, cx);
@@ -475,7 +473,14 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
     fn sync_section(&self, window: &mut Window, cx: &mut Context<Self>) -> GpuiSection {
         let theme = self.parts.theme.read(cx).theme();
         let syncs = self.stores.config.syncs(cx);
-        let setting_up = self.stores.sync_status.setup_running(cx);
+        // A setup that bae finishes on its own, such as one it was stopped partway through.
+        let setting_up = self
+            .stores
+            .sync_status
+            .snapshot()
+            .read(cx)
+            .as_ref()
+            .is_some_and(|snapshot| snapshot.setup_running);
         let sync = if syncs || setting_up { self.sync_row(cx) } else { self.not_synced_row(cx) };
         let mut rows = vec![BoxRow::Row(Box::new(sync))];
         if syncs {

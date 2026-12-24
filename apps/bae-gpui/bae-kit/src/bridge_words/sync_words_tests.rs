@@ -67,31 +67,44 @@ fn a_cause_with_no_moment_has_no_countdown() {
     assert!(shown.cause_countdown().is_none());
 }
 
-#[test]
-fn device_causes_are_worded_for_the_computer() {
-    let strings = strings("en-US");
-    let causes = [
-        BridgeSyncCause::DeviceDiskFull,
-        BridgeSyncCause::DeviceKeysUnreadable,
-        BridgeSyncCause::BaeProblemOnDevice,
-        BridgeSyncCause::EnterNewRestoreCode { made_on: None },
-    ];
-    let lines = causes.map(|cause| {
-        let shown =
-            BridgeSyncShown { cause: Some(cause), ..shown(BridgeSyncStatusWord::WaitingToSync) };
-        shown.cause_line(&strings).expect("a cause has a line").into_owned()
-    });
+/// The line of a cause that names this computer.
+fn computer_line(cause: BridgeSyncCause) -> String {
+    let shown =
+        BridgeSyncShown { cause: Some(cause), ..shown(BridgeSyncStatusWord::WaitingToSync) };
+    shown.cause_line(&strings("en-US")).expect("a cause has a line").into_owned()
+}
 
+#[test]
+fn a_full_disk_is_worded_for_the_computer() {
     assert_eq!(
-        lines,
-        [
-            "There is no space left on this computer. Free some space and bae will try again.",
-            "The system keyring is locked. Unlock it to keep syncing.",
-            "bae ran into a problem on this computer and keeps trying. If it does not clear, \
-             restart bae.",
-            "Enter the new restore code to restore the library on this computer. The restore \
-             discards any changes this computer has not sent.",
-        ]
+        computer_line(BridgeSyncCause::DeviceDiskFull),
+        "There is no space left on this computer. Free some space and bae will try again."
+    );
+}
+
+#[test]
+fn unreadable_keys_name_the_system_keyring() {
+    assert_eq!(
+        computer_line(BridgeSyncCause::DeviceKeysUnreadable),
+        "The system keyring is locked. Unlock it to keep syncing."
+    );
+}
+
+#[test]
+fn a_problem_of_baes_is_worded_for_the_computer() {
+    assert_eq!(
+        computer_line(BridgeSyncCause::BaeProblemOnDevice),
+        "bae ran into a problem on this computer and keeps trying. If it does not clear, \
+         restart bae."
+    );
+}
+
+#[test]
+fn a_new_restore_code_says_what_the_computer_loses() {
+    assert_eq!(
+        computer_line(BridgeSyncCause::EnterNewRestoreCode { made_on: None }),
+        "Enter the new restore code to restore the library on this computer. You will lose \
+         changes this computer has not sent."
     );
 }
 
@@ -111,8 +124,7 @@ fn a_new_restore_code_names_the_device_that_made_it() {
         shown.cause_line(&strings).as_deref(),
         Some(
             "You made the new code on your iPhone. Enter the new restore code to restore the \
-             library on this computer. The restore discards any changes this computer has not \
-             sent."
+             library on this computer. You will lose changes this computer has not sent."
         )
     );
 }

@@ -13,9 +13,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{S3KeyFailure, S3KeyReplacement, Sync as LibrarySync};
 use bae_gpui_bae_kit_views::{
-    control::Control, error_details_opener, view_work_counter::ViewWorkCounter, ButtonAction,
-    ButtonKind, EntitySheet, GpuiButton, GpuiNotice, NoticeDetails, NoticeHeading, NoticeLook,
-    NoticeOpening, Presentations, WindowAction,
+    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, EntitySheet,
+    FailureNotice, GpuiButton, GpuiNotice, NoticeHeading, NoticeLook, Presentations, WindowAction,
 };
 use bae_gpui_components::{
     GpuiProgress, GpuiProgressTrack, GpuiS3KeyFields, GpuiSheet, GpuiSheetFooter, ProgressFill,
@@ -209,41 +208,39 @@ impl<S: LibrarySync> GpuiSettingsSyncS3ReplaceKey<S> {
         let theme = self.parts.theme.read(cx).theme();
         let title: SharedString =
             text!(strings, Localizable, "Could not use this key").into_owned().into();
-        let (advice, error) = match failure {
-            S3KeyFailure::Refused => (
-                text!(strings, Localizable, "Check the access key ID and secret access key.")
-                    .into_owned(),
-                None,
-            ),
+        let look = NoticeLook::Quiet(Default::default());
+        match failure {
+            S3KeyFailure::Refused => {
+                let advice =
+                    text!(strings, Localizable, "Check the access key ID and secret access key.")
+                        .into_owned()
+                        .into();
+                let heading =
+                    NoticeHeading::Titled { title, advice: Some(advice), listed: Vec::new() };
+                GpuiNotice::new("s3-key-failure", heading, StatusTone::Danger, look)
+                    .element(theme, strings, cx)
+            }
             S3KeyFailure::Failed(error) => {
                 let Some(error) = error.display_error(strings) else {
                     unreachable!("core reports a cancelled key call as cancelled");
                 };
-                (error.line.clone(), Some(error))
+                let failure = FailureNotice {
+                    id: "s3-key-failure",
+                    title: Some(title),
+                    error: &error,
+                    look,
+                    retry: None,
+                    details_focus: self.details.clone(),
+                };
+                failure.element_advised(
+                    Some(error.line.clone().into()),
+                    stack.downgrade(),
+                    &self.parts.strings,
+                    theme,
+                    cx,
+                )
             }
-        };
-        let opened = error.and_then(|error| {
-            error_details_opener(
-                &error,
-                title.clone(),
-                None,
-                stack.downgrade(),
-                &self.parts.strings,
-            )
-        });
-        let mut notice = GpuiNotice::new(
-            "s3-key-failure",
-            NoticeHeading::Titled { title, advice: Some(advice.into()), listed: Vec::new() },
-            StatusTone::Danger,
-            NoticeLook::Quiet(Default::default()),
-        );
-        notice.details = opened.map(|open| NoticeDetails {
-            opening: NoticeOpening::Button,
-            focus: self.details.clone(),
-            tab_stop: true,
-            open,
-        });
-        notice.element(theme, strings, cx)
+        }
     }
 }
 

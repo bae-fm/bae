@@ -1,6 +1,8 @@
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{theme::GpuiWindowTheme, BridgeScreen, BugReporter};
+use bae_gpui_bae_kit::{
+    diagnostics::report_bug, theme::GpuiWindowTheme, BridgeScreen, BugReporter,
+};
 use bae_gpui_bae_kit_services::{ImageCore, LibraryBootstrapHost, LibraryCalls};
 use bae_gpui_bae_kit_views::WindowAction;
 #[cfg(any(test, feature = "test-utils"))]
@@ -62,6 +64,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                     let Some(library_id) =
                         service.map(|open| open.shared().library_id(cx).to_owned())
                     else {
+                        let detail = "The Sync page offers a fix with no library open";
+                        report_bug(&root.reporter, "Fix what stops sync", detail, detail);
                         return;
                     };
                     drop(root.window.update(cx, |_, window, _| window.activate_window()));

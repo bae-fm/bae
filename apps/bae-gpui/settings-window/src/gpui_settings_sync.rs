@@ -7,15 +7,17 @@ use std::{rc::Rc, sync::Arc, time::SystemTime};
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LastSyncedWords, StatusTone, StatusWords, SyncWords},
     diagnostics::report_bug,
-    text, BridgeCountdown, BridgeMemberAccess, BridgeStorageLocation, BridgeSyncFix, BugReporter,
+    text,
+    theme::{GpuiThemeColor, GpuiThemeTextStyle},
+    BridgeCountdown, BridgeMemberAccess, BridgeStorageLocation, BridgeSyncFix, BugReporter,
 };
 use bae_gpui_bae_kit_services::{
-    ConfigStore, DeviceTimeZone, RestoreCodeReveal, RestoreCodeState, S3KeyReplacement,
-    Sync as LibrarySync, SyncStatusStore,
+    ConfigStore, DeviceTimeZone, RestoreCodeReveal, S3KeyReplacement, Sync as LibrarySync,
+    SyncStatusStore,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, error_details_opener, view_work_counter::ViewWorkCounter, ButtonAction,
-    ButtonKind, GpuiButton, GpuiSection, WindowAction,
+    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, CountdownLine,
+    GpuiButton, GpuiSection, WindowAction,
 };
 use bae_gpui_components::GpuiRestoreCode;
 use bae_gpui_services::{cloud_sync_setup::CloudSyncSetup, web_links::open_website};
@@ -27,8 +29,8 @@ use gpui::{
 use crate::{
     cloud_home::{CloudHomeKey, GpuiCloudHome},
     gpui_settings_sync_s3_replace_key::GpuiSettingsSyncS3ReplaceKey,
-    gpui_settings_sync_setup::{print_restore_code, PrintRestoreCode},
-    gpui_sync_status::{GpuiSyncStatus, SyncCountdown},
+    gpui_settings_sync_setup::{open_error_details, print_restore_code, PrintRestoreCode},
+    gpui_sync_status::GpuiSyncStatus,
     pane_column::pane_column,
     settings_pane_parts::SettingsPaneParts,
     sync_fix_button::{SyncFixActions, SyncFixButton, SyncFixParts},
@@ -92,7 +94,7 @@ pub(crate) struct GpuiSettingsSync<S: LibrarySync, C> {
     /// The S3 key sheet and the line after a save, which go as the page closes.
     key: Entity<S3KeyReplacement>,
     key_sheet_open: bool,
-    countdown: Option<(BridgeCountdown, Entity<SyncCountdown>)>,
+    countdown: Option<(BridgeCountdown, Entity<CountdownLine>)>,
     fix: Option<(BridgeSyncFix, Entity<SyncFixButton<S, C>>)>,
     undone: Entity<UndoneSetupLine<S>>,
     set_up: FocusHandle,
@@ -116,12 +118,6 @@ where
             UndoneSetupLine::new(of.parts.clone(), of.status.clone(), of.sync.clone(), cx)
         });
         let restore_code = Self::restore_code(&of, cx);
-        // The code is made as the page opens, unless the page or the setup sheet already has it.
-        of.reveal.update(cx, |reveal, cx| {
-            if matches!(reveal.state(), RestoreCodeState::Closed | RestoreCodeState::Failed(_)) {
-                reveal.open(of.sync.clone(), of.parts.unanswered(), cx);
-            }
-        });
         let subscriptions = [
             cx.observe(&of.parts.strings, |page, _, cx| page.name_restore_code(cx)),
             cx.observe(&of.parts.theme, |_, _, cx| cx.notify()),
@@ -131,7 +127,7 @@ where
             cx.observe_in(of.status.read_error(), window, |page, _, window, cx| {
                 page.status_changed(window, cx)
             }),
-            cx.observe(of.config.recorded(), |page, _, cx| page.name_restore_code(cx)),
+            cx.observe(of.config.recorded(), |page, _, cx| page.storage_changed(cx)),
             cx.observe_in(&key, window, Self::key_changed),
         ];
         let mut page = Self {
@@ -146,7 +142,7 @@ where
             _subscriptions: subscriptions,
             of,
         };
-        page.name_restore_code(cx);
+        page.storage_changed(cx);
         page.status_changed(window, cx);
         page
     }
@@ -165,21 +161,30 @@ where
                     drop(page.update(cx, |page, cx| page.print(code, window, cx)));
                 },
                 move |error: &DisplayError, window, cx| {
-                    let title = error.line.clone().into();
-                    match error_details_opener(error, title, None, stack.clone(), &strings) {
-                        Some(open) => open(window, cx),
-                        // Details show only for a failure with causes.
-                        None => report_bug(
-                            reporter.as_ref(),
-                            "Open the restore code failure's details",
-                            &error.line,
-                            "The failure has no causes to show",
-                        ),
-                    }
+                    open_error_details(
+                        "Open the restore code failure's details",
+                        error,
+                        error.line.clone().into(),
+                        stack.clone(),
+                        &strings,
+                        reporter.as_ref(),
+                        window,
+                        cx,
+                    )
                 },
                 cx,
             )
         })
+    }
+
+    /// Makes the restore code of a library with recorded storage, which the code names, and
+    /// words its section for that storage.
+    fn storage_changed(&mut self, cx: &mut Context<Self>) {
+        if self.of.config.syncs(cx) {
+            let (sync, unanswered) = (self.of.sync.clone(), self.of.parts.unanswered());
+            self.of.reveal.update(cx, |reveal, cx| reveal.ensure_open(sync, unanswered, cx));
+        }
+        self.name_restore_code(cx);
     }
 
     /// The restore code's heading, and whether an S3 key has to come with the code.
@@ -198,7 +203,11 @@ where
 
     /// Print the restore code's page, and say in the window why it did not print.
     fn print(&mut self, code: &str, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(location) = self.of.config.storage(cx).cloned() else { return };
+        let Some(location) = self.of.config.storage(cx).cloned() else {
+            let detail = "The Sync page offers Print for a library with no storage recorded";
+            report_bug(self.of.reporter.as_ref(), "Print the restore code", detail, detail);
+            return;
+        };
         let parts = &self.of.parts;
         self.printing = print_restore_code(
             &self.of.print,
@@ -219,9 +228,23 @@ where
         let fix = shown.and_then(|shown| shown.fix.clone());
         if countdown.as_ref() != self.countdown.as_ref().map(|(shown, _)| shown) {
             let (strings, theme) = (self.of.parts.strings.clone(), self.of.parts.theme.clone());
+            let reporter = self.of.reporter.clone();
+            let report: Rc<dyn Fn(&str)> =
+                Rc::new(move |bug| reporter.report("Count down to the next sync", bug));
             self.countdown = countdown.map(|countdown| {
                 let now = (self.of.now)();
-                let line = SyncCountdown::new(countdown.clone(), now, strings, theme, cx);
+                let line = cx.new(|cx| {
+                    CountdownLine::new(
+                        countdown.clone(),
+                        &GpuiThemeTextStyle::DETAIL,
+                        GpuiThemeColor::TEXT_SECONDARY,
+                        strings.clone(),
+                        theme.clone(),
+                        now,
+                        report.clone(),
+                        cx,
+                    )
+                });
                 (countdown, line)
             });
         }
@@ -286,9 +309,8 @@ where
             });
         }
         let shown = self.of.status.shown(cx)?;
-        // Core words no cause and names no fix for a library with no cloud home. A setup that
-        // is running records its storage as it ends.
-        let no_cloud_home = !(self.of.config.syncs(cx) || self.of.status.setup_running(cx));
+        // Core words no cause and names no fix for a library with no cloud home.
+        let no_cloud_home = !self.of.status.has_cloud_home(cx);
         let status = shown.status_line(strings).into_owned().into();
         // A state that is neither good nor wrong has no color and no dot.
         let tone = Some(shown.status_tone()).filter(|tone| *tone != StatusTone::Neutral);
@@ -299,7 +321,7 @@ where
         };
         let cause = cause.map(|cause| cause.into_owned().into());
         let last_synced = shown.last_synced_line((self.of.now)(), strings).map(SharedString::from);
-        let countdown = self.countdown.as_ref().map(|(_, line)| SyncCountdown::element(line));
+        let countdown = self.countdown.as_ref().map(|(_, line)| CountdownLine::element(line, cx));
         let fix = if no_cloud_home {
             Some(self.set_up_button(cx))
         } else {
@@ -346,16 +368,16 @@ where
             replace: Rc::new(move |_, cx| replace.update(cx, |key, cx| key.open(cx))),
             dismiss_line: Rc::new(move |_, cx| dismiss.update(cx, |key, cx| key.dismiss_line(cx))),
             open_causes: Rc::new(move |title, error, window, cx| {
-                match error_details_opener(error, title, None, stack.clone(), &strings) {
-                    Some(open) => open(window, cx),
-                    // The notice offers Details only for a failure with causes.
-                    None => report_bug(
-                        reporter.as_ref(),
-                        "Open the S3 key failure's details",
-                        &error.line,
-                        "The failure has no causes to show",
-                    ),
-                }
+                open_error_details(
+                    "Open the S3 key failure's details",
+                    error,
+                    title,
+                    stack.clone(),
+                    &strings,
+                    reporter.as_ref(),
+                    window,
+                    cx,
+                )
             }),
         })
     }

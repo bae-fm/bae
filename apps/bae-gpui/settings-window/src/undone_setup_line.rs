@@ -1,5 +1,5 @@
 //! A storage setup that ended undone with no setup sheet there to hear it, such as one bae was
-//! stopped partway through: why, and *Dismiss*.
+//! stopped partway through: that it stopped and where the music is, with *Details* and *Dismiss*.
 
 use std::sync::Arc;
 
@@ -10,12 +10,12 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{Sync as LibrarySync, SyncStatusStore};
 use bae_gpui_bae_kit_views::{
-    control::Control, error_details_opener, view_work_counter::ViewWorkCounter, GpuiNotice,
-    NoticeAction, NoticeDetails, NoticeHeading, NoticeLook, NoticeOpening, NoticeRow,
+    control::Control, view_work_counter::ViewWorkCounter, GpuiNotice, NoticeAction, NoticeDetails,
+    NoticeHeading, NoticeLook, NoticeRow,
 };
 use gpui::{
-    div, Context, FocusHandle, IntoElement, ParentElement, Render, Styled, Subscription, Task,
-    Window,
+    div, Context, FocusHandle, IntoElement, ParentElement, Render, SharedString, Styled,
+    Subscription, Task, Window,
 };
 
 use crate::settings_pane_parts::SettingsPaneParts;
@@ -104,27 +104,27 @@ impl<S: LibrarySync> Render for UndoneSetupLine<S> {
                 drop(line.update(cx, |line, cx| line.dismiss(operation, window, cx)));
             },
         );
-        let title: gpui::SharedString = error.line.clone().into();
-        let opened = error_details_opener(
-            &error,
-            title.clone(),
-            None,
-            self.parts.presentations.downgrade(),
-            &self.parts.strings,
-        );
+        let title: SharedString =
+            text!(strings, Core, "ui.gpui.sync.undone_setup.title").into_owned().into();
+        let advice = text!(strings, Core, "ui.gpui.sync.undone_setup.line").into_owned().into();
         let mut notice = GpuiNotice::new(
             "undone-setup",
-            NoticeHeading::Line(title),
+            NoticeHeading::Titled {
+                title: title.clone(),
+                advice: Some(advice),
+                listed: Vec::new(),
+            },
             StatusTone::Warning,
             NoticeLook::Filled(NoticeRow::default()),
         );
         notice.action = Some(action);
-        notice.details = opened.map(|open| NoticeDetails {
-            opening: NoticeOpening::Button,
-            focus: self.details.clone(),
-            tab_stop: true,
-            open,
-        });
+        notice.details = NoticeDetails::alert_titled(
+            self.parts.presentations.downgrade(),
+            self.parts.strings.clone(),
+            self.details.clone(),
+            &error,
+            title,
+        );
         div().w_full().child(notice.element(theme, strings, cx))
     }
 }

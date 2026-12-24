@@ -26,7 +26,7 @@ use bae_gpui_services::{
     user_defaults_codable::BrowseSortPreferences,
 };
 use bae_gpui_settings_window::BuildStamp;
-use bae_gpui_welcome_screen::{LibraryRestore, ResetCause};
+use bae_gpui_welcome_screen::{LibraryRestore, ResetPrompt};
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext, AsyncApp, BackgroundExecutor, Context, Entity,
     Task, WeakEntity, Window,
@@ -88,9 +88,9 @@ pub(super) struct PendingOpen {
 pub(super) enum LibraryRequest {
     Discover,
     Open(String),
-    /// Reset this computer's copy of a library, or finish a reset that stopped partway. The
-    /// cause is what the reset screen says when a new reset fails.
-    Reset(ResetLibrary, ResetCause),
+    /// Reset this computer's copy of a library, or finish a reset that stopped partway. A reset
+    /// that fails returns to the screen that offered it.
+    Reset(ResetLibrary, ResetPrompt),
     /// Close the open library and show this in its place.
     Close(AfterClose),
     /// Run the dev reset of the profile file at this path.
@@ -718,7 +718,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             let id = match request {
                 LibraryRequest::Open(id) => Some(id),
                 LibraryRequest::Discover => Self::discover(&weak, &services, &wanted, cx).await,
-                LibraryRequest::Reset(reset, cause) => {
+                LibraryRequest::Reset(reset, offered) => {
                     let running = match resetting {
                         Some(running) => running,
                         None => {
@@ -731,7 +731,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                             running
                         }
                     };
-                    running.finish(reset, cause, weak, wanted, cx).await;
+                    running.finish(reset, offered, weak, wanted, cx).await;
                     return;
                 }
                 LibraryRequest::Close(after) => {

@@ -6,7 +6,7 @@ use bae_gpui_app_host::FakeApp;
 use bae_gpui_app_test_support::WindowStep;
 use bae_gpui_bae_kit::BridgeAccessKeyOutcome;
 use bae_gpui_fake_core::FakeBridgeHost;
-use bae_gpui_fixtures::settings::sync_page as fixture;
+use bae_gpui_fixtures::settings::{library, sync_page as fixture};
 use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
 
 use super::{system, window, Draw};
@@ -99,7 +99,7 @@ fn setup_undone(
     name: &str,
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
-    let host = Arc::new(fixture::not_synced());
+    let host = Arc::new(library::not_synced());
     let core = host.clone();
     FakeApp::capture_settings_after(renderer, name, board, host, system(), |scene| {
         OPEN.iter().try_for_each(|step| scene.step(*step))?;

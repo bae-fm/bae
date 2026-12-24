@@ -353,6 +353,8 @@ impl FakeSync {
         status.setup_running = false;
         status.shown.status_key = "core.sync.synced".into();
         status.shown.short_status_key = "core.sync.synced".into();
+        status.shown.cause = None;
+        status.shown.fix = None;
         self.status.owe(Ok(status.clone()));
     }
 

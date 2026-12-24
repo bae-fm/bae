@@ -4836,7 +4836,8 @@ bae keeps the visible columns, their order and their widths across launches.
 The inspector leaves the column widths intact. The person can scroll to reach
 columns that do not fit. The date added uses the platform's date format, such
 as Oct 4, 2026. When bae on Windows or Linux can't read the device's time zone,
-the date added and an upload queue's retry time show the internal error's words
+the date added, an upload queue's retry time and the Sync page's answer to
+*Retry now* during a provider's cooldown show the internal error's words
 instead. On Windows and Linux an empty list says *No releases*. When a read of
 the list fails before it shows anything, the failure shows in its place, with
 *Retry* when trying again can help; a later read that fails shows in the
@@ -6649,7 +6650,9 @@ about 24 a minute, only while the sheet is open
 The restore code is shown on the Sync page alone: Settings keeps
 the code there in **Restore code**, for the day she loses every device.
 bae makes the code from her keys on this device when Settings opens on a
-Mac and when the Sync page opens on Windows, Linux or a phone.
+Mac and when the Sync page opens on Windows, Linux or a phone. A code names
+the library's storage, so a page opened before the storage is recorded makes
+the code once it is.
 The pairing sheet says bae is making a code for the new device. The
 Restore code section says bae is making her restore code. It shows masked: its first two groups and its last, the groups
 between as dots, the same groups in every app. On iOS, VoiceOver reads the
@@ -6852,7 +6855,9 @@ in place of any state that names no problem; a library with no location
 recorded yet shows that where Settings would offer setting up sync, and
 Settings shows the location once the setup ends. The Sync page shows every
 storage setup that ended undone, why with *Dismiss*, until the person dismisses
-it or starts another setup. Starting a setup while another runs, a call still under way or
+it or starts another setup. On Windows and Linux the notice reads *Setup
+stopped* / *Your music stayed on this computer.*, with *Details*, which gives
+why, and *Dismiss*. Starting a setup while another runs, a call still under way or
 one from before that sync finishes, is refused, saying to try again once it
 has. A cancel counts from the moment the setup's call starts.
 
@@ -7131,6 +7136,8 @@ storage* where the line names the place the library is kept.
     iPhone.* (left out when an admin made the code, or this device has not
     read who did) / *Enter the new restore code to restore the library on this Mac. The restore
     discards any changes this Mac has not sent.*, with *Enter restore code…*.
+    On Windows and Linux the line's last sentence reads *You will lose changes
+    this computer has not sent.*
     Sync stays stopped until the person scans the code, and the scan restores
     this device as a new device that takes its place (below).
   - Update needed: *Another device uses a newer bae.* / *Update this one to
@@ -7179,8 +7186,9 @@ storage* where the line names the place the library is kept.
     with no button.
   - Sync failed, for any failure with no state of its own, always with a
     button, *Retry now* unless named otherwise, and bae retries by itself too:
-    - the device has no space: *This Mac is out of space, so changes from your
-      other devices cannot be saved.* / *Free some space.*
+    - the device has no space: *There is no space left on this Mac. Free some
+      space and bae will try again.*; on Android and iOS *This device is out of
+      space. Free some up and bae will try again.*
     - bae can't read its saved keys: on the Mac *bae cannot read its keys
       while the keychain is locked.* / *Unlock it to keep syncing.*; on
       Windows and Linux *The system keyring is locked.* / *Unlock it to keep

@@ -181,11 +181,6 @@ pub fn offline() -> FakeBridgeHost {
     stored(Some(s3_location()), Some(s3_key()), shown)
 }
 
-/// A library on this computer alone.
-pub fn not_synced() -> FakeBridgeHost {
-    stored(None, None, sync_shown(BridgeSyncStatusWord::NotSynced, BridgeSyncTone::Neutral))
-}
-
 /// What sync says of a library that just got its cloud home.
 pub fn syncing() -> BridgeSyncStatusSnapshot {
     BridgeSyncStatusSnapshot {
@@ -196,7 +191,8 @@ pub fn syncing() -> BridgeSyncStatusSnapshot {
     }
 }
 
-/// What sync says once setting up the cloud home of [`not_synced`] was undone.
+/// What sync says once setting up the cloud home of a library on this computer alone was
+/// undone.
 pub fn undone_setup() -> BridgeSyncStatusSnapshot {
     BridgeSyncStatusSnapshot {
         shown: sync_shown(BridgeSyncStatusWord::NotSynced, BridgeSyncTone::Neutral),
