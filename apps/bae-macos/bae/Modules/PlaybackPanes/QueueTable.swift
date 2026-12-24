@@ -203,8 +203,7 @@ final class QueueNSTableView: NSTableView {
 }
 
 extension NSPasteboard.PasteboardType {
-    /// A queue row dragged within the queue: its lane, entry, track and
-    /// index in the lane.
+    /// A queue row dragged within the queue: its lane, entry and track.
     static let queueEntry = NSPasteboard.PasteboardType("fm.bae.queue-entry")
 }
 

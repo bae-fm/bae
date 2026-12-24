@@ -93,9 +93,11 @@ struct QueueTableLayout: Equatable {
 
     /// What `payload` dropped over the gap before table row `proposed` does,
     /// and the table row the drop line is drawn before; nil when the drop
-    /// goes nowhere.
+    /// goes nowhere. `from` is the dragged row's index in its lane, nil for
+    /// a drag that did not start in this table, which moves no row.
     func drop(
         _ payload: QueuePayload,
+        from: Int?,
         before proposed: Int
     ) -> (drop: QueueDrop, line: Int)? {
         let manualGap = min(max(proposed - manualStart, 0), manualCount)
@@ -103,7 +105,7 @@ struct QueueTableLayout: Equatable {
         case .tracks:
             guard proposed <= manualStart + manualCount else { return nil }
             return (.insert(gap: manualGap), manualStart + manualGap)
-        case .entry(let lane, let entryId, _, let from):
+        case .entry(let lane, let entryId, _):
             if lane == .context, proposed <= manualStart + manualCount {
                 return (.insert(gap: manualGap), manualStart + manualGap)
             }
@@ -116,6 +118,7 @@ struct QueueTableLayout: Equatable {
                 guard let context else { return nil }
                 (start, count) = context
             }
+            guard let from else { return nil }
             let gap = min(max(proposed - start, 0), count)
             let line = start + gap
             guard gap != from, gap != from + 1 else { return (.stay, line) }
@@ -136,13 +139,8 @@ struct QueueTableLayout: Equatable {
 
 /// What a drag over the queue carries.
 enum QueuePayload: Equatable {
-    /// A row of a lane, at index `from` among the lane's rows.
-    case entry(
-        lane: BridgeQueueLane,
-        entryId: String,
-        trackId: String,
-        from: Int
-    )
+    /// A row of a lane.
+    case entry(lane: BridgeQueueLane, entryId: String, trackId: String)
     /// Tracks, or albums that core orders, dragged from elsewhere in bae.
     case tracks
 }

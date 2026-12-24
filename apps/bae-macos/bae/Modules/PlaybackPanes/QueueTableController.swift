@@ -14,6 +14,13 @@ private struct HeldReorder {
     let commit: Int
 }
 
+/// The entry of the drag that started in the table, until the drag ends.
+private struct DraggedEntry {
+    let entryId: String
+    /// Its index in its lane, as the rows last had it.
+    var index: Int
+}
+
 /// Owns the queue's table: it makes the rows from the lanes, applies a change
 /// of them as the table's own row insertions, removals and moves, and takes
 /// the drags that start in a row and the drops over the table.
@@ -35,6 +42,7 @@ final class QueueTableController: NSObject {
     /// Reorders whose writes have not returned, which the rows show as made.
     private var held: [BridgeQueueLane: HeldReorder] = [:]
     private var commits = 0
+    private var dragged: DraggedEntry?
     /// Entries the person removed whose writes have not returned, which the
     /// rows leave out. An entry id never names a later row.
     private var removing: Set<String> = []
@@ -138,6 +146,7 @@ final class QueueTableController: NSObject {
         let old = rows
         rows = new
         layout = newLayout
+        followDraggedEntry()
         if reloading || table.window == nil {
             table.reloadData()
             return
@@ -165,6 +174,16 @@ final class QueueTableController: NSObject {
         }
         table.endUpdates()
         refreshVisibleRows()
+    }
+
+    /// Brings the dragged entry's index up to the rows, which playback may
+    /// have moved under the drag. While the entry's row is unread, the last
+    /// index stays.
+    private func followDraggedEntry() {
+        guard let id = dragged?.entryId else { return }
+        for case .entry(_, let source, let shown) in rows where shown == id {
+            dragged?.index = source
+        }
     }
 
     /// Asks the heights of the measured rows again, which depend on the
@@ -365,15 +384,13 @@ extension QueueTableController {
             // lane but not in the rows, so the rows' places are not core's.
             removing.isEmpty
         else { return }
-        let start = id == .manual ? layout.manualStart : layout.context?.start
-        guard let start else { return }
+        dragged = DraggedEntry(entryId: entryId, index: source)
         let pasteboardItem = NSPasteboardItem()
         pasteboardItem.setString(
             QueuePayload.rowText(
                 lane: id == .manual ? .manual : .context,
                 entryId: entryId,
-                trackId: item.track.trackId,
-                from: index - start
+                trackId: item.track.trackId
             ),
             forType: .queueEntry
         )
@@ -397,6 +414,21 @@ extension QueueTableController {
             reading: info.draggingPasteboard,
             reportBug: reportDropBug
         )
+    }
+
+    /// What `payload` dropped before table row `row` does, and where the
+    /// drop line goes.
+    private func drop(
+        _ payload: QueuePayload,
+        before row: Int
+    ) -> (drop: QueueDrop, line: Int)? {
+        var from: Int?
+        if case .entry(_, let entryId, _) = payload,
+            entryId == dragged?.entryId
+        {
+            from = dragged?.index
+        }
+        return layout.drop(payload, from: from, before: row)
     }
 
     private func reportDropBug(_ detail: String) {
@@ -546,7 +578,7 @@ extension QueueTableController: NSTableViewDataSource, NSTableViewDelegate {
         proposedDropOperation _: NSTableView.DropOperation
     ) -> NSDragOperation {
         guard let payload = payload(of: info),
-            let (drop, line) = layout.drop(payload, before: row)
+            let (drop, line) = drop(payload, before: row)
         else {
             hideLine()
             return []
@@ -573,14 +605,14 @@ extension QueueTableController: NSTableViewDataSource, NSTableViewDelegate {
     ) -> Bool {
         defer { hideLine() }
         guard let payload = payload(of: info),
-            let (drop, _) = layout.drop(payload, before: row)
+            let (drop, _) = drop(payload, before: row)
         else { return false }
         switch (drop, payload) {
         case (.stay, _):
             return false
         case (.reorder(let id, let entryId, let move), _):
             return commitReorder(entryId, move, id)
-        case (.insert(let gap), .entry(_, _, let trackId, _)):
+        case (.insert(let gap), .entry(_, _, let trackId)):
             actions?.onInsertTracks([trackId], gap)
             return true
         case (.insert(let gap), .tracks):
@@ -603,6 +635,9 @@ extension QueueTableController: NSDraggingSource {
         endedAt _: NSPoint,
         operation _: NSDragOperation
     ) {
-        MainActor.assumeIsolated { hideLine() }
+        MainActor.assumeIsolated {
+            dragged = nil
+            hideLine()
+        }
     }
 }

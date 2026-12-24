@@ -54,17 +54,7 @@ extension QueueTableTests {
     ) -> some View {
         QueueTable(
             content: QueueTableContent(
-                manual: QueueLane(
-                    id: .manual,
-                    title: nil,
-                    shuffled: false,
-                    count: items.count,
-                    itemAt: { items.indices.contains($0) ? items[$0] : nil },
-                    loadEpoch: nil,
-                    holdRow: nil,
-                    onClear: {},
-                    onSetShuffle: nil
-                ),
+                manual: lane(.manual, items),
                 context: context,
                 failure: nil
             ),
@@ -86,6 +76,24 @@ extension QueueTableTests {
             fit: { _ in }
         )
         .motionRecorder(recorder)
+    }
+
+    /// The lane `id` with every entry of `items` read.
+    static func lane(
+        _ id: BridgeQueueLane,
+        _ items: [BridgeQueueEntry]
+    ) -> QueueLane {
+        QueueLane(
+            id: id,
+            title: nil,
+            shuffled: false,
+            count: items.count,
+            itemAt: { items.indices.contains($0) ? items[$0] : nil },
+            loadEpoch: nil,
+            holdRow: nil,
+            onClear: {},
+            onSetShuffle: nil
+        )
     }
 
     /// A width a test changes, as the pane's would.
@@ -113,14 +121,19 @@ extension QueueTableTests {
         init(_ items: [BridgeQueueEntry]) { self.items = items }
     }
 
+    /// The table of the manual lane `lane`, over the context lane `context`.
     struct LaneTable: View {
         let lane: Lane
+        var context: Lane?
         let calls: Calls
         let recorder: MotionRecorder
 
         var body: some View {
             QueueTableTests.table(
                 lane.items,
+                context: context.map {
+                    QueueTableTests.lane(.context, $0.items)
+                },
                 calls: calls,
                 recorder: recorder
             )
@@ -156,6 +169,41 @@ extension QueueTableTests {
         begin(event)
     }
 
+    /// Starts the drag of the row at `row` as the person does, and returns
+    /// what it carries.
+    @MainActor
+    static func startDrag(
+        of table: QueueNSTableView,
+        row: Int
+    ) throws -> String {
+        var payload: String?
+        table.startRowDrag = { item, _, _ in
+            payload = (item.item as? NSPasteboardItem)?
+                .string(forType: .queueEntry)
+        }
+        try beginDrag(of: table, row: row)
+        return try #require(payload, "the row started a drag of its entry")
+    }
+
+    /// Drops the drag that carries `payload` at `y` in the table's own
+    /// coordinates, as AppKit hands it to the table's drop destination.
+    @MainActor
+    static func drop(
+        _ payload: String,
+        on table: QueueNSTableView,
+        at y: CGFloat
+    ) {
+        let drag = FakeDrag(
+            payload: payload,
+            at: table.convert(NSPoint(x: 100, y: y), to: nil)
+        )
+        // The table's own drag destination takes the drag: it asks the
+        // controller where the row may drop.
+        #expect(table.draggingEntered(drag) == .move)
+        #expect(table.draggingUpdated(drag) == .move)
+        #expect(table.performDragOperation(drag))
+    }
+
     // MARK: - Helpers
 
     /// The ids of the entries that the table's cells in `rows` show, in order.
@@ -185,24 +233,6 @@ extension QueueTableTests {
             name: NSPasteboard.Name(UUID().uuidString)
         )
         let location: NSPoint
-
-        /// The drag of the manual lane's first row.
-        @MainActor
-        convenience init(
-            entryId: String,
-            trackId: String,
-            at location: NSPoint
-        ) {
-            self.init(
-                payload: QueuePayload.rowText(
-                    lane: .manual,
-                    entryId: entryId,
-                    trackId: trackId,
-                    from: 0
-                ),
-                at: location
-            )
-        }
 
         @MainActor
         init(payload: String, at location: NSPoint) {

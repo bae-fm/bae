@@ -148,56 +148,6 @@ struct QueueTableTests {
         }
     }
 
-    /// A row dropped below another moves in the table, which holds it there
-    /// until core's write returns, and core is asked for the slot it took.
-    @MainActor
-    @Test("a row dropped in its lane moves and is sent to core")
-    func dropReorders() async throws {
-        let calls = Calls()
-        let recorder = MotionRecorder()
-        let items = Array(PreviewData.queueEntries.prefix(4))
-        try await AppHostedWindow.with(
-            Self.table(items, calls: calls, recorder: recorder),
-            in: .stores,
-            size: Self.size
-        ) { _, host in
-            try await SnapshotTestSupport.settle(host)
-            let table = try #require(
-                host.firstDescendant(ofType: QueueNSTableView.self)
-            )
-            // The pointer is over the upper edge of the third entry's row
-            // (table row 3), where the drop gap before it is.
-            let edge = table.convert(
-                NSPoint(x: 100, y: table.rect(ofRow: 3).minY + 2),
-                to: nil
-            )
-            let drag = FakeDrag(
-                entryId: items[0].id,
-                trackId: items[0].track.trackId,
-                at: edge
-            )
-            let before = try Self.bodies(recorder)
-            // The table's own drag destination takes the drag, as AppKit
-            // hands it over: it asks the controller where the row may drop.
-            #expect(table.draggingEntered(drag) == .move)
-            #expect(table.draggingUpdated(drag) == .move)
-            #expect(table.performDragOperation(drag))
-            // The table shows the move before core's write returns: the
-            // second entry is under the heading, the first one below it.
-            #expect(
-                try Self.shownEntries(of: table, rows: 1...4) == [
-                    items[1].id, items[0].id, items[2].id, items[3].id,
-                ]
-            )
-            try await Wait.until { !calls.reorders.all.isEmpty }
-            #expect(calls.reorders.all == ["\(items[0].id) manual 1"])
-            try await SnapshotTestSupport.settle(host)
-            // The table moves the row on its own layer: no row's body runs
-            // again.
-            #expect(try Self.bodies(recorder) == before)
-        }
-    }
-
     /// One answer of core that drops two entries leaves the other rows in
     /// the table, and no row that stays goes away.
     @MainActor

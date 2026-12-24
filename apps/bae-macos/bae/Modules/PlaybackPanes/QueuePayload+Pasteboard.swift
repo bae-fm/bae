@@ -6,14 +6,10 @@ extension QueuePayload {
     static func rowText(
         lane: BridgeQueueLane,
         entryId: String,
-        trackId: String,
-        from: Int
+        trackId: String
     ) -> String {
-        [
-            lane == .manual ? "manual" : "context", entryId, trackId,
-            String(from),
-        ]
-        .joined(separator: "\n")
+        [lane == .manual ? "manual" : "context", entryId, trackId]
+            .joined(separator: "\n")
     }
 
     /// Reads what a drag carries: a row of the queue's own lanes, or text that
@@ -22,7 +18,7 @@ extension QueuePayload {
     init?(reading pasteboard: NSPasteboard, reportBug: (String) -> Void) {
         if let text = pasteboard.string(forType: .queueEntry) {
             let parts = text.components(separatedBy: "\n")
-            guard parts.count == 4, let from = Int(parts[3]) else {
+            guard parts.count == 3 else {
                 reportBug("a queue row's drag carries \(parts.count) fields")
                 return nil
             }
@@ -34,12 +30,7 @@ extension QueuePayload {
                 reportBug("a queue row's drag names the lane \(parts[0])")
                 return nil
             }
-            self = .entry(
-                lane: lane,
-                entryId: parts[1],
-                trackId: parts[2],
-                from: from
-            )
+            self = .entry(lane: lane, entryId: parts[1], trackId: parts[2])
             return
         }
         guard (pasteboard.types ?? []).contains(.string) else { return nil }

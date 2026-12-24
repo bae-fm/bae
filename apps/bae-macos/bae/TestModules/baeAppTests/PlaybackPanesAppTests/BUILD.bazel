@@ -18,6 +18,7 @@ bae_swift_test_library(
         "QueueNowPlayingNavigationTests.swift",
         "QueueStatusReadTests.swift",
         "QueueTableTests.swift",
+        "QueueTableTests+Drags.swift",
         "QueueTableTests+Hosting.swift",
         "ReorderDragStepTests.swift",
         "SidePaneInteractionTests.swift",

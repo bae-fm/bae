@@ -7807,7 +7807,9 @@ tracks, the queue screen shows its error in place of the rows until it can
 read them again.
 
 Dragging a row in the queue sends nothing until it is dropped: the drop is the
-one reorder, however many rows the held row passed. On Android and iOS a long
+one reorder, however many rows the held row passed. On a Mac, Windows and
+Linux, when playback moves on during the drag, the drop still moves the row the
+person dragged. On Android and iOS a long
 press opens a row's menu and moving the held row moves it, and a tap on a row
 skips to it and closes the sheet. While the person drags,
 the queue indicates where the entry will land. On a Mac, Windows and Linux it
