@@ -36,21 +36,20 @@ fn a_slot_reads_the_smallest_copy_that_fills_it() {
     );
 
     // A 40-point row on a 2x display, then the 200- and 260-point panes.
-    assert_eq!(image.url_covering(Some(80)), "https://caa.example/front-250");
-    assert_eq!(image.url_covering(Some(250)), "https://caa.example/front-250");
-    assert_eq!(image.url_covering(Some(400)), "https://caa.example/front-500");
-    assert_eq!(image.url_covering(Some(520)), "https://caa.example/front-1200");
-    // Wider than every copy, and a viewer zooming to the image's own pixels.
-    assert_eq!(image.url_covering(Some(2400)), "https://caa.example/front");
-    assert_eq!(image.url_covering(None), "https://caa.example/front");
+    assert_eq!(image.url_covering(80), "https://caa.example/front-250");
+    assert_eq!(image.url_covering(250), "https://caa.example/front-250");
+    assert_eq!(image.url_covering(400), "https://caa.example/front-500");
+    assert_eq!(image.url_covering(520), "https://caa.example/front-1200");
+    // Longer than every copy.
+    assert_eq!(image.url_covering(2400), "https://caa.example/front");
 }
 
 #[test]
 fn an_image_served_at_one_size_is_read_there_for_every_slot() {
     let image = RemoteImageSet::original("https://discogs.example/only.jpg".to_string());
 
-    assert_eq!(image.url_covering(Some(80)), "https://discogs.example/only.jpg");
-    assert_eq!(image.url_covering(Some(520)), "https://discogs.example/only.jpg");
+    assert_eq!(image.url_covering(80), "https://discogs.example/only.jpg");
+    assert_eq!(image.url_covering(520), "https://discogs.example/only.jpg");
 }
 
 #[test]

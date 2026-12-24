@@ -43,7 +43,7 @@ impl ImportServiceHandle {
                 }
             })?;
         match slot.longer_copy_edge(copy.max_edge, width, height) {
-            Some(longer) => Ok(images.fetch(image.url_covering(Some(longer))).await?),
+            Some(longer) => Ok(images.fetch(image.url_covering(longer)).await?),
             None => Ok(Some(fetched)),
         }
     }

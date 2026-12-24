@@ -20,7 +20,6 @@ pub enum BridgePictureFit {
 
 mirror_enum! {
     BridgePictureFit = PictureFit,
-    from_core: pub(crate) fn,
     into_core: pub(crate) fn,
     variants: { Cover, Contain },
 }

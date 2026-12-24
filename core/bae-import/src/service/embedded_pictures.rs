@@ -85,11 +85,11 @@ impl ImportService {
         picture: &crate::file_tag_snapshot::EmbeddedPictureFact,
     ) -> Result<NewEmbeddedPreview, ImportError> {
         let edge = u32::from(NewEmbeddedPreview::STEP.edge());
-        let (width, height) = bae_util::stored_image::dimensions(&picture.data)
+        let longer_side = bae_util::stored_image::longer_side(&picture.data)
             .map_err(|detail| ImportError::CoverArt { detail })?;
         let fits_a_bound_file =
             u64::try_from(picture.data.len()).is_ok_and(|length| length <= coven::BOUND_FILE_LIMIT);
-        if width.max(height) <= edge && fits_a_bound_file {
+        if longer_side <= edge && fits_a_bound_file {
             return Ok(NewEmbeddedPreview::Original);
         }
         let source = ImportPicture::Embedded {

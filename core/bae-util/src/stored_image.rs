@@ -56,6 +56,12 @@ pub fn dimensions(data: &[u8]) -> Result<(u32, u32), String> {
     reader.into_dimensions().map_err(|e| format!("Failed to read image size: {}", e))
 }
 
+/// The longer side of the image in `data`, in pixels, from its header alone.
+pub fn longer_side(data: &[u8]) -> Result<u32, String> {
+    let (width, height) = dimensions(data)?;
+    Ok(width.max(height))
+}
+
 /// How far from the end of a file the end marker of its format may be:
 /// encoders and servers add padding after it.
 const END_SEARCH_LEN: usize = 1024;
@@ -204,8 +210,7 @@ fn decode_jpeg_scaled(
 /// A CMYK JPEG is always encoded again, as RGB, which every device's decoder reads.
 pub fn stored_jpeg(data: &[u8]) -> Result<Vec<u8>, String> {
     let decoded = decode(data)?;
-    let (width, height) = dimensions(data)?;
-    if decoded.jpeg.is_some() && width.max(height) <= STORED_MAX_EDGE {
+    if decoded.jpeg.is_some() && longer_side(data)? <= STORED_MAX_EDGE {
         if let Some(jpeg) = written_from(data, &decoded)? {
             return Ok(jpeg.bytes);
         }
@@ -258,8 +263,7 @@ pub fn jpeg_as_written(data: &[u8], max_edge: u32) -> Result<Option<JpegAsWritte
     if !data.starts_with(&[0xFF, 0xD8]) {
         return Ok(None);
     }
-    let (width, height) = dimensions(data)?;
-    if width.max(height) > max_edge {
+    if longer_side(data)? > max_edge {
         return Ok(None);
     }
     written_from(data, &decode(data)?)

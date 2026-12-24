@@ -226,12 +226,10 @@ impl RemoteImageSet {
             .min_by_key(|copy| copy.max_edge)
     }
 
-    /// Where to read the image for a slot `pixels` wide on its longer side:
-    /// the smallest copy that still fills it, or the original when no copy
-    /// does. `None` asks for the original outright — a viewer that zooms to
-    /// the image's own resolution.
-    pub fn url_covering(&self, pixels: Option<u32>) -> &str {
-        pixels.and_then(|pixels| self.copy_covering(pixels)).map_or(&self.url, |copy| &copy.url)
+    /// Where to read the image at `pixels` on its longer side or more: the
+    /// smallest copy that is that long, or the original when no copy is.
+    pub fn url_covering(&self, pixels: u32) -> &str {
+        self.copy_covering(pixels).map_or(&self.url, |copy| &copy.url)
     }
 }
 

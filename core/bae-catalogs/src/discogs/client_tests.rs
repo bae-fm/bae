@@ -115,8 +115,8 @@ fn search_result_thumb_is_the_cover_bounded_to_150_pixels() {
         }
     );
     // A 40-point row reads the thumbnail; a 200-point pane never does.
-    assert_eq!(cover.image.url_covering(Some(80)), "https://discogs.example/thumb.jpg");
-    assert_eq!(cover.image.url_covering(Some(400)), "https://discogs.example/full.jpg");
+    assert_eq!(cover.image.url_covering(80), "https://discogs.example/thumb.jpg");
+    assert_eq!(cover.image.url_covering(400), "https://discogs.example/full.jpg");
 }
 
 #[test]

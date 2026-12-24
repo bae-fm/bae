@@ -110,9 +110,9 @@ fn archive_gallery_reads_the_older_copy_names_by_their_edges() {
     )
     .expect("gallery parses");
     let image = &covers[0].image;
-    assert_eq!(image.url_covering(Some(200)), "https://images.example/front-small.jpg");
-    assert_eq!(image.url_covering(Some(400)), "https://images.example/front-large.jpg");
-    assert_eq!(image.url_covering(Some(520)), "https://images.example/front.jpg");
+    assert_eq!(image.url_covering(200), "https://images.example/front-small.jpg");
+    assert_eq!(image.url_covering(400), "https://images.example/front-large.jpg");
+    assert_eq!(image.url_covering(520), "https://images.example/front.jpg");
 }
 
 #[tokio::test]

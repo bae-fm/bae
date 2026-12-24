@@ -297,11 +297,11 @@ async fn cover(State(serving): State<Serving>, Path(release_id): Path<String>) -
     match read {
         Ok(Some(image)) => bae_audio_http::image_response(image),
         Ok(None) => StatusCode::NOT_FOUND.into_response(),
-        Err(ImageReadError::Database(error)) => {
+        Err(error @ (ImageReadError::Database(_) | ImageReadError::CopySize { .. })) => {
             serving.diagnostics.report_failure("read a cast cover", &error);
             (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()).into_response()
         }
-        Err(unread @ (ImageReadError::FileRead { .. } | ImageReadError::CopySize { .. })) => {
+        Err(unread @ ImageReadError::FileRead { .. }) => {
             warn!("a cast receiver's cover of {release_id} can't be read: {unread}");
             (StatusCode::SERVICE_UNAVAILABLE, unread.to_string()).into_response()
         }
