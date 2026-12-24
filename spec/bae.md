@@ -7238,7 +7238,8 @@ storage* where the line names the place the library is kept.
     Settings.*, with *Open System Settings…*. On iOS the line reads *Sign in to
     iCloud in Settings to keep syncing.*, with no button: an app opens only its
     own page in Settings, not iCloud's. Sync starts again by itself once the
-    person has signed in.
+    person has signed in. When nothing opens System Settings, the section says
+    *System Settings did not open.* under the button, under Cloud full too.
   - Signed out of iCloud on a device that holds no sign-in for the library's
     storage: *Your changes stay on this Mac until you sign in to iCloud again.*,
     with *Sign in to iCloud* (on iOS, the line says *on this device*), which
