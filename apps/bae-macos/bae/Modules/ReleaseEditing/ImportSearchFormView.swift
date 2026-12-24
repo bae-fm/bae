@@ -95,10 +95,6 @@ struct ImportSearchFormView: View {
         signals?.text.catalogValues ?? []
     }
 
-    private var signalFailure: BridgeInternalFailure? {
-        signals?.text.failure
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.related) {
             MacSegmentedControl(
@@ -127,16 +123,6 @@ struct ImportSearchFormView: View {
                 Text(verbatim: note)
                     .themeText(.body)
                     .foregroundStyle(Theme.textTertiary)
-            }
-            if let signalFailure {
-                Label {
-                    Text(verbatim: signalFailure.detail)
-                } icon: {
-                    Image(systemName: "exclamationmark.circle")
-                        .accessibilityHidden(true)
-                }
-                .themeText(.body)
-                .foregroundStyle(Theme.warning)
             }
         }
         .padding(.horizontal, ThemeSpace.group)

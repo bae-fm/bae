@@ -33,14 +33,6 @@ extension BridgeTextSignal {
         }
     }
 
-    /// How bae broke reading the text off the folder, where it did.
-    public var failure: BridgeInternalFailure? {
-        if case .failed(let failure) = self {
-            return failure
-        }
-        return nil
-    }
-
     public var isScanning: Bool {
         if case .scanning = self {
             return true

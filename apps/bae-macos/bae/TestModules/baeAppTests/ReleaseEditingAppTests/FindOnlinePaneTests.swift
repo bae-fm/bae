@@ -6,6 +6,7 @@ import Testing
 
 @testable import MacServices
 @testable import ReleaseEditing
+@testable import ShotsHarness
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
@@ -39,6 +40,48 @@ struct FindOnlinePaneTests {
                 !(SnapshotTestSupport.descendants(of: host)
                     .contains { $0 is NSScrollView })
             )
+        }
+    }
+
+    /// A failed read of the folder's text ends the run as bae's own error,
+    /// whose words stay behind the notice's Details.
+    @Test("a failed text read shows no error words in either section")
+    func aFailedTextReadShowsNoErrorWords() async throws {
+        let failure = BridgeInternalFailure(
+            detail: "reading the folder: the disk did not answer"
+        )
+
+        let automatic = try await words(of: .automatic, failure: failure)
+        #expect(automatic.contains("Could not identify this folder."))
+        #expect(!automatic.contains(failure.detail))
+
+        let search = try await words(of: .search, failure: failure)
+        #expect(search.contains(String(localized: "Search")))
+        #expect(!search.contains(failure.detail))
+    }
+
+    /// What the pane reads out with `section` open, when reading the folder's
+    /// text failed with `failure`.
+    private func words(
+        of section: FindOnlineSection,
+        failure: BridgeInternalFailure
+    ) async throws -> [String] {
+        let size = NSSize(width: 900, height: 600)
+        return try await FindOnlineRendering.withHosted(
+            MacFindOnline.preview(
+                state: PreviewData.searchState(
+                    identifyState: .error(failure: failure),
+                    signals: Signals(
+                        bridge: BridgeSignals(text: .failed(failure: failure))
+                    )
+                ),
+                openSection: section
+            ),
+            size: size
+        ) { window, host in
+            try await SnapshotTestSupport.settle(host)
+            return try AccessibilityTree.read(of: window, subject: "the pane")
+                .nodes.flatMap { [$0.textWords].compactMap { $0 } + $0.names }
         }
     }
 }
