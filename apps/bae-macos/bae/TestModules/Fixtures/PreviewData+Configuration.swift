@@ -817,8 +817,10 @@ extension PreviewData {
             saving: BridgeSaving(
                 savePresets: savePresets,
                 canDeleteSavePreset: savePresets.count > 1,
-                filenamePattern: exportFilenamePattern(codec: last.codec),
-                folderPattern: exportFolderPattern,
+                filenamePattern: LibrarySessionSeed.fakeFilenamePattern(
+                    codec: last.codec
+                ),
+                folderPattern: LibrarySessionSeed.fake.saving.folderPattern,
                 lastSavePreset: last
             ),
             recorded: BridgeRecordedStorage(
@@ -833,17 +835,6 @@ extension PreviewData {
 extension PreviewData {
     // MARK: - Formats
 
-    /// The file name pattern a new library starts with, for seeding
-    /// shot configs.
-    public static func exportFilenamePattern(codec: BridgeSaveCodec)
-        -> BridgeSaveFilenamePattern
-    {
-        LibrarySessionSeed.fakeFilenamePattern(codec: codec)
-    }
-
-    /// The folder name pattern a new library starts with.
-    public static let exportFolderPattern =
-        LibrarySessionSeed.fake.saving.folderPattern
     /// The cover and loudness settings a new library starts with: all on.
     public static let saveExtras = BridgeSaveExtras(
         embedCover: true,

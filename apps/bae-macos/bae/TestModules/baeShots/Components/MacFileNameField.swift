@@ -1,4 +1,6 @@
 import BaeKit
+import BaeKitServices
+import FakeCore
 import SwiftUI
 
 @testable import MacServices
@@ -11,7 +13,7 @@ extension ShotScene {
     /// pattern, and a pattern the name can't be made from.
     public static let macFileNameFieldScenes: [ShotScene] = [
         component("mac.component.file-name-field.file-name", height: 200) {
-            let pattern = PreviewData.exportFilenamePattern(
+            let pattern = LibrarySessionSeed.fakeFilenamePattern(
                 codec: .flac(bitDepth: .sameAsSource)
             )
             ShotBox {
@@ -26,7 +28,7 @@ extension ShotScene {
             }
         },
         component("mac.component.file-name-field.typed-text", height: 200) {
-            let pattern = PreviewData.exportFolderPattern
+            let pattern = LibrarySessionSeed.fake.saving.folderPattern
             ShotBox {
                 MacFileNameField(
                     title: "Folder name",

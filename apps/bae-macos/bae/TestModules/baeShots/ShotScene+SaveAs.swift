@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitServices
 import BaeKitViews
+import FakeCore
 import SwiftUI
 
 @testable import Fixtures
@@ -139,7 +140,8 @@ extension ShotScene {
                         .value(value: .album),
                     ],
                     note: .invalid(error: .forbiddenCharacter(character: "/")),
-                    addValues: PreviewData.exportFolderPattern.addValues
+                    addValues: LibrarySessionSeed.fake.saving.folderPattern
+                        .addValues
                 ),
                 lastSavePreset: store.lastSavePreset,
             )

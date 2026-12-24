@@ -58,6 +58,7 @@ bae_swift_test_library(
     ],
     module_name = "baeShots",
     deps = [
+        "//apps/BaeKit:FakeCore",
         "//apps/BaeKit:HostForeground",
         "//apps/BaeKit:ScratchDefaults",
         "//apps/BaeKit/Sources/BaeKit",
