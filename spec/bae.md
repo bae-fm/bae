@@ -652,7 +652,7 @@ page open. On Android and iOS the page shows the error under its
 bar, which on iOS says *Album not deleted* and that its releases are still on
 the person's devices and in the cloud, with Details and Retry. While a delete
 from a desktop's album page runs, the page keeps showing what it showed. On
-desktops, an album's page whose album leaves the library, through *Delete
+the Mac, an album's page whose album leaves the library, through *Delete
 album…* on its card, or through a delete or a merge on another device, keeps
 showing the album until it closes. On
 desktops, when a
@@ -5927,9 +5927,9 @@ its name and who sees it, and
 *Delete playlist…*, which asks first ("bae will delete this playlist from every
 device. Its tracks stay in the library.") and then deletes it on every device.
 A delete that succeeds closes the playlist's page, and on iOS also the screens
-that the person opened over it meanwhile. On desktops the page keeps showing
-the playlist until the delete ends, and a playlist deleted on another device
-returns the pane to the list. On iOS, a delete that fails leaves the
+that the person opened over it meanwhile. On the Mac the page keeps showing
+the playlist until the delete ends. On desktops, a playlist deleted on another
+device returns the pane to the list. On iOS, a delete that fails leaves the
 page open with the error and Retry under the bar, where they stay in view however
 far the list has scrolled.
 Saving an edit writes the name and who sees it in one write, so a failure changes

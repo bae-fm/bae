@@ -117,6 +117,19 @@
             change { $0.removeAll { $0.id == id } }
         }
 
+        /// Takes the entry `entry` out of the playlist `playlist`, as a
+        /// removal does on any device.
+        public func removeEntry(_ entry: String, from playlist: String) throws {
+            try change { playlists in
+                let at = try Self.index(of: playlist, in: playlists)
+                let index = try Self.index(
+                    of: entry,
+                    in: playlists[at].entries
+                )
+                playlists[at].entries.remove(at: index)
+            }
+        }
+
         /// Call `observer` with the old and new current track each time the
         /// playback values the test gives name another track or state.
         func observeCurrentTrack(

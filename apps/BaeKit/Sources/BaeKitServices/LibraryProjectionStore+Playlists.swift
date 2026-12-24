@@ -5,14 +5,6 @@ import os.log
 
 private let logger = Logger.bae("LibraryProjectionStore+Playlists")
 
-/// The deletes that one playlist's page asked for. `playlistId` names that
-/// playlist, and is nil before the pane shows one.
-@MainActor
-struct PlaylistPageDeletes {
-    var playlistId: String?
-    let deletes = PageDeletes<PlaylistPageRead>()
-}
-
 extension LibraryProjectionStore {
     /// Show the playlist `id`'s page: its head and its entries each follow it
     /// on a read of their own. `onMissing` runs with the shown playlist's id
@@ -23,8 +15,10 @@ extension LibraryProjectionStore {
         onMissing: @escaping @MainActor (String) -> Void
     ) {
         onMissingPlaylist = onMissing
-        if playlistPage.playlistId != id {
-            playlistPage = PlaylistPageDeletes(playlistId: id)
+        // A closed reader names no id, so a playlist opened again starts
+        // with no rows.
+        if playlistHeadReader?.id != id {
+            playlistDeletes = PageDeletes()
             playlistHead = LibraryProjectionState()
             playlistEntries = LibraryProjectionState()
         }
@@ -55,7 +49,7 @@ extension LibraryProjectionStore {
         closingPage closePage: () -> Void
     ) async throws {
         let delete = library.playlistWrites.delete
-        try await playlistPage.deletes.delete(
+        try await playlistDeletes.delete(
             { try await delete(id) },
             closingPage: closePage
         )
@@ -125,12 +119,8 @@ extension LibraryProjectionStore {
                 )
                 self?
                     .showOnPlaylistPage(read) { store in
-                        let current = store[keyPath: state]
-                        store[keyPath: state] = LibraryProjectionState(
-                            value: current.value,
-                            delivered: current.delivered,
-                            error: DisplayError(error)
-                        )
+                        store[keyPath: state] =
+                            store[keyPath: state].failed(error)
                     }
             }
         )
@@ -143,10 +133,10 @@ extension LibraryProjectionStore {
         _ read: PlaylistPageRead,
         _ show: @escaping @MainActor (LibraryProjectionStore) -> Void
     ) {
-        let deletes = playlistPage.deletes
+        let deletes = playlistDeletes
         deletes.show(read) { [weak self] in
             guard let self else { return }
-            guard playlistPage.deletes === deletes else {
+            guard playlistDeletes === deletes else {
                 logger.debug("dropped an answer for a replaced playlist page")
                 return
             }
@@ -175,12 +165,7 @@ extension LibraryProjectionStore {
                     "a playlists read failed: \(String(reflecting: error))"
                 )
                 guard let self else { return }
-                let current = self[keyPath: state]
-                self[keyPath: state] = LibraryProjectionState(
-                    value: current.value,
-                    delivered: current.delivered,
-                    error: DisplayError(error)
-                )
+                self[keyPath: state] = self[keyPath: state].failed(error)
             }
         )
     }

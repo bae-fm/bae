@@ -184,17 +184,7 @@
                 "removePlaylistEntry",
                 "\(playlist), \(position)"
             ) {
-                try state.change { playlists in
-                    let at = try FakePlaylistState.index(
-                        of: playlist,
-                        in: playlists
-                    )
-                    let entry = try FakePlaylistState.index(
-                        of: position,
-                        in: playlists[at].entries
-                    )
-                    playlists[at].entries.remove(at: entry)
-                }
+                try state.removeEntry(position, from: playlist)
             }
         }
 

@@ -25,7 +25,8 @@ struct PlaylistInteractionTests {
 
     @Test("A click on a playlist opens its page")
     func clickingAPlaylistOpensItsPage() async throws {
-        try await openList { run, line in
+        let playlists = FakePlaylistState.household()
+        try await openList(playlists: playlists) { run, line in
             let row = try run.playlistRow(Self.name)
             try await run.checkPlaybackInteraction(
                 .openPlaylist,
@@ -37,6 +38,23 @@ struct PlaylistInteractionTests {
                     }
                 }
             )
+
+            // Opened again after an entry left, the page shows no row from
+            // before while its entries' read has not answered.
+            try run.click(at: try run.middle(of: "Back to Playlists"))
+            try await run.settled("the list to show") {
+                try !run.lists(Self.entries[0])
+            }
+            try playlists.removeEntry("\(Self.id)-second-floor", from: Self.id)
+            try await run.settled()
+            try run.click(centerOf: try run.playlistRow(Self.name))
+            try await Wait.untilTaken(window: run.window, fake: line)
+            try await run.handOn(read: "PlaylistHeadSubscription")
+            #expect(try !run.lists(Self.entries[1]), "\(run.shownWords())")
+            try await run.settled("the entries to show") {
+                try run.lists(Self.entries[0])
+            }
+            #expect(try !run.lists(Self.entries[1]), "\(run.shownWords())")
         }
     }
 
@@ -207,9 +225,33 @@ extension PlaylistInteractionTests {
                     .deletePlaylist,
                     on: line,
                     perform: {
+                        line.hold(call: "deletePlaylist")
                         try run.click(at: options)
                         try await run.chooseInMenu("Delete playlist…")
                         try await run.pressInQuestion("Delete")
+                        try await run.settled("core to receive the delete") {
+                            run.questionPanel == nil
+                                && run.calls("deletePlaylist") == [Self.id]
+                        }
+                        try #require(line.handOnHeld(call: "deletePlaylist"))
+                        try await Wait.untilTaken(
+                            window: run.window,
+                            fake: line
+                        )
+                        // The page stays whole while the delete is
+                        // unanswered, whichever of its reads answered.
+                        for read in [
+                            "PlaylistEntriesSubscription",
+                            "PlaylistHeadSubscription",
+                        ] {
+                            try await run.handOn(read: read)
+                            for words in [Self.name] + Self.entries {
+                                #expect(
+                                    try run.lists(words),
+                                    "after \(read): \(run.shownWords())"
+                                )
+                            }
+                        }
                         try await run.settled("the list to show") {
                             try run.element(
                                 startingWith: "Shared Mix,",
@@ -227,45 +269,6 @@ extension PlaylistInteractionTests {
                         #expect(run.calls("deletePlaylist") == [Self.id])
                     }
                 )
-            }
-        }
-    }
-
-    @Test(
-        "A deleted playlist's page keeps its name and entries until it closes"
-    )
-    func deletingKeepsThePageUntilItCloses() async throws {
-        try await openPage { run, line in
-            try await run.withKeyFocus {
-                let options = try run.middle(
-                    of: "Playlist options",
-                    as: .popUpButton
-                )
-                line.hold(call: "deletePlaylist")
-                try run.click(at: options)
-                try await run.chooseInMenu("Delete playlist…")
-                try await run.pressInQuestion("Delete")
-                try await run.settled("core to receive the delete") {
-                    run.questionPanel == nil
-                        && run.calls("deletePlaylist") == [Self.id]
-                }
-                try #require(line.handOnHeld(call: "deletePlaylist"))
-                try await Wait.untilTaken(window: run.window, fake: line)
-                for read in [
-                    "PlaylistEntriesSubscription", "PlaylistHeadSubscription",
-                ] {
-                    try await run.handOn(read: read)
-                    for words in [Self.name] + Self.entries {
-                        #expect(
-                            try run.lists(words),
-                            "after \(read): \(run.shownWords())"
-                        )
-                    }
-                }
-                try await run.settled("the list to show") {
-                    run.target.uiStore.openPlaylistId == nil
-                }
-                _ = try run.playlistRow("Shared Mix")
             }
         }
     }

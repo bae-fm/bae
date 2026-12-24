@@ -19,6 +19,16 @@ public struct LibraryProjectionState<Value: Sendable>: Sendable {
         self.error = error
     }
 
+    /// The state after a read failed: the value already shown stays, with
+    /// the failure over it.
+    func failed(_ error: any Error) -> LibraryProjectionState<Value> {
+        LibraryProjectionState(
+            value: value,
+            delivered: delivered,
+            error: DisplayError(error)
+        )
+    }
+
     /// The state of a page that joins several reads, from what they hold
     /// now: the page the reads answered together (`.some(nil)` for a page
     /// the library lacks), with the failure of a read that failed, or `nil`
@@ -81,10 +91,10 @@ public final class LibraryProjectionStore {
     var playlistHeadReader: DetailReader<BridgePlaylistHead>?
     @ObservationIgnored
     var playlistEntriesReader: DetailReader<[BridgePlaylistEntryRow]>?
-    /// The deletes of the page of the playlist that `activatePlaylist` named
-    /// last.
+    /// The deletes that the shown playlist's page asked for. Each page that
+    /// opens gets its own.
     @ObservationIgnored
-    var playlistPage = PlaylistPageDeletes()
+    var playlistDeletes = PageDeletes<PlaylistPageRead>()
     /// What `activatePlaylist` was last given to call for a playlist that the
     /// library no longer holds.
     @ObservationIgnored
@@ -192,11 +202,7 @@ public final class LibraryProjectionStore {
     }
 
     private func searchFailed(_ error: any Error) {
-        search = LibraryProjectionState(
-            value: search.value,
-            delivered: search.delivered,
-            error: DisplayError(error)
-        )
+        search = search.failed(error)
     }
 
     private func setSearchQuery(_ query: String?, on live: LibrarySearch) {
