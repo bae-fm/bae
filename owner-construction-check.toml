@@ -1020,6 +1020,13 @@ task_types = [
     # it builds runs them while the list keeps it.
     "bae_gpui_album_page::track_columns_container::GpuiTrackColumnsContainer",
     "bae_gpui_album_page::track_row_view::TrackRowView",
+    # The side pane's queue, its card of the playing track and its table are built over the
+    # open library's stores and writes while the queue shows, and a drag's preview keeps them
+    # until the drag ends.
+    "bae_gpui_playback_panes::playback_queue::GpuiPlaybackQueue",
+    "bae_gpui_playback_panes::queue_now_playing_card::GpuiQueueNowPlayingCard",
+    "bae_gpui_playback_panes::queue_table::GpuiQueueTable",
+    "bae_gpui_playback_panes::queue_table::DragPreview",
     # The artists and composers views are built over the open library's stores for as long as the
     # Library shows them, each with its list, and the list's one decoration is built for each draw.
     "bae_gpui_library_browse::library_people::LibraryPeopleStores",
