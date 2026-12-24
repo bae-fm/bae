@@ -15,8 +15,8 @@ import Testing
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
-/// The pane's label rows, each of whose fields sends the whole list, after
-/// core refused the text of one. Spec §3.6.
+/// The pane's label rows, each of whose fields sends the whole list: what
+/// typing and removing send, core's refusals included. Spec §3.6.
 extension ImportPaneLookupTests {
     private nonisolated static let labelRefusal = BridgeError.Diagnostic(
         category: .databaseBusy,
