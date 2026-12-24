@@ -1,4 +1,5 @@
-//! The release an arrow key picks in the Storage Manager list.
+//! The release an arrow key picks in the Storage Manager list, and where the
+//! list shows a release.
 
 use super::tests::{by_title, listed_rows};
 use super::*;
@@ -81,5 +82,30 @@ async fn an_arrow_keys_read_is_one_statement() {
     let (db, all, _tmp) = six().await;
     let log = db.record_statements_for_test().await.unwrap();
     beside(&db, &[&all[2]], 0, false).await.expect("the list has releases");
+    assert_eq!(log.take().len(), 1);
+}
+
+async fn position(db: &Store, filter: BridgeStorageFilter, release: &str) -> Option<u64> {
+    storage_release_position(db, &by_title(), filter, "", release).await.unwrap()
+}
+
+#[tokio::test]
+async fn a_release_is_where_the_list_shows_it() {
+    let (db, all, _tmp) = six().await;
+    assert_eq!(position(&db, BridgeStorageFilter::All, &all[3]).await, Some(3));
+}
+
+#[tokio::test]
+async fn a_release_the_filter_leaves_out_has_no_position() {
+    let (db, all, _tmp) = six().await;
+    // Each release of the library is local.
+    assert_eq!(position(&db, BridgeStorageFilter::Remote, &all[3]).await, None);
+}
+
+#[tokio::test]
+async fn a_releases_position_read_is_one_statement() {
+    let (db, all, _tmp) = six().await;
+    let log = db.record_statements_for_test().await.unwrap();
+    position(&db, BridgeStorageFilter::All, &all[3]).await.expect("the list shows the release");
     assert_eq!(log.take().len(), 1);
 }

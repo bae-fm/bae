@@ -9103,8 +9103,13 @@ gesture selects from the release the person picked last without Shift, or
 selects only its own release when they picked none. It moves the release
 picked last at once and selects its range once the list has read it. A Shift
 gesture made while the list still reads a range does not stop that read: the
-list selects that range, then reads the range to the release picked last.
-The app offers
+list selects that range, then reads the range to the release picked last. On
+Windows and Linux the Menu key and Shift-F10 scroll the list to show the
+release picked last and open its menu under its row. When the person picked
+none, they open the menu of the first release in view. When the list doesn't
+show the release picked last, they open no menu. Pressed while the list still
+finds the release for an arrow press, they wait for it, then open the menu of
+the release it picks. The app offers
 only the storage actions every selected release allows. A row's menu acts on
 the row the person clicked, or on the selection when that row is in it, and
 its *Inspect* selects the clicked release alone and opens the inspector. On

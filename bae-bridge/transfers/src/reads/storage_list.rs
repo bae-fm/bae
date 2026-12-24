@@ -187,6 +187,20 @@ pub(crate) async fn storage_release_beside(
     store.read(move |sql| storage_release_beside_on(&sql, &list, release_ids, top, upward)).await
 }
 
+/// Where the Storage Manager list under `sort`, `filter` and the `search`
+/// text shows the release `release_id`; `None` when it does not show it.
+pub(crate) async fn storage_release_position(
+    store: &Store,
+    sort: &BridgeStorageSort,
+    filter: BridgeStorageFilter,
+    search: &str,
+    release_id: &str,
+) -> Result<Option<u64>, DbError> {
+    let list = StorageList::new(sort, filter, search);
+    let release_id = release_id.to_string();
+    store.read(move |sql| storage_release_position_on(&sql, &list, release_id)).await
+}
+
 /// Every release the Storage Manager list under `filter` and the `search`
 /// text shows: what Select All selects.
 pub(crate) async fn storage_ids(
@@ -240,6 +254,18 @@ fn storage_release_beside_on(
         .into_iter()
         .next()
         .map(|row| BridgeStorageListRelease { release_id: row.release_id, position: row.position }))
+}
+
+/// Where `list` shows the release `release_id`.
+fn storage_release_position_on(
+    sql: &ReadContext<'_>,
+    list: &StorageList,
+    release_id: String,
+) -> Result<Option<u64>, DbError> {
+    let (stored, search) = list.scope.bound();
+    let statement =
+        reads::StorageReleasePositionParams { sort: list.lead, stored, search, release_id };
+    Ok(statement_rows(sql, &statement)?.into_iter().next().map(|row| row.position))
 }
 
 /// Every release the list of `scope` shows.

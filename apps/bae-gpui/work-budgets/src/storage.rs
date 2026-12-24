@@ -20,3 +20,12 @@ pub fn storage_manager_arrow(interaction: &'static str) -> WorkBudget {
         "The press, the release, the pick core answers, the rows scrolled to and the selection",
     )
 }
+
+/// The Menu key or Shift-F10 in the Storage Manager, which opens a menu once core answers which
+/// release it is on.
+pub fn storage_manager_menu_key(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction).allow_draws(
+        4,
+        "The press, the release, the rows scrolled to with the menu and the selection's answer",
+    )
+}

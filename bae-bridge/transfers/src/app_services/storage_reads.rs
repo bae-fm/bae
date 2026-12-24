@@ -272,6 +272,25 @@ impl TransfersServices {
         .await
     }
 
+    /// Where the Storage Manager list under `sort`, `filter` and the `search`
+    /// text shows the release `release_id`.
+    pub async fn storage_release_position(
+        &self,
+        sort: &crate::types::BridgeStorageSort,
+        filter: crate::types::BridgeStorageFilter,
+        search: &str,
+        release_id: &str,
+    ) -> Result<Option<u64>, bae_store::DbError> {
+        crate::reads::storage_list::storage_release_position(
+            self.library.store(),
+            sort,
+            filter,
+            search,
+            release_id,
+        )
+        .await
+    }
+
     /// Every release the Storage Manager list under `filter` and the `search`
     /// text shows.
     pub async fn storage_ids(

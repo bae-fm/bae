@@ -95,6 +95,21 @@ forward! { BridgeTransfers: read this => {
             .map_err(BridgeError::from)
     }
 
+    /// Where the Storage Manager list under `sort`, `filter` and the `search`
+    /// text shows the release `release_id`, counted from 0; absent when it
+    /// does not show it.
+    fn storage_release_position(
+        sort: BridgeStorageSort,
+        filter: BridgeStorageFilter,
+        search: String,
+        release_id: String,
+    ) -> Option<u64> {
+        this.services
+            .storage_release_position(&sort, filter, &search, &release_id)
+            .await
+            .map_err(BridgeError::from)
+    }
+
     /// Every release the Storage Manager list under `filter` and the `search`
     /// text shows: what Select All selects.
     fn storage_ids(filter: BridgeStorageFilter, search: String) -> Vec<String> {

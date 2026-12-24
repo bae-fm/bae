@@ -1,11 +1,11 @@
 use bae_gpui_bae_kit::BridgeStorageRow;
-use bae_gpui_work_budgets::{storage_manager_arrow, WorkBudget};
+use bae_gpui_work_budgets::{storage_manager_arrow, storage_manager_menu_key, WorkBudget};
 use gpui::{
-    InputEvent, KeyDownEvent, Keystroke, Modifiers, MouseButton, MouseDownEvent, ScrollDelta,
-    ScrollEvent, TestAppContext,
+    Bounds, InputEvent, KeyDownEvent, Keystroke, Modifiers, MouseButton, MouseDownEvent, Pixels,
+    ScrollDelta, ScrollEvent, TestAppContext,
 };
 
-use super::window_stage::{answered, id, rows, WindowStage};
+use super::window_stage::{answered, id, rows, ListedRows, WindowStage};
 
 /// Click the row of `album` with `modifiers`, handing on the selection's answer of
 /// `selected`, within a budget of `answers` separate visible answers.
@@ -332,10 +332,20 @@ async fn an_arrow_after_inspect_moves_from_the_inspected_release(_cx: &mut TestA
 async fn an_arrow_with_the_picked_release_gone_picks_the_first_in_view(_cx: &mut TestAppContext) {
     let (mut stage, listed) = WindowStage::listing(rows()).await;
     click(&mut stage, "Album 02", Modifiers::none(), &[2], 2);
-    listed.lock().unwrap().remove(1);
+    leaves_the_list(&mut stage, &listed, 1);
+
+    arrow(&mut stage, "down", &[1]);
+
+    assert_eq!(selected(&stage), r#"["rel-row-1"]"#);
+    stage.finish();
+}
+
+/// Take the release at `position` out of `listed`, the rows of `stage`'s list.
+fn leaves_the_list(stage: &mut WindowStage, listed: &ListedRows, position: usize) {
+    listed.lock().unwrap().remove(position);
     let storage = stage.storage.clone();
     let line = stage.window.app.host.line.clone();
-    let budget = WorkBudget::discrete("The picked release leaves the list")
+    let budget = WorkBudget::discrete("A release leaves the list")
         .allow_draws(3, "The new rows, their count and the top row kept in place");
     stage.window.counted(budget, |input| {
         storage.list_changed();
@@ -344,11 +354,6 @@ async fn an_arrow_with_the_picked_release_gone_picks_the_first_in_view(_cx: &mut
             input.visual.run_until_parked();
         }
     });
-
-    arrow(&mut stage, "down", &[1]);
-
-    assert_eq!(selected(&stage), r#"["rel-row-1"]"#);
-    stage.finish();
 }
 
 /// A held arrow key moves one release for each read core answers: the presses that arrive while
@@ -537,6 +542,13 @@ async fn opens_the_picked_rows_menu(key: &str) {
         .allow_draws(2, "The press and the menu");
     stage.window.counted(budget, |input| input.shortcut(key));
 
+    assert_menu_under(&mut stage, row);
+    stage.point_of("Move to cloud");
+    close_menu(stage);
+}
+
+/// The open menu is under the row whose title is painted at `row`, its first line highlighted.
+fn assert_menu_under(stage: &mut WindowStage, row: Bounds<Pixels>) {
     let tree = stage.window.input.tree();
     let nodes = tree["nodes"].as_object().expect("GPUI reports nodes").values();
     let highlighted: Vec<_> = nodes
@@ -547,10 +559,12 @@ async fn opens_the_picked_rows_menu(key: &str) {
         .map(|node| node["aria"]["label"].clone())
         .collect();
     assert_eq!(highlighted, ["Inspect"]);
-    // The row below starts a row's height lower, so the menu is at the picked row.
+    // The row below starts a row's height lower, so the menu is at this row.
     let below = stage.bounds_of("Inspect").top() - row.bottom();
     assert!(below > gpui::px(0.) && below < gpui::px(28.), "{below:?} under {row:?}");
-    stage.point_of("Move to cloud");
+}
+
+fn close_menu(mut stage: WindowStage) {
     stage.window.input("Close the menu", |input| input.shortcut("escape"));
     stage.finish();
 }
@@ -563,4 +577,122 @@ async fn the_menu_key_opens_the_picked_rows_menu(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn shift_f10_opens_the_picked_rows_menu(_cx: &mut TestAppContext) {
     opens_the_picked_rows_menu("shift-f10").await;
+}
+
+/// Core's answer to where the list shows a release, which the Menu key asks for.
+const POSITION: &str = "storage_release_position";
+
+/// Press the Menu key, handing on each of core's answers.
+fn menu_key(stage: &mut WindowStage) {
+    let budget = storage_manager_menu_key("Open the menu with the keyboard");
+    stage.window.counted(budget, |input| input.shortcut("menu"));
+}
+
+#[gpui::test]
+async fn the_menu_key_scrolls_to_the_picked_row_and_opens_its_menu(_cx: &mut TestAppContext) {
+    let (mut stage, _listed) = WindowStage::listing(hundred()).await;
+    stage.window.input.activate_accessibility();
+    click(&mut stage, "Album 01", Modifiers::none(), &[0], 2);
+    let row = stage.bounds_of("Album 01");
+    scroll_five_rows(&mut stage);
+
+    menu_key(&mut stage);
+
+    assert_eq!(stage.selected_rows(), [0]);
+    assert_menu_under(&mut stage, row);
+    assert_eq!(selected(&stage), format!("[{:?}]", id(0)));
+    close_menu(stage);
+}
+
+#[gpui::test]
+async fn the_menu_key_waits_for_the_arrow_before_it(_cx: &mut TestAppContext) {
+    let mut stage = WindowStage::open().await;
+    stage.window.input.activate_accessibility();
+    click(&mut stage, "Album 02", Modifiers::none(), &[2], 2);
+    let row = stage.bounds_of("Album 03");
+    stage.window.app.host.line.hold(BESIDE);
+    press_while_held(&mut stage, "down");
+    press_while_held(&mut stage, "menu");
+    assert_eq!(stage.calls(POSITION), [] as [&str; 0]);
+
+    let storage = stage.storage.clone();
+    let line = stage.window.app.host.line.clone();
+    let budget = storage_manager_menu_key("Open the menu after the arrow's answer");
+    stage.window.counted(budget, |input| {
+        line.release(BESIDE);
+        while line.hand_on_next() {
+            input.visual.run_until_parked();
+        }
+        storage.selection_read().owe(Ok(answered(&[3])));
+    });
+
+    assert_menu_under(&mut stage, row);
+    let asked = stage.calls(POSITION).pop().expect("core was asked where the release is");
+    assert!(asked.ends_with(r#""rel-row-3")"#), "{asked}");
+    assert_eq!(selected(&stage), r#"["rel-row-3"]"#);
+    close_menu(stage);
+}
+
+#[gpui::test]
+async fn the_menu_key_after_select_all_opens_the_menu_of_the_first_row_in_view(
+    _cx: &mut TestAppContext,
+) {
+    let mut stage = WindowStage::open().await;
+    stage.window.input.activate_accessibility();
+    click(&mut stage, "Album 03", Modifiers::none(), &[3], 2);
+    keys(&mut stage, "ctrl-a", &[1, 2, 3, 4], 2);
+    let row = stage.bounds_of("Album 01");
+
+    menu_key(&mut stage);
+
+    assert_menu_under(&mut stage, row);
+    let asked = stage.calls(BESIDE).pop().expect("core was asked for the first release in view");
+    assert!(asked.ends_with("[], 0, false)"), "{asked}");
+    assert_eq!(selected(&stage), r#"["rel-row-1", "rel-row-2", "rel-row-3", "rel-row-4"]"#);
+    close_menu(stage);
+}
+
+#[gpui::test]
+async fn the_menu_key_selects_a_release_that_a_control_click_took_out(_cx: &mut TestAppContext) {
+    let mut stage = WindowStage::open().await;
+    let control = Modifiers { control: true, ..Modifiers::none() };
+    click(&mut stage, "Album 01", Modifiers::none(), &[1], 2);
+    click(&mut stage, "Album 02", control, &[1, 2], 2);
+    click(&mut stage, "Album 02", control, &[1], 2);
+
+    let storage = stage.storage.clone();
+    let line = stage.window.app.host.line.clone();
+    let budget = storage_manager_menu_key("Open the menu of a release outside the selection");
+    stage.window.counted(budget, |input| {
+        input.shortcut("menu");
+        input.visual.run_until_parked();
+        while line.hand_on_next() {
+            input.visual.run_until_parked();
+        }
+        let painted = input.painted_words();
+        assert!(painted.iter().any(|words| words == "Inspect"), "{painted:?}");
+        assert!(!painted.iter().any(|words| words == "Move to cloud"), "{painted:?}");
+        storage.selection_read().owe(Ok(answered(&[2])));
+    });
+
+    stage.point_of("Move to cloud");
+    assert_eq!(selected(&stage), r#"["rel-row-2"]"#);
+    close_menu(stage);
+}
+
+#[gpui::test]
+async fn the_menu_key_with_the_picked_release_gone_opens_no_menu(_cx: &mut TestAppContext) {
+    let (mut stage, listed) = WindowStage::listing(rows()).await;
+    let control = Modifiers { control: true, ..Modifiers::none() };
+    click(&mut stage, "Album 01", Modifiers::none(), &[1], 2);
+    click(&mut stage, "Album 02", control, &[1, 2], 2);
+    leaves_the_list(&mut stage, &listed, 1);
+
+    menu_key(&mut stage);
+
+    let painted = stage.window.input.painted_words();
+    assert!(!painted.iter().any(|words| words == "Inspect"), "{painted:?}");
+    assert_eq!(stage.calls(POSITION).len(), 1);
+    assert_eq!(selected(&stage), r#"["rel-row-1", "rel-row-2"]"#);
+    stage.finish();
 }

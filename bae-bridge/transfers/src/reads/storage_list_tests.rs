@@ -347,6 +347,9 @@ async fn every_storage_read_agrees_on_each_sort_s_order() {
                         "{what}"
                     );
                 }
+                let shown =
+                    storage_release_position(&db, &sort, filter, search, &all[150]).await.unwrap();
+                assert_eq!(shown, Some(150), "{what}");
                 let last = storage_key_at(&db, &sort, filter, search, 10_000).await.unwrap();
                 assert_eq!(
                     last,

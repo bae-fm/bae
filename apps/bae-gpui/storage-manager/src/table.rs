@@ -90,6 +90,13 @@ struct EdgeDrag {
     release: Pixels,
 }
 
+/// A key that acts on a release which a read of the list finds.
+#[derive(Clone, Copy)]
+enum TableKey {
+    Arrow(ArrowPress),
+    Menu,
+}
+
 /// A release's row as the table drew it, which a press of the row acts on.
 struct DrawnRelease {
     row: BridgeStorageRow,
@@ -116,9 +123,9 @@ pub struct GpuiTable<H: ImageCore> {
     rows: std::collections::HashMap<String, RowCells<H>>,
     scroll: UniformListScrollHandle,
     seen: Option<Seen>,
-    /// The arrow key's read on its way, one at a time: a held key moves as fast as core
-    /// answers.
-    stepping: Option<KeyStep<ArrowPress>>,
+    /// The read of a key press on its way, one at a time: a held arrow key moves as fast as
+    /// core answers.
+    stepping: Option<KeyStep<TableKey>>,
     /// How wide the release column's heading last showed.
     release_shown: Rc<std::cell::Cell<Pixels>>,
     /// The open menu that waits for core's answer about the selection, and the release of the
@@ -353,7 +360,7 @@ impl<H: ImageCore> GpuiTable<H> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        // A late answer to an arrow key would take the selection from the pressed row.
+        // A late answer to a key would take the selection from the pressed row.
         self.stepping = None;
         window.focus(&self.focus, cx);
         match event.click_count {
@@ -373,91 +380,104 @@ impl<H: ImageCore> GpuiTable<H> {
         let plain = !modifiers.control && !modifiers.alt && !modifiers.platform;
         match key {
             "a" if modifiers.secondary(cx) && !modifiers.shift && !modifiers.alt => {
-                // A late answer to an arrow key would replace the whole selection with one
-                // release.
+                // A late answer to a key would replace the whole selection with one release.
                 self.stepping = None;
                 self.manager.update(cx, |manager, cx| manager.select_all(cx));
             }
             "up" | "down" if plain => {
                 let down = key == "down";
-                self.step(ArrowPress { down, extend: modifiers.shift }, window, cx);
+                let press = ArrowPress { down, extend: modifiers.shift };
+                self.step(TableKey::Arrow(press), window, cx);
             }
-            "menu" if !modifiers.modified() => self.open_menu_at_picked(window, cx),
-            "f10" if plain && modifiers.shift => self.open_menu_at_picked(window, cx),
+            "menu" if !modifiers.modified() => self.step(TableKey::Menu, window, cx),
+            "f10" if plain && modifiers.shift => self.step(TableKey::Menu, window, cx),
             _ => return,
         }
         cx.stop_propagation();
     }
 
-    /// Pick the release above or below the picked one, as `press` says, wherever the list is
-    /// scrolled. While the read of the press before still runs, `press` waits for it, in place
-    /// of any press that waited already.
-    fn step(&mut self, press: ArrowPress, window: &mut Window, cx: &mut Context<Self>) {
+    /// Act on the release that `key` asks for, wherever the list is scrolled. The release above
+    /// or below the picked one is an arrow key's, and the picked one is the Menu key's, or the
+    /// first in view when the person picked none. While the read of the press before still runs,
+    /// `key` waits for it, in place of any press that waited already.
+    fn step(&mut self, key: TableKey, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(step) = &mut self.stepping {
-            step.wait(press);
+            step.wait(key);
             return;
         }
-        let releases = self.manager.read(cx).releases_to_move_from();
         let top = self.seen.as_ref().map_or(0, |seen| seen.range.start);
-        let manager = self.manager.clone();
-        let found = manager
-            .update(cx, |manager, cx| manager.release_beside(releases, top, !press.down, cx));
+        let found = self.manager.update(cx, |manager, cx| match key {
+            TableKey::Arrow(press) => {
+                let releases = manager.releases_to_move_from();
+                manager.release_beside(releases, top, !press.down, cx)
+            }
+            TableKey::Menu => match manager.picked_release() {
+                Some(picked) => manager.release_listed(picked.to_string(), cx),
+                None => manager.release_beside(Vec::new(), top, false, cx),
+            },
+        });
         let Some(found) = found else { return };
         let read = cx.spawn_in(window, async move |table, cx| {
             let found = found.await;
-            drop(table.update_in(cx, |table, window, cx| {
-                table.finish_step(found, press.extend, window, cx)
-            }));
+            drop(
+                table.update_in(cx, |table, window, cx| table.finish_step(found, key, window, cx)),
+            );
         });
         self.stepping = Some(KeyStep::new(read));
     }
 
-    /// Take the answer to the step's read: pick its release and scroll to it, then step from
-    /// there for the press that waited. A read with no release drops that press.
+    /// Take the answer to the read of `key`. An arrow key picks its release and scrolls to it,
+    /// then the press that waited steps from there. A read with no release drops that press, and
+    /// so does the Menu key's: the open menu has the keys.
     fn finish_step(
         &mut self,
         found: Option<BridgeStorageListRelease>,
-        extend: bool,
+        key: TableKey,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let waiting = self.stepping.take().and_then(KeyStep::into_waiting);
         let Some(BridgeStorageListRelease { release_id, position }) = found else { return };
         let position = usize::try_from(position).expect("a position of the list fits in memory");
+        cx.notify();
+        let press = match key {
+            TableKey::Menu => return self.open_menu_under(release_id, position, window, cx),
+            TableKey::Arrow(press) => press,
+        };
         self.scroll.scroll_to_item(position, ScrollStrategy::Nearest);
-        if extend {
+        if press.extend {
             self.manager.update(cx, |manager, cx| manager.extend_to(release_id, cx));
         } else {
             self.select(release_id, cx);
         }
-        cx.notify();
-        if let Some(press) = waiting {
-            self.step(press, window, cx);
+        if let Some(key) = waiting {
+            self.step(key, window, cx);
         }
     }
 
-    /// Open the menu of the picked release's row, while that row is on screen.
-    fn open_menu_at_picked(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(seen) = &self.seen else { return };
-        let manager = self.manager.read(cx);
-        let Some(picked) = manager.picked_release() else { return };
-        let at_picked = |&position: &usize| {
-            manager.row(position, cx).is_some_and(|row| row.release.id == picked)
-        };
-        let Some(position) = seen.range.clone().find(at_picked) else { return };
-        let Some(drawn) = self.drawn(position, cx) else { return };
+    /// Scroll to the row of `release` at `position` and open its menu under it: on the selection
+    /// when the release is in it, else on the release alone, which it selects. The row need not
+    /// be read.
+    fn open_menu_under(
+        &mut self,
+        release: String,
+        position: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        // The menu needs its place now, so the table scrolls here and not at the next layout.
         let base = self.scroll.0.borrow().base_handle.clone();
-        let below = ROW_HEIGHT * (position + 1) as f32 + base.offset().y;
-        let at = base.bounds().origin + point(ThemeSpace::EDGE, below);
-        self.open_menu(&drawn, at, true, window, cx);
-    }
-
-    /// The row at `position` as the table draws it, none while it is being read.
-    fn drawn(&self, position: usize, cx: &App) -> Option<DrawnRelease> {
-        let manager = self.manager.read(cx);
-        let row = manager.row(position, cx)?.clone();
-        let selected = manager.selected().contains(&row.release.id);
-        Some(DrawnRelease { row, selected })
+        let view = base.bounds();
+        let top = ROW_HEIGHT * position as f32;
+        let offset = base.offset().y.max(-top).min(view.size.height - top - ROW_HEIGHT);
+        base.set_offset(point(base.offset().x, offset));
+        let at = view.origin + point(ThemeSpace::EDGE, top + ROW_HEIGHT + offset);
+        if !self.manager.read(cx).selected().contains(&release) {
+            self.select(release.clone(), cx);
+        }
+        let offer = self.selection_offer(cx);
+        // A menu opened from the keyboard starts on its first line.
+        self.show_menu(release, offer, at, Some(0), window, cx);
     }
 
     /// The menu of the `drawn` row: on the selection when the row is in it, else on the row
@@ -466,14 +486,11 @@ impl<H: ImageCore> GpuiTable<H> {
         &mut self,
         drawn: &DrawnRelease,
         at: Point<Pixels>,
-        keyboard: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        window.focus(&self.focus, cx);
         let row = &drawn.row;
         let id = row.release.id.clone();
-        let clicked = id.clone();
         let offer = match drawn.selected {
             true => self.selection_offer(cx),
             false => {
@@ -486,18 +503,32 @@ impl<H: ImageCore> GpuiTable<H> {
                         title: row.album.title.clone(),
                     },
                 ));
-                self.select(id, cx);
+                self.select(id.clone(), cx);
                 offer
             }
         };
+        self.show_menu(id, offer, at, None, window, cx);
+    }
+
+    /// Show the menu of the row of `clicked` with what `offer` gives, at `at`, on the line
+    /// `highlighted`.
+    fn show_menu(
+        &mut self,
+        clicked: String,
+        offer: MenuOffer,
+        at: Point<Pixels>,
+        highlighted: Option<usize>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        window.focus(&self.focus, cx);
         let waits = matches!(offer, MenuOffer::Reading);
         let entries = self.menu_lines(clicked.clone(), offer, cx);
-        // A menu opened from the keyboard starts on its first line.
         let request = MenuRequest {
             entries,
             kind: MenuKind::Menu,
             placement: MenuPlacement::At(at),
-            highlighted: keyboard.then_some(0),
+            highlighted,
         };
         let menu = self.stack.update(cx, |stack, cx| stack.open_menu(request, window, cx));
         self.waiting_menu = menu.filter(|_| waits).map(|menu| (menu, clicked));
@@ -616,9 +647,9 @@ impl<H: ImageCore> GpuiTable<H> {
             cx.listener(move |table, event: &MouseDownEvent, window, cx| {
                 cx.stop_propagation();
                 window.prevent_default();
-                // A late answer to an arrow key would take the selection from the pressed row.
+                // A late answer to a key would take the selection from the pressed row.
                 table.stepping = None;
-                table.open_menu(&drawn, event.position, false, window, cx);
+                table.open_menu(&drawn, event.position, window, cx);
             }),
         )
         .children(places.iter().zip(cells).map(|(place, cell)| {
@@ -710,7 +741,7 @@ impl<H: ImageCore> Render for GpuiTable<H> {
         let rows = uniform_list("storage-rows", count, cx.processor(Self::row_elements))
             .track_scroll(&self.scroll)
             .with_decoration(SeenRows(cx.entity()))
-            // A late answer to an arrow key would scroll the list back from where the person
+            // A late answer to a key would scroll the list back from where the person
             // scrolled it.
             .on_scroll(cx.listener(|table, _: &ScrollEvent, _, _| table.stepping = None))
             .flex_1()

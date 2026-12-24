@@ -190,6 +190,7 @@ impl FakeStorage {
         let selection = self.clone();
         let ranges = self.clone();
         let beside = self.clone();
+        let position = self.clone();
         let ids = self.clone();
         let uploads = self.clone();
         let downloads = self.clone();
@@ -286,6 +287,19 @@ impl FakeStorage {
                         upward,
                     );
                     fixture.line.call("storage_release_beside", &arguments, || Ok(found)).await
+                })
+            }),
+            release_position: Box::new(move |request, release| {
+                let fixture = position.clone();
+                Box::pin(async move {
+                    let arguments = format!("{:?}", (&request, &release));
+                    let found = fixture
+                        .listed(&request)
+                        .into_iter()
+                        .zip(0..)
+                        .find(|(row, _)| row.release.id == release)
+                        .map(|(_, position)| position);
+                    fixture.line.call("storage_release_position", &arguments, || Ok(found)).await
                 })
             }),
             ids: Box::new(move |filter, search| {

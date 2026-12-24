@@ -21,6 +21,7 @@ type StorageListQueries = BridgeListQueries<BridgeStorageRow, BridgeTransfersLis
 type Answer<T> = Pin<Box<dyn Future<Output = Result<T, BridgeError>>>>;
 type Ids = Answer<Vec<String>>;
 type Beside = Answer<Option<BridgeStorageListRelease>>;
+type Position = Answer<Option<u64>>;
 type OpenQueue<T> = Box<dyn Fn() -> Arc<PulledValues<Option<T>>>>;
 type SelectIds = Box<dyn Fn(Vec<String>) -> Result<(), BridgeError>>;
 type ValidatedAction = Box<dyn FnOnce(Vec<String>)>;
@@ -50,6 +51,8 @@ pub struct StorageManagerReads {
     /// The release an arrow key picks: the request, the releases to move from, the position of
     /// the first row on screen and whether the key goes up.
     pub release_beside: Box<dyn Fn(StorageListRequest, Vec<String>, u64, bool) -> Beside>,
+    /// Where the list under the request shows a release.
+    pub release_position: Box<dyn Fn(StorageListRequest, String) -> Position>,
     pub ids: Box<dyn Fn(BridgeStorageFilter, String) -> Ids>,
     pub upload_queue: OpenQueue<BridgeUploadQueueRun>,
     pub download_queue: OpenQueue<BridgeReleaseQueueRun>,
@@ -62,6 +65,7 @@ impl StorageManagerReads {
         let selection = transfers.clone();
         let between = transfers.clone();
         let beside = transfers.clone();
+        let position = transfers.clone();
         let ids = transfers.clone();
         let uploads = transfers.clone();
         let downloads = transfers.clone();
@@ -103,6 +107,14 @@ impl StorageManagerReads {
                     releases,
                     top,
                     upward,
+                ))
+            }),
+            release_position: Box::new(move |request, release| {
+                Box::pin(position.clone().storage_release_position(
+                    request.sort,
+                    request.filter,
+                    request.search,
+                    release,
                 ))
             }),
             ids: Box::new(move |filter, search| Box::pin(ids.clone().storage_ids(filter, search))),
@@ -386,6 +398,24 @@ impl StorageManagerStore {
         let read =
             (self.reads.release_beside)(StorageListRequest::clone(&request), releases, top, upward);
         Some(self.counted_read(request, read, cx))
+    }
+
+    /// Read where the list shows `release`, for the Menu key. None while the list has not
+    /// delivered the requested window. The read answers none when the list does not show the
+    /// release, the list's request changed, or the read failed, which the store reports.
+    pub fn release_listed(
+        &self,
+        release: String,
+        cx: &Context<Self>,
+    ) -> Option<Task<Option<BridgeStorageListRelease>>> {
+        let request = self.answered_request(cx)?;
+        let read =
+            (self.reads.release_position)(StorageListRequest::clone(&request), release.clone());
+        let listed = Box::pin(async move {
+            let position = read.await?;
+            Ok(position.map(|position| BridgeStorageListRelease { release_id: release, position }))
+        });
+        Some(self.counted_read(request, listed, cx))
     }
 
     /// The request the list reads, once it has delivered the requested window.
