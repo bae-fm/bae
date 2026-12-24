@@ -334,7 +334,7 @@ fn an_invite_made_offline_waits_for_storage_until_online() {
         let status = first.manager().sync_status().await.unwrap();
         assert!(matches!(status.coven.state, coven::SyncState::OfflineWithUnsentChanges(_)));
         first.storage().set_online(true);
-        first.store().sync_now();
+        drop(first.manager().retry_now().await.unwrap());
         bae_app_base::followed::query_matching(&mut invites, |invites| {
             invites.iter().any(|entry| matches!(open(entry).shown, BridgeInviteShown::Code { .. }))
         })
