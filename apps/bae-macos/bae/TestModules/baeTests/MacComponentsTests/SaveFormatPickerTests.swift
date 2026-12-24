@@ -40,7 +40,6 @@ private final class FakeSaveChoice: @unchecked Sendable {
 
     func outputs() -> Outputs {
         Outputs(
-            addNewSavePreset: { "c" },
             subscribeSaveChoice: { [self] selected in
                 let feed = ImportFeed<[BridgeSaveChoiceRow]>()
                 let index = lock.withLock {
@@ -57,7 +56,8 @@ private final class FakeSaveChoice: @unchecked Sendable {
                         }
                     }
                 )
-            }
+            },
+            addNewSavePreset: { "c" }
         )
     }
 }
