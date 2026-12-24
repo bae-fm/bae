@@ -80,21 +80,40 @@ struct MacPlaylistsAddToPlaylistTests {
         #expect(entries(noProfile).isEmpty)
     }
 
-    @Test("after a first read fails, the submenu says so")
-    func saysThatAFirstReadFailed() {
-        let failed = DisplayError(line: "database is locked")
-        let offers = [
-            offer(targets: .init(error: failed)),
-            offer(targetsEmpty: .init(error: failed)),
-            offer(canCreate: .init(error: failed)),
-        ]
-        for unread in offers {
-            guard case .submenu(_, let items, _) = entries(unread).first else {
-                Issue.record("the first entry is the submenu")
-                continue
-            }
-            #expect(titles(items) == ["Could not read your library"])
+    /// Which of the menu's reads failed before it answered.
+    enum FailedRead: CaseIterable {
+        case targets, targetsEmpty, canCreate
+    }
+
+    /// What the menu offers when `read` failed with `error`.
+    private func offer(
+        failing read: FailedRead,
+        with error: DisplayError
+    ) -> TrackPlaylistChoices.Offer {
+        switch read {
+        case .targets: offer(targets: .init(error: error))
+        case .targetsEmpty: offer(targetsEmpty: .init(error: error))
+        case .canCreate: offer(canCreate: .init(error: error))
         }
+    }
+
+    @Test(
+        "after a first read fails, the submenu says so",
+        arguments: FailedRead.allCases
+    )
+    func saysThatAFirstReadFailed(_ read: FailedRead) {
+        let failed = DisplayError(line: "database is locked")
+        let menu = entries(offer(failing: read, with: failed))
+        guard case .submenu(_, let items, _) = menu.first else {
+            Issue.record("the first entry is the submenu")
+            return
+        }
+        #expect(titles(items) == ["Could not read your library"])
+    }
+
+    @Test("a read that fails after it answered keeps its answer")
+    func keepsTheAnswerAfterALaterFailure() {
+        let failed = DisplayError(line: "database is locked")
         let kept = offer(
             targets: .init(value: [], delivered: true, error: failed)
         )

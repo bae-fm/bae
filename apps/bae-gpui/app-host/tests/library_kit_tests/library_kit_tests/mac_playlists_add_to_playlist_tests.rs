@@ -76,18 +76,33 @@ fn offers_nothing_without_playlists_or_a_profile(_cx: &mut TestAppContext) {
     assert!(entry(&no_profile, &added, &started).is_none());
 }
 
+/// After a first read fails, which `choices` come of, the submenu says so.
+fn assert_says_a_read_failed(choices: &TrackPlaylistChoices) {
+    let items = items(entry(choices, &Rc::default(), &Rc::default()));
+    let [MenuEntry::Note(words)] = &*items else { panic!("the submenu holds a note alone") };
+    assert_eq!(words.as_ref(), "Could not read your library");
+}
+
 #[gpui::test]
-fn says_that_a_first_read_failed(_cx: &mut TestAppContext) {
-    let reads = [
-        TrackPlaylistChoices::read(&failed(), &answered(true), &permission(true)),
-        TrackPlaylistChoices::read(&answered(Vec::new()), &failed(), &permission(true)),
-        TrackPlaylistChoices::read(&answered(Vec::new()), &answered(true), &failed()),
-    ];
-    for choices in reads {
-        let items = items(entry(&choices, &Rc::default(), &Rc::default()));
-        let [MenuEntry::Note(words)] = &*items else { panic!("the submenu holds a note alone") };
-        assert_eq!(words.as_ref(), "Could not read your library");
-    }
+fn says_that_the_first_read_of_the_playlists_failed(_cx: &mut TestAppContext) {
+    let choices = TrackPlaylistChoices::read(&failed(), &answered(true), &permission(true));
+    assert_says_a_read_failed(&choices);
+}
+
+#[gpui::test]
+fn says_that_the_first_read_of_whether_there_are_playlists_failed(_cx: &mut TestAppContext) {
+    let choices = TrackPlaylistChoices::read(&answered(Vec::new()), &failed(), &permission(true));
+    assert_says_a_read_failed(&choices);
+}
+
+#[gpui::test]
+fn says_that_the_first_read_of_the_permission_failed(_cx: &mut TestAppContext) {
+    let choices = TrackPlaylistChoices::read(&answered(Vec::new()), &answered(true), &failed());
+    assert_says_a_read_failed(&choices);
+}
+
+#[gpui::test]
+fn keeps_an_answer_after_a_later_read_fails(_cx: &mut TestAppContext) {
     let mut kept = answered(Vec::new());
     kept.apply(Err(DisplayError::new("database is locked".into())));
     let choices = TrackPlaylistChoices::read(&kept, &answered(true), &permission(true));
