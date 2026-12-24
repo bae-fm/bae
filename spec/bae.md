@@ -163,9 +163,11 @@ later launches.
 A launch of the Windows and Linux app can name folders to import. The player
 takes them in once its library is open (§3.1): it reads a relative path from
 the launch's folder and a `file:` address on this computer as its path, and
-says that another address is not a folder on this computer. While no library
-is open, as at the welcome view, the app says to open one and takes in none of
-them.
+says that another address is not a folder on this computer. While it finds,
+opens, closes or resets a library, as in the launch that names the folders, the
+folders wait, and the player takes them into the library that is then open.
+While no library is open, as at the welcome view, the app says to open one and
+takes in none of them.
 
 The macOS app takes in the folders that macOS opens with it, from Finder's Open
 With or a drop on its Dock icon (§3.1). While it finds, opens, closes or resets
