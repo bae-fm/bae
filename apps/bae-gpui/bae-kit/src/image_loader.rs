@@ -2,7 +2,8 @@ use std::{io::Cursor, sync::Arc};
 
 use gpui::RenderImage;
 use image::{
-    imageops::FilterType, DynamicImage, Frame, ImageDecoder, ImageError, ImageReader, RgbaImage,
+    imageops::sample_bilinear, DynamicImage, Frame, ImageDecoder, ImageError, ImageReader,
+    RgbaImage,
 };
 
 pub struct ImageLoader;
@@ -15,21 +16,41 @@ impl ImageLoader {
         let orientation = decoder.orientation()?;
         let mut image = DynamicImage::from_decoder(decoder)?;
         image.apply_orientation(orientation);
-        // Halving or more averages whole blocks of source pixels, which keeps the picture as
-        // sharp as a browser draws it. A triangle filter alone blends each block with its
-        // neighbours.
-        let block = image.width().max(image.height()) / max_edge;
-        if block > 1 {
-            // `thumbnail_exact` moves the picture unless each output pixel covers a whole
-            // number of source pixels, so the columns and rows past the last block go.
+        let pixels = if image.width().max(image.height()) > max_edge {
+            Self::shrink(image, max_edge)
+        } else {
+            image.into_rgba8()
+        };
+        Ok(Self::render(pixels))
+    }
+
+    /// Shrink a picture so that its long side is `edge`, as a browser draws it: halve it, by
+    /// averaging blocks of two by two pixels, while the result is at least `edge` long, then
+    /// blend the four pixels nearest the centre of each pixel. A filter that weighs more
+    /// pixels draws the picture softer than a browser does.
+    fn shrink(mut image: DynamicImage, edge: u32) -> RgbaImage {
+        let halvings = (image.width().max(image.height()) / edge).ilog2();
+        if halvings > 0 {
+            // Halving that many times averages blocks of this many pixels. `thumbnail_exact`
+            // moves the picture unless each output pixel covers a whole number of source
+            // pixels, so the columns and rows past the last block go.
+            let block = 1 << halvings;
             let (width, height) = ((image.width() / block).max(1), (image.height() / block).max(1));
             image =
                 image.crop_imm(0, 0, width * block, height * block).thumbnail_exact(width, height);
         }
-        if image.width().max(image.height()) > max_edge {
-            image = image.resize(max_edge, max_edge, FilterType::Triangle);
-        }
-        Ok(Self::render(image.into_rgba8()))
+        let source = image.into_rgba8();
+        let scale = f64::from(edge) / f64::from(source.width().max(source.height()));
+        let scaled = |side: u32| ((f64::from(side) * scale).round() as u32).max(1);
+        let (width, height) = (scaled(source.width()), scaled(source.height()));
+        RgbaImage::from_fn(width, height, |x, y| {
+            sample_bilinear(
+                &source,
+                (x as f32 + 0.5) / width as f32,
+                (y as f32 + 0.5) / height as f32,
+            )
+            .expect("a pixel's centre is inside the picture")
+        })
     }
 
     /// The image GPUI draws from RGBA pixels, which it takes blue first.

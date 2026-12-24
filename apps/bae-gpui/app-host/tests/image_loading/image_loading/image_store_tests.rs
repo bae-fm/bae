@@ -536,16 +536,45 @@ fn scales_a_picture_down_in_place() {
     }
 }
 
-#[test]
-fn averages_each_block_of_a_picture_halved_or_more() {
-    // Black and white columns two pixels wide, and a fifth row and column left over.
-    let columns = image::RgbImage::from_fn(9, 9, |x, _| image::Rgb([(x / 2 % 2) as u8 * 255; 3]));
+/// The reds of the first row that a picture `side` pixels square, grey in each column as
+/// `column` gives it, decodes to at `max_edge`.
+fn shrunk_columns(side: u32, max_edge: u32, column: impl Fn(u32) -> u8) -> Vec<u8> {
+    let columns = image::RgbImage::from_fn(side, side, |x, _| image::Rgb([column(x); 3]));
     let mut png = std::io::Cursor::new(Vec::new());
     columns.write_to(&mut png, image::ImageFormat::Png).unwrap();
 
-    let image = ImageLoader::decode(&png.into_inner(), 4).unwrap();
+    let image = ImageLoader::decode(&png.into_inner(), max_edge).unwrap();
 
-    // Each pixel takes its own two by two block, and nothing of its neighbours.
-    let reds: Vec<u8> = image.as_bytes(0).unwrap().chunks(4).map(|pixel| pixel[2]).collect();
-    assert_eq!(reds, [0, 255, 0, 255].repeat(4));
+    let row = max_edge as usize * 4;
+    image.as_bytes(0).unwrap()[..row].chunks(4).map(|pixel| pixel[2]).collect()
+}
+
+/// Black and white columns, each `width` pixels wide.
+fn stripes(width: u32) -> impl Fn(u32) -> u8 {
+    move |x| (x / width % 2) as u8 * 255
+}
+
+#[test]
+fn blends_the_nearest_pixels_of_a_picture_shrunk_by_less_than_half() {
+    // Each pixel's centre is a quarter or three quarters of the way between two columns.
+    assert_eq!(shrunk_columns(6, 4, stripes(1)), [64, 64, 191, 191]);
+}
+
+#[test]
+fn halves_then_blends_a_picture_shrunk_threefold() {
+    // One halving gives six columns, which are then shrunk by a third less.
+    assert_eq!(shrunk_columns(12, 4, stripes(2)), [64, 64, 191, 191]);
+}
+
+#[test]
+fn averages_blocks_of_a_power_of_two_then_blends() {
+    // Shrunk five and a half times: two halvings give five columns, and the two columns past
+    // the last block go.
+    assert_eq!(shrunk_columns(22, 4, stripes(4)), [32, 159, 159, 32]);
+}
+
+#[test]
+fn averages_each_block_of_a_picture_halved() {
+    // The ninth column is left over, and each pixel takes nothing of its neighbours.
+    assert_eq!(shrunk_columns(9, 4, stripes(2)), [0, 255, 0, 255]);
 }
