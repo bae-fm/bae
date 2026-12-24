@@ -9,16 +9,12 @@ use std::{
     time::{Duration, Instant},
 };
 
-use bae_gpui_album_tracks::{
-    GpuiTrackRow, TrackRemoval, TrackRowLift, TrackRowListed, TrackRowRemove,
-};
 use bae_gpui_bae_kit::{
     bridge_words::{LocalizedFailure, StatusTone},
     strings::Strings,
     text,
     theme::ThemeSpace,
     BridgePlaybackContext, BridgePlaybackSourceKind, BridgeQueueEntry, BridgeQueueLane,
-    BridgeTrackList, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{
     ImageCore, ImageStore, LibraryCalls, LibrarySessionHandle, PlaybackStore,
@@ -28,29 +24,22 @@ use bae_gpui_bae_kit_views::{
     NoticeAction, NoticeDetails, NoticeHeading, NoticeLook, VisiblePositions, WindowAction,
 };
 use bae_gpui_components::GpuiQueueInsertLine;
-use bae_gpui_library_kit::{
-    clear_picks_while_shown, Dropped, ListedTrackActions, ListedTrackRow, QueueActions,
-    TrackListing, TrackRowDragCopy,
-};
-use bae_gpui_services::{
-    drag_payload::QueueEntryDragPayload, outputs::OutputCalls, track_save::TrackSave,
-};
+use bae_gpui_library_kit::{clear_picks_while_shown, Dropped, ListedTrackActions, QueueActions};
+use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave};
 use gpui::{
-    div, list, prelude::FluentBuilder, px, AnyElement, App, AppContext, Bounds, ClickEvent,
-    Context, DragMoveEvent, ElementId, Entity, FocusHandle, InteractiveElement, IntoElement,
-    ListAlignment, ListOffset, ListState, ParentElement, Pixels, Point, Render, Role, SharedString,
-    StatefulInteractiveElement, Styled, Window,
+    div, list, prelude::FluentBuilder, px, AnyElement, AnyView, App, AppContext, Bounds, Context,
+    DragMoveEvent, Entity, FocusHandle, InteractiveElement, IntoElement, ListAlignment, ListOffset,
+    ListState, ParentElement, Pixels, Point, Render, Role, SharedString,
+    StatefulInteractiveElement, StyleRefinement, Styled, Window,
 };
 
 use crate::{
+    queue_entry_row::{entry_frame, QueueEntryDrag, QueueEntryRow},
     queue_table_layout::{
         ContextRows, LaneItem, LaneItems, QueueDrop, QueuePayload, QueueRow, QueueRows,
     },
     GpuiQueuePlaceholderRow, GpuiQueueSection, QueueClear, QueueSectionKind, QueueShuffle,
 };
-
-/// The drag of a queue entry.
-type QueueEntryDrag = Rc<QueueEntryDragPayload>;
 
 /// How tall a listed track's row is, with the gap under it: an entry of the
 /// queue, or a play of History.
@@ -77,14 +66,14 @@ struct Leaving {
     height: Pixels,
 }
 
-/// What a mounted entry's row keeps from one frame to the next.
+/// What an entry's row keeps for as long as the table shows the queue.
 #[derive(Clone)]
-struct RowHandles {
-    menu: FocusHandle,
-    remove: FocusHandle,
-    anchor: AnchorBounds,
+pub(crate) struct RowHandles {
+    pub(crate) menu: FocusHandle,
+    pub(crate) remove: FocusHandle,
+    pub(crate) anchor: AnchorBounds,
     /// The entry's index among its lane's entries as last drawn.
-    source: Rc<Cell<usize>>,
+    pub(crate) source: Rc<Cell<usize>>,
 }
 
 /// The focus of the headings' and the failure's controls.
@@ -113,16 +102,18 @@ pub struct GpuiQueueTable<H: LibrarySessionHandle, C: OutputCalls, E: TrackSave,
     /// The item under the pointer, whose row keeps the hover as another entry
     /// takes its place.
     hovered: Option<usize>,
-    /// The item that showed the hover as last drawn.
-    hover_drawn: Option<usize>,
     /// The item that the drop line is drawn above; the list's length draws it
     /// under the last item.
     line: Option<usize>,
     /// Whether a context plays and whether it is shuffled, which the upcoming
     /// list was last opened for.
     opened: (bool, bool),
-    picked: BTreeSet<String>,
     handles: HashMap<String, RowHandles>,
+    /// The entries' rows, by entry. A row renders only when what it shows
+    /// changes.
+    views: HashMap<String, Entity<QueueEntryRow<H, C, E, I>>>,
+    /// The items on screen as last painted.
+    painted: Range<usize>,
     focus: TableFocus,
 }
 
@@ -138,12 +129,14 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     ) -> Self {
         cx.observe(store, |table, _, cx| {
             table.sync(cx);
+            table.follow_rows(cx);
             cx.notify();
         })
         .detach();
         let manual = store.read(cx).manual_queue().clone();
         cx.observe(&manual, |table, _, cx| {
             table.sync(cx);
+            table.follow_rows(cx);
             cx.notify();
         })
         .detach();
@@ -151,20 +144,12 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         cx.observe(&status, |table, _, cx| {
             table.open_upcoming(cx);
             table.sync(cx);
+            table.follow_rows(cx);
             cx.notify();
-        })
-        .detach();
-        cx.observe(actions.ui(), |table, ui, cx| {
-            let picked = ui.read(cx).picked_tracks(cx).clone();
-            if table.picked != picked {
-                table.picked = picked;
-                cx.notify();
-            }
         })
         .detach();
         cx.observe(actions.theme(), |_, _, cx| cx.notify()).detach();
         cx.observe(actions.strings(), |_, _, cx| cx.notify()).detach();
-        actions.observe_hearts(cx, |_: &mut Self, cx| cx.notify()).detach();
         clear_picks_while_shown(actions.ui(), cx);
         let closed = store.clone();
         cx.on_release(move |_, cx| drop(closed.update(cx, |store, cx| store.close_upcoming(cx))))
@@ -178,7 +163,6 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         };
         let mut table = Self {
             store: store.clone(),
-            picked: actions.ui().read(cx).picked_tracks(cx).clone(),
             actions,
             queue,
             images,
@@ -188,10 +172,11 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             removing: BTreeSet::new(),
             leaving: None,
             hovered: None,
-            hover_drawn: None,
             line: None,
             opened: (false, false),
             handles: HashMap::new(),
+            views: HashMap::new(),
+            painted: 0..0,
             focus,
         };
         table.open_upcoming(cx);
@@ -299,6 +284,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
 
     /// Read the context's tracks around the rows on screen.
     fn hold(&mut self, visible: Range<usize>, cx: &mut Context<Self>) {
+        self.painted = visible.clone();
         let (Some((start, count)), Some(context)) = (self.rows.layout().context, self.rows.context)
         else {
             return;
@@ -316,16 +302,12 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
 
     /// Take the entry's row at `index` out at once and ask core to remove its
     /// entry.
-    fn remove(
-        &mut self,
-        index: usize,
-        entry_id: String,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
+    pub(crate) fn remove(&mut self, entry_id: String, window: &mut Window, cx: &mut Context<Self>) {
+        let index = self.painted_item(&entry_id, cx);
         self.removing.insert(entry_id.clone());
+        self.follow_rows(cx);
         cx.notify();
-        if !cx.reduce_motion() {
+        if let Some(index) = index.filter(|_| !cx.reduce_motion()) {
             let began = cx.background_executor().now();
             self.leaving =
                 Some(Leaving { index, entry_id: entry_id.clone(), began, height: PITCH });
@@ -337,6 +319,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             // failed comes back.
             table.update(cx, |table, cx| {
                 table.removing.remove(&returned);
+                table.follow_rows(cx);
                 cx.notify();
             });
         });
@@ -348,12 +331,14 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let (lane, entry_id) = (held.lane, held.entry.entry_id.clone());
         self.held.push(held);
         self.sync(cx);
+        self.follow_rows(cx);
         cx.notify();
         let table = cx.entity();
         self.queue.reorder_entry(entry_id, lane, to as u64, window, cx, move |cx| {
             table.update(cx, |table, cx| {
                 table.held.retain(|held| held.lane != lane);
                 table.sync(cx);
+                table.follow_rows(cx);
                 cx.notify();
             });
         });
@@ -453,16 +438,54 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     fn hover(&mut self, index: usize, over: bool, cx: &mut Context<Self>) {
         self.hovered =
             if over { Some(index) } else { self.hovered.filter(|hovered| *hovered != index) };
-        // Each item says for itself whether the pointer is on it, so the table
-        // draws again only if, once they all have, the hover shows elsewhere.
+        // Each item says for itself whether the pointer is on it, so the rows
+        // hear where the hover shows once they all have.
         let table = cx.entity();
         cx.defer(move |cx| {
-            table.update(cx, |table, cx| {
-                if table.hover_row(cx) != table.hover_drawn {
-                    cx.notify();
-                }
-            });
+            table.update(cx, |table, cx| table.follow_rows(cx));
         });
+    }
+
+    /// The item on screen that shows the entry `entry_id`.
+    fn painted_item(&self, entry_id: &str, cx: &App) -> Option<usize> {
+        self.painted_entries(cx)
+            .find_map(|(index, _, entry)| (entry.entry_id == entry_id).then_some(index))
+    }
+
+    /// The items on screen that show an entry, with the entry's lane.
+    fn painted_entries<'a>(
+        &'a self,
+        cx: &'a App,
+    ) -> impl Iterator<Item = (usize, BridgeQueueLane, BridgeQueueEntry)> + 'a {
+        let painted = self.painted.start..self.painted.end.min(self.rows.len());
+        painted.filter_map(move |index| {
+            let Some(QueueRow::Item { lane, item }) = self.rows.row(index) else { return None };
+            match self.shown(lane, item, cx) {
+                Shown::Entry(entry) => Some((index, lane, entry)),
+                Shown::Placeholder | Shown::Nothing => None,
+            }
+        })
+    }
+
+    /// Bring the rows on screen to what the table has of their entries, and let
+    /// the other rows go: a row that comes on screen again is made with what the
+    /// table has then.
+    fn follow_rows(&mut self, cx: &mut Context<Self>) {
+        let hover = self.hover_row(cx);
+        let shown: Vec<_> = self
+            .painted_entries(cx)
+            .filter_map(|(index, lane, entry)| {
+                let view = self.views.get(&entry.entry_id)?.clone();
+                Some((view, index, lane, entry))
+            })
+            .collect();
+        let mut views = HashMap::new();
+        for (view, index, lane, entry) in shown {
+            let can_drag = self.can_drag(lane);
+            view.update(cx, |row, cx| row.show(&entry, lane, can_drag, hover == Some(index), cx));
+            views.insert(entry.entry_id, view);
+        }
+        self.views = views;
     }
 
     /// Take the space the removed row still takes in this frame, and ask for
@@ -484,13 +507,12 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         &mut self,
         index: usize,
         positions: &VisiblePositions,
-        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let row = self.rows.row(index).expect("the list has one item for each of the rows");
         let content = match row {
             QueueRow::Header(lane) => self.heading(lane, cx),
-            QueueRow::Item { lane, item } => self.entry(index, lane, item, window, cx),
+            QueueRow::Item { lane, item } => self.entry(index, lane, item, cx),
             QueueRow::Failure => self.failure(cx),
         };
         let theme = self.actions.theme().read(cx).theme();
@@ -563,30 +585,26 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         index: usize,
         lane: BridgeQueueLane,
         item: LaneItem,
-        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let shown = self.shown(lane, item, cx);
-        let theme = self.actions.theme().read(cx).theme();
-        let frame = div().h(PITCH).px(ThemeSpace::RELATED).pb(ThemeSpace::HAIRLINE);
-        let entry = match shown {
+        let entry = match self.shown(lane, item, cx) {
             Shown::Nothing => return div().into_any_element(),
             Shown::Placeholder => {
+                let theme = self.actions.theme().read(cx).theme();
                 let strings = self.actions.strings().read(cx);
                 let placeholder = GpuiQueuePlaceholderRow { theme }.element(strings);
-                return frame.child(placeholder).into_any_element();
+                return entry_frame().child(placeholder).into_any_element();
             }
             Shown::Entry(entry) => entry,
         };
-        let BridgeQueueEntry { entry_id, track } = entry.clone();
         // A removed entry that shows again is back in its lane, with no space
         // left to close above it.
-        if self.leaving.as_ref().is_some_and(|leaving| leaving.entry_id == entry_id) {
+        if self.leaving.as_ref().is_some_and(|leaving| leaving.entry_id == entry.entry_id) {
             self.leaving = None;
         }
         let handles = self
             .handles
-            .entry(entry_id.clone())
+            .entry(entry.entry_id.clone())
             .or_insert_with(|| RowHandles {
                 menu: cx.focus_handle().tab_stop(true),
                 remove: cx.focus_handle(),
@@ -597,81 +615,40 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         if let LaneItem::Entry(source) = item {
             handles.source.set(source);
         }
-        let hover = self.hover_drawn == Some(index);
-        let remove: WindowAction = {
-            let (table, entry_id) = (cx.entity(), entry_id.clone());
-            Rc::new(move |window, cx| {
-                table.update(cx, |table, cx| table.remove(index, entry_id.clone(), window, cx));
-            })
-        };
-        let skip: WindowAction = {
-            let (queue, entry_id) = (self.queue.clone(), entry_id.clone());
-            Rc::new(move |window, cx| queue.skip_to(entry_id.clone(), window, cx))
-        };
-        let listed = TrackRowListed {
-            who: None,
-            lift: TrackRowLift::Resting,
-            bleed: false,
-            remove: Some(TrackRowRemove { focus: handles.remove, perform: remove.clone() }),
-        };
-        let picked = self.picked.contains(&track.track_id);
-        let rating = self.actions.shown_rating(&track.track_id, track.rating, cx);
-        let row = self.actions.strings().clone().update(cx, |strings, cx| {
-            let id = ElementId::Name(format!("queue-entry-{entry_id}").into());
-            let mut row = GpuiTrackRow::listed(id, &track, None, listed, strings);
-            row.hover = hover;
-            row.picked = picked;
-            row.rating = rating;
-            row.load(ImageTurn::Visible, &self.images, theme, strings, window, cx)
-        });
-        let play = skip.clone();
-        let view = frame
-            .id(("queue-row", index))
+        let view = self.row_view(index, lane, entry, handles, cx);
+        div()
             .debug_selector(move || format!("queue-row-{index}"))
-            .role(Role::ListItem)
-            .aria_label(track.display.title.clone())
-            .on_click(move |event: &ClickEvent, window, cx| {
-                if event.click_count() == 2 {
-                    play(window, cx);
-                }
-            });
-        let list = match lane {
-            BridgeQueueLane::Manual => BridgeTrackList::UpNext,
-            BridgeQueueLane::Context => BridgeTrackList::Upcoming,
-        };
-        let view = self.actions.attach_picks(
-            view,
-            track.track_id.clone(),
-            list.clone(),
-            false,
-            window,
-            cx,
-        );
-        let view = view.when(self.can_drag(lane), |view| {
-            let drag = Rc::new(self.queue.entry_drag(lane, entry, handles.source.clone()));
-            let list = self.list.clone();
-            let (actions, images) = (self.actions.clone(), self.images.clone());
-            view.on_drag(drag, move |drag: &QueueEntryDrag, _, _, cx| {
-                // Read as the drag starts: the list is not to be read while it
-                // lays out its items.
-                let width = list.viewport_bounds().size.width - ThemeSpace::RELATED * 2.;
-                let track = drag.entry.track.clone();
-                let (actions, images) = (actions.clone(), images.clone());
-                cx.new(|_| TrackRowDragCopy::new(track, None, width, actions, images))
-            })
-        });
-        let menu = ListedTrackRow::Listed {
-            track,
-            listing: TrackListing {
-                list,
-                play: Some(skip),
-                removal: Some(TrackRemoval::FromQueue(remove)),
-            },
-        };
-        self.actions
-            .attach_menu(view, menu, handles.menu, handles.anchor)
-            .child(row)
+            .w_full()
+            .h(PITCH)
+            .child(AnyView::from(view).cached(StyleRefinement::default().w_full().h(PITCH)))
             .into_any_element()
+    }
+
+    /// The view of the entry's row, made when the entry has none.
+    fn row_view(
+        &mut self,
+        index: usize,
+        lane: BridgeQueueLane,
+        entry: BridgeQueueEntry,
+        handles: RowHandles,
+        cx: &mut Context<Self>,
+    ) -> Entity<QueueEntryRow<H, C, E, I>> {
+        if let Some(view) = self.views.get(&entry.entry_id) {
+            return view.clone();
+        }
+        let hover = self.hover_row(cx) == Some(index);
+        let can_drag = self.can_drag(lane);
+        let (actions, queue) = (self.actions.clone(), self.queue.clone());
+        let (images, list) = (self.images.clone(), self.list.clone());
+        let table = cx.weak_entity();
+        let entry_id = entry.entry_id.clone();
+        let view = cx.new(|cx| {
+            QueueEntryRow::new(
+                actions, queue, images, list, table, entry, lane, handles, hover, can_drag, cx,
+            )
+        });
+        self.views.insert(entry_id, view.clone());
+        view
     }
 
     /// The row that says reading the context's tracks failed, with Details and
@@ -748,14 +725,13 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         self.step_motion(window, cx);
-        self.hover_drawn = self.hover_row(cx);
         let table = cx.entity();
         let held = table.clone();
         let positions = VisiblePositions::new(self.rows.len(), move |visible, cx| {
             held.update(cx, |table, cx| table.hold(visible.positions, cx));
         });
-        let items = list(self.list.clone(), move |index, window, cx| {
-            table.update(cx, |table, cx| table.item(index, &positions, window, cx))
+        let items = list(self.list.clone(), move |index, _, cx| {
+            table.update(cx, |table, cx| table.item(index, &positions, cx))
         });
         let view = div()
             .id("queue-table")

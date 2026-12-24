@@ -2,6 +2,7 @@
 
 use std::{
     cell::{Cell, RefCell},
+    collections::HashMap,
     rc::Rc,
     sync::Arc,
 };
@@ -16,7 +17,10 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageStore, PlaybackStore, PreparedLibrary};
 use bae_gpui_bae_kit_views::{
-    focus, shot_elements::Role, view_work_counter::ViewWorkCounter, Presentations,
+    focus,
+    shot_elements::Role,
+    view_work_counter::{ViewWorkCounter, WindowWork},
+    Presentations,
 };
 use bae_gpui_fake_core::{
     fake_current_track, fake_queue_entry, FakeAlbumCommands, FakeAppHandle, FakeImages,
@@ -24,12 +28,14 @@ use bae_gpui_fake_core::{
 };
 use bae_gpui_library_kit::{QueueActions, TrackDrag};
 use bae_gpui_playback_panes::GpuiPlaybackQueue;
-use bae_gpui_services::{app_error_alert::AppErrorAlert, drag_payload::TrackDragPayload};
+use bae_gpui_services::{
+    app_error_alert::AppErrorAlert, drag_payload::TrackDragPayload, ui_store::UiStore,
+};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, point, px, AppContext, Bounds, Context, Entity, FocusHandle, InteractiveElement,
     IntoElement, Modifiers, MouseButton, ParentElement, Pixels, Point, Render,
-    StatefulInteractiveElement, Styled, Window, WindowAppearance,
+    StatefulInteractiveElement, Styled, Window, WindowAppearance, WindowId,
 };
 
 use crate::{
@@ -80,6 +86,8 @@ impl Render for Pane {
 pub(super) struct QueueWindow {
     pub window: ComponentWindow<Pane>,
     pub store: Entity<PlaybackStore>,
+    /// The store that has the person's picks.
+    pub ui: Entity<UiStore>,
     /// How many times the card asked to go to the playing track.
     pub went: Rc<Cell<usize>>,
     /// The alert that shows a failed call's error.
@@ -124,6 +132,16 @@ pub(super) fn entry(id: &str) -> BridgeQueueEntry {
     let mut entry = fake_queue_entry(id);
     entry.track.display.title = format!("Track {id}");
     entry
+}
+
+/// How often each instance that rendered in `work` did, of the views whose
+/// type's name ends in `view`.
+pub(super) fn renders(work: &HashMap<WindowId, WindowWork>, view: &str) -> Vec<usize> {
+    work.values()
+        .flat_map(|window| &window.renders)
+        .filter(|(name, _)| name.ends_with(view))
+        .flat_map(|(_, instances)| instances.values().copied())
+        .collect()
 }
 
 /// The entries of `ids`.
@@ -214,6 +232,7 @@ impl QueueWindow {
                         actions.unanswered.clone(),
                     ));
                     let store = actions.playback_store.clone();
+                    let ui = actions.ui.clone();
                     let alert = actions.alert.clone();
                     let images = ImageStore::new(images, cx.background_executor().clone());
                     let now: LineNow = Rc::new(|| 0);
@@ -237,12 +256,12 @@ impl QueueWindow {
                     pane.opened = Some(Opened { queue, tracks: Rc::new(tracks) });
                     pane.root.focus(window, cx);
                     cx.notify();
-                    *shown.borrow_mut() = Some((store, alert));
+                    *shown.borrow_mut() = Some((store, ui, alert));
                 })
             })
             .unwrap();
-        let (store, alert) = made.borrow_mut().take().expect("the queue was made");
-        let mut queue = Self { window, store, went, alert };
+        let (store, ui, alert) = made.borrow_mut().take().expect("the queue was made");
+        let mut queue = Self { window, store, ui, went, alert };
         queue.settle();
         queue
     }
@@ -282,14 +301,21 @@ impl QueueWindow {
         self.settle();
     }
 
-    /// Where the button named `label` is, the first from the top.
-    pub(super) fn button(&mut self, label: &str) -> Option<Point<Pixels>> {
+    /// Where each button named `label` is.
+    pub(super) fn buttons(&mut self, label: &str) -> Vec<Point<Pixels>> {
         self.window
             .input
             .painted_elements()
             .into_iter()
             .filter(|(role, name, _)| *role == Role::Button && name == label)
             .map(|(_, _, bounds)| bounds.center())
+            .collect()
+    }
+
+    /// Where the button named `label` is, the first from the top.
+    pub(super) fn button(&mut self, label: &str) -> Option<Point<Pixels>> {
+        self.buttons(label)
+            .into_iter()
             .min_by(|a, b| a.y.partial_cmp(&b.y).expect("a painted place"))
     }
 
@@ -308,19 +334,19 @@ impl QueueWindow {
     }
 
     /// Give the person's input, then core's answer, holding the draws to
-    /// `budget`.
+    /// `budget`, and say what drew and rendered.
     pub(super) fn counted(
         &mut self,
         budget: WorkBudget,
         perform: impl FnOnce(&mut HarnessWindow),
         answer: impl FnOnce(&mut PlaybackStore, &mut Context<PlaybackStore>),
-    ) {
+    ) -> HashMap<WindowId, WindowWork> {
         let (input, store) = (&mut self.window.input, &self.store);
         self.window.app.counted(budget, |app| {
             perform(input);
             app.settle().unwrap();
             app.cx.update(|cx| store.update(cx, answer));
-        });
+        })
     }
 
     pub(super) fn settle(&mut self) {

@@ -1045,10 +1045,12 @@ task_types = [
     # the page keeps it.
     "bae_gpui_library_kit::page_track_row::PageTrackRow",
     # The side pane's queue, its card of the playing track and its table are built over the
-    # open library's stores and writes while the queue shows.
+    # open library's stores and writes while the queue shows, and the table builds a view for each
+    # entry's row it draws.
     "bae_gpui_playback_panes::playback_queue::GpuiPlaybackQueue",
     "bae_gpui_playback_panes::queue_now_playing_card::GpuiQueueNowPlayingCard",
     "bae_gpui_playback_panes::queue_table::GpuiQueueTable",
+    "bae_gpui_playback_panes::queue_entry_row::QueueEntryRow",
     # The copy of a dragged row, of the queue or of a playlist, keeps the track actions until
     # the drag ends.
     "bae_gpui_library_kit::listed_track_actions::drag_copy::TrackRowDragCopy",

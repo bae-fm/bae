@@ -5,6 +5,7 @@ mod history_row_view;
 mod library_read_failure;
 mod playback_queue;
 mod progress_strip;
+mod queue_entry_row;
 mod queue_now_playing_card;
 mod queue_placeholder_row;
 mod queue_section;

@@ -11,8 +11,8 @@ use bae_gpui_components::GpuiContentUnavailable;
 use bae_gpui_library_kit::{Dropped, ListedTrackActions, QueueActions};
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave};
 use gpui::{
-    div, AnyElement, AnyView, App, AppContext, Context, Entity, FocusHandle, IntoElement,
-    ParentElement, Render, StyleRefinement, Styled, Window,
+    div, AnyElement, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement,
+    Render, Styled, Window,
 };
 
 use crate::{
@@ -47,6 +47,9 @@ impl Below {
 }
 
 /// The card of the playing track, over what plays next.
+///
+/// Its parent embeds it uncached, because inside a cached parent a change of one
+/// row renders each row on screen.
 pub struct GpuiPlaybackQueue<H: LibrarySessionHandle, C: OutputCalls, E: TrackSave, I: ImageCore> {
     store: Entity<PlaybackStore>,
     actions: ListedTrackActions<H, C, E>,
@@ -144,9 +147,9 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
                 view.child(space.child(empty.element(theme, cx)))
             }
             Below::Table => {
-                // Cached, so that a step of the card's strip renders no row.
-                let style = StyleRefinement::default().w_full().flex_1().min_h_0();
-                view.child(AnyView::from(self.table.clone()).cached(style))
+                // Uncached: a cached table would render each of its rows when one row
+                // changes, while an uncached table reuses the rows that did not.
+                view.child(rest.w_full().child(self.table.clone()))
             }
         }
     }

@@ -2,11 +2,11 @@
 
 use std::sync::{Arc, Mutex};
 
-use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeQueueEntry};
-use bae_gpui_work_budgets::answered_input;
+use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeQueueEntry, BridgeTrackRating};
+use bae_gpui_work_budgets::{answered_input, WorkBudget};
 use gpui::{point, px, Modifiers, MouseButton, TestAppContext};
 
-use super::queue_window::{answer, entries, entry, QueueWindow};
+use super::queue_window::{answer, entries, entry, renders, QueueWindow};
 
 /// The queue with three entries in Up next, at table items 1 to 3.
 async fn three() -> QueueWindow {
@@ -160,10 +160,13 @@ async fn a_playing_from_row_dropped_on_up_next_adds_its_track(_cx: &mut TestAppC
     let mut queue = QueueWindow::open(entries(&["a", "b"]), Some(entries(&["c", "d"]))).await;
     // Item 4 is the first of Playing from; the gap before the second of Up next.
     let end = queue.drag(4, 2);
+    // Core's added entry has an id of its own, apart from the entry it came from.
+    let mut added = entries(&["a", "c", "b"]);
+    added[1].entry_id = "c added".into();
     queue.counted(
         answered_input("drop_playing_from_entry_into_up_next", 1),
         |window| window.visual.simulate_mouse_up(end, MouseButton::Left, Modifiers::none()),
-        |store, cx| answer(store, entries(&["a", "c", "b"]), true, false, cx),
+        |store, cx| answer(store, added, true, false, cx),
     );
     assert_eq!(queue.window.calls("insert_in_queue"), [r#"["c"], 1"#]);
     assert!(queue.window.calls("reorder_entry").is_empty());
@@ -279,5 +282,76 @@ async fn tracks_dropped_below_a_removed_row_go_where_the_line_shows(_cx: &mut Te
     );
     assert_eq!(queue.window.calls("insert_in_queue"), [r#"["x", "y"], 1"#]);
     queue.window.app.host.line.release("remove_entry");
+    queue.finish();
+}
+
+/// Whether a screen reader reads the row of the track titled `title` as picked.
+fn picked(queue: &mut QueueWindow, title: &str) -> bool {
+    let tree = queue.window.input.tree();
+    let row = tree["nodes"]
+        .as_object()
+        .expect("GPUI reports nodes")
+        .values()
+        .find(|node| node["aria"]["role"] == "ListItem" && node["aria"]["label"] == title)
+        .expect("the row is in the tree");
+    row["aria"]["selected"] == true
+}
+
+#[gpui::test]
+async fn a_pick_renders_only_the_picked_row(_cx: &mut TestAppContext) {
+    let mut queue = three().await;
+    queue.window.input.activate_accessibility();
+    queue.settle();
+    let at = queue.row(1).center();
+    queue.counted(
+        WorkBudget::discrete("Pick a queue row")
+            .allow_draws(3, "GPUI draws the press, the release and the picked row"),
+        |window| window.visual.simulate_click(at, Modifiers::control()),
+        |_, _| {},
+    );
+    assert!(picked(&mut queue, "Track a"));
+    // Picked through the store, since a press renders each view of the window.
+    let ui = queue.ui.clone();
+    let work = queue.window.app.counted(
+        WorkBudget::discrete("Pick a second queue row").allow_draws(1, "one draw for the pick"),
+        |app| app.cx.update(|cx| ui.update(cx, |ui, cx| ui.set_track_picked("b".into(), true, cx))),
+    );
+    assert_eq!(renders(&work, "QueueEntryRow"), [1]);
+    assert!(picked(&mut queue, "Track b"));
+    queue.finish();
+}
+
+#[gpui::test]
+async fn a_heart_renders_only_its_row(_cx: &mut TestAppContext) {
+    let mut queue = three().await;
+    let mut hearted = entries(&["a", "b", "c"]);
+    hearted[1].track.rating = BridgeTrackRating::Heart { hearted: true };
+    let work = queue.counted(
+        WorkBudget::discrete("A heart arrives on a queued track")
+            .allow_draws(1, "one draw for core's answer"),
+        |_| {},
+        |store, cx| answer(store, hearted, false, false, cx),
+    );
+    assert_eq!(renders(&work, "QueueEntryRow"), [1]);
+    let row = queue.row(2);
+    assert!(row.contains(&queue.painted("Hearted").center()));
+    queue.finish();
+}
+
+#[gpui::test]
+async fn a_hover_renders_the_row_left_and_the_row_entered(_cx: &mut TestAppContext) {
+    let mut queue = three().await;
+    queue.point_at(1);
+    let at = queue.row(2).center();
+    let work = queue.counted(
+        answered_input("move_to_another_queue_row", 0),
+        |window| window.visual.simulate_mouse_move(at, None, Modifiers::none()),
+        |_, _| {},
+    );
+    assert_eq!(renders(&work, "QueueEntryRow"), [1, 1]);
+    // Remove shows on the row under the pointer, and on no other.
+    let remove = queue.buttons("Remove from queue");
+    assert_eq!(remove.len(), 1);
+    assert!(queue.row(2).contains(&remove[0]));
     queue.finish();
 }
