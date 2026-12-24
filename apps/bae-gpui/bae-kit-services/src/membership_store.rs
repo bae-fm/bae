@@ -14,6 +14,12 @@ use crate::{playback_store::write, AddDeviceFace, KeyedRead, MembershipReads, Sh
 
 type AdminChangesRead = KeyedRead<BridgeAdminChangePlace, BridgeAdminChanges>;
 
+/// What a read of admin changes answered last, and why it failed last.
+type AdminChangesAnswers<'a> = (
+    &'a Entity<Option<Shown<BridgeAdminChangePlace, BridgeAdminChanges>>>,
+    &'a Entity<Option<Shown<BridgeAdminChangePlace, BridgeError>>>,
+);
+
 /// The store's members joined with their profiles, the invites this device has open and the admin
 /// changes it asked for. The store reads whether this device's person is an admin, and core's
 /// joined list of the people, for as long as the library is open, from `start`. It reads the rest
@@ -266,11 +272,7 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
         &self,
         place: &BridgeAdminChangePlace,
     ) -> &Entity<Option<Shown<BridgeAdminChangePlace, BridgeAdminChanges>>> {
-        if matches!(place, BridgeAdminChangePlace::Library) {
-            self.library_admin_changes.shown()
-        } else {
-            self.page_admin_changes.shown()
-        }
+        self.admin_changes_answers(place).0
     }
 
     /// Why the admin changes that show in `place` couldn't be read, until their read answers
@@ -290,11 +292,7 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
         &self,
         place: &BridgeAdminChangePlace,
     ) -> &Entity<Option<Shown<BridgeAdminChangePlace, BridgeError>>> {
-        if matches!(place, BridgeAdminChangePlace::Library) {
-            self.library_admin_changes.error()
-        } else {
-            self.page_admin_changes.error()
-        }
+        self.admin_changes_answers(place).1
     }
 
     /// Read the admin changes that show in `place` while its page shows them.
@@ -306,6 +304,16 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
 
     pub fn hide_admin_changes(&mut self, place: &BridgeAdminChangePlace, cx: &mut Context<Self>) {
         drop(Self::admin_changes_slot(place)(self).hide(cx));
+    }
+
+    /// The answers of the read of the admin changes that show in `place`.
+    fn admin_changes_answers(&self, place: &BridgeAdminChangePlace) -> AdminChangesAnswers<'_> {
+        let read = if matches!(place, BridgeAdminChangePlace::Library) {
+            &self.library_admin_changes
+        } else {
+            &self.page_admin_changes
+        };
+        (read.shown(), read.error())
     }
 
     fn admin_changes_slot(
